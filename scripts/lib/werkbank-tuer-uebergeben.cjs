@@ -170,6 +170,8 @@ async function tuerFreiAbwarten(sag = (z) => console.log(z), warteMs = TUER_UEBE
         // die vorgemerkte Tür (A134, tuer-uebergabe.cjs vormerkWahl) ist frei, sobald ihr Halter endet — die Reihe dahinter reist mit;
         // eine Tür älteren Codes kennt keine Vormerkung, für sie gilt weiter die leere Reihe
         if (a && !a.halter && (a.vorgemerkt || !(a.reihe || []).length)) return Date.now() - t0;
+        // die Tür älteren Codes (`tuerAltCode`, A134 07:14): das Kind wartet verbunden auf ihre leere Reihe — der Übergeber wartet nicht vor ihm
+        if (require("./tuer-uebergabe.cjs").tuerAltCode(a)) return sag(`die Tür :${PORT} kennt keine Vormerkung (Code älter) — das Kind bindet Chrome und ruft im ersten Blick ihrer leeren Reihe`), Date.now() - t0; // prettier-ignore
         const wer = a && a.halter ? `Akt ${a.halter.nr}: ${a.halter.autor} · ${a.halter.was}` : a ? `${a.reihe.length} Akte in der Reihe` : "die Tür antwortet nicht"; // prettier-ignore
         if (n * 250 >= warteMs) throw new Error(`die Tür :${PORT} blieb ${Math.round((Date.now() - t0) / 1000)} s belegt (${wer}) — kein Kind entstand, die Übergabe versucht es im nächsten Takt`); // prettier-ignore
         if (Date.now() - gesagt >= 15000) sag(`die Übergabe der Tür :${PORT} wartet ihre Reihe ab — ${wer}`), (gesagt = Date.now());
@@ -658,7 +660,7 @@ async function tuerUebergeben(sag = (z) => console.log(z), { port = PORT } = {})
             if (!z && n % 4 === 0) void merk(TU.VORMERK_MS).catch(() => {}); // die Pacht lebt, solange der Übergeber lebt
             const nach = z && /· Kopf .* → (\S+) \(Code (\w+)\)/.exec(z[0]);
             if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)}${wartete > 1000 ? `, wartete ${Math.round(wartete / 1000)} s auf die freie Tür` : ""}) · VORHER ${vorKopf} (Prozess ${s.boot.pid || "?"}) → NACHHER ${nach ? `Kopf ${nach[1]} (Code ${nach[2]})` : "ein Nachfolger älteren Codes (ohne Kopf)"}`; // prettier-ignore
-            if (tot != null || n > 720) throw new Absage(`die Übergabe der Tür :${port} fiel, die Tür bleibt bei ihrem Halter (${tot != null ? tot : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
+            if (tot != null || n > 720 + TU.UEBERGABE_ALT_MS / 250) throw new Absage(`die Übergabe der Tür :${port} fiel, die Tür bleibt bei ihrem Halter (${tot != null ? tot : `${180 + TU.UEBERGABE_ALT_MS / 1000} s ohne Übernahme`}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
         }
     } finally {
         sperre.frei();

@@ -2,6 +2,7 @@
 // werkbank-folge-schritt.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): folgeSchritt · folgeZurueck · nachleseUrteil · folgeNachlese · NACHLESE · URTEIL
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
+require("./linie-luecke.cjs");
 let { ABGLEICH_SEITE, BRUCH_STAND_JS, FOLGE_BEREIT, FOLGE_OHNE_WELT, FOLGE_WELT_SEITE, PORT, REITER_SEITE, SPROSSE_BRUCH, abgleichPlan, ankunftOffen, bruchForm, bruchFremd, bruchFremdTausch, bruchFremdZeilen, bruchKopf, fehltZeile, folgeAnkunft, folgeGeaendert, folgeGit, folgeHolHaelt, folgeKonflikt, folgeLadeGrund, folgeOhneAntwort, folgeOhneStand, folgeRuheZeile, folgeSchwundUrteil, folgeStand, folgeSteht, folgeTraegt, folgeUrteil, folgeWip, folgeZug, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, kopfKann, ladeTafel, leseRuf, nebenRuf, opt, path, root, rufe, schwundFehlt, sprossenWechsel, stimmeNeu, stimmeOffen, stimmeSteht, landeMarkeLebt, folgeGlied, folgeLinieGelesen, weltNebenSchweigt, weltStand, weltStudioSeiten, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
 
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
@@ -282,7 +283,18 @@ async function folgeSchritt(von, w = {}) {
     } else {
         // DER KOPF TAUSCHT ALS EIN ZUG (die Werkbank `/tausch { zug }`): alle Bücher bei stehendem Loop, dann EIN erster Takt — bis
         // hier tauschte die Folge Buch für Buch, und der Takt nach dem ersten lief gegen das alte zweite (4.12.: tag, dirigent-ankunft)
-        const zug = zugReihe([...plan.kerne.map((k) => ({ kern: k })), ...plan.stamm.map((d) => ({ datei: d }))], manifestZiel);
+        // (A134) DER FREMDE BLOB UNTER DER LINIE (linie-luecke.cjs; OMEN 15.12. ≈ 07:0x: platz4s lebender gelaende-core.js vor den Lava-Köpfen,
+        // die Folge brachte `G.lavaStrom`-Leser, die Welt fiel): schuldet ein lebender fremder Tausch ein Glied, das ein Buch dieses Zugs
+        // ruft, fährt der ganze Zug seines Autors im SELBEN Zug zur Linie zurück, mit Wort an ihn — nie fällt die Welt
+        const rueck = folgeLinieLuecke(akt.tausch, amZiel, ziel, plan, manifestZiel, dateien);
+        for (const z of rueck.ungelesen) console.log(`FOLGE ${z}`), o.tat.push(z);
+        for (const z of rueck.zeilen) {
+            console.log(`FOLGE ${new Date().toTimeString().slice(0, 5)} NIMMT ZURÜCK ${z}`), o.tat.push(`nimmt zurück ${z}`);
+            await nebenRuf(`r._bruchMelden(${JSON.stringify(z)}); return 1;`).catch(() => null);
+        }
+        const zug = zugReihe([...[...plan.kerne, ...rueck.kerne].map((k) => ({ kern: k })), ...[...plan.stamm, ...rueck.stamm].map((d) => ({ datei: d }))], manifestZiel); // prettier-ignore
+        const nerv = WERKBANK_NAMEN.linieLueckeHaelt(rueck.faellt, [...plan.stamm, ...rueck.stamm, ...manifestZiel.filter((c) => [...plan.kerne, ...rueck.kerne].includes(c.id)).flatMap((c) => c.scripts)]); // prettier-ignore
+        if (nerv) console.log(nerv), o.rot.push(nerv);
         const tausche = (z) => rufe("/tausch", { zug: z }).catch((e) => ({ fehler: String((e && e.message) || e), riss: true }));
         let t = await tausche(zug);
         // DIE TÜR ANTWORTETE NICHT ≠ DER TAUSCH FIEL (fluss 20; Meister 5.12. 16:51: die Frist der Tür endete den Tausch-Akt nach 65 s —
@@ -562,6 +574,25 @@ function urteilLeitern(texte) {
     return aus;
 }
 // die Gesetz-Zeilen dieser Leitern im Stand der Welt (`[id, wort]` wie `weltStimme`: leer GRÜN, „STILL: …“, sonst die reißenden Wörter) — rein
+// (A134) die fremden lebenden Blobs, die der Zug nicht trägt, gegen die Leser des Zugs (linie-luecke.cjs) → was zur Linie zurückfährt:
+// der ganze lebende Zug jedes gefallenen Autors (zugGlieder: ein Zug ist eine Einheit), als Kern, wenn das Manifest ihn trägt
+function folgeLinieLuecke(tausch, amZiel, ziel, plan, manifestZiel, dateien, S = require("./git-frage.cjs").gitFrageSync(root)) {
+    const kernVon = (d) => (manifestZiel.find((c) => (c.scripts || []).includes(d)) || {}).id || null;
+    const imZug = [...plan.stamm, ...manifestZiel.filter((c) => plan.kerne.includes(c.id)).flatMap((c) => c.scripts).filter((d) => dateien.includes(d))]; // prettier-ignore
+    const letzte = new Map();
+    for (const t of tausch || []) if (t && t.datei) letzte.set(t.datei, t);
+    const fremd = [...letzte.values()].filter((t) => !/^(laden|folge)$/.test(t.autor || "") && t.blob && !imZug.includes(t.datei) && t.blob !== amZiel(t.datei)); // prettier-ignore
+    const text = (n) => { const b = S.inhalt(n); return b ? b.toString("utf8") : null; }; // prettier-ignore
+    const zug = new Map(imZug.filter((d) => /\.m?c?js$/.test(d)).map((d) => [d, text(`${ziel}:${d}`) || ""]));
+    const r = WERKBANK_NAMEN.linieLuecke(fremd.map((t) => ({ datei: t.datei, autor: t.autor, blob: t.blob })), (d) => text(`${ziel}:${d}`), (b) => text(b), zug); // prettier-ignore
+    const autoren = new Set(r.faellt.map((x) => x.autor));
+    const mit = fremd.filter((t) => autoren.has(t.autor)).map((t) => t.datei);
+    const kerne = [...new Set(mit.map(kernVon).filter((k) => k && !plan.kerne.includes(k)))];
+    const stamm = mit.filter((d) => !kernVon(d) && !plan.stamm.includes(d));
+    const zeilen = r.faellt.map((x) => WERKBANK_NAMEN.linieLueckeZeile(x, ziel));
+    const ungelesen = r.ungelesen.map((x) => `UNGELESEN: der lebende ${x.datei} von ${x.autor} (Blob ${String(x.blob).slice(0, 8)}) liegt nicht im Klon — seine Lücke gegen die Linie bleibt ungeprüft`); // prettier-ignore
+    return { faellt: r.faellt, kerne, stamm, zeilen, ungelesen };
+}
 const urteilGesetz = (sprossen, leitern) =>
     (sprossen || []).filter(([id]) => leitern.has(String(id).replace(/ S\d+$/, ""))).map(([id, w]) => ({ id, urteil: !w ? "GRÜN" : /^STILL: /.test(w) ? "STILL" : "ROT", ...(w ? { wort: w } : {}) })); // prettier-ignore
 // das Urteil eines Schritts (rein): `stand` getauscht · sammelt · haelt; ein vorläufiges überschreibt nie ein getauschtes
@@ -585,5 +616,5 @@ async function urteilWelt(o) {
     return { gesetz: urteilGesetz(w.sprossen, urteilLeitern(texte)), alterS: w.alterS };
 }
 
-Object.assign(WERKBANK_NAMEN, { folgeAnkunftRot, NACHLESE, folgeNach, nachleseDiff, nachleseKoepfe, nachleseUrteil, folgeNachlese, folgeWerktisch, folgeSchritt, ZURUECK, zurueckVersucht, zurueckHalbiere, zurueckBaum, zurueckBetreff, kippIds, folgeZurueck, URTEIL, urteilOrt, urteilKurz, urteilLeitern, urteilGesetz, urteilAus, urteilAblegen, URTEIL_SEITE, urteilWelt }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { folgeLinieLuecke, folgeAnkunftRot,NACHLESE, folgeNach, nachleseDiff, nachleseKoepfe, nachleseUrteil, folgeNachlese, folgeWerktisch, folgeSchritt, ZURUECK, zurueckVersucht, zurueckHalbiere, zurueckBaum, zurueckBetreff, kippIds, folgeZurueck, URTEIL, urteilOrt, urteilKurz, urteilLeitern, urteilGesetz, urteilAus, urteilAblegen, URTEIL_SEITE, urteilWelt }); // prettier-ignore
 module.exports = { binden: () => { ({ ABGLEICH_SEITE, BRUCH_STAND_JS, FOLGE_BEREIT, FOLGE_OHNE_WELT, FOLGE_WELT_SEITE, PORT, REITER_SEITE, SPROSSE_BRUCH, abgleichPlan, ankunftOffen, bruchForm, bruchFremd, bruchFremdTausch, bruchFremdZeilen, bruchKopf, fehltZeile, folgeAnkunft, folgeGeaendert, folgeGit, folgeHolHaelt, folgeKonflikt, folgeLadeGrund, folgeOhneAntwort, folgeOhneStand, folgeRuheZeile, folgeSchwundUrteil, folgeStand, folgeSteht, folgeTraegt, folgeUrteil, folgeWip, folgeZug, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, kopfKann, ladeTafel, leseRuf, nebenRuf, opt, path, root, rufe, schwundFehlt, sprossenWechsel, stimmeNeu, stimmeOffen, stimmeSteht, landeMarkeLebt, folgeGlied, folgeLinieGelesen, weltNebenSchweigt, weltStand, weltStudioSeiten, zugReihe } = WERKBANK_NAMEN); } }; // prettier-ignore

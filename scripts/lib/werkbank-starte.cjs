@@ -6789,7 +6789,24 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         // das Kind nennt die Tür, für die es kam (`von`, die Epoche: der Prozess, den sein Übergeber in `/status` sah) und den Kopf, den es trägt
         const von = Number(process.env.WERKBANK_UEBERGABE_VON) || null;
         delete process.env.WERKBANK_UEBERGABE_VON; // die Epoche gilt diesem einen Ruf, nie einem Kind dieses Prozesses
-        const u = await werkbankRuf(PORT, "/uebergabe", { pid: process.pid, von, kopf: boot.kopf || null });
+        // (A134) die Tür älteren Codes (tuer-uebergabe.cjs `abgabeAltWahl`): das Kind wartet verbunden, ruft im Blick der leeren Reihe und
+        // nimmt eine Abweisung der Reihe als nächsten Versuch — gezählte Blicke à 250 ms bis UEBERGABE_ALT_MS, nie die Wanduhr
+        const TU = require("./tuer-uebergabe.cjs");
+        const abgeben = () => werkbankRuf(PORT, "/uebergabe", { pid: process.pid, von, kopf: boot.kopf || null });
+        let u = null;
+        for (let n = 0, versuche = 0; ; n++) {
+            const a = await werkbankRuf(PORT, "/akt").catch(() => null);
+            const wahl = TU.abgabeAltWahl(a);
+            if (wahl === "neu" || wahl === "rufe" || n * 250 >= TU.UEBERGABE_ALT_MS) {
+                u = await abgeben().catch((e) => ({ fehler: String((e && e.message) || e) }));
+                versuche++;
+                if (wahl !== "rufe" || !TU.abgabeAltNochmal(u) || n * 250 >= TU.UEBERGABE_ALT_MS) {
+                    if (versuche > 1) console.log(`WERKBANK ÜBERGABE an der Tür älteren Codes nach ${versuche} Versuchen in ${Math.round((n * 250) / 1000)} s: ${u && u.uebergabe ? "sie gab ab" : "sie gab nicht ab"}`); // prettier-ignore
+                    break;
+                }
+            }
+            await sleep(250);
+        }
         const tAb = Date.now();
         // die alte Tür gab nicht ab (eine zweite Übergabe zugleich, ein Akt hält sie): dieser Prozess löst nur seine Leitung und geht —
         // die Welt bleibt beim alten Halter, nie ein halber Zustand (welt-boot `anhaengen`: der Besitz beginnt erst mit der Abgabe)

@@ -55,6 +55,17 @@ function vormerkWahl(reihe, vorgemerkt, jetzt) {
     if (!vorgemerkt || !(vorgemerkt.bis > jetzt)) return null;
     return { i: (reihe || []).findIndex((a) => a && a.autor === "uebergabe"), weckMs: vorgemerkt.bis - jetzt + 50 };
 }
+// DER ERSTE ÜBERGANG AUS EINER TÜR ÄLTEREN CODES (rein; A134 15.12. 07:14, OMEN :4851 an 65e27780e0: „wartet ihre Reihe ab — Akt 10520:
+// platz7 · tausch“, Ausgang 2 nach 288 s): sie kennt keine Vormerkung (`/akt` ohne den Schlüssel `vorgemerkt`) und gibt nur ab, wenn
+// hinter dem Akt der Übergabe niemand wartet — vier Macher ließen das nie zu, solange das Kind erst nach der leeren Reihe Chrome band
+// (Sekunden, in denen der nächste kam). Jetzt wartet das KIND verbunden und ruft `/uebergabe` im Blick, der die Reihe leer sieht (ein
+// laufender Halter darf stehen: die Übergabe ist der nächste Akt); eine Abweisung „warte(t|n) in der Reihe“ ist der nächste Versuch,
+// nie das Ende, bis UEBERGABE_ALT_MS. Band: Envoy hot restart (2024) — der neue Prozess bindet zuerst, der alte gibt im ersten freien Augenblick ab
+const UEBERGABE_ALT_MS = 240000;
+const tuerAltCode = (a) => !!a && typeof a === "object" && !("vorgemerkt" in a);
+// → "rufe" | "warte" | "neu" (die Tür kennt die Vormerkung: ein Ruf wie bisher)
+const abgabeAltWahl = (a) => (!a ? "warte" : !tuerAltCode(a) ? "neu" : (a.reihe || []).length ? "warte" : "rufe");
+const abgabeAltNochmal = (u) => !!u && !u.uebergabe && /warte[tn]? in der Reihe/.test(String(u.fehler || "")); // prettier-ignore
 // DIE ZEILE DER BRÜCKE (rein): was die alte Tür einem wartenden Akt antwortet — `tuerRissWahl` erkennt sie als Brücke, der Rufer geht nach
 const abgabeLaut = (nach, uebergabeNr, nr) => `DIE TÜR ÜBERGIBT SICH an den Prozess ${nach} (Akt ${uebergabeNr}) — dein Akt ${nr} lief nicht und geht an den Nachfolger am selben Port`; // prettier-ignore
 // DER NERV DER ÜBERGABE (rein, O(n) über die Abgewiesenen, die die Tür ohnehin hält): jeder wartende Akt, den die alte Tür abgab, trägt
@@ -190,6 +201,10 @@ function uebergabeSelbsttest() {
     if (vormerkWahl(q, v, T + VORMERK_MS + 1) !== null) f.push("Vormerkung: die Pacht eines toten Übergebers hielt die Tür");
     if (vormerkNimm(undefined, T) !== null) f.push("Vormerkung: ein Blick ohne vormerken pachtete");
     if (vormerkWahl(q, vormerkNimm({ ms: 0 }, T), T) !== null) f.push("Vormerkung: die Freigabe (ms 0) hielt die Tür");
+    // die Tür älteren Codes: das Kind ruft im Blick der leeren Reihe (auch hinter einem Halter), die Abweisung der Reihe ist der nächste Versuch
+    const alt = (reihe, halter = null) => ({ halter, reihe, glied: null });
+    if (abgabeAltWahl(alt([], { nr: 10520 })) !== "rufe" || abgabeAltWahl(alt([{ nr: 1 }])) !== "warte" || abgabeAltWahl({ ...alt([{}]), vorgemerkt: null }) !== "neu" || abgabeAltWahl(null) !== "warte") f.push("abgabeAltWahl: die Tür älteren Codes"); // prettier-ignore
+    if (!abgabeAltNochmal({ fehler: "/uebergabe: 1 Akt wartet in der Reihe (10521: platz6 · tausch) — die Übergabe stellt sich hinten an" }) || abgabeAltNochmal({ fehler: "/uebergabe: die Tür (Prozess 1) gab schon an den Prozess 2 ab" }) || abgabeAltNochmal({ uebergabe: true })) f.push("abgabeAltNochmal: die Abweisung der Reihe"); // prettier-ignore
     // die Sperre an der Platte: zwei Nehmer, Freigabe, eine verwaiste, die Brücke
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "anazh-uebergabe-test-"));
     try {
@@ -218,4 +233,4 @@ function uebergabeSelbsttest() {
     return f;
 }
 
-module.exports = { UEBERGABE, VORMERK_MS, vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, codeKopf, uebergabeSelbsttest };
+module.exports = { UEBERGABE, UEBERGABE_ALT_MS, tuerAltCode, abgabeAltWahl, abgabeAltNochmal, VORMERK_MS,vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, codeKopf, uebergabeSelbsttest };

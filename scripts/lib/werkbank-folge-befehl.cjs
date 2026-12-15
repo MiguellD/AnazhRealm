@@ -782,15 +782,21 @@ async function folgeBefehl() {
             // ihrem eval geht vor den Macher, der Kopf der Linie ist die Voraussetzung jedes Griffs), ein Autor allein läuft weiter
             const wahl = [[reihe("folge", "einheit4"), "folge"], [reihe("folge", "einheit4"), "einheit4"], [reihe("folge", "folge"), "folge"], [reihe("uebergabe", "x"), "uebergabe"], [reihe("werkbank", "x"), "werkbank"], [reihe("a", "b"), null], [[], "a"], [reihe("a", "b"), "a"]].map(([q, l]) => tuerWahl(q, l)).join(); // prettier-ignore
             if (wahl !== "0,0,0,0,0,0,-1,1") f.push(`tuerWahl: ${wahl}, Soll 0,0,0,0,0,0,-1,1`);
-            const akte = [{ halter: { nr: 197, autor: "stadt2", was: "probe" }, reihe: [] }, { halter: null, reihe: [{}] }, { halter: null, reihe: [] }]; // prettier-ignore
+            const akte = [{ halter: { nr: 197, autor: "stadt2", was: "probe" }, reihe: [], vorgemerkt: null }, { halter: null, reihe: [{}], vorgemerkt: null }, { halter: null, reihe: [], vorgemerkt: null }]; // prettier-ignore
             const gesagt = [];
             const frei = await tuerFreiAbwarten((x) => gesagt.push(x), 5000, async () => akte.shift());
             if (!(frei >= 400) || !/Akt 197: stadt2 · probe/.test(gesagt[0] || "")) f.push(`tuerFreiAbwarten: wartete ${frei} ms, sagte ${JSON.stringify(gesagt)}`); // prettier-ignore
-            const nie = await tuerFreiAbwarten(() => {}, 300, async () => ({ halter: { nr: 5, autor: "x", was: "bild" }, reihe: [] })).then(() => "frei", (e) => e.message); // prettier-ignore
+            const nie = await tuerFreiAbwarten(() => {}, 300, async () => ({ halter: { nr: 5, autor: "x", was: "bild" }, reihe: [], vorgemerkt: null })).then(() => "frei", (e) => e.message); // prettier-ignore
             if (!/blieb \d+ s belegt \(Akt 5: x · bild\) — kein Kind entstand/.test(nie)) f.push(`tuerFreiAbwarten an belegter Tür: ${nie}`);
             // (A134) die vorgemerkte Tür ist frei, sobald ihr Halter endet — die Reihe dahinter reist mit, sie hält das Kind nicht mehr
             const vm = await tuerFreiAbwarten(() => {}, 300, async () => ({ halter: null, reihe: [{}, {}, {}], vorgemerkt: { bis: 1 } })).then((ms) => ms < 250, (e) => e.message); // prettier-ignore
             if (vm !== true) f.push(`tuerFreiAbwarten an vorgemerkter Tür mit Reihe: ${vm}`);
+            // (A134 07:14) die Tür älteren Codes (ohne `vorgemerkt`) hält den Übergeber nicht: vier Macher in Halter und Reihe, er geht sofort zum Kind
+            const altT = await tuerFreiAbwarten(() => {}, 300, async () => ({ halter: { nr: 10520, autor: "platz7", was: "tausch" }, reihe: [{}, {}, {}] })).then((ms) => ms < 250, (e) => e.message); // prettier-ignore
+            if (altT !== true) f.push(`tuerFreiAbwarten an der Tür älteren Codes: ${altT}`);
+            // (A134) der fremde Blob unter der Linie fällt im Zug der Folge zurück; die Mutante „nur neu“ (der Stand bis hier) schweigt
+            f.push(...require("./linie-luecke.cjs").linieLueckeSelbsttest());
+            if (!require("./linie-luecke.cjs").linieLueckeSelbsttest("nur neu").length) f.push("linieLuecke: die Mutante „nur neu“ fiel nicht durch");
             if (!/^[0-9a-f]{12}$/.test(werkzeugStempel())) f.push(`werkzeugStempel: ${werkzeugStempel()}`);
             f.push(...wacheBefehlSelbsttest());
             // wer den Umzug hält: die Schleife, das Offene ohne die Nullen, der letzte Bruch der Ruhe
