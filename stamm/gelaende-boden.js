@@ -1426,51 +1426,51 @@ class AnazhRealm_gelaende_boden {
                             const p = W.bindung(w);
                             const d = K.derive(p);
                             const aus = new Float32Array(8);
-                            // zwei Gitter in Scheiben (je 8 Zeilen ≈ 5 ms, React Scheduler frameYieldMs 5): grob bis 2 R, fein um den Schlot
-                            // der STOFF (out[1..3]: frische Tephra, Lava, Bewuchs) fällt am groben Gitter mit ab, jeder zweite Knoten
-                            // (65², in Hundertsteln) — der Grund der Welt liest ihn (gelaende-core `formStoffMisch`)
-                            const ns = 65;
-                            const stoff = { n: ns, schrittM: 0, frisch: new Array(ns * ns), lava: new Array(ns * ns), bewuchs: new Array(ns * ns) }; // prettier-ignore
+                            // EIN polares Gitter um den Schlot in Scheiben (je 8 Reihen ≈ 5 ms, React Scheduler frameYieldMs 5): 256
+                            // Winkel × 129 Reihen, r = r0·(e^(j·k) − 1) bis 2 R, r0 = max(4 m, R/200) — dicht am Krater, weit an der
+                            // Flanke (A154: Fehler der Form an der Flanke 11,8 m RMS mit grob 129² + fein 65² → 1,7–2,4 m, koord form-polar.cjs).
+                            // Der STOFF (out[1..3]: frische Tephra, Lava, Bewuchs) fällt an jedem zweiten Knoten mit ab (128 × 65, in
+                            // Hundertsteln, dieselben r0 und rMax) — der Grund der Welt liest ihn (gelaende-core `formStoffMisch`)
+                            const WA = 256, N = 129, r0 = Math.max(4, d.R / 200), rMax = 2 * d.R; // prettier-ignore
+                            const ws = WA / 2, ns = (N + 1) / 2; // prettier-ignore
+                            const kf = Math.log(rMax / r0 + 1) / (N - 1);
+                            const stoff = { w: ws, n: ns, r0, rMax, frisch: new Array(ws * ns), lava: new Array(ws * ns), bewuchs: new Array(ws * ns) }; // prettier-ignore
                             const q = (v) => Math.max(0, Math.min(100, Math.round(v * 100)));
                             // der passive Zeuge des Felds: welche der 8 Ausgänge je einen Wert trugen (der Grund liest 0..3)
                             const spur = new Uint8Array(8);
-                            const gitter = async (n, half, mitStoff) => {
-                                const s = (2 * half) / (n - 1), m = (n - 1) / 2; // prettier-ignore
-                                const h = new Array(n * n);
-                                for (let j = 0; j < n; j++) {
-                                    for (let i = 0; i < n; i++) {
-                                        const o2 = K.feld(p, (i - m) * s, (j - m) * s, aus);
-                                        h[j * n + i] = o2[0];
-                                        if (mitStoff && !(i & 1) && !(j & 1)) {
-                                            const k = (j >> 1) * ns + (i >> 1);
-                                            stoff.frisch[k] = q(o2[1]);
-                                            stoff.lava[k] = q(o2[2]);
-                                            stoff.bewuchs[k] = q(o2[3]);
-                                            for (let c = 0; c < 8; c++) if (o2[c]) spur[c] = 1;
-                                        }
+                            const h = new Array(WA * N);
+                            const cs = Float64Array.from({ length: WA }, (_, i) => Math.cos((2 * Math.PI * i) / WA));
+                            const sn = Float64Array.from({ length: WA }, (_, i) => Math.sin((2 * Math.PI * i) / WA));
+                            for (let j = 0; j < N; j++) {
+                                const r = j === N - 1 ? rMax : r0 * (Math.exp(j * kf) - 1);
+                                for (let i = 0; i < WA; i++) {
+                                    const o2 = K.feld(p, r * cs[i], r * sn[i], aus);
+                                    h[j * WA + i] = o2[0];
+                                    if (!(i & 1) && !(j & 1)) {
+                                        const k = (j >> 1) * ws + (i >> 1);
+                                        stoff.frisch[k] = q(o2[1]);
+                                        stoff.lava[k] = q(o2[2]);
+                                        stoff.bewuchs[k] = q(o2[3]);
+                                        for (let c = 0; c < 8; c++) if (o2[c]) spur[c] = 1;
                                     }
-                                    if (j % 8 === 7) await scheibe();
                                 }
-                                if (mitStoff) stoff.schrittM = 2 * s;
-                                return { n, schrittM: s, h };
-                            };
-                            const grob = await gitter(129, 2 * d.R, true);
-                            const kr = Math.max(d.Rk || 0, d.Rcal || 0, d.Rmaar || 0);
-                            const fein = await gitter(65, Math.min(d.R, Math.max(150, 1.6 * kr)));
-                            // das Fernfeld (der Mittelwert des groben Rands) ist der Grund, nicht die Form
-                            let su = 0, zn = 0; // prettier-ignore
-                            for (let k = 0; k < 129; k++) for (const i of [k, 128 * 129 + k, k * 129, k * 129 + 128]) (su += grob.h[i]), zn++; // prettier-ignore
-                            rand = su / zn;
+                                if (j % 8 === 7) await scheibe();
+                            }
+                            // das Fernfeld (der Mittelwert des äußersten Rings) ist der Grund, nicht die Form
+                            let su = 0;
+                            for (let i = 0; i < WA; i++) su += h[(N - 1) * WA + i];
+                            rand = su / WA;
                             let pruef = 2166136261;
-                            for (const G of [grob, fein])
-                                for (let i = 0; i < G.h.length; i++) {
-                                    G.h[i] = Math.round((G.h[i] - rand) * 10) / 10;
-                                    pruef = Math.imul(pruef ^ Math.round(G.h[i] * 10), 16777619) >>> 0;
-                                }
+                            for (let i = 0; i < h.length; i++) {
+                                h[i] = Math.round((h[i] - rand) * 10) / 10;
+                                pruef = Math.imul(pruef ^ Math.round(h[i] * 10), 16777619) >>> 0;
+                            }
                             for (const A of [stoff.frisch, stoff.lava, stoff.bewuchs])
                                 for (const v2 of A) pruef = Math.imul(pruef ^ v2, 16777619) >>> 0;
                             feld0 = K.feld(p, 0, 0, aus)[0];
-                            form = { quelle: `${g}:${sha}:${v.id}:${Math.floor(w.weltTag)}:${pruef.toString(16)}`, x: v.x, z: v.z, grob, fein, stoff }; // prettier-ignore
+                            const gitter = { w: WA, n: N, r0, rMax, h };
+                            // der Schlüssel trägt die Gestalt (polar): ein Gedächtnis der Gestalt davor ist nie „gleich“
+                            form = { quelle: `${g}:${sha}:${v.id}:${Math.floor(w.weltTag)}:polar:${pruef.toString(16)}`, x: v.x, z: v.z, gitter, stoff }; // prettier-ignore
                             const namen = ["Höhe", "Tephra", "Lava", "Bewuchs"];
                             const tot = [...spur].map((b, c) => (b && c > 3 ? "out[" + c + "]" : "")).filter(Boolean);
                             feldZeile = ` · liest ${namen.length} von ${namen.length + tot.length} Werten des Felds (${namen.join(", ")})${tot.length ? ", ungelesen: " + tot.join(", ") : ""}`; // prettier-ignore
@@ -1480,9 +1480,11 @@ class AnazhRealm_gelaende_boden {
                         const vor = AnazhRealm._weltGesetz(wm2);
                         const w0 = vor.gelaende.terme[0];
                         const t2 = Object.assign({}, w0, o.gross ? { gross: o.gross } : {});
-                        if (form) t2.form = form;
-                        else delete t2.form;
-                        const gleich = JSON.stringify(t2.gross) === JSON.stringify(w0.gross) && (t2.form ? t2.form.quelle : "") === (w0.form ? w0.form.quelle : ""); // prettier-ignore
+                        // das Gedächtnis liegt unter `formPolar` (gelaende-core `erbgutNormal`); `form` der Gestalt davor fällt
+                        delete t2.form;
+                        if (form) t2.formPolar = form;
+                        else delete t2.formPolar;
+                        const gleich = w0.form === undefined && JSON.stringify(t2.gross) === JSON.stringify(w0.gross) && (t2.formPolar ? t2.formPolar.quelle : "") === (w0.formPolar ? w0.formPolar.quelle : ""); // prettier-ignore
                         const ms = Math.round(performance.now() - t00);
                         if (gleich) return form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${ohne ? "ohne Seite gerufen" : S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`; // prettier-ignore
                         AnazhRealm._weltGesetzSetzen(wm2, "gelaende", Object.assign({}, vor.gelaende, { terme: [t2].concat(vor.gelaende.terme.slice(1)) })); // prettier-ignore
@@ -1575,8 +1577,13 @@ class AnazhRealm_gelaende_boden {
                 erneuere: () => this._gelaendeFormStart(),
             });
         }
+        // eine Form der Gestalt davor (`form`, grob/fein, von einem Rufer vor dem Tausch dieses Buchs) ruft den Rufer wie eine neue
+        // Welt — einmal je Gedächtnis: er streicht sie und legt `formPolar`
         const wmF = this.state && this.state.worldMeta;
-        if (wmF && this._gelaendeFormWelt !== wmF.worldId && !this._gelaendeFormLauf) {
+        const tF = wmF && wmF.gesetz && wmF.gesetz.gelaende && wmF.gesetz.gelaende.terme;
+        const formAlt = tF && tF[0] && tF[0].form && tF[0].form !== this._gelaendeFormAlt ? tF[0].form : null;
+        if (wmF && (this._gelaendeFormWelt !== wmF.worldId || formAlt) && !this._gelaendeFormLauf) {
+            if (formAlt) this._gelaendeFormAlt = formAlt;
             this._gelaendeFormWelt = wmF.worldId;
             setTimeout(() => this._gelaendeFormStart(), 0);
         }
@@ -2503,6 +2510,7 @@ class AnazhRealm_gelaende_boden {
         const wm = this.state.worldMeta;
         const gel = wm ? AnazhRealm._weltGesetz(wm).gelaende : null;
         const roh = gel == null ? undefined : gel;
+        // der Tausch des Kerns leert das Gedächtnis (`KERN_TAUSCH.gelaende` → `_bodenNeu`, studio-bruecke.js); kein Feld hält das Buch
         if (this._erbgutCache && this._erbgutRoh === roh) return this._erbgutCache;
         const terme = globalThis.__gelaendeCore.erbgutNormal(roh);
         this._erbgutRoh = roh;

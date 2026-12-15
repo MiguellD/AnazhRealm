@@ -108,7 +108,10 @@
                 for (const r of LANDFORM_REGLER) if (t[r.id] !== undefined) w[r.id] = zahl(t, r.id, r.min, r.max);
                 for (const r of ORT_GEOLOGIE) if (t[r.id] !== undefined) w[r.id] = zahl(t, r.id, r.min, r.max);
                 if (t.gross !== undefined) w.gross = grossNormal(t.gross, nein);
-                if (t.form !== undefined) w.form = formNormal(t.form, nein);
+                // die Form ist GEDÄCHTNIS unter ihrem Schlüssel `formPolar` (A154, das polare Gitter um den Schlot): ein Buch der
+                // Gestalt davor liest ihn nicht und bricht nicht an ihm, dieses liest `form` (grob/fein, vor A154) nicht — der Rufer
+                // rechnet die Form neu und streicht `form`; so trägt jeder heiße Tausch zwischen beiden Gestalten ein Gesetz, das gilt
+                if (t.formPolar !== undefined) w.form = formNormal(t.formPolar, nein);
                 return w;
             }
             if (t.art === "insel")
@@ -404,42 +407,75 @@
     }
     // ══ DIE GELÄNDE-FORM EINES ENTWURFS (A145, kette.md Glied 4: der Rufer) ══
     // Ein Entwurf mit Welt-Block, dessen VORKOMMEN die Gelände-Form ist (art gelaendeform), legt `WELT.KERN.feld` in den Grund: der Rufer
-    // (stamm/gelaende-boden.js `_gelaendeFormRufen`) rechnet die Form am Eintrag w seines Buchs (der Vulkan des Orts) als GEDÄCHTNIS — zwei
-    // Gitter in m über dem Grund um die Mitte (x Ost, z Süd vom Ort): `grob` über den ganzen Bau, `fein` um den Schlot (Krater, Maar);
-    // der Schlüssel `quelle` trägt den sha der Seite, die Kennung des Eintrags und die Uhr der Bindung. Die Form trägt ihr wahres
-    // Seitenverhältnis wie der Krater (`kraterY`), nie die Stauchung; der Kegel des Planeten fällt im Groß-Term (`gross.ohne`).
-    function formGitterNormal(g, wo, nein) {
-        if (!g || typeof g !== "object") nein(`wildnis.form.${wo} ist kein Objekt`);
-        const n = g.n;
-        if (!Number.isInteger(n) || n < 5 || n > 257 || n % 2 !== 1) nein(`wildnis.form.${wo}.n ${n} (ungerade, 5–257)`);
-        if (!(g.schrittM >= 0.5 && g.schrittM <= 5000)) nein(`wildnis.form.${wo}.schrittM ${g.schrittM} (0,5–5 000 m)`);
-        if (!Array.isArray(g.h) || g.h.length !== n * n) nein(`wildnis.form.${wo}.h trägt ${g.h && g.h.length} Werte, nicht ${n * n}`); // prettier-ignore
-        for (const v of g.h) if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > 12000) nein(`wildnis.form.${wo}.h ${v} (|h| ≤ 12 000 m)`); // prettier-ignore
-        return Object.freeze({ n, schrittM: g.schrittM, h: Float64Array.from(g.h) });
+    // (stamm/gelaende-boden.js `_gelaendeFormRufen`) rechnet die Form am Eintrag w seines Buchs (der Vulkan des Orts) als GEDÄCHTNIS — EIN
+    // POLARES Gitter in m über dem Grund um den Schlot (x Ost, z Süd vom Ort): `gitter` trägt w Winkel × n Reihen, die Reihe j liegt
+    // bei r = r0·(e^(j·k) − 1) bis rMax (A154: der Krater 65 m und die Rinnen tragen sich am Schlot dicht, die Flanke weit — ein
+    // Gitter statt grob 129² + fein 65²), `stoff` jeden zweiten Knoten davon; der Schlüssel `quelle` trägt den sha der Seite, die
+    // Kennung des Eintrags, die Uhr der Bindung und die Gestalt (`polar`). Die Form trägt ihr wahres Seitenverhältnis wie der Krater (`kraterY`), nie die Stauchung; der Kegel des Planeten fällt
+    // im Groß-Term (`gross.ohne`).
+    function formPolarNormal(g, wo, nein, teile) {
+        if (!g || typeof g !== "object") nein(`wildnis.formPolar.${wo} ist kein Objekt`);
+        const w = g.w, n = g.n; // prettier-ignore
+        if (!Number.isInteger(w) || w < 8 || w > 1024 || w % 2 !== 0) nein(`wildnis.formPolar.${wo}.w ${w} (gerade, 8–1 024)`);
+        if (!Number.isInteger(n) || n < 5 || n > 257) nein(`wildnis.formPolar.${wo}.n ${n} (5–257)`);
+        if (!(g.r0 >= 0.5 && g.r0 <= 1000)) nein(`wildnis.formPolar.${wo}.r0 ${g.r0} (0,5–1 000 m)`);
+        if (!(g.rMax >= 2 * g.r0 && g.rMax <= 2e5)) nein(`wildnis.formPolar.${wo}.rMax ${g.rMax} (2·r0–200 000 m)`);
+        const aus = { w, n, r0: g.r0, rMax: g.rMax, k: Math.log(g.rMax / g.r0 + 1) / (n - 1) };
+        for (const [t, ganz] of teile) {
+            const a = g[t];
+            if (!Array.isArray(a) || a.length !== w * n) nein(`wildnis.formPolar.${wo}.${t} trägt ${a && a.length} Werte, nicht ${w * n}`); // prettier-ignore
+            if (ganz) {
+                for (const v of a) if (!Number.isInteger(v) || v < 0 || v > 100) nein(`wildnis.formPolar.${wo}.${t} ${v} (0–100)`);
+                aus[t] = Float32Array.from(a, (v) => v / 100);
+            } else {
+                for (const v of a) if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > 12000) nein(`wildnis.formPolar.${wo}.${t} ${v} (|h| ≤ 12 000 m)`); // prettier-ignore
+                aus[t] = Float64Array.from(a);
+            }
+        }
+        return Object.freeze(aus);
     }
     function formNormal(f, nein) {
-        if (!f || typeof f !== "object") nein("wildnis.form ist kein Objekt");
-        if (typeof f.quelle !== "string" || !f.quelle || f.quelle.length > 160) nein("wildnis.form.quelle fehlt (sha · Eintrag · Uhr)");
-        for (const k of ["x", "z"]) if (typeof f[k] !== "number" || !Number.isFinite(f[k]) || Math.abs(f[k]) > 2e5) nein(`wildnis.form.${k} ${f[k]}`); // prettier-ignore
-        const grob = formGitterNormal(f.grob, "grob", nein);
-        const fein = formGitterNormal(f.fein, "fein", nein);
+        if (!f || typeof f !== "object") nein("wildnis.formPolar ist kein Objekt");
+        if (typeof f.quelle !== "string" || !f.quelle || f.quelle.length > 160) nein("wildnis.formPolar.quelle fehlt (sha · Eintrag · Uhr)");
+        for (const k of ["x", "z"]) if (typeof f[k] !== "number" || !Number.isFinite(f[k]) || Math.abs(f[k]) > 2e5) nein(`wildnis.formPolar.${k} ${f[k]}`); // prettier-ignore
+        const gitter = formPolarNormal(f.gitter, "gitter", nein, [["h", false]]);
         const stoff = f.stoff === undefined ? null : formStoffNormal(f.stoff, nein);
-        return Object.freeze({ quelle: f.quelle, x: f.x, z: f.z, grob, fein, stoff });
+        return Object.freeze({ quelle: f.quelle, x: f.x, z: f.z, gitter, stoff });
     }
     // DER STOFF DER FORM (A154): `WELT.KERN.feld` legt neben der Höhe den Stoff in out[1..3] — frische Tephra (Fallout dünnt
-    // exponentiell, Pyle 1989), Lava, Bewuchs, je 0..1; der Rufer merkt sie auf einem Gitter über den Bau (in Hundertsteln)
+    // exponentiell, Pyle 1989), Lava, Bewuchs, je 0..1; der Rufer merkt sie auf einem polaren Gitter wie die Höhe (in Hundertsteln)
     function formStoffNormal(g, nein) {
-        if (!g || typeof g !== "object") nein("wildnis.form.stoff ist kein Objekt");
-        const n = g.n;
-        if (!Number.isInteger(n) || n < 5 || n > 257 || n % 2 !== 1) nein(`wildnis.form.stoff.n ${n} (ungerade, 5–257)`);
-        if (!(g.schrittM >= 0.5 && g.schrittM <= 5000)) nein(`wildnis.form.stoff.schrittM ${g.schrittM} (0,5–5 000 m)`);
-        const teil = (k) => {
-            const a = g[k];
-            if (!Array.isArray(a) || a.length !== n * n) nein(`wildnis.form.stoff.${k} trägt ${a && a.length} Werte, nicht ${n * n}`); // prettier-ignore
-            for (const v of a) if (!Number.isInteger(v) || v < 0 || v > 100) nein(`wildnis.form.stoff.${k} ${v} (0–100)`);
-            return Float32Array.from(a, (v) => v / 100);
-        };
-        return Object.freeze({ n, schrittM: g.schrittM, frisch: teil("frisch"), lava: teil("lava"), bewuchs: teil("bewuchs") });
+        return formPolarNormal(g, "stoff", nein, [["frisch", true], ["lava", true], ["bewuchs", true]]); // prettier-ignore
+    }
+    // der Ort (u, v) vom Schlot im polaren Gitter G → FORM_AB[0] Winkel-Spalte (0..w, umlaufend), [1] Reihe (0..n−1), [2] r in m;
+    // false außerhalb rMax
+    const FORM_AB = new Float64Array(3);
+    function formPolarAB(G, u, v) {
+        const r = Math.hypot(u, v);
+        if (!(r <= G.rMax)) return false;
+        let a = (Math.atan2(v, u) / (2 * Math.PI)) * G.w;
+        if (a < 0) a += G.w;
+        if (a >= G.w) a -= G.w;
+        FORM_AB[0] = a;
+        FORM_AB[1] = Math.min(G.n - 1, Math.log(r / G.r0 + 1) / G.k);
+        FORM_AB[2] = r;
+        return true;
+    }
+    // die Deckung am Rand: über das äußere Achtel des Radius C¹ auf 0 — kein Sprung am Rand des Gedächtnisses
+    function formRand(G, r) {
+        if (r <= 0.875 * G.rMax) return 1;
+        const s = Math.min(1, (r - 0.875 * G.rMax) / (0.125 * G.rMax));
+        return 1 - s * s * (3 - 2 * s);
+    }
+    // bilinear im polaren Gitter (Winkel umlaufend) aus FORM_AB
+    function formPolarBil(G, A) {
+        const w = G.w, n = G.n; // prettier-ignore
+        const a = FORM_AB[0], b = FORM_AB[1]; // prettier-ignore
+        const i = Math.floor(a) % w, i1 = (i + 1) % w; // prettier-ignore
+        const j = Math.min(n - 2, Math.floor(b));
+        const fu = a - Math.floor(a), fv = b - j; // prettier-ignore
+        const r0 = j * w, r1 = r0 + w; // prettier-ignore
+        return (A[r0 + i] * (1 - fu) + A[r0 + i1] * fu) * (1 - fv) + (A[r1 + i] * (1 - fu) + A[r1 + i1] * fu) * fv;
     }
     // DIE ALBEDO DES STOFFS (linear, aus dem Gesetz des Entwurfs `bodenF`, Vulkanausbruch B): Asche 0,11 · Lava 0,058 · Schlacke
     // 0,045–0,085 · Bewuchs 0,035–0,09 — Lava und abgeschrecktes Glas tragen eine Albedo ≤ 0,1 (Essack, Seager & Pajusalu 2020,
@@ -456,19 +492,9 @@
         const T = L.erbgut && L.erbgut.terme;
         const F = T && T[0] && T[0].form;
         const S = F && F.stoff;
-        if (!S) return 0;
-        const n = S.n, m = (n - 1) / 2; // prettier-ignore
-        const a = (x - F.x) / S.schrittM + m;
-        const b = (z - F.z) / S.schrittM + m;
-        if (!(a >= 0 && b >= 0 && a <= n - 1 && b <= n - 1)) return 0;
-        const i = Math.min(n - 2, Math.floor(a)), j = Math.min(n - 2, Math.floor(b)); // prettier-ignore
-        const fu = a - i, fv = b - j; // prettier-ignore
-        const k = j * n + i;
-        const bil = (A) => (A[k] * (1 - fu) + A[k + 1] * fu) * (1 - fv) + (A[k + n] * (1 - fu) + A[k + n + 1] * fu) * fv;
-        const d = Math.max(Math.abs(a - m), Math.abs(b - m)) / m;
-        const s = d > 0.875 ? Math.min(1, (d - 0.875) / 0.125) : 0;
-        const deck = 1 - s * s * (3 - 2 * s);
-        const fr = bil(S.frisch), la = bil(S.lava), be = bil(S.bewuchs); // prettier-ignore
+        if (!S || !formPolarAB(S, x - F.x, z - F.z)) return 0;
+        const deck = formRand(S, FORM_AB[2]);
+        const fr = formPolarBil(S, S.frisch), la = formPolarBil(S, S.lava), be = formPolarBil(S, S.bewuchs); // prettier-ignore
         const P = FORM_STOFF;
         for (let q = 0; q < 3; q++) {
             let v = P.asche[q] + (P.lava[q] - P.asche[q]) * la;
@@ -484,61 +510,34 @@
         const T = L.erbgut && L.erbgut.terme;
         const F = T && T[0] && T[0].form;
         const S = F && F.stoff;
-        if (!S) return 1;
-        const n = S.n, m = (n - 1) / 2; // prettier-ignore
-        const a = (x - F.x) / S.schrittM + m;
-        const b = (z - F.z) / S.schrittM + m;
-        if (!(a >= 0 && b >= 0 && a <= n - 1 && b <= n - 1)) return 1;
-        const i = Math.min(n - 2, Math.floor(a)), j = Math.min(n - 2, Math.floor(b)); // prettier-ignore
-        const fu = a - i, fv = b - j, k = j * n + i, A = S.bewuchs; // prettier-ignore
-        const be = (A[k] * (1 - fu) + A[k + 1] * fu) * (1 - fv) + (A[k + n] * (1 - fu) + A[k + n + 1] * fu) * fv;
-        const d = Math.max(Math.abs(a - m), Math.abs(b - m)) / m;
-        const s = d > 0.875 ? Math.min(1, (d - 0.875) / 0.125) : 0;
-        const deck = 1 - s * s * (3 - 2 * s);
-        return 1 - deck * (1 - be);
+        if (!S || !formPolarAB(S, x - F.x, z - F.z)) return 1;
+        const be = formPolarBil(S, S.bewuchs);
+        return 1 - formRand(S, FORM_AB[2]) * (1 - be);
     }
-    // die Form an (x, z) vom Ort: das feine Gitter innen, über sein äußeres Viertel C¹ in das grobe geblendet, außerhalb des groben 0
-    // (der Rand des Baus: das Gesetz legt dort h → 0) — bikubisch wie der Groß-Term (`grossCr`)
+    // die Form an (u, v) vom Schlot: bikubisch (Catmull-Rom wie der Groß-Term `grossCr`) über das polare Gitter, der Winkel läuft
+    // um, die Reihe vor der Mitte ist die Reihe 1 gegenüber (C¹ durch den Schlot), außerhalb rMax null
     function formGitterAn(G, u, v) {
-        const n = G.n;
-        const m = (n - 1) / 2;
-        const a = u / G.schrittM + m;
-        const b = v / G.schrittM + m;
-        if (a < 0 || b < 0 || a > n - 1 || b > n - 1) return null;
-        const i = Math.min(n - 2, Math.floor(a));
+        if (!formPolarAB(G, u, v)) return null;
+        const w = G.w, n = G.n, H = G.h, h2 = w >> 1; // prettier-ignore
+        const a = FORM_AB[0], b = FORM_AB[1]; // prettier-ignore
+        const ia = Math.floor(a);
+        const fu = a - ia;
         const j = Math.min(n - 2, Math.floor(b));
-        const fu = a - i;
         const fv = b - j;
-        const H = G.h;
-        const i0 = i > 0 ? i - 1 : 0, i3 = i + 2 < n ? i + 2 : n - 1;
-        const r0 = (j > 0 ? j - 1 : 0) * n, r1 = j * n, r2 = (j + 1) * n, r3 = (j + 2 < n ? j + 2 : n - 1) * n;
-        return grossCr(
-            grossCr(H[r0 + i0], H[r0 + i], H[r0 + i + 1], H[r0 + i3], fu),
-            grossCr(H[r1 + i0], H[r1 + i], H[r1 + i + 1], H[r1 + i3], fu),
-            grossCr(H[r2 + i0], H[r2 + i], H[r2 + i + 1], H[r2 + i3], fu),
-            grossCr(H[r3 + i0], H[r3 + i], H[r3 + i + 1], H[r3 + i3], fu),
-            fv,
-        );
+        const c0 = (ia + w - 1) % w, c1 = ia % w, c2 = (ia + 1) % w, c3 = (ia + 2) % w; // prettier-ignore
+        const sm = j > 0 ? formReihe(H, (j - 1) * w, c0, c1, c2, c3, fu) : formReihe(H, w, (c0 + h2) % w, (c1 + h2) % w, (c2 + h2) % w, (c3 + h2) % w, fu); // prettier-ignore
+        const s3 = Math.min(n - 1, j + 2) * w;
+        return grossCr(sm, formReihe(H, j * w, c0, c1, c2, c3, fu), formReihe(H, (j + 1) * w, c0, c1, c2, c3, fu), formReihe(H, s3, c0, c1, c2, c3, fu), fv); // prettier-ignore
     }
-    // der Rand: das grobe Gitter trägt die Abweichung vom Fernfeld (der Rufer zieht den Mittelwert seines Rands ab) und läuft über
-    // sein äußeres Achtel C¹ auf 0 — kein Sprung am Rand des Gedächtnisses
+    function formReihe(H, o, c0, c1, c2, c3, fu) {
+        return grossCr(H[o + c0], H[o + c1], H[o + c2], H[o + c3], fu);
+    }
+    // der Rand: das Gitter trägt die Abweichung vom Fernfeld (der Rufer zieht den Mittelwert seines äußersten Rings ab) und läuft
+    // über das äußere Achtel des Radius C¹ auf 0 — kein Sprung am Rand des Gedächtnisses
     function formTerm(F, x, z) {
-        const u = x - F.x;
-        const v = z - F.z;
-        let hg = formGitterAn(F.grob, u, v);
-        if (hg === null) return 0;
-        const d = Math.max(Math.abs(u), Math.abs(v));
-        const rg = (F.grob.schrittM * (F.grob.n - 1)) / 2;
-        if (d > 0.875 * rg) {
-            const s = Math.min(1, (d - 0.875 * rg) / (0.125 * rg));
-            hg *= 1 - s * s * (3 - 2 * s);
-        }
-        const rf = (F.fein.schrittM * (F.fein.n - 1)) / 2;
-        if (d >= rf) return hg;
-        const hf = formGitterAn(F.fein, u, v);
-        const t = Math.max(0, Math.min(1, (d - 0.75 * rf) / (0.25 * rf)));
-        const w = 1 - t * t * (3 - 2 * t);
-        return hg + w * (hf - hg);
+        if (!F.gitter) return 0; // ein Erbgut, gemerkt vor dem Tausch dieses Kerns (Gestalt grob/fein): dieselbe Regel wie erbgutNormal
+        const h = formGitterAn(F.gitter, x - F.x, z - F.z);
+        return h === null ? 0 : h * formRand(F.gitter, FORM_AB[2]);
     }
     // DER NERV DER EINEN FORM (A145, die Ratsche des Rufers): trägt der Term die Form eines Entwurfs, muss der Groß-Term das Feld ohne
     // den Kegel des Planeten lesen (`gross.ohne`) — sonst stehen an einem Ort zwei Formen (Kegel des Planeten + Bau des Entwurfs).
@@ -554,17 +553,24 @@
         const d = Math.abs(mitForm - ohneForm - form);
         return d <= FORM_NERV.schlotM ? null : { wert: d, schwelle: FORM_NERV.schlotM, was: "Schlot: Welt − Grund − Form in m" };
     }
-    // DER SELBSTTEST: ein 3×3-Kegel von 100 m trägt an der Mitte 100 m, außerhalb 0; Form mit Groß ohne `ohne` feuert, mit `ohne`
+    // DER SELBSTTEST: ein Schlot von 100 m trägt an der Mitte 100 m, außerhalb 0, ein Kegel zwischen den Knoten auf 0,5 m; Form mit Groß ohne `ohne` feuert, mit `ohne`
     // und ohne Form still; der Schlot um 2 m daneben feuert, genau getroffen still. → [] oder die Verstöße
     function formSelbsttest() {
         const v = [];
         const nein = (m) => {
             throw new Error(m);
         };
-        const G = (n, s, mitte) => ({ n, schrittM: s, h: Array.from({ length: n * n }, (_, i) => (i === (n * n - 1) / 2 ? mitte : 0)) });
-        const F = formNormal({ quelle: "probe", x: 10, z: -20, grob: G(5, 100, 100), fein: G(5, 10, 100) }, nein);
+        // ein polares Gitter (8 Winkel × 5 Reihen bis 400 m), die Reihe 0 (der Schlot) trägt 100 m
+        const G = (mitte) => ({ w: 8, n: 5, r0: 4, rMax: 400, h: Array.from({ length: 40 }, (_, i) => (i < 8 ? mitte : 0)) });
+        const F = formNormal({ quelle: "probe", x: 10, z: -20, gitter: G(100) }, nein);
         if (Math.abs(formTerm(F, 10, -20) - 100) > 1e-9) v.push(`die Mitte trägt ${formTerm(F, 10, -20)} statt 100 m`);
-        if (formTerm(F, 10 + 300, -20) !== 0) v.push(`außerhalb des groben Gitters trägt die Form ${formTerm(F, 310, -20)}`);
+        if (formTerm(F, 10 + 500, -20) !== 0) v.push(`außerhalb des Gitters trägt die Form ${formTerm(F, 510, -20)}`);
+        // ein Kegel h = 100·(1 − r/400) auf 64 × 33: ein Ort zwischen den Knoten trägt ihn auf 0,5 m (bikubisch, Winkel umlaufend)
+        const kk = Math.log(101) / 32;
+        const hk = Array.from({ length: 64 * 33 }, (_, i) => 100 * (1 - (4 * (Math.exp(Math.floor(i / 64) * kk) - 1)) / 400));
+        const FK = formNormal({ quelle: "probe", x: 0, z: 0, gitter: { w: 64, n: 33, r0: 4, rMax: 400, h: hk } }, nein);
+        const kegelSoll = 100 * (1 - Math.hypot(37, -53) / 400);
+        if (Math.abs(formGitterAn(FK.gitter, 37, -53) - kegelSoll) > 0.5) v.push(`der Kegel trägt bei 64,6 m ${formGitterAn(FK.gitter, 37, -53)} statt ${kegelSoll}`); // prettier-ignore
         const eins = (w) => Array.from({ length: 25 }, (_, i) => (i === 12 ? w : 0));
         const gr = grossNormal({ n: 5, schrittM: 1000, h: eins(5), kegel: eins(4) }, nein);
         if (!gr.ohne || gr.ohne.h[12] !== 1) v.push("das Groß-Feld ohne Kegel trägt an der Mitte nicht 5 − 4 = 1");
@@ -577,14 +583,14 @@
         if (formKlimaHaelt(5.87, 100, 0.0587)) v.push("das Klima mit sv·Form feuert");
         const LK = { erbgut: { terme: [{ form: F }] }, ort: { klimaHeute: 1, kuehlungKJeM: 0.13 } };
         if (Math.abs(formKlima(LK, 10, -20) + 95) > 1e-9) v.push(`die Zunge der Form trägt ${formKlima(LK, 10, -20)} statt −95 m`);
-        const st = { n: 5, schrittM: 100, frisch: Array(25).fill(0), lava: Array(25).fill(100), bewuchs: Array(25).fill(0) };
-        const FS = formNormal({ quelle: "probe", x: 10, z: -20, grob: G(5, 100, 100), fein: G(5, 10, 100), stoff: st }, nein);
+        const st = { w: 8, n: 5, r0: 4, rMax: 400, frisch: Array(40).fill(0), lava: Array(40).fill(100), bewuchs: Array(40).fill(0) };
+        const FS = formNormal({ quelle: "probe", x: 10, z: -20, gitter: G(100), stoff: st }, nein);
         const cS = [1, 1, 1];
         const dS = formStoffMisch({ erbgut: { terme: [{ form: FS }] } }, 10, -20, cS);
         if (dS !== 1 || Math.abs(cS[0] - FORM_STOFF.lava[0]) > 1e-6) v.push(`der Stoff der Mitte trägt ${cS} (Deckung ${dS}) statt Lava`); // prettier-ignore
-        if (formStoffMisch({ erbgut: { terme: [{ form: FS }] } }, 10 + 300, -20, [1, 1, 1]) !== 0) v.push("der Stoff außerhalb deckt");
+        if (formStoffMisch({ erbgut: { terme: [{ form: FS }] } }, 10 + 500, -20, [1, 1, 1]) !== 0) v.push("der Stoff außerhalb deckt");
         if (formWuchs({ erbgut: { terme: [{ form: FS }] } }, 10, -20) !== 0) v.push("die kahle Lava trägt Wuchs");
-        if (formWuchs({ erbgut: { terme: [{ form: FS }] } }, 10 + 300, -20) !== 1) v.push("der Wuchs außerhalb fällt");
+        if (formWuchs({ erbgut: { terme: [{ form: FS }] } }, 10 + 500, -20) !== 1) v.push("der Wuchs außerhalb fällt");
         return v;
     }
     // Der Term an (x, z): das Fenster mal Catmull-Rom über das Gitter (C¹ längs jeder Achse) — Leser: `grossform`.

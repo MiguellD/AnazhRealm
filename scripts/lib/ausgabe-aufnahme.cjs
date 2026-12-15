@@ -1245,9 +1245,9 @@ function gestaltLeben(z, um) {
     // den Ziel-Punkt mit ihrem Raster deckt, gezeichnet, wo der GEZEICHNETE Grund am Schlot (`_fernFlaecheY`: Chunk, sonst der Ring)
     // ≥ 80 % der Höhe der Form über dem Feld trägt — der Ring zeichnete 15.12. den Schlot 1 012 von 1 083 m (94 %), eine Decke der
     // Chunks bei y 282,6 trüge 33 % und stünde ROT beim Namen
-    const form = (r._gelaende?.()?.erbgut?.terme || []).find((t) => t?.form?.grob)?.form;
-    if (form && Math.hypot(form.x - z.x, form.z - z.z) <= ((form.grob.n - 1) / 2) * form.grob.schrittM) {
-        const G = form.grob, H = G.h[((G.n - 1) / 2) * G.n + (G.n - 1) / 2], c = r._terrainColumnContext(form.x, form.z); // prettier-ignore
+    const form = (r._gelaende?.()?.erbgut?.terme || []).find((t) => t?.form?.gitter)?.form;
+    if (form && Math.hypot(form.x - z.x, form.z - z.z) <= form.gitter.rMax) {
+        const H = form.gitter.h[0], c = r._terrainColumnContext(form.x, form.z); // prettier-ignore
         const traegt = H > 0 && c && Number.isFinite(c.surf) ? (r._fernFlaecheY(form.x, form.z) - (c.surf - H)) / H : NaN;
         teile.push({ name: `gelände-form (der Schlot im Bild ${Math.round(100 * traegt)} % seiner Höhe)`, gezeichnet: traegt >= 0.8 });
     }

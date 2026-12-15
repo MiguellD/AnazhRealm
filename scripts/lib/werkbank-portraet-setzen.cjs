@@ -331,18 +331,19 @@ const SCHAU_DING = function (zielArg) {
     if (art === "vulkan") {
         const L = typeof r._gelaende === "function" ? r._gelaende() : null;
         const F = L && L.erbgut && L.erbgut.terme && L.erbgut.terme[0] && L.erbgut.terme[0].form;
-        if (!F || !F.grob) return { fehler: `kein Vulkan an diesem Ort — das Gelände trägt keine Form (${r._gelaendeFormStand || "die Form lief nicht"})`, steht: false, keine: true }; // prettier-ignore
-        const G = F.grob, n = G.n, m = (n - 1) / 2; // prettier-ignore
+        if (!F || !F.gitter) return { fehler: `kein Vulkan an diesem Ort — das Gelände trägt keine Form (${r._gelaendeFormStand || "die Form lief nicht"})`, steht: false, keine: true }; // prettier-ignore
+        // A154: das polare Gitter (w Winkel × n Reihen, Reihe j bei r = r0·(e^(j·k) − 1), Reihe 0 ist der Schlot)
+        const G = F.gitter, w = G.w; // prettier-ignore
         const hoch = (x, z) => { const c = r._terrainColumnContext(x, z); return c && Number.isFinite(c.surf) ? c.surf : NaN; }; // prettier-ignore
         // der Kegel aus dem Gitter: die Höhe des Schlots über dem Fernfeld und der Fuß (der fernste Punkt über 10 % dieser Höhe)
         let H = 0;
         for (const v of G.h) if (v > H) H = v;
         let fuss = 0;
-        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (G.h[j * n + i] > 0.1 * H) fuss = Math.max(fuss, Math.hypot(i - m, j - m) * G.schrittM); // prettier-ignore
-        fuss = Math.max(fuss, 4 * G.schrittM);
+        for (let j = 0; j < G.n; j++) for (let i = 0; i < w; i++) if (G.h[j * w + i] > 0.1 * H) fuss = Math.max(fuss, G.r0 * (Math.exp(j * G.k) - 1)); // prettier-ignore
+        fuss = Math.max(fuss, 4 * G.r0);
         const id = String(F.quelle || "").split(":")[2] || "?";
         const gS = hoch(F.x, F.z);
-        const feld = gS - G.h[m * n + m]; // das Fernfeld unter dem Schlot: Gesetz minus Form
+        const feld = gS - G.h[0]; // das Fernfeld unter dem Schlot: Gesetz minus Form
         const vy = (((Number(st.camera && st.camera.fov) || 60) * Math.PI) / 180) / 2; // prettier-ignore
         const hy = Math.atan(Math.tan(vy) * (16 / 9));
         // die Kugel um den Kegel (Fuß und halbe Höhe) im engeren Winkel: das Auge steht immer vor dem Fuß, nie auf der Flanke
