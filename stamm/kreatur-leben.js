@@ -1125,6 +1125,12 @@ class AnazhRealm_kreatur_leben {
     }
     // DER NERV DER GESCHICHTE (Ratsche, O(1) auf den Zahlen, die der Abgleich ohnehin zählt): jedes Ereignis, dessen Leib liegen
     // soll, hat seinen Leib (Satz 8, Prüfstein: nach dem Sprung der Uhr steht die Welt im ersten Bild, wie sie kalt geladen stünde)
+    // NERV sprungBildHaelt: ein Bild des Lebens nach dem Sprung der Uhr hält höchstens grenzeMs (Nielsen 1993: 0,1 s ist die Grenze,
+    // an der ein System noch augenblicklich antwortet) — die Scheiben (`fristMs`) halten es, ein Takt allein darüber ist der Bruch
+    static sprungBildHaelt(ms) {
+        const g = AnazhRealm.SPRUNG_BILD.grenzeMs;
+        return ms <= g ? null : `das Leben hielt das Bild ${Math.round(ms)} ms (Grenze ${g} ms, Nielsen 1993)`;
+    }
     static todeHalten(soll, ist) {
         return ist >= soll ? null : `${ist} Leiber für ${soll} liegende Tode (Satz 8: nach dem Sprung steht die Welt wie kalt geladen)`; // prettier-ignore
     }
@@ -1165,6 +1171,7 @@ class AnazhRealm_kreatur_leben {
         const da = new Map();
         for (const c of L) if (c.userData.kadaver && c.userData.kadaver.tod) da.set(c.userData.kadaver.tod.id, c);
         let [soll, ist] = [0, 0];
+        const fehlt = [];
         for (const ev of TD) {
             if (ev.welt !== welt) continue;
             const c = da.get(ev.id);
@@ -1179,8 +1186,19 @@ class AnazhRealm_kreatur_leben {
                 continue;
             }
             soll++;
-            if (c) {
-                ist++;
+            if (c) ist++;
+            else fehlt.push(ev);
+        }
+        for (const c of da.values()) this.removeCreature(c); // sein Ereignis ging mit dem Stand
+        // DER NAHE ZUERST, IN DER FRIST (`SPRUNG_BILD`): ein Leib kehrt mit seinem ganzen Guss wieder — nach einem Sprung bis zu
+        // TODE_MAX in einem Bild; je Bild kehren die nächsten wieder, bis die Frist steht, die übrigen im nächsten Bild (`offen`)
+        const a = this.state.playerMesh && this.state.playerMesh.position;
+        if (a) fehlt.sort((p, q) => (p.x - a.x) ** 2 + (p.z - a.z) ** 2 - (q.x - a.x) ** 2 - (q.z - a.z) ** 2);
+        const t0 = performance.now();
+        let offen = 0;
+        for (const ev of fehlt) {
+            if (performance.now() - t0 > AnazhRealm.SPRUNG_BILD.fristMs) {
+                offen++;
                 continue;
             }
             const snap = { ...ev, position: { x: ev.x, y: ev.y, z: ev.z } };
@@ -1189,10 +1207,9 @@ class AnazhRealm_kreatur_leben {
             this._kreaturFaellt(neu, ev);
             ist++;
         }
-        for (const c of da.values()) this.removeCreature(c); // sein Ereignis ging mit dem Stand
-        const bruch = AnazhRealm.todeHalten(soll, ist);
+        const bruch = AnazhRealm.todeHalten(soll, ist + offen) || AnazhRealm.sprungBildHaelt(performance.now() - t0);
         if (bruch) this._bruchMelden(`LEICHNAM: ${bruch} — Täter stamm/kreatur-leben.js _todeLeiber`);
-        return { soll, ist };
+        return { soll, ist, offen };
     }
     // DIE TODE IM STAND (speicher-welten, Zeile „tode“): die Ereignisse dieser Welt — Leiber reisen nie, sie sind Zeichnung
     _todeImStand() {
@@ -3534,9 +3551,20 @@ class AnazhRealm_kreatur_leben {
             .sort()
             .map((key) => [key, this._bestandRegion(key, false)]);
         const A = st.feldAkte || [];
-        let budget = AnazhRealm.BESTAND_REGION.aufholJeTakt * schritte;
+        let budget = AnazhRealm.BESTAND_REGION.aufholJeTakt * schritte + (this._feldSchuld || 0);
+        this._feldSchuld = 0;
+        // DER SPRUNG IN SCHEIBEN (Nielsen 1993: 100 ms trägt das Gefühl des Augenblicks): nach einem Sprung der Uhr ist `schritte`
+        // die ganze Stunde (aufholS), und die nahen Regionen holten sie in EINEM Bild nach (Flugschreiber 4496: 3104 ms in
+        // creatures). Die Folge bleibt dieselbe — der früheste Takt zuerst, ein Akt wartet auf seinen Takt —, nur endet ein Bild an
+        // der Frist, das nächste nimmt den nächsten Takt: die Reihe der Takte ist eine Funktion der Uhr, nie der Bilder.
+        const t0 = performance.now(),
+            frist = AnazhRealm.SPRUNG_BILD.fristMs;
         const tode = [];
         for (;;) {
+            if (performance.now() - t0 > frist) {
+                this._feldSchuld = Math.max(0, budget); // die übrigen Takte des Sprungs gehören dem nächsten Bild
+                break;
+            }
             let wahl = null;
             for (const e of regionen) if (bis - e[1].t >= B.taktS && (!wahl || e[1].t < wahl[1].t)) wahl = e;
             if (A.length && A[0].w <= bis && (!wahl || A[0].w <= wahl[1].t + B.taktS)) {
@@ -3549,6 +3577,8 @@ class AnazhRealm_kreatur_leben {
             L.feldLetzt = wahl[1].t; // das zuletzt gerechnete Ereignis der Folge (der Moment des Felds, gate:mp-sync (f))
         }
         if (tode.length) this._bestandTode(tode);
+        const bruch = AnazhRealm.sprungBildHaelt(performance.now() - t0);
+        if (bruch) this._bruchMelden(`SPRUNG: ${bruch} — Täter stamm/kreatur-leben.js _feldTakt`);
         // das Netz im Spielgang (leben.oeko.netz S2): die Regionen des Gangs nach ihren Takten am EINEN Leser des Bestands
         for (const [key, R] of regionen) this._netzAm(key, R);
     }
@@ -4067,8 +4097,9 @@ class AnazhRealm_kreatur_leben {
             const sp = this._weltUhrSprung | 0,
                 h = this._weltStunde(); // die Uhr zurück (`__uhrZurueck`, der Rücksprung eines Akts) zählt kein Sprung-Zähler
             if (m.sp !== sp || m.td !== TD || m.n !== TD.length || m.l !== L.length || !(h >= m.h)) {
-                this._todeLeiber();
-                Object.assign(m, { sp, td: TD, n: TD.length, l: L.length });
+                // ein offener Rest (`offen`, die Frist des Bilds) lässt die Marke stehen: das nächste Bild ruft weiter
+                if (!this._todeLeiber().offen) Object.assign(m, { sp, td: TD, n: TD.length, l: L.length });
+                else m.l = -1;
             }
             m.h = h;
         }
@@ -5018,6 +5049,9 @@ AnazhRealm.TOD_LAGE = Object.freeze({ fristMs: 50, scheibeMs: 2, vorlaufSec: 0.2
 // DIE TODE IM STAND (`_todEreignis`, `_todeLeiber`): höchstens so viele Ereignisse je Welt — ein Reh liegt bei 15 °C rund 650 ADD
 // ≈ 43 Tage (Payne 1965, Megyesi 2005); 64 tragen die Tode eines Reviers über diese Spanne, der älteste fällt beim Namen
 AnazhRealm.TODE_MAX = 64;
+// DER SPRUNG IN SCHEIBEN (`_feldTakt`, `_todeLeiber`): je Bild rechnet das Leben nach einem Sprung höchstens fristMs, danach das
+// nächste Bild; grenzeMs ist die Schwelle des Nervs (Nielsen 1993, Usability Engineering: 0,1 s „augenblicklich“; RAIL: 50 ms je Aufgabe)
+AnazhRealm.SPRUNG_BILD = Object.freeze({ fristMs: 40, grenzeMs: 100 });
 // DER LEBENSRAUM (tetrapoda LEBENSRAUM_GESETZ + bodenKlasse · lebensraum · lebensraumWahl, DURST_GESETZ + durst,
 // ETHOGRAMM_GESETZ + lichtPhase · ruhePegel · aesung · taetigkeit, Tiere K4): Art × Ort × Uhr — die Boden-Klasse eines Orts, die
 // Eignung je Gattung und ihr Tag. Fail-closed.
