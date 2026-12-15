@@ -439,6 +439,33 @@ function stammRegelSelbsttest(teile) {
     if (A.gemerktFolgtBruch(gN, {}, {}, { _bodenNeu() {} }) !== null) f.push("Nerv des Gedächtnisses: ein neuer Wert mit Leser ist still");
     if (!A.gemerktFolgtBruch(gN, gN, gN, { _bodenNeu() {} })) f.push("Nerv des Gedächtnisses: derselbe Wert nach dem Leser feuert");
     if (!A.gemerktFolgtBruch(gN, {}, {}, {})) f.push("Nerv des Gedächtnisses: ein fehlender Leser feuert");
+    // (platz8 A134) DER ZUG IST ATOMAR (Zug 49dd8d46ee: der Leser des Glieds gelaende las das alte stoff-material): bei offenem Zug
+    // liest der Leser eines Glieds erst nach dem letzten Glied, und dann den neuen Stand; Mutante „leser zwischen den gliedern“
+    if (typeof r.zugOeffnen !== "function") f.push("Zug atomar: die Klasse öffnet keinen Zug (zugOeffnen fehlt) — jeder Leser liest im Glied");
+    else {
+        const zug = (mutante) => {
+            const w = Object.create(r);
+            let stoff = "alt";
+            let gesehen = null;
+            w.zugOeffnen(mutante);
+            w._zugLeserOderJetzt("gelaende", () => (gesehen = stoff));
+            const imZug = gesehen;
+            stoff = "neu";
+            const Z = w._zugNehmen();
+            if (Z) A._zugLesen(Z.glieder);
+            return { imZug, nach: gesehen, offen: !!w._zugLeser };
+        };
+        const ja = zug(null);
+        if (ja.imZug !== null || ja.nach !== "neu" || ja.offen)
+            f.push(`Zug atomar: der Leser eines Glieds las im Zug „${ja.imZug}“, danach „${ja.nach}“ (Soll: nichts, dann „neu“)`); // prettier-ignore
+        if (zug("leser zwischen den gliedern").imZug !== "alt")
+            f.push("Zug atomar: die Mutante „leser zwischen den gliedern“ bleibt still");
+        const ohne = Object.create(r);
+        let n = 0;
+        ohne._zugLeser = null;
+        ohne._zugLeserOderJetzt("gelaende", () => n++);
+        if (n !== 1) f.push("Zug atomar: ohne offenen Zug liest der Leser nicht sofort");
+    }
     // (platz8 A134) DAS GEDÄCHTNIS DER KLASSE fällt mit dem Tausch seiner statischen Methode: am echten Text von `_felsRechenwerkTSL`
     // nennt `_faulStatisch` `_felsRwMemo`; ein Name, den die Methode nur schreibt (keine faule Frage), bleibt; Mutante „Gedächtnis überlebt den Blob“
     {

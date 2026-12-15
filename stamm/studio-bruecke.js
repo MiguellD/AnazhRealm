@@ -256,6 +256,78 @@ class AnazhRealm_studio_bruecke {
         // ein Rücktausch dieses Buchs selbst kann die Methode unter sich nehmen: dann ist er fertig, wie er ist
         return typeof this._tauschHalbUrteil === "function" ? this._tauschHalbUrteil(marke.was, aus) : aus;
     }
+    // DER ZUG IST ATOMAR (platz8, A134; Zug 49dd8d46ee 15.12.: gelaende-core + stoff-material, der Leser `_bodenNeu` des Glieds
+    // gelaende baute den Boden mit dem ALTEN stoff-material, `moosPolsterDichteSaumO` fehlte, der Zug fiel 3 von 3 an der Folge):
+    // die Tür öffnet den Zug vor dem ersten Glied (`zugOeffnen`), jedes Glied stellt nur sein Buch (laden, prüfen, Namensraum) und
+    // reiht seine Lese-Phase ein (`_zugLeserOderJetzt`), `zugSchliessen` liest sie nach dem letzten Glied der Reihe nach — kein Leser
+    // sieht einen halben Zug. Band: webpack HMR (2024: erst jedes Modul des Updates `apply`, dann die accept-Handler) · Erlang/OTP
+    // release_handler (erst alle Module laden, dann `code_change` je Prozess). Die Frist schließt einen Zug, dessen Rufer starb.
+    static ZUG_FRIST_MS = 180000;
+    // Ein Rücktausch mitten im Zug öffnet keinen zweiten: er reiht sich in den offenen ein, und jeder Leser liest den Stand am Ende
+    zugOeffnen(mutante = null) {
+        if (this._zugLeser) return { offen: true, mit: this._zugLeser.glieder.length };
+        const Z = { glieder: [], seit: Date.now(), mutante, uhr: null };
+        Z.uhr = setTimeout(() => {
+            if (this._zugLeser !== Z) return;
+            this._bruchMelden(`ZUG: offen seit ${AnazhRealm.ZUG_FRIST_MS / 1000} s, kein Rufer schloss ihn — die Frist liest ${Z.glieder.length} Glied(er)`); // prettier-ignore
+            this.zugSchliessen().then(
+                (o) => o && o.fehler && this._bruchMelden(`ZUG (Frist): ${o.fehler}`),
+                () => {}
+            );
+        }, AnazhRealm.ZUG_FRIST_MS);
+        this._zugLeser = Z;
+        return { offen: true };
+    }
+    // steht ein Zug offen, wartet die Lese-Phase des Glieds auf das Ende des Zugs (null: der Rufer nennt „Leser nach dem Zug“);
+    // sonst liest sie jetzt. Mutante „leser zwischen den gliedern“: der Leser läuft im Glied, wie vor dem Schnitt
+    _zugLeserOderJetzt(id, lauf) {
+        const Z = this._zugLeser;
+        if (Z && Z.mutante !== "leser zwischen den gliedern") {
+            Z.glieder.push({ id, lauf });
+            return null;
+        }
+        return lauf();
+    }
+    _zugNehmen() {
+        const Z = this._zugLeser;
+        if (!Z) return null;
+        this._zugLeser = null;
+        clearTimeout(Z.uhr);
+        return Z;
+    }
+    // die Lese-Phasen der Glieder, der Reihe nach, jede in ihrem eigenen Bild; die erste beginnt im Ruf selbst (der Selbsttest
+    // sieht sie synchron). Wirft eine, fällt der Zug: der Rufer tauscht zurück wie bei einem Glied, das warf
+    static async _zugLesen(glieder) {
+        const zeilen = [];
+        for (const g of glieder) {
+            let aus;
+            try {
+                aus = await g.lauf();
+            } catch (e) {
+                const f = new Error(`LESER DES ZUGS ${g.id}: ${String((e && e.message) || e).slice(0, 300)}`);
+                f.zeilen = zeilen;
+                throw f;
+            }
+            const was = aus && (aus.abgeleitet || aus.nach);
+            zeilen.push(`${g.id}${Array.isArray(was) && was.length ? ` (${was.join(" · ").slice(0, 200)})` : ""}`);
+            await new Promise((r) => setTimeout(r, 0));
+        }
+        return zeilen;
+    }
+    async zugSchliessen() {
+        const Z = this._zugNehmen();
+        if (!Z) return null;
+        if (!Z.glieder.length) return { leser: [], glieder: 0 };
+        try {
+            const leser = await this._tauschReihe("leser des zugs", () => AnazhRealm._zugLesen(Z.glieder));
+            this.log(`ZUG: ${Z.glieder.length} Lese-Phase(n) nach dem letzten Glied — ${leser.join(" · ")}`, "INFO");
+            return { leser, glieder: Z.glieder.length };
+        } catch (e) {
+            const fehler = String((e && e.message) || e).slice(0, 400);
+            this._bruchMelden(`ZUG: ${fehler} (Täter stamm/studio-bruecke.js zugSchliessen, Schwelle: jeder Leser liest den ganzen Zug)`); // prettier-ignore
+            return { fehler, leser: (e && e.zeilen) || [], glieder: Z.glieder.length };
+        }
+    }
     // DIE WELT ZEICHNET NACH DEM TAUSCH (Hülle 24; Radeon 7.12. 03:00, GTX 4490: der Zug 4bab813f ließ die Stoffe der Welt nicht mehr
     // zeichnen — 0 Zeichen-Rufe, kein Boden, 60 FPS —, und der Tausch hieß fertig): nach jedem Tausch liest der Wirt die nächsten
     // GEZEICHNETEN Bilder (die Kehraus-Marke `_gpuKehrausMarke` steigt, derselbe Zähler wie der Puls der Tür; ruht der Loop, urteilt er nicht). Zeichnet keines von TAUSCH_ZEICHNET_BILDER einen
@@ -722,54 +794,64 @@ class AnazhRealm_studio_bruecke {
         // die Leser, die das Urteil nennt: (a) die Grenze eines Körper-Lesers — der Ofen (die stehenden Leiber der Leute, des Spielers
         // und der Tiere gießt sein Faden neu, `_leibGussFaden`, er bestellt den Vorrat) und die Körper der Rezepte (`_kernWerkeNeu`: der
         // Cache fällt, jeder gezeichnete Bau wartet auf seinen neuen Körper), keine Ankunft; (b) jeder Leser der Zeile, mit der Ankunft
-        const ofenLeser = urteil.fall !== "bauer" && urteil.ofen.length ? this._leibGussFaden() : null;
-        const werkeLeser = urteil.fall === "werke" ? this._kernWerkeNeu(id) : null;
-        // was jeder Leser neu ableitet, beim Namen und mit Zahl (`abgeleitet`: die Folge-Zeile nennt es je Landung)
-        const abgeleitet = [];
-        {
-            const leser = AnazhRealm._kernProduktLeser(urteil.fall, T.produkte, giesser);
-            const riss = AnazhRealm._kernLeserRiss(urteil.fall, T.produkte, leser);
-            if (riss) this._bruchMelden(`KERN-TAUSCH ${id}: ${riss}`);
-            for (const p of leser) {
-                // DIE GESTALT DES ERZEUGNISSES (umbau1 9.12., `gestaltGleich` am Kern): nennt die Zeile die Glieder, aus denen die
-                // Gestalt ihres Erzeugnisses folgt (`gestalt`), und erreicht die Änderung keines (`urteil.betroffen`), liest jede
-                // Instanz die neue Funktion beim nächsten Ruf — der Leser baut nichts neu (stadt: ankunft1 Bildzeit 33 → 117 ms je Tausch)
-                if (
-                    p.gestalt &&
-                    Array.isArray(urteil.betroffen) &&
-                    !p.gestalt.some((g) => urteil.betroffen.includes(g))
-                ) {
-                    abgeleitet.push(`${p.leser} Gestalt gleich (${p.gestalt.join(", ")} unberührt)`);
+        // DER ZUG IST ATOMAR (Schöpfer 15.12. über den Koordinator: „kein Bild der Welt sieht einen halben Zug“; Zug 49dd8d46ee fiel
+        // an der Folge, weil `_bodenNeu` im Glied gelaende den Boden mit dem alten stoff-material baute): steht ein Zug offen
+        // (`zugOeffnen`), läuft diese Lese-Phase erst in `zugSchliessen`, wenn jedes Buch des Zugs steht
+        const lesePhase = async () => {
+            const ofenLeser = urteil.fall !== "bauer" && urteil.ofen.length ? this._leibGussFaden() : null;
+            const werkeLeser = urteil.fall === "werke" ? this._kernWerkeNeu(id) : null;
+            // was jeder Leser neu ableitet, beim Namen und mit Zahl (`abgeleitet`: die Folge-Zeile nennt es je Landung)
+            const abgeleitet = [];
+            {
+                const leser = AnazhRealm._kernProduktLeser(urteil.fall, T.produkte, giesser);
+                const riss = AnazhRealm._kernLeserRiss(urteil.fall, T.produkte, leser);
+                if (riss) this._bruchMelden(`KERN-TAUSCH ${id}: ${riss}`);
+                for (const p of leser) {
+                    // DIE GESTALT DES ERZEUGNISSES (umbau1 9.12., `gestaltGleich` am Kern): nennt die Zeile die Glieder, aus denen die
+                    // Gestalt ihres Erzeugnisses folgt (`gestalt`), und erreicht die Änderung keines (`urteil.betroffen`), liest jede
+                    // Instanz die neue Funktion beim nächsten Ruf — der Leser baut nichts neu (stadt: ankunft1 Bildzeit 33 → 117 ms je Tausch)
+                    if (
+                        p.gestalt &&
+                        Array.isArray(urteil.betroffen) &&
+                        !p.gestalt.some((g) => urteil.betroffen.includes(g))
+                    ) {
+                        abgeleitet.push(`${p.leser} Gestalt gleich (${p.gestalt.join(", ")} unberührt)`);
+                        continue;
+                    }
+                    await atme();
+                    schritt(`leser ${p.leser}`);
+                    const n = await this[p.leser](id, urteil);
+                    abgeleitet.push(`${p.leser}${n != null && typeof n !== "object" ? ` ${n}` : ""}`);
+                }
+            }
+            // DER LESER DES GEDÄCHTNISSES (B19): der neue Namensraum ist ein neuer Schlüssel, der Ruf rechnet das Gedächtnis neu, und sein
+            // Leser (`GEMERKT_LESER`) leitet am Ort ab, was der alte Wert gebacken hat — ohne Ankunft; der Nerv sieht den neuen Wert
+            for (const [i, g] of (urteil.fall === "bauer" ? [] : urteil.gemerkt || []).entries()) {
+                const b = AnazhRealm.gemerktFolgtBruch(g, gemerktVor[i], AnazhRealm[g.name], this);
+                if (b) {
+                    this._bruchMelden(`KERN-TAUSCH ${id}: ${b} (Täter stamm/studio-bruecke.js, Schwelle: neuer Wert vor dem nächsten Bild)`); // prettier-ignore
+                    abgeleitet.push(`ROT: ${b}`);
                     continue;
                 }
                 await atme();
-                schritt(`leser ${p.leser}`);
-                const n = await this[p.leser](id, urteil);
-                abgeleitet.push(`${p.leser}${n != null && typeof n !== "object" ? ` ${n}` : ""}`);
+                schritt(`leser ${g.leser}`);
+                const n = await this[g.leser](id, { betroffen: [] });
+                abgeleitet.push(`${g.leser} (${g.name})${n != null && typeof n !== "object" ? ` ${n}` : ""}`);
             }
-        }
-        // DER LESER DES GEDÄCHTNISSES (B19): der neue Namensraum ist ein neuer Schlüssel, der Ruf rechnet das Gedächtnis neu, und sein
-        // Leser (`GEMERKT_LESER`) leitet am Ort ab, was der alte Wert gebacken hat — ohne Ankunft; der Nerv sieht den neuen Wert
-        for (const [i, g] of (urteil.fall === "bauer" ? [] : urteil.gemerkt || []).entries()) {
-            const b = AnazhRealm.gemerktFolgtBruch(g, gemerktVor[i], AnazhRealm[g.name], this);
-            if (b) {
-                this._bruchMelden(`KERN-TAUSCH ${id}: ${b} (Täter stamm/studio-bruecke.js, Schwelle: neuer Wert vor dem nächsten Bild)`); // prettier-ignore
-                abgeleitet.push(`ROT: ${b}`);
-                continue;
-            }
-            await atme();
-            schritt(`leser ${g.leser}`);
-            const n = await this[g.leser](id, { betroffen: [] });
-            abgeleitet.push(`${g.leser} (${g.name})${n != null && typeof n !== "object" ? ` ${n}` : ""}`);
-        }
-        // die gemerkten Pläne, die die Änderung erreicht (`_kernPlaene`): ihr Leser leitet sie am Ort neu ab — die Fäden tragen das
-        // neue Buch schon (`_gesetzFaedenTausch` oben); fehlt er, ist der Plan alt und der Tausch sagt es ROT
-        schritt("pläne");
-        const planLeser = urteil.plaene.map((p) => {
-            if (typeof this[p.leser] === "function") return `${p.leser} (${this[p.leser](p.treffer)} Orte, ${p.treffer.join(", ")})`; // prettier-ignore
-            this._bruchMelden(`KERN-TAUSCH ${id}: ${p.was} ist alt — kein Leser ${p.leser}`);
-            return `ROT: ${p.was} ist alt`;
-        });
+            // die gemerkten Pläne, die die Änderung erreicht (`_kernPlaene`): ihr Leser leitet sie am Ort neu ab — die Fäden tragen das
+            // neue Buch schon (`_gesetzFaedenTausch` oben); fehlt er, ist der Plan alt und der Tausch sagt es ROT
+            schritt("pläne");
+            const planLeser = urteil.plaene.map((p) => {
+                if (typeof this[p.leser] === "function") return `${p.leser} (${this[p.leser](p.treffer)} Orte, ${p.treffer.join(", ")})`; // prettier-ignore
+                this._bruchMelden(`KERN-TAUSCH ${id}: ${p.was} ist alt — kein Leser ${p.leser}`);
+                return `ROT: ${p.was} ist alt`;
+            });
+            return { ofenLeser, werkeLeser, abgeleitet, planLeser };
+        };
+        const { ofenLeser, werkeLeser, abgeleitet, planLeser } = (await this._zugLeserOderJetzt(
+            `KERN-TAUSCH ${id}`,
+            lesePhase
+        )) || { ofenLeser: null, werkeLeser: null, abgeleitet: ["Leser nach dem Zug"], planLeser: [] };
         // ein Faden, der alt fährt oder beim Laden wirft, hält das alte Buch wie ein Feld am Wirt — beim Namen, nie still; wer noch
         // rechnet, steht in `wartet` (seine Quittung wartet der nächste Akt ab, `_fadenQuittAbwarten`)
         const halter = [...[...alt.values()].flatMap((a) => (a ? this._kernAltHalter(a) : [])), ...faedenUrteil.alt];
@@ -2087,14 +2169,22 @@ class AnazhRealm_studio_bruecke {
         // der Faden der Tafel baut, was die gelesenen geänderten Exporte goss (die Zahl: die neu gebauten Stoffe); die Leser nach der
         // Regel: die Merker fallen, ihre Fäden bauen, die Welt kommt am Ort neu an
         const tafel = !!F && gelesen.some((k) => F.traegt.includes(k));
-        const gebaut = tafel ? this[F.leser]() : 0;
-        const nach = [];
-        if (merker.size) nach.push(`Merker der Seite geleert: ${this._merkerLeeren([...merker]).join(", ")}`);
-        for (const fd of faeden) nach.push(`${fd} (${this[fd]()})`);
-        if (amOrt.length) {
-            await this._kernWeltAmOrt("STAMM-TAUSCH " + datei);
-            nach.push(`die Welt am Ort (gebaute Leser: ${amOrt.join(", ")})`);
-        }
+        // der Zug ist atomar (`_zugLeserOderJetzt`): steht ein Zug offen, lesen Tafel, Merker, Fäden und Ort erst, wenn jedes Glied steht
+        const nachLesen = async () => {
+            const gebaut = tafel ? this[F.leser]() : 0;
+            const nach = [];
+            if (merker.size) nach.push(`Merker der Seite geleert: ${this._merkerLeeren([...merker]).join(", ")}`);
+            for (const fd of faeden) nach.push(`${fd} (${this[fd]()})`);
+            if (amOrt.length) {
+                await this._kernWeltAmOrt("STAMM-TAUSCH " + datei);
+                nach.push(`die Welt am Ort (gebaute Leser: ${amOrt.join(", ")})`);
+            }
+            return { gebaut, nach };
+        };
+        const { gebaut, nach } = (await this._zugLeserOderJetzt(`STAMM-TAUSCH ${datei}`, nachLesen)) || {
+            gebaut: tafel ? "nach dem Zug" : 0,
+            nach: ["Leser nach dem Zug"],
+        };
         this._kernBanner("kern-tausch-banner", null);
         const zeile = [
             gelesen.length ? `geändert gelesen: ${gelesen.join(", ")}` : "",

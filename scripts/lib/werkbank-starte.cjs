@@ -2587,6 +2587,13 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             selbstLaden.kam = () => (clearTimeout(z), r());
         }).then(() => void (selbstLaden.kam = null));
     };
+    // DER ZUG IST ATOMAR (platz8, A134; stamm/studio-bruecke.js `zugOeffnen`): vor dem ersten Glied öffnet die Tür den Zug, jedes Glied
+    // stellt nur sein Buch, nach dem letzten lesen die Leser den ganzen Zug (`zugZu`); `fehler` dort fällt wie ein Glied, das warf
+    const zugAuf = () => page.evaluate(() => (typeof r.zugOeffnen === "function" ? r.zugOeffnen() : null)).catch(() => null); // prettier-ignore
+    const zugZu = () =>
+        page
+            .evaluate(async () => (typeof r.zugSchliessen === "function" ? r.zugSchliessen() : null))
+            .catch((e) => ({ fehler: `der Schluss des Zugs warf — ${String((e && e.message) || e).slice(0, 200)}` }));
     const seitenTausch = async (arg, texte) => {
         const abschied = await tauschAbschied();
         const o = await seitenGriff(arg, texte);
@@ -2727,6 +2734,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
         const fehl = [];
         try {
+            await zugAuf();
             for (const x of [...getauscht].reverse()) {
                 const v = vorText[x.kern || x.datei];
                 if (!v || Object.values(v).some((t) => typeof t !== "string")) {
@@ -2736,6 +2744,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 const o = await seitenTausch(x, v).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] }));
                 if (o.fehler) fehl.push(`${x.kern || x.datei}: ${o.fehler}`);
             }
+            const z = await zugZu();
+            if (z && z.fehler) fehl.push(`die Leser des Rücktauschs: ${z.fehler}`);
         } finally {
             if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
         }
@@ -2829,6 +2839,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const getauscht = [];
         let fehler = null;
         try {
+            await zugAuf();
             for (const x of zugReihe(args, manifest, undefined, undefined, umzugStand((d) => texte[d], traegt))) {
                 const o = await seitenTausch(x, hinText(x)).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] }));
                 if (o.fehler || o.ok.neuLaden) {
@@ -2841,10 +2852,18 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 getauscht.push(x);
             }
             if (!fehler) {
+                const z = await zugZu();
+                if (z && z.fehler) fehler = `die Leser des Zugs: ${z.fehler}`;
+            }
+            if (!fehler) {
                 const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
                 if (t) fehler = `der erste Takt warf: ${t}`;
             }
-            if (fehler) for (const x of getauscht.reverse()) await seitenTausch(x, vorText[x.kern || x.datei]).catch(() => null);
+            if (fehler) {
+                await zugAuf();
+                for (const x of getauscht.reverse()) await seitenTausch(x, vorText[x.kern || x.datei]).catch(() => null);
+                await zugZu();
+            }
         } finally {
             if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
         }
@@ -5208,6 +5227,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const zugText = Object.assign({}, ...args.map(hinText));
                     let faellt = null;
                     try {
+                        if (!kalt) await zugAuf();
                         for (const [i, x] of (kalt ? [] : ordnung.reihe).entries()) {
                             if (i === ordnung.pflicht && ordnung.kerne.length && ordnung.buecher.length) {
                                 const halter = zug.filter((z) => ordnung.kerne.some((k) => (k.kern || k.datei) === z.kern) && z.alt.length);
@@ -5238,6 +5258,13 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             }
                             getauscht.push(x);
                             zug.push({ kern: x.kern || x.datei, ms: o.ok.ms, alt: o.ok.alt || [], ...(o.ok.wartet ? { wartet: o.ok.wartet } : {}), ...(o.ok.amOrt ? { amOrt: o.ok.amOrt } : {}), ...(o.ok.abgeleitet ? { abgeleitet: o.ok.abgeleitet } : {}) }); // prettier-ignore
+                        }
+                        // (A134) jedes Glied steht: erst jetzt lesen die Leser den ganzen Zug; wirft einer, fällt der Zug wie ein Glied
+                        if (!kalt && !faellt) {
+                            const z = await zugZu();
+                            schritt(`leser des zugs${z && z.glieder ? ` (${z.glieder})` : ""}`);
+                            if (z && z.fehler) faellt = `die Leser des Zugs: ${String(z.fehler).slice(0, 300)}`;
+                            else if (z && z.leser && z.leser.length) zug.forEach((e) => { const l = z.leser.find((s) => s.startsWith(`KERN-TAUSCH ${e.kern}`) || s.startsWith(`STAMM-TAUSCH ${e.kern}`)); if (l) e.abgeleitet = [l]; }); // prettier-ignore
                         }
                         const t = kalt || faellt ? null : await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf)).catch((e) => fehlerText(e).split("\n")[0]); // prettier-ignore
                         await selbstAbwarten(akt, t);
@@ -5351,6 +5378,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     let fehler = null;
                     let letzt = null;
                     try {
+                        await zugAuf();
                         for (const [i, x] of reihe.entries()) {
                             // DIE PFLICHT ZWISCHEN KERN UND BUCH (zug1, `zugOrdnung`): hält am Wirt noch das alte Buch eines Kerns, folgen
                             // seine Leser nicht — der ganze Zug fällt zurück
@@ -5392,10 +5420,16 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         // NACH DEM TAUSCH STEHT DIE WELT, WENN DAS BUCH GELADEN IST UND DER NÄCHSTE TAKT OHNE WURF LIEF (koordinator 4.12.,
                         // gemessen von „form“: ein Türhalt von 390 s lag nicht im Tausch, er lag in `__weltStehtNach`). Das Einschwingen
                         // gehört dem, der danach misst (`bild`, die Stimme der Folge) — nie der Tür des Tauschs
+                        // (A134) jedes Glied steht: erst jetzt lesen die Leser den ganzen Zug; wirft einer, fällt der Zug wie ein Glied
+                        const zl = fehler ? null : await zugZu();
+                        if (zl && zl.fehler) fehler = `die Leser des Zugs: ${String(zl.fehler).slice(0, 300)}`;
+                        else if (zl && zl.leser && zl.leser.length) zug.forEach((e) => { const l = zl.leser.find((s) => s.startsWith(`KERN-TAUSCH ${e.kern}`) || s.startsWith(`STAMM-TAUSCH ${e.kern}`)); if (l) e.abgeleitet = [l]; }); // prettier-ignore
+                        if (zl && zl.leser && zl.leser.length && letzt && einzeln) letzt.abgeleitet = zl.leser;
                         if (!fehler) {
                             const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
                             if (t) fehler = einzeln ? `der erste Takt nach dem Tausch warf: ${t}` : `der erste Takt nach dem Zug (${zug.length} Bücher) warf: ${t}`; // prettier-ignore
                         }
+                        if (fehler && !getauscht.length) await zugZu();
                     } finally {
                         if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
                     }
@@ -5489,6 +5523,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             if (u.ankunft) throw new Error(`${x.kern} kommt am Ort neu an — geändert ${u.geaendert.slice(0, 4).join(", ") || "(der Rumpf)"}, verlangt von ${u.welt.slice(0, 4).join(", ")} (Urteil nach ${Date.now() - t0} ms) — die Probe nimmt es nicht, die Folge tauscht es`); // prettier-ignore
                         }
                         await ruht();
+                        await zugAuf();
                         for (const x of zugReihe(args, manifest, undefined, undefined, umzugStand((d) => texte[d], traegt))) {
                             hin.push(x); // vor dem Tausch: schneidet die Wache mitten in ihm, tauscht der Rücktausch auch dieses Buch zurück
                             const o = await wache.rennen(lauf.wache, seitenTausch(x, hinText(x)));
@@ -5507,6 +5542,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             // stehen in zwei Ankünften, das sagt die Antwort beim Namen (der Rücktausch kommt ebenso am Ort an)
                             if (o.ok.amOrt) (aus.amOrt = aus.amOrt || []).push(`${x.datei}: ${o.ok.amOrt}`);
                         }
+                        // (A134) jedes Glied steht: erst jetzt lesen die Leser den ganzen Zug
+                        const zh = await zugZu();
+                        schritt("leser des zugs");
+                        if (zh && zh.fehler) throw new Error(`die Leser des Zugs: ${zh.fehler}`);
                         await lebtWeiter(); // der Zug steht: die Welt lebt, während die Fäden quittieren und der innere Akt fährt
                         // die Fäden quittieren den Tausch der Probe, bevor ihr innerer Akt oder ihre Stimme misst (`_fadenQuittAbwarten`)
                         const q = await page.evaluate((f) => (typeof r._fadenQuittAbwarten === "function" ? r._fadenQuittAbwarten(f) : null), Math.min(QUITT_FRIST_MS, Math.max(1000, frist - (Date.now() - t0) - 5000))); // prettier-ignore
@@ -5571,6 +5610,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         const frei = () => page.evaluate(async (ms) => { const t = performance.now(); while (r._tauschLauf && performance.now() - t < ms) await new Promise((a) => setTimeout(a, 250)); return r._tauschLauf ? r._tauschLauf.was : null; }, PROBE_RUECK_MS).catch((e) => String(e.message || e)); // prettier-ignore
                         if (hin.length) await ruht().catch(() => {}); // der Rücktausch ist ein Zug wie der Hin-Tausch: atomar
                         schritt("bis zum Rücktausch");
+                        await zugAuf(); // (A134) ein offener Hin-Zug nimmt den Rücktausch auf — die Leser lesen den Stand des Kopfs
                         for (const x of hin.reverse()) {
                             const zurueck = () => seitenTausch(x, rueckText(x)).catch((e) => ({ fehler: String(e.message || e) }));
                             let o = await zurueck();
@@ -5589,6 +5629,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             await page.evaluate((t) => r._bruchMelden(t), `PROBE: Rücktausch ${buch} brach (${o.fehler}) — die Welt bleibt stehen, ${buch} trägt nicht den Kopf`).catch(() => {}); // prettier-ignore
                             for (const d of x.dateien) tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf: "probe", blob: null, amKopf: "" }); // prettier-ignore
                         }
+                        const zr = await zugZu();
+                        schritt("leser des rücktauschs");
+                        if (zr && zr.fehler) aus.rueckRot = `${aus.rueckRot ? `${aus.rueckRot} | ` : ""}die Leser des Rücktauschs: ${zr.fehler}`; // prettier-ignore
                         aus.zurueck = hin.map((x) => x.kern || x.datei).filter((k) => !(aus.rueckRot || "").includes(`Rücktausch ${k}:`));
                         // DER NERV DES HALBEN ZUGS (A134, `rueckHalb`): je Datei jedes Kerns des Zugs die Länge, die die Seite trägt, gegen die der Linie
                         const sollL = Object.fromEntries(args.filter((x) => x.kern).flatMap((x) => Object.entries(rueckText(x))).filter(([, t]) => typeof t === "string").map(([d, t]) => [d, t.length])); // prettier-ignore
