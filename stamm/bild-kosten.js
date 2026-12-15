@@ -839,7 +839,9 @@ class AnazhRealm_bild_kosten {
                     const o = ro.object;
                     if (ro.material.__tiefeStoff === true) {
                         o.__tiefeVor = E.tiefeNr;
-                        ro.material.__tiefeBereit = true;
+                        // bereit je LEIB, nicht je Stoff: ein geteilter Stoff (zerfall:*) trägt viele Leiber, ein neu gebauter
+                        // Leib hat sein eigenes Zeichen-Objekt, das seine erste Vor-Tiefe noch nicht legte
+                        o.__tiefeBereit = ro.material;
                         (E.tiefeGelegt || (E.tiefeGelegt = [])).push(o);
                     } else if (aufnahme === null) {
                         if (welt._farbeOhneTiefe(o, ro.material, E.tiefeNr || 0)) {
@@ -1165,8 +1167,8 @@ class AnazhRealm_bild_kosten {
         const g = o.geometry;
         return !(g && g.morphAttributes && g.morphAttributes.position);
     }
-    // DER NERV DER FEHLENDEN TIEFE (Gegenstück zum Loch): ein Leib, der im letzten Bild mit DIESEM Stoff zeichnete, dessen Stoff
-    // seine Vor-Tiefe schon einmal legte, zeichnet jetzt seine Farbe, ohne dass der Vor-Durchgang dieses Bilds seine Tiefe legte —
+    // DER NERV DER FEHLENDEN TIEFE (Gegenstück zum Loch): ein Leib, der im letzten Bild mit DIESEM Stoff zeichnete, der selbst
+    // mit dem Tiefen-Stoff dieses Stoffs seine Vor-Tiefe schon einmal legte, zeichnet jetzt seine Farbe, ohne dass der Vor-Durchgang dieses Bilds seine Tiefe legte —
     // ein Zug ohne Vor-Tiefe zahlt seinen Stoff je Schicht (Soll 0; reine Prüfung auf Werten, die der Draw ohnehin trägt)
     _farbeOhneTiefe(o, m, nr) {
         if (
@@ -1178,7 +1180,7 @@ class AnazhRealm_bild_kosten {
             return false;
         const W = this._tiefeStoffe;
         const e = W ? W.get(m) : undefined;
-        return !!(e && e.t && e.t.__tiefeBereit === true && e.v === m.version && this._tiefeLeibFrei(o));
+        return !!(e && e.t && o.__tiefeBereit === e.t && e.v === m.version && this._tiefeLeibFrei(o));
     }
     // der Stoff der Vor-Tiefe zu einem Stoff (je Stoff einer, neu gefasst, wenn sein Original sich ändert); null, wo er nicht
     // dieselbe Fläche zeichnet (eigene Knoten der Ecke/des Fragments, durchsichtig, ohne Tiefe, anderer Tiefen-Test)
