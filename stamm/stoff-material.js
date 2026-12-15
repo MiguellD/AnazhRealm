@@ -4224,6 +4224,7 @@ class AnazhRealm_stoff_material {
                       })()
                       .toVar()
                 : _T.float(0.0);
+            // der Nerv des Vorrats (Selbsttest gelaende-core): Mutante „der Stoff liest keinen Vorrat (moosVorratHaelt(false))“ feuert
             const _vorratBruch = GK.moosVorratHaelt(!!_moosQ || !felsImVertex);
             if (_vorratBruch) this._bruchMelden(`MOOS-VORRAT: der Pixel schneidet nicht das Gesetz der Ecke — Abweichung vorher 0 → jetzt ${_vorratBruch.wert} · Schwelle ${_vorratBruch.schwelle} (Teppich θ(D) ± r, Bartels 2018) · Täter stamm/stoff-material.js · gelaende-core moosDeckeVorratO`); // prettier-ignore
             // DER SCHUTT liegt, wo das Schicht-Gesetz den Schutthang legt — das Gewicht trägt der Vertex (`aSchutt`, `_felsStoff`
@@ -4737,7 +4738,7 @@ class AnazhRealm_stoff_material {
                         .mix(_T.float(1.0), _fuge, _moosK)
                         .mul(_T.float(1.0).sub(_fussR.mul(_T.float(1.0).sub(_deckeR)).mul(_nah).mul(0.5)));
                 // das Polster ist ein Faser-Volumen ohne Spiegel-Lappen (Rauheit 1, die matte Grenze): `matt` → die Rauheit unten
-                if (roughOut) roughOut.matt = _moosK;
+                if (roughOut) roughOut.matt = _deckeR;
                 // DER TON IST DAS ALTER (B15d, GESETZ 3 `moosTonO`; Entwurf moos: grün bis 1,45 cm unter der Spitze, darunter stirbt
                 // der Trieb): die Höhe des Polsters ist die Tiefe unter der Spitze — die Kuppe trägt das junge Gelbgrün (Foto
                 // entwurf/moos/bild.jpg lichte Spitze sRGB 144,155,69), die Fuge das braune Alte; das Mittel bleibt der geeichte Stoff
@@ -4756,7 +4757,10 @@ class AnazhRealm_stoff_material {
                     _kupFuss
                 );
                 const _moosGrund = _T.vec3(_MM[0], _MM[1], _MM[2]).mul(_ton).mul(_graben);
-                _out = _T.mix(_out, _moosGrund.mul(_korn), _moosK);
+                // (B15d, OMEN 04:41) der STOFF der Decke blendet nie mit der Ferne aus: seit die Ecke kein Moos-Grün mehr trägt
+                // (Vorrat), mischte `_nah` bei 13 m 15 % Erde ins Polster (das Gelbgrün der Grasinsel), bei 90 m ganz — nur das
+                // Korn (die Sprosse am Schirm) fällt mit dem Abstand auf das Mittel des Stoffs
+                _out = _T.mix(_out, _moosGrund.mul(_T.mix(_T.float(1.0), _korn, _nah)), _deckeR);
             }
             // Die Geologie treibt die Bruch-Struktur: wo Fels/Geröll durchbricht (`rockW`+`screeW`), bricht der
             // Boden karstig (hardDrive); die flache Wiese bleibt weich (Basis-härte 0.36). Kein neuer Noise.
