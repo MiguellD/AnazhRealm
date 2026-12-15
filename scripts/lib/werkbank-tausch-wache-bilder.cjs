@@ -439,6 +439,34 @@ const stoffBruchUrteil = (nach, vor, mutante = null) => {
     const namen = neu.map((s) => `${s.stoff} an ${s.objekt}`).join(", ") || `${nach.n - ((vor && vor.n) | 0)} weitere`;
     return `${nach.n} Stoff${nach.n > 1 ? "e zeichnen" : " zeichnet"} nicht (die Pipeline steht im Fehler, three überspringt ihren Draw still): ${namen}${nach.kopf ? ` — GPU-Wache: ${nach.kopf}` : ""}`; // prettier-ignore
 };
+// DER REST DES AKTS (platz8 A134, Koordinator 15.12. 09:00: „probe scheitert an seinen Fristen“): das Bild im Akt der Probe las
+// seinen Rest ab dem ANFANG der Probe (`fh.seit`) — nach Urteil, Hin und dem Warten des Bodens (bis 120 s) blieb ihm max(1 s, Rest −
+// Reserve) = 1 s, der Schuss riss. Der innere Akt rechnet ab SEINEM Anfang (`innenAb`), seine Frist leitet `bildFrist` aus dem Gerät ab
+// (Takte, Ankunft); die Schritte davor tragen je ihre eigene Bedingung (Wache, Quittung, `bodenWeiter`). Band: Gray & Cheriton 1989 —
+// eine Frist gehört dem, der wartet, nie dem Weg davor. Mutante „Rest ab Probe“: der alte Rest
+const aktRestMs = (fh, jetzt, haltMs, mutante = null) => (fh && Number.isFinite(fh.seit) ? haltMs - (jetzt - (mutante !== "Rest ab Probe" && Number.isFinite(fh.innenAb) ? fh.innenAb : fh.seit)) : null); // prettier-ignore
+// DER BLOB, DER DIE TÜR HÄLT (platz8 A134, Koordinator 15.12. 09:00: an der OMEN lebte ein fremder Blob 5 min, zwei Blobs entwerteten
+// je das Bild des anderen): rein über die Liste der Tausche — je Datei ihr letzter Eintrag; ein fremder Blob eines Machers lebt über
+// seiner Ankunft (der erste Takt mit Boden 0 nach ihm, `angekommen`; ohne sie der Deckel des Bodens) plus EIN Bild (`bildMs`), und ein
+// anderer Macher wirkte seitdem an der Tür oder steht in ihrer Reihe (`andere`: [autor, ms]) → je Akt eine Zeile mit dem Halter.
+// Band: Erlang/OTP release_handler — eine Installation zur Zeit; Mutante „Blob ewig“: das Urteil sieht die Lebenszeit nicht
+const blobHaltUrteil = (liste, jetzt, { bildMs, deckelMs, andere = [] }, mutante = null) => {
+    if (mutante === "Blob ewig") return [];
+    const letzt = new Map();
+    for (const t of liste || []) letzt.set(t.datei, t);
+    const je = new Map();
+    for (const t of letzt.values()) {
+        if (!t.fremd || !(t.nr > 0) || ["folge", "laden"].includes(t.autor)) continue;
+        const grenzeMs = (t.angekommen ? t.angekommen - t.seit : deckelMs) + bildMs;
+        if (jetzt - t.seit <= grenzeMs) continue;
+        const wer = [...new Set(andere.filter(([a, ms]) => a !== t.autor && !["folge", "laden"].includes(a) && ms >= t.seit).map(([a]) => a))];
+        if (!wer.length) continue;
+        const e = je.get(t.nr) || { nr: t.nr, autor: t.autor, dateien: [], lebtS: Math.round((jetzt - t.seit) / 1000), grenzeS: Math.round(grenzeMs / 1000), andere: wer }; // prettier-ignore
+        e.dateien.push(t.datei);
+        je.set(t.nr, e);
+    }
+    return [...je.values()].map((e) => Object.assign(e, { zeile: `BLOB HÄLT DIE TÜR: Akt ${e.nr} (${e.autor}) trägt ${e.dateien.slice(0, 4).join(", ")} seit ${e.lebtS} s — Ankunft + ein Bild sind ${e.grenzeS} s; seitdem an der Tür: ${e.andere.join(", ")} — der Zug ist \`probe <datei> -- bild …\` (hin, Boden, Bild, zurück am Stück), sonst \`tausch … --zurueck\`` })); // prettier-ignore
+};
 const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     if (!w || w.ruht) return null;
     if (w.wurf > 0) return `das Bild warf ${w.wurf}-mal nach dem Tausch${w.wurfZeile ? ` (${w.wurfZeile})` : ""}`;
@@ -498,5 +526,5 @@ const raumUhr = (u) => {
     return ` · Uhr der Seite: HTML ${u.html} → erster Skript-Abruf ${u.skript} s${h} · Stau ${u.stau[0]} ${u.stau[1]} s · zuletzt da ${u.da[0]} ${u.da[1]} s (zuletzt angefragt ${u.spaet[0]} ${u.spaet[1]} s) · quelle ${u.quelle} s`; // prettier-ignore
 };
 
-Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, tauschRueckGrund, mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
 module.exports = { binden: () => { ({ WIRKUNG_DURCH_MS, fs, gitRuf, liegenZeile, path, raumZeile, root, rufe, stichSeiteNerv, stichSeiteWahl, stichSeiteZeile } = WERKBANK_NAMEN); } }; // prettier-ignore

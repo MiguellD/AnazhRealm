@@ -677,6 +677,17 @@ function tauschAusSelbsttest(mutante = null) {
     if (!WERKBANK_NAMEN.stoffBruchUrteil(bruch, null, mutante)) f.push("der gebrochene Stoff im Bild blieb grün (der schwarze Hang 15.12.)");
     if (tauschRueckGrund(Object.assign({}, vor, { stoff: bruch }), Object.assign({}, gut, { stoff: bruch }), hell) !== null) f.push("ein Stoff, der schon vorher nicht zeichnete, tauschte zurück"); // prettier-ignore
     if (R({ stoff: { n: 0, stoffe: [], kopf: null } }) !== null || WERKBANK_NAMEN.stoffBruchUrteil(null, null) !== null) f.push("ohne gebrochenen Stoff urteilte der Stoff-Bruch");
+    // die Probe am Stück (15.12.): der innere Akt zählt seine Frist ab seinem Beginn, nicht ab dem Beginn der Probe
+    const { aktRestMs: AR, blobHaltUrteil: BH } = WERKBANK_NAMEN;
+    if (AR({ seit: 0, innenAb: 100000 }, 101000, 60000, mutante) !== 59000) f.push(`der Schuss nach Hin und Boden bekam ${AR({ seit: 0, innenAb: 100000 }, 101000, 60000, mutante)} ms statt 59000 (der Rest ab Probe 15.12.)`); // prettier-ignore
+    if (AR({ seit: 0 }, 1000, 60000) !== 59000 || AR(null, 1000, 60000) !== null) f.push("der Akt ohne inneren Beginn zählte nicht ab seinem Halt");
+    // der Blob, der die geteilte Tür hält: Ankunft + ein Bild, dann ein Stoß mit dem Halter
+    const blob = (w) => Object.assign({ nr: 7, autor: "platzX", datei: "stamm/x.js", seit: 0, fremd: { baum: "b" }, angekommen: 20000 }, w);
+    const halt = BH([blob()], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100000]] }, mutante);
+    if (halt.length !== 1 || !/BLOB HÄLT DIE TÜR: Akt 7 \(platzX\).*platzY/.test(halt[0].zeile)) f.push(`der Blob, der 300 s die Tür hielt, nannte seinen Halter nicht: ${JSON.stringify(halt)}`); // prettier-ignore
+    if (BH([blob()], 40000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100]] }).length) f.push("ein Blob innerhalb Ankunft + Bild meldete sich");
+    if (BH([blob()], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzX", 100000]] }).length) f.push("ein Blob ohne fremden Macher an der Tür meldete sich");
+    if (BH([blob(), blob({ nr: 8, fremd: null })], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100000]] }).length) f.push("ein zurückgetauschter Blob meldete sich"); // prettier-ignore
     // die Ankunft am Ort (werk24): der Boden baut neu und das Bild ist langsam — kein Rückzug; ein Wurf bleibt ein Grund
     const anOrt = (w) => tauschRueckGrund(vor, Object.assign({}, gut, w), hell, TAUSCH_BAND, true);
     if (anOrt({ naht: [{ was: "stamm/speicher-laden.js", urteil: "HALB", rufe: 1, bilder: 1, bodenVor: 81, boden: 0 }], ...reihe(120, 20) }) !== null) f.push("die Ankunft am Ort (Boden 81 → 0, Bildzeit 120 ms) tauschte zurück"); // prettier-ignore
