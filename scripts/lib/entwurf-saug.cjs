@@ -132,43 +132,9 @@ function saugQuelltext(src) {
     };
 }
 
-// (rein) der Wert eines Parameter-Eintrags: wert · szene · value · default · Mitte des Bereichs
-function parameterWert(e) {
-    if (typeof e === "number" || typeof e === "string" || typeof e === "boolean") return e;
-    if (!e || typeof e !== "object") return e;
-    for (const k of ["wert", "szene", "value", "scene", "default", "def"]) if (e[k] !== undefined) return e[k];
-    const b = e.bereich || e.range;
-    if (Array.isArray(b) && b.length >= 2) return (b[0] + b[1]) / 2;
-    return undefined;
-}
-// (rein) die Parameter-Tafel → p
-function parameterP(T, ns) {
-    const p = {};
-    // (platz1, A97) auch die Zeile als Tupel [Name, min, max, Quelle, Wert] (fremde-atmosphaeren Z. 25): sonst p = { undefined: … }, lehren 2 von 11
-    const tupel = (e) => Array.isArray(e) && typeof e[0] === "string";
-    const zahlen = (e) => e.filter((x) => typeof x === "number");
-    if (Array.isArray(T)) for (const e of T) if (tupel(e)) p[e[0]] = typeof e[e.length - 1] === "number" && zahlen(e).length > 2 ? e[e.length - 1] : zahlen(e).length >= 2 ? (zahlen(e)[0] + zahlen(e)[1]) / 2 : zahlen(e)[0]; else p[e.name || e.id] = parameterWert(e); // prettier-ignore
-    else if (T && typeof T === "object") for (const k of Object.keys(T)) p[k] = parameterWert(T[k]);
-    return parameterVorgabe(ns, p);
-}
-// (rein) DIE VORGABE DER LEEREN ZEILE (platz6, C14): trägt eine Zeile der Tafel `wert: null`, gibt das Werk den Wert aus seiner Heimat
-// (felswand: die Zeile der Gesteins-Tafel; der Entwurf nennt dafür `szene(w)` oder `standard(w)`) — sonst rechnete derive mit null
-// (bankMedian null → Bank-Dicke 0 → bankGitter „Invalid typed array length: Infinity“). Gilt nur, wo eine Zeile leer ist; die Vorgabe
-// muss jede leere Zeile endlich füllen, sonst bleibt p, wie es war. → p
-function parameterVorgabe(ns, p) {
-    const leer = Object.keys(p).filter((k) => p[k] === null);
-    const geber = ns && ["szene", "standard"].map((n) => ns[n]).find((f) => typeof f === "function");
-    if (!leer.length || !geber) return p;
-    const w = {};
-    for (const k of Object.keys(p)) if (p[k] !== null) w[k] = p[k];
-    let v;
-    try {
-        v = geber(w);
-    } catch {
-        return p;
-    }
-    return v && typeof v === "object" && leer.every((k) => Number.isFinite(v[k])) ? Object.assign({}, p, v) : p;
-}
+// (rein) der Wert eines Parameter-Eintrags · die Tafel → p · die Vorgabe der leeren Zeile: der EINE Satz steht im Samen-Kern
+// (A147), das Skelett-Studio der Hülle liest p0 durch dieselben drei
+const { parameterWert, parameterP, parameterVorgabe } = SAMEN;
 // (rein) Dreiecke einer Bau-Antwort: indices/3 bzw. positions/9, mal Instanzen (Matrizen/16)
 function dreiecke(o, tiefe = 0) {
     if (!o || typeof o !== "object" || tiefe > 4) return 0;
@@ -2655,14 +2621,17 @@ function gestaltSame(g, V) {
     return [r, ...Array.from({ length: V }, (_, i) => i + 1).filter((s) => s !== r)];
 }
 // (rein) passt, was die Seite zeigt, zum Gegenstand? — ein Wort des Gezeigten IST der Gegenstand (motorrad_supersport → motorrad)
+// ein Name mit Bindestrich (vulkanausbruch-b, fremde-atmosphaeren) ist eine FOLGE von Wörtern — `woerter` trennt ihn, ein einzelnes
+// Wort des Gezeigten trug ihn nie (platz5 A147: das Skelett-Studio zeigte vulkanausbruch-b und hieß fremd)
+const wortFolge = (g, s) => { const a = woerter(g), b = woerter(s); return a.length > 0 && b.some((_, i) => a.every((w, j) => b[i + j] === w)); }; // prettier-ignore
 function gegenstandPasst(g, gezeigt) {
-    return !!g && woerter(gezeigt).includes(String(g).toLowerCase());
+    return !!g && wortFolge(g, gezeigt);
 }
 // (rein) das Wort der Brücke, das den Gegenstand zeigt: genau g · das Wort mit g UND dem Vorzug · das erste mit g — sonst null
 function wahlDesEntwurfs(g, dsl, vorzug) {
     const L = [].concat(dsl || []).map(String);
     if (!g) return null;
-    const mit = L.filter((w) => woerter(w).includes(g));
+    const mit = L.filter((w) => wortFolge(g, w));
     // die eingebaute Art des Entwurfs (A102, foundry-bruecke ENTWURF → entwurf_<g>) ist SEIN Werk — eine Hand-Gestalt daneben ist der Zwilling,
     // auch wenn sie GENAU g heißt (platz2 A138: die Ausstattung „aufzug“ des Fachwerks, ein Tretrad, stand statt des Personenlifts)
     if (L.includes("entwurf_" + g)) return "entwurf_" + g;
@@ -2830,54 +2799,9 @@ function saugVorkommen(g) {
 // A147 DIE GEMESSENE MATRIX (Glied 2 der Kette): jede Ursache der Tafel fährt ALLEIN über ihren Bereich, gelesen wird, was sich an der
 // FORM bewegt — Größen aus derive, Kanäle aus feld, Dreiecke aus build. Morris 1991 (Technometrics 33:161): ein-Faktor-Schritte auf p
 // Stufen über den Bereich, p = 4…8; hier 5 Stufen, Schwelle 1e-9 relativ (derive) bzw. 1e-6 (feld, Float32). Frist je Entwurf 2 s.
-const MATRIX = Object.freeze({ stufen: [0, 0.25, 0.5, 0.75, 1], orte: [[0, 0], [300, 0], [0, 900], [2500, 1500], [6000, -4000], [12000, 9000]], kanaele: 4, eps: 1e-9, epsFeld: 1e-6, soll: 2000, frist: 1950, rechnen: 1650, wahl: 5 }); // prettier-ignore
-// (rein) die Ursachen der Tafel: je Zeile ihr Name und die Werte, über die sie fährt — Bereich (Tupel, bereich/range, min/max, log),
-// Wahl (optionen/werte/wahl), Schalter (boolean); ohne Bereich steht die Zeile mit Grund, nie stumm
-function ursachenDerTafel(T, p0 = {}) {
-    const U = [];
-    const zahl = (x) => typeof x === "number" && Number.isFinite(x);
-    const reihe = (min, max, log) => MATRIX.stufen.map((u) => (log && min > 0 ? min * Math.pow(max / min, u) : min + (max - min) * u));
-    const zeile = (name, e) => {
-        if (!name) return;
-        if (Array.isArray(e)) {
-            const n = e.slice(1).filter(zahl);
-            return U.push(n.length >= 2 && n[1] > n[0] ? { name, werte: reihe(n[0], n[1], false) } : { name, werte: null, grund: "Tupel ohne Bereich" });
-        }
-        if (e && typeof e === "object") {
-            const b = Array.isArray(e.bereich) ? e.bereich : Array.isArray(e.range) ? e.range : [e.min, e.max];
-            if (zahl(b[0]) && zahl(b[1]) && b[1] > b[0]) return U.push({ name, werte: reihe(b[0], b[1], !!e.log), log: !!e.log });
-            const w = ["optionen", "werte", "wahl", "options", "choices"].map((k) => e[k]).find((x) => Array.isArray(x) && x.length > 1);
-            if (w) return U.push({ name, werte: w.slice(0, MATRIX.wahl).map((x) => (x && typeof x === "object" ? (x.wert !== undefined ? x.wert : x.id !== undefined ? x.id : x.name) : x)) }); // prettier-ignore
-        }
-        if (typeof p0[name] === "boolean") return U.push({ name, werte: [false, true] });
-        U.push({ name, werte: null, grund: "ohne Bereich" });
-    };
-    if (Array.isArray(T)) for (const e of T) Array.isArray(e) ? typeof e[0] === "string" && zeile(e[0], e) : e && zeile(e.name || e.id, e);
-    else if (T && typeof T === "object") for (const k of Object.keys(T)) zeile(k, T[k]);
-    return U;
-}
-// (rein) die Form einer Antwort als flache Zahlen: oberste Ebene wörtlich, Felder und Objekte darunter als Summe ihrer Zahlen (Tiefe ≤ 2)
-function formFlach(d) {
-    const o = {};
-    if (!d || typeof d !== "object") return o;
-    const summe = (v, t) => {
-        if (typeof v === "number") return Number.isFinite(v) ? v : 0;
-        if (!v || typeof v !== "object" || t > 2) return 0;
-        const a = ArrayBuffer.isView(v) || Array.isArray(v) ? v : Object.values(v);
-        const schritt = Math.max(1, Math.floor(a.length / 2048));
-        let s = 0;
-        for (let i = 0; i < a.length; i += schritt) s += summe(a[i], t + 1);
-        return s;
-    };
-    for (const k of Object.keys(d)) {
-        const v = d[k];
-        if (typeof v === "number") o[k] = Number.isFinite(v) ? v : String(v);
-        else if (typeof v === "string" || typeof v === "boolean") o[k] = String(v);
-        else if (v && typeof v === "object") o[k + "Σ"] = summe(v, 0);
-    }
-    return o;
-}
-const formWeicht = (x, y, eps) => (typeof x === "number" && typeof y === "number" ? Math.abs(y - x) > eps * Math.max(1, Math.abs(x)) : x !== y);
+// der Gang selbst steht EINMAL in samen-core.js (MORRIS, morrisGang — dasselbe fährt das Skelett-Studio im Browser); hier nur die Frist des Saugers
+const MATRIX = Object.freeze(Object.assign({}, SAMEN.MORRIS, { soll: 2000, frist: 1950, rechnen: 1650 }));
+const { ursachenDerTafel, formFlach, formWeicht } = SAMEN;
 // (rein) das Zeichen eines Baus: Dreiecke und die Summe seiner Lagen (gestichprobt) — ändert sich eins, bewegt die Ursache die Form
 function formZeichen(b) {
     let s = 0;
@@ -2911,12 +2835,10 @@ function matrixMessen(blk, o = {}) {
     const p0 = parameterP(K.PARAMETER, K);
     const U = ursachenDerTafel(K.PARAMETER, p0);
     ctx.__orte = MATRIX.orte;
-    let mitFeld = !!K.feld;
-    // feld kennt drei Rufe der Entwürfe: feld(p, x, z, out) · feld(d, x, z, out) · feld(p, d, x, z, out); der erste, der rechnet, gilt
-    // für alle Werte; ein Ergebnis-Objekt (feld(p) als Gedächtnis) zählt je Schlüssel einen Kanal (Zahl, sonst Länge)
-    vm.runInContext("var __feldModus = -1; function __feldEins(m, p, d, x, z, a) { return m === 0 ? __K.feld(p, x, z, a) : m === 1 ? __K.feld(d, x, z, a) : __K.feld(p, d, x, z, a); } function __feldNorm(r, a, n) { var q = typeof r === 'number' ? [r] : r && typeof r.length === 'number' && typeof r !== 'string' ? r : r && typeof r === 'object' ? Object.keys(r).sort().map(function (k) { var v = r[k]; return typeof v === 'number' ? v : v && typeof v.length === 'number' ? v.length : v && typeof v.size === 'number' ? v.size : 0; }) : a; return Array.prototype.slice.call(q, 0, n).map(Number); } function __feldRuf(p, d, orte, n) { if (__feldModus < 0) { var letzter; for (var m = 0; m < 3; m++) { try { __feldEins(m, p, d, orte[0][0], orte[0][1], new Float32Array(8)); __feldModus = m; break; } catch (e) { letzter = e; } } if (__feldModus < 0) throw letzter; } return orte.map(function (o) { var a = new Float32Array(8); return __feldNorm(__feldEins(__feldModus, p, d, o[0], o[1], a), a, n); }); }", ctx); // prettier-ignore
+    // feld kennt drei Rufe der Entwürfe — der EINE Rufer steht in samen-core (feldRufer), sein Text läuft im vm des Blocks
+    vm.runInContext("var __feldRuf = (" + SAMEN.feldRufer.toString() + ")(__K);", ctx);
     const feldRuf = "__feldRuf(__p, __d, __orte, " + MATRIX.kanaele + ")";
-    const rechne = (p) => {
+    const rechne = (p, mitFeld) => {
         ctx.__p = p;
         ctx.__d = undefined;
         const d = K.derive ? formFlach(imBlock(ctx, "__d = __K.derive(__p)", frist, "derive(p)")) : null;
@@ -2924,63 +2846,10 @@ function matrixMessen(blk, o = {}) {
         const f = mitFeld ? imBlock(ctx, feldRuf, frist, "feld(p, x, z)") : null;
         return { d, f };
     };
-    let b0;
-    try {
-        b0 = rechne(Object.assign({}, p0));
-        // das Rauschen des Gesetzes: dieselbe p zweimal — was dabei weicht, ist Zufall, nie Form
-        const b1 = rechne(Object.assign({}, p0));
-        if (b0.d) for (const k of Object.keys(b0.d)) if (formWeicht(b0.d[k], b1.d[k], MATRIX.eps)) M.rauschen.push(k);
-    } catch (e) {
-        if (mitFeld && !e.frist) {
-            M.fehler.push("feld(p, x, z) " + wurfText(e));
-            mitFeld = false;
-            try {
-                b0 = rechne(Object.assign({}, p0));
-            } catch (e2) {
-                M.fehler.push("derive(p) " + (e2.frist ? e2.message : wurfText(e2)));
-            }
-        } else M.fehler.push("derive(p) " + (e.frist ? e.message : wurfText(e)));
-    }
-    const groessen = b0 && b0.d ? Object.keys(b0.d).filter((k) => !M.rauschen.includes(k)) : [];
-    M.groessen = groessen.length;
-    M.kanaele = b0 && b0.f ? b0.f[0].length : 0;
-    // zwei Gänge (Morris 1991: je Ursache allein, Stufen über den Bereich): erst die Ränder jeder Ursache, dann das Innere, solange
-    // die Frist des Rechnens reicht — so trägt jede Ursache mit Bereich einen Stand, auch wo derive teuer ist
-    const lauf = [];
-    for (const u of U) {
-        const z = { name: u.name, stand: "ohne Bereich", groessen: [], kanaele: [], wurf: 0 };
-        M.ursachen.push(z);
-        if (!u.werte) z.grund = u.grund;
-        else if (!b0) Object.assign(z, { stand: "wirft", grund: "der Kern rechnet bei p0 nicht" });
-        else lauf.push({ u, z, bew: new Set(), kan: new Set(), gerechnet: 0 });
-    }
-    const rand = (w) => (w.length > 1 ? [w[0], w[w.length - 1]] : w);
-    const innen = (w) => (w.length > 2 ? w.slice(1, -1) : []);
-    let abgebrochen = false;
-    for (const gang of [rand, innen])
-        for (const l of lauf) {
-            for (const v of gang(l.u.werte)) {
-                if (abgebrochen || Date.now() > t0 + MATRIX.rechnen) break;
-                try {
-                    const b = rechne(Object.assign({}, p0, { [l.u.name]: v }));
-                    l.gerechnet++;
-                    if (b.d) for (const k of groessen) if (formWeicht(b0.d[k], b.d[k], MATRIX.eps)) l.bew.add(k);
-                    if (b.f) b.f.forEach((w, i) => w.forEach((y, c) => formWeicht(b0.f[i][c], y, MATRIX.epsFeld) && l.kan.add(c)));
-                } catch (e) {
-                    if (e.frist) abgebrochen = true;
-                    else {
-                        l.z.wurf++;
-                        l.z.grund = wurfText(e).slice(0, 80);
-                    }
-                }
-            }
-        }
-    for (const { z, bew, kan, gerechnet } of lauf) {
-        z.groessen = [...bew];
-        z.kanaele = [...kan].sort();
-        z.stand = bew.size || kan.size ? "formt" : gerechnet ? "tot" : z.wurf ? "wirft" : "nicht gemessen";
-        if (z.stand === "nicht gemessen") z.grund = "Frist " + MATRIX.rechnen + " ms des Rechnens verbraucht";
-    }
+    // zwei Gänge (Morris 1991: je Ursache allein, Stufen über den Bereich): der EINE Gang samen-core morrisGang
+    const G = SAMEN.morrisGang(U, p0, rechne, { feld: !!K.feld, um: () => Date.now() > t0 + MATRIX.rechnen, wurf: wurfText, fristGrund: "Frist " + MATRIX.rechnen + " ms des Rechnens verbraucht" }); // prettier-ignore
+    Object.assign(M, { ursachen: G.ursachen, groessen: G.groessen, kanaele: G.kanaele, rauschen: G.rauschen });
+    M.fehler.push(...G.fehler);
     // der Bau: kleinste Nähe, Grund-Zeichen; dann die toten Ursachen bei min und max, und die Nähe von der kleinsten zur größten Stufe
     if (K.build && Date.now() < frist) {
         const leiter = naeheLeiter(blk.text);
@@ -4846,6 +4715,7 @@ function selbsttest() {
     const dslG = ["gt", "supersport", "motorrad_cafe", "motorrad_supersport", "probefahrt"];
     pruef("A71 Wort des Entwurfs: der Vorzug der Seite (supersport) vor der Reihenfolge, genau g vor allem, ohne Treffer null", wahlDesEntwurfs("motorrad", dslG, "supersport") === "motorrad_supersport" && wahlDesEntwurfs("motorrad", dslG, null) === "motorrad_cafe" && wahlDesEntwurfs("aufzug", ["haus", "aufzug", "dorf"], null) === "aufzug" && wahlDesEntwurfs("aufzug", ["aufzug", "entwurf_aufzug"], null) === "entwurf_aufzug" && wahlDesEntwurfs("moos", dslG, null) === null, wahlDesEntwurfs("motorrad", dslG, "supersport")); // prettier-ignore
     pruef("A71 Vorzug aus der Entwurfs-Seite: der Knopf, den sie anschaltet", entwurfVorzug("if(name==='Supersport')b.classList.add('on');") === "supersport" && entwurfVorzug("<html></html>") === null, entwurfVorzug("if(name==='Supersport')b.classList.add('on');")); // prettier-ignore
+    pruef("A147 ein Name mit Bindestrich ist eine Wortfolge: vulkanausbruch-b passt zu „Skelett vulkanausbruch-b“, nie zu vulkanausbruch allein", gegenstandPasst("vulkanausbruch-b", "Skelett-Studio · vulkanausbruch-b") && !gegenstandPasst("vulkanausbruch-b", "vulkanausbruch") && gegenstandPasst("motorrad", "motorrad_supersport"), 0); // prettier-ignore
     pruef("A71 gereichte Wahl findet keinen Entwurf: nur das Gezeigte zählt (gt mit Wahl-JSON presetId motorrad ist fremd)", !gegenstandPasst("motorrad", "garage vehicle gt") && entwurfFremd("aufzug", "haus", null) !== null, entwurfFremd("aufzug", "haus", null)); // prettier-ignore
     // A71 GLEICH MIT GLEICH: die Gestalten des Kerns aufzug (fachwerk-core aufzugMass 1 … 6: Höhe der Kiste, Halte)
     const kandA = [["Personenlift", 19.7, 6], ["Panorama", 19.75, 5], ["Bettenlift", 24.7, 7], ["Homelift", 9.4, 3], ["Express", 49.05, 12], ["Autoaufzug", 14.65, 4]].map(([name, h, halte], i) => ({ gestalt: i + 1, name, groesse: [2, h, 2], halte })); // prettier-ignore
