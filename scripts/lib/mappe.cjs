@@ -1071,7 +1071,7 @@ function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bi
     const ohne = soll.filter((z) => z.ohne).length;
     // die Karte des Kopfs: die vier Zeilen aus dem Commit-Rumpf, mit dem Kopf, der sie trägt
     const F = (rumpf && rumpf.felder) || {};
-    const karteKopf = rumpf ? `<section><h2>Kopf · der Rumpf <small>${esc(rumpf.koepfe.map((h) => h.slice(0, 10)).join(" · "))}</small></h2><table>${RUMPF.felder.map((k) => `<tr><th>${k.toUpperCase()}</th><td class="${F[k] ? "" : "rot"}">${esc(F[k] || "fehlt im Rumpf")}</td></tr>`).join("")}</table></section>` : ""; // prettier-ignore
+    const karteKopf = rumpf ? `<section><h2>Kopf · der Rumpf <small>${esc(rumpf.koepfe.map((h) => h.slice(0, 10)).join(" · "))}</small></h2><table>${RUMPF.felder.map((k) => `<tr><th>${k.toUpperCase()}</th><td class="${F[k] ? "" : "ohne"}">${esc(F[k] || "frei, hält nie · fehlt im Rumpf")}</td></tr>`).join("")}</table></section>` : ""; // prettier-ignore
     return `<!doctype html><html><head><meta charset="utf-8"><title>Mappe ${esc(autor)}</title><style>
 body{font:13px/1.35 system-ui,Segoe UI,sans-serif;margin:16px;background:#14161a;color:#e8e8e8;width:1240px}
 h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:14px 0 4px}small{color:#9aa;font-weight:normal}
@@ -1139,6 +1139,9 @@ function zeileHaelt(z, werk, mutante = mappeMutante) {
     if (BLATT_ZEILE.test(z.soll)) return false;
     return !(/^MOTIV/.test(z.soll) && !werk && mutante !== "Motiv ohne Werk hält");
 }
+// (rein, platz7 A150) DIE MAPPE ZEIGT ROT, WAS DIE LANDUNG HÄLT: eine offene Zeile, die nie hält (`zeileHaelt` — Blatt, LEHRE, GLIED, STÜTZE,
+// REF), steht grau „frei“ — bis hier trug die Mappe 6 ROT von 8, und die Landung (A134: Bild-Paar und Zahl) hielt an keiner davon
+const sollFrei = (soll, werk) => soll.map((z) => (!z.ok && !z.ohne && !zeileHaelt(z, werk) ? { ...z, ok: true, ohne: true, ist: `frei, hält nie · ${z.ist}` } : z)); // prettier-ignore
 // (platz7 A134) DIE ZÄHLER DES JOURNALS ZUR ZEILE DES BETREFFS (schritt.cjs `journalInK` liest sie): die Läufe ab dem jüngsten Kopf
 // derselben Zeile auf origin/welt gegen die davor (haushalt.cjs `journalNach`, auch der eigene Lauf) — ohne „SCHLANGE <Zeile>“ oder
 // ohne Kopf der Zeile keine Zeile (das Urteil liest dann nur Betreff und Blatt)
@@ -1147,7 +1150,7 @@ function journalDerZeile(root, betreff, autor = "") {
     if (!z) return [];
     const r = require("child_process").spawnSync("git", ["log", "-20", "--format=%ct", "-E", `--grep=SCHLANGE ${z[1]}( |$)`, "origin/welt"], { cwd: root, encoding: "utf8" }); // prettier-ignore
     const HL = require("./haushalt.cjs");
-    const J = HL.journaleJuengste(40);
+    const J = HL.journaleJuengste(40, undefined, { schmal: true });
     // der Kopf vor dem Beginn des eigenen Laufs (`kopfDesLaufs`): die zweite Landung desselben Laufs misst gegen denselben Kopf wie die erste
     const kopfMs = HL.kopfDesLaufs(J, String(r.stdout || "").split(/\s+/).filter(Boolean).map((x) => Number(x) * 1000), autor);
     if (!(kopfMs > 0)) return [];
@@ -1224,10 +1227,12 @@ function mappeSchreiben(root, autor, s, o = {}) {
     // (A133) das Werk der Zeile (Feld „Werk <g>“ im Brief) und das Motiv des jüngsten Streifens dieses Laufs (studio-<tür>.motiv.json)
     const werk = require("./brief.cjs").werkDerZeile(root, autor); // (platz5 A134) aus der Zeile des Laufs, nie still null
     const motiv = motivDesLaufs(root, seit);
-    const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { werk, motiv, ref, root, seit, karte: o.karte !== undefined ? o.karte : karteDerMappe(root, gegenstandText(s)) }); // prettier-ignore
+    const soll = sollFrei(mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { werk, motiv, ref, root, seit, karte: o.karte !== undefined ? o.karte : karteDerMappe(root, gegenstandText(s)) }), werk); // prettier-ignore
     const html = path.join(ordner, `${autor}-mappe.html`);
     // (werkzeug2 A45) das Urteil der Mappe ist das von `lande` — derselbe Rechner (`mappeUrteil`), oben auf der Seite
-    const urteil = mappeMutante === "Mappe ohne Urteil" ? undefined : o.urteil !== undefined ? o.urteil : mappeUrteil(root, autor, s, { sollZeile: o.sollZeile }); // prettier-ignore
+    // (platz7 A150) mit dem Betreff des Kopfs: ohne ihn hielt die Mappe jedes gelandeten Laufs „dein Betreff nennt keine Zahl“, auch wo er sie trug
+    const betreff = o.betreff || (kopfH ? (() => { try { return require("child_process").execFileSync("git", ["-C", root, "log", "-1", "--format=%s", kopfH], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim(); } catch { return null; } })() : null); // prettier-ignore
+    const urteil = mappeMutante === "Mappe ohne Urteil" ? undefined : o.urteil !== undefined ? o.urteil : mappeUrteil(root, autor, s, { sollZeile: o.sollZeile, betreff }); // prettier-ignore
     const seiteMit = { bilder, rumpf, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "", urteil };
     fs.writeFileSync(html, mappeHtml(autor, s, seiteMit));
     // `seite()`: dieselbe Seite mit eingebetteten Bildern — erst gerechnet, wenn sie reist
@@ -1735,6 +1740,10 @@ function mappeSelbsttest() {
     }
     const hP = mappeHtml("p1", { blaetter: { I, E, K: K2von2() } }, { bilder: [], ordner: "/b", jetzt: 0 });
     if (!/Soll aus dem Brief ↔ Ist <small>5 von 6 · 1 ROT · 8 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore
+    const sF = sollFrei([{ soll: "GLIED der Kette", ist: "fehlt", ok: false }, { soll: "Paar vorher ↔ nachher", ist: "fehlt", ok: false }, { soll: "Vorher", ist: "x", ok: true }], null); // prettier-ignore
+    if (!sF[0].ohne || sF[1].ohne || sF[2].ohne || !/^frei, hält nie/.test(sF[0].ist)) f.push(`sollFrei: ${sF.map((z) => `${z.soll.slice(0, 6)}=${z.ohne ? "frei" : z.ok ? "gut" : "rot"}`).join(" ")} (Soll: GLIED frei, Paar rot, Vorher gut)`); // prettier-ignore
+    const hF = mappeHtml("p1", { blaetter: {} }, { bilder: [], ordner: "/b", jetzt: 0, soll: sF });
+    if (!/Soll aus dem Brief ↔ Ist <small>1 von 2 · 1 ROT · 1 ohne<\/small>/.test(hF)) f.push(`sollFrei auf der Seite: ${(/Soll aus dem Brief ↔ Ist <small>[^<]*/.exec(hF) || [""])[0]} (Soll 1 von 2 · 1 ROT · 1 ohne)`); // prettier-ignore
     function K2von2() {
         return S.blattNorm("K", S.blattText("K", "a | ≤ 1 | 2 | 0 ; b | ≥ 3 | 2 | 4").roh).blatt;
     }

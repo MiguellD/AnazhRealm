@@ -2300,8 +2300,11 @@ function werkDesLaufs(L, zeilen, mutante = null) {
     return { werk: je("werk"), welt: je("welt"), pose: je("pose") };
 }
 // Werk, Welt und Pose des Laufs aus seiner Zeile (Absage, wenn die Zeile fehlt) — die Leser: studio reihe|sieh, mappe, blick
+// (platz7 A150) auch die Zeile, die eine Landung DIESES Laufs schloss (`S.zu` trägt sie ganz): bis hier las nach der ersten Landung „… zu“
+// weder `mappe` noch das Urteil der nächsten Stufe das Werk („die Zeile steht nicht in der Schlange“), die Mappe fiel aus
 function ortDesLaufs(root, autor) {
-    const W = werkDesLaufs(landeSchluessel(root, autor), zeilenAlle(schlangeHier(root, { ohneGrok: true })));
+    const S = schlangeHier(root, { ohneGrok: true });
+    const W = werkDesLaufs(landeSchluessel(root, autor), [...zeilenAlle(S), ...(S.zu || [])]);
     if (W.absage) throw new Absage(W.absage);
     return W;
 }

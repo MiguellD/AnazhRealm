@@ -833,8 +833,60 @@ function transkriptGang(offen, karte, { sitzung, wurzel, fensterMs, jetzt }) {
 const transkriptVon = (autor, wurzel, o = {}) => (transkriptSuche(autor, { ...o, ...(wurzel ? { wurzel } : {}) }) || {}).f || null;
 // die Journale der jüngsten Macher dieses Geräts (der Leser des Koordinators): je Transkript mit Namen und Ziffer, die jüngsten `n`
 // → [{ name, ms, stufen }]
-function journaleJuengste(n = 6, wurzel = path.join(require("os").homedir(), ".claude", "projects")) {
+// (platz7 A150) `o.schmal`: DAS JOURNAL, DAS `journalNach`/`kopfDesLaufs` LESEN, ALS GEDÄCHTNIS AUF DER PLATTE (Schlüssel Pfad · mtime ·
+// Größe — er trägt jede Eingabe, die Datei ist wegwerfbar und nie falsch): ein beendeter Lauf wird einmal gelesen, nie wieder — bis hier
+// las jede Mappe und jedes Urteil von `lande` 40 ganze Transkripte und den Kopf jedes Transkripts des Geräts neu (20 s von 25 s)
+const JOURNAL_SCHMAL = Object.freeze({ datei: path.join(require("os").tmpdir(), "anazh-journal-schmal-v1.json") });
+const schmalAus = (stufen) => Object.assign((stufen || []).map((s) => ({ von: s.von, schale: s.schale ? { bash: s.schale.bash || 0 } : null })), stufen && stufen.lauf ? { lauf: { ...stufen.lauf } } : {}); // prettier-ignore
+const schmalZurueck = (x) => ({ ...x, stufen: Object.assign(x.stufen.slice(), x.lauf ? { lauf: x.lauf } : {}) });
+function journaleJuengste(n = 6, wurzel = path.join(require("os").homedir(), ".claude", "projects"), o = {}) {
     const alle = [];
+    const ged = (() => { if (!o.schmal) return null; try { return JSON.parse(fs.readFileSync(o.memo || JOURNAL_SCHMAL.datei, "utf8")); } catch { return { namen: {}, j: {} }; } })(); // prettier-ignore
+    if (ged) {
+        for (const p of fs.existsSync(wurzel) ? fs.readdirSync(wurzel) : [])
+            for (const s of (() => { try { return fs.readdirSync(path.join(wurzel, p)); } catch { return []; } })()) { // prettier-ignore
+                const S = path.join(wurzel, p, s, "subagents");
+                let a = [];
+                try {
+                    a = fs.readdirSync(S).filter((x) => x.endsWith(".jsonl"));
+                } catch {
+                    continue;
+                }
+                for (const x of a)
+                    try {
+                        const f = path.join(S, x), st = fs.statSync(f); // prettier-ignore
+                        alle.push({ f, ms: st.mtimeMs, size: st.size });
+                    } catch {}
+            }
+        // jung zuerst: der Name nur, bis n benannte Läufe stehen (der Kopf einer Datei ändert sich nie, sein Name steht im Gedächtnis)
+        const raus = [], namen = {}, j = {}; // prettier-ignore
+        for (const x of alle.sort((a, b) => b.ms - a.ms)) {
+            if (raus.length >= n) break;
+            let name = ged.namen[x.f];
+            if (name === undefined)
+                try {
+                    name = auftragName(x.f) || haushaltName(JSON.parse(fs.readFileSync(x.f.replace(/\.jsonl$/, ".meta.json"), "utf8")).description, ""); // prettier-ignore
+                } catch {
+                    name = "";
+                }
+            // gemerkt nur, was der Kopf entschied (eine noch unvollständige erste Zeile entscheidet nichts, `auftragName`)
+            if (ged.namen[x.f] !== undefined || auftragNamen.has(x.f)) namen[x.f] = name;
+            if (!(/\d$/.test(name) && !/^agent-/.test(name))) continue;
+            const k = `${x.ms} ${x.size}`;
+            let r = ged.j[x.f] && ged.j[x.f].k === k ? ged.j[x.f] : null;
+            if (!r) {
+                const z = fs.readFileSync(x.f, "utf8").split("\n");
+                const st = schmalAus(journalAus(z)), l = kontextLast(z); // prettier-ignore
+                r = { k, stufen: [...st], lauf: st.lauf || null, last: l ? { rufe: l.rufe, k40: l.k40, k80: l.k80 } : null, ausgang: laufAusgang(z) }; // prettier-ignore
+            }
+            j[x.f] = r;
+            raus.push(schmalZurueck({ name, ms: x.ms, ...r }));
+        }
+        try {
+            fs.writeFileSync(o.memo || JOURNAL_SCHMAL.datei, JSON.stringify({ namen, j }));
+        } catch {}
+        return raus;
+    }
     for (const p of fs.existsSync(wurzel) ? fs.readdirSync(wurzel) : [])
         for (const s of (() => { try { return fs.readdirSync(path.join(wurzel, p)); } catch { return []; } })()) { // prettier-ignore
             const S = path.join(wurzel, p, s, "subagents");
@@ -1388,6 +1440,17 @@ function haushaltSelbsttest() {
         }
         if (transkriptName(path.join(S, "b4.jsonl"), "Kette Glied 3 felswand", "x") !== "platz6") f.push("A134: transkriptName liest den Auftrag nicht");
         if (transkriptName(path.join(S, "b1.jsonl"), "platz6: A21", "x") !== "platz6") f.push("A134: ohne Auftrag gilt die Beschreibung nicht mehr");
+        // (platz7 A150) das schmale Journal trägt dieselben Zeilen wie das ganze, beim zweiten Ruf aus dem Gedächtnis, nach einem Schreiben neu
+        const M = path.join(W, "schmal.json");
+        const zeilenVon = (J) => JSON.stringify(journalNach(J, u, "platz6", u + 1e3).zeilen);
+        const voll = journaleJuengste(40, W), s1 = journaleJuengste(40, W, { schmal: true, memo: M }); // prettier-ignore
+        if (zeilenVon(voll) !== zeilenVon(s1) || voll.length !== s1.length) f.push(`A150: schmal ≠ ganz: ${zeilenVon(s1)} ≠ ${zeilenVon(voll)}`);
+        const G = JSON.parse(fs.readFileSync(M, "utf8")), b5 = path.join(S, "b5.jsonl"); // prettier-ignore
+        G.j[b5].ausgang = "gemerkt";
+        fs.writeFileSync(M, JSON.stringify(G));
+        if ((journaleJuengste(40, W, { schmal: true, memo: M }).find((j) => j.name === "platz5") || {}).ausgang !== "gemerkt") f.push("A150: der zweite Ruf las das Transkript neu statt das Gedächtnis");
+        fs.utimesSync(b5, (u + 5) / 1000, (u + 5) / 1000);
+        if ((journaleJuengste(40, W, { schmal: true, memo: M }).find((j) => j.name === "platz5") || {}).ausgang === "gemerkt") f.push("A150: ein geschriebenes Transkript galt aus dem alten Gedächtnis");
         fs.rmSync(W, { recursive: true, force: true });
     }
     const z = (id, ts, model, u) => JSON.stringify({ type: "assistant", timestamp: new Date(ts).toISOString(), message: { id, model, usage: u } }); // prettier-ignore
