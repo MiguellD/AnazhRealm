@@ -39,10 +39,10 @@
     };
     // das Feld: eben, offen, die Ecken im Satz des Chunk-Bodens
     // `mitte`/`halb`/`teilung`: derselbe Satz als Fleck um einen Ort (die Lava als Werk der Reihe, `lavaFleck`)
-    const feld = (wirt, mitte = [0, 0], halb = FELD.halb, teilung = FELD.teilung) => {
+    const feld = (wirt, mitte = [0, 0], halb = FELD.halb, teilung = FELD.teilung, halbZ = halb, teilungZ = teilung) => {
         const T = window.THREE;
         const A = wirt.constructor;
-        const geo = new T.PlaneGeometry(2 * halb, 2 * halb, teilung, teilung);
+        const geo = new T.PlaneGeometry(2 * halb, 2 * halbZ, teilung, teilungZ);
         geo.rotateX(-Math.PI / 2);
         geo.translate(mitte[0], 0, mitte[1]);
         const n = geo.attributes.position.count;
@@ -63,6 +63,9 @@
             zunge[i] = globalThis.__gelaendeCore.schneeZunge(L, geo.attributes.position.getX(i), geo.attributes.position.getZ(i));
         geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
         geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(zunge.length), 1)); // ohne felsStoff: kein Moos (B15)
+        // das Ziel des Geomorphs ist die Lage selbst: ohne `aMorphTarget` zog der Stoff jede Ecke jenseits der Stufen-Grenze nach (0,0,0)
+        // (`_bodenStufenKnoten` f > 0 ab `stufeBis` um das Auge der Stufen) — ein Fleck fern der Mitte fiel zu einem Keil zusammen
+        geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(geo.attributes.position.array), 3));
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
         m.name = "boden-feld";
         m.position.y = 0.002;
@@ -687,6 +690,48 @@
             dk.geometry.computeBoundingSphere();
             STUDIO.szene.add(dk);
             stand.lava.decke = { hMax: +S.dh.toFixed(3), ecken: DP.count };
+        }
+        // (C8 platz5) DER HANG UNTER DER ZUNGE: das Gefälle `hangH` als Körper (Chunk-Stoff, Netz 0,5 × 1 m) von 15 m über dem Schlot
+        // bis 25 m unter der Front, ±30 m quer, sein tiefster Punkt 0,2 m über dem Feld der Bühne — die Zunge liegt sichtbar AM Hang,
+        // die Kamera sieht sie schräg von unten entlang der Rinne (Koordinator 15.12.: „auf der Ebene ist die Zunge ein Lineal“)
+        for (let o; (o = STUDIO.szene.getObjectByName("boden-lava-hang")); ) {
+            STUDIO.szene.remove(o);
+            o.geometry.dispose();
+        }
+        if (zg && strom.hang > 0) {
+            const b = zg.b;
+            const iF = Math.min(b.length / 2 - 1, Math.round(zg.L / Math.hypot(b[2] - b[0], b[3] - b[1])));
+            const F = [b[2 * iF], b[2 * iF + 1]];
+            // der Hang trägt die GANZE Zunge: von 15 m über dem Schlot bis 25 m unter der Front, quer ±30 m um ihre Mitte, 1 m längs
+            let [z0, xs] = [F[1], 0];
+            for (let i = 0; i <= iF; i++) ((z0 = Math.min(z0, b[2 * i + 1])), (xs += b[2 * i]));
+            const [mx, z1] = [xs / (iF + 1), F[1] + 25];
+            z0 -= 15;
+            const hg = feld(wirt, [mx, (z0 + z1) / 2], 30, 120, (z1 - z0) / 2, Math.ceil(z1 - z0));
+            hg.name = "boden-lava-hang";
+            hg.position.y = 0;
+            const [HP, HN, HZ] = ["position", "normal", "aNormalZiel"].map((k) => hg.geometry.attributes[k]);
+            let lo = Infinity;
+            for (let i = 0; i < HP.count; i++) lo = Math.min(lo, hangH(HP.getX(i), HP.getZ(i)));
+            const off = 0.2 - lo;
+            for (let i = 0; i < HP.count; i++) {
+                const [x, z] = [HP.getX(i), HP.getZ(i)];
+                const [gx, gz] = [(hangH(x + 0.1, z) - hangH(x - 0.1, z)) / 0.2, (hangH(x, z + 0.1) - hangH(x, z - 0.1)) / 0.2];
+                const l = Math.hypot(gx, 1, gz);
+                HP.setY(i, hangH(x, z) + off);
+                HN.setXYZ(i, -gx / l, 1 / l, -gz / l);
+                if (HZ) HZ.setXYZ(i, -gx / l, 1 / l, -gz / l);
+            }
+            HP.needsUpdate = HN.needsUpdate = true;
+            if (HZ) HZ.needsUpdate = true;
+            hg.geometry.attributes.aMorphTarget.array.set(HP.array); // das Ziel des Geomorphs folgt der gehobenen Lage
+            hg.geometry.attributes.aMorphTarget.needsUpdate = true;
+            hg.geometry.computeBoundingSphere();
+            // der Hang ist das Werk der Reihe, solange er steht: der Grund der Bühne legt sich an seinen Fuß, Sonne und Schatten um ihn
+            hg.userData.werk = { kind: "lava", preset: "zunge", seed: Math.round(alter) };
+            STUDIO.szene.add(hg);
+            window.__g = hg;
+            stand.lava.hang ={ front: F.map((v) => +v.toFixed(1)), off: +off.toFixed(2), yFront: +(hangH(F[0], F[1]) + off).toFixed(2) };
         }
         STUDIO.wecke();
         return stand.lava;
