@@ -303,10 +303,11 @@ const stundeZeile = (o) => o && o.stunde && o.stunde.zeile && console.log(o.stun
 const bildLast = (a) => ({
         vorher: vorherHimmel(opt("--vorher")),
         px: a[0],
-        py: a[1],
+        // (platz6 A134) das Höhen-Wort der Tür auf JEDEM Weg zum Bild: `boden+5` → `+5` (blick-befehl hoeheWort)
+        py: WERKBANK_NAMEN.hoeheWort(a[1]),
         pz: a[2],
         lx: a[3],
-        ly: a[4],
+        ly: WERKBANK_NAMEN.hoeheWort(a[4]),
         lz: a[5],
         datei: opt("--datei"),
         uhr: stundeWort() == null ? null : stundeWort() / 24,
