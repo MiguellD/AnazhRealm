@@ -3505,7 +3505,9 @@ class AnazhRealm_bild_sicht {
         let fr = st.fernRing;
         // der Sicht-Regler (chunkRingRadius) verschiebt die Schale-1-Kante → Neubau
         const targetRing = Math.max(1, Math.min(12, st.chunkRingRadius || 4));
-        if (fr && fr.builtRing !== targetRing) {
+        // eine Gelände-Form kam, ging oder rückte (Saat, Welt-Tausch) → ihre Schale um den Schlot neu (`_fernRingEnsure`)
+        const formSchluessel = AnazhRealm._fernRingFormSchluessel(this._fernRingFormen(null));
+        if (fr && (fr.builtRing !== targetRing || fr.formSchluessel !== formSchluessel)) {
             this._fernRingDispose();
             fr = null;
         }
@@ -3523,6 +3525,7 @@ class AnazhRealm_bild_sicht {
             dx * dx + dz * dz > R2 &&
             G &&
             G.builtRing === fr.builtRing &&
+            G.formSchluessel === fr.formSchluessel &&
             (playerPos.x - G.anchorX) ** 2 + (playerPos.z - G.anchorZ) ** 2 <= R2
         ) {
             this._fernRingNetzeWeg(fr);
