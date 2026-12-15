@@ -393,7 +393,10 @@ function studioZugZeile(o, tuer, code, patch) {
     // ROT aus Last oder Maß bleibt eine Zahl im Bericht. Kubernetes Probes 2024: liveness ≠ startup, Startfenster 30 × 10 s = 300 s
     // (platz5 A134, Halte-Liste) ein toter Zug trägt seinen Grund (`tot`): die Wand nennt ihn, statt „lebte NICHT“ ohne Täter
     const lebt = !!o.bild && !(o.fehler || []).length;
-    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt, ...(lebt ? {} : { tot: String((o.fehler || [])[0] || "kein Bild").slice(0, 240) }), urteil: o.urteil || null, zugMs: o.zugMs ?? null, studioCode: code, patch: patch || {}, ...(o.rahmenMotiv ? { rahmen: o.rahmenMotiv } : {}) }; // prettier-ignore
+    // (platz8 A134) ohne Bild heißt der Grund „Studio gab kein Bild“, gefolgt von der EINEN Zeile des Halters — nie ein leeres Blatt der Mappe
+    const erst = (o.fehler || []).find((x) => /Studio gab kein Bild/.test(x)) || (o.fehler || [])[0];
+    const tot = o.bild ? erst : `Studio gab kein Bild${erst ? `: ${String(erst).replace(/^.*?Studio gab kein Bild:\s*/, "")}` : " (der Halter nannte keinen Grund)"}`; // prettier-ignore
+    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt, ...(lebt ? {} : { tot: String(tot).slice(0, 240) }), urteil: o.urteil || null, zugMs: o.zugMs ?? null, studioCode: code, patch: patch || {}, ...(o.rahmenMotiv ? { rahmen: o.rahmenMotiv } : {}) }; // prettier-ignore
 }
 // (rein) DER BELEG NENNT, WAS DAS STUDIO LUD (platz5 A134, Fund ad066c181c: der Mesh-Kopf und sukzession fielen an der Wand der Ankunft —
 // phyto-core.js und phyto-wald.js liegen an der Wurzel, der Beleg las nur stamm/ · worlds/ · artifacts/entwurf/, kein Kopf mit

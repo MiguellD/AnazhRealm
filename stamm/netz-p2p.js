@@ -3603,9 +3603,27 @@ class AnazhRealm_netz_p2p {
         const art = F && was === F.faden ? "faden" : /[./]/.test(was) ? "stamm" : "kern";
         const id = `${R.peerId}-${++Z.id}`;
         const t = Date.now();
+        // (platz8 A134) DER SHA IN SCHEIBEN (Folge 1e443557b7: der sha256 eines Buchs von 725 k Zeichen hielt das Bild des Tauschs
+        // „nach 72 ms“, am Stück an der Meister-Welt 37–62 ms): die Texte sind jetzt gelesen, der Hash läuft in Scheiben ≤ 8 ms nach
+        // dem Bild des Tauschs, erst dann fährt der Zug; der Wurf des Senders steht laut wie vorher
         const t0 = performance.now();
-        const zug = neu.slice(0, ZG.dateienMax).map(([d, text], j) => ({ type: "zug-stueck", pv: ZG.pv, id, art, was, t, k: Math.min(neu.length, ZG.dateienMax), j, d, sha: AnazhRealm.zugSha(text), text })); // prettier-ignore
-        Z.n.msSha = Math.round(performance.now() - t0);
+        const teile = neu.slice(0, ZG.dateienMax);
+        const scheibe = {};
+        (async () => {
+            const shas = [];
+            for (const [, text] of teile) shas.push(await AnazhRealm.zugShaScheiben(text, 8, scheibe).then((h) => ((Z.n.msShaScheibe = Math.max(Z.n.msShaScheibe || 0, scheibe.ms)), h))); // prettier-ignore
+            Z.n.msSha = Math.round(performance.now() - t0);
+            this._zugFaehrt(Z, ZG, neu, teile.map(([d, text], j) => ({ type: "zug-stueck", pv: ZG.pv, id, art, was, t, k: teile.length, j, d, sha: shas[j], text }))); // prettier-ignore
+        })().catch((e) =>
+            this._bruchMelden(`ZUG ${was}: der Sender warf — ${String((e && e.message) || e).slice(0, 200)}`)
+        );
+    }
+    // der Zug nach seinem sha256: Sieb, Abgang auf der Uhr des Senders, Stücke an die Geschwister
+    _zugFaehrt(Z, ZG, neu, zug) {
+        const was = zug.length ? zug[0].was : "?";
+        const art = zug.length ? zug[0].art : "?";
+        const id = zug.length ? zug[0].id : "?";
+        const t = zug.length ? zug[0].t : Date.now();
         const falsch = zug.find((x) => !AnazhRealm.zugSieb({ ...x, i: 0, n: 1, teil: "" }));
         if (falsch || neu.length > ZG.dateienMax)
             return this._bruchMelden(`ZUG ${was}: ${falsch ? `die Datei „${String(falsch.d).slice(0, 80)}“ besteht das Sieb nicht` : `${neu.length} Dateien > ${ZG.dateienMax}`} — der Zug fährt nicht, die anderen Geräte holen das Buch aus git (stamm/netz-p2p.js _zugNachTausch)`); // prettier-ignore
@@ -4259,29 +4277,52 @@ AnazhRealm.zugSha = (() => {
     const K = P.map((p) => ((Math.cbrt(p) % 1) * 4294967296) | 0);
     const H = P.slice(0, 8).map((p) => ((Math.sqrt(p) % 1) * 4294967296) | 0);
     const W = new Int32Array(64);
-    return (text) => {
+    const KI = Int32Array.from(K);
+    // (A134) OHNE ZUTEILUNG JE RUNDE: die Destrukturierung `[k, g, …] = […]` baute je Runde eine Liste (750 k Runden je Buch von
+    // 725 k Zeichen) — der Sammler hielt das Bild des Senders 19–98 ms in node, 25–174 ms an der Meister-Welt (Folge 1e443557b7:
+    // studio-bruecke.js „nach 72 ms“); jetzt nur Locals und EIN Puffer. Band: RAIL (Google 2020) 50 ms je Aufgabe
+    // DER LAUF IN SCHEIBEN: die Rechnung ist EIN Generator, er hält nach je 64 Ki Zeichen und 64 KiB Blöcken an; `zugSha` fährt ihn am
+    // Stück, `zugShaScheiben` gibt zwischen den Scheiben das Bild frei (an der Meister-Welt bei 13 Bildern/s am Stück noch 37–62 ms)
+    function* lauf(text) {
         const s = String(text);
-        const u = new Uint8Array(s.length * 3 + 72);
+        const u = new Uint8Array(((s.length * 3 + 9 + 63) >> 6) << 6);
         let n = 0;
         for (let i = 0; i < s.length; i++) {
+            if ((i & 0xffff) === 0xffff) yield;
             let c = s.charCodeAt(i);
             if (c >= 0xd800 && c < 0xe000) {
                 const d = c < 0xdc00 ? s.charCodeAt(i + 1) : 0;
-                if (d >= 0xdc00 && d < 0xe000) [c, i] = [0x10000 + ((c - 0xd800) << 10) + (d - 0xdc00), i + 1];
-                else c = 0xfffd;
+                if (d >= 0xdc00 && d < 0xe000) {
+                    c = 0x10000 + ((c - 0xd800) << 10) + (d - 0xdc00);
+                    i++;
+                } else c = 0xfffd;
             }
             if (c < 0x80) u[n++] = c;
-            else if (c < 0x800) [u[n++], u[n++]] = [0xc0 | (c >> 6), 0x80 | (c & 63)];
-            else if (c < 0x10000) [u[n++], u[n++], u[n++]] = [0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)];
-            else [u[n++], u[n++], u[n++], u[n++]] = [0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)]; // prettier-ignore
+            else if (c < 0x800) {
+                u[n++] = 0xc0 | (c >> 6);
+                u[n++] = 0x80 | (c & 63);
+            } else if (c < 0x10000) {
+                u[n++] = 0xe0 | (c >> 12);
+                u[n++] = 0x80 | ((c >> 6) & 63);
+                u[n++] = 0x80 | (c & 63);
+            } else {
+                u[n++] = 0xf0 | (c >> 18);
+                u[n++] = 0x80 | ((c >> 12) & 63);
+                u[n++] = 0x80 | ((c >> 6) & 63);
+                u[n++] = 0x80 | (c & 63);
+            }
         }
         const ende = ((n + 9 + 63) >> 6) << 6;
         u[n] = 0x80;
         const hoch = Math.floor(n / 0x20000000);
         const tief = (n << 3) >>> 0;
-        for (let i = 0; i < 4; i++) [u[ende - 8 + i], u[ende - 4 + i]] = [(hoch >>> (24 - 8 * i)) & 255, (tief >>> (24 - 8 * i)) & 255]; // prettier-ignore
-        const h = H.slice();
+        for (let i = 0; i < 4; i++) {
+            u[ende - 8 + i] = (hoch >>> (24 - 8 * i)) & 255;
+            u[ende - 4 + i] = (tief >>> (24 - 8 * i)) & 255;
+        }
+        let [h0, h1, h2, h3, h4, h5, h6, h7] = H;
         for (let o = 0; o < ende; o += 64) {
+            if (o && (o & 0xffff) === 0) yield;
             for (let i = 0; i < 16; i++) W[i] = (u[o + 4 * i] << 24) | (u[o + 4 * i + 1] << 16) | (u[o + 4 * i + 2] << 8) | u[o + 4 * i + 3]; // prettier-ignore
             for (let i = 16; i < 64; i++) {
                 const a = W[i - 15];
@@ -4290,17 +4331,58 @@ AnazhRealm.zugSha = (() => {
                 const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
                 W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
             }
-            let [a, b, c, d, e, f, g, k] = h;
+            let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, k = h7; // prettier-ignore
             for (let i = 0; i < 64; i++) {
-                const t1 = (k + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0; // prettier-ignore
+                const t1 = (k + (((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))) + ((e & f) ^ (~e & g)) + KI[i] + W[i]) | 0; // prettier-ignore
                 const t2 = ((((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))) + ((a & b) ^ (a & c) ^ (b & c))) | 0; // prettier-ignore
-                [k, g, f, e, d, c, b, a] = [g, f, e, (d + t1) | 0, c, b, a, (t1 + t2) | 0];
+                k = g;
+                g = f;
+                f = e;
+                e = (d + t1) | 0;
+                d = c;
+                c = b;
+                b = a;
+                a = (t1 + t2) | 0;
             }
-            [a, b, c, d, e, f, g, k].forEach((x, i) => (h[i] = (h[i] + x) | 0));
+            h0 = (h0 + a) | 0;
+            h1 = (h1 + b) | 0;
+            h2 = (h2 + c) | 0;
+            h3 = (h3 + d) | 0;
+            h4 = (h4 + e) | 0;
+            h5 = (h5 + f) | 0;
+            h6 = (h6 + g) | 0;
+            h7 = (h7 + k) | 0;
         }
-        return h.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
+        return [h0, h1, h2, h3, h4, h5, h6, h7].map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
+    }
+    const sha = (text) => {
+        const g = lauf(text);
+        let r = g.next();
+        while (!r.done) r = g.next();
+        return r.value;
     };
+    sha.lauf = lauf;
+    return sha;
 })();
+// derselbe Lauf in Scheiben von höchstens `ms` (Vorgabe 8) im Faden: zwischen zwei Scheiben steht ein Bild frei (`setTimeout` 0) →
+// Promise des Hex; `aus.ms` trägt die längste Scheibe. Band: RAIL (Google 2020) 50 ms je Aufgabe, React Scheduler frameYieldMs 5
+AnazhRealm.zugShaScheiben = async (text, ms = 8, aus = null) => {
+    const g = AnazhRealm.zugSha.lauf(text);
+    let a = performance.now();
+    let r = g.next();
+    let laengste = 0;
+    while (!r.done) {
+        const t = performance.now();
+        if (t - a >= ms) {
+            laengste = Math.max(laengste, t - a);
+            await new Promise((ok) => setTimeout(ok, 0));
+            a = performance.now();
+        }
+        r = g.next();
+    }
+    if (aus) aus.ms = Math.round(Math.max(laengste, performance.now() - a));
+    return r.value;
+};
 // die Stücke eines Texts (gefügt mit join("") wieder derselbe Text)
 AnazhRealm.zugStuecke = (text, n) => {
     const s = String(text);

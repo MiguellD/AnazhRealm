@@ -378,6 +378,9 @@ function landeSelbsttest() {
                 // LANGSAM IST NICHT TOT (A27): GRÜN mit Bild lebt · ROT aus Last nach 108 s mit Bild lebt, die Zeit steht als Zahl · ein Fehler oder kein Bild ist tot
                 const Lz = (o) => studioZugZeile({ ...zug, ...o }, 4473, { [G]: b1 }, {});
                 if (!Lz({}).lebt || !Lz({ urteil: "ROT", zugMs: 108000, fehler: [] }).lebt || Lz({ urteil: "ROT", zugMs: 108000 }).zugMs !== 108000 || Lz({ fehler: ["eval brach"] }).lebt || Lz({ bild: null }).lebt) f.push("der Studio-Zug lebt nach dem Urteil statt nach Bild und Fehler — ein langsamer Zug mit Bild hiess tot (C56)"); // prettier-ignore
+                // (platz8 A134) OHNE BILD HÄLT „Studio gab kein Bild“ mit der Zeile des Halters, auch ohne Fehler; mit Bild bleibt der erste Fehler
+                const kb = Lz({ bild: null, fehler: ["[konsole] laut", "Sicht a: Studio gab kein Bild: kein Abzug — Stufe GPU-Rückweg"] }).tot;
+                if (kb !== "Studio gab kein Bild: kein Abzug — Stufe GPU-Rückweg" || Lz({ bild: null }).tot !== "Studio gab kein Bild (der Halter nannte keinen Grund)" || Lz({ fehler: ["eval brach"] }).tot !== "eval brach") f.push(`der tote Zug ohne Bild heißt nicht „Studio gab kein Bild“: ${kb}`); // prettier-ignore
                 // DER TOTE ZUG NENNT SEINEN GRUND (platz5 A134): der Halt der Bild-Wand trägt den ersten Fehler des Halters, nie nur „lebte NICHT“
                 if (!/nicht aus maske\.png/.test(Lz({ fehler: ["ENTWURF felswand: der Umriss der Referenz kam aus ?, nicht aus maske.png (keine Datei)"] }).tot || "") || "tot" in Lz({})) f.push("der tote Studio-Zug verschweigt seinen Grund (buendel C14: FEHLER ENTWURF ohne maske.png hiess nur „lebte NICHT“)"); // prettier-ignore
                 fs.mkdirSync(path.join(gast, "artifacts", "werkbank"), { recursive: true });
