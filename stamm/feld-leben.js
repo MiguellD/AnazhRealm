@@ -1717,7 +1717,10 @@ class AnazhRealm_feld_leben {
                     }
                     append(["chat.befehl.reise.heim", { welt: String(ht.label || ht.weltId.slice(0, 8)) }]);
                     if (!this.switchToWorld(ht.weltId, { reload: true }))
-                        append(["chat.befehl.welt.wechsel-verweigert"]);
+                        return void append(["chat.befehl.welt.wechsel-verweigert"]);
+                    // (platz6 A134) der Lauf des Satzes IST der Wechsel (`erwacht`, speicher-laden `_weltWechsel`): bis hier endete er
+                    // vor ihm, `satz 'reise heim'` las die Lage der alten Welt (−22, 170 → −22, 170 nach 2,6 s) und hieß falsch rot
+                    return this.erwacht;
                 },
             },
             {
