@@ -4295,6 +4295,12 @@ class AnazhRealm_kreatur_leben {
                         this._bruchMelden(
                             `STADIEN: ${lesbar} — Täter tetrapoda-core.js ZERFALL.zerfallStufe · kreatur-leben.js _kadaverLeib`
                         );
+                    // DER NERV DER AUFLÖSUNG (Z.vorlageHaelt, Karis 2021): keine Vorlage trägt mehr Dreiecke, als ihre Instanz Pixel deckt
+                    const aufloesung = Z.vorlageHaelt(B.vorlagen);
+                    if (aufloesung)
+                        this._bruchMelden(
+                            `AUFLÖSUNG: ${aufloesung} — Täter tetrapoda-core.js ZERFALL.build · eiVorlage · madenVorlage · fliegenVorlage`
+                        );
                     return Z.zeichne({ d, q: B.q, schichten: B.schichten, vorlagen: B.vorlagen }, knoten);
                 })
                 .then((w) => this._kadaverLeibSetzen(creature, KF, w.gruppe, schluessel))

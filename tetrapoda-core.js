@@ -9810,19 +9810,21 @@
                 const ox = bx + Math.cos(ww) * rr, oy = by + Math.sin(ww) * rr * 0.8;
                 const F = eiOrt(d, o, ox, oy);
                 const rn = rr / (Rb * 1.25);
-                const hoehe = (0.0016 * Math.sqrt(Math.max(0, 1 - rn * rn)) + Hh * 0.4) * Math.pow(R(), 0.6) + 0.00017;
+                const hmax = 0.0016 * Math.sqrt(Math.max(0, 1 - rn * rn)) + Hh * 0.4, hoehe = hmax * Math.pow(R(), 0.6) + 0.00017;
                 const ang = bundelRichtung + (R() - 0.5) * 0.9, ca = Math.cos(ang), sa = Math.sin(ang);
                 const t = norm([F.tu[0] * ca + F.tp[0] * sa, F.tu[1] * ca + F.tp[1] * sa, F.tu[2] * ca + F.tp[2] * sa]);
                 const tilt = (R() - 0.5) * 1.4;
                 const dir = norm([t[0] + F.n[0] * tilt, t[1] + F.n[1] * tilt, t[2] + F.n[2] * tilt]);
                 const X = norm(kreuz(dir, F.n)), Z = norm(kreuz(X, dir));
                 const lang = 0.0013 * (0.93 + R() * 0.14) * L8.s, dick = 0.00032 * (0.9 + R() * 0.2) * (hatched ? 0.62 : 1) * L8.s;
+                // wie bei den Maden: unter 2 px Dicke zeigt der Haufen nur seine oberste Lage, die Eier darunter fallen
+                if (dick < (2 * d.L) / (1000 * q) && hmax - hoehe > dick) continue;
                 matrix(M, n * 16, mal(X, dick), mal(dir, lang), mal(Z, dick * (hatched ? 0.6 : 1)), [F.p[0] + F.n[0] * hoehe, F.p[1] + F.n[1] * hoehe, F.p[2] + F.n[2] * hoehe]);
                 leer[n] = hatched ? 1 : 0; if (hatched) geschlüpft++; n++;
               }
             }
           });
-          return { matrizen: M.slice(0, n * 16), leer: leer.slice(0, n), n, gesamt: ges, geschlüpft, anteil };
+          return { matrizen: M.slice(0, n * 16), leer: leer.slice(0, n), n, gesamt: ges, geschlüpft, anteil, s: L8.s };
         }
 
         // ---------- Schicht: Maden (geschlüpfte Larven, Länge aus Grad-Stunden) ----------
@@ -9836,7 +9838,9 @@
             const o = ORTE[g.ort], len = d.madenLaenge(g.gs), dia = len * 0.2;
             const nO = proOrt[g.ort];
             const Rm = Math.sqrt(nO * len * dia / (0.75 * Math.max(1, Math.min(4, len / 0.004))) / Math.PI) * 1.2 + 0.004;
-            const L8 = lichten(d, q, anteil, len);
+            // die Larve ist ein Strich: sie bleibt ganz, solange ihre DICKE einen Pixel deckt; unter 2 px Dicke sieht das Auge
+            // von der Masse nur die oberste Lage, die Lagen darunter fallen (sie deckten im Bild nichts)
+            const L8 = lichten(d, q, anteil, dia), Lg = Math.min(3, len / 0.004), deckt = dia * L8.s < (2 * d.L) / (1000 * q);
             for (let e = 0; e < EI_JE_GELEGE * 0.8; e++) {
               if (R() > L8.bleibt) continue;
               const rr = Rm * Math.sqrt(R()), ww = R() * Math.PI * 2;
@@ -9846,7 +9850,8 @@
               const kopfab = len > 0.006 ? 0.4 + R() * 0.8 : (R() - 0.5) * 0.3; // große Larven fressen kopfüber in der Masse
               const dir = norm([t[0] - F.n[0] * kopfab, t[1] - F.n[1] * kopfab, t[2] - F.n[2] * kopfab]);
               const X = norm(kreuz(dir, F.n)), Z = norm(kreuz(X, dir));
-              const l = len * (0.85 + R() * 0.3) * L8.s, lage = R() * Math.min(3, len / 0.004) * dia;
+              const l = len * (0.85 + R() * 0.3) * L8.s, lage = R() * Lg * dia;
+              if (deckt && lage < (Lg - 1) * dia) continue;
               const m16 = new Float32Array(16);
               matrix(m16, 0, mal(X, l * 0.2), mal(dir, l), mal(Z, l * 0.2), [F.p[0] + F.n[0] * (lage + dia * 0.4), F.p[1] + F.n[1] * (lage + dia * 0.4), F.p[2] + F.n[2] * (lage + dia * 0.4)]);
               M.push(m16); laengen.push(l); n++;
@@ -9998,27 +10003,32 @@
           }
           return { position: new Float32Array(p), uv: new Float32Array(uv), normal: new Float32Array(n), tangent: new Float32Array(tg), index: new Uint32Array(i) };
         }
-        function eiVorlage() { const m = netz(); ellipsoid(m, [0, 0, 0], [0, 0.5, 0], [0.5, 0, 0], [0, 0, 0.5], 8, 8, 0, 0); return fertig(m); }
-        function madenVorlage() { // Made: Kopf spitz (vorn, +y), hinten stumpf, 12 Segmente mit Wülsten
-          const m = netz();
-          gitter(m, 36, 10, true, (a, b) => {
-            const y = a - 0.5, seg = 0.06 * Math.max(0, Math.cos(a * Math.PI * 24)) ** 4;
+        // Auflösung nach dem Bild: lpx = Länge der größten Instanz in Pixeln, ein Knoten je 2 px des Umrisses (Kantenziel der
+        // adaptiven Tessellierung; Karis 2021, Nanite: ≈ 1 Dreieck je Pixel) — voll erst, wo das Ding so groß im Bild steht
+        const knoten = (lpx, voll, min) => Math.max(min, Math.min(voll, Math.ceil(lpx / 2)));
+        function eiVorlage(lpx = Infinity) { const m = netz(); ellipsoid(m, [0, 0, 0], [0, 0.5, 0], [0.5, 0, 0], [0, 0, 0.5], knoten(lpx, 8, 2), knoten(lpx * 0.8, 8, 3), 0, 0); return fertig(m); }
+        function madenVorlage(lpx = Infinity) { // Made: Kopf spitz (vorn, +y), hinten stumpf, 12 Segmente mit Wülsten
+          const m = netz(), nA = knoten(lpx, 36, 2), wulst = nA >= 24 ? 0.06 : 0; // 12 Wülste brauchen 2 Knoten je Segment
+          gitter(m, nA, knoten(lpx * 0.63, 10, 3), true, (a, b) => {
+            const y = a - 0.5, seg = wulst * Math.max(0, Math.cos(a * Math.PI * 24)) ** 4;
             const r = 0.5 * Math.pow(Math.sin(Math.PI * Math.min(1, a * 0.95 + 0.04)), 0.45) * (1 - 0.55 * glatt(0.55, 1, a)) * (1 + seg);
             const w = b * Math.PI * 2;
             punkt(m, [Math.cos(w) * r, y, Math.sin(w) * r * 0.9], [Math.cos(w), 0, Math.sin(w)], a, 0, [0, 1, 0], 0, a, b);
           });
           return fertig(m);
         }
-        function fliegenVorlage() { // in mm, x vorn, z oben; Füße bei z = 0
-          const m = netz();
-          ellipsoid(m, [-1.9, 0, 1.55], [2.7, 0, 0], [0, 2.05, 0], [0, 0, 1.35], 14, 18, 0, 0);    // Hinterleib
-          ellipsoid(m, [1.4, 0, 1.75], [1.9, 0, 0], [0, 1.6, 0], [0, 0, 1.45], 14, 18, 0, 0);     // Thorax
-          ellipsoid(m, [3.55, 0, 1.75], [0.95, 0, 0], [0, 1.95, 0], [0, 0, 1.45], 10, 16, 0, 0);  // Kopf
-          for (const s of [1, -1]) ellipsoid(m, [3.75, s * 1.05, 1.95], [0.75, 0, 0], [0, 0.85, 0], [0, 0, 1.2], 10, 14, 0, 1); // Komplexaugen
+        function fliegenVorlage(lpx = Infinity) { // in mm, x vorn, z oben; Füße bei z = 0; voll ab 60 px Länge, Beine ab 16, Borsten ab 40
+          const m = netz(), f = Math.min(1, lpx / 60), kn = (n) => Math.max(3, Math.ceil(n * f));
+          ellipsoid(m, [-1.9, 0, 1.55], [2.7, 0, 0], [0, 2.05, 0], [0, 0, 1.35], kn(14), kn(18), 0, 0);    // Hinterleib
+          ellipsoid(m, [1.4, 0, 1.75], [1.9, 0, 0], [0, 1.6, 0], [0, 0, 1.45], kn(14), kn(18), 0, 0);     // Thorax
+          ellipsoid(m, [3.55, 0, 1.75], [0.95, 0, 0], [0, 1.95, 0], [0, 0, 1.45], kn(10), kn(16), 0, 0);  // Kopf
+          for (const s of [1, -1]) ellipsoid(m, [3.75, s * 1.05, 1.95], [0.75, 0, 0], [0, 0.85, 0], [0, 0, 1.2], kn(10), kn(14), 0, 1); // Komplexaugen
+          if (lpx < 16) return fertig(m);
           for (const [x, y0, sp] of [[2.4, 0.6, 0.7], [1.3, 0.8, 0.1], [0.4, 0.7, -0.6]]) for (const s of [1, -1]) {
             const P = [[x, s * y0, 0.9], [x + sp * 0.8, s * (y0 + 1.6), 1.7], [x + sp * 1.6, s * (y0 + 2.6), 0.6], [x + sp * 2.1, s * (y0 + 3.0), 0.02]];
             rohr(m, P, [0.2, 0.17, 0.12, 0.09], 10, 6, () => ({ ton: 0, stoff: 2, lang: 0 }));
           }
+          if (lpx < 40) return fertig(m);
           const R = zufall(77);
           for (let k = 0; k < 26; k++) { // Makrochaeten auf Thorax-Rücken
             const x = 0.2 + R() * 2.4, y = (R() - 0.5) * 2.4, z = 1.75 + 1.45 * Math.sqrt(Math.max(0, 1 - ((x - 1.4) / 1.9) ** 2 - (y / 1.6) ** 2)) - 0.05;
@@ -10100,8 +10110,23 @@
           const boden = nurWerk ? null : baueBoden(d, q);
           const kruemel = nurWerk ? null : baueKruemel(d, q, R);
           const streu = nurWerk ? null : baueStreu(d, q, R);
+          const px = (1000 * q) / d.L, madeL = maden.laengen.reduce((a, l) => Math.max(a, l), 0);
+          const lpx = { ei: 0.0014 * eier.s * px, made: madeL * px, fliege: 0.0101 * px }, mit = (v, l) => Object.assign(v, { lpx: l });
           return { d, q, schichten: { boden, kruemel, streu, leib, haare, eier, maden, fliegen },
-            vorlagen: { haar: haarVorlage(), ei: eiVorlage(), made: madenVorlage(), fliege: fliegenVorlage(), fluegel: fluegelVorlage(), kruemel: nurWerk ? null : kruemelVorlage(p.saat) } };
+            vorlagen: { haar: haarVorlage(), ei: mit(eiVorlage(lpx.ei), lpx.ei), made: mit(madenVorlage(lpx.made), lpx.made), fliege: mit(fliegenVorlage(lpx.fliege), lpx.fliege), fluegel: fluegelVorlage(), kruemel: nurWerk ? null : kruemelVorlage(p.saat) } };
+        }
+        // DER NERV DER AUFLÖSUNG: eine Vorlage trägt nie mehr Dreiecke, als ihre größte Instanz Pixel deckt (lpx², Karis 2021, Nanite:
+        // ≈ 1 Dreieck je Pixel), über dem Boden ihrer kleinsten Form — ein Grund bei Bruch, sonst null; die Böden rechnet er einmal
+        let vorlageBoden = null;
+        function vorlageHaelt(vorlagen) {
+          if (!vorlageBoden) vorlageBoden = { ei: eiVorlage(0).index.length / 3, made: madenVorlage(0).index.length / 3, fliege: fliegenVorlage(0).index.length / 3 };
+          for (const k of ['ei', 'made', 'fliege']) {
+            const v = vorlagen && vorlagen[k];
+            if (!v || !(v.lpx >= 0)) return 'Vorlage ' + k + ' ohne Pixel-Länge';
+            const tris = v.index.length / 3, soll = vorlageBoden[k] + v.lpx * v.lpx;
+            if (tris > soll) return 'Vorlage ' + k + ' ' + tris + ' Dreiecke > ' + Math.round(soll) + ' bei ' + v.lpx.toFixed(1) + ' px';
+          }
+          return null;
         }
 
         function lehren(p) {
@@ -10309,7 +10334,7 @@
         // DIE SICHT DER SEITE (Meter, Grad): die Kamera, aus der der Entwurf sich zeigt — die Bühne stellt ihre Kamera daraus, die Welt ihr Auge
         const SICHT = { ort: [0.05, 0.66, 0.31], ziel: [0.01, 0.02, 0.01], fov: 27 };
 
-        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, PROFIL: PROFIL, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, stufeHaelt: stufeHaelt, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, steiss: steiss, muskel: muskel, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, lehren: lehren, lowerBound: lowerBound, steigung: steigung, zeichne: zeichne, SICHT: SICHT };
+        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, PROFIL: PROFIL, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, stufeHaelt: stufeHaelt, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, steiss: steiss, muskel: muskel, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, vorlageHaelt: vorlageHaelt, lehren: lehren, lowerBound: lowerBound, steigung: steigung, zeichne: zeichne, SICHT: SICHT };
     })();
 
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──

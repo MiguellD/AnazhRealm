@@ -3647,6 +3647,11 @@ if (V) {
     check("Stadien: gebläht Tag 3 Bauch ≥ ×1,25 (Payne 1965), Schädel Tag 30 ≥ 0,5 frei, Rippen < Schädel (Megyesi 2005)", 1 + R[1].blaeh >= 1.25 && R[3].knochenKopf >= 0.5 && R[3].knochenRumpf < R[3].knochenKopf && R[2].knochenKopf < 0.1, R.map((s) => (1 + s.blaeh).toFixed(2) + "/" + s.knochenKopf.toFixed(2)).join(" · "));
     check("Nerv Stadien: Mutante „Knochen schon gebläht“ und „Blähung halbiert“ → feuert", typeof Zs.stufeHaelt({ ...zs(60), knochenKopf: 0.3 }, 60) === "string" && typeof Zs.stufeHaelt({ ...zs(60), blaeh: zs(60).blaeh / 2 }, 60) === "string");
     check("Nerv Stadien: das Gesetz → still", [0, 20, 50, 80, 110, 170, 300, 510, 700, 1300, 2000].every((a) => Zs.stufeHaelt(zs(a), a) === null));
+    // DER NERV DER AUFLÖSUNG (Karis 2021: ≈ 1 Dreieck je Pixel): Mutante „Vorlage voll“ (das Ei voller Auflösung bei 1 px) → feuert
+    const reh10 = { ...Zs.szene(), gattung: "reh", masse: 22, temperatur: 17, stunden: 240 };
+    const Bv = Zs.build(reh10, 200, true), voll = Object.assign(Zs.eiVorlage(), { lpx: 1 });
+    check("Nerv Auflösung: Mutante „Vorlage voll“ → feuert", typeof Zs.vorlageHaelt({ ...Bv.vorlagen, ei: voll }) === "string");
+    check("Nerv Auflösung: das Gesetz → still (Reh Tag 10 in 5 m und 1 m)", [200, 1050].every((n) => Zs.vorlageHaelt(Zs.build(reh10, n, true).vorlagen) === null), [Bv.vorlagen.ei.lpx, Bv.vorlagen.made.lpx, Bv.vorlagen.fliege.lpx].map((x) => x.toFixed(1) + " px").join(" · "));
 }
 // ── DIE STÖRUNGSZONE DES BAUS (same.kopplung.aufwaerts#1, tetrapoda `STOERUNG_GESETZ` · `stoerung`, Leser feld-leben `auraAt` über
 // `_werkStoerungAt`): ein Haus (100 m²) senkt das Leben an jedem der zehn Orte der Station (60 … 1 000 m) um mehr als ihre Auflösung
