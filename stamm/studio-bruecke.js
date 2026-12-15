@@ -1892,6 +1892,21 @@ class AnazhRealm_studio_bruecke {
         const FF = AnazhRealm.STAMM_FAEDEN;
         let H = bauer.size ? this._stammHerkunft() : null;
         const [ohneFaden, amOrt, faeden, merker, neuBau] = [[], [], new Set(registerFaeden), new Set(), []];
+        // DAS BUCH GIESST, WAS SEINE LESER ABLEITEN (A148, die blinde Kette in `_bauerFaden`): legt ein Bauer sein Erzeugnis selbst in
+        // das, was ihm ein Rufer DESSELBEN Buchs reicht, liegt es in der Welt dieses Buchs — die Leser seiner Glieder (`WELT_FAEDEN`)
+        // leiten sie am Ort neu ab, der Rest der Welt bleibt stehen (bis hier kam die GANZE Welt am Ort neu an: 261 Häuser)
+        const buch = new Set(T.rueck.map(([, x]) => String(x)));
+        let leserJe = null;
+        const buchLeser = () => {
+            if (leserJe) return leserJe;
+            leserJe = new Set();
+            for (const m of buch)
+                if (typeof this[m] === "function")
+                    for (const n of H.greift(m).welt)
+                        if (AnazhRealm.WELT_FAEDEN[n] && typeof this[AnazhRealm.WELT_FAEDEN[n]] === "function")
+                            leserJe.add(AnazhRealm.WELT_FAEDEN[n]);
+            return leserJe;
+        };
         for (const [k, w] of bauer) {
             // DER FADEN, DER MIT DEM TAUSCH FIEL (Bruch 7.12., Akt 1026): nennt die Tafel einen Faden, den die Fassung davor trug und
             // die geltende nicht mehr, baut niemand, was er baute — die Kette darunter fände eine Grenze, die das Gegossene der
@@ -1916,6 +1931,13 @@ class AnazhRealm_studio_bruecke {
                 } catch (e) {
                     ohneFaden.push([k, [...w, `der Satz ${u.satz.join(", ")} folgt nicht: ${(e && e.message) || e}`]]);
                 }
+            else if (
+                u.amOrt &&
+                u.blind &&
+                buchLeser().size &&
+                u.kette.every((m) => H.rufer(m).every((c) => buch.has(c)))
+            )
+                for (const f of buchLeser()) faeden.add(f);
             else if (u.amOrt) amOrt.push(k);
             else if (u.neuBau) neuBau.push([k, u.neuBau]);
             else if (!u.faden) ohneFaden.push([k, [...w, u.grund]]);
@@ -3230,7 +3252,15 @@ class AnazhRealm_studio_bruecke {
         // trägt ein Faden die ganze Kette und liegt nichts in der Welt, baut er allein; leitet ein Leser der Welt jedes gegriffene Glied
         // am Ort neu ab (`WELT_FAEDEN`, die Merker fallen vor ihm) — sonst kommt die Welt am Ort neu an
         if (!welt && ableiten.size) return { faden: [...ableiten][0], ...mit };
-        return !welt && traeger.size && !merk.size ? { faden: [...traeger][0], ...mit } : { amOrt: true, ...mit };
+        if (!welt && traeger.size && !merk.size) return { faden: [...traeger][0], ...mit };
+        // DIE BLINDE KETTE (A148, Koordinator 15.12.: der Tausch von stamm/kreatur-leben.js baute an der OMEN 261 Häuser neu, die
+        // Bildzeit sprang 34 → 233 ms — `_kadaverLeib` legt den Leib selbst in das Tier, das sein Rufer reicht, und jeder Rufer
+        // verwirft): sah die Kette kein Glied der Welt und keinen Faden, liegt das Erzeugnis in dem, was die Rufer reichen — `kette`
+        // nennt die Glieder, an denen sie stieg; `stammTausch` gibt es den Lesern des eigenen Buchs, wenn jeder Rufer dort wohnt
+        // Quelle: webpack HMR (2014, Doku „Hot Module Replacement“): ein Update steigt bis zur NÄCHSTEN Grenze, die es annimmt — 0 Neu-Laden darüber
+        return !welt && !alle.size
+            ? { amOrt: true, blind: true, kette: [...oben.keys()], ...mit }
+            : { amOrt: true, ...mit };
     }
     // DER BAUER, DER SICH SELBST ERSETZT (`_bauerFaden` (4); fluss 42, 6.12.: 22:21 lud der Tausch von bild-himmel.js jede Welt kalt
     // neu — „_buildStarField (baut state.starFieldUniforms, state.starField)“, die Seite trägt das Feld über jede Ankunft, also fand
