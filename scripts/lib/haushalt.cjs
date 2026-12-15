@@ -637,7 +637,7 @@ function gesagtAnlegen({ autor, cmd, frisch, aus = process.stdout, env = process
     const gesagt = new Set(!frisch && alt && jetzt - alt.seit < GESAGT.lebtMs ? alt.h : []);
     const seit = !frisch && alt && jetzt - alt.seit < GESAGT.lebtMs ? alt.seit : jetzt;
     const orig = aus.write.bind(aus);
-    const st = { rest: "", aus: 0, zeichen: 0, brach: null };
+    const st = { rest: "", aus: 0, zeichen: 0, brach: null, roh: new Set() };
     // ein Stück, dessen Zeilen alle fielen, hinterlässt keine Leerzeile (`console.log` schreibt je Zeile ein Stück)
     const durch = (s) => {
         const r = nurNeu(gesagt, s);
@@ -645,7 +645,8 @@ function gesagtAnlegen({ autor, cmd, frisch, aus = process.stdout, env = process
         return r.behalten ? r.text : null;
     };
     aus.write = (chunk, enc, cb) => {
-        const s = st.rest + (typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
+        if (typeof chunk === "string" && st.roh.delete(chunk)) return orig(chunk, typeof enc === "function" ? enc : cb);
+        const s = st.rest +(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
         const i = s.lastIndexOf("\n");
         const fertig = typeof enc === "function" ? enc : cb;
         if (i < 0) return (st.rest = s), fertig && fertig(), true;
@@ -693,7 +694,11 @@ function gesagtAnlegen({ autor, cmd, frisch, aus = process.stdout, env = process
             if (gesagt.has(h)) return false;
             gesagt.add(h);
             for (const z of zeilen) if (z.trim().length >= GESAGT.minZeichen) gesagt.add(zeileHash(z.trim()));
-            orig([kopf, ...zeilen].join("\n") + "\n");
+            // (platz8, A134) durch den Strom, an der Prüfung vorbei: hält ein Kopf seine Zeilen hinter einer Absage (welt-boot.cjs
+            // `kopfHalten`), hält er auch den Block — `orig` schrieb an ihm vorbei, die Wunden standen vor der Absage
+            const t = [kopf, ...zeilen].join("\n") + "\n";
+            st.roh.add(t);
+            aus.write(t);
             return true;
         },
     };

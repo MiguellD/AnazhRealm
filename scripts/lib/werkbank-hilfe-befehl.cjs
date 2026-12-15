@@ -58,8 +58,9 @@ async function hilfeBefehl(a) {
         // das Wort darf ein Schalter sein (`hilfe --serie`): es steht dann nicht unter den Argumenten, nur hinter `hilfe` im Aufruf
         const w = a[0] || process.argv.slice(process.argv.indexOf("hilfe") + 1).find((x) => x.startsWith("--"));
         const bl = hilfeBloecke();
-        const reg = !w && hilfeRegister(bl);
-        const h = reg ? [reg, hilfeRegisterHaelt(reg, bl)].filter(Boolean).join("\n") : (bl.some((b) => b.namen.includes(w)) ? hilfeZu(w) : hilfeSuche(w, bl)); // prettier-ignore
+        const alle = w === "--alle";
+        const reg = (!w || alle) && hilfeRegister(bl, alle);
+        const h = reg ? [reg, !alle && hilfeRegisterHaelt(reg, bl)].filter(Boolean).join("\n") : (bl.some((b) => b.namen.includes(w)) ? hilfeZu(w) : hilfeSuche(w, bl)); // prettier-ignore
         if (!h) return endeMit(`hilfe: „${w}“ steht in keinem Block im Kopf von scripts/werkbank.cjs — \`hilfe\` nennt alle Befehle`, false); // prettier-ignore
         return new Promise(() => process.stdout.write(h + "\n", () => process.exit(0)));
     }
@@ -71,18 +72,37 @@ async function hilfeBefehl(a) {
     const reg = hilfeRegister(bl);
     if (hilfeRegisterHaelt(reg, bl)) f0.push(hilfeRegisterHaelt(reg, bl));
     if (!hilfeRegisterHaelt(hilfeZu(), bl)) f0.push("Mutante (das Register ist der ganze Kopf) weckt den Nerv hilfeRegister nicht");
+    // (platz8) `hilfe --alle` trägt jeden Block in genau einer Zeile, die kurze Form nur die Griffe und eine Zeile für den Rest
+    const zeilenVon = (r) => r.split("\n").filter((z) => z.startsWith("  ")).length;
+    if (zeilenVon(hilfeRegister(bl, true)) !== bl.length) f0.push(`hilfe --alle: ${zeilenVon(hilfeRegister(bl, true))} Zeilen für ${bl.length} Befehle`); // prettier-ignore
+    if (!/hilfe --alle/.test(reg)) f0.push("hilfe ohne Wort nennt den Griff `hilfe --alle` nicht");
     // (A21) die acht Griffe vorn: brief zuerst, studio und lande über dem Kopf der Linsen, keine Linse darüber
     const [vorn = "", hinten = ""] = reg.split("\nDIE LINSEN");
     if (!/^ {2}I +brief/.test(vorn.split("\n")[2] || "") || !/studio/.test(vorn) || !/lande/.test(vorn) || /^ {2}(stand|puls|kette) /m.test(vorn) || !hinten) f0.push(`hilfe: die acht Griffe stehen nicht vorn — ${vorn.split("\n").slice(1, 3).join(" | ")}`); // prettier-ignore
     if (!/blick/.test(hilfeSuche("--serie", bl).split("\n")[0])) f0.push("hilfe --serie nennt den Block blick nicht");
     if (hilfeSuche("zzq-kein-wort", bl)) f0.push("hilfe eines fremden Worts antwortet mit einem Block");
-    console.log(`REGISTER ${reg.length} Zeichen · ${bl.length} Befehle (Soll ≤ ${HILFE.registerMax}) · Kopf ${hilfeZu().length} Zeichen`);
+    console.log(`REGISTER ${reg.length} Zeichen · ${zeilenVon(reg)} Zeilen (Soll ≤ ${HILFE.registerZeilen}, --alle ${zeilenVon(hilfeRegister(bl, true))}) · ${bl.length} Befehle (Soll ≤ ${HILFE.registerMax}) · Kopf ${hilfeZu().length} Zeichen`);
     // 1 der Fang (rein) und seine Mutanten: ein Fang, der jede Absage als ABSTURZ druckt, und einer, der jeden Fehler als Absage druckt
     const f = [...fangSelbsttest(), ...f0];
     if (!fangSelbsttest((e, s) => ({ text: `${s} ABSTURZ: ${e.stack}`, exit: 2 })).length) f.push("Mutante (jede Absage ein ABSTURZ mit Stapel) blieb grün");
     if (!fangSelbsttest((e) => ({ text: e.message, exit: 1 })).length) f.push("Mutante (jeder Fehler eine Absage ohne Stapel) blieb grün");
     if (!fangSelbsttest((e, s, h) => (e instanceof Absage ? { text: e.message + "\n" + (e.hilfe != null ? e.hilfe : h(e)), exit: 1 } : { text: `${s} ABSTURZ: ${e.stack}`, exit: 2 })).length) f.push("Mutante (A33: der Grund nur vorn, die ganze Hilfe darunter) blieb grün"); // prettier-ignore
     if (fangAntwort(new Absage("x", { hilfe: "" }), "w").exit !== 1) f.push("fangAntwort: die Absage endet nicht mit Exit 1");
+    // 1' (platz8, A134) die Absage vor dem Kopf (welt-boot.cjs `kopfHalten`): spricht der Griff, steht der Kopf vor ihm; sagt er ab, steht
+    // die Absage vorn — Mutante „Kopf sofort“ (der Stand bis hier) stellt den Kopf vor die Absage
+    const { kopfHalten } = require("./welt-boot.cjs");
+    const kopfFolge = (absage, sofort) => {
+        const was = [], A = { write: (c) => (was.push(c), true) }, E = { write: (c) => (was.push(c), true) }; // prettier-ignore
+        const k = () => A.write("WUNDEN x\n");
+        if (sofort) k();
+        else kopfHalten(k, A, E);
+        if (!absage) A.write("TAUSCH\n");
+        else { const nach = process.__kopfGehalten ? process.__kopfGehalten.ab() : null; E.write("tausch: abgewiesen\n"); if (nach) nach(); } // prettier-ignore
+        return was.join("").trim().split("\n").join("|");
+    };
+    if (kopfFolge(true) !== "tausch: abgewiesen|WUNDEN x" || kopfFolge(false) !== "WUNDEN x|TAUSCH") f.push(`kopfHalten: Absage ${kopfFolge(true)} · Griff ${kopfFolge(false)}`); // prettier-ignore
+    if (kopfFolge(true, true) === "tausch: abgewiesen|WUNDEN x") f.push("Mutante (Kopf sofort) stellt die Absage dennoch vorn");
+    console.log(`KOPF HINTER DER ABSAGE: Zeilen vor der Absage ${kopfFolge(true).split("|").indexOf("tausch: abgewiesen")} (Soll 0, Kopf sofort ${kopfFolge(true, true).split("|").indexOf("tausch: abgewiesen")})`); // prettier-ignore
     // 2 der oberste Fang im eigenen Prozess (welt-boot.cjs `hauptLauf`): die Absage eine Zeile + Hilfe und Exit 1, der echte Fehler ABSTURZ mit
     // Stapel und Exit 2
     const fang = (wurf) => require("child_process").spawnSync(process.execPath, ["-e", `const W = require(${JSON.stringify(path.join(SKRIPTE, "lib", "welt-boot.cjs"))}); W.hauptLauf(async () => { throw ${wurf}; }, undefined, () => "  node scripts/werkbank.cjs schritt <I|P|E|R|K|A> …")`], { cwd: root, env: { ...process.env, CI: "1" }, encoding: "utf8", windowsHide: true, timeout: FRAGE.fristMs }); // prettier-ignore
