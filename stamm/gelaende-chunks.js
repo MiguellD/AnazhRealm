@@ -1134,7 +1134,7 @@ class AnazhRealm_gelaende_chunks {
         if (!this.state.voxelDensityPending) this.state.voxelDensityPending = new Set();
         if (this.state.voxelDensityPending.has(cacheKey)) return null;
         this.state.voxelDensityPending.add(cacheKey);
-        const expectedStateGen = this._voxelStand(cx, cz);
+        const expectedStateGen = this._voxelStand(cx, cz, lod);
         // Origin + Sample-Dimensions IDENTISCH zur Main-Thread-Geometry-Calls
         // (V9.42-d-Pad: ox-step + dim+3 in X/Z, vertikal dimY).
         this._voxelWorkerComputeDensity(ox - step, oy, oz - step, dim + 3, dimY, dim + 3, step)
@@ -1142,7 +1142,7 @@ class AnazhRealm_gelaende_chunks {
                 this.state.voxelDensityPending.delete(cacheKey);
                 // Stale-Result-Filter: änderte sich der Stand des Chunks während des Roundtrips (ein Edit in
                 // seinem 3×3, ein Welt-Sync), ist das Grid gegen alten State berechnet — verwerfen.
-                if (this._voxelStand(cx, cz) !== expectedStateGen) return;
+                if (this._voxelStand(cx, cz, lod) !== expectedStateGen) return;
                 if (!this.state.voxelDensityCache) this.state.voxelDensityCache = new Map();
                 this.state.voxelDensityCache.set(cacheKey, density);
             })
@@ -1237,7 +1237,7 @@ class AnazhRealm_gelaende_chunks {
         if (!this.state.voxelMeshGenAtRequest) this.state.voxelMeshGenAtRequest = new Map();
         if (this.state.voxelMeshPending.has(cacheKey)) return null;
         this.state.voxelMeshPending.add(cacheKey);
-        const expectedStateGen = this._voxelStand(cx, cz);
+        const expectedStateGen = this._voxelStand(cx, cz, lod);
         const pegel = this._pegelMarke(cx, cz); // der Faden hebt sein Wasser mit dem Pegel, den er trägt
         this.state.voxelMeshGenAtRequest.set(cacheKey, expectedStateGen);
         // die Platte NUR für edit-freie Footprints bei stehender Worldgen-Wahrheit (Lesen und Stiften, auch `empty:true`)
@@ -1248,7 +1248,7 @@ class AnazhRealm_gelaende_chunks {
         this._voxelWorkerComputeChunkMesh(cx, cz, lod, platte)
             .then((meshData) => {
                 this.state.voxelMeshPending.delete(cacheKey);
-                const jetzt = this._voxelStand(cx, cz);
+                const jetzt = this._voxelStand(cx, cz, lod);
                 const st = this.state;
                 const folge = st._kachelVerworfen || (st._kachelVerworfen = new Map());
                 const spaet = st._kachelSpaet || (st._kachelSpaet = new Set());
@@ -3994,7 +3994,7 @@ AnazhRealm.kachelVerworfenNerv = (n, vorher, jetzt) => {
         w0 !== w1
             ? "der Welt-Sync (voxelWorkerStateGen, _voxelWorkerSyncState)"
             : g0 !== g1
-              ? "Edit, Erdbau oder Stau im 3×3 (_chunkGenKarte: _erdbauWirkt / _stauAn)"
+              ? "Edit oder Stau im 3×3 (_chunkGenKarte: _stauAn), Erdbau in der Stufe des Chunks (_erdbauGenKarte: _erdbauWirkt)"
               : "der Pegel (_pegelMarke, wasser-hydro _pegelTakt)";
     return `kam ${n}× in Folge zu spät, Stand ${vorher} → ${jetzt} (Schwelle ${AnazhRealm.KACHEL_VERWORFEN_FOLGE}, Kung & Robinson 1981) · Heber: ${heber} · jeder Bau trat ein, die Kachel baut hinten nach`;
 };

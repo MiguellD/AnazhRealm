@@ -1779,7 +1779,13 @@ class AnazhRealm_gelaende_boden {
         const la = Math.floor((z0 - R - rand[3]) / span);
         const lb = Math.floor((z1 + R + rand[3]) / span);
         const caches = [this.state.voxelBaseDensityCache, this.state.voxelDensityCache, this.state.voxelMeshCache];
-        const genKarte = this._chunkGenKarte || (this._chunkGenKarte = new Map());
+        // DER STAND STEIGT, WO DER KASTEN TRIFFT (A16b-stillstand, Fund ca04fe334f): je Chunk und Stufe die Generation des
+        // Erdbaus, der das Gitter DIESER Stufe trifft (`_erdbauGenKarte`, gelesen von `_voxelStand` ohne Nachbarn: die Reichweite
+        // des Terms und der Rand der Stufe stehen schon im Kasten). Bis hier stieg der Stand jedes Chunks, den die gröbste Stufe
+        // traf, und `_voxelStand` las ihn im 3×3 — der Grund eines Hauses (4 × 5 m) hob 36 Kacheln, ein Dorf, das nach einem Tausch
+        // je 0,5 s ein Haus legte, ließ den Boden an der OMEN nie ruhen (offene Kacheln 134 → 133 in 12 s)
+        const genKarte = this._erdbauGenKarte || (this._erdbauGenKarte = new Map());
+        let gehoben = 0; // die Chunks, deren feinste Stufe der Stand hob (der Nerv `erdbauHubHaelt`)
         this._editGenZaehler = (this._editGenZaehler || 0) + 1; // EIN steigender Zähler mit den Edits (nie wiederholt)
         this._freiWeckenIn(x0 - R, x1 + R, z0 - R, z1 + R); // was über dem Edit ruht, wacht auf und fragt seinen Grund neu
         // … und der ruhende Wagen stellt sich auf den neuen Grund (`_wagenStandNeuIn`; das Gesetz liest den Erdbau schon im
@@ -1793,15 +1799,23 @@ class AnazhRealm_gelaende_boden {
             for (let b = la; b <= lb; b++) {
                 if (!trifft(a, b, 3)) continue;
                 const key = `${a},${b}`;
-                genKarte.set((a + 32768) * 65536 + (b + 32768), this._editGenZaehler);
+                const sk = (a + 32768) * 65536 + (b + 32768);
+                const je = genKarte.get(sk) || genKarte.set(sk, [0, 0, 0, 0]).get(sk);
                 for (let lod = 0; lod <= 3; lod++)
-                    if (trifft(a, b, lod)) for (const c of caches) if (c && c.size) c.delete(`${key},${lod}`);
+                    if (trifft(a, b, lod)) {
+                        je[lod] = this._editGenZaehler;
+                        for (const c of caches) if (c && c.size) c.delete(`${key},${lod}`);
+                    }
+                if (trifft(a, b, 0)) gehoben++;
                 const ch = gezeichnet && gezeichnet.get(key);
                 if (ch && trifft(a, b, Number.isFinite(ch.lod) ? ch.lod : 0)) this.state.dirtyVoxelChunks.add(key);
                 if (!trifft(a, b, 0)) continue;
                 this.state.grassDirtyChunks.add(key);
                 boden.add(key);
             }
+        const m0 = R + rand[0];
+        const hub = AnazhRealm.erdbauHubHaelt(gehoben, x0 - m0, x1 + m0, z0 - m0, z1 + m0, span);
+        if (hub) this._bruchMelden(`ERDBAU-STAND: ${hub}`);
         this._saatFolgtGrund(x0 - R, x1 + R, z0 - R, z1 + R, boden); // die Saat dieser Chunks sät am neuen Grund
         // der Wald fällt je Kasten eines Splats und je Rand, der kam oder ging — nie im Umriss über sie alle (ankunftg3: der Umriss
         // der Flur warf den Wald zwischen ihren Feldern, um den Spieler, `_forestDartsFallen`)
@@ -2425,13 +2439,15 @@ class AnazhRealm_gelaende_boden {
     }
 
     // Der Stand eines Chunks für den Stale-Filter der Worker- und Platten-Antworten: der Welt-Sync
-    // (`voxelWorkerStateGen`) und die jüngste Generation eines Edits, eines Erdbaus (`_erdbauSetzen`, K69) oder eines Staus
-    // (`_stauAn`; beide in `_chunkGenKarte`) im 3×3 um ihn. Ein Edit, ein Ort und ein Stausee verwerfen nur die Antworten ihrer
-    // Nachbarschaft, nie die der ganzen Welt.
-    _voxelStand(cx, cz) {
+    // (`voxelWorkerStateGen`) und die jüngste Generation eines Edits oder eines Staus (`_stauAn`, `_chunkGenKarte`) im 3×3 um
+    // ihn, dazu die des Erdbaus (`_erdbauWirkt`, `_erdbauGenKarte`) am Chunk selbst in seiner Stufe `lod` (ohne Stufe: die
+    // jüngste aller) — sein Kasten trägt Reichweite und Rand schon. Ein Edit, ein Ort und ein Stausee verwerfen nur die
+    // Antworten, deren Gitter sie treffen, nie die der ganzen Welt.
+    _voxelStand(cx, cz, lod) {
         const gen = this._voxelEditKarte().gen;
         const erd = this._chunkGenKarte;
-        let g = 0;
+        const je = this._erdbauGenKarte && this._erdbauGenKarte.get((cx + 32768) * 65536 + (cz + 32768));
+        let g = je ? (lod >= 0 && lod <= 3 ? je[lod] : Math.max(...je)) : 0;
         for (let dx = -1; dx <= 1; dx++) {
             for (let dz = -1; dz <= 1; dz++) {
                 const k = (cx + dx + 32768) * 65536 + (cz + dz + 32768);
@@ -4668,6 +4684,19 @@ _stammZonen(AnazhRealm, [AnazhRealm_gelaende_boden]);
 // ===== ATLAS · Gelaende/boden — Außen-Konstanten =====
 // Die leere Edit-Liste eines Chunks ohne Edits (`_voxelEditsNah`, `_voxelEditsImKasten`): eingefroren, nie beschrieben.
 AnazhRealm.KEINE_EDITS = Object.freeze([]);
+// DER NERV DES ERDBAU-STANDS (A16b-stillstand, `_erdbauWirkt`): ein Erdbau hebt den Stand der feinsten Stufe höchstens in den
+// Chunks, die sein Kasten samt Reichweite [u0, u1] × [v0, v1] im Gitter der Spanne `span` überdeckt (Guttman 1984, R-Tree: eine
+// Kasten-Anfrage trifft genau die Zellen ihres umschreibenden Rechtecks) — hebt er mehr (ein Nachbar-Ring, ein Umkreis), fällt
+// jede Antwort im Flug ohne Grund und der Boden ruht nie. → null (still) oder der Satz des Bruchs.
+AnazhRealm.erdbauHubHaelt = (n, u0, u1, v0, v1, span) => {
+    const zellen =
+        (Math.floor(u1 / span) - Math.floor(u0 / span) + 1) * (Math.floor(v1 / span) - Math.floor(v0 / span) + 1);
+    if (n <= zellen) return null;
+    return `der Erdbau hob ${n} Chunks der feinsten Stufe, sein Kasten überdeckt ${zellen} (Guttman 1984) — Täter gelaende-boden _erdbauWirkt`;
+};
+// Selbsttest: der Grund eines Hauses (4 × 5 m, Reichweite 48 m, Spanne 43,2 m) überdeckt 16 — 4 schweigt, 36 (der alte 3×3-Ring) feuert
+if (AnazhRealm.erdbauHubHaelt(4, -50, 54, -50, 55, 43.2) || !AnazhRealm.erdbauHubHaelt(36, -50, 54, -50, 55, 43.2))
+    throw new Error("NERV erdbauHubHaelt: der Selbsttest hält nicht");
 // DER RING (`_ringWaechst`): er beginnt beim Boot mit EINEM Chunk (V18.397, Schöpfer „1 Chunk statt 9!" — ein großer
 // Start-Ring von 25 Chunks fror den Boot ein; der Fern-Ring und `_softFloorWhileChunkLoading` tragen den Rand) und springt
 // unter dem Ladeschirm auf den Boden des ersten Weltbilds (2 = 5×5 Chunks, `_weltbildLuecken`; auf kienspan zugleich das Ziel).
