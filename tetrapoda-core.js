@@ -9299,12 +9299,6 @@
           const t2 = t * t, t3 = t2 * t;
           return (2 * t3 - 3 * t2 + 1) * V[i] + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * V[i + 1] + (t3 - t2) * h * m1;
         }
-        function gamma(z) { // Lanczos
-          const g = 7, c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
-          if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gamma(1 - z));
-          z -= 1; let x = c[0]; for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
-          const t = z + g + 0.5; return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
-        }
 
         // ---------- Anatomie: der Leib kommt vom lebenden Tier (gattungLeib); hier nur die Lage-Kette der Läufe ----------
         // Beine: Gelenkkette (Längs-Versatz, dorsoventral) je L, Radien je L. Seitenlage: links oben, rechts unten.
@@ -9366,8 +9360,28 @@
         // Eiablage-Orte am Leib jeder Art; die Läufe tragen Länge und Radius des lebenden Laufs auf der Lage-Kette des Entwurfs (BEINE).
         // Bis hier trug jede Art den Frischling × ihre Dials (PROFIL, ein Zwilling ohne Hals: das Reh lag als flache Echse). Fail-closed:
         // eine Gattung ohne Zeile (oder ein Zugtier) wirft beim Namen.
-        const QN = 2.1;                                                          // Superellipse des Querschnitts (fast elliptisch)
-        const QFL = 4 * gamma(1 + 1 / QN) ** 2 / gamma(1 + 2 / QN);              // ihre Fläche je a·b: 4·Γ(1+1/n)²/Γ(1+2/n)
+        const QK = 48;                                                           // Strahlen des Querschnitts je Station (7,5°)
+        const inv3 = (A) => {
+          const [a, b, c, d, e, f, g, h, i] = A, C0 = e * i - f * h, C1 = f * g - d * i, C2 = d * h - e * g, D = a * C0 + b * C1 + c * C2;
+          return [C0 / D, (c * h - b * i) / D, (b * f - c * e) / D, C1 / D, (a * i - c * g) / D, (c * d - a * f) / D, C2 / D, (b * g - a * h) / D, (a * e - b * d) / D];
+        };
+        // der Strahl des lebenden Querschnitts bei (u, φ), bilinear über Station und Winkel (φ = 0 Rücken, π/2 obere Flanke)
+        const strahl = (P, u, phi) => {
+          const NS = P.u.length - 1, ju = klemm(u, 0, 1) * NS, j = Math.min(NS - 1, Math.floor(ju)), fu = ju - j;
+          const kp = ((((phi / (2 * Math.PI)) % 1) + 1) % 1) * QK, k = Math.floor(kp) % QK, k1 = (k + 1) % QK, fk = kp - Math.floor(kp);
+          const A = P.strahl[j], B = P.strahl[j + 1];
+          return (1 - fu) * ((1 - fk) * A[k] + fk * A[k1]) + fu * ((1 - fk) * B[k] + fk * B[k1]);
+        };
+        // das Fell des lebenden Tiers am Strahl (u, φ): dieselben Stationen und Winkel wie strahl, die Farbe linear (gattungLeib fell)
+        const fellAm = (P, u, phi, o) => {
+          const NS = P.u.length - 1, ju = klemm(u, 0, 1) * NS, j = Math.min(NS - 1, Math.floor(ju)), fu = ju - j;
+          const kp = ((((phi / (2 * Math.PI)) % 1) + 1) % 1) * QK, k = Math.floor(kp) % QK, k1 = (k + 1) % QK, fk = kp - Math.floor(kp);
+          const A = P.fell[j], B = P.fell[j + 1];
+          for (let c = 0; c < 3; c++) o[c] = (1 - fu) * ((1 - fk) * A[k][c] + fk * A[k1][c]) + fu * ((1 - fk) * B[k][c] + fk * B[k1][c]);
+          return o;
+        };
+        const _lin = (s) => { const x = s / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+        const linRgb = (c) => [_lin(c[0]), _lin(c[1]), _lin(c[2])];
         const lage = (P, u) => { const K = P.u, X = P.x, n = K.length; if (u <= K[0]) return X[0]; if (u >= K[n - 1]) return X[n - 1]; let i = 0; while (u > K[i + 1]) i++; return X[i] + (X[i + 1] - X[i]) * (u - K[i]) / (K[i + 1] - K[i]); };
         const ZV = function (x, y, z) { this.x = x; this.y = y; this.z = z; };
         ZV.prototype = { constructor: ZV,
@@ -9440,13 +9454,44 @@
             for (const e of leib) { if (!e.lauf) continue; const y = zSchnitt(e, 2, 1, z); if (!y || 0.5 * (y[0] + y[1]) < bot) continue; const x = zSchnitt(e, 2, 0, z); top = Math.max(top, y[1]); wid = Math.max(wid, -x[0], x[1]); }
             return { top, bot, wid };
           };
-          const NS = 60, P = { u: [], x: [], oben: [], unten: [], breit: [], achse: [] }, mitte = [];
+          // DER QUERSCHNITT DES LEBENDEN TIERS (Schöpfer-Koordinator 15.12.: „der Rumpf ist ein Brett … nimm DENSELBEN“): je Station
+          // der Strahl r(φ) aus der Mitte der Spanne bis an den Rand der Vereinigung der Ellipsoide von bauTier (Rumpf, Hals, Kopf und
+          // die Wurzeln der Läufe) — die stehende Ellipse des Brustkorbs, tiefer als breit, statt einer Superellipse über den Extremen
+          const inv = leib.map((e) => inv3(e.A));
+          const strahlen = (z, s, cy) => {
+            const r = new Array(QK).fill(0);
+            leib.forEach((e, ie) => {
+              if (e.lauf) { const y = zSchnitt(e, 2, 1, z); if (!y || 0.5 * (y[0] + y[1]) < s.bot) return; }
+              const I = inv[ie], o = [-e.t[0], cy - e.t[1], z - e.t[2]];
+              const s0 = [0, 1, 2].map((i) => I[3 * i] * o[0] + I[3 * i + 1] * o[1] + I[3 * i + 2] * o[2]);
+              for (let k = 0; k < QK; k++) {
+                const ph = (2 * Math.PI * k) / QK, dx = Math.sin(ph), dy = Math.cos(ph);
+                const s1 = [0, 1, 2].map((i) => I[3 * i] * dx + I[3 * i + 1] * dy);
+                const a = skalar(s1, s1), b = 2 * skalar(s0, s1), c = skalar(s0, s0) - 1, D = b * b - 4 * a * c;
+                if (D > 0) r[k] = Math.max(r[k], (-b + Math.sqrt(D)) / (2 * a));
+              }
+            });
+            return r.map((v) => v / Lt);
+          };
+          // DAS FELL DES LEBENDEN TIERS (Schöpfer-Koordinator 15.12.: „rotbraun, heller Spiegel, dunkle Schnauze … dasselbe Material“):
+          // fellFarbe des Lebenden (artGestalt muster) am Ort jedes Strahls im Wurzel-Raum — kein zweiter Ton-Grat des Toten
+          const Pt = deriveTierParams(GATTUNGEN[name]), M = B.masse, zKopf = za[3];
+          const NS = 60, P = { u: [], x: [], breit: [], achse: [], strahl: [], flaeche: [], fell: [] }, mitte = [];
           for (let j = 0; j <= NS; j++) {
             const u = j / NS, z = Math.min(zmax - 1e-4 * Lt, Math.max(zmin + 1e-4 * Lt, lage(anker, u))), s = schnitt(z);
             if (!s) throw new Error('zerfall: der Leib der Gattung „' + name + '“ hat bei u ' + u.toFixed(3) + ' keinen Schnitt');
-            P.u.push(u); P.x.push((z - zmin) / Lt); P.oben.push((s.top - s.bot) / 2 / Lt); P.unten.push((s.top - s.bot) / 2 / Lt); P.breit.push(s.wid / Lt);
-            mitte.push((s.top + s.bot) / 2);
+            // der Ursprung der Strahlen: die Mitte des stärksten Ellipsoids der Station (an den Enden zerfällt die Vereinigung in Stücke)
+            let cy = 0, sp = 0;
+            for (const e of leib) { if (e.lauf) continue; const y = zSchnitt(e, 2, 1, z); if (y && y[1] - y[0] > sp) { sp = y[1] - y[0]; cy = 0.5 * (y[0] + y[1]); } }
+            const R = strahlen(z, s, cy);
+            if (!R.every((v) => v > 0)) throw new Error('zerfall: der Leib der Gattung „' + name + '“ hat bei u ' + u.toFixed(3) + ' einen Strahl ohne Rand');
+            P.u.push(u); P.x.push((z - zmin) / Lt); P.breit.push(Math.max(...R.map((v, k) => Math.abs(v * Math.sin((2 * Math.PI * k) / QK)))));
+            P.strahl.push(R); P.flaeche.push(R.reduce((a, v) => a + 0.5 * v * v * (2 * Math.PI / QK), 0));
+            P.fell.push(R.map((r, k) => { const ph = (2 * Math.PI * k) / QK; return linRgb(fellFarbe(Pt, M, r * Lt * Math.sin(ph), cy + r * Lt * Math.cos(ph), z, z >= zKopf ? 'headGroup' : undefined)); }));
+            mitte.push(cy);
           }
+          const zH = ort.get(T.legHL)[2];
+          P.fellLauf = { oben: linRgb(fellFarbe(Pt, M, 0, M.sY, zH, 'legHL')), unten: linRgb(fellFarbe(Pt, M, 0, 0, zH, 'hlC')), schwanz: linRgb(fellFarbe(Pt, M, 0, M.sY, zmin, 'tailRoot')), ohr: linRgb(fellFarbe(Pt, M, 0, M.sY, zKopf, 'earL')) };
           const rumpfU = P.u.map((u, j) => (u >= 0.175 && u <= 0.65 ? mitte[j] : null)).filter((v) => v != null), cRef = rumpfU.reduce((a, b) => a + b, 0) / rumpfU.length;
           P.achse = mitte.map((m) => (m - cRef) / Lt);
           return { B, P, lauf, leib, Lt, zmin, cRef, schnitt };
@@ -9458,7 +9503,7 @@
           return BEINE.map((b) => {
             const vorn = b.u > 0.4, prim = lauf[vorn ? 'legFL' : 'legHL'], paar = BEINE.find((a) => a.seite < 0 && Math.abs(a.u - b.u) < 0.1);
             const tief = Math.abs(paar.weg[paar.weg.length - 1][1]);
-            const ach = kurve(P.u, P.achse, b.u) * Lt + cRef, bot = ach - kurve(P.u, P.unten, b.u) * Lt, y0 = ach - 0.5 * (ach - bot);
+            const ach = kurve(P.u, P.achse, b.u) * Lt + cRef, bot = ach - strahl(P, b.u, Math.PI) * Lt, y0 = ach - 0.5 * (ach - bot);
             let grund = Infinity; for (const e of prim) grund = Math.min(grund, e.t[1] - Math.hypot(e.A[3], e.A[4], e.A[5]));
             const len = y0 - grund, f = len / Lt / tief;
             const r = b.weg.map((w, i) => {
@@ -9483,7 +9528,7 @@
           let v0 = 0; const NU = 400;
           for (let i = 0; i < NU; i++) {
             const u = (i + 0.5) / NU, dx = (lage(P, Math.min(1, u + 0.5 / NU)) - lage(P, Math.max(0, u - 0.5 / NU))) * NU;
-            v0 += QFL * kurve(P.u, P.breit, u) * 0.5 * (kurve(P.u, P.oben, u) + kurve(P.u, P.unten, u)) * 0.94 * dx / NU;
+            v0 += kurve(P.u, P.flaeche, u) * 0.94 * dx / NU;
           }
           const m = V.B.masse;
           const G = { name, profil: P, beine: lebendeLaeufe(V), v0, streifen: name === 'wildschwein' ? 1 : 0,
@@ -9537,7 +9582,7 @@
           const kernTemp = T + (37.2 - T) * Math.exp(B * h);
           // Volumen-Eichung auf m/ρ (ρ = 1050 kg/m³), Leib ohne Läufe ≈ 88 %: die Gestalt der Art trägt v0 je L³ (gattungLeib), so ist
           // L = (V/v0)^⅓ — geometrische Ähnlichkeit L ∝ m^⅓ an der Gestalt des lebenden Tiers, k bleibt die Probe der Eichung
-          const n = QN, Vsoll = 0.88 * p.masse / 1050;
+          const Vsoll = 0.88 * p.masse / 1050;
           const L = Math.cbrt(Vsoll / G.v0), V0 = G.v0 * L * L * L;
           const k = Math.sqrt(Vsoll / V0);
           // Fliegen: Flugaktivität aus Temperatur und Tageslicht, Anlockung frisch bis aktiv
@@ -9561,7 +9606,7 @@
           const korn = p.kornBoden / 1000;
           const halbschatten = p.kronenHoehe * Math.tan(0.533 * Math.PI / 180); // Sonnenscheibe 0.533°
           const d = { p, T, h, ADD, TBS, stufe, stufeName: STUFEN[stufe], trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel, knochenKopf, knochenRumpf,
-            kernTemp, L, n, k, V0, Vsoll, akt, fliegenZahl, gelege, madenLaenge, haarLang, streifen, korn, halbschatten, saat: p.saat | 0, profil: G.profil, gattung: G.name };
+            kernTemp, L, k, V0, Vsoll, akt, fliegenZahl, gelege, madenLaenge, haarLang, streifen, korn, halbschatten, saat: p.saat | 0, profil: G.profil, gattung: G.name };
           d.beine = G.beine.map((b) => beinKette(b, d, G.beine));
           return d;
         }
@@ -9582,9 +9627,10 @@
         function quer(u, d) {
           const uu = klemm(u, 0, 1), s = d.k * d.L;
           const f = querFaktor(uu, d.blaeh, d.schwund), bl = f.bl, sw = f.sw0;
-          QS.top = kurve(d.profil.u, d.profil.oben, uu) * s * (0.9 + 0.1 * bl) * sw;
-          QS.bot = kurve(d.profil.u, d.profil.unten, uu) * s * bl * sw;
-          QS.wid = kurve(d.profil.u, d.profil.breit, uu) * s * bl * sw;
+          QS.fT = s * (0.9 + 0.1 * bl) * sw; QS.fB = s * bl * sw;
+          QS.top = strahl(d.profil, uu, 0) * QS.fT;
+          QS.bot = strahl(d.profil, uu, Math.PI) * QS.fB;
+          QS.wid = kurve(d.profil.u, d.profil.breit, uu) * QS.fB;
           QS.ax = kurve(d.profil.u, d.profil.achse, uu) * s;
           return QS;
         }
@@ -9606,22 +9652,29 @@
         }
         function leibPunkt(u, phi, d, o) {
           const q = quer(u, d);
-          const c = Math.cos(phi), s = Math.sin(phi), e = 2 / d.n;
-          let lat = q.wid * Math.sign(s) * Math.abs(s) ** e;
-          let dor = (c >= 0 ? q.top : q.bot) * Math.sign(c) * Math.abs(c) ** e;
+          // der Rand ist der Strahl des lebenden Querschnitts (gattungLeib strahl), Rücken mit der Rückenhöhe, Bauch und Flanke mit
+          // Blähung und Schwund skaliert — dieselbe Gestalt wie das lebende Tier, nur ihre Verwesung ist das Gesetz des Zerfalls
+          const c = Math.cos(phi), s = Math.sin(phi);
+          // die Blähung rundet den Bauch: das Gas spannt die Bauchwand zum Kreis gleicher Fläche (Probst 2020, Blähung 67–144 ADD) —
+          // prall bis 60 % zum Kreis an der Bauch-Glocke, die Flanke sinkt nicht mehr unter ihrem Gewicht
+          const pr = klemm(d.blaeh / 0.42, 0, 1) * QF.bauch;
+          const r0 = mischen(strahl(d.profil, u, phi), Math.sqrt(kurve(d.profil.u, d.profil.flaeche, u) / Math.PI), 0.6 * pr);
+          let lat = r0 * s * q.fB;
+          let dor = r0 * c * (c >= 0 ? q.fT : q.fB);
           const wid = q.wid, ax = q.ax;
           const m = merkmal(u, phi, d, q);
           const rr = Math.hypot(lat, dor) || 1e-9, f = 1 + m.ein / rr;
           lat *= f; dor *= f;
           o.x = (lage(d.profil, u) - 0.55) * d.L;            // die Lage längs: u anatomisch, x am lebenden Tier (gattungLeib)
-          o.y = wid * 0.86 + lat * (lat > 0 ? 0.88 : 1); // Seitenlage: obere Flanke sinkt unter dem Eigengewicht
+          o.y = wid * 0.86 + lat * (lat > 0 ? mischen(0.88, 1, pr) : 1); // Seitenlage: obere Flanke sinkt unter dem Eigengewicht
           o.z = -(ax + dor);
           const flach = 0.003; // Auflage: Weichgewebe gibt unter dem Eigengewicht nach
           if (o.y < flach) o.y = flach * Math.exp((o.y - flach) / flach);
           o.stoff = m.stoff; o.kahl = m.kahl; o.cx = o.x; o.cy = wid * 0.86; o.cz = -ax;
           return o;
         }
-        const _A = {}, _B = {}, _C = {}, _D = {}, _E = {};
+        const _A = {}, _B = {}, _C = {}, _D = {}, _E = {}, _F = [0, 0, 0];
+        const KNOCHEN = [0.6, 0.55, 0.46]; // der freie Knochen, dieselbe Farbe wie verwesung im Stoff
         function flaeche(u, phi, d) {
           const e = 1.5e-3;
           leibPunkt(klemm(u + e, 0, 1), phi, d, _B); leibPunkt(klemm(u - e, 0, 1), phi, d, _C);
@@ -9641,11 +9694,16 @@
           const paar = b.seite > 0 ? alle.find((a) => a.seite < 0 && Math.abs(a.u - b.u) < 0.1) : null;
           const pkt = [], rad = [];
           const n = b.weg.length;
+          // die Blähung spreizt die Läufe: der Druck im Rumpf hebt das obere Paar starr vom unteren (Probst 2020) — vorher lag es ihm auf
+          const spreiz = klemm(d.blaeh / 0.42, 0, 1), zuPaar = mischen(0.45, 0.15, spreiz);
           for (let i = 0; i < n; i++) {
-            const t = i / (n - 1), r = b.r[i] * rs;
-            const w = paar ? [mischen(b.weg[i][0], paar.weg[i][0], 0.8) + 0.03 * t, mischen(b.weg[i][1], paar.weg[i][1], 0.8)] : b.weg[i];
+            // der Lauf schwindet mit dem Leib (Payne 1965: Haut und Knochen), die Keule tiefer als Röhrbein und Fessel
+            const t = i / (n - 1), r = b.r[i] * rs * (1 - d.schwund * (1 - mischen(0.35, 0.75, t)));
+            // das obere Bein fällt versetzt auf sein Paar (zuPaar 0,45: die vier Läufe stehen im Bild nebeneinander, nicht deckungsgleich)
+            const w = paar ? [mischen(b.weg[i][0], paar.weg[i][0], zuPaar) + 0.03 * t, mischen(b.weg[i][1], paar.weg[i][1], zuPaar)] : b.weg[i];
             const yRest = paar ? 1.8 * paar.r[i] * rs + 0.9 * r : r * 0.9; // das obere Bein liegt dem unteren auf, das untere dem Boden
-            pkt.push([X0 + w[0] * d.L, mischen(yStart, yRest, glatt(0, 0.55, t)), -(D0 + w[1] * d.L)]);
+            const yLieg = mischen(yStart, yRest, glatt(0, 0.55, t)), yGas = yStart + 0.12 * d.L * t;
+            pkt.push([X0 + w[0] * d.L, paar ? mischen(yLieg, yGas, spreiz) : yLieg, -(D0 + w[1] * d.L)]);
             rad.push(r);
           }
           return { name: b.name, pkt, rad, seite: b.seite };
@@ -9666,9 +9724,11 @@
         }
 
         // ---------- Netz-Werkzeug ----------
-        function netz() { return { p: [], ref: [], ton: [], stoff: [], fl: [], lang: [], uv: [], i: [] }; }
-        function punkt(m, P, R, ton, stoff, F, lang, u, v) {
+        function netz() { return { p: [], ref: [], ton: [], farbe: [], stoff: [], fl: [], lang: [], uv: [], i: [] }; }
+        // fa: die Farbe des Fells (linear rgb, fellAm) — ohne sie trägt der Punkt den Ton grau (Eier, Maden, Fliegen lesen nur ton)
+        function punkt(m, P, R, ton, stoff, F, lang, u, v, fa) {
           m.p.push(P[0], P[1], P[2]); m.ref.push(R[0], R[1], R[2]); m.ton.push(ton); m.stoff.push(stoff);
+          if (fa) m.farbe.push(fa[0], fa[1], fa[2]); else m.farbe.push(ton, ton, ton);
           m.fl.push(F[0], F[1], F[2]); m.lang.push(lang); m.uv.push(u, v); return m.p.length / 3 - 1;
         }
         function gitter(m, nA, nB, ring, f) {
@@ -9696,14 +9756,14 @@
             const w = b * Math.PI * 2, cs = Math.cos(w) * r, sn = Math.sin(w) * r * flach;
             const Q = [c[0] + N[0] * cs + Bv[0] * sn, c[1] + N[1] * cs + Bv[1] * sn, c[2] + N[2] * cs + Bv[2] * sn];
             const at = attr(a, b, Q);
-            punkt(m, Q, [Q[0] - c[0], Q[1] - c[1], Q[2] - c[2]], at.ton, at.stoff, T, at.lang, at.u === undefined ? a : at.u, b);
+            punkt(m, Q, [Q[0] - c[0], Q[1] - c[1], Q[2] - c[2]], at.ton, at.stoff, T, at.lang, at.u === undefined ? a : at.u, b, at.fa);
           });
         }
-        function ellipsoid(m, C, A0, A1, A2, nU, nV, ton, stoff) {
+        function ellipsoid(m, C, A0, A1, A2, nU, nV, ton, stoff, fa) {
           gitter(m, nU, nV, true, (a, b) => {
             const th = a * Math.PI, ph = b * Math.PI * 2, ct = Math.cos(th), st = Math.sin(th), cp = Math.cos(ph) * st, sp = Math.sin(ph) * st;
             const Q = [C[0] + A0[0] * ct + A1[0] * cp + A2[0] * sp, C[1] + A0[1] * ct + A1[1] * cp + A2[1] * sp, C[2] + A0[2] * ct + A1[2] * cp + A2[2] * sp];
-            punkt(m, Q, [Q[0] - C[0], Q[1] - C[1], Q[2] - C[2]], ton, stoff, A0, 0, a, b);
+            punkt(m, Q, [Q[0] - C[0], Q[1] - C[1], Q[2] - C[2]], ton, stoff, A0, 0, a, b, fa);
           });
         }
         function fertig(m) { // Dreiecke nach außen wenden, Normalen aus Flächen, Typed Arrays
@@ -9727,7 +9787,7 @@
             if (l < 1e-20) { x = m.ref[k * 3]; y = m.ref[k * 3 + 1]; z = m.ref[k * 3 + 2]; l = Math.hypot(x, y, z) || 1; }
             N[k * 3] = x / l; N[k * 3 + 1] = y / l; N[k * 3 + 2] = z / l;
           }
-          return { position: new Float32Array(P), normal: N, index: new Uint32Array(I), ton: new Float32Array(m.ton), stoff: new Float32Array(m.stoff),
+          return { position: new Float32Array(P), normal: N, index: new Uint32Array(I), ton: new Float32Array(m.ton), farbe: new Float32Array(m.farbe), stoff: new Float32Array(m.stoff),
             uv: new Float32Array(m.uv), fl: new Float32Array(m.fl), lang: new Float32Array(m.lang), dreiecke: I.length / 3 };
         }
         function matrix(M, o, X, Y, Z, T) { // spaltenweise, wie three.js sie liest
@@ -9752,7 +9812,9 @@
             const tu = norm([_B.x - _C.x, _B.y - _C.y, _B.z - _C.z]), tv = norm([_D.x - o.x, _D.y - o.y, _D.z - o.z]);
             const ventral = phi <= Math.PI ? 1 : -1, wk = 0.35 * Math.sin(phi) ** 2;
             const F = norm([tu[0] + tv[0] * ventral * wk, tu[1] + tv[1] * ventral * wk, tu[2] + tv[2] * ventral * wk]);
-            punkt(m, P, R, fellTon(uu, v, uu > 0.72 ? 1 : 0, d, w), st, F, o.kahl ? 0 : hautLang(uu, st), uu, v);
+            // das Fell des lebenden Tiers am selben Strahl (fellAm), Haar-Wolke ±7 %, die Streifen des Frischlings als Melanin darüber
+            const tn = fellTon(uu, v, uu > 0.72 ? 1 : 0, d, w), fa = fellAm(d.profil, uu, phi, _F), hb = (1 + 0.14 * w) * mischen(1, 0.45 + 1.1 * tn, d.streifen);
+            punkt(m, P, R, tn, st, F, o.kahl ? 0 : hautLang(uu, st), uu, v, [fa[0] * hb, fa[1] * hb, fa[2] * hb]);
           });
           const ringEnde = m.p.length / 3 - nB;
           const leibEnde = m.i.length;
@@ -9770,21 +9832,28 @@
               const dd = Math.hypot(P[1] - ny, P[2] - nz) / (0.0032 * sL);
               P[0] -= 0.0042 * sL * Math.exp(-dd * dd * 1.4);
             }
-            punkt(m, P, [1, (P[1] - C[1]) * 2, (P[2] - C[2]) * 2], 0.3, r < 0.86 ? 2 : 0, [-1, 0, 0], r < 0.86 ? 0 : d.haarLang * 0.3, 1, 0.5);
+            punkt(m, P, [1, (P[1] - C[1]) * 2, (P[2] - C[2]) * 2], 0.3, r < 0.86 ? 2 : 0, [-1, 0, 0], r < 0.86 ? 0 : d.haarLang * 0.3, 1, 0.5, fellAm(d.profil, 1, b * 2 * Math.PI, [0, 0, 0]));
           });
           // Steiß: Kappe am Schwanzansatz
           let C0 = [0, 0, 0]; for (let j = 0; j < nB; j++) for (let k = 0; k < 3; k++) C0[k] += m.p[j * 3 + k] / nB;
           gitter(m, 3, nB, true, (a, b) => {
             const j = Math.round(b * nB) % nB, r = 1 - a;
             const P = [C0[0] + (m.p[j * 3] - C0[0]) * r - 0.004 * sL * (1 - r * r), C0[1] + (m.p[j * 3 + 1] - C0[1]) * r, C0[2] + (m.p[j * 3 + 2] - C0[2]) * r];
-            punkt(m, P, [-1, (P[1] - C0[1]) * 2, (P[2] - C0[2]) * 2], 0.15, 0, [-1, 0, 0], d.haarLang * 0.6, 0, 0.5);
+            punkt(m, P, [-1, (P[1] - C0[1]) * 2, (P[2] - C0[2]) * 2], 0.15, 0, [-1, 0, 0], d.haarLang * 0.6, 0, 0.5, fellAm(d.profil, 0, b * 2 * Math.PI, [0, 0, 0]));
           });
           const geschlossenEnde = m.i.length;
           // Beine mit Klauen (Paarhufer: zwei Hauptklauen, zwei Afterklauen)
           const nL = Math.round(50 * q) + 8, nR = Math.round(40 * q) + 8;
           // Bein und Schwanz liegen außerhalb der Rumpf-Karte (u = -1): Rippen, Schädel und Bauchfleck sind Zeichen des Rumpfs, nie des Laufs
           for (const b of d.beine) {
-            rohr(m, b.pkt, b.rad, nL, nR, (a) => ({ ton: fellTon(0.5, 0.5, 2, d, fbm3(a * 5, b.seite, 2, d.saat, 2)), stoff: 0, lang: d.haarLang * 0.45 * (1 - glatt(0.92, 1, a)), u: -1 }), 0.85);
+            // der Lauf im Fell des Lebenden (Keule → Lauf, fellLauf); im Schwund liegt der Knochen unter der dünnen Haut frei
+            // (Payne 1965: Haut und Knochen), am Unterlauf zuerst — Sehne und Haut über Röhrbein und Fessel
+            const FLa = d.profil.fellLauf, kn = d.knochenRumpf * 0.7;
+            rohr(m, b.pkt, b.rad, nL, nR, (a) => {
+              const w = fbm3(a * 5, b.seite, 2, d.saat, 2), g = glatt(0, 0.45, a), hb = 1 + 0.14 * w, kk = kn * (0.6 + 0.4 * a), fa = [0, 0, 0];
+              for (let c = 0; c < 3; c++) fa[c] = mischen(mischen(FLa.oben[c], FLa.unten[c], g) * hb, KNOCHEN[c], kk);
+              return { ton: fellTon(0.5, 0.5, 2, d, w), stoff: 0, lang: d.haarLang * 0.45 * (1 - glatt(0.92, 1, a)) * (1 - kk), u: -1, fa };
+            }, 0.85);
             const P = b.pkt, e = P[P.length - 1], e0 = P[P.length - 2];
             const T = norm([e[0] - e0[0], e[1] - e0[1], e[2] - e0[2]]);
             const Bv = norm(kreuz(T, [0, 1, 0])), U = norm(kreuz(Bv, T)), r = b.rad[b.rad.length - 1];
@@ -9799,7 +9868,7 @@
           leibPunkt(0.01, Math.PI * 0.55, d, o);
           const sw = [[o.x, o.y, o.z]];
           for (let i = 1; i <= 5; i++) { const t = i / 5; sw.push([o.x - 0.075 * d.L * t, mischen(o.y, 0.003, glatt(0, 0.5, t)), o.z + 0.05 * d.L * Math.sin(t * 2.6)]); }
-          rohr(m, sw, [0.016 * d.L, 0.012 * d.L, 0.009 * d.L, 0.007 * d.L, 0.005 * d.L, 0.003 * d.L], Math.round(16 * q) + 4, Math.round(12 * q) + 5, () => ({ ton: 0.12, stoff: 0, lang: d.haarLang * 0.6, u: -1 }));
+          rohr(m, sw, [0.016 * d.L, 0.012 * d.L, 0.009 * d.L, 0.007 * d.L, 0.005 * d.L, 0.003 * d.L], Math.round(16 * q) + 4, Math.round(12 * q) + 5, () => ({ ton: 0.12, stoff: 0, lang: d.haarLang * 0.6, u: -1, fa: d.profil.fellLauf.schwanz }));
           // Ohr: dünne, gewölbte Knorpelplatte, zwei Häute (außen Fell, innen rosig)
           const F0 = flaeche(0.8, 0.42, d), tu = F0.tu, N0 = F0.n;
           // Seitenlage: das obere Ohr klappt unter seinem Gewicht flach auf Nacken und Wange
@@ -9814,7 +9883,7 @@
               const fall = 0.0; const hebe = 0.006 * sL * Math.sin(Math.PI * a) * (1 - 0.5 * b * b); // Ohr wölbt sich über dem Nacken
               const P = [0, 0, 0];
               for (let k = 0; k < 3; k++) P[k] = basis[k] + dirE[k] * le * a + wE[k] * b * wa + nA_[k] * (-cup + hebe + seite * th);
-              punkt(m, P, mal(nA_, seite), seite > 0 ? 0.22 : 0.6, seite > 0 ? 6 : 3, dirE, seite > 0 ? d.haarLang * 0.4 : 0, a, b);
+              punkt(m, P, mal(nA_, seite), seite > 0 ? 0.22 : 0.6, seite > 0 ? 6 : 3, dirE, seite > 0 ? d.haarLang * 0.4 : 0, a, b, d.profil.fellLauf.ohr);
             });
           }
           const f = fertig(m);
@@ -9837,7 +9906,7 @@
 
         // ---------- Schicht: Fell (Haare als Instanzen, entlang des Haarstrichs) ----------
         function baueHaare(d, leib, q, R) {
-          const P = leib.position, N = leib.normal, I = leib.index, FL = leib.fl, LA = leib.lang, TO = leib.ton;
+          const P = leib.position, N = leib.normal, I = leib.index, FL = leib.fl, LA = leib.lang, FA = leib.farbe;
           const nt = I.length / 3, cum = new Float64Array(nt); let A = 0;
           for (let t = 0; t < nt; t++) {
             const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2];
@@ -9855,7 +9924,7 @@
           const nZiel = Math.min(nEcht, budget);
           const breiteEcht = 0.00015; // Borstenschaft 0.1–0.3 mm
           const breite = Math.min(0.0025, breiteEcht * nEcht / Math.max(1, nZiel)); // Deckung bleibt, wenn weniger Haare gezeichnet werden
-          const M = new Float32Array(nZiel * 16), ton = new Float32Array(nZiel);
+          const M = new Float32Array(nZiel * 16), farbe = new Float32Array(nZiel * 3);
           let n = 0, deck = 0;
           for (let k = 0; k < nZiel; k++) {
             const r = R() * A; let lo = 0, hi = nt - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r) lo = mid + 1; else hi = mid; }
@@ -9879,10 +9948,12 @@
             const X = norm(kreuz(dir, Nn)), Zn = norm(kreuz(X, dir));
             const l = lang * (0.7 + R() * 0.55), wbr = breite * (0.75 + R() * 0.5), krumm = 0.25 + R() * 0.35;
             matrix(M, n * 16, mal(X, wbr), mal(dir, l), mal(Zn, l * krumm), [Pp[0] - Nn[0] * 0.0003, Pp[1] - Nn[1] * 0.0003, Pp[2] - Nn[2] * 0.0003]);
-            ton[n] = klemm(TO[a] * s0 + TO[b] * s1 + TO[c] * s2 + (R() - 0.5) * 0.12, 0, 1);
+            // das Haar in der Farbe seiner Haut (fellAm), je Schaft ±12 % Helligkeit
+            const hh = 1 + (R() - 0.5) * 0.24;
+            for (let j = 0; j < 3; j++) farbe[n * 3 + j] = ip(FA, j) * hh;
             deck += wbr * l * 0.6; n++;
           }
-          return { matrizen: M.slice(0, n * 16), ton: ton.slice(0, n), n, nEcht, breite, flaeche: A, deckung: deck / Math.max(A, 1e-9), dreiecke: n * 8 };
+          return { matrizen: M.slice(0, n * 16), farbe: farbe.slice(0, n * 3), n, nEcht, breite, flaeche: A, deckung: deck / Math.max(A, 1e-9), dreiecke: n * 8 };
         }
 
         // ---------- Schicht: Eier (Lucilia, in Paketen an Körperöffnungen) ----------
@@ -10193,22 +10264,16 @@
         // Nachdunkeln: kadaverFarbe mit d.gruen · d.marmor · d.dunkel), die Stoff-Klassen 1–5 in ihren Tönen. Boden, Krümel, Streu
         // trägt in der Welt der Boden des Orts; Eier, Maden, Fliegen liegen unter einem Pixel. → { d, leib, farbe }
         const STOFF_TON = [null, [0.075, 0.062, 0.055], [0.1, 0.07, 0.066], [0.3, 0.25, 0.23], [0.018, 0.014, 0.012], [0.07, 0.05, 0.045], null];
-        // Das Fell des Toten ist das Fell des Lebenden (w.fell = artGestalt(…).muster, sRGB 0–255, linear gerechnet): der Ton-Grat
-        // läuft Rücken·0,16 (die Wurzel im Schatten, das alte Verhältnis 0,024/0,15) → Rücken/Grund → Bauch; Totenflecke und Verfärbung
-        // legt kadaverFarbe darüber (Payne 1965: das Fell bleibt bis zur Trockenstufe in seiner Farbe) — ohne w.fell bricht der Stempel.
-        const _lin = (s) => { const x = s / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+        // Das Fell des Toten ist das Fell des Lebenden (baueLeib farbe: fellFarbe des lebenden Tiers am Strahl, gattungLeib fell);
+        // Totenflecke und Verfärbung legt kadaverFarbe darüber (Payne 1965: das Fell bleibt bis zur Trockenstufe in seiner Farbe)
         function weltLeib(w, naehe) {
-          const mu = w.fell;
-          if (!mu || !mu.ruecken || !mu.basis || !mu.bauch) throw new Error('zerfall: der Welt fehlt fell (artGestalt(…).muster des lebenden Tiers) für weltLeib');
-          const tief = mu.ruecken.map((s) => 0.16 * _lin(s)), mitte = mu.ruecken.map((s, k) => _lin(0.5 * (s + mu.basis[k]))), hell = mu.bauch.map(_lin);
           const d = derive(kadaverParameter(w));
           const leib = baueLeib(d, klemm(naehe / 1000, 0.04, 1.5));
           const n = leib.position.length / 3, farbe = new Float32Array(n * 3), c = [0, 0, 0], aus = [0, 0, 0];
           for (let i = 0; i < n; i++) {
             const st = STOFF_TON[Math.round(leib.stoff[i])];
             if (st) { farbe[i * 3] = st[0]; farbe[i * 3 + 1] = st[1]; farbe[i * 3 + 2] = st[2]; continue; }
-            const t = leib.ton[i], a = glatt(0, 0.45, t), b = glatt(0.42, 0.95, t);
-            for (let k = 0; k < 3; k++) c[k] = mischen(mischen(tief[k], mitte[k], a), hell[k], b);
+            for (let k = 0; k < 3; k++) c[k] = leib.farbe[i * 3 + k];
             const u = leib.uv[i * 2], v = leib.uv[i * 2 + 1], du = (u - 0.4) / 0.2;
             kadaverFarbe(d, glatt(0.45, 0.85, v) * Math.exp(-du * du), _kadaverVene(u * 4, v * 2.6, u * 2.6), c, aus);
             farbe[i * 3] = aus[0]; farbe[i * 3 + 1] = aus[1]; farbe[i * 3 + 2] = aus[2];
@@ -10290,11 +10355,6 @@
             knochenKopf: uniform(d.knochenKopf), knochenRumpf: uniform(d.knochenRumpf),
             sonneRichtung: uniform(new THREE.Vector3(-2.2, 1.25, 0.55).normalize()), sonneStaerke: uniform(7.5),
           };
-          // Gesetz: Melanin — Eumelanin (dunkel) ↔ Phäomelanin (hell-gelblich) entlang des Fell-Tons
-          function fellFarbe(t) { // reine Knoten-Funktion: ein Fn ohne Layout, von zwei Stoffen mit verschiedenen Eingängen gerufen, lieferte Schwarz
-            const dunkel = vec3(0.024, 0.018, 0.014), mittel = vec3(0.15, 0.115, 0.082), hell = vec3(0.56, 0.49, 0.39);
-            return mix(mix(dunkel, mittel, smoothstep(0.0, 0.45, t)), hell, smoothstep(0.42, 0.95, t));
-          }
           // Gesetz: Verwesungsfarbe — Sulfhämoglobin färbt den Bauch grün, Marmorierung entlang der Venen, dann Nachdunkeln
           function verwesung(farbe, luv) {
             const du = luv.x.sub(0.4).div(0.2); // kein pow() mit negativer Basis: in WGSL NaN
@@ -10315,9 +10375,10 @@
             return vec3(0.85, 0.32, 0.18).mul(hinter).mul(U.sonneStaerke).mul(0.03);
           }
           function leibStoff() {
-            const ton = attribute('ton', 'float'), stoff = attribute('stoff', 'float'), luv = attribute('luv', 'vec2'), ao = attribute('ao', 'float');
+            // die Haut trägt das Fell des lebenden Tiers (baueLeib farbe aus fellAm, linear) — der Melanin-Grat des Toten fiel
+            const farbe = attribute('farbe', 'vec3'), stoff = attribute('stoff', 'float'), luv = attribute('luv', 'vec2'), ao = attribute('ao', 'float');
             const m = new THREE.MeshPhysicalNodeMaterial();
-            const haut = verwesung(fellFarbe(ton).mul(0.7), luv);
+            const haut = verwesung(farbe, luv);
             const s = stoff;
             m.colorNode = s.lessThan(0.5).select(haut, s.lessThan(1.5).select(vec3(0.075, 0.062, 0.055), s.lessThan(2.5).select(vec3(0.1, 0.07, 0.066),
               s.lessThan(3.5).select(vec3(0.3, 0.25, 0.23), s.lessThan(4.5).select(vec3(0.018, 0.014, 0.012), s.lessThan(5.5).select(vec3(0.07, 0.05, 0.045), haut))))));
@@ -10329,11 +10390,11 @@
             return m;
           }
           // Gesetz: Haarglanz — anisotrope Spiegelung längs des Schafts (Kajiya-Kay über GGX-Anisotropie), Wurzel verdeckt, Spitzen ausgebleicht
-          function haarStoff(tonArr) {
-            const ton = instancedBufferAttribute(new THREE.InstancedBufferAttribute(tonArr, 1));
+          function haarStoff(farbArr) {
+            const farbe = instancedBufferAttribute(new THREE.InstancedBufferAttribute(farbArr, 3));
             const m = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide });
             const v = uv().y;
-            m.colorNode = verwesung(fellFarbe(ton).mul(mix(float(0.85), float(1.25), smoothstep(0.45, 1.0, v))), vec2(0.4, 0.3));
+            m.colorNode = verwesung(farbe.mul(mix(float(0.85), float(1.25), smoothstep(0.45, 1.0, v))), vec2(0.4, 0.3));
             m.roughness = 0.48; m.anisotropy = 0.8; m.metalness = 0.0;
             m.aoNode = mix(float(0.22), float(1.0), pow(v, 0.55));
             return m;
@@ -10438,11 +10499,11 @@
             g.add(instanzen(geo(V.kruemel), kruemelStoff(S.kruemel.ton, S.kruemel.ao), S.kruemel.matrizen, S.kruemel.n));
             const st = new THREE.Mesh(geo(S.streu, { ton: [S.streu.ton, 1], stoff: [S.streu.stoff, 1] }), streuStoff()); st.castShadow = st.receiveShadow = true; g.add(st);
           }
-          const leib = new THREE.Mesh(geo({ ...S.leib, uv: null }, { ton: [S.leib.ton, 1], stoff: [S.leib.stoff, 1], ao: [S.leib.ao, 1], luv: [S.leib.uv, 2] }), leibStoff());
+          const leib = new THREE.Mesh(geo({ ...S.leib, uv: null }, { farbe: [S.leib.farbe, 3], stoff: [S.leib.stoff, 1], ao: [S.leib.ao, 1], luv: [S.leib.uv, 2] }), leibStoff());
           // DAS WERK (userData.werk): der Kadaver mit Fell, Eiern, Maden und Fliegen ist das Motiv des Fotos; Boden, Krümel und Streu sind Bühne
           const tier = new THREE.Group(); tier.userData.werk = true; g.add(tier);
           leib.castShadow = leib.receiveShadow = true; tier.add(leib);
-          tier.add(instanzen(geo(V.haar), haarStoff(S.haare.ton), S.haare.matrizen, S.haare.n, false)); // Fell-Eigenschatten trägt die Wurzel-Verdeckung, nicht die Schattenkarte
+          tier.add(instanzen(geo(V.haar), haarStoff(S.haare.farbe), S.haare.matrizen, S.haare.n, false)); // Fell-Eigenschatten trägt die Wurzel-Verdeckung, nicht die Schattenkarte
           tier.add(instanzen(geo(V.ei), eiStoff(S.eier.leer), S.eier.matrizen, S.eier.n));
           tier.add(instanzen(geo(V.made), madenStoff(), S.maden.matrizen, S.maden.n));
           tier.add(instanzen(geo(V.fliege, { stoff: [V.fliege.stoff, 1] }), fliegenStoff(), S.fliegen.matrizen, S.fliegen.n));
@@ -10454,7 +10515,7 @@
         // DIE SICHT DER SEITE (Meter, Grad): die Kamera, aus der der Entwurf sich zeigt — die Bühne stellt ihre Kamera daraus, die Welt ihr Auge
         const SICHT = { ort: [0.05, 0.66, 0.31], ziel: [0.01, 0.02, 0.01], fov: 27 };
 
-        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, stufeHaelt: stufeHaelt, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, lebenderLeib: lebenderLeib, leibHaelt: leibHaelt, leibDeckung: leibDeckung, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, vorlageHaelt: vorlageHaelt, lehren: lehren, lowerBound: lowerBound, steigung: steigung, zeichne: zeichne, SICHT: SICHT };
+        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, stufeHaelt: stufeHaelt, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, lebenderLeib: lebenderLeib, leibHaelt: leibHaelt, leibDeckung: leibDeckung, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, vorlageHaelt: vorlageHaelt, lehren: lehren, lowerBound: lowerBound, steigung: steigung, zeichne: zeichne, SICHT: SICHT };
     })();
 
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──

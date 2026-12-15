@@ -3653,7 +3653,7 @@ if (V) {
     check("Nerv Auflösung: Mutante „Vorlage voll“ → feuert", typeof Zs.vorlageHaelt({ ...Bv.vorlagen, ei: voll }) === "string");
     // DER NERV DES LEIBS (Jaccard 1901; Payne 1965: Tag 0 frisch = das lebende Tier): Mutante „Leib platt“ (Querschnitt halb) → feuert
     const Gl = Zs.gattungLeib("reh"), platt = (v) => v * 0.5;
-    check("Nerv Leib: Mutante „Leib platt“ → feuert", typeof Zs.leibHaelt({ ...Gl, profil: { ...Gl.profil, oben: Gl.profil.oben.map(platt), unten: Gl.profil.unten.map(platt) } }) === "string");
+    check("Nerv Leib: Mutante „Leib platt“ → feuert", typeof Zs.leibHaelt({ ...Gl, profil: { ...Gl.profil, strahl: Gl.profil.strahl.map((R) => R.map(platt)) } }) === "string");
     check("Nerv Leib: das Gesetz → still (sechs Gattungen, Umriss ≥ 80 % des lebenden Tiers)", ["reh", "wildschwein", "wolf", "deer", "fox", "bear"].every((g) => Zs.leibHaelt(Zs.gattungLeib(g)) === null));
     check("Nerv Auflösung: das Gesetz → still (Reh Tag 10 in 5 m und 1 m)", [200, 1050].every((n) => Zs.vorlageHaelt(Zs.build(reh10, n, true).vorlagen) === null), [Bv.vorlagen.ei.lpx, Bv.vorlagen.made.lpx, Bv.vorlagen.fliege.lpx].map((x) => x.toFixed(1) + " px").join(" · "));
 }

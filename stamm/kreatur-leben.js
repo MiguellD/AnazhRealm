@@ -4312,8 +4312,7 @@ class AnazhRealm_kreatur_leben {
                     // unter einer Krone die Höhe ihres Scheitels über dem Leib, außerhalb ihres Radius kein Dach (0 m)
                     kronenHoehe: kr && Math.hypot(kr.x - x, kr.z - z) < kr.r ? Math.max(0, kr.y - y0) : 0,
                     haarDichte: T.ZERFALL.haarDichteWaerme(KF.T0),
-                    // das Fell des Lebenden — dieselbe Palette, die fellFarbe am lebenden Tier der Gattung trägt
-                    fell: T.artGestalt(T.deriveTierParams(T.GATTUNGEN[ud.gattung])).muster,
+                    // das Fell des Lebenden trägt der Kern selbst (gattungLeib fell aus fellFarbe der Gattung)
                 };
             }
             // die Wärme des Buchs ist das Mittel der Grad-Tage über die Lage (ADD ÷ Tage): das Buch rechnet T·h/24 und trifft so
