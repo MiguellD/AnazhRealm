@@ -55,12 +55,18 @@
     // von ihrer Mitte im Ring nächst der Höhe yT (Vorlagen-Einheiten). null, wenn der Strang keinen Ring trägt.
     function stammDurchmesser(pos, yT) {
         if (!pos || pos.length < 9) return null;
-        let R1 = 0;
-        for (let i = 1; i < 400 && i * 3 < pos.length; i++)
-            if (Math.hypot(pos[i * 3] - pos[0], pos[i * 3 + 1] - pos[1], pos[i * 3 + 2] - pos[2]) < 1e-3) {
+        // die Naht ist die KOPIE der ersten Ecke: ab der dritten Ecke näher als 1e-3 UND als 1 % des bisher weitesten Abstands im
+        // Ring — die feste 1e-3 allein fand am Sämling der Brand-Narbe (Ring-Radius 0,002, Nachbar-Ecke 0,0007) die Nachbarin, R1 = 2
+        let R1 = 0,
+            weit = 0;
+        for (let i = 1; i < 400 && i * 3 < pos.length; i++) {
+            const d = Math.hypot(pos[i * 3] - pos[0], pos[i * 3 + 1] - pos[1], pos[i * 3 + 2] - pos[2]);
+            if (i >= 3 && d < 1e-3 && d < 0.01 * weit) {
                 R1 = i + 1;
                 break;
             }
+            if (d > weit) weit = d;
+        }
         if (R1 < 4) return null;
         const n = R1 - 1;
         let best = -1,
