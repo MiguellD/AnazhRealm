@@ -478,6 +478,25 @@
         }
         return deck;
     }
+    // DER WUCHS DER FORM (Leser: der Fern-Faden `fernFarbeTeile`, die Kronen-Deckung): wo die Form deckt, trägt nur ihr Bewuchs
+    // Pflanzen — frische Tephra und Lava sind kahl (der Entwurf `feld` out[3]); außerhalb 1 → der Faktor des Bewuchses 0..1
+    function formWuchs(L, x, z) {
+        const T = L.erbgut && L.erbgut.terme;
+        const F = T && T[0] && T[0].form;
+        const S = F && F.stoff;
+        if (!S) return 1;
+        const n = S.n, m = (n - 1) / 2; // prettier-ignore
+        const a = (x - F.x) / S.schrittM + m;
+        const b = (z - F.z) / S.schrittM + m;
+        if (!(a >= 0 && b >= 0 && a <= n - 1 && b <= n - 1)) return 1;
+        const i = Math.min(n - 2, Math.floor(a)), j = Math.min(n - 2, Math.floor(b)); // prettier-ignore
+        const fu = a - i, fv = b - j, k = j * n + i, A = S.bewuchs; // prettier-ignore
+        const be = (A[k] * (1 - fu) + A[k + 1] * fu) * (1 - fv) + (A[k + n] * (1 - fu) + A[k + n + 1] * fu) * fv;
+        const d = Math.max(Math.abs(a - m), Math.abs(b - m)) / m;
+        const s = d > 0.875 ? Math.min(1, (d - 0.875) / 0.125) : 0;
+        const deck = 1 - s * s * (3 - 2 * s);
+        return 1 - deck * (1 - be);
+    }
     // die Form an (x, z) vom Ort: das feine Gitter innen, über sein äußeres Viertel C¹ in das grobe geblendet, außerhalb des groben 0
     // (der Rand des Baus: das Gesetz legt dort h → 0) — bikubisch wie der Groß-Term (`grossCr`)
     function formGitterAn(G, u, v) {
@@ -564,6 +583,8 @@
         const dS = formStoffMisch({ erbgut: { terme: [{ form: FS }] } }, 10, -20, cS);
         if (dS !== 1 || Math.abs(cS[0] - FORM_STOFF.lava[0]) > 1e-6) v.push(`der Stoff der Mitte trägt ${cS} (Deckung ${dS}) statt Lava`); // prettier-ignore
         if (formStoffMisch({ erbgut: { terme: [{ form: FS }] } }, 10 + 300, -20, [1, 1, 1]) !== 0) v.push("der Stoff außerhalb deckt");
+        if (formWuchs({ erbgut: { terme: [{ form: FS }] } }, 10, -20) !== 0) v.push("die kahle Lava trägt Wuchs");
+        if (formWuchs({ erbgut: { terme: [{ form: FS }] } }, 10 + 300, -20) !== 1) v.push("der Wuchs außerhalb fällt");
         return v;
     }
     // Der Term an (x, z): das Fenster mal Catmull-Rom über das Gitter (C¹ längs jeder Achse) — Leser: `grossform`.
@@ -19099,6 +19120,7 @@
         formSchlotHaelt,
         formKlima, // A154: die Form im Maß des Klimas (sv·Form), gelesen von `schneeZunge`
         formKlimaHaelt,
+        formWuchs, // A154: der Bewuchs der Form, gelesen von voxel-worker `fernFarbeTeile` (Kronen-Deckung)
         formStoffMisch, // A154: der Stoff der Form, gelesen von voxel-worker `bodenFarbe` und Stamm `_bodenFarbeAt`
         formSelbsttest,
         FORM_NERV,

@@ -5852,6 +5852,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) 
     if (!fernLaub) throw new Error("Fern-Farbe: die Studio-Laubfarbe der Arten fehlt im Auftrag (laub)");
     bodenFarbe(x, y, z, out, fussM);
     const steil = fernFelsStoff(x, y, z, out, fussM, schutt);
+    G.formStoffMisch(state, x, z, out); // A154: der Fels des Kegels ist der Stoff seiner Form (Tephra, Lava), nicht der Fels der Saat
     if (schnee) {
         schnee[0] = G.schneeZunge(state, x, z);
         schnee[1] = FERN_FELS_AUS.frei;
@@ -5888,7 +5889,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) 
         state.ort.wuchs.wald,
         steil,
         gerodet ? 0 : 1
-    );
+    ) * G.formWuchs(state, x, z); // A154: auf frischer Tephra und Lava steht kein Wald (der Bewuchs der Form)
     const S = K.kronenSchatten;
     let summe = 0;
     let r = 0;

@@ -1411,6 +1411,7 @@ class AnazhRealm_gelaende_boden {
                         let form = null;
                         let rand = 0;
                         let feld0 = 0;
+                        let feldZeile = "";
                         if (S.length && v) {
                             const { K, W, g, sha } = S[0];
                             const w = Object.assign({}, v, {
@@ -1431,6 +1432,8 @@ class AnazhRealm_gelaende_boden {
                             const ns = 65;
                             const stoff = { n: ns, schrittM: 0, frisch: new Array(ns * ns), lava: new Array(ns * ns), bewuchs: new Array(ns * ns) }; // prettier-ignore
                             const q = (v) => Math.max(0, Math.min(100, Math.round(v * 100)));
+                            // der passive Zeuge des Felds: welche der 8 Ausgänge je einen Wert trugen (der Grund liest 0..3)
+                            const spur = new Uint8Array(8);
                             const gitter = async (n, half, mitStoff) => {
                                 const s = (2 * half) / (n - 1), m = (n - 1) / 2; // prettier-ignore
                                 const h = new Array(n * n);
@@ -1443,6 +1446,7 @@ class AnazhRealm_gelaende_boden {
                                             stoff.frisch[k] = q(o2[1]);
                                             stoff.lava[k] = q(o2[2]);
                                             stoff.bewuchs[k] = q(o2[3]);
+                                            for (let c = 0; c < 8; c++) if (o2[c]) spur[c] = 1;
                                         }
                                     }
                                     if (j % 8 === 7) await scheibe();
@@ -1467,6 +1471,9 @@ class AnazhRealm_gelaende_boden {
                                 for (const v2 of A) pruef = Math.imul(pruef ^ v2, 16777619) >>> 0;
                             feld0 = K.feld(p, 0, 0, aus)[0];
                             form = { quelle: `${g}:${sha}:${v.id}:${Math.floor(w.weltTag)}:${pruef.toString(16)}`, x: v.x, z: v.z, grob, fein, stoff }; // prettier-ignore
+                            const namen = ["Höhe", "Tephra", "Lava", "Bewuchs"];
+                            const tot = [...spur].map((b, c) => (b && c > 3 ? "out[" + c + "]" : "")).filter(Boolean);
+                            feldZeile = ` · liest ${namen.length} von ${namen.length + tot.length} Werten des Felds (${namen.join(", ")})${tot.length ? ", ungelesen: " + tot.join(", ") : ""}`; // prettier-ignore
                         }
                         const wm2 = this.state.worldMeta;
                         if (!wm2 || wm2.worldId !== weltId) return "die Welt wechselte";
@@ -1496,7 +1503,7 @@ class AnazhRealm_gelaende_boden {
                             const kl = GK.formKlimaHaelt(dS, fT, Math.min(1, 0.0065 / LG.ort.kuehlungKJeM));
                             if (kl) this._bruchMelden(`GELÄNDE-FORM: ${kl.was} ${kl.wert.toFixed(1)} (Schwelle ${kl.schwelle}) — der Schnee liest den Kegel in Erd-m · Täter gelaende-core.js schneeZunge`); // prettier-ignore
                         }
-                        return form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld, ${ms} ms · ${boden}` : `Form fällt · ${boden}`; // prettier-ignore
+                        return form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld${feldZeile}, ${ms} ms · ${boden}` : `Form fällt · ${boden}`; // prettier-ignore
                     })
             );
     }
