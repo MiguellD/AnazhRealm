@@ -4676,9 +4676,14 @@ class AnazhRealm_stoff_material {
                         _T.If(_kupFuss.greaterThan(0.001).and(_moosW.greaterThan(0.001)), () => {
                             // der Rand der Kuppe ist kein Lineal: das Kissen-Rauschen (25 cm) biegt die Fuge um ±4 cm
                             const _wq = _kissenN.x.div(2 * _ra.streu).mul(0.04);
-                            const _gross = GK.moosKuppeO(_O, wp.x.add(_wq), wp.z.sub(_wq));
+                            // DER KÖRPER IM BLICK (B15d, `moosKuppeBlickO`): der Strahl zum Auge trifft das Polster in seiner Höhe,
+                            // nicht in der Fuge — der Gipfel rückt um Höhe·s gegen das Auge, die abgewandte Flanke verdeckt die Fuge
+                            const _V = _T.cameraPosition.sub(wp).normalize();
+                            const _s = _V.xz.div(_V.y.max(1 / GK.MOOS_KUPPE_BLICK.grenze));
+                            const _gross = GK.moosKuppeBlickO(_O, wp.x.add(_wq), wp.z.sub(_wq), _s.x, _s.y);
                             // die kleinen Kissen überlappen die großen (das Maximum), ihr Fußabdruck blendet sie früher aus
-                            const _klein = GK.moosKuppeO(_O, wp.x.sub(_wq), wp.z.add(_wq), _KL).mul(_kleinFuss);
+                            const _kh = _T.float(_KL.hub * 0.5);
+                            const _klein = GK.moosKuppeO(_O, wp.x.sub(_wq).add(_s.x.mul(_kh)), wp.z.add(_wq).add(_s.y.mul(_kh)), _KL).mul(_kleinFuss); // prettier-ignore
                             k.assign(_T.max(_gross, _klein));
                         });
                         return k;

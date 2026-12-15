@@ -2504,29 +2504,9 @@ class AnazhRealm_gelaende_boden {
     _feuchteAt(x, z, surfY) {
         if (this._genVersion() < 2) return 0;
         this._hydroKachelSteht(x, z, "FEUCHTE: _feuchteAt");
-        const F = AnazhRealm.FEUCHTE;
-        let fluss = 0;
-        const r = this._hydroDistAt(x, z);
-        if (Number.isFinite(r.dist)) {
-            const inner = Math.max(1, r.halfW);
-            const outer = inner + F.flussReichweite;
-            const t = Math.max(0, Math.min(1, (outer - r.dist) / (outer - inner)));
-            fluss = t * t * (3 - 2 * t);
-        }
-        let hoehe = 0;
+        // das Gesetz ist der Kern (`bodenFeuchte`, eine reine Funktion aus Lage und Ort); der Wirt reicht nur die Oberfläche
         const sy = Number.isFinite(surfY) ? surfY : this._voxelSurfaceY ? this._voxelSurfaceY(x, z) : null;
-        if (Number.isFinite(sy)) {
-            // die Ufer-Bänder über beiden Bezügen (`_waterLevelAt`): See/Meer voll, der Fluss mit seiner Kronen-Blende
-            const uf = { see: 0, fluss: null, ufer: 0 };
-            this._waterLevelAt(x, z, uf);
-            const band = (above) => {
-                const t = Math.max(0, Math.min(1, (F.hoeheFern - above) / (F.hoeheFern - F.hoeheNah)));
-                return t * t * (3 - 2 * t) * F.hoeheGewicht;
-            };
-            hoehe = band(sy - uf.see);
-            if (uf.fluss !== null) hoehe = Math.max(hoehe, uf.ufer * band(sy - uf.fluss));
-        }
-        return Math.max(0, Math.min(1, Math.max(fluss, hoehe)));
+        return globalThis.__gelaendeCore.bodenFeuchte(this._gelaende(), x, z, sy);
     }
 
     // DIE SAAT DER REISE-WELT (K5, w28-reise-ort): die Reihe der Ort-Saaten des Gelände-Kerns (`ortSaatWahl`) am Teil `ort` mit
@@ -4728,11 +4708,8 @@ AnazhRealm.LICHEN = Object.freeze({
 // Compound-Tags nach Standard-MAX, konservativ — der große Effekt entsteht aus der Kombination.
 // MACRO_ANKER wohnt im Gelände-Gesetzbuch (gelaende-core.js, K09a).
 // FEUCHTE (unten) — die fünfte Welt-Stimme (aus der Hydrosphäre abgeleitet, nicht Noise).
+// (Reichweite, Höhen-Band und Dach der Feuchte trägt der Kern: gelaende-core `FEUCHTE`/`bodenFeuchte`)
 AnazhRealm.FEUCHTE = Object.freeze({
-    flussReichweite: 26, // m jenseits der Fluss-Halbbreite, smoothstep-Fade
-    hoeheNah: 1.5, // ≤ so hoch überm Wasserspiegel = voll feucht (Niederung)
-    hoeheFern: 7, // ab so hoch überm Spiegel = trocken (der Höhen-Fade)
-    hoeheGewicht: 0.85, // V6 (Look-Finale, 3): 0.6→0.85 — das FEUCHTE-DACH gehoben (breitere, sattere Niederungen → dichtere Wald-/Wiesen-Nähe); bit-identisch im Worker FEUCHTE_HOEHE_GEWICHT
     affinitaetGewicht: 0.8, // feuchte × lebendig in der Spawn-Affinität
     erdeGewicht: 0.35, // Γ1-Lesart Boden: feuchte hebt die erde-Achse beim Graben
     // Feuchte sichtbar: Vertex-Color-Mix einer dunkleren, satteren Erd-Schicht über der lebendig-Erde —
