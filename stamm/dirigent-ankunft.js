@@ -2090,13 +2090,20 @@ AnazhRealm._schirmSelbsttest = function (G) {
 // das erste gezeigte Bild tragen muss (der Boden, die Bauten, der Wald samt Streu und Gras — ANKUNFT_TERME), und der Deckel (s),
 // an dem er laut fällt. Die Leute und die Wagen kommen im gezeigten Bild an, wie beim Laden. Band: Cerny (Wired 2019) — die
 // Schnellreise der Generation vor der SSD 15 s, danach 0,8 s; der Deckel liegt darunter, das Soll (≤ 3 s) trägt das K.
-AnazhRealm.ANKUNFT_VORHANG = Object.freeze({ stufen: Object.freeze(["boden", "bauten", "wald"]), deckelS: 10 });
+// DAS ERSTE BILD IST GEZEICHNET (A16b, Koordinator 15.12.): die Zeichnung (ein Programm des Bilds entsteht, `_bildWartet`) hält den
+// Vorhang wie das erste Weltbild des Ladens — fiel er davor, zeigte das erste Bild die Fassaden ohne die Stoffe, deren Pipeline noch
+// baute, und das stehende Bild wechselte sie (OMEN, Dorf −1168 −652: ΔBild erst ↔ gestanden 5,92 bei 3 bis 10 Programmen im Bau).
+AnazhRealm.ANKUNFT_VORHANG = Object.freeze({
+    stufen: Object.freeze(["boden", "bauten", "wald", "zeichnung"]),
+    deckelS: 10,
+});
 // `_schirmSteht(Z, stufen)` → die offenen Stufen des Schirms als „<stufe> <n>“ (leer: der Schirm steht) — Z ist die Antwort von
-// `_ankunftOffen` (je Stufe die Zahl der Löcher IM BLICK)
+// `_ankunftOffen` (je Stufe die Zahl der Löcher IM BLICK); ein Term ohne Stufe (die Zeichnung) steht in `Z.still`
 AnazhRealm._schirmSteht = function (Z, stufen) {
     const out = [];
     for (const k of stufen || []) {
-        const n = Z && Number.isFinite(Z[k]) ? Z[k] : 0;
+        const S = Z && Z.still && Z.still[k];
+        const n = Z && Number.isFinite(Z[k]) ? Z[k] : S && Number.isFinite(S.n) ? S.n : 0;
         if (n > 0) out.push(k + " " + n);
     }
     return out;
@@ -2137,6 +2144,9 @@ AnazhRealm._vorhangSelbsttest = function () {
     if (AnazhRealm._schirmSteht(voll, V.stufen).length) bruch.push("schirmSteht: Leute und Wagen halten den Vorhang");
     if (AnazhRealm._schirmSteht({ boden: 2, wald: 4 }, V.stufen).join() !== "boden 2,wald 4")
         bruch.push("schirmSteht: offener Boden und Wald stehen nicht beim Namen");
+    const bau = Object.defineProperty({ boden: 0 }, "still", { value: { zeichnung: { n: 3 } } });
+    if (AnazhRealm._schirmSteht(bau, V.stufen).join() !== "zeichnung 3")
+        bruch.push("schirmSteht: drei Programme im Bau halten den Vorhang nicht");
     const steht = AnazhRealm._vorhangUrteil([], 1.2, V.deckelS);
     if (!steht.faellt || steht.halb !== null)
         bruch.push("vorhangUrteil: der stehende Schirm fällt nicht oder weckt den Nerv");
@@ -2159,7 +2169,7 @@ AnazhRealm._vorhangSelbsttest = function () {
     if (!AnazhRealm._torOrtWeicht({ x: 600, z: -650 }, { x: -1168, z: -652 }, 256)) bruch.push("torOrtWeicht: Tor am Leib, Streu am Auge 1 768 m fern, weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm._torOrtWeicht({ x: 0, z: 0 }, { x: 200, z: 0 }, 256) || AnazhRealm._torOrtWeicht({ x: 0, z: 0 }, null, 256)) bruch.push("torOrtWeicht: ein Ort in der Region (oder ohne Streamer) feuert"); // prettier-ignore
     // DIE NACHFÜLLER (A16b): blick, verkehr, streu.asset halten nicht, pflanzung und streu halten; der Nerv feuert einmal nach meldeS
-    if (AnazhRealm.ankunftHaelt("blick") || AnazhRealm.ankunftHaelt("streu.asset") || !AnazhRealm.ankunftHaelt("pflanzung") || !AnazhRealm.ankunftHaelt("streu")) bruch.push("ankunftHaelt: ein Nachfüller hält oder ein tragender Term hält nicht"); // prettier-ignore
+    if (AnazhRealm.ankunftHaelt("blick") || AnazhRealm.ankunftHaelt("streu.asset") || AnazhRealm.ankunftHaelt("karten") || !AnazhRealm.ankunftHaelt("pflanzung") || !AnazhRealm.ankunftHaelt("streu")) bruch.push("ankunftHaelt: ein Nachfüller hält oder ein tragender Term hält nicht"); // prettier-ignore
     const NA = { steht: 2, nach: { leute: null, wagen: 5 } },
         NS = 2 + AnazhRealm.HALTER_STILL.meldeS;
     if (AnazhRealm.ankunftNachUrteil(NA, { leute: 3, wagen: 0 }, NS).join() !== "leute") bruch.push("ankunftNachUrteil: ein offener Nachfüller nach meldeS weckt den Nerv nicht"); // prettier-ignore

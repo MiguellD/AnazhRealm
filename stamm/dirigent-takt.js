@@ -4337,8 +4337,10 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
 // DIE NACHFÜLLER DER ANKUNFT (ankunft2, A16b; rein): die Terme, die das erste Bild NIE halten — sie füllen nach, während das Spiel
 // läuft: die Streu ohne Asset, die Leute im Blick, die Gesehenen ohne Leib, der Verkehr. `_ankunftOffen` zählt sie in `nach`, nicht in
 // den Stufen; `steht`, der Vorhang und das erste Weltbild warten nur auf die tragenden Terme. Epic, Unreal World Partition 2021: nur
-// Zellen mit bBlockOnSlowLoading halten das Spiel, der Rest streamt nach; Cerny 2019: Schnellreise 15 s -> 0,8 s
-AnazhRealm.ANKUNFT_NACH = Object.freeze(["streu.asset", "pflanzung.fern", "blick", "zeichnet", "verkehr"]);
+// Zellen mit bBlockOnSlowLoading halten das Spiel, der Rest streamt nach; Cerny 2019: Schnellreise 15 s -> 0,8 s. Die Karte, die
+// noch backt (`_impostorBakeQueue`), ist ein Nachfüller wie der HLOD-Proxy, der nachstreamt: die Schlange stand am Dorf 10 s bei
+// 15 bis 20 Karten und hielt den Vorhang bis zum Deckel (OMEN 15.12., zweimal) — der nahe Wald steht als Baum, die Karte wächst ein
+AnazhRealm.ANKUNFT_NACH = Object.freeze(["streu.asset", "pflanzung.fern", "karten", "blick", "zeichnet", "verkehr"]);
 AnazhRealm.ankunftHaelt = (term) => !AnazhRealm.ANKUNFT_NACH.includes(term);
 // DER NERV DES BLICK-BAUERS (rein, O(1)): die Lose im Blick, die ohne Frist bauen (`BAUER_BLICK.dorf`), sind eine Zahl aus 0 … Rest
 // des Zugs — mehr hieße, der Zähler zählt etwas anderes als die Arbeit, und die Frist bliebe ohne Ende offen
