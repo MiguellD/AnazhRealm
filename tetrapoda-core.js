@@ -9875,7 +9875,9 @@
           const pkt = [], rad = [];
           const n = b.weg.length;
           // die Blähung spreizt die Läufe: der Druck im Rumpf hebt das obere Paar starr vom unteren (Probst 2020) — vorher lag es ihm auf
-          const spreiz = klemm(d.blaeh / 0.42, 0, 1), zuPaar = mischen(mischen(0.45, 0.8, d.rund), 0.15, spreiz); // Frischling: 0,8 (Entwurf beinKette)
+          const spreiz = klemm(d.blaeh / 0.42, 0, 1), zuPaar = mischen(mischen(0.45, 0, d.rund), 0.15, spreiz);
+          // Frischling: 0 — das Foto des Entwurfs (bild.jpg, 12.12.) zeigt alle vier Läufe getrennt, die Hufe der Hinterläufe 0,1 L
+          // auseinander (genau der Abstand der BEINE ohne Paarung); 0,8 legte das obere Paar deckungsgleich, UMRISS 88 %
           // DER LAUF DES FRISCHLINGS (rund): schlank und gestreckt — dieselben Glied-Längen des lebenden Laufs (bauTier), die Kette zu 85 %
           // auf die Gerade von der Wurzel zum Huf gelegt, die Röhre zum Huf auf die Hälfte verjüngt (Foto bild.jpg: Röhre : Rumpf ≈ 0,15, der
           // Stempel des Alttiers 0,28) — vorher ein geknickter, dicker Lauf mit Pranke
@@ -10250,14 +10252,16 @@
         }
 
         // DER DECKEL der Insekten (Cook et al. 2007, derselbe Satz): über dem Band bleibt jede 1/u-te Instanz gleichmäßig verteilt,
-        // ihre Dicke wächst um 1/u (höchstens 2 ×, die Spanne der Larvenlängen 8–17 mm), die gedeckte Fläche der Masse bleibt
+        // ihre Fläche wächst um 1/u — jede Achse um 1/√u, die Gestalt bleibt (höchstens 2 ×, die Spanne der Larvenlängen 8–17 mm,
+        // also gedeckt bis u = 1/4); vorher wuchs nur die Dicke um höchstens 2 ×, unter u = 1/2 fiel die Deckung der Gelege
+        // (Frischling bei 1050 px: 863 Eier statt 5 580, die Schnauze ohne ihr helles Gelege)
         function deckeln(S, u) {
           if (!S || u >= 1 || !S.n) return S;
-          const k = Math.max(1, Math.floor(S.n * u)), s = Math.min(2, S.n / k), M = new Float32Array(k * 16), wahl = [];
+          const k = Math.max(1, Math.floor(S.n * u)), s = Math.min(2, Math.sqrt(S.n / k)), M = new Float32Array(k * 16), wahl = [];
           for (let j = 0; j < k; j++) {
             const i = Math.floor(((j + 0.5) * S.n) / k), o = i * 16;
             M.set(S.matrizen.subarray(o, o + 16), j * 16);
-            for (const c of [0, 1, 2, 8, 9, 10]) M[j * 16 + c] *= s;
+            for (const c of [0, 1, 2, 4, 5, 6, 8, 9, 10]) M[j * 16 + c] *= s;
             wahl.push(i);
           }
           const T = Object.assign({}, S, { matrizen: M, n: k, gedeckelt: s });
