@@ -315,14 +315,78 @@ const SCHAU_NAH_M = 30;
 const SCHAU_DING = function (zielArg) {
     const [ziel, buehne] = zielArg && typeof zielArg === "object" ? [zielArg.ziel, zielArg.buehne] : [zielArg, null];
     // (A59) `lava` braucht kein Wort: die nächste Lava-Tat am Bezugspunkt
-    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier|werk|lava|leichnam)(?:\s+(.+?))?\s*$/i.exec(String(ziel));
-    if (!m || (!m[3] && !/^(lava|leichnam)$/i.test(m[2]))) return { fehler: `kein Ziel „${ziel}“` };
+    const m = /^\s*(?:([^:]+):)?\s*(wagen|leib|bau|tier|werk|lava|leichnam|vulkan)(?:\s+(.+?))?\s*$/i.exec(String(ziel));
+    if (!m || (!m[3] && !/^(lava|leichnam|vulkan)$/i.test(m[2]))) return { fehler: `kein Ziel „${ziel}“` };
     const [, sied, art, wer] = [m[0], m[1], m[2].toLowerCase(), String(m[3] || "").toLowerCase()];
     const p = st.playerMesh.position;
     // DER BEZUGSPUNKT (A59): mit `x z` des Rufs das Ding nächst dem Ort, sonst nächst dem Spieler — ein Griff vom Namen zum Bild
     // wie „Frame Selected“ (Blender Manual 2017), ohne dass der Macher die Lage vorher kennt
     const [bx, bz] = [Number(zielArg && zielArg.x), Number(zielArg && zielArg.z)];
     const ref = Number.isFinite(bx) && Number.isFinite(bz) ? { x: bx, z: bz } : { x: p.x, z: p.z };
+    // DER VULKAN DES ORTS (A152, `vulkan`): die gelegte Form des Geländes (`_gelaende().erbgut.terme[0].form`, `_gelaendeFormRufen`:
+    // grob 129² bis 2 R um den Schlot, Höhen über dem Fernfeld) ist das Ziel — das Auge steht vom Bezugspunkt her vor dem Kegel, so
+    // fern, dass sein Fuß und sein Schlot mit Rand im Rahmen stehen, auf der Höhe, die das Gesetz dort trägt (`_terrainColumnContext
+    // .surf`, `hoehe` mit Form), und schaut auf die halbe Höhe des Kegels. Lage ist der Stand des Auges: die Schau geht EINMAL dorthin.
+    // Quelle: Blender view_selected / XNA 2007 — die Hüllkugel r im Abstand d = r / sin(fov/2), Rand 1,1–1,2 r (Giro3d 2023): 1,15
+    if (art === "vulkan") {
+        const L = typeof r._gelaende === "function" ? r._gelaende() : null;
+        const F = L && L.erbgut && L.erbgut.terme && L.erbgut.terme[0] && L.erbgut.terme[0].form;
+        if (!F || !F.grob) return { fehler: `kein Vulkan an diesem Ort — das Gelände trägt keine Form (${r._gelaendeFormStand || "die Form lief nicht"})`, steht: false, keine: true }; // prettier-ignore
+        const G = F.grob, n = G.n, m = (n - 1) / 2; // prettier-ignore
+        const hoch = (x, z) => { const c = r._terrainColumnContext(x, z); return c && Number.isFinite(c.surf) ? c.surf : NaN; }; // prettier-ignore
+        // der Kegel aus dem Gitter: die Höhe des Schlots über dem Fernfeld und der Fuß (der fernste Punkt über 10 % dieser Höhe)
+        let H = 0;
+        for (const v of G.h) if (v > H) H = v;
+        let fuss = 0;
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (G.h[j * n + i] > 0.1 * H) fuss = Math.max(fuss, Math.hypot(i - m, j - m) * G.schrittM); // prettier-ignore
+        fuss = Math.max(fuss, 4 * G.schrittM);
+        const id = String(F.quelle || "").split(":")[2] || "?";
+        const gS = hoch(F.x, F.z);
+        const feld = gS - G.h[m * n + m]; // das Fernfeld unter dem Schlot: Gesetz minus Form
+        const vy = (((Number(st.camera && st.camera.fov) || 60) * Math.PI) / 180) / 2; // prettier-ignore
+        const hy = Math.atan(Math.tan(vy) * (16 / 9));
+        // die Kugel um den Kegel (Fuß und halbe Höhe) im engeren Winkel: das Auge steht immer vor dem Fuß, nie auf der Flanke
+        const d = (1.15 * Math.hypot(fuss, H / 2)) / Math.sin(Math.min(vy, hy));
+        let [ux, uz] = [F.x - ref.x, F.z - ref.z];
+        const ab = Math.hypot(ux, uz);
+        [ux, uz] = ab > 1 ? [ux / ab, uz / ab] : [0, 1];
+        const [ex, ez] = [F.x - ux * d, F.z - uz * d];
+        const gE = hoch(ex, ez);
+        const ly = feld + H / 2;
+        // das Auge über dem Kronendach (Laubwald 30–40 m, Ellenberg 1996: krone 40 m) — 15.12. stand es 1,7 m über dem Grund im Wald,
+        // das Bild zeigte Birken; liegt Grund samt Krone zwischen Auge und Kegel über der Sichtlinie, steigt es darüber
+        const krone = 40;
+        let ey = gE + krone;
+        for (let k = 1; k < 24; k++) {
+            const f = k / 24, sx = ex + (F.x - ex) * f * (1 - fuss / d), sz = ez + (F.z - ez) * f * (1 - fuss / d); // prettier-ignore
+            const g = hoch(sx, sz) + krone, q = f * (1 - fuss / d); // prettier-ignore
+            if (Number.isFinite(g) && g > ey + (ly - ey) * q) ey = (g - ly * q) / (1 - q);
+        }
+        const cfg = typeof r._voxelChunkConfig === "function" ? r._voxelChunkConfig(0) : null;
+        const decke = cfg ? st.terrainBaseHeight - cfg.floorDrop + cfg.dimY * cfg.step : NaN;
+        const gier = (((Math.atan2(ux, uz) * 180) / Math.PI) + 360) % 360; // prettier-ignore
+        // der Blickpunkt auf derselben Sichtlinie vor dem ersten Grund samt Krone: auf der Achse läge er im Kegel, die Abnahme sähe die
+        // Flanke als Verdecker (15.12.: „verdeckt von kamm-krone in 2691 m“) — die Richtung bleibt, nur der Punkt rückt vor die Flanke
+        let q0 = 1;
+        for (let k = 1; k <= 200; k++) {
+            const q = k / 200, g = hoch(ex + (F.x - ex) * q, ez + (F.z - ez) * q); // prettier-ignore
+            if (Number.isFinite(g) && g + krone > ey + (ly - ey) * q) { q0 = (k - 1) / 200; break; } // prettier-ignore
+        }
+        const pose = { px: ex, py: ey, pz: ez, lx: ex + (F.x - ex) * q0, ly: ey + (ly - ey) * q0, lz: ez + (F.z - ez) * q0 }; // prettier-ignore
+        for (const k in pose) pose[k] = +pose[k].toFixed(2);
+        const gb = typeof r._bodenSichtAt === "function" ? r._bodenSichtAt(ex, ez) : null;
+        return {
+            art,
+            name: `Vulkan ${id} · Schlot ${Math.round(H)} m über dem Fernfeld · Fuß ${(fuss / 1000).toFixed(1)} km · ${(ab / 1000).toFixed(1)} km in Richtung ${Math.round(gier)}° (0° = +z, 90° = +x) vom Bezugspunkt`, // prettier-ignore
+            lage: [Math.round(ex), Math.round(ez)],
+            abstandM: Math.round(Math.hypot(ex - p.x, ez - p.z)),
+            steht: gb != null,
+            pose,
+            stand: { x: pose.px, z: pose.pz },
+            vulkan: { id, schlot: [Math.round(F.x), Math.round(F.z)], hoeheM: Math.round(H), fussM: Math.round(fuss), abstandM: Math.round(d), grundSchlotY: +gS.toFixed(1), grundAugeY: +gE.toFixed(1), augeUeberGrundM: +(ey - gE).toFixed(1), rahmenBreite: +(Math.asin(Math.min(1, fuss / d)) / hy).toFixed(3), ...(Number.isFinite(decke) && gS > decke && { traegtNicht: `der Grund im Bild trägt die Form nicht: der Schlot liegt im Gesetz bei y ${gS.toFixed(0)}, die Decke der Chunks bei y ${decke.toFixed(1)} (Band base − ${cfg.floorDrop} … + ${(cfg.dimY * cfg.step - cfg.floorDrop).toFixed(1)}, _voxelChunkConfig)` }) }, // prettier-ignore
+            ding: { id, x: F.x, z: F.z, quelle: F.quelle },
+        };
+    }
     // DAS WERK (A76, `werk <wort>`): das zuletzt gesetzte Werk des Studios, das das Wort trifft (`spawn_studio` → `_studioStampFor`,
     // `_willeT` des Akts), das Auge an der Pose der Bühne seines Entwurfs (`werkBuehnePose`) — ohne Bühne schräg vor ihm wie ein Wagen
     if (art === "werk") {
@@ -471,6 +535,14 @@ function schauDingHaelt(D) {
     if (!D || D.fehler || !D.pose) return null;
     const P = D.pose;
     const a = Math.hypot(P.px - P.lx, P.py - P.ly, P.pz - P.lz);
+    // A152 der Vulkan: sein Maß ist der Rahmen, nie die Nähe — der Fuß füllt 40–95 % der Breite (Rand 1,1–1,2 r, Giro3d 2023), das
+    // Auge steht über dem Grund des Gesetzes
+    if (D.art === "vulkan" && D.vulkan) {
+        const V = D.vulkan;
+        if (!(V.rahmenBreite >= 0.4 && V.rahmenBreite <= 0.95)) return `NERV schauDingHaelt · ${D.name}: der Fuß füllt ${V.rahmenBreite} der Breite (Soll 0,4–0,95, Giro3d 2023) · Täter: SCHAU_DING vulkan (scripts/lib/werkbank-portraet-setzen.cjs)`; // prettier-ignore
+        if (!(V.augeUeberGrundM >= 1)) return `NERV schauDingHaelt · ${D.name}: das Auge steht ${V.augeUeberGrundM} m über dem Grund des Gesetzes (Soll ≥ 1 m) — das Bild zeigte die Welt von unten · Täter: SCHAU_DING vulkan (scripts/lib/werkbank-portraet-setzen.cjs)`; // prettier-ignore
+        return null;
+    }
     if (!(a <= SCHAU_DING_NAH_M)) return `NERV schauDingHaelt · ${D.name}: das Auge steht ${Number.isFinite(a) ? a.toFixed(1) : a} m vom Ding (Schwelle ${SCHAU_DING_NAH_M} m, Johnson 1958) · Täter: SCHAU_DING (scripts/lib/werkbank-portraet-setzen.cjs)`; // prettier-ignore
     if (D.art === "bau" && D.steht && !(Array.isArray(D.ohne) && D.ohne.length)) return `NERV schauDingHaelt · ${D.name}: das Haus steht im Bild ohne Gestalt (ohne 0 → Soll ≥ 1) · Täter: SCHAU_DING bau (scripts/lib/werkbank-portraet-setzen.cjs)`; // prettier-ignore
     return null;
@@ -482,6 +554,11 @@ function schauDingSelbsttest() {
     if (!/ohne Gestalt/.test(schauDingHaelt({ ...gut, ohne: undefined }) || "")) f.push("schauDingHaelt schweigt am Haus ohne Gestalt");
     if (!/vom Ding/.test(schauDingHaelt({ ...gut, pose: { ...gut.pose, px: 90 } }) || "")) f.push("schauDingHaelt schweigt am fernen Auge");
     if (schauDingHaelt({ fehler: "keine Lava" }) !== null) f.push("schauDingHaelt feuert an der benannten Absage");
+    // A152 der Vulkan 9076350146 (15.12.): das Auge 9 km vor dem Kegel schweigt, das Auge unter dem Grund und der Kegel als Punkt feuern
+    const vu = { art: "vulkan", name: "v", steht: true, pose: { px: 0, py: 40, pz: -9000, lx: 0, ly: 600, lz: 0 }, vulkan: { rahmenBreite: 0.87, augeUeberGrundM: 1.7 } }; // prettier-ignore
+    if (schauDingHaelt(vu) !== null) f.push("schauDingHaelt feuert am Vulkan im Rahmen");
+    if (!/von unten/.test(schauDingHaelt({ ...vu, vulkan: { rahmenBreite: 0.87, augeUeberGrundM: -1151 } }) || "")) f.push("schauDingHaelt schweigt am Auge unter dem Grund"); // prettier-ignore
+    if (!/der Breite/.test(schauDingHaelt({ ...vu, vulkan: { rahmenBreite: 0.05, augeUeberGrundM: 1.7 } }) || "")) f.push("schauDingHaelt schweigt am Vulkan als Punkt"); // prettier-ignore
     // A114 der Leichnam (13.12., platz3-a114b-welt-vorher.png): das Auge 3 m über dem Toten, der Spieler stand auf ihm — der Nerv
     // des Stands feuert dort und schweigt am Stand hinter dem Auge, den der Leichnam-Zweig mit immerNah jetzt nimmt
     const tot = { px: -1113.7, py: 27.7, pz: -755.03, lx: -1112.7, ly: 25, lz: -755.9, fov: 27 };
