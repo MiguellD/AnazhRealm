@@ -352,6 +352,11 @@ function landeSelbsttest() {
                 if (bh.u.rot || bh.wartS < 55 || bh.wartS > 61 || !/Kacheln\/s/.test(bh.u.zeile)) f.push(`A134 Boden probe-hof2: der fallende Neubau steht nicht in ≈ 60 s grün (${JSON.stringify(bh)})`); // prettier-ignore
                 if (!/ohne Fall/.test(bs.u.rot || "") || bs.wartS > 30 || !/am Deckel 120 s/.test(bz.u.rot || "") || !/Kacheln\/s/.test(bz.u.rot)) f.push(`A134 Boden: Stillstand oder Deckel stehen nicht beim Namen (${JSON.stringify([bs.u, bz.u])})`); // prettier-ignore
                 if (!bm.u.rot) f.push("A134 Mutante feste Frist: auch sie stünde grün — der Fall probe-hof2 trennt die feste Frist nicht vom Wärter"); // prettier-ignore
+                // (platz8 A134) die Kette des Tauschs läuft 3 s mit 0 offen (der Neubau ist noch nicht gesetzt), dann fallen 38 Kacheln:
+                // der Wärter wartet über die 0 hinweg; die Mutante „Tausch zählt nicht“ hält beim ersten Blick auf 0 an
+                const lw = (mut) => { let t = 0; while (BW({ offen: t < 3000 ? 0 : hof(t - 3000), wartMs: t, fielMs: t, lauf: t < 3000 ? "gelaende-core.js" : null }, BS, BD, mut)) t += 500; return t; }; // prettier-ignore
+                const [lwN, lwM] = [lw(), lw("Tausch zählt nicht")];
+                if (lwN < 60000 || lwM !== 0 || !/läuft nach/.test(BU({ offen0: 0, offen: 0, lauf: "x", wartS: 120, stillS: 0 }, BS, BD).rot || "")) f.push(`A134 Boden im Tausch: der Wärter hält bei der 0 vor dem Neubau (${lwN} ms, Mutante ${lwM} ms)`); // prettier-ignore
                 if (Object.keys(PR(tz, ["samen-core.js"], MZ, "nur Ankunft gebucht")).join() === "stamm/feld-dsl.js") f.push("A134 Mutante nur Ankunft gebucht besteht: der Leser des Zugs bliebe ungetauscht und ungebucht — drei `lande` für einen Zug"); // prettier-ignore
                 if (!/nie gegen die Linie|der EINE Griff/.test(landeAbnahme(kopf116, abnahmeBuchLesen("platz2", J, probe(laden, J - 5e5), kopf116, []), J).join())) f.push("A117 Fall b54f6fa6: die Probe vom Laden belegt den Kopf an der Wand — von und Linie gehen auseinander"); // prettier-ignore
                 const em = "worlds/garage/entwurf-motorrad.js";

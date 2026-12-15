@@ -845,7 +845,11 @@ function probeRestNachAnkunft(texte, ankunft, M, mutante) {
 // `bodenWeiter` läuft als Text in der Seite (werkbank-starte.cjs `bodenAbwarten`), EINE Regel für Bild und Probe. Mutante „feste Frist“
 const BODEN_STILL_MS = 10000;
 const BODEN_DECKEL_MS = 120000;
+// (platz8 A134, Koordinator 15.12. 08:31: „bodenWeiter hält nicht bei 0, solange der Blick keinen gezeichneten Boden trägt“) eine Kette
+// des Tauschs in der Seite (`_tauschLauf`, studio-bruecke.js `_tauschReihe`) hat den Neubau noch nicht gesetzt — die 0 ist dann
+// die Zahl vor dem Tausch, nie der Stand nach ihm; gewartet wird bis zum Deckel, die Ruhe-Uhr steht. Mutante „Tausch zählt nicht“
 function bodenWeiter(z, still, deckel, mutante) {
+    if (z.lauf && mutante !== "Tausch zählt nicht") return z.wartMs < deckel;
     if (!(z.offen > 0)) return false;
     if (mutante === "feste Frist") return z.wartMs < 40000;
     return z.wartMs < deckel && z.wartMs - z.fielMs < still;
@@ -854,6 +858,7 @@ function bodenWeiter(z, still, deckel, mutante) {
 function bodenUrteil(b, still, deckel) {
     const jeS = b.wartS > 0 ? +((b.offen0 - b.offen) / b.wartS).toFixed(1) : 0;
     const zeile = `Boden ${b.offen0} → ${b.offen} offene Kacheln in ${b.wartS} s (${jeS} Kacheln/s)`;
+    if (b.lauf) return { zeile, jeS, rot: `der Tausch ${b.lauf} läuft nach ${b.wartS} s noch (am Deckel ${deckel / 1000} s) — der Boden im Blick ist nicht aus dem neuen Buch gezählt` }; // prettier-ignore
     if (!(b.offen > 0)) return { zeile, jeS, rot: null };
     const grund = b.wartS * 1000 >= deckel ? `am Deckel ${deckel / 1000} s` : `${b.stillS} s ohne Fall (Stillstand ab ${still / 1000} s)`;
     return { zeile, jeS, rot: `der Boden im Blick hat nach ${b.wartS} s noch ${b.offen} offene Kacheln (vorher ${b.offen0}, ${jeS} Kacheln/s; ${grund})` }; // prettier-ignore

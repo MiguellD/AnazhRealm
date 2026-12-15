@@ -2481,16 +2481,17 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     const bodenAbwarten = (deckel) =>
         page.evaluate(`(async (weiter, still, deckel) => {
             const offen = () => (typeof r._ankunftOffen === "function" ? r._ankunftOffen().boden | 0 : 0);
+            const lauf = () => (r._tauschLauf && !r._tauschLauf.fertig ? String(r._tauschLauf.was || "?") : null);
             const w0 = performance.now(), o0 = offen();
             let min = o0, fiel = w0;
             for (;;) {
-                const o = offen(), t = performance.now();
-                if (o < min) [min, fiel] = [o, t];
-                if (!weiter({ offen: o, wartMs: t - w0, fielMs: fiel - w0 }, still, deckel)) break;
+                const o = offen(), t = performance.now(), l = lauf();
+                if (o < min || l) [min, fiel] = [o, t];
+                if (!weiter({ offen: o, wartMs: t - w0, fielMs: fiel - w0, lauf: l }, still, deckel)) break;
                 await __werkTakt();
             }
             const t = performance.now();
-            return { offen0: o0, offen: offen(), wartS: +((t - w0) / 1000).toFixed(1), stillS: +((t - fiel) / 1000).toFixed(1) };
+            return { offen0: o0, offen: offen(), lauf: lauf(), wartS: +((t - w0) / 1000).toFixed(1), stillS: +((t - fiel) / 1000).toFixed(1) };
         })(${WERKBANK_NAMEN.bodenWeiter}, ${WERKBANK_NAMEN.BODEN_STILL_MS}, ${Math.max(0, Math.round(deckel))})`);
     // wie lange `tausch --aus` auf das Urteil der Naht wartet (`_tauschZeichnetNach`: 30 gezeichnete Bilder, bei 10 FPS 3 s)
     const TAUSCH_NAHT_MS = 5000;
@@ -5539,6 +5540,11 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     if (linie.fehler) return send({ fehler: linie.fehler, ms: Date.now() - t0 });
                     const quer = WERKBANK_NAMEN.probeQuer(Object.fromEntries(Object.keys(texte).map((d) => [d, vonBlob(d)])), linie.blobs); // prettier-ignore
                     if (quer.length) return send({ fehler: `PROBE QUER ZUR LINIE: die Welt trägt ${quer.map((q) => `${q.d} ${String(q.von).slice(0, 8)}`).join(", ")}, die Linie ${linie.kopf.slice(0, 8)} ${quer.map((q) => q.linie.slice(0, 8)).join(", ")} — die Probe nahm nichts`, quer, kopf: linie.kopf, ms: Date.now() - t0 }); // prettier-ignore
+                    // (platz8 A134, Koordinator 15.12. 08:37, Stoß 0a5725f455: die Probe von gelaende-core.js allein trug einen Kern ohne
+                    // `lavaStrom`, der Stamm der Welt rief ihn — 1 724 Würfe, die OMEN lud neu) DIE PROBE IST EIN ZUG WIE DER TAUSCH: dieselbe
+                    // Glied-Prüfung (`tauschLuecke`) über den Stand, der nach dem Hin in der Welt lebt, VOR dem ersten Griff, mit Datei:Zeile
+                    const luecke = tauschLuecke(Object.assign({}, ...args.map(hinText)));
+                    if (luecke.length) return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler: lueckeText(luecke), luecke, ms: Date.now() - t0 }); // prettier-ignore
                     let frist = Math.max(5000, TUER_HALT_MS - 5000 - Number(b.rueckMs || 0));
                     // DIE WELT STEHT NUR IM ZUG (Hülle 21; Akt 1050, 7.12.: die Probe von fachwerk mit Bild hielt die Tür 83,7 s, die Welt
                     // stand 64 s am Stück — Fernosts Probe 1051 ohne fachwerk 66,9 s Tür bei 6,3 s Haupt-Faden; ein Folge-Tausch desselben
