@@ -471,7 +471,9 @@ const blobHaltUrteil = (liste, jetzt, { bildMs, deckelMs, andere = [] }, mutante
 // die Meister-Welt starb 07:30 stumm am V8-OOM): rein über die Lesung des Heaps und die Tausche seit dem Laden mit ihrem Heap danach
 // (`liste`: {autor, was, mb}) — über 85 % der Grenze EINE Zeile je 5-%-Stufe mit den Haltern (die Akte, nach denen der Heap am
 // meisten stieg). Band: V8 `AddNearHeapLimitCallback` / node `--heapsnapshot-near-heap-limit` (2020) — der Ruf VOR der Grenze, nie danach;
-// Mutante „Heap stumm“: das Urteil sieht die Grenze nicht
+// Mutante „Heap stumm“: das Urteil sieht die Grenze nicht. A148 (platz5): `lesung.mb` ist der V8-Heap der Seite (CDP `usedSize`), die
+// Spur je Tausch die Seite NACH dem Collector desselben Tauschs — `performance.memory` trug die Puffer außerhalb und den Müll davor
+// (Chromium memory_info.cc 2024: usedJSHeapSize = used_heap_size + external_memory; OMEN :4851 4 476 „von 4 192“, ≈ +400 je Tausch)
 const heapGrenzeUrteil = (lesung, liste, mutante = null) => {
     if (mutante === "Heap stumm" || !lesung || !(lesung.limitMb > 0) || !(lesung.mb > 0)) return null;
     const anteil = lesung.mb / lesung.limitMb;
