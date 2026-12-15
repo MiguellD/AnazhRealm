@@ -837,8 +837,20 @@ class AnazhRealm_bild_kosten {
                 const SP = welt.state.scenePass;
                 if (SP && ro.context.renderTarget === SP.renderTarget && ro.scene === welt.state.scene) {
                     const o = ro.object;
-                    if (ro.material.__tiefeStoff === true) (E.tiefeGelegt || (E.tiefeGelegt = [])).push(o);
-                    else {
+                    if (ro.material.__tiefeStoff === true) {
+                        o.__tiefeVor = E.tiefeNr;
+                        ro.material.__tiefeBereit = true;
+                        if (E.tiefeImBuendel !== true) (E.tiefeGelegt || (E.tiefeGelegt = [])).push(o);
+                    } else if (aufnahme === null) {
+                        if (welt._farbeOhneTiefe(o, ro.material, E.tiefeNr || 0)) {
+                            E.farbeOhneTiefe = (E.farbeOhneTiefe || 0) + 1;
+                            if (E.farbeOhneTiefe === 1)
+                                welt._bruchMelden(`BILD: Farbe ohne Tiefe — ein Leib zeichnete im Szenen-Pass seine Farbe, sein Stoff trägt die Vor-Tiefe, er legte sie nicht („${o.name || o.type}“, Soll 0) · Täter: stamm/bild-kosten.js (_tiefeZuerst)`); // prettier-ignore
+                        }
+                        o.__tiefeHaupt = E.tiefeNr || 0;
+                        o.__tiefeHauptStoff = ro.material;
+                        o.__tiefeHauptV = ro.material.version;
+                    } else {
                         o.__tiefeHaupt = E.tiefeNr || 0;
                         o.__tiefeHauptStoff = ro.material;
                         o.__tiefeHauptV = ro.material.version;
@@ -1107,21 +1119,72 @@ class AnazhRealm_bild_kosten {
         const O3 = THREE.Object3D.prototype.onBeforeRender;
         const SP = this.state.scenePass;
         const mrtKeys = SP.getMRT() ? Object.keys(SP.getMRT().outputNodes).join(",") : "";
+        const liste = rend._renderLists.get(scene, camera);
         let k = 0;
-        for (const it of rend._renderLists.get(scene, camera).opaque) {
+        for (const it of liste.opaque) {
             const o = it.object;
             const m = it.material;
             // nur wer im letzten Bild mit DIESEM Stoff seine Farbe zeichnete (kein Loch, wenn sein Bau noch wartet), ohne eigenen
             // Haken vor dem Draw (der Vor-Pass ruft ihn nicht), ohne Knochen und Morph (dieselbe Lage ohne ihre Knoten)
             if (o.__tiefeHaupt !== nr - 1 || o.__tiefeHauptStoff !== m || o.__tiefeHauptV !== m.version) continue;
-            if (o.isMesh !== true || o.isSkinnedMesh === true || o.onBeforeRender !== O3) continue;
-            if (it.geometry.morphAttributes && it.geometry.morphAttributes.position) continue;
+            if (!this._tiefeLeibFrei(o)) continue;
             const t = this._tiefeStoff(m, mrtKeys);
             if (t === null) continue;
             rend._renderObjectDirect(o, t, scene, camera, lightsNode, it.group, it.clippingContext, "tiefe");
             k++;
         }
+        // DIE AUFNAHMEN (A144 Stufe 3): r184 spielt die Bündel am ENDE des Passes ab (`finishRender` → `executeBundles`), nach
+        // jedem unmittelbaren Draw — die Arenen der Wahl (Laub, Karten, Steine im Alpha-Test) zahlten ihren Stoff je Schicht. Ihre
+        // Tiefe legt derselbe Vor-Durchgang aus GENAU den Render-Objekten, die die Aufnahme dieses Bilds abspielt (aufgenommen
+        // heißt: ihr Stoff war bereit, sie zeichnen jedes Bild) — kein Loch, kein eigener Haken (das Abspielen ruft ihn auch nicht)
+        let b = 0;
+        E.tiefeImBuendel = true;
+        for (const B of liste.bundles) {
+            if (B.bundleGroup.visible !== true) continue;
+            const rb = rend._bundles.get(B.bundleGroup, B.camera, rend._currentRenderContext);
+            const ros = rb ? rend.backend.get(rb).renderObjects : null;
+            if (!ros) continue;
+            for (const ro of ros) {
+                const o = ro.object;
+                if (ro.material.__tiefeStoff === true || !this._tiefeLeibFrei(o)) continue;
+                const t = this._tiefeStoff(ro.material, mrtKeys);
+                if (t === null) continue;
+                rend._renderObjectDirect(o, t, scene, camera, lightsNode, ro.group, ro.clippingContext, "tiefe");
+                b++;
+            }
+        }
+        E.tiefeImBuendel = false;
         E.tiefeLeiber = k;
+        E.tiefeBuendel = b;
+        E.tiefeFarbeOhne = E.farbeOhneTiefe || 0;
+        E.farbeOhneTiefe = 0;
+    }
+    // ein Leib, dessen Lage der Vor-Durchgang zeichnen kann: ein Mesh ohne Knochen, ohne Morph der Lage, ohne eigenen Haken vor
+    // dem Draw (der Vor-Durchgang ruft ihn nicht)
+    _tiefeLeibFrei(o) {
+        if (
+            o.isMesh !== true ||
+            o.isSkinnedMesh === true ||
+            o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender
+        )
+            return false;
+        const g = o.geometry;
+        return !(g && g.morphAttributes && g.morphAttributes.position);
+    }
+    // DER NERV DER FEHLENDEN TIEFE (Gegenstück zum Loch): ein Leib, der im letzten Bild mit DIESEM Stoff zeichnete, dessen Stoff
+    // seine Vor-Tiefe schon einmal legte, zeichnet jetzt seine Farbe, ohne dass der Vor-Durchgang dieses Bilds seine Tiefe legte —
+    // ein Zug ohne Vor-Tiefe zahlt seinen Stoff je Schicht (Soll 0; reine Prüfung auf Werten, die der Draw ohnehin trägt)
+    _farbeOhneTiefe(o, m, nr) {
+        if (
+            o.__tiefeVor === nr ||
+            o.__tiefeHaupt !== nr - 1 ||
+            o.__tiefeHauptStoff !== m ||
+            o.__tiefeHauptV !== m.version
+        )
+            return false;
+        const W = this._tiefeStoffe;
+        const e = W ? W.get(m) : undefined;
+        return !!(e && e.t && e.t.__tiefeBereit === true && e.v === m.version && this._tiefeLeibFrei(o));
     }
     // der Stoff der Vor-Tiefe zu einem Stoff (je Stoff einer, neu gefasst, wenn sein Original sich ändert); null, wo er nicht
     // dieselbe Fläche zeichnet (eigene Knoten der Ecke/des Fragments, durchsichtig, ohne Tiefe, anderer Tiefen-Test)
