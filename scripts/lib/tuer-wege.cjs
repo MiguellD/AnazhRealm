@@ -524,13 +524,19 @@ const SATZ_NACH = () => ({ zeilen: (r._satzZeilen || []).slice(0, 24), nachher: 
 const SATZ_LAUF = async ([satz, laufMs]) => {
     const R = typeof r !== "undefined" ? r : null; // eslint-disable-line no-undef
     if (!R || typeof R.chatSatzReise !== "function") return { fehler: "die Seite trägt das Tor des Satzes nicht (chatSatzReise)" };
+    // (platz6 A134) DIE LAGE LIEST DEN ZUSTAND DER WELT, NIE EINEN GEHALTENEN: `r.state` (das Spiel), der Spieler oder sonst die Kamera
+    // (wie die Reise selbst, feld-leben `chat.befehl.reise.meer`) — ohne beide null statt eines Wurfs. Bis hier las sie `st.playerMesh`
+    // ohne Wache: `satz 'reise -22 170'` an der Meister-Welt (15.12. 01:30) warf „reading 'position'“ nach 9,6 s, die Reise lief ungesehen
     const lage = (R._satzLage = () => {
-        const [p, t] = [st.playerMesh.position, ((R._gelaende && R._gelaende().ort) || {}).teil]; // eslint-disable-line no-undef
+        const S = R.state || {}, k = S.playerMesh || S.camera, t = ((R._gelaende && R._gelaende().ort) || {}).teil; // prettier-ignore
+        if (!k || !k.position) return null;
+        const p = k.position;
         return [+p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1), ...(t ? [+t.breite.toFixed(4), +t.laenge.toFixed(4)] : [])]; // prettier-ignore
     });
     const zeilen = (R._satzZeilen = []);
     const append = (z) => zeilen.push(Array.isArray(z) ? { k: z[0], t: R.constructor._tIn("de", z[0], z[1]) } : { t: String(z) });
     const vorher = lage();
+    if (!vorher) return { fehler: "die Welt trägt weder Spieler noch Kamera (r.state.playerMesh und camera null: vor dem Einrichten) — der Satz liefe von keinem Ort aus und läuft nicht", ohneLage: true }; // prettier-ignore
     const t0 = performance.now();
     const w = R.chatSatzReise(satz, append);
     if (w.fehler) return { fehler: w.fehler, satz: w.satz || null };
@@ -544,6 +550,8 @@ const SATZ_BLEIBT = /^chat\.befehl\.reise\.(schon|daheim|meer)$/;
 // der Zeuge der Reise: ein Satz mit `reise: true`, der ohne Absage und ohne genanntes Bleiben antwortet und den Spieler doch nicht bewegt, reist nicht
 function satzReisteNicht(e) {
     const absage = (e.zeilen || []).some((z) => /ohne-ort|fehler/.test(z.k || "") || SATZ_BLEIBT.test(z.k || ""));
+    // (platz6 A134) nach dem Stand ohne Spieler und Kamera: die Reise kam an keinem Ort an — ROT mit Grund, nie ein Wurf am Vergleich
+    if (!e.nachher || !e.vorher) return `nach dem Satz „${e.satz}“ trägt die Welt weder Spieler noch Kamera (Lage ${JSON.stringify(e.vorher)} → ${JSON.stringify(e.nachher)})`; // prettier-ignore
     const weg = Math.hypot(e.nachher[0] - e.vorher[0], e.nachher[2] - e.vorher[2]);
     const teil = e.nachher.length > 3 && (e.nachher[3] !== e.vorher[3] || e.nachher[4] !== e.vorher[4]); // ein neuer Teil des Planeten ist Reise
     return !absage && !e.frist && !teil && weg < SATZ_BAND.standM ? `der Satz „${e.satz}“ reist nicht (Weg ${weg.toFixed(1)} m < ${SATZ_BAND.standM} m, keine Absage)` : null; // prettier-ignore
@@ -560,12 +568,12 @@ async function satz(T, b) {
     const absage = (e.zeilen || []).find((z) => /ohne-ort|fehler/.test(z.k || ""));
     const steht = absage ? null : await reiseSteht(T, { datei: b.datei, warteS: Math.max(1, WEGE_BAND.warteMaxS - e.laufS) });
     const n = steht ? await T.page.evaluate(SATZ_NACH).catch(() => null) : null; // die Zeilen nach der Frist (Ort und Akt) und die Lage am Stand
-    if (n && n.nachher) Object.assign(e, { zeilen: n.zeilen, nachher: n.nachher });
+    if (n && "nachher" in n) Object.assign(e, { zeilen: n.zeilen, nachher: n.nachher }); // die stehende Welt ohne Spieler heißt null, nie die Lage mitten im Wechsel
     Object.assign(e, { stehtS: +((Date.now() - t0) / 1000).toFixed(1), offen: steht ? steht.offen : null, bild: steht ? steht.datei || null : null }); // prettier-ignore
     const zeuge = absage ? `das Spiel sagte ab: ${absage.t}` : satzReisteNicht(e);
     const bleibt = (e.zeilen || []).find((z) => SATZ_BLEIBT.test(z.k || ""));
     if (bleibt) e.bleibt = bleibt.t;
-    T.log(`satz „${b.satz}“ → ${e.satz} · ${e.vorher.join(",")} → ${e.nachher.join(",")} · steht nach ${e.stehtS} s${zeuge ? ` · ROT ${zeuge}` : bleibt ? ` · BLEIBT ${bleibt.t}` : ""}`); // prettier-ignore
+    T.log(`satz „${b.satz}“ → ${e.satz} · ${(e.vorher || ["-"]).join(",")} → ${(e.nachher || ["-"]).join(",")} · steht nach ${e.stehtS} s${zeuge ? ` · ROT ${zeuge}` : bleibt ? ` · BLEIBT ${bleibt.t}` : ""}`); // prettier-ignore
     return Object.assign({ satz: e }, zeuge ? { fehler: `satz: ${zeuge}` } : {});
 }
 
@@ -1111,7 +1119,33 @@ async function satzSelbsttest(welt) {
     if (!/sagte ab/.test(ab.fehler || "") || rufe.length !== 3) f.push(`die Absage (${rufe.length} Rufe der Tür, die Absage wartet nicht): ${JSON.stringify(ab).slice(0, 120)}`);
     const nein = await satz(stub({ fehler: "x" }), { satz: "krater\nx" });
     if (!/eine Zeile/.test(nein.fehler || "")) f.push(`der Text vor der Seite: ${JSON.stringify(nein)}`);
-    return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
+    // (platz6 A134) DIE SEITE OHNE SPIELER (Meister-Welt 15.12. 01:30, „reading 'position'“): der Lauf sagt mit Grund ab, nie ein Wurf;
+    // mit Kamera ohne Spieler liest er die Kamera; der Stand ohne Spieler heißt ROT. Die Mutante „st.playerMesh“ (der Lauf vor A134) wirft
+    const seite = (S) => ({ state: S, chatSatzReise: () => ({ satz: "reise -22 170" }), _gelaende: () => ({ ort: {} }), constructor: { _tIn: (l, k) => k } }); // prettier-ignore
+    const lauf = async (R, fn = SATZ_LAUF) => {
+        const alt = globalThis.r;
+        globalThis.r = R;
+        try {
+            return await fn(["reise -22 170", 10]);
+        } catch (x) {
+            return { wurf: x.message };
+        } finally {
+            if (alt === undefined) delete globalThis.r;
+            else globalThis.r = alt;
+        }
+    };
+    const leer = await lauf(seite({ playerMesh: null, camera: null }));
+    if (!leer.ohneLage || leer.wurf) f.push(`die Seite ohne Spieler: ${JSON.stringify(leer).slice(0, 120)}`);
+    const kam = await lauf(seite({ playerMesh: null, camera: { position: { x: 3, y: 4, z: 5 } } }));
+    if (kam.fehler || String(kam.vorher) !== "3,4,5") f.push(`die Seite mit Kamera ohne Spieler: ${JSON.stringify(kam).slice(0, 120)}`);
+    const altLauf = async () => [st.playerMesh.position.x]; // eslint-disable-line no-undef
+    globalThis.st = { playerMesh: null };
+    const mut = await lauf(seite({ playerMesh: null, camera: null }), altLauf);
+    delete globalThis.st;
+    if (!mut.wurf) f.push("die Mutante „st.playerMesh“ (die Lage vor A134) warf nicht — der Fall misst nichts");
+    const weg = await satz(stub({ satz: "reise -22 170", zeilen: [], vorher: [5, 0, 5], nachher: null, laufS: 1, frist: false }), { satz: "reise -22 170" }); // prettier-ignore
+    if (!/weder Spieler noch Kamera/.test(weg.fehler || "")) f.push(`der Stand ohne Spieler las sich nicht rot: ${JSON.stringify(weg).slice(0, 120)}`);
+    return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5 + 4, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
 module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, GLIED_ENDE, gliedEndet, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt, griffBild, SCHAU_BAND, schauAnkunft, schauHaelt, leserSchauHaelt }; // prettier-ignore
