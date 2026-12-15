@@ -1724,6 +1724,20 @@ class AnazhRealm_studio_bruecke {
         } finally {
             delete globalThis.__stammTausch;
         }
+        // DAS NEU-GIESSEN ÜBER DIE BILDER (A143b, 15.12.: der Rücktausch von sieben Büchern hielt an :4851 EIN Bild 2 476 ms, die
+        // Meister-Welt 802 ms — alles nach dem Laden lief im onload des Skripts, Urteil, Merker, jeder Faden in EINER Aufgabe): nach
+        // jeder Stufe gibt der Tausch das Bild frei, sobald seine Arbeit seit dem letzten Bild 16 ms trägt (RAIL, Google 2015: 50 ms
+        // je Aufgabe, ein Bild 16 ms) — wie `atme` im Kern-Tausch; die Stufen mit ms stehen in der Antwort (`stufen`)
+        const stufen = new Map();
+        let [stufeSeit, atemSeit] = [performance.now(), performance.now()];
+        const atme = async (wo) => {
+            const jetzt = performance.now();
+            stufen.set(wo, (stufen.get(wo) || 0) + jetzt - stufeSeit);
+            stufeSeit = jetzt;
+            if (jetzt - atemSeit < 16) return;
+            await new Promise((r) => setTimeout(r, 0));
+            stufeSeit = atemSeit = performance.now();
+        };
         // DER TAKT LEGT SICH NEU AUS (A136): der Renderer hält die Closure, die `startEternalLoop` band — trägt die Welt einen Takt,
         // den nicht der Text am Prototyp band (ein Zug an `startEternalLoop`, oder der Boot vor dem Text: `_taktVon` ist das Gedächtnis,
         // sein Schlüssel der Text), legt der Tausch ihn hier einmal neu aus: die Uhr `_loopZeit` läuft stetig, eine Linse am Takt
@@ -1737,6 +1751,7 @@ class AnazhRealm_studio_bruecke {
             if (linse !== alt) this._gameLoopTick = linse;
         }
         if (this._takt) this._taktVon = taktText;
+        await atme("takt");
         // DER ZUSTAND DES BUCHS BLEIBT: eine Zeile `AnazhRealm.X = …` des Buchs, die ein veränderliches Feld neu setzte (eine Liste,
         // ein Gedächtnis), nimmt das alte zurück — was das Buch hält, ist nicht sein Gesetz
         let zustand = 0;
@@ -1748,6 +1763,7 @@ class AnazhRealm_studio_bruecke {
             }
         }
         const verdeckt = typeof verdecktLinse === "function" ? verdecktLinse.call(this, T.rueck, text) : [];
+        await atme("zustand");
         // DIE ERZEUGNISSE DES ALTEN GESETZES (`_dslEffectsCache`, ein Memo einer Tafel): was das Buch selbst faul baut und beim Namen
         // Cache oder Memo nennt (`if (this.X) return this.X`, `this.X || (this.X = …)`, `??=`, `||=`), fällt am Tausch — der nächste
         // Leser baut es aus dem neuen Gesetz; sein Name steht in der Antwort (`neu`), nie still alt
@@ -1819,6 +1835,7 @@ class AnazhRealm_studio_bruecke {
         const gestaltGleichJe = [];
         let gestaltAnders = 0;
         for (const f of faul) {
+            await atme("faul");
             const [wer, k] = f.split(".");
             const o = wer === "this" ? this : A;
             if (!Object.prototype.hasOwnProperty.call(o, k)) continue;
@@ -1851,7 +1868,9 @@ class AnazhRealm_studio_bruecke {
         const geschrieben = new Set();
         for (const m of text.matchAll(/\b(this|AnazhRealm)\.(_\w+)\s*(?:\|\||\?\?)?=(?!=)/g))
             geschrieben.add(m[1] + "." + m[2]);
+        await atme("faul");
         for (const f of geschrieben) {
+            await atme("stoffe");
             const [wer, k] = f.split(".");
             const o = wer === "this" ? this : A;
             if (faul.has(f) || !Object.prototype.hasOwnProperty.call(o, k)) continue;
@@ -1878,7 +1897,9 @@ class AnazhRealm_studio_bruecke {
         const vorher = new Map(); // je Bauer sein alter Text (der Satz der Uniformen vergleicht alt und neu, `_satzFolgt`)
         const traege = []; // die Bauer, deren geänderte Zeilen nichts bauen (`_bauerTraege`)
         const gezogen = []; // die Bauer, deren Änderung ganz in einer gezogenen Methode liegt (`_bauerZog`)
+        await atme("stoffe");
         for (const [ort, k, d] of T.rueck) {
+            await atme("bauer");
             if (!d || typeof d.value !== "function" || typeof ort[k] !== "function") continue;
             const q = String(ort[k]);
             if (!anders(q, String(d.value))) continue;
@@ -1895,7 +1916,11 @@ class AnazhRealm_studio_bruecke {
         // DIE EINE REGEL DER FÄDEN (`_bauerFaden`): ein Faden beim Namen (`STAMM_FAEDEN`), sonst die Ankunft der Welt am Ort, wenn
         // alles, was der Bauer baute, der WELT gehört — oder laut neu laden, der Grund beim Namen
         const FF = AnazhRealm.STAMM_FAEDEN;
+        await atme("bauer");
+        // der Code jeder Methode in Scheiben über die Bilder (`_herkunftKern`): danach liest die Herkunft nur das Gedächtnis
+        if (bauer.size) for (const [, f] of AnazhRealm._herkunftMethoden(this)) AnazhRealm._herkunftKern(f), await atme("code"); // prettier-ignore
         let H = bauer.size ? this._stammHerkunft() : null;
+        await atme("herkunft");
         const [ohneFaden, amOrt, faeden, merker, neuBau] = [[], [], new Set(registerFaeden), new Set(), []];
         // DAS BUCH GIESST, WAS SEINE LESER ABLEITEN (A148, die blinde Kette in `_bauerFaden`): legt ein Bauer sein Erzeugnis selbst in
         // das, was ihm ein Rufer DESSELBEN Buchs reicht, liegt es in der Welt dieses Buchs — die Leser seiner Glieder (`WELT_FAEDEN`)
@@ -1914,6 +1939,7 @@ class AnazhRealm_studio_bruecke {
         };
         const gehend = new Map(); // die Fäden, die mit dem Tausch gehen und mit den geltenden Bauern gießen
         for (const [k, w] of bauer) {
+            await atme("fadenwahl");
             // DER FADEN, DER MIT DEM TAUSCH FIEL (Bruch 7.12., Akt 1026): nennt die Tafel einen Faden, den die Fassung davor trug und
             // die geltende nicht mehr, baut niemand, was er baute — die Kette darunter fände eine Grenze, die das Gegossene der
             // gehenden Fassung stehen lässt. Die Seite lädt laut neu, der Faden beim Namen …
@@ -1983,6 +2009,7 @@ class AnazhRealm_studio_bruecke {
             if ((H || (H = this._stammHerkunft())).seiteZustand(m[1])) fremd.push(m);
             else amOrt.push(`state.${m[1]} ← ${m[2]}`);
         }
+        await atme("konstruktor");
         // EIN Neu-Laden für beide Gründe (die Bauer ohne Faden, die Tafeln des Konstruktors ohne Ableitung)
         const laden = [
             ohneFaden.length &&
@@ -2026,16 +2053,18 @@ class AnazhRealm_studio_bruecke {
                 [nah, true],
                 [oben, false],
             ])
-                for (const k of satz)
-                    if (typeof this[k] === "function") {
-                        const q = String(this[k]);
-                        for (const m of q.matchAll(/\bthis\.(state\.)?(\w+)(?:\s*(?:\|\||\?\?)?=(?!=)|\.set\()/g)) {
-                            const v = m[1] ? this.state && this.state[m[2]] : this[m[2]];
-                            if (H.merkerWert(v) && (alle || (!m[1] && faulGelegt(q, m[2]))))
-                                merker.add((m[1] ? "state." : "r.") + m[2]);
-                        }
+                for (const k of satz) {
+                    await atme("merker");
+                    if (typeof this[k] !== "function") continue;
+                    const q = String(this[k]);
+                    for (const m of q.matchAll(/\bthis\.(state\.)?(\w+)(?:\s*(?:\|\||\?\?)?=(?!=)|\.set\()/g)) {
+                        const v = m[1] ? this.state && this.state[m[2]] : this[m[2]];
+                        if (H.merkerWert(v) && (alle || (!m[1] && faulGelegt(q, m[2]))))
+                            merker.add((m[1] ? "state." : "r.") + m[2]);
                     }
+                }
         }
+        await atme("merker");
         // DAS GEDÄCHTNIS DER KLASSE (A134, 15.12.: die OMEN lud in einer Nacht dreimal über die Treppe neu; platz4s `--zurueck` von
         // stamm/stoff-material.js warf im Loop, `_felsRechenwerkTSL` ist `static` und legt `AnazhRealm._felsRwMemo` mit dem Schlüssel
         // T · raum, nie dem Gesetz — der Scan oben fragt nur `this[k]`, ein statischer Bauer und sein Gedächtnis blieben unsichtbar):
@@ -2044,22 +2073,28 @@ class AnazhRealm_studio_bruecke {
         for (const k of geaendert)
             if (typeof this[k] !== "function" && typeof AnazhRealm[k] === "function")
                 for (const n of AnazhRealm._faulStatisch(String(AnazhRealm[k]))) if (AnazhRealm[n] != null) merker.add("A." + n); // prettier-ignore
+        await atme("statisch");
         if (merker.size) neu.push(`Merker der Seite geleert: ${this._merkerLeeren([...merker]).join(", ")}`);
+        await atme("merker leeren");
         // ein Faden, der bricht (ein NaN im Satz des Himmels, `_himmelSatzFaden`), lädt laut neu — nie GRÜN mit dem halben Bau
-        for (const fd of faeden)
+        for (const fd of faeden) {
             try {
                 neu.push(`${fd} (${(this[fd] || gehend.get(fd)).call(this)})`);
             } catch (e) {
                 return neuLaden(`der Faden ${fd} bricht: ${(e && e.message) || e}`);
             }
+            await atme(fd);
+        }
         // DER BAUER BAUT AM ORT NEU (`_bauerNeuBau`, nach den Merkern: er fragt sie nach dem Gesetz von jetzt); bricht sein Bau, steht
         // das Alte wieder und die Seite lädt laut neu — der Grund beim Namen
-        for (const [k, gl] of neuBau)
+        for (const [k, gl] of neuBau) {
             try {
                 neu.push(this._bauerNeuBau(k, gl));
             } catch (e) {
                 return neuLaden(`geänderter Bauer ${k} baut am Ort nicht neu: ${(e && e.message) || e}`);
             }
+            await atme(k);
+        }
         // DIE WELT KOMMT AM ORT NEU AN (die Ankunft, die jede Reise der Welt nimmt, `_kernWeltAmOrt`): was die geänderten Bauer der
         // Welt bauten, fällt mit ihrem Abschied, die Ankunft baut es nach dem Gesetz von jetzt; Spieler, Uhr und Journal reisen, die
         // Seite, ihre Programme und jedes getauschte Buch bleiben warm. Was die Seite selbst trägt, hat oben einen Faden — oder lud neu
@@ -2087,6 +2122,7 @@ class AnazhRealm_studio_bruecke {
         };
         for (const t of bleibt.filter((t) => nochAlt(t) && amOrtUmgebaut(t))) neu.push(`${t} am Ort umgebaut`);
         bleibt.splice(0, bleibt.length, ...bleibt.filter((t) => nochAlt(t) && !amOrtUmgebaut(t)));
+        await atme("alt bleibt");
         if (bleibt.length)
             this._bruchMelden(
                 `STAMM-TAUSCH ${datei}: alt bleibt, was das alte Gesetz schon goss — ${bleibt.join(", ")}; es trägt das alte Gesetz bis zum Abschied seines Halters`
@@ -2100,11 +2136,12 @@ class AnazhRealm_studio_bruecke {
         const gestalt = gestaltAnders + bauer.size + gebaut ? "neu" : "gleich";
         this._kernBanner("kern-tausch-banner", null);
         const ms = Math.round(performance.now() - t0);
+        const stufenMs = [...stufen].filter(([, v]) => v >= 2).map(([k, v]) => `${k} ${Math.round(v)}`);
         this.log(
-            `STAMM-TAUSCH ${datei}: ${T.rueck.length} Griffe, ${zustand} Zustand bleibt, Gestalt ${gestalt}${gestaltGleichJe.length ? ` (bleibt: ${gestaltGleichJe.join(", ")})` : ""}${neu.length ? `, neu gebaut: ${neu.join(", ")}` : ""}${bleibt.length ? `, Register bleiben: ${bleibt.join(", ")}` : ""} (${ms} ms)`,
+            `STAMM-TAUSCH ${datei}: ${T.rueck.length} Griffe, ${zustand} Zustand bleibt, Gestalt ${gestalt}${gestaltGleichJe.length ? ` (bleibt: ${gestaltGleichJe.join(", ")})` : ""}${neu.length ? `, neu gebaut: ${neu.join(", ")}` : ""}${bleibt.length ? `, Register bleiben: ${bleibt.join(", ")}` : ""} (${ms} ms${stufenMs.length ? ` · Stufen ${stufenMs.join(", ")}` : ""})`,
             "INFO"
         );
-        return { datei, griffe: T.rueck.length, zustand, neu, bleibt, ms, alt: [], gestalt, ...(gestaltGleichJe.length ? { gestaltBleibt: gestaltGleichJe } : {}), ...(verdeckt.length ? { verdeckt } : {}), ...(welt ? { amOrt: welt } : {}), ...(taktNeu ? { takt: "neu ausgelegt" } : {}) }; // prettier-ignore
+        return { datei, griffe: T.rueck.length, zustand, neu, bleibt, ms, alt: [], gestalt, stufen: stufenMs, ...(gestaltGleichJe.length ? { gestaltBleibt: gestaltGleichJe } : {}), ...(verdeckt.length ? { verdeckt } : {}), ...(welt ? { amOrt: welt } : {}), ...(taktNeu ? { takt: "neu ausgelegt" } : {}) }; // prettier-ignore
     }
     // DER TAUSCH EINES BUCHS DER WURZEL (welt-licht.js: `var __weltLicht = (function () { … })()`, das Licht der Welt und der Bühne):
     // sein Text läuft ein zweites Mal und setzt seinen Namensraum neu — jeder Leser, der ihn beim Ruf liest (`__weltLicht.himmelSicht`),
@@ -2326,6 +2363,10 @@ class AnazhRealm_studio_bruecke {
         _membranMaterialFor: "_membranFaden",
         _membranBauFor: "_membranFaden",
         _membranFaden: "_membranFaden",
+        // das Gedächtnis der geteilten Stoffe (siedlung-bauten `_sharedFoliageMaterial`): jeder trägt den Namen seines Schlüssels
+        _sharedFoliageMaterial: "_geteilterStoffFaden",
+        _geteilterStoffName: "_geteilterStoffFaden",
+        _geteilterStoffFaden: "_geteilterStoffFaden",
         _spiegelUmgebung: "_umgebungNeuBauen",
         _umgebungNeuBauen: "_umgebungNeuBauen",
         // der Stoff der Gestalt (studio-stoff `_foundryTreeMaterial` und jedes Glied, dessen Kette an ihn steigt): je Signatur EINE
@@ -2609,28 +2650,47 @@ class AnazhRealm_studio_bruecke {
     // vor der Welt schrieb (`_seite.felder`) und `WELT_GRENZE.wirt` samt der Sammler; im Zustand, was die Seite trägt (`_seite.zustand`,
     // `WELT_GRENZE.seite`); in der Szene, was init hineinstellte (`_seite.szene`). Alles andere gehört der Welt und fällt mit ihr.
     // Ohne `_seite` (die Seite stand nie) gehört alles der Seite: keine Ankunft trägt es (fail-closed)
-    _stammHerkunft() {
-        const S = this._seite;
-        const G = AnazhRealm.WELT_GRENZE;
-        const code = new Map();
-        const statisch = new Set();
+    // DER CODE JE METHODE ALS GEDÄCHTNIS (A143b, 15.12.: `_stammHerkunft` las bei jedem Tausch eines Buchs mit Bauer den Code aller
+    // Methoden der Seite neu, `_codeKern` Zeichen für Zeichen — an :4851 1 317 ms in EINER Aufgabe): sein Schlüssel ist die Funktion
+    // selbst (ihr Text ändert sich nie, ein getauschtes Buch bringt neue Funktionen), wegwerfbar und nie falsch; der Tausch füllt es
+    // in Scheiben über die Bilder (`atme`), die Herkunft liest es. Band: RAIL (Google 2015) — 50 ms je Aufgabe
+    static _herkunftKern(f) {
+        const M = (AnazhRealm.__herkunftKern ||= new WeakMap());
+        let k = M.get(f);
+        if (k === undefined) M.set(f, (k = AnazhRealm._codeKern(f)));
+        return k;
+    }
+    // die Methoden, deren Code die Herkunft liest: [Name, Funktion, statisch] — der Seite (über die Instanz) zuerst, dann der Klasse
+    static *_herkunftMethoden(w) {
+        const da = new Set();
         for (const [ort, st] of [
             [AnazhRealm.prototype, false],
             [AnazhRealm, true],
         ])
             for (const k of Object.getOwnPropertyNames(ort)) {
                 const d = Object.getOwnPropertyDescriptor(ort, k);
-                if (k === "constructor" || typeof d.value !== "function" || code.has(k)) continue;
-                code.set(k, AnazhRealm._codeKern(st ? d.value : this[k]));
-                if (st) statisch.add(k);
+                if (k === "constructor" || typeof d.value !== "function" || da.has(k)) continue;
+                da.add(k);
+                const f = st ? d.value : w[k];
+                if (typeof f === "function") yield [k, f, st];
             }
+    }
+    _stammHerkunft() {
+        const S = this._seite;
+        const G = AnazhRealm.WELT_GRENZE;
+        const code = new Map();
+        const statisch = new Set();
+        for (const [k, f, st] of AnazhRealm._herkunftMethoden(this)) {
+            code.set(k, AnazhRealm._herkunftKern(f));
+            if (st) statisch.add(k);
+        }
         // die Tafeln des Takts (`TAKT_BAUER`: `(w, a) => w._tickX(a)`): ihr Läufer ruft sie und verwirft, was sie geben (`_bauer`)
         const tafel = new Set();
         for (const k of Object.getOwnPropertyNames(AnazhRealm)) {
             const v = AnazhRealm[k];
             if (!/^TAKT_/.test(k) || !v || typeof v !== "object") continue;
             for (const [j, f] of Object.entries(v))
-                if (typeof f === "function") code.set(`AnazhRealm.${k}.${j}`, AnazhRealm._codeKern(f)), tafel.add(`AnazhRealm.${k}.${j}`); // prettier-ignore
+                if (typeof f === "function") code.set(`AnazhRealm.${k}.${j}`, AnazhRealm._herkunftKern(f)), tafel.add(`AnazhRealm.${k}.${j}`); // prettier-ignore
         }
         const seiteFeld = (k) => !S || S.felder.has(k) || G.wirt.includes(k) || G.sammler.has(k);
         const seiteZustand = (k) => !S || S.zustand.includes(k) || G.seite.includes(k);

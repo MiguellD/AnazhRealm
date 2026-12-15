@@ -2228,9 +2228,45 @@ class AnazhRealm_siedlung_bauten {
         if (!mat) {
             mat = this._buildToonNodeMaterial(opts);
             mat.userData.sharedFoliage = true;
+            mat.name = this._geteilterStoffName(sig);
             this.state._foliageMatCache.set(sig, mat);
-        }
+        } else if (!this._geteilterStoffHeisst(mat))
+            this._bruchMelden(`NERV geteilterStoffHeisst: ein Stoff im Gedächtnis ohne Namen (vorher „${this._geteilterStoffName(sig).slice(0, 40)}“ → jetzt „“, Soll ein Name je Schlüssel) — Täter: wer nach _sharedFoliageMaterial den Namen nahm`); // prettier-ignore
         return mat;
+    }
+    // DER NERV DES GETEILTEN STOFFS (A143b, O(1) je Griff ins Gedächtnis, still bis zum Bruch): ein Stoff aus dem Gedächtnis trägt
+    // den Namen seines Schlüssels. Mutante „namenloser Stoff im Gedächtnis“ (`mat.name = ""` nach dem Guss) → feuert, sonst still
+    _geteilterStoffHeisst(mat) {
+        return !!(mat && mat.name);
+    }
+    // der Name eines geteilten Stoffs (A143b): der Schlüssel seines Gedächtnisses, die Art (die Zeile des Stoffs) vorn
+    _geteilterStoffName(sig) {
+        return `${JSON.parse(sig).stoff || "geteilt"}:${sig}`;
+    }
+    // der Faden des geteilten Stoffs (A143b, `STAMM_FAEDEN`): jedes Gedächtnis trägt den Namen aus dem Gesetz von jetzt, das
+    // Programm baut der Faden des Werk-Stoffs (`_werkStoffNeu`, `_buildToonNodeMaterial`). Die Vorlagen der Bauten
+    // (`_archMergeCache`, die Senken aus ihnen `_senkenVorlage`) halten ihren Stoff über das Gedächtnis hinaus: jede verschmilzt
+    // aus dem Gesetz von jetzt neu, jedes Netz, das den alten trug, nimmt den neuen → die Zahl der Stoffe und umgehängten Netze
+    // Er baut selbst nichts und schreibt kein Feld (`_bauerWarum` leer): geht er mit einem Rücktausch auf die Linie, gießt er mit
+    // den Bauern der geltenden Fassung — trägt sie kein Namensgesetz, benennt er nichts (die Welt steht wie dort kalt geladen)
+    _geteilterStoffFaden() {
+        const C = this.state._foliageMatCache;
+        const nenne = typeof this._geteilterStoffName === "function";
+        if (C && nenne) for (const [sig, mat] of C) mat.name = this._geteilterStoffName(sig);
+        let n = C ? C.size : 0;
+        const um = new Map(); // alter Stoff → der des Gedächtnisses von jetzt
+        for (const q of this._archMergeCache ? this._archMergeCache.values() : []) {
+            const nl = (this._mergeBlueprintByMaterial(q.bp, true) || {}).leaves || [];
+            if (nl.length !== q.leaves.length)
+                this._bruchMelden(`DER GETEILTE STOFF: der Bauplan „${q.bp && q.bp.name}“ verschmilzt ${nl.length} statt ${q.leaves.length} Stoff-Gruppen`); // prettier-ignore
+            else q.leaves.forEach((l, i) => l.mat !== nl[i].mat && (um.set(l.mat, nl[i].mat), (l.mat = nl[i].mat)));
+            for (const l of nl) if (l && l.geom) l.geom.dispose(); // die Stoffe sind geteilt: nie disposen
+        }
+        if (!um.size) return n;
+        for (const V of this._senkenVorlagen ? this._senkenVorlagen.values() : [])
+            for (const t of V.teile) if (um.has(t.material)) t.material = um.get(t.material);
+        this.state.scene.traverse((o) => um.has(o.material) && ((o.material = um.get(o.material)), n++));
+        return n;
     }
 
     // Der EIGENE Stoff eines Teils, das umgefärbt wird (Auswahl, Phantom, Wesen-Tönung): ein geteilter Stoff wird EINMAL
