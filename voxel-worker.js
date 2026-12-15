@@ -4706,6 +4706,7 @@ function bodenFarbe(x, y, z, out, fussM) {
     const lichenMix = ss(0.5, 0.9, feuchte) * ss(0.5, 0.85, f.dichte || 0) * lichenCluster * 0.22;
     mix(P.flechte, lichenMix);
     mix(P.basalt, ss(0.48, 1.02, f.glut) * 0.65); // dunkles Basalt, gekappt
+    G.formStoffMisch(state, x, z, c); // A154: der Stoff der Gelände-Form (Tephra, Lava, Bewuchs) — DIESELBE Zeile wie der Main
     // Der Magie-Akzent in Flecken.
     let magieFleck = ss(0.6, 0.85, (sandNoise.noise2D(x * 0.09 + 3.1, z * 0.09 - 8.7) + 1) * 0.5);
     if (oktav) magieFleck += (fleckMittel(sandNoise) - magieFleck) * oktav(fussM, 1 / 0.09);
@@ -5851,6 +5852,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) 
     if (!fernLaub) throw new Error("Fern-Farbe: die Studio-Laubfarbe der Arten fehlt im Auftrag (laub)");
     bodenFarbe(x, y, z, out, fussM);
     const steil = fernFelsStoff(x, y, z, out, fussM, schutt);
+    G.formStoffMisch(state, x, z, out); // A154: der Fels des Kegels ist der Stoff seiner Form (Tephra, Lava), nicht der Fels der Saat
     if (schnee) {
         schnee[0] = G.schneeZunge(state, x, z);
         schnee[1] = FERN_FELS_AUS.frei;
@@ -5876,18 +5878,19 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) 
     // die Rodung je Einwohner am Hang der Masche (ohne sie: das Bildpaar der Tat) — die gerodete Parzelle trägt ihre Nutzung
     const gerodet = !fernOhneRodung && core.rodungFaktor(waldOrte(), x, z, () => steil) === 0;
     if (gerodet) fernFlurBoden(core.rodungParzelle(x, z), out);
-    out[6] = core.forestKronenDeckung(
-        sd,
-        B.geburt,
-        FERN_KRONEN,
-        K.forest,
-        waldStand(x, z),
-        waldSchnee(x, z, y),
-        waldOrt(x, z),
-        state.ort.wuchs.wald,
-        steil,
-        gerodet ? 0 : 1
-    );
+    out[6] =
+        core.forestKronenDeckung(
+            sd,
+            B.geburt,
+            FERN_KRONEN,
+            K.forest,
+            waldStand(x, z),
+            waldSchnee(x, z, y),
+            waldOrt(x, z),
+            state.ort.wuchs.wald,
+            steil,
+            gerodet ? 0 : 1
+        ) * G.formWuchs(state, x, z); // A154: auf frischer Tephra und Lava steht kein Wald (der Bewuchs der Form)
     const S = K.kronenSchatten;
     let summe = 0;
     let r = 0;
