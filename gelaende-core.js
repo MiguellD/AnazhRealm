@@ -3772,10 +3772,12 @@
         const haut = kruste > 0 ? VULKAN.oberflaechenTemp(Object.assign({}, P, q), tk) + 273.15 : innen;
         // DER RISS: der Spalt der Kruste zeigt ihre Basis (die 1070-°C-Isotherme, Hon 1994), bis das feine Netz reißt
         // (`lavaRissGlut`: tR); danach altert die Haut IM Riss nach demselben Gesetz wie die Platte, t − tR alt — er erlischt.
-        // Bis hier zeigte er die Basis, bis die Decke erstarrt war: Stunden glühende Risse. Nie kälter als die Haut.
+        // Bis hier zeigte er die Basis, bis die Decke erstarrt war: Stunden glühende Risse. Nie kälter als die Haut. Auch nach dem
+        // Erstarren (t ≥ fest) bleibt die Wand des Risses die gealterte Haut — bis hier sprang er dort auf das Innere (≈ 1000 °C)
+        // und glühte 40 h nach dem Guss mit 0,84 der Leuchtdichte des Ausbruchs (der Nerv des Inflationsrisses, Folge 1ea35ad552).
         const tR = lavaKrusteForm(LAVA_RISS_NETZ_M).alterS;
         const rissHaut = t <= tR || !(kruste > 0) ? Math.min(t0, V.krusteBasis) : VULKAN.oberflaechenTemp(Object.assign({}, P, q), Math.min(t - tR, fest)) + 273.15; // prettier-ignore
-        let riss = Math.max(haut, t < fest ? rissHaut : innen);
+        let riss = Math.max(haut, rissHaut);
         // DER INFLATIONSRISS (`lavaStrom`, nur mit Rate und Dauer; USGS HVO: glühende Risse zeigen die Hebung über fließender
         // Lava): sein Spalt der Weite w in der Kruste C zeigt die Basis, solange darunter gefördert wird — ein Spalt ist unter einer
         // Weite Tiefe schwarz (Sparrow & Cess 1978, Hohlraum), w/C trägt den Blick: 1 mm in 2,3 cm dunkel, dm hell. Nach τ altert
@@ -4035,7 +4037,7 @@
         };
         const front = (x, z) => Math.max(0, Math.min(1, 0.5 + rand(x, z) / (2 * Z.saumM)));
         const ort = (x, z) => (rand(x, z), lo);
-        return Object.freeze({ halb, saum: amp, L: Math.max(0, nL) * Z.schrittM, b, rand, front, ort, zellen, orte });
+        return Object.freeze({ halb, saum: amp, L: Math.max(0, nL) * Z.schrittM, b, rand, front, ort, zellen, orte, saat });
     }
     // DER NERV DES UMRISSES (rein, O(1) auf der Zunge, die das Bild ohnehin rechnet): mitten auf der Bahn liegt der Saum in der
     // halben Breite der Rinne mit Levées (W/2 + W/4 ± ein halber Zeh), und die Zunge ist ≥ 5-mal so lang wie breit → null oder Satz
@@ -4054,18 +4056,55 @@
     function lavaLeibH(s) {
         return Math.max(s.hc, s.d) + s.dh;
     }
+    // DAS KISSEN (C8 platz5): die Zunge ist kein Fladen — jeder Lobus BLÄHT (Hon et al. 1994, GSA Bull 106:351: Pāhoehoe läuft als
+    // Decke von 0,2–0,3 m und bläht, die Haut hält, der Kern drückt, auf 1–5 m; die Zehe an der Front steht als Kissen 1–2 m).
+    // Je Lobus (Zelle λ = `lobusM` im Raster der Welt, Saat der Zunge) eine Höhe hL = H·(lo + Δ·u) und eine Wölbung 1 − (1 − e/a)²
+    // von jedem seiner Ränder (Saum der Zunge, Kluft zum Nachbarn): die Stirn rundet in a = hL (am Fuß 63°), der Rücken zur Kluft
+    // des Lobus hangauf in a = `ruecken`·hL (53°), als Produkt der Ränder (ohne Falte, wo zwei Ränder sich treffen); die Kluft\n    // sinkt bis `kluft`·Leib der Fließgrenze.
+    const LAVA_KISSEN = Object.freeze({ lobusM: 6, lo: 1.2, delta: 0.9, ruecken: 1.5, kluft: 0.6 });
+    const kissenHash = (i, j, s) => {
+        let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(s + 1, 1442695041);
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const kissen = (u) => (u >= 1 ? 1 : 1 - (1 - Math.max(0, u)) ** 2);
     function lavaLeib(zg, s, x, z) {
         const m = zg.rand(x, z);
-        return m > 0 ? VULKAN.lobusProfil(lavaP(), m, lavaLeibH(s)) : 0;
+        if (!(m > 0)) return 0;
+        const [K, H] = [LAVA_KISSEN, lavaLeibH(s)];
+        const boden = K.kluft * VULKAN.lobusProfil(lavaP(), m, H);
+        // die Richtung des Stroms am Ort (die Bahn am nächsten Punkt der Achse): sie scheidet Stirn und Rücken des Lobus
+        const i = Math.max(0, Math.min(zg.b.length / 2 - 2, Math.floor(zg.ort(x, z).weg / LAVA_ZUNGE.schrittM)));
+        const [rx, rz] = [zg.b[2 * i + 2] - zg.b[2 * i], zg.b[2 * i + 3] - zg.b[2 * i + 1]];
+        const l = K.lobusM;
+        const [gi, gj] = [Math.floor(x / l), Math.floor(z / l)];
+        const mitte = (q, j) => [(q + 0.15 + 0.7 * kissenHash(q, j, zg.saat)) * l, (j + 0.15 + 0.7 * kissenHash(j, q, zg.saat + 7)) * l]; // prettier-ignore
+        let [d1, c1, q1, j1] = [Infinity, null, 0, 0];
+        for (let j = gj - 1; j <= gj + 1; j++)
+            for (let q = gi - 1; q <= gi + 1; q++) {
+                const c = mitte(q, j), dd = (x - c[0]) ** 2 + (z - c[1]) ** 2; // prettier-ignore
+                if (dd < d1) [d1, c1, q1, j1] = [dd, c, q, j];
+            }
+        const hL = H * (K.lo + K.delta * kissenHash(q1, j1, zg.saat + 3));
+        let w = kissen(m / hL);
+        for (let j = j1 - 1; j <= j1 + 1; j++)
+            for (let q = q1 - 1; q <= q1 + 1; q++) {
+                if (q === q1 && j === j1) continue;
+                const c = mitte(q, j), [nx, nz] = [c[0] - c1[0], c[1] - c1[1]], nl = Math.hypot(nx, nz); // prettier-ignore
+                const e = ((c[0] + c1[0]) / 2 - x) * (nx / nl) + ((c[1] + c1[1]) / 2 - z) * (nz / nl);
+                w *= kissen(e / (nx * rx + nz * rz > 0 ? hL : K.ruecken * hL));
+            }
+        return Math.max(boden, hL * w);
     }
-    // DER NERV DES LEIBS (rein, O(1) auf der Höhe, die das Netz ohnehin setzt): der Leib liegt zwischen 0 und seiner Dicke H, und
-    // 1 m innerhalb des Saums trägt er die Fließgrenze √(2 τy/(ρ g)) ± 10 % (Hulme 1974) → null oder der Bruch als Satz
+    // DER NERV DES LEIBS (rein, O(1) auf der Höhe, die das Netz ohnehin setzt): der Leib liegt zwischen 0 und dem höchsten Kissen
+    // H·(lo + Δ) (Hon 1994: 1–5 m), und 1 m innerhalb des Saums nie unter der Kluft, `kluft`·√(2 τy/(ρ g)) − 10 % (Hulme 1974)
     function lavaLeibHaelt(h, s, m) {
-        const H = lavaLeibH(s);
-        if (!(h >= 0 && h <= H * 1.001)) return "der Leib der Zunge trägt " + (+h).toFixed(3) + " m außerhalb [0, " + H.toFixed(3) + "] (Hulme 1974: H = max(hc, d) + Δh)"; // prettier-ignore
+        const [K, H] = [LAVA_KISSEN, lavaLeibH(s)];
+        const hoch = H * (K.lo + K.delta);
+        if (!(h >= 0 && h <= hoch * 1.001)) return "der Leib der Zunge trägt " + (+h).toFixed(3) + " m außerhalb [0, " + hoch.toFixed(3) + "] (Hon 1994: das Kissen bläht bis H·" + (K.lo + K.delta).toFixed(1) + ")"; // prettier-ignore
         if (Math.abs(m - 1) < 0.05) {
-            const p = lavaP(), soll = VULKAN.lobusProfil(p, 1, H);
-            if (!(Math.abs(h - soll) <= 0.1 * soll)) return "der Leib trägt 1 m im Saum " + h.toFixed(3) + " m statt " + soll.toFixed(3) + " (Nye 1951: √(2 τy m/(ρ g)))"; // prettier-ignore
+            const soll = K.kluft * VULKAN.lobusProfil(lavaP(), 1, H);
+            if (!(h >= 0.9 * soll)) return "der Leib trägt 1 m im Saum " + h.toFixed(3) + " m unter der Kluft " + soll.toFixed(3) + " (Nye 1951: √(2 τy m/(ρ g)))"; // prettier-ignore
         }
         return null;
     }
@@ -4097,7 +4136,9 @@
         const seit = Math.max(0, tr - Math.min(tr, lavaStromAnkunft(s, weg)));
         const r = Math.min(1, Math.abs(quer) / (s.W / 2));
         const u = r < 1 ? LAVA_RINNE.profil * um * (1 - r * r) : 0;
-        let alter = u > 0 ? Math.min(seit, weg / u) : seit;
+        // die Haut der Rinne reist mit u schneller als die Front (ū): ihr Alter ist die Reise vom Schlot weg/u, nie die Zeit seit
+        // der Ankunft der Front — bis hier glühte die ganze vordere Zunge bei 300 s als „eben bedeckt“
+        let alter = u > 0 ? Math.min(tr, weg / u) : seit;
         const L = Math.min(s.Lgz, (s.Q * tr) / (s.W * s.d));
         if (t < s.tau && L < s.Lgz && u > um && L - weg <= s.d) alter = Math.min(alter, s.d / (u - um));
         const nach = Math.max(0, t - s.tau);
@@ -4129,6 +4170,8 @@
         if (!(z70.rissGlut >= LAVA_STROM.rissSoll) || !(zS.rissGlut === 0)) f.push("nach 70 min glüht der Inflationsriss nicht (" + z70.rissGlut.toExponential(2) + ") oder der Schrumpfriss doch (" + zS.rissGlut + ")"); // prettier-ignore
         if (lavaInflationsRissHaelt(z70, s70, t70) !== null) f.push(lavaInflationsRissHaelt(z70, s70, t70));
         if (lavaInflationsRissHaelt(zN, lavaStrom(e, tN), tN) !== null) f.push(lavaInflationsRissHaelt(zN, lavaStrom(e, tN), tN));
+        // über das Erstarren der Decke hinweg (fest ≈ 41 h) bleibt der Riss dunkel — die Folge sah ihn 2 396 min danach glühen
+        for (const tL of [36e4 / 3, 15.1e4, 2e5, 1e6]) if (lavaInflationsRissHaelt(lava(tL, false, 20, st, 0, e), lavaStrom(e, tL), tL) !== null) f.push(lavaInflationsRissHaelt(lava(tL, false, 20, st, 0, e), lavaStrom(e, tL), tL)); // prettier-ignore
         if (!lavaInflationsRissHaelt(zS, s70, t70)) f.push("der Nerv des Inflationsrisses schweigt, wenn der gespeiste Riss dunkel bleibt"); // prettier-ignore
         if (!lavaInflationsRissHaelt(z70, lavaStrom(e, tN), tN)) f.push("der Nerv des Inflationsrisses schweigt, wenn er nach dem Ende glüht"); // prettier-ignore
         // vor dem Stau hebt sich nichts: 5 min nach dem Guss klafft kein Inflationsriss, der Riss ist der des Augenblicks-Gusses
@@ -4155,9 +4198,13 @@
         // der Leib: mitten auf der Bahn das Profil bis zur Dicke H = max(hc, d) + Δh, 1 m im Saum die Fließgrenze, außerhalb 0; das Glied in RELIEF
         // trägt denselben Leib, solange die Zunge gesetzt ist, und 0 ohne sie
         const HL = lavaLeibH(s70), [lM, l1, lA] = [lavaLeib(zg, s70, 100, 8), lavaLeib(zg, s70, 100, 8 + zg.halb - 1), lavaLeib(zg, s70, 100, 8 + zg.halb + 3)]; // prettier-ignore
-        if (!(Math.abs(lM - VULKAN.lobusProfil(lavaP(), zg.rand(100, 8), HL)) < 1e-9) || !(lM <= HL) || !(l1 > 0.2 && l1 < lM) || lA !== 0) f.push("der Leib der Zunge: mitten " + lM.toFixed(3) + " m (H " + HL.toFixed(3) + "), 1 m im Saum " + l1.toFixed(3) + ", außerhalb " + lA); // prettier-ignore
+        // das Kissen: längs der Achse wölbt jeder Lobus über den flachen Leib (max > H), jede Kluft fällt darunter (min < H)
+        let [kMax, kMin] = [0, Infinity];
+        for (let x = 60; x <= 140; x += 0.5) [kMax, kMin] = [Math.max(kMax, lavaLeib(zg, s70, x, 8)), Math.min(kMin, lavaLeib(zg, s70, x, 8))]; // prettier-ignore
+        const KH = HL * (LAVA_KISSEN.lo + LAVA_KISSEN.delta);
+        if (!(lM >= LAVA_KISSEN.kluft * VULKAN.lobusProfil(lavaP(), zg.rand(100, 8), HL) - 1e-9) || !(lM <= KH) || !(l1 > 0.2) || lA !== 0 || !(kMax > 1.15 * HL) || !(kMin < HL)) f.push("der Leib der Zunge: mitten " + lM.toFixed(3) + " m (H " + HL.toFixed(3) + "), Kissen " + kMin.toFixed(2) + "–" + kMax.toFixed(2) + ", 1 m im Saum " + l1.toFixed(3) + ", außerhalb " + lA); // prettier-ignore
         if (lavaLeibHaelt(lM, s70, zg.rand(100, 8)) !== null || lavaLeibHaelt(l1, s70, 1) !== null) f.push(lavaLeibHaelt(lM, s70, 9) || lavaLeibHaelt(l1, s70, 1)); // prettier-ignore
-        if (!lavaLeibHaelt(1.5 * HL, s70, 9) || !lavaLeibHaelt(0.5 * l1, s70, 1)) f.push("der Nerv des Leibs schweigt bei 1,5·H oder halber Fließgrenze im Saum"); // prettier-ignore
+        if (!lavaLeibHaelt(1.05 * KH, s70, 9) || !lavaLeibHaelt(0.4 * LAVA_KISSEN.kluft * VULKAN.lobusProfil(lavaP(), 1, HL), s70, 1)) f.push("der Nerv des Leibs schweigt über dem höchsten Kissen oder unter der Kluft im Saum"); // prettier-ignore
         const alt = LAVA_LEIB.zungen;
         lavaLeibZungen([{ zg, s: s70 }]);
         const [gM, gA] = [lavaRelief(null, null, 100, 8), lavaRelief(null, null, 100, 60)];

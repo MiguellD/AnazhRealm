@@ -4201,7 +4201,13 @@ class AnazhRealm_stoff_material {
             const _FF = globalThis.__gelaendeCore.FELS_FREI_ST;
             const _rockSteil = _T.smoothstep(_T.float(_FF[0]), _T.float(_FF[1]), _steep);
             // im Schnitt eines Edits nur im R (`felsProfil`, relief6): der Chunk trägt das Profil, die Ferne kein Edit
-            const _rockW = felsImVertex ? _rockSteil.mul(this._bodenStufenKnoten().felsProfil) : _rockSteil;
+            // die Lava deckt den Fels (C8, gelaende-core `lavaLeib`, Hon 1994: die Stirn der Zehe steht 1–2 m, am Fuß 63°): ihre
+            // steile Wand ist ihr EIGENER Leib, kein freigelegter Kern — bis hier legte die Freilegung Bänke und Steinmittel
+            // golden gestreift über jede Stirn der Zunge (Studio 300 s)
+            const _unterKruste = roughOut && roughOut.kruste ? _T.float(1).sub(roughOut.kruste.deckung) : _T.float(1);
+            const _rockW = (felsImVertex ? _rockSteil.mul(this._bodenStufenKnoten().felsProfil) : _rockSteil).mul(
+                _unterKruste
+            );
             // DAS MOOS IST NIE WIESE (B15): das Gewicht des Teppichs reist vom Gesetz je Ecke (`aMoos`, gelaende-core `felsStoff`
             // `moosW`); Halm, Krone und Wiesen-Grund lesen Grün × (1 − Moos). Bis hier hielt `_green` jedes grüne Polster für Gras
             // und legte die Halme mit 0,95 darüber — keine Farbe des Moos-Gesetzes erreichte das Fragment. Die Ferne trägt kein Moos-Gewicht.
