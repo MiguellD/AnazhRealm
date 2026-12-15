@@ -2238,10 +2238,14 @@ class AnazhRealm_vegetation_wiese {
             if (!this._moosTriebSorten) this._moosTriebSorten = [];
             // EIN Knoten-Stoff durch die EINE Licht-Kette des Laubs: das Gegenlicht im Blättchen und im Stiel (phyto-core
             // `laubDurchlass`); er wohnt nur in den Sorten (die erste Scheibe baut ihn), kein zweites Feld, das ein Tausch stehen ließe
-            let mat = this._moosTriebSorten.length ? this._moosTriebSorten[0].mat : null;
+            // der Stoff ist SEINE Scheibe (B15d: nach dem Tausch des Kerns kostete die erste Scheibe, Stoff + Sorte 0, das Bild
+            // 10,5 ms; eine Sorte allein misst im Kern 0,2 … 2,7 ms kalt): er hängt am Feld der Sorten und fällt mit ihm
+            let mat = this._moosTriebSorten.stoff || null;
             if (!mat) {
                 mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
                 this._laubLichtStoff(mat, false);
+                this._moosTriebSorten.stoff = mat;
+                if (frist !== Infinity) return null;
             }
             // die Sorten 0 … 6 sind Triebe, 7 … 11 die Sporophyten (Kapsel auf dem Stiel)
             for (let v = this._moosTriebSorten.length, neu = 0; v < N; v++, neu++) {

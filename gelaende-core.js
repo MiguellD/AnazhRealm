@@ -8644,7 +8644,67 @@
     });
     // (rein, ein Rechenwerk für CPU und TSL) der Faktor eines Korns k unter dem Moos-Gewicht m: k + (1 − k)·glatt(decke, m)
     function moosDeckeO(o, m, k) {
-        return o.add(k, o.mul(o.sub(1, k), o.glatt(MOOS.decke[0], MOOS.decke[1], m)));
+        return o.add(k, o.mul(o.sub(1, k), moosPolsterDichteO(o, m)));
+    }
+    // (rein, ein Rechenwerk für CPU und TSL) DIE DECKE ALS FLÄCHE (B15a): der Anteil der Fläche, den das Moos unter dem Gewicht m
+    // geschlossen deckt — glatt von `decke[0]` (offen) bis `decke[1]` (geschlossen, Bartels et al. 2018: einzelne Plots bis 93,2 %).
+    // Der Stoff des Bodens liest ihn als Besitz des Pixels (Gras, Halm und Erde weichen), die Zelle der Triebe als ihre Dichte
+    function moosPolsterDichteO(o, m) {
+        return o.glatt(MOOS.decke[0], MOOS.decke[1], m);
+    }
+    // (rein, ein Rechenwerk für CPU und TSL) DER SAUM DER DECKE (B15d): die Decke schließt in Flecken, nie an einer Linie des Felds —
+    // der Fleck f ∈ [−1, 1] (das Relief der Buckel unter dem Polster, ~80 cm) verschiebt das Gewicht um die halbe Breite des Bands
+    // (`decke`, Bartels et al. 2018: 0,15 … 0,65), wo Moos überhaupt wächst (glatt 0 … decke[0]); kein Fleck legt Moos auf Erde.
+    // Der Saum ist der RAND: sein Gewicht fällt mit der Decke selbst (1 − Dichte) — im Inneren (m ≥ 0,65) verschiebt kein Fleck
+    // etwas, sonst riss er die geschlossene Decke in Spitzen auf (OMEN 02:50, moos-nachher3: Erde zwischen den Sprossen)
+    function moosPolsterDichteSaumO(o, m, f) {
+        const saum = (MOOS.decke[1] - MOOS.decke[0]) / 2;
+        const rand = o.mul(o.glatt(0, MOOS.decke[0], m), o.sub(1, moosPolsterDichteO(o, m)));
+        return moosPolsterDichteO(o, o.add(m, o.mul(o.mul(f, saum), rand)));
+    }
+    // DER NERV DES SAUMS DER DECKE (O(1), still bis zum Bruch): wo die Feuchte `m` die Decke schließt (≥ 0,65, Bartels et al. 2018),
+    // trägt die gesetzte Dichte `d` des Saums ≥ 0,99, und unter Feuchte 0 liegt kein Moos → null still, sonst { wert, schwelle }
+    function moosSaumHaelt(m, d) {
+        if (m >= MOOS.decke[1] && d < 0.99) return { wert: d, schwelle: 0.99 };
+        if (m <= 0 && d > 0) return { wert: d, schwelle: 0 };
+        return null;
+    }
+    // (rein, ein Rechenwerk für CPU und TSL) GESETZ 3 als Rechenwerk: der Kanal k der Albedo eines Blättchens in der Tiefe d (cm)
+    // unter der Spitze — jung → reif → alt → tot (dieselben Schwellen wie `moosAlter`, die Palette `MOOS_TRIEB.farbe`)
+    function moosAlterO(o, d, k, P = MOOS_TRIEB.farbe) {
+        const mix = (x, y, t) => o.add(x, o.mul(o.sub(y, x), t));
+        const a = o.glatt(0.04, 0.55, d);
+        const b = o.glatt(P.green * 0.75, P.green * 1.1, d);
+        const c = o.glatt(P.green * 1.1, P.green * 1.6, d);
+        return mix(mix(mix(P.young[k], P.mature[k], a), P.old[k], b), P.dead[k], c);
+    }
+    // DER TON DER DECKE (B15d; Entwurf moos: die Triebe wachsen an der Spitze, grün bis 1,45 cm, darunter sterben sie): die Höhe des
+    // Polsters h ∈ [0, 1] (1 die Kuppe) liegt (1 − h)·1,6·green cm unter der Spitze — die Kuppe trägt das junge Gelbgrün, die Fuge das
+    // braune Alte. Der Ton ist RELATIV zum Mittel der Decke (h ~ N(½, ¼), geklemmt; ein Gedächtnis des Gesetzes), so bleibt das Mittel
+    // der geeichte Stoff `FELS.moos` (Foto entwurf/moos/bild.jpg sRGB 83,96,48) und nur die Streuung kommt aus dem Alter
+    // die Fuge reicht bis an die Grenze des Grüns (1,0·green), nicht darunter: mit 1,6 trug die untere Hälfte das braune Alte
+    // (sRGB 70,54,33) und las sich in der Welt (OMEN 02:50, moos-nachher2) als Erde zwischen den Sprossen — im Foto ist die
+    // Fuge dunkles Grün im Schatten, das Braun liegt unter der Decke, wo das Auge nicht hinsieht
+    const MOOS_TON_TIEFE = 1.0;
+    let _moosTonMittel = null;
+    function moosTonMittel(P = MOOS_TRIEB.farbe) {
+        if (_moosTonMittel && _moosTonMittel.P === P) return _moosTonMittel.v;
+        const v = [0, 0, 0];
+        let w = 0;
+        for (let q = 0; q <= 256; q++) {
+            const z = (q / 256) * 8 - 4; // ±4 σ
+            const g = Math.exp(-0.5 * z * z);
+            const h = Math.min(1, Math.max(0, 0.5 + 0.25 * z));
+            for (let k = 0; k < 3; k++) v[k] += g * moosAlterO(ZAHL, (1 - h) * MOOS_TON_TIEFE * P.green, k, P);
+            w += g;
+        }
+        for (let k = 0; k < 3; k++) v[k] /= w;
+        _moosTonMittel = { P, v };
+        return v;
+    }
+    function moosTonO(o, h, k, P = MOOS_TRIEB.farbe) {
+        const d = o.mul(o.sub(1, h), MOOS_TON_TIEFE * P.green);
+        return o.div(moosAlterO(o, d, k, P), moosTonMittel(P)[k]);
     }
     // DER NERV DER DECKE (O(1) auf den Zahlen des Gesetzes): ohne Moos bleibt das Korn (die Wiese ohne Moos ändert sich nicht), unter
     // geschlossenem Moos ist jede Fuge zu (Faktor 1: Tesky 1992, der Teppich deckt) — sonst der Bruch beim Namen.
@@ -8683,6 +8743,15 @@
         // 1 M Dreiecke in 7 Aufrufen); nahM folgt dem Schirm — ein Trieb von 3,6 cm deckt bei 4 m und 935 px Brennweite ≈ 8 px
         nahM: 4,
         nahZelle: 7, // cm, das Raster der Polster (das Beet B15b): 2 × der mittlere Radius eines Polsters (1,8 … 4 cm) + Fuge
+        // cm, der Radius des freien Polsters (der Klon einer Spore, B15b); wo die Decke schließt, wächst er bis zur Ecke der Zelle
+        // (nahZelle/√2) × schluss — die Nachbarn überlappen an jeder Kante um 1,45 cm und verschmelzen zum Teppich (Bartels 2018:
+        // geschlossen bis 93,2 %); schluss 1: ein Polster von 4,95 cm trägt ≈ 830 Triebe, zwei füllen `triebeNah` (bei 1,05: eines)
+        polsterR: Object.freeze([1.8, 4]),
+        schluss: 1,
+        // m, die nächsten Kuppen der geschlossenen Decke (B15a): in diesem Kreis um das Auge trägt auch eine Zelle unter der Fläche
+        // ihr Polster aus Trieben mit dem FREIEN Radius (polsterR) — die Silhouette der Spitzen gegen das Licht; ein Trieb von 3,6 cm
+        // deckt bei 1,2 m und 935 px Brennweite ≈ 28 px, jenseits trägt die Fläche (Relief, `moosPolsterDichteO`) das Moos allein
+        kuppeNahM: 1.2,
         zelleAugeM: 0.5,
         steile: 0.6,
         triebeNah: 1800,
@@ -9147,7 +9216,7 @@
     // (rein) die Dichte der Polster unter dem Moos-Gewicht m (B15b): die Decke der Fuge (B15a, Tesky 1992) — ohne Moos kein Polster,
     // geschlossen jede Ecke; eine Ecke trägt ihr Polster, wenn der Hash ihres Orts unter der Dichte liegt (die Grenze folgt dem Fleck)
     function moosPolsterDichte(m) {
-        return glatt(MOOS.decke[0], MOOS.decke[1], m);
+        return moosPolsterDichteO(ZAHL, m);
     }
     // (rein) DIE STELLEN EINER KACHEL DER DECKE (B15a): die Kachel (ki, kj) aus `kachelZellen`² Zellen `nahZelle` cm (das Raster der
     // Polster im Beet, B15b); je Zelle ein Kandidat, sein Fuß gejittert aus dem Hash der Zelle — eine Funktion von Ort und Saat, nie
@@ -9161,20 +9230,58 @@
         const aus = { x: 0, z: 0, m: 0 };
         for (let j = kj * Z; j < kj * Z + Z; j++)
             for (let i = ki * Z; i < ki * Z + Z; i++)
-                if (moosPolsterZelle(i, j, moos, aus, c)) out.push({ x: aus.x, z: aus.z, m: aus.m });
+                if (moosPolsterZelle(i, j, moos, aus, c))
+                    out.push(
+                        aus.einzel
+                            ? { x: aus.x, z: aus.z, m: aus.m, R: aus.R, d: aus.d, einzel: true }
+                            : { x: aus.x, z: aus.z, m: aus.m, R: aus.Rkuppe, d: aus.d, einzel: false }
+                    );
         return out;
+    }
+    // (rein) DER RADIUS DES POLSTERS einer Zelle (cm) aus dem Wurf u ∈ [0, 1) und dem Moos-Gewicht m: frei (`polsterR`, der Klon
+    // einer Spore) wo die Decke offen ist, bis zur Ecke der Zelle × `schluss`, wo sie schließt — derselbe Anteil `moosPolsterDichte`,
+    // der die Zelle belegt, schließt die Fuge zwischen den Polstern (Bartels et al. 2018, Front. Plant Sci. 9:858: bis 93,2 %)
+    function moosPolsterRadius(u, m, K = MOOS_TRIEB) {
+        const frei = K.polsterR[0] + (K.polsterR[1] - K.polsterR[0]) * u;
+        return frei + (K.nahZelle * Math.SQRT1_2 * K.schluss - frei) * moosPolsterDichte(m);
+    }
+    // DER NERV DER DECKE (O(1) auf der Dichte, die die Zelle ohnehin rechnet): ein Einzel-Polster aus Trieben steht nur, wo die
+    // Fläche der Decke (`moosPolsterDichteO` im Boden-Stoff) den Pixel nicht ganz besitzt — ein Polster unter geschlossener Decke
+    // zeichnet das Moos doppelt und frisst das Budget der Nähe (vorher: 2 Polster à 839 Triebe statt der Decke), der Bruch beim Namen
+    // Die Kuppe unter der Fläche (einzel false) darf nur im Kreis `kuppeNahM` um das Auge stehen (abstand m), sonst Täter moosNahStellen
+    function moosKuppeHaelt(d, m, einzel = true, abstand = 0) {
+        if (einzel && d >= 1 - 1e-9)
+            return `moosDecke: Einzel-Polster unter geschlossener Decke (m ${m.toFixed(3)}, Dichte ${d.toFixed(3)} ≥ 1) — die Fläche trägt dort das Moos (Bartels 2018: ≥ 0,65 geschlossen), Täter moosPolsterZelle`; // prettier-ignore
+        if (!einzel && abstand > MOOS_TRIEB.kuppeNahM + 1e-6)
+            return `moosDecke: Kuppe unter der Fläche ${abstand.toFixed(2)} m vom Auge (Soll ≤ ${MOOS_TRIEB.kuppeNahM} m) — dort trägt die Fläche das Moos, die Triebe fräßen das Budget der Nähe, Täter moosNahStellen`; // prettier-ignore
+        return null;
     }
     // (rein) DIE EINE ZELLE DER DECKE (B15a): trägt die Zelle (i, j) der Kante `c` m ihr Polster? Ihr Fuß (aus.x, aus.z) gejittert aus
     // dem Hash der Zelle, aus.m das Moos-Gewicht dort; sie trägt, wenn ein zweiter Hash unter `moosPolsterDichte(m)` liegt. Die Kachel
     // (`moosKachelStellen`) und das Gras (`moosPolsterAm`) fragen DIESE Zelle — ein Gesetz, kein zweites Feld
+    // Das Gewicht liest die Mitte der Zelle; der Fuß wandert um sie, so weit die Decke offen ist (1 − Dichte), und steht in der
+    // Mitte, wo sie schließt — mit dem Radius bis zur Ecke (`moosPolsterRadius`, aus.R cm) deckt das Raster dann jede Fläche
     function moosPolsterZelle(i, j, moos, aus, c = MOOS_TRIEB.nahZelle * MOOS_TRIEB.cm) {
         const h = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x6d2b79f5) >>> 0;
         const r = moosZufall(h);
-        aus.x = (i + r()) * c;
-        aus.z = (j + r()) * c;
+        const u = r();
+        const v = r();
         const p = r();
-        aus.m = moos(aus.x, aus.z);
-        return aus.m > MOOS.decke[0] && p < moosPolsterDichte(aus.m);
+        const xm = (i + 0.5) * c;
+        const zm = (j + 0.5) * c;
+        aus.m = moos(xm, zm);
+        const d = moosPolsterDichte(aus.m);
+        aus.x = xm + (u - 0.5) * c * (1 - d);
+        aus.z = zm + (v - 0.5) * c * (1 - d);
+        const uR = r();
+        aus.R = moosPolsterRadius(uR, aus.m);
+        // die Kuppe unter der Fläche (nur nah am Auge, `kuppeNahM`) trägt den freien Radius: ihre Spitzen, nie den Teppich doppelt
+        aus.Rkuppe = MOOS_TRIEB.polsterR[0] + (MOOS_TRIEB.polsterR[1] - MOOS_TRIEB.polsterR[0]) * uR;
+        // die Fläche der Decke verschluckt das Polster mit ihrer eigenen Dichte: als Einzel-Polster aus Trieben steht es nur, wo
+        // derselbe Wurf über d² liegt (Anteil d (1 − d) — der Rand der Decke, nie ihr Inneres), sonst trägt es die Fläche
+        aus.d = d;
+        aus.einzel = p >= d * d;
+        return aus.m > MOOS.decke[0] && p < d;
     }
     // (rein) WO EIN POLSTER STEHT, WEICHT DAS GRAS (B15a): der Fuß eines Gras-Büschels (x, z) wurzelt nicht in einer Zelle, die ihr
     // Polster trägt — die Konkurrenz ist die Teilung der Fläche: wo die Decke schließt (m ≥ decke[1]), trägt jede Zelle ihr Polster
@@ -9218,6 +9325,48 @@
         if (Math.abs(halb.mit / halb.ohne - soll) > 0.15) f.push(`halbe Decke: Gras-Anteil ${(halb.mit / halb.ohne).toFixed(2)} statt ${soll.toFixed(2)}`); // prettier-ignore
         if (!moosGrasHaelt(0.8)) f.push("der Nerv schweigt in der geschlossenen Decke");
         if (moosGrasHaelt(0.1)) f.push("der Nerv feuert ohne Moos");
+        // die Decke ist EINE Fläche: unter geschlossener Decke kein Einzel-Polster, am Rand (m 0,4) stehen sie; der Nerv feuert
+        // auf ein Polster unter der Fläche und schweigt am Rand
+        const einzel = (m) => moosKachelStellen(-13140, -14600, () => m).filter((s) => s.einzel).length;
+        if (einzel(0.8) !== 0) f.push(`geschlossene Decke trägt ${einzel(0.8)} Einzel-Polster je Kachel (Soll 0, die Fläche)`);
+        if (!(einzel(0.4) > 0)) f.push("der Rand der Decke (m 0,4) trägt kein Einzel-Polster");
+        if (!moosKuppeHaelt(1, 0.8)) f.push("der Nerv der Decke schweigt unter geschlossener Decke");
+        if (moosKuppeHaelt(moosPolsterDichte(0.4), 0.4)) f.push("der Nerv der Decke feuert am Rand");
+        // die nächsten Kuppen: unter geschlossener Decke trägt die Wahl am Auge Kuppen nur im Kreis kuppeNahM, mit freiem Radius
+        const L0 = MOOS_TRIEB.nahZelle * MOOS_TRIEB.cm * MOOS_TRIEB.kachelZellen;
+        const kuppen = moosNahStellen(-13140 * L0 + 0.5 * L0, -14600 * L0 + 0.5 * L0, (ki, kj) => moosKachelStellen(ki, kj, () => 0.8), null, 999); // prettier-ignore
+        const dMaxK = kuppen.reduce((a, s) => Math.max(a, s.d), 0);
+        if (!kuppen.length || dMaxK > MOOS_TRIEB.kuppeNahM) f.push(`Kuppen am Auge ${kuppen.length}, fernste ${dMaxK.toFixed(2)} m (Soll > 0, ≤ ${MOOS_TRIEB.kuppeNahM} m)`); // prettier-ignore
+        if (kuppen.some((s) => s.s.R > MOOS_TRIEB.polsterR[1])) f.push("eine Kuppe trägt den Radius des Teppichs statt des freien");
+        if (!moosKuppeHaelt(1, 0.8, false, 2)) f.push("der Nerv schweigt auf einer fernen Kuppe");
+        if (moosKuppeHaelt(1, 0.8, false, 0.5)) f.push("der Nerv feuert auf einer nahen Kuppe");
+        // der Saum: kein Fleck legt Moos auf Erde, der Fleck bewegt die Decke am Rand beidseits, die geschlossene bleibt geschlossen
+        const saum = (m, fl) => moosPolsterDichteSaumO(ZAHL, m, fl);
+        if (saum(0, 1) !== 0) f.push(`der Saum legt Moos auf Erde (${saum(0, 1)})`);
+        if (!(saum(0.4, 1) > moosPolsterDichte(0.4) + 0.2 && saum(0.4, -1) < moosPolsterDichte(0.4) - 0.2)) f.push(`der Saum bewegt den Rand nicht (${saum(0.4, -1).toFixed(2)} … ${saum(0.4, 1).toFixed(2)})`); // prettier-ignore
+        if (saum(0.95, -1) < 0.95) f.push(`der Saum reißt die geschlossene Decke auf (${saum(0.95, -1).toFixed(2)})`);
+        // der Nerv des Saums: still am Gesetz über das ganze Innere und beide Flecken; die Mutante „Saum ohne Randgewicht“ (der Fleck
+        // verschiebt jede Feuchte über decke[0], OMEN moos-nachher3) feuert ihn
+        for (const mm of [MOOS.decke[1], 0.8, 1]) for (const fl of [-1, 1]) if (moosSaumHaelt(mm, saum(mm, fl))) f.push(`der Nerv des Saums feuert am Gesetz (m ${mm}, f ${fl})`); // prettier-ignore
+        const ohneRand = (m, fl) => moosPolsterDichte(m + fl * ((MOOS.decke[1] - MOOS.decke[0]) / 2) * glatt(0, MOOS.decke[0], m));
+        if (!moosSaumHaelt(0.7, ohneRand(0.7, -1))) f.push("der Nerv des Saums schweigt bei der Mutante „Saum ohne Randgewicht“");
+        // der Ton: das Rechenwerk ist GESETZ 3, das Mittel der Decke ist 1, die Kuppe grünt, die Fuge ist braun
+        for (const d of [0, 0.3, 1.2, 2.1, 3]) {
+            const a = moosAlter(d);
+            for (let k = 0; k < 3; k++) if (Math.abs(moosAlterO(ZAHL, d, k) - a[k]) > 1e-9) f.push(`moosAlterO weicht bei ${d} cm ab`);
+        }
+        const tm = [0, 0, 0];
+        let tmW = 0;
+        for (let q = 0; q <= 256; q++) {
+            const z = (q / 256) * 8 - 4;
+            const g = Math.exp(-0.5 * z * z);
+            for (let k = 0; k < 3; k++) tm[k] += g * moosTonO(ZAHL, Math.min(1, Math.max(0, 0.5 + 0.25 * z)), k);
+            tmW += g;
+        }
+        for (let k = 0; k < 3; k++) if (Math.abs(tm[k] / tmW - 1) > 1e-6) f.push(`das Mittel des Tons ist ${(tm[k] / tmW).toFixed(3)} statt 1`);
+        const gr = (h) => moosTonO(ZAHL, h, 1) / Math.max(1e-6, moosTonO(ZAHL, h, 0));
+        if (!(gr(1) > gr(0))) f.push("die Kuppe ist nicht grüner als die Fuge");
+        if (!(moosTonO(ZAHL, 1, 1) > moosTonO(ZAHL, 0, 1))) f.push("die Kuppe ist nicht heller als die Fuge");
         return f;
     }
     // (rein) DIE STELLEN DER DECKE AM AUGE (B15a, der Faden in die Welt): die Kacheln im Kreis `nahM` m um das Auge (ax, az), in der
@@ -9254,7 +9403,8 @@
             }
             for (const s of S) {
                 const d = Math.hypot(s.x - ax, s.z - az);
-                if (d > R || (sieht && !sieht(s.x, s.z))) continue;
+                // die Kuppe unter der Fläche steht nur im Kreis `kuppeNahM`: dort zeigt sie die Spitzen, dahinter trägt die Fläche
+                if (d > (s.einzel === false ? K.kuppeNahM : R) || (sieht && !sieht(s.x, s.z))) continue;
                 out.push({ x: s.x, z: s.z, d, m: s.m, s });
             }
         }
@@ -17664,6 +17814,11 @@
         HANG_SCHUTT_ST: HANG_SCHUTT_ST,
         MOOS: MOOS,
         moosDecke: moosDeckeO,
+        moosPolsterDichteO,
+        moosPolsterDichteSaumO,
+        moosAlterO,
+        moosTonO,
+        moosTonMittel,
         moosDeckeHaelt: moosDeckeHaelt,
         moosKlima: moosKlima,
         MOOS_TRIEB: MOOS_TRIEB,
@@ -17675,6 +17830,9 @@
         moosGrasHaelt,
         moosGrasDichte,
         moosGrasSelbsttest,
+        moosPolsterRadius,
+        moosKuppeHaelt,
+        moosSaumHaelt,
         moosTriebBauHaelt: moosTriebBauHaelt,
         moosSporophytGeometrie: moosSporophytGeometrie,
         moosTriebSorte: moosTriebSorte,

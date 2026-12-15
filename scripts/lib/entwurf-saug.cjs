@@ -2950,10 +2950,33 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
     // 'three/tsl'` stand über dem Kern, die Bühne trug nur three/webgpu — „uniform is not defined“ in entwurf-sukzession.js:99)
     const ka = src.indexOf("// KERN-ANFANG"), kopf = []; // prettier-ignore
     if (ka > 0) src.slice(Math.max(0, src.lastIndexOf("<script", ka)), ka).replace(/\r/g, "").replace(/^import\b[^;]*?from\s*(['"])[^'"]+\1;?[ \t]*$/gm, (m) => (kopf.push(m), "")); // prettier-ignore
+    // die einzeiligen Namen des Kopfs VOR KERN-ANFANG, die die Bühne liest, ziehen mit in die Seite (B15a moos: `const T0 =
+    // performance.now()` stand über dem Kern — „T0 is not defined“, entwurf-moos.js:864)
+    if (ka > 0) {
+        const mit = [];
+        for (const z of src.slice(Math.max(0, src.lastIndexOf("<script", ka)), ka).replace(/\r/g, "").split("\n")) {
+            const m = z.match(/^(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=[^;]*;\s*$/);
+            if (m && new RegExp("(?<![\\w$.])" + m[1].replace(/\$/g, "\\$") + "(?![\\w$])").test(rumpf)) mit.push(z.trim());
+        }
+        if (mit.length) rumpf = mit.join("\n") + "\n" + rumpf;
+    }
     // nur die Seite auf three/webgpu: die klassische (moos: `import * as THREE from 'three'` + addons) bleibt beim Tausch der Migration unten
     if (kopf.some((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three\/webgpu['"]/.test(z))) importe.unshift(...kopf.filter((m) => !importe.includes(m))); // prettier-ignore
     // DIE KLASSISCHE SEITE (r128 vom CDN, ohne Import): sie liest das globale THREE — die Bühne gibt ihr three/webgpu mit dem Tausch der
     // Migration (three.js r152/r155: outputEncoding → outputColorSpace, Legacy-Licht × π, Farben ohne ColorManagement wie vor r139)
+    // DIE KLASSISCHE MODUL-SEITE (moos: `import * as THREE from 'three'` + Linsen aus three/addons): three wird three/webgpu mit demselben
+    // Tausch der Migration, jede Linse (FullScreenQuad, UnrealBloomPass) zeichnet nur auf den stummen Renderer und ist stumm wie er (B15a
+    // moos: ohne sie warf die Bühne „FullScreenQuad is not defined“, entwurf-moos.js:720, das Studio stand ohne Werk neben bild.jpg)
+    const linsen = [];
+    const modulKlassisch = importe.some((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three['"]/.test(z));
+    for (let i = importe.length - 1; i >= 0; i--) {
+        if (/^import\s*\*\s*as\s+THREE\s+from\s*['"]three['"]/.test(importe[i])) importe.splice(i, 1);
+        else if (modulKlassisch && /from\s*['"]three\/addons\//.test(importe[i])) {
+            const m = importe[i].match(/\{([^}]*)\}/);
+            if (m) linsen.push(...m[1].split(",").map((s) => s.trim().split(/\s+as\s+/).pop()).filter(Boolean));
+            importe.splice(i, 1);
+        }
+    }
     const klassisch = !importe.length && /\bTHREE\./.test(rumpf);
     if (klassisch) importe.push('import * as THREE from "three/webgpu";');
     const nsImp = importe.findIndex((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three\/webgpu['"]/.test(z));
@@ -2991,7 +3014,10 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "const __kann = new Proxy({ getMaxAnisotropy: () => 16 }, { get: (o, k) => (k in o ? o[k] : __stumm[k]) }); // prettier-ignore",
         "const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : k === 'coordinateSystem' ? __THREE.WebGPUCoordinateSystem : k === 'capabilities' ? __kann : __stumm[k]) }); // prettier-ignore",
         "if (wirt.naehe > 0) { const s = new URLSearchParams(wirt.suche || ''); s.set('naehe', String(wirt.naehe)); wirt = { ...wirt, suche: '?' + s }; } // prettier-ignore",
-        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, __steuerung: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore",
+        "// die Ziele des WebGL-Renderers (Würfel-, Bild- und Spiegel-Ziel, die Würfel-Kamera) zeichnen nur auf IHN — r163 trägt sie nicht mehr",
+        "// unter three/webgpu, die Seite brach am Konstruktor (B15a moos: `new WebGLCubeRenderTarget` → „is not a constructor“); sie sind stumm",
+        "// wie er, das Werk der Seite (Netze und Stoffe) baut weiter",
+        "const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, WebGLRenderTarget: function () { return __stumm; }, WebGLCubeRenderTarget: function () { return __stumm; }, CubeCamera: function () { return __stumm; }, __steuerung: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore",
         "const gruppe = new __THREE.Group();",
         "// nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist nur das Werk die Gruppe — Boden, Gitter und Grund bleiben Bühne",
         "// das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m",
@@ -3031,6 +3057,7 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         "// DIE STEUERUNG DER SEITE IST STUMM (platz2 A138, aufzug: THREE.OrbitControls aus examples/js warf im Bauer): eine *Controls ist Eingabe",
         "// der Maus an der Kamera der Seite, nie Werk — die Kamera des Wirts führt; jeder andere fehlende Name wirft weiter beim Namen",
         "const THREE = new Proxy(__T, { get: (o, k) => (k in o || typeof k !== 'string' || !/Controls$/.test(k) ? o[k] : tausch.__steuerung) }); // prettier-ignore",
+        ...(linsen.length ? ["// die Linsen der Seite (three/addons) zeichnen nur auf den stummen Renderer — stumm wie er", "const " + linsen.map((n) => n + " = tausch.__steuerung").join(", ") + ";"] : []), // prettier-ignore
         "// das Dokument der Seite: ihre Knöpfe und Regler sind stumm (jeder unbekannte Griff ein stummer Knoten), eine Leinwand ist echt —",
         "// die Seite malt Umgebung und Rauch auf getContext('2d')",
         "const __nichts = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : __nichts), apply: () => __nichts, construct: () => __nichts, set: () => true }); // prettier-ignore",
