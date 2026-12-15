@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Maschinenwesen — ein Gesetz des gebauten Körpers</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #stand { position: fixed; left: 8px; bottom: 6px; font: 11px/1.3 ui-monospace, monospace; color: #fff8; pointer-events: none; white-space: pre; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three/webgpu": "../../../vendor/three.webgpu.min.js",
+  "three/tsl": "../../../vendor/three.tsl.min.js"
+} }
+</script>
+</head>
+<body>
+<div id="stand"></div>
+<script type="module">
+// =====================================================================================
+//  MASCHINENWESEN — der humanoide Gebaute als Gesetz.
+//  Der Kern unten läuft für sich in node (reine Funktionen, Zufall nur aus der Saat).
+// =====================================================================================
+
+// KERN-ANFANG
+const KERN = (() => {
+  // ---------------------------------------------------------------- PARAMETER
+  // Jeder Wert ist über die Adresse setzbar: index.html?saat=…&epoche=…
+  const PARAMETER = [
+    { name: 'saat', min: 1, max: 999999, wert: 7, quelle: 'Fertigungsstreuung, Schlauchführung, Lackwahl', haengt: 'Saat' },
+    { name: 'epoche', min: 1965, max: 2150, wert: 2013, quelle: 'WABOT-1 1973 (Kato, Waseda) · Atlas 2013 hydraulisch, 2024 elektrisch (Boston Dynamics) · Optimus 2023 (Tesla)', haengt: 'Zeit: Jahrzehnte — Antrieb, Schale, Hand, Freiheitsgrade, Leistungsgewicht' },
+    { name: 'hoehe', min: 0.5, max: 3.0, wert: 1.88, quelle: 'Atlas 1,88 m · NAO 0,58 m · Sarcos Guardian XT bis 3 m', haengt: 'Kultur/Zweck' },
+    { name: 'planet', min: 0, max: 4, wert: 0, quelle: 'g: Erde 9,81 · Mars 3,71 · Mond 1,62 · Titan 1,35 · Supererde 18 m/s² (NASA Fact Sheets)', haengt: 'Ort' },
+    { name: 'alter', min: 0, max: 40, wert: 1.5, quelle: 'Dienstjahre; Staubablage, Lackabrieb, Ölfilm', haengt: 'Zeit: Jahre' },
+    { name: 'breite', min: -90, max: 90, wert: 42.4, quelle: 'Waltham MA 42,4° N (Boston Dynamics)', haengt: 'Ort' },
+    { name: 'tagImJahr', min: 1, max: 365, wert: 160, quelle: 'Deklination δ = −23,44°·cos(2π(N+10)/365) (Cooper 1969)', haengt: 'Zeit: Monate' },
+    { name: 'stunde', min: 0, max: 24, wert: 19.72, quelle: 'Stundenwinkel 15°/h (Sonnenzeit)', haengt: 'Zeit: Stunden' },
+    { name: 'wetter', min: 0, max: 5, wert: 1, quelle: '0 klar · 1 nach Regen · 2 Regen · 3 Nebel · 4 Staubsturm · 5 Schnee', haengt: 'Klima' },
+    { name: 'gang', min: 0, max: 1, wert: 0, quelle: 'Gangphase (0 = Stand); Schrittfrequenz ~0,9 Hz (Atlas DRC)', haengt: 'Zeit: Sekunden' },
+    { name: 'zahl', min: 1, max: 60, wert: 1, quelle: 'Flotte/Fertigungslinie', haengt: 'Kultur/Wohlstand' },
+    { name: 'naehe', min: 0.25, max: 400, wert: 7, quelle: 'Kameraabstand m', haengt: '—' },
+    { name: 'kamera', min: -180, max: 180, wert: -40, quelle: 'Azimut der Kamera °, 0 = von vorn', haengt: '—' },
+    { name: 'blick', min: 0, max: 1.3, wert: 0.5, quelle: 'Zielhöhe in Körperhöhen', haengt: '—' },
+    { name: 'brennweite', min: 14, max: 400, wert: 85, quelle: 'mm Kleinbild (24 mm Sensorhöhe)', haengt: '—' },
+    { name: 'blende', min: 1.2, max: 22, wert: 2.8, quelle: 'Blendenzahl N; Zerstreuungskreis c = A·f·|z−zf|/(z(zf−f))', haengt: '—' },
+  ];
+  const defaults = () => Object.fromEntries(PARAMETER.map((q) => [q.name, q.wert]));
+
+  // ---------------------------------------------------------------- Mathe
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function rng(seed) { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function hash2(x, y, s) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function vnoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi; const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash2(xi, yi, s), b = hash2(xi + 1, yi, s), c = hash2(xi, yi + 1, s), d = hash2(xi + 1, yi + 1, s); return lerp(lerp(a, b, u), lerp(c, d, u), v); }
+  function fbm(x, y, s, o) { let f = 0, a = 0.5, w = 0; for (let i = 0; i < o; i++) { f += a * vnoise(x, y, s + i * 17); w += a; x *= 2.03; y *= 2.03; a *= 0.5; } return f / w; }
+
+  // 4×4 Matrizen, spaltenweise wie three.js
+  const I4 = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  function mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; }
+  const C = (...m) => m.reduce(mul);
+  const T = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
+  const S = (k) => [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, 0, 0, 0, 1];
+  const RX = (a) => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; };
+  const RY = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; };
+  const RZ = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; };
+  const tp = (m, x, y, z) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]];
+  const td = (m, x, y, z) => [m[0] * x + m[4] * y + m[8] * z, m[1] * x + m[5] * y + m[9] * z, m[2] * x + m[6] * y + m[10] * z];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const sc = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = (a) => Math.hypot(a[0], a[1], a[2]);
+  const nrm = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  // Rahmen mit Ursprung a und lokaler Y-Achse nach b
+  function ausrichten(a, b) { const d = sub(b, a), L = len(d), y = sc(d, 1 / (L || 1)); const h = Math.abs(y[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const x = nrm(crs(h, y)), z = crs(x, y); return [[x[0], x[1], x[2], 0, y[0], y[1], y[2], 0, z[0], z[1], z[2], 0, a[0], a[1], a[2], 1], L]; }
+
+  // ---------------------------------------------------------------- derive
+  const G_PLANET = [9.81, 3.71, 1.62, 1.35, 18.0];
+  const NEIGUNG_PLANET = [23.44, 25.19, 1.54, 26.73, 23.44];
+  const NAME_PLANET = ['Erde', 'Mars', 'Mond', 'Titan', 'Supererde'];
+  const DRILLIS = { huefte: 0.530, ober: 0.245, unter: 0.246, knoechel: 0.039, fuss: 0.152, fussB: 0.055, oberarm: 0.186, unterarm: 0.146, hand: 0.108, schulterB: 0.259, hueftB: 0.191, rumpf: 0.288 };
+  const WINTER = { rumpf: 0.497, kopf: 0.081, ober: 0.100, unter: 0.0465, fuss: 0.0145, oberarm: 0.028, unterarm: 0.016, hand: 0.006 };
+
+  function sonne(breite, tag, stunde, neigung) {
+    const d = (-neigung * Math.PI / 180) * Math.cos(2 * Math.PI * (tag + 10) / 365);
+    const phi = breite * Math.PI / 180, h = (stunde - 12) * 15 * Math.PI / 180;
+    const sinE = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(h);
+    const e = Math.asin(Math.max(-1, Math.min(1, sinE)));
+    const cosA = (Math.sin(d) - Math.sin(e) * Math.sin(phi)) / (Math.cos(e) * Math.cos(phi) + 1e-9);
+    let A = Math.acos(Math.max(-1, Math.min(1, cosA))); if (h > 0) A = 2 * Math.PI - A;
+    return { hoehe: e, azimut: A, dekl: d };
+  }
+
+  function derive(p) {
+    const H = p.hoehe, y = p.epoche, pl = Math.round(p.planet), g = G_PLANET[pl];
+    const reife = ss(1965, 2035, y);
+    const hyd = y < 2016 ? (y < 1990 ? 0.6 : 1) : 1 - ss(2016, 2026, y);        // Atlas: hydraulisch bis 2023, elektrisch ab 2024
+    const schale = ss(2014, 2048, y);                                            // Verkleidung: Käfig → Schale
+    const muskel = ss(2045, 2110, y);                                            // künstliche Muskeln (McKibben 1957 → Faserbündel)
+    const tether = y < 2015 ? 1 : 0;                                             // ATLAS Unplugged 2015: Akku statt Leine
+    const kDichte = 10 + 22 * (1 - ss(2000, 2035, y)) - 3 * muskel + (reife < 0.3 ? 8 : 0); // kg·m⁻³ bezogen auf H³
+    const masse = kDichte * H * H * H;
+    const L = masse * g * H, L0 = 150 * 9.81 * 1.88;                              // Biegemoment ~ m·g·H
+    const dickeAbs = Math.cbrt(L / L0);                                          // Rohrradius ∝ M^(1/3) (σ = M·c/I, Galilei 1638)
+    const U = H / 1.88, dick = dickeAbs / U;                                     // relative Stärke gegen die Atlas-Bauform
+    const tauKnie = 2.0 * masse * g * 0.1 * H;                                   // tiefe Hocke: Knie trägt 2·m·g am Hebel 0,1·H
+    const hebel = 0.035 * H, druck = 20.7e6;                                     // 3000 psi, Atlas
+    const bohrung = Math.sqrt(4 * (tauKnie / hebel) / (Math.PI * druck));
+    const momentDichte = 12 + 45 * reife;                                        // Nm/kg Aktor (Harmonic Drive/QDD 2015–2024: 30–60)
+    const aktMasse = tauKnie / momentDichte;
+    const aktR = Math.cbrt(aktMasse / 4000 / (1.4 * Math.PI));                   // Paketdichte ~4000 kg/m³, Länge 1,4·r
+    const finger = reife < 0.4 ? 2 : (y < 2021 ? 3 : 5);
+    const dof = y < 1990 ? 14 : (y < 2005 ? 22 : (y < 2021 ? 28 : Math.min(28 + 2 * (finger === 5 ? 11 : 0), 50)));
+    const s = sonne(p.breite, p.tagImJahr, p.stunde, NEIGUNG_PLANET[pl]);
+    const w = Math.round(p.wetter);
+    const nass = w === 1 ? 0.85 : (w === 2 ? 1 : 0);
+    const staub = Math.min(1, (1 - Math.exp(-p.alter / 6)) * (pl === 1 || pl === 2 ? 1.6 : 0.7) + (w === 4 ? 0.6 : 0));
+    const schnee = w === 5 ? 1 : 0;
+    const boden = pl === 0 || pl === 4 ? 'beton' : (pl === 3 ? 'eisgeroell' : 'regolith');
+    const r = rng(p.saat * 7919 + 13);
+    const lack = [[0.78, 0.78, 0.76], [0.06, 0.065, 0.07], [0.62, 0.36, 0.08], [0.18, 0.2, 0.22], [0.55, 0.06, 0.04]][Math.floor(r() * 5)];
+    return { ...p, H, U, g, pl, planetName: NAME_PLANET[pl], reife, hyd, schale, muskel, tether, masse, dick, dickeAbs, tauKnie, hebel, druck, bohrung,
+      momentDichte, aktMasse, aktR, finger, dof, sonne: s, w, nass, staub, schnee, boden, lack };
+  }
+
+  // ---------------------------------------------------------------- Puffer
+  function grow(a, n) { const b = new a.constructor(n); b.set(a); return b; }
+  class Puffer {
+    constructor() { this.cap = 1 << 14; this.P = new Float32Array(this.cap * 3); this.N = new Float32Array(this.cap * 3); this.Cc = new Float32Array(this.cap * 3); this.S = new Float32Array(this.cap * 4);
+      this.icap = 1 << 15; this.I = new Uint32Array(this.icap); this.nv = 0; this.ni = 0; this.st = [[0.5, 0.5, 0.5], 0.5, 0, 0]; this.ex = 0; }
+    stoff(s, ex = 0) { this.st = s; this.ex = ex; return this; }
+    v(x, y, z, nx, ny, nz) {
+      if (this.nv >= this.cap) { this.cap *= 2; this.P = grow(this.P, this.cap * 3); this.N = grow(this.N, this.cap * 3); this.Cc = grow(this.Cc, this.cap * 3); this.S = grow(this.S, this.cap * 4); }
+      const i = this.nv++, j = i * 3, l = Math.hypot(nx, ny, nz) || 1, s = this.st;
+      this.P[j] = x; this.P[j + 1] = y; this.P[j + 2] = z; this.N[j] = nx / l; this.N[j + 1] = ny / l; this.N[j + 2] = nz / l;
+      this.Cc[j] = s[0][0]; this.Cc[j + 1] = s[0][1]; this.Cc[j + 2] = s[0][2];
+      this.S[i * 4] = s[1]; this.S[i * 4 + 1] = s[2]; this.S[i * 4 + 2] = s[3]; this.S[i * 4 + 3] = this.ex; return i;
+    }
+    t(a, b, c) { if (this.ni + 3 > this.icap) { this.icap *= 2; this.I = grow(this.I, this.icap); } this.I[this.ni++] = a; this.I[this.ni++] = b; this.I[this.ni++] = c; }
+    aus() { return { position: this.P.slice(0, this.nv * 3), normal: this.N.slice(0, this.nv * 3), color: this.Cc.slice(0, this.nv * 3), stoff: this.S.slice(0, this.nv * 4), index: this.I.slice(0, this.ni), dreiecke: this.ni / 3 }; }
+  }
+
+  // ---------------------------------------------------------------- Grundkörper
+  // Drehkörper: Profil [[r,y],…] um lokale Y; jede Profilkante ein eigenes Band (gedrehte Fasen bleiben scharf)
+  function drehen(B, M, prof, seg, glatt = false) {
+    const n = prof.length, sn = [];
+    for (let i = 0; i < n - 1; i++) { const dr = prof[i + 1][0] - prof[i][0], dy = prof[i + 1][1] - prof[i][1], l = Math.hypot(dr, dy) || 1; sn.push([dy / l, -dr / l]); }
+    const vn = prof.map((_, i) => { const a = sn[Math.max(0, i - 1)], b = sn[Math.min(n - 2, i)]; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; });
+    for (let i = 0; i < n - 1; i++) {
+      const base = B.nv;
+      for (let k = 0; k <= seg; k++) {
+        const a = (k / seg) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        for (let j = i; j <= i + 1; j++) { const r = prof[j][0], yy = prof[j][1], nn = glatt ? vn[j] : sn[i];
+          const P = tp(M, r * c, yy, r * s), N = td(M, nn[0] * c, nn[1], nn[0] * s); B.v(P[0], P[1], P[2], N[0], N[1], N[2]); }
+      }
+      for (let k = 0; k < seg; k++) { const a = base + k * 2, b = a + 1, c = a + 2, d = a + 3; B.t(a, b, c); B.t(c, b, d); }
+    }
+  }
+  function zylinder(B, M, r, h, seg, fase = 0) { const f = Math.min(fase, r * 0.4, h * 0.3); drehen(B, M, [[0, 0], [r - f, 0], [r, f], [r, h - f], [r - f, h], [0, h]], seg); }
+  function walze(B, M, r, h, seg, fase) { zylinder(B, C(M, T(0, -h / 2, 0)), r, h, seg, fase); }     // zentriert
+
+  // Platte: Umriss in lokaler XY (gegen den Uhrzeigersinn, sternförmig um den Schwerpunkt), entlang Z extrudiert, mit Fase f
+  function platte(B, M, um, dicke, f = 0) {
+    const n = um.length; let cx = 0, cy = 0; for (const [x, y] of um) { cx += x / n; cy += y / n; }
+    const ein = um.map(([x, y]) => { const dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy) || 1; return [x - dx / l * f, y - dy / l * f]; });
+    const h = dicke / 2;
+    for (const s of [-1, 1]) { const N = td(M, 0, 0, s), c0 = tp(M, cx, cy, s * h), ci = B.v(c0[0], c0[1], c0[2], N[0], N[1], N[2]), st = B.nv;
+      for (const [x, y] of ein) { const P = tp(M, x, y, s * h); B.v(P[0], P[1], P[2], N[0], N[1], N[2]); }
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; s > 0 ? B.t(ci, st + i, st + j) : B.t(ci, st + j, st + i); } }
+    const ring = (pts, z, nz) => pts.map(([x, y], i) => { const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n]; const nx = b[1] - a[1], ny = -(b[0] - a[0]); const P = tp(M, x, y, z), N = td(M, nx, ny, nz * Math.hypot(nx, ny)); return B.v(P[0], P[1], P[2], N[0], N[1], N[2]); });
+    const lagen = f > 0 ? [[ein, -h, -1], [um, -h + f, 0], [um, h - f, 0], [ein, h, 1]] : [[um, -h, 0], [um, h, 0]];
+    const idx = lagen.map(([pts, z, nz]) => ring(pts, z, nz));
+    for (let L = 0; L < idx.length - 1; L++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = idx[L][i], b = idx[L][j], c = idx[L + 1][j], d = idx[L + 1][i]; B.t(a, b, c); B.t(a, c, d); }
+  }
+  // Fels: Kugelgitter, radial verworfen (Bruchflächen), Flächennormalen — kantig wie gesprengtes Gestein
+  function fels(B, M, r, seed, q = 1) { const nu = Math.max(7, Math.round(24 * q)), nv = Math.max(5, Math.round(14 * q)), P = [];
+    for (let j = 0; j <= nv; j++) { const row = []; for (let i = 0; i <= nu; i++) { const th = (j / nv) * Math.PI, ph = (i / nu) * Math.PI * 2, uu = (i % nu) / nu;
+      const f = 1 + 0.55 * (fbm(Math.cos(ph) * 1.3 + 5, Math.sin(ph) * 1.3 + th * 1.1, seed, 3) - 0.5) + 0.25 * (vnoise(uu * 7, th * 2.5, seed + 9) - 0.5); const rr = j === 0 || j === nv ? r * 0.85 : r * f;
+      row.push(tp(M, rr * Math.sin(th) * Math.cos(ph), Math.max(-0.35 * r, rr * Math.cos(th) * 0.62), rr * Math.sin(th) * Math.sin(ph))); } P.push(row); }
+    const tri = (a, b, c) => { const n = crs(sub(b, a), sub(c, a)); const i0 = B.v(a[0], a[1], a[2], n[0], n[1], n[2]), i1 = B.v(b[0], b[1], b[2], n[0], n[1], n[2]), i2 = B.v(c[0], c[1], c[2], n[0], n[1], n[2]); B.t(i0, i1, i2); };
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = P[j][i], b = P[j][i + 1], c = P[j + 1][i], d2 = P[j + 1][i + 1]; tri(a, b, c); tri(b, d2, c); } }
+  // Kasten mit gerundeten Kanten (Würfelgitter, auf Kantenradius projiziert)
+  function kasten(B, M, sx, sy, sz, b, k = 2) {
+    const h = [sx / 2, sy / 2, sz / 2]; b = Math.min(b, h[0] * 0.95, h[1] * 0.95, h[2] * 0.95);
+    const liste = (hh) => { const pos = []; for (let j = 0; j <= k; j++) pos.push(hh - b + b * Math.tan((j / k) * Math.PI / 4)); return [...pos.slice().reverse().map((x) => -x), ...pos]; };
+    const L = [liste(h[0]), liste(h[1]), liste(h[2])];
+    for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
+      const u = (a + 1) % 3, v = (a + 2) % 3, Lu = L[u], Lv = L[v], base = B.nv;
+      for (let j = 0; j < Lv.length; j++) for (let i = 0; i < Lu.length; i++) {
+        const P = [0, 0, 0]; P[a] = s * h[a]; P[u] = Lu[i]; P[v] = Lv[j];
+        const inn = P.map((x, q) => Math.max(-(h[q] - b), Math.min(h[q] - b, x)));
+        let n = sub(P, inn); if (len(n) < 1e-9) { n = [0, 0, 0]; n[a] = s; } n = nrm(n);
+        const W = tp(M, inn[0] + n[0] * b, inn[1] + n[1] * b, inn[2] + n[2] * b), N = td(M, n[0], n[1], n[2]); B.v(W[0], W[1], W[2], N[0], N[1], N[2]);
+      }
+      const nu = Lu.length;
+      for (let j = 0; j < Lv.length - 1; j++) for (let i = 0; i < nu - 1; i++) {
+        const a0 = base + j * nu + i, a1 = a0 + 1, a2 = a0 + nu, a3 = a2 + 1;
+        if (s > 0) { B.t(a0, a1, a2); B.t(a2, a1, a3); } else { B.t(a0, a2, a1); B.t(a2, a3, a1); }
+      }
+    }
+  }
+
+  // Rohr entlang einer Punktfolge (Paralleltransport-Rahmen), rf(s) moduliert den Radius (Wellschlauch)
+  function rohr(B, pts, r, seg, opt = {}) {
+    const n = pts.length; if (n < 2) return;
+    const zu = !!opt.zu, rf = opt.rf;
+    const Tn = pts.map((_, i) => { const a = pts[zu ? (i - 1 + n) % n : Math.max(0, i - 1)], b = pts[zu ? (i + 1) % n : Math.min(n - 1, i + 1)]; return nrm(sub(b, a)); });
+    let N0 = Math.abs(Tn[0][1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; N0 = nrm(sub(N0, sc(Tn[0], dot(N0, Tn[0]))));
+    let s = 0; const base = B.nv; let N = N0;
+    for (let i = 0; i < n; i++) {
+      if (i > 0) { s += len(sub(pts[i], pts[i - 1])); N = nrm(sub(N, sc(Tn[i], dot(N, Tn[i])))); }
+      const Bi = crs(Tn[i], N), rr = rf ? r * rf(s) : r;
+      for (let k = 0; k <= seg; k++) { const a = (k / seg) * Math.PI * 2, c = Math.cos(a), si = Math.sin(a);
+        const d = [N[0] * c + Bi[0] * si, N[1] * c + Bi[1] * si, N[2] * c + Bi[2] * si]; B.v(pts[i][0] + d[0] * rr, pts[i][1] + d[1] * rr, pts[i][2] + d[2] * rr, d[0], d[1], d[2]); }
+    }
+    const ring = seg + 1, last = zu ? n : n - 1;
+    for (let i = 0; i < last; i++) { const i2 = (i + 1) % n; for (let k = 0; k < seg; k++) { const a = base + i * ring + k, c = a + 1, b = base + i2 * ring + k, d = b + 1; B.t(a, c, b); B.t(c, d, b); } }
+    if (!zu && opt.kappen !== false) {
+      for (const [i, sg] of [[0, -1], [n - 1, 1]]) { const ctr = B.v(pts[i][0], pts[i][1], pts[i][2], Tn[i][0] * sg, Tn[i][1] * sg, Tn[i][2] * sg);
+        const st = B.nv; for (let k = 0; k <= seg; k++) { const q = base + i * ring + k; B.v(B.P[q * 3], B.P[q * 3 + 1], B.P[q * 3 + 2], Tn[i][0] * sg, Tn[i][1] * sg, Tn[i][2] * sg); }
+        for (let k = 0; k < seg; k++) sg > 0 ? B.t(ctr, st + k, st + k + 1) : B.t(ctr, st + k + 1, st + k); }
+    }
+  }
+  // Catmull-Rom durch Stützpunkte
+  function kurve(cp, je) { const out = []; const n = cp.length;
+    for (let i = 0; i < n - 1; i++) { const p0 = cp[Math.max(0, i - 1)], p1 = cp[i], p2 = cp[i + 1], p3 = cp[Math.min(n - 1, i + 2)];
+      for (let k = 0; k < je; k++) { const t = k / je, t2 = t * t, t3 = t2 * t; out.push([0, 1, 2].map((q) => 0.5 * (2 * p1[q] + (-p0[q] + p2[q]) * t + (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * t2 + (-p0[q] + 3 * p1[q] - 3 * p2[q] + p3[q]) * t3))); } }
+    out.push(cp[n - 1]); return out; }
+  // gerundetes Rechteck in lokaler XY-Ebene (Käfigbügel)
+  function buegel(M, w, h, r, je) { const pts = [], cx = [w / 2 - r, -w / 2 + r, -w / 2 + r, w / 2 - r], cy = [h / 2 - r, h / 2 - r, -h / 2 + r, -h / 2 + r];
+    for (let c = 0; c < 4; c++) for (let k = 0; k < je; k++) { const a = (c * 0.5 + (k / je) * 0.5) * Math.PI; pts.push(tp(M, cx[c] + r * Math.cos(a), cy[c] + r * Math.sin(a), 0)); } return pts; }
+  // Schlauch zwischen zwei Punkten mit Durchhang (Kettenlinie genähert), g zieht nach unten
+  function haengen(a, b, durch, mitte) { const m = add(sc(add(a, b), 0.5), mitte || [0, 0, 0]); const L = len(sub(b, a)); m[1] -= durch * L; return kurve([a, add(sc(a, 0.75), sc(m, 0.25)), m, add(sc(b, 0.75), sc(m, 0.25)), b], 6); }
+
+  // ---------------------------------------------------------------- Stoffe [Farbe linear, Rauheit, Metall, Art]
+  // Art: 0 Metall/eloxiert · 1 Lack (Klarlack) · 2 Gummi/Kunststoff · 3 Glas · 4 Chrom · 5 Beton/Stein · 6 Muskelfaser
+  const ST = {
+    chrom: [[0.62, 0.62, 0.6], 0.06, 1, 4], dunkel: [[0.035, 0.035, 0.038], 0.34, 0.75, 0], oliv: [[0.13, 0.105, 0.055], 0.42, 0.85, 0],
+    grau: [[0.30, 0.30, 0.29], 0.32, 0.95, 0], silber: [[0.86, 0.86, 0.84], 0.2, 1, 0], kunst: [[0.022, 0.022, 0.024], 0.42, 0, 2],
+    gummi: [[0.012, 0.012, 0.013], 0.65, 0, 2], schlauch: [[0.013, 0.013, 0.014], 0.48, 0, 2], glas: [[0.004, 0.004, 0.005], 0.03, 0, 3],
+    blau: [[0.025, 0.11, 0.55], 0.3, 0.9, 0], rot: [[0.55, 0.03, 0.02], 0.4, 0, 1], gruen: [[0.03, 0.3, 0.06], 0.4, 0, 1], gelb: [[0.7, 0.45, 0.02], 0.4, 0, 1],
+    weiss: [[0.75, 0.75, 0.73], 0.4, 0, 2], messing: [[0.75, 0.55, 0.25], 0.25, 1, 0], beton: [[0.42, 0.41, 0.39], 0.85, 0, 5], kupfer: [[0.85, 0.45, 0.3], 0.3, 1, 0],
+    faser: [[0.62, 0.56, 0.5], 0.42, 0, 6],
+  };
+
+  // ---------------------------------------------------------------- Skelett (Vorwärtskinematik)
+  function skelett(d) {
+    const H = d.H, U = d.U, D = DRILLIS, ph = d.gang * Math.PI * 2, geh = d.gang > 0 ? 1 : 0;
+    const Lt = D.ober * H, Ls = D.unter * H, ank = D.knoechel * H;
+    const beine = {}, arme = {};
+    const P0 = C(T(0, 0, 0), RY(geh * 0.05 * Math.sin(ph)), RZ(geh * 0.03 * Math.sin(ph)));
+    for (const s of [-1, 1]) {
+      const th = ph + (s > 0 ? 0 : Math.PI);
+      const hip = -0.10 - geh * 0.38 * Math.sin(th), knie = 0.2 + geh * (0.55 * Math.max(0, Math.sin(th + 0.9)) + 0.08);
+      const Th = C(P0, T(s * D.hueftB * H * 0.5, 0, 0), RZ(s * 0.03), RX(hip));
+      const Sh = C(Th, T(0, -Lt, 0), RX(knie));
+      const Ft = C(Sh, T(0, -Ls, 0), RX(-(hip + knie)), RZ(-s * 0.03));
+      beine[s] = { Th, Sh, Ft, hip, knie };
+    }
+    // Becken so heben, dass die tiefere Sohle auf y=0 steht
+    const sohle = Math.min(...[-1, 1].map((s) => tp(beine[s].Ft, 0, -ank, 0)[1]));
+    const hebe = T(0, -sohle, 0);
+    const P = C(hebe, P0);
+    for (const s of [-1, 1]) for (const k of ['Th', 'Sh', 'Ft']) beine[s][k] = C(hebe, beine[s][k]);
+    const Tr = C(P, T(0, 0.12 * U, 0), RY(-geh * 0.08 * Math.sin(ph)), RX(0.05 + geh * 0.04));
+    const shY = D.rumpf * H - 0.12 * U;
+    for (const s of [-1, 1]) {
+      const th = ph + (s > 0 ? Math.PI : 0);
+      const Sa = C(Tr, T(s * 0.235 * U * Math.max(0.9, d.dick * 0.8 + 0.2), shY - 0.03 * U, -0.01 * U), RX(-0.12 - geh * 0.3 * Math.sin(th) - (s > 0 ? 0.05 : 0.2)), RZ(s * (0.22 + (s > 0 ? 0.06 : 0))));
+      const El = C(Sa, T(0, -D.oberarm * H, 0), RX(-(s > 0 ? 0.75 : 0.5) - geh * 0.2), RY(s * 0.25));
+      const Hn = C(El, T(0, -D.unterarm * H, 0), RY(s * 0.5), RX(-0.15), RZ(-s * 0.15));
+      arme[s] = { Sa, El, Hn };
+    }
+    const Hd = C(Tr, T(0, shY + 0.03 * U, 0.1 * U), RX(0.45), RY(-0.12));
+    return { P, Tr, Hd, beine, arme, Lt, Ls, ank, shY };
+  }
+
+  // ---------------------------------------------------------------- Bauteile
+  function bauen(d, q) {
+    const K = new Puffer(), E = new Puffer(), U = d.U, D = d.dick, H = d.H, R = rng(d.saat * 104729 + 1);
+    const sk = skelett(d);
+    const rr = (x) => x * U * D, ll = (x) => x * U;               // Radius (Festigkeit) · Länge (Gestalt)
+    const sg = (n) => Math.max(5, Math.round(n * q * 1.5));
+    const pxM = d._pxM || 400;                                      // Pixel je Meter am Gegenstand
+    const sichtbar = (r) => r * pxM > 0.9;
+    const aktoren = [], schlaeuche = [];
+    const kaefig = d.schale < 0.55, hyd = d.hyd > 0.5, alt = d.reife < 0.35;
+    const schaleAn = d.schale > 0.35;
+    const lackSt = [d.lack, 0.32, 0, 1];
+    const bolzenKreis = (M, R0, n, rb) => { if (!sichtbar(rb)) return; K.stoff(ST.silber); for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; zylinder(K, C(M, T(R0 * Math.cos(a), 0, R0 * Math.sin(a))), rb, rb * 0.7, 6, rb * 0.15); } };
+
+    // Drehgelenk: Trommel entlang lokaler Y, zentriert
+    function gelenk(M, r, w, name, farbe = ST.dunkel) {
+      aktoren.push(name);
+      const s = sg(alt ? 16 : 28);
+      K.stoff(farbe); drehen(K, C(M, T(0, -w / 2, 0)), [[0, 0], [r * 0.55, 0], [r * 0.62, -r * 0.06], [r * 0.9, -r * 0.06], [r, 0.02 * r], [r, w - 0.02 * r], [r * 0.9, w + r * 0.06], [r * 0.62, w + r * 0.06], [r * 0.55, w], [0, w]], s);
+      K.stoff(ST.grau); drehen(K, C(M, T(0, w / 2 + r * 0.06, 0)), [[0, 0], [r * 0.5, 0], [r * 0.5, r * 0.08], [r * 0.3, r * 0.14], [0, r * 0.14]], s);
+      drehen(K, C(M, RX(Math.PI), T(0, w / 2 + r * 0.06, 0)), [[0, 0], [r * 0.5, 0], [r * 0.5, r * 0.08], [r * 0.3, r * 0.14], [0, r * 0.14]], s);
+      bolzenKreis(C(M, T(0, w / 2 + r * 0.06, 0)), r * 0.76, 10, r * 0.045);
+      bolzenKreis(C(M, RX(Math.PI), T(0, w / 2 + r * 0.06, 0)), r * 0.76, 10, r * 0.045);
+      if (!alt && d.reife > 0.5 && sichtbar(r * 0.02)) { K.stoff(ST.dunkel); for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; kasten(K, C(M, RY(a), T(r * 1.0, 0, 0)), r * 0.06, w * 0.7, r * 0.03, r * 0.01, 1); } }
+    }
+    // Hydraulikzylinder von a nach b: Rohr (Mantel), Kolbenstange (Chrom), Augen, Anschlüsse
+    function zylinderH(a, b, bohr, name) {
+      aktoren.push(name);
+      const [M, L] = ausrichten(a, b), rb = bohr / 2 + 0.006 * U, rs = bohr * 0.32, hub = L * 0.48;
+      K.stoff(ST.dunkel); zylinder(K, M, rb, hub, sg(20), rb * 0.15);
+      K.stoff(ST.grau); walze(K, C(M, T(0, hub, 0)), rb * 1.15, rb * 0.5, sg(20), rb * 0.1); walze(K, C(M, T(0, 0, 0)), rb * 1.12, rb * 0.4, sg(20), rb * 0.1);
+      K.stoff(ST.chrom); zylinder(K, C(M, T(0, hub, 0)), rs, L - hub, sg(14), rs * 0.1);
+      K.stoff(ST.dunkel); walze(K, C(M, T(0, L, 0), RZ(Math.PI / 2)), rs * 1.6, rs * 1.8, sg(14), rs * 0.2); walze(K, C(M, RZ(Math.PI / 2)), rb * 0.9, rb * 1.4, sg(14), rb * 0.15);
+      const pA = tp(M, rb * 1.3, hub * 0.15, 0), pB = tp(M, rb * 1.3, hub * 0.9, 0);
+      K.stoff(ST.messing); zylinder(K, C(M, T(0, hub * 0.15, 0), RZ(-Math.PI / 2)), rb * 0.22, rb * 1.35, 8); zylinder(K, C(M, T(0, hub * 0.9, 0), RZ(-Math.PI / 2)), rb * 0.22, rb * 1.35, 8);
+      return [pA, pB, M];
+    }
+    function schlauch(pts, r, st = ST.schlauch) { schlaeuche.push(pts); K.stoff(st); rohr(K, pts, r, sg(9)); }
+    // Kabelschutz-Wellrohr
+    function wellrohr(pts, r) { K.stoff(ST.kunst); rohr(K, pts, r, sg(12), { rf: (s) => 1 + 0.12 * Math.pow(Math.abs(Math.sin(s * Math.PI / (0.012 * U))), 0.6) }); }
+
+    // ---------------- Becken
+    const P = sk.P;
+    if (kaefig) {
+      K.stoff(ST.chrom);
+      const ringO = [], ringU = []; for (let i = 0; i < 40; i++) { const a = (i / 40) * Math.PI * 2; ringO.push(tp(P, ll(0.16) * Math.cos(a), ll(0.11), ll(0.10) * Math.sin(a) + ll(0.01))); ringU.push(tp(P, ll(0.12) * Math.cos(a), ll(0.06), ll(0.08) * Math.sin(a))); }
+      rohr(K, ringO, rr(0.0075), sg(10), { zu: true }); rohr(K, ringU, rr(0.0065), sg(10), { zu: true });
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; rohr(K, kurve([tp(P, ll(0.16) * Math.cos(a), ll(0.11), ll(0.1) * Math.sin(a) + ll(0.01)), tp(P, ll(0.12) * Math.cos(a), ll(0.06), ll(0.08) * Math.sin(a))], 2), rr(0.005), sg(8)); }
+      // Fachwerk vorn (das V)
+      for (const s of [-1, 1]) { rohr(K, kurve([tp(P, s * ll(0.14), ll(0.11), ll(0.08)), tp(P, s * ll(0.05), ll(0.04), ll(0.10)), tp(P, 0, ll(-0.02), ll(0.09))], 4), rr(0.0065), sg(10));
+        rohr(K, kurve([tp(P, s * ll(0.02), ll(0.115), ll(0.10)), tp(P, s * ll(0.035), ll(0.04), ll(0.10))], 2), rr(0.005), sg(8)); }
+    }
+    K.stoff(ST.dunkel); kasten(K, C(P, T(0, ll(0.03), -ll(0.01))), ll(0.15), ll(0.11), ll(0.13), ll(0.012));
+    K.stoff(ST.grau); kasten(K, C(P, T(0, ll(0.0), ll(0.075))), ll(0.20), ll(0.05), ll(0.012), ll(0.004));
+    if (sichtbar(ll(0.006))) { K.stoff(ST.dunkel); for (let i = -3; i <= 3; i++) walze(K, C(P, T(i * ll(0.026), ll(0.0), ll(0.082)), RX(Math.PI / 2)), ll(0.006), ll(0.004), 10, 0); }
+    // Rückengelenk (3 Achsen) zum Rumpf
+    gelenk(C(P, T(0, ll(0.10), -ll(0.01)), RX(Math.PI / 2)), rr(0.05), ll(0.08), 'ruecken-z');
+    gelenk(C(sk.Tr, T(0, ll(0.0), -ll(0.01)), RZ(Math.PI / 2)), rr(0.045), ll(0.10), 'ruecken-x');
+    gelenk(C(sk.Tr, T(0, ll(0.05), -ll(0.02))), rr(0.06), ll(0.04), 'ruecken-y');
+    // Kabelwendel um die Taille
+    if (!schaleAn || d.schale < 0.8) { const wend = []; for (let i = 0; i <= 160; i++) { const a = (i / 160) * Math.PI * 2 * 2.6; wend.push(tp(sk.Tr, ll(0.095) * Math.cos(a), ll(-0.03) + (i / 160) * ll(0.07), ll(0.07) * Math.sin(a) - ll(0.01))); } K.stoff(ST.schlauch); rohr(K, wend, rr(0.0065), sg(8)); }
+
+    // ---------------- Beine
+    for (const s of [-1, 1]) {
+      const { Th, Sh, Ft } = sk.beine[s], Lt = sk.Lt, Ls = sk.Ls;
+      // Hüftgelenke: Gier (senkrecht), Roll (längs), Nick (quer)
+      gelenk(C(Th, T(0, ll(0.1), 0)), rr(0.06), ll(0.05), 'huefte-gier');
+      gelenk(C(Th, T(0, ll(0.04), 0), RX(Math.PI / 2)), rr(0.06), ll(0.14), 'huefte-roll');
+      gelenk(C(Th, RZ(Math.PI / 2)), rr(0.08), ll(0.15), 'huefte-nick', alt ? ST.grau : ST.dunkel);
+      // Oberschenkel: zwei eloxierte Wangen, sich zum Knie verjüngend
+      K.stoff(alt ? ST.grau : ST.oliv);
+      for (const w of [-1, 1]) {
+        // gefräste Wange: Umriss aus Gelenkaugen (Hüfte, Knie) und taillierter Mitte, Fase an der Kante
+        const wH = rr(0.08), wM = rr(0.05), wK = rr(0.065), um = [];
+        for (let k = 0; k <= 16; k++) { const t = k / 16, hw = t < 0.5 ? lerp(wH, wM, ss(0, 0.5, t)) : lerp(wM, wK, ss(0.5, 1, t)); um.push([hw + rr(0.008) * Math.sin(t * Math.PI), -Lt * t]); }
+        for (let k = 1; k < 12; k++) { const a = -Math.PI / 2 * 0 + (k / 12) * Math.PI; um.push([wK * Math.cos(a), -Lt - wK * Math.sin(a)]); }
+        for (let k = 16; k >= 0; k--) { const t = k / 16, hw = t < 0.5 ? lerp(wH, wM, ss(0, 0.5, t)) : lerp(wM, wK, ss(0.5, 1, t)); um.push([-hw * 0.9, -Lt * t]); }
+        for (let k = 1; k < 12; k++) { const a = Math.PI + (k / 12) * Math.PI; um.push([wH * 0.95 * Math.cos(a) * (Math.cos(a) < 0 ? 0.9 : 1), -wH * Math.sin(a) * 0.9]); }
+        platte(K, C(Th, T(w * rr(0.062), 0, 0), RY(-Math.PI / 2)), um, ll(0.016), ll(0.003));
+        // Erleichterungsbohrungen als dunkle Spiegel
+        if (sichtbar(ll(0.003))) { K.stoff(ST.silber); for (let i = 1; i < 14; i++) { const t = i / 14, hw = t < 0.5 ? lerp(wH, wM, ss(0, 0.5, t)) : lerp(wM, wK, ss(0.5, 1, t)); for (const sgn of [1, -0.9]) zylinder(K, C(Th, T(w * rr(0.062) + w * ll(0.008), -Lt * t, sgn * (hw - ll(0.009))), RZ(-w * Math.PI / 2)), ll(0.0042), ll(0.003), 6, ll(0.0008)); } K.stoff(ST.gummi); for (let i = 1; i < 4; i++) walze(K, C(Th, T(w * rr(0.0705), -Lt * (i / 4.2), 0), RZ(Math.PI / 2)), lerp(rr(0.024), rr(0.016), i / 4), ll(0.002), sg(16), 0); K.stoff(alt ? ST.grau : ST.oliv); }
+      }
+      // Kern des Oberschenkels: Servoventil-Block und Leitungsträger zwischen den Wangen
+      K.stoff(ST.dunkel); for (let i = 0; i < 4; i++) { const tm = (i + 0.5) / 4; kasten(K, C(Th, T(0, -Lt * (0.05 + 0.85 * tm), -rr(0.01))), rr(0.088), Lt * 0.85 / 4 + ll(0.002), lerp(rr(0.1), rr(0.07), tm), ll(0.008), 2); }
+      // Knie
+      gelenk(C(Sh, RZ(Math.PI / 2)), rr(0.07), ll(0.16), 'knie', ST.dunkel);
+      // Hydraulik: Kniezylinder hinten, Hüftnickzylinder vorn
+      if (hyd) {
+        const [kA, kB] = zylinderH(tp(Th, 0, -ll(0.06), -rr(0.085)), tp(Sh, 0, ll(0.05), -rr(0.075)), d.bohrung, 'knie-zyl');
+        const [hA, hB] = zylinderH(tp(P, s * ll(0.06), ll(0.05), ll(0.08)), tp(Th, 0, -Lt * 0.45, rr(0.07)), d.bohrung * 0.9, 'huefte-zyl');
+        // Ventilblock an der Oberschenkelfront mit farbigen Steckern
+        const V = C(Th, T(0, -Lt * 0.55, rr(0.075))); K.stoff(ST.dunkel); kasten(K, V, ll(0.06), ll(0.10), ll(0.035), ll(0.004));
+        K.stoff(ST.silber); kasten(K, C(V, T(0, ll(0.055), 0)), ll(0.05), ll(0.012), ll(0.03), ll(0.002));
+        const farben = [ST.rot, ST.gruen, ST.blau, ST.rot, ST.weiss, ST.gruen];
+        const stecker = [];
+        for (let i = 0; i < 6; i++) { const x = ((i % 3) - 1) * ll(0.017), yv = -ll(0.03) - Math.floor(i / 3) * ll(0.03); const Mc = C(V, T(x, yv, ll(0.0175)), RX(Math.PI / 2));
+          K.stoff(ST.silber); zylinder(K, Mc, ll(0.0055), ll(0.012), sg(10), ll(0.001)); K.stoff(farben[(i + Math.floor(R() * 2)) % 6]); zylinder(K, C(Mc, T(0, ll(0.012), 0)), ll(0.0062), ll(0.004), sg(10), 0);
+          K.stoff(ST.dunkel); zylinder(K, C(Mc, T(0, ll(0.016), 0)), ll(0.005), ll(0.012), sg(10), ll(0.001)); stecker.push(tp(Mc, 0, ll(0.028), 0)); }
+        // Schläuche: Ventilblock → Zylinder, nach oben zum Becken, Kabel nach unten
+        const rs = rr(0.0055);
+        schlauch(kurve([stecker[0], add(stecker[0], tp(Th, 0, 0, 0).map((_, q) => [0, ll(0.02), ll(0.03)][q])), add(sc(add(stecker[0], kA), 0.5), [s * ll(0.05), ll(0.03), ll(0.02)]), kA], 6), rs);
+        schlauch(kurve([stecker[1], add(stecker[1], [0, -ll(0.02), ll(0.03)]), add(sc(add(stecker[1], kB), 0.5), [s * ll(0.06), -ll(0.02), ll(0.0)]), kB], 6), rs);
+        schlauch(kurve([stecker[2], add(stecker[2], [0, ll(0.03), ll(0.02)]), hB], 6), rs);
+        schlauch(kurve([stecker[3], add(stecker[3], [s * ll(0.01), ll(0.05), ll(0.03)]), tp(Th, s * rr(0.03), ll(0.05), rr(0.09)), tp(P, s * ll(0.05), ll(0.12), ll(0.07))], 6), rs * 1.2);
+        schlauch(kurve([stecker[4], add(stecker[4], [0, ll(0.06), ll(0.025)]), tp(Th, -s * rr(0.02), ll(0.04), rr(0.1)), tp(P, s * ll(0.02), ll(0.13), ll(0.06))], 6), rs * 1.2);
+        schlauch(kurve([stecker[5], add(stecker[5], [0, -ll(0.04), ll(0.02)]), tp(Sh, s * rr(0.06), ll(0.03), rr(0.06)), tp(Sh, s * rr(0.065), -Ls * 0.4, rr(0.04))], 6), rs);
+        schlauch(kurve([hA, add(hA, [0, ll(0.03), ll(0.02)]), tp(P, s * ll(0.1), ll(0.12), ll(0.04))], 5), rs);
+        // Kabelbündel seitlich
+        schlauch(kurve([tp(P, s * ll(0.13), ll(0.1), ll(0.02)), tp(Th, s * rr(0.09), -Lt * 0.2, rr(0.02)), tp(Th, s * rr(0.085), -Lt * 0.7, -rr(0.01)), tp(Sh, s * rr(0.07), ll(0.02), -rr(0.02))], 8), rr(0.008), ST.kunst);
+      } else {
+        // elektrisch: Linearaktor mit Kugelgewindetrieb hinter dem Oberschenkel, Kabel statt Schlauch
+        K.stoff(ST.dunkel); const [M, L] = ausrichten(tp(Th, 0, -ll(0.05), -rr(0.08)), tp(Sh, 0, ll(0.04), -rr(0.07))); zylinder(K, M, rr(0.03), L * 0.6, sg(20), rr(0.004));
+        K.stoff(ST.silber); zylinder(K, C(M, T(0, L * 0.6, 0)), rr(0.012), L * 0.4, sg(12), 0); aktoren.push('knie-linear');
+        schlauch(kurve([tp(P, s * ll(0.1), ll(0.1), ll(0.0)), tp(Th, s * rr(0.08), -Lt * 0.3, -rr(0.03)), tp(Sh, s * rr(0.06), ll(0.03), -rr(0.05))], 6), rr(0.006), ST.kunst);
+      }
+      // Unterschenkel: Chromkäfig (Leiter mit Winkelstreben) um zwei Sprunggelenk-Zylinder
+      if (kaefig) {
+        K.stoff(ST.chrom);
+        const ex = (t) => lerp(rr(0.07), rr(0.05), t), ez = (t) => lerp(rr(0.065), rr(0.045), t);
+        const top = ll(0.02), bot = Ls - ll(0.05);
+        for (const [cx, cz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(tp(Sh, cx * ex(t), -lerp(top, bot, t), cz * ez(t))); } rohr(K, kurve(pts, 2), rr(0.0062), sg(10)); }
+        const n = 7; for (let i = 0; i <= n; i++) { const t = i / n, yv = -lerp(top, bot, t);
+          rohr(K, kurve([tp(Sh, -ex(t), yv, ez(t)), tp(Sh, ex(t), yv, ez(t))], 2), rr(0.005), sg(8)); rohr(K, kurve([tp(Sh, -ex(t), yv, -ez(t)), tp(Sh, ex(t), yv, -ez(t))], 2), rr(0.005), sg(8));
+          for (const cx of [-1, 1]) rohr(K, kurve([tp(Sh, cx * ex(t), yv, -ez(t)), tp(Sh, cx * ex(t), yv, ez(t))], 2), rr(0.005), sg(8));
+          if (i < n) { const t2 = (i + 1) / n, y2 = -lerp(top, bot, t2), tm = (t + t2) / 2; // Winkel (Chevron) vorn
+            rohr(K, kurve([tp(Sh, -ex(t), yv, ez(t)), tp(Sh, 0, (yv + y2) / 2 - ll(0.008), ez(tm) + rr(0.004)), tp(Sh, ex(t), yv, ez(t))], 3), rr(0.0042), sg(8)); }
+        }
+        K.stoff(ST.grau); kasten(K, C(Sh, T(0, -ll(0.04), -rr(0.03))), rr(0.11), ll(0.07), rr(0.06), ll(0.008));
+      }
+      if (hyd) {
+        for (const w of [-1, 1]) { const [, , ] = zylinderH(tp(Sh, w * rr(0.022), -ll(0.08), -rr(0.005)), tp(Ft, w * rr(0.03), ll(0.02), -ll(0.03)), d.bohrung * 0.75, 'knoechel-zyl'); }
+      } else {
+        K.stoff(ST.dunkel); for (const w of [-1, 1]) { const [M, L] = ausrichten(tp(Sh, w * rr(0.022), -ll(0.08), -rr(0.01)), tp(Ft, w * rr(0.03), ll(0.03), -ll(0.03))); zylinder(K, M, rr(0.02), L * 0.6, sg(16), rr(0.003)); K.stoff(ST.silber); zylinder(K, C(M, T(0, L * 0.6, 0)), rr(0.009), L * 0.4, sg(10), 0); K.stoff(ST.dunkel); }
+      }
+      // Schale (späte Epochen): Schienbein- und Oberschenkelschale
+      if (schaleAn && d.muskel < 0.5) {
+        K.stoff(lackSt);
+        const a = Math.min(1, (d.schale - 0.35) / 0.4);
+        drehen(K, C(Th, T(0, -Lt * 0.95, rr(0.005)), RY(Math.PI / 4)), [[0, 0], [rr(0.055) * a + rr(0.03), 0], [rr(0.07) * a + rr(0.035), Lt * 0.3], [rr(0.085) * a + rr(0.04), Lt * 0.7], [rr(0.078) * a + rr(0.04), Lt * 0.9], [0, Lt * 0.92]], sg(32), true);
+        drehen(K, C(Sh, T(0, -Ls * 0.92, -rr(0.005))), [[0, 0], [rr(0.045) * a + rr(0.025), 0], [rr(0.06) * a + rr(0.03), Ls * 0.55], [rr(0.065) * a + rr(0.03), Ls * 0.8], [0, Ls * 0.88]], sg(32), true);
+      }
+      // Muskelfasern (künstliche Muskeln) über Ober- und Unterschenkel
+      if (d.muskel > 0.3) {
+        K.stoff(ST.faser); const nF = Math.round(10 + 16 * d.muskel);
+        for (const [A, B0, Lx, rad] of [[Th, Sh, Lt, rr(0.08)], [Sh, Ft, Ls, rr(0.06)]]) for (let i = 0; i < nF; i++) {
+          const a = (i / nF) * Math.PI * 2 + R() * 0.2, bul = 1 + 0.35 * Math.sin(a * 2) * Math.sin(a * 2);
+          const pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12, bauch = Math.sin(Math.PI * t), rad2 = rad * (0.55 + 0.6 * bauch * bul);
+            pts.push(tp(A, rad2 * Math.cos(a + t * 0.25), -Lx * (0.04 + 0.92 * t), rad2 * Math.sin(a + t * 0.25))); }
+          rohr(K, kurve(pts, 2), rr(0.009) * (0.7 + 0.5 * R()), sg(8));
+        }
+      }
+      // Fuß: Gummisohle, Aluplatte, Kardan, Zehenbügel
+      const fl = DRILLIS.fuss * H * 1.05, fb = DRILLIS.fussB * H * 1.9, ank = sk.ank, F = C(Ft, T(0, -ank, fl * 0.18));
+      K.stoff(ST.gummi); kasten(K, C(F, T(0, ll(0.015), 0)), fb, ll(0.03), fl, ll(0.012), 3);
+      if (sichtbar(ll(0.004))) for (let i = 0; i < 9; i++) kasten(K, C(F, T(0, ll(0.016), -fl / 2 + (i + 0.5) * fl / 9), RX(0)), fb * 1.008, ll(0.012), fl / 9 * 0.4, ll(0.003), 1);
+      K.stoff(alt ? ST.grau : ST.dunkel); kasten(K, C(F, T(0, ll(0.038), -ll(0.005))), fb * 0.9, ll(0.018), fl * 0.86, ll(0.006), 2);
+      K.stoff(ST.dunkel); gelenk(C(Ft, T(0, -ll(0.005), 0), RZ(Math.PI / 2)), rr(0.03), ll(0.07), 'knoechel-nick'); gelenk(C(Ft, T(0, -ll(0.005), 0), RX(Math.PI / 2)), rr(0.025), ll(0.08), 'knoechel-roll');
+      if (kaefig) { K.stoff(ST.chrom); rohr(K, kurve([tp(F, -fb * 0.38, ll(0.045), fl * 0.1), tp(F, -fb * 0.3, ll(0.07), -ll(0.0)), tp(Ft, 0, ll(0.03), 0), tp(F, fb * 0.3, ll(0.07), ll(0.0)), tp(F, fb * 0.38, ll(0.045), fl * 0.1)], 5), rr(0.006), sg(10)); }
+      if (sichtbar(ll(0.005))) { K.stoff(ST.kunst); for (let i = 0; i < 4; i++) kasten(K, C(F, T((i - 1.5) * fb * 0.2, ll(0.025), fl / 2 - ll(0.006))), fb * 0.12, ll(0.03), ll(0.016), ll(0.005), 1); }
+    }
+
+    // ---------------- Rumpf
+    const Tr = sk.Tr, shY = sk.shY, top = shY + ll(0.04), cb = ll(0.0);
+    if (kaefig) {
+      K.stoff(ST.chrom); const tr = rr(0.0075);
+      // vordere und hintere Bügel, Querbügel, Seitenstreben
+      const vorn = buegel(C(Tr, T(0, cb + (top - cb) / 2, ll(0.13))), ll(0.40), top - cb, ll(0.045), sg(8));
+      const hinten = buegel(C(Tr, T(0, cb + (top - cb) / 2, -ll(0.12))), ll(0.38), top - cb, ll(0.045), sg(8));
+      rohr(K, vorn, tr, sg(10), { zu: true }); rohr(K, hinten, tr, sg(10), { zu: true });
+      const inn = buegel(C(Tr, T(0, cb + (top - cb) / 2 + ll(0.005), ll(0.125))), ll(0.25), top - ll(0.14), ll(0.02), sg(6)); rohr(K, inn, tr * 0.8, sg(8), { zu: true });
+      for (let i = 0; i < vorn.length; i += Math.max(1, Math.floor(vorn.length / 12))) rohr(K, kurve([vorn[i], add(sc(add(vorn[i], hinten[i]), 0.5), sc(nrm(sub(vorn[i], tp(Tr, 0, top / 2, 0))), ll(0.05))), hinten[i]], 4), tr * 0.85, sg(8));
+      for (const yy of [0.3, 0.55]) { const yv = cb + (top - cb) * yy; rohr(K, kurve([tp(Tr, -ll(0.14), yv, ll(0.125)), tp(Tr, ll(0.14), yv, ll(0.125))], 2), tr * 0.7, sg(8)); }
+      for (const xs of [-1, 0, 1]) rohr(K, kurve([tp(Tr, xs * ll(0.07), ll(0.085), ll(0.125)), tp(Tr, xs * ll(0.07), cb + (top - cb) * 0.3, ll(0.125))], 2), tr * 0.7, sg(8));
+    }
+    // Innenleben: Rechner, Pumpe/Akku, Ventilverteiler (blau eloxiert)
+    K.stoff(ST.dunkel); kasten(K, C(Tr, T(0, top * 0.55, -ll(0.02))), ll(0.26), top * 0.72, ll(0.18), ll(0.012));
+    // Innenleben sichtbar zwischen Käfig und Kern: Druckspeicher, Rechnerkassetten, Kabelstränge
+    for (const x of [-1, 1]) { K.stoff(ST.grau); zylinder(K, C(Tr, T(x * ll(0.15), top * 0.2, -ll(0.02))), rr(0.03), top * 0.55, sg(24), rr(0.008)); K.stoff(ST.silber); walze(K, C(Tr, T(x * ll(0.15), top * 0.2 + top * 0.55, -ll(0.02))), rr(0.022), ll(0.012), sg(16), ll(0.002));
+      K.stoff(ST.oliv); kasten(K, C(Tr, T(x * ll(0.155), top * 0.62, ll(0.07))), ll(0.035), top * 0.35, ll(0.08), ll(0.004)); }
+    K.stoff(ST.kunst); for (let i = 0; i < 5; i++) kasten(K, C(Tr, T(-ll(0.1) + i * ll(0.05), top * 0.12, ll(0.06))), ll(0.042), ll(0.05), ll(0.09), ll(0.004));
+    for (let i = 0; i < 7; i++) { const x0 = (i - 3) * ll(0.03); schlauch(kurve([tp(Tr, x0, top * 0.05, ll(0.1)), tp(Tr, x0 * 1.4, top * 0.1, ll(0.13) + ll(0.01) * Math.sin(i)), tp(Tr, x0 * 1.8, top * 0.22, ll(0.115))], 5), rr(0.004), i % 3 === 0 ? ST.rot : ST.kunst); }
+    // Lüfterplatte vorn (das blaue Herz)
+    const Fp = C(Tr, T(0, cb + (top - cb) * 0.66, ll(0.115)));
+    K.stoff(ST.glas); kasten(K, Fp, ll(0.19), ll(0.19), ll(0.008), ll(0.004));
+    K.stoff(ST.silber); kasten(K, C(Fp, T(0, 0, -ll(0.003))), ll(0.205), ll(0.205), ll(0.004), ll(0.002));
+    E.stoff([[0.25, 0.45, 2.6], 1, 0, 0]);
+    { const L0 = C(Fp, T(0, 0, ll(0.0045)), RX(Math.PI / 2)); drehen(E, L0, [[ll(0.072), 0], [ll(0.078), 0]], sg(40)); drehen(E, L0, [[ll(0.018), 0], [ll(0.022), 0]], sg(24));
+      for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; kasten(E, C(L0, RY(a), T(ll(0.045), 0, ll(0.008)), RY(0.5)), ll(0.05), ll(0.001), ll(0.012), ll(0.0004), 1); } }
+    K.stoff(ST.chrom); { const L0 = C(Fp, T(0, 0, ll(0.009))); for (const rgi of [0.03, 0.05, 0.07]) { const pts = []; for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; pts.push(tp(L0, ll(rgi) * Math.cos(a), ll(rgi) * Math.sin(a), 0)); } rohr(K, pts, ll(0.0016), sg(6), { zu: true }); }
+      for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; rohr(K, [tp(L0, 0, 0, 0), tp(L0, ll(0.075) * Math.cos(a), ll(0.075) * Math.sin(a), 0)], ll(0.0016), sg(6)); } }
+    // drei Fächer unter der Lüfterplatte
+    for (let i = -1; i <= 1; i++) { K.stoff(ST.kunst); kasten(K, C(Tr, T(i * ll(0.065), cb + (top - cb) * 0.25, ll(0.118))), ll(0.055), ll(0.06), ll(0.01), ll(0.003)); E.stoff([[0.1, 0.25, 1.2], 1, 0, 0]); kasten(E, C(Tr, T(i * ll(0.065) + ll(0.018), cb + (top - cb) * 0.25 + ll(0.02), ll(0.1235))), ll(0.006), ll(0.003), ll(0.001), ll(0.0005), 1); }
+    // Rücken: Leine (bis 2014) oder Akku
+    K.stoff(ST.blau); for (let i = 0; i < 3; i++) kasten(K, C(Tr, T(ll(0.09) - i * ll(0.035), top * 0.85, -ll(0.06)), RY(0.2)), ll(0.03), ll(0.05), ll(0.06), ll(0.004));
+    K.stoff(ST.dunkel); walze(K, C(Tr, T(-ll(0.06), top * 0.7, -ll(0.09)), RZ(Math.PI / 2)), rr(0.045), ll(0.14), sg(24), rr(0.005));
+    K.stoff(ST.kupfer); for (let i = 0; i < 6; i++) walze(K, C(Tr, T(-ll(0.12) + i * ll(0.025), top * 0.7, -ll(0.09)), RZ(Math.PI / 2)), rr(0.047), ll(0.006), sg(24), 0);
+    if (!d.tether) { K.stoff(d.schale > 0.3 ? lackSt : ST.dunkel); kasten(K, C(Tr, T(0, top * 0.5, -ll(0.17))), ll(0.26), top * 0.62, ll(0.1), ll(0.02), 3); }
+    // Querriegel unter dem Kopf (Sensorträger)
+    K.stoff(ST.kunst); kasten(K, C(Tr, T(0, top + ll(0.015), ll(0.09)), RX(0.15)), ll(0.27), ll(0.05), ll(0.075), ll(0.008));
+    K.stoff(ST.grau); kasten(K, C(Tr, T(cb, top + ll(0.015), ll(0.13))), cb, ll(0.03), ll(0.01), ll(0.003));
+    if (schaleAn) { K.stoff(lackSt); const a = Math.min(1, (d.schale - 0.35) / 0.4);
+      drehen(K, C(Tr, T(0, ll(0.04), 0), RY(Math.PI / 4)), [[0, 0], [ll(0.12) + a * ll(0.02), 0], [ll(0.15) + a * ll(0.03), top * 0.45], [ll(0.17) + a * ll(0.03), top * 0.85], [ll(0.1), top], [0, top + ll(0.01)]], sg(4), false); }
+
+    // ---------------- Kopf (Sensorkopf: Stereo, LEDs, Laser-Scanner)
+    const Hd = sk.Hd;
+    gelenk(C(Hd, T(0, ll(0.0), -ll(0.01)), RZ(Math.PI / 2)), rr(0.035), ll(0.12), 'nacken');
+    if (d.schale > 0.7) {
+      K.stoff(lackSt); drehen(K, C(Hd, T(0, ll(0.03), 0)), [[0, 0], [ll(0.08), 0], [ll(0.105), ll(0.06)], [ll(0.09), ll(0.13)], [0, ll(0.145)]], sg(48), true);
+      E.stoff([[2.4, 2.3, 2.0], 1, 0, 0]); drehen(E, C(Hd, T(0, ll(0.098), ll(0.1)), RX(Math.PI / 2 - 0.1)), [[ll(0.05), 0], [ll(0.056), 0]], sg(48));
+    } else {
+      const Kp = C(Hd, T(0, ll(0.1), ll(0.02)), S(1.25));
+      // Rumpf des Sensorkopfs: liegende Dose, Achse nach vorn (Multisense SL, Carnegie Robotics 2013)
+      const Dz = C(Kp, T(0, 0, -ll(0.07)), RX(Math.PI / 2));
+      K.stoff(ST.kunst); drehen(K, Dz, [[0, 0], [ll(0.06), 0], [ll(0.068), ll(0.01)], [ll(0.07), ll(0.11)], [ll(0.066), ll(0.128)], [ll(0.058), ll(0.135)], [0, ll(0.135)]], sg(40), true);
+      K.stoff(ST.dunkel); for (const yy of [0.03, 0.06, 0.09]) walze(K, C(Dz, T(0, ll(yy), 0)), ll(0.0715), ll(0.004), sg(40), 0);
+      K.stoff(ST.grau); kasten(K, C(Kp, T(0, -ll(0.07), -ll(0.01))), ll(0.06), ll(0.02), ll(0.08), ll(0.004));
+      const Fz = C(Kp, T(0, 0, ll(0.066)));
+      for (const x of [-1, 1]) { const Lm = C(Fz, T(x * ll(0.03), ll(0.018), 0), RX(Math.PI / 2));
+        K.stoff(ST.grau); drehen(K, Lm, [[ll(0.019), 0], [ll(0.019), ll(0.01)], [ll(0.015), ll(0.013)], [ll(0.011), ll(0.008)]], sg(28)); K.stoff(ST.glas); drehen(K, C(Lm, T(0, ll(0.007), 0)), [[ll(0.011), 0], [ll(0.006), ll(0.003)], [0, ll(0.0035)]], sg(28), true); }
+      K.stoff(ST.glas); kasten(K, C(Fz, T(0, ll(0.018), ll(0.002))), ll(0.1), ll(0.034), ll(0.004), ll(0.002), 1);
+      E.stoff([[3.0, 2.9, 2.6], 1, 0, 0]); for (const [x, yy] of [[-0.03, -0.03], [0.03, -0.03]]) { const Lm = C(Fz, T(ll(x), ll(yy), 0), RX(Math.PI / 2)); drehen(E, Lm, [[0, ll(0.004)], [ll(0.009), 0]], sg(20)); K.stoff(ST.silber); drehen(K, Lm, [[ll(0.0095), -ll(0.002)], [ll(0.0125), 0], [ll(0.0095), ll(0.004)]], sg(20)); }
+      // Laserscanner oben vorn, dreht um die Längsachse (Hokuyo UTM-30LX)
+      const Lz = C(Kp, T(0, ll(0.088), ll(0.01)), RX(Math.PI / 2));
+      K.stoff(ST.dunkel); walze(K, Lz, ll(0.026), ll(0.07), sg(28), ll(0.004)); K.stoff(ST.kunst); kasten(K, C(Kp, T(0, ll(0.118), ll(0.018))), ll(0.042), ll(0.04), ll(0.04), ll(0.006), 2);
+      K.stoff(ST.gelb); kasten(K, C(Kp, T(0, ll(0.14), ll(0.018))), ll(0.03), ll(0.006), ll(0.026), ll(0.001), 1); K.stoff(ST.glas); walze(K, C(Kp, T(0, ll(0.118), ll(0.018))), ll(0.0215), ll(0.022), sg(24), 0);
+      K.stoff(ST.dunkel); for (const x of [-1, 1]) kasten(K, C(Kp, T(x * ll(0.055), ll(0.06), -ll(0.01))), ll(0.02), ll(0.05), ll(0.05), ll(0.004));
+      // Schutzbügel über dem Kopf
+      K.stoff(ST.chrom); for (const x of [-1, 1]) rohr(K, kurve([tp(Tr, x * ll(0.13), top, ll(0.08)), tp(Kp, x * ll(0.085), -ll(0.02), ll(0.0)), tp(Kp, x * ll(0.075), ll(0.06), ll(0.02)), tp(Kp, x * ll(0.03), ll(0.1), ll(0.05))], 6), rr(0.0065), sg(10));
+    }
+
+    // ---------------- Arme
+    for (const s of [-1, 1]) {
+      const { Sa, El, Hn } = sk.arme[s], Lu = DRILLIS.oberarm * H, Lf = DRILLIS.unterarm * H;
+      gelenk(C(Sa, T(-s * ll(0.02), ll(0.02), 0), RZ(Math.PI / 2)), rr(0.085), ll(0.13), 'schulter-x', alt ? ST.grau : ST.dunkel);
+      gelenk(C(Sa, T(0, -ll(0.06), 0), RX(Math.PI / 2)), rr(0.07), ll(0.12), 'schulter-y');
+      K.stoff(alt ? ST.grau : ST.oliv); kasten(K, C(Sa, T(0, -ll(0.03), -rr(0.06))), ll(0.08), ll(0.11), ll(0.02), ll(0.004));
+      if (alt) { K.stoff(ST.grau); kasten(K, C(Sa, T(0, -Lu / 2, 0)), rr(0.09), Lu * 0.7, rr(0.09), ll(0.006)); }
+      else { K.stoff(ST.dunkel); zylinder(K, C(Sa, T(0, -Lu * 0.85, 0)), rr(0.06), Lu * 0.65, sg(28), rr(0.006));
+        K.stoff(ST.silber); for (let i = 0; i < 3; i++) walze(K, C(Sa, T(0, -Lu * (0.3 + i * 0.18), 0)), rr(0.062), ll(0.006), sg(28), 0);
+        K.stoff(ST.grau); kasten(K, C(Sa, T(s * rr(0.055), -Lu * 0.5, 0)), ll(0.025), Lu * 0.35, ll(0.06), ll(0.004)); }
+      gelenk(C(El, RZ(Math.PI / 2)), rr(0.055), ll(0.13), 'ellbogen');
+      gelenk(C(El, T(0, -ll(0.06), 0)), rr(0.042), ll(0.06), 'unterarm-dreh');
+      K.stoff(alt ? ST.grau : ST.dunkel); zylinder(K, C(El, T(0, -Lf * 0.92, 0)), rr(0.05), Lf * 0.7, sg(24), rr(0.004));
+      K.stoff(ST.grau); kasten(K, C(El, T(0, -Lf * 0.55, rr(0.042))), ll(0.035), Lf * 0.4, ll(0.012), ll(0.003));
+      gelenk(C(Hn, T(0, ll(0.01), 0), RZ(Math.PI / 2)), rr(0.035), ll(0.08), 'handgelenk-x'); gelenk(C(Hn, T(0, -ll(0.02), 0), RX(Math.PI / 2)), rr(0.03), ll(0.07), 'handgelenk-y');
+      if (schaleAn && d.muskel < 0.5) { K.stoff(lackSt); const a = Math.min(1, (d.schale - 0.35) / 0.4); drehen(K, C(Sa, T(0, -Lu * 0.88, 0)), [[0, 0], [rr(0.052) + a * rr(0.01), 0], [rr(0.065) + a * rr(0.012), Lu * 0.5], [rr(0.06) + a * rr(0.012), Lu * 0.75], [0, Lu * 0.8]], sg(28), true);
+        drehen(K, C(El, T(0, -Lf * 0.95, 0)), [[0, 0], [rr(0.042) + a * rr(0.006), 0], [rr(0.055) + a * rr(0.008), Lf * 0.6], [0, Lf * 0.82]], sg(28), true); }
+      if (d.muskel > 0.3) { K.stoff(ST.faser); const nF = Math.round(8 + 12 * d.muskel); for (const [A, Lx, rad] of [[Sa, Lu, rr(0.055)], [El, Lf, rr(0.045)]]) for (let i = 0; i < nF; i++) { const a = (i / nF) * Math.PI * 2; const pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10, r2 = rad * (0.6 + 0.55 * Math.sin(Math.PI * t)); pts.push(tp(A, r2 * Math.cos(a + t * 0.3), -Lx * (0.08 + 0.85 * t), r2 * Math.sin(a + t * 0.3))); } rohr(K, kurve(pts, 2), rr(0.0075), sg(7)); } }
+      // Hydraulikschläuche entlang des Arms mit Serviceschlaufen
+      if (hyd) { const a0 = tp(Tr, s * ll(0.08), top * 0.85, -ll(0.06)), a1 = tp(Sa, 0, ll(0.03), -rr(0.07)), a2 = tp(Sa, s * rr(0.06), -Lu * 0.6, -rr(0.03)), a3 = tp(El, s * rr(0.05), ll(0.02), -rr(0.04)), a4 = tp(El, s * rr(0.045), -Lf * 0.7, 0);
+        schlauch(kurve([a0, add(sc(add(a0, a1), 0.5), [0, ll(0.03), -ll(0.04)]), a1, a2, add(sc(add(a2, a3), 0.5), [s * ll(0.03), -ll(0.02), -ll(0.03)]), a3, a4], 6), rr(0.0055));
+        schlauch(kurve([add(a0, [0, -ll(0.02), 0]), add(sc(add(a0, a1), 0.5), [s * ll(0.02), ll(0.05), -ll(0.05)]), add(a1, [0, 0, -ll(0.015)]), add(a2, [0, 0, -ll(0.012)]), add(sc(add(a2, a3), 0.5), [s * ll(0.045), -ll(0.04), -ll(0.04)]), add(a3, [0, 0, -ll(0.012)])], 6), rr(0.005)); }
+      // Hand
+      const Hh = C(Hn, T(0, -ll(0.06), 0));
+      if (d.finger === 2) { K.stoff(ST.grau); kasten(K, Hh, ll(0.07), ll(0.07), ll(0.06), ll(0.006)); for (const w of [-1, 1]) { K.stoff(ST.dunkel); kasten(K, C(Hh, T(0, -ll(0.07), w * ll(0.02)), RX(-w * 0.15)), ll(0.05), ll(0.08), ll(0.012), ll(0.003)); } }
+      else {
+        const brt = d.finger === 3 ? 1 : 0.82;
+        K.stoff(d.finger === 3 ? ST.silber : (schaleAn ? lackSt : ST.grau)); kasten(K, Hh, ll(0.095) * brt, ll(0.1), ll(0.06), ll(0.012), 2);
+        K.stoff(ST.dunkel); kasten(K, C(Hh, T(0, 0, rr(0.032))), ll(0.08) * brt, ll(0.075), ll(0.006), ll(0.003)); kasten(K, C(Hh, T(s * ll(0.05) * brt, 0, 0)), ll(0.008), ll(0.09), ll(0.05), ll(0.003));
+        const fp = d.finger === 3 ? [[-0.03, 0], [0.0, 0], [0.03, 0]] : [[-0.033, 0], [-0.011, 0], [0.011, 0], [0.033, 0]];
+        const kr = d.finger === 3 ? 0.6 : 0.45;
+        const finger = (Mb, l0, w0, beug) => { let M = Mb; for (let g = 0; g < 3; g++) { const l = l0 * [1, 0.8, 0.65][g]; M = C(M, RX(beug * (g === 0 ? 0.6 : 1)));
+          K.stoff(d.finger === 3 ? ST.gummi : ST.dunkel); kasten(K, C(M, T(0, -l / 2, 0)), w0, l, w0 * 0.9, w0 * 0.3, 2); K.stoff(ST.grau); walze(K, C(M, RZ(Math.PI / 2)), w0 * 0.42, w0 * 1.08, sg(10), w0 * 0.05); M = C(M, T(0, -l, 0)); } };
+        for (const [x] of fp) finger(C(Hh, T(ll(x) * brt, -ll(0.05), ll(0.012))), ll(0.035), ll(d.finger === 3 ? 0.02 : 0.015), kr + R() * 0.15);
+        finger(C(Hh, T(-s * ll(0.035), -ll(0.02), ll(0.03)), RZ(s * 0.9), RY(0.4)), ll(0.03), ll(d.finger === 3 ? 0.021 : 0.016), kr);
+      }
+    }
+
+    // ---------------- Leine (Tether) — Wellrohr vom Becken zum Boden und weg
+    if (d.tether) {
+      const a = tp(P, ll(0.03), ll(0.04), -ll(0.08)), b = tp(P, ll(0.05), -ll(0.05), -ll(0.2));
+      const pts = [a, b, [ll(0.1), ll(0.35), -ll(0.38)], [ll(0.08), rr(0.02), -ll(0.62)], [-ll(0.1), rr(0.018), -ll(0.75)]];
+      for (let i = 1; i < 12; i++) { const t = i / 11, ang = 2.2 + t * 2.5; pts.push([-ll(0.1) - t * ll(0.5) + Math.cos(ang) * ll(0.3) * t, rr(0.018), -ll(0.75) - t * ll(1.4) + Math.sin(ang) * ll(0.25)]); }
+      pts.push([ll(0.4), rr(0.018), -ll(4)]);
+      wellrohr(kurve(pts, 10), rr(0.018));
+    }
+
+    return { K: K.aus(), E: E.aus(), skelett: sk, aktoren, schlaeuche: schlaeuche.length };
+  }
+
+  // ---------------------------------------------------------------- Umgebung: Boden, Schlackensteine, Felsen, Halle
+  function umgebung(d, q) {
+    const B = new Puffer(), R = rng(d.saat * 31 + 5), U = d.U, masten = [];
+    // DRC-Gelände: Schlackensteine 16×8×8 in (40,6×20,3×20,3 cm, ASTM C90), zwei Kammern
+    const stein = (M) => { const L = 0.397, W = 0.194, Hh = 0.194, w = 0.032; B.stoff(ST.beton);
+      kasten(B, C(M, T(0, Hh / 2, W / 2 - w / 2)), L, Hh, w, 0.004, 1); kasten(B, C(M, T(0, Hh / 2, -W / 2 + w / 2)), L, Hh, w, 0.004, 1);
+      for (const x of [-1, 0, 1]) kasten(B, C(M, T(x * (L / 2 - w / 2), Hh / 2, 0)), w, Hh, W - 2 * w + 0.002, 0.003, 1); };
+    if (d.boden === 'beton') {
+      const n = 26; for (let i = 0; i < n; i++) { const x = (R() - 0.5) * 7 + 1.5, z = -2.2 - R() * 5, a = R() * Math.PI; if (Math.hypot(x, z) < 1.2) continue; stein(C(T(x, 0, z), RY(a)));
+        if (R() < 0.35) stein(C(T(x + 0.02, 0.194, z + 0.02), RY(a + 0.1 * (R() - 0.5)))); }
+      // ferne Halle und Masten
+      
+      B.stoff([[0.05, 0.05, 0.05], 0.5, 0.2, 0]); for (let i = 0; i < 9; i++) { const x = -60 + i * 18, z = -42 - (i % 3) * 6; zylinder(B, T(x, 0, z), 0.12, 12, 8, 0); kasten(B, T(x, 12, z + 0.3), 1.2, 0.5, 0.6, 0.05, 1); B.stoff([[1.0, 0.82, 0.6], 0.5, 0, 7]); kasten(B, T(x, 11.74, z + 0.3), 1.0, 0.03, 0.45, 0.01, 1); B.stoff([[0.05, 0.05, 0.05], 0.5, 0.2, 0]); }
+      // Flutlichtmasten um das Testfeld: Kopf zielt auf die Mitte (Beleuchtungsstärke E = I/d², EN 12464-2)
+      for (const [x, z, h] of [[-8.5, 6.5, 9], [9.5, -7.5, 8], [-7, -10, 8.5]]) { const yaw = Math.atan2(-x, -z), tilt = Math.atan2(h - 1, Math.hypot(x, z));
+        B.stoff([[0.06, 0.06, 0.065], 0.45, 0.6, 0]); zylinder(B, T(x, 0, z), 0.14, h, 10, 0.02); const Mk = C(T(x, h, z), RY(yaw), RX(tilt));
+        kasten(B, Mk, 1.3, 0.22, 0.55, 0.04, 2); B.stoff([[1.0, 0.86, 0.68], 0.5, 0, 7]); kasten(B, C(Mk, T(0, -0.115, 0)), 1.15, 0.02, 0.42, 0.01, 1); masten.push({ pos: tp(Mk, 0, -0.14, 0), h }); }
+    } else {
+      B.stoff(d.boden === 'eisgeroell' ? [[0.32, 0.26, 0.18], 0.7, 0, 5] : (d.pl === 1 ? [[0.36, 0.17, 0.08], 0.9, 0, 5] : [[0.3, 0.3, 0.29], 0.95, 0, 5]));
+      const n = 260; for (let i = 0; i < n; i++) { const ra = Math.pow(R(), 3) * 0.6 + 0.04, a = R() * Math.PI * 2, dist = 1.2 + R() * 40, x = Math.cos(a) * dist, z = Math.sin(a) * dist - 2; if (dist < 6 && ra > 0.1) continue; fels(B, C(T(x, ra * 0.25, z), RY(R() * 6), RX((R() - 0.5) * 0.4)), ra, Math.floor(R() * 1e6), dist < 8 ? 1 : 0.5); }
+    }
+    // Bodenfläche als Gitter; außerhalb von Beton mit Dünen/Kratern (Höhenfunktion aus der Saat)
+    const G = new Puffer(); const n = Math.round(160 * Math.max(0.6, Math.min(1.5, q))), Rw = 220; G.stoff(ST.beton);
+    const hgt = (x, z) => { if (d.boden === 'beton') return 0; const r2 = Math.hypot(x, z + 2); const w = ss(2.5, 9, r2); return w * ((fbm(x * 0.05, z * 0.05, d.saat, 5) - 0.5) * 6 + (fbm(x * 0.4, z * 0.4, d.saat + 3, 3) - 0.5) * 0.4); };
+    const idx = (i, j) => i * (n + 1) + j;
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const u = (i / n) * 2 - 1, v = (j / n) * 2 - 1; const x = Math.sign(u) * Math.pow(Math.abs(u), 2.2) * Rw, z = Math.sign(v) * Math.pow(Math.abs(v), 2.2) * Rw - 2;
+      const e = 0.05, h0 = hgt(x, z), hx = hgt(x + e, z) - h0, hz = hgt(x, z + e) - h0; G.v(x, h0, z, -hx / e, 1, -hz / e); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = idx(i, j), b = idx(i + 1, j), c = idx(i, j + 1), dd = idx(i + 1, j + 1); G.t(a, c, b); G.t(b, c, dd); }
+    return { U: B.aus(), boden: G.aus(), masten };
+  }
+
+  // ---------------------------------------------------------------- build
+  // naehe = Pixel, die der Gegenstand im Bild füllt (Höhe); Dreiecke folgen ihnen
+  function build(p, naehe = 900) {
+    const d = derive(p);
+    const q = Math.max(0.28, Math.min(1.5, naehe / 900));
+    d._pxM = naehe / d.H;
+    const r = bauen(d, q), u = umgebung(d, q);
+    // Flotte: Instanzen in einer Reihe, leicht gestreut
+    const R = rng(p.saat * 17 + 3), n = Math.round(p.zahl), inst = new Float32Array(16 * n);
+    for (let i = 0; i < n; i++) { let M;
+      if (i === 0) M = I4(); else { const reihe = Math.floor((i - 1) / 6), platz = (i - 1) % 6; const x = (platz - 2.5) * 1.5 * d.H + (R() - 0.5) * 0.2, z = -2.2 * d.H - reihe * 2.0 * d.H + (R() - 0.5) * 0.3; M = C(T(x, 0, z), RY((R() - 0.5) * 0.2)); }
+      inst.set(M, i * 16); }
+    return { d, koerper: r.K, leucht: r.E, umwelt: u.U, boden: u.boden, masten: u.masten, instanzen: inst, aktoren: r.aktoren, schlaeuche: r.schlaeuche, skelett: r.skelett, q };
+  }
+
+  // ---------------------------------------------------------------- lehren
+  function lehren(p) {
+    const d = derive(p), b = build(p, 300), sk = b.skelett, H = d.H, out = [];
+    const L = (name, soll, ist, ok, quelle) => out.push({ name, soll, ist, ok: !!ok, quelle });
+    // 1 Proportionen
+    const hip = tp(sk.beine[1].Th, 0, 0, 0), knee = tp(sk.beine[1].Sh, 0, 0, 0), ank = tp(sk.beine[1].Ft, 0, 0, 0);
+    L('Oberschenkel 0,245·H', 0.245, +(len(sub(hip, knee)) / H).toFixed(3), Math.abs(len(sub(hip, knee)) / H - 0.245) < 0.002, 'Drillis & Contini 1966');
+    L('Unterschenkel 0,246·H', 0.246, +(len(sub(knee, ank)) / H).toFixed(3), Math.abs(len(sub(knee, ank)) / H - 0.246) < 0.002, 'Drillis & Contini 1966');
+    // 2 Quadrat-Würfel: Rohrstärke ∝ (m·g·H)^(1/3)
+    const dm = derive({ ...p, planet: 1 }), de = derive({ ...p, planet: 0 });
+    const soll = Math.cbrt(3.71 / 9.81), ist = dm.dickeAbs / de.dickeAbs;
+    L('Gliedstärke Mars/Erde = (g_M/g_E)^(1/3)', +soll.toFixed(3), +ist.toFixed(3), Math.abs(soll - ist) < 1e-6, 'Galilei 1638, Biegespannung σ=M·c/I');
+    // 3 Masse Atlas 2013
+    if (p.epoche === 2013 && Math.abs(H - 1.88) < 0.01) L('Masse Atlas 2013 ≈ 150 kg (±15 %)', 150, Math.round(d.masse), Math.abs(d.masse - 150) / 150 < 0.15, 'Boston Dynamics/DARPA 2013');
+    // 4 Zylinderbohrung bei 20,7 MPa
+    L('Kniezylinder-Bohrung 15–40 mm bei 3000 psi', '15–40', +(d.bohrung * 1000).toFixed(1), !(d.hyd > 0.5 && d.planet === 0 && Math.abs(H - 1.88) < 0.01) || (d.bohrung > 0.015 && d.bohrung < 0.04), 'F = p·A, τ = F·Hebel');
+    // 5 Freiheitsgrade
+    const gelenke = b.aktoren.filter((a) => !a.endsWith('zyl') && a !== 'knie-linear').length;
+    L('Freiheitsgrade Atlas 2013 = 28', 28, gelenke, p.epoche < 2005 || p.epoche > 2020 ? true : gelenke === 28, 'Boston Dynamics 2013');
+    // 6 Statik: Schwerpunkt über dem Stützpolygon (ZMP im Stand)
+    const W = WINTER; let m = 0, cx = 0, cz = 0; const acc = (pt, w) => { m += w; cx += pt[0] * w; cz += pt[2] * w; };
+    acc(tp(sk.Tr, 0, sk.shY * 0.5, 0), W.rumpf); acc(tp(sk.Hd, 0, 0.1, 0), W.kopf);
+    for (const s of [-1, 1]) { const bb = sk.beine[s], aa = sk.arme[s]; acc(tp(bb.Th, 0, -sk.Lt * 0.43, 0), W.ober); acc(tp(bb.Sh, 0, -sk.Ls * 0.43, 0), W.unter); acc(tp(bb.Ft, 0, -sk.ank, 0.04 * H), W.fuss);
+      acc(tp(aa.Sa, 0, -0.08 * H, 0), W.oberarm); acc(tp(aa.El, 0, -0.06 * H, 0), W.unterarm); acc(tp(aa.Hn, 0, -0.05 * H, 0), W.hand); }
+    cx /= m; cz /= m; const f1 = tp(sk.beine[1].Ft, 0, 0, 0.0275 * H), f2 = tp(sk.beine[-1].Ft, 0, 0, 0.0275 * H), hl = 0.16 * H / 2 * 1.05;
+    const inside = p.gang > 0 || (cx > Math.min(f1[0], f2[0]) - 0.06 * H && cx < Math.max(f1[0], f2[0]) + 0.06 * H && cz > Math.min(f1[2], f2[2]) - hl && cz < Math.max(f1[2], f2[2]) + hl);
+    L('Schwerpunkt im Stützpolygon (Stand)', 'innen', `${cx.toFixed(3)}, ${cz.toFixed(3)} m`, inside, 'Vukobratović 1972 (ZMP), Winter 2009 Segmentmassen');
+    // 7 Sonne
+    const so = sonne(42.4, 80, 12, 23.44); L('Mittagssonne Tagundnachtgleiche 42,4° N = 47,6°', 47.6, +(so.hoehe * 180 / Math.PI).toFixed(1), Math.abs(so.hoehe * 180 / Math.PI - 47.6) < 1.2, 'Cooper 1969');
+    // 8 Leine bis 2014
+    L('Leine bis 2014, Akku ab 2015', p.epoche < 2015 ? 'Leine' : 'Akku', d.tether ? 'Leine' : 'Akku', (p.epoche < 2015) === !!d.tether, 'ATLAS Unplugged, DARPA 2015');
+    // 9 Hand
+    L('Greifer: 2 (1973) · 3 Finger (2013) · 5 (ab 2021)', p.epoche < 1990 ? 2 : (p.epoche < 2021 ? 3 : 5), d.finger, d.finger === (d.reife < 0.4 ? 2 : (p.epoche < 2021 ? 3 : 5)), 'WABOT-1 · iRobot/Sandia-Hand · Optimus');
+    // 10 Sohle steht auf dem Boden
+    const sohle = Math.min(...[-1, 1].map((s) => tp(sk.beine[s].Ft, 0, -sk.ank, 0)[1]));
+    L('Tiefste Sohle auf y = 0', 0, +sohle.toFixed(4), Math.abs(sohle) < 1e-6, 'Kontaktbedingung');
+    return out;
+  }
+
+  return { PARAMETER, defaults, derive, build, lehren, sonne };
+})();
+// KERN-ENDE
+
+// =====================================================================================
+//  Stoff und Licht — three.js r184 WebGPU + TSL
+// =====================================================================================
+import * as THREE from 'three/webgpu';
+import { Fn, attribute, vec2, vec3, vec4, float, mix, smoothstep, saturate, positionWorld, normalWorld, uniform, mx_fractal_noise_float, mx_noise_float, mx_worley_noise_float,
+  max, min, abs, pow, exp, dot, reflector, pass, screenUV, perspectiveDepthToViewZ, cameraNear, cameraFar, length, hash, sin, cos, normalize, cameraPosition, fract, step, sqrt, luminance, clamp, oneMinus, screenSize, vec4 as v4 } from 'three/tsl';
+
+const Q = new URLSearchParams(location.search);
+const p = KERN.defaults();
+for (const k of Object.keys(p)) if (Q.has(k)) p[k] = parseFloat(Q.get(k));
+const B = innerWidth, Hh = innerHeight;
+
+const renderer = new THREE.WebGPURenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, Number(Q.get('dpr') || 1)));
+renderer.setSize(B, Hh);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.AgXToneMapping;
+document.body.appendChild(renderer.domElement);
+await renderer.init();
+
+// Kamera aus Brennweite (24 mm Sensorhöhe)
+const d0 = KERN.derive(p);
+const vfov = 2 * Math.atan(12 / p.brennweite) * 180 / Math.PI;
+const camera = new THREE.PerspectiveCamera(vfov, B / Hh, 0.03, 3000);
+const ziel = new THREE.Vector3(0, p.blick * d0.H, 0);
+const az = p.kamera * Math.PI / 180;
+const camY = p.naehe > 25 ? 1.65 : Math.max(0.12, ziel.y - p.naehe * 0.09);
+const horiz = Math.sqrt(Math.max(0.01, p.naehe * p.naehe - (camY - ziel.y) ** 2));
+camera.position.set(Math.sin(az) * horiz, camY, Math.cos(az) * horiz);
+camera.lookAt(ziel);
+// Pixel, die der Gegenstand füllt → Dreiecke
+const pxH = d0.H / (2 * p.naehe * Math.tan(vfov * Math.PI / 360)) * Hh * renderer.getPixelRatio();
+const t0 = performance.now();
+const W = KERN.build(p, pxH);
+const tBau = performance.now() - t0;
+const d = W.d;
+
+// ---------------------------------------------------------------- Himmel (Licht der Szene) als HDR-Panorama
+const sh = d.sonne.hoehe, sA = d.sonne.azimut;
+const sunDir = new THREE.Vector3(Math.sin(sA) * Math.cos(sh), Math.sin(sh), -Math.cos(sA) * Math.cos(sh)).normalize();
+function himmelFarbe(v, e, scheibe = true) {
+  // e: Sonnenhöhe (rad). Rayleigh-Blau über Tag, Rötung durch lange Luftwege bei tiefer Sonne (Luftmasse ~ 1/sin e)
+  const pl = d.pl, mu = Math.max(-1, Math.min(1, v.dot(sunDir))), hoch = Math.max(0, v.y);
+  const tag = THREE.MathUtils.smoothstep(e, -0.12, 0.15), daem = THREE.MathUtils.smoothstep(e, -0.2, -0.02) * (1 - THREE.MathUtils.smoothstep(e, 0.05, 0.4));
+  const luft = 1 / (Math.max(0.03, Math.sin(Math.max(e, 0)) + 0.06));
+  let zen, hor, glow;
+  if (pl === 2) { zen = [0, 0, 0]; hor = [0, 0, 0]; glow = [0, 0, 0]; }
+  else if (pl === 1) { zen = [0.35, 0.22, 0.13]; hor = [0.85, 0.6, 0.4]; glow = [0.35, 0.55, 1.1]; }        // Mars: Butterscotch-Tag, blauer Sonnenuntergang (Staub-Mie, Lemmon 2004)
+  else if (pl === 3) { zen = [0.25, 0.14, 0.05]; hor = [0.6, 0.38, 0.14]; glow = [0.8, 0.45, 0.15]; }
+  else { const t = 1 - THREE.MathUtils.smoothstep(e, 0.0, 0.38), ms = Math.pow((mu + 1) / 2, 3); const L3 = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
+    zen = L3([0.16, 0.36, 0.9], [0.09, 0.15, 0.38], t); const horSet = L3([0.4, 0.43, 0.6], [1.25, 0.62, 0.26], ms); hor = L3([0.62, 0.76, 0.98], horSet, t); glow = [1.4, 0.75, 0.32]; }
+  const g = Math.pow(1 - hoch, 4);
+  let c = [0, 1, 2].map((i) => (zen[i] * (1 - g) + hor[i] * g) * himmelLicht(e) + daem * [0.5, 0.25, 0.3][i] * Math.pow(1 - hoch, 3) * Math.pow((mu + 1) / 2, 2));
+  const mie = Math.pow((mu + 1) / 2, 18) * 2.2 + (scheibe ? Math.pow(Math.max(mu, 0), 300) * 18 : 0);
+  c = c.map((x, i) => x + glow[i] * mie * (tag * 0.8 + daem * 1.5) * Math.pow(1 - hoch * 0.6, 2));
+  // Bewölkung
+  const bed = [0.15, 0.45, 0.95, 0.85, 0.7, 0.95][d.w];
+  if (v.y > 0.01 && pl !== 2) { const k = 1 / v.y; const nx = v.x * k * 0.6, nz = v.z * k * 0.6; let f = 0, a = 0.5, fx = nx, fz = nz; for (let o = 0; o < 6; o++) { f += a * (Math.sin(fx * 1.7 + Math.sin(fz * 1.3) * 2.1) * Math.cos(fz * 1.9 + Math.cos(fx * 0.7) * 1.7) * 0.5 + 0.5); fx *= 2.1; fz *= 2.1; a *= 0.5; }
+    const wolke = THREE.MathUtils.smoothstep(f, 1 - bed * 0.85, 1.05 - bed * 0.5) * THREE.MathUtils.smoothstep(v.y, 0.01, 0.2);
+    const licht = [1.3, 0.75, 0.45].map((x, i) => (tag * 1.1 + daem * 0.8) * (i === 0 ? 1 : (0.55 + 0.45 * Math.min(1, Math.sin(Math.max(e, 0)) * 4))) * x / [1.3, 0.75, 0.45][0] * [1, 0.85, 0.75][i] + 0.02);
+    const rand = Math.pow((mu + 1) / 2, 6) * 1.5;
+    c = c.map((x, i) => x * (1 - wolke) + wolke * (licht[i] * (0.45 + rand) * (1 - 0.6 * bed) + 0.03 * tag));
+  }
+  if (pl === 2 && v.y > 0) { const h = Math.sin(v.x * 913.1 + v.z * 391.7 + v.y * 117.3) * 43758.5; if (h - Math.floor(h) > 0.997) c = c.map(() => 0.25); }
+  // ferne Silhouette am Horizont (Baumreihe, Hallen) — gibt poliertem Metall seinen Kontrast
+  if (v.y >= 0 && d.boden === 'beton') { const a = Math.atan2(v.x, v.z); const blk = Math.floor(a * 9); const hb = 0.012 + 0.025 * Math.abs(Math.sin(blk * 12.9898) * 0.5 + Math.sin(a * 37) * 0.15 + Math.sin(a * 113) * 0.08);
+    if (v.y < hb) { const k = 0.25 + 0.5 * Math.pow(Math.max(0, mu), 2); c = c.map((x, i) => x * 0.08 * k + [0.01, 0.012, 0.015][i] * himmelLicht(e)); } }
+  if (v.y < 0) { const bodenF = d.boden === 'beton' ? [0.35, 0.34, 0.32] : (d.pl === 1 ? [0.4, 0.2, 0.1] : [0.3, 0.3, 0.29]); const k = (Math.max(e, 0) * 2 + 0.1) * (0.4 + tag); c = bodenF.map((x) => x * k * 0.35 * (1 - d.nass * 0.4)); }
+  const sonnenScheibe = scheibe && mu > Math.cos(0.0095) && e > -0.02 ? 450 * (pl === 3 ? 0.05 : 1) : 0;
+  return c.map((x, i) => x + sonnenScheibe * [1, 0.85 - (1 - Math.min(1, e * 6)) * 0.3, 0.7 - (1 - Math.min(1, e * 6)) * 0.4][i]);
+}
+function himmelLicht(e) { const tag = THREE.MathUtils.smoothstep(e, -0.12, 0.15); return 0.012 + 1.5 * tag * Math.min(1, 0.22 + Math.sin(Math.max(e, 0)) * 1.6); }
+// Panorama in der Abbildung von three.js: u = atan2(z, x)/2π + 0.5, v = asin(y)/π + 0.5.
+// Zwei Fassungen: mit Sonnenscheibe für den Hintergrund, ohne für das Umgebungslicht (die Sonne trägt das gerichtete Licht).
+function panorama(scheibe) {
+  const EW = 1024, EH = 512, eq = new Uint16Array(EW * EH * 4), v = new THREE.Vector3();
+  for (let j = 0; j < EH; j++) for (let i = 0; i < EW; i++) {
+    const ang = (i / EW - 0.5) * Math.PI * 2, lat = ((j + 0.5) / EH - 0.5) * Math.PI;
+    v.set(Math.cos(ang) * Math.cos(lat), Math.sin(lat), Math.sin(ang) * Math.cos(lat));
+    const c = himmelFarbe(v, sh, scheibe), o = (j * EW + i) * 4;
+    for (let k = 0; k < 3; k++) eq[o + k] = THREE.DataUtils.toHalfFloat(Math.min(c[k], 6e4)); eq[o + 3] = THREE.DataUtils.toHalfFloat(1);
+  }
+  const t = new THREE.DataTexture(eq, EW, EH, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.LinearSRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; return t;
+}
+const envTex = panorama(false), hgTex = panorama(true);
+const scene = new THREE.Scene();
+scene.environment = envTex; scene.background = hgTex;
+const horizont = himmelFarbe(new THREE.Vector3(-sunDir.x, 0.02, -sunDir.z).normalize(), sh);
+const nebelDichte = [0.0035, 0.006, 0.02, 0.07, 0.05, 0.025][d.w] * (d.pl === 3 ? 4 : 1) * (d.pl === 2 ? 0 : 1);
+// Dunst/Nebel im Bildraum (Koschmieder: Sichtweite V = 3,9 / σ): Geometrie nach Tiefe, Himmel nach σ·12 m
+const nebelFarbe = vec3(...horizont.map((x) => Math.min(x, 4)));
+
+// ---------------------------------------------------------------- Licht
+const tagLicht = THREE.MathUtils.smoothstep(sh, -0.05, 0.12);
+const lm = 1 / (Math.max(0.035, Math.sin(Math.max(sh, 0))) + 0.02);
+const transm = [Math.exp(-0.012 * lm), Math.exp(-0.035 * lm), Math.exp(-0.075 * lm)];              // Rayleigh ∝ λ⁻⁴, Luftmasse
+const wolkenSchatten = [1, 0.85, 0.15, 0.25, 0.35, 0.2][d.w];
+const solar = [1361, 589, 1361, 15, 1361][d.pl] / 1361;                                               // Solarkonstante je Planet (Mars 589 W/m², Titan 15)
+const sonneL = new THREE.DirectionalLight(new THREE.Color(...(d.pl === 0 || d.pl === 4 ? transm : [1, 0.92, 0.85])), 14 * tagLicht * wolkenSchatten * Math.min(1, solar * 1.6));
+sonneL.position.copy(sunDir).multiplyScalar(20); sonneL.target.position.set(0, d.H * 0.5, 0);
+sonneL.castShadow = true; sonneL.shadow.mapSize.set(4096, 4096);
+const sr = Math.max(2.5, d.H * 1.6) * (p.zahl > 1 ? 4 : 1);
+Object.assign(sonneL.shadow.camera, { left: -sr, right: sr, top: sr, bottom: -sr, near: 0.5, far: 60 }); sonneL.shadow.bias = -0.0002; sonneL.shadow.normalBias = 0.01; sonneL.shadow.radius = 3;
+scene.add(sonneL, sonneL.target);
+// Dämmerungsschalter: Flutlicht ein unter ~3° Sonnenhöhe (Umgebungshelligkeit < ~50 lx); LED 4000 K
+const lampe = 1 - THREE.MathUtils.smoothstep(sh, -0.01, 0.05);
+const uLampe = uniform(lampe);
+W.masten.forEach((m, i) => { if (lampe <= 0) return;
+  const fl = new THREE.SpotLight(0xffe2c0, 850 * lampe, 0, 0.32, 0.55, 2); fl.position.set(...m.pos); fl.target.position.set(0, d.H * 0.45, 0);
+  if (i < 2) { fl.castShadow = true; fl.shadow.mapSize.set(2048, 2048); fl.shadow.bias = -0.0001; fl.shadow.normalBias = 0.01; }
+  scene.add(fl, fl.target); });
+scene.environmentIntensity = d.pl === 3 ? 0.6 : 1;
+
+// ---------------------------------------------------------------- Stoffe (TSL, je Gesetz eine Funktion)
+const uAlter = uniform(d.alter), uStaub = uniform(d.staub), uNass = uniform(d.nass + (d.w === 2 ? 0.2 : 0)), uSchnee = uniform(d.schnee);
+const staubFarbe = d.pl === 1 ? vec3(0.42, 0.2, 0.09) : (d.pl === 2 ? vec3(0.32, 0.31, 0.3) : vec3(0.34, 0.3, 0.25));
+// Ablagerung: Partikel sinken, bleiben auf nach oben weisenden Flächen (∝ max(n·y,0)); Spritzzone bis ~0,4 m über Grund
+const staubLage = Fn(([n, pw]) => {
+  const oben = smoothstep(0.1, 0.95, n.y);
+  const flecken = mx_fractal_noise_float(pw.mul(9.0), 4, 2.0, 0.55).mul(0.5).add(0.5);
+  const spritz = smoothstep(0.45, 0.0, pw.y).mul(smoothstep(0.2, 0.8, mx_noise_float(pw.mul(18.0)).mul(0.5).add(0.5)));
+  return saturate(oben.mul(flecken.add(0.15)).mul(uStaub).add(spritz.mul(uStaub.mul(0.35).add(uNass.mul(0.12)))));
+});
+// Abrieb: Lack und Eloxal platzen mit den Dienstjahren an exponierten Stellen
+const abrieb = Fn(([pw]) => {
+  const w = mx_worley_noise_float(pw.mul(140.0));
+  const grenze = float(1).sub(smoothstep(2.0, 40.0, uAlter).mul(0.4));
+  return smoothstep(grenze.sub(0.05), grenze, float(1).sub(w)).mul(smoothstep(0.3, 0.7, mx_noise_float(pw.mul(11.0)).mul(0.5).add(0.5)));
+});
+// Nässe: Wasserfilm senkt Rauheit, poröse Stoffe dunkeln (Lekner & Dorf 1988)
+const naesse = Fn(([n, pw]) => saturate(uNass.mul(smoothstep(-0.2, 0.8, n.y)).mul(mx_noise_float(pw.mul(25.0)).mul(0.3).add(0.8))));
+// Mikrorauheit: Schleifspuren und Fingerabdrücke auf poliertem Metall
+const schliff = Fn(([pw]) => mx_fractal_noise_float(pw.mul(vec3(220.0, 18.0, 220.0)), 3, 2.0, 0.5).mul(0.5).add(0.5));
+
+function koerperStoff() {
+  const m = new THREE.MeshPhysicalNodeMaterial();
+  const col = attribute('color', 'vec3'), st = attribute('stoff', 'vec4');
+  const art = st.z, istLack = float(1).sub(min(abs(art.sub(1)), 1)), istChrom = float(1).sub(min(abs(art.sub(4)), 1)), istGlas = float(1).sub(min(abs(art.sub(3)), 1)), istFaser = float(1).sub(min(abs(art.sub(6)), 1)), istBeton = float(1).sub(min(abs(art.sub(5)), 1)), istGummi = float(1).sub(min(abs(art.sub(2)), 1));
+  const n = normalWorld, pw = positionWorld;
+  const staub = staubLage(n, pw).mul(float(1).sub(istGlas.mul(0.5)));
+  const ab = abrieb(pw).mul(istLack);
+  const nass = naesse(n, pw);
+  const schnee = uSchnee.mul(smoothstep(0.35, 0.8, n.y)).mul(smoothstep(0.3, 0.6, mx_fractal_noise_float(pw.mul(6.0), 3, 2.0, 0.5).mul(0.5).add(0.5)));
+  const unter = mix(col, vec3(0.55, 0.55, 0.53), ab);                                       // blankes Aluminium unter dem Lack
+  const faserTon = mix(col, col.mul(vec3(1.15, 0.85, 0.8)), mx_noise_float(pw.mul(vec3(4.0, 40.0, 4.0))).mul(0.5).add(0.5));
+  const betonTon = col.mul(mx_fractal_noise_float(pw.mul(14.0), 4, 2.0, 0.6).mul(0.35).add(0.9)).mul(mx_noise_float(pw.mul(300.0)).mul(0.12).add(0.94));
+  let c = mix(mix(unter, faserTon, istFaser), betonTon, istBeton);
+  c = mix(c, staubFarbe, staub.mul(0.85));
+  c = c.mul(float(1).sub(nass.mul(0.35).mul(istGummi.add(staub))));
+  c = mix(c, vec3(0.9, 0.92, 0.95), schnee);
+  m.colorNode = c;
+  const sch = schliff(pw);
+  const rau = st.x.add(istChrom.mul(sch.mul(0.08))).add(float(1).sub(istChrom).mul(sch.sub(0.5).mul(0.08)));
+  m.roughnessNode = saturate(mix(mix(rau, float(0.25), ab.mul(istLack)), float(0.95), staub).mul(float(1).sub(nass.mul(0.6))).add(schnee.mul(0.6)));
+  m.metalnessNode = saturate(mix(st.y, float(1), ab.mul(istLack)).mul(float(1).sub(staub.mul(0.9))).mul(float(1).sub(schnee)));
+  m.clearcoatNode = istLack.mul(float(1).sub(ab)).mul(float(1).sub(staub)).add(nass.mul(0.7)).min(1);
+  m.clearcoatRoughnessNode = float(0.06);
+  const istLampe = float(1).sub(min(abs(art.sub(7)), 1));
+  m.emissiveNode = col.mul(istLampe).mul(uLampe.mul(60.0).add(0.02));
+  m.sheenNode = istFaser.mul(0.6); m.sheenRoughnessNode = float(0.4);
+  m.specularIntensityNode = float(1).sub(istGummi.mul(0.3));
+  return m;
+}
+const leuchtStoff = new THREE.MeshBasicNodeMaterial(); leuchtStoff.colorNode = attribute('color', 'vec3').mul(1.6);
+
+function geo(o) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(o.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(o.normal, 3));
+  if (o.color) g.setAttribute('color', new THREE.BufferAttribute(o.color, 3)); if (o.stoff) g.setAttribute('stoff', new THREE.BufferAttribute(o.stoff, 4));
+  g.setIndex(new THREE.BufferAttribute(o.index, 1)); g.computeBoundingSphere(); return g;
+}
+const n = W.instanzen.length / 16;
+const KM = koerperStoff();
+const robo = new THREE.InstancedMesh(geo(W.koerper), KM, n);
+const licht = new THREE.InstancedMesh(geo(W.leucht), leuchtStoff, n);
+for (let i = 0; i < n; i++) { const M = new THREE.Matrix4().fromArray(W.instanzen, i * 16); robo.setMatrixAt(i, M); licht.setMatrixAt(i, M); }
+robo.castShadow = robo.receiveShadow = true; robo.frustumCulled = false; licht.frustumCulled = false;
+scene.add(robo, licht);
+const umw = new THREE.Mesh(geo(W.umwelt), koerperStoff()); umw.castShadow = umw.receiveShadow = true; scene.add(umw);
+
+// ---------------------------------------------------------------- Boden: Beton mit Fugen und Pfützen, oder Regolith
+const bodenM = new THREE.MeshPhysicalNodeMaterial();
+{
+  const pw = positionWorld, xz = pw.xz;
+  const grob = mx_fractal_noise_float(vec3(xz.mul(0.35), 0.0), 5, 2.0, 0.5).mul(0.5).add(0.5);
+  const fein = mx_fractal_noise_float(vec3(xz.mul(9.0), 1.0), 4, 2.0, 0.6).mul(0.5).add(0.5);
+  const korn = mx_noise_float(vec3(xz.mul(180.0), 2.0)).mul(0.5).add(0.5);
+  let basis, rau;
+  if (d.boden === 'beton') {
+    // Schwindfugen alle 4 m (ACI 302: Fugenabstand 24–36 × Plattendicke)
+    const f = fract(xz.div(4.0)).sub(0.5).abs().mul(4.0); const fuge = float(1).sub(smoothstep(1.985, 1.995, max(f.x, f.y)));
+    const fleck = smoothstep(0.55, 0.75, mx_fractal_noise_float(vec3(xz.mul(0.8), 4.0), 4, 2.0, 0.5).mul(0.5).add(0.5));
+    basis = vec3(0.27, 0.265, 0.25).mul(grob.mul(0.5).add(0.75)).mul(fein.mul(0.25).add(0.85)).mul(korn.mul(0.12).add(0.94)).mul(float(1).sub(fleck.mul(0.35))).mul(fuge.mul(0.75).add(0.25));
+    rau = float(0.82).add(korn.mul(0.1));
+  } else {
+    const farbe = d.pl === 1 ? vec3(0.4, 0.19, 0.085) : (d.boden === 'eisgeroell' ? vec3(0.34, 0.27, 0.17) : vec3(0.31, 0.31, 0.3));
+    basis = farbe.mul(grob.mul(0.45).add(0.75)).mul(fein.mul(0.35).add(0.8)).mul(korn.mul(0.2).add(0.9)); rau = float(0.95);
+  }
+  // Pfützen: Wasser sammelt sich in Senken der Platte (Rauschfeld als Mulden)
+  const mulde = mx_fractal_noise_float(vec3(xz.mul(0.22), 7.0), 4, 2.0, 0.5).mul(0.5).add(0.5);
+  const pf = d.boden === 'beton' ? smoothstep(0.62 - 0.12 * d.nass, 0.64 - 0.12 * d.nass, mulde).mul(d.nass) : float(0);
+  const feucht = float(d.nass * 0.8).mul(smoothstep(0.4, 0.6, mulde.add(fein.mul(0.2))));
+  const sn = uSchnee.mul(smoothstep(0.3, 0.5, grob.add(fein.mul(0.3))));
+  let c = basis.mul(float(1).sub(feucht.mul(0.45))).mul(float(1).sub(pf.mul(0.7)));
+  c = mix(c, vec3(0.88, 0.9, 0.93), sn);
+  if (d.nass > 0 && d.boden === 'beton') {
+    const sp = reflector({ resolutionScale: 0.6 });
+    sp.target.rotateX(-Math.PI / 2); scene.add(sp.target);
+    const wel = vec2(mx_noise_float(vec3(xz.mul(3.0), 9.0)), mx_noise_float(vec3(xz.mul(3.0), 19.0))).mul(0.004 + (d.w === 2 ? 0.01 : 0));
+    sp.uvNode = sp.uvNode.add(wel);
+    const vd = normalize(cameraPosition.sub(pw)); const fres = float(0.02).add(float(0.98).mul(pow(float(1).sub(max(vd.y, 0)), 5.0)));
+    bodenM.emissiveNode = sp.rgb.mul(fres).mul(pf.mul(0.95).add(feucht.mul(0.18)));
+  }
+  bodenM.colorNode = c;
+  bodenM.roughnessNode = mix(mix(rau, float(0.35), feucht), float(0.9), pf).mul(float(1).sub(sn.mul(0.2)));
+  bodenM.metalnessNode = float(0);
+}
+const bodenG = geo(W.boden); bodenG.deleteAttribute('color'); bodenG.deleteAttribute('stoff');
+const boden = new THREE.Mesh(bodenG, bodenM); boden.receiveShadow = true; scene.add(boden);
+
+// ---------------------------------------------------------------- Belichtung: Mittelwert der Szene ≈ 18 % Grau
+const hell = himmelLicht(sh) * (d.pl === 2 ? 0.02 : 1) + tagLicht * 14 * wolkenSchatten * Math.min(1, solar * 1.6) * Math.max(0.12, Math.sin(Math.max(sh, 0))) * 0.25 + (sh < 0.02 ? 0.08 * (1 - tagLicht) : 0);
+renderer.toneMappingExposure = Number(Q.get('belichtung') || 0) || Math.min(6.0, Math.max(0.2, 0.42 / Math.pow(hell + 0.01, 0.7)));
+
+// ---------------------------------------------------------------- Optik: Schärfentiefe aus dem Zerstreuungskreis, Vignette, Korn
+const pipe = new THREE.RenderPipeline(renderer);
+const sp = pass(scene, camera);
+const farb = sp.getTextureNode('output'), tiefe = sp.getTextureNode('depth');
+const fokusPx = Hh * renderer.getPixelRatio() / (2 * Math.tan(vfov * Math.PI / 360));
+const fM = p.brennweite / 1000, A = fM / p.blende, zf = camera.position.distanceTo(ziel), sensorPx = Hh * renderer.getPixelRatio() / 0.024;
+const coc = (uv) => { const z = perspectiveDepthToViewZ(tiefe.sample(uv).r, float(camera.near), float(camera.far)).negate(); return min(abs(z.sub(zf)).mul(A * fM).div(z.mul(zf - fM)).mul(sensorPx * 0.5), 22.0); };
+const optik = Fn(() => {
+  const uv = screenUV, px = vec2(1.0).div(screenSize);
+  const r0 = coc(uv);
+  let summe = farb.sample(uv).rgb, gew = float(1);
+  const N = 32;
+  for (let i = 0; i < N; i++) { const a = i * 2.39996, rr = Math.sqrt((i + 0.5) / N); const off = vec2(Math.cos(a) * rr, Math.sin(a) * rr);
+    const uvi = uv.add(off.mul(r0).mul(px)); const ri = coc(uvi);
+    const w = saturate(ri.sub(r0.mul(rr)).add(1.0)).mul(saturate(r0.sub(0.5)));
+    summe = summe.add(farb.sample(uvi).rgb.mul(w)); gew = gew.add(w); }
+  let c = summe.div(gew);
+  { const zt = perspectiveDepthToViewZ(tiefe.sample(uv).r, float(camera.near), float(camera.far)).negate(); const himmel = step(float(camera.far * 0.98), zt);
+    const fg = float(1).sub(exp(min(zt, 400.0).mul(nebelDichte).pow(2.0).negate())); const f = mix(fg, float(Math.min(1, nebelDichte * 12)), himmel);
+    c = mix(c, nebelFarbe, f); }
+  // Umgebungsverdeckung im Bildraum: Nachbarn, die näher liegen, nehmen dem Punkt Himmel (zwei Maßstäbe: Fuge 6 cm, Körper 45 cm)
+  const z0 = perspectiveDepthToViewZ(tiefe.sample(uv).r, float(camera.near), float(camera.far)).negate();
+  let verd = float(0);
+  for (const [Rw, k] of [[0.06, 0.55], [0.45, 0.45]]) { const rpx = min(float(Rw * fokusPx).div(z0), 90.0);
+    for (let i = 0; i < 10; i++) { const a = i * 2.39996 + Rw * 7.0, rr = Math.sqrt((i + 0.5) / 10); const uvi = uv.add(vec2(Math.cos(a) * rr, Math.sin(a) * rr).mul(rpx).mul(px));
+      const zi = perspectiveDepthToViewZ(tiefe.sample(uvi).r, float(camera.near), float(camera.far)).negate(); const dz = z0.sub(zi);
+      verd = verd.add(saturate(dz.div(Rw)).mul(saturate(float(1).sub(dz.sub(Rw).div(Rw * 2.0)))).mul(k / 10)); } }
+  c = c.mul(float(1).sub(saturate(verd).mul(0.85)).mul(saturate(float(1.5).sub(r0.div(4.0)))).add(saturate(r0.div(4.0).sub(0.5))).min(1.0));
+  const q2 = uv.sub(0.5).mul(vec2(screenSize.x.div(screenSize.y), 1.0)); const vig = float(1).sub(dot(q2, q2).mul(0.42));
+  c = c.mul(vig);
+  const korn = hash(uv.mul(screenSize).add(vec2(17.0, 31.0))).sub(0.5).mul(0.035);
+  return v4(c.mul(korn.add(1.0)), 1.0);
+});
+pipe.outputNode = Q.get('dbg') === 'coc' ? v4(vec3(coc(screenUV).div(22.0)), 1.0) : (Q.get('dbg') === 'z' ? v4(vec3(tiefe.sample(screenUV).r), 1.0) : (Q.get('dbg') === 'roh' ? farb : optik()));
+
+// ---------------------------------------------------------------- Rechnen und Stand
+const stand = document.getElementById('stand');
+async function bild() {
+  renderer.info.autoReset = false; renderer.info.reset();
+  const t = performance.now();
+  pipe.render();
+  await renderer.backend.device?.queue.onSubmittedWorkDone();
+  // Zählung aus der Szene: Hauptdurchgang + Schattenkarten + Spiegel der Pfützen + Nachbearbeitung
+  const schatten = []; scene.traverse((o) => { if (o.isLight && o.castShadow) schatten.push(o); });
+  const werfer = [robo, umw].filter((o) => o.castShadow).length, spiegel = scene.children.some((o) => o.isReflector || o.type === "Object3D" && o.name === "") && d.nass > 0 && d.boden === "beton" ? 1 : 0;
+  const dHaupt = (W.koerper.dreiecke + W.leucht.dreiecke) * n + W.umwelt.dreiecke + W.boden.dreiecke;
+  const dSchatten = schatten.length * (W.koerper.dreiecke * n + W.umwelt.dreiecke);
+  return { ms: performance.now() - t, dreiecke: dHaupt, dreieckeGesamt: dHaupt * (1 + spiegel) + dSchatten, aufrufe: 4 * (1 + spiegel) + schatten.length * werfer + 1 };
+}
+let mess = [];
+for (let i = 0; i < 6; i++) mess.push(await bild());
+mess.sort((a, b) => a.ms - b.ms);
+const m = mess[Math.floor(mess.length / 2)];
+const lehren = KERN.lehren(p);
+window.__stand = { dreieckeGesamt: m.dreieckeGesamt, dreiecke: m.dreiecke, aufrufe: m.aufrufe, ms: +m.ms.toFixed(1), bauMs: +tBau.toFixed(0), roboterDreiecke: W.koerper.dreiecke + W.leucht.dreiecke, lehren, p, d: { masse: Math.round(d.masse), bohrung: +(d.bohrung * 1000).toFixed(1), dick: +d.dick.toFixed(3), sonne: +(sh * 180 / Math.PI).toFixed(1), planet: d.planetName, hyd: d.hyd, schale: d.schale, muskel: d.muskel, finger: d.finger } };
+stand.textContent = Q.has('still') ? '' : `${(m.dreiecke / 1e6).toFixed(2)} M Dreiecke · ${m.aufrufe} Aufrufe · ${m.ms.toFixed(1)} ms · Lehren ${lehren.filter((l) => l.ok).length}/${lehren.length}`;
+window.__bild = (qual = 0.93) => { pipe.render(); return renderer.domElement.toDataURL('image/jpeg', qual); };
+if (!Q.has('still')) { const lauf = () => { pipe.render(); requestAnimationFrame(lauf); }; requestAnimationFrame(lauf); }
+</script>
+</body>
+</html>
