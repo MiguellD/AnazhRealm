@@ -75,6 +75,31 @@ async function starte() {
         }
         throw new Error(`der save-server ${url} antwortet nicht binnen 60 s (${typeof gehoben === "number" ? `gehoben als Prozess ${gehoben}, Log ${ablage(`save-${sPort}.log`)}` : gehoben || "ein fremdes Gerät, die Tür hebt ihn nicht"})`); // prettier-ignore
     }
+    // DIE KALTE ABLÖSUNG (platz5, `uebergabeKaltWahl`): der Nachfolger ohne Browser beendet die alte Tür (ihr Browser ist fort, sie lauscht
+    // nur noch als Hülle) und startet die Tür mit ihrem Aufruf neu — derselbe Weg wie Stufe 2 der Treppe (`tuerNeustart`), am Ort ihres
+    // Scheins (`weltOrt`, WERKBANK_LADE_ORT); die Zeile „ÜBERNAHM KALT“ nennt dem Übergeber Kopf und Code, dann endet er 0
+    async function uebergabeKalt(a, grund) {
+        const ER = require("./erwachen.cjs");
+        let schein = null;
+        try {
+            schein = jsonLesen(ablage(`tuer-${PORT}-letzte.json`));
+        } catch {}
+        const altPid = Number(a.pid || process.env.WERKBANK_UEBERGABE_VON) || null;
+        delete process.env.WERKBANK_UEBERGABE_VON; // die Epoche gilt diesem einen Ruf, nie der neuen Tür
+        const ort = schein && (!altPid || schein.pid === altPid) ? schein.weltOrt || null : null;
+        if (altPid && altPid !== process.pid && ER.lebt(altPid)) {
+            try {
+                process.kill(altPid);
+            } catch {}
+            for (let n = 0; n < 40 && ER.lebt(altPid); n++) await sleep(250);
+            if (ER.lebt(altPid)) throw new Error(`start --uebergabe: ${grund} — die alte Tür (Prozess ${altPid}) endet nicht binnen 10 s`);
+        }
+        const auf = a.aufruf && a.aufruf.datei ? a.aufruf : { datei: WERKBANK, argv: process.argv.slice(2) };
+        const kind = ER.dienstStarten({ datei: auf.datei, argv: auf.argv.filter((x) => x !== "--uebergabe"), cwd: path.resolve(path.dirname(auf.datei), ".."), env: { WERKBANK_AUTOR: "uebergabe", ...(ort ? { WERKBANK_LADE_ORT: JSON.stringify(ort) } : {}) }, log: ablage(`tuer-${PORT}.log`) }); // prettier-ignore
+        const kopf = require("./tuer-uebergabe.cjs").codeKopf(root);
+        console.log(`WERKBANK ÜBERNAHM KALT die Tür :${PORT} vom Prozess ${altPid || "?"} — ${grund}: die alte Tür ist abgelöst, die neue (Prozess ${kind.pid}) gebiert ${ort && ort.ort ? `am Ort ${JSON.stringify(ort.ort)}` : "am Ort des Starts"} · Kopf ${a.kopf || "?"} → ${kopf || "?"} (Code ${werkzeugStempel()})`); // prettier-ignore
+        process.exit(0);
+    }
     if (ECHT) {
         // Der Flugschreiber schreibt nur vom save-server-Ursprung (isSaveServerHost) — ohne ihn kein Echt-Lauf; schweigt er, wartet der Start
         const sw = await seiteBereit();
@@ -83,8 +108,22 @@ async function starte() {
     // DIE ÜBERGABE: das Profil des lebenden Browsers nennt die alte Tür (`/status` · `boot.profil`) — die erste Geburt übernimmt ihn
     let uebernimm = null;
     if (UEBERGABE) {
-        const alt = await require("./welt-boot.cjs").geraetStatus(PORT).catch((e) => ({ fehler: e.message })); // (A39d) Profil = Pfad dieses Geräts
+        const WB = require("./welt-boot.cjs");
+        const alt = await WB.geraetStatus(PORT).catch((e) => ({ fehler: e.message })); // (A39d) Profil = Pfad dieses Geräts
         if (!alt.boot || !alt.boot.profil) throw new Error(`start --uebergabe: die Tür :${PORT} nennt kein Profil — ${String(alt.fehler || JSON.stringify(alt)).slice(0, 300)}`); // prettier-ignore
+        // DER NACHFOLGER OHNE BROWSER GEBIERT KALT (platz5, tuer-uebergabe.cjs `uebergabeKaltWahl`; :4496 15.12. 09:49 → 10:58 tot, jeder
+        // Nachfolger warf „kein Browser zum Übernehmen“): antwortet der DevTools-Port des Profils dreimal nicht, löst er die alte Tür ab
+        const ws = WB.devPort(alt.boot.profil);
+        const dtPort = ws && Number((/:(\d+)\//.exec(ws) || [])[1]);
+        const dtDa = () => new Promise((r) => http.get(`http://127.0.0.1:${dtPort}/json/version`, { agent: false, timeout: 3000 }, (res) => (res.resume(), r(res.statusCode === 200))).on("error", () => r(false)).on("timeout", function () { this.destroy(); r(false); })); // prettier-ignore
+        let antwortet = false;
+        for (let n = 0; dtPort && !antwortet && n < 3; n++) antwortet = await dtDa();
+        const TUK = require("./tuer-uebergabe.cjs");
+        const lage = { portDatei: !!dtPort, antwortet, profil: alt.boot.profil };
+        const kalt = TUK.uebergabeKaltWahl(lage);
+        const kaltNerv = TUK.uebergabeKaltHaelt(lage, kalt);
+        if (kaltNerv) console.log(`NERV ${kaltNerv.ort}: ${kaltNerv.vorher} → ${kaltNerv.jetzt} (Schwelle ${kaltNerv.schwelle}) · Täter scripts/lib/tuer-uebergabe.cjs uebergabeKaltWahl`); // prettier-ignore
+        if (kalt.kalt) return uebergabeKalt(alt.boot, kalt.grund);
         // ein Browser, den die alte Tür als Kind startete (ihr Code vor der Übergabe), stürbe mit ihrem Ende (der Job des Prozesses unter
         // Windows) — die Welt fiele: dann KEINE Übergabe, sondern das Wort, was zuerst geschehen muss
         if (!alt.boot.abgeloest) throw new Error(`start --uebergabe: der Browser der Tür :${PORT} ist ihr Kind, nicht abgelöst — er stürbe mit ihr. Die Tür EINMAL mit diesem Code neu starten, danach übergibt sie sich ohne Laden`); // prettier-ignore
@@ -283,7 +322,16 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     browser.on("disconnected", () => {
         // die Übergabe löst die Verbindung GEWOLLT (`browserAbgeben`, heil.ende): der Browser lebt beim Nachfolger — kein Tod im Log
         // (werk23; 4851 7.12. 16:39: „Browser getrennt“ stand nach „ÜBERNAHM“ und las sich als Riss)
-        if (heil.ende && heil.abgegeben) return tod(`Browser abgegeben an den Prozess ${heil.abgegeben} (die Verbindung dieses Prozesses ist gelöst, der Browser lebt)`); // prettier-ignore
+        // (platz5, tuer-uebergabe.cjs `abgabeTodWahl`; :4496 15.12. 09:49:38Z) gelöst ist er nur nach `browserAbgeben` (heil.geloest) —
+        // stirbt er, während die Abgabe nur gesetzt ist, nimmt sich die Tür zurück und heilt, statt als Hülle ohne Browser zu lauschen
+        const art = require("./tuer-uebergabe.cjs").abgabeTodWahl({ abgegeben: heil.ende ? heil.abgegeben : null, geloest: !!heil.geloest });
+        if (art === "abgegeben") return tod(`Browser abgegeben an den Prozess ${heil.abgegeben} (die Verbindung dieses Prozesses ist gelöst, der Browser lebt)`); // prettier-ignore
+        if (art === "zurueck" && dieser === browser) {
+            const z = `:${PORT} DIE TÜR NAHM SICH ZURÜCK: der Browser starb während der Abgabe an den Prozess ${heil.abgegeben} (${dieser.todGrund || "ohne Abbau"}) — sie heilt mit neuem Browser (Prozess ${process.pid})`; // prettier-ignore
+            heil.abgegeben = null;
+            heil.ende = false;
+            tod(z);
+        }
         tod("Browser getrennt");
         if (dieser === browser && heil.bereit && !heil.ende) void heilen(dieser.todGrund ? `ABSTURZ der Seite: ${dieser.todGrund}` : "der Browser riss ohne Abbau (der Prozess ist fort)", { browser: true });
     });
@@ -3898,7 +3946,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${a.wartet ? `wartet hinter ${a.wartet.grund}` : tuer.halter ? tuer.halter.autor : "frei"}${gliedJetzt() && gliedJetzt().autor !== a.autor ? `, Paar von ${gliedJetzt().autor} noch ${gliedJetzt().restS} s` : ""})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt" && b.vormerken) tuer.vorgemerkt = require("./tuer-uebergabe.cjs").vormerkNimm(b.vormerken, Date.now()); // der Übergeber pachtet die Tür je Blick 3 s
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), glied: gliedJetzt(), vorgemerkt: tuer.vorgemerkt && tuer.vorgemerkt.bis > Date.now() ? tuer.vorgemerkt : null, reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, folgeHaelt: welt.folgeHaelt || null, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, vorhangSteht: puls.vorhangStill, ankunftHaengt: puls.ankunftStill ? { ...puls.ankunftStill, stillS: puls.ankunftStill.fall ? Math.round((Date.now() - puls.ankunftStill.fall.seit) / 1000) : null } : null, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, tuer: { pid: process.pid, kopf: boot.kopf || null, code: boot.code || null, linie: tuerCode() }, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), glied: gliedJetzt(), vorgemerkt: tuer.vorgemerkt && tuer.vorgemerkt.bis > Date.now() ? tuer.vorgemerkt : null, reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, folgeHaelt: welt.folgeHaelt || null, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || (browser && !browser.isConnected() && !heil.an ? `die Tür :${PORT} steht ohne Browser (er riss${heil.abgegeben ? ` in der Abgabe an ${heil.abgegeben}` : ""}, keine Heilung läuft) — tot` : null), schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, vorhangSteht: puls.vorhangStill, ankunftHaengt: puls.ankunftStill ? { ...puls.ankunftStill, stillS: puls.ankunftStill.fall ? Math.round((Date.now() - puls.ankunftStill.fall.seit) / 1000) : null } : null, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, tuer: { pid: process.pid, kopf: boot.kopf || null, code: boot.code || null, linie: tuerCode() }, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -6761,6 +6809,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         }
                     });
                     res.on("finish", () => {
+                        if (heil.abgegeben !== b.pid) return console.log(`[tür] der Stand ging an ${b.pid}, doch die Tür nahm sich vorher zurück (ihr Browser starb) — sie dient weiter`); // prettier-ignore
+                        heil.geloest = true; // (platz5) die EINE gewollte Lösung des Browsers: erst jetzt heißt sein Riss „abgegeben“
                         if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, erst wenn der Stand ging; der Nachfolger schreibt ihn weiter
                         seiten.close();
                         steuer.close();

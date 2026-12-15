@@ -157,6 +157,29 @@ function tuerRissWahl({ code = null, laut = null, weg = "", laeuft = null }) {
     return { art: "ende", grund: `${weg} riss (${code}), während die Tür sich an ${laeuft.kind || "?"} übergibt (Übergeber ${laeuft.pid}) — ein Akt geht nie zweimal, lies den Stand` }; // prettier-ignore
 }
 
+// DER NACHFOLGER OHNE BROWSER GEBIERT KALT (platz5; :4496 15.12. 09:49 → 10:58 tot: die alte Tür hielt die Abgabe, ihr Renderer stürzte
+// (0x517a7ed), `todesWache` schloss den Browser, das Scratch-Profil fiel — jeder Nachfolger warf „kein Browser zum Übernehmen“, die Folge
+// fuhr ihn erneut, die alte Tür lauschte als Hülle): trägt das Profil der alten Tür keinen DevTools-Port oder antwortet er nicht, gibt es
+// nichts zu übernehmen — der Nachfolger löst die alte Tür ab und gebiert kalt am Ort ihres Scheins. Band: systemd `Restart=on-failure`
+// (Vorgabe RestartSec 100 ms) — ein Dienst ohne seinen Kern startet neu, nie hängt er als Hülle. → { kalt, grund }
+function uebergabeKaltWahl({ portDatei = false, antwortet = false, profil = "?" } = {}) {
+    if (portDatei && antwortet) return { kalt: false, grund: null };
+    return { kalt: true, grund: portDatei ? `der DevTools-Port im Profil ${profil} antwortet nicht (der Browser ist fort)` : `das Profil ${profil} trägt keinen DevTools-Port (der Browser ist fort, sein Profil mit ihm)` }; // prettier-ignore
+}
+// der Nerv: ein Nachfolger, dessen Wahl ohne Browser übernehmen will, würfe „kein Browser zum Übernehmen“ → null | Bruch
+function uebergabeKaltHaelt(lage, wahl) {
+    if (lage.portDatei && lage.antwortet) return null;
+    if (wahl && wahl.kalt) return null;
+    return { ort: "tuer-uebergabe uebergabeKaltWahl", vorher: "ohne Browser: kalt gebären", jetzt: "ohne Browser: übernehmen (der Nachfolger wirft)", schwelle: "ohne DevTools-Port gebiert der Nachfolger kalt" }; // prettier-ignore
+}
+// DER TOD IN DER ABGABE (platz5; :4496 15.12. 09:49:38Z: „Browser abgegeben an den Prozess 29484 … der Browser lebt“ — er war tot, die
+// Tür las den Absturz als Abgabe und heilte nie): gelöst ist der Browser nur, wenn die Tür ihn selbst abgab (`browserAbgeben` nach dem
+// Stand); reißt er, während die Abgabe nur gesetzt ist, nimmt sich die Tür zurück und heilt mit neuem Browser → "abgegeben" | "zurueck" | "tod"
+function abgabeTodWahl({ abgegeben = null, geloest = false } = {}) {
+    if (geloest) return "abgegeben";
+    return abgegeben ? "zurueck" : "tod";
+}
+
 // der Kopf des Codes, den ein Prozess trägt: der Kopf seines Baums beim Start (10 Zeichen) oder null
 function codeKopf(dir) {
     const g = require("child_process").spawnSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8", windowsHide: true, timeout: 10000 }); // prettier-ignore
@@ -205,6 +228,19 @@ function uebergabeSelbsttest() {
     if (abgabeOhneAbnehmer({ pid: 111 }, lebt) !== null || abgabeOhneAbnehmer({ pid: 444, fertig: true }, lebt) !== null) f.push("Abnehmer: eine gelungene Abgabe nahm die Tür zurück"); // prettier-ignore
     const mutAbnehmer = () => null; // die Regel bis 15.12.: die Abgabe gilt mit dem Setzen von heil.abgegeben — die Tür hängt ewig
     if (mutAbnehmer({ pid: 444 }) === tot) f.push("die Mutante „Abgabe ohne Abnehmer“ nahm zurück — der Fall misst nichts");
+    // der Nachfolger ohne Browser am Fall :4496 10:49 (Profil fort): er gebiert kalt; mit lebendem Port übernimmt er; die Mutante wirft
+    const fort = { portDatei: false, antwortet: false, profil: "anazh-20276-profil-rI6WzZ" };
+    if (!uebergabeKaltWahl(fort).kalt || !/keinen DevTools-Port/.test(uebergabeKaltWahl(fort).grund || "")) f.push("Kalt: ohne Profil gebar der Nachfolger nicht");
+    if (!uebergabeKaltWahl({ portDatei: true, antwortet: false }).kalt) f.push("Kalt: ein stummer Port hieß übernehmbar");
+    if (uebergabeKaltWahl({ portDatei: true, antwortet: true }).kalt) f.push("Kalt: ein lebender Browser wurde kalt verworfen");
+    if (uebergabeKaltHaelt(fort, uebergabeKaltWahl(fort))) f.push("Nerv Kalt: die Wahl ohne Browser feuerte");
+    const mutKalt = () => ({ kalt: false }); // die Regel bis 15.12.: der Nachfolger übernimmt immer (und wirft ohne Browser)
+    if (!uebergabeKaltHaelt(fort, mutKalt(fort))) f.push("Nerv Kalt: die Mutante „Nachfolger ohne Browser übernimmt“ blieb still");
+    // der Tod in der Abgabe am Fall 09:49:38Z: gesetzt, nicht gelöst → zurück; gelöst → abgegeben; ohne Abgabe → Tod
+    if (abgabeTodWahl({ abgegeben: 29484 }) !== "zurueck") f.push("Tod: der Absturz während der Abgabe hieß abgegeben — die Tür heilte nie");
+    if (abgabeTodWahl({ abgegeben: 29484, geloest: true }) !== "abgegeben" || abgabeTodWahl({}) !== "tod") f.push("Tod: die gewollte Abgabe oder der freie Tod");
+    const mutTod = (t) => (t.abgegeben ? "abgegeben" : "tod"); // werkbank-starte.cjs:286 bis 15.12.: heil.abgegeben hieß gelöst
+    if (mutTod({ abgegeben: 29484 }) === abgabeTodWahl({ abgegeben: 29484 })) f.push("Tod: die Mutante „gesetzt heißt gelöst“ traf die Wahl — der Fall misst nichts");
     // die Vormerkung: hinter der Pacht beginnt nur die Übergabe, ohne sie wartet die Reihe; sie endet 3 s nach dem letzten Blick
     const q = [{ autor: "platz4" }, { autor: "uebergabe" }];
     const v = vormerkNimm({ ms: 99999, wer: "folge" }, T);
@@ -246,4 +282,4 @@ function uebergabeSelbsttest() {
     return f;
 }
 
-module.exports = { UEBERGABE, UEBERGABE_ALT_MS, tuerAltCode, abgabeAltWahl, abgabeAltNochmal, VORMERK_MS,vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeOhneAbnehmer, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, codeKopf, uebergabeSelbsttest };
+module.exports = { UEBERGABE, UEBERGABE_ALT_MS, tuerAltCode, abgabeAltWahl, abgabeAltNochmal, VORMERK_MS,vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeOhneAbnehmer, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, uebergabeKaltWahl, uebergabeKaltHaelt, abgabeTodWahl, codeKopf, uebergabeSelbsttest };

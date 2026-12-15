@@ -3131,6 +3131,7 @@ module.exports = {
     fernDesRufs,
     GERAET_HIER,
     geraetStatus,
+    devPort,
     profilHier,
     rufOrt,
     fernHost,
