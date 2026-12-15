@@ -553,18 +553,20 @@ function hilfeZu(befehl) {
 // iterativen): 10 Läufe am 10.12. suchten die Form eines Griffs 9,4-mal je Lauf im Quelltext oder im ganzen Kopf (37 k Zeichen) —
 // `hilfe` ohne Wort ist eine Zeile je Befehl, `hilfe <wort>` (kein Befehl) jeder Block, der das Wort trägt: bis HILFE.ganz Blöcke
 // ganz, darüber je Block die Befehlszeile und die Zeilen mit dem Wort
-const HILFE = { registerMax: 8000, registerZeile: 80, zeile: 150, ganz: 3, trefferMax: 60 };
+// (platz8 nach Grok G9, A24a) `hilfe` ohne Wort druckt nur die Griffe vorn und eine Zeile für die Linsen — 206 Zeilen zahlte jeder
+// Macher in jedem folgenden Ruf; `hilfe --alle` druckt das ganze Register (registerZeilen: die Decke der kurzen Form)
+const HILFE = { registerMax: 8000, registerZeile: 80, registerZeilen: 20, zeile: 150, ganz: 3, trefferMax: 60 };
 const hilfeKurz = (z, n = HILFE.zeile) => (z.length > n ? z.slice(0, n - 1) + "…" : z);
 // DIE ACHT GRIFFE EINES LAUFS VORN (platz6, A21; Koordinator 10.12.: 89 Befehle gleichrangig, ≈ 60 davon Linsen, 0 Rufe `studio` in
 // 14 Läufen): Hick 1952 / Hyman 1953, T = b·log2(n+1) — die Wahl unter 89 kostet 6,5 bit, unter 8 Griffen 3,2 bit; die Linsen und der
 // Betrieb stehen getrennt darunter. Der Buchstabe nennt, wo im IPERKA-Lauf der Griff fällt
 const GRIFFE = [["brief", "I"], ["referenz", "I"], ["schritt", "I–A"], ["studio", "R"], ["tausch", "R"], ["blick", "K"], ["lande", "A"], ["wort", "A"]]; // prettier-ignore
-function hilfeRegister(bloecke = hilfeBloecke()) {
+function hilfeRegister(bloecke = hilfeBloecke(), alle = false) {
     const zeile = (b, vor = "") => hilfeKurz(b.zeilen[0].replace(/^ {2}node scripts\/werkbank\.cjs /, `  ${vor}`).replace(/(\S)\s{2,}/g, "$1  "), HILFE.registerZeile); // prettier-ignore
     const griff = (b) => GRIFFE.find(([n]) => b.namen.includes(n));
     const vorn = GRIFFE.flatMap(([n, buchst]) => bloecke.filter((b) => griff(b) && griff(b)[0] === n).map((b) => zeile(b, `${buchst.padEnd(3)} `)));
     const rest = bloecke.filter((b) => !griff(b)).map((b) => zeile(b));
-    return [`DIE WERKBANK — ${bloecke.length} Befehle; \`hilfe <befehl>\` druckt seinen Block, \`hilfe <wort>\` (etwa --serie, zurueck, Tür) jeden Block, der das Wort trägt`, `DIE ACHT GRIFFE EINES LAUFS (${GRIFFE.map(([n]) => n).join(" · ")}; der Buchstabe ist der IPERKA-Schritt — den fertigen Weg deiner Zeile druckt \`brief\` als DEIN WEG)`, ...vorn, `DIE LINSEN UND DER BETRIEB — ${rest.length} Befehle (messen, wachen, koordinieren; ein Lauf braucht sie selten)`, ...rest].join("\n"); // prettier-ignore
+    return [`DIE WERKBANK — ${bloecke.length} Befehle; \`hilfe <befehl>\` druckt seinen Block, \`hilfe <wort>\` (etwa --serie, zurueck, Tür) jeden Block, der das Wort trägt`, `DIE ACHT GRIFFE EINES LAUFS (${GRIFFE.map(([n]) => n).join(" · ")}; der Buchstabe ist der IPERKA-Schritt — den fertigen Weg deiner Zeile druckt \`brief\` als DEIN WEG)`, ...vorn, `DIE LINSEN UND DER BETRIEB — ${rest.length} Befehle (messen, wachen, koordinieren; ein Lauf braucht sie selten)`, ...(alle ? rest : [`  … ${rest.length} weitere: \`hilfe --alle\``])].join("\n"); // prettier-ignore
 }
 function hilfeSuche(wort, bloecke = hilfeBloecke()) {
     const w = String(wort).toLowerCase();
@@ -579,7 +581,7 @@ function hilfeSuche(wort, bloecke = hilfeBloecke()) {
 // unter HILFE.registerMax Zeichen — sonst liest der Macher wieder den ganzen Kopf (Täter: der Block mit der längsten Zeile)
 function hilfeRegisterHaelt(register, bloecke) {
     const zeilen = register.split("\n").filter((z) => z.startsWith("  ")).length; // (A21) die Köpfe der Griffe und Linsen zählen nicht
-    if (zeilen !== bloecke.length) return `NERV hilfeRegister: ${zeilen} Zeilen für ${bloecke.length} Befehle — Täter scripts/lib/werkbank-wort-griff.cjs hilfeRegister`; // prettier-ignore
+    if (zeilen > HILFE.registerZeilen) return `NERV hilfeRegister: ${zeilen} Zeilen für ${bloecke.length} Befehle (Soll ≤ ${HILFE.registerZeilen}, der Rest steht hinter \`hilfe --alle\`) — Täter scripts/lib/werkbank-wort-griff.cjs hilfeRegister`; // prettier-ignore
     if (register.length > HILFE.registerMax) return `NERV hilfeRegister: ${register.length} Zeichen > ${HILFE.registerMax} (Yang 2024: das Fenster schlägt die ganze Datei) — Täter scripts/lib/werkbank-wort-griff.cjs hilfeRegister`; // prettier-ignore
     return null;
 }
