@@ -832,10 +832,36 @@ class AnazhRealm_bild_kosten {
                 if (aufnahme !== null) rend.backend.get(aufnahme).renderObjects.push(ro);
                 rend.backend.draw(ro, rend.info);
                 if (refresh) N.updateAfter(ro);
+                // TIEFE ZUERST (`_tiefeZuerst`): wer im Szenen-Pass Tiefe legte, steht im Buch des Nervs; wer dort seine Farbe
+                // zeichnete, trägt die Nummer des Bilds und seinen Stoff — nur er legt im nächsten Bild Tiefe vor
+                const SP = welt.state.scenePass;
+                if (SP && ro.context.renderTarget === SP.renderTarget && ro.scene === welt.state.scene) {
+                    const o = ro.object;
+                    if (ro.material.__tiefeStoff === true) (E.tiefeGelegt || (E.tiefeGelegt = [])).push(o);
+                    else {
+                        o.__tiefeHaupt = E.tiefeNr || 0;
+                        o.__tiefeHauptStoff = ro.material;
+                        o.__tiefeHauptV = ro.material.version;
+                    }
+                }
                 return true;
             };
             renderer._renderObjectDirect = function (object, material, scene, camera, lightsNode, group, clip, passId) {
                 const N = this._nodes;
+                // TIEFE ZUERST: der erste unmittelbare Draw des Szenen-Passes (nach den Bündeln, vor jedem Stoff) legt die Tiefe
+                // der undurchsichtigen Liste — einmal je Bild, nie in einer Aufnahme, nie unter einem Ersatz-Stoff
+                if (
+                    passId !== "tiefe" &&
+                    E.tiefeBild !== this.info.frame &&
+                    this._currentRenderBundle === null &&
+                    scene === welt.state.scene &&
+                    !scene.overrideMaterial &&
+                    welt.state.scenePass &&
+                    this._currentRenderContext.renderTarget === welt.state.scenePass.renderTarget
+                ) {
+                    E.tiefeBild = this.info.frame;
+                    welt._tiefeZuerst(this, scene, camera, lightsNode, E);
+                }
                 // DER GLANZ DES PIXELS (`_glanzFilter`): jeder Stoff trägt ihn, bevor sein Render-Objekt den Bau-Schlüssel nimmt
                 // (der Schatten-Stoff über sein Original)
                 const urStoff = material.isShadowPassMaterial === true ? object.material : material;
@@ -1056,6 +1082,127 @@ class AnazhRealm_bild_kosten {
     // DER STAND DER ERST-ZEICHNUNG (der EINE Ort in `_configureRenderer`): je Render-Aufruf die Bau-Zeit, die Zähler für
     // Flugschreiber und Hänger-Linse (Knoten-Bauten · verschobene Erst-Zeichnungen · asynchrone Pipelines · bereit
     // gewordene) und je offener Pipeline die Bundles, die ohne ihren Bürger versiegelt wurden.
+    // TIEFE ZUERST (A144, same.entfaltung.schirm — Gebot 7: ein Pixel rechnet seinen Stoff EINMAL, für das Vorderste): bevor der
+    // Szenen-Pass seinen ersten undurchsichtigen Stoff zeichnet, legt er die Tiefe der undurchsichtigen Liste mit einem Stoff ohne
+    // Farbe (dieselbe Lage `positionNode`, dieselbe Blende und Maske `colorNode`/`alphaTest`, um 4 Tiefen-Stufen zurück) — danach
+    // verwirft der Tiefen-Test (Hi-Z) jedes verdeckte Fragment, bevor sein Stoff rechnet. Die Stoffe verwerfen per alphaTest
+    // (die Stufen-Blende, Lehre 26): ohne Vor-Tiefe zahlte jede Schicht ihren vollen Stoff.
+    // Burns, Hunt 2013, JCGT 2(2) „The Visibility Buffer“: Schattierung je Pixel einmal · Arm 2024 (Immortalis-G925): Vor-Tiefe −6,5 % GPU-Zyklen
+    _tiefeZuerst(rend, scene, camera, lightsNode, E) {
+        const nr = (E.tiefeNr = (E.tiefeNr || 0) + 1);
+        // DER NERV DES LOCHS: wer im letzten Bild Tiefe legte, zeichnete im selben Pass seine Farbe (`__tiefeHaupt` = das Bild) —
+        // sonst stand dort Tiefe ohne Farbe, ein Loch bis zum Himmel (Soll 0 Leiber)
+        const vor = E.tiefeGelegt || (E.tiefeGelegt = []);
+        let loch = null;
+        let n = 0;
+        for (const o of vor)
+            if (o.__tiefeHaupt !== nr - 1) {
+                n++;
+                if (loch === null) loch = o;
+            }
+        E.tiefeLoch = n;
+        if (loch !== null)
+            this._bruchMelden(`BILD: Tiefe ohne Farbe — ein Leib legte im Szenen-Pass seine Vor-Tiefe und zeichnete seine Farbe nicht (zuerst „${loch.name || loch.type}“, Soll 0) · Täter: stamm/bild-kosten.js (_tiefeZuerst)`); // prettier-ignore
+        vor.length = 0;
+        const O3 = THREE.Object3D.prototype.onBeforeRender;
+        let k = 0;
+        for (const it of rend._renderLists.get(scene, camera).opaque) {
+            const o = it.object;
+            const m = it.material;
+            // nur wer im letzten Bild mit DIESEM Stoff seine Farbe zeichnete (kein Loch, wenn sein Bau noch wartet), ohne eigenen
+            // Haken vor dem Draw (der Vor-Pass ruft ihn nicht), ohne Knochen und Morph (dieselbe Lage ohne ihre Knoten)
+            if (o.__tiefeHaupt !== nr - 1 || o.__tiefeHauptStoff !== m || o.__tiefeHauptV !== m.version) continue;
+            if (o.isMesh !== true || o.isSkinnedMesh === true || o.onBeforeRender !== O3) continue;
+            if (it.geometry.morphAttributes && it.geometry.morphAttributes.position) continue;
+            const t = this._tiefeStoff(m);
+            if (t === null) continue;
+            rend._renderObjectDirect(o, t, scene, camera, lightsNode, it.group, it.clippingContext, "tiefe");
+            k++;
+        }
+        E.tiefeLeiber = k;
+    }
+    // der Stoff der Vor-Tiefe zu einem Stoff (je Stoff einer, neu gefasst, wenn sein Original sich ändert); null, wo er nicht
+    // dieselbe Fläche zeichnet (eigene Knoten der Ecke/des Fragments, durchsichtig, ohne Tiefe, anderer Tiefen-Test)
+    _tiefeStoff(m) {
+        const W = this._tiefeStoffe || (this._tiefeStoffe = new WeakMap());
+        const SP = this.state.scenePass;
+        const mrtKeys = SP && SP.getMRT() ? Object.keys(SP.getMRT().outputNodes).join(",") : "";
+        let e = W.get(m);
+        if (e !== undefined && e.v === m.version && e.mrt === mrtKeys) return e.t;
+        if (e === undefined) W.set(m, (e = { v: -1, mrt: "", t: null }));
+        e.v = m.version;
+        e.mrt = mrtKeys;
+        const ART =
+            this._tiefeArten ||
+            (this._tiefeArten = new Set(
+                [
+                    THREE.MeshStandardNodeMaterial,
+                    THREE.MeshPhysicalNodeMaterial,
+                    THREE.MeshBasicNodeMaterial,
+                    THREE.MeshLambertNodeMaterial,
+                    THREE.MeshPhongNodeMaterial,
+                ].filter(Boolean)
+            ));
+        const frei =
+            !Array.isArray(m) &&
+            ART.has(m.constructor) &&
+            m.transparent !== true &&
+            m.depthWrite === true &&
+            m.depthTest === true &&
+            m.colorWrite === true &&
+            m.depthFunc === THREE.LessEqualDepth &&
+            m.wireframe !== true &&
+            m.stencilWrite !== true &&
+            m.alphaToCoverage !== true &&
+            m.vertexNode == null &&
+            m.fragmentNode == null &&
+            m.depthNode == null &&
+            m.outputNode == null &&
+            m.geometryNode == null &&
+            m.contextNode == null &&
+            m.displacementMap == null;
+        if (!frei) {
+            if (e.t) e.t.dispose();
+            e.t = null;
+            return null;
+        }
+        const TSL = THREE.TSL;
+        const t = e.t || (e.t = new THREE.MeshBasicNodeMaterial());
+        t.name = "tiefe:" + (m.name || m.type);
+        t.__tiefeStoff = true;
+        t._anazhGlanz = false;
+        t.allowOverride = false;
+        t.lights = false;
+        t.fog = false;
+        t.colorWrite = false;
+        t.depthWrite = true;
+        t.depthTest = true;
+        t.colorNode = m.colorNode;
+        if (m.color) t.color.copy(m.color);
+        t.map = m.map || null;
+        t.opacity = m.opacity;
+        t.opacityNode = m.opacityNode;
+        t.alphaMap = m.alphaMap || null;
+        t.alphaTest = m.alphaTest;
+        t.alphaTestNode = m.alphaTestNode;
+        t.maskNode = m.maskNode;
+        t.positionNode = m.positionNode;
+        t.vertexColors = m.vertexColors;
+        t.side = m.side;
+        t.clippingPlanes = m.clippingPlanes;
+        t.clipIntersection = m.clipIntersection;
+        // um 4 Stufen (und eine Neigung) zurück: der Stoff besteht danach LessEqual an seiner eigenen Tiefe
+        t.polygonOffset = true;
+        t.polygonOffsetFactor = (m.polygonOffset ? m.polygonOffsetFactor : 0) + 1;
+        t.polygonOffsetUnits = (m.polygonOffset ? m.polygonOffsetUnits : 0) + 4;
+        // die Ziele des Szenen-Passes trägt er mit Null (keine Bewegung, kein Glanz — die Farbe schreibt er ohnehin nicht)
+        const NULL = { output: () => TSL.vec4(0), glanz: () => TSL.float(0), bewegung: () => TSL.vec2(0) };
+        const z = {};
+        for (const key of mrtKeys ? mrtKeys.split(",") : []) if (NULL[key]) z[key] = NULL[key]();
+        t.mrtNode = Object.keys(z).length ? TSL.mrt(z) : null;
+        t.needsUpdate = true;
+        return t;
+    }
     _erstZeichnungStand() {
         if (!this._erstZeichnung)
             this._erstZeichnung = {
