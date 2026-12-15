@@ -856,7 +856,7 @@ async function STUDIO_STEHT({ n, frist }) {
 // (`B.werkSteht` · `B.bild`, der Vorbau und die Treue der Welt), ohne Bühne durch `renderer.render` der Brücke; die Leinwand im selben
 // Takt gelesen. Wie Playwright `toHaveScreenshot`: das Bild gilt, wenn zwei Bilder nacheinander gleich sind (höchstens 12), sonst
 // steht es UNRUHIG beim Namen. Danach weckt ein `resize` die Seite, die wieder mit ihrer eigenen Kamera zeichnet
-async function STUDIO_POSE({ ort, ziel, fov, merke, buehne }) {
+async function STUDIO_POSE({ ort, ziel, fov, merke, buehne, nurWerk }) {
     const S = window.__studio || {}, b = S.bruecke; // prettier-ignore
     const q = b && b.panorama ? await b.panorama() : null;
     const T = (q && q.THREE) || window.THREE;
@@ -900,6 +900,40 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne }) {
             if (o.visible && o.userData && o.userData.geschwister) geschw.push(o);
         });
     for (const o of geschw) o.visible = false;
+    // C8 DIE SICHT DES ENTWURFS ZEIGT DAS WERK UND SEINEN GRUND (platz5, Koordinator 15.12.: das Lagerfeuer am Ursprung der Bühne
+    // gelaende stand im Rahmen der Lava, ΔE00 14 mit ihm, 24 ohne — der Maßstab sah das Werk nicht an): in der Sicht eines Entwurfs
+    // (`nurWerk`) fällt für die Abzüge jede Gestalt, die weder das Werk (`window.__g`, sonst das erste `userData.werk`) noch einer
+    // seiner Vorfahren noch Grund ist (`userData.grund`/`himmel`, `boden-*`, die Ebene 1 × 1 der Hülle) — Lichter bleiben; danach wie vorher
+    const fremd = [];
+    let fremdImRahmen = 0;
+    const W0 = nurWerk ? (window.__g && window.__g.isObject3D ? window.__g : null) || szenenWerk() : null; // prettier-ignore
+    function szenenWerk() {
+        let w = null;
+        for (const sz of new Set([B && B.szene, q.scene].filter((x) => x && typeof x.traverse === "function"))) sz.traverse((o) => !w && o !== sz && o.userData && o.userData.werk && (w = o)); // prettier-ignore
+        return w;
+    }
+    if (W0) {
+        const szn = [...new Set([B && B.szene, q.scene].filter((x) => x && typeof x.traverse === "function"))];
+        const kette = new Set();
+        for (let p = W0; p; p = p.parent) kette.add(p);
+        const grund = (o) => !!(o.userData && (o.userData.grund || o.userData.himmel)) || /^boden-/.test(o.name || "") || (o.isMesh && o.geometry && o.geometry.type === "PlaneGeometry" && o.geometry.parameters && o.geometry.parameters.width === 1 && szn.includes(o.parent)); // prettier-ignore
+        const sicht = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(K.projectionMatrix, K.matrixWorldInverse));
+        const geh = (o) => {
+            for (const c of o.children) {
+                if (c === W0 || !c.visible || c.isLight || c.isCamera || grund(c)) continue;
+                let zeigt = false, licht = false; // prettier-ignore
+                c.traverse((m) => ((zeigt = zeigt || ((m.isMesh || m.isPoints || m.isLine || m.isSprite) && m.visible)), (licht = licht || !!m.isLight)));
+                if (kette.has(c) || (licht && zeigt)) geh(c);
+                else if (zeigt) {
+                    fremd.push(c);
+                    const bx = new T.Box3().setFromObject(c);
+                    if (!bx.isEmpty() && sicht.intersectsBox(bx)) fremdImRahmen++;
+                }
+            }
+        };
+        for (const sz of szn) geh(sz);
+        for (const o of fremd) (o.visible = false), geschw.push(o);
+    }
     // A89 DIE GESCHLOSSENE BÜHNE (Leser: referenz-bogen geschlossenHaelt): trägt der Entwurf statt des Himmels einen Grund (Textur, Würfel),
     // steht hinter dem Werk sein Foto als Verlauf der Zeilenbänder (EINPASSEN grundBuehne), die Kuppel (`userData.himmel`) ist aus und die
     // Ferne endet hinter dem Werk — Horizont, Hang und fremde Flächen fallen; danach wie vorher. Ohne `buehne` byte-gleich
@@ -1023,7 +1057,7 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne }) {
     }
     const d = K.getWorldDirection(new T.Vector3());
     dispatchEvent(new Event("resize"));
-    return { gross, gleich: n < 12 ? n + 1 : null, geschwister: geschw.length, ...(zu ? { geschlossen: zu } : {}), pose: { ort, ziel, blick: d.toArray().map((v) => +v.toFixed(3)), fov: K.fov, gesetzt: true, durch: B ? "Bühne" : "panorama" } }; // prettier-ignore
+    return { gross, gleich: n < 12 ? n + 1 : null, geschwister: geschw.length - fremd.length, ...(nurWerk ? { fremd: { imRahmen: fremdImRahmen, aus: fremd.length, werk: !!W0 } } : {}), ...(zu ? { geschlossen: zu } : {}), pose: { ort, ziel, blick: d.toArray().map((v) => +v.toFixed(3)), fov: K.fov, gesetzt: true, durch: B ? "Bühne" : "panorama" } }; // prettier-ignore
 }
 // DIE SICHT DER SEITE (`bild --sicht <Name>`): ein Knopf `[data-ansicht]` der Seite (die Garage: Perspektive · Isometrie · Seite), über
 // ihren echten Weg geklickt; das Bild gilt, wenn zwei Abzüge nacheinander gleich sind (die Kugel rastet gedämpft ein). Dazu die Zeile der

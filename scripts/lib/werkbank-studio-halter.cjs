@@ -945,8 +945,10 @@ async function studioHalter() {
                 if (!e.gemerkt && e.sicht && e.merkbar) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
                 // A89 die geschlossene Bühne des Entwurfs (entwurf-saug `buehneGlieder`): sein Grund statt Himmel, die Ferne endet hinter dem Werk
                 const zuFuer = (ort) => { const G = e.grundBuehne; if (!G) return null; const motiv = Math.hypot(...ort.map((v, k) => v - G.mitte[k])); const gl = ausEntwurf && ausEntwurf.glieder; return { nr: G.nr, motiv, r: G.r, far: motiv + 1.25 * G.r, schaerfe: gl && gl.traegt && gl.traegt.schaerfe ? gl.schaerfe : null, gobo: gl && gl.traegt && gl.traegt.gobo ? gl.gobo : null }; }; // prettier-ignore
-                const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}`, buehne: zuFuer(e.pose.ort) }); // prettier-ignore
+                const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}`, buehne: zuFuer(e.pose.ort), nurWerk: !!ausEntwurf }); // prettier-ignore
                 if (p.fehlt) throw new Error(p.fehlt);
+                // C8 in der Sicht des Entwurfs steht nur das Werk und sein Grund (STUDIO_POSE `nurWerk`): die Zeile nennt, was fiel
+                if (p.fremd) o.fremdImRahmen = { vorher: p.fremd.imRahmen, aus: p.fremd.aus, nachher: 0, werk: p.fremd.werk };
                 const nervZu = RB_LIB().geschlossenHaelt(ausEntwurf && ausEntwurf.glieder, p.geschlossen);
                 if (nervZu) o.fehler.push(`REFERENZ ${path.basename(d)}: ${nervZu}`);
                 if (!nervZu && p.geschlossen && ausEntwurf.glieder.traegt.nebel && e.ausEntwurf && Array.isArray(e.ausEntwurf.luecken)) e.ausEntwurf.luecken = e.ausEntwurf.luecken.filter((l) => !/^Nebel/.test(l)); // prettier-ignore
@@ -963,7 +965,7 @@ async function studioHalter() {
                     try {
                         L = await ruf(RB_LIB().LICHT_CODE, { licht, ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov });
                         if (!L.fehlt) {
-                            const pl = await ruf(STUDIO_POSE, { ort: L.ort, ziel: L.ziel, fov: e.pose.fov, merke: `eingepasst-${i}-licht`, buehne: zuFuer(L.ort) }); // prettier-ignore
+                            const pl = await ruf(STUDIO_POSE, { ort: L.ort, ziel: L.ziel, fov: e.pose.fov, merke: `eingepasst-${i}-licht`, buehne: zuFuer(L.ort), nurWerk: !!ausEntwurf }); // prettier-ignore
                             if (pl.fehlt) throw new Error(pl.fehlt);
                             const fl = await ruf(RB_LIB().ZEICHNEN_CODE, { nr: i, unter: "licht" });
                             if (fl.fehlt) throw new Error(fl.fehlt);
@@ -982,6 +984,8 @@ async function studioHalter() {
                 if (nerv) o.fehler.push(`REFERENZ ${path.basename(d)}: ${nerv}`);
                 const nervMass = RB_LIB().buehneMassHaelt(e && e.ausEntwurf); // A86: das Werk füllt im Bild, was das Motiv im Entwurf füllt
                 if (nervMass) o.fehler.push(`REFERENZ ${path.basename(d)}: ${nervMass}`);
+                const nervZiel = RB_LIB().buehneZielHaelt(e && e.ausEntwurf); // C8: die Sicht des Entwurfs zielt auf die Kiste des Werks
+                if (nervZiel) o.fehler.push(`REFERENZ ${path.basename(d)}: ${nervZiel}`);
                 o.referenz.push({ nr: i, datei: path.basename(d), rahmen: R.rahmen || null, ...e, geschwisterAus: p.geschwister || 0, farbe, farbeBuehne, licht: L, poseRef: pr }); // prettier-ignore
             } catch (e) {
                 o.fehler.push(`REFERENZ ${path.basename(d)}: ${fehlerText(e).split("\n")[0]}`);
