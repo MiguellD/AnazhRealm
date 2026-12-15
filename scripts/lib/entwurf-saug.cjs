@@ -2960,8 +2960,10 @@ function einbauBuehne(src, K, ns, g, kernDatei) {
         }
         if (mit.length) rumpf = mit.join("\n") + "\n" + rumpf;
     }
-    // nur die Seite auf three/webgpu: die klassische (moos: `import * as THREE from 'three'` + addons) bleibt beim Tausch der Migration unten
-    if (kopf.some((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three\/webgpu['"]/.test(z))) importe.unshift(...kopf.filter((m) => !importe.includes(m))); // prettier-ignore
+    // die Seite auf three/webgpu und die klassische Modul-Seite (moos: `import * as THREE from 'three'` + addons) — beide Köpfe ziehen
+    // mit; die klassische nimmt der Tausch der Migration unten (moos 15.12.: ihr Kopf blieb draußen, die Linsen fielen aus der Bühne,
+    // „FullScreenQuad is not defined“ in entwurf-moos.js:727)
+    if (kopf.some((z) => /^import\s*\*\s*as\s+THREE\s+from\s*['"]three(?:\/webgpu)?['"]/.test(z))) importe.unshift(...kopf.filter((m) => !importe.includes(m))); // prettier-ignore
     // DIE KLASSISCHE SEITE (r128 vom CDN, ohne Import): sie liest das globale THREE — die Bühne gibt ihr three/webgpu mit dem Tausch der
     // Migration (three.js r152/r155: outputEncoding → outputColorSpace, Legacy-Licht × π, Farben ohne ColorManagement wie vor r139)
     // DIE KLASSISCHE MODUL-SEITE (moos: `import * as THREE from 'three'` + Linsen aus three/addons): three wird three/webgpu mit demselben
@@ -3642,6 +3644,55 @@ function heimTafel(o = {}) {
     }
     return z.join("\n") + "\nHEIM" + (o.blind ? " BLIND" : "") + ": " + trifft + " von " + hand + " stehenden Heimen getroffen · Bestand " + heimBestand().skripte.length + " Skripte, " + heimBestand().weltNamen.length + " Welten · Schlüssel " + heimBestand().k; // prettier-ignore
 }
+// die Quellen, aus denen eine Bühne entsteht: die Vorlage heute und am Kopf (eine Zeile einer älteren Vorlage ist kein Hand-Code)
+// und die Seite selbst — was in keiner steht, schrieb ein Macher
+let _vorlageKopf = null;
+function buehneQuellen(seite) {
+    if (_vorlageKopf === null) {
+        try {
+            _vorlageKopf = require("child_process").execFileSync("git", ["show", "HEAD:scripts/lib/entwurf-saug.cjs"], { cwd: WURZEL, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }); // prettier-ignore
+        } catch (e) {
+            _vorlageKopf = "";
+        }
+    }
+    return [fs.readFileSync(__filename, "utf8"), _vorlageKopf, String(seite || "")];
+}
+// DIE PRÄGUNG: die letzte Zeile einer Bühne trägt den Fingerabdruck (SHA-1) des Texts davor, wie der Einbau ihn schrieb — eine Hand
+// an der Datei bricht ihn; `praegungTraegt` → true (unberührt) · false (berührt) · null (alte Bühne ohne Prägung)
+const PRAEGUNG = "// PRÄGUNG DES EINBAUS ";
+function praegen(text) {
+    const t = String(text).replace(/\n*$/, "\n");
+    return t + PRAEGUNG + require("crypto").createHash("sha1").update(t).digest("hex").slice(0, 16) + " — eine Hand an dieser Datei bricht sie, der nächste Einbau hält dann\n"; // prettier-ignore
+}
+function praegungTraegt(alt) {
+    const m = /(^|\n)\/\/ PRÄGUNG DES EINBAUS ([0-9a-f]{16})[^\n]*\n?$/.exec(String(alt));
+    if (!m) return null;
+    const t = String(alt).slice(0, m.index + m[1].length);
+    return require("crypto").createHash("sha1").update(t).digest("hex").slice(0, 16) === m[2];
+}
+// die erste Zeile der alten Bühne, die die neue nicht trägt und deren Anfang (20 Zeichen) in keiner Quelle steht (als Text oder als
+// Zeichenkette der Vorlage) — eine Zeile der Vorlage mit eingesetzten Namen trägt ihren Anfang wortgleich; { zeile, text } oder null.
+// Kurze Zeilen (Klammern, Schluss eines Blocks) zählen nicht, sie stehen überall. Mit `streng` (die Prägung brach) zählt jede Zeile.
+// `geschichte(k)` fragt die älteren Vorlagen (moos 15.12.: eine Zeile der Vorlage von 34eaffc312 stand in der Bühne, heute in keiner)
+function vorlageGeschichte(k) {
+    try {
+        return !!require("child_process").execFileSync("git", ["log", "-1", "--format=%h", "-S", JSON.stringify(k).slice(1, -1), "--", "scripts/lib/entwurf-saug.cjs"], { cwd: WURZEL, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); // prettier-ignore
+    } catch (e) {
+        return false;
+    }
+}
+function buehneHandZeile(alt, neu, quellen, streng, geschichte) {
+    const neuZ = new Set(String(neu).split("\n").map((x) => x.trim()));
+    const A = String(alt).split("\n");
+    for (let i = 0; i < A.length; i++) {
+        const t = A[i].trim();
+        if (t.startsWith(PRAEGUNG) || neuZ.has(t) || (!streng && t.length < 16)) continue;
+        if (streng && t) return { zeile: i + 1, text: t };
+        const k = t.slice(0, 20);
+        if (!quellen.some((q) => q.includes(k) || q.includes(JSON.stringify(k).slice(1, -1))) && !(geschichte && geschichte(k))) return { zeile: i + 1, text: t }; // prettier-ignore
+    }
+    return streng ? { zeile: A.length, text: "(die Prägung brach)" } : null;
+}
 // DER GRIFF: `werkbank entwurf einbau <g> [--kern <datei>] [--name <NS>] [--vor <Anker>] [--gegen <ref>] [--trocken]` — EIN Ruf vom
 // Entwurf bis zahlengleich im Kern. Kern und Studio rechnet `heimVon` (oder der Griff nennt --kern); ohne Heim ein leerer Wirt.
 function einbau(g, o = {}) {
@@ -3724,11 +3775,17 @@ function einbau(g, o = {}) {
         const B = einbauBuehne(src, K, ns, g, kernDatei);
         if (B.fehler) aus.fehler.push("Bühne: " + B.fehler);
         else {
+            B.text = praegen(B.text);
             const datei = path.join(WURZEL, studio, "entwurf-" + g + ".js");
             const alt = fs.existsSync(datei) ? fs.readFileSync(datei, "utf8").replace(/\r/g, "") : null;
             aus.buehne = { datei: studio + "/entwurf-" + g + ".js", zeilen: B.zeilen, namen: B.namen, importe: B.importe, art: alt === B.text ? "gleich" : alt === null ? "neu" : "erneuert" }; // prettier-ignore
-            if (!o.trocken && alt !== B.text) fs.writeFileSync(datei, B.text);
-            aus.buehne.geschrieben = !o.trocken && alt !== B.text;
+            // DIE HAND DES MACHERS BLEIBT (Koordinator 15.12.: EINBAU schrieb über den Guss von platz5 in entwurf-vulkan.js): eine
+            // Zeile der alten Bühne, die weder die Vorlage (heute oder am Kopf) noch die Seite trägt, schrieb ein Macher — der Ruf hält
+            const pr = alt === null || alt === B.text ? true : praegungTraegt(alt);
+            const hand = pr === true ? null : buehneHandZeile(alt, B.text, buehneQuellen(src), pr === false, vorlageGeschichte);
+            if (hand) aus.fehler.push("Bühne: Hand-Code des Machers in " + aus.buehne.datei + ":" + hand.zeile + " („" + hand.text.slice(0, 80) + "“) — die Vorlage trägt die Zeile nicht, der Einbau schreibt nicht darüber; die Hand zieht in die Vorlage (" + zeileIn("scripts/lib/entwurf-saug.cjs", /^function buehneHandZeile/) + ") oder in den Kern"); // prettier-ignore
+            if (!o.trocken && alt !== B.text && !hand) fs.writeFileSync(datei, B.text);
+            aus.buehne.geschrieben = !o.trocken && alt !== B.text && !hand;
             // DIE ART DER WELT (A102): der Kern nennt den Entwurf in `ENTWURF` (Name → Namensraum + Bühne) — die Brücke baut daraus
             // das Rezept entwurf_<g>, `spawn_studio entwurf_<g>` setzt ihn; ohne die Zeile kennt das Spiel den Entwurf nicht
             // der Export ist der des Kerns oder — bei einem Glied einer Familie — der ihres Kopfs; dort stehen ENTWURF und der Namensraum
@@ -4404,6 +4461,14 @@ function selbsttest() {
         pruef("A134 Mutante ganzer Kern: fremde Kern-Zeile lässt den Schlüssel von Anschluss und Einbau stehen, eine Zeile im Namensraum kippt ihn, der ganze Kern kippt an der fremden", integriereEigen(kE, "k.js", rA) === integriereEigen(kF, "k.js", rA) && integriereEigen(kE, "k.js", rX) === integriereEigen(kF, "k.js", rX) && integriereEigen(kE, "k.js", rX) !== integriereEigen(kI, "k.js", rX) && integriereEigen("a\r\nb", "s.html", rX) === "a\nb" && ganz(kE) !== ganz(kF), integriereEigen(kF, "k.js", rX)); // prettier-ignore
         const lHand = { stationen: [{ name: "STUDIO", traegt: false, grund: "die Hand: AnazhRealm-mp ist das Heim des Wächters — `studio` schreibt nie dorthin" }] }, lWerk = { stationen: [{ name: "STUDIO", traegt: false, grund: "UMRISS 13 % gedeckt — x.js:1" }] }; // prettier-ignore
         pruef("A134 Mutante Hand als Lauf: ein Halt der Hand tritt nicht ins Gedächtnis (gilt nein, Landen nein), ein Halt des Werks gilt", !integriereLaufGilt(lHand) && integriereLaufGilt(lWerk) && !integriereLaufGilt(null), 0); // prettier-ignore
+        // A134 die Hand des Machers bleibt: die geprägte Bühne trägt (true), eine Zeile der Hand bricht die Prägung und hält an ihrer
+        // Zeile; die alte Bühne ohne Prägung hält nur an einer Zeile, deren Anfang keine Quelle trägt; Mutante „Hand-Code überschrieben“
+        // (die Prüfung blind: jede Bühne gilt als unberührt) ließe den Guss von platz5 fallen — sie muss rot sein
+        const bNeu = praegen("// DIE BÜHNE DES ENTWURFS v\nconst fenster = await seite(wirt, { a: 1 });\n"), bHand = bNeu.replace("\nconst fenster", "\nconst guss = { Q: 1, tau: 7200 }; // C8\nconst fenster"); // prettier-ignore
+        const qH = ["\"const fenster = await seite(wirt, { \" + x", "// DIE BÜHNE DES ENTWURFS \" + g"], hAlt = "// DIE BÜHNE DES ENTWURFS v\nconst fenster = await seite(wirt, { b: 2 });\n", hGuss = hAlt + "// ---------- DER GUSS ALS EREIGNIS (C8 platz5)\n"; // prettier-ignore
+        const handUeber = (alt, neu, q, mut) => { const pr = mut === "Hand-Code überschrieben" ? true : praegungTraegt(alt); return pr === true ? null : buehneHandZeile(alt, neu, q, pr === false); }; // prettier-ignore
+        const hz = handUeber(bHand, bNeu, qH);
+        pruef("A134 Mutante Hand-Code überschrieben: geprägt trägt, die Hand bricht die Prägung und hält an Zeile 2, die alte Bühne mit Guss hält an Zeile 3, ohne Guss nicht; die blinde Prüfung lässt den Guss fallen", praegungTraegt(bNeu) === true && praegungTraegt(bHand) === false && praegungTraegt(hAlt) === null && hz && hz.zeile === 2 && handUeber(hAlt, bNeu, qH) === null && handUeber(hGuss, bNeu, qH) && handUeber(hGuss, bNeu, qH).zeile === 3 && handUeber(bHand, bNeu, qH, "Hand-Code überschrieben") === null, JSON.stringify(hz)); // prettier-ignore
         pruef("A134 Nerv integriereSchluesselEigen: der ganze tetrapoda-core.js (704 225 von 704 225) feuert mit Schwelle und Täter, der Namensraum (45 742 von 1 179 391) bleibt still", /NERV integriereSchluesselEigen: zerfall .*Schwelle die Hälfte .*Täter/.test(integriereSchluesselHaelt("zerfall", "tetrapoda-core.js", 704225, 704225) || "") && integriereSchluesselHaelt("aufzug", "fachwerk-core.js", 45742, 1179391) === null, 0); // prettier-ignore
         // RAHMEN = MOTIV: vulkan (Werk 0,997 des Rahmens, Deckung 0 aus Bauart) und eine Bühne aus Uniforms tragen ihren benannten Fall,
         // ein Ding mit 60 % Fläche und 0 Deckung bleibt rot; die Mutante ohne den Fall reißt vulkan wieder an der Deckung
