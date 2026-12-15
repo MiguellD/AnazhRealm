@@ -2468,6 +2468,21 @@ class AnazhRealm_stoff_material {
                         _baseN = _baseN.add(_begrabe(_mk.neigung.mul(_mkK), _B.strength / (2 * Math.PI * _B.freq)));
                         if (_moosPolster) {
                             _baseN = _baseN.add(_begrabe(_moosPolster.kipp, AnazhRealm.MOOS_POLSTER.hoehe));
+                            // DIE KUPPE KIPPT DIE NORMALE (B15d, Mikkelsen 2010: n' = n − ∇ₛh aus den Ableitungen des Schirms, wie die
+                            // Krume unten): die Flanke der Kappe steht bis 45° (Sättigung 1), die Fuge dazwischen im Hohlschatten
+                            const _hp = _moosPolster.hoehe;
+                            const _ppx = _Tn.dFdx(_wp),
+                                _ppy = _Tn.dFdy(_wp);
+                            const _pr1 = _Tn.cross(_ppy, _nWahr),
+                                _pr2 = _Tn.cross(_nWahr, _ppx);
+                            const _pdet = _Tn.dot(_ppx, _pr1);
+                            const _pdetS = _Tn.select(_pdet.lessThan(0), _Tn.min(_pdet, -1e-9), _Tn.max(_pdet, 1e-9));
+                            const _pgrad = _pr1
+                                .mul(_Tn.dFdx(_hp))
+                                .add(_pr2.mul(_Tn.dFdy(_hp)))
+                                .div(_pdetS);
+                            const _pt = _pgrad.length();
+                            _baseN = _Tn.normalize(_baseN).sub(_pgrad.div(_pt.mul(_pt).add(1).sqrt()));
                             _moosPolsterGelesen = true;
                         }
                         const _KS = AnazhRealm.Gesetz("porta:STEIN_GESETZ.kopfstein");
@@ -4593,7 +4608,7 @@ class AnazhRealm_stoff_material {
                 // tiefe Stellen zwischen Kissen UND Wedeln sehen nur einen Teil des Himmels (Hohlschatten 0,15 … 1 über der Höhe)
                 // dazu der Buckel (~80 cm, 1,25/m) über Wurzel und Stein, auf dem die Kissen sitzen: hell oben, dunkel in der Mulde
                 const _buckelN = _moosProbe(1.25, 37);
-                const [_kissen, _wedel, _spross, _buckel] = [_kissenN.x, _wedelN.x, _sprossN.x, _buckelN.x];
+                const [_wedel, _spross, _buckel] = [_wedelN.x, _sprossN.x, _buckelN.x];
                 // DIE HÖHE KIPPT DIE NORMALE (B15a; Tesky 1992: Federmoos-Teppich 3–10 cm): ±2σ der Summe spannen `MOOS_POLSTER.hoehe`
                 // (σ = Streuung der Ebene × |Gewichte|), die Neigung ist dieselbe Summe abgeleitet (je Oktave mal ihrer Frequenz,
                 // Mikkelsen 2010 · Quílez 2017) — ihr Fußabdruck blendet die Oktave unter dem Nyquist aus (`FEIN_FUSS`)
@@ -4607,24 +4622,38 @@ class AnazhRealm_stoff_material {
                 // statt in die weiche Wolke des Felds `m`; die Fläche bleibt EIN Gesetz, die Höhe dasselbe Rauschen
                 // (B15d) die Höhe, die schneidet und altert, ist die des POLSTERS — Buckel und Kissen (80 · 25 cm), nicht Wedel und
                 // Spross: mit ihnen zerfiel der Rand in Körner und der Ton in Sprenkel, mit dem Kissen allein in Kuppen und Fugen
-                const _pN = _buckel
-                    .mul(0.3)
-                    .add(_kissen.mul(0.45))
-                    .div(4 * _ra.streu * Math.hypot(0.3, 0.45))
-                    .add(0.5)
-                    .clamp(0.0, 1.0);
                 // DER SAUM (B15d, `moosPolsterDichteSaumO`): der Buckel (~80 cm, ±2σ → ±1) verschiebt das Gewicht am Rand — die Decke
                 // läuft in Flecken und darin in einzelne Kuppen aus, nie an der Linie des Felds; wo kein Moos wächst, legt er keins
                 const _fleck = _buckel.div(2 * _ra.streu).clamp(-1.0, 1.0);
+                // DIE KUPPE IST GEOMETRIE (B15d, `moosKuppeO`): Kappen von 25 cm über ihrer Fuge, Hub 6,5 cm; unter dem Fußabdruck
+                // des Pixels (Nyquist der Zelle) glättet die Kuppe zur Mitte ihrer Höhe, fern trägt sie nur noch Ton und Normale
+                const _KK = GK.MOOS_KUPPE;
+                const _kupFuss = _T.float(1.0).sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.mul(1 / _KK.zelle)));
                 const _deckeS = GK.moosPolsterDichteSaumO(_O, _moosW, _fleck);
-                const _schnitt = _T.float(1.0).sub(_deckeS);
+                // die Worley-Zelle faltet in einer Schleife — sie lebt nur in einem Fn-Rumpf (`falte`, der Stapel der Schleife;
+                // außerhalb lief sie nie: F1 = F2 = 9, die Kuppe 0 überall, Studio Zug 25), und nur, wo Decke UND Fußabdruck sie tragen
+                const _kupM = _T
+                    .Fn(() => {
+                        const k = _T.float(0).toVar();
+                        _T.If(_kupFuss.greaterThan(0.001).and(_deckeS.greaterThan(0.001)), () => {
+                            // der Rand der Kuppe ist kein Lineal: das Kissen-Rauschen (25 cm) biegt die Fuge um ±4 cm
+                            const _wq = _kissenN.x.div(2 * _ra.streu).mul(0.04);
+                            k.assign(GK.moosKuppeO(_O, wp.x.add(_wq), wp.z.sub(_wq)));
+                        });
+                        return k;
+                    })()
+                    .toVar();
+                const _pN = _T.mix(_T.float(0.5), _kupM.div(_KK.hub), _kupFuss).add(_fleck.mul(0.1)).clamp(0.0, 1.0);
+                // die geschlossene Decke (d = 1) trägt auch die Fuge, der Saum nur die Kappen über 1 − d
+                const _schnitt = _T.float(1.0).sub(_deckeS).mul(1.2).sub(0.1);
                 const _deckeR = _T.smoothstep(_schnitt.sub(0.1), _schnitt.add(0.1), _pN).mul(_T.step(0.001, _deckeS));
                 const _moosK = _deckeR.mul(_nah).clamp(0.0, 1.0);
                 // die Flanke der Kuppe am Rand steht steiler (die Höhe fällt dort von der Kuppe auf den Grund): die Neigung wächst mit
                 // der Ableitung des Schnitts, 4·s·(1−s) — das Eigenlicht der Flanke ist der Eigenschatten der Decke
                 const _flanke = _deckeR.mul(_T.float(1.0).sub(_deckeR)).mul(4.0);
                 let _moosG = null;
-                for (const [e, f, w] of _moosOkt) {
+                // die Normale der Oktaven trägt nur noch Wedel und Spross — Buckel und Kissen sind die Kuppe (`hoehe` unten)
+                for (const [e, f, w] of _moosOkt.slice(2)) {
                     const s = _T
                         .float(1.0)
                         .sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.mul(f)))
@@ -4635,7 +4664,9 @@ class AnazhRealm_stoff_material {
                     roughOut.polster = {
                         kipp: _T.vec3(_moosG.x, 0.0, _moosG.y).mul(_moosK.add(_flanke.mul(_nah).mul(1.5))),
                         deckung: _moosK,
-                        hoeheM: 4 * _moosSig * _moosHf,
+                        hoeheM: _KK.hub,
+                        // die Höhe der Kuppe über der Fuge (m), ihr Gradient am Schirm kippt die Normale (Mikkelsen 2010)
+                        hoehe: _kupM.mul(_kupFuss).mul(_moosK),
                     };
                 // die Fuge zwischen den Kissen sieht den halben Himmel: unter der Mitte der Polster-Höhe fällt die Sicht
                 const _fuge = _T.smoothstep(_T.float(0.05), _T.float(0.55), _pN).mul(0.85).add(0.15);
@@ -4644,13 +4675,14 @@ class AnazhRealm_stoff_material {
                 // 83,96,48), der Stoff `FELS.moos` (0x4a5e26) steht dort selbst bei L* 37 — der Stoff war zu hell, nicht das Licht;
                 // die Streuung des Korns (σ ≈ 1,2 Blenden, lognormal: Mittel ×e^{(σ·ln2)²/2} ≈ ×1,4) hebt das Mittel schon allein;
                 // −0,5 Blenden setzen das Mittel der Decke AUF den Stoff (Studio Zug 8: bei +0,25 sRGB 120,134,63 gegen 83,96,48)
+                // (B15d) das Licht der Kuppe trägt die Geometrie: das Kissen-Rauschen fällt aus dem Korn, Wedel und Spross sinken
+                // (σ 4,9 → 2,2 Streuungen, Mittel-Faktor ×1,41 → ×1,07: −0,5 → −0,1 Blenden), sonst lag Konfetti auf der Kuppe
                 const _korn = _T.exp2(
-                    _kissen
-                        .mul(_T.float(3.3))
-                        .add(_buckel.mul(_T.float(1.6)))
-                        .add(_wedel.mul(_T.float(2.8)))
-                        .add(_spross.mul(_T.float(1.5)))
-                        .sub(0.5)
+                    _buckel
+                        .mul(_T.float(1.6))
+                        .add(_wedel.mul(_T.float(1.2)))
+                        .add(_spross.mul(_T.float(0.8)))
+                        .sub(0.1)
                 );
                 // der Hohlschatten ist Sicht des Himmels, kein Stoff: er geht in die Himmels-Verdeckung (`hohl` → `mat.aoNode`)
                 // am Rand sieht die Flanke der Kuppe und der Grund an ihrem Fuß nur den halben Himmel (die Kuppe steht daneben)
