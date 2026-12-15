@@ -399,7 +399,7 @@
     // die Höhe der Küstenwand des Entwurfs (felswand: 29,9 E bei 1 E = 1 m), die Zeilen tragen dieselbe Kante wie die Spalten (0,3 m)
     // Das Netz läuft vom Grund vor der Wand (`grund` m, flach) über die Wand (`hoehe` − Rücken) in den Rücken (Radius `ruecken`):
     // der Kopf der Wand biegt nach hinten in die Fläche, keine Kante (die Küstenwand des Entwurfs endet oben als runder Rücken)
-    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 30, kachel: 1.35, neige: 0.45, grund: 12, ruecken: 5 }); // prettier-ignore
+    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 30, nx: 320, ny: 140, neige: 0.45, grund: 12, ruecken: 5 }); // prettier-ignore
     // DER ORT DER WAND (C14): die Wand des Studios ist die Wand eines ECHTEN Orts des Planeten der Welt — `art` „orogen“ (die
     // Turbidit-Folge des aktiven Orogens, gefaltet) oder „kraton“ (der Tafel-Sandstein, flach). Der Kern sucht ihn (`ortGestein` auf
     // `planetPunkt`, 2°-Raster, der nächste Land-Ort zum Anker der Heimat), die Frage des Orts (dieselben Griffe wie der Faden der Reise,
@@ -494,16 +494,14 @@
             Rk = FALTE.ruecken,
             Hw = FALTE.hoehe - Rk * (1 - Math.cos(beta)),
             lang = FALTE.grund + Hw + Rk * beta;
-        // der Weg der Welt (C14): das Netz trägt den Kachel-Schritt der Welt (≈ 1,35 m), die Bank (Rippe 1,35 + Kehle 0,66 m) trägt
-        // allein der Stoff als Relief (`_felsTiefeTSL`, Tatarchuk 2006) — kein feines Netz der Bühne, kein Zwilling des Bodens
-        const geo = new T.PlaneGeometry(FALTE.breite, lang, Math.round(FALTE.breite / FALTE.kachel), Math.round(lang / FALTE.kachel)); // prettier-ignore
+        const geo = new T.PlaneGeometry(FALTE.breite, lang, FALTE.nx, FALTE.ny);
         const p = geo.attributes.position;
         const n = p.count;
         const krumm = new Float32Array(n);
         const block = new Uint8Array(n);
         const teil = { bank: 0, hart: 0 };
         // die Kante des Netzes (m): Körper und Farbe tragen nur, was sie auflöst (C14, Nyquist)
-        const fuss = FALTE.kachel;
+        const fuss = FALTE.breite / FALTE.nx;
         let lo = Infinity,
             hi = -Infinity,
             hart = 0,
@@ -525,12 +523,11 @@
             const y = sw <= Hw ? sw : Hw + Rk * (Math.cos(th) - Math.cos(beta));
             const z0 = sw <= Hw ? FALTE.z - FALTE.neige * y : FALTE.z - FALTE.neige * Hw - Rk * (Math.sin(beta) - Math.sin(th)); // prettier-ignore
             const y1 = y + K.wandKoerper(NW, G, x, z0, y, Math.tan(th), null);
-            // die Bank liest der Kern nur für Maß und Farbe — die Lage der Ecke bleibt, wie die Kachel der Welt sie legt
-            const dz = K.felsWandZ(G, x, y1, z0, teil, fuss) * (th / beta);
+            const dz = K.felsWandZ(G, x, y1, z0, teil, fuss) * (th / beta); // der Rücken trägt die Bank, wo er steil ist
             if (dz < lo) lo = dz;
             if (dz > hi) hi = dz;
             hart += teil.hart;
-            p.setXYZ(i, x, y1, z0);
+            p.setXYZ(i, x, y1, z0 + dz);
             krumm[i] = 4 * teil.bank; // die Rippe ist konvex, die Kehle konkav — die Farbe liest die Krümmung
         }
         geo.computeVertexNormals();

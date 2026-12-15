@@ -18476,7 +18476,6 @@
         felsBankY,
         felsWandZ,
         felsWand: felsWandZO,
-        WAND,
         felsWandHaelt,
         felsWandHaeltSelbsttest,
         wandZonen,
