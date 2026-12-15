@@ -9866,9 +9866,11 @@
         // (Adduktion bis Kontakt; die Gelenkwinkel bleiben, die Schwere steht senkrecht auf ihrer Ebene) — vorher lag es gespreizt daneben
         function beinKette(b, d, alle) {
           const q = quer(b.u, d); const bot = q.bot, wid = q.wid, ax = q.ax;
-          const X0 = (lage(d.profil, b.u) - 0.55) * d.L, D0 = ax - bot * 0.5, rs = d.L * Math.sqrt(d.k);
+          // der Frischling (rund) setzt die Wurzel wie der Entwurf beinKette: an b.u selbst und auf 0,86 × Halbbreite (Foto bild.jpg:
+          // die Vorderläufe stehen unter der Schulter, nicht unter dem Profil-Ort) — das Alttier bleibt auf lage und liegeSenke
+          const X0 = (mischen(lage(d.profil, b.u), b.u, d.rund) - 0.55) * d.L, D0 = ax - bot * 0.5, rs = d.L * Math.sqrt(d.k);
           // die Wurzel liegt auf der Mitte des eingesunkenen Rumpfs (liegeSenke) — vorher auf der pauschalen 0,86 × Halbbreite
-          const yStart = wid - liegeSenke(q, d) + b.seite * wid * 0.22;
+          const yStart = mischen(wid - liegeSenke(q, d), wid * 0.86, d.rund) + b.seite * wid * 0.22;
           const paar = b.seite > 0 ? alle.find((a) => a.seite < 0 && Math.abs(a.u - b.u) < 0.1) : null;
           const pkt = [], rad = [];
           const n = b.weg.length;
@@ -10186,8 +10188,10 @@
           const nZiel = Math.max(0, Math.min(nEcht, budget, Math.floor(deckel)));
           const breiteEcht = 0.00015; // Borstenschaft 0.1–0.3 mm
           // Deckung bleibt, wenn weniger Haare gezeichnet werden (Cook u. a. 2007): der gezeichnete Schaft steht für die Strähne seiner
-          // nEcht/nZiel Nachbarn, nie breiter als sein halbes Haar lang — vorher hielt eine feste Kappe 2,5 mm, der Frischling deckte 0,28
-          const breite = breiteEcht * nEcht / Math.max(1, nZiel);
+          // nEcht/nZiel Nachbarn — aber nur, solange er unter einem Pixel liegt (Cook: was ein Pixel deckt, bleibt ganz): die Kappe ist
+          // die Strähne 2,5 mm oder das Pixel L/(1000 q), das Größere. Breiter zeichnete das Studio den Frischling aus der Nähe mit
+          // hellen Schuppen (Zug 41)
+          const breite = breiteEcht * nEcht / Math.max(1, nZiel), kappe = Math.max(0.0025, d.L / (1000 * q));
           const M = new Float32Array(nZiel * 16), farbe = new Float32Array(nZiel * 3);
           let n = 0, deck = 0;
           for (let k = 0; k < nZiel; k++) {
@@ -10210,7 +10214,7 @@
             const neig = 0.2 + R() * 0.22; // Haar liegt flach: 11–24° über der Haut
             const dir = norm([Fw[0] * Math.cos(neig) + Nn[0] * Math.sin(neig), Fw[1] * Math.cos(neig) + Nn[1] * Math.sin(neig), Fw[2] * Math.cos(neig) + Nn[2] * Math.sin(neig)]);
             const X = norm(kreuz(dir, Nn)), Zn = norm(kreuz(X, dir));
-            const l = lang * (0.7 + R() * 0.55), wbr = Math.min(breite * (0.75 + R() * 0.5), 0.5 * l), krumm = 0.25 + R() * 0.35;
+            const l = lang * (0.7 + R() * 0.55), wbr = Math.min(breite * (0.75 + R() * 0.5), kappe, l), krumm = 0.25 + R() * 0.35;
             matrix(M, n * 16, mal(X, wbr), mal(dir, l), mal(Zn, l * krumm), [Pp[0] - Nn[0] * 0.0003, Pp[1] - Nn[1] * 0.0003, Pp[2] - Nn[2] * 0.0003]);
             // das Haar in der Farbe seines Orts, je Schaft ±12 % Helligkeit: auf dem Rumpf das Kleid als FUNKTION an der Wurzel (u, v wie
             // baueLeib: fellTon → fellAm → kleid), nicht die Farbe des Netzes dazwischen — die Bänder des Frischlings tragen die Haare
@@ -10602,8 +10606,10 @@
           // fällt zuerst die Auflösung jeder Vorlage auf ihren Boden (die Deckung der Masse schlägt den Umriss des Einzelnen, Cook 2007),
           // dann die Zahl
           const rest = band - leib.dreiecke - nI(fliegen) * vt(vorlagen.fliege), bed = () => nI(eier) * vt(vorlagen.ei) + nI(maden) * vt(vorlagen.made);
-          if (bed() > 0.6 * rest) { vorlagen.ei = mit(eiVorlage(0), lpx.ei); vorlagen.made = mit(madenVorlage(0), lpx.made); }
-          const anteilI = Math.min(1, (0.6 * rest) / Math.max(1, bed()));
+          // 2/5 ist das Verhältnis des Entwurfs (Fell 1,09 M : Eier 0,71 M Dreiecke = 0,61 : 0,39) — vorher 3/5
+          const ANTEIL_INSEKTEN = 0.4;
+          if (bed() > ANTEIL_INSEKTEN * rest) { vorlagen.ei = mit(eiVorlage(0), lpx.ei); vorlagen.made = mit(madenVorlage(0), lpx.made); }
+          const anteilI = Math.min(1, (ANTEIL_INSEKTEN * rest) / Math.max(1, bed()));
           eier = deckeln(eier, anteilI);
           maden = deckeln(maden, anteilI);
           const haare = baueHaare(d, leib, q, R, (rest - nI(eier) * vt(vorlagen.ei) - nI(maden) * vt(vorlagen.made)) / 8);
