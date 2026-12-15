@@ -4051,11 +4051,12 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
 // die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`). Ein Faden ohne einen von ihnen trägt `geweckt` null.
 AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung", "Gezeit", "Lage"]);
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
-// Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
-AnazhRealm.DIRTY_IM_FLUG = 3;
+// Worker voraus — eingebaut wird je Takt höchstens EINER, der nächste fertige. Je Bahn des Satzes eine Kachel und eine vor:
+// mit 3 im Flug rechneten von sechs Bahnen nur drei (node 15.12.: L0 307 ms Bau, die Bahn ist rechen-gebunden, Rest < 2 %).
+AnazhRealm.DIRTY_IM_FLUG = Math.max(3, AnazhRealm.BODEN_BAHNEN + 1);
 // Das Fenster des Boden-Strom (`_tickVoxelChunkStreaming`, w14-strom-tempo): so viele Netze im Flug (`voxelMeshPending`, mit
-// dem Neubau-Takt) hält der Strom außerhalb des Ladeschirms höchstens — der Faden baut FIFO, das Fenster hält seine Reihe frisch.
-AnazhRealm.BODEN_IM_FLUG = 4;
+// dem Neubau-Takt) hält der Strom außerhalb des Ladeschirms höchstens — je Bahn eines und eines vor, die Reihe bleibt frisch.
+AnazhRealm.BODEN_IM_FLUG = Math.max(4, AnazhRealm.BODEN_BAHNEN + 1);
 // DIE VORLÄUFIGE SÄULE (`_saeuleVorlaeufig`): so viele Ecken trägt ihr Rand — die Kante des Vielecks liegt bei r = 3,5 m höchstens
 // r · (1 − cos(π / 16)) = 7 cm innerhalb des Kreises, dessen Krone der Boden-Leser liest. Wirts-Auflösung.
 AnazhRealm.SAEULE_ECKEN = 16;
