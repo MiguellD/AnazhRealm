@@ -9484,7 +9484,7 @@
             mitte.push(cy);
           }
           const zH = ort.get(T.legHL)[2];
-          P.fellLauf = { oben: linRgb(fellFarbe(Pt, M, 0, M.sY, zH, 'legHL')), unten: linRgb(fellFarbe(Pt, M, 0, 0, zH, 'hlC')), schwanz: linRgb(fellFarbe(Pt, M, 0, M.sY, zmin, 'tailRoot')), ohr: linRgb(fellFarbe(Pt, M, 0, M.sY, zKopf, 'earL')) };
+          P.fellLauf = { oben: linRgb(fellFarbe(Pt, M, 0, M.sY, zH, 'legHL')), unten: linRgb(fellFarbe(Pt, M, 0, 0, zH, 'hlC')), schwanz: linRgb(fellFarbe(Pt, M, 0, M.sY, zmin, 'tailRoot')) };
           const rumpfU = P.u.map((u, j) => (u >= 0.175 && u <= 0.65 ? mitte[j] : null)).filter((v) => v != null), cRef = rumpfU.reduce((a, b) => a + b, 0) / rumpfU.length;
           P.achse = mitte.map((m) => (m - cRef) / Lt);
           return { B, P, lauf, leib, Lt, zmin, cRef, schnitt, ort };
@@ -9659,12 +9659,16 @@
           const du = (u - 0.872) * d.L / (0.0075 * sL), dp = (phi - 1.0) * r / (0.0033 * sL);
           const e2 = du * du + dp * dp;
           if (e2 < 9) { MK.ein += -0.0021 * sL * Math.exp(-1.6 * e2) + 0.0009 * sL * Math.exp(-(((Math.sqrt(e2) - 1.15) / 0.38) ** 2)); if (e2 < 0.55) MK.stoff = 4; if (e2 < 2.4) MK.kahl = true; }
-          if (u > 0.85) {
+          // die Maulspalte der Wiederkäuer endet im vorderen Drittel des Kopfs (Mundwinkel über dem ersten Prämolaren, ≈ 0,37
+          // der Kopflänge hinter der Nase; Habermehl 1985) — über die ganze Länge vom Auge bis zur Nase las sie sich als Schnabel
+          if (u > 0.9) {
             const pm = 2.3 - 0.9 * (u - 0.87), dist = (phi - pm) * r;
-            const w = glatt(0.858, 0.888, u);
+            const w = glatt(0.915, 0.94, u);
             MK.ein += -0.0017 * sL * Math.exp(-((dist / (0.0013 * sL)) ** 2)) * w;
             if (Math.abs(dist) < 0.0011 * sL && w > 0.5) MK.stoff = 5;
           }
+          // der Nasenspiegel (Rhinarium): nackte, dunkle, feuchte Haut über Spitze und Seiten der Nase, das Kinn bleibt behaart
+          if (u > 0.972 && Math.cos(phi) > -0.35 && MK.stoff === 0) { MK.stoff = 2; MK.kahl = true; }
           return MK;
         }
         function leibPunkt(u, phi, d, o) {
@@ -9886,22 +9890,42 @@
           const sw = [[o.x, o.y, o.z]];
           for (let i = 1; i <= 5; i++) { const t = i / 5; sw.push([o.x - 0.075 * d.L * t, mischen(o.y, 0.003, glatt(0, 0.5, t)), o.z + 0.05 * d.L * Math.sin(t * 2.6)]); }
           rohr(m, sw, [0.016 * d.L, 0.012 * d.L, 0.009 * d.L, 0.007 * d.L, 0.005 * d.L, 0.003 * d.L], Math.round(16 * q) + 4, Math.round(12 * q) + 5, () => ({ ton: 0.12, stoff: 0, lang: d.haarLang * 0.6, u: -1, fa: d.profil.fellLauf.schwanz }));
-          // Ohr: dünne, gewölbte Knorpelplatte, zwei Häute (außen Fell, innen rosig)
-          const F0 = flaeche(0.8, 0.42, d), tu = F0.tu, N0 = F0.n;
-          // Seitenlage: das obere Ohr klappt unter seinem Gewicht flach auf Nacken und Wange
-          const nA_ = norm([N0[0] * 0.5, N0[1] * 0.5 + 1, N0[2] * 0.5]);
-          const tq = skalar(tu, nA_), dirE = norm([-(tu[0] - nA_[0] * tq), -(tu[1] - nA_[1] * tq), -(tu[2] - nA_[2] * tq) - 0.35]);
-          const wE = norm(kreuz(nA_, dirE));
-          const le = 0.13 * d.L * Math.sqrt(d.k), we = 0.072 * d.L * Math.sqrt(d.k), th = 0.0007 * sL;
-          const basis = [F0.p[0] - N0[0] * 0.002, F0.p[1] - N0[1] * 0.002, F0.p[2] - N0[2] * 0.002];
-          for (const seite of [1, -1]) {
-            gitter(m, Math.round(26 * q) + 5, Math.round(22 * q) + 5, false, (a, bb) => {
-              const b = bb * 2 - 1, wa = we * Math.pow(1 - a, 0.85) * (1 - 0.15 * a), cup = 0.16 * we * (1 - b * b) * (1 - a * 0.5);
-              const fall = 0.0; const hebe = 0.006 * sL * Math.sin(Math.PI * a) * (1 - 0.5 * b * b); // Ohr wölbt sich über dem Nacken
-              const P = [0, 0, 0];
-              for (let k = 0; k < 3; k++) P[k] = basis[k] + dirE[k] * le * a + wE[k] * b * wa + nA_[k] * (-cup + hebe + seite * th);
-              punkt(m, P, mal(nA_, seite), seite > 0 ? 0.22 : 0.6, seite > 0 ? 6 : 3, dirE, seite > 0 ? d.haarLang * 0.4 : 0, a, b, d.profil.fellLauf.ohr);
-            });
+          // DIE LAUSCHER: das Blatt des Cerviden-Ohrs (Länge ≈ 0,6 der Kopflänge, Breite ≈ 0,55 der Länge, am breitesten bei 0,4,
+          // die Wurzel zur Röhre gerollt; Habermehl 1985) — im Tod erschlafft der Ohrmuskel, beide Ohren legen sich nach hinten:
+          // das obere über den Nacken und sinkt mit der Spitze auf den Boden, das untere liegt flach am Boden, die Innenseite nach
+          // oben; gespreizt wie ein V (der Winkel zur Kopfachse oben 20°, unten 45°). Vorher stand EIN Dreieck als Segel senkrecht
+          // zum Rücken und las sich als Kamm
+          leibPunkt(0.83, 0, d, _B); leibPunkt(0.96, 0, d, _C);
+          const hA = norm([_C.cx - _B.cx, 0, _C.cz - _B.cz]); // die Kopfachse, Poll → Nase, in der Bodenebene
+          const dA = norm([hA[2], 0, -hA[0]]).map((v, i, w) => v * (skalar(w, [_B.x - _B.cx, 0, _B.z - _B.cz]) < 0 ? -1 : 1)); // zum Rücken
+          const le = 0.13 * d.L * Math.sqrt(d.k), we = 0.072 * d.L * Math.sqrt(d.k), th = 0.0007 * sL, nE = Math.round(18 * q) + 5;
+          const randDunkel = (a, b) => 1 - 0.5 * glatt(0.75, 1, Math.max(Math.abs(b), a)); // der dunkle Saum und die Spitze
+          for (const [phiW, beta, oben] of [[0.42, 0.35, true], [-0.42, 0.8, false]]) {
+            const F0 = flaeche(0.8, phiW, d), N0 = F0.n;
+            const dirE = norm([-hA[0] * Math.cos(beta) + dA[0] * Math.sin(beta), 0, -hA[2] * Math.cos(beta) + dA[2] * Math.sin(beta)]);
+            const nA_ = [0, 1, 0], wE = norm(kreuz(nA_, dirE)), y0 = F0.p[1] - N0[1] * 0.002, yB = 0.0025 * sL;
+            const basis = [F0.p[0] - N0[0] * 0.002, 0, F0.p[2] - N0[2] * 0.002];
+            // die Ohr-Außenseite trägt das Fell des Genicks, und das ist der dunkelste Ring der Station (Gegenschattierung, Thayer 1909)
+            let fa = null;
+            for (let k = 0; k < 12; k++) {
+              const c = fellAm(d.profil, 0.8, (k / 12) * 2 * Math.PI, [0, 0, 0]);
+              if (!fa || c[0] + c[1] + c[2] < fa[0] + fa[1] + fa[2]) fa = c;
+            }
+            for (const seite of [1, -1]) {
+              // die Seite, die nach oben schaut: am oberen Ohr die Außenseite (Fell), am unteren die Innenseite (helle Haut, weiße Haare)
+              const aussen = oben ? seite > 0 : seite < 0;
+              gitter(m, nE, nE, false, (a, bb) => {
+                const b = bb * 2 - 1, wa = we * (0.3 + 0.7 * Math.sin(Math.PI * Math.pow(a, 0.72))) * Math.sqrt(1 - a * a * a * a);
+                const cup = 0.18 * we * (1 - b * b) * (1 - 0.6 * a) * (oben ? 1 : -0.4);
+                // das obere Ohr sinkt mit der Länge vom Nacken auf den Boden, das untere liegt auf ihm
+                const y = oben ? mischen(y0, yB, glatt(0.1, 0.85, a)) : yB;
+                const P = [0, 0, 0];
+                for (let k = 0; k < 3; k++) P[k] = basis[k] + dirE[k] * le * a + wE[k] * b * wa + nA_[k] * (-cup + seite * th);
+                P[1] += y;
+                const s = aussen ? randDunkel(a, b) * 0.85 : 1;
+                punkt(m, P, mal(nA_, seite), aussen ? 0.22 : 0.6, aussen ? 6 : 3, dirE, aussen ? d.haarLang * 0.4 : d.haarLang * 0.15, a, b, [fa[0] * s, fa[1] * s, fa[2] * s]);
+              });
+            }
           }
           const f = fertig(m);
           // Umgebungsverdeckung: Bodennähe und Unterseite (Halbraum-Näherung)
@@ -9922,7 +9946,7 @@
         }
 
         // ---------- Schicht: Fell (Haare als Instanzen, entlang des Haarstrichs) ----------
-        function baueHaare(d, leib, q, R) {
+        function baueHaare(d, leib, q, R, deckel = Infinity) {
           const P = leib.position, N = leib.normal, I = leib.index, FL = leib.fl, LA = leib.lang, FA = leib.farbe;
           const nt = I.length / 3, cum = new Float64Array(nt); let A = 0;
           for (let t = 0; t < nt; t++) {
@@ -9938,7 +9962,7 @@
           }
           const nEcht = Math.round(d.p.haarDichte * A * 1e4);
           const budget = Math.round(420000 * Math.min(q * q, 1.4));
-          const nZiel = Math.min(nEcht, budget);
+          const nZiel = Math.max(0, Math.min(nEcht, budget, Math.floor(deckel)));
           const breiteEcht = 0.00015; // Borstenschaft 0.1–0.3 mm
           const breite = Math.min(0.0025, breiteEcht * nEcht / Math.max(1, nZiel)); // Deckung bleibt, wenn weniger Haare gezeichnet werden
           const M = new Float32Array(nZiel * 16), farbe = new Float32Array(nZiel * 3);
@@ -9991,6 +10015,23 @@
           return { s, bleibt: 1 / (s * s) };
         }
 
+        // DER DECKEL der Insekten (Cook et al. 2007, derselbe Satz): über dem Band bleibt jede 1/u-te Instanz gleichmäßig verteilt,
+        // ihre Dicke wächst um 1/u (höchstens 2 ×, die Spanne der Larvenlängen 8–17 mm), die gedeckte Fläche der Masse bleibt
+        function deckeln(S, u) {
+          if (!S || u >= 1 || !S.n) return S;
+          const k = Math.max(1, Math.floor(S.n * u)), s = Math.min(2, S.n / k), M = new Float32Array(k * 16), wahl = [];
+          for (let j = 0; j < k; j++) {
+            const i = Math.floor(((j + 0.5) * S.n) / k), o = i * 16;
+            M.set(S.matrizen.subarray(o, o + 16), j * 16);
+            for (const c of [0, 1, 2, 8, 9, 10]) M[j * 16 + c] *= s;
+            wahl.push(i);
+          }
+          const T = Object.assign({}, S, { matrizen: M, n: k, gedeckelt: s });
+          if (S.leer) T.leer = Float32Array.from(wahl, (i) => S.leer[i]);
+          if (S.laengen) T.laengen = wahl.map((i) => S.laengen[i]);
+          return T;
+        }
+
         function baueEier(d, q, R) {
           const proOrt = ORTE.map(() => []);
           for (const g of d.gelege) proOrt[g.ort].push(g);
@@ -10024,8 +10065,8 @@
                 const dir = norm([t[0] + F.n[0] * tilt, t[1] + F.n[1] * tilt, t[2] + F.n[2] * tilt]);
                 const X = norm(kreuz(dir, F.n)), Z = norm(kreuz(X, dir));
                 const lang = 0.0013 * (0.93 + R() * 0.14) * L8.s, dick = 0.00032 * (0.9 + R() * 0.2) * (hatched ? 0.62 : 1) * L8.s;
-                // wie bei den Maden: unter 2 px Dicke zeigt der Haufen nur seine oberste Lage, die Eier darunter fallen
-                if (dick < (2 * d.L) / (1000 * q) && hmax - hoehe > dick) continue;
+                // wie bei den Maden: der dichte Haufen zeigt nur seine oberste Lage, die Eier darunter deckt sie in jeder Nähe
+                if (hmax - hoehe > dick) continue;
                 matrix(M, n * 16, mal(X, dick), mal(dir, lang), mal(Z, dick * (hatched ? 0.6 : 1)), [F.p[0] + F.n[0] * hoehe, F.p[1] + F.n[1] * hoehe, F.p[2] + F.n[2] * hoehe]);
                 leer[n] = hatched ? 1 : 0; if (hatched) geschlüpft++; n++;
               }
@@ -10045,9 +10086,9 @@
             const o = ORTE[g.ort], len = d.madenLaenge(g.gs), dia = len * 0.2;
             const nO = proOrt[g.ort];
             const Rm = Math.sqrt(nO * len * dia / (0.75 * Math.max(1, Math.min(4, len / 0.004))) / Math.PI) * 1.2 + 0.004;
-            // die Larve ist ein Strich: sie bleibt ganz, solange ihre DICKE einen Pixel deckt; unter 2 px Dicke sieht das Auge
-            // von der Masse nur die oberste Lage, die Lagen darunter fallen (sie deckten im Bild nichts)
-            const L8 = lichten(d, q, anteil, dia), Lg = Math.min(3, len / 0.004), deckt = dia * L8.s < (2 * d.L) / (1000 * q);
+            // die Larve ist ein Strich: sie bleibt ganz, solange ihre DICKE einen Pixel deckt; von der Masse sieht das Auge nur
+            // die oberste Lage, die Lagen darunter fallen (sie deckten im Bild nichts)
+            const L8 = lichten(d, q, anteil, dia), Lg = Math.min(3, len / 0.004);
             for (let e = 0; e < EI_JE_GELEGE * 0.8; e++) {
               if (R() > L8.bleibt) continue;
               const rr = Rm * Math.sqrt(R()), ww = R() * Math.PI * 2;
@@ -10058,7 +10099,7 @@
               const dir = norm([t[0] - F.n[0] * kopfab, t[1] - F.n[1] * kopfab, t[2] - F.n[2] * kopfab]);
               const X = norm(kreuz(dir, F.n)), Z = norm(kreuz(X, dir));
               const l = len * (0.85 + R() * 0.3) * L8.s, lage = R() * Lg * dia;
-              if (deckt && lage < (Lg - 1) * dia) continue;
+              if (lage < (Lg - 1) * dia) continue; // die oberste Lage deckt die Masse (Packung 0,75 über Rm), in jeder Nähe
               const m16 = new Float32Array(16);
               matrix(m16, 0, mal(X, l * 0.2), mal(dir, l), mal(Z, l * 0.2), [F.p[0] + F.n[0] * (lage + dia * 0.4), F.p[1] + F.n[1] * (lage + dia * 0.4), F.p[2] + F.n[2] * (lage + dia * 0.4)]);
               M.push(m16); laengen.push(l); n++;
@@ -10303,24 +10344,47 @@
           const d = derive(p);
           const q = klemm(naehe / 1000, 0.04, 1.5);
           const R = zufall(p.saat);
-          const leib = baueLeib(d, q);
-          const haare = baueHaare(d, leib, q, R);
-          const eier = baueEier(d, q, R);
-          const maden = baueMaden(d, q, R);
+          // DAS BAND DES WERKS: der Leichnam zeichnet nie mehr Dreiecke als 1,22 × das lebende Tier derselben Gattung (LEBEND_DREIECKE);
+          // der Leib trägt höchstens die Hälfte, das Fell den Rest — der Haar-Deckel schneidet die Instanzen, die Breite hält die Deckung
+          const band = WERK_BAND * LEBEND_DREIECKE;
+          let leib = baueLeib(d, q);
+          if (leib.dreiecke > 0.5 * band) leib = baueLeib(d, q * Math.sqrt((0.5 * band) / leib.dreiecke) * 0.95);
+          let eier = baueEier(d, q, R);
+          let maden = baueMaden(d, q, R);
           const fliegen = baueFliegen(d, q, R);
           const boden = nurWerk ? null : baueBoden(d, q);
           const kruemel = nurWerk ? null : baueKruemel(d, q, R);
           const streu = nurWerk ? null : baueStreu(d, q, R);
           const px = (1000 * q) / d.L, madeL = maden.laengen.reduce((a, l) => Math.max(a, l), 0);
           const lpx = { ei: 0.0014 * eier.s * px, made: madeL * px, fliege: 0.0101 * px }, mit = (v, l) => Object.assign(v, { lpx: l });
-          return { d, q, schichten: { boden, kruemel, streu, leib, haare, eier, maden, fliegen },
-            vorlagen: { haar: haarVorlage(), ei: mit(eiVorlage(lpx.ei), lpx.ei), made: mit(madenVorlage(lpx.made), lpx.made), fliege: mit(fliegenVorlage(lpx.fliege), lpx.fliege), fluegel: fluegelVorlage(), kruemel: nurWerk ? null : kruemelVorlage(p.saat) } };
+          const vorlagen = { haar: haarVorlage(), ei: mit(eiVorlage(lpx.ei), lpx.ei), made: mit(madenVorlage(lpx.made), lpx.made), fliege: mit(fliegenVorlage(lpx.fliege), lpx.fliege), fluegel: fluegelVorlage(), kruemel: nurWerk ? null : kruemelVorlage(p.saat) };
+          // die Dreiecke, die das Werk zeichnet: Leib + je Instanz ihre Vorlage (das Haar 8) — der Nerv der Auflösung liest sie
+          const nI = (s) => (s && s.n) || 0, vt = (v) => v.index.length / 3;
+          // die Insekten tragen bis 3/5 des Rests über dem Leib, Eier und Maden nach ihrem Bedarf; das Fell nimmt, was bleibt (es liegt
+          // bis 220 Grad-Tage auf dem Leib, Payne 1965, und fällt nie für die Maden aus dem Bild). Reicht der Anteil nicht,
+          // fällt zuerst die Auflösung jeder Vorlage auf ihren Boden (die Deckung der Masse schlägt den Umriss des Einzelnen, Cook 2007),
+          // dann die Zahl
+          const rest = band - leib.dreiecke - nI(fliegen) * vt(vorlagen.fliege), bed = () => nI(eier) * vt(vorlagen.ei) + nI(maden) * vt(vorlagen.made);
+          if (bed() > 0.6 * rest) { vorlagen.ei = mit(eiVorlage(0), lpx.ei); vorlagen.made = mit(madenVorlage(0), lpx.made); }
+          const anteilI = Math.min(1, (0.6 * rest) / Math.max(1, bed()));
+          eier = deckeln(eier, anteilI);
+          maden = deckeln(maden, anteilI);
+          const haare = baueHaare(d, leib, q, R, (rest - nI(eier) * vt(vorlagen.ei) - nI(maden) * vt(vorlagen.made)) / 8);
+          vorlagen.werk = { dreiecke: leib.dreiecke + haare.n * 8 + nI(eier) * vt(vorlagen.ei) + nI(maden) * vt(vorlagen.made) + nI(fliegen) * vt(vorlagen.fliege), band };
+          return { d, q, schichten: { boden, kruemel, streu, leib, haare, eier, maden, fliegen }, vorlagen };
         }
+        // das lebende Reh der Bühne (Ofen der Welt, Stufe 0, Studio tetrapoda 15.12.) zeichnet 56 191 Dreiecke in 13 Netzen; der
+        // Leichnam derselben Gattung darf 22 % mehr tragen (das Band des Koordinators: Haut + Fell + Insekten über dem lebenden Leib)
+        const LEBEND_DREIECKE = 56191, WERK_BAND = 1.22;
         // DER NERV DER AUFLÖSUNG: eine Vorlage trägt nie mehr Dreiecke, als ihre größte Instanz Pixel deckt (lpx², Karis 2021, Nanite:
         // ≈ 1 Dreieck je Pixel), über dem Boden ihrer kleinsten Form — ein Grund bei Bruch, sonst null; die Böden rechnet er einmal
         let vorlageBoden = null;
         function vorlageHaelt(vorlagen) {
           if (!vorlageBoden) vorlageBoden = { ei: eiVorlage(0).index.length / 3, made: madenVorlage(0).index.length / 3, fliege: fliegenVorlage(0).index.length / 3 };
+          // und das ganze Werk bleibt im Band 1,22 × lebendes Tier (WERK_BAND · LEBEND_DREIECKE)
+          const w = vorlagen && vorlagen.werk;
+          if (!w || !(w.dreiecke >= 0)) return 'Werk ohne Dreieck-Zahl';
+          if (w.dreiecke > w.band) return 'Werk ' + w.dreiecke + ' Dreiecke > Band ' + Math.round(w.band) + ' (' + WERK_BAND + ' × lebendes Tier ' + LEBEND_DREIECKE + ')';
           for (const k of ['ei', 'made', 'fliege']) {
             const v = vorlagen && vorlagen[k];
             if (!v || !(v.lpx >= 0)) return 'Vorlage ' + k + ' ohne Pixel-Länge';

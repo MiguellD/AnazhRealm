@@ -3651,6 +3651,8 @@ if (V) {
     const reh10 = { ...Zs.szene(), gattung: "reh", masse: 22, temperatur: 17, stunden: 240 };
     const Bv = Zs.build(reh10, 200, true), voll = Object.assign(Zs.eiVorlage(), { lpx: 1 });
     check("Nerv Auflösung: Mutante „Vorlage voll“ → feuert", typeof Zs.vorlageHaelt({ ...Bv.vorlagen, ei: voll }) === "string");
+    // DAS BAND DES WERKS (1,22 × lebendes Reh, 56 191 Dreiecke): Mutante „Band doppelt“ (das Werk zählt zweimal das Band) → feuert
+    check("Nerv Werk-Band: Mutante „Band doppelt“ → feuert", typeof Zs.vorlageHaelt({ ...Bv.vorlagen, werk: { ...Bv.vorlagen.werk, dreiecke: 2 * Bv.vorlagen.werk.band } }) === "string");
     // DER NERV DES LEIBS (Jaccard 1901; Payne 1965: Tag 0 frisch = das lebende Tier): Mutante „Leib platt“ (Querschnitt halb) → feuert
     const Gl = Zs.gattungLeib("reh"), platt = (v) => v * 0.5;
     check("Nerv Leib: Mutante „Leib platt“ → feuert", typeof Zs.leibHaelt({ ...Gl, profil: { ...Gl.profil, strahl: Gl.profil.strahl.map((R) => R.map(platt)) } }) === "string");
