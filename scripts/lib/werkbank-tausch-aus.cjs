@@ -50,6 +50,28 @@ function zugGanz(bleibt, faellt = [], gefallen = null) {
     }
     return aus;
 }
+// (platz8, A134; OMEN 15.12. 05:01–05:15: platz4s kalter Zug trug gelaende-core.js über platz5s heißen Zug aus Akt 10367, die Geschichte
+// nach dem Laden ließ dessen gelaende-core.js still aus — die kalte Fracht lädt es schon — und spielte feld-leben.js ohne ihn) DER
+// ÜBERDECKTE ZUG VOR DEM LADEN (rein): ein Akt, von dem eine Datei jetzt ein ANDERER Autor trägt (ein späterer Tausch, die kalte Fracht),
+// steht nach dem Laden nie halb — sein Zug (alles, was sein Autor an der Tür hält, wie `zugSperre`) fällt ganz (`zugGanz` … `gefallen`),
+// sein Macher tauscht neu. Der eigene zweite Tausch überdeckt nie. Band: Gray & Reuter 1993 (N von N oder 0 von N). `tausch` die Liste
+// der Tausche, `fracht` die kalte Fracht → Map nr → Grund · Mutante „je Datei“: der Stand bis hier
+function zugUeberdeckt(tausch, fracht, mutante = null) {
+    const aus = new Map();
+    if (mutante === "je Datei") return aus;
+    const klein = (x) => String(x || "").toLowerCase();
+    const T = (tausch || []).filter((t) => t && t.nr != null);
+    const letzt = new Map((tausch || []).map((t) => [t.datei, t]));
+    const wer = new Map();
+    for (const t of T) {
+        const k = fracht && fracht.get(t.datei);
+        const l = letzt.get(t.datei);
+        const ueber = k && k.nr !== t.nr && klein(k.autor) !== klein(t.autor) ? `${k.autor} (kalte Fracht, Akt ${k.nr})` : l && l.nr != null && l.nr !== t.nr && klein(l.autor) !== klein(t.autor) ? `${l.autor} (Akt ${l.nr})` : null; // prettier-ignore
+        if (ueber && !wer.has(klein(t.autor))) wer.set(klein(t.autor), `${t.datei} aus Akt ${t.nr} von ${t.autor} trägt jetzt ${ueber}`);
+    }
+    for (const t of T) if (wer.has(klein(t.autor)) && !aus.has(t.nr)) aus.set(t.nr, wer.get(klein(t.autor)));
+    return aus;
+}
 // DER NERV DES HALBEN ZUGS (ankunft2 A23, still bis zum Bruch; O(n) auf der Wahl, die die Geschichte ohnehin rechnet): spielt ein Akt,
 // von dem eine Datei fiel, steht die Welt nach dem Laden in zwei Ständen eines Zugs — Schwelle 0 Dateien (Gray & Reuter 1993: eine
 // Transaktion ist N von N oder 0 von N). → null | Text mit Akt, Dateien und Täter
@@ -84,21 +106,32 @@ function zugHalbLebtNerv(liste) {
 }
 // der Haken des Seiten-Servers (`statikServer({ wandle })`): je Pfad die Fracht, solange die Linie die Datei nicht bewegte, sonst der Text
 // des Baums. `mutante` „ohne Fracht“: der Server liefert immer den Baum (der Selbsttest fällt an ihr)
-const kaltFrachtWandle = (fracht, linie, mutante = null) => (p, roh) => {
-    const e = mutante === "ohne Fracht" ? null : fracht.get(String(p).replace(/^\/+/, ""));
-    return e && (linie(String(p).replace(/^\/+/, "")) || null) === e.amKopf ? Buffer.from(e.text, "utf8") : roh;
+// (platz8, A134; OMEN 15.12. Akt 10367 → 10372: platz5 trug gelaende-core.js mit `lavaStrom` heiß, nach der Schau trug
+// `globalThis.__gelaendeCore` wieder den Kern der Linie, feld-leben.js rief `G.lavaStrom` — 2 417 Würfe, ein Neu-Laden) DIE STEHENDE WELT
+// LIEFERT, WAS SIE TRÄGT: bis hier lieferte der Server jedem frischen Abruf eines heiß getauschten Moduls (ein Faden, ein `?v=`-Import,
+// ein Pfad nach Schau oder Uhr-Sprung) die Linie oder eine alte Fracht. `heiss()` → die Map datei → Text der stehenden Welt (`weltTraegt`),
+// null, solange die Seite lädt — dann gilt die Fracht. Band: Vite/webpack HMR (nach einem Update liefert der Dev-Server jedem Abruf das
+// neue Modul, 0 alte Antworten) · RFC 9111 §4 (eine gespeicherte Antwort gilt nur, solange sie der Quelle gleicht). Mutante „Linie im
+// Fenster“: der Stand bis hier
+const kaltFrachtWandle = (fracht, linie, mutante = null, heiss = null) => (p, roh) => {
+    const d = String(p).replace(/^\/+/, "");
+    const h = heiss && mutante !== "Linie im Fenster" ? heiss() : null;
+    if (h && h.has(d)) return Buffer.from(h.get(d), "utf8");
+    const e = mutante === "ohne Fracht" ? null : fracht.get(d);
+    return e && (linie(d) || null) === e.amKopf ? Buffer.from(e.text, "utf8") : roh;
 };
 // DER RAND DER SEITE (A103): liefert eine fremde Seite (ECHT, save-server) die Welt, hört der Server der Tür keine Anfrage — die Fracht
 // steht dann am Netz-Rand der Seite (CDP Fetch.requestPaused → fulfillRequest, wie Chrome „Local Overrides“), dieselbe EINE Quelle
 // `kaltFrachtWandle`. Muster: je Fracht-Datei `*/<datei>*`; die Antwort: der Text oder null (die Anfrage läuft weiter). `mutante`
 // „ohne Rand“: der Rand liefert nie (der 404 des Bauers an der OMEN, 13.12.)
-const frachtRandMuster = (fracht) => [...fracht.keys()].map((d) => ({ urlPattern: `*/${d}*`, requestStage: "Request" }));
-const frachtRand = (fracht, linie, url, mutante = null) => {
+const frachtRandMuster = (fracht, traegt = null) => [...new Set([...fracht.keys(), ...(traegt ? traegt.keys() : [])])].map((d) => ({ urlPattern: `*/${d}*`, requestStage: "Request" })); // prettier-ignore
+const frachtRand = (fracht, linie, url, mutante = null, heiss = null) => {
     if (mutante === "ohne Rand") return null;
     let p = "";
     try { p = decodeURIComponent(new URL(url).pathname); } catch { return null; } // prettier-ignore
-    const d = [...fracht.keys()].find((k) => p === `/${k}` || p.endsWith(`/${k}`));
-    return d ? kaltFrachtWandle(fracht, linie)(d, null) : null;
+    const h = heiss ? heiss() : null;
+    const d = [...fracht.keys(), ...(h ? h.keys() : [])].find((k) => p === `/${k}` || p.endsWith(`/${k}`));
+    return d ? kaltFrachtWandle(fracht, linie, mutante, heiss)(d, null) : null;
 };
 // DER RÜCKTAUSCH JE DATEI (werk29; Akt 2153 an der 4496: `tausch phyto-wald.js --zurueck` nahm das ganze Buch phyto samt dem fremden
 // foundry-core.js von fell2 zurück): eine genannte Datei → nur sie (und ihre Mitreisenden); ein genannter Kern → nur seine Dateien, deren
@@ -167,7 +200,8 @@ async function kaltTauschSelbsttest(mutante = null) {
     const neu = "var __foundryCore = 1;\nconst ZEHE = 2; // die Zehe neben der Haut\n";
     const s = kaltFrachtSetzen(fracht, { "foundry-core.js": neu }, { autor: "fell2", nr: 2158, baum: "AnazhRealm-nerv", grund: "phyto: sein Zustand reist nicht", linie, blob }); // prettier-ignore
     if (s.gesetzt.join() !== "foundry-core.js") f.push(`die Fracht: ${JSON.stringify(s)}`);
-    const server = WB.statikServer({ root, wandle: kaltFrachtWandle(fracht, linie, mutante) });
+    const heiss = { an: null };
+    const server = WB.statikServer({ root, wandle: kaltFrachtWandle(fracht, linie, mutante, () => heiss.an) });
     await server.lausche(0);
     const hol = (p) => new Promise((ja) => http.get(`http://127.0.0.1:${server.address().port}/${p}`, (res) => { const t = []; res.on("data", (c) => t.push(c)); res.on("end", () => ja(Buffer.concat(t))); }).on("error", () => ja(Buffer.alloc(0)))); // prettier-ignore
     try {
@@ -175,6 +209,25 @@ async function kaltTauschSelbsttest(mutante = null) {
         if (b1 !== blob("foundry-core.js", neu)) f.push(`die Seite lädt foundry-core.js als ${b1.slice(0, 8)}, der Tausch trug ${blob("foundry-core.js", neu).slice(0, 8)}`); // prettier-ignore
         const w = await hol("index.html");
         if (!w.length || werkBlob(w) === b1) f.push("eine Datei ohne Fracht kommt nicht aus dem Baum");
+        // (platz8, A134) die stehende Welt liefert, was sie trägt: ein frischer Abruf eines heiß getauschten Moduls (`?v=`) kommt aus
+        // `weltTraegt`, nie aus der Linie — am Server der Tür und am Rand der ECHT-Seite; solange die Seite lädt, gilt der Baum
+        const HT = "<!-- die Welt trägt mich heiß -->\n";
+        heiss.an = new Map([["index.html", HT]]);
+        const hh = await hol("index.html?v=2");
+        if (hh.toString("utf8") !== HT) f.push(`ein frischer Abruf des heiß getauschten index.html liefert ${werkBlob(hh).slice(0, 8)}, die Welt trägt ${blob("index.html", HT).slice(0, 8)}`); // prettier-ignore
+        const rh = frachtRand(fracht, linie, "http://localhost:4312/index.html?v=3", mutante, () => heiss.an);
+        if (!rh || rh.toString("utf8") !== HT) f.push("der Rand der ECHT-Seite liefert das heiß getauschte Modul nicht");
+        if (!frachtRandMuster(fracht, heiss.an).some((m) => m.urlPattern === "*/index.html*")) f.push("das Muster des Rands fehlt dem heiß getauschten Modul");
+        heiss.an = null;
+        if (werkBlob(await hol("index.html")) !== werkBlob(w)) f.push("solange die Seite lädt, liefert der Server nicht den Baum");
+        // (platz8, A134) der überdeckte Zug: platz4s kalte Fracht trägt gelaende-core.js aus platz5s Akt 10367 → platz5s ganzer Zug (auch
+        // sein eigener zweiter Tausch 10368) fällt vor dem Laden, platz7 bleibt; die Wahl spielt feld-leben.js nie ohne den Kern
+        const U = [{ nr: 10367, autor: "platz5", datei: "gelaende-core.js" }, { nr: 10367, autor: "platz5", datei: "stamm/feld-leben.js" }, { nr: 10368, autor: "platz5", datei: "stamm/feld-leben.js" }, { nr: 10369, autor: "platz7", datei: "x.js" }, { nr: null, autor: "laden", datei: "x.js" }]; // prettier-ignore
+        const ue = zugUeberdeckt(U, new Map([["gelaende-core.js", { autor: "platz4", nr: 10371 }]]), mutante);
+        if ([...ue.keys()].join() !== "10367,10368" || !/platz4/.test(ue.get(10368) || "")) f.push(`der überdeckte Zug: ${JSON.stringify([...ue])}`);
+        const G = [{ nr: 10368, autor: "platz5", datei: "stamm/feld-leben.js", blob: "f6", amKopf: "f0" }, { nr: 10369, autor: "platz7", datei: "x.js", blob: "x7", amKopf: "x0" }]; // prettier-ignore
+        const wg = geschichteWahl(G, { linie: (d) => (d === "x.js" ? "x0" : "f0"), gefallen: new Set(ue.keys()) });
+        if (wg.spielen.map((g) => g.datei).join() !== "x.js") f.push(`die Geschichte spielt den überdeckten Zug halb: ${wg.spielen.map((g) => g.datei).join()}`);
         // (A103) ein Modul, das der Baum der Tür nicht trägt, kommt unter jeder Adresse (die Brücke holt es mit ?v=) aus der Fracht
         const BA = "worlds/tetrapoda/a103-bauer-probe.js";
         kaltFrachtSetzen(fracht, { [BA]: "export const z = 1;\n" }, { autor: "platz7", nr: 1, grund: "Bauer", linie, blob });
@@ -1053,5 +1106,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, zugGlieder, zugGerissen, zugGerissenZeile, koerperText, frachtBlob, frachtBlobe, frachtBricht, frachtBrichtZeile, rueckZug, rueckFaellt, rueckLiegt, rueckLiegtZeile, tuerAbsage, zugHalbLebtNerv, platzEndeUm, platzEndeGrund,tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugUeberdeckt, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, zugGlieder, zugGerissen, zugGerissenZeile, koerperText, frachtBlob, frachtBlobe, frachtBricht, frachtBrichtZeile, rueckZug, rueckFaellt, rueckLiegt, rueckLiegtZeile, tuerAbsage, zugHalbLebtNerv, platzEndeUm, platzEndeGrund,tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rotBildAus, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
