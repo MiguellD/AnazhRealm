@@ -1155,6 +1155,7 @@ function validateManifest(m, kern) {
             const G = KERNE.__gelaendeCore;
             check("gelaende-core.js: ein Körper steht auf der gezeichneten Decke (schneeStandSelbsttest leer)", G.schneeStandSelbsttest().length === 0, G.schneeStandSelbsttest().join(" · ")); // prettier-ignore
             check("gelaende-core.js: die Falte ist ein Stockwerk, nie EINE Welle (faltenStockHaeltSelbsttest leer)", G.faltenStockHaeltSelbsttest().length === 0, G.faltenStockHaeltSelbsttest().join(" · ")); // prettier-ignore
+            check("gelaende-core.js: die Rinne folgt dem Abfluss und verzweigt nach oben (wandRinneHaeltSelbsttest leer)", G.wandRinneHaeltSelbsttest().length === 0, G.wandRinneHaeltSelbsttest().join(" · ")); // prettier-ignore
             check("gelaende-core.js: kein Dorf in Napf und Decke eines Kraters (kraterBauSelbsttest leer)", G.kraterBauSelbsttest().length === 0, G.kraterBauSelbsttest().join(" · ")); // prettier-ignore
             const rot = G.schneeStandHaelt(G.schneeTritt(0.9), G.DECKE.bild);
             check("SELBST-TEST: der Tritt unter dem Grund (0,45 m) feuert schneeStandHaelt beim Namen", /Unterkante 45\.0 cm/.test(rot || ""), String(rot)); // prettier-ignore

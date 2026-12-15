@@ -6841,6 +6841,8 @@
         else G = felsGeoFalte(faltung, fall, lager);
         const stock = faltenStockHaelt(G);
         if (stock) root.console.error(`[nerv faltenStock] ${stock} (Gestein ${G.gestein | 0}) — Täter: gelaende-core bankYO / FALTEN_STOCK (C14)`); // prettier-ignore
+        const rinne = _felsGeoMemo.size === 0 && wandRinneHaelt();
+        if (rinne) root.console.error(`[nerv wandRinne] ${rinne} — Täter: gelaende-core wandRinneO / RINNE (C14)`);
         _felsGeoMemo.set(L.erbgut, G);
         return G;
     }
@@ -7658,7 +7660,62 @@
     // Kontrast des Fotos (Millook Haven, σL* 20; Vorversuch C14: × 1 → 9,8, × 3 → 13,4 bei 2AFC 98,1 → 96 %).
     // Die Pfeiler zwischen den Störungen stehen ± 1,4 m (Millook, Rezept der Felswand Gesetz 5); die Rinne schneidet ein Drittel des
     // alten Maßes (vorher Versatz 4,2, Rinne 3,6–10,5 m: die Säulen standen als stärkste Gestalt vor dem Chevron, C14).
-    const WAND = Object.freeze({ rippe: 1.35, kehle: 0.66, kante: 0.12, scholle: 17, versatz: 1.4, kipp: 0.18, stoerFall: 0.3, rinne: [1.2, 3.5], rinneBreite: 4.8 }); // prettier-ignore
+    const WAND = Object.freeze({ rippe: 1.35, kehle: 0.66, kante: 0.12, scholle: 17, versatz: 1.4, kipp: 0.18, stoerFall: 0.3, rinne: [1.2, 3.5] }); // prettier-ignore
+    // DIE RINNE FOLGT DEM ABFLUSS (C14): die Breite wächst mit der Wurzel des Abflusses (Leopold & Maddock 1953: w ∝ Q^0,5), der
+    // Abfluss mit dem Einzugsgebiet — jede Stamm-Rinne an der Störung trägt ihr eigenes (Faktor `q`, Breite 0,63–1,26 × `breite`);
+    // nach oben verzweigt sie: je Scholle und Zelle (`zelle` × Scholle hoch) zweigt ein Ast an seiner Mündung ab, biegt in die
+    // Scholle und läuft am Rinnenkopf aus (Montgomery & Dietrich 1988: der Kopf liegt, wo das Einzugsgebiet die Schwelle unterschreitet),
+    // seine Breite die Wurzel des Gebiets über ihm (Bifurkation 2, Horton 1945: R_b 2–5). Alles aus Saat und Ort. → Tiefe (m)
+    const RINNE = Object.freeze({ breite: 4.8, q: [0.4, 1.6], zelle: 2.5, muendung: [0.02, 0.3], kopf: [0.6, 0.95], bogen: 0.22, ast: 0.5, cvMin: 0.15 }); // prettier-ignore
+    function wandRinneO(o, b, f, y, P = RINNE) {
+        const grenze = o.add(b, o.step(0.5, f));
+        const tief = o.add(WAND.rinne[0], o.mul(WAND.rinne[1] - WAND.rinne[0], fzO(o, grenze, 71, 0)));
+        const wS = o.mul(P.breite, o.sqrt(o.add(P.q[0], o.mul(P.q[1] - P.q[0], fzO(o, grenze, 79, 0)))));
+        const stamm = o.mul(tief, o.sub(1, o.glatt(0, wS, o.mul(o.min(f, o.sub(1, f)), WAND.scholle))));
+        const yz = o.div(y, P.zelle * WAND.scholle),
+            m = o.floor(yz),
+            u = o.sub(yz, m);
+        const ja = o.add(P.muendung[0], o.mul(P.muendung[1] - P.muendung[0], fzO(o, b, 83, m)));
+        const jb = o.add(P.kopf[0], o.mul(P.kopf[1] - P.kopf[0], fzO(o, b, 89, m)));
+        const seite = o.step(0.5, fzO(o, b, 97, m)),
+            fc = o.add(0.5, o.mul(0.4, o.sub(fzO(o, b, 101, m), 0.5)));
+        const bieg = o.glatt(ja, o.add(ja, P.bogen), u);
+        const fa = o.add(seite, o.mul(o.sub(fc, seite), bieg));
+        const rest = o.mul(o.step(ja, u), o.sqrt(o.clamp01(o.div(o.sub(jb, u), o.sub(jb, ja)))));
+        const wA = o.add(o.mul(o.mul(wS, Math.sqrt(P.ast)), rest), 1e-3);
+        const ast = o.mul(o.mul(tief, rest), o.sub(1, o.glatt(0, wA, o.mul(o.abs(o.sub(f, fa)), WAND.scholle))));
+        return o.max(stamm, ast);
+    }
+    // DER NERV DER RINNE (C14): die Breite der Stamm-Rinnen streut über die Wand (CV ≥ `cvMin`, nie wieder 4,8 m konstant), und die
+    // Wand trägt oben mehr Rinnen als unten (Verzweigung nach oben: Anteil der Schollen mit Ast in der oberen Zelle > in der unteren).
+    function wandRinneHaelt(P = RINNE) {
+        let s = 0,
+            s2 = 0,
+            oben = 0,
+            unten = 0;
+        for (let i = 0; i < 64; i++) {
+            const w = P.breite * Math.sqrt(P.q[0] + (P.q[1] - P.q[0]) * fzO(ZAHL, i, 79, 0));
+            s += w;
+            s2 += w * w;
+            const yo = 0.7 * P.zelle * WAND.scholle,
+                yu = 0.05 * P.zelle * WAND.scholle;
+            if (wandRinneO(ZAHL, i, 0.5 + 0.4 * (fzO(ZAHL, i, 101, 0) - 0.5) + 1e-3, yo, P) > 0.05) oben++;
+            if (wandRinneO(ZAHL, i, 0.5 + 0.4 * (fzO(ZAHL, i, 101, 0) - 0.5) + 1e-3, yu, P) > 0.05) unten++;
+        }
+        const mw = s / 64,
+            cv = Math.sqrt(Math.max(0, s2 / 64 - mw * mw)) / mw;
+        if (cv < P.cvMin) return `Rinnen-Breite CV ${cv.toFixed(3)} < ${P.cvMin} (eine Breite über die Wand)`;
+        if (oben <= unten) return `Rinnen oben ${oben} ≤ unten ${unten} von 64 (keine Verzweigung nach oben)`;
+        return null;
+    }
+    function wandRinneHaeltSelbsttest() {
+        const f = [];
+        const r = wandRinneHaelt();
+        if (r) f.push(`das Gesetz feuert: ${r}`);
+        if (!wandRinneHaelt({ ...RINNE, q: [1, 1] })) f.push("Mutante eine Breite feuert nicht");
+        if (!wandRinneHaelt({ ...RINNE, muendung: [0.9, 0.95], kopf: [0.96, 0.99] })) f.push("Mutante ohne Ast feuert nicht");
+        return f;
+    }
     const WAND_SPANNE = Object.freeze([
         WAND.rippe + WAND.kehle,
         WAND.rippe + WAND.kehle + 2 * WAND.versatz + WAND.kipp * WAND.scholle + WAND.rinne[1],
@@ -7705,9 +7762,7 @@
             o.mul(o.sub(o.mul(2, fzO(o, b, 61, 0)), 1), WAND.versatz),
             o.mul(o.mul(o.sub(o.mul(2, fzO(o, b, 67, 0)), 1), WAND.kipp * WAND.scholle), o.sub(f, 0.5))
         );
-        const grenze = o.add(b, o.step(0.5, f)),
-            tief = o.add(WAND.rinne[0], o.mul(WAND.rinne[1] - WAND.rinne[0], fzO(o, grenze, 71, 0)));
-        const rinne = o.mul(tief, o.sub(1, o.glatt(0, WAND.rinneBreite, o.mul(o.min(f, o.sub(1, f)), WAND.scholle))));
+        const rinne = wandRinneO(o, b, f, y);
         if (aus) {
             aus.bank = bank;
             aus.hart = hart;        }
@@ -17874,6 +17929,10 @@
         FALTEN_STOCK,
         faltenStockHaelt,
         faltenStockHaeltSelbsttest,
+        RINNE,
+        wandRinneTiefe: (b, f, y, P) => wandRinneO(ZAHL, b, f, y, P),
+        wandRinneHaelt,
+        wandRinneHaeltSelbsttest,
         LAGER_FELS,
         lagerArt,
         felsLagerStoff,
