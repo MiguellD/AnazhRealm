@@ -56,7 +56,8 @@ async function landeBefehl() {
     // steht die volle Liste: je Halt Regel mit Datei:Zeile, was fehlt, der Griff. Band: Shingo 1986 (Poka-Yoke, jeder Fehler an seiner
     // Quelle), Nielsen 1994 H9 (die Meldung nennt das Problem und den Weg). Läufe bis zur vollen Liste eines Kopfs 5 → 1
     const halte = [];
-    const halt = (regel, was, ort = ortRufer(1)) => halte.push({ regel, ort, was: String(was) });
+    // (platz7 A150) derselbe Grund steht einmal: die Vorab-Wand (≤ 3 s) und die Wand am Kopf nennen dieselbe Lücke nie zweimal
+    const halt = (regel, was, ort = ortRufer(1)) => (halte.some((h) => h.was.endsWith(String(was)) || String(was).endsWith(h.was)) ? 0 : halte.push({ regel, ort, was: String(was) })); // prettier-ignore
     const halteZeile = (H = halte) => `${H.length} HALT${H.length === 1 ? "" : "E"} zwischen Kopf und Linie:\n${H.map((h, i) => `  (${i + 1}) ${h.regel} [${h.ort || "?"}] — ${h.was}`).join("\n")}`; // prettier-ignore
     const autor = autorName();
     if (!autor) rot("der Macher trägt keinen Namen — WERKBANK_AUTOR=<name>");
@@ -140,8 +141,17 @@ async function landeBefehl() {
     const betreff = iM >= 0 ? String(argv[iM + 1] || "") : datF ? textF.split(/\r?\n/)[0].trim() : "";
     const nimmt = argv.flatMap((x, i) => (argv[i - 1] === "--nimmt" ? [x] : []));
     // (a) der Index wird der Kopf — mit dem Bild dessen, was er trägt (bis hier die Zeile `git diff --cached --stat` im Brief)
+    // (platz7 A150) MIT BETREFF NIMMT `lande` DIE BERÜHRTEN GETRACKTEN DATEIEN SELBST IN DEN KOPF (`git add -u`, wie `git commit -a`) — bis hier
+    // hielt „-m ohne Index“ und „Ungesichertes außerhalb des Index“ je einen eigenen Ruf; neue Dateien nimmt nur `git add` des Machers
+    const offen0 = g("diff", "--name-only").stdout.trim();
+    if (betreff && offen0) {
+        const a = gs("add", "-u");
+        if (a.status !== 0) rot(landeSchlossZeile(a) || `die berührten Dateien kamen nicht in den Index: ${gitZeile(a)}`);
+        const n = offen0.split("\n");
+        console.log(`LANDE · nimmt ${n.length} berührte Datei(en) in den Kopf: ${n.slice(0, 8).join(", ")}${n.length > 8 ? " …" : ""}`);
+    }
     const index = g("diff", "--cached", "--stat").stdout.trim();
-    if (betreff && !index) rot("-m ohne Index — `git add` die Dateien des Zugs");
+    if (betreff && !index) rot("-m ohne Index — dein Baum ändert keine getrackte Datei; neue Dateien nimmt `git add`");
     if (index && !betreff) rot("der Index trägt einen Zug ohne Betreff — `-m \"<Betreff mit Zahl>\"`");
     const offenB = g("diff", "--name-only").stdout.trim();
     if (offenB) rot(`dein Baum trägt Ungesichertes außerhalb des Index (${offenB.split("\n").slice(0, 4).join(", ")}) — nimm es in den Zug (\`git add\`) oder lege es ab, die Linie stellt nur einen sauberen Baum um`); // prettier-ignore
@@ -178,7 +188,42 @@ async function landeBefehl() {
         const fremdH = BR.betreffHeimFremd(betreffU, L.schluessel.map((s) => s.split("-")[1]), L.schluessel);
         if (fremdH) rot(fremdH);
     }
-    if (/\d$/.test(String(autor))) {
+    // (platz7 A150) DIE SCHNELLEN WÄNDE VOR JEDEM LANGEN SCHRITT (≤ 3 s; bis hier kamen die Zahl des Betreffs und die Wand des Bilds erst nach
+    // dem Urteil ≈ 20 s, dem Kopf und dem Umsetzen — der Macher rief `lande` bis zu sechsmal): dieselben reinen Rechnungen am Baum des Index
+    // gegen die Linie — `betreffTafel` mit dem Soll der Zeile, `landeJe`/`landungFehlt` über `write-tree` —, ihr Halt steht sofort in der
+    // Antwort und in der EINEN Liste. Band: Shingo 1986 (Poka-Yoke: der Fehler hält an seiner Quelle, nicht am Ende der Linie)
+    let ohneZahl = false;
+    {
+        const tV = Date.now();
+        const vorab = halte.length;
+        if (/\d$/.test(String(autor)) && betreffU) {
+            let soll = [];
+            try {
+                soll = require("./brief.cjs").landeSoll(root, autor) || [];
+            } catch {} // ohne Soll der Zeile urteilt die Form „<Größe> <vorher> -> <nachher>“ allein
+            if (!require("./schritt.cjs").betreffTafel(betreffU, soll).length) {
+                ohneZahl = true;
+                const gr = soll.filter((p) => p && p.name).map((p) => `„${p.name} <vorher> -> <nachher>“`).slice(0, 3).join(" oder "); // prettier-ignore
+                halt("BETREFF OHNE ZAHL", `dein Betreff nennt keine Zahl ${gr || "„<Größe> <vorher> -> <nachher>“"} — die EINE Zahl im Betreff ist das Urteil; nenne sie, dann lande`); // prettier-ignore
+                console.log(`LANDE · VORAB (${((Date.now() - t0) / 1000).toFixed(1)} s seit dem Ruf) ${halteZeile(halte.slice(vorab))}`); // prettier-ignore
+            }
+        }
+        const vorabW = halte.length;
+        const Lv = (fern && fern.spitze && fern.spitze.welt) || "";
+        const baumV = index && Lv ? g("write-tree").stdout.trim() : "";
+        if (baumV)
+            try {
+                const { je } = landeJe(Lv, baumV);
+                const buchV = abnahmeBuchLesen(autor, Date.now(), null, je);
+                const WV = landungFehlt(je, buchV, `${betreffU}\n${rumpfM.join("\n")}\n${textF}`, Date.now(), null, je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null, nervK); // prettier-ignore
+                if (WV.fehlt.length && !selbstBeleg(je, buchV)) for (const [i, w] of WV.fehlt.entries()) halt(`DIE WAND DES BILDS (${i + 1} von ${WV.fehlt.length}, vorab am Index)`, i ? w : `${WERKBANK_NAMEN.nervWegZeile(nervK)} | ${w}`, (WV.fehlt.orte && WV.fehlt.orte[i]) || ortRufer(0)); // prettier-ignore
+            } catch (e) {
+                console.log(`LANDE · VORAB: die Wand des Bilds am Index rechnet nicht (${String(e.message).split("\n")[0].slice(0, 120)}) — die Wand am Kopf nennt ihren Grund`); // prettier-ignore
+            }
+        if (halte.length > vorabW) console.log(`LANDE · VORAB WAND DES BILDS (${((Date.now() - tV) / 1000).toFixed(1)} s) ${halteZeile(halte.slice(vorabW))}`); // prettier-ignore
+    }
+    if (/\d$/.test(String(autor)) && ohneZahl) console.log("LANDE · das Urteil der Tür fällt aus: ohne Zahl im Betreff hält es ohnehin — die Liste unten ist ganz");
+    if (/\d$/.test(String(autor)) && !ohneZahl) {
         const u = WERKBANK_NAMEN.nervHebt(await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT, null, betreffU || (process.env.WERKBANK_LANDE_NEU && process.env.WERKBANK_LANDE_BETREFF) || ""), nervK); // prettier-ignore
         if (!u && rotZuerstT) console.log(`LANDE · ROT ZUERST: ${rotZuerstT} — die Tür nennt kein Urteil (stumm oder ohne Stand), der Täter steht im Rumpf`); // prettier-ignore
         if (u && u.urteil === "VERWORFEN") {
@@ -406,7 +451,8 @@ async function landeBefehl() {
         } else if (nervK && !nervK.ok) console.log(`LANDE · NERV ohne Beleg: ${nervK.grund}`);
         // DER BELEG GILT DEM WERK (platz5 A134, `selbstBeleg`): hält die Wand und trug ein lebendes Bild dieses Kopfs das Werk, fährt
         // `lande` die Probe der heißen Dateien selbst — EIN Zug von der Linie an seiner Pose, derselbe Griff `probe` — und liest das Buch neu
-        const sb = W.fehlt.length ? selbstBeleg(je, buchA) : null;
+        // (platz7 A150) hält schon ein anderer Grund, fährt die Probe (bis 240 s) nicht — die Liste nennt die Wand, der nächste Ruf fährt sie
+        const sb = W.fehlt.length && !halte.length ? selbstBeleg(je, buchA) : null;
         // `--trocken` rührt die Welt nicht an: es nennt den Zug, den `lande` führe
         if (sb && hat("trocken")) console.log(`LANDE TROCKEN · DER BELEG GILT DEM WERK: das Bild ${path.basename(String(sb.von.abnahme))} (${sb.von.autor} ${sb.von.art} :${sb.tuer}) trug dein Werk — \`lande\` führe die Probe ${sb.dateien.join(", ")} als EINEN Zug an seiner Pose (${sb.pose.join(" ")})`); // prettier-ignore
         else if (sb) {
@@ -565,7 +611,15 @@ const LANDE_MAIN_VERSUCHE = 3;
 const LANDE_MAIN_PAUSE_MS = 1500;
 // DIE DATEIEN DES KOPFS MIT IHRER ART (A68, aus `landeBefehl` gehoben): Linie L, Stand H (ein Kopf oder ein Baum aus `git write-tree`) →
 // { T, je, ueber } — dieselbe Tafel liest `lande` und der Fuß jeder Antwort (`landungFehltJetzt`); wirft, wenn die Tafel nicht liest
+// (platz7 A150) GEDÄCHTNIS einer Funktion: die Tafel liest nur Objekte von L und vom Baum unter H — der Schlüssel trägt beide, die Wand am
+// Kopf liest die Rechnung der Vorab-Wand am Index (≈ 6 s) wieder, solange das Umsetzen den Baum nicht änderte
+const LANDE_JE_GED = new Map();
 function landeJe(L, H) {
+    const k = `${gitKennung(L)} ${gitKennung(`${H}^{tree}`)}`;
+    if (!LANDE_JE_GED.has(k)) LANDE_JE_GED.set(k, landeJeRechnen(L, H));
+    return LANDE_JE_GED.get(k);
+}
+function landeJeRechnen(L, H) {
     const g = (...a) => gitRuf(...a);
     const dateienH = g("diff", "--name-only", L, H).stdout.split("\n").filter(Boolean);
     const T = ladeTafel(dateienH, H, L);
