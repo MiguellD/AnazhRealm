@@ -4551,6 +4551,60 @@ function integriereLiveWahl(Rs, ohne = []) {
     return { faehrt, bleibt };
 }
 
+// (platz5 A145, kette.md Glied 4) DER ZWEIG GELÄNDE-FORM DER KETTE: eine Seite, deren Welt-Block als VORKOMMEN die Gelände-Form nennt,
+// hat kein Werk zum Setzen — ihr Ort ist ein Eintrag ihres Buchs. Rein: Seite → KERN + WELT → das Buch (planet-core planetVulkane am
+// Anker des Planeten) → je Art der Eintrag an Land mit dem kleinsten R (der Rahmen des Bilds), in Grad wie der Satz `reise B L`.
+// Band: Land 0,3–4 km über dem Meer (Siebert, Simkin & Kimberly 2010, Volcanoes of the World: Gipfel der Bogen- und Hotspot-Vulkane)
+const GELAENDE_ORT = Object.freeze({ landMinKm: 0.3, landMaxKm: 4, arten: Object.freeze({ bogen: 1, hotspot: 2 }), radiusKm: 20100 });
+function integriereGelaende(g, wurzel = WURZEL) {
+    let src;
+    try {
+        src = fs.readFileSync(path.join(wurzel, "artifacts/entwurf", g, "index.html"), "utf8");
+    } catch (e) {
+        return null;
+    }
+    const welt = weltText(src), k = kernBlock(src); // prettier-ignore
+    if (!k || !/gelaendeform/.test(welt)) return null;
+    let law;
+    try {
+        law = new Function(k.text + welt + "\n;return { KERN: typeof KERN === 'undefined' ? null : KERN, WELT: typeof WELT === 'undefined' ? null : WELT };")(); // prettier-ignore
+    } catch (e) {
+        return { g, fehler: `die Seite ${g} lädt nicht: ${String(e.message).split("\n")[0]}` };
+    }
+    require(path.join(wurzel, "samen-core.js"));
+    const E = globalThis.__samenCore.entwurfEinKern(law);
+    const V = E.W && E.W.VORKOMMEN;
+    if (!V || V.art !== "gelaendeform") return null;
+    if (!/planetVulkane/.test(String(V.buch))) return { g, fehler: `das Buch ${V.buch} der Gelände-Form kennt der Zweig nicht (nur planet-core planetVulkane)` }; // prettier-ignore
+    const P = require(path.join(wurzel, "planet-core.js"));
+    require(path.join(wurzel, "gelaende-core.js"));
+    const plan = P.planetPlan(globalThis.__samenCore.EINGANG, P.PLANET_ERDE), Sch = P.planetScheibe(plan, 0); // prettier-ignore
+    const A = P.planetAnker(plan, 0, globalThis.__gelaendeCore.ortGesetz());
+    const liste = [];
+    P.planetVulkane(Sch, A.breite, A.laenge, GELAENDE_ORT.radiusKm, liste);
+    const Kl = {}, grad = (x) => +((x * 180) / Math.PI).toFixed(2); // prettier-ignore
+    let gebunden = 0;
+    const orte = [];
+    for (const [name, art] of Object.entries(GELAENDE_ORT.arten)) {
+        let best = null;
+        for (const v of liste) {
+            if (v.art !== art || !(v.hoeheKm > GELAENDE_ORT.landMinKm && v.hoeheKm < GELAENDE_ORT.landMaxKm)) continue;
+            P.planetKlima(Sch, grad(v.breite), grad(v.laenge), -1, Kl);
+            let d;
+            try {
+                d = E.K.derive(E.W.bindung(Object.assign({}, v, { g: plan.koerper.g, regenMm: Kl.niederschlagMm })));
+            } catch (e) {
+                continue;
+            }
+            if (!(d && d.R > 0)) continue;
+            gebunden++;
+            if (!best || d.R < best.R) best = { name, art, id: v.id, breite: grad(v.breite), laenge: grad(v.laenge), R: Math.round(d.R), H: Math.round(d.H || 0) }; // prettier-ignore
+        }
+        if (best) orte.push(best);
+    }
+    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte };
+}
+
 function selbsttest() {
     const roh = [
         "<html><title>probe</title><script>",
@@ -5081,7 +5135,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereLiveWahl, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereLaufGilt, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, GELAENDE_ORT, integriereLiveWahl, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereLaufGilt, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
