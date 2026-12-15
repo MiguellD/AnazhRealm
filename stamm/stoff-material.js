@@ -1205,6 +1205,7 @@ class AnazhRealm_stoff_material {
         let _felsRelief = null; // der Körper der Felswand als Höhe (`_terrainGeologyAlbedo` → `felsRelief`, gelaende-core `felsWand`)
         let _krumeRelief = null; // die Krume der offenen Erde als Höhe (`_terrainGeologyAlbedo` → `krumeRelief`, gelaende-core `krumeFlaeche`)
         let _felsReliefGelesen = false; // der Nerv `felsReliefHaelt` fragt, ob die Normale ihn las
+        let _felsSchattenGelesen = false; // der Nerv `felsTiefeHaelt` fragt, ob der empfangene Schatten die Bank las
         let _ascheDecke = null; // die Asche des Brands auf dem Boden (`aus.asche`): unter ihr ruht das Mikro-Relief
         let _steinBelag = null; // der Belag aus Stein auf dem Boden (`_wegeBodenFarbe` → `aus.stein`): unter ihm gilt das Stein-Gesetz
         let _ackerKipp = null; // der Wölbacker und die Furchen des Pflugs (`_wegeBodenFarbe` → `aus.acker`, flur28): sie kippen die Normale
@@ -2584,7 +2585,11 @@ class AnazhRealm_stoff_material {
                         _Tn.float(AnazhRealm.SCHATTEN_KASKADE.zuwendungSaum),
                         _Tn.dot(_Tn.normalize(_nWahr), this._windUniformsEnsure().uSunDir)
                     );
-                    mat.receivedShadowNode = (schatten) => schatten.mul(_zu);
+                    // die Bank wirft ihren Schatten auf die Kehle darunter (C14, `_felsTiefeTSL`): nur das Licht der Sonne fällt
+                    const _bankSonne = _felsRelief && _felsRelief.sonne ? _felsRelief.sonne : null;
+                    mat.receivedShadowNode = (schatten) =>
+                        _bankSonne ? schatten.mul(_zu).mul(_bankSonne) : schatten.mul(_zu);
+                    if (_bankSonne) _felsSchattenGelesen = true;
                 }
             } catch (_e) {
                 throw this._stoffBruch("die Boden-Normale (Flatten · Relief · Zuwendung)", _e);
@@ -2637,6 +2642,8 @@ class AnazhRealm_stoff_material {
             if (_hohlBruch) this._bruchMelden(_hohlBruch);
             const _felsBruch = AnazhRealm.felsReliefHaelt(_felsRelief, _felsReliefGelesen);
             if (_felsBruch) this._bruchMelden(_felsBruch);
+            const _tiefeBruch = AnazhRealm.felsTiefeHaelt(_felsRelief, _felsSchattenGelesen);
+            if (_tiefeBruch) this._bruchMelden(_tiefeBruch);
             const _polsterBruch = AnazhRealm.moosReliefHaelt(_moosPolster, _moosPolsterGelesen);
             if (_polsterBruch) this._bruchMelden(_polsterBruch);
             if (_mikroH) this._mikroStoff(THREE.TSL, mat, ..._mikroH, "erde");
@@ -4187,6 +4194,124 @@ class AnazhRealm_stoff_material {
         Z.neu++;
     }
 
+    // DIE TIEFE DER BANK IM STOFF (C14): die Masche des Bodens (≈ 1,35 m) trägt keine Bank von 0,5–2 m — der Körper der Wand
+    // (`felsWand`, dieselbe Lage wie Farbe und Normale) steht als HÖHE je Pixel, das Auge trifft ihn auf seinem Strahl, die Sonne
+    // prüft ihn auf ihrem. Tatarchuk 2006 (Parallax Occlusion Mapping, 8–50 Proben je Blickwinkel), Policarpo & Oliveira 2005
+    // (Relief Mapping: lineare Suche, dann der Schnitt); die Zahl der Proben folgt dem Weg des Strahls in PIXELN (`FELS_TIEFE`):
+    // unter einem Pixel Weg keine Probe, die Masche der Ferne zahlt nichts. → { q: Ort des Treffers, sonne: 0..1, fenster: m }
+    _felsTiefeTSL(T, GK, O, FS, wp, welle, geo, pxM, gewicht) {
+        const FT = AnazhRealm.FELS_TIEFE;
+        const D = GK.WAND.rippe + GK.WAND.kehle; // die Stufe der Bank (m): die Rippe über, die Kehle unter dem Mittel
+        const ein = ["x", "y", "z", "w", "te", "cs", "sn", "amp", "k", "bf", "sand", "fuss"];
+        const hoehe = T.Fn(([x, y, z, w, te, cs, sn, amp, k, bf, sand, fuss]) => {
+            const G = { te, cs, sn, amp, k, bf, sand };
+            const lage = GK.felsFein(O, FS.basis, x, y, z, w, G, fuss).lage;
+            return GK.felsWand(O, G, x, y, z, null, lage, fuss);
+        }).setLayout({
+            name: AnazhRealm._fnName("felsHoehe"),
+            type: "float",
+            inputs: ein.map((name) => ({ name, type: "float" })),
+        });
+        // die Höhe am Fuß der Probe: ein Schritt sieht nur, was er auflöst (Tatarchuk 2006: die Höhe aus der Mip-Stufe des Schritts)
+        const hAn = (p, f = pxM) =>
+            hoehe(p.x, p.y, p.z, welle, geo.te, geo.cs, geo.sn, geo.amp, geo.k, geo.bf, geo.sand, f);
+        const N = T.normalize(T.normalWorldGeometry);
+        const V = T.cameraPosition.sub(wp).normalize();
+        const vn = T.dot(V, N);
+        // der Versatz auf der Fläche je Meter Höhe; das Maß des Streifblicks hält `blickMin` (Welsh 2004, offset limiting)
+        const zug = V.sub(N.mul(vn)).div(T.max(vn, FT.blickMin));
+        const aus = T.Fn(() => {
+            const q = T.vec3(wp).toVar("felsTiefeQ");
+            const sonne = T.float(1).toVar("felsTiefeSonne");
+            const L = this._windUniformsEnsure().uSunDir;
+            const ln = T.dot(L, N);
+            const zugL = L.sub(N.mul(ln)).div(T.max(ln, FT.sonneMin));
+            const nBlick = T.min(
+                FT.schritte,
+                T.ceil(
+                    zug
+                        .length()
+                        .mul(2 * D)
+                        .div(pxM.mul(FT.pxJeSchritt))
+                )
+            );
+            const nSonne = T.min(FT.schatten, T.ceil(zugL.length().mul(D).div(pxM.mul(FT.pxJeSchritt))));
+            T.If(gewicht.greaterThan(1e-3).and(nBlick.greaterThan(0.5)), () => {
+                const h0 = hAn(wp);
+                const oben = h0.add(D);
+                const dt = T.float(2 * D).div(nBlick);
+                const tVor = T.float(0).toVar("felsTiefeTV");
+                const dVor = T.float(-1).toVar("felsTiefeDV");
+                const tTreff = T.float(h0).toVar("felsTiefeT");
+                const frei = T.float(1).toVar("felsTiefeFrei");
+                T.Loop(FT.schritte + 1, ({ i }) => {
+                    T.If(frei.greaterThan(0.5).and(T.float(i).lessThanEqual(nBlick)), () => {
+                        const t = oben.sub(T.float(i).mul(dt));
+                        const d = t.sub(hAn(wp.add(zug.mul(t)), T.max(pxM, dt.mul(zug.length()))));
+                        T.If(d.lessThanEqual(0), () => {
+                            // der Schnitt zwischen der letzten Probe über und der ersten unter der Fläche
+                            const schnitt = t.add(
+                                tVor
+                                    .sub(t)
+                                    .mul(d.negate())
+                                    .div(T.max(dVor.sub(d), 1e-6))
+                            );
+                            tTreff.assign(T.select(dVor.greaterThan(0), schnitt, t));
+                            frei.assign(0);
+                        });
+                        tVor.assign(t);
+                        dVor.assign(d);
+                    });
+                });
+                q.assign(wp.add(zug.mul(tTreff)));
+                // der Schatten der Bank: der Strahl zur Sonne steigt vom Treffer um eine Stufe; ragt der Körper über ihn, fällt das
+                // Licht — weich über den Saum (Tatarchuk 2006: das Verhältnis Blocker zu Empfänger)
+                T.If(ln.greaterThan(0).and(nSonne.greaterThan(0.5)), () => {
+                    const ds = T.float(D).div(nSonne);
+                    const zu = T.float(0).toVar("felsTiefeZu");
+                    T.Loop(FT.schatten, ({ i }) => {
+                        T.If(T.float(i).lessThan(nSonne), () => {
+                            const s = T.float(i).add(1).mul(ds);
+                            const ueber = hAn(q.add(zugL.mul(s)), T.max(pxM, ds.mul(zugL.length()))).sub(tTreff.add(s));
+                            zu.assign(T.max(zu, ueber.div(FT.saum).clamp(0, 1)));
+                        });
+                    });
+                    sonne.assign(T.float(1).sub(zu));
+                });
+            });
+            return T.vec4(q, sonne);
+        })();
+        // der Fuß am Treffer: der versetzte Ort dehnt den Pixel um den Zug — Farbe und Kante der Bank mitteln über ihn (Nyquist),
+        // sonst flimmert die Bank am Treffer als Korn
+        return { q: aus.xyz, sonne: aus.w, fenster: D, fuss: pxM.mul(zug.length().mul(gewicht.clamp(0, 1)).add(1)) };
+    }
+    // NERV DER TIEFE DER BANK (C14): das Relief trägt seinen Schatten, der empfangene Schatten liest ihn, und das Fenster der Suche
+    // spannt die ganze Stufe des Gesetzes (Rippe + Kehle, gelaende-core `WAND`) — sonst springt der Treffer über die Kehle und
+    // die Bank steht wieder flach. O(1) je Bau auf den Werten des Baus; → Bruch-Text | null.
+    static felsTiefeHaelt(relief, schattenLiest) {
+        if (!relief) return null;
+        const ort = "FELS-TIEFE (stamm/stoff-material.js, C14)";
+        if (!relief.sonne) return `${ort}: die Bank wirft keinen Schatten`;
+        if (!schattenLiest) return `${ort}: der Schatten der Bank erreicht das Licht nicht`;
+        const W = globalThis.__gelaendeCore.WAND;
+        const stufe = W.rippe + W.kehle;
+        if (!(relief.fenster >= stufe - 1e-9))
+            return `${ort}: das Fenster der Suche ${relief.fenster} m < der Stufe ${stufe.toFixed(2)} m (Rippe + Kehle)`;
+        return null;
+    }
+    // DER SELBSTTEST: ohne Relief still, ohne Schatten feuert, ungelesen feuert, das zu schmale Fenster feuert, das Gesetz still
+    static felsTiefeHaeltSelbsttest() {
+        const v = [];
+        const W = globalThis.__gelaendeCore.WAND;
+        const voll = { sonne: {}, fenster: W.rippe + W.kehle };
+        if (AnazhRealm.felsTiefeHaelt(null, false)) v.push("ohne Relief feuert");
+        if (!AnazhRealm.felsTiefeHaelt({ fenster: voll.fenster }, true)) v.push("ohne Schatten feuert nicht");
+        if (!AnazhRealm.felsTiefeHaelt(voll, false)) v.push("der ungelesene Schatten feuert nicht");
+        if (!AnazhRealm.felsTiefeHaelt({ sonne: {}, fenster: W.rippe }, true))
+            v.push("das schmale Fenster feuert nicht");
+        if (AnazhRealm.felsTiefeHaelt(voll, true)) v.push("das Gesetz feuert");
+        return v;
+    }
     _terrainGeologyAlbedo(_T, albedo, wp, roughOut, felsImVertex) {
         try {
             const G = AnazhRealm.TERRAIN_GEOLOGY;
@@ -4334,17 +4459,14 @@ class AnazhRealm_stoff_material {
                 // das Gestein der Wand (C14, gelaende-core `felsGeoGestein`): Faktor der Bank und harter Anteil aus der Zeile der Tafel
                 bf: _geoU((g) => g.bf),
                 sand: _geoU((g) => g.sand),
-                // der Ton der Bank und der Fuge des Gesteins am Ort (gelaende-core `felsTon`): derselbe, den der Vertex trägt
-                ton: _geoU((g) => g.ton),
-                fuge: _geoU((g) => g.fuge),
             };
             // Die Geologie reist als ARGUMENT in die Fels-Funktion, nie als Uniform in ihrem Rumpf: ein Rumpf mit Layout baut EINMAL,
             // und das zweite Programm, das ihn ruft (die Albedo-Lampe der Prüfbühne), trug die Uniforms nicht — „struct member
             // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
             const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
             const _felsFn = _T
-                .Fn(([x, y, z, w, te, cs, sn, amp, k, bf, sand, ton, fuge, fuss]) => {
-                    const _G = { te, cs, sn, amp, k, bf, sand, ton, fuge };
+                .Fn(([x, y, z, w, te, cs, sn, amp, k, bf, sand, fuss]) => {
+                    const _G = { te, cs, sn, amp, k, bf, sand };
                     // `fuss` = Schirm-Meter je Pixel (`_pxM`): Farbe und Körper der Bank stehen als ihr Mittel, wo der Pixel sie
                     // nicht trägt — dieselbe Nyquist-Regel wie die Masche des Studios (gelaende-core `felsTraegtO`)
                     const _f = GK.felsFein(_O, FS.basis, x, y, z, w, _G, fuss);
@@ -4358,7 +4480,7 @@ class AnazhRealm_stoff_material {
                     );
                 })
                 .setLayout({
-                    name: "felsFein",
+                    name: AnazhRealm._fnName("felsFein"),
                     type: "vec4",
                     inputs: [
                         { name: "x", type: "float" },
@@ -4372,8 +4494,6 @@ class AnazhRealm_stoff_material {
                         { name: "k", type: "float" },
                         { name: "bf", type: "float" },
                         { name: "sand", type: "float" },
-                        { name: "ton", type: "float" },
-                        { name: "fuge", type: "float" },
                         { name: "fuss", type: "float" },
                     ],
                 });
@@ -4394,12 +4514,13 @@ class AnazhRealm_stoff_material {
             const _lagerFrei = felsImVertex
                 ? _T.min(1, GK.lagerAusbissO(_O, _geo, _lagerK, wp.x, wp.y, wp.z).mul(_lagerU((k) => 2 * k.an)))
                 : _T.float(0);
+            const _tiefe = this._felsTiefeTSL(_T, GK, _O, FS, wp, _welle, _geo, _pxM, _gate.mul(_nahB));
             const _feinV4 = AnazhRealm._zweig4TSL(_T)(
                 _felsFn(
-                    wp.x,
-                    wp.y,
-                    wp.z,
-                    _welle,
+                    _tiefe.q.x,
+                    _tiefe.q.y,
+                    _tiefe.q.z,
+                    GK.felsWelle(_O, _tiefe.q.x, _tiefe.q.y, _tiefe.q.z, _geo),
                     _geo.te,
                     _geo.cs,
                     _geo.sn,
@@ -4407,16 +4528,21 @@ class AnazhRealm_stoff_material {
                     _geo.k,
                     _geo.bf,
                     _geo.sand,
-                    _geo.ton,
-                    _geo.fuge,
-                    _pxM
+                    _tiefe.fuss
                 ),
                 _gate
             ).mul(_T.float(1).sub(_lagerFrei));
             const _feinV = _feinV4.xyz.add(1);
             // DER KÖRPER DER WAND reist als HÖHE (m) an die Normale des Bodens (`_baseN`): mit dem Gewicht des Felsens und der
             // Blende der Bänke (`fern`); die Spanne des Gesetzes an der Lage des Orts hält der Nerv `felsReliefHaelt`
-            if (roughOut) roughOut.felsRelief = { hoehe: _feinV4.w.mul(_rockW.mul(_gRock)).mul(_nahB), geo: _geoLage };
+            // Die Höhe steht am Ort, den das Auge durch das Relief trifft (`_tiefe.q`), der Schatten der Bank reist zum Licht
+            if (roughOut)
+                roughOut.felsRelief = {
+                    hoehe: _feinV4.w.mul(_rockW.mul(_gRock)).mul(_nahB),
+                    geo: _geoLage,
+                    sonne: _T.mix(_T.float(1), _tiefe.sonne, _rockW.mul(_gRock).mul(_nahB).clamp(0, 1)),
+                    fenster: _tiefe.fenster,
+                };
             // die Decke (B15a, `GK.moosDecke`): unter dem Moos gehen Bank/Kante des Felsens und das Korn des Gerölls zur 1 — der
             // Teppich liegt über Fuge und Kiesel, seine Grenze folgt dem Fleck, nie der Zelle (vorher Stein × Polster, doppelt)
             const _fein = GK.moosDecke(
@@ -5398,6 +5524,13 @@ AnazhRealm.MOOS_POLSTER = Object.freeze({ hoehe: 0.065, band: Object.freeze([0.0
 // DIE KAPPE DES KIPPS DER FELSWAND (B19, `felsRelief`): |∇ₛh| ≤ tan 45° — die Stirn einer Rippe kippt die Normale höchstens
 // so weit, wie die Freilegung selbst reicht (`felsFrei` voll bei 45°)
 AnazhRealm.FELS_RELIEF_KIPP = 1.0;
+// DIE TIEFE DER BANK (C14, `_felsTiefeTSL`): eine Probe je `pxJeSchritt` Pixel Weg des Strahls, höchstens `schritte` auf dem Blick
+// (Substance 3D Painter POM 4–16, Tatarchuk 2006 8–50) und `schatten` zur Sonne; der Streifblick hält `blickMin` = cos 75°,
+// die flache Sonne `sonneMin`; der Saum des Schattens `saum` m über dem Strahl
+// Der Name einer TSL-Funktion mit Layout ist im Programm einmalig: der heiße Tausch des Stoffs baute den neuen Rumpf neben den
+// alten in dasselbe Programm — „redeclaration of 'felsFein'“ (WGSL, Studio :4486). Der Zähler lebt über den Tausch (globalThis).
+AnazhRealm._fnName = (n) => n + "_" + (globalThis.__stoffFnZahl = (globalThis.__stoffFnZahl | 0) + 1);
+AnazhRealm.FELS_TIEFE = Object.freeze({ pxJeSchritt: 6, schritte: 8, schatten: 3, blickMin: 0.26, sonneMin: 0.1, saum: 0.15 }); // prettier-ignore
 // DIE LICHT-KARTE (nacht-lichter-2, `_lichtKarteTakt`, `_lichtKarteTerm`): jede Quelle im Umkreis, die keinen Platz des Pools
 // hält (× 1 − ihre Blende, solange sie ein- oder ausblendet), schreibt ihre Bestrahlung als VEKTOR (Σ E · Richtung zur Quelle,
 // Luma) in ein Gitter von `texel`² Zellen à `zelleM` um das Auge — je Zelle in zwei Lagen über dem Boden (`lagenM`, die Höhe des

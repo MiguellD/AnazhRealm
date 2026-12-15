@@ -399,7 +399,7 @@
     // die Höhe der Küstenwand des Entwurfs (felswand: 29,9 E bei 1 E = 1 m), die Zeilen tragen dieselbe Kante wie die Spalten (0,3 m)
     // Das Netz läuft vom Grund vor der Wand (`grund` m, flach) über die Wand (`hoehe` − Rücken) in den Rücken (Radius `ruecken`):
     // der Kopf der Wand biegt nach hinten in die Fläche, keine Kante (die Küstenwand des Entwurfs endet oben als runder Rücken)
-    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 30,neige: 0.45, grund: 12, ruecken: 5 }); // prettier-ignore
+    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 30, kachel: 1.35, neige: 0.45, grund: 12, ruecken: 5 }); // prettier-ignore
     // DER ORT DER WAND (C14): die Wand des Studios ist die Wand eines ECHTEN Orts des Planeten der Welt — `art` „orogen“ (die
     // Turbidit-Folge des aktiven Orogens, gefaltet) oder „kraton“ (der Tafel-Sandstein, flach). Der Kern sucht ihn (`ortGestein` auf
     // `planetPunkt`, 2°-Raster, der nächste Land-Ort zum Anker der Heimat), die Frage des Orts (dieselben Griffe wie der Faden der Reise,
@@ -480,23 +480,7 @@
         const q = u ** 6 + v ** 6;
         return q < 1 ? hb * Math.pow(1 - q, 1 / 6) * (1 + 0.15 * (u * (z(7) - 0.5) + v * (z(8) - 0.5))) : 0;
     };
-    // die Maße der Bühne am ANKER der Heimat (C14, gelaende-core `wandAnker`): Höhe, Böschung (mittlerer Fels-Winkel) und Breite
-    // der Wand, die die Höhe der Lage dort will — dieselbe Funktion wie die Welt, keine Wahl
-    const falteMass = (ort) =>
-        ort && ort.anker
-            ? Object.freeze(Object.assign({}, FALTE, { hoehe: ort.anker.hoch, neige: 1 / Math.tan((ort.anker.grad * Math.PI) / 180), breite: ort.anker.lang })) // prettier-ignore
-            : FALTE;
-    // die Wand der Heimat: die Geologie der Lage und ihr Anker (`wandAnker`, ≈ 0,4 s je Lage, einmal gerechnet)
-    const heimatWand = (wirt) => {
-        const K = globalThis.__gelaendeCore;
-        const L = wirt._gelaende();
-        const a = K.wandAnker(L);
-        if (!a) throw new Error(`falte: die Heimat trägt bis ${K.WAND_ANKER.r} m keine Wand (wandAnker)`);
-        const zonen = `Länge ${a.lang} m · Fuss ${a.fuss} m`;
-        return { G: K.felsGeologie(L), ort: { anker: a, faltung: 0, breite: a.x, laenge: a.z, zonen } };
-    };
     const falte = (wirt, G, preset, ort) => {
-        const FALTE = falteMass(ort);
         const T = window.THREE;
         const K = globalThis.__gelaendeCore;
         const BF = wirt.constructor.BODEN_FARBE;
@@ -510,16 +494,16 @@
             Rk = FALTE.ruecken,
             Hw = FALTE.hoehe - Rk * (1 - Math.cos(beta)),
             lang = FALTE.grund + Hw + Rk * beta;
-        // die Bühne gießt in der Masche der Welt (C14, gelaende-core `WAND_MASCHE`): das Studio zeigt nichts, was die Welt nicht baut
-        const kante = K.WAND_MASCHE.kante;
-        const geo = new T.PlaneGeometry(FALTE.breite, lang, Math.round(FALTE.breite / kante), Math.round(lang / kante));
+        // der Weg der Welt (C14): das Netz trägt den Kachel-Schritt der Welt (≈ 1,35 m), die Bank (Rippe 1,35 + Kehle 0,66 m) trägt
+        // allein der Stoff als Relief (`_felsTiefeTSL`, Tatarchuk 2006) — kein feines Netz der Bühne, kein Zwilling des Bodens
+        const geo = new T.PlaneGeometry(FALTE.breite, lang, Math.round(FALTE.breite / FALTE.kachel), Math.round(lang / FALTE.kachel)); // prettier-ignore
         const p = geo.attributes.position;
         const n = p.count;
         const krumm = new Float32Array(n);
         const block = new Uint8Array(n);
         const teil = { bank: 0, hart: 0 };
         // die Kante des Netzes (m): Körper und Farbe tragen nur, was sie auflöst (C14, Nyquist)
-        const fuss = FALTE.breite / Math.round(FALTE.breite / kante);
+        const fuss = FALTE.kachel;
         let lo = Infinity,
             hi = -Infinity,
             hart = 0,
@@ -541,11 +525,12 @@
             const y = sw <= Hw ? sw : Hw + Rk * (Math.cos(th) - Math.cos(beta));
             const z0 = sw <= Hw ? FALTE.z - FALTE.neige * y : FALTE.z - FALTE.neige * Hw - Rk * (Math.sin(beta) - Math.sin(th)); // prettier-ignore
             const y1 = y + K.wandKoerper(NW, G, x, z0, y, Math.tan(th), null);
-            const dz = K.felsWandZ(G, x, y1, z0, teil, fuss) * (th / beta); // der Rücken trägt die Bank, wo er steil ist
+            // die Bank liest der Kern nur für Maß und Farbe — die Lage der Ecke bleibt, wie die Kachel der Welt sie legt
+            const dz = K.felsWandZ(G, x, y1, z0, teil, fuss) * (th / beta);
             if (dz < lo) lo = dz;
             if (dz > hi) hi = dz;
             hart += teil.hart;
-            p.setXYZ(i, x, y1, z0 + dz);
+            p.setXYZ(i, x, y1, z0);
             krumm[i] = 4 * teil.bank; // die Rippe ist konvex, die Kehle konkav — die Farbe liest die Krümmung
         }
         geo.computeVertexNormals();
@@ -582,7 +567,7 @@
         m.receiveShadow = true;
         m.castShadow = true; // die Rippe und die Scholle werfen Schatten auf die Wand selbst
         // die Wahl nennt Ort und Geologie im Bogen der Reihe (Gestein, λ, Amplitude) — das Bild trägt, woraus es gerechnet ist
-        const wahl = `${preset} ${ort ? (ort.anker ? `Anker ${ort.anker.x}/${ort.anker.z} H${ort.anker.hoch} ${ort.anker.grad}° ` : ort.breite + "°/" + ort.laenge + "° ") : ""}g${G.gestein || 0} λ${G.k ? ((2 * Math.PI) / G.k).toFixed(1) : 0} a${G.amp.toFixed(1)}${ort ? " · " + ort.zonen : ""}`; // prettier-ignore
+        const wahl = `${preset} ${ort ? ort.breite + "°/" + ort.laenge + "° " : ""}g${G.gestein || 0} λ${G.k ? ((2 * Math.PI) / G.k).toFixed(1) : 0} a${G.amp.toFixed(1)}${ort ? " · " + ort.zonen : ""}`; // prettier-ignore
         m.userData.werk = { kind: "felswand", preset: wahl, seed: ort ? Math.round(ort.breite * 1000 + ort.laenge) : 0 };
         m.userData.sicht = { ort: [FALTE.x + 27, 11, 40], ziel: [FALTE.x, 9, -4], fov: 40 }; // schräg von unten rechts: Bankstufe, Kluftblock und Halde am Fuss im selben Bild
         stand.falte = { ort, faltung, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), gestein: G.gestein || 0, bloecke: +(bloecke / n).toFixed(3), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || (G.gestein ? null : K.felsSandHaelt(hart / n)) }; // prettier-ignore
@@ -1080,7 +1065,7 @@
                 .engine()
                 .then((wirt) =>
                     art === "heimat"
-                        ? [wirt, heimatWand(wirt)]
+                        ? [wirt, { G: globalThis.__gelaendeCore.felsGeologie(wirt._gelaende()), ort: null }]
                         : ortWand(wirt, art).then((w) => [wirt, w])
                 )
                 .then(([wirt, { G, ort }]) => {
