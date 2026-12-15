@@ -156,7 +156,10 @@ class AnazhRealm_stoff_instanz {
     _baumWindDaten(preset, meshes) {
         const rec = this._foundryRecipeFor(preset);
         if (!rec || rec.panel !== "plant") return null;
-        const an = rec.kind === "tree" || rec.kind === "shrub" ? 1 : 0;
+        // der tote Baum (ph.tot, `baum_totholz`: Stange und liegender Stamm) hat keine Krone, die den Wind fängt — Koizumi et al.
+        // 2010 (Hokkaido, Pappel): die Last des Stamms ist gegen die der Krone vernachlässigbar; er steht still (an 0) wie der
+        // Stumpf. Bis A139 schwang er mit an 1 und dem ζ seiner Länge: der liegende Stamm bog sich als Schlauch quer zum Wind
+        const an = (rec.kind === "tree" || rec.kind === "shrub") && !(rec.ph && rec.ph.tot) ? 1 : 0;
         if (!an) return null;
         let top = 0,
             rinde = null;

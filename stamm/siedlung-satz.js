@@ -1708,6 +1708,8 @@ class AnazhRealm_siedlung_satz {
         if (Number.isFinite(opts.tintV)) {
             entry.tintV = Math.max(0, Math.min(2.5, +opts.tintV));
         }
+        // WO DER TON LIEGT (A139): die Stange im Brand trägt ihren Ton auf der Borke, nicht im Laub (`_archSlotColor`)
+        if (opts._tonBorke === true) entry._tonBorke = true;
         // Perpetuum-Verbot: die HERKUNFT entscheidet den Ertrag — ein GRATIS geborenes Spieler-Werk
         // (schöpfer-Modus ohne Material) erntet 0 (sonst Modus-Wäsche schöpfer→pfad = Material aus dem
         // Nichts). Worldgen/Nexus-Spawns tragen die Marke NICHT.

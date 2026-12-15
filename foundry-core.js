@@ -1952,6 +1952,9 @@ function growRoot(strands, pos, dir, radius, len, depth, P, rt) {
 // jeder 2. Ring in L1 und Baum-L0, alle in der L2), die Radial-Teilung folgt dem Bild des Strangs (`__roehreAmBild`).
 function emitRoots(P, d) {
     if (!P.roots || !P._trunkR) return;
+    // Chambers & Mast 2005 (Ponderosa-Brand-Snags): der verbrannte Schaft bricht am Fuß, seine Wurzeln bleiben im Boden — die
+    // kahle Stange (Totholz mit Ast-Rest < 1) trägt keine Wurzel über dem Boden, stehend wie liegend (kein Teller)
+    if (P.tot && (P.totAst ?? 1) < 1) return;
     if (!(d > 0)) throw new Error("[phyto] emitRoots: das Detail d fehlt (__baumBild)");
     const strands = [];
     // arttypische Wurzelarchitektur: ang=Anlaufwinkel, spread=Reichweite, dive=Abtauchtiefe, nb=Verzweigung, wob=Maeander
@@ -4849,6 +4852,21 @@ function __totholzSchnitt(nodes, P, seed) {
         laeufe.get(k).push(sg);
     }
     const reihe = [...laeufe.entries()].sort((x, y) => x[1][0].depth - y[1][0].depth);
+    // der Ast-Rest P.totAst (0..1, ohne Prägung 1): der Brand-Stamm verliert seine Äste — Thomas et al. 1979 (USDA Handb. 553,
+    // Zerfalls-Klassen): ab Klasse 3 (≈ 5–10 a) „few limbs, no fine branches“; der liegende Stamm ist der Schaft allein
+    const astRest = P.totAst == null ? 1 : P.totAst;
+    // der Schaft ist die Kette der Leit-Läufe ab der Wurzel (dieselbe Regel wie phyto-core `istStamm`): unter einem Ast-Rest < 1
+    // bleibt er ganz und gerade wie der Lauf 0 — nur die Seiten-Äste fallen
+    const M = nodes.runMeta || {},
+        stammMemo = new Map();
+    const istSchaft = (k) => {
+        if (stammMemo.has(k)) return stammMemo.get(k);
+        const m = M[k];
+        stammMemo.set(k, false);
+        const v = !m || m.parentRun < 0 || (m.isLead && istSchaft(m.parentRun));
+        stammMemo.set(k, v);
+        return v;
+    };
     const out = [],
         brueche = [];
     const haengt = (p) => {
@@ -4862,12 +4880,12 @@ function __totholzSchnitt(nodes, P, seed) {
         return false;
     };
     for (const [k, lauf] of reihe) {
-        const tief = lauf[0].depth;
-        if (tief > 0 && !haengt(lauf[0].p0)) continue;
+        const tief = astRest < 1 && istSchaft(k) ? 0 : lauf[0].depth;
+        if (tief > 0 && (!(astRest > 0) || !haengt(lauf[0].p0))) continue;
         let gesamt = 0;
         for (const sg of lauf) gesamt += vlen(vsub(sg.p1, sg.p0));
         const h = tief === 0 ? hB : hB * (0.72 + 0.6 * hsh(k, 1));
-        const lMax = tief === 0 ? Infinity : gesamt * (tief >= 2 ? 0.25 + 0.55 * hsh(k, 2) : 0.55 + 0.45 * hsh(k, 2));
+        const lMax = tief === 0 ? Infinity : gesamt * astRest * (tief >= 2 ? 0.25 + 0.55 * hsh(k, 2) : 0.55 + 0.45 * hsh(k, 2));
         let weg = 0;
         for (const sg of lauf) {
             if (sg.p0[1] >= h) break;

@@ -1132,9 +1132,15 @@ class AnazhRealm_vegetation_baum {
                     _waldDart: true, // die Herkunft: ein Dart des Wald-Plans (der Bestand folgt ihm, `_waldNachwuchs`)
                 },
                 d.alter < 1 ? { _schicht: d.alter } : null, // die Schicht am Eintrag (`entry._schicht`): die Leser des Unterstands
-                ((ov) => (ov ? { studioOv: ov } : null))(this._waldPraegung(d, alter)),
-                // der Baum im Brand: sein Ton je Instanz (`_baumGestalt`), am Schlüssel seiner Art
-                d.brandTon ? { tintH: d.brandTon[0], tintS: d.brandTon[1], tintV: d.brandTon[2] } : null,
+                // die Stange im Brand trägt ihre Prägung (`BRAND.stange`, `_baumGestalt`), sonst die Stufe des Alters
+                ((ov) => (ov ? { studioOv: ov } : null))(d.praegung || this._waldPraegung(d, alter)),
+                // der Baum im Brand: sein Ton je Instanz (`_baumGestalt`), am Schlüssel seiner Art — die Stange auf der Borke
+                d.brandTon
+                    ? Object.assign(
+                          { tintH: d.brandTon[0], tintS: d.brandTon[1], tintV: d.brandTon[2] },
+                          d.tonBorke === true ? { _tonBorke: true } : null
+                      )
+                    : null,
                 d.liegt ? { _liegt: d.liegt } : null, // der liegende Stamm (`_baumLiegt`): sein Kipp um den Fuß
                 vor ? { _vorgaenger: vor } : null // der stehende Baum, den er ablöst (`_baumAbloesen`)
             )
@@ -1275,7 +1281,13 @@ class AnazhRealm_vegetation_baum {
                     if (eL) getragen.add(eL);
                     const lg = fd < 1 && d.keep >= fd ? null : this._baumLiegt(d, zelle);
                     const hL = eL ? (eL.opts ? eL.opts.tintH : eL.tintH) : null;
-                    const gleich = !!(eL && lg && hL === lg.brandTon[0]);
+                    // der Schlüssel trägt Ton UND Gestalt: ein Stamm ohne Ton auf der Borke (`_tonBorke`) ist der alte
+                    const gleich = !!(
+                        eL &&
+                        lg &&
+                        hL === lg.brandTon[0] &&
+                        (eL.opts ? eL.opts._tonBorke : eL._tonBorke) === true
+                    );
                     if (eL && !gleich) {
                         if (eL.opts) Q.splice(Q.indexOf(eL), 1);
                         else this.removeArchitecture(eL, { still: true });
@@ -1290,8 +1302,12 @@ class AnazhRealm_vegetation_baum {
                     // der Ton des Brands IST seine Kennung am Eintrag (`BRAND.ton`; die Tönung der Saat liegt nie über 1,08)
                     const T = AnazhRealm.BRAND.ton;
                     const ton = (h) => [T.rot[0], T.schwarz[0], T.silber[0]].indexOf(h);
-                    const ist = e ? ((ov && ov.alter) || 1) + "|" + ton(e.opts ? e.opts.tintH : e.tintH) : "";
-                    if (ist === (g ? ((soll && soll.alter) || 1) + "|" + ton(g.brandTon && g.brandTon[0]) : ""))
+                    // die Gestalt im Schlüssel: das Alter der Prägung oder die kahle Stange im Brand (`BRAND.stange`)
+                    const S = AnazhRealm.BRAND.stange;
+                    const gestalt = (o) =>
+                        o ? o.alter || (o.crownBase === S.crownBase && o.trop === S.trop ? "stange" : 1) : 1;
+                    const ist = e ? gestalt(ov) + "|" + ton(e.opts ? e.opts.tintH : e.tintH) : "";
+                    if (ist === (g ? gestalt(g.praegung || soll) + "|" + ton(g.brandTon && g.brandTon[0]) : ""))
                         continue;
                     // DER LEIB BLEIBT, BIS DER NEUE STEHT (Satz 8, Koordinator 15.12.: „nie ohne Bild“): der stehende Baum
                     // trägt seinen Platz, bis der Baum des neuen Alters einen Leib hat (`_baumAbloesen`); bis hier fiel er im

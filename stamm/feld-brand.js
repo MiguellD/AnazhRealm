@@ -1988,6 +1988,13 @@ AnazhRealm.BRAND = Object.freeze({
         AnazhRealm._brandTonGedaechtnis = { SK, ph, t };
         return t;
     },
+    // DIE GESTALT DER STANGE (A139): das Feuer frisst Reisig und Äste, der Schaft bleibt gerade — der Snag eines Brands ist
+    // nach Raphael & White 1984 (Zerfall-Klasse 3+: Äste großteils fort) und Ritchie et al. (Halbwertszeit 7–10 a) ein kahler
+    // Schaft: der Kronenansatz über dem höchsten Bruch (0,68 der Höhe, phyto-core totBruch) nimmt ihm jeden Ast-Lauf, der
+    // Gravitropismus am Rand der echten Arten (−0,5) stellt ihn lotrecht. Der Kronenansatz allein ließ dem Totholz-Schnitt seine
+    // Ast-Läufe (bis 80 % ihrer Länge, foundry-core `__totholzSchnitt`): der liegende Stamm lag als verzweigter Schlauch — der
+    // Ast-Rest 0 (`totAst`) lässt den Schaft allein. EIN Stempel (`studioOv`) für jeden Brand.
+    stange: Object.freeze({ crownBase: 0.7, trop: -0.5, totAst: 0 }),
     ascheKorn: 0.3, // so viel vom Korn des Erdreichs zeigt die Asche-Decke (`_terrainGeologyAlbedo`)
     versengt: Object.freeze([0.9, 0.4, 0.2]), // der Ton (× die Farbe des Halms) des versengten Halms im Saum der Narbe (`_nahWieseKachelBueschel`)
     wieseS: 3, // so oft höchstens baut die Nah-Wiese über einer brennenden Zelle neu (`_brandMalen`)

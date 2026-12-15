@@ -3390,6 +3390,8 @@ class AnazhRealm_vegetation_wiese {
             T: 0,
             ortAlter: 1,
             brandTon: T[L.farbe],
+            tonBorke: true, // der Ton liegt auf der Borke (`_archSlotColor`)
+            praegung: AnazhRealm.BRAND.stange, // der kahle, gerade Schaft (`BRAND.stange`)
             liegt: L.neigung,
         });
     }
@@ -3409,6 +3411,16 @@ class AnazhRealm_vegetation_wiese {
         }
         if (form === "kein") return null;
         if (form === "ganz" && al >= 1) return d;
+        // das Gedächtnis trägt seine Eingabe: die Stange des Brands (`BRAND.stange`) — wechselt ihr Gesetz, ist es neu
+        if (this._baumGestaltQuelle !== AnazhRealm.BRAND.stange) {
+            this._baumGestaltQuelle = AnazhRealm.BRAND.stange;
+            this._baumGestaltMemo = null;
+            const sh = AnazhRealm.brandStangeHaelt(AnazhRealm.BRAND.stange);
+            if (sh)
+                this._bruchMelden(
+                    `${sh} · Täter stamm/feld-brand.js BRAND.stange (stamm/vegetation-wiese.js _baumGestalt)`
+                );
+        }
         const W = this._baumGestaltMemo || (this._baumGestaltMemo = new WeakMap());
         let M = W.get(d);
         if (!M) W.set(d, (M = new Map()));
@@ -3431,7 +3443,17 @@ class AnazhRealm_vegetation_wiese {
                     {},
                     d,
                     ton
-                        ? Object.assign({ ortAlter: 1, brandTon: ton }, snag ? { sp: "baum_totholz", T: 0 } : null)
+                        ? Object.assign(
+                              { ortAlter: 1, brandTon: ton },
+                              snag
+                                  ? {
+                                        sp: "baum_totholz",
+                                        T: 0,
+                                        tonBorke: true, // der Ton liegt auf der Borke (`_archSlotColor`)
+                                        praegung: AnazhRealm.BRAND.stange, // der kahle, gerade Schaft
+                                    }
+                                  : null
+                          )
                         : { ortAlter: form === "ganz" ? 1 : al }
                 )
             );
@@ -4879,6 +4901,21 @@ if (
     AnazhRealm.waldRangBasis(false, 0, 0, 0, 48) === AnazhRealm.waldRangBasis(false, 837, 0, 0, 48)
 )
     throw new Error("vegetation-wiese: der Selbsttest der Reihe des Walds (waldReiheHaelt/waldRangBasis) bricht");
+// DER NERV DER STANGE (A139, Zeuge): Thomas et al. 1979 (USDA Handb. 553, Snag-Klasse 3–4): der Brand-Stamm nach Jahren ist kahl
+// (Ast-Rest `totAst` < 1: der Schaft allein, keine Wurzel über dem Boden) und steht aufrecht (`trop` ≤ 0) — sonst bauen Äste,
+// Wurzel-Teller und Bogen die Tentakel. → "" (hält) oder der Grund.
+AnazhRealm.brandStangeHaelt = function (st) {
+    if (!st) return "die Stange des Brands fehlt";
+    if (!((st.totAst ?? 1) < 1)) return `die Stange trägt Ast-Rest ${st.totAst ?? 1} (Soll < 1: kahl, ohne Wurzel)`;
+    if (!((st.trop ?? 0) <= 0)) return `die Stange neigt sich mit trop ${st.trop} (Soll ≤ 0: aufrecht)`;
+    return "";
+};
+if (
+    AnazhRealm.brandStangeHaelt({ crownBase: 0.7, trop: -0.5, totAst: 0 }) ||
+    !AnazhRealm.brandStangeHaelt({ crownBase: 0.7, trop: -0.5 }) || // Mutante „Stange mit Ästen“
+    !AnazhRealm.brandStangeHaelt({ crownBase: 0.7, trop: 0.4, totAst: 0 })
+)
+    throw new Error("vegetation-wiese: der Selbsttest der Stange des Brands (brandStangeHaelt) bricht");
 // DIE SCHRANKE DER GEBORENEN (w14-strom-tempo): trägt `karte` mehr als `cap` Zellen, fallen die ältesten (die Reihe der Map ist
 // die Reihe der Geburt — die Fahrt ließ sie hinter sich) bis auf drei Viertel; der Plan um den Spieler bleibt. Der Wald-Faden
 // trägt dieselbe Schranke (voxel-worker `geborenRaum`). Bis w14-strom-tempo fiel das ganze Gedächtnis. → die Zahl der gefallenen.

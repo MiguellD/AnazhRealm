@@ -612,8 +612,10 @@ class AnazhRealm_siedlung_instanz {
     // Die EINE Slot-Farbe (Chokepoint von _archInstanceAdd + _scatterInstanceAdd): Part-Farbe (leaf.tint)
     // × Entry-/Streu-Tint (useInstanceTint); null = kein Farb-Write (Buffer bleibt un-alloziert). Beide
     // MULTIPLIZIEREN auf den colorNode (neutral WEISS); leaf.tint via setHex (sRGB→linear), Tint roh.
-    _archSlotColor(leaf, entryTint) {
-        const useTint = !!(leaf.mat && leaf.mat.userData && leaf.mat.userData.useInstanceTint);
+    // `borke` (A139): der Eintrag trägt seinen Ton auf der Borke (die kahle Stange im Brand, `entry._tonBorke`) — er tönt
+    // jedes Blatt seiner Gestalt, die Rinde eingeschlossen; bis hier blieb die Borke des Snags untintet und stand schwarz.
+    _archSlotColor(leaf, entryTint, borke = false) {
+        const useTint = borke === true || !!(leaf.mat && leaf.mat.userData && leaf.mat.userData.useInstanceTint);
         const leafTint = leaf.tint;
         if (leafTint === undefined && !useTint) return null;
         const c = this._archTmpSlotColor || (this._archTmpSlotColor = new THREE.Color());
@@ -705,7 +707,7 @@ class AnazhRealm_siedlung_instanz {
             g.mesh.setMatrixAt(slot, m);
             // V18.181-merge-Λ Sub 3d / V18.475: die EINE Slot-Farbe (leaf.tint ×
             // Entry-Tint, _archSlotColor) — lazy Allocation des Color-Buffers.
-            const slotColor = this._archSlotColor(leaf, tintColor);
+            const slotColor = this._archSlotColor(leaf, tintColor, entry._tonBorke === true);
             g.mesh.instanceMatrix.needsUpdate = true;
             if (slotColor) {
                 g.mesh.setColorAt(slot, slotColor);
