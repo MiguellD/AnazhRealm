@@ -107,6 +107,8 @@
 //                                                           laufende Werkbank; scripts/lib/abdruck.cjs): je Ort und benanntem Ding ein Inhalt-Hash
 //   node scripts/werkbank.cjs abdruck --gegen <datei|sha> [--mit f.json]  nennt je Domäne die Dinge, die anders sind (Exit 0)
 //   node scripts/werkbank.cjs abdruck --a-gegen-a | --selbsttest  DIE LINSE „derselbe Kopf zweimal = 0 anders" (Exit 1 beim Namen)
+//   node scripts/werkbank.cjs hebe                         DER HUB: der Baum MIT ungebuchter Arbeit auf origin/welt — Flicken, Linie,
+//                                                           Dreiweg zurück, Konflikte beim Namen; kein stash, kein Commit (werkbank-hebe.cjs)
 //   node scripts/werkbank.cjs entwurf saug|einbau|integriere|bild <gegenstand>|--alle   DER FREIE ENTWURF (artifacts/entwurf/<g>/):
 //                                                           Lücken-Liste · Einbau in den Kern · Kette bis zum Bild der Welt · Standbild (entwurf-saug.cjs)
 //   node scripts/werkbank.cjs studio <name> hilfe  WAS DAS STUDIO KANN (rein aus worlds/<name>, ohne Tür): Kerne, Oberfläche window.__x
@@ -441,6 +443,15 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "mappe") return console.log(await mappeGriff(a[0] || autor, hat("port") ? PORT : null));
     // (platz3, A67) DAS STANDBILD EINES ENTWURFS: `entwurf bild <gegenstand> [--sicht "<js>"] [--breit --hoch] [--datei]` — die Seite
     // artifacts/entwurf/<gegenstand>/index.html in ihrer Sicht, gezeichnet im Reiter der lebenden Tür (werkbank-werk-baum.cjs `entwurfBild`)
+    // (platz8, A134) DER HUB: `hebe` — der Baum mit ungebuchter Arbeit auf origin/welt (werkbank-hebe.cjs; kein stash, kein Commit)
+    if (cmd === "hebe" && SELBST) return selbsttestEnde(require("./lib/werkbank-hebe.cjs").hebeSelbsttest(), "die Arbeit reist sauber über die Linie (geändert, vorgemerkt, die unverfolgte im Weg beiseite beim Namen), ein Konflikt steht beim Namen, kein stash entsteht; die Mutante ohne Rückweg verliert die Arbeit und der Test sieht es"); // prettier-ignore
+    if (cmd === "hebe") {
+        const R = require("./lib/werkbank-hebe.cjs").hebe({ cwd: process.cwd() });
+        if (!R.ok && !R.neu) throw new Absage(R.z.join("\n"), { hilfe: "" });
+        for (const x of R.z) console.log(x);
+        if (!R.ok) process.exitCode = 1;
+        return null;
+    }
     if (cmd === "entwurf" && a[0] === "saug") {
         const S = require("./lib/entwurf-saug.cjs"); // Ordner → Lücken-Liste in EINEM Ruf (SCHLANGE A69)
         if (SELBST) return selbsttestEnde(S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), "ein Block-Entwurf trägt lehren n von m, Dreiecke je Nähe, unbesäten Zufall mit Zeile und den Abgleich ohne Hand-Eintrag; ein Entwurf ohne Block trägt dieselbe Liste aus dem Quelltext"); // prettier-ignore

@@ -54,7 +54,7 @@ function linienUrteil(text, git) {
 // immer (git schiebt die alte Fassung) — derselbe Befehl schiebt den umgestellten Kopf
 function umstellen(u, git) {
     const kopf = git(["rev-parse", "HEAD"]).stdout.trim();
-    if (kopf !== u.L || git(["status", "--porcelain", "--untracked-files=no"]).stdout.trim()) return `HAKEN: ${u.grund === "merge" ? `dein Schub trägt ${u.n} Merge-Commit(s)` : "die Linie ging weiter"} — \`git pull --rebase origin welt\` und schiebe neu (kein Merge auf der Linie)`; // prettier-ignore
+    if (kopf !== u.L || git(["status", "--porcelain", "--untracked-files=no"]).stdout.trim()) return `HAKEN: ${u.grund === "merge" ? `dein Schub trägt ${u.n} Merge-Commit(s)` : "die Linie ging weiter"} — \`node scripts/werkbank.cjs hebe\` (auch mit ungebuchter Arbeit, ohne stash) und schiebe neu (kein Merge auf der Linie)`; // prettier-ignore
     if (git(["cat-file", "-e", u.R + "^{commit}"]).status !== 0) git(["fetch", "-q", "origin", "welt"]);
     const r = git(["rebase", "-q", u.R]);
     if (r.status === 0) return `HAKEN: umgestellt auf die Linie (${u.R.slice(0, 8)}) — dein Kopf ist jetzt ${git(["rev-parse", "--short=8", "HEAD"]).stdout.trim()} ohne Merge; schiebe neu (derselbe Befehl)`; // prettier-ignore
