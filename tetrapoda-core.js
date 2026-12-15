@@ -228,6 +228,21 @@
         var q = Math.max(0, Math.min(1, (alter - J.kleid.blass[0]) / (J.kleid.blass[1] - J.kleid.blass[0])));
         return 1 - q * q * (3 - 2 * q);
     }
+    // DAS JUGENDKLEID DES FRISCHLINGS (Feral Hogs Extension „Coat Coloration“: ein dunkler Rückenstrich und je Seite 3–4 dunkle
+    // Längsbänder im Wechsel mit gelblichen; Animals 2024 14:2109: über Rücken und beide Flanken): v der Umfang vom Rückgrat (0)
+    // zur Bauchmitte (1), Periode 0,14, hell und dunkel je die halbe Periode bis zur Bauchkante 0,84 → 0 dunkel … 1 hell.
+    // Der lebende Frischling (`fellFarbe`) und sein Kadaver (ZERFALL `fellTon`) lesen dasselbe Gesetz.
+    function frischStreif(v) {
+        var q = Math.max(0, Math.min(1, (0.5 - 0.5 * Math.cos((2 * Math.PI * v) / 0.14) - 0.3) / 0.4)),
+            k = Math.max(0, Math.min(1, (v - 0.76) / 0.08));
+        return q * q * (3 - 2 * q) * (1 - k * k * (3 - 2 * k));
+    }
+    // Das Streifenkleid im Alter w (Wochen): 1 voll, 0 fort — es verblasst mit 10–16 Wochen (Briedermann 1990); nur das Wildschwein.
+    function frischKleid(art, w) {
+        if (art !== "wildschwein" || typeof w !== "number" || !isFinite(w)) return 0;
+        var q = Math.max(0, Math.min(1, (w - 10) / 6));
+        return 1 - q * q * (3 - 2 * q);
+    }
     // Die Guss-Stufe eines Tiers im Alter a (Jahre): die nächste der `stufen` der Art — null ab der Mitte über der letzten (das
     // Alttier des Buchs) und für Arten ohne Zeile. Die Welt gießt je Stufe EINE Vorlage (stamm `_jungGuss`).
     function jungStufe(art, alter) {
@@ -1296,6 +1311,7 @@
             jungRumpf: jung.rumpf,
             jungLang: jung.lang,
             jungKleid: jungKleid(artG.art, typeof d.alter === "number" ? d.alter : NaN),
+            frischKleid: frischKleid(artG.art, typeof d.alter === "number" ? d.alter * 52.18 : NaN),
             legMuscle: legMuscle,
             beinQuer: beinQuer,
             beinHaltung: beinHaltung,
@@ -7308,6 +7324,12 @@
         c = mix(c, mix(mu.bauch, mu.kehle, kehle / Math.max(1e-9, bauch + kehle)), Math.max(bauch, kehle));
         // die Mähne (der Hirsch): der Hals dunkelt über Kamm und Kehle — das Kalb im Fleckenkleid trägt sie nicht
         c = mix(c, mu.maehne, hals * mu.maehne[3] * (1 - (P.jungKleid > 0 ? P.jungKleid : 0)));
+        // das Streifenkleid des Frischlings (`frischStreif`): v der Höhe → Umfang vom Rückgrat (acos), dunkel im Rücken-Ton, hell im
+        // Bauch-Ton, über den Rumpf ohne Hals; der Bauch bleibt hell
+        if (P.frischKleid > 0) {
+            var fs = frischStreif(Math.acos(Math.max(-1, Math.min(1, 2 * v - 1))) / Math.PI);
+            c = mix(c, mix(mu.ruecken, mu.bauch, fs), P.frischKleid * ss(0.03, 0.12, u) * (1 - hals) * (1 - bauch));
+        }
         // das Fleckenkleid des Kalbs trägt NICHT die Ecken-Farbe: der Stoff rechnet es je Pixel (`kleidLage`, `fellKleid`, `kleidFeld`)
         // der Spiegel: der helle Keulen-Fleck hinten über dem Sitzbein (Hirsch; die Raubtiere tragen dort ihre Basis)
         c = mix(c, mu.spiegel, (1 - ss(0.04, 0.16, u)) * ss(0.25, 0.5, v) * (1 - ss(0.72, 0.92, v)));
@@ -9719,7 +9741,7 @@
           const madenLaenge = (gs) => 0.0018 + 0.0132 * Math.pow(klemm((gs - SCHLUPF_GS) / 1400, 0, 1), 0.75);
           const fliegenZahl = Math.round(akt * licht(p.tageszeit) * anlock(h, ADD) * (3 + 5 * Math.sqrt(p.masse)));
           const haarLang = mischen(0.012, 0.07, glatt(12, 80, p.alterWochen));
-          const streifen = (1 - glatt(10, 16, p.alterWochen)) * G.streifen;
+          const streifen = frischKleid(G.name, p.alterWochen);
           const korn = p.kornBoden / 1000;
           const halbschatten = p.kronenHoehe * Math.tan(0.533 * Math.PI / 180); // Sonnenscheibe 0.533°
           const d = { p, T, h, ADD, TBS, stufe, stufeName: STUFEN[stufe], trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel, knochenKopf, knochenRumpf,
@@ -9844,9 +9866,11 @@
         // (Adduktion bis Kontakt; die Gelenkwinkel bleiben, die Schwere steht senkrecht auf ihrer Ebene) — vorher lag es gespreizt daneben
         function beinKette(b, d, alle) {
           const q = quer(b.u, d); const bot = q.bot, wid = q.wid, ax = q.ax;
-          const X0 = (lage(d.profil, b.u) - 0.55) * d.L, D0 = ax - bot * 0.5, rs = d.L * Math.sqrt(d.k);
+          // der Frischling (rund) setzt die Wurzel wie der Entwurf beinKette: an b.u selbst und auf 0,86 × Halbbreite (Foto bild.jpg:
+          // die Vorderläufe stehen unter der Schulter, nicht unter dem Profil-Ort) — das Alttier bleibt auf lage und liegeSenke
+          const X0 = (mischen(lage(d.profil, b.u), b.u, d.rund) - 0.55) * d.L, D0 = ax - bot * 0.5, rs = d.L * Math.sqrt(d.k);
           // die Wurzel liegt auf der Mitte des eingesunkenen Rumpfs (liegeSenke) — vorher auf der pauschalen 0,86 × Halbbreite
-          const yStart = wid - liegeSenke(q, d) + b.seite * wid * 0.22;
+          const yStart = mischen(wid - liegeSenke(q, d), wid * 0.86, d.rund) + b.seite * wid * 0.22;
           const paar = b.seite > 0 ? alle.find((a) => a.seite < 0 && Math.abs(a.u - b.u) < 0.1) : null;
           const pkt = [], rad = [];
           const n = b.weg.length;
@@ -9927,11 +9951,8 @@
           if (region === 3) return 0.62;                                 // Ohr
           const rumpf = glatt(0.03, 0.12, u) * (1 - glatt(0.7, 0.8, u));
           const vv = v + 0.03 * w + 0.018 * Math.sin(u * 11);
-          // DAS JUGENDKLEID ÜBER DIE GANZE FLANKE (Feral Hogs Extension „Coat Coloration“: ein dunkler Rückenstrich und je Seite 3–4
-          // dunkle Längsbänder im Wechsel mit gelblichen; Animals 2024 14:2109: über Rücken und beide Flanken): Periode 0,14 im Umfang
-          // vom Rückgrat (v 0) bis zur Bauchkante (v 0,84), hell und dunkel je die halbe Periode — vorher drei dünne Linien am Rücken;
-          // die Bänder laufen bis zur unteren Flanke (im Foto ≈ drei Viertel der sichtbaren Flanke), erst der Bauch bleibt hell
-          const st = glatt(0.3, 0.7, 0.5 - 0.5 * Math.cos((2 * Math.PI * vv) / 0.14)) * (1 - glatt(0.76, 0.84, vv));
+          // DAS JUGENDKLEID ÜBER DIE GANZE FLANKE: dasselbe Gesetz wie am lebenden Frischling (`frischStreif`, fellFarbe)
+          const st = frischStreif(vv);
           const bauch = glatt(0.82, 0.95, v);
           let t = 0.1 + 0.68 * st * rumpf * d.streifen + 0.55 * bauch + 0.06 * w;
           t = mischen(t, 0.33 + 0.12 * w + 0.22 * glatt(0.55, 0.8, v), glatt(0.68, 0.78, u));
@@ -10166,7 +10187,11 @@
           const budget = Math.round(420000 * Math.min(q * q, 1.4));
           const nZiel = Math.max(0, Math.min(nEcht, budget, Math.floor(deckel)));
           const breiteEcht = 0.00015; // Borstenschaft 0.1–0.3 mm
-          const breite = Math.min(0.0025, breiteEcht * nEcht / Math.max(1, nZiel)); // Deckung bleibt, wenn weniger Haare gezeichnet werden
+          // Deckung bleibt, wenn weniger Haare gezeichnet werden (Cook u. a. 2007): der gezeichnete Schaft steht für die Strähne seiner
+          // nEcht/nZiel Nachbarn — aber nur, solange er unter einem Pixel liegt (Cook: was ein Pixel deckt, bleibt ganz): die Kappe ist
+          // die Strähne 2,5 mm oder das Pixel L/(1000 q), das Größere. Breiter zeichnete das Studio den Frischling aus der Nähe mit
+          // hellen Schuppen (Zug 41)
+          const breite = breiteEcht * nEcht / Math.max(1, nZiel), kappe = Math.max(0.0025, d.L / (1000 * q));
           const M = new Float32Array(nZiel * 16), farbe = new Float32Array(nZiel * 3);
           let n = 0, deck = 0;
           for (let k = 0; k < nZiel; k++) {
@@ -10189,7 +10214,7 @@
             const neig = 0.2 + R() * 0.22; // Haar liegt flach: 11–24° über der Haut
             const dir = norm([Fw[0] * Math.cos(neig) + Nn[0] * Math.sin(neig), Fw[1] * Math.cos(neig) + Nn[1] * Math.sin(neig), Fw[2] * Math.cos(neig) + Nn[2] * Math.sin(neig)]);
             const X = norm(kreuz(dir, Nn)), Zn = norm(kreuz(X, dir));
-            const l = lang * (0.7 + R() * 0.55), wbr = breite * (0.75 + R() * 0.5), krumm = 0.25 + R() * 0.35;
+            const l = lang * (0.7 + R() * 0.55), wbr = Math.min(breite * (0.75 + R() * 0.5), kappe, l), krumm = 0.25 + R() * 0.35;
             matrix(M, n * 16, mal(X, wbr), mal(dir, l), mal(Zn, l * krumm), [Pp[0] - Nn[0] * 0.0003, Pp[1] - Nn[1] * 0.0003, Pp[2] - Nn[2] * 0.0003]);
             // das Haar in der Farbe seines Orts, je Schaft ±12 % Helligkeit: auf dem Rumpf das Kleid als FUNKTION an der Wurzel (u, v wie
             // baueLeib: fellTon → fellAm → kleid), nicht die Farbe des Netzes dazwischen — die Bänder des Frischlings tragen die Haare
@@ -10412,16 +10437,20 @@
           const md2 = (D / (D - 2)) * dmin ** D * (dmin ** (2 - D) - dmax ** (2 - D)) / (1 - (dmin / dmax) ** D); // E[d²]
           const deck = 0.13;
           const nEcht = Math.round(deck * A / (md2 * Math.PI / 4));
-          const nZiel = Math.round(nEcht * Math.min(1, q * q));
-          const M = new Float32Array(nZiel * 16), ton = new Float32Array(nZiel), ao = new Float32Array(nZiel), groesse = [];
+          // DIE DECKUNG DER KRÜMEL BLEIBT beim Lichten (Cook u. a. 2007, `lichten`): ein Krümel ab einem Pixel bleibt ganz, ein kleinerer
+          // bleibt mit 1/s² und wächst um s — die Bedeckung 0,13 hält in jeder Nähe. Vorher fiel jeder Krümel gleich mit q²: bei 85 px
+          // blieben 0,7 % ohne Ausgleich, die Krümel deckten 0,1 % statt 13 % und der Boden lag glatt (Studio Korn σL* 3,84, Foto 5,34)
+          const anteil = Math.min(1, q * q);
+          const M = new Float32Array(nEcht * 16), ton = new Float32Array(nEcht), ao = new Float32Array(nEcht), groesse = [];
           let n = 0;
-          for (let k = 0; k < nZiel; k++) {
+          for (let k = 0; k < nEcht; k++) {
             const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0);
             const ab = leibAbstand(x, z, d); if (ab < 0.002) continue;
             const u = R(), dd = Math.pow(dmin ** -D - u * (dmin ** -D - dmax ** -D), -1 / D);
-            const h = bodenHoehe(x, z, d, ab);
+            const li = lichten(d, q, anteil, dd); if (li.bleibt < 1 && R() > li.bleibt) continue;
+            const h = bodenHoehe(x, z, d, ab), ds = dd * li.s;
             const a1 = R() * 6.283, a2 = R() * 6.283, a3 = R() * 6.283;
-            const sx = dd * (0.4 + R() * 0.2), sy = dd * (0.3 + R() * 0.18), sz = dd * (0.4 + R() * 0.2);
+            const sx = ds * (0.4 + R() * 0.2), sy = ds * (0.3 + R() * 0.18), sz = ds * (0.4 + R() * 0.2);
             const c1 = Math.cos(a1), s1 = Math.sin(a1), c2 = Math.cos(a2), s2 = Math.sin(a2), c3 = Math.cos(a3), s3 = Math.sin(a3);
             const X = norm([c1 * c2, s2, s1 * c2]), Y0 = [-c1 * s2 * c3 + s1 * s3, c2 * c3, -s1 * s2 * c3 - c1 * s3];
             const Y = norm(kreuz(kreuz(X, Y0), X)), Z = norm(kreuz(X, Y));
@@ -10557,7 +10586,10 @@
           // der Leib trägt höchstens die Hälfte, das Fell den Rest — der Haar-Deckel schneidet die Instanzen, die Breite hält die Deckung
           const band = WERK_BAND * LEBEND_DREIECKE;
           let leib = baueLeib(d, q);
-          if (leib.dreiecke > 0.5 * band) leib = baueLeib(d, q * Math.sqrt((0.5 * band) / leib.dreiecke) * 0.95);
+          // die Dreiecke des Leibs wachsen nicht mit q² (Ringe und Läufe tragen einen Boden): die Wurzel wird bis zu dreimal nachgezogen,
+          // bis er in seiner Hälfte liegt — vorher ein Schritt, der Frischling trug bei 2000 px 57 590 statt 34 276 und das Fell fiel auf 0
+          let qL = q;
+          for (let i = 0; i < 3 && leib.dreiecke > 0.5 * band; i++) leib = baueLeib(d, (qL *= Math.sqrt((0.5 * band) / leib.dreiecke) * 0.95));
           let eier = baueEier(d, q, R);
           let maden = baueMaden(d, q, R);
           const fliegen = baueFliegen(d, q, R);
@@ -10574,8 +10606,10 @@
           // fällt zuerst die Auflösung jeder Vorlage auf ihren Boden (die Deckung der Masse schlägt den Umriss des Einzelnen, Cook 2007),
           // dann die Zahl
           const rest = band - leib.dreiecke - nI(fliegen) * vt(vorlagen.fliege), bed = () => nI(eier) * vt(vorlagen.ei) + nI(maden) * vt(vorlagen.made);
-          if (bed() > 0.6 * rest) { vorlagen.ei = mit(eiVorlage(0), lpx.ei); vorlagen.made = mit(madenVorlage(0), lpx.made); }
-          const anteilI = Math.min(1, (0.6 * rest) / Math.max(1, bed()));
+          // 2/5 ist das Verhältnis des Entwurfs (Fell 1,09 M : Eier 0,71 M Dreiecke = 0,61 : 0,39) — vorher 3/5
+          const ANTEIL_INSEKTEN = 0.4;
+          if (bed() > ANTEIL_INSEKTEN * rest) { vorlagen.ei = mit(eiVorlage(0), lpx.ei); vorlagen.made = mit(madenVorlage(0), lpx.made); }
+          const anteilI = Math.min(1, (ANTEIL_INSEKTEN * rest) / Math.max(1, bed()));
           eier = deckeln(eier, anteilI);
           maden = deckeln(maden, anteilI);
           const haare = baueHaare(d, leib, q, R, (rest - nI(eier) * vt(vorlagen.ei) - nI(maden) * vt(vorlagen.made)) / 8);
@@ -11030,6 +11064,8 @@
         geweihImJahr: geweihImJahr,
         JUNG_GESTALT: JUNG_GESTALT,
         jungKleid: jungKleid,
+        frischStreif: frischStreif,
+        frischKleid: frischKleid,
         WURF_GESETZ: WURF_GESETZ,
         wurfFenster: wurfFenster,
         LEBENS_ZEIT: LEBENS_ZEIT,
