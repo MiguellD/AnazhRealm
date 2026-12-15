@@ -4732,10 +4732,14 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             aus.nah.wartS = aus.nah.ankunft.wartS;
                             D = aus.nah.ankunft.ding;
                         }
-                        if (b.ziel && !(D && D.steht)) throw new Error(`das Ziel „${b.ziel}“ ${D ? (D.fehler || `steht nicht (${D.name || "ohne Gestalt"})`) : "fand die Ankunft nicht"} nach ${aus.hin.wartS + ((aus.nah && aus.nah.wartS) || 0)} s`); // prettier-ignore
+                        // (platz5, A152b) EIN ROTES BILD IST AUCH EIN BILD: steht das Ziel nicht, kennt die Ankunft aber seine Pose, schießt das
+                        // Bild trotzdem — der Grund reist als `vorRot` vorn ins Urteil, das Bild als `*-rot.png` zum Rufer; ohne Pose bleibt der Wurf
+                        const zielRot = b.ziel && !(D && D.steht) ? `das Ziel „${b.ziel}“ ${D ? (D.fehler || `steht nicht (${D.name || "ohne Gestalt"})`) : "fand die Ankunft nicht"} nach ${aus.hin.wartS + ((aus.nah && aus.nah.wartS) || 0)} s` : null; // prettier-ignore
                         // das Bild am Ding: ohne Pose der Rufer steht das Auge am Ding (`D.pose`), die Blick-Wahl des Bilds sucht den freien Blick
                         const innen = b.innen || (b.ziel ? { weg: "/bild", last: {} } : null);
                         const bildPose = innen && innen.weg === "/bild";
+                        if (zielRot && !(bildPose && D && D.pose)) throw new Error(zielRot);
+                        if (zielRot) innen.last.vorRot = [...(innen.last.vorRot || []), zielRot];
                         if (bildPose && D && !Number.isFinite(Number(innen.last.px))) Object.assign(innen.last, D.pose, { ziel: b.ziel, ort: undefined, schauPose: true }, D.buehne && innen.last.wahl == null && { wahl: 0 }, Array.isArray(D.ohne) && { ohne: D.ohne }); // prettier-ignore — die Pose der Bühne wählt keine Blick-Wahl um (A76); die Gestalt des Hauses (A59) reist mit ins Bild
                         // DER NERV DES DINGS (A59): das Auge ≤ 58,6 m vom Ding, ein Haus im Bild trägt seine Gestalt — still bis zum Bruch
                         const nd = schauDingHaelt(D);
@@ -4795,7 +4799,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             // EIGENES Auge, sah das Plateau einen anderen Blick (platz7, A134: `schau 806 6 -- bild 760 160 -40 …` schoss nach 3
                             // Takten „an der Grenze 0 s“ mit Bauten 1 und Auge 7 offen, ROT): dort wartet der Schuss die Ankunft seines Blicks
                             // selbst ab (`ankunftMs` 10 s, Nielsen 1993), beim Bruch nennt die Abnahme den Täter je Stufe
-                            const eigen = Number.isFinite(Number(innen.last && innen.last.px)) && !innen.last.schauPose;
+                            // Ein FERNES Ding (A152 Vulkan, `D.fern`: das Auge fährt das Bild selbst hin, der Spieler bleibt) ist ein eigenes
+                            // Auge — 15.12. an :4496 schoss das Bild 0,3 s nach der Ankunft, „Ankunft im Blick offen: eiche ohne Bild 40 m“
+                            const eigen = (Number.isFinite(Number(innen.last && innen.last.px)) && !innen.last.schauPose) || !!(D && D.fern); // prettier-ignore
                             aus.innen = await imAktRuf(sa, innen.weg, bildPose && !eigen ? { ...innen.last, getragen: true } : innen.last);
                             [aus.innenS, aus.innenWeg] = [sek(t3), innen.weg.slice(1)];
                         }
@@ -4975,11 +4981,17 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     lage.boden = await bodenAbwarten(BILD_BODEN_MS);
                     const bodenU = WERKBANK_NAMEN.bodenUrteil(lage.boden, WERKBANK_NAMEN.BODEN_STILL_MS, BILD_BODEN_MS);
                     lage.boden.zeile = bodenU.zeile;
-                    if (bodenU.rot) throw new Error(`bild: ${bodenU.rot} — Halter: der Neubau der Kacheln (_tickDirtyVoxelChunks, gelaende-chunks.js; Faden ${lage.faden})`); // prettier-ignore
+                    // (platz5, A152b) EIN ROTES BILD IST AUCH EIN BILD (Koordinator 15.12. 22:24): was das Bild vor dem Zeichnen ROT nennt —
+                    // der Boden fällt, der Chunk der Kamera fehlt, das Auge steht im Fels, der Stoff bricht, die Schau fand ihr Ziel nicht
+                    // (`b.vorRot`) —, warf bis hier OHNE Datei (Meister-Welt 22:17: 2 rote Abnahmen, 0 Bilder). Jetzt schießt es trotzdem,
+                    // der Grund steht vorn im Urteil, die Datei liegt als `*-rot.png` neben ihm und reist als `ROT-Bild` zum Rufer
+                    const vorRot = (Array.isArray(b.vorRot) ? b.vorRot : []).map((g) => ({ schluessel: "bild.vor", grund: String(g) }));
+                    const vorRotWurf = (grund) => vorRot.push({ schluessel: "bild.vor", grund });
+                    if (bodenU.rot) vorRotWurf(`bild: ${bodenU.rot} — Halter: der Neubau der Kacheln (_tickDirtyVoxelChunks, gelaende-chunks.js; Faden ${lage.faden})`); // prettier-ignore
                     if (!lage.geladen && lage.imRing)
-                        throw new Error(`bild: der Chunk der Kamera (${lage.key}, ${lage.abstandM} m vom Spieler ${lage.vorher.join(" ")}) liegt im Ring ${lage.ring} je ${lage.spanM} m und kam in ${(lage.warteteMs / 1000).toFixed(1)} s nicht an (Frist 10 s) — Halter: der Faden der Chunks (st.voxelWorkerPending ${lage.faden})`); // prettier-ignore
-                    if (!lage.geladen)
-                        throw new Error(`bild: die Kamera (${b.px} ${b.pz}) steht ${lage.abstandM} m vom Spieler (${lage.vorher.join(" ")}), jenseits der Welt, die um ihn geladen ist (Ring ${lage.ring} je ${lage.spanM} m) — die Welt trägt den Chunk der Kamera nicht (die Tür trägt jedes ferne Bild als Schau dorthin — dieses trug schon eine Schau, ihre Ankunft brachte den Chunk nicht)`); // prettier-ignore
+                        vorRotWurf(`bild: der Chunk der Kamera (${lage.key}, ${lage.abstandM} m vom Spieler ${lage.vorher.join(" ")}) liegt im Ring ${lage.ring} je ${lage.spanM} m und kam in ${(lage.warteteMs / 1000).toFixed(1)} s nicht an (Frist 10 s) — Halter: der Faden der Chunks (st.voxelWorkerPending ${lage.faden})`); // prettier-ignore
+                    else if (!lage.geladen)
+                        vorRotWurf(`bild: die Kamera (${b.px} ${b.pz}) steht ${lage.abstandM} m vom Spieler (${lage.vorher.join(" ")}), jenseits der Welt, die um ihn geladen ist (Ring ${lage.ring} je ${lage.spanM} m) — die Welt trägt den Chunk der Kamera nicht (die Tür trägt jedes ferne Bild als Schau dorthin — dieses trug schon eine Schau, ihre Ankunft brachte den Chunk nicht)`); // prettier-ignore
                     // DIE BEWEGUNG (`--bewegung <Taste>[:m]`, w28-linse-wahr F): das Bild AUS Bewegung — der Loop läuft mit der gehaltenen
                     // Taste, bis sie den Leib m Meter trug (5; `halteBis`, am Ereignis), dann ruht er MIT der Taste: die Welt friert mitten im
                     // Gang ein (sie steht nie: `bewegt`), der Schuss steht an der Kamera des Spiels. Bis hier ruhte der Loop zwischen den
@@ -4989,7 +5001,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         const weg = Number(taste[1]) || 5;
                         const p0 = await page.evaluate(() => (__loop(true), [pm.position.x, pm.position.z]));
                         const h = await halteBis(page, { taste: taste[0], ziel: (p, d) => Math.hypot(pm.position.x - p[0], pm.position.z - p[1]) >= d, args: [p0, weg], los: async () => (await page.evaluate(() => __loop(false)), await page.keyboard.up(taste[0])) }); // prettier-ignore
-                        if (!h.erreicht) throw new Error(`ABNAHME ROT [--bewegung ${b.bewegung}: die Taste trug den Leib in ${h.ms} ms keine ${weg} m]`);
+                        if (!h.erreicht) vorRotWurf(`--bewegung ${b.bewegung}: die Taste trug den Leib in ${h.ms} ms keine ${weg} m`);
                         const kam = await page.evaluate(() => {
                             r._loopCamera(performance.now());
                             const c = r.state.camera;
@@ -5010,12 +5022,12 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // las diese Regel `+5` als y 5 absolut, „Auge 92,9 m unter dem Boden“, und das Bild fiel vor dem Zeichnen — ohne Datei
                     if (festPose && !b.bewegt && !WERKBANK_NAMEN.hoehePlus(b.py)) {
                         const unter = await page.evaluate((x, y, z, quelle) => (window.augeUnterBoden || (0, eval)(`(${quelle})`))(window.__augeBoden(x, y, z), y), +b.px, +b.py, +b.pz, AU.augeUnterBoden.toString()); // prettier-ignore
-                        if (unter) throw new Error(`ABNAHME ROT [bild: ${unter} — vor dem Zeichnen verweigert; nimm \`schau ${Math.round(+b.px)} ${Math.round(+b.pz)} -- bild\`]`); // prettier-ignore
+                        if (unter) vorRotWurf(`bild: ${unter} — nimm \`schau ${Math.round(+b.px)} ${Math.round(+b.pz)} -- bild\``); // prettier-ignore
                     }
                     // (platz8, A134) DER STOFF, DER NICHT ZEICHNET (`stoffBruchSeite`): eine Pipeline im Fehler überspringt three still — der
                     // schwarze Hang (platz6, 15.12.: der Zug ohne stamm/stoff-material.js) stand grün im Bild; jetzt ROT beim Stoff vor dem Zeichnen
                     const stoffBruch = stoffBruchUrteil(await page.evaluate(stoffBruchSeite).catch(() => null), null);
-                    if (stoffBruch) throw new Error(`ABNAHME ROT [bild: ${stoffBruch} — Halter: das Buch des Stoffs (stamm/stoff-*.js) oder der Zug, der ihn brach]`); // prettier-ignore
+                    if (stoffBruch) vorRotWurf(`bild: ${stoffBruch} — Halter: das Buch des Stoffs (stamm/stoff-*.js) oder der Zug, der ihn brach`); // prettier-ignore
                     // DER INHALT DES ORTS (`imBild`, w27-ort-pose; D der Augen-Karte, w28-linse-wahr): was der Ort IST, zeigt das Bild — je
                     // Klasse der Teilung ein Mindest-Anteil seiner Pixel und das Band ihrer Farbe (`inhaltUrteil`); ein Messort ohne imBild ist
                     // ROT. Der Anteil gilt der Leinwand der Klasse (1920 × 1080: dort zählt die Teilung, nie in `--w`/`--h`). DIE FAMILIE EINES
@@ -5138,6 +5150,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // schoss — bis hier las der Nerv nur die verlangte Pose, das Motorrad stand im Bild bei 65 % der Höhe und er schwieg
                     const bm = b.schauPose && Array.isArray(b.punkte) && m.pose && werkBildMitteHaelt(m.pose.kamera, m.pose.blick, m.pose.fov, m.bild && m.bild.h ? m.bild.w / m.bild.h : 16 / 9, b.punkte); // prettier-ignore
                     if (bm) (m.rahmen = bm.rahmen), bm.riss && (rot.push({ schluessel: "rahmen.mitte", grund: `NERV ${bm.riss.ort}: ${bm.riss.vorher} → ${bm.riss.jetzt} (${bm.riss.schwelle}) · Täter ${bm.riss.taeter}` }), console.log(`[bild] NERV ${bm.riss.ort}: ${bm.riss.jetzt}`)); // prettier-ignore
+                    rot.unshift(...vorRot); // was vor dem Zeichnen ROT war, steht vorn im Urteil — das Bild liegt trotzdem
                     const U = AA.ortUrteil(rot, spec?.ort.bekannt, b.ort);
                     [m.zeile, m.urteil] = [U.kopf + m.zeile.slice(kopfAlt.length) + (iu ? ` · ${iu.zeile}` : ""), U.u];
                     if (m.buehne && m.buehne.stroemte) m.zeile += ` · STRÖMTE an der Frist ${BILD_RUHE_MS / 1000} s: ${m.buehne.stroemte}`;
