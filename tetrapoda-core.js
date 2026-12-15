@@ -9349,7 +9349,21 @@
           const fellVerlust = glatt(55, 220, ADD) * (1 - 0.6 * trocken);          // Hautschlupf (Epidermis löst sich)
           const gruen = glatt(18, 60, ADD), marmor = glatt(40, 110, ADD), dunkel = glatt(90, 420, ADD);
           const insel = glatt(90, 420, ADD) * (1 - 0.7 * trocken);                // Kadaver-Zersetzungsinsel (Carter et al. 2007)
-          return { stufe, trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel };
+          // Knochen frei: der Kopf zuerst, der Rumpf danach (Megyesi et al. 2005, TBS: Kopf über die Hälfte frei bei Wert 8 ≈ 300–500 ADD,
+          // Rumpf unter der Hälfte frei bis Wert 9) — Schädel und Rippen treten hell aus dem dunklen Leib
+          const knochenKopf = glatt(150, 450, ADD), knochenRumpf = 0.5 * glatt(300, 700, ADD);
+          return { stufe, trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel, knochenKopf, knochenRumpf };
+        }
+        // DER NERV DER STADIEN: die Stufen bleiben im Bild lesbar — kein Knochen vor der aktiven Verwesung, der Kopf vor dem Rumpf,
+        // ab der fortgeschrittenen Stufe der Schädel zur Hälfte frei, gebläht ab 50 ADD um mindestens ein Viertel (Payne 1965, Probst
+        // 2020: gebläht 67–144 ADD) — ein Grund bei Bruch, sonst null
+        function stufeHaelt(s, ADD) {
+          if (!(s.blaeh >= 0 && s.blaeh <= 0.42 + 1e-9)) return 'Blähung ' + s.blaeh + ' außerhalb [0, 0,42] bei ' + ADD + ' ADD';
+          if (ADD >= 50 && ADD < 110 && s.blaeh < 0.25) return 'gebläht nur ' + s.blaeh.toFixed(3) + ' < 0,25 bei ' + ADD + ' ADD';
+          if (s.stufe <= 1 && s.knochenKopf > 0.01) return 'Knochen frei ' + s.knochenKopf.toFixed(3) + ' vor der aktiven Stufe bei ' + ADD + ' ADD';
+          if (s.knochenRumpf > s.knochenKopf + 1e-9) return 'Rumpf ' + s.knochenRumpf.toFixed(3) + ' vor dem Kopf ' + s.knochenKopf.toFixed(3) + ' frei bei ' + ADD + ' ADD';
+          if (s.stufe >= 3 && s.knochenKopf < 0.45) return 'Schädel nur ' + s.knochenKopf.toFixed(3) + ' < 0,45 frei in Stufe ' + s.stufe + ' bei ' + ADD + ' ADD';
+          return null;
         }
         // DER LEIB DER GATTUNG: das Profil des Entwurfs ist Sus scrofa (der Frischling, PROFIL · BEINE) — die Gattung wildschwein trägt es
         // unverändert. Jede andere Gattung der Welt trägt es × ihre Dials gegen die des Wildschweins (tetrapoda GATTUNGEN, dieselbe Tabelle
@@ -9389,7 +9403,7 @@
           const T = p.temperatur, h = p.stunden;
           const ADD = Math.max(0, T) * h / 24;                                   // akkumulierte Grad-Tage, Basis 0 °C (Megyesi et al. 2005)
           const TBS = Math.max(3, Math.sqrt(Math.max(0, (Math.log10(Math.max(ADD, 1)) - 1.81) / 0.002))); // ADD = 10^(0.002·TBS²+1.81)
-          const { stufe, trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel } = zerfallStufe(ADD, p.feuchte);
+          const { stufe, trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel, knochenKopf, knochenRumpf } = zerfallStufe(ADD, p.feuchte);
           const G = gattungLeib(p.gattung);
           const B = -1.2815 * Math.pow(p.masse, -0.625) + 0.0284;                 // Henssge 1988 [1/h]
           const kernTemp = T + (37.2 - T) * Math.exp(B * h);
@@ -9425,9 +9439,9 @@
           const streifen = (1 - glatt(10, 16, p.alterWochen)) * G.streifen;
           const korn = p.kornBoden / 1000;
           const halbschatten = p.kronenHoehe * Math.tan(0.533 * Math.PI / 180); // Sonnenscheibe 0.533°
-          const d = { p, T, h, ADD, TBS, stufe, stufeName: STUFEN[stufe], trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel,
+          const d = { p, T, h, ADD, TBS, stufe, stufeName: STUFEN[stufe], trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel, knochenKopf, knochenRumpf,
             kernTemp, L, n, k, V0, Vsoll, akt, fliegenZahl, gelege, madenLaenge, haarLang, streifen, korn, halbschatten, saat: p.saat | 0, profil: G.profil, gattung: G.name };
-          d.beine = G.beine.map((b) => beinKette(b, d));
+          d.beine = G.beine.map((b) => beinKette(b, d, G.beine));
           return d;
         }
 
@@ -9499,16 +9513,20 @@
           if (skalar(n, [_A.x - _A.cx, _A.y - _A.cy, _A.z - _A.cz]) < 0) n = [-n[0], -n[1], -n[2]];
           return { p: [_A.x, _A.y, _A.z], n, tu, tp, stoff: _A.stoff };
         }
-        function beinKette(b, d) {
+        // Gliedmaßen folgen der Schwere: in Seitenlage fällt das obere Bein aus der Hüfte auf sein unteres Paar und liegt ihm auf
+        // (Adduktion bis Kontakt; die Gelenkwinkel bleiben, die Schwere steht senkrecht auf ihrer Ebene) — vorher lag es gespreizt daneben
+        function beinKette(b, d, alle) {
           const q = quer(b.u, d); const top = q.top, bot = q.bot, wid = q.wid, ax = q.ax, zk = q.zk;
           const X0 = (b.u - 0.55) * d.L, D0 = ax - bot * 0.5, rs = d.L * Math.sqrt(d.k);
           const yStart = wid * 0.86 + b.seite * wid * 0.22;
+          const paar = b.seite > 0 ? alle.find((a) => a.seite < 0 && Math.abs(a.u - b.u) < 0.1) : null;
           const pkt = [], rad = [];
           const n = b.weg.length;
           for (let i = 0; i < n; i++) {
             const t = i / (n - 1), r = b.r[i] * rs;
-            const yRest = b.seite > 0 ? r * 0.95 + 0.008 * (1 - t) * (d.L / 0.35) : r * 0.9; // Gliedmaßen liegen schlaff am Boden
-            pkt.push([X0 + b.weg[i][0] * d.L, mischen(yStart, yRest, glatt(0, 0.55, t)), -(D0 + b.weg[i][1] * d.L) + zk]);
+            const w = paar ? [mischen(b.weg[i][0], paar.weg[i][0], 0.8) + 0.03 * t, mischen(b.weg[i][1], paar.weg[i][1], 0.8)] : b.weg[i];
+            const yRest = paar ? 1.8 * paar.r[i] * rs + 0.9 * r : r * 0.9; // das obere Bein liegt dem unteren auf, das untere dem Boden
+            pkt.push([X0 + w[0] * d.L, mischen(yStart, yRest, glatt(0, 0.55, t)), -(D0 + w[1] * d.L) + zk]);
             rad.push(r);
           }
           return { name: b.name, pkt, rad, seite: b.seite };
@@ -9559,7 +9577,7 @@
             const w = b * Math.PI * 2, cs = Math.cos(w) * r, sn = Math.sin(w) * r * flach;
             const Q = [c[0] + N[0] * cs + Bv[0] * sn, c[1] + N[1] * cs + Bv[1] * sn, c[2] + N[2] * cs + Bv[2] * sn];
             const at = attr(a, b, Q);
-            punkt(m, Q, [Q[0] - c[0], Q[1] - c[1], Q[2] - c[2]], at.ton, at.stoff, T, at.lang, a, b);
+            punkt(m, Q, [Q[0] - c[0], Q[1] - c[1], Q[2] - c[2]], at.ton, at.stoff, T, at.lang, at.u === undefined ? a : at.u, b);
           });
         }
         function ellipsoid(m, C, A0, A1, A2, nU, nV, ton, stoff) {
@@ -9645,8 +9663,9 @@
           const geschlossenEnde = m.i.length;
           // Beine mit Klauen (Paarhufer: zwei Hauptklauen, zwei Afterklauen)
           const nL = Math.round(50 * q) + 8, nR = Math.round(40 * q) + 8;
+          // Bein und Schwanz liegen außerhalb der Rumpf-Karte (u = -1): Rippen, Schädel und Bauchfleck sind Zeichen des Rumpfs, nie des Laufs
           for (const b of d.beine) {
-            rohr(m, b.pkt, b.rad, nL, nR, (a) => ({ ton: fellTon(0.5, 0.5, 2, d, fbm3(a * 5, b.seite, 2, d.saat, 2)), stoff: 0, lang: d.haarLang * 0.45 * (1 - glatt(0.92, 1, a)) }), 0.85);
+            rohr(m, b.pkt, b.rad, nL, nR, (a) => ({ ton: fellTon(0.5, 0.5, 2, d, fbm3(a * 5, b.seite, 2, d.saat, 2)), stoff: 0, lang: d.haarLang * 0.45 * (1 - glatt(0.92, 1, a)), u: -1 }), 0.85);
             const P = b.pkt, e = P[P.length - 1], e0 = P[P.length - 2];
             const T = norm([e[0] - e0[0], e[1] - e0[1], e[2] - e0[2]]);
             const Bv = norm(kreuz(T, [0, 1, 0])), U = norm(kreuz(Bv, T)), r = b.rad[b.rad.length - 1];
@@ -9661,7 +9680,7 @@
           leibPunkt(0.01, Math.PI * 0.55, d, o);
           const sw = [[o.x, o.y, o.z]];
           for (let i = 1; i <= 5; i++) { const t = i / 5; sw.push([o.x - 0.075 * d.L * t, mischen(o.y, 0.003, glatt(0, 0.5, t)), o.z + 0.05 * d.L * Math.sin(t * 2.6)]); }
-          rohr(m, sw, [0.016 * d.L, 0.012 * d.L, 0.009 * d.L, 0.007 * d.L, 0.005 * d.L, 0.003 * d.L], Math.round(16 * q) + 4, Math.round(12 * q) + 5, () => ({ ton: 0.12, stoff: 0, lang: d.haarLang * 0.6 }));
+          rohr(m, sw, [0.016 * d.L, 0.012 * d.L, 0.009 * d.L, 0.007 * d.L, 0.005 * d.L, 0.003 * d.L], Math.round(16 * q) + 4, Math.round(12 * q) + 5, () => ({ ton: 0.12, stoff: 0, lang: d.haarLang * 0.6, u: -1 }));
           // Ohr: dünne, gewölbte Knorpelplatte, zwei Häute (außen Fell, innen rosig)
           const F0 = flaeche(0.8, 0.42, d), tu = F0.tu, N0 = F0.n;
           // Seitenlage: das obere Ohr klappt unter seinem Gewicht flach auf Nacken und Wange
@@ -10123,6 +10142,7 @@
           const U = {
             gruen: uniform(d.gruen), marmor: uniform(d.marmor), dunkel: uniform(d.dunkel), insel: uniform(d.insel),
             inselR: uniform(0.02 + 0.12 * d.insel * Math.sqrt(d.p.masse / 2.4)),
+            knochenKopf: uniform(d.knochenKopf), knochenRumpf: uniform(d.knochenRumpf),
             sonneRichtung: uniform(new THREE.Vector3(-2.2, 1.25, 0.55).normalize()), sonneStaerke: uniform(7.5),
           };
           // Gesetz: Melanin — Eumelanin (dunkel) ↔ Phäomelanin (hell-gelblich) entlang des Fell-Tons
@@ -10138,7 +10158,11 @@
             const venen = smoothstep(0.42, 0.5, abs(mx_noise_float(vec3(luv.mul(vec2(40.0, 26.0)), 1.3)))).oneMinus();
             let c = mix(farbe, gruenTon, U.gruen.mul(bauch).mul(0.7));
             c = mix(c, vec3(...KT.marmor), U.marmor.mul(venen).mul(0.5));
-            return mix(c, c.mul(vec3(...KT.dunkel)), U.dunkel);
+            c = mix(c, c.mul(vec3(...KT.dunkel)), U.dunkel);
+            // Knochen frei (Megyesi et al. 2005): der Schädel vorn, die Rippen als helle Streifen der oberen Flanke (13 Paare über u 0,42–0,66)
+            const rippe = smoothstep(0.6, 0.85, abs(luv.x.mul(170.0).sin())).mul(smoothstep(0.42, 0.46, luv.x)).mul(oneMinus(smoothstep(0.62, 0.66, luv.x))).mul(oneMinus(smoothstep(0.5, 0.62, luv.y)));
+            const knochen = saturate(smoothstep(0.8, 0.86, luv.x).mul(U.knochenKopf).add(rippe.mul(U.knochenRumpf).mul(2.0)));
+            return mix(c, vec3(0.6, 0.55, 0.46), knochen);
           }
           // Gesetz: Licht durch dünnen Knorpel (Ohr) — Rückstreuung, gerötet durch Hämoglobin
           function durchscheinen(n) {
@@ -10285,7 +10309,7 @@
         // DIE SICHT DER SEITE (Meter, Grad): die Kamera, aus der der Entwurf sich zeigt — die Bühne stellt ihre Kamera daraus, die Welt ihr Auge
         const SICHT = { ort: [0.05, 0.66, 0.31], ziel: [0.01, 0.02, 0.01], fov: 27 };
 
-        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, PROFIL: PROFIL, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, steiss: steiss, muskel: muskel, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, lehren: lehren, lowerBound: lowerBound, steigung: steigung, zeichne: zeichne, SICHT: SICHT };
+        return { PARAMETER: PARAMETER, szene: szene, klemm: klemm, glatt: glatt, mischen: mischen, norm: norm, kreuz: kreuz, skalar: skalar, zufall: zufall, streu: streu, rausch3: rausch3, fbm3: fbm3, Z2: Z2, zellen2: zellen2, kurve: kurve, gamma: gamma, PROFIL: PROFIL, BEINE: BEINE, ORTE: ORTE, STUFEN: STUFEN, STUFEN_ADD: STUFEN_ADD, EI_JE_GELEGE: EI_JE_GELEGE, SCHLUPF_GS: SCHLUPF_GS, T_MIN_FLIEGE: T_MIN_FLIEGE, FRASS_ENDE_GS: FRASS_ENDE_GS, zerfallStufe: zerfallStufe, stufeHaelt: stufeHaelt, GATTUNG_LEIB: GATTUNG_LEIB, gattungLeib: gattungLeib, WELT_EINGANG: WELT_EINGANG, kadaverParameter: kadaverParameter, derive: derive, steiss: steiss, muskel: muskel, QF: QF, querFaktor: querFaktor, QS: QS, quer: quer, MK: MK, merkmal: merkmal, leibPunkt: leibPunkt, _A: _A, flaeche: flaeche, beinKette: beinKette, fellTon: fellTon, netz: netz, punkt: punkt, gitter: gitter, crPunkt: crPunkt, rohr: rohr, ellipsoid: ellipsoid, fertig: fertig, matrix: matrix, mal: mal, baueLeib: baueLeib, baueHaare: baueHaare, eiOrt: eiOrt, baueEier: baueEier, baueMaden: baueMaden, baueFliegen: baueFliegen, segAbst: segAbst, leibAbstand: leibAbstand, bodenHoehe: bodenHoehe, baueBoden: baueBoden, KRUEMEL_D: KRUEMEL_D, baueKruemel: baueKruemel, baueStreu: baueStreu, haarVorlage: haarVorlage, eiVorlage: eiVorlage, madenVorlage: madenVorlage, fliegenVorlage: fliegenVorlage, fluegelVorlage: fluegelVorlage, kruemelVorlage: kruemelVorlage, haarDichteWaerme: haarDichteWaerme, weltLeib: weltLeib, build: build, lehren: lehren, lowerBound: lowerBound, steigung: steigung, zeichne: zeichne, SICHT: SICHT };
     })();
 
     // ── Der Namensraum (Vertrag v1.1 §7 + §8 MESHFREI) ──

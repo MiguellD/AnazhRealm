@@ -3642,6 +3642,11 @@ if (V) {
     check("Witterung offen: der Biss öffnet den Leib, er gast wie aktiv", g(0, true) === 1 && g(5, true) > g(5, false));
     check("Nerv Witterung: außerhalb oder offen unter geschlossen → feuert", typeof core.kadaverGeruchHaelt(1.2, 200, false) === "string" && typeof core.kadaverGeruchHaelt(0.1, 50, true) === "string");
     check("Nerv Witterung: das Gesetz → still", [0, 70, 200, 500, 1300, 2000].every((a) => core.kadaverGeruchHaelt(g(a, false), a, false) === null && core.kadaverGeruchHaelt(g(a, true), a, true) === null));
+    // DIE STADIEN im Bild (ZERFALL.zerfallStufe, die Reihe der Sprosse: Tag 0/3/10/30 bei 17 °C = 0/51/170/510 ADD)
+    const Zs = core.ZERFALL, zs = (a) => Zs.zerfallStufe(a, 0.6), R = [0, 51, 170, 510].map(zs);
+    check("Stadien: gebläht Tag 3 Bauch ≥ ×1,25 (Payne 1965), Schädel Tag 30 ≥ 0,5 frei, Rippen < Schädel (Megyesi 2005)", 1 + R[1].blaeh >= 1.25 && R[3].knochenKopf >= 0.5 && R[3].knochenRumpf < R[3].knochenKopf && R[2].knochenKopf < 0.1, R.map((s) => (1 + s.blaeh).toFixed(2) + "/" + s.knochenKopf.toFixed(2)).join(" · "));
+    check("Nerv Stadien: Mutante „Knochen schon gebläht“ und „Blähung halbiert“ → feuert", typeof Zs.stufeHaelt({ ...zs(60), knochenKopf: 0.3 }, 60) === "string" && typeof Zs.stufeHaelt({ ...zs(60), blaeh: zs(60).blaeh / 2 }, 60) === "string");
+    check("Nerv Stadien: das Gesetz → still", [0, 20, 50, 80, 110, 170, 300, 510, 700, 1300, 2000].every((a) => Zs.stufeHaelt(zs(a), a) === null));
 }
 // ── DIE STÖRUNGSZONE DES BAUS (same.kopplung.aufwaerts#1, tetrapoda `STOERUNG_GESETZ` · `stoerung`, Leser feld-leben `auraAt` über
 // `_werkStoerungAt`): ein Haus (100 m²) senkt das Leben an jedem der zehn Orte der Station (60 … 1 000 m) um mehr als ihre Auflösung
