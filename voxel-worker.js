@@ -2153,6 +2153,9 @@ function planetOrtAuftrag(msg) {
         // DER GROSS-TERM (gelaende-core `grossTerm`): das Feld der Planeten-Höhe um den Ort, nur auf Wunsch der Geburt (`gross: true`,
         // die Reise) — 4 225 Punkte, kein Frager einer Station zahlt es
         ...(msg.gross === true ? { gross: P.planetGrossFeld(S, msg.breite * RAD, msg.laenge * RAD, o.stauchung) } : {}),
+        // DER VULKAN DES ORTS (A145, planet-core `planetVulkanDesOrts`): der Eintrag von `planetVulkane` am Ort mit seiner Mitte in m —
+        // nur auf Wunsch des Rufers der Gelände-Form (stamm/feld-dsl.js `_gelaendeFormRufen`)
+        ...(msg.vulkan === true ? { vulkan: P.planetVulkanDesOrts(S, msg.breite * RAD, msg.laenge * RAD) } : {}),
         delta: {
             klima: {
                 sommer: d.klima.sommer,

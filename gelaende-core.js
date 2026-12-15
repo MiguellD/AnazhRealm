@@ -108,6 +108,7 @@
                 for (const r of LANDFORM_REGLER) if (t[r.id] !== undefined) w[r.id] = zahl(t, r.id, r.min, r.max);
                 for (const r of ORT_GEOLOGIE) if (t[r.id] !== undefined) w[r.id] = zahl(t, r.id, r.min, r.max);
                 if (t.gross !== undefined) w.gross = grossNormal(t.gross, nein);
+                if (t.form !== undefined) w.form = formNormal(t.form, nein);
                 return w;
             }
             if (t.art === "insel")
@@ -385,7 +386,114 @@
             id = Math.imul(id ^ (q & 0xffff), 16777619) >>> 0;
             id = Math.imul(id ^ ((q >>> 16) & 0xffff), 16777619) >>> 0;
         }
-        return Object.freeze({ n, schrittM: g.schrittM, h: Float64Array.from(g.h), id: n + ":" + g.schrittM + ":" + id.toString(36) });
+        const kennung = n + ":" + g.schrittM + ":" + id.toString(36);
+        // DER KEGEL (A145, planet-core `planetGrossFeld` kegel): sein Anteil je Punkt; `ohne` ist das Feld ohne ihn — der Leser, wo ein
+        // Entwurf die Gelände-Form legt (`form`), damit kein Ort zwei Formen trägt
+        let ohne = null;
+        if (g.kegel !== undefined) {
+            if (!Array.isArray(g.kegel) || g.kegel.length !== n * n) nein(`wildnis.gross.kegel trägt ${g.kegel && g.kegel.length} Werte, nicht ${n * n}`); // prettier-ignore
+            const ho = new Float64Array(n * n);
+            for (let i = 0; i < n * n; i++) {
+                const k = g.kegel[i];
+                if (typeof k !== "number" || !Number.isFinite(k) || Math.abs(k) > 5000) nein(`wildnis.gross.kegel ${k} (|k| ≤ 5 000 m)`);
+                ho[i] = g.h[i] - k;
+            }
+            ohne = Object.freeze({ n, schrittM: g.schrittM, h: ho, id: kennung + ":ohne-kegel", kegel: true });
+        }
+        return Object.freeze({ n, schrittM: g.schrittM, h: Float64Array.from(g.h), id: kennung, ...(g.kegel !== undefined ? { kegelRoh: g.kegel.slice() } : {}), ohne }); // prettier-ignore
+    }
+    // ══ DIE GELÄNDE-FORM EINES ENTWURFS (A145, kette.md Glied 4: der Rufer) ══
+    // Ein Entwurf mit Welt-Block, dessen VORKOMMEN die Gelände-Form ist (art gelaendeform), legt `WELT.KERN.feld` in den Grund: der Rufer
+    // (stamm/feld-dsl.js `_gelaendeFormRufen`) rechnet die Form am Eintrag w seines Buchs (der Vulkan des Orts) als GEDÄCHTNIS — zwei
+    // Gitter in m über dem Grund um die Mitte (x Ost, z Süd vom Ort): `grob` über den ganzen Bau, `fein` um den Schlot (Krater, Maar);
+    // der Schlüssel `quelle` trägt den sha der Seite, die Kennung des Eintrags und die Uhr der Bindung. Die Form trägt ihr wahres
+    // Seitenverhältnis wie der Krater (`kraterY`), nie die Stauchung; der Kegel des Planeten fällt im Groß-Term (`gross.ohne`).
+    function formGitterNormal(g, wo, nein) {
+        if (!g || typeof g !== "object") nein(`wildnis.form.${wo} ist kein Objekt`);
+        const n = g.n;
+        if (!Number.isInteger(n) || n < 5 || n > 257 || n % 2 !== 1) nein(`wildnis.form.${wo}.n ${n} (ungerade, 5–257)`);
+        if (!(g.schrittM >= 0.5 && g.schrittM <= 5000)) nein(`wildnis.form.${wo}.schrittM ${g.schrittM} (0,5–5 000 m)`);
+        if (!Array.isArray(g.h) || g.h.length !== n * n) nein(`wildnis.form.${wo}.h trägt ${g.h && g.h.length} Werte, nicht ${n * n}`); // prettier-ignore
+        for (const v of g.h) if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) > 12000) nein(`wildnis.form.${wo}.h ${v} (|h| ≤ 12 000 m)`); // prettier-ignore
+        return Object.freeze({ n, schrittM: g.schrittM, h: Float64Array.from(g.h) });
+    }
+    function formNormal(f, nein) {
+        if (!f || typeof f !== "object") nein("wildnis.form ist kein Objekt");
+        if (typeof f.quelle !== "string" || !f.quelle || f.quelle.length > 160) nein("wildnis.form.quelle fehlt (sha · Eintrag · Uhr)");
+        for (const k of ["x", "z"]) if (typeof f[k] !== "number" || !Number.isFinite(f[k]) || Math.abs(f[k]) > 2e5) nein(`wildnis.form.${k} ${f[k]}`); // prettier-ignore
+        const grob = formGitterNormal(f.grob, "grob", nein);
+        const fein = formGitterNormal(f.fein, "fein", nein);
+        return Object.freeze({ quelle: f.quelle, x: f.x, z: f.z, grob, fein });
+    }
+    // die Form an (x, z) vom Ort: das feine Gitter innen, über sein äußeres Viertel C¹ in das grobe geblendet, außerhalb des groben 0
+    // (der Rand des Baus: das Gesetz legt dort h → 0) — bikubisch wie der Groß-Term (`grossCr`)
+    function formGitterAn(G, u, v) {
+        const n = G.n;
+        const m = (n - 1) / 2;
+        const a = u / G.schrittM + m;
+        const b = v / G.schrittM + m;
+        if (a < 0 || b < 0 || a > n - 1 || b > n - 1) return null;
+        const i = Math.min(n - 2, Math.floor(a));
+        const j = Math.min(n - 2, Math.floor(b));
+        const fu = a - i;
+        const fv = b - j;
+        const H = G.h;
+        const i0 = i > 0 ? i - 1 : 0, i3 = i + 2 < n ? i + 2 : n - 1;
+        const r0 = (j > 0 ? j - 1 : 0) * n, r1 = j * n, r2 = (j + 1) * n, r3 = (j + 2 < n ? j + 2 : n - 1) * n;
+        return grossCr(
+            grossCr(H[r0 + i0], H[r0 + i], H[r0 + i + 1], H[r0 + i3], fu),
+            grossCr(H[r1 + i0], H[r1 + i], H[r1 + i + 1], H[r1 + i3], fu),
+            grossCr(H[r2 + i0], H[r2 + i], H[r2 + i + 1], H[r2 + i3], fu),
+            grossCr(H[r3 + i0], H[r3 + i], H[r3 + i + 1], H[r3 + i3], fu),
+            fv,
+        );
+    }
+    function formTerm(F, x, z) {
+        const u = x - F.x;
+        const v = z - F.z;
+        const hg = formGitterAn(F.grob, u, v);
+        if (hg === null) return 0;
+        const rf = (F.fein.schrittM * (F.fein.n - 1)) / 2;
+        const d = Math.max(Math.abs(u), Math.abs(v));
+        if (d >= rf) return hg;
+        const hf = formGitterAn(F.fein, u, v);
+        const t = Math.max(0, Math.min(1, (d - 0.75 * rf) / (0.25 * rf)));
+        const w = 1 - t * t * (3 - 2 * t);
+        return hg + w * (hf - hg);
+    }
+    // DER NERV DER EINEN FORM (A145, die Ratsche des Rufers): trägt der Term die Form eines Entwurfs, muss der Groß-Term das Feld ohne
+    // den Kegel des Planeten lesen (`gross.ohne`) — sonst stehen an einem Ort zwei Formen (Kegel des Planeten + Bau des Entwurfs).
+    // Dazu der Schlot: die Höhe der Welt an der Mitte minus die Höhe ohne Form ist die Form selbst (± 0,5 m; der Grund der Welt
+    // trägt sie wirklich, nicht nur ihr Datum). → null still, sonst { wert, schwelle, was }
+    const FORM_NERV = Object.freeze({ zwei: 0, schlotM: 0.5 });
+    function formZwillingHaelt(t0) {
+        if (!t0 || !t0.form) return null;
+        const zwei = t0.gross && !t0.gross.ohne ? 1 : 0;
+        return zwei > FORM_NERV.zwei ? { wert: zwei, schwelle: FORM_NERV.zwei, was: "Orte mit zwei Formen" } : null;
+    }
+    function formSchlotHaelt(mitForm, ohneForm, form) {
+        const d = Math.abs(mitForm - ohneForm - form);
+        return d <= FORM_NERV.schlotM ? null : { wert: d, schwelle: FORM_NERV.schlotM, was: "Schlot: Welt − Grund − Form in m" };
+    }
+    // DER SELBSTTEST: ein 3×3-Kegel von 100 m trägt an der Mitte 100 m, außerhalb 0; Form mit Groß ohne `ohne` feuert, mit `ohne`
+    // und ohne Form still; der Schlot um 2 m daneben feuert, genau getroffen still. → [] oder die Verstöße
+    function formSelbsttest() {
+        const v = [];
+        const nein = (m) => {
+            throw new Error(m);
+        };
+        const G = (n, s, mitte) => ({ n, schrittM: s, h: Array.from({ length: n * n }, (_, i) => (i === (n * n - 1) / 2 ? mitte : 0)) });
+        const F = formNormal({ quelle: "probe", x: 10, z: -20, grob: G(5, 100, 100), fein: G(5, 10, 100) }, nein);
+        if (Math.abs(formTerm(F, 10, -20) - 100) > 1e-9) v.push(`die Mitte trägt ${formTerm(F, 10, -20)} statt 100 m`);
+        if (formTerm(F, 10 + 300, -20) !== 0) v.push(`außerhalb des groben Gitters trägt die Form ${formTerm(F, 310, -20)}`);
+        const gr = grossNormal({ n: 3, schrittM: 1000, h: [0, 0, 0, 0, 5, 0, 0, 0, 0], kegel: [0, 0, 0, 0, 4, 0, 0, 0, 0] }, nein);
+        if (!gr.ohne || gr.ohne.h[4] !== 1) v.push("das Groß-Feld ohne Kegel trägt an der Mitte nicht 5 − 4 = 1");
+        if (!formZwillingHaelt({ form: F, gross: { id: "x" } })) v.push("Form auf dem Kegel feuert nicht");
+        if (formZwillingHaelt({ form: F, gross: gr })) v.push("Form auf dem Groß ohne Kegel feuert");
+        if (formZwillingHaelt({ gross: { id: "x" } })) v.push("ohne Form feuert");
+        if (!formSchlotHaelt(102, 0, 100)) v.push("der Schlot 2 m daneben feuert nicht");
+        if (formSchlotHaelt(100.2, 0, 100)) v.push("der getroffene Schlot feuert");
+        return v;
     }
     // Der Term an (x, z): das Fenster mal Catmull-Rom über das Gitter (C¹ längs jeder Achse) — Leser: `grossform`.
     function grossTerm(G, x, z) {
@@ -640,8 +748,11 @@
         let schl = L.seed + "|" + base + "|" + wl;
         for (const r of LANDFORM_REGLER) schl += "|" + P[r.id];
         const t0 = L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
-        const GR = t0 && t0.gross ? t0.gross : null;
+        // legt ein Entwurf die Gelände-Form (`form`, A145), liest der Groß-Term das Feld ohne den Kegel des Planeten: EINE Form je Ort
+        const GR0 = t0 && t0.gross ? t0.gross : null;
+        const GR = GR0 && t0.form && GR0.ohne ? GR0.ohne : GR0;
         if (GR) schl += "|g" + GR.id;
+        if (t0 && t0.form) schl += "|f" + t0.form.quelle;
         const da = NETZE.get(schl);
         if (da && da.noise === L.noise) return da;
         if (NETZE.size >= 6) NETZE.delete(NETZE.keys().next().value);
@@ -6465,7 +6576,13 @@
             if (aus && h2 !== h) aus.hang = aus.schutt = 0;
             h = h2;
         }
-        return kraterY(L, x, z, h, aus);
+        return formY(t0, x, z, kraterY(L, x, z, h, aus));
+    }
+    // DIE FORM DES ENTWURFS AN DER HÖHE (A145): `formTerm` additiv auf den Grund, nach dem Krater — die Form, die der Rufer aus
+    // `WELT.KERN.feld` des Entwurfs gemerkt hat (Vulkanausbruch B: Walker 1973 / Wood 1980, Kegel H/D ≈ 0,18, Krater W_cr/D ≈ 0,4)
+    function formY(t0, x, z, h) {
+        const F = t0 && t0.form;
+        return F ? h + formTerm(F, x, z) : h;
     }
     // DER KRATER AN DER HÖHE (Karte 2 planet.geologie.einschlag#1): die Krater der Kachel einer Reise-Welt (planet-core `kraterDesOrts`,
     // eine Funktion ihres Teils `ort` — Samen, Lage, Zeit, Schwere —, gemerkt am Teil: x Ost, z Süd vom Ort, Durchmesser, Tiefe
@@ -18888,6 +19005,11 @@
         felsFrei: felsFrei,
         felsFreiHaelt: felsFreiHaelt,
         felsFreiHaeltSelbsttest: felsFreiHaeltSelbsttest,
+        formTerm, // A145: die Gelände-Form eines Entwurfs (der Rufer stamm/feld-dsl.js `_gelaendeFormRufen`)
+        formZwillingHaelt,
+        formSchlotHaelt,
+        formSelbsttest,
+        FORM_NERV,
         krumeHaelt: krumeHaelt, // A129: der Nerv der Krume (Cierniewski 2008), gelesen von huelle.js grundHaelt
         krumeHaeltSelbsttest: krumeHaeltSelbsttest,
         BILANZ: BILANZ,
