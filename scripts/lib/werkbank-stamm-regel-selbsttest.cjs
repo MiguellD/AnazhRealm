@@ -1,4 +1,4 @@
-"use strict";
+﻿"use strict";
 // werkbank-stamm-regel-selbsttest.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): stammRegelSelbsttest · REITER_SEITE · fadenBuch · weltStudioSeiten · wurzelBuecher · kernVon
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
@@ -439,6 +439,16 @@ function stammRegelSelbsttest(teile) {
     if (A.gemerktFolgtBruch(gN, {}, {}, { _bodenNeu() {} }) !== null) f.push("Nerv des Gedächtnisses: ein neuer Wert mit Leser ist still");
     if (!A.gemerktFolgtBruch(gN, gN, gN, { _bodenNeu() {} })) f.push("Nerv des Gedächtnisses: derselbe Wert nach dem Leser feuert");
     if (!A.gemerktFolgtBruch(gN, {}, {}, {})) f.push("Nerv des Gedächtnisses: ein fehlender Leser feuert");
+    // (platz8 A134) DAS GEDÄCHTNIS DER KLASSE fällt mit dem Tausch seiner statischen Methode: am echten Text von `_felsRechenwerkTSL`
+    // nennt `_faulStatisch` `_felsRwMemo`; ein Name, den die Methode nur schreibt (keine faule Frage), bleibt; Mutante „Gedächtnis überlebt den Blob“
+    {
+        const fs = String(A._felsRechenwerkTSL || "");
+        const FS = typeof A._faulStatisch === "function" ? A._faulStatisch.bind(A) : () => []; // die Klasse vor dem 15.12. kennt die Regel nicht
+        const fN = FS(fs).join();
+        if (!fs || fN !== "_felsRwMemo") f.push(`Gedächtnis der Klasse: _faulStatisch(_felsRechenwerkTSL) = ${fN || "leer"} (Soll _felsRwMemo)`);
+        if (FS("static x() { AnazhRealm._zahl = 3; return 1; }").length) f.push("Gedächtnis der Klasse: ein Feld ohne faule Frage fällt");
+        if (FS(fs, "Gedächtnis überlebt den Blob").length) f.push("Mutante „Gedächtnis überlebt den Blob“ nennt trotzdem ein Gedächtnis — der Fall misst nichts"); // prettier-ignore
+    }
     // DER NERV DES SEITEN-MODULS (A120, Armstrong 2003): ein Bau der aktuellen Fassung trägt das Modul des Registers — ein fremdes feuert
     const mE = { fassung: 2, modul: { bauer() {} } };
     if (A.seitenModulHaelt(mE, 2, mE.modul) !== null) f.push("Nerv des Seiten-Moduls: das Modul des Registers feuert");

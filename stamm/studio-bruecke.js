@@ -997,6 +997,21 @@ class AnazhRealm_studio_bruecke {
     }
     // DIE GEÄNDERTEN FELDER EINES WERTS (B19, rein): `var k = {` … `};` in beiden Texten, je Zeile genau ein Eintrag `name: wert,`
     // — die Namen, deren Zeile sich änderte, kam oder fiel; null, wo eine Zeile kein Eintrag ist (dann trägt die Änderung alles)
+    // (rein, A134) DIE FAULEN GEDÄCHTNISSE EINES STATISCHEN BAUERS: jeder Name X, den der Text an der Klasse schreibt (`AnazhRealm.X =` ·
+    // `this.X =`) UND faul fragt (`if (!?AnazhRealm.X` · `X ||=` · `X ??=` · `X || (X =`) — Satz 8: ein Gedächtnis, dessen Schlüssel das
+    // Gesetz nicht trägt, ist wegwerfbar und fällt mit dem Tausch seines Bauers. Band: Vite HMR API (2020) `import.meta.hot.dispose` —
+    // der Zustand, den ein Modul baute, fällt mit seinem Tausch. Mutante „Gedächtnis überlebt den Blob“: der Stand vor dem 15.12.
+    static _faulStatisch(q, mutante = null) {
+        if (mutante === "Gedächtnis überlebt den Blob") return [];
+        const s = String(q || "");
+        const namen = new Set();
+        for (const m of s.matchAll(/\b(?:AnazhRealm|this)\.(_\w+)\s*(?:\|\||\?\?)?=(?!=)/g)) {
+            const n = m[1];
+            const o = `(?:AnazhRealm|this)\\.${n}`;
+            if (new RegExp(`if \\(!?${o}\\b|${o}\\s*(?:\\|\\||\\?\\?)\\s*(?:=|\\(\\s*${o}\\s*=)`).test(s)) namen.add(n);
+        }
+        return [...namen];
+    }
     static _literalFelder(alt, neu, k) {
         const lies = (t) => {
             const a = (t || "").indexOf(`\nvar ${k} = {\n`);
@@ -1848,6 +1863,14 @@ class AnazhRealm_studio_bruecke {
                         }
                     }
         }
+        // DAS GEDÄCHTNIS DER KLASSE (A134, 15.12.: die OMEN lud in einer Nacht dreimal über die Treppe neu; platz4s `--zurueck` von
+        // stamm/stoff-material.js warf im Loop, `_felsRechenwerkTSL` ist `static` und legt `AnazhRealm._felsRwMemo` mit dem Schlüssel
+        // T · raum, nie dem Gesetz — der Scan oben fragt nur `this[k]`, ein statischer Bauer und sein Gedächtnis blieben unsichtbar):
+        // fällt beim Tausch jedes faule Gedächtnis, das eine geänderte statische Methode an der Klasse legt (`_faulStatisch`) — auch
+        // wo der Tausch sie nicht Bauer nennt: ihr Gedächtnis hält, was ihr altes Gesetz rechnete
+        for (const k of geaendert)
+            if (typeof this[k] !== "function" && typeof AnazhRealm[k] === "function")
+                for (const n of AnazhRealm._faulStatisch(String(AnazhRealm[k]))) if (AnazhRealm[n] != null) merker.add("A." + n); // prettier-ignore
         if (merker.size) neu.push(`Merker der Seite geleert: ${this._merkerLeeren([...merker]).join(", ")}`);
         // ein Faden, der bricht (ein NaN im Satz des Himmels, `_himmelSatzFaden`), lädt laut neu — nie GRÜN mit dem halben Bau
         for (const fd of faeden)
