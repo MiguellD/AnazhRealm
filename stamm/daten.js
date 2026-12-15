@@ -2850,6 +2850,7 @@ class AnazhRealm_daten {
             "gestalt.weide": ["Weide", "Willow"],
             "gestalt.weidenrute": ["Weidenrute", "Willow wand"],
             "gestalt.wiederbewaldung": ["Jungwuchs der Brandfläche", "Post-fire regrowth"],
+            "gestalt.weidenroeschen": ["Weidenröschen", "Fireweed"],
             "gestalt.motorrad-supersport": ["Motorrad · Supersport", "Motorcycle · supersport"],
             "gestalt.motorrad-naked": ["Motorrad · Naked Bike", "Motorcycle · naked bike"],
             "gestalt.motorrad-cafe": ["Motorrad · Café Racer", "Motorcycle · café racer"],

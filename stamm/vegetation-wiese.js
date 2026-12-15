@@ -1999,7 +1999,7 @@ class AnazhRealm_vegetation_wiese {
                         const pz = z + (w() - 0.5) * Z;
                         const s =
                             (A.zeile.skala[0] + w() * (A.zeile.skala[1] - A.zeile.skala[0])) *
-                            (A.zeile.brand ? u.brand.hoehe : 1); // die Pioniere in der Höhe ihres Jahrs
+                            (A.zeile.brand ? u.brand.hoehe[A.zeile.brand] : 1); // die Schicht in der Höhe ihres Jahrs
                         const rot = w() * Math.PI * 2;
                         const same = (w() * 4294967296) >>> 0;
                         const ordnung = w();
@@ -3245,8 +3245,10 @@ class AnazhRealm_vegetation_wiese {
             // die Pionier-Schicht (phyto-wald SUKZESSION.pionier): ihre Höhe in Stufen, ihre Dichte aus dem Gesetz der Zeit
             pionierH: r(Z.pionierH),
             saemlingDichte: Z.saemlingDichte,
+            // der Aufwuchs der Krautschicht (das Weidenröschen zwischen den Sämlingen, SUKZESSION.pionier), in Stufen
+            aufwuchs: r(Z.aufwuchs),
         };
-        b.stufe = [b.stehend, b.rotNadel, b.rindeKohle, an, b.pionierH].join("|");
+        b.stufe = [b.stehend, b.rotNadel, b.rindeKohle, an, b.pionierH, b.aufwuchs].join("|");
         return Object.freeze(b);
     }
 
@@ -3410,6 +3412,19 @@ class AnazhRealm_vegetation_wiese {
         if (!L) return null;
         const o = this._liegtOrt(d);
         const T = AnazhRealm.BRAND.ton;
+        // DER STAMM LIEGT AUF DEM HANG (die Neigung des Gesetzes ist „2° über dem Hang“): die Stange ist so lang wie der Bestand
+        // (BRAND.stange: Höhe × Bruch × totholz-Skala 3,4 · 0,82, Koch 1996: 9–19 m) — er ruht auf dem höchsten Grund unter seiner
+        // Länge (R_y · R_x um den Fuß, `_archRittNeigung`), statt waagrecht über den fallenden Hang zu ragen (16 m bei 20 % = 3 m Luft)
+        const S = AnazhRealm.BRAND.stange,
+            len = S.height * S.totBruch * 2.79 * d.s,
+            sx = Math.sin(o.richtung),
+            sz = Math.cos(o.richtung),
+            h0 = this.getTerrainHeightAt(o.x, o.z);
+        let hang = -Math.PI / 2;
+        for (let k = 1; k <= 4; k++) {
+            const r = (len * k) / 4;
+            hang = Math.max(hang, Math.atan2(this.getTerrainHeightAt(o.x + sx * r, o.z + sz * r) - h0, r));
+        }
         // Ort, Richtung, Neigung und Farbe der Jahre seit dem Feuer sind das Gesetz (SUKZESSION.liegt, liegtOrt) — hier gelesen
         return Object.assign({}, d, {
             x: o.x,
@@ -3421,7 +3436,7 @@ class AnazhRealm_vegetation_wiese {
             brandTon: T[L.farbe],
             tonBorke: true, // der Ton liegt auf der Borke (`_archSlotColor`)
             praegung: AnazhRealm.BRAND.stange, // der kahle, gerade Schaft (`BRAND.stange`)
-            liegt: L.neigung,
+            liegt: L.neigung - (Number.isFinite(hang) ? hang : 0),
         });
     }
 
@@ -4937,12 +4952,16 @@ AnazhRealm.brandStangeHaelt = function (st) {
     if (!st) return "die Stange des Brands fehlt";
     if (!((st.totAst ?? 1) < 1)) return `die Stange trägt Ast-Rest ${st.totAst ?? 1} (Soll < 1: kahl, ohne Wurzel)`;
     if (!((st.trop ?? 0) <= 0)) return `die Stange neigt sich mit trop ${st.trop} (Soll ≤ 0: aufrecht)`;
+    // Thomas et al. 1979, Klasse 1–2: im ersten Jahrzehnt bricht nur der Wipfel (Bruch ≥ 0,8 der Höhe des Bestands)
+    if (!((st.totBruch ?? 0) >= 0.8))
+        return `die Stange bricht bei ${st.totBruch ?? "dem Wurf 0,42–0,68"} (Soll ≥ 0,8: nur der Wipfel)`;
     return "";
 };
 if (
-    AnazhRealm.brandStangeHaelt({ crownBase: 0.7, trop: -0.5, totAst: 0 }) ||
-    !AnazhRealm.brandStangeHaelt({ crownBase: 0.7, trop: -0.5 }) || // Mutante „Stange mit Ästen“
-    !AnazhRealm.brandStangeHaelt({ crownBase: 0.7, trop: 0.4, totAst: 0 })
+    AnazhRealm.brandStangeHaelt({ crownBase: 0.7, trop: -0.5, totAst: 0, totBruch: 0.9 }) ||
+    !AnazhRealm.brandStangeHaelt({ crownBase: 0.7, trop: -0.5, totBruch: 0.9 }) || // Mutante „Stange mit Ästen“
+    !AnazhRealm.brandStangeHaelt({ crownBase: 0.7, trop: 0.4, totAst: 0, totBruch: 0.9 }) ||
+    !AnazhRealm.brandStangeHaelt({ crownBase: 0.7, trop: -0.5, totAst: 0 }) // Mutante „Stumpf statt Stange“
 )
     throw new Error("vegetation-wiese: der Selbsttest der Stange des Brands (brandStangeHaelt) bricht");
 // DIE SCHRANKE DER GEBORENEN (w14-strom-tempo): trägt `karte` mehr als `cap` Zellen, fallen die ältesten (die Reihe der Map ist

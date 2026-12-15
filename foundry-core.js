@@ -758,6 +758,7 @@ var PORTAL_RENDER_CONFIG = {
                 totstamm: 1,
                 stumpf: 1,
                 wiederbewaldung: 1,
+                weidenroeschen: 2,
                 blume: 2,
                 geroell: 1,
                 "*": 16,
@@ -820,6 +821,7 @@ var PORTAL_RENDER_CONFIG = {
             totstamm: 1,
             stumpf: 1,
             wiederbewaldung: 1,
+            weidenroeschen: 1,
         },
         rarity: { kristalle: 0.05, basalt: 0.3, sediment: 0.35, findling: 0.6, zacken: 0.6 },
         // DAS BODEN-GESETZ (Waldboden 04.10.): wo jede Boden-Art wächst — EINE Zeile je Art, der EINE Auswerter
@@ -896,6 +898,17 @@ var PORTAL_RENDER_CONFIG = {
                 hang: 0.9,
                 weite: 40,
                 brand: "pionier",
+                labor: false,
+            },
+            // das Weidenröschen zwischen den Sämlingen (A139): nach Jahren im Brand bis 40 Stängel je 100 m² in Trupps,
+            // dicht ab Jahr 1, weichend unter den Pionieren (brand = der Kanal weidenroeschen von SUKZESSION.pionier)
+            weidenroeschen: {
+                ring: "nah",
+                dichte: 40,
+                skala: [0.6, 1.4],
+                hang: 0.9,
+                weite: 40,
+                brand: "weidenroeschen",
                 labor: false,
             },
             totholz: {
@@ -4340,17 +4353,27 @@ function __saemling(geos, c, h, etagen, drehung) {
         kopf.push(__bandVert(S, vadd(c, [Math.cos(a) * rs * 0.3, h, Math.sin(a) * rs * 0.3]), stiel, j / 3, 1, 0, c, 0));
     }
     for (let j = 0; j < 3; j++) S.i.push(fuss[j], kopf[j], kopf[(j + 1) % 3], fuss[j], kopf[(j + 1) % 3], fuss[(j + 1) % 3]);
-    for (let e = 0; e < etagen; e++) {
-        const f = etagen === 1 ? 0.55 : 0.3 + (0.65 * e) / (etagen - 1),
-            y = h * f,
-            r = h * 0.42 * (1.15 - f),
-            m = __bandVert(S, vadd(c, [0, y + r * 0.12, 0]), spitze, 0.5, f, 0, c, 0),
+    // DIE KRONE ALS KÖRPER (A139): die junge Kiefer trägt die Krone bis zum Boden, einen Quirl je Jahr, Breite ≈ 0,6 · Höhe
+    // (Lotan & Critchfield 1990, Pinus contorta; Turner et al. 2004: 0,4–5,7 m nach 24 J) — je Quirl ein Kegel mit Unterseite,
+    // der in den nächsten greift (vorher je Etage ein flacher, einseitiger Fünfstern: die Blatt-Karte auf dem Stiel)
+    const unter = vegFarbe(0x2a4a1e),
+        yb = h * 0.1,
+        n = etagen,
+        dy = (h - yb) / n;
+    for (let e = 0; e < n; e++) {
+        const f = e / n,
+            y0 = yb + dy * e,
+            y1 = Math.min(h, y0 + dy * (n === 1 ? 1 : 1.7)),
+            r = h * 0.3 * Math.pow(1 - f, 0.85),
+            m = __bandVert(S, vadd(c, [0, y1, 0]), spitze, 0.5, (y1 / h), 0, c, 0),
+            b = __bandVert(S, vadd(c, [0, y0 + (y1 - y0) * 0.2, 0]), unter, 0.5, f, 0, c, 0),
             o = [];
-        for (let j = 0; j < 5; j++) {
-            const a = drehung + e * 0.6 + (j / 5) * 6.2831853;
-            o.push(__bandVert(S, vadd(c, [Math.cos(a) * r, y - r * 0.25, Math.sin(a) * r]), nadel, j / 5, f, 0, c, 0));
+        for (let j = 0; j < 6; j++) {
+            const a = drehung + e * 0.52 + (j / 6) * 6.2831853,
+                rj = r * (0.82 + 0.18 * ((j * 7 + e * 3) % 5) / 4);
+            o.push(__bandVert(S, vadd(c, [Math.cos(a) * rj, y0, Math.sin(a) * rj]), nadel, j / 6, f, 0, c, 0));
         }
-        for (let j = 0; j < 5; j++) S.i.push(m, o[(j + 1) % 5], o[j]);
+        for (let j = 0; j < 6; j++) S.i.push(m, o[(j + 1) % 6], o[j], b, o[j], o[(j + 1) % 6]);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(S.p, 3));
@@ -4430,7 +4453,7 @@ function emitTotholz(P) {
                 q = Math.sqrt(rnd()) * 0.55,
                 hs = 0.6 + 0.4 * rnd(),
                 dr = rnd() * 6.2831853;
-            if (amBild(hs, 1.2)) __saemling(geos, [Math.cos(a) * q, 0, Math.sin(a) * q], hs, amBild(0.3 * hs, 1.2) ? 3 : 1, dr);
+            if (amBild(hs, 1.2)) __saemling(geos, [Math.cos(a) * q, 0, Math.sin(a) * q], hs, amBild(0.3 * hs, 1.2) ? 5 : 1, dr);
         }
         addMerged(geos, barkMat);
         return { height: 1 };
@@ -5493,6 +5516,14 @@ var PRESETS = {
         s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.0, leaf: 0.55 },
         fx: { flowerCol: 0xf2efe6, petalShape: "petal" },
     },
+    // DAS WEIDENRÖSCHEN der Brandfläche (A139): Chamaenerion angustifolium, 0,5–2 m, endständige Traube magenta-rosa Blüten
+    // zu 2–3 cm — die Ähre (api ≥ 0,66), schlank (slim 0,2 → 1,0 m in Welt-Metern), Blüte 0xc4489a statt des Wurfs der Saat
+    weidenroeschen: {
+        kind: "flower",
+        panel: "plant",
+        s: { api: 0.8, delta: 2.3, slim: 0.2, trop: 0.0, leaf: 0.45 },
+        fx: { flowerCol: 0xc4489a, bluete: 0xc4489a, petalShape: "petal" },
+    },
     gras: { kind: "grass", panel: "plant", s: { api: 0.5, delta: 2.3, slim: 0.5, trop: 0.2, leaf: 0.7 }, fx: {} },
     findling: {
         kind: "rock",
@@ -5878,7 +5909,8 @@ function deriveParamsPlant(pre, alter) {
     const J = (a) => 1 + (IR() - 0.5) * 2 * a,
         O = (a) => (IR() - 0.5) * 2 * a; // Individuum pro Saat
     if (pre.kind === "flower") {
-        const fc = BLUETEN_FARBEN[Math.floor(IR() * BLUETEN_FARBEN.length)]; // Bluetenfarbe pro Saat (bluetenFarbe)
+        const fcSaat = BLUETEN_FARBEN[Math.floor(IR() * BLUETEN_FARBEN.length)]; // Bluetenfarbe pro Saat (bluetenFarbe)
+        const fc = fx.bluete ?? fcSaat; // die Art mit eigener Blüte (Weidenröschen) trägt sie, der Wurf bleibt im Strom
         const infl = api < 0.34 ? "single" : api < 0.66 ? "umbel" : "spike"; // Apikaldominanz -> Bluetenstand
         return {
             kind: "flower",
@@ -13680,7 +13712,10 @@ var LOD_AUGE = (function () {
                     // Versatz gegen die L0 an der Grenze der Zeile ≤ 1 px, Nanite: < 1 Pixel). Bis 3.12. trugen sie keine Zeile und keinen
                     // Wechsel (die L0 bis zum Horizont); seit der Pixel-Term allein entscheidet, brach ihre Wahl als Kern-Pflicht
                     grass: Object.freeze({ gras: Object.freeze({ 2: 0.11 }) }),
-                    flower: Object.freeze({ blume: Object.freeze({ 2: 0.0155 }) }),
+                    flower: Object.freeze({
+                        blume: Object.freeze({ 2: 0.0155 }),
+                        weidenroeschen: Object.freeze({ 2: 0.0155 }), // die Ähre der Blume, ungemessen: die Zeile der Blume
+                    }),
                     fern: je({ farn: [0.0152] }),
                     reed: je({ schilf: [0.0153] }),
                     brush: je({ gestruepp: [0.2083] }),

@@ -3460,7 +3460,11 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           if (!b || !(m > 0)) return null;
           const sichtbar = b.pionierH >= 1 / 8; // unter 19 cm steht der Sämling in der Krautschicht
           const deckung = sichtbar ? m * Math.min(1, b.saemlingDichte / soll) * Math.max(0, 1 - wald) : 0;
-          return { pionier: deckung, hoehe: PIONIER_H * b.pionierH, liegend: m * (1 - b.stehend) };
+          // DAS WEIDENRÖSCHEN zwischen den Sämlingen: Chamaenerion angustifolium keimt im Jahr nach dem Feuer, deckt nach 2–5 Jahren
+          // am dichtesten (Gipfel nach 5 Jahren, 0,5–2 m hoch) und weicht, wenn Bäume es beschatten (NPS Yellowstone nach 1988) — der
+          // Aufwuchs gegen den Schatten der Pioniere (pionierH 1 = 1,5 m ⇒ 0) und die Reife des Walds; Höhe 1 m in Welt-Metern.
+          const weidenroeschen = m * b.aufwuchs * Math.max(0, 1 - b.pionierH) * Math.max(0, 1 - wald);
+          return { pionier: deckung, weidenroeschen, hoehe: { pionier: PIONIER_H * b.pionierH, weidenroeschen: 1 }, liegend: m * (1 - b.stehend) };
         }
         // DER LIEGENDE STAMM (A139): der Snag, den `brandBaum` mit demselben Wurf `uSteh` fällt (uSteh ≥ stehend des Stands `b`),
         // liegt an SEINEM Ort in SEINER Richtung `richtung` (rad, der Wurf `uRicht` seiner Saat) — sein Fall-Jahr ist die Umkehr
@@ -4106,7 +4110,7 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
                 const P = pionier(d, 1, d.reife, PIONIER_SOLL), nP = P ? Math.round(8 * P.pionier) : 0;
                 for (let j = 0; j < nP; j++) {
                   const a = h2(ri + j, pi, d.saat + 611) * 6.28, q = (0.3 + 0.7 * h2(ri + j, pi, d.saat + 612)) * sp * 0.5;
-                  baeume.push([x + Math.cos(a) * q, h - 0.05, z + Math.sin(a) * q, a, P.hoehe * (0.7 + 0.6 * h2(ri + j, pi, d.saat + 613)), 0.55, gruen.map((c) => c * v * 1.3)]);
+                  baeume.push([x + Math.cos(a) * q, h - 0.05, z + Math.sin(a) * q, a, P.hoehe.pionier * (0.7 + 0.6 * h2(ri + j, pi, d.saat + 613)), 0.55, gruen.map((c) => c * v * 1.3)]);
                 }
               }
             }
@@ -4179,7 +4183,9 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const q8 = (z) => Object.fromEntries(BRAND_BAUM_KANAELE.map((c) => [c, Math.round(z[c] * 8) / 8]));
           pruef('Baum im Brand: J. 0 schwarzer Snag · J. 10 silbern oder liegend mit Sämling', 'snag/schwarz · snag/schwarz · snag/silber · liegt+jung (stehend(10) = 0,62)', bb.map((b) => b.form + '/' + (b.schwarz ? 'schwarz' : 'silber')).join(' · ') + ' · ' + bl.form + (bl.jung ? '+jung' : ''), bb[0].form === 'snag' && bb[0].schwarz && bb[1].schwarz && bb[2].form === 'snag' && !bb[2].schwarz && bl.form === 'liegt' && bl.jung, 'Turner et al. 1997');
           const pj = [0, 1, 10].map((t) => { const z = zeit(t); return pionier(z, 1, z.reife, PIONIER_SOLL); });
-          pruef('Pioniere J. 0 · 1 · 10: Deckung / Höhe', '0 · 0 · 1 / hüfthoch 0,5–1,2 m (Turner et al. 1997, Kashian et al. 2004)', pj.map((P) => P.pionier.toFixed(2)).join(' · ') + ' / ' + pj[2].hoehe.toFixed(2) + ' m', pj[0].pionier === 0 && pj[1].pionier === 0 && pj[2].pionier > 0.9 && pj[2].hoehe > 0.5 && pj[2].hoehe < 1.2, 'Chapman–Richards');
+          pruef('Pioniere J. 0 · 1 · 10: Deckung / Höhe', '0 · 0 · 1 / hüfthoch 0,5–1,2 m (Turner et al. 1997, Kashian et al. 2004)', pj.map((P) => P.pionier.toFixed(2)).join(' · ') + ' / ' + pj[2].hoehe.pionier.toFixed(2) + ' m', pj[0].pionier === 0 && pj[1].pionier === 0 && pj[2].pionier > 0.9 && pj[2].hoehe.pionier > 0.5 && pj[2].hoehe.pionier < 1.2, 'Chapman–Richards');
+          const wr = [0, 1, 5, 10, 20].map((t) => { const z = zeit(t); return pionier(z, 1, z.reife, PIONIER_SOLL).weidenroeschen; });
+          pruef('Weidenröschen J. 0 · 1 · 5 · 10 · 20: Deckung', '0 · dicht ab J. 1, Gipfel bis J. 5, weichend unter den Sämlingen (NPS Yellowstone nach 1988)', wr.map((w) => w.toFixed(2)).join(' · '), wr[0] === 0 && wr[1] > 0.6 && wr[2] > 0.6 && wr[3] < wr[2] && wr[3] > 0.2 && wr[4] < 0.05, 'Aufwuchs × Schatten');
           const lw = (t) => { const z = zeit(t); let n = 0, gleich = true; for (let i = 0; i < 1000; i++) { const u = (i + 0.5) / 1000, L2 = liegt(z, u, 0.5); n += L2 ? 1 : 0; gleich = gleich && !!L2 === (brandBaum(z, 0.5, u, 0.5, 4).form === 'liegt') && (!L2 || L2.fallJahr <= t + 1e-9); } return [n / 1000, gleich]; };
           const [l0, g0] = lw(0), [l10, g10] = lw(10), med = liegt(zeit(30), 0.5, 0).fallJahr;
           pruef('Liegende Stämme J. 0 · 10 · Median des Falls', '0 · 1 − stehend(10) = 0,38 · Halbwert 7,5–20 J. (Rhoades et al. 2017), derselbe Wurf wie brandBaum', l0.toFixed(2) + ' · ' + l10.toFixed(2) + ' · ' + med.toFixed(1) + ' J.', l0 === 0 && Math.abs(l10 - (1 - zeit(10).stehend)) < 0.01 && med >= 7.5 && med <= 20 && g0 && g10, 'Weibull-Umkehr');
@@ -4205,7 +4211,7 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const sum = L.filter((l) => l.wahr).length;
           return { lehren: L, wahr: sum, von: L.length };
         }
-        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, PIONIER_H, PIONIER_SOLL, SNAG_FALL, zeit, _grenzen, ZEIT_MAX, zeitGrenzen, zeitEnde, BRAND_BAUM_KANAELE, BRAND_BAUM, brandBaum, BRAND_FARBE, TON_DECKE, brandTon, brandTonHaelt, brandBaumHaelt, pionier, liegt, liegtOrt, liegtHaelt, buschHaelt, zaehlHaelt, malHaelt, leibHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo, ENTWURF: "sukzession", SHA: "5edb27ee71bc" };
+        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, PIONIER_H, PIONIER_SOLL, SNAG_FALL, zeit, _grenzen, ZEIT_MAX, zeitGrenzen, zeitEnde, BRAND_BAUM_KANAELE, BRAND_BAUM, brandBaum, BRAND_FARBE, TON_DECKE, brandTon, brandTonHaelt, brandBaumHaelt, pionier, liegt, liegtOrt, liegtHaelt, buschHaelt, zaehlHaelt, malHaelt, leibHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo, ENTWURF: "sukzession", SHA: "26d2c952be3d" };
     })();
     // SUKZESSION-ENDE
     Object.assign(N, {

@@ -1994,7 +1994,10 @@ AnazhRealm.BRAND = Object.freeze({
     // Gravitropismus am Rand der echten Arten (−0,5) stellt ihn lotrecht. Der Kronenansatz allein ließ dem Totholz-Schnitt seine
     // Ast-Läufe (bis 80 % ihrer Länge, foundry-core `__totholzSchnitt`): der liegende Stamm lag als verzweigter Schlauch — der
     // Ast-Rest 0 (`totAst`) lässt den Schaft allein. EIN Stempel (`studioOv`) für jeden Brand.
-    stange: Object.freeze({ crownBase: 0.7, trop: -0.5, totAst: 0 }),
+    // DAS MASS DER STANGE: der Snag ist der tote Baum des Bestands — Koch 1996 (Pinus contorta: 9–19 m, BHD 15–30 cm) und Thomas
+    // et al. 1979 (Klasse 1–2 im ersten Jahrzehnt: nur der Wipfel bricht) — Vorlage 8,06 × 2,79 m (totholz-Skala) × 0,8 = 18 m,
+    // gebrochen bei 0,9 → 16 m, Schaft × 0,15 → BHD 25 cm (H/D 66); vorher brach er bei 0,42–0,68 auf 4,7 m mit BHD 62 cm.
+    stange: Object.freeze({ crownBase: 0.7, trop: -0.5, totAst: 0, height: 8.06, totBruch: 0.9, trunkMul: 0.15 }),
     ascheKorn: 0.3, // so viel vom Korn des Erdreichs zeigt die Asche-Decke (`_terrainGeologyAlbedo`)
     versengt: Object.freeze([0.9, 0.4, 0.2]), // der Ton (× die Farbe des Halms) des versengten Halms im Saum der Narbe (`_nahWieseKachelBueschel`)
     wieseS: 3, // so oft höchstens baut die Nah-Wiese über einer brennenden Zelle neu (`_brandMalen`)
