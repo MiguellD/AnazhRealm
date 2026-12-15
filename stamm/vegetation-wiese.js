@@ -1915,6 +1915,10 @@ class AnazhRealm_vegetation_wiese {
                 : null;
         // DER ZÄHLNERV DER NARBE (phyto-wald SUKZESSION.zaehlHaelt): Fläche der Narbe (m ≥ ½), gesetzte Jungkiefern und liegende
         // Stangen gegen ihr Gesetz — über die Kacheln gesammelt, bis 100 m² stehen
+        // — je Jahr seit dem jüngsten Feuer (`jahr`, Kalender-Jahre wie `_tatDauer`): ein Sprung der Uhr beginnt die Summe neu
+        const jahr = narbe
+            ? Math.round(((this._weltStunde() - Math.max(...this._tatIndex().brand.map((a) => a.h))) / AnazhRealm._spieljahrStunden()) * 10) / 10 // prettier-ignore
+            : null;
         const zahl = narbe ? { fl: 0, jung: 0, jungSoll: 0, liegt: 0, liegtSoll: 0 } : null;
         for (let gj = tz * n; gj < tz * n + n; gj++) {
             for (let gi = tx * n; gi < tx * n + n; gi++) {
@@ -2049,12 +2053,15 @@ class AnazhRealm_vegetation_wiese {
                     }
         }
         if (zahl && zahl.fl > 0) {
+            if (this._narbeZaehl && this._narbeZaehl.jahr !== jahr) this._narbeZaehl = null;
             const S = this._narbeZaehl || (this._narbeZaehl = { fl: 0, jung: 0, jungSoll: 0, liegt: 0, liegtSoll: 0 });
             for (const k in S) S[k] += zahl[k];
+            S.jahr = jahr;
             if (S.fl >= 100) {
                 const je = 100 / S.fl;
-                // der letzte Stand je 100 m² (ein Gedächtnis zum Lesen, wegwerfbar): Jungkiefern, liegende Stangen, ihr Soll
-                this._narbeZaehlLetzt = { fl: S.fl, jung: S.jung * je, jungSoll: S.jungSoll * je, liegt: S.liegt * je, liegtSoll: S.liegtSoll * je }; // prettier-ignore
+                // der letzte Stand je 100 m² im Jahr seiner Zählung (ein Gedächtnis zum Lesen, wegwerfbar; sein Schlüssel `jahr`):
+                // Jungkiefern, liegende Stangen, ihr Soll
+                this._narbeZaehlLetzt = { jahr, fl: S.fl, jung: S.jung * je, jungSoll: S.jungSoll * je, liegt: S.liegt * je, liegtSoll: S.liegtSoll * je }; // prettier-ignore
                 const b = SK.zaehlHaelt(S.fl, S.jung, S.jungSoll, S.liegt, S.liegtSoll);
                 if (b) this._bruchMelden(`${b} · Täter stamm/vegetation-wiese.js _nahStreuKachel`);
                 this._narbeZaehl = null;
@@ -3435,16 +3442,20 @@ class AnazhRealm_vegetation_wiese {
         // bis w3v-brand-bild malte sie der Schritt des Brands (gate:stand-takt BRAND-ZELLEN 127 Einheiten je Zelle, je Asche 6 ms)
         const Q = this._sukzessionNeu;
         if (Q && Q.length) {
-            const [J, frist] = [this._tatIndex(), performance.now() + AnazhRealm.SUKZESSION.malMs];
+            const [J, t0] = [this._tatIndex(), performance.now()];
+            const frist = t0 + AnazhRealm.SUKZESSION.malMs;
             let k = 0;
             for (; k < Q.length && (!k || performance.now() < frist); k++)
                 if (J.dauer.has(Q[k]) && this._sukzessionMalen(Q[k])) this._weltRegt();
             Q.splice(0, k);
+            const mh = globalThis.__phytoCore.SUKZESSION.malHaelt(performance.now() - t0, k);
+            if (mh) this._bruchMelden(`${mh} · Täter stamm/vegetation-wiese.js _tickScatterRegrow`);
         }
         if (!(stunde >= this._nachwuchsFaellig)) return;
         const I = this._tatIndex();
         let naechste = Infinity;
-        const geheilt = [];
+        const [geheilt, neu] = [[], this._sukzessionNeu || (this._sukzessionNeu = [])];
+        const n0 = neu.length;
         for (const a of L || []) {
             const ende = a && I.dauer.has(a) ? a.h + I.dauer.get(a) : -Infinity;
             if (stunde >= ende) {
@@ -3453,12 +3464,18 @@ class AnazhRealm_vegetation_wiese {
             }
             naechste = Math.min(naechste, ende);
             // die Asche und der Stubben gehen ihre Sukzession (stoffe.K5#2): ihre Leser folgen der Stufe, der Nachwuchs wacht
-            // zur nächsten
+            // zur nächsten — gemalt in der Frist der frischen Tat (oben, `malMs` je Bild), nie alle am Stück: nach einem Sprung
+            // der Uhr um 10 J. malte dieser Gang jede Narbe in EINEM Bild (OMEN 15.12.: längstes Bild 3 623 ms, 104 von 113 über
+            // 100 ms, die Tür 57 s gehalten)
             if (a.tat === "brand" || a.tat === "faellen" || a.tat === "klee") {
-                if (this._sukzessionMalen(a)) this._weltRegt();
+                const alt = this._sukzStand && this._sukzStand.get(a);
+                if (alt !== this._sukzession(a).stufe && !neu.includes(a)) neu.push(a);
                 naechste = Math.min(naechste, this._sukzessionNaechste(a));
             }
         }
+        // nah am Auge zuerst (die Narbe im Blick steht im ersten Bild nach dem Sprung, die ferne folgt Bild um Bild)
+        const cam = this._lodAuge() || this.state.camera.position;
+        if (neu.length > n0) neu.sort((p, q) => Math.hypot(p.x - cam.x, p.z - cam.z) - Math.hypot(q.x - cam.x, q.z - cam.z)); // prettier-ignore
         this._nachwuchsFaellig = naechste;
         if (!geheilt.length) return;
         this._weltRegt(); // die Flora wächst nach (der Weckruf vor jedem Schreiben)

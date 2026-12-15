@@ -7,7 +7,7 @@ import {
   positionLocal, positionWorld, cameraPosition, normalWorldGeometry, normalViewGeometry, cameraViewMatrix,
   mx_noise_float, mx_noise_vec3, mx_fractal_noise_float, mx_worley_noise_float, output, time
 } from 'three/tsl';
-export const KERN = {"entwurf":"sukzession","datei":"phyto-wald.js","ns":"SUKZESSION","namen":["RAD","PARAMETER","KOMPOSITION","szene","build","lehren"],"sha":"2556e3159bdf"};
+export const KERN = {"entwurf":"sukzession","datei":"phyto-wald.js","ns":"SUKZESSION","namen":["RAD","PARAMETER","KOMPOSITION","szene","build","lehren"],"sha":"c8e73e9e3e89"};
 // DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
 // Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
 export const WAHL = {"neben":[],"grund":null,"nebel":null,"auge":null,"umgebung":null};
