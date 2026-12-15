@@ -62,7 +62,9 @@ class AnazhRealm_siedlung_wege {
         // Sampler, EIN Abgriff je Stufe im Boden-Stoff. Hinter den Stufen trägt sie eine Schicht im selben Raster: DIE NEIGUNG DES
         // GESETZES für den Fern-Ring (`_fernNeigungTakt`, R/G die Normale x/z) — der Ring-Stoff trägt 16 von 16 Texturen, eine
         // eigene Karte bände er nie (WebGPU 16 je Stufe, WebGL2 16 Einheiten): darum trägt die Lava ihre Kanäle HIER (B/A).
-        const streu = karte(kN, 4, THREE.RGBAFormat, "kronen-streu", 0, W.stufen.length + 1);
+        // Hinter der Neigung je Stufe EINE Schicht des INFLATIONSRISSES (C8, `_lavaFlaeche`): R seine Weite (cm), G die Wärme
+        // seiner Wand in der Spanne der Glut, B die Hebung der Decke (2 cm), A der Guss mit Rate — derselbe Sampler
+        const streu = karte(kN, 4, THREE.RGBAFormat, "kronen-streu", 0, 2 * W.stufen.length + 1);
         const fluesse = karte(N, 1, THREE.RedFormat, "fluss-karte");
         const stufen = W.stufen.map((S, si) => {
             const daten = wege.schicht(si);
@@ -80,6 +82,8 @@ class AnazhRealm_siedlung_wege {
                 glut: new Uint8Array(kN * kN),
                 daten: streu.schicht(si),
                 tex: streu.tex,
+                riss: streu.schicht(W.stufen.length + 1 + si),
+                rissSchicht: W.stufen.length + 1 + si,
                 schmutz: null,
                 upload: 0,
             };
@@ -618,26 +622,67 @@ class AnazhRealm_siedlung_wege {
 
     // Die Zelle (cx, cz) → { asche: das Alter ihrer jüngsten Lava (s, `_lavaZustand`), busch: die Luft (°C), wald: 1 am Wasser }
     // (die Form, die `_brandNarbeFn` mittelt: am Rand zweier Güsse das gemittelte Alter) oder null; der Speicher für EINEN Gang.
+    // Der Guss mit Rate und Dauer ist keine Zelle: er trägt seine ZUNGE (`_lavaZungen`) — ihre Zellen tragen den Weg der Front
+    // als jüngeres Alter und den Umriss als `front`; `orte` sind die Flächen, die die Zungen zum Malen brauchen.
     _lavaJeZelle() {
-        const M = new Map();
-        return (cx, cz) => {
+        const [M, Z, G] = [new Map(), this._lavaZungen(), globalThis.__gelaendeCore];
+        const je = (cx, cz) => {
             const k = cx + "," + cz;
             let c = M.get(k);
             if (c === undefined) {
-                const a = this._lavaJuengste(k);
+                const [a0, zg] = [this._lavaJuengste(k), Z.get(k)];
+                const a = zg && !(a0 && !(a0.Q > 0) && a0.h > zg.a.h) ? zg.a : a0 && !(a0.Q > 0) ? a0 : null;
                 let z = null;
                 if (a) {
-                    const L = this._lavaZustand(a);
+                    const L = zg && a === zg.a ? zg.L : this._lavaZustand(a);
                     z = {
-                        asche: Math.max(0, L.alterS),
+                        asche: Math.max(0, L.alterS - (L.strom ? G.lavaStromAnkunft(L.strom, zg.weg) : 0)),
                         busch: this._temperaturAt(a.y, 0),
                         wald: a.wasser === 1 ? 1 : 0,
+                        // der Guss mit Rate und Dauer (`_lavaGiessen`): sein Strom trägt den Inflationsriss (`_lavaFlaeche`)
+                        strom: L.strom ? { Q: a.Q, tau: a.tau, hang: a.hang } : null,
+                        front: L.strom ? zg.zunge.front : undefined,
+                        // die Haut der Rinne je Punkt (gelaende-core `lavaRinneHaut`): der Strom, sein Alter, der Ort der Zunge
+                        rinne: L.strom ? { s: L.strom, t: L.alterS, ort: zg.zunge.ort } : null,
                     };
                 }
                 M.set(k, (c = z));
             }
             return c;
         };
+        je.orte = Z.orte;
+        return je;
+    }
+
+    // DIE ZUNGEN der Güsse mit Rate (C8, gelaende-core `lavaZunge`): je Zelle, die ein Saum trägt, die jüngste Zunge und der Weg
+    // ihrer Front dorthin. Die Bahn hangab ist ein Gedächtnis der Höhe (Schlüssel: Ort und L_gz), die Zunge eine Funktion des Alters.
+    _lavaZungen() {
+        const [G, cs, Z] = [globalThis.__gelaendeCore, AnazhRealm.LIFE_FIELD.cell, new Map()];
+        const [B, ZM] = [(this._lavaBahnen ||= new Map()), (this._lavaZungeMemo ||= new Map())];
+        Z.orte = [];
+        for (const a of this._tatIndex().lava) {
+            if (!(a.Q > 0)) continue;
+            const L = this._lavaZustand(a);
+            if (!L.strom) continue;
+            const bk = a.x + "," + a.z + "," + L.strom.Lgz.toFixed(1);
+            let b = B.get(bk);
+            if (!b) B.set(bk, (b = G.lavaZungeBahn((x, z) => this._voxelSurfaceY(x, z), a.x, a.z, L.strom, null)));
+            // die Zunge ist ein GEDÄCHTNIS ihrer Bahn und ihrer Länge im Schritt (2 m): der Takt der Lava (je 250 ms) baute sie
+            // bis hier jedes Mal neu (1 099 m: 4,3 ms je Guss und Takt)
+            const zk = bk + "|" + Math.floor(L.strom.L / G.LAVA_ZUNGE.schrittM) + "|" + (this._forestSeedInt() % 251);
+            let zm = ZM.get(bk);
+            if (!zm || zm.k !== zk) {
+                ZM.set(bk, (zm = { k: zk, zunge: G.lavaZunge(b, L.strom, cs, this._forestSeedInt() % 251) }));
+                // DER NERV DES UMRISSES (`lavaZungeHaelt`, O(1) auf der Zunge, die das Malen ohnehin rechnet)
+                const riss = G.lavaZungeHaelt(zm.zunge, L.strom);
+                if (riss)
+                    this._bruchMelden(`LAVA_STROM: ${riss} · Täter: gelaende-core.js (lavaZunge)`, new Error("umriss"));
+            }
+            const zunge = zm.zunge;
+            for (const [k, weg] of zunge.zellen) if (!(Z.get(k)?.a.h > a.h)) Z.set(k, { a, zunge, weg, L });
+            for (const o of zunge.orte) Z.orte.push(Object.assign(o, { a }));
+        }
+        return Z;
     }
 
     // Die Fläche [x0, x1) × [z0, z1) in EINE Stufe: B die Decke (der Rand `m` der Narbe), A ihre Temperatur in der Spanne
@@ -709,18 +754,71 @@ class AnazhRealm_siedlung_wege {
                 this._bruchMelden(`LAVA: ${riss} · Täter: stamm/siedlung-wege.js (_lavaFlaeche)`, new Error("saum"));
             return b;
         };
+        // DER INFLATIONSRISS (C8, gelaende-core `lavaStrom`, Hon et al. 1994: die gespeiste Decke hebt sich, ihre Kruste klafft):
+        // die Zelle eines Gusses mit Rate und Dauer trägt in der Riss-Schicht R die Weite (cm), G die Wärme ihrer Wand in der Weite
+        // der Glut — die Leuchtdichte von `lava().rissGlut` (Sparrow & Cess 1978: der Spalt unter seiner Tiefe dunkel) —, B die
+        // Hebung (2 cm); EINMAL je Zelle und Gang
+        const [Ri, cs, I, [td]] = [stufe.kronen.riss, AnazhRealm.LIFE_FIELD.cell, new Map(), this._lavaSpanne()];
+        const wandByte = (glut) => {
+            if (!(glut > 0)) return 0;
+            let [lo, hi] = [td, t0];
+            for (let i = 0; i < 24; i++) {
+                const m = (lo + hi) / 2;
+                if (G.glutAus(m, t0) < glut) lo = m;
+                else hi = m;
+            }
+            const f = (hi - td) / (t0 - td);
+            return Math.max(2, Math.round((G.GLUT_FLUES_STUFE + f * (1 - G.GLUT_FLUES_STUFE)) * 255));
+        };
+        const inflation = (x, z) => {
+            const c = zelle(Math.floor(x / cs), Math.floor(z / cs));
+            if (!c || !c.strom) return null;
+            const ik = c.strom.Q + "," + c.strom.tau + "," + c.strom.hang + "," + Math.round(c.asche) + "," + Math.round(c.busch); // prettier-ignore
+            let v = I.get(ik);
+            if (v === undefined) {
+                const s = G.lavaStrom(c.strom, c.asche);
+                const L = G.lava(Math.round(c.asche), c.wald > 0.5, Math.round(c.busch), st, G.LAVA.dicke, c.strom);
+                v = s && s.w > 0 ? [Math.min(255, Math.round(s.w * 100)), wandByte(L.rissGlut), Math.min(255, Math.round(s.dh / 0.02))] : null; // prettier-ignore
+                I.set(ik, v);
+            }
+            return v;
+        };
         return this._deckeTexel(stufe, x0, z0, x1, z1, (k, x, z) => {
             const n = rand(x, z);
             const d = n ? Math.round(n.m * 255) : 0;
+            const iv = d > 0 ? inflation(x, z) : null;
+            const [r0, g0, b0] = iv || [0, 0, 0];
+            const neu = Ri[4 * k] !== r0 || Ri[4 * k + 1] !== g0 || Ri[4 * k + 2] !== b0;
+            [Ri[4 * k], Ri[4 * k + 1], Ri[4 * k + 2], Ri[4 * k + 3]] = [r0, g0, b0, iv ? 255 : 0];
+            // DIE GLUT DER RINNE (C8, gelaende-core `lavaRinneHaut`): im Guss mit Rate trägt jeder Punkt das Alter seiner Kruste
+            // seit der Extrusion — die Rinne jung, offen zum Kern (FLOWGO), die Levée seit der Front, die Stirn frisch; der Ort
+            // VOR `hinterFront`, deren Nachbarn den letzten Punkt der Zunge überschreiben
+            const c = d > 0 ? zelle(Math.floor(x / cs), Math.floor(z / cs)) : null;
+            const ri = c && c.rinne ? c.rinne : null;
+            const o = ri ? ri.ort(x, z) : null;
+            const h = ri ? G.lavaRinneHaut(ri.s, o.weg, o.quer, ri.t) : null;
             const sM = d > 0 ? hinterFront(n, x, z) : 0;
-            const T = d > 0 ? haut(dickeByte(sM), n, hautAlter(n, sM)) : 0;
+            let T = 0;
+            if (h) {
+                // DER NERV DER RINNE (`lavaRinneHaelt`, O(1) auf der Haut, die das Malen ohnehin rechnet)
+                const rr = G.lavaRinneHaelt(h, ri.s, o.quer, ri.t);
+                if (rr)
+                    this._bruchMelden(
+                        `LAVA_RINNE: ${rr} · Täter: gelaende-core.js (lavaRinneHaut)`,
+                        new Error("rinne")
+                    );
+                // die Platte trägt IHR Alter, der offene Kern (FLOWGO `offen`) glüht nur in den Rissen (`_lavaKruste`) — bis hier mischte
+                // jeder Texel 10 % Kern in die Platte (Wien-Mittel 1 216 K): der ganze Lappen glühte gleich orange, keine Platte dunkelte
+                const [db, a] = [dickeByte(sM), h.alterS < 120 ? Math.round(h.alterS) : Math.round(h.alterS / 10) * 10];
+                T = haut(db, n, a);
+            } else if (d > 0) T = haut(dickeByte(sM), n, hautAlter(n, sM));
             // A (`_lavaByte`): 0 die kalte Decke (≤ 0 °C, der Schnee liegt), 1 warm, ≥ 2 die Glut und das flüssige Innere; außen der Saum
             const g = d > 0 ? this._lavaByte(T, flues.has(hk)) : n ? saum(n, x, z) : 0;
             // DER NERV DES GRUNDS (B13a, still bis zum Bruch): über 0 °C trägt das Byte die Wärme, sonst läge Schnee auf der Haut
             const grund = d > 0 && G.lavaGrundHaelt({ haut: T, byte: g });
             if (grund)
                 this._bruchMelden(`LAVA: ${grund} · Täter: stamm/siedlung-wege.js (_lavaByte)`, new Error("grund"));
-            const aus = d !== B[k] ? 2 : g !== A[k] ? 1 : 0;
+            const aus = d !== B[k] ? 2 : g !== A[k] || neu ? 1 : 0;
             [B[k], A[k]] = [d, g];
             return aus;
         });
@@ -730,10 +828,64 @@ class AnazhRealm_siedlung_wege {
     _lavaStufeMalen(stufe) {
         stufe.kronen.lava.fill(0);
         stufe.kronen.glut.fill(0);
-        const zelle = this._lavaJeZelle();
+        stufe.kronen.riss.fill(0);
+        const zelle = (this._lavaZelle = this._lavaJeZelle());
         this._deckeStufeMalen(stufe, this._tatIndex().lava, (s, x0, z0, x1, z1) =>
             this._lavaFlaeche(s, x0, z0, x1, z1, zelle)
         );
+        // die Flächen der Zungen gehen in die Schlange (`_lavaSchlangeMalen`): EINE Stufe, in Scheiben der Frist
+        this._lavaSchlangeLegen(zelle.orte, stufe);
+    }
+
+    // DIE SCHLANGE DER ZUNGEN (C8): die Flächen zwischen den Zell-Mitten um jeden Ort der Bahn (dieselben vier wie
+    // `_deckeStufeMalen`), je Fläche einmal, `stufe` nur sie (ihr Umzug) oder null (jede zentrierte); das Auge zuerst.
+    _lavaSchlangeLegen(orte, stufe = null) {
+        const [cs, Q, E] = [AnazhRealm.LIFE_FIELD.cell, (this._lavaSchlange ||= new Map()), new Map()];
+        const si = stufe ? this.state.wegeKarte.stufen.indexOf(stufe) : -1;
+        for (const o of orte) {
+            const [cx, cz] = [Math.floor(o.x / cs), Math.floor(o.z / cs)];
+            for (let qj = cz - 1; qj <= cz; qj++)
+                for (let qi = cx - 1; qi <= cx; qi++)
+                    for (let v = 0; v < 4; v++) {
+                        const k = qi + "," + qj + "," + v + "@" + si;
+                        const [x0, z0] = [(qi + 0.5 + (v & 1) / 2) * cs, (qj + 0.5 + (v >> 1) / 2) * cs];
+                        if (Q.has(k) || E.has(k)) continue;
+                        const y = this.getTerrainHeightAt(x0 + cs / 4, z0 + cs / 4); // die Höhe der Fläche für den Blick (`_lavaSchlangeMalen`)
+                        E.set(k, { k, x0, z0, y, stufe });
+                    }
+        }
+        // die neuen hinter die wartenden (keine Fläche verhungert), unter sich das Auge zuerst
+        const m = this._lodAuge() || { x: 0, z: 0 };
+        const d = (e) => (e.x0 + cs / 4 - m.x) ** 2 + (e.z0 + cs / 4 - m.z) ** 2;
+        for (const e of [...E.values()].sort((a, b) => d(a) - d(b))) Q.set(e.k, e);
+    }
+
+    // Die Schlange in Scheiben der EINEN Frist des Bilds (`_bauFrist`, nach ihr das Pflicht-Stück `_bauStueck`): je Fläche
+    // 8 × 8 m in ihre Stufe(n) (node, Guss der OMEN 967 m: Mittel 0,3 ms, 504 Scheiben, 142 ms), wo die Decke sich änderte die
+    // Nah-Wiese darüber neu. Bis hier malte EIN Takt jede Zelle der
+    // Zunge (1 099 m: ~70 Zellen à 32 × 32 m, je Stufe, je Wärme-Byte) — die OMEN stand bei 348 ms je Bild (Koordinator 15.12.).
+    // Gebot 7: der Preis folgt der Änderung im Schirm, nie der Länge der Zunge. Es malt nur die Fläche, die der Blick des Bilds
+    // schneidet (`_frustumCache`, ±8 m um ihre Höhe); die übrigen warten in der Schlange, bis der Blick sie trifft — bis hier
+    // malte ein laufender Guss außer Blick 1,97 ms je Bild (Koordinator 15.12., gegen 0,12 ms ohne Guss). Rückgabe: gemalte Flächen.
+    _lavaSchlangeMalen() {
+        const Q = this._lavaSchlange;
+        const wk = this.state.wegeKarte;
+        if (!Q || !Q.size || !wk || !this._lavaZelle) return 0;
+        const [cs, zelle, frist] = [AnazhRealm.LIFE_FIELD.cell, this._lavaZelle, this._bauFrist("lava")];
+        const [F, B] = [this._frustumCache, (this._lavaBlickBox ||= new THREE.Box3())];
+        let n = 0;
+        for (const [k, e] of Q) {
+            const [x0, z0, h] = [e.x0, e.z0, cs / 2];
+            if (F && !F.intersectsBox((B.min.set(x0, e.y - 8, z0), B.max.set(x0 + h, e.y + 8, z0 + h), B))) continue;
+            if (!this._bauStueck("lava", performance.now() >= frist)) break;
+            Q.delete(k);
+            let neu = 0;
+            for (const stufe of e.stufe ? [e.stufe] : wk.stufen)
+                if (stufe.zentriert) neu = Math.max(neu, this._lavaFlaeche(stufe, x0, z0, x0 + h, z0 + h, zelle));
+            if (neu >= 2) (this._nahRingNeuIn(x0, z0, x0 + h, z0 + h), this._nahStreuNeuIn(x0, z0, x0 + h, z0 + h));
+            n++;
+        }
+        return n;
     }
 
     // DIE LAVA ZÜNDET (w28-lava-zuendet, aus `_lavaTakt`): solange ihre Decke heißer ist als die Zünd-Temperatur des Betts
@@ -780,6 +932,8 @@ class AnazhRealm_siedlung_wege {
     // der Welt-Zeit (`_lavaZustand`) — ändert sich ihr Byte (sie kühlt, ein Sprung der Uhr, ein neuer Guss), malt ihre Zelle neu; eine
     // andere Liste der Taten (eine geladene Welt) leert die Decken und malt jede Lava neu. Ohne Lava kostet er einen Vergleich.
     _lavaTakt(jetzt) {
+        // die Flächen der Zungen malen in jedem Bild ihre Scheibe der Frist (`_lavaSchlangeMalen`)
+        this._lavaSchlangeMalen();
         if (jetzt - (this._lavaTaktT || -Infinity) < AnazhRealm.LAUB_STREU.uploadMs) return;
         this._lavaTaktT = jetzt;
         const wk = this.state.wegeKarte;
@@ -788,6 +942,7 @@ class AnazhRealm_siedlung_wege {
             // eine andere Welt: ihre Laven fallen, jede Decke der neuen malt ihre Zelle (und die Nah-Wiese darüber) neu
             this._lavaListe = L;
             this._lavaGemalt = new WeakMap();
+            if (this._lavaSchlange) this._lavaSchlange.clear();
             for (const stufe of wk ? wk.stufen : []) {
                 const kr = stufe.kronen;
                 kr.lava.fill(0);
@@ -799,7 +954,7 @@ class AnazhRealm_siedlung_wege {
         const I = this._tatIndex();
         if (!I.lava.length) return;
         const cs = AnazhRealm.LIFE_FIELD.cell;
-        const [neu, zelle] = [new Set(), this._lavaJeZelle()];
+        const [neu, zelle] = [new Set(), (this._lavaZelle = this._lavaJeZelle())];
         for (const a of I.lava) {
             // der Saum wächst mit der gestrahlten Wärme (`lavaStrahlung`, monoton im Alter): seine Stufe ist ein Viertel-Oktav des Alters
             const alterS = (this._weltStunde() - a.h) * AnazhRealm.WELT_GESETZ_ERDE.kalender.stundeS;
@@ -807,6 +962,8 @@ class AnazhRealm_siedlung_wege {
                 Math.round(this._lavaWaerme(a) * 255) + 256 * Math.round(4 * Math.log2(1 + Math.max(0, alterS) / 60));
             if (gemalt.get(a) === g) continue;
             gemalt.set(a, g);
+            // die Zunge des Gusses mit Rate (`_lavaZungen`): jede Fläche ihrer Bahn geht in die Schlange der Frist
+            if (a.Q > 0) this._lavaSchlangeLegen(zelle.orte.filter((o) => o.a === a));
             const [cx, cz] = [Math.floor(a.x / cs), Math.floor(a.z / cs)];
             if (neu.has(cx + "," + cz)) continue;
             neu.add(cx + "," + cz);
@@ -1197,6 +1354,7 @@ class AnazhRealm_siedlung_wege {
                 kr.daten[4 * k + 3] = kr.glut[k];
             }
         this._wegeSchichtHoch(kr.tex, stufe.schicht);
+        this._wegeSchichtHoch(kr.tex, kr.rissSchicht);
         kr.schmutz = null;
         kr.upload = Number.isFinite(jetzt) ? jetzt : performance.now();
     }
@@ -1731,7 +1889,15 @@ class AnazhRealm_siedlung_wege {
             .max(wA.sub(_T.float(256 / 255).sub(_T.mix(dFern.b, dNah.b, innen))), 0)
             .mul(255 / 254)
             .mul(imFenster);
-        const kruste = this._lavaKruste(_T, _laubFeld, glutIn, _lava);
+        // die Riss-Schicht des Inflationsrisses (`_lavaFlaeche`, C8): R Weite, G Wand, B Hebung
+        const rS = (st, rel) => _T.texture(st.kronen.tex, rel.add(0.5)).depth(_T.int(st.kronen.rissSchicht)).xyz;
+        const kruste = this._lavaKruste(
+            _T,
+            _laubFeld,
+            glutIn,
+            _lava,
+            _T.mix(rS(fern, relFern), rS(nah, relNah), innen)
+        );
         if (aus) {
             // DER GRUND OHNE SCHNEE (B13a, Edwards 2015: Schnee unter frischer Lava schmilzt binnen 24 h): wo die Haut über 0 °C
             // liegt, nimmt der Boden-Stoff die Schneedecke von der Lava (`_wegeBodenFarbe` → `_schneeW`)
@@ -2027,7 +2193,7 @@ class AnazhRealm_siedlung_wege {
     // riss die Ratsche des Boden-Programms, gate:pruefbuehne-licht 101 675 > 100 062; mit der Atlas-Lage als ivec2 und den
     // kürzesten f32-Zahlen, `_rauschAtlas` · `_f32`, trägt das Programm 98 415, main 98 732). Rückgabe vec4: der Ton der
     // Kruste, `kalt` (1/t0 − 1/T der Oberfläche, `_lavaGlutNode`) und der Kipp (x, z).
-    _lavaKruste(_T, schollen, w, decke) {
+    _lavaKruste(_T, schollen, w, decke, riss) {
         const K = AnazhRealm.LAVA_KRUSTE;
         const f2 = AnazhRealm.TERRAIN_BUMP.freq2;
         const n2 = this._mikroFestProbe(_T, _T.positionWorld, f2);
@@ -2038,7 +2204,7 @@ class AnazhRealm_siedlung_wege {
         const fn =
             this._lavaKrusteFn ||
             (this._lavaKrusteFn = _T
-                .Fn(([s, r, w, L, xz, r3]) => {
+                .Fn(([s, r, w, L, xz, r3, ri]) => {
                     const n = s.add(r.x.mul(K.rissAnteil));
                     const c = n.abs();
                     const aa = _T.fwidth(c);
@@ -2060,11 +2226,25 @@ class AnazhRealm_siedlung_wege {
                     // Platten von Metern): die Schollen (λ 1,4 m) und die Kiesel-Oktave (`freq2`, ≈ 37 cm), schmaler um `fein`
                     const o = wo.mul(K.offen).mul(rand);
                     const cf = r.x.abs();
-                    const riss0 = _T.float(1).sub(_T.min(_T.smoothstep(_T.float(0), o.add(aa), c), _T.smoothstep(_T.float(0), o.mul(K.fein).add(_T.fwidth(cf)), cf))); // prettier-ignore
+                    // DIE LINIE BEHÄLT IHRE ENERGIE (Gefilterte Linie, Gupta & Sproull 1981: Deckung = Breite / Fußabdruck des
+                    // Pixels): ein Riss schmaler als das Pixel deckt o/(o+aa) davon, nie das ganze — bis hier glühte jeder ferne Riss
+                    // pixelbreit voll (Kiesel ≈ 3 % der Fläche → 15–20 %), die Schmelze überstrahlte die Platte zu EINER Farbe
+                    const fcf = _T.fwidth(cf);
+                    const o2 = o.mul(K.fein);
+                    const rS = _T
+                        .float(1)
+                        .sub(_T.smoothstep(_T.float(0), o.add(aa), c))
+                        .mul(o.div(o.add(aa).max(1e-6)));
+                    const rK = _T
+                        .float(1)
+                        .sub(_T.smoothstep(_T.float(0), o2.add(fcf), cf))
+                        .mul(o2.div(o2.add(fcf).max(1e-6)));
+                    const riss0 = _T.max(rS, rK);
                     // das feine Netz öffnet mit der Hitze der Haut (w) und schließt, wenn sein Pixel die Zelle nicht trägt
                     const c3 = r3.x.abs();
                     const a3 = _T.fwidth(c3);
-                    const riss = _T.max(riss0, _T.float(1).sub(_T.smoothstep(_T.float(0), w.mul(K.offen * K.netzOffen).add(a3), c3)).mul(_T.float(1).sub(_T.smoothstep(_T.float(0.1), _T.float(0.4), a3)))); // prettier-ignore
+                    const o3 = w.mul(K.offen * K.netzOffen);
+                    const riss = _T.max(riss0, _T.float(1).sub(_T.smoothstep(_T.float(0), o3.add(a3), c3)).mul(o3.div(o3.add(a3).max(1e-6))).mul(_T.float(1).sub(_T.smoothstep(_T.float(0.1), _T.float(0.4), a3)))); // prettier-ignore
                     // die Temperatur der Oberfläche als `kalt`: die Scholle ist die HAUT des Kerns (`lava`, Hon 1994: über der
                     // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`). DIE HAUT IST GESTRECKT (C8 platz7): ihre Dicke wechselt
                     // im cm-Maß (Keszthelyi & Denlinger 1996, Bull. Volcanol. 58:5: mm–cm-Texturen der ersten Minuten), C·f mit dem
@@ -2110,13 +2290,6 @@ class AnazhRealm_siedlung_wege {
                         .min(wr);
                     // die Weite der Glut über der Stufe des flüssigen Inneren (gelaende-core `glutWeite`): die Stufe hält den Riss
                     // offen, sie glüht nicht. Bis hier lag die Haut eines 71 min alten Felds 2,4 K über dem Draper-Punkt
-                    const T = _T
-                        .mix(wh, wr, riss)
-                        .sub(k7(G.GLUT_FLUES_STUFE))
-                        .max(0)
-                        .mul(k7((t0 - td) / (1 - G.GLUT_FLUES_STUFE)))
-                        .add(td);
-                    const kalt = _T.float(k7(1 / t0)).sub(_T.float(1).div(T));
                     // der Ton: je Scholle verschieden, in der kalten Fuge dunkel (mix(fugeTon, 1, 1 − fuge))
                     const ton = s
                         .mul(K.ton)
@@ -2132,11 +2305,31 @@ class AnazhRealm_siedlung_wege {
                     // Neigung, λ 1,4 m ist glatt über ein Pixel-Quad), die der Risse aus ihrer Probe (`r.yz` je Zelle, mal f2)
                     const [px, py, sx, sy] = [_T.dFdx(xz), _T.dFdy(xz), _T.dFdx(s), _T.dFdy(s)];
                     const det = px.x.mul(py.y).sub(px.y.mul(py.x));
+                    const j = det.div(det.mul(det).max(1e-24));
                     const grad = _T
                         .vec2(sx.mul(py.y).sub(sy.mul(px.y)), sy.mul(px.x).sub(sx.mul(py.x)))
-                        .mul(det.div(det.mul(det).max(1e-24)))
+                        .mul(j)
                         .add(r.yz.mul(k7(K.rissAnteil * f2)))
                         .mul(n.div(c.add(1e-4)));
+                    // DER INFLATIONSRISS (C8, Hon et al. 1994, GSA Bull. 106:351: die gespeiste Decke hebt sich in steilen
+                    // Monoklinen am Rand, die Kruste klafft dort): die Kluft liegt auf der Höhenlinie 0,9 der Decke, gezackt von den
+                    // Schollen, ri.x · 2,55 m weit IN DER WELT (∇ durch J⁻¹); ihre Wand glüht mit ri.y (`_lavaFlaeche`), und die
+                    // Decke steigt über ihrem inneren Rand um ri.z · 5,1 m — die Normale kippt gegen ∇h
+                    const wg = (a) => {
+                        const [ax, ay] = [_T.dFdx(a), _T.dFdy(a)];
+                        return _T.vec2(ax.mul(py.y).sub(ay.mul(px.y)), ay.mul(px.x).sub(ax.mul(py.x))).mul(j);
+                    };
+                    const fi = L.sub(0.9).add(s.mul(0.04));
+                    const fa = fi.abs();
+                    const ki = _T.float(1).sub(_T.smoothstep(_T.float(0), ri.x.mul(1.275).mul(wg(fi).length()).add(_T.fwidth(fa)), fa)).mul(_T.step(_T.float(0.5 / 255), ri.x)); // prettier-ignore
+                    const T = _T
+                        .mix(_T.mix(wh, wr, riss), ri.y, ki)
+                        .sub(k7(G.GLUT_FLUES_STUFE))
+                        .max(0)
+                        .mul(k7((t0 - td) / (1 - G.GLUT_FLUES_STUFE)))
+                        .add(td);
+                    const kalt = _T.float(k7(1 / t0)).sub(_T.float(1).div(T));
+                    const hub = wg(ri.z.mul(5.1).mul(_T.smoothstep(_T.float(0.1), _T.float(0.9), L)));
                     // die Scholle wölbt sich über der Fuge: h = smoothstep(0, 2·fuge, |n|) · relief, die Normale kippt gegen ∇h
                     // (sichtbar, solange der Pixel die Fuge trägt)
                     const t = c.div(2 * K.fuge).clamp(0.0, 1.0);
@@ -2144,7 +2337,7 @@ class AnazhRealm_siedlung_wege {
                         .mul(_T.float(1).sub(t))
                         .mul(k7((-6 * K.relief) / (2 * K.fuge)))
                         .mul(_T.float(1).sub(_T.smoothstep(_T.float(K.fuge), _T.float(4 * K.fuge), aa)));
-                    return _T.vec4(ton, kalt, grad.mul(steil));
+                    return _T.vec4(ton, kalt, grad.mul(steil).sub(hub));
                 })
                 .setLayout({
                     name: "lavaKruste",
@@ -2156,9 +2349,10 @@ class AnazhRealm_siedlung_wege {
                         { name: "L", type: "float" },
                         { name: "xz", type: "vec2" },
                         { name: "r3", type: "vec3" },
+                        { name: "ri", type: "vec3" },
                     ],
                 }));
-        const q = fn(schollen, n2, w, decke, _T.positionWorld.xz, n3);
+        const q = fn(schollen, n2, w, decke, _T.positionWorld.xz, n3, riss);
         const b = AnazhRealm.BODEN_FARBE.kruste.map(k7);
         return {
             farbe: _T.vec3(b[0], b[1], b[2]).mul(q.x),
@@ -5317,8 +5511,10 @@ class AnazhRealm_siedlung_wege {
                 stufe.kronen.lava.fill(0);
                 stufe.kronen.glut.fill(0);
                 stufe.kronen.daten.fill(0);
+                stufe.kronen.riss.fill(0);
                 stufe.kronen.schmutz = null;
                 this._wegeSchichtHoch(stufe.kronen.tex, stufe.schicht);
+                this._wegeSchichtHoch(stufe.kronen.tex, stufe.kronen.rissSchicht);
             }
         }
         if (this._stlWegeKeys) this._stlWegeKeys.clear(); // die Session-Marken fallen mit (Rebuild baut neu)

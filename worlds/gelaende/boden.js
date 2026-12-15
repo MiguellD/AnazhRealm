@@ -39,10 +39,10 @@
     };
     // das Feld: eben, offen, die Ecken im Satz des Chunk-Bodens
     // `mitte`/`halb`/`teilung`: derselbe Satz als Fleck um einen Ort (die Lava als Werk der Reihe, `lavaFleck`)
-    const feld = (wirt, mitte = [0, 0], halb = FELD.halb, teilung = FELD.teilung) => {
+    const feld = (wirt, mitte = [0, 0], halb = FELD.halb, teilung = FELD.teilung, halbZ = halb, teilungZ = teilung) => {
         const T = window.THREE;
         const A = wirt.constructor;
-        const geo = new T.PlaneGeometry(2 * halb, 2 * halb, teilung, teilung);
+        const geo = new T.PlaneGeometry(2 * halb, 2 * halbZ, teilung, teilungZ);
         geo.rotateX(-Math.PI / 2);
         geo.translate(mitte[0], 0, mitte[1]);
         const n = geo.attributes.position.count;
@@ -63,6 +63,9 @@
             zunge[i] = globalThis.__gelaendeCore.schneeZunge(L, geo.attributes.position.getX(i), geo.attributes.position.getZ(i));
         geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
         geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(zunge.length), 1)); // ohne felsStoff: kein Moos (B15)
+        // das Ziel des Geomorphs ist die Lage selbst: ohne `aMorphTarget` zog der Stoff jede Ecke jenseits der Stufen-Grenze nach (0,0,0)
+        // (`_bodenStufenKnoten` f > 0 ab `stufeBis` um das Auge der Stufen) — ein Fleck fern der Mitte fiel zu einem Keil zusammen
+        geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(geo.attributes.position.array), 3));
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
         m.name = "boden-feld";
         m.position.y = 0.002;
@@ -586,21 +589,41 @@
         const cs = wirt.constructor.LIFE_FIELD.cell;
         const [lx, lz] = [Math.floor(LAVA_ORT.x / cs), Math.floor(LAVA_ORT.z / cs)];
         const alter = Math.max(0, +s || 0);
-        const zelle = (cx, cz) => (cx === lx && cz === lz ? { asche: alter, busch: LAVA_ORT.luftC, wald: 0 } : null);
+        // (C8 platz5) der Guss mit Rate und Dauer (`ort.rate` m³/s, `ort.dauer` s, `ort.hang`): sein Strom trägt den
+        // Inflationsriss der Welt (`_lavaFlaeche` → die Riss-Schicht → `_lavaKruste`) und hebt den Zeh um die Hebung (Hon 1994)
+        const strom = LAVA_ORT.rate > 0 ? { Q: +LAVA_ORT.rate, tau: +LAVA_ORT.dauer || 7200, hang: +LAVA_ORT.hang || 0 } : null;
+        // DIE ZUNGE (C8 platz5, gelaende-core `lavaZunge`): der Guss mit Rate läuft hangab (`ort.richtung`, im Studio die Ebene
+        // ohne Gefälle) so breit wie seine Rinne mit Levées und so lang wie L(t) — seine Zellen tragen den Weg der Front
+        const Gk = globalThis.__gelaendeCore;
+        const sz = strom && Gk.lavaStrom(strom, alter);
+        // (C8 platz5) der Werktisch der Zunge ist ein HANG mit Mulden (Gefälle `ort.hang` längs `richtung`, 2 m Wellen über
+        // 40 × 60 m): auf der Ebene wäre die Zunge ein Lineal, am Hang biegt der steilste Abstieg (O'Callaghan & Mark 1984)
+        const [rx, rz] = LAVA_ORT.richtung || [0, 1];
+        const hangH = (x, z) => -(strom ? strom.hang : 0) * (rx * x + rz * z) + 2 * Math.sin(x / 40) * Math.sin(z / 60);
+        const zg = sz && Gk.lavaZunge(Gk.lavaZungeBahn(hangH, LAVA_ORT.x, LAVA_ORT.z, sz, [rx, rz]), sz, cs);
+        const zelle = (cx, cz) => {
+            const weg = zg ? zg.zellen.get(cx + "," + cz) : cx === lx && cz === lz ? 0 : undefined;
+            if (weg === undefined) return null;
+            const asche = Math.max(0, alter - (zg ? Gk.lavaStromAnkunft(sz, weg) : 0));
+            const rinne = zg ? { s: sz, t: alter, ort: zg.ort } : null;
+            return { asche, busch: LAVA_ORT.luftC, wald: 0, strom, front: zg ? zg.front : undefined, rinne };
+        };
         let aus = 0;
         for (const stufe of wk.stufen) {
             stufe.kronen.lava.fill(0);
             stufe.kronen.glut.fill(0);
-            wirt._deckeStufeMalen(stufe, [LAVA_ORT], (st, x0, z0, x1, z1) => {
+            stufe.kronen.riss.fill(0);
+            wirt._deckeStufeMalen(stufe, [LAVA_ORT, ...(zg ? zg.orte : [])], (st, x0, z0, x1, z1) => {
                 aus = Math.max(aus, wirt._lavaFlaeche(st, x0, z0, x1, z1, zelle));
             });
             wirt._kronenHoch(stufe, Infinity);
         }
         const st = { stein: wirt._stoff("stein") };
         const G = globalThis.__gelaendeCore;
-        const L = G.lava(alter, false, LAVA_ORT.luftC, st);
+        const L = G.lava(alter, false, LAVA_ORT.luftC, st, G.LAVA.dicke, strom);
         const H = G.lavaGegenHon(st);
-        stand.lava = { s: alter, ort: [LAVA_ORT.x, LAVA_ORT.z, LAVA_ORT.luftC], warm: +wirt._lavaWarmAt(LAVA_ORT.x, LAVA_ORT.z).toFixed(3), gemalt: aus, haut: +L.temperatur.toFixed(0), riss: +L.riss.toFixed(0), kruste: +L.kruste.toFixed(4), glut: +L.glut.toFixed(3), rissGlut: +L.rissGlut.toFixed(3), honAbwPct: +H.abwPct.toFixed(1), glutEndeS: +H.glutEndeS.toFixed(0) }; // prettier-ignore
+        const S = G.lavaStrom(strom, alter);
+        stand.lava = { s: alter, ort: [LAVA_ORT.x, LAVA_ORT.z, LAVA_ORT.luftC], warm: +wirt._lavaWarmAt(LAVA_ORT.x, LAVA_ORT.z).toFixed(3), gemalt: aus, haut: +L.temperatur.toFixed(0), riss: +L.riss.toFixed(0), kruste: +L.kruste.toFixed(4), glut: +L.glut.toFixed(3), rissGlut: +L.rissGlut.toFixed(3), honAbwPct: +H.abwPct.toFixed(1), glutEndeS: +H.glutEndeS.toFixed(0), strom: S && { W: +S.W.toFixed(2), d: +S.d.toFixed(2), L: +S.L.toFixed(0), hebung: +S.dh.toFixed(3), rissCm: +(S.w * 100).toFixed(1), gespeist: S.gespeist } }; // prettier-ignore
         // DER FLECK DER LAVA ALS WERK DER REIHE (C8 platz7): EIN Zeh im Mass des Fotos, Chunk-Stoff um den Guss, 2 mm über dem Feld —
         // window.__g mit userData.werk, damit die eingepasste Reihe die Glut neben dem Foto im selben Massstab misst (ein 3-m-Fleck
         // rahmte 8,7 m Boden gegen ~1 m im Foto). Crown & Baloga 1999 (Bull Volcanol 61:288, 445 Zehen Mauna Ulu): 101 × 74 cm
@@ -625,7 +648,7 @@
             const l = K.lavaLobus(v, u, LAVA_ZEH_HALB, LB);
             const riss = K.lavaLobusHaelt(l.h, LB);
             if (riss && typeof wirt._bruchMelden === "function") wirt._bruchMelden("gelaende/boden lava " + i, riss);
-            P.setXYZ(i, ZEH[0] + u, P.getY(i) + l.h, ZEH[1] + v);
+            P.setXYZ(i, ZEH[0] + u, P.getY(i) + l.h + (S ? S.dh : 0), ZEH[1] + v);
             N.setXYZ(i, l.nz, l.ny, l.nx);
             if (NZ) NZ.setXYZ(i, l.nz, l.ny, l.nx);
         }
@@ -638,6 +661,87 @@
         fleck.userData.werk = { kind: "lava", preset: "pahoehoe", seed: Math.round(alter) };
         STUDIO.szene.add(fleck);
         window.__g = fleck;
+        // (C8 platz5) DIE GEHOBENE DECKE: über dem gespeisten Guss steigt die Decke in der Monokline am Rand um die Hebung (Hon et
+        // al. 1994, GSA Bull. 106:351: steile Monoklinen, die Kruste klafft dort) — EIN Feld über der Zelle, je Ecke h = Δh ·
+        // smoothstep(0,1, 0,9, m) des Rands der Narbe, dieselbe Höhenlinie, auf der `_lavaKruste` die Kluft zeichnet
+        for (let o; (o = STUDIO.szene.getObjectByName("boden-lava-decke")); ) {
+            STUDIO.szene.remove(o);
+            o.geometry.dispose();
+        }
+        if (S && S.dh > 0) {
+            const rand = wirt._brandNarbeFn(zelle);
+            // außerhalb der Decke sinkt das Feld 5 cm unter den Grund (es deckt nur die Lava)
+            const sm = (t) => ((t = Math.min(1, Math.max(0, (t - 0.1) / 0.8))), t * t * (3 - 2 * t));
+            const hAt = (x, z) => ((x = rand(x, z)), x && x.m > 0 ? S.dh * sm(x.m) : -0.05);
+            const dk = feld(wirt, [(lx + 0.5) * cs, (lz + 0.5) * cs], cs, 128);
+            dk.name = "boden-lava-decke";
+            dk.position.y = 0.003;
+            const [DP, DN, DZ] = ["position", "normal", "aNormalZiel"].map((k) => dk.geometry.attributes[k]);
+            for (let i = 0; i < DP.count; i++) {
+                const [x, z] = [DP.getX(i), DP.getZ(i)];
+                const [gx, gz] = [(hAt(x + 0.1, z) - hAt(x - 0.1, z)) / 0.2, (hAt(x, z + 0.1) - hAt(x, z - 0.1)) / 0.2];
+                const l = Math.hypot(gx, 1, gz);
+                DP.setY(i, hAt(x, z));
+                DN.setXYZ(i, -gx / l, 1 / l, -gz / l);
+                if (DZ) DZ.setXYZ(i, -gx / l, 1 / l, -gz / l);
+            }
+            DP.needsUpdate = DN.needsUpdate = true;
+            if (DZ) DZ.needsUpdate = true;
+            dk.geometry.computeBoundingSphere();
+            STUDIO.szene.add(dk);
+            stand.lava.decke = { hMax: +S.dh.toFixed(3), ecken: DP.count };
+        }
+        // (C8 platz5) DER HANG UNTER DER ZUNGE: das Gefälle `hangH` als Körper (Chunk-Stoff, Netz 0,5 × 1 m) von 15 m über dem Schlot
+        // bis 25 m unter der Front, ±30 m quer, sein tiefster Punkt 0,2 m über dem Feld der Bühne — die Zunge liegt sichtbar AM Hang,
+        // die Kamera sieht sie schräg von unten entlang der Rinne (Koordinator 15.12.: „auf der Ebene ist die Zunge ein Lineal“)
+        for (let o; (o = STUDIO.szene.getObjectByName("boden-lava-hang")); ) {
+            STUDIO.szene.remove(o);
+            o.geometry.dispose();
+        }
+        if (zg && strom.hang > 0) {
+            const b = zg.b;
+            const iF = Math.min(b.length / 2 - 1, Math.round(zg.L / Math.hypot(b[2] - b[0], b[3] - b[1])));
+            const F = [b[2 * iF], b[2 * iF + 1]];
+            // der Hang trägt die GANZE Zunge: von 15 m über dem Schlot bis 25 m unter der Front, quer ±30 m um ihre Mitte, 1 m längs
+            let [z0, xs] = [F[1], 0];
+            for (let i = 0; i <= iF; i++) ((z0 = Math.min(z0, b[2 * i + 1])), (xs += b[2 * i]));
+            const [mx, z1] = [xs / (iF + 1), F[1] + 25];
+            z0 -= 15;
+            const hg = feld(wirt, [mx, (z0 + z1) / 2], 30, 120, (z1 - z0) / 2, Math.ceil(z1 - z0));
+            hg.name = "boden-lava-hang";
+            hg.position.y = 0;
+            const [HP, HN, HZ] = ["position", "normal", "aNormalZiel"].map((k) => hg.geometry.attributes[k]);
+            let lo = Infinity;
+            for (let i = 0; i < HP.count; i++) lo = Math.min(lo, hangH(HP.getX(i), HP.getZ(i)));
+            const off = 0.2 - lo;
+            // DER LEIB (C8 platz5, gelaende-core `lavaRelief`, das Glied der Kette RELIEF): der Grund hebt sich um den Leib der Zunge —
+            // vom Saum im Profil der Fließgrenze bis zur Dicke H = max(hc, d) + Δh (Hulme 1974), derselbe Leib, den die Welt trägt
+            Gk.lavaLeibZungen([{ zg, s: sz }]);
+            const leibH = (x, z) => hangH(x, z) + Gk.lavaRelief(null, null, x, z);
+            let leibMax = 0;
+            for (let i = 0; i < HP.count; i++) {
+                const [x, z] = [HP.getX(i), HP.getZ(i)];
+                const [gx, gz] = [(leibH(x + 0.1, z) - leibH(x - 0.1, z)) / 0.2, (leibH(x, z + 0.1) - leibH(x, z - 0.1)) / 0.2];
+                const l = Math.hypot(gx, 1, gz);
+                const dh = Gk.lavaRelief(null, null, x, z);
+                const riss = dh > 0 && Gk.lavaLeibHaelt(dh, sz, zg.rand(x, z));
+                if (riss && typeof wirt._bruchMelden === "function") wirt._bruchMelden("gelaende/boden lava-leib " + i, riss);
+                leibMax = Math.max(leibMax, dh);
+                HP.setY(i, hangH(x, z) + dh + off);
+                HN.setXYZ(i, -gx / l, 1 / l, -gz / l);
+                if (HZ) HZ.setXYZ(i, -gx / l, 1 / l, -gz / l);
+            }
+            HP.needsUpdate = HN.needsUpdate = true;
+            if (HZ) HZ.needsUpdate = true;
+            hg.geometry.attributes.aMorphTarget.array.set(HP.array); // das Ziel des Geomorphs folgt der gehobenen Lage
+            hg.geometry.attributes.aMorphTarget.needsUpdate = true;
+            hg.geometry.computeBoundingSphere();
+            // der Hang ist das Werk der Reihe, solange er steht: der Grund der Bühne legt sich an seinen Fuß, Sonne und Schatten um ihn
+            hg.userData.werk = { kind: "lava", preset: "zunge", seed: Math.round(alter) };
+            STUDIO.szene.add(hg);
+            window.__g = hg;
+            stand.lava.hang ={ front: F.map((v) => +v.toFixed(1)), off: +off.toFixed(2), yFront: +(hangH(F[0], F[1]) + off).toFixed(2), leibH: +Gk.lavaLeibH(sz).toFixed(2), leibMax: +leibMax.toFixed(2), halb: +zg.halb.toFixed(1), L: +zg.L.toFixed(1) }; // prettier-ignore
+        }
         STUDIO.wecke();
         return stand.lava;
     };
