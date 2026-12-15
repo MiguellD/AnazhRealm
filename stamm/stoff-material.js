@@ -4213,12 +4213,25 @@ class AnazhRealm_stoff_material {
             const _O = AnazhRealm._felsRechenwerkTSL(_T, _ra.raum);
             const _moosQ = felsImVertex ? this._bodenStufenKnoten().moos : null;
             const _moosVoll = 1 + 2 * GK.MOOS.rand;
+            const _camD = wp.sub(_T.cameraPosition).length();
+            const _pxM = _camD
+                .mul(2)
+                .div(_T.cameraProjectionMatrix.element(1).y.mul(_T.screenSize.y))
+                .mul(this._ensureAtmoUniforms().schirmJeSzene);
+            // die Körnung des Rands (die Kuppen, `moosRandKornO`) weicht unter dem Fußabdruck des Pixels — wie die Kuppe selbst
+            const _moosRandKorn = _T
+                .float(1.0)
+                .sub(
+                    _T.smoothstep(AnazhRealm.FEIN_FUSS[0], AnazhRealm.FEIN_FUSS[1], _pxM.mul(1 / GK.MOOS_KUPPE.zelle))
+                );
             const _moosW = felsImVertex
                 ? _T
                       .Fn(() => {
                           const m = _T.step(_T.float(_moosVoll), _moosQ).toVar();
                           _T.If(_moosQ.greaterThan(1e-4).and(_moosQ.lessThan(_moosVoll)), () => {
-                              m.assign(GK.moosDeckeVorratO(_O, wp.x, wp.y, wp.z, _moosQ));
+                              m.assign(
+                                  GK.moosDeckeVorratO(_O, wp.x, wp.y, wp.z, _moosQ, GK.MOOS.lambda, _moosRandKorn)
+                              );
                           });
                           return m;
                       })()
@@ -4261,14 +4274,13 @@ class AnazhRealm_stoff_material {
             // DIE DECKE IST EINE FLÄCHE (B15a; Bartels et al. 2018: geschlossene Decke ab 0,65): die Dichte des Kern-Gesetzes
             // (`moosPolsterDichteO`, dasselbe Rechenwerk wie die Polster der Nähe) besitzt den Pixel — Halm, Wiese und Grund weichen
             // ihr ganz, wo sie schließt; vorher wich das Gras nur dem Gewicht (0,59 … 0,71) und lag zu einem Drittel über dem Teppich
-            const _decke = GK.moosPolsterDichteO(_O, _moosW);
+            // (OMEN 05:45: der dunkle Hof) die Wiese wich der Rampe 0,15 … 0,65 des Felds, das Moos stand erst am Rand (`_sR`, die
+            // Bucht zieht ihn bis 0,5 m einwärts): dazwischen lag der nackte Grund als brauner Saum. EINE Kante: der Grund weicht nur,
+            // wo der Rand sicher deckt (`MOOS_SAUM.voll`), sonst deckt ihn das Moos selbst (`_deckeR` mischt ganz)
+            const _decke = _T.smoothstep(GK.MOOS_SAUM.voll, 1.0, _moosW);
             const _keinMoos = _T.float(1.0).sub(_decke);
-            const _camD = wp.sub(_T.cameraPosition).length();
+            let _moosDeckt = null; // der Rand des Mooses (`_deckeR`), den der Bestand der Wiese (`roughOut.gruen`) liest
             const _nahB = _T.float(1).sub(_T.smoothstep(FF.fern[0], FF.fern[1], _camD));
-            const _pxM = _camD
-                .mul(2)
-                .div(_T.cameraProjectionMatrix.element(1).y.mul(_T.screenSize.y))
-                .mul(this._ensureAtmoUniforms().schirmJeSzene);
             const _kornSicht = _T.smoothstep(1.5, 4, _T.float(FS.gesetz.geroell.korn).div(_pxM));
             // DIE KANTE NACH IHREN PIXELN (w28-funkeln): die Kante der Fuge ist 0,08 m (die helle Oberkante `rand`) und 0,1 m (die
             // dunkle Kehle `kehle`) hoch — sie fällt nach DERSELBEN Regel wie das Korn auf ihr Mittel 1 (unter 1,5 … 4 Pixeln der
@@ -4689,6 +4701,7 @@ class AnazhRealm_stoff_material {
                 const _sR = GK.moosSaumAbstandO(_O, _moosW, _gm, _bucht, _pN).toVar();
                 const _aa = _T.fwidth(_sR).mul(0.75).max(0.002);
                 const _deckeR = _T.smoothstep(_aa.negate(), _aa, _sR);
+                _moosDeckt = _deckeR;
                 const _moosK = _deckeR.mul(_nah).clamp(0.0, 1.0);
                 // die Lippe (`moosLippeO`, 5 cm über 7 cm gerundet) hebt die Decke über den Grund: ihr Gradient kippt die Normale
                 // am Rand — die Flanke zur Sonne hell, die abgewandte im Eigenschatten; am Fuß außen sieht der Grund den halben Himmel
@@ -4749,8 +4762,8 @@ class AnazhRealm_stoff_material {
                 // nur bis zur halben Kuppe (darunter bleibt das Grün des Polsters), die Fuge dunkelt über die Verdeckung ihrer
                 // Kuppen (die Höhlung als Faktor der Albedo, die Sonne fällt nicht in den Graben) bis auf 0,3 — braun ist der Grund
                 // nur, wo die Decke endet
-                const _pT = _pN.max(0.45);
-                const _ton = _T.vec3(GK.moosTonO(_O, _pT, 0), GK.moosTonO(_O, _pT, 1), GK.moosTonO(_O, _pT, 2));
+                // (OMEN 05:45) das Mittel des Tons gilt über dieselbe geklemmte Höhe (`ab` 0,45): die Klemme hob es über den Stoff
+                const _ton = _T.vec3(...[0, 1, 2].map((k) => GK.moosTonO(_O, _pN, k, undefined, 0.45)));
                 const _graben = _T.mix(
                     _T.float(1.0),
                     _T.smoothstep(_T.float(0.0), _T.float(0.45), _pN).mul(0.7).add(0.3),
@@ -4791,7 +4804,8 @@ class AnazhRealm_stoff_material {
                 roughOut.node = roughOut.matt ? _T.mix(_rK, _T.float(1.0), roughOut.matt) : _rK;
             }
             // der Bestand der Wiese (`_green`, derselbe Treiber wie Moos und Halm-Schicht): der Grund der Wiese liest ihn (`_wieseGrund`)
-            if (roughOut) roughOut.gruen = _wiese;
+            // (die Halme stehen nur, wo das Moos nicht deckt: dieselbe Kante wie die Farbe, sonst wuchs die Wiese auf dem Polster)
+            if (roughOut) roughOut.gruen = _moosDeckt ? _wiese.mul(_T.float(1.0).sub(_moosDeckt)) : _wiese;
             return _asche
                 ? _T.mix(_r.albedo, _asche.farbe, _asche.deckung.mul(1 - AnazhRealm.BRAND.ascheKorn))
                 : _r.albedo;

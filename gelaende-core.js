@@ -8948,6 +8948,16 @@
     // DIE ZWEITE OKTAVE DER KISSEN (B15d): Polstermoos streut 3–30 cm (Leucobryum, Grimmia) — kleine Kissen von 9 cm, Hub 2,5 cm
     // (H:D ≈ 1:4, MDC Field Guide), füllen die Fugen der großen und überlappen sie (das Maximum der beiden Felder)
     const MOOS_KUPPE_KLEIN = Object.freeze({ zelle: 0.09, hub: 0.025, streu: 0.4, band: MOOS_KUPPE.band });
+    // DER RAND IST AUS POLSTERN (B15d, OMEN 05:45): die Schwelle der Decke liest die Körnung der Kuppe selbst — das Fleck-Rauschen
+    // (λ 8 m) über dem linear gelesenen Vorrat der 1,8-m-Masche schnitt Vielecke; mit den Kuppen (25 und 9 cm, dieselbe Funktion, die
+    // das Korn zeichnet) folgt der Rand ihren Fugen, gelappt im Maß der Polster (Tesky 1992; MDC: Kissen 3–30 cm). `gewicht` hebt
+    // die Kuppe über ihre Mitte (`mitte`, das Mittel von Hub · (1 − e²) über die Zelle): Versatz des Rands ≈ gewicht · ½ / |∇θ|,
+    // bei |∇θ| ≈ 0,55 /m (Vorrat 0 → 1 über eine Masche) ± 10 … 18 cm
+    const MOOS_RAND_KORN = Object.freeze({ gewicht: 0.2, mitte: 0.35 });
+    function moosRandKornO(o, x, z) {
+        const k = o.max(moosKuppeO(o, x, z), moosKuppeO(o, x, z, MOOS_KUPPE_KLEIN));
+        return o.mul(MOOS_RAND_KORN.gewicht, o.sub(o.div(k, MOOS_KUPPE.hub), MOOS_RAND_KORN.mitte));
+    }
     // DER RAND DER DECKE HAT EINEN KÖRPER (B15d, OMEN 03:47 moos5-welt-omen: vorn eine gerade Kante wie ein ausgeschnittener
     // Teppich): das Feld m ist im Dreieck des Bodens linear — (m − iso)/|∇m| ist der Abstand s (m) zur Linie des Rands; die Bucht
     // (Fleck f ∈ [−1, 1] in zwei Oktaven, ~80 und ~25 cm) schiebt ihn um ± bucht, die Kuppe p ∈ [0, 1] um ± ¼ Zelle, so folgt
@@ -8986,7 +8996,8 @@
             const x = 37.3 * D,
                 z = -11.9 / D,
                 th = moosSchwelle(D);
-            const soll = glatt(th - MOOS.rand, th + MOOS.rand, wert3(x / MOOS.lambda, 0.25, z / MOOS.lambda, FELS_SAAT ^ 0xa3));
+            const n = wert3(x / MOOS.lambda, 0.25, z / MOOS.lambda, FELS_SAAT ^ 0xa3) + moosRandKornO(ZAHL, x, z);
+            const soll = glatt(th - MOOS.rand, th + MOOS.rand, n);
             d = Math.max(d, Math.abs(moosDeckeVorrat(x, 0.25 * MOOS.lambda, z, moosVorrat(D)) - soll));
         }
         return d > 1e-9 ? { wert: d, schwelle: 1e-9 } : null;
@@ -9015,25 +9026,33 @@
     // (sRGB 70,54,33) und las sich in der Welt (OMEN 02:50, moos-nachher2) als Erde zwischen den Sprossen — im Foto ist die
     // Fuge dunkles Grün im Schatten, das Braun liegt unter der Decke, wo das Auge nicht hinsieht
     const MOOS_TON_TIEFE = 1.0;
-    let _moosTonMittel = null;
-    function moosTonMittel(P = MOOS_TRIEB.farbe) {
-        if (_moosTonMittel && _moosTonMittel.P === P) return _moosTonMittel.v;
+    // die Streuung um das Mittel (OMEN 05:45: die Kuppe las sich Neon-Gelbgrün): das ganze Alter der Triebe trug die Kuppe auf
+    // sRGB 131,141,53, ΔE00 18,8 zum Foto-Mittel 83,96,48 — das Polster im Foto zeigt das junge Grün nur als Hauch über dem satten
+    // Dunkelgrün (Band ΔE00 Kuppe ↔ Mittel ≤ 10); die Mischung ist linear, das Mittel bleibt 1
+    const MOOS_TON_STREU = 0.45;
+    // `ab` die untere Grenze der gelesenen Höhe (der Stoff liest das Alter nur bis zur halben Kuppe): das Mittel gilt über DIESELBE
+    // geklemmte Höhe, sonst hob die Klemme das Mittel der Decke über den Stoff (OMEN 05:45: Neon-Gelbgrün in der Sonne)
+    const _moosTonMittel = new Map();
+    function moosTonMittel(P = MOOS_TRIEB.farbe, ab = 0) {
+        const alt = _moosTonMittel.get(ab);
+        if (alt && alt.P === P) return alt.v;
         const v = [0, 0, 0];
         let w = 0;
         for (let q = 0; q <= 256; q++) {
             const z = (q / 256) * 8 - 4; // ±4 σ
             const g = Math.exp(-0.5 * z * z);
-            const h = Math.min(1, Math.max(0, 0.5 + 0.25 * z));
+            const h = Math.min(1, Math.max(ab, 0.5 + 0.25 * z));
             for (let k = 0; k < 3; k++) v[k] += g * moosAlterO(ZAHL, (1 - h) * MOOS_TON_TIEFE * P.green, k, P);
             w += g;
         }
         for (let k = 0; k < 3; k++) v[k] /= w;
-        _moosTonMittel = { P, v };
+        _moosTonMittel.set(ab, { P, v });
         return v;
     }
-    function moosTonO(o, h, k, P = MOOS_TRIEB.farbe) {
-        const d = o.mul(o.sub(1, h), MOOS_TON_TIEFE * P.green);
-        return o.div(moosAlterO(o, d, k, P), moosTonMittel(P)[k]);
+    function moosTonO(o, h, k, P = MOOS_TRIEB.farbe, ab = 0) {
+        const d = o.mul(o.sub(1, o.max(h, ab)), MOOS_TON_TIEFE * P.green);
+        const t = o.div(moosAlterO(o, d, k, P), moosTonMittel(P, ab)[k]);
+        return o.add(1 - MOOS_TON_STREU, o.mul(MOOS_TON_STREU, t));
     }
     // DER NERV DER DECKE (O(1) auf den Zahlen des Gesetzes): ohne Moos bleibt das Korn (die Wiese ohne Moos ändert sich nicht), unter
     // geschlossenem Moos ist jede Fuge zu (Faktor 1: Tesky 1992, der Teppich deckt) — sonst der Bruch beim Namen.
@@ -10395,10 +10414,12 @@
         return (1 + MOOS.rand - moosSchwelle(D < 1 ? D : 1)) * (s < 1 ? s : 1);
     }
     // (rein, Rechenwerk) die Deckung am Ort aus dem Vorrat q der Ecke: das Wert-Rauschen der Welle λ über der Schwelle 1 + r − q
-    function moosDeckeVorratO(o, x, y, z, q, lm = MOOS.lambda) {
+    // `korn` ∈ [0, 1] die Körnung des Rands (`moosRandKornO`), der Pixel blendet sie unter seinem Fußabdruck aus
+    function moosDeckeVorratO(o, x, y, z, q, lm = MOOS.lambda, korn = 1) {
         const th = o.fest(o.sub(1 + MOOS.rand, q));
         const n = wert3O(o, o.div(x, lm), o.div(y, lm), o.div(z, lm), FELS_SAAT ^ 0xa3);
-        return o.glatt(o.sub(th, MOOS.rand), o.add(th, MOOS.rand), n);
+        const nk = o.add(n, o.mul(korn, moosRandKornO(o, x, z)));
+        return o.glatt(o.sub(th, MOOS.rand), o.add(th, MOOS.rand), nk);
     }
     const moosDeckeVorrat = (x, y, z, q) => moosDeckeVorratO(ZAHL, x, y, z, q);
     // Die Farbe des Polsters am Punkt (`MOOS.kuppe/hell/gelb`): aus DEMSELBEN Rauschen wie der Teppich bei DEMSELBEN Anteil D — ab
