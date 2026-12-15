@@ -420,6 +420,14 @@ function tauschAusSelbsttest(mutante = null) {
     const U = WERKBANK_NAMEN.bildUnterFremd(fremdLebt(L, J), "huelle1", mutante);
     if (U.length !== 1 || U[0].autor !== "fernost1" || !/^ROT: BILD WÄHREND TAUSCH VON fernost1 an :4496 \(stamm\/x\.js x1\)/.test(WERKBANK_NAMEN.bildUnterFremdZeile(U, 4496))) f.push(`das Bild unter fremdem Tausch: ${JSON.stringify(U)}`); // prettier-ignore
     if (WERKBANK_NAMEN.bildUnterFremd([{ autor: "Huelle1", datei: "a" }, { autor: "folge", datei: "b" }], "huelle1", mutante).length) f.push("das eigene Halten oder die Folge macht das Bild rot"); // prettier-ignore
+    // (A134, Akt 7622) Kern alt, Stamm neu: der Kern warf NACH dem Namensraum (`genommen`) — er geht mit zurück; ein Wurf davor nicht
+    const wurf = { fehler: "Cannot read properties of undefined (reading 'zelle')", genommen: ["gelaende-core.js"] };
+    if (!WERKBANK_NAMEN.tauschNahm(wurf, mutante)) f.push("Kern alt, Stamm neu: der Kern warf nach dem Namensraum und fällt aus dem Rücktausch — die Welt steht halb"); // prettier-ignore
+    if (WERKBANK_NAMEN.tauschNahm({ fehler: "Pflicht-Schlüssel fehlen" }, mutante) || WERKBANK_NAMEN.tauschNahm({ ok: {} }, mutante)) f.push("ein Wurf vor dem Namensraum geht in den Rücktausch"); // prettier-ignore
+    // der Zeuge danach: die Seite trägt gelaende-core mit 9 statt 12 Zeichen — rot beim Namen; derselbe Stand und ein nie getauschtes Buch still
+    const halb = WERKBANK_NAMEN.rueckHalb({ "gelaende-core.js": 12, "gelaende-fern.js": 5 }, { "gelaende-core.js": 9, "gelaende-fern.js": null }, mutante); // prettier-ignore
+    if (halb.join() !== "gelaende-core.js" || !/^NERV HALBER ZUG: .*gelaende-core\.js .*Linie 2d9370d7/.test(WERKBANK_NAMEN.rueckHalbZeile(halb, "2d9370d70a"))) f.push(`der Zeuge des halben Zugs: ${JSON.stringify(halb)}`); // prettier-ignore
+    if (WERKBANK_NAMEN.rueckHalb({ "gelaende-core.js": 12 }, { "gelaende-core.js": 12 }, mutante).length) f.push("der Zeuge feuert am ganzen Zug");
     if (JSON.stringify(traegtVon(L, "huelle1")) !== '{"fachwerk-core.js":"f1abcdef99"}') f.push(`der Beleg des Bilds: ${JSON.stringify(traegtVon(L, "huelle1"))}`); // prettier-ignore
     // der Rücktausch (der Kopf der Welt, ohne `fremd`) beendet ihn — und nimmt ihn aus dem Beleg des Bilds
     L.push({ nr: 9, autor: "huelle1", datei: "fachwerk-core.js", seit: J - 1e4, blob: "kopf0" });

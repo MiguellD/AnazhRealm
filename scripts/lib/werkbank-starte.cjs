@@ -2597,6 +2597,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             async (id, datei, texte, getragen) => {
                 const B = r._buchTexte || (r._buchTexte = new Map());
                 for (const [d, t] of Object.entries(getragen)) if (!B.has(d)) B.set(d, t);
+                const vorB = new Map(B); // (A134, `tauschNahm`) was die Seite vor dem Griff trug: ein Wurf danach nennt, was sie schon nahm
                 const echt = window.fetch;
                 const basis = decodeURIComponent(new URL(".", location.href).pathname);
                 if (texte)
@@ -2616,7 +2617,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const d = /\n\s*at\s+(?:async\s+)?(?:([^\s(]+)\s+\()?https?:\/\/[^/\s]+\/([^?\s:)]+\.js)[^:\s)]*:(\d+):\d+/.exec(stapel);
                     const roh = /\n\s*at\s+([^\n]{1,120})/.exec(stapel);
                     const ort = d ? `${d[1] ? d[1].replace(/^(?:Object|AnazhRealm)\./, "") + " " : ""}${d[2]}:${d[3]}` : roh ? roh[1].trim() : "";
-                    return { fehler: String((e && e.message) || e) + (ort ? ` · bei ${ort}` : "") };
+                    const genommen = [...B].filter(([d, t]) => vorB.get(d) !== t).map(([d]) => d);
+                    const nahm = genommen.length ? ` · die Seite trug schon ${genommen.join(", ")} — es geht mit zurück` : "";
+                    return { fehler: String((e && e.message) || e) + (ort ? ` · bei ${ort}` : "") + nahm, ...(genommen.length ? { genommen } : {}) }; // prettier-ignore
                 } finally {
                     window.fetch = echt;
                 }
@@ -2832,7 +2835,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     fehler = `${x.kern || x.datei}: ${o.fehler || `tauscht nicht heiß (${o.ok.neuLaden})`}`;
                     // ATOMAR SAMT DEM BUCH, DAS NEIN SAGT (tuer4): ein Buch der Wurzel setzt seinen Namensraum, BEVOR es neuLaden sagt
                     // (`_wurzelTausch`) — es geht mit zurück, sonst trägt die Seite seinen Text neben den Büchern der Linie (OMEN 18:53)
-                    if (o.ok && o.ok.neuLaden) getauscht.push(x);
+                    if ((o.ok && o.ok.neuLaden) || WERKBANK_NAMEN.tauschNahm(o)) getauscht.push(x); // (A134) der Wurf nach dem Namensraum auch
                     break;
                 }
                 getauscht.push(x);
@@ -5229,7 +5232,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                                 break;
                             }
                             if (o.fehler) {
-                                faellt = `${x.kern || x.datei}: der heiße Weg warf — ${String(o.fehler).slice(0, 200)}`;
+                                if (WERKBANK_NAMEN.tauschNahm(o)) getauscht.push(x); // (A134) warf es nach dem Namensraum, geht es mit zurück
+                                faellt = `${x.kern || x.datei}: der heiße Weg warf — ${String(o.fehler).slice(0, 300)}`;
                                 break;
                             }
                             getauscht.push(x);
@@ -5359,6 +5363,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             }
                             const o = await seitenTausch(x, null);
                             if (o.fehler) {
+                                if (WERKBANK_NAMEN.tauschNahm(o)) getauscht.push(x); // (A134) warf es nach dem Namensraum, geht es mit zurück
                                 fehler = einzeln ? o.fehler : `${name(x)}: ${o.fehler}`;
                                 break;
                             }
@@ -5493,7 +5498,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             // Seite nie annahm, brach, die Probe lud die Meister-Welt neu und tötete den Folge-Akt von 50179cbc — „Promise was
                             // collected“, halbe Welt, zweites Laden 07:26:23): sagt der Tausch selbst nein (`fehler`, `neuLaden`), verlässt das Buch
                             // die Liste des Rücktauschs; nur ein Schnitt der Wache mitten im Tausch (der Stand ungewiss) lässt es darin
-                            if (o.fehler || o.ok.neuLaden) hin.pop();
+                            // (platz8 A134, Akt 7622) … ausser die Seite trug es schon (`tauschNahm`: der Wurf kam NACH dem Namensraum) — dann geht es mit zurück
+                            if (o.fehler ? !WERKBANK_NAMEN.tauschNahm(o) : o.ok.neuLaden) hin.pop();
                             if (o.fehler) throw new Error(`Tausch ${x.kern || x.datei}: ${o.fehler}`);
                             if (o.ok.neuLaden) throw new Error(`${x.kern || x.datei} tauscht nicht heiß (${o.ok.neuLaden}) — die Probe trägt nur heiß tauschbare Bücher; der kalte Weg mit deinen Blobs: \`tausch <datei> --aus <baum>\` (die Welt lädt EINMAL mit genau ihnen, dann \`bild\`)`); // prettier-ignore
                             aus.tausch.push(`${x.kern || x.datei} ${o.ok.ms || ""}`.trim());
@@ -5584,6 +5590,15 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             for (const d of x.dateien) tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf: "probe", blob: null, amKopf: "" }); // prettier-ignore
                         }
                         aus.zurueck = hin.map((x) => x.kern || x.datei).filter((k) => !(aus.rueckRot || "").includes(`Rücktausch ${k}:`));
+                        // DER NERV DES HALBEN ZUGS (A134, `rueckHalb`): je Datei jedes Kerns des Zugs die Länge, die die Seite trägt, gegen die der Linie
+                        const sollL = Object.fromEntries(args.filter((x) => x.kern).flatMap((x) => Object.entries(rueckText(x))).filter(([, t]) => typeof t === "string").map(([d, t]) => [d, t.length])); // prettier-ignore
+                        const istL = await page.evaluate((ds) => Object.fromEntries(ds.map((d) => [d, r._buchTexte && r._buchTexte.has(d) ? r._buchTexte.get(d).length : null])), Object.keys(sollL)).catch(() => null); // prettier-ignore
+                        const halbN = WERKBANK_NAMEN.rueckHalb(sollL, istL);
+                        if (halbN.length) {
+                            aus.rueckRot = `${aus.rueckRot ? `${aus.rueckRot} | ` : ""}${WERKBANK_NAMEN.rueckHalbZeile(halbN, kopf)}`;
+                            await page.evaluate((t) => r._bruchMelden(t), WERKBANK_NAMEN.rueckHalbZeile(halbN, kopf)).catch(() => {});
+                            for (const d of halbN) tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf: "probe", blob: null, amKopf: "" }); // prettier-ignore
+                        }
                         aus.gedaechtnis = await page.evaluate(PROBE_GEDAECHTNIS_ZURUECK).catch((e) => ({ rot: String((e && e.message) || e) }));
                         if (aus.gedaechtnis && aus.gedaechtnis.rot) await page.evaluate((t) => r._bruchMelden(t), `PROBE: das Gedächtnis der Welt kehrt nicht zurück — ${aus.gedaechtnis.rot}`).catch(() => {}); // prettier-ignore
                         schritt("gedächtnis");
