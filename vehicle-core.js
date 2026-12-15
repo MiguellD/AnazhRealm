@@ -12940,7 +12940,7 @@ function einspurPaket(D,P2,cult,LN,M,lack){
           return{punkte:flach(punkte),fuehrung:flach(fuehrung),rahmen:flach(rahmen),raeder:flach(raeder)};}
         // lehren: jede Lehre als Soll-Band gegen ihren Ist-Wert am selben Geist, der gerendert wird
         function lehren(p){return evalLehren(p,deriveM(p)).map(({L,v,st})=>({name:L.id,soll:L.band,ist:v,ok:st==='pass',stufe:st}));}
-        return { circ2, Spring, deriveM, deriveLanes, LEHREN, evalLehren, hardpointsM, P, PRESETS, CULTURES, PARAMS, PARAMETER, derive, build, lehren };
+        return { circ2, Spring, deriveM, deriveLanes, LEHREN, evalLehren, hardpointsM, P, PRESETS, CULTURES, PARAMS, PARAMETER, derive, build, lehren, ENTWURF: "motorrad", SHA: "77aaf95a03eb" };
     })();
     // MOTORRAD-ENDE
     // ── Der Namensraum (Vertrag v1.1 §7): Manifest-Blöcke + Bau-Vokabular ──

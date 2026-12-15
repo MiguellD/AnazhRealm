@@ -8932,7 +8932,7 @@
           t*=1-smooth(0.15,0.6,pT);
           return t;
         }
-        return { mulberry32, R, rand, smooth, lerp, PERM, GX, noise2, fbm2, ROCK, LOGP, LOGLEN, soilH, rockH, logT, logH, smax, sub, H, nrmAt, polyCol, polyT, hypT, GY };
+        return { mulberry32, R, rand, smooth, lerp, PERM, GX, noise2, fbm2, ROCK, LOGP, LOGLEN, soilH, rockH, logT, logH, smax, sub, H, nrmAt, polyCol, polyT, hypT, GY, ENTWURF: "moos", SHA: "2f422e5d151e" };
     })();
     // MOOS_ENTWURF-ENDE
     // DIE KUPPEL (B15d, die Szene des Entwurfs `artifacts/entwurf/moos/index.html`, cm): ein Polster ist nie EINE Kolonie, es ist die
@@ -17830,7 +17830,7 @@
           pr('Plattengröße = κ·C(Alter) (m)', +(p.platte_zu_kruste * krusteDicke(p, p.alter_zehe)).toFixed(4), +L0.toFixed(4), Math.abs(L0 - p.platte_zu_kruste * krusteDicke(p, p.alter_zehe)) < 1e-6 || L0 === 0.012, 'Bai & Pollard 2000');
           return { wahr: L.filter((x) => x.wahr).length, von: L.length, pruefungen: L };
         }
-        return { SIGMA, K0, PARAMETER, werte, hash3, glatt, rausch3, fbm3, fbm2, smooth, VO, _vc, voronoi3, V2, _v2, voronoi2, krusteDicke, krusteWiderstand, oberflaechenTemp, bilanzRest, planck, g1, cie, DRAPER_C, glut, glutRoh, LUT_LG0, glutTabelle, lutLies, hulmeHoehe, lobusProfil, bruchGroesse, szene, feld, GM, grundMakro, grund, derive, kante, standardNaehe, lobusBau, feldBau, scherbenBau, himmelSicht, build, lichtquellen, lehren, LUT_LG1, LUT_N };
+        return { SIGMA, K0, PARAMETER, werte, hash3, glatt, rausch3, fbm3, fbm2, smooth, VO, _vc, voronoi3, V2, _v2, voronoi2, krusteDicke, krusteWiderstand, oberflaechenTemp, bilanzRest, planck, g1, cie, DRAPER_C, glut, glutRoh, LUT_LG0, glutTabelle, lutLies, hulmeHoehe, lobusProfil, bruchGroesse, szene, feld, GM, grundMakro, grund, derive, kante, standardNaehe, lobusBau, feldBau, scherbenBau, himmelSicht, build, lichtquellen, lehren, LUT_LG1, LUT_N, ENTWURF: "vulkan", SHA: "f2d77fce551c" };
     })();
     // VULKAN-ENDE
     root.__gelaendeCore = Object.freeze({

@@ -433,18 +433,6 @@ const AUSBAU=[
   ['spiegel','SPIEGEL',[['kein','Kein'],['band','Band'],['halb','Halb'],['ganz','Ganz']]],
   ['tragmittel','TRAGMITTEL — AUFHÄNGUNG',[['stahl','Stahlseil'],['riemen','Flachriemen'],['aramid','Aramid']]],
 ];
-// PARAMETER — Name, Bereich mit Quelle (das Gesetz des Reglers), Wert der Szene; die Wahlen tragen ihre Liste als Bereich
-const PARAMETER=[
-  ...PARAMS.map(q=>({name:q.id,wert:P[q.id],bereich:[q.min,q.max],quelle:q.law,haengt:q.grp})),
-  ...AUSBAU.map(([id,lab,w])=>({name:id,wert:P[id],bereich:w.map(x=>x[0]),quelle:lab,haengt:'AUSBAU'})),
-  {name:'griff',wert:P.griff,bereich:['edel','brass','steel'],quelle:'Handlauf-Werkstoff der Kultur',haengt:'AUSBAU'},
-  {name:'kultur',wert:P.kultur,bereich:Object.keys(CULTURES),quelle:'Kultur = Preset der fünf Ausbau-Wahlen',haengt:'AUSBAU'},
-  {name:'ggwLage',wert:P.ggwLage,bereich:['hinten','seitlich'],quelle:'Gegengewicht hinter oder neben der Kabine (Lehre luft)',haengt:'AUFHÄNGUNG · FÜHRUNG'},
-  {name:'durchlader',wert:P.durchlader,bereich:[false,true],quelle:'Portale vorn und hinten: die Rückwand des Schachts wird Türwand',haengt:'SCHACHT'},
-  {name:'schachtStil',wert:P.schachtStil,bereich:['beton','glas'],quelle:'Werkstoff der Schachtwände (Panorama: Glas)',haengt:'SCHACHT'},
-  {name:'panelHex',wert:P.panelHex,bereich:[0,0xffffff],quelle:'Farbe der Tableau-Paneele (sRGB)',haengt:'KABINE'},
-  {name:'epoche',wert:P.epoche,bereich:[0,6],quelle:'Stufe der Hebe-Technik (EPOCHE_GESETZ): die letzte, die bis zum Jahr des Orts begann',haengt:'Epoche (Jahr des Orts)'},
-];
 // DIE ZEIT-ACHSE DES AUFZUGS (A116, Schöpfer: „es gab aufzüge, lastaufzüge etc. einfach ganz andere technik“): die Stufen der
 // Hebe-Technik sind Knoten der EINEN Kurve über das Jahr (samen-core `zeitAchse`, wie vehicle-core EPOCHE_GESETZ); die Stufe eines
 // Orts ist die letzte, die bis zu seinem Jahr begann — nie eine jüngere Technik, nie kein Aufzug. Je Stufe: Antrieb, Tragmittel,
@@ -464,6 +452,19 @@ const EPOCHE_GESETZ=[
   {id:'maschinenraumlos',jahr:1996,lab:'maschinenraumlos, Stahl, Glas und Edelstahl',antrieb:'mrl',tragmittel:'stahl',schacht:'stahl',kabine:'kabine',ggw:true,puffer:true,tuer:true,treib:true,stoff:{},quelle:'Kone 1996, MonoSpace'},
 ];
 const EPOCHE_JAHRE=EPOCHE_GESETZ.map(E=>E.jahr);
+// PARAMETER — Name, Bereich mit Quelle (das Gesetz des Reglers), Wert der Szene; die Wahlen tragen ihre Liste als Bereich.
+// Die Epoche ist ein Faden der Welt (samen-core FADEN.epoche): das Jahr des Orts läuft über die Knoten-Jahre EPOCHE_JAHRE
+const PARAMETER=[
+  ...PARAMS.map(q=>({name:q.id,wert:P[q.id],bereich:[q.min,q.max],quelle:q.law,haengt:q.grp})),
+  ...AUSBAU.map(([id,lab,w])=>({name:id,wert:P[id],bereich:w.map(x=>x[0]),quelle:lab,haengt:'AUSBAU'})),
+  {name:'griff',wert:P.griff,bereich:['edel','brass','steel'],quelle:'Handlauf-Werkstoff der Kultur',haengt:'AUSBAU'},
+  {name:'kultur',wert:P.kultur,bereich:Object.keys(CULTURES),quelle:'Kultur = Preset der fünf Ausbau-Wahlen',haengt:'AUSBAU'},
+  {name:'ggwLage',wert:P.ggwLage,bereich:['hinten','seitlich'],quelle:'Gegengewicht hinter oder neben der Kabine (Lehre luft)',haengt:'AUFHÄNGUNG · FÜHRUNG'},
+  {name:'durchlader',wert:P.durchlader,bereich:[false,true],quelle:'Portale vorn und hinten: die Rückwand des Schachts wird Türwand',haengt:'SCHACHT'},
+  {name:'schachtStil',wert:P.schachtStil,bereich:['beton','glas'],quelle:'Werkstoff der Schachtwände (Panorama: Glas)',haengt:'SCHACHT'},
+  {name:'panelHex',wert:P.panelHex,bereich:[0,0xffffff],quelle:'Farbe der Tableau-Paneele (sRGB)',haengt:'KABINE'},
+  {name:'epoche',wert:P.epoche,bereich:[0,6],einheit:'Stufe',achse:EPOCHE_JAHRE,quelle:'Stufe der Hebe-Technik (EPOCHE_GESETZ): die letzte, die bis zum Jahr des Orts begann',haengt:'Epoche (Jahr des Orts)'},
+];
 function epocheAusJahr(jahr){const S=globalThis.__samenCore;
   if(!S||!S.zeitAchse)throw new Error("aufzug: die Achse der Zeit liest den Samen-Kern (samen-core.js `zeitAchse`, lädt vor jedem Kern)");
   return S.zeitAchse(EPOCHE_JAHRE,jahr);}

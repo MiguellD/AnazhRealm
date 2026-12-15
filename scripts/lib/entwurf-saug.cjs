@@ -3111,11 +3111,13 @@ function entwurfSha(src) {
     if (a < 0 || b < a) return null;
     return require("crypto").createHash("sha256").update(src.slice(src.indexOf("\n", a) + 1, b), "utf8").digest("hex").slice(0, 12);
 }
-function einbauBlock(ns, g, kern, namen, zustand, sha = null) {
+function einbauBlock(ns, g, kern, namen, zustand, sha) {
+    // die Kopie nennt ihre Seite und deren sha (A142): ohne beide ist sie kein Gedächtnis, `_entwurfKopieRiss` reißt — darum
+    // schreibt der Einbau keinen Block ohne sha (A139 platz7: 9 von 11 Kopien trugen keinen, weil der sha hier wahlfrei war)
+    if (!/^[0-9a-f]{12}$/.test(sha || "")) throw new Error("einbauBlock " + g + ": kein sha der Seite (KERN-ANFANG/KERN-ENDE fehlt?) — kein Block ohne sha");
     kern = einruecken(kern);
     const leser = (zustand || []).map((n) => "get " + n + "() { return " + n + "; }, set " + n + "(__v) { " + n + " = __v; }");
-    // die Kopie nennt ihre Seite und deren sha (A142): ohne beide ist sie kein Gedächtnis, `_entwurfKopieRiss` reißt
-    if (sha) leser.push("ENTWURF: " + JSON.stringify(g), "SHA: " + JSON.stringify(sha));
+    leser.push("ENTWURF: " + JSON.stringify(g), "SHA: " + JSON.stringify(sha));
     return [
         "    // " + ns + "-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/" + g + "/index.html WORTGLEICH, " + namen.length + " Namen; geschrieben",
         "    // von `werkbank entwurf einbau " + g + "` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.",
@@ -4564,16 +4566,16 @@ function selbsttest() {
     const ein = "<script>\n// KERN-ANFANG\nconst K = 3;\nconst PARAMETER = [{ name: 'r', bereich: [1, 3], wert: 2 }];\nfunction derive(p) { return { d: p.r * K, z: Math.random() }; }\nfunction build(p, naehe = 1) { return { pos: new Float32Array([K, naehe, Math.random()]) }; }\nfunction lehren(p) { return [{ name: 'k', ok: derive(p).d === 6 }]; }\nif (typeof module !== 'undefined') module.exports = { derive };\n// KERN-ENDE\n</script>"; // prettier-ignore
     const EK = einbauKern(ein);
     const wirt0 = "(function () {\n    const N = {};\n    function rand() { return 4; }\n    Object.assign(N, {\n        rand,\n    });\n})();\n";
-    const L0 = einbauLegen(wirt0, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen));
+    const L0 = einbauLegen(wirt0, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen, null, "0123456789ab"));
     const fe = Date.now() + BLOCK_MS;
     const EA = einbauLauf(kernBlock(ein).text, "({ " + EK.namen.join(", ") + " })", fe);
     const V0 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text, "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
-    pruef("Einbau: 5 Namen ohne module.exports, neu vor Object.assign, 8 von 8 Differenz 0, zweiter Lauf steht gleich", EK.namen.join() === "K,PARAMETER,derive,build,lehren" && L0.art === "neu" && L0.text.indexOf("PROBE-ENDE") < L0.text.indexOf("Object.assign(N") && V0.gleich === 8 && V0.von === 8 && einbauLegen(L0.text, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)).art === "gleich", EK.namen.join() + " · " + L0.art + " · " + V0.gleich + "/" + V0.von); // prettier-ignore
+    pruef("Einbau: 5 Namen ohne module.exports, neu vor Object.assign, 8 von 8 Differenz 0, zweiter Lauf steht gleich", EK.namen.join() === "K,PARAMETER,derive,build,lehren" && L0.art === "neu" && L0.text.indexOf("PROBE-ENDE") < L0.text.indexOf("Object.assign(N") && V0.gleich === 8 && V0.von === 8 && einbauLegen(L0.text, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen, null, "0123456789ab")).art === "gleich", EK.namen.join() + " · " + L0.art + " · " + V0.gleich + "/" + V0.von); // prettier-ignore
     const spalte0 = (L0.text.match(/^(const|let|var|function|async function|class) [A-Za-z_$]/gm) || []).length;
     const vorl = einruecken("const a = `x\n  y`;\n/* b\nc */ const d = '`';\nconst e = 1;");
     pruef("Einbau: der Block trägt keine Bindung an Spalte 0 (die Hülle läse den Kern als klassisches Buch, der heiße Tausch fiele kalt), die Vorlage bleibt wortgleich", spalte0 === 0 && /^(const|function) /m.test(EK.kern) && vorl === "        const a = `x\n  y`;\n        /* b\n        c */ const d = '`';\n        const e = 1;", "Spalte 0 im Wirt: " + spalte0 + " · " + JSON.stringify(vorl).slice(0, 120)); // prettier-ignore
     const V1 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text.replace("const K = 3;", "const K = 4;"), "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
-    const A0 = einbauLegen(wirt0.replace("        rand,\n", ""), "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen)); // prettier-ignore
+    const A0 = einbauLegen(wirt0.replace("        rand,\n", ""), "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen, null, "0123456789ab")); // prettier-ignore
     pruef("Einbau: PROBE meldet sich im Object.assign(N) an, ohne Anmeldung wird „gleich“ zu „angemeldet“", /Object\.assign\(N, \{\n {8}PROBE,\n {8}rand,/.test(L0.text) && /PROBE,\n {4}\}\)/.test(A0.text) && anmelden({ text: wirt0, art: "gleich" }, "PROBE").art === "angemeldet", L0.art + " · " + A0.art); // prettier-ignore
     const B0 = einbauBuehne(ein.replace("</script>", "import * as THREE from 'three/webgpu';\nconst w = build(standard());\nwindow.X = w;\n</script>"), EK, "PROBE", "probe", "probe-core.js"); // prettier-ignore
     const B1 = einbauBuehne(ein.replace("</script>", "const w = build({});\n</script>"), EK, "PROBE", "probe", "probe-core.js");
@@ -4606,21 +4608,24 @@ function selbsttest() {
     pruef("Art: der Einbau trägt die Tat der Art weiter (A139: `tat: \"brand\"` der sukzession fiel bei jedem integriere)", T1.art === "ersetzt" && T1.text.includes('zerfall: { ns: "ZERFALL", buehne: "worlds/t/drei.js", tat: "brand" },') && artMelden(T1.text, "zerfall", "ZERFALL", "worlds/t/drei.js").art === "gleich", T1.art); // prettier-ignore
     // (A128, 14.12.) zwei Entwürfe in EINEM Kern mit Export-Literal: der zweite liegt HINTER der Marke des ersten, dessen nächster Lauf lässt ihn stehen
     const zw0 = "(function (root) {\n    const a = 1;\n    // der Export\n    root.__xCore = {\n        a: a,\n    };\n})(this);\n";
-    const zwA = einbauLegen(zw0, "EINS", einbauBlock("EINS", "eins", "const e = 1;", ["e"])), zwB = einbauLegen(zwA.text, "ZWEI", einbauBlock("ZWEI", "zwei", "const z = 2;", ["z"])); // prettier-ignore
-    const zwC = einbauLegen(zwB.text, "EINS", einbauBlock("EINS", "eins", "const e = 11;", ["e"]));
+    const zwA = einbauLegen(zw0, "EINS", einbauBlock("EINS", "eins", "const e = 1;", ["e"], null, "0123456789ab")), zwB = einbauLegen(zwA.text, "ZWEI", einbauBlock("ZWEI", "zwei", "const z = 2;", ["z"], null, "0123456789ab")); // prettier-ignore
+    const zwC = einbauLegen(zwB.text, "EINS", einbauBlock("EINS", "eins", "const e = 11;", ["e"], null, "0123456789ab"));
     pruef("Legen: der zweite Entwurf eines Kerns liegt hinter der Marke des ersten, dessen neuer Lauf streicht ihn nicht", zwA.art === "neu" && zwB.art === "neu" && zwC.art === "ersetzt" && zwB.text.indexOf("// ZWEI-ANFANG") > zwB.text.indexOf("// EINS-ENDE") && zwC.text.includes("const ZWEI = (function") && zwC.text.includes("const e = 11;"), [zwA.art, zwB.art, zwC.art, zwB.text.indexOf("// ZWEI-ANFANG") > zwB.text.indexOf("// EINS-ENDE"), zwC.text.includes("const ZWEI = (function")].join()); // prettier-ignore
     const kn = einbauKern("// KERN-ANFANG\nconst LAT = 63.876, LON = -160.788, TZ = -9, D2R = Math.PI / 180;\nlet zaehler = 0;\nfunction f(x) {\n    const innen = 1;\n    return x * D2R + innen;\n}\n// KERN-ENDE\n"); // prettier-ignore
     pruef("Kern: jeder Deklarator der obersten Ebene ist ein Name (const a, b, c), let und Inneres nicht", kn.namen.join() === "LAT,f,LON,TZ,D2R", kn.namen.join());
     const zq = "<script type=\"module\">\n// KERN-ANFANG\nlet zaehler = 0, ruhe = 1;\nfunction hoch() {\n    zaehler++;\n}\n// KERN-ENDE\nimport * as THREE from 'three/webgpu';\nhoch();\nconst o = { zaehler: 1 };\nconst s = `n=${zaehler} ` + o.zaehler;\n</script>"; // prettier-ignore
     const ZK = einbauKern(zq), ZB = einbauBuehne(zq, ZK, "ZP", "zp", "zp-core.js"), ZH = einbauBuehne(zq.replace("const o = { zaehler: 1 };", "const zaehler = 2;"), ZK, "ZP", "zp", "zp-core.js"); // prettier-ignore
-    const ZN = new Function(einbauBlock("ZP", "zp", ZK.kern, ZK.namen, ZK.zustand) + "\nreturn ZP;")();
+    const ZN = new Function(einbauBlock("ZP", "zp", ZK.kern, ZK.namen, ZK.zustand, entwurfSha(zq)) + "\nreturn ZP;")();
     ZN.hoch();
     const zn1 = ZN.zaehler;
     ZN.zaehler = 5;
-    pruef("Bühne: ein let des Kerns, das die Bühne liest, reist als Leser und Setzer (lebend, nie Abbild); Schlüssel und Glied bleiben, ein eigener Name gleicher Schrift hält", ZK.zustand.join() === "zaehler" && !ZB.fehler && ZB.text.includes("n=${__z.zaehler} ` + o.zaehler") && ZB.text.includes("{ zaehler: 1 }") && ZB.text.includes("const __z = wirt.kern;") && zn1 === 1 && ZN.zaehler === 5 && /eigenen Namen.*zp\/index\.html:\d+/.test(ZH.fehler || "") && !/get /.test(einbauBlock("PROBE", "probe", EK.kern, EK.namen, EK.zustand)), ZK.zustand.join() + " · " + (ZB.fehler || "") + " · " + zn1 + " · " + (ZH.fehler || "kein Halt")); // prettier-ignore
+    pruef("Bühne: ein let des Kerns, das die Bühne liest, reist als Leser und Setzer (lebend, nie Abbild); Schlüssel und Glied bleiben, ein eigener Name gleicher Schrift hält", ZK.zustand.join() === "zaehler" && !ZB.fehler && ZB.text.includes("n=${__z.zaehler} ` + o.zaehler") && ZB.text.includes("{ zaehler: 1 }") && ZB.text.includes("const __z = wirt.kern;") && zn1 === 1 && ZN.zaehler === 5 && /eigenen Namen.*zp\/index\.html:\d+/.test(ZH.fehler || "") && !/get /.test(einbauBlock("PROBE", "probe", EK.kern, EK.namen, EK.zustand, "0123456789ab")), ZK.zustand.join() + " · " + (ZB.fehler || "") + " · " + zn1 + " · " + (ZH.fehler || "kein Halt")); // prettier-ignore
     const shaZ = require("crypto").createHash("sha256").update("let zaehler = 0, ruhe = 1;\nfunction hoch() {\n    zaehler++;\n}\n").digest("hex").slice(0, 12); // prettier-ignore
     const ZS = new Function(einbauBlock("ZP", "zp", ZK.kern, ZK.namen, ZK.zustand, entwurfSha(zq)) + "\nreturn ZP;")();
     pruef("Sha (A142): die Kopie im Kern und die Bühne tragen den sha des Blocks wie der Anschluss (nach der Zeile KERN-ANFANG bis KERN-ENDE, 12 Zeichen)", entwurfSha(zq) === shaZ && ZS.SHA === shaZ && ZS.ENTWURF === "zp" && ZB.text.includes('"sha":"' + shaZ + '"') && entwurfSha("<p>ohne</p>") === null, entwurfSha(zq) + " · " + ZS.SHA + " · " + ZS.ENTWURF); // prettier-ignore
+    let ohneSha = "geschrieben";
+    try { einbauBlock("ZP", "zp", ZK.kern, ZK.namen, ZK.zustand, entwurfSha("<p>ohne</p>")); } catch (e) { ohneSha = /kein sha/.test(e.message) ? "verweigert" : e.message; } // prettier-ignore
+    pruef("Sha (A139): ohne sha der Seite schreibt der Einbau keinen Block (die Mutante null wird verweigert)", ohneSha === "verweigert", ohneSha);
     const es = "el.innerHTML = `<b>Eis · ${formName(I)}</b> ${g({ a: 1 })}`; const s = 'fest';";
     pruef("Bühne: ein gespreizter Kern-Name (...x) reist mit, ein Glied gleichen Namens (a.x, a?.x) nicht", buehnenNamen(["BETA_R", "tiefe", "weit", "P$"], "f(...BETA_R); o.tiefe = 1; q?.weit; g(P$)").join() === "BETA_R,P$", buehnenNamen(["BETA_R", "tiefe", "weit", "P$"], "f(...BETA_R); o.tiefe = 1; q?.weit; g(P$)").join()); // prettier-ignore
     pruef("Bühne: ein Kern-Name im Einschub ${…} einer Schablone reist mit, der Text der Schablone nicht", !/formName/.test(ohneText(es)) && /\bformName\(I\)/.test(einschuebe(es)) && /g\(\{ a: 1 \}\)/.test(einschuebe(es)) && !/Eis|fest/.test(einschuebe(es)) && einschuebe("ohne") === "", einschuebe(es)); // prettier-ignore
@@ -4639,7 +4644,7 @@ function selbsttest() {
     const lEin = leiterHeim("planet.geologie.vulkan", lSk), lZwei = leiterHeim("planet.wetter.wolken", lSk), lFam = leiterHeim("leben.phyto.dichte", lSk), lKein = leiterHeim("mensch.kultur.sprache", lSk); // prettier-ignore
     pruef("Heim: die Leiter der Schlange nennt planet-core.js für planet.geologie.vulkan; zwei Glieder (planet, wolken), ein Buch mit zwei Skripten und kein Glied bleiben null", !!lEin && lEin.kern === "planet-core.js" && lZwei === null && lFam === null && lKein === null, "vulkan " + (lEin && lEin.kern) + " · zwei " + lZwei + " · Familie " + lFam + " · keines " + lKein); // prettier-ignore
     // (A128) der Anker: der Export des Kerns trägt den Block davor und den Namen darin — Literal · Object.freeze · Alias; ohne Export fehlt er
-    const ankerBlk = einbauBlock("PROBE", "probe", EK.kern, EK.namen);
+    const ankerBlk = einbauBlock("PROBE", "probe", EK.kern, EK.namen, null, "0123456789ab");
     const ankerA = "(function (root) {\n    const a = 1;\n    // der Export\n    root.__probeCore = {\n        a,\n    };\n})(this);\n";
     const ankerB = ankerA.replace("root.__probeCore = {", "root.__probeCore = Object.freeze({").replace("    };", "    });");
     const ankerC = "(function (root) {\n  const a = 1;\n  const api = Object.freeze({\n    a,\n  });\n  root.__probeCore = api;\n})(this);\n";

@@ -12573,7 +12573,7 @@
           if(!(q>=0.35-1e-6&&q<=0.6+1e-6))return "aufzug: das Gegengewicht gleicht "+(q*100).toFixed(0)+" % der Nennlast aus (Soll 35–60 %, Janovský 1999 40–50 %) · Täter fachwerk-core.js AUFZUG.derive mGgw";
           return null;
         }
-        return { VENTK, LUMK, SCHK, TRAGK, folgeSchritt, AmaxEN, planFahrt, planEval, derive, LEHREN, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, ALT_HOLZ, EPOCHE_GESETZ, EPOCHE_JAHRE, PARAMETER, epocheAusJahr, epocheStufe, epocheHaelt, build, lehren, form, fahrtHaelt, maschineHaelt };
+        return { VENTK, LUMK, SCHK, TRAGK, folgeSchritt, AmaxEN, planFahrt, planEval, derive, LEHREN, evalLehren, CULTURES, P, PRESETS, PARAMS, AUSBAU, ALT_HOLZ, EPOCHE_GESETZ, EPOCHE_JAHRE, PARAMETER, epocheAusJahr, epocheStufe, epocheHaelt, build, lehren, form, fahrtHaelt, maschineHaelt, ENTWURF: "aufzug", SHA: "97c486352df6" };
     })();
     // AUFZUG-ENDE
     // ═══ DIE EINFACHE MASCHINE — WELLE MIT KURBEL (brunnen-haspel, rein additiv): die Haspel des Ziehbrunnens ist eine Welle

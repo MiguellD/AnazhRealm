@@ -4913,7 +4913,7 @@
           ];
           return L.map((l) => Object.assign(l, { ok: l.ist >= l.soll[0] && l.ist <= l.soll[1] }));
         }
-        return { P, LAT, sunVec, Ta, smooth, seaIce, formName, RE, BR, sunTransmittance, makeLogs, LOGS, PARAMETER, derive, build, lehren, LON, TZ, D2R, RA, BMe, BO };
+        return { P, LAT, sunVec, Ta, smooth, seaIce, formName, RE, BR, sunTransmittance, makeLogs, LOGS, PARAMETER, derive, build, lehren, LON, TZ, D2R, RA, BMe, BO, ENTWURF: "eis", SHA: "1424620dad62" };
     })();
     // EIS-ENDE
     // FREMDE_ATMOSPHAEREN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/fremde-atmosphaeren/index.html WORTGLEICH, 13 Namen; geschrieben
@@ -5358,7 +5358,7 @@
           return L;
         }
         const KERN = { PARAMETER, WERTE, derive, build, lehren };
-        return { PARAMETER, WERTE, rng, rauschen2, rauschen3, glatt, derive, gelaendeGesetz, build, flaechenNormalen, steinForm, lehren, KERN };
+        return { PARAMETER, WERTE, rng, rauschen2, rauschen3, glatt, derive, gelaendeGesetz, build, flaechenNormalen, steinForm, lehren, KERN, ENTWURF: "fremde-atmosphaeren", SHA: "6de76937c286" };
     })();
     // FREMDE_ATMOSPHAEREN-ENDE
     // GALAXIEN-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/galaxien/index.html WORTGLEICH, 25 Namen; geschrieben
@@ -5467,7 +5467,7 @@
             { name: 'Weisspunkt G2V', soll: [0.999, 1.001], ist: bbRGB(5772)[1], quelle: 'G2V-Stern (5772 K) ist weiss' },
           ].map(l => ({ ...l, ok: l.ist >= l.soll[0] && l.ist <= l.soll[1] }));
         }
-        return { FILT, NB, gs, planck, camRaw, WB, wb, bbRGB, hiiRGB, ccm, EXT, bN, pPS, bulgeUnit, bvT, TYPES, ORDER, GRUPPE, galaxiesOf, ELLIPTICAL, amplituden, PARAMETER, derive, build, lehren };
+        return { FILT, NB, gs, planck, camRaw, WB, wb, bbRGB, hiiRGB, ccm, EXT, bN, pPS, bulgeUnit, bvT, TYPES, ORDER, GRUPPE, galaxiesOf, ELLIPTICAL, amplituden, PARAMETER, derive, build, lehren, ENTWURF: "galaxien", SHA: "6bb50fc5d020" };
     })();
     // GALAXIEN-ENDE
   const api = Object.freeze({

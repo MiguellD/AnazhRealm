@@ -2,7 +2,7 @@
 // KERN-ENDE, wortgleich); nie von Hand ändern, der nächste Einbau schreibt sie neu. Der Kern: fachwerk-core.js AUFZUG (wirt.kern).
 // bauer({ kern, suche, p }) → { gruppe, fenster }: das Werk der Seite ohne Szene; Licht, Grund, Luft und Auge trägt die EINE Bühne der Hülle (WAHL).
 import * as __THREE from "three/webgpu";
-export const KERN = {"entwurf":"aufzug","datei":"fachwerk-core.js","ns":"AUFZUG","namen":["VENTK","folgeSchritt","planFahrt","planEval","derive","evalLehren","CULTURES","P","PRESETS","PARAMS","AUSBAU","build"]};
+export const KERN = {"entwurf":"aufzug","datei":"fachwerk-core.js","ns":"AUFZUG","namen":["VENTK","folgeSchritt","planFahrt","planEval","derive","evalLehren","CULTURES","P","PRESETS","PARAMS","AUSBAU","build"],"sha":"97c486352df6"};
 // DIE WAHL DER SEITE (entwurfWahl): Nebenlichter, Grund, Nebel, Auge und Umgebung als Zahlen an die EINE Bühne der Hülle (B.wahl) — der
 // Entwurf trägt keine eigene Szene; das Studio stellt das Werk des Bauers auf die Bühne der Welt
 export const WAHL = {"neben":[{"wer":"fill","anteil":0.333,"richtung":[-0.718,0.472,-0.513],"farbe":"#4f8fa6"},{"wer":"rim","anteil":0.229,"richtung":[-0.336,0.291,0.896],"farbe":"#6fd0e8"}],"grund":null,"hinter":"#070b10","nebel":{"dichte":0.008,"beta":0.001,"farbe":"#070b10","abstand":13.3},"auge":{"kurve":"ACESFilmic","ev":0.057,"karte":2.39,"anzeige":0.518},"umgebung":{"staerke":3}};
@@ -23,7 +23,10 @@ const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: 
 const __kann = new Proxy({ getMaxAnisotropy: () => 16 }, { get: (o, k) => (k in o ? o[k] : __stumm[k]) }); // prettier-ignore
 const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : k === 'coordinateSystem' ? __THREE.WebGPUCoordinateSystem : k === 'capabilities' ? __kann : __stumm[k]) }); // prettier-ignore
 if (wirt.naehe > 0) { const s = new URLSearchParams(wirt.suche || ''); s.set('naehe', String(wirt.naehe)); wirt = { ...wirt, suche: '?' + s }; } // prettier-ignore
-const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, __steuerung: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore
+// die Ziele des WebGL-Renderers (Würfel-, Bild- und Spiegel-Ziel, die Würfel-Kamera) zeichnen nur auf IHN — r163 trägt sie nicht mehr
+// unter three/webgpu, die Seite brach am Konstruktor (B15a moos: `new WebGLCubeRenderTarget` → „is not a constructor“); sie sind stumm
+// wie er, das Werk der Seite (Netze und Stoffe) baut weiter
+const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, WebGLRenderTarget: function () { return __stumm; }, WebGLCubeRenderTarget: function () { return __stumm; }, CubeCamera: function () { return __stumm; }, __steuerung: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore
 const gruppe = new __THREE.Group();
 // nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist nur das Werk die Gruppe — Boden, Gitter und Grund bleiben Bühne
 // das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m
