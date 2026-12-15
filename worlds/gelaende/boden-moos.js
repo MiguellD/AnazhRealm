@@ -298,8 +298,12 @@ function bodenMoosStart() {
         kuppel.name = "moos-kuppel";
         kuppel.add(fels);
         g.add(kuppel);
+        // die Stufe jedes Triebs wählt das Auge, das die Kuppel ansieht: das Auge des Entwurfs (`MOOS_KUPPEL.kamera`, cm im Rahmen
+        // der Kuppel, Foto 760 px hoch) — nie die Kamera der Bühne beim Legen (2 m: Stufe 2, die Spindel statt der Stern-Spitzen)
+        const KA = K.MOOS_KUPPEL.kamera;
+        const auge = { x: POLSTER.x + KA.auge[0] / 100, y: BEET.y + 0.002 + KA.auge[1] / 100, z: POLSTER.z - K.MOOS_KUPPEL.fels.cz / 100 + KA.auge[2] / 100, f: 380 / Math.tan((KA.fov * Math.PI) / 360) }; // prettier-ignore
         const t0 = performance.now();
-        const tg = wirt._moosTriebeGruppe(st, K.MOOS_KUPPEL.triebe);
+        const tg = wirt._moosTriebeGruppe(st, K.MOOS_KUPPEL.triebe, null, Infinity, auge);
         const msBau = performance.now() - t0;
         const bruchBau = K.moosTriebBauHaelt(msBau, tg.userData.stand.polster);
         if (bruchBau) wirt._bruchMelden(bruchBau);
