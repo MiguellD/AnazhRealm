@@ -3704,7 +3704,7 @@
     // DIE LAVA (`alterS` s nach dem Guss, Decke `dicke` m): die Kruste wächst mit √t, bis sie die halbe Decke erreicht (`fest`);
     // danach kühlt die feste Platte als Ganzes (Carslaw & Jaeger 1959: erste Mode τ = d²·ρ·c/(π²·k)). `temperatur` ist die HAUT,
     // die das Auge sieht, `innen` die Schmelze unter ihr (der Riss zeigt sie), `glut` die Strahlung der Haut über dem Draper-Punkt.
-    function lava(alterS, amWasser, luftC, stoff, dicke) {
+    function lava(alterS, amWasser, luftC, stoff, dicke, strom) {
         if (!Number.isFinite(alterS) || !Number.isFinite(luftC)) throw new Error("gelaende-core lava: Alter oder Luft fehlt");
         const S = stoff && stoff.stein;
         if (!(S && S.rho * S.c > 0 && S.tSchmelz > 0))
@@ -3729,12 +3729,23 @@
         // Bis hier zeigte er die Basis, bis die Decke erstarrt war: Stunden glühende Risse. Nie kälter als die Haut.
         const tR = lavaKrusteForm(LAVA_RISS_NETZ_M).alterS;
         const rissHaut = t <= tR || !(kruste > 0) ? Math.min(t0, V.krusteBasis) : VULKAN.oberflaechenTemp(Object.assign({}, P, q), Math.min(t - tR, fest)) + 273.15; // prettier-ignore
-        const riss = Math.max(haut, t < fest ? rissHaut : innen);
+        let riss = Math.max(haut, t < fest ? rissHaut : innen);
+        // DER INFLATIONSRISS (`lavaStrom`, nur mit Rate und Dauer; USGS HVO: glühende Risse zeigen die Hebung über fließender
+        // Lava): sein Spalt der Weite w in der Kruste C zeigt die Basis, solange darunter gefördert wird — ein Spalt ist unter einer
+        // Weite Tiefe schwarz (Sparrow & Cess 1978, Hohlraum), w/C trägt den Blick: 1 mm in 2,3 cm dunkel, dm hell. Nach τ altert
+        // seine Wand ab τ nach dem Gesetz der Haut — er erlischt in Minuten.
+        const st = lavaStrom(strom, t);
+        let rissGlut = glutAus(riss, t0);
+        if (st && st.w > 0 && kruste > 0) {
+            const wand = st.gespeist ? Math.min(t0, V.krusteBasis) : VULKAN.oberflaechenTemp(Object.assign({}, P, q), Math.min(Math.max(1, t - st.tau), fest)) + 273.15; // prettier-ignore
+            riss = Math.max(riss, wand);
+            rissGlut = Math.max(rissGlut, Math.min(1, st.w / kruste) * glutAus(wand, t0)); // das Auge mischt Leuchtdichte, nie Grade
+        }
         return {
             temperatur: haut - 273.15,
             innen: innen - 273.15,
             riss: riss - 273.15,
-            rissGlut: glutAus(riss, t0),
+            rissGlut,
             glut: glutAus(haut, t0),
             kruste,
             erstarrt: t >= fest,
@@ -3845,8 +3856,84 @@
         const q = L(r.tE) / Math.max(1e-12, L(1));
         return q <= 0.01 ? null : "der Riss glüht am Glut-Ende " + r.tE.toFixed(0) + " s mit " + q.toExponential(2) + " der frischen Leuchtdichte (Soll ≤ 0,01)"; // prettier-ignore
     }
-    function lavaSelbsttest() {
+    // DER GUSS ALS EREIGNIS (C8 platz5): Förderrate Q (m³/s) und Dauer τ (s) sind Glieder der Geschichte (Ort, Zeit, Q, τ,
+    // Hang) — die Zunge ist danach eine FUNKTION ihres Alters t, kein Zustand je Takt. Breite und Levées der Bingham-Rinne am Hang
+    // θ (Hulme 1974, GJRAS 39:361; Moore, Arthur & Schaber 1978): W = 2τ_y/(ρg·sin²θ), die Levée W/4, die Mindesttiefe
+    // h_c = τ_y/(ρg·sinθ); die Tiefe des Stroms nach Jeffreys 1925 d = ∛(3μQ/(ρg·sinθ·W)), μ 700 Pa·s (Shaw, Wright, Peck &
+    // Okamura 1968: Makaopuhi 650–750 Pa·s bei 1130 °C). Die Länge wächst mit dem Volumen L = Q·t/(W·d), bis die Kühlung sie hält:
+    // L_gz = Q·d/(Gz·κ·W), Gz 300, κ 7·10⁻⁷ m²/s (Pinkerton & Wilson 1994, Bull. Volcanol. 56:108; Walker 1973: Länge ∝ Q).
+    // Was danach gefördert wird, hebt die Decke (Hon, Kauahikaua, Denlinger & Mackay 1994, GSA Bull. 106:351: Inflation über
+    // Stunden, Decken von 1–5 m) um Δh = V_über/(L_gz·W); die Kruste bricht in Platten von 5·C (`platte_zu_kruste`, Bai &
+    // Pollard 2000), die Gelenk-Platte am Rand kippt um Δh/(5C) und öffnet ihren Scheitel um C·Δh/(5C): w = Δh/5 — der
+    // Inflationsriss, cm bis dm. Unter 3° hält kein Hang die Rinne (die Breite stiege ohne Grenze): θ ≥ 3°.
+    const LAVA_STROM = Object.freeze({ mu: 700, gz: 300, kappa: 7e-7, hangMinGrad: 3, rissSoll: 0.1, laengeSoll: 5, dunkelS: 600 }); // prettier-ignore
+    function lavaStrom(e, alterS) {
+        const [Q, tau] = [Number(e && e.Q), Number(e && e.tau)];
+        if (!(Q > 0) || !(tau > 0)) return null;
+        const P = lavaP();
+        const th = Math.max(Math.atan(Math.max(0, Number(e.hang) || 0)), (LAVA_STROM.hangMinGrad * Math.PI) / 180);
+        const [s, rg] = [Math.sin(th), P.rho * P.g];
+        const W = (2 * P.tau_y) / (rg * s * s);
+        const hc = P.tau_y / (rg * s);
+        const d = Math.max(hc, Math.cbrt((3 * LAVA_STROM.mu * Q) / (rg * s * W)));
+        const Lgz = (Q * d) / (LAVA_STROM.gz * LAVA_STROM.kappa * W);
+        const t = Math.max(0, Number(alterS) || 0);
+        const V = Q * Math.min(t, tau);
+        const L = Math.min(Lgz, V / (W * d));
+        const dh = Math.max(0, V - Lgz * W * d) / (Lgz * W);
+        const w = dh / P.platte_zu_kruste;
+        return Object.freeze({ Q, tau, W, levee: W / 4, d, hc, L, Lgz, dh, w, gespeist: t < tau, tStau: (Lgz * W * d) / Q }); // prettier-ignore
+    }
+    // die Ankunft der Front x m unterhalb der Quelle (s) — oder Infinity jenseits der Länge, die die Kühlung hält
+    function lavaStromAnkunft(s, x) {
+        return x > s.Lgz ? Infinity : (Math.max(0, x) * s.W * s.d) / s.Q;
+    }
+    // DER NERV DER ZUNGE (rein, O(1)): am Hang 0,28 ist die Zunge 5 min nach dem Guss mindestens fünfmal so lang wie breit
+    // (Kilburn & Lopes 1991, JGR 96:19721: Ströme von km Länge in Rinnen von m bis Dekametern) → null oder der Bruch als Satz.
+    function lavaStromHaelt(s) {
+        const r = s.L / Math.max(1e-9, s.W);
+        return r >= LAVA_STROM.laengeSoll ? null : "die Zunge trägt L/W " + r.toFixed(2) + " (Soll ≥ " + LAVA_STROM.laengeSoll + ")"; // prettier-ignore
+    }
+    // DER NERV DES INFLATIONSRISSES (rein, O(1), auf dem Zustand `z` der Decke und ihrem Strom `s` beim Alter t): solange
+    // darunter gefördert wird und der Riss weiter klafft als die Kruste dick ist, trägt er ≥ 10 % der Leuchtdichte des Ausbruchs
+    // (USGS HVO: glühende Risse zeigen die Hebung über fließender Lava); τ + 10 min nach dem Ende ist er dunkel (≤ 10⁻³).
+    function lavaInflationsRissHaelt(z, s, t) {
+        if (!s) return null;
+        if (s.gespeist && s.w >= z.kruste && !(z.rissGlut >= LAVA_STROM.rissSoll)) return "der Inflationsriss (" + (s.w * 100).toFixed(1) + " cm) trägt " + z.rissGlut.toExponential(2) + " der Leuchtdichte des Ausbruchs, solange gefördert wird (Soll ≥ " + LAVA_STROM.rissSoll + ")"; // prettier-ignore
+        if (t >= s.tau + LAVA_STROM.dunkelS && z.rissGlut > 1e-3) return "der Inflationsriss glüht " + ((t - s.tau) / 60).toFixed(0) + " min nach dem Ende des Gusses mit " + z.rissGlut.toExponential(2) + " (Soll ≤ 0,001)"; // prettier-ignore
+        return null;
+    }
+    // die Eingabe der Welt: der Hang aus zwei Höhen-Differenzen über die Spanne `spanneM`
+    function lavaStromHang(dyx, dyz, spanneM) {
+        return Math.hypot(dyx, dyz) / Math.max(1e-9, spanneM);
+    }
+    function lavaStromSelbsttest() {
         const f = [];
+        const st = { stein: { rho: 2650, c: 790, tSchmelz: 1500 } };
+        const e = { Q: 1, tau: 7200, hang: 0.28 };
+        const s5 = lavaStrom(e, 300);
+        if (Math.abs(s5.W - 2.38) > 0.05) f.push("die Rinne am Hang 0,28 trägt " + s5.W.toFixed(2) + " m statt 2,38 (Hulme 1974)");
+        if (Math.abs(s5.levee - s5.W / 4) > 1e-12 || !(s5.d >= s5.hc)) f.push("Levée oder Tiefe verlassen die Bingham-Rinne");
+        if (lavaStromHaelt(s5) !== null) f.push(lavaStromHaelt(s5));
+        if (!lavaStromHaelt({ ...s5, L: s5.W })) f.push("der Nerv der Zunge schweigt bei einer Zunge so lang wie breit");
+        const [s01, s1] = [lavaStrom({ ...e, Q: 0.1 }, 1e5), lavaStrom(e, 1e5)];
+        if (!(s1.Lgz > 5 * s01.Lgz)) f.push("die Länge folgt nicht der Rate (Walker 1973): " + s01.Lgz.toFixed(0) + " → " + s1.Lgz.toFixed(0) + " m"); // prettier-ignore
+        if (lavaStrom({ Q: 0, tau: 60 }, 10) !== null || lava(300, false, 20, st, 0, null).riss !== lava(300, false, 20, st).riss) f.push("ohne Rate ist der Guss nicht der Augenblicks-Guss"); // prettier-ignore
+        // 70 min gefördert: die Decke hebt sich, der Riss klafft dm und zeigt die Basis; τ + 10 min ist er dunkel
+        const [t70, tN] = [4200, e.tau + LAVA_STROM.dunkelS];
+        const [s70, z70, zN, zS] = [lavaStrom(e, t70), lava(t70, false, 20, st, 0, e), lava(tN, false, 20, st, 0, e), lava(t70, false, 20, st)]; // prettier-ignore
+        if (!(s70.w >= 0.02 && s70.w <= 1)) f.push("der Inflationsriss nach 70 min klafft " + (s70.w * 100).toFixed(1) + " cm statt cm bis dm"); // prettier-ignore
+        if (!(z70.rissGlut >= LAVA_STROM.rissSoll) || !(zS.rissGlut === 0)) f.push("nach 70 min glüht der Inflationsriss nicht (" + z70.rissGlut.toExponential(2) + ") oder der Schrumpfriss doch (" + zS.rissGlut + ")"); // prettier-ignore
+        if (lavaInflationsRissHaelt(z70, s70, t70) !== null) f.push(lavaInflationsRissHaelt(z70, s70, t70));
+        if (lavaInflationsRissHaelt(zN, lavaStrom(e, tN), tN) !== null) f.push(lavaInflationsRissHaelt(zN, lavaStrom(e, tN), tN));
+        if (!lavaInflationsRissHaelt(zS, s70, t70)) f.push("der Nerv des Inflationsrisses schweigt, wenn der gespeiste Riss dunkel bleibt"); // prettier-ignore
+        if (!lavaInflationsRissHaelt(z70, lavaStrom(e, tN), tN)) f.push("der Nerv des Inflationsrisses schweigt, wenn er nach dem Ende glüht"); // prettier-ignore
+        // vor dem Stau hebt sich nichts: 5 min nach dem Guss klafft kein Inflationsriss, der Riss ist der des Augenblicks-Gusses
+        if (!(s5.dh === 0) || lava(300, false, 20, st, 0, e).riss !== lava(300, false, 20, st).riss) f.push("vor dem Stau hebt sich die Decke"); // prettier-ignore
+        return f;
+    }
+    function lavaSelbsttest() {
+        const f = lavaStromSelbsttest();
         const hs = lavaHautStreck({ stein: { rho: 2650, c: 790, tSchmelz: 1500 } }, LAVA.dicke);
         if (lavaHautStreckHaelt(hs) !== null) f.push(lavaHautStreckHaelt(hs));
         if (!lavaHautStreckHaelt({ b: hs.b * 2, tE: hs.tE, w30: hs.w30 })) f.push("der Nerv der Streckung schweigt bei doppeltem b"); // prettier-ignore
@@ -18192,6 +18279,13 @@
         lavaRissGlut: lavaRissGlut,
         lavaRissW: lavaRissW,
         lavaRissGlutHaelt: lavaRissGlutHaelt,
+        LAVA_STROM: LAVA_STROM,
+        lavaStrom: lavaStrom,
+        lavaStromAnkunft: lavaStromAnkunft,
+        lavaStromHaelt: lavaStromHaelt,
+        lavaInflationsRissHaelt: lavaInflationsRissHaelt,
+        lavaStromHang: lavaStromHang,
+        lavaStromSelbsttest: lavaStromSelbsttest,
         glutBildHaelt: glutBildHaelt,
         glutKanal: glutKanal,
         glutFeldHaelt: glutFeldHaelt,
