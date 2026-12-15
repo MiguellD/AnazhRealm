@@ -399,7 +399,10 @@
     // die Höhe der Küstenwand des Entwurfs (felswand: 29,9 E bei 1 E = 1 m), die Zeilen tragen dieselbe Kante wie die Spalten (0,3 m)
     // Das Netz läuft vom Grund vor der Wand (`grund` m, flach) über die Wand (`hoehe` − Rücken) in den Rücken (Radius `ruecken`):
     // der Kopf der Wand biegt nach hinten in die Fläche, keine Kante (die Küstenwand des Entwurfs endet oben als runder Rücken)
-    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 30, nx: 320, ny: 140, neige: 0.45, grund: 12, ruecken: 5 }); // prettier-ignore
+    const FALTE = Object.freeze({ nx: 320, ny: 320 });
+    // der Kasten des Entwurfs (felswand `buehne.json`: Werk 79,4 × 29,9 × 63,3 um −2,2 14,4 −4,85) und seine Drehung in die Bühne:
+    // x_Bühne = xw − x_Entwurf, z_Bühne = zw − z_Entwurf, y + yw (die Kamera des Entwurfs fällt auf die der Bühne), Profil-Schritt dz
+    const FALTE_ENTWURF = Object.freeze({ x0: -41.9, x1: 37.5, z0: -36.5, z1: 26.8, xw: 597.7, zw: -7.38, yw: -0.12, dz: 0.1 }); // prettier-ignore
     // DER ORT DER WAND (C14): die Wand des Studios ist die Wand eines ECHTEN Orts des Planeten der Welt — `art` „orogen“ (die
     // Turbidit-Folge des aktiven Orogens, gefaltet) oder „kraton“ (der Tafel-Sandstein, flach). Der Kern sucht ihn (`ortGestein` auf
     // `planetPunkt`, 2°-Raster, der nächste Land-Ort zum Anker der Heimat), die Frage des Orts (dieselben Griffe wie der Faden der Reise,
@@ -486,49 +489,72 @@
         const BF = wirt.constructor.BODEN_FARBE;
         const faltung = ort ? ort.faltung : 0;
         const B = K.felsBasisGestein(G, K.felsBasis(BF.rock, null, null, BF.dirt)); // der Grundton des Gesteins (Rinde, frische Bank, weiche Lage)
-        // Der Körper der Wand (Bank-Stufe, Kluft-Block, Halde) ist `wandKoerper` des Kerns, Kliff und Halde aus den Reglern
-        const R = (id) => K.LANDFORM_REGLER.find((r) => r.id === id).def;
-        const NW = { wl: -Infinity, tc: Math.tan((R("kliffWinkel") * Math.PI) / 180), ts: Math.tan((R("schuttWinkel") * Math.PI) / 180) }; // prettier-ignore
-        // die Wand bis zum Rücken, der Rücken als Bogen (Tangente von der Böschung β bis waagrecht), davor der Grund
-        const beta = Math.atan(1 / FALTE.neige),
-            Rk = FALTE.ruecken,
-            Hw = FALTE.hoehe - Rk * (1 - Math.cos(beta)),
-            lang = FALTE.grund + Hw + Rk * beta;
-        const geo = new T.PlaneGeometry(FALTE.breite, lang, FALTE.nx, FALTE.ny);
+        // DIE GROSSFORM IST DAS GESETZ DES ENTWURFS (C14): Vorland, Wand (Böschung aus `wandNeigung` und Abtrag), Schulter 40°,
+        // Hochfläche, der Kamm mit dem Kap, die Rinnen und die Halde (Schuttwinkel 36°, Höhe aus Abtrag, Frost und Alter) rechnet
+        // `FELSWAND.gelaende` des Kerns aus der Zeile des Gesteins (`szene` → `derive`) — keine Form nach Auge. Der Entwurf blickt
+        // nach +z, die Bühne nach −z: x und z drehen um 180° (`ENTWURF.x0`, `z0`), der Ausschnitt ist der Kasten des Entwurfs.
+        const FW = K.FELSWAND;
+        const pE = FW.szene({ gestein: Math.max(0, (G.gestein || 1) - 1) }),
+            dE = FW.derive(pE),
+            GE = FW.gelaende(pE, dE);
+        const E = FALTE_ENTWURF;
+        const geo = new T.PlaneGeometry(E.x1 - E.x0, E.z1 - E.z0, FALTE.nx, FALTE.ny);
         const p = geo.attributes.position;
         const n = p.count;
         const krumm = new Float32Array(n);
         const block = new Uint8Array(n);
+        const decke = new Uint8Array(n); // 1 Halde, 2 Kies, 3 Boden
         const teil = { bank: 0, hart: 0 };
         // die Kante des Netzes (m): Körper und Farbe tragen nur, was sie auflöst (C14, Nyquist)
-        const fuss = FALTE.breite / FALTE.nx;
+        const fuss = (E.x1 - E.x0) / FALTE.nx;
         let lo = Infinity,
             hi = -Infinity,
             hart = 0,
             bloecke = 0;
-        for (let i = 0; i < n; i++) {
-            const x = FALTE.x + p.getX(i),
-                s = lang / 2 + p.getY(i);
-            if (s <= FALTE.grund) {
-                // der Grund vor der Wand: flach, die Halde liegt als Blöcke auf ihm
-                const d = FALTE.grund - s,
-                    hb = haldeBlock(K, G, x, d, FALTE.hoehe);
-                if (hb > 0) (block[i] = 1), bloecke++;
-                p.setXYZ(i, x, hb, FALTE.z + d);
-                continue;
+        // je Spalte das Profil des Entwurfs fein (E.dz), die Zeilen des Netzes gleichabständig auf seiner Bogenlänge: die steile
+        // Wand trägt so viele Ecken wie das flache Vorland
+        const mz = Math.ceil((E.z1 - E.z0) / E.dz) + 1;
+        const zs = new Float32Array(mz),
+            ys = new Float32Array(mz),
+            fl = new Uint8Array(mz),
+            bo = new Float64Array(mz);
+        for (let c = 0; c <= FALTE.nx; c++) {
+            const xd = E.x1 - (c * (E.x1 - E.x0)) / FALTE.nx;
+            const sp = GE.spalte(xd);
+            for (let k = 0; k < mz; k++) {
+                const zd = E.z0 + k * E.dz;
+                zs[k] = zd;
+                ys[k] = sp.decke(zd, sp.fels(zd));
+                fl[k] = GE.schutt ? 1 : GE.kies ? 2 : GE.boden > 0.5 ? 3 : 0;
+                bo[k] = k ? bo[k - 1] + Math.hypot(E.dz, ys[k] - ys[k - 1]) : 0;
             }
-            const sw = s - FALTE.grund;
-            // die Klippe lehnt zurück (Böschung ≈ 66°, `neige` = cot), wie die Küstenwand im Licht des Fotos; oben der Rücken
-            const th = sw <= Hw ? beta : beta - (sw - Hw) / Rk;
-            const y = sw <= Hw ? sw : Hw + Rk * (Math.cos(th) - Math.cos(beta));
-            const z0 = sw <= Hw ? FALTE.z - FALTE.neige * y : FALTE.z - FALTE.neige * Hw - Rk * (Math.sin(beta) - Math.sin(th)); // prettier-ignore
-            const y1 = y + K.wandKoerper(NW, G, x, z0, y, Math.tan(th), null);
-            const dz = K.felsWandZ(G, x, y1, z0, teil, fuss) * (th / beta); // der Rücken trägt die Bank, wo er steil ist
-            if (dz < lo) lo = dz;
-            if (dz > hi) hi = dz;
-            hart += teil.hart;
-            p.setXYZ(i, x, y1, z0 + dz);
-            krumm[i] = 4 * teil.bank; // die Rippe ist konvex, die Kehle konkav — die Farbe liest die Krümmung
+            const L = bo[mz - 1];
+            let k = 0;
+            for (let r = FALTE.ny; r >= 0; r--) {
+                const t = (L * (FALTE.ny - r)) / FALTE.ny;
+                while (k < mz - 2 && bo[k + 1] < t) k++;
+                const f = Math.min(1, Math.max(0, (t - bo[k]) / (bo[k + 1] - bo[k] || 1)));
+                const zd = zs[k] + f * (zs[k + 1] - zs[k]),
+                    yd = ys[k] + f * (ys[k + 1] - ys[k]);
+                const i = r * (FALTE.nx + 1) + c;
+                const x = E.xw - xd,
+                    z = E.zw - zd;
+                let y = yd + E.yw;
+                decke[i] = fl[f < 0.5 ? k : k + 1];
+                if (decke[i] === 1) {
+                    // die Halde des Entwurfs trägt die Blöcke der Kluft-Körper der Wand
+                    const hb = haldeBlock(K, G, x, Math.abs(zd - sp.k), dE.hoehe);
+                    if (hb > 0) (block[i] = 1), bloecke++, (y += hb);
+                } else if (!decke[i]) {
+                    // die Bank der Wand (Rippe, Kehle) trägt die Farbe — der Körper ist die Großform des Entwurfs
+                    const dz = K.felsWandZ(G, x, y, z, teil, fuss);
+                    if (dz < lo) lo = dz;
+                    if (dz > hi) hi = dz;
+                    hart += teil.hart;
+                    krumm[i] = 4 * teil.bank; // die Rippe ist konvex, die Kehle konkav — die Farbe liest die Krümmung
+                }
+                p.setXYZ(i, x, y, z);
+            }
         }
         geo.computeVertexNormals();
         const N = geo.attributes.normal;
@@ -536,8 +562,8 @@
         const out = [0, 0, 0];
         for (let i = 0; i < n; i++) {
             K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0, fuss, out, 0, G);
-            // zwischen den Blöcken das Korn des Gerölls (die Helligkeit des Schutts der Welt, `schuttKorn`)
-            if (p.getY(i) < 0.01 && !block[i]) {
+            // zwischen den Blöcken und auf dem Kies das Korn des Gerölls (die Helligkeit des Schutts der Welt, `schuttKorn`)
+            if ((decke[i] === 1 && !block[i]) || decke[i] === 2) {
                 const k = K.schuttKorn(K.ZAHL, p.getX(i), p.getZ(i));
                 out[0] *= k;
                 out[1] *= k;
@@ -566,8 +592,9 @@
         // die Wahl nennt Ort und Geologie im Bogen der Reihe (Gestein, λ, Amplitude) — das Bild trägt, woraus es gerechnet ist
         const wahl = `${preset} ${ort ? ort.breite + "°/" + ort.laenge + "° " : ""}g${G.gestein || 0} λ${G.k ? ((2 * Math.PI) / G.k).toFixed(1) : 0} a${G.amp.toFixed(1)}${ort ? " · " + ort.zonen : ""}`; // prettier-ignore
         m.userData.werk = { kind: "felswand", preset: wahl, seed: ort ? Math.round(ort.breite * 1000 + ort.laenge) : 0 };
-        m.userData.sicht = { ort: [FALTE.x + 27, 11, 40], ziel: [FALTE.x, 9, -4], fov: 40 }; // schräg von unten rechts: Bankstufe, Kluftblock und Halde am Fuss im selben Bild
-        stand.falte = { ort, faltung, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), gestein: G.gestein || 0, bloecke: +(bloecke / n).toFixed(3), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || (G.gestein ? null : K.felsSandHaelt(hart / n)) }; // prettier-ignore
+        m.userData.sicht = { ort: [E.xw - -9.66, 2.66 + E.yw, E.zw - -32.12], ziel: [E.xw - 2.22, 8.65 + E.yw, E.zw - -5.54], fov: 40 }; // die Kamera des Entwurfs (buehne.json), gedreht
+        const rE = FW.GESTEIN[pE.gestein];
+        stand.falte = { ort, faltung, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), gestein: G.gestein || 0, bloecke: +(bloecke / n).toFixed(3), hoehe: +dE.hoehe.toFixed(1), halde: +dE.schuttHoehe.toFixed(1), rinde: +K.felsAnwitterung(rE, pE.alter).deckung.toFixed(2), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || K.anwitterungHaelt(rE, K.felsAnwitterung(rE, pE.alter)) || (G.gestein ? null : K.felsSandHaelt(hart / n)) }; // prettier-ignore
         return m;
     };
     // DER SPRUNG DER JAHRESZEIT: die Phase durch das Jahr der Bühne (`buehne.jahr`, derselbe Schreiber `_tickSeason` wie die Welt),

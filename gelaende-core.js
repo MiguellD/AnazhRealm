@@ -7460,9 +7460,48 @@
         const erde = B0 && B0.erde ? B0.erde.dirt : null;
         const key = `${G.gestein}|${erde ? erde.join(",") : ""}`;
         let B = _grundMemo.get(key);
-        if (!B) _grundMemo.set(key, (B = felsBasis(r.rinde, r.weich, r.frisch, erde)));
+        if (!B) {
+            const A = felsAnwitterung(r, FELSWAND.szene({ gestein: G.gestein - 1 }).alter);
+            _grundMemo.set(key, (B = felsBasis(A.rinde, A.weich, A.hart, erde)));
+        }
         _grundLetzt = { g: G.gestein, b0: B0, B };
         return B;
+    }
+    // DIE ANWITTERUNG (C14; Gesetz des Entwurfs felswand `fnGesteinsfarbe`): die Rinde wächst mit dem Alter der Haut
+    // (1 − e^(−Alter/180 a)), ihr Eisen färbt sie von Ocker (Goethit) nach Rot (Hämatit; Cornell & Schwertmann 2003: Hämatit
+    // ≈ 0,60 0,27 0,13 linear) — die frische Bank zeigt sich nur, wo die Rinde fehlt (mittlere Deckung 0,72), die weiche Lage
+    // trägt ein Zehntel des Eisens. Die Mittel der Bank-Zufälle (sA.y = 0,5) stehen in `eisen` 0,7 und `rot` 0,35. → linear
+    const ANWITTERUNG = Object.freeze({ ocker: [0.62, 0.52, 0.36], rot: [0.6, 0.27, 0.13], eisen: 0.7, rinde: 0.35, deckung: 0.72, zeit: 180, weich: 0.1 }); // prettier-ignore
+    function felsAnwitterung(r, alter) {
+        const A = ANWITTERUNG,
+            e = r.eisen || 0,
+            c = A.deckung * (1 - Math.exp(-Math.max(0, alter) / A.zeit));
+        const mische = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        const eisen = mische(A.ocker, A.rot, A.eisen * e);
+        const rinde = mische(r.rinde, eisen, A.rinde * e);
+        const weich = [0, 1, 2].map((k) => r.weich[k] + eisen[k] * c * A.weich);
+        return { eisen, rinde, hart: mische(r.frisch, rinde, c), weich, deckung: c };
+    }
+    // DER NERV DER ANWITTERUNG: die Rinde liegt zwischen ihrer Zeile und dem Eisen-Ton, die harte Bank zwischen frisch und Rinde
+    // (eine Mischung, nie ein Sprung über ihre Enden) und das Eisen färbt rot: R ≥ G ≥ B. → null | Bruch
+    function anwitterungHaelt(r, A) {
+        const zw = (v, a, b) => v >= Math.min(a, b) - 1e-9 && v <= Math.max(a, b) + 1e-9;
+        for (let k = 0; k < 3; k++) {
+            if (!zw(A.rinde[k], r.rinde[k], A.eisen[k])) return `anwitterung: Rinde[${k}] ${A.rinde[k].toFixed(3)} außerhalb ${r.rinde[k]} … ${A.eisen[k].toFixed(3)}`; // prettier-ignore
+            if (!zw(A.hart[k], r.frisch[k], A.rinde[k])) return `anwitterung: Bank[${k}] ${A.hart[k].toFixed(3)} außerhalb ${r.frisch[k]} … ${A.rinde[k].toFixed(3)}`; // prettier-ignore
+        }
+        if (!(A.eisen[0] >= A.eisen[1] && A.eisen[1] >= A.eisen[2])) return `anwitterung: Eisen ${A.eisen.map((v) => v.toFixed(2)).join(" ")} ist nicht rot`; // prettier-ignore
+        return null;
+    }
+    function anwitterungHaeltSelbsttest() {
+        const v = [],
+            r = FELSWAND.GESTEIN[0],
+            A = felsAnwitterung(r, 600);
+        if (anwitterungHaelt(r, A)) v.push("der Turbidit bei 600 a feuert");
+        if (!anwitterungHaelt(r, Object.assign({}, A, { hart: A.hart.map((x) => x * 1.6) }))) v.push("Mutante „Bank über der Rinde“ feuert nicht"); // prettier-ignore
+        if (!anwitterungHaelt(r, Object.assign({}, A, { eisen: [0.13, 0.27, 0.6] }))) v.push("Mutante „Eisen blau“ feuert nicht");
+        if (felsAnwitterung(r, 0).deckung !== 0) v.push("die frische Haut trägt Rinde");
+        return v;
     }
     // DAS RAUSCH-GESETZ (Welle G; K17-2 Nachbesserung 1 aus dem Stamm in den Kern): das EINE Gradienten-Rauschen der Boden-
     // Stoffe — das Perlin-Rauschen von MaterialX (three r184 `mx_noise_float`: die Gradienten-Menge nach `h & 15` aus dem
@@ -18611,6 +18650,10 @@
         muldeEcken: muldeEcken,
         felsBasis: felsBasis,
         felsBasisGestein,
+        ANWITTERUNG,
+        felsAnwitterung,
+        anwitterungHaelt,
+        anwitterungHaeltSelbsttest,
         felsFarbe: felsFarbe,
         felsKruemmung: felsKruemmung,
         felsNetz: felsNetz,
