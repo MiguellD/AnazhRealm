@@ -276,6 +276,26 @@ async function messerNehmen(baum, griff) {
         return { nein: `Beleg ${g.rev ? `${g.rev}:` : ""}${g.datei} fehlt` };
     }
 }
+// DAS BILD DES INNEREN AKTS, wie tief die Schau es legt (platz7 A139, platz3 Akt 10686): ein fernes `/bild` fährt die Tür als Schau
+// (werkbank-starte `fern` → `/schau` mit innen `/bild`), der Name liegt dann in `o.innen.innen.datei` — die EINE Stelle, die ihn liest;
+// mit ihm der Sprung der Uhr (`stunde`, uhrUrteil der Tür), der in der auf 2000 Zeichen gekappten Antwort sonst unterginge
+function probeInnenBild(o) {
+    const aus = { datei: null, stunde: null };
+    for (let x = o && o.innen, i = 0; x && typeof x === "object" && i < 4; x = x.innen, i++) {
+        if (!aus.datei && x.datei) aus.datei = String(x.datei);
+        if (!aus.stunde && x.stunde) aus.stunde = x.stunde;
+    }
+    return aus;
+}
+function probeInnenBildSelbsttest() {
+    const f = [];
+    if (probeInnenBild({ innen: { datei: "a.png" } }).datei !== "a.png") f.push("das Bild am nahen Ort (o.innen.datei) kommt nicht heim");
+    const fern = probeInnenBild({ innen: { ziel: "776 -204", innen: { datei: "b.png", stunde: { zeile: "UHR +10 J" } } } });
+    if (fern.datei !== "b.png") f.push("das Bild der fernen Schau (o.innen.innen.datei) kommt nicht heim");
+    if (!fern.stunde || fern.stunde.zeile !== "UHR +10 J") f.push("der Sprung der Uhr im inneren Bild bleibt ungenannt");
+    if (probeInnenBild({ innen: { fehler: "x" } }).datei !== null || probeInnenBild({}).datei !== null) f.push("ein Akt ohne Bild nennt ein Bild");
+    return f;
+}
 hauptLauf(async () => {
     const cmd = argv[0];
     // DAS GESAGTE (platz6, Schlange A24): die Antwort an einen Macher nennt nur, was dieser Lauf noch nicht las — 27 % jeder Antwort
@@ -2086,7 +2106,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         return;
     }
     else if (cmd === "probe" && SELBST) {
-        selbsttestEnde([...gpuSelbsttestAlle(), ...stichSeiteSelbsttest()], "der Sammler der Seite nur am Wachsen (stichSeiteWahl, Nerv stichSeiteNerv) · die GPU des Akts:die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und ein Auftrag, der die GPU über TdrDelay 2 s hielt, sind ROT, die Schlange über 2 s steht als Zeile mit ihrer Dauer (TdrDelay gilt je Paket), der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; zwei Mutanten bestehen nicht (ohne Gerät, das Rot der Schlange)"); // prettier-ignore
+        selbsttestEnde([...gpuSelbsttestAlle(), ...stichSeiteSelbsttest(), ...probeInnenBildSelbsttest().map((x) => "Bild des inneren Akts: " + x)], "das Bild des inneren Akts kommt heim, wie tief die Schau es legt (o.innen.datei · o.innen.innen.datei), mit dem Sprung der Uhr · der Sammler der Seite nur am Wachsen (stichSeiteWahl, Nerv stichSeiteNerv) · die GPU des Akts:die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und ein Auftrag, der die GPU über TdrDelay 2 s hielt, sind ROT, die Schlange über 2 s steht als Zeile mit ihrer Dauer (TdrDelay gilt je Paket), der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; zwei Mutanten bestehen nicht (ohne Gerät, das Rot der Schlange)"); // prettier-ignore
         process.exit(0);
     } else if (cmd === "probe") {
         require("./lib/urteil-zeile.cjs").urteiltSelbst(); // der Exit der Probe ist ihr Urteil (wie am Tausch)
@@ -2159,14 +2179,16 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const rot = [...(n ? [...stimmeNeu(v, n), ...strom.rot] : []), ...((o.gpu && o.gpu.rot) || []).map((z) => `GPU · ${z}`)];
             for (const z of rot) console.log("  ROT: " + z.split("\n")[0].slice(0, 300));
             if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
-            if (hinten[0] === "bild" && o.innen && o.innen.datei) nahtZeile(String(o.innen.datei));
+            const innenBild = probeInnenBild(o);
+            if (innenBild.stunde) console.log(`  UHR des inneren Akts: ${innenBild.stunde.zeile || JSON.stringify(innenBild.stunde).slice(0, 300)}`);
+            if (hinten[0] === "bild" && innenBild.datei) nahtZeile(innenBild.datei);
             rufGlied("Urteil");
             if (!weiter) await reflexEnde(reflex.was, reflex, n ? v : null, n);
             rufGlied("Reflex-Ende");
             // DER BELEG DER PROBE (werk 2, das Abnahme-Buch): nur eine grüne Probe, die tauschte, trägt ihre Blobs; ihr Bild ist das des
             // inneren Akts, solange die Welt sie trug — sein `*.abnahme.json` legt die Tür neben das Bild
             if (!o.fehler && !o.rueckRot && !rot.length && !(o.innen && o.innen.fehler) && (o.tausch || []).length) {
-                const bild = hinten[0] === "bild" && o.innen && o.innen.datei ? String(o.innen.datei) : null;
+                const bild = hinten[0] === "bild" ? innenBild.datei : null;
                 const traegt = Object.fromEntries(Object.entries(texte).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))]));
                 abnahmeBuchen({ art: "probe", tuer: PORT, welt: o.kopf, traegt, lebt: true, patch: abnahmePatchGetauscht(traegt, o.kopf), ...(o.von ? { von: o.von } : {}), ...(bild && { bild, abnahme: bild.replace(/\.png$/i, "") + ".abnahme.json" }) }); // prettier-ignore
                 console.log(`  ABNAHME-BUCH: ${Object.keys(texte).join(", ")} getauscht${bild ? `, Bild ${bild}` : " — ohne Bild: `lande` nimmt den Kopf erst mit `probe … -- bild …`"}`); // prettier-ignore
