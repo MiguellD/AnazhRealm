@@ -4376,7 +4376,10 @@ class AnazhRealm_kreatur_leben {
     _kadaverLeibSetzen(creature, KF, gruppe, schluessel) {
         const weg = (o) =>
             o.traverse(
-                (c) => (c.geometry && c.geometry.dispose(), c.material && c.material.dispose && c.material.dispose())
+                (c) => (
+                    c.geometry && c.geometry.dispose(),
+                    !c.userData.sharedMat && c.material && c.material.dispose && c.material.dispose()
+                )
             );
         if (!creature.parent || !creature.userData.dying) return weg(gruppe);
         // ein Bau des vorigen Buchs zieht nie ein (der Tausch kam mitten im Bau, der nächste Takt baut neu)
@@ -4401,8 +4404,6 @@ class AnazhRealm_kreatur_leben {
             this._kadaverLeibLage(creature, KF, creature.userData.dying);
         }
         for (const alt of [...halter.children]) (halter.remove(alt), weg(alt));
-        // der Stoff des Kerns trägt den Namen seiner Art (A143b: namenlose Stoff-Objekte → 0)
-        werk.traverse((o) => o.material && !o.material.name && (o.material.name = "zerfall:" + (o.name || "leib")));
         halter.add(werk);
         KF.leibStufe = schluessel.stufe;
         KF.leibOkt = schluessel.okt;
