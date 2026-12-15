@@ -1,0 +1,689 @@
+{
+  "entwurf": "fluss",
+  "parameter": {
+    "Q": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Klima (Niederschlag) × Ort (Einzugsgebiet A; Hack 1957 L = 1,4 A^0,6)",
+      "achsen": [
+        "Ort",
+        "Standort"
+      ],
+      "quelle": "PARAMETER „m³/s“",
+      "aus": "Aufsauger"
+    },
+    "S": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Gestein, Tektonik, Ort (Lage im Lauf: konkaves Längsprofil)",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „m/m“",
+      "aus": "Aufsauger"
+    },
+    "D50": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Gestein, Ort (Abrieb stromab, Sternberg 1875 D = D0·e^(−αx))",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „m“",
+      "aus": "Aufsauger"
+    },
+    "M": {
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Gestein, Klima (Verwitterung)",
+      "achsen": [
+        "Standort"
+      ],
+      "quelle": "PARAMETER „%“",
+      "aus": "Aufsauger"
+    },
+    "veg": {
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Klima, Zeit (Jahrhunderte), Himmelskörper",
+      "achsen": [
+        "Standort",
+        "Alter"
+      ],
+      "quelle": "PARAMETER „0–1“",
+      "aus": "Aufsauger"
+    },
+    "zufuhr": {
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Gestein, Klima (Gletscher), Zeit (Eiszeit)",
+      "achsen": [
+        "Standort"
+      ],
+      "quelle": "PARAMETER „–“",
+      "aus": "Aufsauger"
+    },
+    "btal": {
+      "art": "konstante",
+      "haengt": "Gestein (Härte), Tektonik",
+      "achsen": [],
+      "quelle": "PARAMETER „w“",
+      "aus": "Aufsauger"
+    },
+    "cs": {
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Klima, Gestein (Löss, Gletscher)",
+      "achsen": [
+        "Standort"
+      ],
+      "quelle": "PARAMETER „mg/L“",
+      "aus": "Aufsauger"
+    },
+    "doc": {
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Klima (Moor, Regenwald)",
+      "achsen": [
+        "Standort"
+      ],
+      "quelle": "PARAMETER „mg/L“",
+      "aus": "Aufsauger"
+    },
+    "fe": {
+      "art": "konstante",
+      "haengt": "Gestein, Himmelskörper",
+      "achsen": [],
+      "quelle": "PARAMETER „0–1“",
+      "aus": "Aufsauger"
+    },
+    "meer": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort (Küste), Zeit (Meeresspiegel)",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „0–1“",
+      "aus": "Aufsauger"
+    },
+    "g": {
+      "art": "konstante",
+      "haengt": "Himmelskörper",
+      "achsen": [],
+      "quelle": "PARAMETER „m/s²“",
+      "aus": "Aufsauger"
+    },
+    "rhof": {
+      "art": "konstante",
+      "haengt": "Himmelskörper, Temperatur",
+      "achsen": [],
+      "quelle": "PARAMETER „kg/m³“",
+      "aus": "Aufsauger"
+    },
+    "rhos": {
+      "art": "konstante",
+      "haengt": "Gestein, Himmelskörper",
+      "achsen": [],
+      "quelle": "PARAMETER „kg/m³“",
+      "aus": "Aufsauger"
+    },
+    "druck": {
+      "art": "konstante",
+      "haengt": "Himmelskörper",
+      "achsen": [],
+      "quelle": "PARAMETER „bar“",
+      "aus": "Aufsauger"
+    },
+    "dunst": {
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Klima, Himmelskörper",
+      "achsen": [
+        "Standort"
+      ],
+      "quelle": "PARAMETER „τ“",
+      "aus": "Aufsauger"
+    },
+    "sonne": {
+      "art": "konstante",
+      "haengt": "Himmelskörper",
+      "achsen": [],
+      "quelle": "PARAMETER „AE“",
+      "aus": "Aufsauger"
+    },
+    "tag": {
+      "art": "welt",
+      "achse": "Jahreszeit",
+      "haengt": "Himmelskörper",
+      "achsen": [
+        "Jahreszeit"
+      ],
+      "quelle": "PARAMETER „h“",
+      "aus": "Aufsauger"
+    },
+    "jahr": {
+      "art": "welt",
+      "achse": "Epoche",
+      "haengt": "Himmelskörper",
+      "achsen": [
+        "Epoche"
+      ],
+      "quelle": "PARAMETER „d“",
+      "aus": "Aufsauger"
+    },
+    "achse": {
+      "art": "konstante",
+      "haengt": "Himmelskörper",
+      "achsen": [],
+      "quelle": "PARAMETER „°“",
+      "aus": "Aufsauger"
+    },
+    "breite": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „°“",
+      "aus": "Aufsauger"
+    },
+    "t": {
+      "art": "welt",
+      "achse": "Tageszeit",
+      "haengt": "Zeit (alle Maßstäbe)",
+      "achsen": [
+        "Tageszeit"
+      ],
+      "quelle": "PARAMETER „s“",
+      "aus": "Aufsauger"
+    },
+    "saat": {
+      "art": "welt",
+      "achse": "Saat",
+      "haengt": "Saat",
+      "achsen": [
+        "Saat"
+      ],
+      "faden": "saat",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "fx": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort des Betrachters",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „m“",
+      "aus": "Aufsauger"
+    },
+    "fz": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort des Betrachters",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „m“",
+      "aus": "Aufsauger"
+    },
+    "gattung": {
+      "art": "welt",
+      "achse": "Art",
+      "quelle": "TYPEN (Furt-Kolk-Kiesfluss, …)",
+      "aus": "Aufsauger"
+    }
+  },
+  "vorkommen": {
+    "Art": {
+      "zustand": "trägt",
+      "dwc": "scientificName",
+      "welt": "stamm/werkstatt-vorschau.js:905",
+      "entwurf": [
+        "gattung"
+      ],
+      "vorschlag": "p.gattung ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "p.gattung steht nicht in der Tafel des Kerns"
+      }
+    },
+    "Saat": {
+      "zustand": "trägt",
+      "dwc": "occurrenceID",
+      "welt": "stamm/feld-dsl.js:2330",
+      "entwurf": [
+        "saat"
+      ],
+      "vorschlag": "p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "p.saat nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
+      }
+    },
+    "Ort": {
+      "zustand": "trägt",
+      "dwc": "decimalLatitude/decimalLongitude",
+      "welt": "stamm/feld-dsl.js:1215",
+      "entwurf": [
+        "Q",
+        "S",
+        "D50",
+        "meer",
+        "breite",
+        "fx",
+        "fz"
+      ],
+      "vorschlag": "p.Q, p.S, p.D50, p.meer, p.breite, p.fx, p.fz ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
+      "gemessen": {
+        "zustand": "Zwilling",
+        "zahl": 96,
+        "traeger": [
+          "Q",
+          "S",
+          "D50",
+          "meer"
+        ],
+        "grund": "das Heim rechnet flussAm schon (gelaende-core.js:15970) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle",
+        "ort": "gelaende-core.js:15970"
+      }
+    },
+    "Kultur": {
+      "zustand": "Lücke",
+      "dwc": "locality/country",
+      "welt": "worlds/huelle/huelle.js:4976",
+      "entwurf": [],
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    },
+    "Standort": {
+      "zustand": "trägt",
+      "dwc": "habitat",
+      "welt": "planet-core.js:3157",
+      "entwurf": [
+        "Q",
+        "M",
+        "veg",
+        "zufuhr",
+        "cs",
+        "doc",
+        "dunst"
+      ],
+      "vorschlag": "p.Q, p.M, p.veg, p.zufuhr, p.cs, p.doc, p.dunst ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 92,
+        "traeger": [
+          "Q",
+          "M",
+          "veg",
+          "zufuhr"
+        ],
+        "grund": "p.Q bewegt 27 Größen, 3 Kanäle · p.M bewegt 20 Größen, 3 Kanäle · p.veg bewegt 16 Größen, 3 Kanäle · p.zufuhr bewegt 16 Größen, 4 Kanäle"
+      }
+    },
+    "Epoche": {
+      "zustand": "trägt",
+      "dwc": "year/ChronometricAge",
+      "welt": "stamm/studio-wort.js:338",
+      "entwurf": [
+        "jahr"
+      ],
+      "vorschlag": "p.jahr ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "p.jahr tot"
+      }
+    },
+    "Alter": {
+      "zustand": "trägt",
+      "dwc": "eventDate-Intervall (Beginn/Dauer)",
+      "welt": "stamm/feld-dsl.js:2622",
+      "entwurf": [
+        "veg"
+      ],
+      "vorschlag": "p.veg ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
+      "massstab": {
+        "veg": {
+          "ereignis": null,
+          "einheiten": [
+            "unitCentury"
+          ]
+        }
+      },
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 19,
+        "traeger": [
+          "veg"
+        ],
+        "grund": "p.veg bewegt 16 Größen, 3 Kanäle"
+      }
+    },
+    "Jahreszeit": {
+      "zustand": "trägt",
+      "dwc": "month/startDayOfYear",
+      "welt": "stamm/bild-himmel.js:1992",
+      "entwurf": [
+        "tag"
+      ],
+      "vorschlag": "p.tag ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "p.tag tot"
+      }
+    },
+    "Tageszeit": {
+      "zustand": "trägt",
+      "dwc": "eventTime",
+      "welt": "worlds/huelle/huelle.js:3593",
+      "entwurf": [
+        "t"
+      ],
+      "vorschlag": "p.t ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 3,
+        "traeger": [
+          "t"
+        ],
+        "grund": "p.t bewegt 0 Größen, 3 Kanäle"
+      }
+    },
+    "Nähe": {
+      "zustand": "Lücke",
+      "dwc": "coordinateUncertaintyInMeters",
+      "welt": "worlds/huelle/huelle.js:3239",
+      "entwurf": [],
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    }
+  },
+  "matrix": {
+    "ms": 1954,
+    "groessen": 50,
+    "kanaele": 4,
+    "heim": "gelaende-core.js",
+    "zwilling": {
+      "name": "flussAm",
+      "ort": "gelaende-core.js:15970",
+      "achse": "Ort"
+    },
+    "naehe": null,
+    "bau": {
+      "gemessen": 0,
+      "von": 0
+    },
+    "rauschen": [],
+    "fehler": [],
+    "ursachen": {
+      "Q": {
+        "stand": "formt",
+        "groessen": 27,
+        "kanaele": [
+          0,
+          1,
+          3
+        ]
+      },
+      "S": {
+        "stand": "formt",
+        "groessen": 23,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "D50": {
+        "stand": "formt",
+        "groessen": 35,
+        "kanaele": [
+          0,
+          1,
+          3
+        ]
+      },
+      "M": {
+        "stand": "formt",
+        "groessen": 20,
+        "kanaele": [
+          0,
+          1,
+          3
+        ]
+      },
+      "veg": {
+        "stand": "formt",
+        "groessen": 16,
+        "kanaele": [
+          0,
+          1,
+          3
+        ]
+      },
+      "zufuhr": {
+        "stand": "formt",
+        "groessen": 16,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "btal": {
+        "stand": "formt",
+        "groessen": 4,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "cs": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "doc": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "fe": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "meer": {
+        "stand": "formt",
+        "groessen": 0,
+        "kanaele": [
+          3
+        ]
+      },
+      "g": {
+        "stand": "formt",
+        "groessen": 26,
+        "kanaele": [
+          0,
+          1,
+          3
+        ]
+      },
+      "rhof": {
+        "stand": "formt",
+        "groessen": 11,
+        "kanaele": [
+          0,
+          1,
+          3
+        ]
+      },
+      "rhos": {
+        "stand": "formt",
+        "groessen": 23,
+        "kanaele": [
+          0,
+          1,
+          3
+        ]
+      },
+      "druck": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "dunst": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "sonne": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "tag": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "jahr": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "achse": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "breite": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "t": {
+        "stand": "formt",
+        "groessen": 0,
+        "kanaele": [
+          0,
+          1,
+          3
+        ]
+      },
+      "saat": {
+        "stand": "nicht gemessen",
+        "groessen": 0,
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
+      },
+      "fx": {
+        "stand": "nicht gemessen",
+        "groessen": 0,
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
+      },
+      "fz": {
+        "stand": "nicht gemessen",
+        "groessen": 0,
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
+      }
+    }
+  },
+  "kern": {
+    "quelle": "Vertrag",
+    "sha": "db3f5df1ebf6",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
+  },
+  "pflichten": {
+    "Saat": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Saat",
+      "grund": "p.saat nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
+    },
+    "Ort": {
+      "zustand": "Zwilling",
+      "zahl": 96,
+      "aus": "Achse Ort",
+      "grund": "das Heim rechnet flussAm schon (gelaende-core.js:15970) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle"
+    },
+    "Welt-Uhr t": {
+      "zustand": "trägt",
+      "zahl": 3,
+      "aus": "Achse Tageszeit",
+      "grund": "p.t bewegt 0 Größen, 3 Kanäle"
+    },
+    "Nähe": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Nähe",
+      "grund": "kein Parameter trägt die Achse"
+    },
+    "Stoffnamen": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Stoffe Z.1171 `Boden = new THREE.MeshStandardNodeMaterial();` tragen Namen der STOFF-Tafel statt Farbwerten"
+    },
+    "spawn_studio-Tag": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Art",
+      "grund": "p.gattung steht nicht in der Tafel des Kerns"
+    },
+    "Kamera": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sicht des Entwurfs Z.1458 `const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.03, 4e6);` → die Sicht des Studios nimmt fov und Pose "
+    },
+    "Öffnung/Belichtung": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Belichtung Z.1452 `renderer.toneMappingExposure = 1;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
+    },
+    "Sonne": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sonne Z.1547 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
+    },
+    "Boden": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "der Boden Z.139 `const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;`; das Werk steht mit dem Fuß auf y = 0"
+    }
+  }
+}

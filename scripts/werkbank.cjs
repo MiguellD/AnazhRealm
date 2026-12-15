@@ -533,8 +533,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (!g || !/^[a-z0-9][\w-]*$/.test(g)) throw new Absage("entwurf hebe <gegenstand> [--zeile <id>] — der fertige Ordner des freien Entwurfs aus dem Heim als ein Kopf auf die Linie"); // prettier-ignore
         const heim = path.dirname(require("./lib/welt-boot.cjs").klonOrt(root) || root);
         if (path.resolve(heim) === path.resolve(root)) throw new Absage(`entwurf hebe: dieser Baum IST das Heim (${heim}) — der Griff läuft aus einem eigenen Baum, das Heim liest er nur`); // prettier-ignore
-        const e = B.entwurfHeimLesen(heim).find((x) => x.gegenstand === g);
-        const fehlt = !e ? ["der Ordner"] : [...B.ENTWURF_FERTIG.filter((d) => !fs.existsSync(path.join(heim, B.ENTWURF.ordner, g, d))), ...(e.zeile && e.zeilen.length ? [] : ["die INDEX-Zeile `" + g + " · <Zeilen> · <Datum>`"])]; // prettier-ignore
+        let e = B.entwurfHeimLesen(heim).find((x) => x.gegenstand === g);
+        // (platz4, A157) der Ergänzer schreibt keine INDEX-Zeile (fluss lag ergänzt ohne sie): `--zeile <id>` setzt sie im Baum, das Heim bleibt gelesen
+        const zArg = argv.includes("--zeile") ? argv[argv.indexOf("--zeile") + 1] : null;
+        if (e && !e.zeile && zArg) { const d = new Date(); e = { ...e, zeilen: [zArg], zeile: `${g} · ${zArg} · ${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}` }; } // prettier-ignore
+        const fehlt =!e ? ["der Ordner"] : [...B.ENTWURF_FERTIG.filter((d) => !fs.existsSync(path.join(heim, B.ENTWURF.ordner, g, d))), ...(e.zeile && e.zeilen.length ? [] : ["die INDEX-Zeile `" + g + " · <Zeilen> · <Datum>`"])]; // prettier-ignore
         if (fehlt.length) throw new Absage(`entwurf hebe ${g}: nicht fertig im Heim ${path.join(heim, B.ENTWURF.ordner, g)} — es fehlt ${fehlt.join(", ")}`); // prettier-ignore
         const vorher = B.entwurfUngehoben(B.entwurfHeimLesen(heim), B.entwurfAmBaum(root)).length;
         fs.cpSync(path.join(heim, B.ENTWURF.ordner, g), path.join(root, B.ENTWURF.ordner, g), { recursive: true });
