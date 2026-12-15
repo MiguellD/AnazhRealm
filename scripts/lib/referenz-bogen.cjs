@@ -452,7 +452,11 @@ function KERN() {
         const w = [o[0] - C[0], o[1] - C[1], o[2] - C[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; // prettier-ignore
         return { az: (Math.atan2(u[0], u[2]) * 180) / Math.PI, el: (Math.asin(Math.max(-1, Math.min(1, u[1]))) * 180) / Math.PI, d: dot(w, u), sx: dot(w, re), sy: dot(w, ob) }; // prettier-ignore
     };
-    return { lab, kameraSeite, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, buehneEinpassen }; // prettier-ignore
+    // (rein, platz3 C294) DIE BÜHNE SCHLÄGT JEDE SICHT (Hartley & Zisserman 2004: die Kamera, die das Bild nahm, trägt Richtung, Höhe
+    // und Öffnung — nur Abstand und Lage bleiben einzupassen): reicht der Halter eine Bühne, nennt dies die Felder, die ihr fehlen;
+    // leer = sie steht, sonst hält der Bogen mit ihnen beim Namen und rät keine Sicht (der Rahmen = Motiv braucht keine)
+    const buehneSichtFehlt = (b) => (!b || b.rahmen ? [] : ["az", "el", "fov"].filter((k) => !Number.isFinite(b[k])));
+    return { lab, kameraSeite, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, buehneEinpassen, buehneSichtFehlt }; // prettier-ignore
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -635,7 +639,11 @@ async function EINPASSEN(a, K, finde) {
     // DIE GEMERKTE SICHT (werk30): reicht der Halter die Sicht aus dem Gedächtnis (`a.sicht`: Richtung, Höhe, Brennweite, Abstand und
     // Lage in Metern um die Mitte des Werks), steht die Kamera dort — keine Suche, kein Einpassen von Maßstab und Lage: zwei Züge
     // vergleichen gleich mit gleich (fell2 8.12.: die Suche sprang zwischen zwei Zügen 210° → 75°, ΔE00 und Umriss verloren den Sinn)
-    let G = a.sicht && [a.sicht.az, a.sicht.el, a.sicht.fov, a.sicht.d, a.sicht.sx, a.sicht.sy].every(Number.isFinite) ? a.sicht : null; // prettier-ignore
+    const buFehlt = a.buehne ? K.buehneSichtFehlt(a.buehne) : [];
+    if (buFehlt.length) return { fehlt: `SICHT DER BÜHNE fehlt: ${buFehlt.join(" · ")} — die Bühne des Entwurfs trägt die Kamera des Fotos nicht, der Bogen hält statt eine Sicht zu raten (\`werkbank.cjs entwurf bild <g>\` legt Foto, Maske und Bühne in einem Zug)` }; // prettier-ignore
+    // die Bühne des Entwurfs schlägt jede gemerkte Sicht (sie merkt sich nie — sie steht in seinem Quelltext)
+    const buSteht = !!a.buehne && !K.buehneSichtFehlt({ ...a.buehne, rahmen: null }).length;
+    let G = !buSteht && a.sicht && [a.sicht.az, a.sicht.el, a.sicht.fov, a.sicht.d, a.sicht.sx, a.sicht.sy].every(Number.isFinite) ? a.sicht : null; // prettier-ignore
     // die Suche nimmt nur Sichten, die die Seite der Referenz zeigen; findet sie keine, nimmt sie die beste und sagt es (`seite.ok` false)
     // je Seite des Kopfs im Bild (links · rechts der Mitte) die beste Note: ohne `--kopf` ist die Seite nur entschieden, wenn der Umriss
     // eine Seite um SEITE_ABSTAND vorzieht — sonst ist sie ein Spiegel-Raten (der Wolf schräg von vorn: Kopf rechts 0,60 ↔ links ≈ gleich)
@@ -662,7 +670,7 @@ async function EINPASSEN(a, K, finde) {
     // Richtung ohne Suche, eingepasst werden nur Abstand und Lage (3 Bilder statt ≈ 100)
     // die Richtung des Entwurfs zählt ab SEINER Schauseite +z (huelle `studio`), die des Werks ab `vornAz` — der Wagen der Garage fährt
     // nach +x: ohne die Drehung stand das Motorrad gespiegelt, die rechte Flanke statt der linken (A71, Zug 2: Umriss 61 %)
-    const BU = !G && a.buehne && [a.buehne.az, a.buehne.el, a.buehne.fov].every(Number.isFinite) ? { ...a.buehne, az: vornAz + a.buehne.az } : null; // prettier-ignore
+    const BU = buSteht ? { ...a.buehne, az: vornAz + a.buehne.az } : null; // prettier-ignore
     // steht die Kamera 1 m = 1 m in der Bühne (`abstand`), liegt die Referenz höhengleich im Feld des Werks (K.ausschnitt)
     if (BU && BU.abstand > 0) {
         aus = K.ausschnitt(bm.width, bm.height, asp, box0, true);
@@ -1088,7 +1096,7 @@ function sichtSeite(r) {
     const z = (v) => String(v).replace(".", ",");
     const wo = s.vorn >= 0.5 ? "von vorn" : s.vorn > -0.26 ? "Flanke" : "von hinten";
     const kopf_ = s.kopf == null ? "" : `, Kopf im Foto ${s.kopf < 0 ? "links" : "rechts"}`;
-    const nicht = r.gemerkt ? "" : !s.ok ? ` · NICHT GEMERKT: keine Sicht zeigt die Seite der Referenz${s.kopf == null ? " (der Rücken gilt nur mit --kopf)" : ""}` : s.entschieden === false ? ` · NICHT GEMERKT: der Umriss entscheidet die Seite nicht (Kopf links ${z(s.jeSeite.links)} ↔ rechts ${z(s.jeSeite.rechts)}) — \`--kopf x,y\` nennt den Kopf im Foto` : r.merkbar === false ? ` · NICHT GEMERKT: Gestalt ${z(r.deckungGestalt)} unter ${z(SICHT_DECKUNG_MIN)}` : ""; // prettier-ignore
+    const nicht = r.gemerkt || r.ausEntwurf ? "" : !s.ok ? ` · NICHT GEMERKT: keine Sicht zeigt die Seite der Referenz${s.kopf == null ? " (der Rücken gilt nur mit --kopf)" : ""}` : s.entschieden === false ? ` · NICHT GEMERKT: der Umriss entscheidet die Seite nicht (Kopf links ${z(s.jeSeite.links)} ↔ rechts ${z(s.jeSeite.rechts)}) — \`--kopf x,y\` nennt den Kopf im Foto` : r.merkbar === false ? ` · NICHT GEMERKT: Gestalt ${z(r.deckungGestalt)} unter ${z(SICHT_DECKUNG_MIN)}` : ""; // prettier-ignore
     const umriss = s.besterUmriss ? ` · der Umriss allein wählte ${z(s.besterUmriss.az)}° (${z(s.besterUmriss.d)})` : "";
     return ` (${wo}${kopf_}${umriss}${nicht})`;
 }
@@ -1830,6 +1838,9 @@ function selbsttest() {
     if (!K.buehneEinpassen(null, true, bm(1 / 30))) f.push("A86 moos in Einheiten: der Abstand wird nicht am Umriss eingepasst (die Mutante „immer Meter“)");
     if (K.buehneEinpassen(null, true, mo)) f.push("A86 Motorrad halber Größe: der Abstand wird eingepasst statt 1 m = 1 m (die Mutante „immer einpassen“)");
     if (!K.buehneEinpassen(null, false, null)) f.push("A86 ohne Bühne: das Einpassen am Umriss fällt aus");
+    // C294 die Bühne schlägt jede Sicht: zerfall (az 7,6 · el 64,7 · fov 27) steht, eine Bühne ohne Kamera nennt ihre Felder, der Rahmen braucht keine
+    if (K.buehneSichtFehlt({ az: 7.6, el: 64.7, fov: 27 }).length || K.buehneSichtFehlt({ fov: 30 }).join() !== "az,el" || K.buehneSichtFehlt({}).join() !== "az,el,fov" || K.buehneSichtFehlt({ rahmen: { flaeche: 1 } }).length) f.push("C294 buehneSichtFehlt nennt die fehlenden Felder der Bühne nicht (Mutante „eine Bühne ohne Kamera wird gesucht“)"); // prettier-ignore
+    if (!/let G = !buSteht &&/.test(String(EINPASSEN)) || !/if \(buFehlt\.length\) return \{ fehlt:/.test(String(EINPASSEN))) f.push("C294 eine gemerkte Sicht schlägt die Bühne des Entwurfs, oder die Bühne ohne Kamera rät (Mutante „gemerkte Rate-Sicht 285°/0° statt 7,6°/64,7°“)"); // prettier-ignore
     if (K.buehneEinpassen({ d: 3 }, true, bm(1 / 30)) || K.buehneEinpassen({ d: 3 }, false, null)) f.push("A86 feste Kamera: das Einpassen überschreibt sie");
     if (K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.11, anteilEntwurf: 0.113 } }) !== null) f.push("A86 der Nerv buehneMassHaelt feuert im Band");
     // B15d die Kamera der Seite in Metern an den Zahlen von moos (CAM_BASE 4,12.2,14 → CAM_LOOK 0,8.6,−6 cm um die Mitte des Felsens):

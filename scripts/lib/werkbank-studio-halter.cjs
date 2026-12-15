@@ -905,7 +905,10 @@ async function studioHalter() {
         // die Worte des GEZEIGTEN, nie der gereichten Wahl (A71: `JSON.stringify(wahl)` fand den Entwurf aus dem, was der Macher reichte,
         // während die Seite gt zeigte — 3 von 3 Reihen nahmen ein fremdes Ding mit Zahl ab); der Entwurf aus `neben` geht vor
         const fremdNeben = !!(o.gegenstand && o.gegenstand.fremd);
-        const worteWerk = [o.gegenstand && o.gegenstand.entwurf, z.name, la.kind, la.preset, wahlSeite].filter(Boolean).join(" ");
+        // (platz3 C294) steht die Reihe mit `--nach` neben artifacts/entwurf/<g>/bild.jpg, ist <g> trotzdem die Bühne des Fotos: die
+        // Kamera, die das Bild nahm, gilt für jedes Werk daneben (Zug 16: der Frischling neben zerfall stand in der gemerkten Rate-Sicht
+        // 285°/0° statt in der des Fotos 7,6°/64,7°, weil „wolf“ keinen Entwurf nennt)
+        const worteWerk = [(o.gegenstand && o.gegenstand.entwurf) || ES.entwurfAusNeben(R.neben), z.name, la.kind, la.preset, wahlSeite].filter(Boolean).join(" "); // prettier-ignore
         const EB = ohneWerk || eingepasstOhne || fremdNeben ? null : ES.entwurfBuehne(worteWerk);
         // steht die Kamera der Seite erst zur Laufzeit (kein buehne.json, keine Zahl im Quelltext), trägt die Bühne sie (`userData.sicht`,
         // vom Bauer aus der Kamera der Seite genommen): sie ist die Sicht von bild.jpg (`sichtDerBuehne`) — gesucht wird nur ohne beide
@@ -913,12 +916,13 @@ async function studioHalter() {
         // stehen kann: Ort und Ziel gehen in die Koordinaten des Werks, das EINPASSEN klont (__g, wo es Kinder trägt, sonst die Gruppe selbst)
         const sichtRoh = EB && !EB.sicht ? await werte("(() => { const __s = window.__studio || {}, B = (__s.buehnen || [])[0], g = window.__g, hatG = !!(g && g.traverse && g.children && g.children.length); const wo = [hatG ? g : null, B && B.szene].filter(Boolean); let s = null, m0 = null; for (const o of wo) o.traverse((m) => { if (!s && m.userData && m.userData.sicht) (s = m.userData.sicht), (m0 = m); }); if (!s) return { leer: 'kein userData.sicht unter window.__g noch in der Szene der Bühne' }; const t = hatG ? g : m0; t.updateMatrixWorld(true); const V = m0.position.constructor, w = (a) => t.worldToLocal(m0.localToWorld(new V(a[0], a[1], a[2]))).toArray(); return { ort: w(s.ort), ziel: w(s.ziel), fov: s.fov }; })()").catch((e) => ({ leer: fehlerText(e).split("\n")[0] })) : null; // prettier-ignore
         const sichtB = EB && !EB.sicht ? sichtDerBuehne(sichtRoh) : null; // prettier-ignore
-        if (EB && !EB.sicht && !sichtB) o.fehler.push(`ENTWURF ${EB.gegenstand}: weder die Bühne noch ihr Werk nennen eine Kamera (${(sichtRoh && sichtRoh.leer) || "userData.sicht ohne Ort, Ziel, fov"}) — die Sicht wird gesucht`); // prettier-ignore
+        if (EB && !EB.sicht && !sichtB) o.fehler.push(`ENTWURF ${EB.gegenstand}: weder die Bühne noch ihr Werk nennen eine Kamera (${(sichtRoh && sichtRoh.leer) || "userData.sicht ohne Ort, Ziel, fov"}) — der Bogen hält, er rät keine Sicht`); // prettier-ignore
         if (!(ohneWerk || eingepasstOhne || fremdNeben)) o.entwurf = ES.entwurfZeile(EB, wahlSeite || la.preset || wahl.werk, ES.entwuerfe());
         const nebenListe = [...new Set([...(EB ? [EB.bild] : []), ...(R.neben || [])].map((d) => path.resolve(root, d)))];
         for (const [i, d] of (ohneWerk || eingepasstOhne || fremdNeben ? [] : nebenListe).slice(0, 3).entries()) {
             try {
-                const ausEntwurf = EB && d === path.resolve(EB.bild) ? EB.sicht || sichtB : null;
+                // eine Bühne ohne Kamera reist leer: der Bogen hält mit den fehlenden Feldern beim Namen (referenz-bogen `buehneSichtFehlt`)
+                const ausEntwurf = EB && d === path.resolve(EB.bild) ? EB.sicht || sichtB || {} : null;
                 const roh = fs.readFileSync(d);
                 const ref = { b64: roh.toString("base64"), art: studioBildArt(d) };
                 // DIE POSE DER REFERENZ (pose1 8.12., scripts/lib/referenz.cjs `poseZumBild`: die Spalten licht · blick ihres INDEX, gefunden
@@ -934,7 +938,7 @@ async function studioHalter() {
                 const maskeB64 = ausEntwurf && ausEntwurf.maske && fs.existsSync(ausEntwurf.maske) ? fs.readFileSync(ausEntwurf.maske).toString("base64") : null; // prettier-ignore
                 // A78 das Foto im Licht der Welt (`<foto>-welt.png`, entwurfBuehne `welt`): Farbe und L* messen gegen es, der Umriss bleibt der des Fotos
                 const weltB64 = ausEntwurf && ausEntwurf.welt && fs.existsSync(ausEntwurf.welt) ? fs.readFileSync(ausEntwurf.welt).toString("base64") : null; // prettier-ignore
-                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, stoff: R.stoff || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick, nurG: !!R.nach, buehne: ausEntwurf && { ...ausEntwurf, maskeB64, weltB64 } }); // prettier-ignore
+                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, stoff: R.stoff || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick, nurG: !!R.nach, buehne: ausEntwurf && { ...ausEntwurf, gegenstand: ausEntwurf.gegenstand || EB.gegenstand, maskeB64, weltB64 } }); // prettier-ignore
                 if (e.fehlt) throw new Error(e.fehlt);
                 if (ausEntwurf && ausEntwurf.rahmen && e.umrissVon === "rahmen") o.rahmenMotiv = { ...ausEntwurf.rahmen, gegenstand: EB.gegenstand }; // prettier-ignore
                 else if (ausEntwurf && e.umrissVon !== "maske.png") o.fehler.push(`ENTWURF ${EB.gegenstand}: der Umriss der Referenz kam aus ${e.umrissVon || "?"}, nicht aus maske.png (${ausEntwurf.maske || "keine Datei"})`); // prettier-ignore
