@@ -207,7 +207,7 @@ class AnazhRealm_siedlung_bewohner {
             const mat = this._rauchStoff(G, uZeit, steigMs);
             this._leuchtStoff(mat, null); // der Rauch streut das Licht des Feuers (K11, der Licht-Pool)
             const mesh = AnazhRealm._instanzMesh(geo, mat, cap);
-            mesh.name = G.name || "dorf-rauch";
+            mesh.name = mat.name = G.name || "dorf-rauch"; // der Stoff trägt den Namen seiner Art (A143b)
             mesh.userData.inventar = G.inventar || mesh.name; // Identitäts-Stempel (gate:asset-inventory: Welt-Substanz)
             mesh.castShadow = false;
             mesh.receiveShadow = false;

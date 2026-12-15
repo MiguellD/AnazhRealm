@@ -4257,9 +4257,11 @@ class AnazhRealm_kreatur_leben {
         if (KF.leibBau) return;
         const okt = KF.L ? Math.round(Math.log2(Math.max(1, this._kadaverNaehe(creature, KF.L)))) : -1;
         // DAS BUCH ist die Fassung: ZERFALL des Kerns (tetrapoda-core.js) trägt build und zeichne — ein getauschtes Buch ist ein
-        // neues Objekt und baut den Leib im nächsten Takt neu
+        // neues Objekt und baut den Leib im nächsten Takt neu; der Setzer dieses Buchs ist Eingabe wie das Buch des Kerns
         const Z = T.ZERFALL;
-        if (KF.leib && KF.leibStufe === stufe && KF.leibOkt === okt && KF.leibFassung === Z) return;
+        const S = this._kadaverLeibSetzen;
+        if (KF.leib && KF.leibStufe === stufe && KF.leibOkt === okt && KF.leibFassung === Z && KF.leibSetzer === S)
+            return;
         // der Bruch gilt seinem Schlüssel (Stufe · Oktave · Buch): ein Wurf dort baut dort nicht noch einmal, die nächste Stufe,
         // Nähe oder ein getauschtes Buch bauen neu — bis hier hielt EIN Wurf den Leib für immer bei seinem letzten Bild
         const B0 = KF.zerfallBruch;
@@ -4399,10 +4401,13 @@ class AnazhRealm_kreatur_leben {
             this._kadaverLeibLage(creature, KF, creature.userData.dying);
         }
         for (const alt of [...halter.children]) (halter.remove(alt), weg(alt));
+        // der Stoff des Kerns trägt den Namen seiner Art (A143b: namenlose Stoff-Objekte → 0)
+        werk.traverse((o) => o.material && !o.material.name && (o.material.name = "zerfall:" + (o.name || "leib")));
         halter.add(werk);
         KF.leibStufe = schluessel.stufe;
         KF.leibOkt = schluessel.okt;
         KF.leibFassung = schluessel.fassung;
+        KF.leibSetzer = this._kadaverLeibSetzen;
     }
     _kadaverLeibBruch(KF, ud, e) {
         KF.zerfallBruch = { ...KF.versuch, grund: String((e && e.message) || e) };
