@@ -54,13 +54,17 @@ class AnazhRealm_stoff_instanz {
     // Nadel an ihrer Atlas-Zelle (u ≥ LAUB_LICHT.nadelAbU); false — Klinge und Blatt-Geometrie sind Laub; eine Funktion — die
     // ferne Karte liest die Nadel ihrer Schicht (`_karteNadel`), der Knoten entsteht je Programm-Bau. `narbe` (ein Knoten,
     // optional; der Halm: uv.y, `_halmStoff`): die Tiefe Λ des Stoffs in der Narbe — jedes direkte Licht erreicht ihn × exp(−K(θ)
-    // · Λ) (phyto-core `halmNarbe`, θ der Winkel der Quelle zum Zenit), Lambert, Glanz und Durchlass zugleich.
+    // · Λ) (phyto-core `halmNarbe`, θ der Winkel der Quelle zum Zenit), Lambert, Glanz und Durchlass zugleich. "durch" — die
+    // Geometrie trägt je Ecke ihr Durchlicht (Attribut `durch`, vec4: rgb das Durchlicht, das der Kern rechnet — die Moos-Triebe,
+    // gelaende-core `moosTriebFarbe`: das Blättchen aus EINER Zellschicht lässt im Grün ≈ 2,5 × durch, was es spiegelt) und die
+    // Rückseite strahlt es statt Albedo × tau; die Keule bleibt die des Laubs.
     _laubLichtStoff(mat, nadel, narbe) {
         if (!mat || mat.isNodeMaterial !== true) throw new Error("_laubLichtStoff: kein Knoten-Stoff");
         const T = THREE.TSL;
         const K = AnazhRealm._laubLichtModell();
         const ab = globalThis.__phytoCore.LAUB_LICHT.nadelAbU;
-        const art = typeof nadel === "function" ? "karte" : nadel === true ? "atlas" : "laub";
+        const art =
+            typeof nadel === "function" ? "karte" : nadel === true ? "atlas" : nadel === "durch" ? "durch" : "laub";
         const at = art === "karte" ? this._impostorAtlas() : null;
         mat.setupLightingModel = () => {
             const m = new K(
@@ -69,7 +73,8 @@ class AnazhRealm_stoff_instanz {
                     : art === "atlas"
                       ? T.select(T.attribute("uv", "vec2").x.greaterThanEqual(ab), T.float(1), T.float(0))
                       : T.float(0),
-                narbe || null
+                narbe || null,
+                art === "durch" ? T.vec3(0, 0, 0) : null
             );
             // DIE WACHE DER REIHEN (w27-karte-nadel): je Programm-Bau der Karte liest jeder Leser „karteNadel" und „karteJahr" aus
             // EINEM Knoten (`_karteNadel`) — zwei Knoten eines Namens sind zwei Deklarationen im WGSL, und die Pipeline sagt ab
@@ -100,17 +105,20 @@ class AnazhRealm_stoff_instanz {
     // Das Lichtmodell des Laubs (K19): die Klasse ist die des Standard-Stoffs selbst (sein `setupLightingModel` liefert sie
     // — die Bootstrap-Brücke reicht sie nicht als THREE-Symbol), erweitert um den Durchlass und die Narbe (`_laubLichtStoff`).
     static _laubLichtModell() {
-        if (AnazhRealm._laubLichtK) return AnazhRealm._laubLichtK;
+        // ein Gedächtnis dieser Funktion: der getauschte Bau baut die Klasse neu (der Schlüssel ist die Funktion selbst)
+        const bau = AnazhRealm._laubLichtModell;
+        if (AnazhRealm._laubLichtK && AnazhRealm._laubLichtK.bau === bau) return AnazhRealm._laubLichtK;
         const T = THREE.TSL;
         const Basis = THREE.MeshStandardNodeMaterial.prototype.setupLightingModel.call(null).constructor;
         const A = AnazhRealm._windTsl(T);
         const PC = globalThis.__phytoCore;
         const durchlass = PC.laubDurchlass;
         class LaubLicht extends Basis {
-            constructor(nadel, narbe) {
+            constructor(nadel, narbe, durch) {
                 super();
                 this.nadel = nadel;
                 this.narbe = narbe;
+                this.durch = durch;
             }
             direct(e, builder) {
                 const L = e.lightDirection;
@@ -128,14 +136,19 @@ class AnazhRealm_stoff_instanz {
                     : e;
                 super.direct(ein, builder);
                 const f = durchlass(A, T.normalView.dot(L), T.positionViewDirection.dot(L).negate(), this.nadel);
+                // die Farbe des Durchlasses: die Albedo × tau, oder je Ecke das Durchlicht des Kerns (Moos: `moosTriebFarbe`)
                 ein.reflectedLight.directDiffuse.addAssign(
                     ein.lightColor
                         .mul(f)
-                        .mul(T.diffuseColor.rgb)
+                        .mul(this.durch || T.diffuseColor.rgb)
                         .mul(1 / Math.PI)
                 );
+                if (this.durch) ein.reflectedLight.directDiffuse.addAssign(T.vec3(0, 0, 0.2)); // PROBE blau
+                if (this.durch) ein.reflectedLight.directDiffuse.addAssign(T.vec3(0, 1, 0).mul(ein.lightColor.g)); // PROBE gruen = Licht
+                if (this.durch) ein.reflectedLight.directDiffuse.addAssign(T.vec3(1, 0, 0).mul(f.mul(0.3))); // PROBE rot = Durchlass-Faktor
             }
         }
+        LaubLicht.bau = bau;
         AnazhRealm._laubLichtK = LaubLicht;
         return LaubLicht;
     }

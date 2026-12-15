@@ -2240,7 +2240,7 @@ class AnazhRealm_vegetation_wiese {
             let mat = this._moosTriebSorten.stoff || null;
             if (!mat) {
                 mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
-                this._laubLichtStoff(mat, false);
+                this._laubLichtStoff(mat, "durch"); // die Rückseite strahlt das Durchlicht des Kerns je Ecke (`durch`)
                 this._moosTriebSorten.stoff = mat;
                 if (frist !== Infinity) return null;
             }
@@ -2251,6 +2251,7 @@ class AnazhRealm_vegetation_wiese {
                 const geo = new THREE.BufferGeometry();
                 geo.setAttribute("position", new THREE.BufferAttribute(T.pos, 3));
                 geo.setAttribute("color", new THREE.BufferAttribute(T.col, 3));
+                geo.setAttribute("durch", new THREE.BufferAttribute(T.durch, 4));
                 geo.setIndex(new THREE.BufferAttribute(T.idx, 1));
                 geo.computeVertexNormals();
                 this._moosTriebSorten.push({ geo, mat, dreiecke: T.idx.length / 3 });
