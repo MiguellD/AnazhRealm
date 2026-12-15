@@ -918,17 +918,23 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne, nurWerk }) {
         for (let p = W0; p; p = p.parent) kette.add(p);
         const grund = (o) => !!(o.userData && (o.userData.grund || o.userData.himmel)) || /^boden-/.test(o.name || "") || (o.isMesh && o.geometry && o.geometry.type === "PlaneGeometry" && o.geometry.parameters && o.geometry.parameters.width === 1 && szn.includes(o.parent)); // prettier-ignore
         const sicht = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(K.projectionMatrix, K.matrixWorldInverse));
+        // FREMD IST, WAS DIE KISTE DES WERKS NICHT BERÜHRT (Koordinator 15.12.: das Moos-Polster neben der Kuppel `__g` fiel als Geschwister,
+        // UMRISS 73 → 8 %): eine Gestalt, deren Kiste die des Werks schneidet, trägt das Werk (Polster, Substrat, Saum) — in sie steigt der
+        // Gang ab und nimmt nur ihre Teile außerhalb; das Lagerfeuer 3 m neben der Zehe berührt sie nie
+        const kW = new T.Box3().setFromObject(W0);
         const geh = (o) => {
             for (const c of o.children) {
                 if (c === W0 || !c.visible || c.isLight || c.isCamera || grund(c)) continue;
                 let zeigt = false, licht = false; // prettier-ignore
                 c.traverse((m) => ((zeigt = zeigt || ((m.isMesh || m.isPoints || m.isLine || m.isSprite) && m.visible)), (licht = licht || !!m.isLight)));
-                if (kette.has(c) || (licht && zeigt)) geh(c);
-                else if (zeigt) {
-                    fremd.push(c);
-                    const bx = new T.Box3().setFromObject(c);
-                    if (!bx.isEmpty() && sicht.intersectsBox(bx)) fremdImRahmen++;
+                if (!zeigt) continue;
+                const bx = new T.Box3().setFromObject(c);
+                if (kette.has(c) || licht || (!kW.isEmpty() && bx.intersectsBox(kW))) {
+                    if (c.children.length) geh(c);
+                    continue;
                 }
+                fremd.push(c);
+                if (!bx.isEmpty() && sicht.intersectsBox(bx)) fremdImRahmen++;
             }
         };
         for (const sz of szn) geh(sz);

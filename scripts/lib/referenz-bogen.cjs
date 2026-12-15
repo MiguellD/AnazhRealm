@@ -466,7 +466,10 @@ function KERN() {
         const d = Math.hypot(z[0] - m[0], z[1] - m[1], z[2] - m[2]), f = (v) => String(Math.round(v * 100) / 100).replace(".", ","); // prettier-ignore
         return d <= k.werkHalb ? null : `NERV buehneZielHaelt: das Ziel der Sicht (${z.map(f).join(" | ")}) liegt ${f(d)} m neben der Mitte der Kiste des Werks (${m.map(f).join(" | ")}), Schwelle die halbe Diagonale ${f(k.werkHalb)} m (Hartley & Zisserman 2004: die Hauptachse durch das Motiv) — Täter EINPASSEN Kamera der Seite, scripts/lib/referenz-bogen.cjs`; // prettier-ignore
     };
-    return { lab, kameraSeite, buehneZielHaelt, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, buehneEinpassen, buehneSichtFehlt }; // prettier-ignore
+    // (rein) DER ANKER DER SICHT: die Mitte der Kiste des Entwurfs, die auf die Mitte der Kiste des Werks gelegt wird — nur, wo die Seite
+    // ihr Werk nennt (`werk`); ohne Werk ist `mitte` die der ganzen Szene (moos: Stamm 3,2 m, Mitte z −0,96 m) → null, die Sicht bleibt
+    const buehneAnker = (b) => (b && b.werk && Array.isArray(b.mitte) && b.mitte.length === 3 && b.mitte.every(Number.isFinite) ? b.mitte : null); // prettier-ignore
+    return { lab, kameraSeite, buehneZielHaelt, buehneAnker, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, buehneEinpassen, buehneSichtFehlt }; // prettier-ignore
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -728,8 +731,10 @@ async function EINPASSEN(a, K, finde) {
         // DIE KISTE DES WERKS IST DER ANKER (platz5 C8, Koordinator 15.12.: die Sicht der Lava zielte auf den Ursprung, dort stand das
         // Lagerfeuer — ΔE00 14 mit, 24 ohne): die Mitte der Kiste des Entwurfs (`mitte`) liegt auf der Mitte C der Kiste des Werks, Auge
         // und Ziel gehen mit — ein Werk, dessen Netz in Weltkoordinaten steht (Gruppe am Ursprung, Zehe bei x = 3), trägt die Sicht mit;
-        // nennt die Bühne keine Mitte, bleibt der Rahmen der Gruppe, und der Nerv buehneZielHaelt nennt ein Ziel neben dem Werk
-        const mE = Array.isArray(BU.mitte) && BU.mitte.length === 3 && BU.mitte.every(Number.isFinite) ? new T.Vector3(...BU.mitte) : null;
+        // nennt die Bühne keine Mitte, bleibt der Rahmen der Gruppe, und der Nerv buehneZielHaelt nennt ein Ziel neben dem Werk. Die Mitte
+        // ankert nur, wo die Seite ihr Werk nennt (`werk`): sonst ist sie die der GANZEN Szene (moos: Stamm und Fels, Mitte z −0,96 m) —
+        // ihr Anker schob das Auge 30 cm vom Polster, UMRISS 73 → 8 % (platz4 Zug 46–49, Koordinator 15.12.)
+        const mA = K.buehneAnker(BU), mE = mA && new T.Vector3(...mA); // prettier-ignore
         const dW = mE ? C.clone().sub(mE.applyMatrix4(klon.matrixWorld)) : new T.Vector3();
         const o = new T.Vector3(...KS.ort).applyMatrix4(klon.matrixWorld).add(dW), zp = new T.Vector3(...KS.ziel).applyMatrix4(klon.matrixWorld).add(dW); // prettier-ignore
         const ks = K.kameraSeite(o.toArray(), zp.toArray(), C.toArray());
@@ -1869,6 +1874,8 @@ function selbsttest() {
     // C8 die Mutante „Ziel am Ursprung, Werk bei x = 3“ (Kiste der Zehe 1 × 0,3 × 1,2 m) feuert, das Ziel in der Kiste schweigt
     if (!/liegt 3 m neben/.test(K.buehneZielHaelt({ kiste: { ziel: [0, 0.15, 0], werkMitte: [3, 0.15, 0], werkHalb: 0.81 } }) || "")) f.push("C8 der Nerv buehneZielHaelt schweigt beim Ziel am Ursprung, Werk bei x = 3");
     if (K.buehneZielHaelt({ kiste: { ziel: [3.04, 0.1, 0.05], werkMitte: [3, 0.15, 0], werkHalb: 0.81 } }) !== null) f.push("C8 der Nerv buehneZielHaelt feuert beim Ziel in der Kiste des Werks");
+    // C8 die Mutante „die Mitte der ganzen Szene ankert“ (moos werk false: UMRISS 73 → 8 %) — ohne Werk kein Anker, mit Werk die Mitte
+    if (K.buehneAnker({ werk: false, mitte: [0.0143, 0.1081, -0.9621] }) !== null || String(K.buehneAnker({ werk: true, mitte: [-0.04, -0.15, -0.2] })) !== "-0.04,-0.15,-0.2") f.push("C8 der Anker der Sicht nimmt die Mitte der ganzen Szene (Seite ohne Werk) oder verliert die des Werks"); // prettier-ignore
     const gz = { grund: "geschlossen" };
     if (geschlossenHaelt(gz, { himmelSichtbar: 0, grund: true, far: 0.6, motiv: 0.21, r: 0.2 }) !== null || geschlossenHaelt({ grund: "farbe" }, null) !== null) f.push("A89 der Nerv geschlossenHaelt feuert an einer geschlossenen Bühne oder ohne Glied"); // prettier-ignore
     if (!/2 Himmel/.test(geschlossenHaelt(gz, { himmelSichtbar: 2, grund: true, far: 0.6, motiv: 0.21, r: 0.2 }) || "") || !/schneidet das Werk/.test(geschlossenHaelt(gz, { himmelSichtbar: 0, grund: true, far: 0.3, motiv: 0.21, r: 0.2 }) || "") || !/kein Grund/.test(geschlossenHaelt(gz, null) || "")) f.push("A89 der Nerv geschlossenHaelt schweigt bei sichtbarem Himmel, einer Ferne im Werk oder ohne Grund"); // prettier-ignore
