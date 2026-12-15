@@ -1,0 +1,447 @@
+{
+  "entwurf": "archiv",
+  "parameter": {
+    "saat": {
+      "art": "welt",
+      "achse": "Saat",
+      "haengt": "Saat",
+      "achsen": [
+        "Saat"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "planet": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort: Planet",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "breite": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "hoeheUeberMeer": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort: Hebung des Plateaus",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "klima": {
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Klima",
+      "achsen": [
+        "Standort"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "neigung": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort: Tektonik",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "typ": {
+      "art": "welt",
+      "achse": "Art",
+      "haengt": "Ort: Gestein",
+      "achsen": [
+        "Art",
+        "Ort"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "epoche": {
+      "art": "welt",
+      "achse": "Epoche",
+      "haengt": "Zeit: Jahrmillionen",
+      "achsen": [
+        "Epoche"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "tagImJahr": {
+      "art": "welt",
+      "achse": "Epoche",
+      "haengt": "Zeit: Jahr",
+      "achsen": [
+        "Epoche"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "stunde": {
+      "art": "welt",
+      "achse": "Tageszeit",
+      "haengt": "Zeit: Tag",
+      "achsen": [
+        "Tageszeit"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "wetter": {
+      "art": "regler",
+      "haengt": "Wetter: Stunden",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "naehe": {
+      "art": "welt",
+      "achse": "Nähe",
+      "haengt": "Nähe",
+      "achsen": [
+        "Nähe"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "blick": {
+      "art": "regler",
+      "haengt": "—",
+      "achsen": [],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    }
+  },
+  "vorkommen": {
+    "Art": {
+      "zustand": "trägt",
+      "dwc": "scientificName",
+      "welt": "stamm/werkstatt-vorschau.js:905",
+      "entwurf": [
+        "typ"
+      ],
+      "vorschlag": "p.typ ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 10,
+        "traeger": [
+          "typ"
+        ],
+        "grund": "p.typ bewegt 10 Größen, 0 Kanäle"
+      }
+    },
+    "Saat": {
+      "zustand": "trägt",
+      "dwc": "occurrenceID",
+      "welt": "stamm/feld-dsl.js:2330",
+      "entwurf": [
+        "saat"
+      ],
+      "vorschlag": "p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 5,
+        "traeger": [
+          "saat"
+        ],
+        "grund": "p.saat bewegt 5 Größen, 0 Kanäle"
+      }
+    },
+    "Ort": {
+      "zustand": "trägt",
+      "dwc": "decimalLatitude/decimalLongitude",
+      "welt": "stamm/feld-dsl.js:1215",
+      "entwurf": [
+        "planet",
+        "breite",
+        "hoeheUeberMeer",
+        "neigung",
+        "typ"
+      ],
+      "vorschlag": "p.planet, p.breite, p.hoeheUeberMeer, p.neigung, p.typ ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 32,
+        "traeger": [
+          "planet",
+          "breite",
+          "hoeheUeberMeer",
+          "neigung",
+          "typ"
+        ],
+        "grund": "p.planet bewegt 9 Größen, 0 Kanäle · p.breite bewegt 4 Größen, 0 Kanäle · p.hoeheUeberMeer bewegt 7 Größen, 0 Kanäle · p.neigung bewegt 2 Größen, 0 Kanäle · p.typ bewegt 10 Größen, 0 Kanäle"
+      }
+    },
+    "Kultur": {
+      "zustand": "Lücke",
+      "dwc": "locality/country",
+      "welt": "worlds/huelle/huelle.js:4976",
+      "entwurf": [],
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    },
+    "Standort": {
+      "zustand": "trägt",
+      "dwc": "habitat",
+      "welt": "planet-core.js:3157",
+      "entwurf": [
+        "klima"
+      ],
+      "vorschlag": "p.klima ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 6,
+        "traeger": [
+          "klima"
+        ],
+        "grund": "p.klima bewegt 6 Größen, 0 Kanäle"
+      }
+    },
+    "Epoche": {
+      "zustand": "trägt",
+      "dwc": "year/ChronometricAge",
+      "welt": "stamm/studio-wort.js:338",
+      "entwurf": [
+        "epoche",
+        "tagImJahr"
+      ],
+      "vorschlag": "p.epoche, p.tagImJahr ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 12,
+        "traeger": [
+          "epoche",
+          "tagImJahr"
+        ],
+        "grund": "p.epoche bewegt 9 Größen, 0 Kanäle · p.tagImJahr bewegt 3 Größen, 0 Kanäle"
+      }
+    },
+    "Alter": {
+      "zustand": "Lücke",
+      "dwc": "eventDate-Intervall (Beginn/Dauer)",
+      "welt": "stamm/feld-dsl.js:2622",
+      "entwurf": [],
+      "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
+      "massstab": {},
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    },
+    "Jahreszeit": {
+      "zustand": "Lücke",
+      "dwc": "month/startDayOfYear",
+      "welt": "stamm/bild-himmel.js:1973",
+      "entwurf": [],
+      "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    },
+    "Tageszeit": {
+      "zustand": "trägt",
+      "dwc": "eventTime",
+      "welt": "worlds/huelle/huelle.js:3593",
+      "entwurf": [
+        "stunde"
+      ],
+      "vorschlag": "p.stunde ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 2,
+        "traeger": [
+          "stunde"
+        ],
+        "grund": "p.stunde bewegt 2 Größen, 0 Kanäle"
+      }
+    },
+    "Nähe": {
+      "zustand": "trägt",
+      "dwc": "coordinateUncertaintyInMeters",
+      "welt": "worlds/huelle/huelle.js:3239",
+      "entwurf": [
+        "naehe"
+      ],
+      "vorschlag": "p.naehe ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 1,
+        "traeger": [
+          "naehe"
+        ],
+        "grund": "p.naehe bewegt 1 Größen, 0 Kanäle"
+      }
+    }
+  },
+  "matrix": {
+    "ms": 1549,
+    "groessen": 21,
+    "kanaele": 0,
+    "heim": "gelaende-core.js",
+    "zwilling": null,
+    "naehe": null,
+    "bau": {
+      "gemessen": 0,
+      "von": 0
+    },
+    "rauschen": [],
+    "fehler": [
+      "feld(p, x, z) wirft · Z. 301 in feld — nz.kan is not iterable",
+      "build(p) build(p, 0.05) riss die Zeitgrenze 1500 ms — rechnete am meisten an unbekannter Zeile (Ruf ohne Profiler)"
+    ],
+    "ursachen": {
+      "saat": {
+        "stand": "formt",
+        "groessen": 5,
+        "kanaele": []
+      },
+      "planet": {
+        "stand": "formt",
+        "groessen": 9,
+        "kanaele": []
+      },
+      "breite": {
+        "stand": "formt",
+        "groessen": 4,
+        "kanaele": []
+      },
+      "hoeheUeberMeer": {
+        "stand": "formt",
+        "groessen": 7,
+        "kanaele": []
+      },
+      "klima": {
+        "stand": "formt",
+        "groessen": 6,
+        "kanaele": []
+      },
+      "neigung": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "typ": {
+        "stand": "formt",
+        "groessen": 10,
+        "kanaele": []
+      },
+      "epoche": {
+        "stand": "formt",
+        "groessen": 9,
+        "kanaele": []
+      },
+      "tagImJahr": {
+        "stand": "formt",
+        "groessen": 3,
+        "kanaele": []
+      },
+      "stunde": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "wetter": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "naehe": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "blick": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      }
+    }
+  },
+  "pflichten": {
+    "Saat": {
+      "zustand": "trägt",
+      "zahl": 5,
+      "aus": "Achse Saat",
+      "grund": "p.saat bewegt 5 Größen, 0 Kanäle"
+    },
+    "Ort": {
+      "zustand": "trägt",
+      "zahl": 32,
+      "aus": "Achse Ort",
+      "grund": "p.planet bewegt 9 Größen, 0 Kanäle · p.breite bewegt 4 Größen, 0 Kanäle · p.hoeheUeberMeer bewegt 7 Größen, 0 Kanäle · p.neigung bewegt 2 Größen, 0 Kanäle · p.typ bewegt 10 Größen, 0 Kanäle"
+    },
+    "Welt-Uhr t": {
+      "zustand": "trägt",
+      "zahl": 2,
+      "aus": "Achse Tageszeit",
+      "grund": "p.stunde bewegt 2 Größen, 0 Kanäle"
+    },
+    "Nähe": {
+      "zustand": "trägt",
+      "zahl": 1,
+      "aus": "Achse Nähe",
+      "grund": "p.naehe bewegt 1 Größen, 0 Kanäle"
+    },
+    "Stoffnamen": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Stoffe Z.979 `t mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.93, metalness: 0 });` tragen Namen der STOFF-Tafel statt Farbwerten"
+    },
+    "spawn_studio-Tag": {
+      "zustand": "trägt",
+      "zahl": 10,
+      "aus": "Achse Art",
+      "grund": "p.typ bewegt 10 Größen, 0 Kanäle"
+    },
+    "Kamera": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sicht des Entwurfs Z.442 `kYaw = p.blick, pitch = -11, fov = 42;` → die Sicht des Studios nimmt fov und Pose des Entwurfs in den Koordinaten des Werks, nich"
+    },
+    "Öffnung/Belichtung": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Belichtung Z.738 `renderer.toneMappingExposure = +(q.get('belichtung') || 1.0);` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
+    },
+    "Sonne": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sonne Z.1031 `const sunL = new THREE.DirectionalLight(0xffffff, 1);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
+    },
+    "Boden": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "der Boden Z.48 `const xi = Math.floor(x), yi = Math.floor(y);`; das Werk steht mit dem Fuß auf y = 0"
+    }
+  }
+}

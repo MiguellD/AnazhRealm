@@ -506,6 +506,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "entwurf" && a[0] === "saug") {
         const S = require("./lib/entwurf-saug.cjs"); // Ordner → Lücken-Liste in EINEM Ruf (SCHLANGE A69)
         if (SELBST) return selbsttestEnde(S.selbsttest().filter((f) => !f.ok).map((f) => f.name + " · ist " + f.ist), "ein Block-Entwurf trägt lehren n von m, Dreiecke je Nähe, unbesäten Zufall mit Zeile und den Abgleich ohne Hand-Eintrag; ein Entwurf ohne Block trägt dieselbe Liste aus dem Quelltext"); // prettier-ignore
+        // (platz5, A147) `--matrix [g]`: jede Ursache allein über ihren Bereich, der GEMESSENE Stand je Achse und Pflicht in bindung.json
+        if (hat("matrix")) return console.log(S.matrixTafel(a[1] && !a[1].startsWith("--") ? [a[1]] : S.entwuerfe()));
         if (!a[1] && !hat("alle")) throw new Absage("entwurf saug <gegenstand>|--alle — die Lücken-Liste des Entwurfs gegen Studio und Welt (Leser mit Datei:Zeile)");
         // (platz2, A74) `--heben [--nach <datei>]`: das Blatt der Vorlage — reine Funktionen, PARAMETER, Zufall an p.saat, TEILE, STOFFE, ZWILLING
         if (hat("heben")) return console.log(S.hebenBericht(S.heben(a[1], { nach: argv.includes("--nach") ? argv[argv.indexOf("--nach") + 1] : null }))); // prettier-ignore

@@ -134,36 +134,68 @@
       "dwc": "scientificName",
       "welt": "stamm/werkstatt-vorschau.js:905",
       "entwurf": [],
-      "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
+      "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Saat": {
       "zustand": "trägt",
       "dwc": "occurrenceID",
-      "welt": "stamm/feld-dsl.js:2304",
+      "welt": "stamm/feld-dsl.js:2330",
       "entwurf": [
         "masse",
         "alterWochen",
         "saat"
       ],
-      "vorschlag": "p.masse, p.alterWochen, p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed"
+      "vorschlag": "p.masse, p.alterWochen, p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 14,
+        "traeger": [
+          "masse",
+          "alterWochen",
+          "saat"
+        ],
+        "grund": "p.masse bewegt 8 Größen, 0 Kanäle · p.alterWochen bewegt 3 Größen, 0 Kanäle · p.saat bewegt 3 Größen, 0 Kanäle"
+      }
     },
     "Ort": {
       "zustand": "trägt",
       "dwc": "decimalLatitude/decimalLongitude",
-      "welt": "stamm/feld-dsl.js:1203",
+      "welt": "stamm/feld-dsl.js:1215",
       "entwurf": [
         "feuchte",
         "kornBoden",
         "kronenHoehe"
       ],
-      "vorschlag": "p.feuchte, p.kornBoden, p.kronenHoehe ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
+      "vorschlag": "p.feuchte, p.kornBoden, p.kronenHoehe ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 6,
+        "traeger": [
+          "feuchte",
+          "kornBoden",
+          "kronenHoehe"
+        ],
+        "grund": "p.feuchte bewegt 2 Größen, 0 Kanäle · p.kornBoden bewegt 2 Größen, 0 Kanäle · p.kronenHoehe bewegt 2 Größen, 0 Kanäle"
+      }
     },
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
       "welt": "worlds/huelle/huelle.js:4976",
       "entwurf": [],
-      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Standort": {
       "zustand": "trägt",
@@ -175,19 +207,36 @@
         "haarDichte",
         "kornBoden"
       ],
-      "vorschlag": "p.temperatur, p.feuchte, p.haarDichte, p.kornBoden ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
+      "vorschlag": "p.temperatur, p.feuchte, p.haarDichte, p.kornBoden ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 17,
+        "traeger": [
+          "temperatur",
+          "feuchte",
+          "haarDichte",
+          "kornBoden"
+        ],
+        "grund": "p.temperatur bewegt 12 Größen, 0 Kanäle · p.feuchte bewegt 2 Größen, 0 Kanäle · p.haarDichte bewegt 1 Größen, 0 Kanäle · p.kornBoden bewegt 2 Größen, 0 Kanäle"
+      }
     },
     "Epoche": {
       "zustand": "Lücke",
       "dwc": "year/ChronometricAge",
       "welt": "stamm/studio-wort.js:338",
       "entwurf": [],
-      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Alter": {
       "zustand": "trägt",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
-      "welt": "stamm/feld-dsl.js:2545",
+      "welt": "stamm/feld-dsl.js:2622",
       "entwurf": [
         "stunden"
       ],
@@ -200,6 +249,14 @@
             "unitHour"
           ]
         }
+      },
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 18,
+        "traeger": [
+          "stunden"
+        ],
+        "grund": "p.stunden bewegt 18 Größen, 0 Kanäle"
       }
     },
     "Jahreszeit": {
@@ -211,7 +268,17 @@
         "alterWochen",
         "haarDichte"
       ],
-      "vorschlag": "p.temperatur, p.alterWochen, p.haarDichte ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
+      "vorschlag": "p.temperatur, p.alterWochen, p.haarDichte ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 16,
+        "traeger": [
+          "temperatur",
+          "alterWochen",
+          "haarDichte"
+        ],
+        "grund": "p.temperatur bewegt 12 Größen, 0 Kanäle · p.alterWochen bewegt 3 Größen, 0 Kanäle · p.haarDichte bewegt 1 Größen, 0 Kanäle"
+      }
     },
     "Tageszeit": {
       "zustand": "trägt",
@@ -222,14 +289,160 @@
         "temperatur",
         "tageszeit"
       ],
-      "vorschlag": "p.stunden, p.temperatur, p.tageszeit ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)"
+      "vorschlag": "p.stunden, p.temperatur, p.tageszeit ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 33,
+        "traeger": [
+          "stunden",
+          "temperatur",
+          "tageszeit"
+        ],
+        "grund": "p.stunden bewegt 18 Größen, 0 Kanäle · p.temperatur bewegt 12 Größen, 0 Kanäle · p.tageszeit bewegt 3 Größen, 0 Kanäle"
+      }
     },
     "Nähe": {
       "zustand": "Lücke",
       "dwc": "coordinateUncertaintyInMeters",
       "welt": "worlds/huelle/huelle.js:3239",
       "entwurf": [],
-      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    }
+  },
+  "matrix": {
+    "ms": 1606,
+    "groessen": 32,
+    "kanaele": 0,
+    "heim": "tetrapoda-core.js",
+    "zwilling": null,
+    "naehe": null,
+    "bau": {
+      "gemessen": 0,
+      "von": 0
+    },
+    "rauschen": [],
+    "fehler": [
+      "build(p) build(p, 1000) riss die Zeitgrenze 1500 ms — rechnete am meisten an unbekannter Zeile (Ruf ohne Profiler)"
+    ],
+    "ursachen": {
+      "stunden": {
+        "stand": "formt",
+        "groessen": 18,
+        "kanaele": []
+      },
+      "temperatur": {
+        "stand": "formt",
+        "groessen": 12,
+        "kanaele": []
+      },
+      "feuchte": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "masse": {
+        "stand": "formt",
+        "groessen": 8,
+        "kanaele": []
+      },
+      "alterWochen": {
+        "stand": "formt",
+        "groessen": 3,
+        "kanaele": []
+      },
+      "haarDichte": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "tageszeit": {
+        "stand": "formt",
+        "groessen": 3,
+        "kanaele": []
+      },
+      "kornBoden": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "kronenHoehe": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "saat": {
+        "stand": "formt",
+        "groessen": 3,
+        "kanaele": []
+      }
+    }
+  },
+  "pflichten": {
+    "Saat": {
+      "zustand": "trägt",
+      "zahl": 14,
+      "aus": "Achse Saat",
+      "grund": "p.masse bewegt 8 Größen, 0 Kanäle · p.alterWochen bewegt 3 Größen, 0 Kanäle · p.saat bewegt 3 Größen, 0 Kanäle"
+    },
+    "Ort": {
+      "zustand": "trägt",
+      "zahl": 6,
+      "aus": "Achse Ort",
+      "grund": "p.feuchte bewegt 2 Größen, 0 Kanäle · p.kornBoden bewegt 2 Größen, 0 Kanäle · p.kronenHoehe bewegt 2 Größen, 0 Kanäle"
+    },
+    "Welt-Uhr t": {
+      "zustand": "trägt",
+      "zahl": 33,
+      "aus": "Achse Tageszeit",
+      "grund": "p.stunden bewegt 18 Größen, 0 Kanäle · p.temperatur bewegt 12 Größen, 0 Kanäle · p.tageszeit bewegt 3 Größen, 0 Kanäle"
+    },
+    "Nähe": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Nähe",
+      "grund": "kein Parameter trägt die Achse"
+    },
+    "Stoffnamen": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Stoffe Z.873 `nst m = new THREE.MeshPhysicalNodeMaterial();` tragen Namen der STOFF-Tafel statt Farbwerten"
+    },
+    "spawn_studio-Tag": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Art",
+      "grund": "kein Parameter trägt die Achse"
+    },
+    "Kamera": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sicht des Entwurfs Z.1009 `1], ziel: [0.01, 0.02, 0.01], fov: 27 };` → die Sicht des Studios nimmt fov und Pose des Entwurfs in den Koordinaten des Werks, n"
+    },
+    "Öffnung/Belichtung": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Belichtung Z.1030 `renderer.toneMappingExposure = parseFloat(such.get('belichtung') || '1.0');` fällt — der Himmel der Welt führt sie, Stoffe liefern linear"
+    },
+    "Sonne": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sonne Z.41 `ecken = Lochkamera-Bilder der Sonne, Halbschatten = H·tan(0.53°) (Smith & Miller 1994)', haengt: 'Or` → o.sonne der Hülle mit dieser Höhe und Se"
+    },
+    "Boden": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "der Boden Z.40 `n, Aggregate 1–10 mm (KA5, AG Boden 2005)', haengt: 'Ort · Gestein · Klima' },`; das Werk steht mit dem Fuß auf y = 0"
     }
   }
 }

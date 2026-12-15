@@ -47,28 +47,52 @@
       "dwc": "scientificName",
       "welt": "stamm/werkstatt-vorschau.js:905",
       "entwurf": [],
-      "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
+      "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Saat": {
       "zustand": "nah",
       "dwc": "occurrenceID",
-      "welt": "stamm/feld-dsl.js:2304",
+      "welt": "stamm/feld-dsl.js:2330",
       "entwurf": [],
-      "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed — die Seite rechnet Saat selbst (Z.579 `o, vec3 rd, float tEnd, float seed){`)"
+      "vorschlag": "p.saat (occurrenceID) ← seed ?? _bauSame(\"studio:\" + name) → ov.seed — die Seite rechnet Saat selbst (Z.579 `o, vec3 rd, float tEnd, float seed){`)",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Ort": {
       "zustand": "Lücke",
       "dwc": "decimalLatitude/decimalLongitude",
-      "welt": "stamm/feld-dsl.js:1203",
+      "welt": "stamm/feld-dsl.js:1215",
       "entwurf": [],
-      "vorschlag": "p.ort (decimalLatitude/decimalLongitude) ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
+      "vorschlag": "p.ort (decimalLatitude/decimalLongitude) ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
       "welt": "worlds/huelle/huelle.js:4976",
       "entwurf": [],
-      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Standort": {
       "zustand": "trägt",
@@ -78,22 +102,43 @@
         "sal",
         "dT"
       ],
-      "vorschlag": "p.sal, p.dT ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
+      "vorschlag": "p.sal, p.dT ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 3,
+        "traeger": [
+          "sal",
+          "dT"
+        ],
+        "grund": "p.sal bewegt 1 Größen, 0 Kanäle · p.dT bewegt 2 Größen, 0 Kanäle"
+      }
     },
     "Epoche": {
       "zustand": "Lücke",
       "dwc": "year/ChronometricAge",
       "welt": "stamm/studio-wort.js:338",
       "entwurf": [],
-      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Alter": {
       "zustand": "Lücke",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
-      "welt": "stamm/feld-dsl.js:2545",
+      "welt": "stamm/feld-dsl.js:2622",
       "entwurf": [],
       "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
-      "massstab": {}
+      "massstab": {},
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Jahreszeit": {
       "zustand": "trägt",
@@ -102,7 +147,15 @@
       "entwurf": [
         "doy"
       ],
-      "vorschlag": "p.doy ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
+      "vorschlag": "p.doy ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 5,
+        "traeger": [
+          "doy"
+        ],
+        "grund": "p.doy bewegt 5 Größen, 0 Kanäle"
+      }
     },
     "Tageszeit": {
       "zustand": "trägt",
@@ -111,14 +164,150 @@
       "entwurf": [
         "hour"
       ],
-      "vorschlag": "p.hour ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)"
+      "vorschlag": "p.hour ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 3,
+        "traeger": [
+          "hour"
+        ],
+        "grund": "p.hour bewegt 3 Größen, 0 Kanäle"
+      }
     },
     "Nähe": {
       "zustand": "Lücke",
       "dwc": "coordinateUncertaintyInMeters",
       "welt": "worlds/huelle/huelle.js:3239",
       "entwurf": [],
-      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    }
+  },
+  "matrix": {
+    "ms": 13,
+    "groessen": 6,
+    "kanaele": 0,
+    "heim": "planet-core.js",
+    "zwilling": null,
+    "naehe": {
+      "stufen": [
+        "0.05",
+        "1"
+      ],
+      "dreiecke": [
+        0,
+        0
+      ]
+    },
+    "bau": {
+      "gemessen": 2,
+      "von": 2
+    },
+    "rauschen": [],
+    "fehler": [],
+    "ursachen": {
+      "doy": {
+        "stand": "formt",
+        "groessen": 5,
+        "kanaele": []
+      },
+      "hour": {
+        "stand": "formt",
+        "groessen": 3,
+        "kanaele": []
+      },
+      "wind": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "swell": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "sal": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "dT": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "ev": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      }
+    }
+  },
+  "pflichten": {
+    "Saat": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Saat",
+      "grund": "kein Parameter trägt die Achse"
+    },
+    "Ort": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Ort",
+      "grund": "kein Parameter trägt die Achse"
+    },
+    "Welt-Uhr t": {
+      "zustand": "trägt",
+      "zahl": 3,
+      "aus": "Achse Tageszeit",
+      "grund": "p.hour bewegt 3 Größen, 0 Kanäle"
+    },
+    "Nähe": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Nähe",
+      "grund": "kein Parameter trägt die Achse"
+    },
+    "Stoffnamen": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "der Entwurf hat keine Stoffe — jede Schicht nennt ihren Stoff"
+    },
+    "spawn_studio-Tag": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Art",
+      "grund": "kein Parameter trägt die Achse"
+    },
+    "Kamera": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sicht des Entwurfs Z.755 `const CAM = { h: 9.0, pitch: 13.2 * D2R, vfov: 38 * D2R };` → die Sicht des Studios nimmt fov und Pose des Entwurfs in den Koordin"
+    },
+    "Öffnung/Belichtung": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Belichtung Z.158 `v, bereich: [-3, 3], quelle: 'Belichtung EV' },` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
+    },
+    "Sonne": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sonne Z.866 `olle ${I.floe.toFixed(2)} m · Sonne ${S.alt.toFixed(1)}°<br>` +` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Rich"
+    },
+    "Boden": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "der Boden Z.214 `p){ uvec2 u=pcg2d(uvec2(ivec2(floor(p))+ivec2(1<<20))); return vec2(u)*(1./4294967296.); }`; das Werk steht mit dem Fuß auf y = 0"
     }
   }
 }
