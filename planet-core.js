@@ -1888,7 +1888,7 @@
       const kontB = hBoden / Math.max(gr, 1e-5);
       kont = kontF + wK * (Math.min(kontF, kontB) - kontF);
     }
-    hA += hTpl + hGeb + hKegel;
+    hA += hTpl + hGeb + (_kegelAus ? 0 : hKegel);   // der Kegel fällt, wo ein Entwurf die Form legt (`planetGrossFeld` kegel)
     PK.hA = hA; PK.hB = hB; PK.hS = S1 * (1 - S2); PK.fK = fK; PK.fS = srM * R;   // hS: das Gewicht des Schelfs (`bodenGefuellt`); fS: km je Einheit des Krustenfelds (der Keil)
     PK.tBoden = tBoden; PK.tProfil = tProfil; PK.tMantel = tMantel; PK.tSchablone = hTplRand; PK.tTrapp = hTpl - hTplRand; PK.tOro = hOro; PK.tMem = hMem; PK.tGeb = hGeb; PK.tKegel = hKegel;
     PK.kruste = S2 > 0.5 ? KRUSTE.kontinent : (S1 > 0.5 ? KRUSTE.schelf : (S1 > 0 ? KRUSTE.hang : KRUSTE.ozean));
@@ -3781,9 +3781,11 @@
   // 1 cm gerundet: das Feld reist als JSON, Wirt und Faden lesen dieselben Zahlen.
   const GROSS = Object.freeze({ schrittKm: 4, halb: 32, fussKm: 16 });
   const _grP = {};
-  function planetGrossFeld(S, breite, laenge, sv) {
-    pruefScheibe(S);
-    if (!(sv > 0) || !Number.isFinite(sv)) throw new Error('planetGrossFeld: die Stauchung des Ort-Gesetzes fehlt (' + sv + ') (K10)');
+  // DER KEGEL IM FELD (A145, kein Zwilling): `kegel` ist der Anteil des Vulkan-Kegels (hKegel) an `h` je Punkt — dasselbe Feld einmal
+  // ohne Kegel gerechnet, h − h_ohne auf 1 cm. Legt ein Entwurf die Gelände-Form (wildnis.form, stamm/feld-dsl `_gelaendeFormRufen`),
+  // liest gelaende-core das Feld ohne ihn; ohne Form dieselben Bytes.
+  let _kegelAus = false;
+  function grossGitter(S, breite, laenge, sv) {
     const R = S.R, sb = ksin(breite), cb = kcos(breite), sl = ksin(laenge), cl = kcos(laenge);
     const ax = cb * cl, ay = sb, az = cb * sl, ox = -sl, oz = cl, sx = sb * cl, sy = -cb, sz = sb * sl;   // auf · Ost · Süd (= −Nord)
     const n = 2 * GROSS.halb + 1, h = new Array(n * n), h0 = planetPunktR(S, ax, ay, az, GROSS.fussKm, _grP);
@@ -3795,7 +3797,39 @@
         h[j * n + i] = Math.round((planetPunktR(S, x, y, z, GROSS.fussKm, _grP) - h0) * sv * 100) / 100;
       }
     }
-    return { schrittM: GROSS.schrittKm * 1000, n, h };
+    return h;
+  }
+  function planetGrossFeld(S, breite, laenge, sv) {
+    pruefScheibe(S);
+    if (!(sv > 0) || !Number.isFinite(sv)) throw new Error('planetGrossFeld: die Stauchung des Ort-Gesetzes fehlt (' + sv + ') (K10)');
+    const h = grossGitter(S, breite, laenge, sv);
+    let ohne;
+    _kegelAus = true;
+    try { ohne = grossGitter(S, breite, laenge, sv); } finally { _kegelAus = false; }
+    const kegel = h.map((v, i) => Math.round((v - ohne[i]) * 100) / 100);
+    return { schrittM: GROSS.schrittKm * 1000, n: 2 * GROSS.halb + 1, h, kegel };
+  }
+  // DER VULKAN DES ORTS (A145, Satz 8 FUNKTION; Vorlage platz5 426e608312): der Kegel von `planetVulkane`, der dem Ort am nächsten
+  // steht (Fang 60 km), seine Mitte aus dem Abstandsfeld trianguliert (|q − c| an drei Proben 2 km auseinander, zweimal), x Ost /
+  // z Süd in m vom Ort wie `kraterDesOrts` — der Eintrag w des Rufers der Gelände-Form → null | { …Eintrag, x, z, abstandKm }
+  const VULKAN_ORT_GESETZ = Object.freeze({ fangKm: 60, probeKm: 2 });
+  function planetVulkanDesOrts(S, b0, l0) {
+    pruefScheibe(S);
+    const R = S.R, G = VULKAN_ORT_GESETZ, liste = [];
+    planetVulkane(S, b0, l0, G.fangKm, liste);
+    if (!liste.length) return null;
+    let v = null, dv = Infinity;
+    for (const w of liste) { const d = Math.hypot((w.breite - b0) * R, (w.laenge - l0) * R * kcos(b0)); if (d < dv) { dv = d; v = w; } }
+    const P = {}, r3 = new Float64Array(3);
+    const probe = (b, l) => { planetRichtung(b, l, r3); planetPunktR(S, r3[0], r3[1], r3[2], 40, P); return P.vulkanId === v.id ? P.vulkanAbstandKm : NaN; };
+    let b = v.breite, l = v.laenge;
+    for (let n = 0; n < 2; n++) {
+      const hk = G.probeKm, cb = kcos(b), d0 = probe(b, l), dE = probe(b, l + hk / (R * cb)), dN = probe(b + hk / R, l);
+      if (!(d0 >= 0 && dE >= 0 && dN >= 0)) break;
+      b += (d0 * d0 - dN * dN + hk * hk) / (2 * hk) / R; l += (d0 * d0 - dE * dE + hk * hk) / (2 * hk) / (R * cb);
+    }
+    const x = R * 1000 * kcos(b0) * (l - l0), z = -R * 1000 * (b - b0);
+    return Object.assign({}, v, { breite: b, laenge: l, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, abstandKm: Math.hypot(x, z) / 1000 });
   }
 
   // G3.2 die Terme des zuletzt gerechneten Punkts (planetPunktR davor), für die Linse, die den Täter eines Sprungs nennt
@@ -5485,7 +5519,7 @@
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
-    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
+    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, planetVulkanDesOrts, VULKAN_ORT_GESETZ, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),

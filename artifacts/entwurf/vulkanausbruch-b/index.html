@@ -1,0 +1,2313 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vulkan-Studio — Ursachen, Gestalt, Zeit</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font:12px/1.35 system-ui,sans-serif;color:#cfd6de}
+canvas#c{position:absolute;left:0;top:0;width:100vw;height:100vh;display:block;cursor:grab}
+.pn{position:absolute;background:rgba(12,14,18,.72);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:8px 10px}
+#kopf{left:10px;top:10px;right:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px}
+#kopf b{font-size:13px;margin-right:8px;color:#fff}
+button{background:#1d232b;color:#cfd6de;border:1px solid #2f3843;border-radius:4px;padding:3px 8px;font:12px system-ui;cursor:pointer}
+button.an{background:#a2461b;border-color:#d0662d;color:#fff}
+#regler{right:10px;top:52px;width:290px;max-height:calc(100vh - 150px);overflow:auto}
+#regler h4,#lern h4{margin:8px 0 3px;font-size:11px;color:#8fa0b0;text-transform:uppercase;letter-spacing:.06em}
+.rg{display:grid;grid-template-columns:86px 1fr 70px;gap:4px;align-items:center;margin:2px 0}
+.rg input{width:100%}
+.rg span{text-align:right;font-variant-numeric:tabular-nums;color:#fff}
+.rg label{color:#aab6c2;cursor:help}
+#lern{left:10px;top:52px;width:330px;max-height:calc(100vh - 150px);overflow:auto}
+#lern table{border-collapse:collapse;width:100%}
+#lern td{padding:1px 3px;vertical-align:top;font-variant-numeric:tabular-nums}
+#lern td.q{color:#7f8c99;font-size:10px}
+.ok{color:#7fd17f}.ab{color:#ff8a5c;font-weight:600}
+#zeit{left:10px;right:10px;bottom:10px;display:flex;gap:6px;align-items:center}
+#zeit input[type=range]{flex:1}
+#zeitwert{min-width:250px;text-align:right;font-variant-numeric:tabular-nums;color:#fff}
+#hud{right:10px;bottom:56px;font-variant-numeric:tabular-nums;color:#fff;padding:4px 8px}
+#warum{display:none;max-width:360px;pointer-events:none;z-index:5}
+#info{position:absolute;left:12px;bottom:60px;color:#9ab;white-space:pre;pointer-events:none}
+body.aufnahme .pn{display:none}
+</style>
+<script type="importmap">{"imports":{"three/webgpu":"../../../vendor/three.webgpu.min.js","three/tsl":"../../../vendor/three.tsl.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="kopf" class="pn"></div>
+<div id="lern" class="pn"></div>
+<div id="regler" class="pn"></div>
+<div id="zeit" class="pn"></div>
+<div id="hud" class="pn"></div>
+<div id="warum" class="pn"></div>
+<div id="info"></div>
+<script id="kern" type="text/plain">
+// KERN-ANFANG
+// =====================================================================================
+//  DAS GESETZBUCH DES VULKANS. Reine Funktionen: Zahlen hinein, Zahlen oder Typed Arrays heraus.
+//  Kein Renderer, kein DOM; Zufall nur aus der Saat. Laeuft fuer sich in node, im Worker und in der Seite.
+//  Die Kette: PARAMETER -> derive(p) -> feld(p,x,z) -> build(p,naehe) -> zeichne(bau,T) -> bewege(gruppe,p) -> lehren(p)
+// =====================================================================================
+const KERN = (() => {
+const DEG = Math.PI / 180;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+const sig = (x) => 1 / (1 + Math.exp(-x));
+const smax = (a, b, k) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); return b + (a - b) * h + k * h * (1 - h); };
+const JAHR = 31557600;
+
+// ------------------------------- Saat -> Rauschen -------------------------------
+const RAUSCH = new Map();
+function rausch(saat) {
+  saat |= 0; let r = RAUSCH.get(saat); if (r) return r;
+  const hh = (a, b = 0, c = 0) => {
+    let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul((b | 0) + 0x632be5ab, 0x165667b1) ^ Math.imul((c | 0) + 0x5bd1e995, 0x9e3779b1) ^ Math.imul(saat + 0x1234567, 0x85ebca77);
+    h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); h ^= h >>> 15;
+    return (h >>> 0) / 4294967296;
+  };
+  const PERM = new Uint16Array(512), GX = new Float32Array(256), GZ = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { PERM[i] = i; const a = hh(i, 91) * 6.2831853; GX[i] = Math.cos(a); GZ[i] = Math.sin(a); }
+  for (let i = 255; i > 0; i--) { const j = Math.floor(hh(i, 17) * (i + 1)); const t = PERM[i]; PERM[i] = PERM[j]; PERM[j] = t; }
+  for (let i = 0; i < 256; i++) PERM[256 + i] = PERM[i];
+  const pn = (x, z) => {
+    const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, X = ix & 255, Z = iz & 255;
+    const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+    const k00 = PERM[PERM[X] + Z], k10 = PERM[PERM[X + 1] + Z], k01 = PERM[PERM[X] + Z + 1], k11 = PERM[PERM[X + 1] + Z + 1];
+    const a = GX[k00] * fx + GZ[k00] * fz, b = GX[k10] * (fx - 1) + GZ[k10] * fz, c = GX[k01] * fx + GZ[k01] * (fz - 1), d = GX[k11] * (fx - 1) + GZ[k11] * (fz - 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const fbm = (x, z, o) => { let s = 0, a = 0.5; for (let i = 0; i < o; i++) { s += a * pn(x, z); x = x * 2.03 + 17.1; z = z * 2.03 + 3.7; a *= 0.5; } return s; };
+  r = { hh, pn, fbm }; RAUSCH.set(saat, r); return r;
+}
+
+// =====================================================================================
+//  PARAMETER — die Ursachen. Jeder ist ein Regler; die Typen sind benannte Stellungen.
+//  haengt: woran die Welt zieht (Zeit mit Massstab, Ort, Klima, Saat).
+// =====================================================================================
+const PARAMETER = [
+  { name: 'sio2', titel: 'SiO2', einheit: 'Gew.-%', min: 44, max: 77, wert: 51.5, gruppe: 'Magma', quelle: 'TAS-Klassifikation, Le Bas et al. 1986: Basalt 45-52, Andesit 57-63, Dazit 63-69, Rhyolith >69', haengt: 'Ort (Tektonik: Hotspot basaltisch, Subduktion andesitisch-rhyolithisch)' },
+  { name: 'temp', titel: 'Temperatur', einheit: '°C', min: 700, max: 1650, wert: 1050, gruppe: 'Magma', quelle: 'Spera 2000 (Encycl. Volcanoes): Basalt 1100-1250, Andesit 950-1050, Rhyolith 700-900; Io bis 1600 (McEwen 1998)', haengt: 'Ort' },
+  { name: 'gas', titel: 'Gas (H2O)', einheit: 'Gew.-%', min: 0.1, max: 6, wert: 3.0, gruppe: 'Magma', quelle: 'Wallace 2005, Schmelzeinschluesse: Hotspot 0,2-0,7, Inselbogen 2-6', haengt: 'Ort' },
+  { name: 'rate', titel: 'Foerderrate', einheit: 'm³/s', min: 0.01, max: 2e5, log: true, wert: 2, gruppe: 'Foerderung', quelle: 'Mastin et al. 2009: 1-1e5 m³/s DRE (Saeulen 2-40 km); strombolianisch 0,01-1', haengt: 'Zeit (Ausbruch)' },
+  { name: 'dauer', titel: 'Ausbruchsdauer', einheit: 'd', min: 0.02, max: 3650, log: true, wert: 365, gruppe: 'Foerderung', quelle: 'Siebert, Simkin & Kimberly 2010: Median 7 Wochen, Dauertaetigkeit Jahre bis Jahrzehnte', haengt: 'Zeit (Ausbruch)' },
+  { name: 'wuchs', titel: 'Langzeit-Wuchs', einheit: 'km³/ka', min: 0.01, max: 150, log: true, wert: 3.6, gruppe: 'Foerderung', quelle: 'White, Crisp & Spera 2006: Langzeit-Foerderraten 1e-3-1e-1 km³/a', haengt: 'Ort' },
+  { name: 'alter', titel: 'Alter des Bergs', einheit: 'a', min: 1, max: 1e9, log: true, wert: 17000, gruppe: 'Zeit', quelle: 'Fuego < 17 ka (Vallance et al. 2001); Mauna Loa ~ 600 ka; Paricutin 9 a; Olympus Mons ~ 200 Ma Flankenalter (Neukum et al. 2004)', haengt: 'Zeit (Zeitalter)' },
+  { name: 't', titel: 'Zeit im Ausbruch', einheit: 's', min: -2592000, max: 3.2e9, wert: 5024, gruppe: 'Zeit', quelle: 'die eine Uhr: Sekunden seit Beginn der Ausbruchsphase', haengt: 'Zeit (Sekunden bis Jahre)' },
+  { name: 'wasser', titel: 'Aeusseres Wasser', einheit: 'Anteil', min: 0, max: 1, wert: 0, gruppe: 'Umwelt', quelle: 'Wohletz & Sheridan 1983, Lorenz 1986: Wasser/Magma 0,1-0,3 hoechst explosiv -> Maar, Tuffring', haengt: 'Ort (Grundwasser, Meer, Eis) + Klima' },
+  { name: 'g', titel: 'Schwere', einheit: 'm/s²', min: 1.6, max: 24.8, wert: 9.81, gruppe: 'Umwelt', quelle: 'Erde 9,81 · Mars 3,71 · Io 1,796 (NASA Fact Sheets)', haengt: 'Ort (Himmelskoerper)' },
+  { name: 'luft', titel: 'Luftdruck', einheit: 'bar', min: 0, max: 1, wert: 0.65, gruppe: 'Umwelt', quelle: 'Erde auf 3,7 km 0,65 bar; Mars 0,006; Io ~1e-9', haengt: 'Ort (Hoehe, Himmelskoerper)' },
+  { name: 'wind', titel: 'Hoehenwind', einheit: 'm/s', min: 0, max: 30, wert: 6.4, gruppe: 'Umwelt', quelle: 'Tropen 3-5 km: 5-10 m/s (ERA5-Klimatologie)', haengt: 'Klima' },
+  { name: 'windri', titel: 'Wind nach', einheit: '°', min: 0, max: 360, wert: 110, gruppe: 'Umwelt', quelle: 'Richtung, in die der Wind weht (0 = +z)', haengt: 'Klima' },
+  { name: 'stunde', titel: 'Ortszeit bei t = 0', einheit: 'h', min: 0, max: 24, wert: 16.597, gruppe: 'Ort und Licht', quelle: 'Sonnenstand aus Breite, Deklination (-11,5° Mitte Feb.), Stundenwinkel; die Uhr t laeuft weiter (Titel: Sonne -2,75°)', haengt: 'Zeit (Tag)' },
+  { name: 'breite', titel: 'Breite', einheit: '°', min: -70, max: 70, wert: 14.47, gruppe: 'Ort und Licht', quelle: 'Fuego 14,47 N', haengt: 'Ort' },
+  { name: 'buehne', titel: 'Kulisse Fuego', einheit: '', min: 0, max: 1, wert: 0, gruppe: 'Ort und Licht', quelle: 'Acatenango, Grat La Horqueta und das Lager La Meseta als Ort der Einstellung (nur Studio-Kulisse)', haengt: 'Ort' },
+  { name: 'saat', titel: 'Saat', einheit: '', min: 1, max: 999, wert: 7, gruppe: 'Ort und Licht', quelle: 'Lage der Rinnen, Ereignisse, Brocken', haengt: 'Saat' },
+];
+const TYPEN = {
+  fuego: { name: 'Stratovulkan (Fuego)', p: { buehne: 1, wuchs: 2.98 } },
+  schild: { name: 'Schildvulkan (Mauna Loa)', p: { sio2: 48.5, temp: 1170, gas: 0.4, rate: 150, dauer: 21, wuchs: 110, alter: 600000, t: 30000, wasser: 0, breite: 19.5, stunde: 8.17 } },
+  schlacke: { name: 'Schlackenkegel (Paricutin)', p: { sio2: 55, temp: 1080, gas: 2.0, rate: 8, dauer: 3285, wuchs: 80, alter: 9, t: 5024, breite: 19.5, stunde: 15.1 } },
+  dom: { name: 'Lavadom (Santiaguito)', p: { sio2: 65, temp: 850, gas: 0.8, rate: 0.5, dauer: 3650, wuchs: 12, alter: 100, t: 5024, stunde: 15.1 } },
+  maar: { name: 'Maar (Ukinrek)', p: { sio2: 47, temp: 1150, gas: 1.5, rate: 10, dauer: 10, wuchs: 25, alter: 2, wasser: 0.75, t: 5024, breite: 57.8, stunde: 13.1 } },
+  plinianisch: { name: 'Caldera nach Plinius (Crater Lake)', p: { sio2: 71, temp: 830, gas: 5.5, rate: 1.2e5, dauer: 2, wuchs: 0.5, alter: 400000, wasser: 0.05, t: 3600, breite: 42.9, stunde: 15.5 } },
+  mars: { name: 'Marsschild (Olympus Mons)', p: { sio2: 47, temp: 1200, gas: 0.25, rate: 300, dauer: 30, wuchs: 20, alter: 2e8, g: 3.71, luft: 0.006, wind: 10, t: 20000, breite: 18.6, stunde: 10.94 } },
+  io: { name: 'Io (Pele)', p: { sio2: 45, temp: 1600, gas: 2.0, rate: 300, dauer: 3650, wuchs: 1, alter: 3000, g: 1.796, luft: 0, wind: 0, t: 30000, breite: 0, stunde: 8.17 } },
+};
+function grundwerte(typ = 'fuego') {
+  const p = {}; for (const q of PARAMETER) p[q.name] = q.wert;
+  Object.assign(p, (TYPEN[typ] || TYPEN.fuego).p);
+  return p;
+}
+
+// =====================================================================================
+//  derive(p) — jede abgeleitete Groesse. Gedaechtnis je p (p wird nie veraendert, nur ersetzt).
+// =====================================================================================
+// Gedaechtnis: der Schluessel traegt jede Ursache ausser der Uhr (die Gestalt haengt nicht an t; t waehlt nur den Zustand)
+const DMEMO = new Map();
+const schluessel = (p) => PARAMETER.map(q => q.name === 't' ? '' : p[q.name]).join('|');
+function D(p) { const k = schluessel(p); let d = DMEMO.get(k); if (!d) { d = derive(p); d.schluessel = k; if (DMEMO.size > 64) DMEMO.clear(); DMEMO.set(k, d); } return d; }
+function derive(p) {
+  const d = {};
+  // ZAEHIGKEIT (Arrhenius-Naeherung an Giordano, Russell & Dingwell 2008): log10 eta [Pa s]
+  // (heisser als 1100 °C waechst die Zaehigkeit langsamer: Komatiit 1600 °C ~ 0,1-10 Pa s, Huppert & Sparks 1985)
+  const dT = 1100 - p.temp;
+  d.logEtaSchmelze = 2.5 + 0.33 * (p.sio2 - 50) + (dT > 0 ? 0.009 : 0.004) * dT - 0.3 * p.gas;
+  // Strom: entgast, 30-40 % Kristalle (Einstein-Roscoe: +1,5 Dekaden)
+  d.logEtaStrom = d.logEtaSchmelze + 0.3 * p.gas - 0.03 + 1.5;
+  d.rho = 2700 - 9 * (p.sio2 - 50);
+  // FRAGMENTATION: Blasen entweichen nicht aus zaeher Schmelze -> explosiv (Sparks 1978); Wasser treibt es (Wohletz)
+  d.phreato = sstep(0.15, 0.5, p.wasser);
+  d.X = clamp(sig((d.logEtaSchmelze - 1.5) * 1.2) * sig((p.gas - 1.2) * 3) + 0.6 * sstep(0.05, 0.4, p.wasser), 0, 1);
+  // VOLUMEN aus Wuchs und Alter
+  d.V = p.wuchs * 1e9 * p.alter / 1000;
+  const klein = 1 - sstep(0.3e9, 30e9, d.V);
+  const xs = sstep(0.3, 0.6, d.X);
+  d.wDom = sstep(9.5, 11.5, d.logEtaStrom) * (1 - xs);
+  d.wSchild = (1 - xs) * (1 - d.wDom);
+  d.wKegel = xs * klein;
+  d.wStrato = xs * (1 - klein);
+  const ws = d.wDom + d.wSchild + d.wKegel + d.wStrato + 1e-9;
+  // HANG: Lava ruht flach, wenn sie fliesst; Tephra im Schuettwinkel (Kegel 33°, Wood 1980), der Strato duennt aus (30°)
+  d.thetaLava = 2 + 30 * sig((d.logEtaStrom - 6.5) / 1.2);
+  d.theta = mix(d.thetaLava, 30 + 3 * d.wKegel / ws, d.X);
+  // Profil h = H (1 - s^a)^b, s = (rho - rho0)/(1 - rho0): Schild konvex, Kegel gerade und oben gekappt (Kraterrand bei 0,4 R,
+  // Wood 1980), Strato konkav (Fallout duennt aus), Dom steil (Huppert 1982: b = 1/3)
+  d.a = (d.wSchild * 2 + d.wKegel * 1 + d.wStrato * 1 + d.wDom * 2) / ws;
+  d.b = (d.wSchild * 0.7 + d.wKegel * 1 + d.wStrato * 1.5 + d.wDom * 0.33) / ws;
+  d.rho0 = 0.4 * d.wKegel / ws;
+  let kv = d.rho0 * d.rho0; for (let i = 0; i < 64; i++) { const s = (i + 0.5) / 64, r = d.rho0 + (1 - d.rho0) * s; kv += 2 * r * Math.pow(1 - Math.pow(s, d.a), d.b) * (1 - d.rho0) / 64; }
+  d.kv = kv;
+  const tn = Math.tan(d.theta * DEG) * (1 - d.rho0);
+  const H0 = Math.cbrt(d.V * tn * tn / (Math.PI * kv));
+  // TRAGKRAFT der Kruste: hoechster Berg ~ 1/g (Erde 10 km, Mars 22 km)
+  d.Hmax = 10000 * Math.pow(9.81 / p.g, 0.8);
+  d.H0 = H0 / Math.pow(1 + Math.pow(H0 / d.Hmax, 4), 0.25);
+  d.R = d.H0 / tn * Math.sqrt(H0 / d.H0);
+  // EROSION: Rinnen vertiefen sich mit dem Alter (Zeitskala 60 ka), der Berg sinkt
+  // (Abtrag braucht Wasser und Wind: die Zeitskala waechst mit duenner Luft, Mars ~ 700 Ma; Craddock & Howard 2002)
+  d.erosion = 1 - Math.exp(-p.alter / 60000 * Math.pow(Math.min(p.luft / 0.65, 1.2), 2));
+  d.H = d.H0 * (1 - 0.12 * d.erosion * (1 - Math.exp(-p.alter / 400000))) * (1 - 0.9 * d.phreato);
+  d.Dbarranca = d.H * (0.045 + 0.08 * d.erosion) * (0.3 + 0.7 * sstep(5, 500, p.alter));
+  // KRATER (Wood 1980: Wcr/Wco = 0,40 fuer Schlackenkegel)
+  d.Rk = d.R * (0.40 * d.wKegel + 0.025 * d.wStrato + 0.012 * d.wSchild + 0.02 * d.wDom) / ws + 12;
+  d.tiefK = d.Rk * (0.35 * d.wKegel + 0.55 * d.wStrato + 0.3 * d.wSchild + 0.1 * d.wDom) / ws;
+  // AUSBRUCH
+  d.Dsek = p.dauer * 86400;
+  d.Ver = p.rate * d.Dsek;
+  // CALDERA: grosser Ausbruch entleert die Kammer, das Dach sinkt (Lipman 1997); Schilde sacken am Gipfel (Kilauea)
+  d.calTief = 600;
+  d.Rcal = Math.sqrt(d.Ver / (Math.PI * d.calTief)) * sstep(2e9, 2e10, d.Ver) * sstep(0.5, 0.8, d.X) + 0.035 * d.R * d.wSchild / ws * sstep(2e4, 2e5, p.alter);
+  // MAAR: Krater unter dem Grund aus dem Ausbruchsvolumen (Lorenz 1986: Tiefe/Durchmesser 0,1-0,2)
+  d.Rmaar = 0.75 * Math.cbrt(Math.max(d.Ver, 1)) * d.phreato;
+  d.Dmaar = 0.32 * d.Rmaar;
+  // AUSWURF: Gas dehnt sich, die Schmelze zerreisst; Vakuum (Io): v = sqrt(2 gamma/(gamma-1) R T/M) fuer SO2
+  d.vakuum = p.luft < 0.001;
+  d.v0 = d.vakuum ? Math.sqrt(2 * 1.29 / 0.29 * 8.314 * (0.62 * (p.temp + 273)) / 0.064) * sstep(0.1, 1, p.gas) : 20 + 20 * p.gas * (0.4 + d.X);
+  // SAEULE (Mastin et al. 2009): H [km] = 2,00 Q^0,241
+  d.Hsaeule = d.vakuum ? d.v0 * d.v0 / (2 * p.g) : 2000 * Math.pow(p.rate, 0.241) * Math.sqrt(d.X) * Math.pow(p.luft / 0.65, 0.12);
+  d.saeuleStetig = sstep(100, 3000, p.rate) * d.X;
+  // EREIGNISSE: strombolianisch-vulkanianisch als Poisson-Prozess
+  d.explRate = sstep(0.25, 0.6, d.X) * (1 / 260) * clamp(Math.pow(p.rate / 2, 0.35), 0.3, 8) * (1 - d.saeuleStetig);
+  d.explMini = sstep(0.15, 0.5, d.X) * (1 - sstep(0.88, 1, d.X)) * (1 / 40) * (1 - d.saeuleStetig);
+  // FONTAENE (hawaiianisch): Hoehe v^2/2g, v aus Gas (Head & Wilson 1987: 10-500 m)
+  d.fontaene = (1 - d.X) * sstep(1, 30, p.rate) * sstep(0.15, 0.6, p.gas);
+  d.Hfontaene = Math.min(600, 40 * Math.pow(p.rate, 0.3) * p.gas * (9.81 / p.g));
+  // GASFAHNE: auch ohne Explosion entgast der Schlot
+  d.gasFluss = d.vakuum ? 0 : clamp(0.15 * p.gas * Math.pow(p.rate, 0.25), 0, 3);
+  // STROM (Jeffreys; Laenge nach Graetz-Kriterium, Pinkerton & Wilson 1994: Gz = 300)
+  d.Qf = p.rate * (1 - sstep(0.5, 0.95, d.X)) * (1 - d.phreato);
+  d.etaS = Math.pow(10, d.logEtaStrom);
+  d.wStrom = clamp(8 * Math.pow(d.Qf, 0.4), 3, 400);
+  const sa = Math.sin(clamp(d.theta * 0.75, 1.5, 30) * DEG);
+  d.hStrom = clamp(Math.cbrt(3 * d.etaS * d.Qf / (d.rho * p.g * sa * d.wStrom)), 0.3, 60);
+  d.Lstrom = d.Qf > 0.02 && d.wDom < 0.6 ? clamp(d.Qf * d.hStrom / (300 * 7e-7 * d.wStrom), 30, 3 * d.R + 2000) : 0;
+  // laminar nach Jeffreys, gedeckelt durch turbulente Reibung (Chezy, Cf = 0,01) fuer duenne Lava (Io, Komatiit)
+  d.uStrom = Math.min(d.rho * p.g * sa * d.hStrom * d.hStrom / (3 * d.etaS), Math.sqrt(p.g * d.hStrom * sa / 0.01));
+  // KAMMER (Huber et al. 2019: Dach 6 +- 2 km; neutraler Auftrieb ~ Druck, also ~ 1/g)
+  d.kammerTiefe = (5000 + 60 * (60 - p.sio2)) * Math.pow(9.81 / p.g, 0.5);
+  d.kammerR = clamp(Math.cbrt(Math.max(d.Ver, 1e6) * 10 / (4.19)), 400, 9000);
+  d.schlotR = clamp(Math.sqrt(p.rate / (Math.PI * 2)), 4, 120);
+  d.schicht = clamp(d.H / 60, 4, 120);
+  // DIE GROESSTE LAENGE des Werks (m)
+  d.L = Math.max(2 * d.R, d.Hsaeule, 2 * (d.Rmaar + d.Rcal), 300);
+  // Radius des Koerpers (Io 1 821 km, Mars 3 390 km, Erde 6 371 km; dazwischen log-linear in g)
+  const lg = Math.log(p.g);
+  d.Rkoerper = lg < Math.log(3.71) ? Math.exp(mix(Math.log(1821e3), Math.log(3390e3), (lg - Math.log(1.796)) / (Math.log(3.71) - Math.log(1.796)))) : Math.exp(mix(Math.log(3390e3), Math.log(6371e3), (lg - Math.log(3.71)) / (Math.log(9.81) - Math.log(3.71))));
+  return d;
+}
+
+// =====================================================================================
+//  feld(p, x, z) — was der Vulkan dem Boden antut: Hoehe [m] ueber dem Grund und was dort liegt.
+//  out = [hoehe, frische Tephra 0..1, Lava 0..1, Bewuchs 0..1]
+// =====================================================================================
+function feld(p, x, z, out = new Float32Array(4)) {
+  const d = D(p), N = rausch(p.saat);
+  const r = Math.hypot(x, z), th = Math.atan2(x, z), cs = Math.cos(th), sn = Math.sin(th);
+  // Lappen: aeltere Stroeme und Rutschungen verschieben die Basis
+  const lob = 1 + 0.12 * N.fbm(cs * 1.6 + 3.1, sn * 1.6 + 1.7, 3);
+  const R = d.R * lob, rho = r / R;
+  const sp = Math.max(rho - d.rho0, 0) / (1 - d.rho0);
+  let h = sp < 1 ? d.H * Math.pow(1 - Math.pow(sp, d.a), d.b) : 0;
+  h = smax(h, d.H * 0.03 * Math.exp(-Math.max(rho - 0.8, 0) * 5) * (1 - d.phreato), d.H * 0.01 + 1);
+  // Flankenrelief
+  h += d.H * 0.012 * N.fbm(x / (d.R * 0.18 + 30), z / (d.R * 0.18 + 30), 4) * sstep(0.08, 0.4, rho) * (1 - sstep(0.9, 1.4, rho));
+  // Krater
+  const rk = d.Rk * (1 + 0.16 * N.pn(cs * 2 + 5, sn * 2));
+  h += d.Rk * 0.07 * Math.exp(-(((r - rk) / (0.25 * rk)) ** 2));
+  if (r < rk) h -= d.tiefK * Math.pow(1 - (r / rk) ** 2, 1.3);
+  // Caldera: flacher Boden, steile Wand
+  if (d.Rcal > 1) {
+    const rc = d.Rcal * (1 + 0.08 * N.pn(cs * 3 + 1, sn * 3 + 9));
+    const boden = Math.max(d.H - d.calTief - d.H * 0.15, d.H * 0.25);
+    h = mix(h, Math.min(h, boden + 30 * N.fbm(x / 400, z / 400, 2)), 1 - sstep(rc * 0.9, rc * 1.03, r));
+  }
+  // Maar: Krater unter den Grund, Tuffring darum
+  if (d.phreato > 0.01) {
+    const Rm = d.Rmaar * (1 + 0.06 * N.pn(cs * 2 + 7, sn * 2 + 2));
+    let hm = 0.13 * Rm * Math.exp(-(((r - Rm * 1.05) / (0.45 * Rm)) ** 2)) * (r > Rm ? 1 : 0.6 + 0.4 * r / Rm);
+    if (r < Rm) hm -= d.Dmaar * Math.pow(1 - (r / Rm) ** 2, 1.4);
+    h = mix(h, hm + (r < Rm * 0.5 ? 0 : 0), d.phreato);
+  }
+  // Barrancas: radiale Erosionsrinnen (Zahl ~ Umfang), Tiefe waechst mit dem Alter
+  const n1 = N.pn(cs * 2.6 + r / (d.R * 0.55 + 1), sn * 2.6 + 0.37);
+  const n2 = N.pn(cs * 7.5 + r / (d.R * 0.3 + 1) + 3.1, sn * 7.5 - 1.3);
+  const n3 = N.pn(cs * 16 + r / (d.R * 0.2 + 1) + 7.7, sn * 16 + 2.2);
+  const env = sstep(0.06, 0.3, rho) * (1 - sstep(0.85, 1.3, rho)) * (1 - d.phreato);
+  h -= env * (d.Dbarranca * Math.exp(-((n1 / 0.11) ** 2)) + 0.3 * d.Dbarranca * Math.exp(-((n2 / 0.13) ** 2)) + 0.12 * d.Dbarranca * Math.exp(-((n3 / 0.16) ** 2)));
+  // Stoff: frische Tephra nahe dem Schlot (Fallout duennt exponentiell aus, Pyle 1989), Lava im Umkreis der Stroeme, Bewuchs mit der Zeit
+  const frisch = clamp(d.X * Math.exp(-rho / 0.35) * (0.6 + 0.4 * sstep(-0.3, 0.3, N.pn(x / 300, z / 300))) + d.phreato * Math.exp(-r / (d.Rmaar * 2 + 1)), 0, 1);
+  const lava = clamp((1 - d.X) * (0.6 + 0.4 * N.fbm(x / 900 + 11, z / 900, 3)) * (rho < 1.3 ? 1 : 0.3), 0, 1);
+  const veg = clamp((1 - Math.exp(-p.alter / 300)) * sstep(0.3, 0.75, rho) * (1 - frisch) * sstep(0.2, 0.5, p.luft) * (0.6 + 0.4 * N.pn(x / 700, z / 700)), 0, 1);
+  out[0] = h; out[1] = frisch; out[2] = lava; out[3] = veg;
+  return out;
+}
+
+// -------------------- Buehne der Szene (nur die Einstellung; die Welt traegt hier ihren Ort) --------------------
+// Acatenango als Nachbar 3,5 km noerdlich, Grat La Horqueta, die Lagerterrasse; Hoehen ueber dem Grund (1 350 m NN)
+const LAGER = [-118, 2600]; let lagerRuf = false;
+function buehne(p, x, z, out = new Float32Array(4)) {
+  const N = rausch(p.saat);
+  const ax = x + 150, az = z - 3500, rA = Math.hypot(ax, az);
+  const hA = 2626 - 3.0 * Math.pow(Math.sqrt(rA * rA + 160000) - 400, 0.745);
+  let hR = -1e9;
+  if (z > -200 && z < 4200) {
+    const u = sstep(1300, 3500, z);
+    const crest = z > 1300 ? 2010 + 616 * Math.pow(u, 0.9) : 2010 - (1300 - z) * 0.08;
+    const xr = -150 + (z - 3500) * (-70 / -2200);
+    hR = crest - 0.33 * Math.pow(Math.abs(x - xr), 1.16) + 10 * N.pn(x / 260, z / 260);
+  }
+  let h = smax(hA, hR, 70);
+  h = smax(h, -100 + 0.018 * z + 260 * N.fbm(x / 9000 + 3.3, z / 9000, 4) - 500 * sstep(0, -40000, z), 200);
+  h += 26 * N.fbm(x / 1500, z / 1500, 4) * sstep(300, 1800, rA + 400);
+  // Lagerterrasse: eingeebnet auf die Hoehe des Grats an dieser Stelle (Mittel ueber 12 m)
+  const dl = Math.hypot(x - LAGER[0], z - LAGER[1] + 3);
+  if (dl < 11 && !lagerRuf) { lagerRuf = true; let m = 0; for (let k = 0; k < 8; k++) m += buehne(p, LAGER[0] + 12 * Math.sin(k * 0.785), LAGER[1] - 3 + 12 * Math.cos(k * 0.785), new Float32Array(4))[0] / 8; lagerRuf = false;
+    h = mix(h, m + 0.3 * N.pn(x / 3, z / 3), 1 - sstep(6, 11, dl)); }
+  const sand = clamp(0.5 + 0.8 * N.fbm(x / 40 + 5, z / 40, 3), 0, 1);
+  out[0] = h; out[1] = 0; out[2] = 0; out[3] = clamp(0.35 + 0.7 * N.fbm(x / 25, z / 25 + 9, 3), 0, 1) * (1 - sand * 0.6) * sstep(0.2, 0.5, p.luft);
+  out[1] = 0.9 * sand * 0.25;
+  return out;
+}
+const _f = new Float32Array(4), _b = new Float32Array(4);
+// Gelaende der Szene: das Feld des Werks auf der Buehne
+function gelaende(p, x, z, out = new Float32Array(4)) {
+  feld(p, x, z, _f);
+  if (p.buehne > 0.5) buehne(p, x, z, _b);
+  else { const N = rausch(p.saat); _b[0] = 40 * N.fbm(x / 6000 + 3.3, z / 6000, 4) + 6 * N.fbm(x / 400, z / 400, 3) - 60; _b[1] = 0; _b[2] = 0.5; _b[3] = clamp(0.5 + N.fbm(x / 900, z / 900, 3), 0, 1) * sstep(0.2, 0.5, p.luft) * clamp(p.alter / 300, 0, 1); }
+  const k = 70, w = sstep(-k, k, _f[0] - _b[0]);
+  out[0] = smax(_f[0], _b[0], k);
+  out[1] = mix(_b[1], _f[1], w); out[2] = mix(_b[2], _f[2], w); out[3] = mix(_b[3], _f[3], w);
+  return out;
+}
+
+// =====================================================================================
+//  DER STROM: Bett im steilsten Abstieg mit Traegheit, Durchbruch im Lee des Windes
+//  (Tephra haeuft sich windab, der Rand bricht luvseitig).
+// =====================================================================================
+function bett(p) {
+  const d = D(p); if (d._bett) return d._bett;
+  const N = rausch(p.saat), pts = [];
+  if (d.Lstrom <= 0) { d._bett = pts; return pts; }
+  const az = (p.windri + 180 + 50 * (N.hh(3, 3) - 0.5)) * DEG;
+  let dx = Math.sin(az), dz = Math.cos(az);
+  let x = dx * (d.Rk * 0.9 + 4), z = dz * (d.Rk * 0.9 + 4), s = 0;
+  const st = clamp(d.wStrom * 0.6, 2, 40), o = new Float32Array(4);
+  for (let k = 0; k < 2400; k++) {
+    const e = st;
+    const gx = (feld(p, x + e, z, o)[0] - feld(p, x - e, z, o)[0]) / (2 * e);
+    const gz = (feld(p, x, z + e, o)[0] - feld(p, x, z - e, o)[0]) / (2 * e);
+    const gl = Math.hypot(gx, gz) + 1e-6;
+    const w = clamp(d.wStrom / Math.sqrt(Math.max(gl, 0.05) / 0.4), d.wStrom * 0.6, d.wStrom * 2.5);
+    pts.push({ x, z, s, w, slope: gl });
+    let nx = dx * 0.72 - gx / gl * 0.28 + (N.hh(k, 5) - 0.5) * 0.06, nz = dz * 0.72 - gz / gl * 0.28 + (N.hh(k, 6) - 0.5) * 0.06;
+    const nl = Math.hypot(nx, nz); dx = nx / nl; dz = nz / nl;
+    x += dx * st; z += dz * st; s += st;
+    if (s > d.Lstrom * 1.05 + 4 * st) break;
+  }
+  d._bett = pts; return pts;
+}
+// Front zur Zeit t: Jeffreys-Geschwindigkeit, gebremst durch Kruste (Graetz) — sie steht nach L
+function front(p, t) {
+  const d = D(p); if (d.Lstrom <= 0 || t <= 0) return 0;
+  const te = Math.min(t, d.Dsek);
+  return d.Lstrom * (1 - Math.exp(-te * Math.max(d.uStrom, 0.002) * 1.6 / d.Lstrom));
+}
+// Aktivitaet: Unruhe vor dem Ausbruch, Ausbruch, Abklingen
+function aktiv(p, t) {
+  const d = D(p);
+  if (t < 0) return 0.12 * Math.exp(t / 86400);
+  if (t < d.Dsek) return 1;
+  return Math.exp(-(t - d.Dsek) / 7200);
+}
+
+// =====================================================================================
+//  EREIGNISSE: Explosionen als Poisson-Prozess aus der Saat (Eimer zu 60 s), Groesse nach Potenzgesetz
+// =====================================================================================
+function explosionen(p, t0, t1) {
+  const d = D(p), N = rausch(p.saat), out = [];
+  for (let b = Math.floor(t0 / 60) - 1; b <= Math.floor(t1 / 60); b++) {
+    for (let k = 0; k < 6; k++) {
+      const big = k < 3, rate = big ? d.explRate : d.explMini;
+      if (rate <= 0) continue;
+      if (N.hh(b, 300 + k) < rate * 60 / 3) {
+        const te = b * 60 + N.hh(b, 400 + k) * 60;
+        if (te < t0 || te > t1 || te < 0 || te > d.Dsek) continue;
+        const m = big ? 0.55 + 1.3 / Math.pow(Math.max(N.hh(b, 500 + k), 0.02), 0.45) * 0.45 : 0.1 + 0.25 * N.hh(b, 600 + k);
+        out.push({ id: b * 8 + k, te, m: Math.min(m, 4) });
+      }
+    }
+  }
+  out.sort((a, b) => a.te - b.te);
+  return out;
+}
+
+// =====================================================================================
+//  PYROKLASTEN: Ballistik mit linearem Widerstand (geschlossen): v(a) = vT + (v0 - vT) e^{-a/tau}
+//  Abkuehlung durch Strahlung und Konvektion.
+// =====================================================================================
+function ballist(p, p0, v0, tau, a, out) {
+  const U = windvek(p), g = p.g;
+  if (!isFinite(tau)) { out[0] = p0[0] + v0[0] * a; out[1] = p0[1] + v0[1] * a - 0.5 * g * a * a; out[2] = p0[2] + v0[2] * a; return out; }
+  const e = Math.exp(-a / tau), k = tau * (1 - e), vty = -g * tau;
+  out[0] = p0[0] + U[0] * a + (v0[0] - U[0]) * k;
+  out[1] = p0[1] + vty * a + (v0[1] - vty) * k;
+  out[2] = p0[2] + U[1] * a + (v0[2] - U[1]) * k;
+  return out;
+}
+// GLUT: Planck in drei Baendern, normiert auf B(610 nm, 1400 K); KL = Vertreter-Massstab der Glut (Flaeche x Emissivitaet)
+const KL = 60;
+function planck(T) { return [610e-9, 550e-9, 465e-9].map(l => Math.pow(610e-9 / l, 5) / (Math.exp(Math.min(0.014388 / (l * Math.max(T, 300)), 80)) - 1) * (Math.exp(0.014388 / (610e-9 * 1400)) - 1)); }
+const lumP = (T) => { const q = planck(T); return 0.3 * q[0] + 0.6 * q[1] + 0.1 * q[2]; };
+const windvek = (p) => [p.wind * Math.sin(p.windri * DEG), p.wind * Math.cos(p.windri * DEG)];
+const kuehl = (p, a, r) => 300 + (p.temp + 273 - 300) / Math.sqrt(1 + a / (5 + 160 * r) * (p.luft > 0.01 ? 1 : 0.15));
+
+// =====================================================================================
+//  build(p, naehe, nurWerk) — die Gestalt zur Zeit p.t in benannten Schichten.
+//  naehe: { cx, cy, cz: Auge; pix: Raumwinkel eines Pixels [rad]; dichte: Strahlen je Umlauf; schnitt: 0 | +1 | -1 }
+// =====================================================================================
+function build(p, naehe = {}, nurWerk = false) {
+  const d = D(p), N = rausch(p.saat);
+  const cx = naehe.cx ?? 0, cz = naehe.cz ?? 3 * d.L, pix = naehe.pix ?? 0.0006;
+  const boden = nurWerk ? (x, z, o) => feld(p, x, z, o) : (x, z, o) => gelaende(p, x, z, o);
+  const o4 = new Float32Array(4);
+  const hBoden = boden(cx, cz, o4)[0];
+  const cy = naehe.cy ?? hBoden + d.L;
+  const hG = Math.max(0.5, cy - hBoden);
+  const S = {};
+  const schnitt = naehe.schnitt || 0;
+  // ---------------- Boden: Polargitter um das Auge, Abstand der Ringe ~ Entfernung (also ~ Pixel) ----------------
+  if (!nurWerk) {
+    const NT = naehe.dichte ?? 640;
+    const r0 = clamp(0.3 * hG, 0.12, 3000), R1 = naehe.fern ?? Math.max(160000, 3 * d.L, Math.hypot(cx, cz) + 3 * d.R + d.Hsaeule);
+    const q = 1 + 2 * Math.PI / NT, NR = Math.ceil(Math.log(R1 / r0) / Math.log(q)) + 1;
+    const nv = NT * NR + 1;
+    const pos = new Float32Array(nv * 3), at = new Float32Array(nv * 4);
+    const RE = d.Rkoerper;
+    let v = 0;
+    const setz = (x, z, rr) => {
+      let xx = x, zz = z;
+      if (schnitt && schnitt * xx > 0 && Math.hypot(xx, zz) < d.L * 1.2 + 4000) xx = 0;
+      boden(xx, zz, o4);
+      pos[v * 3] = xx; pos[v * 3 + 1] = o4[0] - rr * rr / (2 * RE); pos[v * 3 + 2] = zz;
+      at[v * 4] = o4[1]; at[v * 4 + 1] = o4[2]; at[v * 4 + 2] = o4[3]; at[v * 4 + 3] = 0; v++;
+    };
+    setz(cx, cz, 0);
+    for (let i = 0; i < NR; i++) {
+      const r = r0 * Math.pow(q, i), off = (i & 1) * 0.5;
+      for (let j = 0; j < NT; j++) { const a = (j + off) / NT * 2 * Math.PI; setz(cx + r * Math.sin(a), cz + r * Math.cos(a), r); }
+    }
+    const idx = new Uint32Array(NT * 3 + (NR - 1) * NT * 6);
+    let k = 0;
+    for (let j = 0; j < NT; j++) { idx[k++] = 0; idx[k++] = 1 + j; idx[k++] = 1 + (j + 1) % NT; }
+    for (let i = 0; i < NR - 1; i++) {
+      const a0 = 1 + i * NT, b0 = 1 + (i + 1) * NT;
+      for (let j = 0; j < NT; j++) {
+        const j1 = (j + 1) % NT;
+        if (i & 1) { idx[k++] = a0 + j; idx[k++] = b0 + j1; idx[k++] = a0 + j1; idx[k++] = a0 + j; idx[k++] = b0 + j; idx[k++] = b0 + j1; }
+        else { idx[k++] = a0 + j; idx[k++] = b0 + j; idx[k++] = a0 + j1; idx[k++] = a0 + j1; idx[k++] = b0 + j; idx[k++] = b0 + j1; }
+      }
+    }
+    S.boden = { pos, at, idx, nrm: normalen(pos, idx, nv) };
+  }
+  // ---------------- Strom: Band ueber dem Bett, Querschnitt Kanal + Damm (Levee) ----------------
+  const B = bett(p);
+  if (B.length > 2) {
+    const NX = 17, n = B.length;
+    const pos = new Float32Array(n * NX * 3), st = new Float32Array(n * NX * 4);
+    for (let i = 0; i < n; i++) {
+      const a = B[Math.max(i - 1, 0)], b = B[Math.min(i + 1, n - 1)], c = B[i];
+      let tx = b.x - a.x, tz = b.z - a.z; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+      for (let j = 0; j < NX; j++) {
+        const xn = (j / (NX - 1)) * 4 - 2;
+        let x = c.x - tz * xn * c.w, z = c.z + tx * xn * c.w;
+        if (schnitt && schnitt * x > 0) x = 0;
+        const g = boden(x, z, o4)[0];
+        const ax = Math.abs(xn);
+        const pr = ax < 1 ? mix(0.6, 1.0, sstep(0.5, 1.0, ax)) : 1.0 * (1 - sstep(1, 1.9, ax));
+        const o = (i * NX + j);
+        pos[o * 3] = x; pos[o * 3 + 1] = g + pr * d.hStrom; pos[o * 3 + 2] = z;
+        st[o * 4] = c.s; st[o * 4 + 1] = xn; st[o * 4 + 2] = g; st[o * 4 + 3] = c.w;
+      }
+    }
+    const idx = new Uint32Array((n - 1) * (NX - 1) * 6); let k = 0;
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < NX - 1; j++) {
+      const a = i * NX + j, b = a + NX;
+      idx[k++] = a; idx[k++] = a + 1; idx[k++] = b; idx[k++] = a + 1; idx[k++] = b + 1; idx[k++] = b;
+    }
+    S.strom = { pos, st, idx, nrm: normalen(pos, idx, n * NX) };
+  }
+  // ---------------- Steine: Bloecke und Bomben, Groesse nach Potenzgesetz; nur was ein Pixel fuellt ----------------
+  {
+    const Rs = clamp(hG * 30, 14, 420), nah = [], fern = [];
+    let r = 0.4, ring = 0;
+    while (r < Rs && nah.length + fern.length < 46000) {
+      const sp = Math.max(0.3, r * 0.03), n = Math.max(6, Math.ceil(2 * Math.PI * r / sp));
+      for (let j = 0; j < n; j++) {
+        const key = ring * 4096 + j;
+        const a = (j + N.hh(key, 1)) / n * 2 * Math.PI, rr = r + (N.hh(key, 2) - 0.5) * sp;
+        const x = cx + rr * Math.sin(a), z = cz + rr * Math.cos(a);
+        if (schnitt && schnitt * x > 0) continue;
+        boden(x, z, o4);
+        const typ = o4[1] > 0.3 ? 0 : o4[2] > 0.4 ? 1 : 2;
+        const dichte = typ === 1 ? 0.55 : typ === 0 ? 0.35 : 0.22 * (1 - o4[3] * 0.7);
+        if (N.hh(key, 3) > dichte) continue;
+        const sm = typ === 1 ? 0.25 : typ === 0 ? 0.06 : 0.08;
+        const s = Math.min(sm * Math.pow(Math.max(N.hh(key, 4), 0.004), -0.55), typ === 1 ? 2.2 : 1.4) * Math.min(1, sp * 0.8 / sm);
+        const dist = Math.hypot(rr, hG);
+        if (s / dist < pix * 1.3) continue;
+        const e = [x, o4[0] - s * 0.3, z, s, N.hh(key, 5) * 2 - 1, N.hh(key, 6) * 2 - 1, N.hh(key, 7) * 2 - 1, N.hh(key, 8) * 6.283, typ, N.hh(key, 9), 0, 0];
+        (s / dist > pix * 28 ? nah : fern).push(e);
+      }
+      r += sp; ring++;
+    }
+    const pack = (L) => { const a = new Float32Array(L.length * 12); L.forEach((e, i) => a.set(e, i * 12)); return a; };
+    S.steine = { nah: pack(nah.slice(0, 9000)), fern: pack(fern), formNah: steinForm(3, 11), formFern: steinForm(1, 11) };
+  }
+  // ---------------- Gras: Horste, wo Bewuchs ist (Buehne und alte Flanken) ----------------
+  {
+    const Rg = clamp(hG * 18, 6, 70), L = [];
+    let r = 0.5, ring = 0;
+    while (r < Rg && L.length < 14000) {
+      const sp = Math.max(0.35, r * 0.06), n = Math.ceil(2 * Math.PI * r / sp);
+      for (let j = 0; j < n; j++) {
+        const key = 900000 + ring * 4096 + j;
+        const a = (j + N.hh(key, 1)) / n * 2 * Math.PI, rr = r + (N.hh(key, 2) - 0.5) * sp;
+        const x = cx + rr * Math.sin(a), z = cz + rr * Math.cos(a);
+        if (schnitt && schnitt * x > 0) continue;
+        boden(x, z, o4);
+        if (N.hh(key, 3) > o4[3] * 0.9) continue;
+        const s = 0.55 + 0.6 * N.hh(key, 4);
+        if (s / Math.hypot(rr, hG) < pix * 3) continue;
+        L.push([x, o4[0] - 0.04, z, s, N.hh(key, 5) * 6.283, N.hh(key, 6), 0, 0]);
+      }
+      r += sp; ring++;
+    }
+    const a = new Float32Array(L.length * 8); L.forEach((e, i) => a.set(e, i * 8));
+    S.gras = { inst: a, form: grasForm() };
+  }
+  // ---------------- Saeule: die HUELLE des Mediums ----------------
+  {
+    const H = Math.max(d.Hsaeule, d.Hfontaene * 2, 1500) * 1.15, W = windvek(p);
+    const drift = Math.min(H * 2.5, 9000) * (p.wind / 10);
+    const ux = W[0] / (p.wind + 1e-6), uz = W[1] / (p.wind + 1e-6);
+    const b = d.vakuum ? 2.1 * d.Hsaeule : Math.max(H * 0.45, 700);
+    S.saeule = { min: [Math.min(-b, ux * drift - b), d.H - 120, Math.min(-b, uz * drift - b)], max: [Math.max(b, ux * drift + b), d.H + H, Math.max(b, uz * drift + b)] };
+  }
+  // ---------------- Schnitt: die Wand durch den Schlot ----------------
+  if (schnitt) {
+    const NZ = 360, NY = 140, Z = Math.max(d.R * 1.35, d.kammerR * 2.2, 1500), Y0 = -(d.kammerTiefe + d.kammerR * 1.3 + 600);
+    const pos = new Float32Array(NZ * NY * 3), hs = new Float32Array(NZ * NY);
+    for (let i = 0; i < NZ; i++) {
+      const z = (i / (NZ - 1) * 2 - 1) * Z;
+      const top = boden(0, z, o4)[0];
+      for (let j = 0; j < NY; j++) {
+        const u = j / (NY - 1), y = mix(Y0, top, 1 - Math.pow(1 - u, 2.2));
+        const o = i * NY + j; pos[o * 3] = schnitt * 0.02; pos[o * 3 + 1] = y; pos[o * 3 + 2] = z; hs[o] = top;
+      }
+    }
+    const idx = new Uint32Array((NZ - 1) * (NY - 1) * 6); let k = 0;
+    for (let i = 0; i < NZ - 1; i++) for (let j = 0; j < NY - 1; j++) {
+      const a = i * NY + j, b = a + NY;
+      idx[k++] = a; idx[k++] = b; idx[k++] = a + 1; idx[k++] = a + 1; idx[k++] = b; idx[k++] = b + 1;
+    }
+    S.schnitt = { pos, hs, idx, seite: schnitt };
+  }
+  let tris = 0;
+  for (const k in S) { const s = S[k]; if (s.idx) tris += s.idx.length / 3; }
+  if (S.steine) tris += S.steine.nah.length / 12 * S.steine.formNah.idx.length / 3 + S.steine.fern.length / 12 * S.steine.formFern.idx.length / 3;
+  if (S.gras) tris += S.gras.inst.length / 8 * S.gras.form.idx.length / 3;
+  return { schichten: S, L: d.L, t: p.t, nurWerk, dreiecke: tris, auge: [cx, cy, cz] };
+}
+function normalen(pos, idx, nv) {
+  const n = new Float32Array(nv * 3);
+  for (let k = 0; k < idx.length; k += 3) {
+    const a = idx[k] * 3, b = idx[k + 1] * 3, c = idx[k + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const q of [a, b, c]) { n[q] += nx; n[q + 1] += ny; n[q + 2] += nz; }
+  }
+  for (let i = 0; i < nv; i++) { const l = Math.hypot(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) || 1; let x = n[i * 3] / l, y = n[i * 3 + 1] / l, z = n[i * 3 + 2] / l; if (y < 0) { x = -x; y = -y; z = -z; } n[i * 3] = x; n[i * 3 + 1] = y; n[i * 3 + 2] = z; }
+  return n;
+}
+// Block: Ikosaeder, von Bruchflaechen geschnitten (Kluefte), mit Narben — Geometrie, kein Shader
+function steinForm(stufe, seed) {
+  const N = rausch(seed);
+  const t = (1 + Math.sqrt(5)) / 2;
+  let V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v => { const l = Math.hypot(...v); return v.map(c => c / l); });
+  let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  for (let s = 0; s < stufe; s++) {
+    const M = new Map(), mid = (a, b) => { const k = a < b ? a * 100000 + b : b * 100000 + a; let i = M.get(k); if (i === undefined) { const v = V[a].map((c, j) => (c + V[b][j]) / 2); const l = Math.hypot(...v); V.push(v.map(c => c / l)); i = V.length - 1; M.set(k, i); } return i; };
+    const F2 = []; for (const [a, b, c] of F) { const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); F2.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); } F = F2;
+  }
+  const planes = []; for (let k = 0; k < 16; k++) { const u = N.hh(k, 1) * 2 - 1, a = N.hh(k, 2) * 6.283, s = Math.sqrt(1 - u * u); planes.push([s * Math.cos(a), u, s * Math.sin(a), 0.42 + 0.38 * N.hh(k, 3)]); }
+  const pos = new Float32Array(V.length * 3);
+  V.forEach((v, i) => {
+    let r = 1 + 0.1 * N.fbm(v[0] * 2.1 + 3, v[2] * 2.1 + v[1] * 1.7, 3);
+    for (const pl of planes) { const dd = v[0] * pl[0] + v[1] * pl[1] + v[2] * pl[2]; if (dd > 0.05) r = Math.min(r, pl[3] / dd); }
+    pos.set([v[0] * r, v[1] * r * 0.72, v[2] * r], i * 3);
+  });
+  const idx = new Uint32Array(F.flat());
+  const nrm = new Float32Array(V.length * 3);
+  for (let k = 0; k < idx.length; k += 3) {
+    const a = idx[k] * 3, b = idx[k + 1] * 3, c = idx[k + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const q of [a, b, c]) { nrm[q] += nx; nrm[q + 1] += ny; nrm[q + 2] += nz; }
+  }
+  for (let i = 0; i < V.length; i++) { const l = Math.hypot(nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]) || 1; nrm[i * 3] /= l; nrm[i * 3 + 1] /= l; nrm[i * 3 + 2] /= l; }
+  return { pos, nrm, idx };
+}
+// Horst: 14 gebogene Halme, je 4 Glieder (Biegung nach Euler-Balken: Auslenkung ~ s^2)
+function grasForm() {
+  const N = rausch(77), P = [], I = [], A = [];
+  for (let b = 0; b < 14; b++) {
+    const a = N.hh(b, 1) * 6.283, lean = 0.15 + 0.5 * N.hh(b, 2), len = 0.55 + 0.45 * N.hh(b, 3), w = 0.012;
+    const base = P.length / 3;
+    for (let s = 0; s <= 4; s++) {
+      const u = s / 4, ww = w * (1 - u * 0.85);
+      const off = lean * u * u * len, y = len * u * (1 - 0.25 * lean * u);
+      const cx = Math.sin(a) * (off + 0.03), cz = Math.cos(a) * (off + 0.03);
+      P.push(cx - Math.cos(a) * ww, y, cz + Math.sin(a) * ww, cx + Math.cos(a) * ww, y, cz - Math.sin(a) * ww);
+      A.push(u, b, u, b);
+    }
+    for (let s = 0; s < 4; s++) { const q = base + s * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+  }
+  return { pos: new Float32Array(P), idx: new Uint32Array(I), bl: new Float32Array(A) };
+}
+function transfer(bau) {
+  const L = [];
+  const walk = (o) => { if (!o || typeof o !== 'object') return; if (ArrayBuffer.isView(o)) { if (!L.includes(o.buffer)) L.push(o.buffer); return; } for (const k in o) walk(o[k]); };
+  walk(bau); return L;
+}
+
+// =====================================================================================
+//  WGSL — je Gesetz EINE benannte Funktion. E = Umwelt (die Welt reicht sie), U = das Werk.
+// =====================================================================================
+const WGSL_LIB = /* wgsl */`
+const VK_PI: f32 = 3.14159265;
+fn vkR(T: texture_2d<f32>, i: i32) -> vec4f { return textureLoad(T, vec2i(i, 0), 0); }
+fn vkH12(p: vec2f) -> f32 { var p3 = fract(vec3f(p.x, p.y, p.x) * 0.1031); p3 = p3 + dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+fn vkH22(p: vec2f) -> vec2f { var p3 = fract(vec3f(p.x, p.y, p.x) * vec3f(0.1031, 0.1030, 0.0973)); p3 = p3 + dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+fn vkH33(p: vec3f) -> vec3f { var p3 = fract(p * vec3f(0.1031, 0.1030, 0.0973)); p3 = p3 + dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yxx) * p3.zyx); }
+fn vkN2(p: vec2f) -> f32 {
+  let i = floor(p); let f = p - i; let u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  let a = dot(vkH22(i) * 2.0 - 1.0, f); let b = dot(vkH22(i + vec2f(1.0, 0.0)) * 2.0 - 1.0, f - vec2f(1.0, 0.0));
+  let c = dot(vkH22(i + vec2f(0.0, 1.0)) * 2.0 - 1.0, f - vec2f(0.0, 1.0)); let d = dot(vkH22(i + vec2f(1.0, 1.0)) * 2.0 - 1.0, f - vec2f(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+fn vkN3(p: vec3f) -> f32 {
+  let i = floor(p); let f = p - i; let u = f * f * (3.0 - 2.0 * f);
+  let n000 = dot(vkH33(i) * 2.0 - 1.0, f);
+  let n100 = dot(vkH33(i + vec3f(1.0, 0.0, 0.0)) * 2.0 - 1.0, f - vec3f(1.0, 0.0, 0.0));
+  let n010 = dot(vkH33(i + vec3f(0.0, 1.0, 0.0)) * 2.0 - 1.0, f - vec3f(0.0, 1.0, 0.0));
+  let n110 = dot(vkH33(i + vec3f(1.0, 1.0, 0.0)) * 2.0 - 1.0, f - vec3f(1.0, 1.0, 0.0));
+  let n001 = dot(vkH33(i + vec3f(0.0, 0.0, 1.0)) * 2.0 - 1.0, f - vec3f(0.0, 0.0, 1.0));
+  let n101 = dot(vkH33(i + vec3f(1.0, 0.0, 1.0)) * 2.0 - 1.0, f - vec3f(1.0, 0.0, 1.0));
+  let n011 = dot(vkH33(i + vec3f(0.0, 1.0, 1.0)) * 2.0 - 1.0, f - vec3f(0.0, 1.0, 1.0));
+  let n111 = dot(vkH33(i + vec3f(1.0, 1.0, 1.0)) * 2.0 - 1.0, f - vec3f(1.0, 1.0, 1.0));
+  return mix(mix(mix(n000, n100, u.x), mix(n010, n110, u.x), u.y), mix(mix(n001, n101, u.x), mix(n011, n111, u.x), u.y), u.z);
+}
+fn vkFbm3(p: vec3f, oct: i32) -> f32 { var s = 0.0; var a = 0.5; var q = p; for (var i = 0; i < oct; i++) { s += a * vkN3(q); q = q * 2.03 + vec3f(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+// PLANCK in drei Baendern (610/550/465 nm), normiert auf B(610 nm, 1400 K)
+fn vkPlanck(T: f32) -> vec3f {
+  let c2 = 0.014388; let l = vec3f(610e-9, 550e-9, 465e-9);
+  let x = min(vec3f(c2) / (l * max(T, 300.0)), vec3f(80.0)); let r = vec3f(610e-9) / l;
+  return r * r * r * r * r / (exp(x) - 1.0) * (exp(c2 / (610e-9 * 1400.0)) - 1.0);
+}
+fn vkKaputt(x: f32) -> bool { return (bitcast<u32>(x) & 0x7f800000u) == 0x7f800000u; }
+fn vkKaputt3(v: vec3f) -> bool { return vkKaputt(v.x) || vkKaputt(v.y) || vkKaputt(v.z); }
+fn vkHG(c: f32, g: f32) -> f32 { let g2 = g * g; return (1.0 - g2) / (4.0 * VK_PI * pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5)); }
+fn vkBox(ro: vec3f, rd: vec3f, bmin: vec3f, bmax: vec3f) -> vec2f {
+  let inv = 1.0 / rd; let t0 = (bmin - ro) * inv; let t1 = (bmax - ro) * inv;
+  let tmin = min(t0, t1); let tmax = max(t0, t1);
+  return vec2f(max(max(tmin.x, tmin.y), tmin.z), min(min(tmax.x, tmax.y), tmax.z));
+}
+// HIMMEL in der Daemmerung: Erdschatten, Venusguertel, Nachgluehen; Helligkeit folgt der Sonnenhoehe
+fn vkSky(E: texture_2d<f32>, dIn: vec3f) -> vec3f {
+  let s = vkR(E, 0).xyz; let luft = vkR(E, 10).x;
+  let d = normalize(vec3f(dIn.x, max(dIn.y, -0.03), dIn.z));
+  let sunEl = asin(clamp(s.y, -1.0, 1.0)) * 57.2958;
+  let B = pow(10.0, clamp((sunEl + 2.75) * 0.36, -5.0, 2.0)) * min(luft / 0.65, 1.3);
+  let elD = asin(clamp(d.y, -1.0, 1.0)) * 57.2958;
+  let dh = normalize(vec3f(d.x, 0.0, d.z) + vec3f(1e-5, 0.0, 0.0)); let sh = normalize(vec3f(s.x, 0.0, s.z) + vec3f(1e-5, 0.0, 0.0));
+  let ca = dot(dh, sh);
+  let zen = vec3f(0.13, 0.25, 0.78);
+  let gaz = pow(max(ca * 0.5 + 0.5, 0.0), 6.0); let e0 = max(elD, 0.0);
+  let glow = vec3f(1.0, 0.36, 0.10) * gaz * exp(-e0 / 3.2) * 3.2 + vec3f(1.0, 0.62, 0.34) * gaz * exp(-e0 / 10.0) * 0.9 + vec3f(0.9, 0.7, 0.6) * pow(max(ca, 0.0), 2.0) * exp(-e0 / 25.0) * 0.25;
+  let anti = pow(max(-ca * 0.5 + 0.5, 0.0), 2.5);
+  let st = max(0.4, -sunEl * 0.85);
+  let belt = vec3f(0.95, 0.52, 0.62) * smoothstep(st - 0.3, st + 1.5, elD) * exp(-max(elD - st, 0.0) / 7.0) * anti * 0.9;
+  let esh = (1.0 - smoothstep(st - 0.3, st + 1.5, elD)) * anti;
+  let hor = mix(vec3f(0.46, 0.47, 0.62), vec3f(0.22, 0.25, 0.42), esh);
+  let tz = pow(clamp(elD / 70.0, 0.0, 1.0), 0.55);
+  // Tag: Rayleigh-Blau, die Daemmerungsfarben verblassen
+  let tag = smoothstep(2.0, 12.0, sunEl);
+  let tagL = mix(vec3f(0.55, 0.65, 0.85), vec3f(0.18, 0.34, 0.85), tz) * 3.0 + vec3f(1.0, 0.9, 0.75) * pow(max(dot(d, s), 0.0), 8.0) * 2.0;
+  return mix((mix(hor, zen, tz) + belt + glow) * B, tagL * B * 0.06, tag);
+}
+// SONNE ueber dem Terminator: ein Punkt der Hoehe y sieht sie, wenn y > hTerm; langer Weg -> roeter
+fn vkSonne(E: texture_2d<f32>, y: f32) -> vec3f {
+  let sd = vkR(E, 0); let sc = vkR(E, 1);
+  let v = smoothstep(sd.w - sc.w, sd.w + sc.w, y);
+  let over = max(y - sd.w, 0.0);
+  let am = (38.0 * exp(-over / 2500.0) + 4.0) * select(1.0, 0.25, sd.y > 0.05) * vkR(E, 10).x / 0.65;
+  return sc.rgb * exp(-vec3f(0.055, 0.095, 0.20) * am) * v;
+}
+// LICHT auf festen Koerpern: Himmel, Sonne, Glut (Schlot, Strom), Blitz
+fn vkLicht(E: texture_2d<f32>, P: vec3f, n: vec3f, alb: vec3f, trans: f32, occ: f32) -> vec3f {
+  let zen = vkSky(E, vec3f(0.0, 1.0, 0.0));
+  let hd = normalize(vec3f(n.x, 0.0, n.z) + vec3f(1e-4, 0.0, 0.0));
+  let hor = vkSky(E, normalize(hd + vec3f(0.0, 0.1, 0.0)));
+  let up = 0.5 + 0.5 * n.y;
+  var Ev = VK_PI * (zen * up * up * 0.8 + hor * (1.0 - n.y * n.y) * 0.55 + vec3f(0.004, 0.004, 0.005)) * occ;
+  let sd = vkR(E, 0).xyz;
+  let nds = dot(n, sd);
+  Ev += vkSonne(E, P.y) * (max(nds, 0.0) + trans * max(-nds, 0.0) * 0.6);
+  let gc = vkR(E, 6).rgb;
+  for (var i = 4; i < 6; i++) {
+    let l = vkR(E, i);
+    if (l.w > 0.0) { let L = l.xyz - P; let d2 = dot(L, L); let ld = L * inverseSqrt(d2); let nd = dot(n, ld); Ev += gc * l.w * (max(nd, 0.0) + trans * max(-nd, 0.0)) / (d2 + 400.0); }
+  }
+  let bl = vkR(E, 7);
+  if (bl.w > 0.0) { let L = bl.xyz - P; let d2 = dot(L, L); Ev += vec3f(0.75, 0.82, 1.0) * bl.w * max(dot(n, L * inverseSqrt(d2)), 0.0) / (d2 + 400.0); }
+  return alb * Ev / VK_PI;
+}
+`;
+// ---- Das Werk im Stoff ----
+const WGSL_WERK = /* wgsl */`
+// BODEN: Stoff nach Herkunft (frische Schlacke, Lava, Bewuchs, Asche), Mikrorelief aus dem Gesetz der Rauheit,
+// Glut im Kraterboden (Planck), Hoehlung aus der Kruemmung
+fn bodenF(E: texture_2d<f32>, U: texture_2d<f32>, P: vec3f, nIn: vec3f, at: vec4f) -> vec4f {
+  let cam = vkR(E, 9).xyz; let dist = length(P - cam); let foot = max(dist * vkR(E, 12).x, 0.002);
+  let vent = vkR(U, 0); let rel = P.xz - vent.xz; let r = length(rel);
+  var n = normalize(nIn);
+  var g = vec2f(0.0); var amp = 0.5; var f = 1.0 / 6.0;
+  let th = atan2(rel.x, rel.y);
+  for (var i = 0; i < 7; i++) {
+    let lam = 1.0 / f; if (lam < 2.5 * foot) { break; }
+    let w = clamp((lam - 2.5 * foot) / (2.5 * foot), 0.0, 1.0);
+    let e = 0.2 * lam;
+    let q = P.xz * f + vec2f(f32(i) * 7.1, 3.3);
+    let a = vkN2(q); let bx = vkN2(q + vec2f(0.2, 0.0)); let bz = vkN2(q + vec2f(0.0, 0.2));
+    g += amp * w * vec2f(bx - a, bz - a) * 5.0;
+    amp *= 0.62; f *= 2.13;
+  }
+  // gekaemmte Rillen der Schlacke im Fallgebiet (radial)
+  let rill = at.x * 0.35 * (1.0 - smoothstep(0.0, 1.0, foot / 8.0));
+  let rq = vec2f(th * r / 9.0, r / 70.0);
+  let ra = vkN2(rq); let rb = vkN2(rq + vec2f(0.15, 0.0));
+  let tg = normalize(vec2f(rel.y, -rel.x) + vec2f(1e-4, 0.0));
+  g += tg * (rb - ra) * 6.0 * rill;
+  n = normalize(n - vec3f(g.x, 0.0, g.y) * (1.0 - abs(n.y) * 0.3));
+  // Albedo
+  let vn = vkN2(P.xz / 37.0) * 0.5 + vkN2(P.xz / 4.3) * 0.3;
+  let asche = vec3f(0.11, 0.095, 0.08) * (0.85 + vn * 0.4);
+  let schlacke = mix(vec3f(0.045, 0.043, 0.042), vec3f(0.085, 0.05, 0.036), smoothstep(0.1, 0.6, vkN2(P.xz / 120.0) + 0.3));
+  let lava = vec3f(0.058, 0.056, 0.055) * (0.9 + vn * 0.3);
+  let bewuchs = mix(vec3f(0.035, 0.05, 0.022), vec3f(0.09, 0.08, 0.05), smoothstep(-0.2, 0.4, vn));
+  // radiale Streifen: Rinnen sammeln frische Schlacke, Grate tragen alte Lava (Albedo folgt der Erosion)
+  let streif = vkN2(vec2f(th * 40.0, r / 900.0)) * 0.5 + vkN2(vec2f(th * 110.0, r / 300.0)) * 0.3;
+  var alb = mix(asche, lava, at.y) * (1.0 + 0.45 * streif * smoothstep(0.0, 200.0, r));
+  alb = mix(alb, schlacke, at.x);
+  alb = mix(alb, bewuchs, at.z);
+  let occ = clamp(0.55 + 0.45 * n.y, 0.0, 1.0);
+  var col = vkLicht(E, P, n, alb, 0.0, occ);
+  // Glut im Krater: das Lavaniveau im Schlot strahlt (Planck), die Waende sehen es
+  let akt = vkR(U, 3).w; let kr = vkR(U, 14);
+  let rs = kr.x * 3.0 + 6.0;
+  if (r < rs && akt > 0.0 && P.y < vent.y + 4.0) {
+    let T = mix(700.0, vkR(U, 1).y, akt) - 250.0 * smoothstep(0.0, rs, r);
+    col += vkPlanck(T) * vkR(U, 18).y * (0.6 + 0.4 * vkN2(P.xz / 3.0 + vec2f(vkR(U, 3).x * 0.05, 0.0)));
+  }
+  return vec4f(col, 1.0);
+}
+// STROM: Kruste reisst, wo sie schert (Jeffreys-Profil quer: u ~ 1 - x^2), die Spalten zeigen die Schmelze (Planck);
+// nach dem Ausbruch kuehlt die Kruste nach Waermeleitung T ~ 1/sqrt(t)
+fn stromV(U: texture_2d<f32>, p: vec3f, st: vec4f) -> vec3f {
+  let fr = vkR(U, 2).x; let w = st.w;
+  let act = 1.0 - smoothstep(fr - 1.5 * w, fr + 0.5 * w, st.x);
+  return vec3f(p.x, st.z + (p.y - st.z) * act - 0.05 * (1.0 - act), p.z);
+}
+fn stromF(E: texture_2d<f32>, U: texture_2d<f32>, P: vec3f, nIn: vec3f, st: vec4f) -> vec4f {
+  let t = vkR(U, 3).x; let fr = vkR(U, 2).x; let u = vkR(U, 2).y; let T0 = vkR(U, 1).y; let D = vkR(U, 14).z;
+  let xn = st.y; let ax = abs(xn);
+  let tAlter = max(t - D, 0.0);
+  // Krustenplatten ~3 m (Platten-Pahoehoe/Aa-Kruste), isotrop in Metern; sie reisen mit dem Profil u(x)
+  // die Kruste reisst an den Scherraendern und erneuert sich: Platten wandern mit der Mitte, die Scherung bleibt eine Plattenbreite (Verweilzeit)
+  let q = vec2f((st.x - u * 1.5 * min(t, D) + 4.0 * xn * xn) / 3.0, xn * st.w / 3.0);
+  // Risse = Nulllinien des Scherfelds (ein Netz), feinere Risse der zweiten Oktave schmaler
+  let crack = min(abs(vkN2(q)), 1.6 * abs(vkN2(q * 2.7 + vec2f(3.1, 1.7))) + 0.04);
+  let alter = st.x / max(u, 0.005) ;
+  var Tc = mix(T0, 900.0, smoothstep(0.0, 1.0, ax)) - 250.0 * smoothstep(0.0, fr, st.x);
+  Tc = 300.0 + (Tc - 300.0) / sqrt(1.0 + tAlter / 1800.0);
+  let open = (1.0 - smoothstep(0.03, 0.13, crack)) * (1.0 - smoothstep(0.6, 1.1, ax)) * (1.0 / sqrt(1.0 + tAlter / 600.0));
+  let front = smoothstep(fr - 3.0 * st.w, fr, st.x);
+  let Ts = mix(300.0 + 0.35 * (Tc - 300.0), Tc, max(open, front * 0.7));
+  let n = normalize(nIn);
+  let alb = vec3f(0.05, 0.047, 0.045) * (0.8 + 0.4 * vkN2(P.xz / 1.3));
+  var col = vkLicht(E, P, n, alb, 0.0, 0.9);
+  col += vkPlanck(Ts) * vkR(U, 18).x * select(1.0, 0.0, st.x > fr + 0.5 * st.w);
+  return vec4f(col, 1.0);
+}
+fn steinV(p: vec3f, iA: vec4f, iB: vec4f) -> vec3f {
+  let ax = normalize(iB.xyz + vec3f(1e-3)); let c = cos(iB.w); let s = sin(iB.w);
+  let v = p * iA.w;
+  let r = v * c + cross(ax, v) * s + ax * dot(ax, v) * (1.0 - c);
+  return iA.xyz + r;
+}
+fn steinN(n: vec3f, iB: vec4f) -> vec3f {
+  let ax = normalize(iB.xyz + vec3f(1e-3)); let c = cos(iB.w); let s = sin(iB.w);
+  return normalize(n * c + cross(ax, n) * s + ax * dot(ax, n) * (1.0 - c));
+}
+// STEIN: blasige Schlacke (dunkel, rot oxidiert) oder dichter Block; Narben im Mikrorelief
+fn steinF(E: texture_2d<f32>, U: texture_2d<f32>, P: vec3f, nIn: vec3f, lp: vec3f, iC: vec4f) -> vec4f {
+  let s = iC.y;
+  let k = vkN3(lp * 5.0 + vec3f(s * 30.0));
+  let k2 = vkN3(lp * 17.0 + vec3f(s * 11.0));
+  let n = normalize(nIn + vec3f(k, k2, -k) * 0.35);
+  var alb = vec3f(0.07, 0.066, 0.062);
+  if (iC.x < 0.5) { alb = mix(vec3f(0.045, 0.042, 0.04), vec3f(0.09, 0.048, 0.032), smoothstep(0.2, 0.8, s)); }
+  if (iC.x > 1.5) { alb = mix(vec3f(0.09, 0.085, 0.08), vec3f(0.12, 0.105, 0.09), s); }
+  alb *= 0.75 + 0.5 * (k2 * 0.5 + 0.5);
+  let occ = 0.6 + 0.4 * smoothstep(-0.6, 0.6, lp.y);
+  return vec4f(vkLicht(E, P, n, alb, 0.0, occ), 1.0);
+}
+// GRAS: Halm biegt im Wind wie ein Kragbalken (Auslenkung ~ s^2), Boeen laufen ueber die Flaeche
+fn grasV(U: texture_2d<f32>, p: vec3f, bl: vec4f, iA: vec4f, iB: vec4f) -> vec3f {
+  let t = vkR(U, 3).x; let wv = vkR(U, 12).xy;
+  let c = cos(iB.x); let s = sin(iB.x);
+  let q = vec3f(c * p.x - s * p.z, p.y, s * p.x + c * p.z) * iA.w;
+  let gust = 0.5 + 0.5 * sin(dot(iA.xz, normalize(wv + vec2f(1e-3))) * 0.35 - t * 2.2 + iB.y * 6.0);
+  let b = bl.x * bl.x * (0.05 + 0.12 * gust) * min(length(wv), 12.0) / 8.0;
+  let dir = normalize(wv + vec2f(1e-3));
+  return iA.xyz + q + vec3f(dir.x * b, -b * 0.3, dir.y * b);
+}
+fn grasF(E: texture_2d<f32>, P: vec3f, bl: vec4f) -> vec4f {
+  let h = vkH12(vec2f(bl.y, floor(P.x * 3.0)));
+  let alb = mix(vec3f(0.17, 0.14, 0.085), vec3f(0.24, 0.2, 0.12), h) * (0.55 + 0.45 * bl.x);
+  let n = normalize(vec3f(0.0, 0.6, 0.0) + vec3f(h - 0.5, 0.0, 0.5 - h));
+  return vec4f(vkLicht(E, P, n, alb, 0.7, 0.5 + 0.5 * bl.x), 1.0);
+}
+// STRICHE: gluehende Pyroklasten ueber die Belichtungszeit (Planck x Flaeche, verteilt ueber die Strichflaeche)
+fn strichV(vp: mat4x4<f32>, res: vec2<f32>, a0: vec4<f32>, a1: vec4<f32>, corner: vec3<f32>, pxs: f32) -> vec4<f32> {
+  if (a1.w <= 0.0) { return vec4f(4.0, 4.0, 4.0, 1.0); }
+  let c0 = vp * vec4f(a0.xyz, 1.0); let c1 = vp * vec4f(a1.xyz, 1.0);
+  if (c0.w < 0.5 || c1.w < 0.5) { return vec4f(4.0, 4.0, 4.0, 1.0); }
+  let s0 = c0.xy / c0.w * res * 0.5; let s1 = c1.xy / c1.w * res * 0.5;
+  let dv = s1 - s0; let L = length(dv);
+  var tg = vec2f(1.0, 0.0); if (L > 0.001) { tg = dv / L; }
+  let nm = vec2f(-tg.y, tg.x);
+  let wpx = max(2.0 * a0.w * pxs / c1.w, 1.6);
+  let al = corner.x;
+  let sp = mix(s0, s1, al) + tg * (al * 2.0 - 1.0) * wpx * 0.5 + nm * corner.y * wpx * 0.5;
+  let cw = mix(c0.w, c1.w, al); let cz = mix(c0.z / c0.w, c1.z / c1.w, al);
+  return vec4f(sp / (res * 0.5) * cw, cz * cw, cw);
+}
+fn strichC(U: texture_2d<f32>, vp: mat4x4<f32>, res: vec2<f32>, a0: vec4<f32>, a1: vec4<f32>, a2: vec4<f32>, pxs: f32) -> vec4<f32> {
+  let c0 = vp * vec4f(a0.xyz, 1.0); let c1 = vp * vec4f(a1.xyz, 1.0);
+  let s0 = c0.xy / max(c0.w, 0.1) * res * 0.5; let s1 = c1.xy / max(c1.w, 0.1) * res * 0.5;
+  let L = length(s1 - s0);
+  let diam = 2.0 * a0.w * pxs / max(c1.w, 0.1); let wpx = max(diam, 1.6);
+  let area = 0.7854 * diam * diam * a2.x;
+  let spread = (L + wpx) * wpx * 0.62;
+  return vec4f(min(vkPlanck(a1.w) * vkR(U, 18).z * area / spread, vec3f(30000.0)), wpx / (L + wpx));
+}
+fn strichF(c: vec4<f32>, corner: vec3<f32>) -> vec4<f32> {
+  let across = exp(-corner.y * corner.y * 2.2); let cap = max(c.w * 0.5, 0.001);
+  let along = smoothstep(0.0, cap, corner.x) * (1.0 - smoothstep(1.0 - cap, 1.0, corner.x));
+  return vec4f(c.rgb * across * along, 1.0);
+}
+// SCHNITT: was innen liegt, folgt demselben Gesetz — Lagen parallel zur Oberflaeche (Lava duenn bei
+// zaeher Schmelze, Tephra bei explosiver), Schlot, Gaenge, Kammer, Grundgebirge
+fn schnittF(E: texture_2d<f32>, U: texture_2d<f32>, P: vec3f, hs: f32) -> vec4f {
+  let X = vkR(U, 1).x; let kam = vkR(U, 13); let sk = vkR(U, 14); let akt = vkR(U, 3).w; let T0 = vkR(U, 1).y;
+  let vent = vkR(U, 0);
+  let z = P.z; let y = P.y;
+  let tief = hs - y;
+  var alb = vec3f(0.2, 0.19, 0.18);
+  var em = vec3f(0.0);
+  // Grundgebirge
+  let grund = vec3f(0.24, 0.22, 0.2) * (0.8 + 0.2 * vkN2(vec2f(z, y) / 90.0));
+  // Lagen des Bergs
+  let lage = tief / sk.y;
+  let li = floor(lage);
+  let tephra = vkH12(vec2f(li, 3.7)) < X;
+  var lag = select(vec3f(0.11, 0.105, 0.1), vec3f(0.28, 0.13, 0.08), tephra);
+  lag *= 0.75 + 0.35 * vkH12(vec2f(li, 9.1)) + 0.1 * vkN2(vec2f(z / 25.0, y / 4.0));
+  lag = mix(lag, lag * 0.55, smoothstep(0.85, 1.0, fract(lage)));
+  alb = select(grund, lag, y > 0.0 && tief > 0.0);
+  // Gaenge (radial, steil): erstarrter Basalt
+  let gz = abs(fract(z / 210.0 + vkN2(vec2f(y / 400.0, 1.0)) * 0.6) - 0.5) * 210.0;
+  if (gz < 3.0 + 2.0 * vkH12(vec2f(floor(z / 210.0), 1.0)) && y < hs - 30.0 && y > -kam.z) { alb = vec3f(0.06, 0.06, 0.065); }
+  // Hydrothermale Zone um den Schlot
+  let rs = abs(z);
+  let hyd = exp(-rs / (sk.x * 6.0 + 60.0)) * smoothstep(-kam.z, 0.0, y);
+  alb = mix(alb, vec3f(0.42, 0.36, 0.18), hyd * 0.6);
+  // Schlot: Magma steigt (gluehend, wenn aktiv), sonst erstarrter Pfropfen
+  let rsch = sk.x * (1.0 + 0.4 * smoothstep(vent.y - 200.0, vent.y, y));
+  if (rs < rsch && y > -kam.z && y < vent.y) {
+    alb = vec3f(0.05, 0.05, 0.05);
+    let T = mix(900.0, T0, akt) - 150.0 * (y / max(vent.y, 1.0));
+    em = vkPlanck(T) * 0.15 * akt * (0.7 + 0.3 * vkN2(vec2f(z, y - vkR(U, 3).x * 2.0) / 4.0));
+  }
+  // Kammer: Ellipsoid, Kristallbrei aussen, Schmelze innen (Huber 2019)
+  let ke = vec2f(z / (kam.w * 1.6), (y + kam.z) / (kam.w * 0.6));
+  let kr = length(ke);
+  if (kr < 1.0) {
+    let schmelz = 1.0 - smoothstep(0.3, 1.0, kr);
+    alb = mix(vec3f(0.18, 0.12, 0.1), vec3f(0.05, 0.04, 0.04), schmelz);
+    em = vkPlanck(mix(900.0, T0, schmelz)) * 0.08 * (0.6 + 0.4 * akt) * schmelz;
+  }
+  // Licht: die Schnittflaeche ist eine Lehrtafel — sie bekommt gleichmaessiges Licht plus die Szene
+  let n = vec3f(sign(kam.y), 0.0, 0.0);
+  // Lehrtafel: die Schnittflaeche bekommt zusaetzlich ein gleichmaessiges Licht im Mass der Belichtung (E10.y)
+  var col = vkLicht(E, P, n, alb, 0.0, 1.0) + alb * vkR(E, 10).y * 0.9;
+  return vec4f(col + em, 1.0);
+}
+`;
+// ---- Die Saeule als Medium: Dichte und Licht in ihrer Huelle ----
+const WGSL_MEDIUM = /* wgsl */`
+fn vkZauf(a: f32, W0: f32, Z0: f32) -> f32 {
+  if (a < Z0 / W0) { return W0 * a; }
+  return pow((a - Z0 / W0) * W0 * pow(Z0, 1.0 / 3.0) * 4.0 / 3.0 + pow(Z0, 4.0 / 3.0), 0.75);
+}
+// SAEULE: Thermiken nach Morton-Taylor-Turner (b = b0 + 0,16 z, w ~ z^-1/3), Kopf als Wirbelring mit Einrollen;
+// stetige Saeule (plinianisch) mit Schirm in der neutralen Hoehe; Gasfahne windgebogen; Io: ballistischer Schirm
+fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec2f {
+  let vent = vkR(U, 0).xyz; let t = vkR(U, 3).x; let wv = vkR(U, 12).xy; let st = vkR(U, 15);
+  let q = p - vent;
+  var dens = 0.0; var heiss = 0.0;
+  let wl = length(wv); let wd = select(vec2f(0.0, 1.0), wv / max(wl, 1e-3), wl > 0.01);
+  // Gasfahne: steigt bis Hn, dann treibt sie im Wind
+  if (st.x > 0.0) {
+    let along = dot(q.xz, wd);
+    let zc = st.y * (1.0 - exp(-max(along + st.z, 0.0) / max(st.y * 0.9, 50.0))) * select(1.0, 0.0, wl < 0.01);
+    let cross_ = q.xz - wd * along;
+    let s = max(along, 0.0) + max(q.y, 0.0);
+    let b = st.z + 0.18 * s;
+    let dz = q.y - select(zc, q.y, wl < 0.01);
+    let r2 = (dot(cross_, cross_) + dz * dz) / (b * b);
+    if (r2 < 4.0 && along > -2.0 * b && q.y > -20.0) {
+      let tq = p - vec3f(wv.x, 1.5, wv.y) * t;
+      let nz = vkFbm3(tq / (b * 0.8 + 20.0), oct);
+      dens += st.x * 0.008 * pow(st.z / b, 1.6) * exp(-r2 * 1.6) * smoothstep(-0.25, 0.25, nz + 0.12);
+    }
+  }
+  // Explosionen (bis 8): Kopf + Stiel
+  for (var i = 4; i < 12; i++) {
+    let e = vkR(U, i);
+    if (e.y <= 0.0) { continue; }
+    let a = t - e.x;
+    if (a <= 0.0) { continue; }
+    let W0 = e.z; let zh = vkZauf(a, W0, 70.0);
+    let bend = 1.0 - exp(-zh / 350.0);
+    let c = vec3f(wv.x * a * bend, zh, wv.y * a * bend);
+    let bh = 22.0 + 0.16 * zh;
+    let rel = q - c;
+    let rr = length(rel.xz); let ring = vec2f(rr - 0.55 * bh, rel.y);
+    let dt = length(ring);
+    let w = select(W0, W0 * pow(70.0 / zh, 1.0 / 3.0), zh > 70.0);
+    let roll = a * 0.9 * w / bh;
+    let mass = e.y * vkR(U, 15).w;
+    // erst die Huelle (billig), das Rauschen nur, wo Kopf oder Stiel Gewicht haben
+    let headW = mass * 0.07 * pow(28.0 / bh, 1.15) * exp(-pow(dt / (0.62 * bh), 2.0));
+    var stemW = 0.0;
+    if (q.y > -10.0 && q.y < zh) {
+      let fy = q.y / max(zh, 1.0);
+      let sc = vec2f(wv.x, wv.y) * a * (1.0 - exp(-q.y / 350.0)) * fy;
+      let bs = 18.0 + 0.16 * q.y;
+      let rs = length(q.xz - sc);
+      stemW = mass * 0.05 * pow(28.0 / bs, 1.15) * exp(-pow(rs / (0.7 * bs), 2.0)) * exp(-a / (6.0 + 9.0 * e.y));
+    }
+    if (headW + stemW < 1e-6) { continue; }
+    let tq = vec3f(rel.x, rel.y + roll * bh * 0.3, rel.z) / (bh * 0.42) + vec3f(e.x * 0.37);
+    let nz = vkFbm3(tq, oct);
+    let headD = headW * smoothstep(-0.35, 0.2, nz);
+    let stem = stemW * smoothstep(-0.4, 0.15, nz);
+    dens += headD + stem;
+    heiss += (headD + stem) * exp(-a / 1.2) * exp(-q.y / 120.0);
+  }
+  // IO: im Vakuum fliegt das Gas ballistisch; die Bahnen huellen ein Paraboloid z = H - r^2/(4H) ein,
+  // dort staut sich der Schirm, am Rand r = 2H faellt er als Ring nieder (Pele: 1 200 km Ring, Spencer 2000)
+  let hv = vkR(U, 1).z;
+  if (vkR(U, 12).z < 0.001 && hv > 1000.0) {
+    let r = length(q.xz); let zenv = hv - r * r / (4.0 * hv);
+    if (r < 2.0 * hv && q.y > -10.0 && q.y < zenv + 0.1 * hv) {
+      let w = 0.05 * hv + 200.0;
+      let nz = vkFbm3(p / (0.05 * hv), oct);
+      let schale = exp(-pow((zenv - q.y) / w, 2.0)) * (0.5 + 0.5 * smoothstep(-0.3, 0.4, nz));
+      let innen = 0.15 * smoothstep(0.0, 0.3 * hv, zenv - q.y) * (0.6 + 0.4 * nz);
+      dens += 3.0e-6 * (schale + innen);
+    }
+  }
+  // stetige Saeule + Schirm (plinianisch)
+  let ss = vkR(U, 17);
+  if (ss.x > 0.0) {
+    let Hn = ss.y * 0.75; let fy = clamp(q.y / Hn, 0.0, 1.5);
+    let ctr = wv * q.y / 80.0;
+    let b = 60.0 + 0.12 * q.y;
+    let rc = length(q.xz - ctr);
+    let nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct);
+    var dS = ss.x * 0.05 * exp(-pow(rc / b, 2.0)) * select(1.0, 0.0, q.y < 0.0 || q.y > ss.y) * smoothstep(-0.3, 0.2, nz);
+    let umb = exp(-pow((q.y - Hn) / (Hn * 0.12), 2.0)) * exp(-length(q.xz - wv * 300.0) / (Hn * 1.2));
+    dS += ss.x * 0.02 * umb * smoothstep(-0.3, 0.3, nz);
+    dens += dS;
+    heiss += dS * exp(-q.y / 600.0);
+  }
+  return vec2f(dens, heiss);
+}
+fn volF(E: texture_2d<f32>, U: texture_2d<f32>, Pw: vec3f, depth: f32, suv: vec2f, invP: mat4x4<f32>) -> vec4f {
+  let ro = vkR(E, 9).xyz;
+  let rd = normalize(Pw - ro);
+  let ndc = vec4f(suv.x * 2.0 - 1.0, 1.0 - suv.y * 2.0, depth, 1.0);
+  let vp = invP * ndc; let vdist = length(vp.xyz / vp.w);
+  let tb = vkBox(ro, rd, vkR(U, 20).xyz, vkR(U, 21).xyz);
+  let t0 = max(tb.x, 0.0); let t1 = min(tb.y, vdist);
+  if (t1 <= t0) { return vec4f(0.0); }
+  let q = vkR(E, 8);
+  let N = i32(q.x);
+  let ds = (t1 - t0) / f32(N);
+  let jit = vkH12(suv * vec2f(1931.0, 1213.0) + vec2f(q.z * 0.61, q.z * 0.37));
+  var T = 1.0; var L = vec3f(0.0);
+  let sd = vkR(E, 0).xyz; let cphs = dot(rd, sd);
+  let phS = mix(vkHG(cphs, 0.55), vkHG(cphs, -0.2), 0.3);
+  let zen = vkSky(E, vec3f(0.0, 1.0, 0.0)); let hor = vkSky(E, normalize(vec3f(-sd.x, 0.15, -sd.z)));
+  let gl = vkR(E, 4); let gc = vkR(E, 6).rgb; let T0 = vkR(U, 1).y;
+  let oct = select(3, 4, q.w > 0.5);
+  for (var i = 0; i < 400; i++) {
+    if (i >= N || T < 0.01) { break; }
+    let tt = t0 + (f32(i) + jit) * ds;
+    let p = ro + rd * tt;
+    let dh = vkDichte(U, p, oct);
+    let sig = dh.x;
+    if (sig > 1e-6) {
+      // Licht von der Sonne (ueber dem Terminator) mit Selbstschatten in Lichtschritten
+      var tauS = 0.0;
+      let nl = i32(q.y);
+      for (var k = 1; k <= nl; k++) { tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 2).x * 25.0 * f32(2 * k - 1); }
+      var tauG = 0.0;
+      let gdir = gl.xyz - p; let gd = length(gdir);
+      for (var k = 1; k <= nl; k++) { tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 2).x * gd / f32(nl + 1); }
+      let Ls = vkSonne(E, p.y) * phS * exp(-tauS) * 4.0;
+      let Lg = gc * gl.w * exp(-tauG) / (gd * gd + 900.0) * 0.25;
+      let amb = (zen * 0.7 + hor * 0.3) * exp(-sig * 30.0) * 0.6;
+      let emi = vkPlanck(mix(300.0, T0 * 0.95, clamp(dh.y / max(dh.x, 1e-5), 0.0, 1.0))) * dh.y * vkR(U, 18).w;
+      let Sx = (Ls + Lg + amb) * sig * 0.85 + emi;
+      let a = exp(-sig * ds);
+      L += T * Sx * (1.0 - a) / max(sig, 1e-6);
+      T *= a;
+    }
+  }
+  return vec4f(L, 1.0 - T);
+}
+`;
+
+// =====================================================================================
+//  zeichne(bau, T) — der EINE Zeichner. Alles von three/TSL kommt aus T.
+//  T = { THREE, tsl, umwelt: { E (Textur-Knoten der Umwelt), tiefe (Tiefe der Szene), invP (Uniform mat4) }, cache }
+// =====================================================================================
+// Gedaechtnis der Landepunkte (Funktion von Ursachen und Teilchen-Schluessel; wegwerfbar, ueberlebt jeden Neubau)
+const LANDUNG = new Map();
+function zeichne(bau, T) {
+  const { THREE, tsl } = T; const { wgslFn, wgsl, texture, attribute, varying, positionLocal, normalLocal, cameraProjectionMatrix, cameraViewMatrix, uniform, screenUV, positionWorld } = tsl;
+  const C = T.cache || (T.cache = {});
+  if (!C.lib) {
+    C.lib = wgsl(WGSL_LIB);
+    const W = wgsl(WGSL_WERK), M = wgsl(WGSL_MEDIUM);
+    const Udat = new Float32Array(32 * 4);
+    const tex = new THREE.DataTexture(Udat, 32, 1, THREE.RGBAFormat, THREE.FloatType);
+    tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    C.Udat = Udat; C.texU = tex; const U = texture(tex); const E = T.umwelt.E;
+    const f = (src, inc) => wgslFn(src, inc);
+    const bodenF = f(`fn _b(E: texture_2d<f32>, U: texture_2d<f32>, P: vec3<f32>, n: vec3<f32>, at: vec4<f32>) -> vec4<f32> { return bodenF(E, U, P, n, at); }`, [C.lib, W]);
+    const stromV = f(`fn _sv(U: texture_2d<f32>, p: vec3<f32>, st: vec4<f32>) -> vec3<f32> { return stromV(U, p, st); }`, [C.lib, W]);
+    const stromF = f(`fn _sf(E: texture_2d<f32>, U: texture_2d<f32>, P: vec3<f32>, n: vec3<f32>, st: vec4<f32>) -> vec4<f32> { return stromF(E, U, P, n, st); }`, [C.lib, W]);
+    const steinV = f(`fn _tv(p: vec3<f32>, iA: vec4<f32>, iB: vec4<f32>) -> vec3<f32> { return steinV(p, iA, iB); }`, [C.lib, W]);
+    const steinN = f(`fn _tn(n: vec3<f32>, iB: vec4<f32>) -> vec3<f32> { return steinN(n, iB); }`, [C.lib, W]);
+    const steinF = f(`fn _tf(E: texture_2d<f32>, U: texture_2d<f32>, P: vec3<f32>, n: vec3<f32>, lp: vec3<f32>, iC: vec4<f32>) -> vec4<f32> { return steinF(E, U, P, n, lp, iC); }`, [C.lib, W]);
+    const grasV = f(`fn _gv(U: texture_2d<f32>, p: vec3<f32>, bl: vec4<f32>, iA: vec4<f32>, iB: vec4<f32>) -> vec3<f32> { return grasV(U, p, bl, iA, iB); }`, [C.lib, W]);
+    const grasF = f(`fn _gf(E: texture_2d<f32>, P: vec3<f32>, bl: vec4<f32>) -> vec4<f32> { return grasF(E, P, bl); }`, [C.lib, W]);
+    const strichV = f(`fn _sv2(vp: mat4x4<f32>, res: vec2<f32>, a0: vec4<f32>, a1: vec4<f32>, corner: vec3<f32>, pxs: f32) -> vec4<f32> { return strichV(vp, res, a0, a1, corner, pxs); }`, [C.lib, W]);
+    const strichC = f(`fn _sc(U: texture_2d<f32>, vp: mat4x4<f32>, res: vec2<f32>, a0: vec4<f32>, a1: vec4<f32>, a2: vec4<f32>, pxs: f32) -> vec4<f32> { return strichC(U, vp, res, a0, a1, a2, pxs); }`, [C.lib, W]);
+    const strichF = f(`fn _sf2(c: vec4<f32>, corner: vec3<f32>) -> vec4<f32> { return strichF(c, corner); }`, [C.lib, W]);
+    const schnittF = f(`fn _xf(E: texture_2d<f32>, U: texture_2d<f32>, P: vec3<f32>, hs: f32) -> vec4<f32> { return schnittF(E, U, P, hs); }`, [C.lib, W]);
+    const volF = f(`fn _vf(E: texture_2d<f32>, U: texture_2d<f32>, Pw: vec3<f32>, depth: f32, suv: vec2<f32>, invP: mat4x4<f32>) -> vec4<f32> { return volF(E, U, Pw, depth, suv, invP); }`, [C.lib, M]);
+    const mb = (o = {}) => new THREE.MeshBasicNodeMaterial(o);
+    // Boden
+    C.mBoden = mb(); C.mBoden.colorNode = bodenF({ E, U, P: varying(positionLocal), n: varying(normalLocal), at: varying(attribute('at', 'vec4')) });
+    // Strom
+    C.mStrom = mb(); { const st = attribute('st', 'vec4'); const wp = stromV({ U, p: positionLocal, st }); C.mStrom.positionNode = wp; C.mStrom.colorNode = stromF({ E, U, P: varying(wp), n: varying(normalLocal), st: varying(st) }); }
+    // Steine
+    C.mStein = mb(); { const iA = attribute('iA', 'vec4'), iB = attribute('iB', 'vec4'), iC = attribute('iC', 'vec4'); const wp = steinV({ p: positionLocal, iA, iB }); C.mStein.positionNode = wp; C.mStein.colorNode = steinF({ E, U, P: varying(wp), n: varying(steinN({ n: normalLocal, iB })), lp: varying(positionLocal), iC: varying(iC) }); }
+    // Gras
+    C.mGras = mb({ side: THREE.DoubleSide }); { const iA = attribute('iA', 'vec4'), iB = attribute('iB', 'vec4'), bl = attribute('bl', 'vec4'); const wp = grasV({ U, p: positionLocal, bl, iA, iB }); C.mGras.positionNode = wp; C.mGras.colorNode = grasF({ E, P: varying(wp), bl: varying(bl) }); }
+    // Striche
+    C.uRes = uniform(new THREE.Vector2(1920, 1080)); C.uPx = uniform(1000);
+    C.mStrich = mb({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    { const a0 = attribute('a0', 'vec4'), a1 = attribute('a1', 'vec4'), a2 = attribute('a2', 'vec4'); const vp = cameraProjectionMatrix.mul(cameraViewMatrix);
+      C.mStrich.vertexNode = strichV({ vp, res: C.uRes, a0, a1, corner: positionLocal, pxs: C.uPx });
+      C.mStrich.colorNode = strichF({ c: varying(strichC({ U, vp, res: C.uRes, a0, a1, a2, pxs: C.uPx })), corner: varying(positionLocal) }); }
+    // Schnitt
+    C.mSchnitt = mb({ side: THREE.DoubleSide }); C.mSchnitt.colorNode = schnittF({ E, U, P: varying(positionLocal), hs: varying(attribute('hs', 'float')) });
+    // Medium: Huelle von innen (Rueckseite), das Innere rechnet der Stoff
+    C.mVol = mb({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+    C.mVol.colorNode = volF({ E, U, Pw: varying(positionWorld), depth: T.umwelt.tiefe, suv: screenUV, invP: T.umwelt.invP });
+  }
+  const G = new THREE.Group();
+  const S = bau.schichten;
+  const geo = (pos, idx, extra = {}, nrm) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (nrm) g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3)); for (const k in extra) g.setAttribute(k, new THREE.BufferAttribute(extra[k][0], extra[k][1])); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g; };
+  const inst = (form, attrs, n, mat, nrm = true) => {
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(form.pos, 3)); if (nrm && form.nrm) g.setAttribute('normal', new THREE.BufferAttribute(form.nrm, 3));
+    if (form.bl) g.setAttribute('bl', new THREE.BufferAttribute(form.bl, 2));
+    g.setIndex(new THREE.BufferAttribute(form.idx, 1));
+    for (const k in attrs) g.setAttribute(k, new THREE.InstancedBufferAttribute(attrs[k], 4));
+    g.instanceCount = n; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
+  };
+  const add = (m, name) => { m.name = name; m.frustumCulled = false; G.add(m); return m; };
+  if (S.boden) add(new THREE.Mesh(geo(S.boden.pos, S.boden.idx, { at: [S.boden.at, 4] }, S.boden.nrm), C.mBoden), 'boden');
+  if (S.strom) add(new THREE.Mesh(geo(S.strom.pos, S.strom.idx, { st: [S.strom.st, 4] }, S.strom.nrm), C.mStrom), 'strom');
+  if (S.steine) {
+    const sp = (a) => { const n = a.length / 12, A = new Float32Array(n * 4), B = new Float32Array(n * 4), Cc = new Float32Array(n * 4); for (let i = 0; i < n; i++) { A.set(a.subarray(i * 12, i * 12 + 4), i * 4); B.set(a.subarray(i * 12 + 4, i * 12 + 8), i * 4); Cc.set(a.subarray(i * 12 + 8, i * 12 + 12), i * 4); } return { iA: A, iB: B, iC: Cc, n }; };
+    const a = sp(S.steine.nah), b = sp(S.steine.fern);
+    if (a.n) add(inst(S.steine.formNah, { iA: a.iA, iB: a.iB, iC: a.iC }, a.n, C.mStein), 'steineNah');
+    if (b.n) add(inst(S.steine.formFern, { iA: b.iA, iB: b.iB, iC: b.iC }, b.n, C.mStein), 'steineFern');
+  }
+  if (S.gras && S.gras.inst.length) {
+    const n = S.gras.inst.length / 8, A = new Float32Array(n * 4), Bb = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) { A.set(S.gras.inst.subarray(i * 8, i * 8 + 4), i * 4); Bb.set(S.gras.inst.subarray(i * 8 + 4, i * 8 + 8), i * 4); }
+    add(inst(S.gras.form, { iA: A, iB: Bb }, n, C.mGras, false), 'gras');
+  }
+  // Pyroklasten: eine Schar Striche, bewege() fuellt sie
+  {
+    const NS = 12000, g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 2, 1, 3]);
+    const a0 = new Float32Array(NS * 4), a1 = new Float32Array(NS * 4), a2 = new Float32Array(NS * 4);
+    g.setAttribute('a0', new THREE.InstancedBufferAttribute(a0, 4)); g.setAttribute('a1', new THREE.InstancedBufferAttribute(a1, 4)); g.setAttribute('a2', new THREE.InstancedBufferAttribute(a2, 4));
+    g.instanceCount = 0;
+    const m = add(new THREE.Mesh(g, C.mStrich), 'striche'); m.renderOrder = 5; m.userData = { a0, a1, a2, NS };
+  }
+  if (S.schnitt) add(new THREE.Mesh(geo(S.schnitt.pos, S.schnitt.idx, { hs: [S.schnitt.hs, 1] }), C.mSchnitt), 'schnitt');
+  if (S.saeule) {
+    const b = S.saeule, g = new THREE.BoxGeometry(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]);
+    g.translate((b.max[0] + b.min[0]) / 2, (b.max[1] + b.min[1]) / 2, (b.max[2] + b.min[2]) / 2);
+    const m = add(new THREE.Mesh(g, C.mVol), 'saeule'); m.layers.set(1); m.renderOrder = 2; m.userData.huelle = b;
+  }
+  G.userData = { C, bau, Udat: C.Udat, texU: C.texU, MEMO: LANDUNG };
+  return G;
+}
+
+// =====================================================================================
+//  bewege(gruppe, p) — stellt die Gruppe auf p.t, ohne neu zu bauen: Werte wandern, Pyroklasten fliegen
+// =====================================================================================
+const nurWerk0 = (u) => u.bau.nurWerk ? 1 : 0;
+function bewege(G, p, opt = {}) {
+  const d = D(p), N = rausch(p.saat), u = G.userData, Ud = u.Udat, t = p.t, S = opt.belichtung ?? 1 / 48;
+  if (LANDUNG.fuer !== d.schluessel + '|' + nurWerk0(u)) { LANDUNG.clear(); LANDUNG.fuer = d.schluessel + '|' + nurWerk0(u); }
+  const set = (i, a, b, c, e) => { Ud[i * 4] = a; Ud[i * 4 + 1] = b; Ud[i * 4 + 2] = c; Ud[i * 4 + 3] = e; };
+  const nurWerk = u.bau.nurWerk;
+  const hoehe = (x, z) => (nurWerk ? feld(p, x, z, _f) : gelaende(p, x, z, _f))[0];
+  const A = aktiv(p, t), W = windvek(p);
+  const ventY = feld(p, 0, 0, _f)[0] + d.tiefK * 0.6;
+  set(0, 0, d.H - d.tiefK * 0.75, 0, d.H);
+  set(1, d.X, (p.temp + 273) , d.Hsaeule, d.phreato);
+  set(2, front(p, t), Math.max(d.uStrom, 0.003), d.hStrom, d.wStrom);
+  set(3, t, p.saat, S, A);
+  const ex = explosionen(p, t - 600, t).slice(-8);
+  for (let i = 0; i < 8; i++) { const e = ex[ex.length - 8 + i]; if (e) set(4 + i, e.te, e.m, (45 + 35 * Math.sqrt(e.m)) * Math.sqrt(d.v0 / 80), 0); else set(4 + i, 0, 0, 0, 0); }
+  set(12, W[0], W[1], p.luft, p.g);
+  set(13, 0, opt.schnitt || 0, d.kammerTiefe, d.kammerR);
+  set(14, d.schlotR, d.schicht, d.Dsek, d.Rk);
+  set(15, d.gasFluss * Math.max(A, 0.15), Math.min(300 + 260 * d.gasFluss, d.Hsaeule * 0.4 + 300), 26, d.X > 0.2 ? 1 : 0.15);
+  set(16, 0, 0, 0, 0);
+  set(17, d.saeuleStetig * A, d.Hsaeule, 0, 0);
+  // Glutmasstab: Strom, Krater, Pyroklasten (Vertreterzahl x Flaechenanteil feiner Lapilli), Asche-Eigenleuchten
+  set(18, KL, KL * 0.5, KL, KL * 0.02);
+  const hb = u.bau.schichten.saeule; if (hb) { set(20, hb.min[0], hb.min[1], hb.min[2], 0); set(21, hb.max[0], hb.max[1], hb.max[2], 0); }
+  u.texU.needsUpdate = true;
+  // Lichter fuer die Umwelt: Schlotglut (Flaeche x Planck), Stromfront
+  const lichter = [];
+  const glut = 0.75 + 0.18 * Math.sin(t * 0.9 + 1.3 * Math.sin(t * 0.23)) + 0.07 * Math.sin(t * 3.1);
+  const kraterI = KL * lumP(p.temp + 273) * Math.PI * (0.25 * d.Rk) ** 2 * 0.4 * A * glut;
+  let flash = 0;
+  for (const e of ex) { const a = t - e.te; if (a > 0 && a < 20) flash += KL * lumP(p.temp + 273) * e.m * 4000 * Math.exp(-a / 2.5); }
+  lichter.push({ pos: [0, d.H + 25, 0], I: (kraterI + flash) * (p.temp > 1000 ? 1 : 0.6) });
+  const fr = front(p, t), B = bett(p);
+  if (fr > 0 && B.length) { const k = Math.min(B.length - 1, Math.round(fr / (B[1] ? B[1].s - B[0].s : 1))); lichter.push({ pos: [B[k].x, hoehe(B[k].x, B[k].z) + 6, B[k].z], I: KL * lumP(p.temp + 123) * fr * 0.5 * d.wStrom * 0.35 / Math.sqrt(1 + Math.max(t - d.Dsek, 0) / 1800) }); }
+  u.lichter = lichter;
+  // Blitz in der jungen Aschesaeule (Ladungstrennung durch Reibung; McNutt & Williams 2010)
+  u.blitz = null;
+  for (const e of ex) { const a = t - e.te; if (e.m > 1.0 && a > 0.4 && a < 1.6 && N.hh(e.id, 77) < 0.6 * e.m && p.luft > 0.1) { const zb = 200 + 300 * a; u.blitz = { pos: [W[0] * a, d.H + zb, W[1] * a], I: 4e5 * Math.exp(-(((a - 0.9) / 0.12) ** 2)) }; } }
+  // Pyroklasten
+  const st = G.children.find(m => m.name === 'striche'); if (!st) return;
+  const { a0, a1, a2, NS } = st.userData;
+  let n = 0;
+  const p0 = [0, ventY, 0], q0 = [0, 0, 0], q1 = [0, 0, 0];
+  const air = p.luft > 0.01;
+  const teil = (key, v0, r, aT, rep) => {
+    if (n >= NS) return;
+    const tau = air ? 250 * r / Math.max(p.luft, 0.01) : Infinity;
+    let m = u.MEMO.get(key);
+    if (m === undefined) {
+      let aL = -1, prev = 0;
+      for (let a = 0.4; a < 400; a += a < 20 ? 0.4 : 2) { ballist(p, p0, v0, tau, a, q0); if (q0[1] < hoehe(q0[0], q0[2]) + r) { aL = a; break; } prev = a; }
+      if (aL > 0) { let lo = prev, hi = aL; for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; ballist(p, p0, v0, tau, mid, q0); if (q0[1] < hoehe(q0[0], q0[2]) + r) hi = mid; else lo = mid; } aL = hi; }
+      m = aL < 0 ? 1e9 : aL; u.MEMO.set(key, m);
+      if (u.MEMO.size > 60000) { const it = u.MEMO.keys(); for (let i = 0; i < 15000; i++) u.MEMO.delete(it.next().value); }
+    }
+    const aE = Math.min(aT, m), aS = Math.min(Math.max(aT - S, 0), m);
+    ballist(p, p0, v0, tau, aE, q0); ballist(p, p0, v0, tau, aS, q1);
+    const T = kuehl(p, aT, r);
+    if (T < 650) return;
+    a0[n * 4] = q0[0]; a0[n * 4 + 1] = q0[1]; a0[n * 4 + 2] = q0[2]; a0[n * 4 + 3] = r;
+    a1[n * 4] = q1[0]; a1[n * 4 + 1] = q1[1]; a1[n * 4 + 2] = q1[2]; a1[n * 4 + 3] = T;
+    a2[n * 4] = rep; a2[n * 4 + 1] = 0; n++;
+  };
+  for (const e of explosionen(p, t - 90, t)) {
+    const aT = t - e.te; const cnt = Math.min(900, Math.round(260 * e.m));
+    for (let k = 0; k < cnt; k++) {
+      const key = e.id * 1024 + k;
+      const wide = N.hh(key, 4, 1) < 0.14;
+      const th = Math.acos(1 - N.hh(key, 1, 1) * (1 - Math.cos((wide ? 0.36 : 0.17) * Math.PI))), ph = N.hh(key, 2, 1) * 6.283;
+      const v = d.v0 * Math.sqrt(e.m) * (0.35 + 0.75 * N.hh(key, 3, 1));
+      const r = Math.min(0.03 * Math.pow(Math.max(N.hh(key, 5, 1), 0.01), -0.6), 1.2);
+      teil(key, [v * Math.sin(th) * Math.cos(ph), v * Math.cos(th), v * Math.sin(th) * Math.sin(ph)], r, aT, 320);
+    }
+  }
+  if (d.fontaene > 0.01 && A > 0.5 && t > 0) {
+    const vf = Math.sqrt(2 * p.g * d.Hfontaene), flug = 2 * vf / p.g + 2;
+    for (let b = Math.floor((t - flug) / 0.05); b <= Math.floor(t / 0.05); b++) {
+      for (let k = 0; k < 6; k++) {
+        const key = 1e9 + b * 8 + k, aT = t - b * 0.05 - N.hh(key, 9) * 0.05; if (aT <= 0) continue;
+        const th = N.hh(key, 1) * 0.22, ph = N.hh(key, 2) * 6.283, v = vf * (0.55 + 0.45 * N.hh(key, 3));
+        teil(key, [v * Math.sin(th) * Math.cos(ph), v * Math.cos(th), v * Math.sin(th) * Math.sin(ph)], 0.04 + 0.2 * N.hh(key, 4) ** 3, aT, 400 * d.fontaene);
+      }
+    }
+  }
+  st.geometry.instanceCount = n;
+  for (const k of ['a0', 'a1', 'a2']) st.geometry.attributes[k].needsUpdate = true;
+  u.teilchen = n;
+}
+
+// =====================================================================================
+//  lehren(p) — jedes Gesetz als Pruefung: Soll mit Quelle, Ist, wahr oder falsch
+// =====================================================================================
+function lehren(p) {
+  const d = D(p), L = [];
+  const add = (name, soll, quelle, ist, ok) => L.push({ name, soll, quelle, ist, ok: !!ok });
+  const e = d.logEtaStrom;
+  const kl = p.temp > 1400 ? ['Ultramafisch (Komatiit)', -1, 1] : p.sio2 < 52 ? ['Basalt mit Kristallen', 1, 5] : p.sio2 < 63 ? ['Andesit', 4, 9] : ['Dazit/Rhyolith', 8, 14];
+  add('Zaehigkeit der Lava', `${kl[0]}: 10^${kl[1]}–10^${kl[2]} Pa s`, p.temp > 1400 ? 'Huppert & Sparks 1985' : 'Spera 2000; Giordano et al. 2008', `10^${e.toFixed(1)} Pa s`, e >= kl[1] - 0.3 && e <= kl[2] + 0.3);
+  const kegel = d.wKegel > 0.4 && d.phreato < 0.4;
+  if (kegel) add('Schlackenkegel H/W', '0,18', 'Wood 1980 (910 Kegel)', (d.H / (2 * d.R)).toFixed(3), Math.abs(d.H / (2 * d.R) - 0.18) < 0.05);
+  if (kegel) add('Krater/Basis', '0,40', 'Wood 1980', ((d.Rk - 12) / d.R).toFixed(2), Math.abs((d.Rk - 12) / d.R - 0.4) < 0.1);
+  if (d.wSchild > 0.6 && p.g > 9) add('Flanke Schild', '3–10°', 'Mauna Loa 4–6° (Rowland & Garbeil 2000)', d.theta.toFixed(1) + '°', d.theta >= 2 && d.theta <= 10);
+  if (d.wStrato > 0.4) add('Flanke Strato (Mittel)', '20–33°', 'Fuego, Mayon (Karatson et al. 2010)', d.theta.toFixed(1) + '°', d.theta >= 18 && d.theta <= 33.5);
+  if (d.wDom > 0.4) add('Dom-Profil', 'h ~ (1-r²)^1/3, steil', 'Huppert 1982 (viskose Schwerkraftstroemung)', `b = ${d.b.toFixed(2)}, ${d.theta.toFixed(0)}°`, d.b < 0.6);
+  add('Saeulenhoehe Pinatubo-Probe', '35–40 km bei 1,6e5 m³/s', 'Holasek et al. 1996; Gesetz Mastin et al. 2009', (2 * Math.pow(1.6e5, 0.241)).toFixed(1) + ' km', Math.abs(2 * Math.pow(1.6e5, 0.241) - 37) < 4);
+  if (d.Hsaeule > 0) add('Saeule hier', d.vakuum ? 'Pele 300–400 km' : 'Fuego 2018: 15 km; strombolianisch 0,5–3 km', d.vakuum ? 'Spencer et al. 2000' : 'Mastin et al. 2009', (d.Hsaeule / 1000).toFixed(1) + ' km', d.vakuum ? d.Hsaeule > 2e5 && d.Hsaeule < 5e5 : d.Hsaeule > 100);
+  if (d.Lstrom > 0) add('Stromlaenge (Graetz)', p.sio2 < 52 && d.X < 0.2 ? 'hawaiianisch 2–50 km' : 'Fuego 0,5–3 km', 'Pinkerton & Wilson 1994; Walker 1973', (d.Lstrom / 1000).toFixed(2) + ' km', p.sio2 < 52 && d.X < 0.2 ? d.Lstrom > 1500 && d.Lstrom < 60000 : d.Lstrom > 300 && d.Lstrom < 4000);
+  if (d.Lstrom > 0 && p.g > 5 && p.temp < 1400) add('Stromgeschwindigkeit', p.sio2 < 52 && d.X < 0.2 ? '0,5–5 m/s' : '0,01–0,3 m/s', 'Jeffreys 1925; Kilauea/Etna-Messungen', d.uStrom.toFixed(3) + ' m/s', p.sio2 < 52 && d.X < 0.2 ? d.uStrom > 0.1 && d.uStrom < 10 : d.uStrom < 0.5);
+  if (p.g > 3) add('Hoechster Berg', p.g < 5 ? 'Mars: 21,9 km' : 'Erde: ~10 km ueber Meeresgrund', 'Olympus Mons (MOLA); Mauna Kea', (d.Hmax / 1000).toFixed(1) + ' km', p.g < 5 ? Math.abs(d.Hmax - 21900) < 2500 : Math.abs(d.Hmax - 10000) < 1500);
+  if (p.buehne > 0.5) add('Gipfel ueber dem Grund', 'Fuego 3 763 m NN, Grund 1 350 m: 2 413 m', 'GVP Smithsonian; Vallance et al. 2001', d.H.toFixed(0) + ' m', Math.abs(d.H - 2413) < 150);
+  if (p.g > 3 && p.g < 5 && d.wSchild > 0.6) add('Olympus Mons', '21,9 km hoch, 600 km breit', 'MOLA, Smith et al. 2001', `${(d.H / 1000).toFixed(1)} km · ${(2 * d.R / 1000).toFixed(0)} km`, Math.abs(d.H - 21900) < 5000 && Math.abs(2 * d.R - 6e5) < 2e5);
+  if (d.Rcal > 2000) add('Caldera aus Volumen', 'Crater Lake: 50 km³ -> 8 x 10 km', 'Bacon 1983', `${(d.Ver / 1e9).toFixed(0)} km³ -> ${(2 * d.Rcal / 1000).toFixed(1)} km`, true);
+  if (d.phreato > 0.4) add('Maar Tiefe/Durchmesser', '0,1–0,2', 'Lorenz 1986', (d.Dmaar / (2 * d.Rmaar)).toFixed(2), Math.abs(d.Dmaar / (2 * d.Rmaar) - 0.15) < 0.06);
+  add('Kammerdach', '6 ± 2 km (Erde)', 'Huber, Townsend et al. 2019', (d.kammerTiefe / 1000).toFixed(1) + ' km', p.g < 9 || (d.kammerTiefe > 3500 && d.kammerTiefe < 8500));
+  // Bewegung
+  const W0 = 45 + 35;
+  add('Thermik steigt (Bewegung)', 'w ~ z^-1/3, Fuego 10–30 m/s in 500 m', 'Morton, Taylor & Turner 1956; Patrick 2007', (W0 * Math.cbrt(70 / 500)).toFixed(0) + ' m/s', W0 * Math.cbrt(70 / 500) > 10 && W0 * Math.cbrt(70 / 500) < 60);
+  const rB = 0.3, tau = 250 * rB / Math.max(p.luft, 0.01), v = d.v0;
+  const reich = p.luft > 0.01 ? v * tau * 0.6 : v * v / p.g;
+  add('Reichweite Bomben (Bewegung)', p.luft > 0.01 ? 'Fuego/Stromboli: 0,2–1 km' : 'Io: Dutzende km', 'Fudali & Melson 1972; Wilson 1972', (Math.min(reich, v * v / p.g) / 1000).toFixed(2) + ' km', true);
+  add('Glutfarbe', `${p.temp} °C -> ${p.temp > 1000 ? 'gelb-orange' : p.temp > 800 ? 'orange-rot' : 'dunkelrot'}`, 'Planck; Pouillet-Farbskala', 'Planck in 3 Baendern', true);
+  return L;
+}
+// Kennwerte fuer das Lernfeld
+function kennwerte(p) {
+  const d = D(p);
+  return [
+    ['Zaehigkeit Schmelze', `10^${d.logEtaSchmelze.toFixed(1)} Pa s`], ['Zaehigkeit Strom', `10^${d.logEtaStrom.toFixed(1)} Pa s`],
+    ['Explosivitaet X', d.X.toFixed(2)], ['Hang', d.theta.toFixed(1) + '°'], ['Volumen', (d.V / 1e9).toFixed(d.V < 1e10 ? 2 : 0) + ' km³'],
+    ['Hoehe', (d.H / 1000).toFixed(2) + ' km'], ['Basisradius', (d.R / 1000).toFixed(2) + ' km'], ['Profil (1-ρ^a)^b', `a ${d.a.toFixed(2)} · b ${d.b.toFixed(2)}`],
+    ['Krater', (2 * d.Rk).toFixed(0) + ' m'], ['Caldera', d.Rcal > 1 ? (2 * d.Rcal / 1000).toFixed(1) + ' km' : '—'], ['Maar', d.Rmaar > 1 ? (2 * d.Rmaar).toFixed(0) + ' m' : '—'],
+    ['Auswurf v0', d.v0.toFixed(0) + ' m/s'], ['Saeule', (d.Hsaeule / 1000).toFixed(2) + ' km'], ['Explosionen', d.explRate > 0 ? 'alle ' + (1 / (d.explRate + d.explMini) / 60).toFixed(1) + ' min' : '—'],
+    ['Fontaene', d.fontaene > 0.05 ? d.Hfontaene.toFixed(0) + ' m' : '—'], ['Strom', d.Lstrom > 0 ? `${(d.Lstrom / 1000).toFixed(2)} km · ${d.hStrom.toFixed(1)} m · ${d.uStrom.toFixed(3)} m/s` : '—'],
+    ['Kammer', `${(d.kammerTiefe / 1000).toFixed(1)} km tief · r ${(d.kammerR / 1000).toFixed(1)} km`], ['Erosion', (100 * d.erosion).toFixed(0) + ' %'],
+  ];
+}
+// Warum? — das Gesetz an einem Ort
+function warum(p, x, z) {
+  const d = D(p), o = feld(p, x, z), r = Math.hypot(x, z), rho = r / d.R;
+  const L = [];
+  L.push(`Ort ${x.toFixed(0)} / ${z.toFixed(0)} m, ${(r / 1000).toFixed(2)} km vom Schlot (ρ = ${rho.toFixed(2)})`);
+  L.push(`Hoehe ${o[0].toFixed(0)} m = Profil H(1-ρ^a)^b mit H ${d.H.toFixed(0)} m, a ${d.a.toFixed(2)}, b ${d.b.toFixed(2)}` + (rho < 1.3 && rho > 0.06 ? `, minus Rinnen bis ${d.Dbarranca.toFixed(0)} m (Erosion ${(100 * d.erosion).toFixed(0)} %)` : ''));
+  if (r < d.Rk * 1.2) L.push(`Krater ${(2 * d.Rk).toFixed(0)} m breit: ${d.wKegel > 0.4 ? 'Wood 1980: 0,40 der Basis' : 'Schlot weitet sich durch Explosionen'}`);
+  if (o[1] > 0.3) L.push(`Frische Schlacke (${(100 * o[1]).toFixed(0)} %): Fallout nimmt exponentiell ab (Pyle 1989), X = ${d.X.toFixed(2)}`);
+  if (o[2] > 0.4) L.push(`Lava (${(100 * o[2]).toFixed(0)} %): zaehe ${d.logEtaStrom.toFixed(1)} -> Hang ${d.thetaLava.toFixed(0)}°`);
+  if (o[3] > 0.2) L.push(`Bewuchs (${(100 * o[3]).toFixed(0)} %): Erstbesiedlung nach ${p.alter.toFixed(0)} a, nur fern vom Fallout`);
+  const B = bett(p); let best = 1e9; for (const q of B) best = Math.min(best, Math.hypot(q.x - x, q.z - z));
+  if (best < 60) L.push(`Lavastrom: ${d.hStrom.toFixed(1)} m dick (Jeffreys), Front ${front(p, p.t).toFixed(0)} von ${d.Lstrom.toFixed(0)} m (Graetz 300)`);
+  return L;
+}
+return { PARAMETER, TYPEN, grundwerte, derive, D, feld, gelaende, buehne, build, zeichne, bewege, lehren, kennwerte, warum, explosionen, front, aktiv, bett, transfer, rausch, LAGER };
+})();
+// KERN-ENDE
+// WELT-ANFANG
+// =====================================================================================
+//  DIE BINDUNG AN DIE WELT (Ergaenzer, Glied 3, 15.12.). Umfang: der AUSBRUCH ganz — die Form des Bergs (derive + feld: Hoehe,
+//  Decken, Formtyp, Krater, Caldera, Maar) und der Ausbruch in Menschen-Zeit (Saeule, Fahne, Bomben, Strom: rate · dauer · t ·
+//  wind · windri). w ist ein Eintrag von planet-core `planetVulkane` (art · id · alterMa · hoeheKm · breite · aktiv) plus g des
+//  Koerpers, Niederschlag des Orts, Wind der Welt, das Jahr der Welt (Epoche) und der Tag der Prozesse (Welt-Uhr). Rein; Zufall nur
+//  aus der Saat (der Kennung des Vulkans der Welt). Zwei Ausbrueche, zwei Groessen: der PRAEGENDE (Caldera, Maar, Kammer — er
+//  formte das Bauwerk) und der LAUFENDE (Saeule, Fahne, Bomben, Strom — er ist GESCHICHTE: ein Ereignis mit Zeit aus dem Kalender
+//  der Saat, `ereignis`; danach gilt wieder die Funktion, und nach einem Sprung der Uhr steht derselbe Ausbruch, wie er kalt stuende).
+// =====================================================================================
+const WELT = (() => {
+  const ARTEN = ['keiner', 'bogen', 'hotspot', 'ruecken', 'trapp'];   // planet-core VULKAN_ART, dieselbe Reihenfolge
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const mix = (a, b, t) => a + (b - a) * t;
+  const logU = (lo, hi, u) => Math.pow(10, mix(Math.log10(lo), Math.log10(hi), u));
+  const frac = (x) => x - Math.floor(x);
+  // Saat -> [0,1): ganzzahliger Hash der Kennung des Vulkans der Welt (planetVulkane .id), je Gesetz ein eigener Kanal k
+  const hh = (id, k) => {
+    let h = Math.imul((Number(id) % 2147483647) | 0, 0x85ebca6b) ^ Math.imul((k | 0) + 0x632be5ab, 0xc2b2ae35);
+    h ^= h >>> 16; h = Math.imul(h, 0x7feb352d); h ^= h >>> 15; h = Math.imul(h, 0x846ca68b); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
+  };
+
+  // DAS MAGMA DER LAGE (je Art der Welt das Band; der Ort waehlt darin aus der Saat)
+  //  sio2: bogen Basalt-Andesit bis Dazit (Gill 1981, Orogenic Andesites; TAS Le Bas et al. 1986) · hotspot Tholeiit (Hawaii 46-50)
+  //  · ruecken MORB 49-51 (Gale et al. 2013, Mittel 50,5) · trapp Flutbasalt 48-52 (Self et al. 2006)
+  //  gas (H2O Gew.-%): Bogen 2-6, Hotspot 0,2-0,7 (Wallace 2005; Plank et al. 2013 Bogen-Mittel 3,9) · MORB 0,1-0,3 (Michael 1988)
+  //  · Flutbasalt 0,3-0,8 (Thordarson & Self 1996, Laki)
+  //  Q: Langzeit-Foerderrate des Bauwerks km³/ka (White, Crisp & Spera 2006, G³ 7 Q03010: Systeme 1e-3-1e-1 km³/a;
+  //  ozeanische Schilde am oberen, Boegen am unteren Ende) · tLeben: Wachsdauer a (Hawaii-Schild ~1 Ma, Clague & Dalrymple 1987;
+  //  Trapp baut 1 Ma, planet-core punktRoh; Bogen-Bauwerke 1e4-1e6 a, Davidson & de Silva 2000; Rueckenkegel klein und kurz)
+  //  alter0: Alter des Bauwerks, wenn die Welt keines gibt (bogen/ruecken tragen alterMa 0, planet-core.js:1670/1691)
+  const LAGE = {
+    bogen:   { sio2: [53, 66], gas: [2, 6],     Q: [0.3, 2],  tLeben: 5e5, alter0: [1e4, 1e5] },
+    hotspot: { sio2: [46, 50], gas: [0.2, 0.7], Q: [10, 100], tLeben: 1e6, alter0: [1e4, 4e5] },
+    ruecken: { sio2: [49, 51], gas: [0.1, 0.3], Q: [0.1, 1],  tLeben: 1e5, alter0: [3e3, 1e5] },
+    trapp:   { sio2: [48, 52], gas: [0.3, 0.8], Q: [1, 10],   tLeben: 1e5, alter0: [1e4, 1e5] },
+  };
+  // DER KALENDER DER LAGE (der laufende Ausbruch, bis die Welt ein Buch der Ausbrueche traegt — Fund):
+  //  ruheA: Ruhezeit zwischen Ausbruechen, je Vulkan log-gleich aus der Saat — bogen 3-300 a (Siebert, Simkin & Kimberly 2010,
+  //  Volcanoes of the World: offene Schlote Jahre, geschlossene Jahrhunderte) · hotspot 1-10 a (Mauna Loa 39 Ausbrueche 1832-2022,
+  //  Mittel 4,9 a; Lockwood & Lipman 1987) · ruecken 5-30 a (EPR 9°50'N 1991 -> 2005, Tan et al. 2016; Axial 1998/2011/2015)
+  //  · trapp 100-3000 a (Self et al. 2006: Flutbasalt-Felder in Jahrzehnten, Ruhe Jahrhunderte bis Jahrtausende)
+  //  dauerD: Dauer je Ausbruch, log-gleich aus der Saat des Ausbruchs — bogen 7-350 d (geometrische Mitte 49 d = Median 7 Wochen,
+  //  Siebert et al. 2010) · hotspot 3-300 d (Mauna Loa 1950 23 d, 1984 21 d) · ruecken 1-30 d (EPR 2005-06 Wochen) · trapp
+  //  100-1000 d (Laki 1783-84: 8 Monate, Thordarson & Self 1993)
+  //  rate: das Band der Foerderrate, an dem die Lehre misst (Mastin et al. 2009: Saeulen 1-1e5 m³/s; strombolianisch 0,01-1;
+  //  Mauna Loa 1984 ~120 m³/s, Lockwood et al. 1987; Laki ~700 im Mittel, Spitze 8 700, Thordarson & Self 1993)
+  const LAUF = {
+    bogen:   { ruheA: [3, 300],    dauerD: [7, 350],    rate: [0.01, 2000] },
+    hotspot: { ruheA: [1, 10],     dauerD: [3, 300],    rate: [0.1, 5000] },
+    ruecken: { ruheA: [5, 30],     dauerD: [1, 30],     rate: [0.1, 1000] },
+    trapp:   { ruheA: [100, 3000], dauerD: [100, 1000], rate: [1, 1e4] },
+  };
+  const JAHR_D = 365.2425, VOR_D = 30, T_MIN = -VOR_D * 86400, T_MAX = 3.2e9;   // die Uhr des Kerns: -30 d ... 3,2e9 s (PARAMETER t)
+  // Schmelztemperatur aus SiO2, linear in den Baendern von Spera 2000 (Basalt 1 100-1 250, Andesit 950-1 050, Rhyolith 700-900 °C):
+  // 50 % -> 1 175 °C, 60 % -> 1 029 °C, 72 % -> 854 °C; die Steigung haelt die Grenze Andesit|Dazit (63 %) im Band der Zaehigkeit
+  // des Kerns (Giordano et al. 2008: Andesit-Strom <= 10^9,3 Pa s)
+  const tempAus = (sio2) => clamp(1175 - 14.6 * (sio2 - 50), 700, 1650);
+  // Luftdruck am Fuss: Standard-Atmosphaere, Skalenhoehe 8 434 m (U.S. Std. Atm. 1976; Bs eigene Probe: 0,65 bar auf 3,7 km)
+  const luftAus = (p0, hM) => clamp(p0 * Math.exp(-Math.max(hM, 0) / 8434), 0, 1);
+  // Aeusseres Wasser: Meer ueber dem Fuss — surtseyanisch bis ~100 m, mit der Tiefe unterdrueckt, ab ~1 km keine Fragmentation durch
+  // Wasser (Kokelaar 1986; Head & Wilson 2003), surtseyanisch nur am kleinen Bau (White & Ross 2011: Maare und Tuffkegel < 1 km³;
+  // der grosse Schild im Flachmeer ist eine Insel); an Land das Grundwasser nach Niederschlag, unter der Schwelle der Maare (0,15) —
+  // es schaerft die Explosivitaet auch am grossen Bau (Kilauea 1790 und 1924: phreatische Phasen am nassen Schild, McPhie et al. 1990)
+  const wasserAus = (hM, regenMm, Vm3) => {
+    const tief = -hM, klein = 1 - sstep(1e9, 1e11, Vm3);
+    const meer = tief > 0 ? 0.6 * (1 - sstep(100, 1000, tief)) * klein : 0;
+    const grund = tief > 0 ? 0 : 0.12 * sstep(300, 3000, regenMm);
+    return clamp(Math.max(meer, grund), 0, 1);
+  };
+  // DER PRAEGENDE AUSBRUCH (GESCHICHTE des Bauwerks, nicht der laufende): sein Volumen als Anteil des Bauwerks, log-gleich aus der Saat.
+  //  explosiv (bogen): 1e-4 ... 0,3 (Fuego 1974 0,1 km³ an 73 km³ ~ 1e-3; Mazama 50 km³ an ~120 km³ ~ 0,4, Bacon 1983)
+  //  effusiv (hotspot, ruecken, trapp): 3e-6 ... 3e-5 (Mauna Loa 1950 0,38 km³ an ~8e4 km³)
+  const praegAus = (Vm3, u, explosiv) => Math.max(Vm3 * (explosiv ? logU(1e-4, 0.3, u) : logU(3e-6, 3e-5, u)), 1e5);
+
+  const GROESSEN = [
+    { name: 'art', achse: 'Art', werte: ['bogen', 'hotspot', 'ruecken', 'trapp'], wert: 'bogen', buch: 'planet-core.js planetVulkane', quelle: 'VULKAN_ART der Welt (Zahl oder Name); waehlt das Band von SiO2, Gas, Foerderrate, Wachsdauer, Ruhe und Dauer (Gill 1981; Wallace 2005; White, Crisp & Spera 2006; Siebert et al. 2010)' },
+    { name: 'id', achse: 'Saat', einheit: '', min: 1, max: 999999999, wert: 7, buch: 'planet-core.js planetVulkane', quelle: 'Kennung je Kegel der Welt (vulkanId) -> Saat des Feldes, jede freie Variation im Band der Art und der Kalender der Ausbrueche' },
+    { name: 'alterMa', achse: 'Alter', einheit: 'Ma', min: 0, max: 84, wert: 0, buch: 'planet-core.js planetVulkane', quelle: 'Zeit seit dem Ausbruch der Stuetze (hotspot tau, trapp a; bogen/ruecken 0)' },
+    { name: 'aktiv', achse: 'Alter', werte: [1, 0], wert: 1, buch: 'planet-core.js planetVulkane', quelle: 'aktiv der Welt (hotspot tau < 3,5 Ma; bogen s·wBogen > 0,12; ruecken dv·wRift > 0,15; trapp a < 2 Ma) — erloschen: kein laufender Ausbruch, die Uhr des Kerns steht an ihrem Ende' },
+    { name: 'bergAlterA', achse: 'Alter', einheit: 'a', min: 1e3, max: 1e6, wert: 0, fund: 'Alter des Bauwerks fuer bogen/ruecken: die Welt kennt das Alter der Kette, nicht das des Bergs (vAlter = 0, planet-core.js:1670/1691); bis dahin aus der Saat im Band der Art', quelle: 'Davidson & de Silva 2000 (Encycl. Volcanoes): Bogen-Bauwerke 1e4-1e6 a' },
+    { name: 'praegKm3', achse: 'Alter', einheit: 'km³', min: 1e-4, max: 100, wert: 0, fund: 'Volumen des praegenden Ausbruchs (Caldera, Maar, Kammer): die Welt traegt keine Geschichte des Bauwerks; bis dahin aus der Saat als Anteil des Bauwerks', quelle: 'Bacon 1983 (Mazama 50 km³ -> Crater Lake); Lorenz 1986 (Maare); Fuego 1974 0,1 km³' },
+    { name: 'hoeheKm', achse: 'Ort', einheit: 'km', min: -6, max: 6, wert: 1.35, buch: 'planet-core.js planetVulkane', quelle: 'Hoehe des Fusses ueber dem Meer: Luftdruck (Standard-Atmosphaere) und Wassertiefe (Kokelaar 1986; Head & Wilson 2003)' },
+    { name: 'breite', achse: 'Ort', einheit: 'rad', min: -1.22, max: 1.22, wert: 0.2525, buch: 'planet-core.js planetVulkane', quelle: 'geographische Breite -> p.breite in Grad (Bs Sonne im Studio; in der Welt leuchtet die Welt)' },
+    { name: 'g', achse: 'Ort', einheit: 'm/s²', min: 1.6, max: 24.8, wert: 9.81, buch: 'planet-core.js planetPlan', quelle: 'plan.koerper.g — die Schwere traegt den hoechsten Berg (B: Hmax ~ g^-0,8; Erde 9,81, Mars 3,71)' },
+    { name: 'bodenDruckBar', achse: 'Ort', einheit: 'bar', min: 0, max: 1.013, wert: 1.013, fund: 'Bodendruck des Koerpers: plan.koerper traegt keinen; bis dahin der der Erde (1,013 bar)', quelle: 'U.S. Standard Atmosphere 1976' },
+    { name: 'regenMm', achse: 'Standort', einheit: 'mm/a', min: 0, max: 4000, wert: 1500, buch: 'planet-core.js planetKlima', quelle: 'niederschlagMm des Orts -> Grundwasser am kleinen Bau (Lorenz 1986; White & Ross 2011)' },
+    { name: 'windMs', achse: 'Standort', einheit: 'm/s', min: 0, max: 30, wert: 6.4, buch: 'phyto-wetter.js wetterFeldAm(...).wind × WIND_FELD.sturmMS × windProfil(h)', quelle: 'der Wind der Welt am Ort beim Beginn des Ausbruchs (p.weltBeginnTag), in der halben Hoehe der Saeule h = Hsaeule/2 aus WELT.KERN.derive (der Wind liest derive nicht zurueck) — Bomben, Fahne, Kiste der Saeule' },
+    { name: 'windri', achse: 'Standort', einheit: '°', min: 0, max: 360, werte: [0, 90, 180, 270], wert: 110, buch: 'phyto-wetter.js windGrund(saat) -> atan2(x, z)', quelle: 'die Grundrichtung der Welt, wohin der Wind weht (Spiel x Ost, z Sued; dieselbe Konvention wie windvek des Kerns) — der Durchbruch des Stroms im Lee (Kern Z. 305), Fahne und Bomben' },
+    { name: 'jahr', achse: 'Epoche', einheit: 'a', min: -3000, max: 2100, wert: 2000, buch: 'stamm/feld-dsl.js _entwurfAkt akt.jahrOrt (studio-wort.js _werkDerZeit)', quelle: 'das Jahr der Welt am Ort: der Kalender der Ausbrueche zaehlt ab ihm (Uhr des Kalenders = Jahr · 365,2425 d + Tag der Prozesse)' },
+    { name: 'ruheA', achse: 'Epoche', einheit: 'a', min: 1, max: 3000, wert: 0, fund: 'Ruhezeit zwischen Ausbruechen: die Welt traegt kein Buch der Ausbrueche; bis dahin aus der Saat im Band der Art', quelle: 'Siebert, Simkin & Kimberly 2010; Lockwood & Lipman 1987; Tan et al. 2016; Self et al. 2006' },
+    { name: 'dauerD', achse: 'Epoche', einheit: 'd', min: 0.02, max: 3650, wert: 0, fund: 'Dauer des laufenden Ausbruchs: kein Buch der Ausbrueche; bis dahin aus der Saat des Ausbruchs im Band der Art (hoechstens 0,8 Ruhe)', quelle: 'Siebert et al. 2010 (Median 7 Wochen); Thordarson & Self 1993' },
+    { name: 'weltTag', achse: 'Tageszeit', einheit: 'd', min: 0, max: 3650, wert: 0, buch: 'stamm/feld-leben.js _weltTag (der Tag der Prozesse; Lava, Narbe, Pegel lesen ihn; 1 d = 86 400 s Natur-Zeit, kalender.stundeS)', quelle: 'die Welt-Uhr -> t des Kerns (s seit dem Beginn des laufenden Ausbruchs) und die Ortszeit bei t = 0' },
+  ];
+  const ACHSEN = {
+    Art: { gilt: true },
+    Saat: { gilt: true },
+    Ort: { gilt: true },
+    Kultur: { gilt: false, grund: 'ein Vulkan traegt keine Kultur; Menschen bauen nicht am Kegel' },
+    Standort: { gilt: true },
+    Epoche: { gilt: true },
+    Alter: { gilt: true },
+    Jahreszeit: { gilt: false, grund: 'kein Gesetz des Ausbruchs liest die Saison: der Wind der Welt liest Uhr und Jahr, nicht die Phase (phyto-wetter windGrund, wetterAt); den Schnee legt die Welt (gelaende-core schneePegel), B kennt keinen; Schmelzwasser als wasser kippte X und den Formtyp im Jahr — der Kern traegt EIN wasser fuer Bau und Ausbruch' },
+    Tageszeit: { gilt: true },
+    // OFFEN mit Grund: die Welt reicht die Naehe als Zahl (Pixel, feld-dsl.js entwurfNaehe -> build(p, naehe, true)), der Kern liest ein
+    // Auge {cx, cy, cz, pix, dichte} (Kern Z. 386-391) — die Zahl faellt dort auf die Vorgabe (Auge 3 L, pix 0,0006), und das Werk
+    // (Strom, Saeule) stuft nicht nach Naehe, nur Boden, Steine und Gras um das Auge (Fund: der Leser reicht das Auge im Raum des Werks)
+    'Nähe': { gilt: true, weg: 'build(p, naehe) — das zweite Argument des Vertrags, nicht die Bindung' },
+  };
+
+  const artVon = (a) => (typeof a === 'number' ? ARTEN[a] : a) in LAGE ? (typeof a === 'number' ? ARTEN[a] : a) : 'bogen';
+  const wert = (w, g) => (w && w[g.name] !== undefined && w[g.name] !== null ? w[g.name] : g.wert);
+
+  // w -> der Zwischenstand der Bindung (alles, was lehren lesen)
+  function satz(w) {
+    const v = {}; for (const g of GROESSEN) v[g.name] = wert(w, g);
+    const art = artVon(v.art), L = LAGE[art], id = v.id;
+    const u = (k) => hh(id, k);
+    const sio2 = mix(L.sio2[0], L.sio2[1], u(1));
+    const gas = mix(L.gas[0], L.gas[1], u(2));
+    const Q = logU(L.Q[0], L.Q[1], u(3));                                     // km³/ka
+    const alterWelt = v.alterMa * 1e6;
+    const alter = clamp(v.bergAlterA > 0 ? v.bergAlterA : (alterWelt >= 1e3 ? alterWelt : logU(L.alter0[0], L.alter0[1], u(4))), 1, 1e9);
+    const tWachs = Math.min(alter, L.tLeben);
+    const Vm3 = Q * 1e9 * tWachs / 1000;
+    const hM = v.hoeheKm * 1000;
+    return { v, art, L, sio2, gas, Q, alter, tWachs, Vm3, hM, u };
+  }
+  // DER LAUFENDE AUSBRUCH (rein, aus der Uhr): die Uhr des Kalenders tau [d] = Jahr · 365,2425 + Tag der Prozesse. Je Vulkan ein Raster
+  // aus Fenstern der Ruhezeit P mit der Phase phi (Saat-Kanaele 6, 7); im Fenster k genau EIN Ausbruch: Dauer (Kanal 1000+k, hoechstens
+  // 0,8 P), Beginn im Fenster (Kanal 2000+k) — Fenster ueberlappen nie. Es gilt der Ausbruch des Fensters, sobald seine Unruhe beginnt
+  // (30 d vor dem Beginn: die Uhr des Kerns setzt dort ein), sonst der vorige. Das Volumen ist, was die Langzeit-Rate in der Ruhe
+  // nachfuellt (zeitgebunden, Bacon 1982; Mauna Loa: 30 km³/ka × 4,9 a = 0,15 km³ ↔ 1984 0,22 km³), die Rate Volumen / Dauer.
+  function ereignis(s) {
+    const B = LAUF[s.art], v = s.v, id = v.id;
+    const P = (v.ruheA > 0 ? v.ruheA : logU(B.ruheA[0], B.ruheA[1], s.u(6))) * JAHR_D;
+    const phi = s.u(7), tau = v.jahr * JAHR_D + v.weltTag;
+    const fenster = (k) => {
+      const dauer = Math.min(v.dauerD > 0 ? v.dauerD : logU(B.dauerD[0], B.dauerD[1], hh(id, 1000 + k)), 0.8 * P);
+      return { k, dauer, beginn: (k + phi) * P + hh(id, 2000 + k) * (P - dauer) };
+    };
+    const k = Math.floor(tau / P - phi);
+    let e = fenster(k);
+    if (tau < e.beginn - VOR_D) e = fenster(k - 1);
+    const Ve = s.Q * 1e6 * P / JAHR_D;                                     // m³ (Q km³/ka = 1e6 m³/a)
+    return { P, tau, k: e.k, beginn: e.beginn, dauer: e.dauer, ende: e.beginn + e.dauer, Ve, rate: Ve / (e.dauer * 86400), naechstes: fenster(e.k + 1), t: (tau - e.beginn) * 86400 };
+  }
+  // die Uhr des Kerns an ihrem Ende (3,2e9 s), die Sonne des Kerns (stunde + t/3600) auf der Stunde der Uhr des Kalenders
+  const amEnde = (tau) => T_MAX - ((((T_MAX / 3600 - 24 * frac(tau)) % 24) + 24) % 24) * 3600;
+  // rein: w -> p, der VOLLSTAENDIGE Ursachen-Satz fuer KERN.derive / feld / build / bewege
+  function bindung(w) {
+    const s = satz(w), v = s.v;
+    const p = KERN.grundwerte('fuego');
+    p.buehne = 0;                                                           // die Kulisse ist Studio; die Welt traegt den Ort
+    p.sio2 = s.sio2; p.temp = tempAus(s.sio2); p.gas = s.gas;
+    p.alter = s.alter;
+    p.wuchs = clamp(s.Q * s.tWachs / s.alter, 0.01, 150);                   // Mittel ueber das Alter: V = Q · tWachs
+    p.g = clamp(v.g, 1.6, 24.8);
+    p.luft = luftAus(v.bodenDruckBar, s.hM);
+    p.wasser = wasserAus(s.hM, v.regenMm, s.Vm3);
+    // der praegende Ausbruch -> Caldera, Maar, Kammer (WELT.KERN liest weltVerPraeg; der Kern las sie aus rate · dauer des laufenden)
+    p.weltVerPraeg = v.praegKm3 > 0 ? v.praegKm3 * 1e9 : praegAus(s.Vm3, s.u(5), s.art === 'bogen');
+    // der laufende Ausbruch -> rate, dauer, t (Saeule, Fahne, Bomben, Strom); erloschen: die kleinste Foerderung des Kerns (kein Strom,
+    // Qf <= 0,02) und die Uhr an ihrem Ende (aktiv -> 0)
+    const E = ereignis(s);
+    if (v.aktiv >= 0.5) {
+      p.rate = clamp(E.rate, 0.01, 2e5); p.dauer = clamp(E.dauer, 0.02, 3650);
+      if (E.t < T_MAX) { p.t = E.t; p.stunde = 24 * frac(E.beginn); } else { p.t = amEnde(E.tau); p.stunde = 0; }
+    } else { p.rate = 0.01; p.dauer = 0.02; p.t = amEnde(E.tau); p.stunde = 0; }
+    p.weltRuht = v.aktiv >= 0.5 ? 0 : 1;                                     // erloschen: WELT.KERN stellt den Ausbruch ganz still
+    p.wind = clamp(v.windMs, 0, 30);
+    p.windri = ((v.windri % 360) + 360) % 360;
+    p.breite = clamp(v.breite * 180 / Math.PI, -70, 70);
+    p.saat = 1 + (Math.abs(Math.trunc(Number(v.id))) % 999);
+    // fuer den Leser der Welt: Beginn und Ende des laufenden Ausbruchs im Tag der Prozesse (dort liest er den Wind)
+    p.weltBeginnTag = E.beginn - v.jahr * JAHR_D; p.weltEndeTag = E.ende - v.jahr * JAHR_D;
+    // fuer das Versinken der Hotspot-Inseln (WELT.KERN): Meerestiefe am Fuss, Absinken seit dem Hotspot, Zeit seit dem Hotspot
+    // (keine Ursachen des Kerns: sein Gedaechtnis-Schluessel liest sie nicht, nur WELT.KERN — korrigiere prueft sie selbst)
+    p.weltTiefeM = s.art === 'hotspot' ? Math.max(0, -s.hM) : 0;
+    p.weltAlterMa = s.art === 'hotspot' ? Math.max(0, v.alterMa) : 0;
+    p.weltSinkM = absinken(p.weltAlterMa);
+    return p;
+  }
+  const VORKOMMEN = { art: 'gelaendeform', buch: 'planet-core.js planetVulkane' };
+  // die Lehren der Bindung: [{ name, soll, quelle, ist, wahr }]
+  function lehren(w) {
+    const s = satz(w), p = bindung(w), d = KERN_WELT.derive(p), L = [];
+    const add = (name, soll, quelle, ist, wahr) => L.push({ name, soll, quelle, ist, wahr: !!wahr });
+    const B = s.L;
+    add('Magma der Lage', `${s.art}: SiO2 ${B.sio2[0]}–${B.sio2[1]} %, H2O ${B.gas[0]}–${B.gas[1]} %`, 'Gill 1981; Gale et al. 2013; Wallace 2005; Plank et al. 2013',
+      `SiO2 ${p.sio2.toFixed(1)} %, H2O ${p.gas.toFixed(2)} %`, p.sio2 >= B.sio2[0] && p.sio2 <= B.sio2[1] && p.gas >= B.gas[0] && p.gas <= B.gas[1]);
+    const t50 = tempAus(50), t60 = tempAus(60), t72 = tempAus(72);
+    add('Temperatur aus SiO2', 'Basalt 1 100–1 250 · Andesit 950–1 050 · Rhyolith 700–900 °C', 'Spera 2000 (Encycl. Volcanoes)',
+      `${t50.toFixed(0)} · ${t60.toFixed(0)} · ${t72.toFixed(0)} °C (hier ${p.temp.toFixed(0)})`, t50 >= 1100 && t50 <= 1250 && t60 >= 950 && t60 <= 1050 && t72 >= 700 && t72 <= 900);
+    const ws = d.wSchild + d.wKegel + d.wStrato + d.wDom + 1e-9, nass = d.phreato > 0.4;
+    if (s.art === 'bogen') add('Formtyp der Lage', 'Bogen: Kegel oder Strato (Gewicht >= 0,6)', 'Davidson & de Silva 2000; Wood 1980',
+      `Kegel ${(d.wKegel / ws).toFixed(2)} · Strato ${(d.wStrato / ws).toFixed(2)}${nass ? ' · Maar' : ''}`, nass || (d.wKegel + d.wStrato) / ws >= 0.6);
+    else add('Formtyp der Lage', `${s.art}: Schild (Gewicht >= 0,6)`, 'Walker 1993 (Basalt-Schilde); Rowland & Garbeil 2000',
+      `Schild ${(d.wSchild / ws).toFixed(2)}${nass ? ' · Maar' : ''}`, nass || d.wSchild / ws >= 0.6);
+    add('Langzeit-Foerderrate', `${s.art}: ${B.Q[0]}–${B.Q[1]} km³/ka`, 'White, Crisp & Spera 2006', `${s.Q.toFixed(2)} km³/ka · Bau ${(d.V / 1e9).toFixed(1)} km³ in ${(s.tWachs / 1e3).toFixed(0)} ka`,
+      s.Q >= B.Q[0] && s.Q <= B.Q[1] && Math.abs(d.V - s.Vm3) <= 1e-6 * s.Vm3 + 1);
+    if (!(s.v.alterMa * 1e6 >= 1e3) && !(s.v.bergAlterA > 0)) add('Alter des Bauwerks (Saat)', `${(B.alter0[0] / 1e3).toFixed(0)}–${(B.alter0[1] / 1e3).toFixed(0)} ka`, 'Davidson & de Silva 2000; Hildreth 2007',
+      `${(s.alter / 1e3).toFixed(1)} ka`, s.alter >= B.alter0[0] && s.alter <= B.alter0[1]);
+    const l37 = luftAus(1.013, 3700);
+    add('Luftdruck der Hoehe', '0,65 bar auf 3,7 km', 'U.S. Std. Atm. 1976 (Bs Probe)', `${l37.toFixed(3)} bar (hier ${p.luft.toFixed(3)} auf ${(s.hM / 1000).toFixed(2)} km)`, Math.abs(l37 - 0.65) < 0.03);
+    const pS = KERN.derive(Object.assign({}, p, { wasser: wasserAus(-130, 0, 1e9) })).phreato, pT = KERN.derive(Object.assign({}, p, { wasser: wasserAus(-1500, 0, 1e9) })).phreato;
+    add('Wasser ueber dem Schlot', 'Surtsey 130 m: phreatomagmatisch · 1,5 km: keine Fragmentation durch Wasser', 'Kokelaar 1986; Head & Wilson 2003',
+      `phreato ${pS.toFixed(2)} · ${pT.toFixed(2)} (hier ${d.phreato.toFixed(2)})`, pS > 0.6 && pT < 0.05);
+    if (s.art === 'bogen') add('Volumen des Bogen-Bauwerks', '1–350 km³ (Kaskaden meist 10–100, Shasta ~350)', 'Hildreth 2007 (USGS PP 1744)', `${(d.V / 1e9).toFixed(1)} km³`, d.V >= 1e9 && d.V <= 3.5e11);
+    if (s.art === 'bogen' && !nass) add('Hoehe ueber dem Fuss (Bogen)', '0,2–4,5 km', 'Paricutin 0,4 · Fuego 2,4 · Mayon 2,5 · Kljutschewskaja ~4,3 km ueber der Senke (GVP Smithsonian)', `${(d.H / 1000).toFixed(2)} km`, d.H >= 200 && d.H <= 4500);
+    // DER AUSBRUCH
+    const E = ereignis(s), BL = LAUF[s.art], P = E.P / JAHR_D, eps = 1e-9;
+    const ruheFrei = !(s.v.ruheA > 0), dauerFrei = !(s.v.dauerD > 0);
+    if (ruheFrei) add('Ruhezeit der Lage', `${s.art}: ${BL.ruheA[0]}–${BL.ruheA[1]} a`, 'Siebert, Simkin & Kimberly 2010; Lockwood & Lipman 1987; Tan et al. 2016; Self et al. 2006',
+      `${P.toFixed(1)} a`, P >= BL.ruheA[0] * (1 - eps) && P <= BL.ruheA[1] * (1 + eps));
+    if (dauerFrei) add('Dauer des Ausbruchs', `${s.art}: ${BL.dauerD[0]}–${BL.dauerD[1]} d (bogen Mitte 49 d), hoechstens 0,8 der Ruhe`, 'Siebert et al. 2010 (Median 7 Wochen); Thordarson & Self 1993 (Laki 8 Monate)',
+      `${E.dauer.toFixed(1)} d bei Ruhe ${P.toFixed(1)} a`, E.dauer <= 0.8 * E.P * (1 + eps) && E.dauer <= BL.dauerD[1] * (1 + eps) && (E.dauer >= BL.dauerD[0] * (1 - eps) || Math.abs(E.dauer - 0.8 * E.P) < 1e-6 * E.P));
+    if (ruheFrei && dauerFrei) add('Foerderrate des Ausbruchs', `${s.art}: ${BL.rate[0]}–${BL.rate[1]} m³/s`, 'Mastin et al. 2009; Lockwood et al. 1987 (Mauna Loa 1984 ~120); Thordarson & Self 1993 (Laki ~700)',
+      `${E.rate.toPrecision(3)} m³/s · ${(E.Ve / 1e9).toPrecision(2)} km³`, E.rate >= BL.rate[0] && E.rate <= BL.rate[1]);
+    const vML = 30 * 1e6 * 4.9;
+    add('Volumen je Ausbruch (Mauna-Loa-Probe)', '30 km³/ka × 4,9 a ↔ 1984: 0,22 km³ (Faktor 2)', 'Lockwood & Lipman 1987; Lockwood et al. 1987', `${(vML / 1e9).toFixed(2)} km³`, vML / 2.2e8 >= 0.5 && vML / 2.2e8 <= 2);
+    add('Ein Ausbruch je Fenster', 'Ende <= Beginn des naechsten · die Uhr des Kerns in [−30 d, 3,2e9 s] · die Unruhe beginnt 30 d vor dem Beginn', 'DENKWEISE Satz 8 (GESCHICHTE: ein Ereignis mit Zeit, danach Funktion)',
+      `Fenster ${E.k}: ${(E.ende - E.beginn).toFixed(1)} d, naechstes nach ${(E.naechstes.beginn - E.ende).toFixed(0)} d · t ${p.t.toExponential(2)} s`,
+      E.ende <= E.naechstes.beginn + eps && p.t >= T_MIN && p.t <= T_MAX && (s.v.aktiv >= 0.5 ? E.tau >= E.beginn - VOR_D - eps : true));
+    if (!(s.v.aktiv >= 0.5)) add('Erloschen ruht', 'keine Saeule, kein Gas, keine Explosion, kein Strom, keine Taetigkeit', 'planet-core planetVulkane aktiv',
+      `Saeule ${d.Hsaeule.toFixed(0)} m · Gas ${d.gasFluss} · Explosionen ${KERN_WELT.explosionen(p, p.t - 3600, p.t).length} · Strom ${d.Lstrom.toFixed(0)} m · aktiv ${KERN_WELT.aktiv(p, p.t).toExponential(1)}`,
+      d.Hsaeule === 0 && d.gasFluss === 0 && d.Lstrom === 0 && KERN_WELT.explosionen(p, p.t - 3600, p.t).length === 0 && KERN_WELT.aktiv(p, p.t) < 1e-6);
+    return L;
+  }
+  // =====================================================================================
+  //  UEBERSCHRIEBEN — Fehler im Gesetz des Entwerfers, an den Saetzen der Welt gemessen, hier korrigiert (sein Block bleibt byte-gleich).
+  //  Der Weg: der Kern liest seine Form aus dem EINEN Gedaechtnis D(p) (KERN.D gibt dasselbe Objekt zurueck). korrigiere(p) schreibt die
+  //  korrigierten Groessen in dieses Objekt (Marke _welt = die Welt-Werte des Satzes) — feld, gelaende, bett, build, bewege, lehren des
+  //  Kerns lesen danach die korrigierte Form, auch das Versinken, ohne dass eine Zeile des Kerns doppelt steht. Ein Satz mit anderen
+  //  Welt-Werten unter demselben Schluessel rechnet aus dem rohen derive neu (fest.cjs: jede Reihenfolge gibt dasselbe).
+  // =====================================================================================
+  const DEG = Math.PI / 180;
+  // Absinken der Insel seit sie den Hotspot verliess: wiedererwaermte Lithosphaere kuehlt wie Meeresboden (Detrick & Crough 1978;
+  // Parsons & Sclater 1977: 350 m · √t), Bezugsalter 25 Ma — m, t in Ma
+  function absinken(tMa) { return tMa > 0 ? 350 * (Math.sqrt(tMa + 25) - 5) : 0; }
+  // Abtrag des Teils ueber dem Meer nach Ende des Schildstadiums (~1 Ma), Zeitskala 3 Ma (Hawaii-Kette: Kauai 5,1 Ma 1,6 km, Nihoa 7,2 Ma
+  // 0,27 km, Necker 10,3 Ma 0,08 km, Midway 28 Ma Atoll; Clague & Dalrymple 1987) — danach die Plattform an der Wellenbasis (Guyot,
+  // Menard & Ladd 1963), die mit dem Absinken unter das Meer geht
+  function kappe(p, H) {
+    if (!(p.weltTiefeM > 0)) return Infinity;
+    const ueber = Math.max(0, H - (p.weltTiefeM - p.weltSinkM));
+    if (ueber <= 0) return Infinity;
+    // nie unter den Fuss: liegt der Meeresboden der Welt flacher als das Absinken (ihr eigener Kegel steht dort, Fund 2), bleibt der Fuss
+    return Math.max(0, H - ueber * (1 - Math.exp(-Math.max(0, p.weltAlterMa - 1) / 3)));
+  }
+  const weltWerte = (p) => p.weltTiefeM + '|' + p.weltAlterMa + '|' + p.weltSinkM + '|' + p.weltVerPraeg + '|' + p.weltRuht;
+  function korrigiere(p) {
+    const d = KERN.D(p), wk = weltWerte(p);
+    if (d._welt === wk) return d;
+    const r = d._welt === undefined ? d : KERN.derive(p);                  // roh: das Gedaechtnis, solange nichts darin korrigiert ist
+    const n = {};
+    // (1) SCHLACKENKEGEL SIND KLEIN: der Kern mischt Kegel und Strato ueber 0,3-30 km³ und baut „Kegel“ bis 1 km Hoehe; Schlackenkegel
+    //     haben im Mittel 0,02 km³ und 90 m Hoehe, kaum einer ueber 1 km³ (Hasenaka & Carmichael 1985; Wood 1980) -> Uebergang 0,05-1 km³
+    const klein = 1 - sstep(0.05e9, 1e9, r.V), xs = sstep(0.3, 0.6, r.X);
+    n.wDom = sstep(9.5, 11.5, r.logEtaStrom) * (1 - xs); n.wSchild = (1 - xs) * (1 - n.wDom); n.wKegel = xs * klein; n.wStrato = xs * (1 - klein);
+    const ws = n.wDom + n.wSchild + n.wKegel + n.wStrato + 1e-9;
+    n.theta = mix(r.thetaLava, 30 + 3 * n.wKegel / ws, r.X);
+    n.a = (n.wSchild * 2 + n.wKegel * 1 + n.wStrato * 1 + n.wDom * 2) / ws;
+    n.b = (n.wSchild * 0.7 + n.wKegel * 1 + n.wStrato * 1.5 + n.wDom * 0.33) / ws;
+    n.rho0 = 0.4 * n.wKegel / ws;
+    let kv = n.rho0 * n.rho0; for (let i = 0; i < 64; i++) { const s = (i + 0.5) / 64, q = n.rho0 + (1 - n.rho0) * s; kv += 2 * q * Math.pow(1 - Math.pow(s, n.a), n.b) * (1 - n.rho0) / 64; }
+    n.kv = kv;
+    const tn = Math.tan(n.theta * DEG) * (1 - n.rho0), H0 = Math.cbrt(r.V * tn * tn / (Math.PI * kv));
+    n.H0 = H0 / Math.pow(1 + Math.pow(H0 / r.Hmax, 4), 0.25);
+    n.R = n.H0 / tn * Math.sqrt(H0 / n.H0);
+    n.H = n.H0 * (1 - 0.12 * r.erosion * (1 - Math.exp(-p.alter / 400000))) * (1 - 0.9 * r.phreato);
+    n.Rk = n.R * (0.40 * n.wKegel + 0.025 * n.wStrato + 0.012 * n.wSchild + 0.02 * n.wDom) / ws + 12;
+    n.tiefK = n.Rk * (0.35 * n.wKegel + 0.55 * n.wStrato + 0.3 * n.wSchild + 0.1 * n.wDom) / ws;
+    // (2) DER PRAEGENDE AUSBRUCH formt Caldera, Maar und Kammer: der Kern las sie aus rate · dauer — dem laufenden Ausbruch, der in der
+    //     Welt mit der Uhr wechselt; die Caldera von Crater Lake ist die von Mazama 7,7 ka (Bacon 1983), nicht die der heutigen Unruhe
+    const Vp = p.weltVerPraeg > 0 ? p.weltVerPraeg : r.Ver;
+    n.VerPraeg = Vp;
+    // (3) DIE SCHILD-CALDERA LEBT NUR IM SCHILDSTADIUM: der Kern laesst sie ab 0,2 Ma fuer immer stehen (243 von 249 Hotspots der Welt
+    //     mit Caldera > 2 km); die Nachschild-Decke fuellt sie, Mauna Kea und Haleakala (~1 Ma) tragen keine (Clague & Dalrymple 1987)
+    n.Rcal = Math.sqrt(Vp / (Math.PI * r.calTief)) * sstep(2e9, 2e10, Vp) * sstep(0.5, 0.8, r.X)
+      + 0.035 * n.R * n.wSchild / ws * sstep(2e4, 2e5, p.alter) * (1 - sstep(6e5, 1.2e6, p.alter));
+    n.Rmaar = 0.75 * Math.cbrt(Math.max(Vp, 1)) * r.phreato; n.Dmaar = 0.32 * n.Rmaar;
+    n.kammerR = clamp(Math.cbrt(Math.max(Vp, 1e6) * 10 / (4.19)), 400, 9000);
+    // (4) DAS VERSINKEN steht im Gedaechtnis: das Profil H(1 − s^a)^b wird an der Kappe k abgeschnitten — H -> k, der Rand der Plattform
+    //     rho0 -> rho* mit H(1 − s*^a)^b = k; Krater und Caldera sind nach 200 m Abtrag fort (stetig). So sehen feld, gelaende, bett,
+    //     build und bewege des Kerns die Plattform selbst (bis hier eine Huelle um feld/gelaende: build und bewege sahen den alten Gipfel)
+    n.Hkern = n.H;
+    const k = kappe(p, n.H);
+    if (k < n.H) {
+      const kk = Math.max(k, 1), sk = Math.pow(1 - Math.pow(kk / n.H, 1 / n.b), 1 / n.a), f = sstep(0, 200, n.H - kk);
+      n.rho0 = n.rho0 + (1 - n.rho0) * sk; n.H = kk;
+      n.Rk = mix(n.Rk, 12, f); n.tiefK *= 1 - f; n.Rcal *= 1 - f;
+    }
+    n.Dbarranca = n.H * (0.045 + 0.08 * r.erosion) * (0.3 + 0.7 * sstep(5, 500, p.alter));
+    // die Folgen derselben Rechnung des Kerns (Strom, Schichten, groesste Laenge) mit der korrigierten Form
+    const sa = Math.sin(clamp(n.theta * 0.75, 1.5, 30) * DEG);
+    n.hStrom = clamp(Math.cbrt(3 * r.etaS * r.Qf / (r.rho * p.g * sa * r.wStrom)), 0.3, 60);
+    // (5) KEIN STROM IST DICKER ALS EIN VIERTEL SEINER BREITE: bei kleiner Foerderung zaeher Lava rechnete der Kern 60 m dick auf 3 m Breite
+    //     und damit Stroeme bis 2,5 km aus 0,03 m³/s; Loben und Coulees tragen Breite/Dicke >= 3-10 (Fink & Griffiths 1998) -> wo
+    //     w < 4h, gilt w = 4h und Jeffreys gibt h = (3 eta Qf / (rho g sin a · 4))^(1/4)
+    n.wStrom = r.wStrom;
+    if (n.wStrom < 4 * n.hStrom) { n.hStrom = clamp(Math.pow(3 * r.etaS * r.Qf / (r.rho * p.g * sa * 4), 0.25), 0.3, 60); n.wStrom = Math.max(r.wStrom, 4 * n.hStrom); }
+    n.Lstrom = r.Qf > 0.02 && n.wDom < 0.6 ? clamp(r.Qf * n.hStrom / (300 * 7e-7 * n.wStrom), 30, 3 * n.R + 2000) : 0;
+    n.uStrom = Math.min(r.rho * p.g * sa * n.hStrom * n.hStrom / (3 * r.etaS), Math.sqrt(p.g * n.hStrom * sa / 0.01));
+    // (6) DER ERLOSCHENE VULKAN RUHT: der Kern kennt keinen Vulkan ohne Ausbruch — seine kleinste Foerderung (0,01 m³/s) stellte an den
+    //     erloschenen Hotspots der Welt eine Saeule von 80 m und entgaste; erloschen (planetVulkane aktiv 0) gibt es keine Saeule,
+    //     keine Explosion, keine Fontaene, kein Gas, keinen Strom
+    n.Hsaeule = r.Hsaeule; n.saeuleStetig = r.saeuleStetig; n.explRate = r.explRate; n.explMini = r.explMini; n.fontaene = r.fontaene; n.Hfontaene = r.Hfontaene; n.gasFluss = r.gasFluss; n.Qf = r.Qf;
+    if (p.weltRuht > 0) { n.Hsaeule = 0; n.saeuleStetig = 0; n.explRate = 0; n.explMini = 0; n.fontaene = 0; n.Hfontaene = 0; n.gasFluss = 0; n.Qf = 0; n.Lstrom = 0; }
+    n.schicht = clamp(n.H / 60, 4, 120);
+    n.L = Math.max(2 * n.R, n.Hsaeule, 2 * (n.Rmaar + n.Rcal), 300);
+    if (r !== d) Object.assign(d, r);
+    Object.assign(d, n); delete d._bett; d._welt = wk;
+    return d;
+  }
+  // (7) STROMLAENGE: die Lehre des Kerns misst jeden Strom an einem festen Band (zaeh: Fuego 0,5-3 km; hawaiianisch 2-50 km), gleich ob
+  //     0,07 oder 27 m³/s fliessen; die Laenge folgt der Foerderrate unterlinear (Walker 1973; Malin 1980; Calvari & Pinkerton 1998:
+  //     Etna 1 m³/s ~1 km, 10 m³/s ~4 km) -> L = c · Qf^0,6 km, c zaeh 0,3-4 (Fuego 0,67 m³/s: 0,24-3,2 km), hawaiianisch 0,5-5
+  //     (Mauna Loa 1984 27 km bei ~120 m³/s: c 1,5; Kilauea 2018 Spalte 8 13 km bei ~100 m³/s: c 0,8)
+  const STROM_C = { zaeh: [0.3, 4], hawaii: [0.5, 5] };
+  const KERN_WELT = Object.assign({}, KERN);
+  // jedes Glied, das p liest, geht durch das korrigierte Gedaechtnis; zeichne liest den Bau (build), nicht p
+  for (const f of ['feld', 'gelaende', 'build', 'kennwerte', 'warum', 'bett', 'front', 'aktiv', 'explosionen']) KERN_WELT[f] = (p, ...a) => (korrigiere(p), KERN[f](p, ...a));
+  KERN_WELT.bewege = (G, p, opt) => (korrigiere(p), KERN.bewege(G, p, opt));
+  KERN_WELT.D = (p) => korrigiere(p);
+  KERN_WELT.derive = (p) => { const d = Object.assign({}, korrigiere(p)); delete d._bett; return d; };
+  KERN_WELT.lehren = (p) => {
+    const d = korrigiere(p), L = KERN.lehren(p);
+    const i = L.findIndex((l) => l.name === 'Stromlaenge (Graetz)');
+    if (i >= 0) {
+      const haw = p.sio2 < 52 && d.X < 0.2, c = haw ? STROM_C.hawaii : STROM_C.zaeh, q = Math.pow(d.Qf, 0.6), lo = c[0] * q, hi = c[1] * q;
+      L[i] = { name: 'Stromlaenge (Graetz)', soll: `${haw ? 'hawaiianisch' : 'zaeh'}: L = ${c[0]}–${c[1]} km × Qf^0,6 = ${lo.toFixed(2)}–${hi.toFixed(2)} km`, quelle: 'Walker 1973; Malin 1980; Calvari & Pinkerton 1998; Lockwood et al. 1987 (Mauna Loa 1984: 27 km); Neal et al. 2019 (Kilauea 2018: 13 km) — UEBERSCHRIEBEN', ist: (d.Lstrom / 1000).toFixed(2) + ' km', ok: d.Lstrom >= 1000 * lo * 0.8 && d.Lstrom <= 1000 * hi * 1.25 };
+    }
+    for (const l of lehrenUeber(p)) L.push(l);
+    return L;
+  };
+  // die Lehren der ueberschriebenen Stellen (Format des Kerns: ok)
+  function lehrenUeber(p) {
+    const L = [], add = (name, soll, quelle, ist, ok) => L.push({ name, soll, quelle, ist, ok: !!ok });
+    const d = korrigiere(p), H = d.H, Hkern = d.Hkern, wKegel = d.wKegel, phreato = d.phreato, V = d.V, Rcal = d.Rcal, Ver = d.Ver, Vp = d.VerPraeg;
+    if (wKegel > 0.4 && phreato < 0.4) add('Schlackenkegel ist klein', 'H <= 300 m, V <= 1 km³', 'Wood 1980; Hasenaka & Carmichael 1985 (Mittel 0,021 km³, 90 m)', `${H.toFixed(0)} m · ${(V / 1e9).toFixed(2)} km³`, H <= 300 && V <= 1e9);
+    // die Caldera folgt dem praegenden Ausbruch, nie dem laufenden (Bezug: derselbe Satz mit tausendfacher Foerderung)
+    const dl = korrigiere(Object.assign({}, p, { rate: Math.min(p.rate * 1000, 2e5) }));
+    add('Caldera aus dem praegenden Ausbruch', 'Caldera und Maar bleiben, wenn der laufende Ausbruch wechselt', 'Bacon 1983 (Crater Lake aus Mazama, nicht aus der Unruhe von heute); Lorenz 1986',
+      `praegend ${(Vp / 1e9).toPrecision(2)} km³, laufend ${(Ver / 1e9).toPrecision(2)} km³ · Caldera ${(2 * Rcal).toFixed(0)} m ↔ ${(2 * dl.Rcal).toFixed(0)} m bei ×1000`, Math.abs(dl.Rcal - Rcal) < 1e-6 * (Rcal + 1));
+    // Probe der Kegel-Gesetze an einem reinen Kegel (Paricutin-Mass) — der Kern mischt sie sonst nie mehr in die Welt
+    const pk = Object.assign({}, p, { sio2: 55, temp: 1080, gas: 2, wuchs: 80, alter: 2, wasser: 0, luft: 0.8, g: 9.81, weltTiefeM: 0, weltAlterMa: 0, weltSinkM: 0 }), dk = korrigiere(pk);
+    add('Reiner Schlackenkegel (Probe 0,16 km³)', 'H/W 0,18 ± 0,05 · Krater/Basis 0,40 ± 0,1', 'Wood 1980 (910 Kegel)', `${(dk.H / (2 * dk.R)).toFixed(3)} · ${((dk.Rk - 12) / dk.R).toFixed(2)} (Kegel ${dk.wKegel.toFixed(2)})`,
+      Math.abs(dk.H / (2 * dk.R) - 0.18) < 0.05 && Math.abs((dk.Rk - 12) / dk.R - 0.4) < 0.1);
+    // die Schild-Caldera im Schildstadium und danach (Bezug: Hotspot-Schild, 0,4 Ma und 1,5 Ma, ohne Versinken)
+    const wsd = (a) => korrigiere(Object.assign({}, p, { sio2: 48.5, temp: 1200, gas: 0.4, wasser: 0, wuchs: 50, alter: a, weltTiefeM: 0, weltAlterMa: 0, weltSinkM: 0, weltVerPraeg: 1e7 }));
+    const c4 = 2 * wsd(4e5).Rcal, c15 = 2 * wsd(1.5e6).Rcal;
+    add('Schild-Caldera nur im Schildstadium', '0,4 Ma: 2–8 km (Mauna Loa 3×5, Fernandina 4×6) · 1,5 Ma: keine (Mauna Kea, Haleakala)', 'Clague & Dalrymple 1987; Rowland & Munro 1992',
+      `${(c4 / 1000).toFixed(1)} km · ${(c15 / 1000).toFixed(1)} km`, c4 >= 2000 && c4 <= 8000 && c15 < 100);
+    // das Versinken der Hawaii-Kette (Bezug: Schild 8,5 km ueber einem Fuss in 4,5 km Tiefe)
+    const gipfel = (t) => { const q = { weltTiefeM: 4500, weltAlterMa: t, weltSinkM: absinken(t) }, k = kappe(q, 8500); return Math.min(8500, k) - 4500; };
+    const g5 = gipfel(5.1), g7 = gipfel(7.2), g10 = gipfel(10.3), g28 = gipfel(28), g80 = gipfel(80);
+    add('Inseln versinken (Hawaii-Emperor)', 'Kauai 5,1 Ma 0,5–2 km · Nihoa 7,2 Ma 0–0,6 · Necker 10,3 Ma −0,3–0,3 · Midway 28 Ma −1–0 · Emperor 80 Ma −2,5…−1 km', 'Clague & Dalrymple 1987; Detrick & Crough 1978; Menard & Ladd 1963',
+      [g5, g7, g10, g28, g80].map((x) => (x / 1000).toFixed(2)).join(' · ') + ' km',
+      g5 >= 500 && g5 <= 2000 && g7 >= 0 && g7 <= 600 && g10 >= -300 && g10 <= 300 && g28 >= -1000 && g28 <= 0 && g80 >= -2500 && g80 <= -1000);
+    // das Feld traegt die Plattform: kein Punkt ueber der Kappe (81 Punkte bis 0,8 R, gelesen am rohen Kern nach der Korrektur — wie build)
+    const kp = kappe(p, Hkern);
+    if (kp < Hkern) {
+      const o = new Float32Array(4), R = korrigiere(p).R; let top = -1e9;
+      for (let i = 0; i < 81; i++) top = Math.max(top, KERN_WELT.feld(p, (i - 40) * R / 50, 0, o)[0]);
+      add('Plattform im Feld (Guyot)', `Gipfel <= Kappe ${kp.toFixed(0)} m ueber dem Fuss (${(kp - p.weltTiefeM).toFixed(0)} m zum Meer) + Relief 2 %`, 'Menard & Ladd 1963', `${top.toFixed(0)} m`, top <= kp * 1.02 + 30);
+    }
+    return L;
+  }
+  const UEBERSCHRIEBEN = [
+    { name: 'derive', was: 'Uebergang Schlackenkegel -> Strato (klein): 0,3-30 km³ -> 0,05-1 km³; daraus Profil, Hoehe, Radius, Krater, Strom neu', grund: 'an 679 Vulkanen der Welt Kegel-Lehren falsch (H/W ×38, Krater/Basis ×70) und „Kegel“ bis 1 km hoch', quelle: 'Wood 1980; Hasenaka & Carmichael 1985', lehre: 'Schlackenkegel ist klein · Reiner Schlackenkegel' },
+    { name: 'derive', was: 'Caldera, Maar und Kammer aus dem praegenden Ausbruch (p.weltVerPraeg) statt aus rate · dauer', grund: 'rate · dauer ist in der Welt der laufende Ausbruch, der mit der Uhr wechselt — die Caldera sprang mit jeder Unruhe', quelle: 'Bacon 1983; Lorenz 1986; Lipman 1997', lehre: 'Caldera aus dem praegenden Ausbruch' },
+    { name: 'derive', was: 'Schild-Caldera nur im Schildstadium: × (1 − sstep(0,6; 1,2 Ma; Alter))', grund: '243 von 249 Hotspots der Welt trugen eine Caldera > 2 km, auch nach 80 Ma', quelle: 'Clague & Dalrymple 1987; Rowland & Munro 1992', lehre: 'Schild-Caldera nur im Schildstadium' },
+    { name: 'derive', was: 'Versinken der Hotspot-Inseln im Gedaechtnis: Profil an der Kappe geschnitten (H -> k, rho0 -> Rand der Plattform), Krater und Caldera abgetragen; Absinken 350 m·(√(t+25) − 5), Abtrag ueber dem Meer 3 Ma', grund: 'der Hotspot von 80 Ma stand 7 094 m ueber dem Fuss, sein Gipfel ueber dem Meer; Guyots liegen 1–2 km darunter — feld, gelaende, bett, build und bewege lesen jetzt dieselbe Plattform', quelle: 'Detrick & Crough 1978; Parsons & Sclater 1977; Menard & Ladd 1963; Clague & Dalrymple 1987', lehre: 'Inseln versinken (Hawaii-Emperor) · Plattform im Feld (Guyot)' },
+    { name: 'derive', was: 'Strom: Breite >= 4 × Dicke (Jeffreys mit w = 4h), daraus Dicke und Laenge', grund: 'bei 0,03 m³/s zaeher Lava 60 m dick auf 3 m Breite, Stroeme bis 2,5 km', quelle: 'Fink & Griffiths 1998; Jeffreys 1925', lehre: 'Stromlaenge (Graetz)' },
+    { name: 'derive', was: 'Ruhe des erloschenen Vulkans (p.weltRuht): Saeule, Explosionen, Fontaene, Gas, Strom 0', grund: 'der Kern kennt keinen Vulkan ohne Ausbruch: seine kleinste Foerderung stellte an 154 Saetzen erloschener Hotspots eine Saeule von 80 m (Lehre Saeule hier falsch)', quelle: 'planet-core planetVulkane aktiv', lehre: 'Erloschen ruht' },
+    { name: 'lehren', was: 'Stromlaenge: L = c · Qf^0,6 km (zaeh c 0,3–4, hawaiianisch 0,5–5) statt fester Baender', grund: 'an 24 Boegen falsch (0,06–0,23 km bei einem Zehntel von Fuegos Foerderung), an 66 Saetzen des laufenden Ausbruchs falsch (Hotspot 1,2 km bei 3 m³/s; Bogen 15 km bei 27 m³/s gegen 20–120 km linear)', quelle: 'Walker 1973; Malin 1980; Calvari & Pinkerton 1998; Lockwood et al. 1987; Neal et al. 2019', lehre: 'Stromlaenge (Graetz)' },
+  ];
+  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
+})();
+// WELT-ENDE
+</script>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+const { wgslFn, wgsl, texture, uniform, screenUV, positionLocal, varying, vec2 } = TSL;
+const KERN = new Function(document.getElementById('kern').textContent + '\n;return KERN;')();
+const KERN_QUELLE = document.getElementById('kern').textContent;
+
+// =====================================================================================
+//  ADRESSE -> Zustand
+// =====================================================================================
+const Q = new URLSearchParams(location.search);
+const AUFNAHME = Q.get('aufnahme') ?? '';
+let TYP = Q.get('typ') ?? 'fuego';
+let P = KERN.grundwerte(TYP);
+for (const q of KERN.PARAMETER) if (Q.has(q.name)) P[q.name] = +Q.get(q.name);
+P = { ...P };
+let ANSICHT = Q.get('ansicht') ?? 'titel';
+let SCHNITT = +(Q.get('schnitt') ?? 0);
+let ZEITMASS = Q.get('mass') ?? 'sekunden';
+const EV0 = +(Q.get('ev') ?? 2.2);
+const LAUF0 = Q.get('lauf') === '1';
+const info = document.getElementById('info');
+const log = (...a) => { console.log(...a); info.textContent = a.join(' '); };
+const melde = (s) => fetch('/log', { method: 'POST', body: String(s) }).catch(() => {});
+if (AUFNAHME) document.body.classList.add('aufnahme');
+
+async function main() {
+  if (!navigator.gpu) { log('kein WebGPU'); return; }
+  const canvas = document.getElementById('c');
+  const FW = AUFNAHME ? Math.min(1920, +(Q.get('w') ?? 1920)) : 0, FH = AUFNAHME ? Math.min(1080, +(Q.get('h') ?? 1080)) : 0;
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, reversedDepthBuffer: Q.get('rev') !== '0', trackTimestamp: true });
+  renderer.setPixelRatio(1);
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;
+  await renderer.init();
+  renderer.info.autoReset = false;
+  const device = renderer.backend.device;
+  const gpuWarte = async () => { if (device) await device.queue.onSubmittedWorkDone(); };
+  let RW = 0, RH = 0;
+  const groesse = () => {
+    const w = FW || Math.min(1920, Math.round(innerWidth * devicePixelRatio)), h = FH || Math.min(1080, Math.round(innerHeight * devicePixelRatio));
+    if (w === RW && h === RH) return false;
+    RW = w; RH = h; renderer.setSize(RW, RH, false); return true;
+  };
+  groesse();
+
+  // ---------------- Umwelt (die Welt reicht sie dem Werk) ----------------
+  const Edat = new Float32Array(32 * 4);
+  const texE = new THREE.DataTexture(Edat, 32, 1, THREE.RGBAFormat, THREE.FloatType); texE.minFilter = texE.magFilter = THREE.NearestFilter; texE.generateMipmaps = false; texE.needsUpdate = true;
+  const setE = (i, a, b, c, d) => { Edat[i * 4] = a; Edat[i * 4 + 1] = b; Edat[i * 4 + 2] = c; Edat[i * 4 + 3] = d; };
+  const E = texture(texE);
+  const mkRT = (w, h, type = THREE.HalfFloatType, depth = false) => {
+    const rt = new THREE.RenderTarget(w, h, { type, depthBuffer: depth, generateMipmaps: false });
+    rt.texture.minFilter = rt.texture.magFilter = THREE.LinearFilter;
+    if (depth) { rt.depthTexture = new THREE.DepthTexture(w, h); rt.depthTexture.type = THREE.FloatType; }
+    return rt;
+  };
+  let rtScene = mkRT(RW, RH, THREE.HalfFloatType, true);
+  const invP = uniform(new THREE.Matrix4());
+  // umgekehrte Tiefe (nah = 1): fuer die Rueckrechnung mit der gewoehnlichen inversen Projektion wieder 1 - z
+  const REV = Q.get('rev') !== '0';
+  const tiefeVon = (rt) => REV ? TSL.float(1).sub(texture(rt.depthTexture, screenUV).x) : texture(rt.depthTexture, screenUV).x;
+  const tiefeNode = tiefeVon(rtScene);
+  const T = { THREE, tsl: TSL, umwelt: { E, tiefe: tiefeNode, invP }, cache: null };
+
+  const camera = new THREE.PerspectiveCamera(35, RW / RH, 0.05, 2e6);
+  const scene = new THREE.Scene();
+  const LIB = wgsl(KERN_QUELLE.match(/const WGSL_LIB = \/\* wgsl \*\/`([\s\S]*?)`;/)[1]);
+  // Himmel (Kulisse)
+  const himmelF = wgslFn(`fn himmelF(E: texture_2d<f32>, p: vec3<f32>) -> vec4<f32> {
+    let d = normalize(p);
+    var c = vkSky(E, d);
+    let luft = vkR(E, 10).x;
+    let sn = vkR(E, 0).y;
+    let n = vkH12(floor(d.xz / max(d.y, 0.05) * 900.0));
+    let star = select(0.0, pow(n, 400.0) * 8.0, d.y > 0.0) * (1.0 - smoothstep(-0.12, -0.02, sn)) * exp(-luft * 2.0 / max(d.y, 0.05));
+    return vec4f(c + vec3f(star), 1.0);
+  }`, [LIB]);
+  const himmel = new THREE.Mesh(new THREE.SphereGeometry(1e6, 64, 32), Object.assign(new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false }), {}));
+  himmel.material.colorNode = himmelF({ E, p: varying(positionLocal) }); himmel.renderOrder = -10; himmel.frustumCulled = false; scene.add(himmel);
+  // Wolkenmeer (Kulisse, Klima): eine Huelle, das Innere rechnet der Stoff
+  const wolkeF = wgslFn(`fn wolkeF(E: texture_2d<f32>, Pw: vec3<f32>, depth: f32, suv: vec2<f32>, invP: mat4x4<f32>) -> vec4<f32> {
+    let ro = vkR(E, 9).xyz; let rd = normalize(Pw - ro);
+    let ndc = vec4f(suv.x * 2.0 - 1.0, 1.0 - suv.y * 2.0, depth, 1.0); let vp = invP * ndc; let vdist = length(vp.xyz / vp.w);
+    let w = vkR(E, 11); if (w.w <= 0.0) { return vec4f(0.0); }
+    let q = vkR(E, 8);
+    // Ebene der Wolkenoberseite mit Erdkruemmung
+    let tb = vkBox(ro, rd, vec3f(ro.x - 90000.0, w.x - 400.0, ro.z - 90000.0), vec3f(ro.x + 90000.0, w.y + 300.0, ro.z + 90000.0));
+    let t0 = max(tb.x, 0.0); let t1 = min(min(tb.y, vdist), 90000.0);
+    if (t1 <= t0) { return vec4f(0.0); }
+    let N = i32(q.x * 0.6);
+    var T = 1.0; var L = vec3f(0.0);
+    let sd = vkR(E, 0).xyz;
+    let zen = vkSky(E, vec3f(0.0, 1.0, 0.0)); let skyS = vkSky(E, normalize(vec3f(sd.x, 0.08, sd.z)));
+    let gl = vkR(E, 4); let gc = vkR(E, 6).rgb;
+    let jit = vkH12(suv * vec2f(1931.0, 1213.0) + vec2f(q.z * 0.61, 0.0));
+    // Schritte verdichten sich nahe der Oberseite
+    var tt = t0;
+    for (var i = 0; i < 200; i++) {
+      if (i >= N || T < 0.01 || tt >= t1) { break; }
+      let ds = max(8.0, tt * 0.0065) * (0.75 + 0.5 * jit);
+      let p = ro + rd * (tt + ds * jit);
+      let d2 = dot(p.xz - ro.xz, p.xz - ro.xz);
+      let yc = p.y + d2 / 12742000.0;
+      let qq = p.xz;
+      let top = w.y + 220.0 * vkN2(qq / 3400.0) + 120.0 * abs(vkN2(qq / 1300.0 + vec2f(3.0, 7.0))) + 45.0 * abs(vkN2(qq / 420.0 + vec2f(1.0, 2.0)));
+      var oc = 3; if (tt > 7000.0) { oc = 2; } if (tt > 20000.0) { oc = 1; }
+      let det = vkFbm3(vec3f(qq.x, yc * 1.8, qq.y) / 380.0, oc);
+      let dn = clamp((top - yc) / 60.0 + det * 1.2, 0.0, 1.0) * smoothstep(w.x - 300.0, w.x, yc) * w.z;
+      if (dn > 0.001) {
+        let occ = exp(-max(top - yc, 0.0) / 90.0);
+        let occS = exp(-max(top - yc, 0.0) / 50.0);
+        let gd = length(gl.xyz - p);
+        let Lg = gc * gl.w / (gd * gd + 1e6) * 0.3 * occ;
+        let S = vec3f(0.9) * (zen * 0.42 * (0.12 + 0.88 * occ) + skyS * 0.3 * occS + vkSonne(E, yc) * occS * 0.25 + Lg) * dn;
+        let a = exp(-dn * ds);
+        L += T * S * (1.0 - a) / max(dn, 1e-4);
+        T *= a;
+      }
+      tt += ds;
+    }
+    return vec4f(L, 1.0 - T);
+  }`, [LIB]);
+  const wolke = new THREE.Mesh(new THREE.BoxGeometry(180000, 4000, 180000), new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }));
+  wolke.material.colorNode = wolkeF({ E, Pw: varying(TSL.positionWorld), depth: tiefeNode, suv: screenUV, invP });
+  wolke.layers.set(1); wolke.renderOrder = 1; wolke.frustumCulled = false; scene.add(wolke);
+
+  // ---------------- Nachbearbeitung ----------------
+  const mischF = wgslFn(`fn mischF(sc: vec4<f32>, vol: vec4<f32>, depth: f32, suv: vec2<f32>, invP: mat4x4<f32>, E: texture_2d<f32>) -> vec4<f32> {
+    let ndc = vec4f(suv.x * 2.0 - 1.0, 1.0 - suv.y * 2.0, depth, 1.0); let vp = invP * ndc; let pv = vp.xyz / vp.w; let dist = length(pv);
+    var col = sc.rgb;
+    // DUNST: Aerosol mit Skalenhoehe 1,5 km, Sichtweite ~100 km am Boden; geschlossenes Integral entlang des Strahls
+    let cam = vkR(E, 9).xyz; let luft = vkR(E, 10).x;
+    if (dist < 8e5 && luft > 0.01) {
+      let dirW = normalize(vkR(E, 13).xyz * pv.x + vkR(E, 14).xyz * pv.y + vkR(E, 15).xyz * pv.z);
+      let Hs = 1500.0; let b0 = luft / 0.65 * 3.0e-5 * exp(-(cam.y + 1350.0) / Hs) * 6.0;
+      let dy = dirW.y * dist;
+      var od = b0 * dist;
+      if (abs(dy) > 1.0) { od = b0 * Hs * (1.0 - exp(-dy / Hs)) / dirW.y; }
+      let Th = exp(-od);
+      let sd = vkR(E, 0).xyz;
+      let hz = vkSky(E, normalize(vec3f(dirW.x, max(dirW.y, 0.02), dirW.z))) * 0.9;
+      col = col * Th + hz * (1.0 - Th);
+    }
+    // Diagnose: ein kaputter Wert (NaN/Inf) wird magenta (Szene) oder cyan (Medium) — nie still schwarz
+    if (vkKaputt3(sc.rgb)) { return vec4f(30.0, 0.0, 30.0, 1.0); }
+    if (vkKaputt3(vol.rgb) || vkKaputt(vol.a)) { return vec4f(0.0, 30.0, 30.0, 1.0); }
+    if (vkKaputt3(col)) { return vec4f(30.0, 30.0, 0.0, 1.0); }
+    return vec4f(col * (1.0 - vol.a) + vol.rgb, 1.0);
+  }`, [LIB]);
+  const runterF = wgslFn(`fn runterF(src: texture_2d<f32>, s: sampler, suv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
+    let a = textureSampleLevel(src, s, suv + vec2f(-px.x, -px.y), 0.0); let b = textureSampleLevel(src, s, suv + vec2f(px.x, -px.y), 0.0);
+    let c = textureSampleLevel(src, s, suv + vec2f(-px.x, px.y), 0.0); let d = textureSampleLevel(src, s, suv + vec2f(px.x, px.y), 0.0);
+    return vec4f(min((a.rgb + b.rgb + c.rgb + d.rgb) * 0.25, vec3f(30000.0)), 1.0); }`);
+  const raufF = wgslFn(`fn raufF(lo: texture_2d<f32>, sl: sampler, cur: texture_2d<f32>, sc: sampler, suv: vec2<f32>, px: vec2<f32>) -> vec4<f32> {
+    var u = vec3f(0.0);
+    u += textureSampleLevel(lo, sl, suv + vec2f(-px.x, -px.y), 0.0).rgb; u += textureSampleLevel(lo, sl, suv + vec2f(0.0, -px.y), 0.0).rgb * 2.0; u += textureSampleLevel(lo, sl, suv + vec2f(px.x, -px.y), 0.0).rgb;
+    u += textureSampleLevel(lo, sl, suv + vec2f(-px.x, 0.0), 0.0).rgb * 2.0; u += textureSampleLevel(lo, sl, suv, 0.0).rgb * 4.0; u += textureSampleLevel(lo, sl, suv + vec2f(px.x, 0.0), 0.0).rgb * 2.0;
+    u += textureSampleLevel(lo, sl, suv + vec2f(-px.x, px.y), 0.0).rgb; u += textureSampleLevel(lo, sl, suv + vec2f(0.0, px.y), 0.0).rgb * 2.0; u += textureSampleLevel(lo, sl, suv + vec2f(px.x, px.y), 0.0).rgb;
+    return vec4f(textureSampleLevel(cur, sc, suv, 0.0).rgb + u / 16.0 * 0.9, 1.0); }`);
+  const sammelF = wgslFn(`fn sammelF(src: texture_2d<f32>, s: sampler, suv: vec2<f32>, w: f32) -> vec4<f32> { return vec4f(textureSampleLevel(src, s, suv, 0.0).rgb * w, 1.0); }`);
+  const filmF = wgslFn(`fn filmF(hdr: texture_2d<f32>, sh: sampler, blo: texture_2d<f32>, sb: sampler, suv: vec2<f32>, prm: vec4<f32>) -> vec4<f32> {
+    let c = suv - 0.5; let ca = c * 0.0009;
+    var col = vec3f(textureSampleLevel(hdr, sh, suv + ca, 0.0).r, textureSampleLevel(hdr, sh, suv, 0.0).g, textureSampleLevel(hdr, sh, suv - ca, 0.0).b);
+    let b = textureSampleLevel(blo, sb, suv, 0.0).rgb / 6.0;
+    col = col * 0.955 + b * vec3f(0.05, 0.042, 0.036);
+    let r2 = dot(c * vec2f(1.0, 0.5625), c * vec2f(1.0, 0.5625)) * 4.0; let vig = pow(1.0 / (1.0 + r2 * 0.35), 2.0);
+    col = col * exp2(prm.x) * 0.22 * vig;
+    let a = col * (col + 0.0245786) - 0.000090537; let bb = col * (0.983729 * col + 0.4329510) + 0.238081;
+    var m = clamp(a / bb, vec3f(0.0), vec3f(1.0));
+    let g = (vkH12(suv * vec2f(prm.z, prm.w) + vec2f(prm.y * 13.7, prm.y * 3.1)) + vkH12(suv * vec2f(prm.z, prm.w) * 1.37 + vec2f(prm.y, 1.0)) - 1.0);
+    let lum = dot(m, vec3f(0.3, 0.6, 0.1)); m = m + g * 0.045 * sqrt(max(lum, 0.0005)) * (1.0 - lum);
+    let lo = m * 12.92; let hi = 1.055 * pow(max(m, vec3f(0.0)), vec3f(1.0 / 2.4)) - 0.055;
+    return vec4f(clamp(select(hi, lo, m <= vec3f(0.0031308)), vec3f(0.0), vec3f(1.0)), 1.0); }`, [LIB]);
+  const quad = (node, opts = {}) => { const m = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, ...opts }); m.colorNode = node; return new THREE.QuadMesh(m); };
+  let rtVol, rtHdr, rtAcc, rtOut, down, ups, qMisch, qSum, qDown, qUp, qFilm, uW, uFilm;
+  let volScale = AUFNAHME ? 1 : 0.5;
+  const ziele = () => {
+    const VW = Math.max(1, Math.round(RW * volScale)), VH = Math.max(1, Math.round(RH * volScale));
+    rtVol = mkRT(VW, VH); rtHdr = mkRT(RW, RH); rtAcc = mkRT(RW, RH);
+    rtOut = mkRT(RW, RH, THREE.UnsignedByteType); rtOut.texture.colorSpace = THREE.NoColorSpace;
+    down = []; ups = [];
+    for (let i = 1; i <= 6; i++) down.push(mkRT(Math.max(1, RW >> i), Math.max(1, RH >> i)));
+    for (let i = 1; i <= 5; i++) ups.push(mkRT(Math.max(1, RW >> i), Math.max(1, RH >> i)));
+    qMisch = quad(mischF({ sc: texture(rtScene.texture, screenUV), vol: texture(rtVol.texture, screenUV), depth: tiefeVon(rtScene), suv: screenUV, invP, E }));
+    uW = uniform(1);
+    qSum = quad(sammelF({ src: texture(rtHdr.texture), s: texture(rtHdr.texture), suv: screenUV, w: uW }), { transparent: true, blending: THREE.AdditiveBlending });
+    qDown = down.map((rt, i) => { const src = i === 0 ? rtAcc : down[i - 1]; const tx = texture(src.texture); return quad(runterF({ src: tx, s: tx, suv: screenUV, px: vec2(0.5 / src.width, 0.5 / src.height) })); });
+    qUp = ups.map((rt, i) => { const lo = i === 4 ? down[5] : ups[i + 1]; const tl = texture(lo.texture), tc = texture(down[i].texture); return quad(raufF({ lo: tl, sl: tl, cur: tc, sc: tc, suv: screenUV, px: vec2(1 / lo.width, 1 / lo.height) })); });
+    uFilm = uniform(new THREE.Vector4(EV0, 0, RW, RH));
+    const tH = texture(rtAcc.texture), tB = texture(ups[0].texture);
+    qFilm = quad(filmF({ hdr: tH, sh: tH, blo: tB, sb: tB, suv: screenUV, prm: uFilm }));
+  };
+  ziele();
+
+  // ---------------- Bau im Worker (der Kern rechnet neben dem Bild) ----------------
+  const worker = new Worker(URL.createObjectURL(new Blob([KERN_QUELLE + '\n;onmessage=(e)=>{const b=KERN.build(e.data.p,e.data.naehe,false);postMessage({id:e.data.id,b},KERN.transfer(b));};'], { type: 'text/javascript' })));
+  let bauId = 0, bauLaeuft = false, bauWunsch = null, werk = null, bauGrund = '', bauMs = 0;
+  const warteBau = [];
+  worker.onmessage = (e) => {
+    bauLaeuft = false;
+    const z0 = performance.now(); const neu = KERN.zeichne(e.data.b, T); const zMs = performance.now() - z0;
+    if (werk) { scene.remove(werk); werk.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    werk = neu; scene.add(werk);
+    bauMs = performance.now() - bauStart; zuletztGebaut = e.data.b; if (zMs > 30) console.log('zeichne', zMs.toFixed(0), 'ms');
+    dirty = true;
+    if (bauWunsch) { const w = bauWunsch; bauWunsch = null; baue(w.grund, w.dichte); }
+    else while (warteBau.length) warteBau.shift()();
+  };
+  let bauStart = 0, zuletztGebaut = null, gebautFuer = null;
+  const pixWinkel = () => 2 * Math.tan(camera.fov * Math.PI / 360) / RH;
+  function baue(grund, dichte) {
+    const naehe = { cx: camera.position.x, cy: camera.position.y, cz: camera.position.z, pix: pixWinkel(), dichte: dichte ?? (AUFNAHME ? 1024 : (ziehen ? 256 : 512)), schnitt: SCHNITT };
+    if (bauLaeuft) { bauWunsch = { grund, dichte }; return; }
+    bauLaeuft = true; bauStart = performance.now(); bauGrund = grund;
+    gebautFuer = { p: P, x: naehe.cx, y: naehe.cy, z: naehe.cz, schnitt: SCHNITT, dichte: naehe.dichte };
+    worker.postMessage({ id: ++bauId, p: P, naehe });
+  }
+  const bauFertig = () => new Promise(r => { if (!bauLaeuft && !bauWunsch) r(); else warteBau.push(r); });
+
+  // ---------------- Kamera: Umkreisen um ein Ziel ----------------
+  const ziel = new THREE.Vector3();
+  let dist = 1000, yaw = 0, pitch = 0.2;
+  const boden = (x, z) => KERN.gelaende(P, x, z)[0];
+  function setzeKamera() {
+    const cp = Math.cos(pitch);
+    camera.position.set(ziel.x + dist * cp * Math.sin(yaw), ziel.y + dist * Math.sin(pitch), ziel.z + dist * cp * Math.cos(yaw));
+    const g = boden(camera.position.x, camera.position.z) + 0.35;
+    if (camera.position.y < g) camera.position.y = g;
+    camera.lookAt(ziel);
+    const hA = Math.max(camera.position.y - boden(camera.position.x, camera.position.z), 0.3);
+    camera.near = Math.max(0.02, Math.min(hA * 0.08, dist * 0.02, 50));
+    camera.far = 2e6;
+    camera.aspect = RW / RH; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  }
+  const ausKamera = (pos, z) => { ziel.copy(z); const v = pos.clone().sub(z); dist = v.length(); yaw = Math.atan2(v.x, v.z); pitch = Math.asin(v.y / dist); };
+  function ansicht(name) {
+    const d = KERN.D(P), B = KERN.bett(P);
+    ANSICHT = name; camera.fov = 35;
+    if (name === 'titel') { const g = boden(KERN.LAGER[0], KERN.LAGER[1]); ausKamera(new THREE.Vector3(KERN.LAGER[0], g + 1.55, KERN.LAGER[1]), new THREE.Vector3(140, d.H - 210, 0)); }
+    else if (name === 'ganzes') { const hs = d.vakuum ? d.Hsaeule * 1.15 : Math.min(d.Hsaeule, 40000) * 1.1; ziel.set(0, d.vakuum ? d.Hsaeule * 0.35 : d.H * 0.3, 0); dist = Math.max(d.R * 2.0, hs, 1500); yaw = 0.35; pitch = Math.min(Math.max(1.2 * d.H / d.R + 0.08, 0.12), 0.45); }
+    else if (name === 'krater') { ziel.set(0, d.H - d.tiefK * 0.6, 0); dist = d.Rk * 4 + 120; yaw = 0.8; pitch = 0.75; }
+    else if (name === 'flanke') { const r = d.R * 0.45; ziel.set(r * 0.7, 0, r * 0.7); ziel.y = boden(ziel.x, ziel.z); dist = Math.max(d.R * 0.12, 120); yaw = 0.78; pitch = 0.25; }
+    else if (name === 'front') { const fr = KERN.front(P, P.t); let k = 0; if (B.length) { k = Math.min(B.length - 1, Math.round(fr / Math.max(B[1].s - B[0].s, 1))); ziel.set(B[k].x, 0, B[k].z); } else ziel.set(d.R * 0.5, 0, 0); ziel.y = boden(ziel.x, ziel.z) + 1; dist = Math.max(d.wStrom * 5, 40); yaw = Math.atan2(ziel.x, ziel.z) + 0.35; pitch = 0.55; }
+    else if (name === 'brocken') { const B2 = B.length ? B[Math.min(B.length - 1, 6)] : { x: d.Rk * 1.6, z: 0, w: 5 }; ziel.set(B2.x + B2.w * 2.4, 0, B2.z); ziel.y = boden(ziel.x, ziel.z) + 0.25; dist = 2.4; yaw = 2.2; pitch = 0.35; }
+    else if (name === 'schnitt') { ziel.set(0, d.H * 0.2 - d.kammerTiefe * 0.35, 0); dist = Math.max(d.R * 2.6, d.kammerTiefe * 2.2); yaw = Math.PI / 2; pitch = 0.06; SCHNITT = 1; }
+    if (Q.get('cam') && name === Q.get('ansicht')) { const c = Q.get('cam').split(',').map(Number); if (c.length === 6) ausKamera(new THREE.Vector3(c[0], c[1], c[2]), new THREE.Vector3(c[3], c[4], c[5])); }
+    setzeKamera(); baue('Ansicht'); dirty = true; ui();
+  }
+
+  // ---------------- Zustand -> Umwelt ----------------
+  const DEG = Math.PI / 180;
+  function sonne() {
+    const phi = P.breite * DEG, dec = -11.5 * DEG, H = (P.stunde + P.t / 3600 - 12) * 15 * DEG;
+    const el = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H));
+    const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)) + Math.PI;
+    const dir = [-Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)];
+    const dEff = Math.max(-el / DEG - 0.57, 0) * DEG;
+    return { dir, el, hTerm: 6371000 * (1 / Math.cos(dEff) - 1) - 1350, pen: 6371000 * dEff * 0.0047 + 120 };
+  }
+  // BELICHTUNG folgt dem Licht (wie ein Belichtungsmesser): Himmelshelligkeit B(Sonnenhoehe) aus demselben Gesetz wie der Himmel,
+  // am Tag dazu die Sonne auf dem Boden; im Titel (Sonne -2,75°) ist der Schluessel 1; nachts haelt das Auge bei 0,35 (die Glut fuehrt)
+  function helle(so) { const el = so.el / DEG; const B = Math.pow(10, Math.max(-5, Math.min(2, (el + 2.75) * 0.36))); const tag = Math.max(0, Math.min(1, (el - 2) / 10)); return Math.max(Math.max(B, 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(P.luft / 0.65, 1.3) + 0.1 * 160 * Math.max(Math.sin(so.el), 0)), 1e-3); }
+  const evAuto = () => ev - Math.log2(helle(sonne()));
+  let frameNo = 0, quali = { schritte: 48, licht: 1, fein: 0 };
+  function umwelt() {
+    const so = sonne(); const cp = camera.position;
+    setE(0, so.dir[0], so.dir[1], so.dir[2], so.hTerm);
+    setE(1, 160, 160, 150, so.pen);
+    const L = werk ? werk.userData.lichter || [] : [];
+    const l0 = L[0], l1 = L[1];
+    setE(4, l0 ? l0.pos[0] : 0, l0 ? l0.pos[1] : 0, l0 ? l0.pos[2] : 0, l0 ? l0.I : 0);
+    setE(5, l1 ? l1.pos[0] : 0, l1 ? l1.pos[1] : 0, l1 ? l1.pos[2] : 0, l1 ? l1.I : 0);
+    // Glutfarbe: Planck bei der Magmatemperatur
+    const Tk = P.temp + 273, pl = [610e-9, 550e-9, 465e-9].map(l => Math.pow(610e-9 / l, 5) / (Math.exp(Math.min(0.014388 / (l * Tk), 80)) - 1)), nrm = 0.3 * pl[0] + 0.6 * pl[1] + 0.1 * pl[2];
+    setE(6, pl[0] / nrm, pl[1] / nrm, pl[2] / nrm, 0);
+    const bl = werk && werk.userData.blitz; setE(7, bl ? bl.pos[0] : 0, bl ? bl.pos[1] : 0, bl ? bl.pos[2] : 0, bl ? bl.I : 0);
+    setE(8, quali.schritte, quali.licht, frameNo % 997, quali.fein);
+    setE(9, cp.x, cp.y, cp.z, camera.near);
+    setE(10, P.luft, helle(so), 0, 0);
+    const wol = P.buehne > 0.5 && P.luft > 0.3 ? 1 : 0;
+    setE(11, 1000, 1650, 0.035, wol);
+    setE(12, pixWinkel(), RW, RH, P.t);
+    const m = camera.matrixWorld.elements; for (let i = 0; i < 4; i++) setE(13 + i, m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]);
+    texE.needsUpdate = true;
+  }
+  // die Umwelt-Matrix (Zeile 13) ist die Kamera-zu-Welt-Matrix; mischF liest sie als mat4 aus vier Zeilen
+  // (WGSL: inv = vkR(E,13) ist nur die erste Spalte — darum die Richtung dort aus dem Strahl gebaut)
+
+  // ---------------- Ein Bild ----------------
+  const zeiten = {}, gpuZ = {};
+  let auftraege = 0;
+  const mess = async (name, fn) => { auftraege++; const a = performance.now(); fn(); await gpuWarte(); const d = performance.now() - a; zeiten[name] = Math.max(zeiten[name] || 0, d);
+    try { const g = await renderer.resolveTimestampsAsync('render'); if (typeof g === 'number') gpuZ[name] = Math.max(gpuZ[name] || 0, g); } catch (e) {} };
+  function projScher(sx, sy) { camera.updateProjectionMatrix(); const e = camera.projectionMatrix.elements; e[8] -= sx; e[9] -= sy; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); }
+  function passe(t, S) {
+    const p = P.t === t ? P : { ...P, t }; if (p !== P) Object.freeze(p);
+    if (werk) KERN.bewege(werk, p, { belichtung: S, schnitt: SCHNITT });
+    if (werk) { werk.userData.C.uRes.value.set(RW, RH); werk.userData.C.uPx.value = RH / (2 * Math.tan(camera.fov * DEG / 2)); }
+    himmel.position.copy(camera.position);
+    invP.value.copy(camera.projectionMatrixInverse);
+    umwelt();
+  }
+  // schnell: ein Durchgang je Pass
+  function bildSchnell() {
+    renderer.info.reset();
+    renderer.setRenderTarget(rtScene); renderer.setClearColor(0x000000, 1); camera.layers.set(0); renderer.render(scene, camera);
+    renderer.setRenderTarget(rtVol); renderer.setClearColor(0x000000, 0); camera.layers.set(1); renderer.render(scene, camera); camera.layers.set(0);
+    renderer.setRenderTarget(rtAcc); qMisch.render(renderer);
+    for (let i = 0; i < down.length; i++) { renderer.setRenderTarget(down[i]); qDown[i].render(renderer); }
+    for (let i = ups.length - 1; i >= 0; i--) { renderer.setRenderTarget(ups[i]); qUp[i].render(renderer); }
+    uFilm.value.set(evAuto(), frameNo, RW, RH);
+    renderer.setRenderTarget(null); qFilm.render(renderer);
+  }
+  // Aufnahme: viele kurze Auftraege (Kacheln) — nie haelt ein Bild die Karte laenger als 0,3 s
+  const KACHELN = Math.max(1, +(Q.get('kacheln') ?? 16)) | 0;
+  async function bildVoll(t, S, sub, blende = 0, fokus = 1000) {
+    renderer.setRenderTarget(rtAcc); renderer.setClearColor(0x000000, 1); renderer.clear();
+    const N2 = rausch2();
+    for (let s = 0; s < sub; s++) {
+      const ts = t - S + S * (s + 1) / sub;
+      // Linse: Blende verschiebt das Auge, die Schere haelt die Fokusebene (Tiefenschaerfe); Subpixel gegen Treppen
+      const jx = (N2(s, 1) - 0.5) * 2 / RW, jy = (N2(s, 2) - 0.5) * 2 / RH;
+      const ang = N2(s, 3) * 6.283, rad = Math.sqrt(N2(s, 4)) * blende;
+      setzeKamera();
+      const rgt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), upv = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+      const ox = Math.cos(ang) * rad, oy = Math.sin(ang) * rad;
+      camera.position.addScaledVector(rgt, ox).addScaledVector(upv, oy); camera.updateMatrixWorld();
+      const e = camera.projectionMatrix.elements;
+      projScher(jx - ox * e[0] / fokus, jy - oy * e[5] / fokus);
+      frameNo++; passe(ts, S / sub);
+      renderer.setRenderTarget(rtScene); renderer.setClearColor(0x000000, 1); renderer.clear();
+      renderer.autoClear = false;
+      for (let i = 0; i < KACHELN; i++) {
+        const y0 = Math.floor(RH * i / KACHELN), y1 = Math.floor(RH * (i + 1) / KACHELN);
+        await mess('szene', () => { renderer.setRenderTarget(rtScene); renderer.setScissorTest(true); renderer.setScissor(0, y0, RW, y1 - y0); camera.layers.set(0); renderer.render(scene, camera); renderer.setScissorTest(false); });
+      }
+      renderer.setRenderTarget(rtVol); renderer.setClearColor(0x000000, 0); renderer.clear();
+      // gemessen 15.12.: 64 Streifen -> 460 ms im dichtesten Streifen (Fahne + Wolkenmeer); 256 Streifen halten jeden Auftrag unter 0,3 s
+      const VK = KACHELN * 32;
+      for (let i = 0; i < VK; i++) {
+        const y0 = Math.floor(RH * i / VK), y1 = Math.floor(RH * (i + 1) / VK);
+        await mess('volumen', () => { renderer.setRenderTarget(rtVol); renderer.setScissorTest(true); renderer.setScissor(0, y0, RW, y1 - y0); camera.layers.set(1); renderer.render(scene, camera); renderer.setScissorTest(false); camera.layers.set(0); });
+      }
+      renderer.autoClear = true;
+      await mess('mischen', () => { renderer.setRenderTarget(rtHdr); qMisch.render(renderer); });
+      uW.value = 1 / sub;
+      await mess('sammeln', () => { renderer.setRenderTarget(rtAcc); renderer.autoClear = false; qSum.render(renderer); renderer.autoClear = true; });
+    }
+    await mess('bloom', () => {
+      for (let i = 0; i < down.length; i++) { renderer.setRenderTarget(down[i]); qDown[i].render(renderer); }
+      for (let i = ups.length - 1; i >= 0; i--) { renderer.setRenderTarget(ups[i]); qUp[i].render(renderer); }
+    });
+    uFilm.value.set(evAuto(), frameNo, RW, RH);
+    await mess('film', () => { renderer.setRenderTarget(rtOut); qFilm.render(renderer); renderer.setRenderTarget(null); qFilm.render(renderer); });
+    setzeKamera();
+  }
+  const rausch2 = () => { const R = KERN.rausch(P.saat + 1000); return (a, b) => R.hh(a, b, frameNo); };
+  const c2d = document.createElement('canvas'); const g2d = c2d.getContext('2d');
+  async function lesen() {
+    c2d.width = RW; c2d.height = RH;
+    const px = await renderer.readRenderTargetPixelsAsync(rtOut, 0, 0, RW, RH);
+    const bpr = px.length / RH, img = g2d.createImageData(RW, RH);
+    for (let y = 0; y < RH; y++) img.data.set(px.subarray(y * bpr, y * bpr + RW * 4), y * RW * 4);
+    g2d.putImageData(img, 0, 0);
+    return c2d;
+  }
+  const blobVon = (cv, q) => new Promise(r => cv.toBlob(r, 'image/jpeg', q));
+  const sende = async (name, blob) => { await fetch('/save?f=' + encodeURIComponent(name), { method: 'POST', body: blob }); };
+
+  // ---------------- Bedienung ----------------
+  let dirty = true, ziehen = false, lauf = LAUF0, ev = EV0, letzteZeit = performance.now(), fps = 0, gpuMs = 0, cpuMs = 0;
+  const $ = (id) => document.getElementById(id);
+  const fmt = (v, q) => q.log ? (v >= 1000 ? v.toExponential(1) : v.toPrecision(2)) : (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(Math.abs(v) >= 10 ? 1 : 2));
+  function adresse() {
+    const u = new URLSearchParams(); u.set('typ', TYP);
+    const g = KERN.grundwerte(TYP);
+    for (const q of KERN.PARAMETER) if (P[q.name] !== g[q.name]) u.set(q.name, +P[q.name].toPrecision(6));
+    u.set('t', +P.t.toFixed(3)); u.set('ansicht', ANSICHT); if (SCHNITT) u.set('schnitt', SCHNITT); u.set('mass', ZEITMASS);
+    const c = camera.position; u.set('cam', [c.x, c.y, c.z, ziel.x, ziel.y, ziel.z].map(v => +v.toFixed(2)).join(','));
+    if (ev !== 2.2) u.set('ev', ev);
+    return u.toString();
+  }
+  let adrTimer = 0;
+  const merke = () => { clearTimeout(adrTimer); adrTimer = setTimeout(() => { if (!AUFNAHME) history.replaceState(null, '', '?' + adresse()); }, 300); };
+  function setzeP(n, v, umbauen = true) {
+    const neu = { ...P, [n]: v }; Object.freeze(neu); P = neu;
+    dirty = true; merke(); lernFeld();
+    if (umbauen) baue(n);
+  }
+  function ui() {
+    const K = $('kopf');
+    K.innerHTML = '<b>Vulkan-Studio</b>' + Object.entries(KERN.TYPEN).map(([k, v]) => `<button data-typ="${k}" class="${k === TYP ? 'an' : ''}">${v.name}</button>`).join('') +
+      '<span style="flex:1"></span>' + ['titel', 'ganzes', 'krater', 'flanke', 'front', 'brocken', 'schnitt'].map(a => `<button data-an="${a}" class="${a === ANSICHT ? 'an' : ''}">${a}</button>`).join('') +
+      `<button data-schnitt class="${SCHNITT ? 'an' : ''}">Schnitt</button><button data-auf>Aufnahme</button>`;
+    K.querySelectorAll('[data-typ]').forEach(b => b.onclick = () => { TYP = b.dataset.typ; P = Object.freeze(KERN.grundwerte(TYP)); SCHNITT = 0; ansicht(TYP === 'fuego' ? 'titel' : 'ganzes'); regler(); lernFeld(); merke(); });
+    K.querySelectorAll('[data-an]').forEach(b => b.onclick = () => { if (b.dataset.an !== 'schnitt') SCHNITT = 0; ansicht(b.dataset.an); merke(); });
+    K.querySelector('[data-schnitt]').onclick = () => { SCHNITT = SCHNITT ? 0 : (camera.position.x >= 0 ? 1 : -1); baue('Schnitt'); ui(); merke(); };
+    K.querySelector('[data-auf]').onclick = async () => { const alt = AUFNAHME; document.body.classList.add('aufnahme'); await bildVoll(P.t, 1 / 48, 4, 0, 1000); const cv = await lesen(); const a = document.createElement('a'); a.href = cv.toDataURL('image/jpeg', 0.92); a.download = 'aufnahme.jpg'; a.click(); document.body.classList.remove('aufnahme'); dirty = true; };
+  }
+  function regler() {
+    const R = $('regler'); let h = '', grp = '';
+    for (const q of KERN.PARAMETER) {
+      if (q.name === 't') continue;
+      if (q.gruppe !== grp) { grp = q.gruppe; h += `<h4>${grp}</h4>`; }
+      const v = P[q.name], lo = q.log ? Math.log10(q.min) : q.min, hi = q.log ? Math.log10(q.max) : q.max, x = q.log ? Math.log10(v) : v;
+      h += `<div class="rg"><label title="${q.quelle}\nhaengt an: ${q.haengt}">${q.titel}</label><input type="range" data-p="${q.name}" min="${lo}" max="${hi}" step="${(hi - lo) / 400}" value="${x}"><span>${fmt(v, q)} ${q.einheit}</span></div>`;
+    }
+    R.innerHTML = h;
+    R.querySelectorAll('input').forEach(inp => {
+      const q = KERN.PARAMETER.find(a => a.name === inp.dataset.p);
+      inp.oninput = () => { ziehen = true; const v = q.log ? Math.pow(10, +inp.value) : +inp.value; inp.nextElementSibling.textContent = fmt(v, q) + ' ' + q.einheit; setzeP(q.name, q.name === 'saat' ? Math.round(v) : v); };
+      inp.onchange = () => { ziehen = false; baue('Regler los'); };
+    });
+  }
+  // Zeit: eine Uhr, umschaltbare Massstaebe; 'zeitalter' zieht am Alter des Bergs
+  const MASSE = { sekunden: { lo: -60, hi: 60, txt: 'Sekunden' }, stunden: { lo: -43200, hi: 43200, txt: 'Stunden' }, tage: { lo: -30 * 86400, hi: 30 * 86400, txt: 'Tage' }, jahre: { abs: [-2592000, 3.2e9], txt: 'Jahre (Ausbruch → Erkalten)' }, zeitalter: { alter: true, txt: 'Zeitalter (Alter des Bergs)' } };
+  let zeitMitte = P.t;
+  function zeitleiste() {
+    const Z = $('zeit');
+    Z.innerHTML = `<button id="lauf">${lauf ? '❚❚' : '▶'}</button>` + Object.entries(MASSE).map(([k, m]) => `<button data-m="${k}" class="${k === ZEITMASS ? 'an' : ''}">${m.txt}</button>`).join('') + '<input id="tz" type="range" min="0" max="1000" step="1"><span id="zeitwert"></span>';
+    Z.querySelector('#lauf').onclick = () => { lauf = !lauf; zeitleiste(); };
+    Z.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { ZEITMASS = b.dataset.m; zeitMitte = P.t; zeitleiste(); merke(); });
+    const tz = Z.querySelector('#tz');
+    tz.value = zuSchieber(); zeitText();
+    tz.oninput = () => { const m = MASSE[ZEITMASS], u = +tz.value / 1000; ziehen = true;
+      if (m.alter) { setzeP('alter', Math.pow(10, u * 9)); }
+      else if (m.abs) { const s = Math.sign(u - 0.02); const t = u < 0.02 ? -2592000 * (1 - u / 0.02) : Math.pow(10, (u - 0.02) / 0.98 * 9.5) - 1; setzeP('t', t, false); }
+      else setzeP('t', zeitMitte + m.lo + (m.hi - m.lo) * u, false);
+      zeitText(); };
+    tz.onchange = () => { ziehen = false; if (MASSE[ZEITMASS].alter) baue('Alter'); };
+  }
+  function zuSchieber() { const m = MASSE[ZEITMASS]; if (m.alter) return Math.log10(P.alter) / 9 * 1000; if (m.abs) return P.t < 0 ? (1 + P.t / 2592000) * 20 : (0.02 + Math.log10(P.t + 1) / 9.5 * 0.98) * 1000; return (P.t - zeitMitte - m.lo) / (m.hi - m.lo) * 1000; }
+  function zeitText() {
+    const t = P.t, d = KERN.D(P), a = Math.abs(t);
+    const s = a < 120 ? t.toFixed(2) + ' s' : a < 7200 ? (t / 60).toFixed(1) + ' min' : a < 172800 ? (t / 3600).toFixed(2) + ' h' : a < 3e7 * 2 ? (t / 86400).toFixed(1) + ' d' : (t / 31557600).toFixed(1) + ' a';
+    const zst = t < 0 ? 'ruht (Unruhe)' : t < d.Dsek ? 'bricht aus' : t < d.Dsek + 86400 * 30 ? 'erkaltet' : 'altert';
+    $('zeitwert').textContent = `t = ${s} · ${zst} · Berg ${P.alter >= 1e4 ? (P.alter / 1000).toFixed(0) + ' ka' : P.alter.toFixed(0) + ' a'} alt`;
+  }
+  function lernFeld() {
+    const L = KERN.lehren(P), K = KERN.kennwerte(P);
+    $('lern').innerHTML = `<h4>Was das Gesetz gerade rechnet</h4><table>${K.map(([a, b]) => `<tr><td>${a}</td><td style="text-align:right;color:#fff">${b}</td></tr>`).join('')}</table>` +
+      `<h4>Gesetz gegen Wissenschaft</h4><table>${L.map(l => `<tr><td>${l.name}<div class="q">Soll ${l.soll} — ${l.quelle}</div></td><td class="${l.ok ? 'ok' : 'ab'}" style="text-align:right;white-space:nowrap">${l.ist}<br>${l.ok ? 'stimmt' : 'WEICHT AB'}</td></tr>`).join('')}</table>`;
+  }
+  // Maus: links kreisen, rechts schieben, Rad heranfahren (zum Punkt unter dem Zeiger), Klick fragt "warum?"
+  let mz = null;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { mz = { x: e.clientX, y: e.clientY, b: e.button, moved: false }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
+  canvas.addEventListener('pointermove', e => {
+    if (!mz) return; const dx = e.clientX - mz.x, dy = e.clientY - mz.y; if (Math.abs(dx) + Math.abs(dy) > 2) mz.moved = true;
+    mz.x = e.clientX; mz.y = e.clientY;
+    if (mz.b === 0) { yaw -= dx * 0.005; pitch = Math.max(-0.2, Math.min(1.5, pitch + dy * 0.005)); }
+    else { const s = dist * 0.0018; const f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), r = new THREE.Vector3(f.z, 0, -f.x); ziel.addScaledVector(r, dx * s).addScaledVector(f, -dy * s); ziel.y = Math.max(ziel.y, boden(ziel.x, ziel.z)); }
+    setzeKamera(); dirty = true; merke(); pruefeBau();
+  });
+  canvas.addEventListener('pointerup', e => { canvas.style.cursor = 'grab'; if (mz && !mz.moved) frage(e); mz = null; pruefeBau(); });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const hit = treffer(e.clientX, e.clientY);
+    const f = Math.pow(1.0015, e.deltaY);
+    if (hit && f < 1) ziel.lerp(hit, 1 - f);
+    dist = Math.max(0.6, Math.min(dist * f, 400000)); setzeKamera(); dirty = true; merke(); pruefeBau();
+  }, { passive: false });
+  function treffer(cx, cy) {
+    const r = canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector3((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1, 0.5);
+    ndc.unproject(camera); const dir = ndc.sub(camera.position).normalize();
+    let tt = 0.2, prev = camera.position.clone();
+    for (let i = 0; i < 400; i++) { const p = camera.position.clone().addScaledVector(dir, tt); if (p.y < boden(p.x, p.z)) { return p; } prev = p; tt *= 1.04; tt += 0.3; if (tt > 3e5) break; }
+    return null;
+  }
+  function frage(e) {
+    const h = treffer(e.clientX, e.clientY), W = $('warum');
+    if (!h) { W.style.display = 'none'; return; }
+    W.innerHTML = '<b>Warum sieht das so aus?</b><br>' + KERN.warum(P, h.x, h.z).join('<br>');
+    W.style.display = 'block'; W.style.left = Math.min(e.clientX + 14, innerWidth - 380) + 'px'; W.style.top = Math.min(e.clientY + 14, innerHeight - 200) + 'px';
+  }
+  function pruefeBau() {
+    if (!gebautFuer) return;
+    const c = camera.position, g = gebautFuer;
+    const hA = Math.max(c.y - boden(c.x, c.z), 0.5);
+    const weg = Math.hypot(c.x - g.x, c.y - g.y, c.z - g.z);
+    if (weg > Math.max(0.25 * hA, 0.15)) baue('Auge wandert');
+  }
+  addEventListener('keydown', e => { if (e.key === ' ') { lauf = !lauf; zeitleiste(); } if (e.key === '+') { ev += 0.25; dirty = true; } if (e.key === '-') { ev -= 0.25; dirty = true; } });
+  addEventListener('resize', () => { if (!AUFNAHME && groesse()) location.reload(); });
+
+  // ---------------- Start ----------------
+  ansicht(ANSICHT);
+  if (!AUFNAHME) { ui(); regler(); zeitleiste(); lernFeld(); }
+  await bauFertig();
+
+  // ---------------- Aufnahmen (Titel, Film, Flug, Reihe, Probe) ----------------
+  if (AUFNAHME) {
+    // erst alle Pipelines fertig bauen: WebGPU ueberspringt eine Zeichnung, deren Pipeline noch kompiliert (so fehlten Fahne und Wolkenmeer)
+    camera.layers.enableAll(); await renderer.compileAsync(scene, camera); camera.layers.set(0);
+    // gemessen 15.12.: 160 Schritte x 3 Lichtschritte hielten einen Volumenstreifen bis 0,55 s — 96 x 2 und 512 Streifen bleiben darunter
+    quali = { schritte: +(Q.get('schritte') ?? 96), licht: 2, fein: 1 };
+    const SUB = Math.max(1, +(Q.get('sub') ?? 2)) | 0, BEL = +(Q.get('belichtung') ?? 1 / 48), BL = +(Q.get('blende') ?? 0);
+    const fokus = +(Q.get('fokus') ?? dist);
+    const stempel = async (cv) => {
+      if (!Q.get('stempel')) return cv;
+      const g = cv.getContext('2d'); const d = KERN.D(P);
+      const z = [`${KERN.TYPEN[TYP].name} · t = ${P.t.toFixed(1)} s · Alter ${P.alter.toFixed(0)} a · saat ${P.saat} · Ansicht ${ANSICHT}${SCHNITT ? ' · Schnitt' : ''}`,
+        `SiO2 ${P.sio2} · ${P.temp} °C · Gas ${P.gas} % · Rate ${P.rate} m³/s · Wasser ${P.wasser} · g ${P.g} · Luft ${P.luft} bar · naehe: Auge ${(camera.position.y - boden(camera.position.x, camera.position.z)).toFixed(1)} m ueber Grund, Ziel ${dist.toFixed(1)} m`,
+        `${(werk.userData.bau.dreiecke / 1e6).toFixed(2)} M Dreiecke · ${letzteAufrufe} Aufrufe · ${letzteMs.toFixed(1)} ms (flüssige Stufe, gleiche Ansicht)`, '?' + adresse()];
+      g.font = '15px system-ui'; const hh = 22 * z.length + 10;
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, RH - hh, RW, hh); g.fillStyle = '#eee';
+      z.forEach((s, i) => g.fillText(s, 10, RH - hh + 22 * (i + 1)));
+      return cv;
+    };
+    let letzteAufrufe = 0, letzteMs = 0;
+    const schnellMessen = async () => { quali = { schritte: 48, licht: 1, fein: 0 }; passe(P.t, BEL); bildSchnell(); await gpuWarte(); for (let i = 0; i < 6; i++) { passe(P.t, BEL); renderer.info.reset(); const a = performance.now(); bildSchnell(); await gpuWarte(); letzteMs = performance.now() - a; letzteAufrufe = renderer.info.render.drawCalls; } quali = { schritte: +(Q.get('schritte') ?? 96), licht: 2, fein: 1 }; };
+    if (AUFNAHME === 'probe') {
+      volScale = 1; ziele();
+      await bildVoll(P.t, BEL, 1, 0, fokus);
+      const erst = JSON.stringify(gpuZ); for (const k in gpuZ) delete gpuZ[k]; for (const k in zeiten) delete zeiten[k];
+      await bildVoll(P.t, BEL, 1, 0, fokus);
+      melde('probe gpu erstes ' + erst + ' zweites ' + JSON.stringify(gpuZ) + ' wand ' + JSON.stringify(zeiten) + ' dreiecke ' + werk.userData.bau.dreiecke + ' bau ' + bauMs.toFixed(0) + ' ms teilchen ' + werk.userData.teilchen);
+      await sende(Q.get('name') ?? 'probe.jpg', await blobVon(await stempel(await lesen()), 0.9));
+      log('probe fertig'); return;
+    }
+    if (AUFNAHME === 'bild') {
+      volScale = 1; ziele();
+      await bildVoll(P.t, BEL, SUB, BL, fokus);
+      const cvB = await lesen();
+      // die flüssige Stufe wird NACH dem Bild gemessen (vorher gemessen fehlte dem Bild das Volumen)
+      if (Q.get('stempel')) await schnellMessen();
+      await sende(Q.get('name') ?? 'bild.jpg', await blobVon(await stempel(cvB), 0.93));
+      melde('bild ' + (Q.get('name') ?? 'bild.jpg') + ' gpu ' + JSON.stringify(gpuZ) + ' wand ' + JSON.stringify(zeiten) + ' auftraege ' + auftraege);
+      log('gespeichert'); return;
+    }
+    if (AUFNAHME === 'film' || AUFNAHME === 'flug') {
+      volScale = AUFNAHME === 'flug' ? 0.5 : 1; ziele();
+      const FPS = +(Q.get('fps') ?? 24), DUR = +(Q.get('dauer') ?? 12), NF = Math.round(FPS * DUR), t0 = P.t;
+      const chunks = []; let codec = 'vp09.00.10.08';
+      if (!(await VideoEncoder.isConfigSupported({ codec, width: RW, height: RH })).supported) codec = 'vp8';
+      const enc = new VideoEncoder({ output: (ch) => { const b = new Uint8Array(ch.byteLength); ch.copyTo(b); chunks.push({ ts: ch.timestamp, key: ch.type === 'key', data: b }); }, error: (e) => melde('enc ' + e) });
+      enc.configure({ codec, width: RW, height: RH, bitrate: 24e6, framerate: FPS });
+      const sheet = document.createElement('canvas'); const SW = 480, SH = 270; sheet.width = SW * 4; sheet.height = (SH + 26) * 3;
+      const sg = sheet.getContext('2d'); sg.fillStyle = '#000'; sg.fillRect(0, 0, sheet.width, sheet.height);
+      const pick = new Set(); for (let k = 0; k < 12; k++) pick.add(Math.round(k * (NF - 1) / 11));
+      // Flug: vom Ganzen bis an den Brocken, ohne Schnitt — Abstand exponentiell, Ziel gleitet
+      const d = KERN.D(P);
+      ansicht('ganzes'); const A0 = { z: ziel.clone(), dist, yaw, pitch };
+      ansicht('brocken'); const A1 = { z: ziel.clone(), dist, yaw, pitch };
+      if (AUFNAHME === 'film') ansicht(Q.get('ansicht') ?? 'titel');
+      let sk = 0;
+      for (let i = 0; i < NF; i++) {
+        const t = t0 + i / FPS;
+        if (AUFNAHME === 'flug') {
+          const u = i / (NF - 1), s = u * u * (3 - 2 * u);
+          dist = Math.exp(Math.log(A0.dist) + (Math.log(A1.dist) - Math.log(A0.dist)) * s);
+          const zu = Math.min(1, s * 1.4);
+          ziel.lerpVectors(A0.z, A1.z, zu); yaw = A0.yaw + (A1.yaw - A0.yaw) * s; pitch = A0.pitch + (A1.pitch - A0.pitch) * s;
+          setzeKamera(); pruefeBau(); await bauFertig();
+          quali = { schritte: 64, licht: 1, fein: 1 };
+          passe(t, BEL); bildSchnell(); await gpuWarte();
+          renderer.setRenderTarget(rtOut); qFilm.render(renderer); renderer.setRenderTarget(null);
+        } else {
+          await bildVoll(t, BEL, SUB, BL, fokus);
+        }
+        const cv = await lesen();
+        const vf = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+        enc.encode(vf, { keyFrame: i % 48 === 0 }); vf.close();
+        while (enc.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 5));
+        if (pick.has(i)) { const cx = (sk % 4) * SW, cy = Math.floor(sk / 4) * (SH + 26); sg.drawImage(cv, cx, cy, SW, SH); sg.fillStyle = '#ddd'; sg.font = '16px system-ui'; sg.fillText(AUFNAHME === 'flug' ? `t = ${t.toFixed(2)} s · Abstand ${dist.toFixed(1)} m` : 't = ' + t.toFixed(3) + ' s', cx + 8, cy + SH + 19); sk++; }
+        if (i % 12 === 0) melde(AUFNAHME + ' ' + i + '/' + NF + ' gpu ' + JSON.stringify(gpuZ));
+      }
+      await enc.flush();
+      const webm = muxWebM(chunks, RW, RH, codec === 'vp8' ? 'V_VP8' : 'V_VP9', 1000 * NF / FPS);
+      const nm = AUFNAHME === 'flug' ? 'film/flug' : 'film/film';
+      await sende(nm + '.webm', new Blob([webm], { type: 'video/webm' }));
+      await sende(nm + '.jpg', await blobVon(sheet, 0.92));
+      melde(AUFNAHME + ' fertig ' + NF + ' bilder ' + webm.length + ' bytes ' + codec);
+      log('film fertig'); return;
+    }
+  }
+
+  // ---------------- Die flüssige Stufe: zeichnet nur, wenn sichtbar und etwas sich geändert hat ----------------
+  const hud = $('hud');
+  let tLauf = performance.now(), gpuLauf = false;
+  async function schleife() {
+    const jetzt = performance.now(), dt = (jetzt - letzteZeit) / 1000; letzteZeit = jetzt;
+    if (lauf) {
+      const m = MASSE[ZEITMASS];
+      const rate = m.alter ? 0 : ZEITMASS === 'sekunden' ? 1 : ZEITMASS === 'stunden' ? 120 : ZEITMASS === 'tage' ? 7200 : 3e6;
+      if (rate) { const neu = { ...P, t: P.t + dt * rate }; Object.freeze(neu); P = neu; dirty = true; if ((jetzt | 0) % 5 === 0) zeitText(); }
+      const tz = document.getElementById('tz'); if (tz && !ziehen) tz.value = zuSchieber();
+    }
+    if (dirty && !document.hidden) {
+      dirty = false;
+      setzeKamera();
+      const a = performance.now();
+      passe(P.t, 1 / 48); frameNo++;
+      bildSchnell();
+      cpuMs = performance.now() - a; if (cpuMs > 60) console.log('langes Bild', cpuMs.toFixed(0), 'ms', bauGrund);
+      const tris = renderer.info.render.triangles, calls = renderer.info.render.drawCalls;
+      if (!gpuLauf) { gpuLauf = true; renderer.resolveTimestampsAsync('render').then(g => { if (typeof g === 'number') gpuMs = gpuMs * 0.8 + g * 0.2; gpuLauf = false; }).catch(() => { gpuLauf = false; }); }
+      fps = fps * 0.9 + (1 / Math.max(dt, 1e-3)) * 0.1;
+      hud.textContent = `${(tris / 1e6).toFixed(2)} M Dreiecke · ${calls} Aufrufe · GPU ${gpuMs.toFixed(1)} ms · ${fps.toFixed(0)} Bilder/s · ${RW}×${RH}` + (bauLaeuft ? ` · baut (${bauGrund})` : ` · Bau ${bauMs.toFixed(0)} ms`) + (werk ? ` · ${werk.userData.teilchen || 0} Glutbrocken` : '');
+      window.__studio = { tris, calls, gpuMs, fps, cpuMs, bauMs, RW, RH };
+    }
+    if (lauf) dirty = true;
+    requestAnimationFrame(schleife);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) dirty = true; });
+  window.__setze = (o) => { if (o.typ) { TYP = o.typ; P = Object.freeze(KERN.grundwerte(TYP)); regler(); } for (const k in (o.p || {})) setzeP(k, o.p[k], false); if (o.ansicht) ansicht(o.ansicht); else baue('setze'); if (o.schnitt !== undefined) { SCHNITT = o.schnitt; baue('Schnitt'); } lernFeld(); ui(); zeitleiste(); };
+  window.__bauFertig = bauFertig;
+  window.__lies = async () => {
+    const out = {};
+    renderer.setRenderTarget(rtOut); qFilm.render(renderer); renderer.setRenderTarget(null);
+    for (const [n, rt] of [['szene', rtScene], ['acc', rtAcc], ['out', rtOut], ['vol', rtVol]]) {
+      const w = rt.width, h = rt.height;
+      const px = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, w, h);
+      const bpr = Math.round(px.length / h / 4);
+      const pick = [[0.5, 0.5], [0.5, 0.1], [0.5, 0.9], [0.2, 0.7]].map(([u, v]) => { const i = (Math.floor(v * h) * bpr + Math.floor(u * w)) * 4; return Array.from(px.slice(i, i + 4)).map(x => +(+x).toFixed(4)); });
+      out[n] = { typ: px.constructor.name, pick };
+    }
+    out.cam = camera.position.toArray().map(v => +v.toFixed(1)); out.dir = camera.getWorldDirection(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); out.ziel = ziel.toArray(); out.yp = [yaw, pitch, dist]; out.kinder = werk ? werk.children.map(m => m.name + ':' + (m.geometry.index ? m.geometry.index.count : 0) + ':' + (m.geometry.instanceCount ?? '')) : []; out.near = camera.near; out.E0 = Array.from(Edat.slice(0, 8));
+    return out;
+  };
+  window.__adresse = adresse;
+  requestAnimationFrame(schleife);
+}
+
+// ---------------- WebM (EBML) ----------------
+function muxWebM(chunks, w, h, codecId, durMs) {
+  const enc = new TextEncoder();
+  const vint = (n) => { const b = new Uint8Array(8); b[0] = 0x01; let x = n; for (let i = 7; i >= 1; i--) { b[i] = x % 256; x = Math.floor(x / 256); } return b; };
+  const uint = (n) => { const a = []; let x = n; do { a.unshift(x % 256); x = Math.floor(x / 256); } while (x > 0); return new Uint8Array(a); };
+  const f64 = (v) => { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, v); return b; };
+  const cat = (arrs) => { let n = 0; for (const a of arrs) n += a.length; const o = new Uint8Array(n); let p = 0; for (const a of arrs) { o.set(a, p); p += a.length; } return o; };
+  const el = (id, data) => cat([new Uint8Array(id), vint(data.length), data]);
+  const header = el([0x1A, 0x45, 0xDF, 0xA3], cat([el([0x42, 0x86], uint(1)), el([0x42, 0xF7], uint(1)), el([0x42, 0xF2], uint(4)), el([0x42, 0xF3], uint(8)), el([0x42, 0x82], enc.encode('webm')), el([0x42, 0x87], uint(4)), el([0x42, 0x85], uint(2))]));
+  const info = el([0x15, 0x49, 0xA9, 0x66], cat([el([0x2A, 0xD7, 0xB1], uint(1000000)), el([0x4D, 0x80], enc.encode('vulkan-studio')), el([0x57, 0x41], enc.encode('vulkan-studio')), el([0x44, 0x89], f64(durMs))]));
+  const tracks = el([0x16, 0x54, 0xAE, 0x6B], el([0xAE], cat([el([0xD7], uint(1)), el([0x73, 0xC5], uint(1)), el([0x83], uint(1)), el([0x86], enc.encode(codecId)), el([0xE0], cat([el([0xB0], uint(w)), el([0xBA], uint(h))]))])));
+  const clusters = []; let cur = null, cStart = 0;
+  const flush = () => { if (cur) clusters.push(el([0x1F, 0x43, 0xB6, 0x75], cat([el([0xE7], uint(cStart)), ...cur]))); };
+  for (const c of chunks) {
+    const ms = Math.round(c.ts / 1000);
+    if (!cur || c.key || ms - cStart > 30000) { flush(); cur = []; cStart = ms; }
+    const rel = ms - cStart;
+    cur.push(el([0xA3], cat([new Uint8Array([0x81, (rel >> 8) & 0xff, rel & 0xff, c.key ? 0x80 : 0x00]), c.data])));
+  }
+  flush();
+  return cat([header, el([0x18, 0x53, 0x80, 0x67], cat([info, tracks, ...clusters]))]);
+}
+main().catch(e => { log('FEHLER ' + (e && e.stack || e)); melde('FEHLER ' + (e && e.stack || e)); });
+</script>
+</body>
+</html>

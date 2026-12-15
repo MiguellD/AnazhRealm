@@ -20,3 +20,4 @@ mikroben · C335 · 13.12.2026
 vulkan · C8 · 13.12.2026
 archiv · C139 · 15.12.2026
 maschinenwesen · C772 · 15.12.2026
+vulkanausbruch-b · C8 · 15.12.2026

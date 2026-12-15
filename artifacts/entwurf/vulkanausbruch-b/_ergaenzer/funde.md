@@ -1,0 +1,96 @@
+# Vulkan B — Funde des Ergänzers (Glied 3, 15.12. 19:11–19:25, 14,5 min) — vom Koordinator am selben Abend in node nachgefahren
+
+Stand: Kern-Block byte-gleich zur Sicherung (sha256/16 0eed1831a44c2c1b, 85 607 Zeichen) · Welt-Block Zeile 1278–1437 (160 Zeilen) ·
+Matrix durch die Bindung: trägt 5 (Art, Saat, Ort, Standort, Alter) · gilt nicht 5 (Kultur, Epoche, Jahreszeit, Tageszeit, Nähe) · offen 0 ·
+679 Vulkane der Welt: Lehren der Bindung 5 369, falsch 0 · Lehren des Kerns unter der Bindung 7 125, falsch 132 · bindung + derive 38 µs je
+Vulkan, feld 3,1 µs je Punkt. Nerv: `node artifacts/entwurf/vulkanausbruch-b/_ergaenzer/nerv.cjs` (aus der Wurzel des Baums).
+
+## Funde an die Welt (je Größe · Einheit · Ort im Buch)
+
+1. **Förderrate klafft** — `planet-core.js:2116` gibt 8 | 0,6 km³/Ma (= 0,008 | 0,0006 km³/ka); White, Crisp & Spera 2006: Hotspot 10–100,
+   Bogen 0,3–2 km³/ka. Drei bis vier Dekaden. Kein Leser liest den Wert der Welt; die Bindung rechnet nach White.
+2. **Die Höhe steht zweimal** — `hoeheKm` der Welt (−5 076 … 10 403 m über Meer) enthält schon `hKegel` (`planet-core.js:1891`, 1,2–4,2 km
+   auf 52 km Fuß). Bögen stehen im Median auf ≈ 7,9 km, ihr Luftdruck im Median bei 0,39 bar. Gebraucht: Höhe des FUSSES ohne den eigenen
+   Kegel (km) — oder der Kegel der Welt fällt, wo B die Form legt. Das entscheidet der Rufer mit Zahl.
+3. **Alter des Bauwerks fehlt** — `bergAlterA` (a): Bögen und Rücken tragen `alterMa` 0 (`planet-core.js:1670/1691`). Bis dahin aus der Saat.
+4. **Absinken fehlt** — m als Funktion von `alterMa`: der Hotspot von 80 Ma steht in B 7 094 m über dem Fuß; Guyots liegen 1–2 km unter Meer.
+5. **Bodendruck des Körpers fehlt** — bar; `plan.koerper` trägt keinen. Bis dahin 1,013.
+6. **Der Ausbruch in Menschen-Zeit ist offen** — Förderrate des laufenden Ausbruchs (m³/s), Dauer (d), Zeit im Ausbruch (s), Höhenwind
+   (m/s, °). Die Welt kennt nur `aktiv` über Jahrmillionen. Im Kern tragen `rate`·`dauer` zugleich den laufenden und den prägenden Ausbruch.
+7. **Lehren des Kerns falsch an Sätzen der Welt (132 von 7 125)** — Schlackenkegel H/W ×38 (0,23–0,25 statt 0,18) · Krater/Basis ×70
+   (0,19–0,28 statt 0,40) · Stromlänge ×24 (0,06–0,23 km statt 0,3–4 km, laufender Ausbruch). Dazu im Bild: der „Kegel“ wird bis 1 km hoch,
+   echte Schlackenkegel selten über 300 m (Wood 1980). Ursache im KERN (mischt Kegel und Strato über 0,3–30 km³), nicht in der Bindung.
+8. **Abtrag kennt keinen Niederschlag** — Erosion im Kern hängt nur an Alter und Luftdruck; Bewuchs in `feld` kennt kein Klima
+   (die Welt legt ihn aus `planetBiom` — Zwilling).
+9. **Stoffe ohne Namen der Welt** — Tephra, Lava, Bewuchs; die Stoff-Tafel kennt sie nicht (am nächsten `gelaende-core.js:7329 Z.basalt`).
+10. **Breite gekappt** — über 70° geklemmt; betrifft nur Bs eigene Sonne.
+
+## ÜBERSCHRIEBEN (Ergänzer, 15.12. nach „Ja, überschreiben“) — `WELT.KERN` + `WELT.UEBERSCHRIEBEN` (6 Zeilen), Kern-Block byte-gleich 0eed1831a44c2c1b
+
+Weg: der Kern liest seine Form aus dem EINEN Gedächtnis `D(p)` (`KERN.D` gibt dasselbe Objekt zurück); `korrigiere(p)` schreibt die
+korrigierten Größen einmal hinein (Marke `_welt`), feld · gelaende · build · bett · lehren des Kerns lesen danach die korrigierte Form —
+keine Zeile des Kerns steht doppelt. Nur die Kappung des Versinkens ist eine Hülle um `feld`/`gelaende`; `build` ruft das innere `feld`
+und sieht die Kappung NICHT (offen, nur alte Hotspots, dort steht kein Werk).
+
+| Stelle | was | Grund (Zahl an den 679 der Welt) | Quelle | Lehre |
+|---|---|---|---|---|
+| derive | Übergang Kegel → Strato 0,3–30 km³ → 0,05–1 km³ | Kegel-Lehren falsch H/W ×38, Krater/Basis ×70; „Kegel“ bis 1 km | Wood 1980; Hasenaka & Carmichael 1985 (Mittel 0,021 km³, 90 m) | Schlackenkegel ist klein · Reiner Schlackenkegel (Probe 0,16 km³) |
+| derive | Schild-Caldera × (1 − sstep(0,6; 1,2 Ma)) | 243 von 249 Hotspots mit Caldera > 2 km, auch nach 80 Ma | Clague & Dalrymple 1987; Rowland & Munro 1992 | Schild-Caldera nur im Schildstadium (0,4 Ma 2–8 km, 1,5 Ma keine) |
+| derive | Strom: Breite ≥ 4 × Dicke (Jeffreys mit w = 4h) | 0,03 m³/s zäher Lava: 60 m dick auf 3 m Breite, Ströme bis 2,5 km | Fink & Griffiths 1998; Jeffreys 1925 | Stromlänge (Graetz) |
+| lehren | Stromlänge: Band Fuego × Qf/Qf(Fuego) | ×24 falsch (0,06–0,23 km) bei 1/10–1/3 von Fuegos Förderung | Walker 1973; Pinkerton & Wilson 1994 | Stromlänge (Graetz) |
+| feld, gelaende | Versinken: Abtrag über dem Meer (τ 3 Ma ab 1 Ma) bis zur Plattform, Absinken 350 m·(√(t+25) − 5) | Hotspot 80 Ma stand 7 094 m über dem Fuß, Gipfel über dem Meer | Detrick & Crough 1978; Parsons & Sclater 1977; Menard & Ladd 1963 | Inseln versinken (Kauai 0,89 · Nihoa 0,30 · Necker −0,14 · Midway −0,80 · 80 Ma −1,84 km) · Plattform im Feld |
+
+Zahlen: Lehren des Kerns unter der Bindung falsch **132 → 0 von 7 125** (mit den Lehren der Überschreibungen 9 031, falsch 0) · Lehren der
+Bindung 5 369, falsch 0 · Hotspots mit Caldera > 2 km 243 → 3 (alle < 0,6 Ma) · Bögen als „Kegel“ 121 → 0 (Strato 426, Maar 4) · alte Hotspots
+(> 40 Ma, Fuß unter dem Meer) 87: Gipfel −2,29 / −1,47 / −0,09 km (Min/Median/Max) · gekappt 167 von 249 · bindung+derive 59 µs je Vulkan,
+feld 4,4 µs je Punkt (vorher 29 µs · 2,6 µs). Bild selbst gesehen: „Kegel“ 9076350131 vorher Ring 1 km mit 1,66 km Krater → Strato 1,5 km,
+Krater 167 m · Hotspot 0,4 Ma Caldera 3,7 km · 7 Ma Plattform am Meer (+71 m) · 80 Ma Guyot −1 836 m.
+
+Zur Caldera 17 007 m (Zeile `alterMa` des Nervs): das ist der Fahr-Punkt `alterMa` = 84 am BOGEN (Basis des Nervs), kein Vulkan der Welt —
+Bögen tragen in der Welt `alterMa` 0. Dort wächst der Bau 500 ka, der prägende Ausbruch nimmt bis 0,3 des Baus (≈ 300 km³) → Caldera
+nach Lipman 1997 ≈ 17–25 km (Valles: 300 km³, 22 km). Größe und Gesetz stimmen; an den 679 der Welt ist die größte Bogen-Caldera 11,0 km.
+
+Neue Funde: (11) 26 alte Hotspots liegen auf einem Meeresboden der Welt flacher als ihr Absinken (Fuß −1,5 … −1,7 km bei 1,5–1,8 km
+Absinken) — die Kappe fällt auf den Fuß, der Bau verschwindet; Ursache ist Fund 2 (der Kegel der Welt in `hoeheKm`). (12) Die Bögen der Welt
+sind jetzt alle Strato: Schlackenkegel-Felder (monogenetisch, < 1 km³) rechnet die Welt nicht (Größe: Kegel je Feld, Volumen km³).
+
+## DIE LISTE — was die WELT tragen muss, damit B ohne Ersatz aus der Saat wächst (Ergänzer, 15.12., nach „Ergänze B GANZ“)
+
+Stand dahinter: Welt-Block 40 463 Zeichen, Kern byte-gleich 0eed1831a44c2c1b · Ursachen gebunden 17 von 17 · an den 679 Vulkanen Lehren der
+Bindung 9 004 falsch 0, des Kerns unter `WELT.KERN` 8 999 falsch 0 (roh 168) · über zehn Ausbrüche je aktivem Vulkan (439) Bindung 110 232
+falsch 0, Kern 107 136 falsch 0, Sprung ↔ kalt ungleich 0. Jede Zeile unten ersetzt einen ERSATZ, den die Bindung heute aus Saat und Art im
+Band der Literatur ableitet (`fund` in `WELT.GROESSEN`); fällt die Zeile in der Welt, liest die Bindung das Buch und der Ersatz fällt mit.
+Reihenfolge = Bau-Reihenfolge (Zeile 0 trägt alle anderen).
+
+| # | Größe | Einheit | Buch · Funktion der Welt (wo sie hingehört) | Gesetz / Quelle | was heute doppelt steht und fällt |
+|---|---|---|---|---|---|
+| 0 | **Der Leser des Welt-Blocks**: `w` je gesetztem Vulkan → `WELT.bindung(w)` → `WELT.KERN.build(p, auge, true)` | — | `stamm/feld-dsl.js` `_entwurfBauP` (Z. 2674) / `_entwurfBauen` | Vertrag `artifacts/meister-1512/ergaenzer.md` | der Stempel `E.p` + `_entwurfAlterP` (Z. 2616), der `t` (s) und `alter` (a) um Welt-Tage seit `geburt` vorrückt — DOPPELTE Uhr gegen `ereignis(weltTag)` der Bindung; fällt für Werke mit `WELT` |
+| 1 | **Ausbruch im Kalender** je `vulkanId`: Beginn (Welt-Tag), Dauer (d), Volumen (m³) → Förderrate (m³/s) | d · d · m³ · m³/s | `planet-core.js` neue reine Funktion `vulkanAusbruch(id, art, foerder, tau)` neben `planetVulkane` (Z. ~2116) — dieselbe Rechnung wie `ereignis(s)` im Welt-Block: Fenster k = ⌊τ/P − φ⌋, Dauer log-uniform im Band der Art, ≤ 0,8 P | Siebert, Simkin & Kimberly 2010 (Smithsonian GVP: Dauer Median 7 Wo., Bogen 7–350 d, Hotspot 3–300 d); Gudmundsson 2016 | `foerderKm3Ma` fest 8 \| 0,6 (`planet-core.js:2116` UND `:3749`, Zwilling) — fällt, der Kalender liest Zeile 2; im Welt-Block fallen `LAUF.dauerD`, `ereignis` |
+| 2 | **Langzeit-Förderung** des Vulkans | km³/ka | `planet-core.js` `planetVulkane` je Eintrag aus Art und Plattengeschwindigkeit/Hotspot-Fluss (`tau`, `wBogen`, `dv·wRift`) | White, Crisp & Spera 2006 (Hotspot 10–100, Bogen 0,3–2 km³/ka) | 8 \| 0,6 km³/Ma an `:2116/:3749` (drei bis vier Dekaden zu klein) — fällt; im Welt-Block fällt die Ableitung aus Saat |
+| 3 | **Ruhezeit** zwischen zwei Ausbrüchen | a | dieselbe Funktion wie Zeile 1 (P = Volumen je Ausbruch / Förderung) | Simkin & Siebert 1994; Mauna Loa 1843–1984: 3–10 a; Fuego 3–300 a | `LAUF.ruheA` im Welt-Block (Ersatz aus Saat) — fällt |
+| 4 | **Prägender Ausbruch** (Caldera, Maar) | km³ | `planet-core.js` `planetVulkane`: das größte Fenster des Kalenders seit Geburt (Potenzgesetz der VEI) | Pyle 2000; Lipman 1997 (Caldera ↔ Volumen); Mason et al. 2004 | `praegAus` im Welt-Block (Anteil am Bau aus Saat) — fällt |
+| 5 | **Alter des Bauwerks** für Bogen und Rücken | a | `planet-core.js:1670` (bogen) und `:1691` (ruecken): `vAlter` heute 0 → Alter des Bogens/Rifts am Ort | Davidson & de Silva 2000 (Strato 10–500 ka) | `bergAlterA` im Welt-Block (Ersatz aus Saat) — fällt |
+| 6 | **Höhe des FUSSES ohne eigenen Kegel** | m | `planet-core.js:1891` `hA += hTpl + hGeb + hKegel` — `hoeheKm` der Liste ohne `hKegel`; wo B die Form legt, legt der Planet keinen Kegel | — | **`hKegel`** (`:1669`, `:1690`, `:1864`) ist der Zwilling von Bs `H`: die Welt steht −5 076 … 10 403 m, B 1 … 7 094 m über dem Fuß; Bögen im Median auf 7,9 km (0,39 bar). Fällt; und mit ihm Fund 11 (26 Guyots auf zu flachem Boden) |
+| 7 | **Absinken der Lithosphäre** | m | `planet-core.js` Meeresboden: `tiefe(alterMa)` am Hotspot | Parsons & Sclater 1977: 2 500 + 350 √t m; Detrick & Crough 1978 | `weltSinkM` + Kappe im Welt-Block (`korrigiere` (4)) — bleibt Bs Gesetz, liest nur die Tiefe der Welt statt `hoeheKm − H` |
+| 8 | **Bodendruck des Körpers** | bar | `planet-core.js` `plan.koerper.druckBar` (der Planet trägt `g`, keinen Druck) | Erde 1,013; Mars 0,006; Venus 92 | `bodenDruckBar` 1,013 fest im Welt-Block — fällt |
+| 9 | **Wind über der Grenzschicht** (Höhe der Säule) | m/s je Höhe, ° | `phyto-wetter.js:1031` `windProfil(h)` — heute Hellmann α 1/7 bis jede Höhe; gebraucht: freie Troposphäre (Jetstream-Profil) über ~1,5 km | Holton 2004; Mastin et al. 2009 (Säule ↔ Wind) | Hellmann-Extrapolation auf 5–15 km Säulenhöhe im Welt-Block (`windMs` geklemmt 30 m/s) — fällt |
+| 10 | **Wind zur Uhr gegen das Gedächtnis**: der Kern hält EINEN Wind im Schlüssel von `D(p)` | m/s, ° | Leser (Zeile 0): `wind`/`windri` je Bau aus `wetterFeldAm(…, weltTag)` statt einmal bei `weltBeginnTag` | Satz 8 (Funktion der Welt-Uhr) | der Wind am Beginn des Ausbruchs, den die Bindung heute für den ganzen Ausbruch hält — fällt, sobald Zeile 0 je Bau liest |
+| 11 | **Das Auge im Raum des Werks** statt einer Pixel-Zahl | m, rad | `stamm/feld-dsl.js` `_entwurfBauen` / `_entwurfNaeheTakt` (Z. 2497, 2730): `{cx, cy, cz}` = Kamera minus `g.position` (in `g`s Drehung), `pix = 2·tan(fov/2)/innerHeight` | Vertrag Z. 26 (`build(p, naehe)`), Kern Z. 386–391 | die Zahl `entwurfNaehe` (Z. 3241) fällt im Kern auf die Vorgabe (Auge 3 L): gemessen 15 · 120 · 1 050 px → 7 936 Dreiecke je gleich, das Auge des Studios 7 936 · 605 968 · 7 298 672 — die Nähe trägt in der Welt erst mit dieser Zeile |
+| 12 | **Eine Uhr der Tage** | d | `stamm/feld-leben.js` `_weltTag` und `kalender.stundeS` (1 Welt-Tag = 86 400 s) gegen `daten.js:105` `jahreJeTag` 1,5 | — | zwei Maßstäbe der Zeit am selben Werk: B rechnet `jahr·365,2425 + weltTag`; der Raffer 1,5 a/Tag steht daneben — der Rufer nennt EINEN |
+| 13 | **Lava-Glut** | °C, Farbe | `gelaende-core.js:3603` `LAVA` (Ausbruch 1 145 °C) | Planck; Flynn & Mouginis-Mark 1992 | Bs `kuehl`/`planck` im Kern (Zwilling der Glut) — fällt in der Welt zugunsten `LAVA`, der Kern behält es fürs Studio |
+| 14 | **Schnee auf dem Werk** | mm Wasser | `gelaende-core.js:2721` `schneePegel(L, y, saison)` auf die Flanke des Werks | — | keiner (B kennt keinen Schnee) — die Achse Jahreszeit trägt erst mit dieser Zeile; heute ehrlich „gilt nicht“ |
+| 15 | **Stoffe mit Namen der Welt**: Tephra, Lava, Bewuchs | — | Stoff-Tafel `gelaende-core.js:7329` (`Z.basalt` am nächsten) | — | Bs eigene Stoff-Farben (Fund 9) |
+
+Achsen nach dieser Welle: trägt 7 (Art, Saat, Ort, Standort, Epoche, Alter, Tageszeit) · gilt nicht 2 (Kultur; Jahreszeit bis Zeile 14) ·
+offen 1 (Nähe bis Zeile 11). Ursachen ohne Leser in der Welt: `breite`, `stunde` (nur die Sonne des Studios; in der Welt scheint die
+Welt-Sonne) · `buehne` (Kulisse Fuego, die Welt baut `nurWerk`).
+
+## Vom Koordinator beim Nachfahren gesehen, ungeklärt
+
+- GEKLÄRT 19:40 (oben): Caldera 17 007 m war ein Fahrpunkt des Nervs, kein Vulkan der Welt; Hotspots mit Caldera > 2 km 243 → 3.
+- Die Überschreibung schreibt ins Gedächtnis des Kerns: `WELT.KERN` ist in jeder Ruf-Folge gleich (`fest.cjs`: 200 Sätze, ungleich 0), der
+  rohe `KERN` daneben nicht mehr (15 von 40) — ein Leser gibt nur EINEN Kern aus.
+- GEKLÄRT (Ergänzer, 3. Welle): die Kappung steht jetzt im Gedächtnis (`korrigiere` (4)), `build`/`zeichne`/`bewege` gehen ganz durch
+  `WELT.KERN` und sehen sie; `derive` + `bindung` 57 µs je Vulkan, `feld` 4,95 µs je Punkt, `build` Hotspot 124 ms (roh 130).
+- GEKLÄRT: `tot` umgestuft mit `build` gemessen — `wind`, `windri` bewegen die Säule in `build` (Drift); `t` trägt den Ausbruch (aktiv,
+  Front, Explosionen); `stunde`, `breite` lesen nur die Studio-Sonne (Grund oben); `buehne` fest (Grund oben).
