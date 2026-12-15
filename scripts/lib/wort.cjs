@@ -907,7 +907,17 @@ function rufSammeln(korb, s) {
 // liest dort, der Rufer schreibt dort den Pfad am eigenen Gerät zurück — EIN Ort für beide
 const rufDateiTraeger = (o) => [o, o && o.ergebnis, o && o.innen].find((x) => x && typeof x === "object" && typeof x.datei === "string") || null; // prettier-ignore
 // (rein) die Datei, die ein Akt schrieb — nur ein Bild oder JSON dieses Akts reist mit
-const rufDatei = (o) => { const t = rufDateiTraeger(o); return t && /\.(png|jpe?g|json)$/i.test(t.datei) ? t.datei : null; }; // prettier-ignore
+// (platz8 A159, Fund platz7 867bceaaf3) DAS ROTE BILD REIST WIE DAS GRÜNE: ein Akt, der ABNAHME ROT warf, nennt sein Bild nur im Fehler
+// („… · ROT-Bild <pfad>-rot.png“, werkbank-lande-abnahme.cjs `rotBildAus`) — bis hier blieb es an der Tür dort, `probe -- bild` brachte 0 Bilder heim
+const ROT_BILD_IM_FEHLER = /ROT-Bild (\S+\.png)/;
+const rufDatei = (o) => {
+    const t = rufDateiTraeger(o);
+    if (t && /\.(png|jpe?g|json)$/i.test(t.datei)) return t.datei;
+    const rot = [o, o && o.innen].map((x) => x && typeof x === "object" && typeof x.fehler === "string" && ROT_BILD_IM_FEHLER.exec(x.fehler)).find(Boolean); // prettier-ignore
+    return rot ? rot[1] : null;
+};
+// (rein) der Ort am Gerät des Rufers: das rote Bild eines Rufs mit `datei` landet als `<datei>-rot.png` (wie an der Tür hier), das grüne als `<datei>`
+const zielDerDatei = (ziel, dort) => (/-rot\.png$/i.test(String(dort)) && !/-rot\.png$/i.test(ziel) ? ziel.replace(/(\.png)?$/i, "-rot.png") : ziel);
 // (rein, werkzeug1 A43) DER BELEG EINES BILDS — `<bild>.abnahme.json` neben jedem png UND jpg; EINE Regel für beide Enden des Raums und
 // die Hand. Gray & Reuter 1993 (Transaction Processing): ein Ergebnis ohne seinen Beleg ist nicht übergeben — 0 Bilder ohne Beleg
 const bildBelegPfad = (p) => (typeof p === "string" && /\.(jpe?g|png)$/i.test(p) ? p.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json" : null);
@@ -1048,9 +1058,12 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
     const ich = `ruf-${geraetHier().slice(0, 20)}-${process.pid}-${id.slice(0, 4)}`;
     // der Ort am Gerät des RUFERS — die fremde Tür wählt ihren; am `/tausch` ist `datei` das BUCH (tuer1: bis hier fiel es hier heraus,
     // die Tür dort sagte „der Tausch trägt weder kern noch datei“ — kein Tausch eines Buchs beim Namen reiste je über den Raum)
-    const ziel = weg !== "/tausch" && nutzlast && typeof nutzlast.datei === "string" ? nutzlast.datei : null;
+    // (platz8 A159) der innere Akt einer Probe trägt seinen Ort ebenso: er gilt hier, die Tür dort wählt ihren (bis hier schrieb sie an den
+    // Pfad dieses Geräts und das Bild kam als `fern-<gerät>-…` an, nie am genannten Ort)
+    const innenLast = weg === "/probe" && nutzlast && nutzlast.innen && nutzlast.innen.last && typeof nutzlast.innen.last.datei === "string" ? nutzlast.innen.last : null; // prettier-ignore
+    const ziel = weg !== "/tausch" && nutzlast && typeof nutzlast.datei === "string" ? nutzlast.datei : innenLast ? innenLast.datei : null;
     // ein `/eval` reist ohne Code: der Wächter dort baut ihn unter dem Namen (RAUM_RUF.evalNamen)
-    const last = { ...(nutzlast || {}), ...(ziel ? { datei: undefined } : {}), ...(weg === "/eval" ? { code: undefined } : {}) };
+    const last = { ...(nutzlast || {}), ...(ziel && !innenLast ? { datei: undefined } : {}), ...(innenLast ? { innen: { ...nutzlast.innen, last: { ...innenLast, datei: undefined } } } : {}), ...(weg === "/eval" ? { code: undefined } : {}) }; // prettier-ignore
     return new Promise((ja, nein) => {
         let ws = null, wache = null, quittiert = false, korb = {}, frist = null, hin = null, teile = null, fort = null, fertig = false, wieder = 0; // prettier-ignore
         const uhr = { t0: Date.now() }; // die Glieder des Rundwegs (`rundwegGlieder`): Sockel · Raum · Quittung · Antwort
@@ -1137,7 +1150,7 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
             if (w.fehler && !w.o) return ende(new Error(`--geraet ${host}: ${w.fehler}`));
             const o = w.o;
             if (w.datei && typeof w.datei.b64 === "string") {
-                const aus = ziel ? path.resolve(ziel) : path.join(ablage, `fern-${String(host).toLowerCase()}-${path.basename(w.datei.name).replace(/[^\w.-]/g, "_")}`); // prettier-ignore
+                const aus = ziel ? path.resolve(zielDerDatei(ziel, w.datei.name)) : path.join(ablage, `fern-${String(host).toLowerCase()}-${path.basename(w.datei.name).replace(/[^\w.-]/g, "_")}`); // prettier-ignore
                 fs.mkdirSync(path.dirname(aus), { recursive: true });
                 fs.writeFileSync(aus, Buffer.from(w.datei.b64, "base64"));
                 const traeger = rufDateiTraeger(o);
@@ -1927,6 +1940,9 @@ function wortSelbsttest() {
     for (const s of [...st].reverse()) zurueck = rufSammeln(korb, s) ?? zurueck;
     if (st.length < 2 || st.some((s) => s.z.length > RAUM_RUF.stueckZ) || !zurueck || zurueck.datei.b64 !== bildB || zurueck.o.ms !== 4) f.push(`die Stücke des Bilds kommen nicht ganz an (${st.length} Stücke)`); // prettier-ignore
     if (rufSammeln({}, { i: 5, n: 2, z: "x" }) !== undefined || rufDatei({ ergebnis: { datei: "a/b.png" } }) !== "a/b.png" || rufDatei({ datei: "a.exe" }) !== null) f.push("das Sieb der Stücke oder der Datei"); // prettier-ignore
+    // (platz8 A159) das rote Bild reist: im Fehler oben und im inneren Akt der Probe; ohne ROT-Bild bleibt es still; heim als `<datei>-rot.png`
+    if (rufDatei({ fehler: "ABNAHME ROT [x] · ROT-Bild C:/d/b-rot.png" }) !== "C:/d/b-rot.png" || rufDatei({ innen: { fehler: "ROT · ROT-Bild C:/d/c-rot.png" } }) !== "C:/d/c-rot.png" || rufDatei({ fehler: "kein Bild" }) !== null) f.push("das rote Bild reist nicht"); // prettier-ignore
+    if (zielDerDatei("C:/h/p.png", "C:/d/bild-1-rot.png") !== "C:/h/p-rot.png" || zielDerDatei("C:/h/p.png", "C:/d/bild-1.png") !== "C:/h/p.png") f.push("das rote Bild landet nicht als <datei>-rot.png"); // prettier-ignore
     // (mappe2) ein fernes `bild`, das die Tür als Schau fuhr: die Datei steht im inneren Akt — sie reist, der Rufer schreibt dort zurück
     const schauO = { ziel: "10 20", innen: { abnahme: "x", datei: "C:/w/bild-schau.png" } };
     if (rufDatei(schauO) !== "C:/w/bild-schau.png" || rufDateiTraeger(schauO) !== schauO.innen) f.push(`die Datei der Schau (innen) reist nicht: ${rufDatei(schauO)}`); // prettier-ignore

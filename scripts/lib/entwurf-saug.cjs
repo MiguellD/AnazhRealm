@@ -4076,13 +4076,12 @@ function einbauAlle() {
     return R.map((r) => einbauBericht(r).split("\n").filter((z, i) => i === 0 || /ZAHLENGLEICH|ROT|SCHATTEN [1-9]|FEHLT|ZIEHT/.test(z)).join("\n")).join("\n") + "\nEINBAU ALLE: zieht in den benannten Kern " + n + " von " + da.length + " · Block zahlengleich im leeren Wirt " + m + " weitere · mit KERN-Block " + k + " von " + da.length + " (trocken) in " + (Date.now() - t0) + " ms"; // prettier-ignore
 }
 
-// (platz3, A119) DIE KETTE ENTWURF → WELT ALS EIN GRIFF (Schöpfer 13.12.: „das integrieren, bis zum seed, binnen minuten, hohe dynamik,
-// keine trägheit“): sechs Stationen, je EINE Zeile mit Zahl; die erste, die nicht trägt, HÄLT mit Grund und Datei:Zeile, die dahinter
-// bleiben offen. Die drei festen Stationen (Einbau · Bühne · Rezept) liest `integriereFest` aus dem Baum, die drei lebenden (Studio ·
-// gesetzt · Welt) reicht der Griff der Werkbank an der stehenden Welt nach (`entwurf integriere`, scripts/werkbank.cjs).
-// Band: Forsgren, Humble, Kim 2021 (Accelerate State of DevOps) — Elite: lead time for changes < 1 h; das Soll hier 5 min je Entwurf
-const INTEGRIERE = Object.freeze({ stationen: Object.freeze(["EINBAU", "BÜHNE", "REZEPT", "STUDIO", "GESETZT", "WELT"]), minuten: 5, tafelS: 60, bauerS: 20, fuellt: 0.4, fernglas: 25, jnd: 2.3, urteil: 2, uhr: 12, augeMin: 0.7 }); // prettier-ignore
-const ORT_WORT = /[\w./-]+\.\w+:\d+/; // Datei:Zeile — ohne sie ist ein HALT kein Grund, nur ein Wort
+// (platz8 A159) DER ALTE WEG DER KETTE FIEL BEIM NAMEN: die sechs Stationen (Einbau · Bühne · Rezept · Studio · gesetzt · Welt —
+// integriereFest, integriereWeiter/Folgt, die Tafel integriereTafel/Bericht/HalteZeile, das Gedächtnis integriereSchluessel/Erinnert/
+// Landen mit `lauf` im Buch, integriereLiveWahl, das Urteil am Pixel integriereWerkImBild/NebenFoto/Ort/Ziel/Tele) — die EINE Kette ist
+// scripts/lib/entwurf-kette.cjs (Aufnahme · Ergänzt · Eingewoben · Gerufen · Bild). Hier bleiben die Zeile im Baum, die Stunde der
+// Sonne (`bild --entwurf`, werkbank-starte) und der Ort im Buch (der Zweig Bild der Kette)
+const MITTAG = 12;
 // die Zeile, an der eine Datei des Baums ein Muster trägt (gelesen, nie aus dem Kopf): `<datei>:<n>`, ohne Treffer Zeile 1
 function zeileIn(rel, muster) {
     let n = 1;
@@ -4094,111 +4093,16 @@ function zeileIn(rel, muster) {
     }
     return String(rel).replace(/\\/g, "/") + ":" + n;
 }
-// EINE Station an die Kette: ALLE Stationen werden erfasst, auch hinter einem HALT (platz5 A134: ein Ruf nennt alle Halte eines Kopfs,
-// Läufe bis zur vollen Liste 5 → 1) — `R.haelt` ist der erste, `R.halte` alle; eine Station steht einmal (die erste Antwort gilt). Ein
-// HALT ohne Datei:Zeile reißt den Nerv `integriereHaltOhneOrt` — die Kette nennt dann sich selbst als Täter, statt einen Grund ohne Adresse zu drucken
-function integriereWeiter(R, name, traegt, zahl, grund) {
-    if (R.stationen.some((s) => s.name === name)) return R;
-    const ohneOrt = !traegt && !ORT_WORT.test(String(grund || ""));
-    R.stationen.push({ name, traegt: !!traegt, zahl: traegt ? String(zahl || "") : "", grund: traegt ? "" : String(grund || "ohne Grund") });
-    if (!traegt) (R.halte = R.halte || []).push(name), (R.haelt = R.haelt || name);
-    if (ohneOrt) R.nerv = "NERV integriereHaltOhneOrt: " + R.g + " hält an " + name + " ohne Datei:Zeile („" + String(grund || "").slice(0, 80) + "“) · Schwelle 1 Adresse je HALT · Täter scripts/lib/entwurf-saug.cjs integriereWeiter"; // prettier-ignore
-    return R;
-}
-// eine Station, deren Eingang eine haltende Station ist, hält mit DEREN Ort (die Liste nennt die Folge, der Griff hebt die Ursache)
-function integriereFolgt(R, name, aus) {
-    const s = R.stationen.find((x) => x.name === aus) || {};
-    const orte = String(s.grund || "").match(new RegExp(ORT_WORT.source, "g")) || [];
-    return integriereWeiter(R, name, false, "", "folgt aus " + aus + " (ihr Eingang hält) — " + (orte[orte.length - 1] || "scripts/lib/entwurf-saug.cjs:1"));
-}
-// DER EINGANG DER STATION WELT (platz5 A134; Funde 73b2ecac68, 597dd872db): WELT urteilt das Paar neben bild.jpg in der Maske des Fotos
-// aus der Pose der Bühne — fehlt maske.png oder buehne.json, kann kein Lauf sie heben; sie hält schon in der festen Kette, mit Ort und
-// dem einen Griff `entwurf bild <g>` (schrieb er sie nicht, hielt ENTWURF_RAHMEN an der Stelle unten), statt still „offen“ zu stehen
-// RAHMEN = MOTIV gilt auch am Eingang (platz8 A134): malt ein eigener Shader jeden Pixel (Bühne aus den Uniforms), ist der Rahmen der
-// Umriss (rahmenMotiv, referenz-bogen füllt m0) — maske.png fordert nur die Bühne aus dem Szenengraph (galaxien, groesse hielten 3 → 0)
-function integriereWeltEingang(g, wurzel = WURZEL) {
-    const ord = "artifacts/entwurf/" + g;
-    const bj = path.join(wurzel, ord, "buehne.json");
-    let b = null;
-    try { b = fs.existsSync(bj) ? JSON.parse(fs.readFileSync(bj, "utf8")) : null; } catch { b = null; } // prettier-ignore
-    const soll = rahmenMotiv(b && b.quelle === "uniform" ? b : null) ? ["bild.jpg", "buehne.json"] : ["bild.jpg", "maske.png", "buehne.json"];
-    const fehlt = soll.filter((f) => !fs.existsSync(path.join(wurzel, ord, f)));
-    if (!fehlt.length) return "";
-    return ord + " trägt kein " + fehlt.join(", kein ") + " — die Welt urteilt ohne Maske und Pose des Fotos nichts; der Griff `werkbank entwurf bild " + g + "` zeichnet sie, schrieb er sie nicht, hielt " + zeileIn("scripts/lib/werkbank-werk-baum.cjs", /ZWEI KAMERAS: \$\{nerv\}/) + " (zwei Kameras) oder sein Zeitablauf"; // prettier-ignore
-}
-// (platz3, A128) DER ORT AUS DER LÄNGE — eine Funktion, kein Wurf: wie weit vor dem Auge ein Werk der Länge L steht, damit es `fuellt`
-// der Bildhöhe füllt: D = L / (2 · tan(fov/2) · fuellt) vom Auge (Höhe h über dem Fuß), am Boden ab = √(D² − h²) in den Grenzen des
-// Worts `at_player_forward` (1 … 50 m). Der frühere feste Abstand 6 m stellte zerfall (L 0,27 m) auf 2,0 % der Bildbreite.
-// Band: Johnson 1958 (Image Intensifier Symposium) — Identifizieren ab 6,4 Linienpaaren ≈ 13 px über das Maß; WELT trägt erst am Soll `fuellt`, gemessen am Pixel
-function integriereOrt(L, fov, augeH, fuellt = INTEGRIERE.fuellt) {
-    const t = 2 * Math.tan(((fov > 0 ? fov : 60) * Math.PI) / 360), h = augeH > 0 ? augeH : 1.6; // prettier-ignore
-    const D = L > 0 ? L / (t * fuellt) : 6;
-    const abstand = Math.max(1, Math.min(50, Math.sqrt(Math.max(0, D * D - h * h))));
-    return { abstand: +abstand.toFixed(2), fuellt: L > 0 ? +(L / (t * Math.hypot(abstand, h))).toFixed(3) : 0 };
-}
-// DER BLICK AUF DAS WERK: Gier und Nick vom Auge zur Mitte des Werks (vorn = (sin g · cos n, sin n, cos g · cos n) — dieselbe EINE
-// Vorwärts-Richtung wie `_blickVorn`, stamm/koerper-bewegung.js), dazu der Abstand vom Auge und der Anteil der Bildhöhe, den L dort füllt
-function integriereZiel(auge, werk, L, fov) {
-    const dx = werk[0] - auge[0], dy = werk[1] + (L > 0 ? L * 0.25 : 0) - auge[1], dz = werk[2] - auge[2]; // prettier-ignore
-    const ab = Math.hypot(dx, dy, dz);
-    const fuellt = L > 0 && ab > 0 ? L / (2 * ab * Math.tan(((fov > 0 ? fov : 60) * Math.PI) / 360)) : 0;
-    return { gier: +Math.atan2(dx, dz).toFixed(3), nick: +Math.atan2(dy, Math.hypot(dx, dz)).toFixed(3), ab: +ab.toFixed(2), fuellt: +fuellt.toFixed(3) };
-}
-// (platz3, A128) DIE NÄHE DES BLICKS: das Sichtfeld, in dem ein Werk der Länge L im Abstand ab `fuellt` der Bildhöhe füllt —
-// fov = 2 · atan(L / (2 · ab · fuellt)), nie enger als das Fernglas des Spiels (ZOOM_FOV_DEG 25, stamm/koerper-fahrt.js) und nie weiter
-// als die Kamera: die Sonde nimmt nur die Nähe, die der Spieler selbst trägt (das Spiel kennt kein Knien, der Fleck des Worts endet bei 1 m)
-function integriereTele(L, ab, fov, fuellt = INTEGRIERE.fuellt) {
-    const weit = fov > 0 ? fov : 60;
-    if (!(L > 0) || !(ab > 0)) return weit;
-    const f = (2 * Math.atan(L / (2 * ab * fuellt)) * 180) / Math.PI;
-    return +Math.max(Math.min(INTEGRIERE.fernglas, weit), Math.min(weit, f)).toFixed(1);
-}
-// DER PUNKT DES WERKS IM BILD (Lochkamera, Hartley & Zisserman 2004, Gl. 6.1): Ort und Blick der Kamera, senkrechtes Sichtfeld in Grad,
-// Seitenverhältnis → { x, y } in 0 … 1 von links oben; hinter der Kamera null
-function integriereBildPunkt(kamera, blick, fov, aspekt, punkt) {
-    const bn = Math.hypot(blick[0], blick[1], blick[2]) || 1, b = [blick[0] / bn, blick[1] / bn, blick[2] / bn]; // prettier-ignore
-    const rn = Math.hypot(b[2], b[0]) || 1, r = [-b[2] / rn, 0, b[0] / rn]; // prettier-ignore
-    const u = [r[1] * b[2] - r[2] * b[1], r[2] * b[0] - r[0] * b[2], r[0] * b[1] - r[1] * b[0]];
-    const d = [punkt[0] - kamera[0], punkt[1] - kamera[1], punkt[2] - kamera[2]], sk = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2]; // prettier-ignore
-    const z = sk(d, b), t = Math.tan(((fov > 0 ? fov : 60) * Math.PI) / 360); // prettier-ignore
-    return z > 0 ? { x: 0.5 + sk(d, r) / (2 * z * t * (aspekt > 0 ? aspekt : 16 / 9)), y: 0.5 - sk(d, u) / (2 * z * t) } : null;
-}
-// DER SCHATTEN DES LEIBS (A128, platz3 14.12.: zerfall WELT 28 % — der Fleck 1 m vor dem Fuß lag im Schatten des SPIELERS, den die
-// Prüfung der Schattenwerfer ausnahm): der Leib als senkrechter Zylinder um den Fuß, Höhe = Auge + Scheitel, Radius = halbe Schulterbreite
-// (Pheasant 1986: Schulterbreite 0,40–0,46 m → 0,23 m). Wirft er auf den Punkt p, schneidet der Strahl p + t·sd (t > 0, sd zur Sonne) den
-// Zylinder in einer Höhe zwischen Fuß und Scheitel. Rein, O(1); die Seite trägt dieselbe Funktion als Quelltext (`toString`)
-function integriereLeibWirft(p, sd, fuss, hoehe, radius) {
-    const ox = p[0] - fuss[0], oz = p[2] - fuss[2], a = sd[0] * sd[0] + sd[2] * sd[2]; // prettier-ignore
-    if (!(a > 1e-12) || !(hoehe > 0) || !(radius > 0)) return false;
-    const b = 2 * (ox * sd[0] + oz * sd[2]), c = ox * ox + oz * oz - radius * radius, D = b * b - 4 * a * c; // prettier-ignore
-    if (D < 0) return false;
-    const t0 = Math.max(0, (-b - Math.sqrt(D)) / (2 * a)), t1 = (-b + Math.sqrt(D)) / (2 * a); // prettier-ignore
-    if (t1 <= 0) return false;
-    const y0 = p[1] + sd[1] * t0 - fuss[1], y1 = p[1] + sd[1] * t1 - fuss[1]; // prettier-ignore
-    return Math.max(y0, y1) >= 0 && Math.min(y0, y1) <= hoehe;
-}
-// DER GRUND IM BILD (A128, Koordinator 14.12.: „Erde 100 %, Pflaster+Fahrbahn 101 %“ — der Frischling lag auf Pflaster, die Station
-// nannte Erde): `_wegeBelagAt` trägt die SCHICHTEN der Wege-Karte (R: Erde | Rasen, G: Acker | Stein; `fahr` ist die Lage ÜBER vollem
-// Pflaster), keine Anteile des Bilds. Der Boden-Stoff legt sie in EINER Reihe übereinander (`_wegeBodenFarbe`, stamm/siedlung-wege.js:
-// Rasen → Erde → Acker → Pflaster, das Pflaster mit Kante ab halber Deckung, `kantWeich` 0,08) — dieselbe Reihe hier → Anteile des
-// SICHTBAREN Grunds, ihre Summe ≤ 1; klasse 0 Erde, 1 Stein, 2 Bewuchs/Acker. Rein, O(1); die Seite trägt sie als Quelltext (`toString`)
-function integriereGrundSicht(a, kantWeich) {
-    const pq = Math.min(1, Math.max(0, +a.pflaster || 0) + Math.max(0, +a.fahr || 0)); // prettier-ignore
-    const stein = Math.min(1, Math.max(0, (pq - 0.5) / (kantWeich > 0 ? kantWeich : 0.08) + 0.5)), frei = 1 - stein; // prettier-ignore
-    const acker = Math.min(1, Math.max(0, +a.acker || 0)) * frei, erde = Math.min(1, Math.max(0, +a.erde || 0)) * frei * (1 - Math.min(1, Math.max(0, +a.acker || 0))); // prettier-ignore
-    const rasen = Math.min(1, Math.max(0, +a.rasen || 0)) * Math.max(0, frei - acker - erde);
-    return { erde: +erde.toFixed(3), stein: +stein.toFixed(3), acker: +acker.toFixed(3), rasen: +rasen.toFixed(3), klasse: erde >= 0.5 ? 0 : stein >= 0.5 ? 1 : 2 };
-}
 // DIE STUNDE DES FOTOS (A128, Koordinator 14.12.: „Fleck und Bild eines gesetzten Entwurfs sind eine FUNKTION der Sonne der Stunde,
 // die Stunde kommt aus dem Licht des Fotos“): die Höhe der Sonne des Fotos (buehne.json `sonne.hoehe`, sonst `licht.el`) gegen die
 // Bahn der Sonne der Welt (`bahn`: [[stunde, höhe in Grad], …], gerechnet von der Seite) → die Stunde am Vormittag, deren Sonne so hoch
-// steht; steht die Sonne des Fotos höher als der Mittag der Welt, der Mittag; nennt das Foto keine Sonne, INTEGRIERE.uhr (Mittag)
+// steht; steht die Sonne des Fotos höher als der Mittag der Welt, der Mittag; nennt das Foto keine Sonne, MITTAG (Mittag)
 function integriereStunde(buehne, bahn) {
     const s = buehne && buehne.sonne, l = buehne && buehne.licht; // prettier-ignore
     const el = s && Number.isFinite(+s.hoehe) ? +s.hoehe : l && Number.isFinite(+l.el) ? +l.el : null;
-    if (el == null) return { h: INTEGRIERE.uhr, el: null, quelle: "das Foto nennt keine Sonne (buehne.json sonne/licht), Mittag" };
-    const B = (Array.isArray(bahn) ? bahn : []).filter((p) => Array.isArray(p) && p[0] <= INTEGRIERE.uhr && Number.isFinite(p[1]));
-    if (!B.length) return { h: INTEGRIERE.uhr, el, quelle: "die Welt nannte keine Bahn der Sonne, Mittag" };
+    if (el == null) return { h: MITTAG, el: null, quelle: "das Foto nennt keine Sonne (buehne.json sonne/licht), Mittag" };
+    const B = (Array.isArray(bahn) ? bahn : []).filter((p) => Array.isArray(p) && p[0] <= MITTAG && Number.isFinite(p[1]));
+    if (!B.length) return { h: MITTAG, el, quelle: "die Welt nannte keine Bahn der Sonne, Mittag" };
     const best = B.reduce((m, p) => (Math.abs(p[1] - el) < Math.abs(m[1] - el) ? p : m), B[0]);
     return { h: +(+best[0]).toFixed(2), el, quelle: `die Sonne des Fotos ${el}° hoch — die Welt ${(+best[1]).toFixed(1)}° um ${(+best[0]).toFixed(2)} Uhr` };
 }
@@ -4219,352 +4123,13 @@ function sonneBahnSeite() {
     for (let h = 5; h <= 12.001; h += 0.25) { const d = r._dayNightSunDirection(wl.sonnenWinkel(h / 24)).clone().normalize(); B.push([h, +((Math.asin(Math.max(-1, Math.min(1, d.y))) * 180) / Math.PI).toFixed(2)]); } // prettier-ignore
     return { bahn: B };
 }
-// DAS WERK IM BILD — Pixel, keine Rechnung aus Pose und L: zwei Bilder gleicher Pose und Uhr (ohne · mit Werk, je { w, h, rgb } aus
-// bildLesen), je Pixel ΔE00; Werk ist, was über der Schwelle liegt und als EIN Feld am gerechneten Punkt hängt (höchstens 15 % der
-// Bildhöhe daneben). → Kiste, Anteil der Bildhöhe (längste Seite), mittlere Farbe, Maske. Über der Hälfte des Bilds ist es kein Paar.
-// Schwelle: geändert ab 2 eben merklichen (Mahy, Van Eycken, Oosterlinck 1994: 1 JND ≈ 2,3 ΔE), ein Feld trägt nur mit einem Kern über
-// Otsu 1979 (Hysterese, Canny 1986); das Feld wird geschlossen und gefüllt (Soille 1999) — der Umriss ist Fläche, nie Saum
-function integriereWerkImBild(mit, ohne, punkt) {
-    if (!mit || !ohne || mit.fehlt || ohne.fehlt || !mit.w || mit.w !== ohne.w || mit.h !== ohne.h) return { gueltig: false, grund: "die zwei Bilder tragen nicht dasselbe Raster", fuellt: 0, feld: null }; // prettier-ignore
-    const w = mit.w, h = mit.h, n = w * h, lab = require("./referenz-bogen.cjs").KERN().lab, A = new Float32Array(n * 3), d = new Float32Array(n); // prettier-ignore
-    let dMax = 0;
-    for (let i = 0; i < n; i++) {
-        const a = lab(mit.rgb[3 * i], mit.rgb[3 * i + 1], mit.rgb[3 * i + 2]);
-        A.set(a, 3 * i), (d[i] = dE00(a, lab(ohne.rgb[3 * i], ohne.rgb[3 * i + 1], ohne.rgb[3 * i + 2]))), (dMax = Math.max(dMax, d[i]));
-    }
-    const boden = 2 * INTEGRIERE.jnd, K = 64, hist = new Float64Array(K); // prettier-ignore
-    let otsu = 0;
-    if (dMax > boden) {
-        let alle = 0, wB = 0, sB = 0, bestV = -1; // prettier-ignore
-        for (let i = 0; i < n; i++) hist[Math.min(K - 1, Math.floor((d[i] / dMax) * K))]++;
-        for (let k = 0; k < K; k++) alle += k * hist[k];
-        for (let k = 0; k < K - 1; k++) {
-            (wB += hist[k]), (sB += k * hist[k]);
-            if (!wB || wB === n) continue;
-            const v = wB * (n - wB) * (sB / wB - (alle - sB) / (n - wB)) ** 2;
-            if (v > bestV) (bestV = v), (otsu = ((k + 1) / K) * dMax);
-        }
-    }
-    // Hysterese (Canny 1986): ein Bildpunkt ist geändert ab 2 JND (Mahy 1994), ein Feld zählt nur mit einem Kern über Otsu — die Läufe
-    // eines Werks im Ton des Grunds (zerfall: ΔE00 5–9 auf Ocker) hängen am Rumpf, ein Rauschen ohne Kern trägt kein Feld
-    const schwelle = Math.max(boden, otsu), m = new Uint8Array(n); // prettier-ignore
-    let an = 0;
-    for (let i = 0; i < n; i++) if (d[i] >= boden) (m[i] = 1), an++;
-    const kopf = { gueltig: true, grund: "", anteil: an / n, schwelle: +schwelle.toFixed(1), w, h, fuellt: 0, feld: null };
-    if (!an) return { ...kopf, grund: "kein Bildpunkt änderte sich über der Schwelle" };
-    if (an > n / 2) return { ...kopf, gueltig: false, grund: "über die Hälfte des Bilds änderte sich (Licht, Wetter oder Pose) — kein Paar" };
-    // die Felder: Nachbarn bis zwei Bildpunkte (eine Fuge von einem Punkt — ein Streifen im Ton des Grunds — trennt ein Werk nicht)
-    const marke = new Int32Array(n).fill(-1), felder = []; // prettier-ignore
-    for (let s = 0; s < n; s++) {
-        if (!m[s] || marke[s] >= 0) continue;
-        const f = { id: felder.length, x0: w, y0: h, x1: -1, y1: -1, n: 0, kern: 0 }, stapel = [s]; // prettier-ignore
-        marke[s] = f.id;
-        while (stapel.length) {
-            const i = stapel.pop(), x = i % w, y = (i / w) | 0; // prettier-ignore
-            (f.x0 = Math.min(f.x0, x)), (f.x1 = Math.max(f.x1, x)), (f.y0 = Math.min(f.y0, y)), (f.y1 = Math.max(f.y1, y)), f.n++, (f.kern += d[i] >= schwelle ? 1 : 0);
-            for (let b = Math.max(0, y - 2); b <= Math.min(h - 1, y + 2); b++) for (let a = Math.max(0, x - 2); a <= Math.min(w - 1, x + 2); a++) if (m[b * w + a] && marke[b * w + a] < 0) (marke[b * w + a] = f.id), stapel.push(b * w + a); // prettier-ignore
-        }
-        felder.push(f);
-    }
-    const fern = (f) => (punkt ? Math.hypot(Math.max(f.x0 - punkt.x * w, 0, punkt.x * w - f.x1 - 1), Math.max(f.y0 - punkt.y * h, 0, punkt.y * h - f.y1 - 1)) : 0);
-    const feld = felder.filter((f) => f.kern > 0 && fern(f) <= 0.15 * h).sort((p, q) => fern(p) - fern(q) || q.n - p.n)[0]; // prettier-ignore
-    if (!feld) return { ...kopf, grund: "kein geändertes Feld am gerechneten Punkt des Werks (" + felder.length + " Felder daneben)" };
-    // der Umriss ist eine FLÄCHE, nicht der Saum über der Schwelle: ein Werk im Ton des Grunds (zerfall: beiger Rumpf auf Ocker) trägt
-    // nur Rand und Zeichnung über Otsu — Schließung im Maßstab der Nachbarschaft (2 Bildpunkte) und Füllen der Löcher (Soille 1999,
-    // Morphological Image Analysis §6.3.7: fillhole = Komplement der vom Rand rekonstruierten Leere); der Rand des Bilds zählt als Werk
-    const roh = new Uint8Array(n), dil = new Uint8Array(n), leer = new Uint8Array(n), maske = new Uint8Array(n), c = [0, 0, 0], r = 2; // prettier-ignore
-    for (let i = 0; i < n; i++) roh[i] = marke[i] === feld.id ? 1 : 0;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (!roh[y * w + x]) continue; for (let b = Math.max(0, y - r); b <= Math.min(h - 1, y + r); b++) for (let a = Math.max(0, x - r); a <= Math.min(w - 1, x + r); a++) dil[b * w + a] = 1; } // prettier-ignore
-    const flut = [];
-    for (let x = 0; x < w; x++) for (const y of [0, h - 1]) if (!dil[y * w + x] && !leer[y * w + x]) (leer[y * w + x] = 1), flut.push(y * w + x); // prettier-ignore
-    for (let y = 0; y < h; y++) for (const x of [0, w - 1]) if (!dil[y * w + x] && !leer[y * w + x]) (leer[y * w + x] = 1), flut.push(y * w + x); // prettier-ignore
-    while (flut.length) { const i = flut.pop(), x = i % w, y = (i / w) | 0; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && !dil[j] && !leer[j]) (leer[j] = 1), flut.push(j); } // prettier-ignore
-    const voll = { ...feld, x0: w, y0: h, x1: -1, y1: -1, n: 0, saum: feld.n }; // prettier-ignore
-    for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-            const i = y * w + x;
-            if (leer[i]) continue;
-            let ganz = 1;
-            for (let b = y - r; b <= y + r && ganz; b++) for (let a = x - r; a <= x + r; a++) if (a >= 0 && a < w && b >= 0 && b < h && leer[b * w + a]) { ganz = 0; break; } // prettier-ignore
-            if (!ganz) continue;
-            (maske[i] = 1), voll.n++, (voll.x0 = Math.min(voll.x0, x)), (voll.x1 = Math.max(voll.x1, x)), (voll.y0 = Math.min(voll.y0, y)), (voll.y1 = Math.max(voll.y1, y));
-            (c[0] += A[3 * i]), (c[1] += A[3 * i + 1]), (c[2] += A[3 * i + 2]);
-        }
-    if (!voll.n) return { ...kopf, grund: "das Feld am Werk schloss sich zu keiner Fläche" };
-    return { ...kopf, feld: voll, maske, lab: c.map((v) => v / voll.n), labBild: A, fuellt: +(Math.max(voll.x1 - voll.x0 + 1, voll.y1 - voll.y0 + 1) / h).toFixed(3) }; // prettier-ignore
-}
-// DAS WERK NEBEN DEM FOTO DES ENTWURFS: Umriss gegen Umriss, jeder auf seine Kiste gelegt (IoU, Everingham 2010), und Farbe gegen Farbe
-// (ΔE00 der Mittel, Sharma 2005) — GENANNT, kein Tor: die Sicht des Fotos ist nicht die des Spielers, ein Band dafür trägt keine Quelle
-function integriereNebenFoto(werk, foto, maske) {
-    if (!werk || !werk.feld || !foto || foto.fehlt || !foto.w || !maske || maske.fehlt || !maske.w) return null;
-    const lab = require("./referenz-bogen.cjs").KERN().lab, drin = (x, y) => maske.rgb[3 * (y * maske.w + x)] > 127; // prettier-ignore
-    let x0 = maske.w, y0 = maske.h, x1 = -1, y1 = -1; // prettier-ignore
-    for (let y = 0; y < maske.h; y++) for (let x = 0; x < maske.w; x++) if (drin(x, y)) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y)); // prettier-ignore
-    if (x1 < 0) return null;
-    const G = 32, f = werk.feld, c = [0, 0, 0]; // prettier-ignore
-    let schnitt = 0, verein = 0, k = 0; // prettier-ignore
-    for (let gy = 0; gy < G; gy++)
-        for (let gx = 0; gx < G; gx++) {
-            const p = werk.maske[Math.min(f.y1, f.y0 + Math.floor(((gy + 0.5) / G) * (f.y1 - f.y0 + 1))) * werk.w + Math.min(f.x1, f.x0 + Math.floor(((gx + 0.5) / G) * (f.x1 - f.x0 + 1)))]; // prettier-ignore
-            const q = drin(Math.min(x1, x0 + Math.floor(((gx + 0.5) / G) * (x1 - x0 + 1))), Math.min(y1, y0 + Math.floor(((gy + 0.5) / G) * (y1 - y0 + 1)))) ? 1 : 0; // prettier-ignore
-            (schnitt += p & q), (verein += p | q);
-        }
-    for (let y = 0; y < foto.h; y++)
-        for (let x = 0; x < foto.w; x++) {
-            if (!drin(Math.min(maske.w - 1, Math.floor(((x + 0.5) * maske.w) / foto.w)), Math.min(maske.h - 1, Math.floor(((y + 0.5) * maske.h) / foto.h)))) continue; // prettier-ignore
-            const L = lab(foto.rgb[3 * (y * foto.w + x)], foto.rgb[3 * (y * foto.w + x) + 1], foto.rgb[3 * (y * foto.w + x) + 2]);
-            (c[0] += L[0]), (c[1] += L[1]), (c[2] += L[2]), k++;
-        }
-    // DASSELBE URTEIL WIE DAS STUDIO (platz3, A138; Koordinator 14.12.: „kein Maß sieht Streifen oder Schatten, die Station ginge am
-    // gestreiften Tier falsch grün“): das Blindpaar des Studios (referenz-bogen KERN `zweiwahl`, Green & Swets 1966: 2AFC, Soll ≤ 85 %
-    // bei d′ 1,47) liest Farbe UND Korn σL* — die mittlere Hälfte der Kiste des Werks in der Welt gegen dieselbe des Umrisses im Foto
-    let blind = null;
-    if (werk.labBild) {
-        const KB = require("./referenz-bogen.cjs").KERN(), innen = (a0, a1) => [a0 + Math.floor((a1 - a0 + 1) / 4), a1 - Math.floor((a1 - a0 + 1) / 4)]; // prettier-ignore
-        const rechteck = (x0_, x1_, y0_, y1_, px) => {
-            const [a0, a1] = innen(x0_, x1_), [b0, b1] = innen(y0_, y1_), fw = a1 - a0 + 1, fh = b1 - b0 + 1; // prettier-ignore
-            if (fw < 2 || fh < 2) return null;
-            const R = new Float32Array(fw * fh * 3);
-            for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) R.set(px(a0 + x, b0 + y), 3 * (y * fw + x));
-            return { R, fw, fh };
-        };
-        const sx = foto.w / maske.w, sy = foto.h / maske.h; // prettier-ignore
-        const W = rechteck(f.x0, f.x1, f.y0, f.y1, (x, y) => werk.labBild.subarray(3 * (y * werk.w + x), 3 * (y * werk.w + x) + 3));
-        const Fo = rechteck(Math.floor(x0 * sx), Math.ceil((x1 + 1) * sx) - 1, Math.floor(y0 * sy), Math.ceil((y1 + 1) * sy) - 1, (x, y) => lab(foto.rgb[3 * (y * foto.w + x)], foto.rgb[3 * (y * foto.w + x) + 1], foto.rgb[3 * (y * foto.w + x) + 2])); // prettier-ignore
-        const z = W && Fo ? KB.zweiwahl(W.R, Fo.R, Fo.fw, Fo.fh) : null;
-        if (z) blind = { pc: +z.pc.toFixed(1), d: +z.d.toFixed(2), dFarbe: +z.dFarbe.toFixed(2), dKorn: +z.dKorn.toFixed(2), korn: z.korn.map((v) => +v.toFixed(1)), soll: 85, haelt: z.pc <= 85 }; // prettier-ignore
-    }
-    return { iou: verein ? +(schnitt / verein).toFixed(3) : 0, dE: k ? +dE00(werk.lab, c.map((v) => v / k)).toFixed(1) : null, blind }; // prettier-ignore
-}
-// die drei festen Stationen aus dem Baum: der Einbau (zahlengleich), die Bühnen-Datei, die Zeile ENTWURF.<g> im Kern, aus der die
-// Brücke das Rezept entwurf_<g> baut. `trocken` schreibt nichts (die Tafel der 18); Kern und Studio rechnet heimVon, ohne Heim hält EINBAU
-function integriereFest(g, o = {}) {
-    const t0 = Date.now();
-    const ord = "artifacts/entwurf/" + g;
-    const H = o.heim || heimVon(g);
-    const bind = { kern: H.kern, studio: H.studio }; // Kern und Studio der Kette sind das gerechnete Heim (A128)
-    const R = { g, rezept: "entwurf_" + g, stationen: [], haelt: null, nerv: H.nerv || "", kern: H.kern, studio: H.studio, heim: { art: H.art, wert: H.wert, abstand: H.abstand, grund: H.grund, ort: H.ort, wie: H.wie }, buehne: null, geschrieben: [] }; // prettier-ignore
-    // DER ANSCHLUSS (platz6, A131; system-entwurf Schnitt 2): trägt der Kern-Block der Seite `zeichne(bau, T)`, liest die Welt die Seite
-    // selbst (stamm/studio-bruecke.js `_entwurfSeiteLaden`, nach dem Hash des Blocks) — Einbau, Bühne und Rezept sind kein Schritt mehr,
-    // die Kette schreibt nichts und GESETZT fährt keinen Zug; nur das Studio liest noch die Bühne, solange sie steht
-    const seitePfad = path.join(ORDNER, g, "index.html"); // die Seite des Entwurfs ist das Datum des Lesers, kein Quelltext des Spiels
-    const seite = fs.existsSync(seitePfad) ? fs.readFileSync(seitePfad, "utf8") : "";
-    const ka = seite.indexOf("// KERN-ANFANG"), ke = seite.indexOf("// KERN-ENDE"); // prettier-ignore
-    if (ka >= 0 && ke > ka && /\bfunction zeichne\(/.test(seite.slice(ka, ke))) {
-        R.anschluss = true;
-        // die Bühne ist die Seite selbst (der Bauer worlds/<studio>/entwurf-<g>.js fiel mit dem Anschluss, 639b3e2484): das Studio der
-        // Station STUDIO ist der Ordner des Werks, nicht eine Datei daneben
-        const st = path.basename(String(H.studio || ""));
-        R.buehne = null;
-        R.studio = st && fs.existsSync(path.join(WURZEL, "worlds", st)) ? st : null;
-        const wort = "ANSCHLUSS, kein Schritt — die Welt liest den Kern-Block der Seite (" + zeileIn(ord + "/index.html", /function zeichne\(/) + ") über " + zeileIn("stamm/studio-bruecke.js", /async _entwurfSeiteLaden/); // prettier-ignore
-        for (const s of ["EINBAU", "BÜHNE", "REZEPT"]) integriereWeiter(R, s, true, wort);
-        R.ms = Date.now() - t0;
-        return R;
-    }
-    // ohne Heim rechnet die Kette keinen Beweis im leeren Wirt (≈ 3,5 s je Entwurf): die Haltestelle ist die Rechnung selbst, mit dem
-    // Rang, der sie hielt; den Beweis des Blocks fährt `entwurf einbau <g> --trocken`
-    const weltEingang = integriereWeltEingang(g);
-    if (weltEingang) R.weltEingang = weltEingang;
-    if (!H.kern) {
-        integriereWeiter(R, "EINBAU", false, "", H.grund + " — " + H.ort);
-        if (weltEingang) integriereWeiter(R, "WELT", false, "", weltEingang);
-        R.ms = Date.now() - t0;
-        return R;
-    }
-    const r = einbau(g, { trocken: !!o.trocken, heim: H });
-    R.ns = r.ns || null;
-    const artWort = (x) => (x && typeof x === "object" ? x.art : x) || "—";
-    const b = r.beweis;
-    const zahlen = b ? b.gleich + " von " + b.von + " Prüfungen zahlengleich" : "";
-    const fE = (r.fehler || []).filter((f) => !/^(Bühne|Art):/.test(f));
-    const schatten = r.schatten || [];
-    const schattenName = schatten.length ? String((schatten[0] && schatten[0].name) || schatten[0]) : "";
-    const schattenWort = new RegExp("\\b" + schattenName.replace(/[$]/g, "\\$&") + "\\b");
-    const sauber =!fE.length && !schatten.length && !!b && b.gleich === b.von;
-    const hand = r.hand && !r.hand.fehler && r.hand.ort && !r.hand.rumpfGleich ? r.hand : null;
-    if (!r.ns) integriereWeiter(R, "EINBAU", false, "", "die Seite trägt keinen KERN-Block (KERN-ANFANG … KERN-ENDE) — " + zeileIn(ord + "/index.html", /<script/i)); // prettier-ignore
-    else if (!sauber) integriereWeiter(R, "EINBAU", false, "", (fE[0] || (schatten.length ? "der Kern trägt die Namen schon anders (Schatten): " + schatten.slice(0, 6).map((x) => (x && x.name) || x).join(", ") : ((b && b.pruef.find((x) => !x.ok)) || { name: "kein Beweis" }).name)) + (zahlen ? " · " + zahlen : "") + " — " + (!fE[0] && schattenName ? zeileIn(ord + "/index.html", schattenWort) + " liest ihn, " + zeileIn(bind.kern, new RegExp("\\b(?:const|let|var|function|class)\\s+[^;=]*" + schattenWort.source)) + " deklariert ihn" : zeileIn(bind.kern, new RegExp("\\b" + r.ns + "\\b")))); // prettier-ignore
-    // DIE HAND IM KERN: der Namensraum steht dort von Hand weitergebaut (das Gesetz der Domäne wächst im Kern, nicht in der Seite) —
-    // der Einbau schreibt nie über sie; die Station trägt und nennt den Abstand Hand ↔ Entwurf als Zahl, statt ihn zu verschweigen
-    else if (hand) integriereWeiter(R, "EINBAU", true, bind.kern + " " + r.ns + " · " + zahlen + " (Entwurf ↔ Sauger) · HAND im Kern an " + String(hand.ort).replace(/^Wirt:/, "") + ": Namen wortgleich " + hand.namenGleich + " von " + hand.namenVon + (hand.anders.length ? " (anders: " + hand.anders.slice(0, 5).join(", ") + ")" : "") + (hand.nurHand.length ? ", " + hand.nurHand.length + " Namen nur in der Hand" : "") + (hand.beweis ? ", Hand ↔ Entwurf zahlengleich " + hand.beweis.gleich + " von " + hand.beweis.von : "") + " · der Einbau schreibt nicht über die Hand · " + r.ms + " ms"); // prettier-ignore
-    else if (!r.zieht) integriereWeiter(R, "EINBAU", false, "", "zieht nicht ein (Art " + artWort(r.art) + ")" + (zahlen ? " · " + zahlen : "") + " — " + zeileIn(bind.kern, new RegExp("\\b" + r.ns + "\\b"))); // prettier-ignore
-    else integriereWeiter(R, "EINBAU", true, bind.kern + " " + r.ns + " · " + zahlen + " · " + (r.namen || 0) + " Namen, " + (r.zeilen || 0) + " Zeilen" + (r.geschrieben ? " · GESCHRIEBEN" : " · steht") + " · " + r.ms + " ms"); // prettier-ignore
-    if (r.geschrieben && bind.kern) R.geschrieben.push(bind.kern);
-    const bu = r.buehne;
-    const buDa = !!(bu && bu.datei && fs.existsSync(path.join(WURZEL, bu.datei)));
-    if (bu && bu.geschrieben) R.geschrieben.push(bu.datei);
-    R.buehne = buDa ? String(bu.datei).replace(/\\/g, "/") : null;
-    R.studio = R.buehne ? path.basename(path.dirname(R.buehne)) : null;
-    const fB = (r.fehler || []).find((f) => /^Bühne:/.test(f));
-    integriereWeiter(R, "BÜHNE", buDa && !fB, buDa ? R.buehne + " · " + bu.zeilen + " Zeilen wortgleich aus der Seite, " + bu.namen + " Namen aus dem Kern, " + bu.importe + " Importe · " + artWort(bu.art) : "", (fB || (bu ? "Bühne: gerechnet (" + bu.zeilen + " Zeilen, " + bu.namen + " Namen aus dem Kern), nicht geschrieben — " + (o.trocken ? "die Tafel ist trocken, `werkbank entwurf integriere " + g + "` schreibt " + bu.datei : "der Einbau schrieb " + bu.datei + " nicht") + " · Studio " + bind.studio + " (" + H.wie + ")" : bind.studio ? "Bühne: das Studio " + bind.studio + " (" + H.wie + ") steht nicht im Baum" : "Bühne: keine Welt lädt " + bind.kern)) + " — " + (bind.studio ? zeileIn(ord + "/index.html", /KERN-ENDE/) : H.ort)); // prettier-ignore
-    // ein HALT, den nur die trockene Tafel kennt (die Bühne ist gerechnet, der echte Griff schreibt sie): er hält den Lauf LIVE nicht
-    if (o.trocken && bu && !buDa && !fB) R.nurTrocken = true;
-    const artKern = (r.art && r.art.datei) || bind.kern; // der Export, der die Art trägt (bei einer Familie ihr Kopf)
-    if (r.art && r.art.geschrieben && !R.geschrieben.includes(artKern)) R.geschrieben.push(artKern);
-    R.export = artKern;
-    const artZ = artKern ? zeileIn(artKern, new RegExp("^\\s*[\"']?" + g.replace(/[^\w]/g, ".") + "[\"']?\\s*:\\s*\\{\\s*ns\\s*:")) : ""; // prettier-ignore
-    const fA = (r.fehler || []).find((f) => /^Art:/.test(f));
-    const artDa = !!artZ && !/:1$/.test(artZ) && !fA;
-    integriereWeiter(R, "REZEPT", artDa, R.rezept + " ← ENTWURF." + g + " { ns " + r.ns + ", buehne " + R.buehne + " } an " + artZ + " · Leser " + zeileIn("foundry-bruecke.js", /zk\.kern\.ENTWURF/), (fA || "Art: der Kern nennt ENTWURF." + g + " nicht") + " — " + zeileIn(artKern || ord + "/bindung.json", /^\s*ENTWURF\s*:\s*\{/)); // prettier-ignore
-    if (weltEingang) integriereWeiter(R, "WELT", false, "", weltEingang);
-    R.ms = Date.now() - t0;
-    return R;
-}
-// (rein) das Maß des Tors WELT als Text ohne Zeilenende des Geräts: Bänder, Schwellen und die Messer im Wortlaut
-function integriereMass(I = INTEGRIERE, deckung = ENTWURF_DECKUNG_MIN) {
-    return [JSON.stringify(I), deckung, integriereWerkImBild, integriereNebenFoto].map((x) => String(x).replace(/\r/g, "")).join("\0"); // prettier-ignore
-}
-// (rein, platz8 A134) WAS EINE DATEI DEM SCHLÜSSEL EINES LAUFS GIBT: Seite und Bühne im Wortlaut, der Kern NUR den Namensraum des
-// Entwurfs. Ohne Namensraum (der Anschluss A142: die Welt liest die Seite selbst, `_entwurfSeiteLaden`, und die Seite steht schon im
-// Schlüssel) gibt der Kern nichts — nie den ganzen Kern: zerfall und felswand alterten an jeder fremden Landung in tetrapoda-core.js und
-// gelaende-core.js (Michie 1968, Nature 218:19, Memo-Funktion: die Tafel ist dieselbe Funktion, ihr Schlüssel genau deren Argumente)
-function integriereEigen(t, rel, R) {
-    t = String(t).replace(/\r/g, "");
-    if (!R || rel !== R.kern) return t;
-    if (!R.ns) return "anschluss";
-    const b = namensraumAus(t, R.ns);
-    return b ? b.text : "ohne Namensraum " + R.ns;
-}
-// (rein) der Zeuge des Schlüssels: null oder die NERV-Zeile, wenn der Teil des Kerns mehr als die Hälfte eines Kerns über 20 000 Zeichen trägt
-function integriereSchluesselHaelt(g, rel, teil, ganz) {
-    if (!(ganz > 20000 && teil * 2 > ganz)) return null;
-    return "NERV integriereSchluesselEigen: " + g + " — der Schlüssel des Laufs trägt " + teil + " von " + ganz + " Zeichen von " + rel + " · Schwelle die Hälfte · Täter scripts/lib/entwurf-saug.cjs integriereEigen"; // prettier-ignore
-}
-// DAS GEDÄCHTNIS DER LEBENDEN STATIONEN (Studio · gesetzt · Welt): sein Schlüssel trägt jede Eingabe des Baums — die Seite, den Kern,
-// die Bühne im Wortlaut. Ändert sich eine, passt der Schlüssel nicht mehr und die Tafel zeigt die Stationen wieder offen (wegwerfbar,
-// nie falsch); die Welt, an der der Lauf stand, nennt die Zeile selbst
-function integriereSchluessel(R, fest = false) {
-    const h = require("crypto").createHash("sha1");
-    // `fest`: der Schlüssel der drei festen Stationen trägt dazu die Bindung, das Rezept (die Heim-Rechnung liest es), die Bühne am Ort des Studios und den Sauger selbst
-    const mehr = fest ? ["artifacts/entwurf/" + R.g + "/bindung.json", "artifacts/entwurf/" + R.g + "/rezept.md", "artifacts/entwurf/" + R.g + "/maske.png", "artifacts/entwurf/" + R.g + "/buehne.json", R.studio ? R.studio + "/entwurf-" + R.g + ".js" : null, "scripts/lib/entwurf-saug.cjs"] : []; // prettier-ignore
-    // DER SCHLÜSSEL EINES LAUFS (nicht `fest`) trägt, was dem ENTWURF gehört: Seite, Bühne und SEIN Namensraum im Kern (namensraumAus), als
-    // Text ohne Zeilenende des Geräts — er passt an jedem Gerät der Linie und kippt nicht, wenn ein anderer den Kern an anderer Stelle ändert
-    const eigen = (rel) => {
-        const t = fs.readFileSync(path.join(WURZEL, String(rel)), "utf8");
-        const teil = integriereEigen(t, rel, R);
-        // NERV integriereSchluesselEigen (Zeuge): trägt der Teil des Kerns mehr als die Hälfte eines Kerns über 20 000 Zeichen, altert der
-        // Schlüssel durch fremde Landungen (zerfall vor dem Schnitt: der ganze tetrapoda-core.js, 657 363 → 704 225 Zeichen) — still bis zum Bruch
-        if (rel === R.kern) R.nerv = integriereSchluesselHaelt(R.g, rel, teil.length, t.length) || R.nerv;
-        return teil;
-    };
-    // DAS MASS gehört in den Schlüssel eines Laufs (Satz 8: ein Gedächtnis trägt JEDE Eingabe): das Tor der Station WELT (scripts/werkbank.cjs
-    // `integriere`) misst mit INTEGRIERE (Urteil, JND, Füllung), dem Band der Deckung und den zwei Messern im Wortlaut — ein Lauf, den ein
-    // früheres Maß trug, passt nicht mehr und fällt (A136: „Umriss 13 %“ zählte unter dem neuen Tor weiter, 1b50393473 hob 45 → 92 %)
-    if (!fest) h.update("mass:" + integriereMass() + "\0");
-    for (const rel of ["artifacts/entwurf/" + R.g + "/index.html", R.kern, R.buehne, ...mehr]) {
-        h.update(String(rel) + "\0");
-        try {
-            h.update(fest ? fs.readFileSync(path.join(WURZEL, String(rel))) : eigen(rel));
-        } catch (e) {
-            h.update("fehlt");
-        }
-    }
-    return h.digest("hex").slice(0, 16);
-}
-// der Lauf tritt ins Buch der Entwürfe, wenn er weiter trägt als der dort gehaltene desselben Schlüssels (oder der Schlüssel neu ist) —
-// gelandet zählt ihn die Tafel jedes Geräts (integriereErinnert); trägt er gleich weit, löst er den gehaltenen ab, wenn seine Zahlen anders
-// stehen (A128: das Buch hielt für zerfall WELT „Umriss 13 %“ aus einem Lauf vor dem Band, der neue Lauf maß 55 % und trat nicht ein)
-function integriereLanden(g, lauf) {
-    const b = buchLesen(g), n = (x) => (x && Array.isArray(x.stationen) ? x.stationen.filter((s) => s.traegt).length : 0), alt = b.lauf; // prettier-ignore
-    const zahlen = (x) => x.stationen.map((s) => String(s.zahl || "").replace(/\d+[.,]?\d* (s|ms|kB)\b/g, "")).join("\n");
-    if (!integriereLaufGilt(lauf) || !n(lauf) || (alt && alt.schluessel === lauf.schluessel && (n(alt) > n(lauf) || (n(alt) === n(lauf) && zahlen(alt) === zahlen(lauf))))) return false; // prettier-ignore
-    b.lauf = lauf;
-    buchSchreiben(g);
-    return true;
-}
-// die festen Stationen als Gedächtnis ihrer Funktion: derselbe Baum (Seite, Bindung, Rezept, Kern, Bühne, Sauger) → dieselbe Kette, ohne
-// den Beweis des Einbaus neu zu rechnen (18 Entwürfe trocken ≈ 60 s → die Tafel aus dem Gedächtnis in unter 2 s)
-function integriereFestGemerkt(g, fach) {
-    // das Heim ist selbst ein Gedächtnis seiner Rechnung: sein Schlüssel trägt den Bestand (Manifest, jedes Skript, die Welten), die
-    // Seite, die Bindung, das Rezept und den Sauger — erst passt er, dann gilt Kern und Studio für den Schlüssel der Kette
-    const hk = heimBestand().k + ":" + integriereSchluessel({ g, kern: null, buehne: null, studio: null }, true);
-    const H = fach[g] && fach[g].hk === hk && fach[g].heim ? fach[g].heim : heimVon(g);
-    const k = integriereSchluessel({ g, kern: H.kern, buehne: null, studio: H.studio }, true);
-    if (fach[g] && fach[g].k === k && fach[g].hk === hk) return Object.assign(JSON.parse(JSON.stringify(fach[g].R)), { gemerkt: true });
-    const R = integriereFest(g, { trocken: true, heim: H });
-    fach[g] = { k, hk, heim: JSON.parse(JSON.stringify(H)), R: JSON.parse(JSON.stringify(R)) };
-    return R;
-}
-// (rein, platz8 A134) EIN HALT DER HAND IST KEIN LAUF: hält eine lebende Station an der Absage der Tür an den RUFER („die Hand: …“,
-// scripts/lib/raum-halter.cjs — der Baum des Wächters, kein Baum mit Heim), hat der Lauf das Werk nie gesehen; er tritt weder ins Gedächtnis
-// des Geräts noch ins Buch, und ein gehaltener zählt nicht (sukzession 15.12.: ein Ruf aus dem Baum des Wächters hielt die Tafel an STUDIO)
-function integriereLaufGilt(lauf) {
-    return !!(lauf && Array.isArray(lauf.stationen)) && !lauf.stationen.some((s) => !s.traegt && /^die Hand: /.test(String(s.grund || "")));
-}
-function integriereErinnert(R, m) {
-    // (platz5 A134) auch hinter einem Halt der festen Kette: der Lauf trägt die lebenden Stationen bei, die noch fehlen
-    // das Gedächtnis des Geräts (der letzte Lauf hier) oder das gelandete Buch der Entwürfe — wer den Schlüssel trägt, gilt
-    const k = integriereSchluessel(R), buch0 = buchLesen(R.g).lauf, buch = integriereLaufGilt(buch0) ? buch0 : null; // prettier-ignore
-    const hier = m && m.schluessel === k && integriereLaufGilt(m);
-    // (A128) ohne Lauf für diesen Schlüssel hält die Kette an der ersten LEBENDEN Station, mit Ort — „trägt bis REZEPT, dahinter offen“
-    // (motorrad) war ein Halt ohne Datei:Zeile; der Halt an STUDIO bleibt ein Halt des Laufs, `--alle --live` fährt ihn (integriereLiveWahl)
-    if (!hier && !(buch && buch.schluessel === k && Array.isArray(buch.stationen))) {
-        const S = INTEGRIERE.stationen, n = S.findIndex((name) => !R.stationen.some((s) => s.name === name)); // prettier-ignore
-        const festTraegt = S.slice(0, 3).every((name) => (R.stationen.find((s) => s.name === name) || {}).traegt);
-        if (n > 0 && festTraegt) integriereWeiter(R, S[n], false, "", "kein Lauf an einer Tür trägt den Schlüssel " + k + (buch ? " (das Buch trägt " + buch.schluessel + " vom " + String(buch.zeit || "").slice(0, 10) + ")" : "") + " — der Griff `werkbank entwurf integriere " + R.g + "` fährt die lebenden Stationen — " + zeileIn(buchOrt(R.g), /"lauf": \{/)); // prettier-ignore
-        return R;
-    }
-    if (!hier) m = buch;
-    const wann = " · Lauf " + String(m.zeit || "").slice(0, 16).replace("T", " ") + (m.welt ? " an Welt " + m.welt : "") + ", Saat " + m.saat + ", " + m.s + " s" + (hier ? "" : " · aus dem Buch der Entwürfe"); // prettier-ignore
-    for (const s of m.stationen) integriereWeiter(R, s.name, s.traegt, s.zahl + wann, s.grund);
-    return R;
-}
-function integriereBericht(R, kopf = "") {
-    const S = INTEGRIERE.stationen;
-    const n = R.stationen.filter((s) => s.traegt).length;
-    const H = R.halte || [];
-    const z = ["INTEGRIERE " + R.g + (kopf ? " · " + kopf : "") + " · " + n + " von " + S.length + " Stationen tragen" + (H.length ? " · " + H.length + " HALT" + (H.length === 1 ? "" : "E") + " in einem Ruf: " + H.join(", ") : n === S.length ? " · DURCH bis zum Bild der Welt" : " · dahinter offen") + (R.ms != null ? " · " + (R.ms / 1000).toFixed(1) + " s" : "")]; // prettier-ignore
-    S.forEach((name, i) => {
-        const s = R.stationen.find((x) => x.name === name);
-        z.push("  " + (i + 1) + " " + name.padEnd(8) + (s ? (s.traegt ? "TRÄGT  " + s.zahl : "HÄLT   " + s.grund) : "offen"));
-    });
-    if (R.nerv) z.push(R.nerv);
-    return z.join("\n");
-}
-// (platz5 A134) die Fehl-Zeile des Griffs: ALLE Halte des Kopfs, je Halt Station und Grund mit Ort und Griff
-function integriereHalteZeile(R) {
-    const H = R.stationen.filter((s) => !s.traegt);
-    return H.length ? H.length + " HALT" + (H.length === 1 ? "" : "E") + " · " + R.g + ":\n" + H.map((s, i) => "  (" + (i + 1) + ") " + s.name + " — " + s.grund).join("\n") + "\n❌ INTEGRIERE " + R.g + " HÄLT an " + H.map((s) => s.name).join(", ") + " — " + H.length + " in einem Ruf, je Halt Ort und Griff oben" : ""; // prettier-ignore
-}
-// die Tafel: je Entwurf EINE Zeile (wie weit, wo er hält, warum), darunter die Haltestellen beim Namen gezählt
-function integriereTafel(Rs, ms) {
-    const S = INTEGRIERE.stationen;
-    const zeile = (R) => {
-        const n = R.stationen.filter((s) => s.traegt).length;
-        const h = R.stationen.find((s) => !s.traegt);
-        const mehr = (R.halte || []).slice(1);
-        return R.g.padEnd(22) + " " + S.map((name) => { const s = R.stationen.find((x) => x.name === name); return !s ? "." : s.traegt ? "#" : "X"; }).join("") + " " + n + " von " + S.length + (h ? " · hält an " + h.name + ": " + h.grund + (mehr.length ? " · DAZU an " + mehr.join(", ") : "") : n === S.length ? " · durch bis zum Bild der Welt" : " · trägt bis " + S[n - 1] + ", dahinter offen"); // prettier-ignore
-    };
-    const bis = (name) => Rs.filter((R) => (R.stationen.find((s) => s.name === name) || {}).traegt).length;
-    const halte = S.map((name) => [name, Rs.filter((R) => R.haelt === name).length]).filter((x) => x[1]);
-    const nerv = Rs.map((R) => R.nerv).filter(Boolean);
-    return Rs.map(zeile).join("\n") + "\nINTEGRIERE ALLE: " + S.map((name) => "bis " + name + " " + bis(name)).join(" · ") + " von " + Rs.length + " · Haltestellen " + (halte.map((x) => x[0] + " " + x[1]).join(", ") || "keine") + (ms != null ? " · in " + (ms / 1000).toFixed(1) + " s (Soll ≤ " + INTEGRIERE.tafelS + " s)" : "") + (nerv.length ? "\n" + nerv.join("\n") : ""); // prettier-ignore
-}
-// DIE TAFEL LIVE (A128, Koordinator 14.12.: „der Richter wächst, der Angeklagte war nie im Saal“): wer fährt den echten Griff an der Tür?
-// Jeder Entwurf, dessen feste Kette trägt oder nur an der Trockenheit der Tafel hält; wer an einem echten Grund hält (Heim, Beweis,
-// Seite) oder beim Namen ausgenommen ist (das Werk eines anderen Halters), bleibt mit seinem Grund stehen
-function integriereLiveWahl(Rs, ohne = []) {
-    const faehrt = [], bleibt = []; // prettier-ignore
-    for (const R of Rs) {
-        if (ohne.includes(R.g)) bleibt.push({ g: R.g, grund: "ausgenommen (--ohne)" });
-        // ein Halt an einer LEBENDEN Station (STUDIO · GESETZT · WELT) ist der Stand des letzten Laufs: nur ein neuer Lauf hebt ihn
-        else {
-            // ein Halt der festen Kette (oder der fehlende Eingang der WELT: Maske, Pose) hebt kein Lauf an der Tür — alle stehen beim Namen
-            const fest = (R.halte || []).filter((h) => /^(EINBAU|REZEPT)$/.test(h) || (h === "BÜHNE" && !R.nurTrocken) || (h === "WELT" && R.weltEingang));
-            if (fest.length) bleibt.push({ g: R.g, grund: "hält an " + fest.join(", ") });
-            else faehrt.push(R.g);
-        }
-    }
-    return { faehrt, bleibt };
-}
-
 // (platz5 A145, kette.md Glied 4) DER ZWEIG GELÄNDE-FORM DER KETTE: eine Seite, deren Welt-Block als VORKOMMEN die Gelände-Form nennt,
 // hat kein Werk zum Setzen — ihr Ort ist ein Eintrag ihres Buchs. Rein: Seite → KERN + WELT → das Buch (planet-core planetVulkane am
 // Anker des Planeten) → je Art der Eintrag an Land mit dem kleinsten R (der Rahmen des Bilds), in Grad wie der Satz `reise B L`.
 // Band: Land 0,3–4 km über dem Meer (Siebert, Simkin & Kimberly 2010, Volcanoes of the World: Gipfel der Bogen- und Hotspot-Vulkane)
-const GELAENDE_ORT = Object.freeze({ landMinKm: 0.3, landMaxKm: 4, arten: Object.freeze({ bogen: 1, hotspot: 2 }), radiusKm: 20100 });
-function integriereGelaende(g) {
+const GELAENDE_ORT = Object.freeze({ landMinKm: 0.3, landMaxKm: 4, arten: Object.freeze({ bogen: 1, hotspot: 2 }), radiusKm: 20100, fensterTage: 900, fensterRaster: 4, aktiv: 0.9 }); // prettier-ignore
+// `tagJetzt`: der Tag der Prozesse der Welt (`_weltTag`), ab dem das Fenster eines Ereignisses gesucht wird (trocken 0)
+function integriereGelaende(g, tagJetzt) {
     const seite = path.join(ORDNER, g, "index.html");
     if (!fs.existsSync(seite)) return null;
     const src = fs.readFileSync(seite, "utf8");
@@ -4578,8 +4143,11 @@ function integriereGelaende(g) {
     }
     require(path.join(WURZEL, "samen-core.js"));
     const E = globalThis.__samenCore.entwurfEinKern(law);
-    const V = E.W && E.W.VORKOMMEN;
-    if (!V || V.art !== "gelaendeform") return null;
+    // die Arten über den EINEN Leser des Vertrags (samen-core entwurfVorkommen: Objekt oder Liste, a4a505c2f4)
+    const VV = globalThis.__samenCore.entwurfVorkommen(E.W), V = VV.find((v) => v.art === "gelaendeform"); // prettier-ignore
+    if (!V) return null;
+    const ereignis = VV.some((v) => v.art === "ereignis") && E.K && typeof E.K.aktiv === "function";
+    tagJetzt = Number(tagJetzt) || 0;
     if (!/planetVulkane/.test(String(V.buch))) return { g, fehler: `das Buch ${V.buch} der Gelände-Form kennt der Zweig nicht (nur planet-core planetVulkane)` }; // prettier-ignore
     const P = require(path.join(WURZEL, "planet-core.js"));
     require(path.join(WURZEL, "gelaende-core.js"));
@@ -4603,11 +4171,29 @@ function integriereGelaende(g) {
             }
             if (!(d && d.R > 0)) continue;
             gebunden++;
-            if (!best || d.R < best.R) best = { name, art, id: v.id, breite: grad(v.breite), laenge: grad(v.laenge), R: Math.round(d.R), H: Math.round(d.H || 0) }; // prettier-ignore
+            // DAS FENSTER DES EREIGNISSES: trägt die Seite auch die Art `ereignis`, gilt ein Ort nur mit dem ersten Tag ab `tagJetzt`, an dem
+            // das Gesetz der Seite ihn ausbrechen lässt (K.aktiv ≥ 0,9) — die meisten Vulkane ruhen; Horizont 900 Tage im Raster 4 Tage
+            // (Siebert, Simkin & Kimberly 2010: 50–70 Ausbrüche je Jahr auf der Erde, ein Ausbruch dauert im Median ≈ 7 Wochen)
+            let tag = null;
+            if (ereignis) {
+                for (let t = 0; t < GELAENDE_ORT.fensterTage && tag == null; t += GELAENDE_ORT.fensterRaster) {
+                    let p;
+                    try {
+                        p = E.W.bindung(Object.assign({}, v, { g: plan.koerper.g, regenMm: Kl.niederschlagMm, weltTag: tagJetzt + t }));
+                        if (E.K.aktiv(p, p.t) >= GELAENDE_ORT.aktiv) tag = t;
+                    } catch (e) {
+                        break;
+                    }
+                }
+                if (tag == null) continue;
+            }
+            // je Art der kleinste Kegel (der Rahmen des Bilds); mit Ereignis der früheste Ausbruch, bei gleichem Tag der kleinere
+            const besser = !best || (ereignis ? tag < best.in || (tag === best.in && d.R < best.R) : d.R < best.R);
+            if (besser) best = { name, art, id: v.id, breite: grad(v.breite), laenge: grad(v.laenge), R: Math.round(d.R), H: Math.round(d.H || 0), in: tag, tag: tag == null ? null : Math.round((tagJetzt + tag) * 10) / 10 }; // prettier-ignore
         }
         if (best) orte.push(best);
     }
-    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte };
+    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt };
 }
 
 function selbsttest() {
@@ -4774,13 +4360,6 @@ function selbsttest() {
         pruef("A86 eine Kamera: die Maske auf dem Polster des Fotos deckt sein Werk ≥ 90 %, der Nerv bleibt still", dEine >= 0.9 && deckungHaelt(dEine, "moos") === null, dEine); // prettier-ignore
         pruef("A86 Mutante Startsicht: der Streifen des Rückzugs quer durch Polster und Grund deckt < 50 %, der Nerv feuert mit Schwelle und Täter", dStreifen < ENTWURF_DECKUNG_MIN && /NERV deckung moos: .* Schwelle 50 % .*Täter .*ENTWURF_RAHMEN/.test(deckungHaelt(dStreifen, "moos") || ""), dStreifen); // prettier-ignore
         pruef("A86 eine zweite Kamera neben dem Motiv deckt < 50 %", dFremd < ENTWURF_DECKUNG_MIN, dFremd);
-        // A134 DER SCHLÜSSEL TRÄGT NUR DAS EIGENE: eine fremde Kern-Zeile ändert den Teil eines Anschluss-Laufs (ohne Namensraum) und eines
-        // Einbau-Laufs (Namensraum X) nicht, eine Zeile IM Namensraum ändert ihn; Mutante „ganzer Kern“ (der Teil vor dem Schnitt) kippt an der fremden Zeile
-        const kE = "    // X-ANFANG\n    const X = (function () {\n        const a = 1;\n        return { a };\n    })();\n    // X-ENDE\n", kF = "const FREMD = 1;\n" + kE, kI = kE.replace("a = 1", "a = 2"), rA = { kern: "k.js", ns: null }, rX = { kern: "k.js", ns: "X" }; // prettier-ignore
-        const ganz = (t) => String(t).replace(/\r/g, "");
-        pruef("A134 Mutante ganzer Kern: fremde Kern-Zeile lässt den Schlüssel von Anschluss und Einbau stehen, eine Zeile im Namensraum kippt ihn, der ganze Kern kippt an der fremden", integriereEigen(kE, "k.js", rA) === integriereEigen(kF, "k.js", rA) && integriereEigen(kE, "k.js", rX) === integriereEigen(kF, "k.js", rX) && integriereEigen(kE, "k.js", rX) !== integriereEigen(kI, "k.js", rX) && integriereEigen("a\r\nb", "s.html", rX) === "a\nb" && ganz(kE) !== ganz(kF), integriereEigen(kF, "k.js", rX)); // prettier-ignore
-        const lHand = { stationen: [{ name: "STUDIO", traegt: false, grund: "die Hand: AnazhRealm-mp ist das Heim des Wächters — `studio` schreibt nie dorthin" }] }, lWerk = { stationen: [{ name: "STUDIO", traegt: false, grund: "UMRISS 13 % gedeckt — x.js:1" }] }; // prettier-ignore
-        pruef("A134 Mutante Hand als Lauf: ein Halt der Hand tritt nicht ins Gedächtnis (gilt nein, Landen nein), ein Halt des Werks gilt", !integriereLaufGilt(lHand) && integriereLaufGilt(lWerk) && !integriereLaufGilt(null), 0); // prettier-ignore
         // A134 die Hand des Machers bleibt: die geprägte Bühne trägt (true), eine Zeile der Hand bricht die Prägung und hält an ihrer
         // Zeile; die alte Bühne ohne Prägung hält nur an einer Zeile, deren Anfang keine Quelle trägt; Mutante „Hand-Code überschrieben“
         // (die Prüfung blind: jede Bühne gilt als unberührt) ließe den Guss von platz5 fallen — sie muss rot sein
@@ -4789,12 +4368,10 @@ function selbsttest() {
         const handUeber = (alt, neu, q, mut) => { const pr = mut === "Hand-Code überschrieben" ? true : praegungTraegt(alt); return pr === true ? null : buehneHandZeile(alt, neu, q, pr === false); }; // prettier-ignore
         const hz = handUeber(bHand, bNeu, qH);
         pruef("A134 Mutante Hand-Code überschrieben: geprägt trägt, die Hand bricht die Prägung und hält an Zeile 2, die alte Bühne mit Guss hält an Zeile 3, ohne Guss nicht; die blinde Prüfung lässt den Guss fallen", praegungTraegt(bNeu) === true && praegungTraegt(bHand) === false && praegungTraegt(hAlt) === null && hz && hz.zeile === 2 && handUeber(hAlt, bNeu, qH) === null && handUeber(hGuss, bNeu, qH) && handUeber(hGuss, bNeu, qH).zeile === 3 && handUeber(bHand, bNeu, qH, "Hand-Code überschrieben") === null, JSON.stringify(hz)); // prettier-ignore
-        pruef("A134 Nerv integriereSchluesselEigen: der ganze tetrapoda-core.js (704 225 von 704 225) feuert mit Schwelle und Täter, der Namensraum (45 742 von 1 179 391) bleibt still", /NERV integriereSchluesselEigen: zerfall .*Schwelle die Hälfte .*Täter/.test(integriereSchluesselHaelt("zerfall", "tetrapoda-core.js", 704225, 704225) || "") && integriereSchluesselHaelt("aufzug", "fachwerk-core.js", 45742, 1179391) === null, 0); // prettier-ignore
         // RAHMEN = MOTIV: vulkan (Werk 0,997 des Rahmens, Deckung 0 aus Bauart) und eine Bühne aus Uniforms tragen ihren benannten Fall,
         // ein Ding mit 60 % Fläche und 0 Deckung bleibt rot; die Mutante ohne den Fall reißt vulkan wieder an der Deckung
         const rV = rahmenMotiv({ maske: { flaeche: 0.997 } }), rU = rahmenMotiv({ quelle: "uniform" }), rD = rahmenMotiv({ maske: { flaeche: 0.6 } }); // prettier-ignore
         pruef("Rahmen = Motiv: vulkan 0,997 und Uniform-Bühne benannt, still am Nerv; ein Ding (0,6) bleibt rot; Mutante ohne-rahmen reißt vulkan", rV && rV.von === "maske" && rU && rU.flaeche === 1 && rD === null && deckungHaelt(0, "vulkan", 0.997) === null && /NERV deckung vulkan/.test(deckungHaelt(0, "vulkan", 0.997, "ohne-rahmen") || "") && /NERV deckung moos/.test(deckungHaelt(0, "moos", 0.6) || ""), JSON.stringify([rV, rU, rD])); // prettier-ignore
-        pruef("A136 Mutante Mass: ein geaendertes Band (JND, Deckung) aendert das Mass im Schluessel eines Laufs, gleiches Band nicht", integriereMass({ ...INTEGRIERE, jnd: INTEGRIERE.jnd + 0.1 }) !== integriereMass() && integriereMass(INTEGRIERE, ENTWURF_DECKUNG_MIN + 0.05) !== integriereMass() && integriereMass() === integriereMass(), 0); // prettier-ignore
         pruef("A86 ohne Werk oder ohne Grund keine Deckung (0)", entwurfDeckungFoto(foto, maske(0, 0, 0, 0), w, h) === 0 && entwurfDeckungFoto(foto, maske(0, 0, w, h), w, h) === 0, entwurfDeckungFoto(foto, maske(0, 0, w, h), w, h)); // prettier-ignore
     }
     pruef("A71 Gegenstand aus neben: …/entwurf/motorrad/bild.jpg → motorrad, ein fremdes Bild → null", entwurfAusNeben(["artifacts\\entwurf\\motorrad\\bild.jpg"]) === "motorrad" && entwurfAusNeben(["referenz/anker/x/bild.jpg"]) === null, entwurfAusNeben(["artifacts/entwurf/motorrad/bild.jpg"])); // prettier-ignore
@@ -5083,64 +4660,16 @@ function selbsttest() {
     const ankerL = [ankerA, ankerB, ankerC, "(function () {\n    const a = 1;\n})();\n"].map((w) => einbauLegen(w, "PROBE", ankerBlk));
     const ankerOk = ankerL.slice(0, 3).map((L) => L.art === "neu" && !L.fehler && L.text.indexOf("PROBE-ENDE") < L.text.search(/\/\/ der Export|const api = /) && /\{\n[ \t]+PROBE: PROBE,\n[ \t]+a,\n/.test(L.text) && einbauLegen(L.text, "PROBE", ankerBlk).art === "gleich"); // prettier-ignore
     pruef("Anker: ohne Object.assign(N) trägt das Export-Literal des Kerns den Block davor und den Namen darin (Literal, Object.freeze, Alias api), zweiter Lauf gleich, ohne Export fehlt der Anker", ankerOk.every(Boolean) && /^ {4}PROBE: PROBE,$/m.test(ankerL[2].text) && /weder .Object\.assign/.test(ankerL[3].fehler || ""), ankerOk.join() + " · " + (ankerL[3].fehler || "still").slice(0, 40)); // prettier-ignore
-    // (A128) der Ort aus der Länge: ein kleines Werk steht am nächsten Fleck des Worts (1 m), ein großes so weit, dass es 40 % der Bildhöhe
-    // füllt; der Blick zielt hinab auf das Werk am Fuß und geradeaus auf ein fernes
-    const ortK = integriereOrt(0.27, 60, 1.6), ortG = integriereOrt(20, 60, 1.6), zielK = integriereZiel([0, 1.6, 0], [0, 0, 1], 0, 60), zielS = integriereZiel([0, 1.6, 0], [3, 1.6, 0], 0, 60); // prettier-ignore
-    pruef("Ort: L 0,27 m steht bei 1 m, L 20 m füllt 40 % der Bildhöhe; der Blick auf ein Werk am Fuß nickt hinab, auf eines rechts giert er π/2", ortK.abstand === 1 && ortG.abstand > 40 && ortG.abstand < 50 && Math.abs(ortG.fuellt - 0.4) < 0.005 && Math.abs(zielK.nick + 1.012) < 0.002 && zielK.gier === 0 && Math.abs(zielS.gier - 1.571) < 0.002 && zielS.nick === 0, [ortK.abstand, ortG.abstand, ortG.fuellt, zielK.nick, zielS.gier].join()); // prettier-ignore
-    // (A128) das Urteil am Pixel: ein Feld von 16 × 6 Punkten auf 40 × 30 füllt 53 % der Bildhöhe am gerechneten Punkt; fern vom Punkt, ohne
-    // Änderung und bei ganz geändertem Bild trägt nichts; das Fernglas ist die Grenze der Nähe
-    const flach = (f) => ({ w: 40, h: 30, rgb: Float32Array.from({ length: 3600 }, (_, i) => f(((i / 3) | 0) % 40, (i / 120) | 0)[i % 3]) });
-    const gruen = (x, y) => [118 + ((x * 7 + y * 3) % 3), 130, 90], tier = (x, y) => (x >= 12 && x < 28 && y >= 10 && y < 16 ? [70, 45, 30] : gruen(x, y)); // prettier-ignore
-    const wA = integriereWerkImBild(flach(tier), flach(gruen), { x: 0.5, y: 0.45 }), wB = integriereWerkImBild(flach(tier), flach(gruen), { x: 0.97, y: 0.97 }), wC = integriereWerkImBild(flach(gruen), flach(gruen), { x: 0.5, y: 0.5 }), wD = integriereWerkImBild(flach(() => [240, 240, 240]), flach(gruen), { x: 0.5, y: 0.5 }); // prettier-ignore
-    const nF = integriereNebenFoto(wA, flach(tier), flach((x, y) => (x >= 12 && x < 28 && y >= 10 && y < 16 ? [255, 255, 255] : [0, 0, 0])));
-    // (A138) das Blindpaar an der WELT: das gestreifte Werk neben dem gestreiften Foto hält (≤ 85 %), die Mutante ohne Streifen im Mittel
-    // derselben Farbe fällt am Korn σL* rot
-    const imLeib = (x, y) => x >= 12 && x < 28 && y >= 10 && y < 16, streif = (x, y) => (imLeib(x, y) ? (x % 2 ? [40, 25, 15] : [160, 120, 90]) : gruen(x, y)); // prettier-ignore
-    const glatt = (x, y) => (imLeib(x, y) ? [100, 72, 52] : gruen(x, y)), mLeib = flach((x, y) => (imLeib(x, y) ? [255, 255, 255] : [0, 0, 0])); // prettier-ignore
-    const bS = (integriereNebenFoto(integriereWerkImBild(flach(streif), flach(gruen), { x: 0.5, y: 0.45 }), flach(streif), mLeib) || {}).blind; // prettier-ignore
-    const bG = (integriereNebenFoto(integriereWerkImBild(flach(glatt), flach(gruen), { x: 0.5, y: 0.45 }), flach(streif), mLeib) || {}).blind; // prettier-ignore
-    pruef("Blindpaar an der WELT: das gestreifte Werk neben dem gestreiften Foto hält ≤ 85 %, die Mutante ohne Streifen fällt am Korn σL*", !!bS && !!bG && bS.haelt && !bG.haelt && bG.dKorn > bS.dKorn, [bS && bS.pc, bG && bG.pc, bG && bG.dKorn].join()); // prettier-ignore
-    const pM = integriereBildPunkt([0, 1.6, 0], [0, 0, 1], 60, 16 / 9, [0, 1.6, 5]), pO = integriereBildPunkt([0, 1.6, 0], [0, 0, 1], 60, 16 / 9, [0, 2.6, 5]); // prettier-ignore
-    // (A128) der Leib wirft: Sonne im Rücken (hinter dem Fuß, 55° hoch) auf den Fleck 1 m vor ihm → ja; Sonne vor ihm → nein; 3 m vor
-    // ihm bei 55° (Schattenlänge 1,8 / tan 55° ≈ 1,3 m) → nein · die Stunde: Foto 30° hoch auf der Bahn → 8 Uhr, ohne Sonne → Mittag
-    const sd55 = [0, Math.sin((55 * Math.PI) / 180), -Math.cos((55 * Math.PI) / 180)], sdV = [0, sd55[1], -sd55[2]]; // prettier-ignore
+    // (A128) die Stunde: Foto 30° hoch auf der Bahn → 8 Uhr, ohne Sonne → Mittag, höher als der Mittag der Welt → Mittag
     const bahn = [[6, 0], [8, 30], [10, 50], [12, 60], [14, 50]];
-    const leib = [integriereLeibWirft([0, 0.1, 1], sd55, [0, 0, 0], 1.75, 0.23), integriereLeibWirft([0, 0.1, 1], sdV, [0, 0, 0], 1.75, 0.23), integriereLeibWirft([0, 0.1, 3], sd55, [0, 0, 0], 1.75, 0.23)]; // prettier-ignore
     const stH = [integriereStunde({ sonne: { hoehe: 31 } }, bahn).h, integriereStunde({ sonne: null, licht: null }, bahn).h, integriereStunde({ licht: { el: 70 } }, bahn).h]; // prettier-ignore
-    // (A128) der Grund im Bild: Erde unter vollem Pflaster mit Fahrbahn (der Fleck des Koordinators 14.12.: Erde 100 %, Stein 101 %) ist
-    // Stein, die Summe bleibt ≤ 1; offene Erde ist Erde; Rasen am Rand des Pflasters (Deckung 0,3 unter der Kante) bleibt Bewuchs
-    const gS = [integriereGrundSicht({ erde: 1, pflaster: 1, fahr: 0.01 }, 0.08), integriereGrundSicht({ erde: 1 }, 0.08), integriereGrundSicht({ rasen: 1, pflaster: 0.3 }, 0.08)]; // prettier-ignore
-    pruef("Grund im Bild: Erde unter vollem Pflaster ist Stein, offene Erde ist Erde, Rasen am Rand bleibt Bewuchs, jede Summe ≤ 1", gS.map((g) => g.klasse).join() === "1,0,2" && gS.every((g) => g.erde + g.stein + g.acker + g.rasen <= 1.0005), gS.map((g) => `${g.klasse}:${g.erde}/${g.stein}/${g.rasen}`).join(" ")); // prettier-ignore
-    // (A128) das Werk im Ton des Grunds: ein Rumpf, der nur mit seinem Saum über Otsu liegt, und ein schwacher Lauf darunter (2 JND bis
-    // Otsu) sind EINE Fläche; ein schwacher Fleck ohne Kern am Punkt trägt kein Feld (Hysterese, Canny 1986; fillhole, Soille 1999)
-    const saum = (x, y) => (x >= 12 && x < 28 && y >= 8 && y < 18 ? (x >= 18 && x < 22 && y >= 11 && y < 15 ? gruen(x, y) : [70, 45, 30]) : (x >= 14 && x < 16 && y >= 18 && y < 26) || (x >= 30 && x < 32 && y >= 12 && y < 14) ? [150, 150, 120] : gruen(x, y)); // prettier-ignore
-    const wS = integriereWerkImBild(flach(saum), flach(gruen), { x: 0.78, y: 0.43 }), wSi = wS.maske ? wS.maske[12 * 40 + 20] + wS.maske[22 * 40 + 14] + wS.maske[12 * 40 + 30] * 10 : -1; // prettier-ignore
-    pruef("Werk im Ton des Grunds: Saum und schwacher Lauf werden EINE Fläche (Rumpf 160 + Lauf 16), der Fleck ohne Kern am Punkt bleibt draußen", !!wS.feld && wS.feld.n >= 176 && wS.feld.n <= 180 && wSi === 2 && wS.feld.x0 === 12, [wS.feld && wS.feld.n, wSi, wS.schwelle, wS.feld && wS.feld.x0].join()); // prettier-ignore
-    pruef("Leib und Stunde: der Spieler wirft auf den Fleck vor ihm nur mit der Sonne im Rücken und nur so weit, wie sein Schatten reicht; die Stunde folgt der Sonne des Fotos, ohne Sonne der Mittag", leib.join() === "true,false,false" && stH.join() === "8,12,12", leib.join() + " · " + stH.join()); // prettier-ignore
-    pruef("Pixel: das Feld am Punkt füllt 53 % der Bildhöhe und deckt seinen Umriss ganz; fern vom Punkt, ohne Änderung und im ganz geänderten Bild trägt nichts; der Punkt geradeaus liegt mittig, hinter der Kamera fehlt er; das Fernglas 25° begrenzt die Nähe", wA.fuellt === 0.533 && wA.feld.n === 96 && nF.iou === 1 && nF.dE < 1 && !wB.feld && !wC.feld && wC.gueltig && !wD.gueltig && Math.abs(pM.x - 0.5) < 1e-9 && Math.abs(pM.y - 0.5) < 1e-9 && pO.y < 0.4 && integriereBildPunkt([0, 1.6, 0], [0, 0, 1], 60, 16 / 9, [0, 1.6, -5]) === null && integriereTele(0.27, 1.9, 75) === 25 && integriereTele(20, 44, 60) === 59.2 && integriereTele(0, 5, 60) === 60, [wA.fuellt, wA.feld && wA.feld.n, nF && nF.iou, nF && nF.dE, wB.grund.slice(0, 24), wC.grund.slice(0, 12), wD.grund.slice(0, 14), integriereTele(0.27, 1.9, 75), integriereTele(20, 44, 60)].join()); // prettier-ignore
-    // (A119 → platz5 A134) die Kette: sechs tragen → durch, still · REZEPT hält → alle sechs erfasst, die drei dahinter tragen weiter · zwei Halte
-    // (REZEPT, WELT) stehen BEIDE in einem Ruf, der zweite mit Ort · eine Station steht einmal · ein HALT ohne Datei:Zeile feuert
-    const kette = (halt, grund) => INTEGRIERE.stationen.reduce((R, name) => integriereWeiter(R, name, ![].concat(halt).includes(name), "1 von 1", grund), { g: "probe", stationen: [], haelt: null, nerv: "" }); // prettier-ignore
-    const I0 = kette(null), I1 = kette("REZEPT", "Art: fehlt — probe-core.js:7"), I2 = kette("GESETZT", "der Bauer riss"), I3 = kette(["REZEPT", "WELT"], "maske.png fehlt — werk-baum.cjs:875"); // prettier-ignore
-    integriereWeiter(I3, "WELT", true, "doppelt", "");
-    const T3 = integriereTafel([I3]), Z3 = integriereHalteZeile(I3); // prettier-ignore
-    pruef("Integriere: sechs Stationen tragen still, HALT an REZEPT erfasst alle sechs, zwei Halte stehen in EINEM Ruf, HALT ohne Datei:Zeile feuert den Nerv", !I0.haelt && !I0.nerv && /DURCH/.test(integriereBericht(I0)) && !integriereHalteZeile(I0) && I1.stationen.length === 6 && !I1.nerv && !/offen$/m.test(integriereBericht(I1)) && I3.halte.join() === "REZEPT,WELT" && I3.haelt === "REZEPT" && I3.stationen.length === 6 && /##X##X 4 von 6 · hält an REZEPT: .* · DAZU an WELT/.test(T3) && /^2 HALTE · probe:\n {2}\(1\) REZEPT — .*\n {2}\(2\) WELT — maske\.png fehlt — werk-baum\.cjs:875\n❌ INTEGRIERE probe HÄLT an REZEPT, WELT — 2 in einem Ruf/.test(Z3) && /integriereHaltOhneOrt/.test(I2.nerv) && /####X# 5 von 6 · hält an GESETZT/.test(integriereTafel([I2])), [I0.haelt, I1.stationen.length, I1.nerv || "still", I2.nerv ? "feuert" : "still", T3.split(" · ")[0], Z3].join(" | ")); // prettier-ignore
-    const Rf = { g: "probe", stationen: [], haelt: null, nerv: "" };
-    integriereFolgt(integriereWeiter(Rf, "BÜHNE", false, "", "Bühne fehlt — a/b.js:3 · dann c/d.html:9"), "STUDIO", "BÜHNE");
-    pruef("Integriere: eine Station mit haltendem Eingang hält mit dessen Ort (folgt aus), ohne den Nerv", Rf.halte.join() === "BÜHNE,STUDIO" && /folgt aus BÜHNE .* — c\/d\.html:9$/.test(Rf.stationen[1].grund) && !Rf.nerv, Rf.stationen.map((s) => s.grund).join(" | ")); // prettier-ignore
-    const lw = integriereLiveWahl([{ g: "a", haelt: null }, { g: "b", haelt: "BÜHNE", halte: ["BÜHNE"], nurTrocken: true }, { g: "c", haelt: "EINBAU", halte: ["EINBAU", "WELT"] }, { g: "d", haelt: null }, { g: "e", haelt: "STUDIO", halte: ["STUDIO"] }, { g: "f", haelt: "WELT", halte: ["WELT"], weltEingang: "kein maske.png" }], ["d"]); // prettier-ignore
-    pruef("Integriere live: es fährt, wer bis REZEPT steht (auch mit dem Halt des letzten Laufs an STUDIO); ein fester HALT und ein ausgenommener Name bleiben mit Grund", lw.faehrt.join() === "a,b,e" && lw.bleibt.map((x) => x.g + ":" + x.grund).join() === "c:hält an EINBAU,d:ausgenommen (--ohne),f:hält an WELT", lw.faehrt.join() + " | " + lw.bleibt.map((x) => x.g).join()); // prettier-ignore
-    const we = fs.mkdtempSync(path.join(require("os").tmpdir(), "we-")), wo = (g, b) => { fs.mkdirSync(path.join(we, "artifacts/entwurf", g), { recursive: true }); fs.writeFileSync(path.join(we, "artifacts/entwurf", g, "bild.jpg"), "x"); fs.writeFileSync(path.join(we, "artifacts/entwurf", g, "buehne.json"), JSON.stringify(b)); }; // prettier-ignore
-    wo("u", { quelle: "uniform", fov: 46 }), wo("s", { quelle: "seite", az: 0 }); // prettier-ignore
-    const weU = integriereWeltEingang("u", we), weS = integriereWeltEingang("s", we); // prettier-ignore
-    fs.rmSync(we, { recursive: true, force: true });
-    pruef("Integriere WELT-Eingang: die Bühne aus den Uniforms trägt ohne maske.png (Rahmen = Motiv), die Bühne der Seite fordert sie", weU === "" && /kein maske\.png/.test(weS), JSON.stringify([weU, weS.slice(0, 60)])); // prettier-ignore
+    pruef("Stunde: die Stunde folgt der Sonne des Fotos, ohne Sonne der Mittag", stH.join() === "8,12,12", stH.join());
     return fall;
 }
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, GELAENDE_ORT, integriereLiveWahl, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereLaufGilt, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

@@ -20,7 +20,8 @@ const GLIEDER = ["Aufnahme", "Ergänzt", "Eingewoben", "Gerufen", "Bild"];
 // samen-core.js `ENTWURF_RUFT`; der Nerv `ketteHaelt` reißt, wenn eine Art dort steht und hier keinen Rufer hat
 const RUFER = { gelaendeform: "stamm/gelaende-boden.js", ereignis: "stamm/studio-bruecke.js" };
 // der Griff, der das Bild einer Art in der Welt nimmt (der Gelände-Zweig von `entwurf integriere` in scripts/werkbank.cjs)
-const BILD_GRIFF = { gelaendeform: "scripts/werkbank.cjs" };
+// — das Ereignis nimmt derselbe Zweig: sein Ort ist der Eintrag des Buchs der Gelände-Form, sein Tag das Fenster des Ausbruchs
+const BILD_GRIFF = { gelaendeform: "scripts/werkbank.cjs", ereignis: "scripts/werkbank.cjs" };
 
 const sha12 = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 12);
 const lies = (rel) => (fs.existsSync(path.join(WURZEL, rel)) ? fs.readFileSync(path.join(WURZEL, rel), "utf8") : "");
@@ -85,7 +86,7 @@ function zeile(g, SC, S, G) {
     const L = seiteLaden(SC, S, src);
     if (L.E) {
         const T = SC.entwurfTeile(L.E, Object.keys(RUFER));
-        Object.assign(r, { n: T.n, m: T.m, fehlt: T.fehlt, arten: T.arten, art: T.arten.join("+") || "—" });
+        Object.assign(r, { gezaehlt: true, n: T.n, m: T.m, fehlt: T.fehlt, arten: T.arten, art: T.arten.join("+") || "—" });
     }
     if (b && b.matrix && b.matrix.ursachen) {
         const U = Object.entries(b.matrix.ursachen);
@@ -106,6 +107,7 @@ function zeile(g, SC, S, G) {
     // BILD: der Griff trug jeden Ort am sha DIESER Seite
     const kein = r.arten.filter((a) => !BILD_GRIFF[a]);
     if (kein.length) return warte("Bild", "kein Bild-Griff für Art " + kein.join(", "));
+    if (!r.arten.includes("gelaendeform")) return warte("Bild", "Ereignis ohne Ort im Buch (die Gelände-Form nennt ihn)");
     const B = G.bild[g];
     if (!B || B.seite !== r.seite) return warte("Bild", B ? "Bild an altem sha " + B.seite : "kein Bild");
     if (B.trug < B.orte) return warte("Bild", B.trug + " von " + B.orte + " Orten tragen");
@@ -155,7 +157,7 @@ function tafel(namen) {
     const nerv = ketteHaelt(zeilen, SC.ENTWURF_RUFT);
     if (nerv) z.push(nerv);
     const steht = zeilen.filter((r) => r.glied === "steht").length;
-    z.push("KETTE-TAFEL · Entwürfe mit gezählten Teilen " + zeilen.filter((r) => r.m > 0 || r.glied !== "Aufnahme").length + " von " + zeilen.length + " · stehen ganz " + steht + " · Wege 1 (entwurf integriere) · " + (Date.now() - t0) + " ms"); // prettier-ignore
+    z.push("KETTE-TAFEL · Entwürfe mit gezählten Teilen " + zeilen.filter((r) => r.gezaehlt).length + " von " + zeilen.length + " · stehen ganz " + steht + " · Wege 1 (entwurf integriere) · " + (Date.now() - t0) + " ms"); // prettier-ignore
     return { zeilen, text: z.join("\n"), nerv, ms: Date.now() - t0 };
 }
 
