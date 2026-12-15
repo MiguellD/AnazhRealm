@@ -3996,7 +3996,23 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 tuerEinreihen(tuer.reihe, akt);
                 if (vor) console.log(`[tür] Akt ${akt.nr} (${akt.autor} · ${akt.was}) wartet auf ${aktZeile(vor)}`);
                 tuerWeiter();
-                if (!(await drin)) return; // der Rufer ging, bevor er dran war: sein Akt endet ohne einen Griff
+                // DIE GRENZE DES LESERS (platz8 A134, `leserGrenze`): ein Leser, der nach REIHE_BAND.leserWartetS noch hinter einem fremden
+                // Halter oder einer Tür ohne Akt steht, kehrt mit dem Halter beim Namen zurück — vorher stand er an der OMEN 201 s stumm
+                const TW = tuerWege().modul();
+                if (TW.gliedLiest(akt)) {
+                    akt.grenzeUhr = setTimeout(() => {
+                        if (res.writableEnded || tuer.halter === akt || !tuer.reihe.includes(akt)) return;
+                        TW.reiheBuchen(tuer.reihe, tuer.halter, tuer.glied, Date.now());
+                        const z = TW.leserGrenze(akt, tuer.halter, Date.now());
+                        if (!z) return;
+                        console.log(`[tür] ${z.split(" — ")[0]}`);
+                        send({ fehler: z, leserGrenze: true, halter: tuer.halter ? aktBild(tuer.halter) : null });
+                        tuerAus(akt);
+                    }, TW.REIHE_BAND.leserWartetS * 1000);
+                }
+                const los = await drin;
+                clearTimeout(akt.grenzeUhr);
+                if (!los) return; // der Rufer ging, bevor er dran war: sein Akt endet ohne einen Griff
                 const wartete = Date.now() - akt.ankunft;
                 console.log(`[tür] Akt ${akt.nr} beginnt: ${akt.autor} · ${akt.was}${wartete > 500 ? ` (wartete ${Math.round(wartete / 1000)} s)` : ""} · ${new Date().toISOString()}`); // die Zeit für `gpu-tod`
                 tuer.je.set(akt.autor, { nr: akt.nr, was: akt.was, seit: Date.now() });
@@ -5634,8 +5650,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         if (zr && zr.fehler) aus.rueckRot = `${aus.rueckRot ? `${aus.rueckRot} | ` : ""}die Leser des Rücktauschs: ${zr.fehler}`; // prettier-ignore
                         aus.zurueck = hin.map((x) => x.kern || x.datei).filter((k) => !(aus.rueckRot || "").includes(`Rücktausch ${k}:`));
                         // DER NERV DES HALBEN ZUGS (A134, `rueckHalb`): je Datei jedes Kerns des Zugs die Länge, die die Seite trägt, gegen die der Linie
-                        const sollL = Object.fromEntries(args.filter((x) => x.kern).flatMap((x) => Object.entries(rueckText(x))).filter(([, t]) => typeof t === "string").map(([d, t]) => [d, t.length])); // prettier-ignore
-                        const istL = await page.evaluate((ds) => Object.fromEntries(ds.map((d) => [d, r._buchTexte && r._buchTexte.has(d) ? r._buchTexte.get(d).length : null])), Object.keys(sollL)).catch(() => null); // prettier-ignore
+                        // (platz8 A134, Koordinator 05:05, Akt 7681: „Seite 1155669 ↔ Soll 1155670“ — gelaende-core.js trägt auf der Linie ein BOM,
+                        // die Seite lädt den Text ohne): beide Seiten zählen den Text, wie die Seite ihn lädt — das BOM (U+FEFF, Unicode 15 §23.8) fällt vorn ab
+                        const sollL = Object.fromEntries(args.filter((x) => x.kern).flatMap((x) => Object.entries(rueckText(x))).filter(([, t]) => typeof t === "string").map(([d, t]) => [d, t.replace(/^﻿/, "").length])); // prettier-ignore
+                        const istL = await page.evaluate((ds) => Object.fromEntries(ds.map((d) => [d, r._buchTexte && r._buchTexte.has(d) ? String(r._buchTexte.get(d)).replace(/^﻿/, "").length : null])), Object.keys(sollL)).catch(() => null); // prettier-ignore
                         const halbN = WERKBANK_NAMEN.rueckHalb(sollL, istL);
                         if (halbN.length) {
                             const zeileN = WERKBANK_NAMEN.rueckHalbZeile(halbN, kopf, sollL, istL);

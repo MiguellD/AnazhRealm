@@ -772,6 +772,18 @@ function reiheHaelt(a) {
     const paar = Object.entries(a.halterMs).find(([g, ms]) => / Paar$/.test(g) && ms > REIHE_BAND.paarMs);
     return paar ? `NERV reiheHaelt: Akt ${a.nr || "?"} (${a.autor} · ${a.weg}) wartete ${(paar[1] / 1000).toFixed(1)} s hinter der Pacht von ${paar[0].replace(/ Paar$/, "")} (Schwelle ${REIHE_BAND.paarMs} ms; Gray & Cheriton 1989: die Pacht hält nur Schreiber) · Täter scripts/lib/tuer-wege.cjs gliedWahl` : null; // prettier-ignore
 }
+// DIE GRENZE DES LESERS (platz8 A134, Koordinator 15.12. 04:55: an der OMEN :4851 wartete eine Lesung 201 s in der Reihe hinter fremden
+// Zügen und riss dann die Frist des Rufers, die Seite lud frisch): der Leser geht an Pacht und wartenden Schreibern vorbei (`gliedWahl`),
+// doch hinter einem LAUFENDEN fremden Halter (Tausch, Probe, Reise, Neu-Laden) oder einer Tür ohne Seite stand er stumm bis zur Frist.
+// Jetzt (rein): wartete ein Leser `leserWartetS` und hält ihn ein Fremder oder niemand, kehrt er mit dem Halter beim Namen zurück —
+// sein eigener Halter hält ihn weiter (sein Zug ist seine Ordnung). Band: Gray & Cheriton 1989 (SOSP, Leases): Lese-Wartezeit ≤ 10 s
+function leserGrenze(a, halter, jetzt) {
+    if (!gliedLiest(a) || !Number.isFinite(a.ankunft) || jetzt - a.ankunft < REIHE_BAND.leserWartetS * 1000) return null;
+    if (halter && halter.autor === a.autor) return null;
+    const s = (ms) => `${Math.round(ms / 1000)} s`;
+    const wer = halter ? `${halter.autor} · ${halter.was || halter.weg} (Akt ${halter.nr}, hält seit ${s(jetzt - (halter.seit || halter.ankunft || jetzt))})` : `${reiheZeile(jetzt - a.ankunft, a.halterMs).replace(/^Reihe [^·]+· /, "")} (kein Akt hält, die Tür wartet)`; // prettier-ignore
+    return `LESER WARTET NICHT: Akt ${a.nr || "?"} (${a.autor} · ${a.was || a.weg}) stand ${s(jetzt - a.ankunft)} in der Reihe hinter ${wer} — die Tür nahm ihn heraus (Schwelle ${REIHE_BAND.leserWartetS} s, Gray & Cheriton 1989); frag nach dem Halter neu oder sprich ihn: \`wort --an ${halter ? halter.autor : "koordinator"} "…"\``; // prettier-ignore
+}
 const gliedBild = (g, jetzt) => (gliedOffen(g, jetzt) ? { autor: g.autor, weg: g.weg, akte: g.akte, seitS: Math.round((jetzt - g.seit) / 1000), restS: Math.ceil((g.bis - jetzt) / 1000) } : null); // prettier-ignore
 // NERV gliedHaelt (O(1), am Eintritt jedes Akts): ein fremder Akt tritt in eine offene Pacht — die Wahl brach das Paar
 function gliedHaelt(glied, akt, jetzt) {
@@ -911,6 +923,11 @@ function paarSelbsttest() {
     // der Nerv: provoziert (ein Leser bezahlte 60 s Paar) feuert er, am Schreiber und ohne Paar schweigt er
     if (!reiheHaelt({ ...bild, halterMs: { "werkzeug2 Paar": 60000 } })) f.push("die Mutante (Leser hinter der Pacht) und reiheHaelt schweigt");
     if (reiheHaelt({ ...bild, halterMs: { "werkzeug1 tausch": 16000 } }) || reiheHaelt(wartend[0])) f.push("reiheHaelt feuerte ohne Bruch");
+    // (platz8 A134) die Grenze des Lesers: 201 s hinter dem fremden Tausch → heraus mit dem Halter; der eigene Halter, 9 s und ein Schreiber halten
+    const fremdH = { autor: "platz2", weg: "/tausch", was: "tausch tetrapoda", nr: 10356, seit: 0 };
+    const lg = leserGrenze({ ...bild, nr: 7, ankunft: 0 }, fremdH, 201000);
+    if (!/^LESER WARTET NICHT: .*201 s .*platz2 · tausch tetrapoda/.test(lg || "") || !/kein Akt hält/.test(leserGrenze({ ...bild, ankunft: 0, halterMs: { "platz2 Paar": 12000 } }, null, 12000) || "")) f.push(`leserGrenze schweigt am Leser hinter dem Fremden: „${lg}“`); // prettier-ignore
+    if (leserGrenze({ ...bild, ankunft: 0 }, fremdH, 9000) || leserGrenze({ ...bild, ankunft: 0 }, { ...fremdH, autor: bild.autor }, 201000) || leserGrenze({ autor: "x", weg: "/tausch", ankunft: 0 }, fremdH, 201000)) f.push("leserGrenze nahm einen Leser unter 10 s, hinter seinem eigenen Halter oder einen Schreiber heraus"); // prettier-ignore
     // DIE EINE FRIST (A60): an der Tür-Welt (lebt false) ist der Schuss scharf, die Ruhe nicht; der Rest der Tür kürzt, nie wächst sie
     const tuerWelt = bildFrist({ lebt: false, restMs: 60000 });
     if (tuerWelt.schussMs !== 8000 || tuerWelt.ruheMs !== 0) f.push(`an der Tür-Welt: ${JSON.stringify(tuerWelt)} (Soll Schuss 8000, Ruhe 0)`);
@@ -1169,4 +1186,4 @@ async function satzSelbsttest(welt) {
     return { f, faelle: 6 + SYSTEM.length + 1 + 1 + 5 + 5 + 4, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, GLIED_ENDE, gliedEndet, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, BILD_FRIST_BAND, bildFrist, bildFristHaelt, griffBild, SCHAU_BAND, schauAnkunft, schauHaelt, leserSchauHaelt }; // prettier-ignore
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, GLIED_ENDE, gliedEndet, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest, REIHE_BAND, gliedLiest, reiheBuchen, reiheZeile, reiheAntwort, reiheHaelt, leserGrenze, BILD_FRIST_BAND, bildFrist, bildFristHaelt, griffBild, SCHAU_BAND, schauAnkunft, schauHaelt, leserSchauHaelt }; // prettier-ignore
