@@ -4310,6 +4310,8 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     "pflanzung.gang": "wald",
     "pflanzung.saat": "wald",
     "pflanzung.gesetzt": "wald",
+    // die Zellen des Plans jenseits von Nahring und Saum, die das Dach ihrer Deckung trägt (`fernDachInnen`) — ein Nachfüller
+    "pflanzung.fern": "wald",
     streu: "wald",
     // die Streu, deren Region auf ihr Asset der Gießerei wartet (`_streuRegionWartet` „wartet auf ihr Asset“) — ein Nachfüller
     "streu.asset": "wald",
@@ -4324,7 +4326,7 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
 // läuft: die Streu ohne Asset, die Leute im Blick, die Gesehenen ohne Leib, der Verkehr. `_ankunftOffen` zählt sie in `nach`, nicht in
 // den Stufen; `steht`, der Vorhang und das erste Weltbild warten nur auf die tragenden Terme. Epic, Unreal World Partition 2021: nur
 // Zellen mit bBlockOnSlowLoading halten das Spiel, der Rest streamt nach; Cerny 2019: Schnellreise 15 s -> 0,8 s
-AnazhRealm.ANKUNFT_NACH = Object.freeze(["streu.asset", "blick", "zeichnet", "verkehr"]);
+AnazhRealm.ANKUNFT_NACH = Object.freeze(["streu.asset", "pflanzung.fern", "blick", "zeichnet", "verkehr"]);
 AnazhRealm.ankunftHaelt = (term) => !AnazhRealm.ANKUNFT_NACH.includes(term);
 // DER NERV DES BLICK-BAUERS (rein, O(1)): die Lose im Blick, die ohne Frist bauen (`BAUER_BLICK.dorf`), sind eine Zahl aus 0 … Rest
 // des Zugs — mehr hieße, der Zähler zählt etwas anderes als die Arbeit, und die Frist bliebe ohne Ende offen

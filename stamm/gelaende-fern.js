@@ -2812,6 +2812,29 @@ class AnazhRealm_gelaende_fern {
         return st.fernKroneNah;
     }
 
+    // DIE NÄCHSTE OFFENE ZELLE DES WALDS (A16b): der kleinste Abstand vom Auge zu einer bestellten Zelle der Schlange des Walds
+    // (`_waldPlanSchlange`) ohne Darts im Gedächtnis des Stands (`_forestDartMemo`), innerhalb des Laub-Rands; Infinity, wenn
+    // keine offen ist. Ein Gedächtnis: sein Schlüssel trägt Schlange, Gedächtnis, ihre Größen und das Auge auf 8 m
+    _fernPlanOffenMin(pm, laubR) {
+        const Q = this._waldPlanSchlange;
+        const memo = this._forestDartMemo;
+        if (!Q || !Q.size) return Infinity;
+        const key = `${Q.size}|${memo ? memo.size : 0}|${Math.round(pm.x / 8)}|${Math.round(pm.z / 8)}|${Math.round(laubR)}`;
+        const g = this._fernPlanOffenG;
+        if (g && g.key === key && g.Q === Q && g.memo === memo) return g.d;
+        const C = AnazhRealm.FOREST.cell;
+        const lim = (laubR + C) * (laubR + C);
+        let d2 = Infinity;
+        for (const [k, z] of Q) {
+            if (memo && memo.has(k)) continue;
+            const q = ((z[0] + 0.5) * C - pm.x) ** 2 + ((z[1] + 0.5) * C - pm.z) ** 2;
+            if (q <= lim && q < d2) d2 = q;
+        }
+        const d = d2 === Infinity ? Infinity : Math.max(0, Math.sqrt(d2) - C * Math.SQRT1_2);
+        this._fernPlanOffenG = { key, Q, memo, d };
+        return d;
+    }
+
     _fernKroneNahTakt() {
         const st = this.state;
         this._kronenFeldTakt(); // die Krone der Mitte: jeder Dart ohne Körper und ohne Dach
@@ -2820,7 +2843,18 @@ class AnazhRealm_gelaende_fern {
         const pm = this._daseinAuge();
         if (!k || !pm) return;
         const K = AnazhRealm.FERN_KRONE_NAH;
-        k.U.waldR.value = this._laubRand() - AnazhRealm.KARTEN_HORIZONT_SAUM_M; // die innere Kante des Dachs: der Saum des Eintritts
+        // die innere Kante des Dachs: der Saum des Eintritts — und vor jeder fernen Zelle des Walds, deren Plan noch reist, das
+        // Dach derselben Deckung (A16b, `fernDachInnen`): die ferne Zelle trägt sofort ihre Krone als Fläche, die Pflanzung folgt
+        const laubR = this._laubRand();
+        const saumM = AnazhRealm.KARTEN_HORIZONT_SAUM_M;
+        const rNah = st.architectureCullingRadius || 150;
+        const dMin = this._fernPlanOffenMin(pm, laubR);
+        const waldR = AnazhRealm.fernDachInnen(laubR, saumM, rNah, dMin);
+        if (!AnazhRealm.fernDachDecktOffen(waldR, saumM, rNah, dMin) && !this._fernDachBruch) {
+            this._fernDachBruch = true;
+            this._bruchMelden(`DACH DECKT DIE FERNE ZELLE NICHT: offene Zelle des Plans bei ${Math.round(dMin)} m, Dach ab ${Math.round(waldR + saumM)} m (Soll ≤ ${Math.round(dMin)} m jenseits ${rNah + saumM} m; Täter: stamm/gelaende-fern.js fernDachInnen)`); // prettier-ignore
+        }
+        k.U.waldR.value = waldR;
         k.U.spieler.value.set(pm.x, pm.z);
         const ring = Math.max(1, Math.min(12, st.chunkRingRadius || 4));
         const span = this._voxelChunkConfig().span;
@@ -3765,6 +3799,24 @@ AnazhRealm.KAMM_KRONE = Object.freeze({
     sektoren: 8,
     saisonSchritt: 0.01,
 });
+// DIE INNERE KANTE DES DACHS (A16b; rein): das Dach der Krone beginnt am Saum des Laub-Rands (laubR − saum) — liegt näher eine
+// Zelle des Walds, deren Plan noch reist (dMin, ihr naher Rand), rückt die Kante bis vor sie (dMin − saum, voll gedeckt ab dMin),
+// nie in den Nahring (rNah): die ferne Zelle trägt im ersten Bild ihre Krone als Fläche derselben Deckung, die volle Pflanzung
+// hält nur der Nahring. Impostor-LOD der Kronen (Epic World Partition 2021: HLOD-Proxy, bis die Zelle streamt; Cerny 2019 15 s -> 0,8 s)
+AnazhRealm.fernDachInnen = (laubR, saum, rNah, dMin) => Math.min(laubR - saum, Math.max(rNah, dMin - saum));
+// DER NERV DES DACHS (rein, O(1)): jede offene Zelle jenseits von Nahring und Saum liegt im vollen Dach (waldR + saum ≤ dMin)
+AnazhRealm.fernDachDecktOffen = (waldR, saum, rNah, dMin) => !(dMin >= rNah + saum && waldR + saum > dMin + 1e-6);
+{
+    const D = AnazhRealm.fernDachInnen;
+    const N = AnazhRealm.fernDachDecktOffen;
+    const fehl = [];
+    if (D(256, 32, 150, Infinity) !== 224) fehl.push("ohne offene Zelle steht das Dach nicht am Saum des Laub-Rands");
+    if (D(256, 32, 150, 200) !== 168 || !N(168, 32, 150, 200))
+        fehl.push("die ferne offene Zelle liegt nicht im vollen Dach");
+    if (D(256, 32, 150, 160) !== 150) fehl.push("das Dach rückt in den Nahring");
+    if (N(224, 32, 150, 200)) fehl.push("der Nerv des Dachs schweigt, wenn die Kante die ferne Zelle übergeht");
+    if (fehl.length) throw new Error(`fernDachInnen Selbsttest: ${fehl.join(" · ")}`);
+}
 AnazhRealm._wasserHubM = function () {
     const W = AnazhRealm.WASSER_WELLE;
     const duenung = 0.5 * (W.duenung[0] + W.duenung[1] + W.duenung[2]);
