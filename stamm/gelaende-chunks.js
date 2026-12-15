@@ -1255,24 +1255,20 @@ class AnazhRealm_gelaende_chunks {
                 if (jetzt !== expectedStateGen || this._pegelMarke(cx, cz) !== pegel) {
                     // DIE KACHEL KOMMT (A16b-stillstand): steigt der Stand schneller, als der Faden baut (am Start-Dorf fiel je
                     // 0,5 s ein Grund, `_erdbauGrundFaellt` aus `_spawnSettlementSlot`), fiel jede Antwort hier und die ersten
-                    // `DIRTY_IM_FLUG` sperrten die Reihe (OMEN: 16 Kacheln standen 140 s, Stand 2|6110 → 2|6126 in 15 s). Nach
-                    // KACHEL_VERWORFEN_FOLGE Würfen in Folge tritt der Bau ein — jünger als das gezeichnete Netz —, die Kachel
-                    // baut hinten in der Reihe nach (`_kachelSpaet`), bis ein Bau den Stand trifft; der Nerv nennt den Heber.
-                    // Kung & Robinson 1981 (ACM TODS 6/2): die verhungernde optimistische Transaktion läuft nach k Wiederholungen
-                    // unter Sperre — ohne Grenze verhungert sie.
+                    // `DIRTY_IM_FLUG` sperrten die Reihe (OMEN: 16 Kacheln standen 140 s, Stand 2|6110 → 2|6126 in 15 s). Ein
+                    // fertiger Bau alten Stands ist jünger als jedes gezeichnete Netz und besser als ein Loch: er tritt SOFORT ein,
+                    // die Kachel baut hinten in der Reihe nach (`_kachelSpaet`), bis ein Bau den Stand trifft — keine Zahl hält
+                    // den Eintritt. Der Nerv zählt nur als Zeuge die Folge der späten Bauten und nennt den Heber (Kung & Robinson
+                    // 1981, ACM TODS 6/2: die optimistische Transaktion, die k-mal in Folge scheitert, verhungert).
                     const n = (folge.get(cacheKey) | 0) + 1;
                     const nerv = AnazhRealm.kachelVerworfenNerv(n, expectedStateGen, jetzt);
-                    if (nerv && !spaet.has(`${cx},${cz}`))
-                        this._bruchMelden(`STAND-FILTER: Kachel ${cacheKey} ${nerv}`);
-                    if (n < AnazhRealm.KACHEL_VERWORFEN_FOLGE || this._pegelMarke(cx, cz) !== pegel) {
-                        folge.set(cacheKey, n);
-                        st.voxelMeshGenAtRequest.delete(cacheKey);
-                        this._bodenFrei(meshData); // der Faden gibt das Netz frei, das hier verfällt
-                        return;
-                    }
+                    if (nerv) this._bruchMelden(`STAND-FILTER: Kachel ${cacheKey} ${nerv}`);
+                    folge.set(cacheKey, n);
                     spaet.add(`${cx},${cz}`);
-                } else spaet.delete(`${cx},${cz}`);
-                folge.delete(cacheKey);
+                } else {
+                    spaet.delete(`${cx},${cz}`);
+                    folge.delete(cacheKey);
+                }
                 this.state.voxelMeshGenAtRequest.delete(cacheKey);
                 if (!this.state.voxelMeshCache) this.state.voxelMeshCache = new Map();
                 this.state.voxelMeshCache.set(cacheKey, meshData);
@@ -3984,11 +3980,11 @@ AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung", "Gezeit", "
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
 // Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
 AnazhRealm.DIRTY_IM_FLUG = 3;
-// Der Stand-Filter (`_fetchOrRequestChunkMesh`): so viele Antworten einer Kachel fallen in Folge, bevor ihr Bau eintritt und sie
-// hinten nachbaut (Kung & Robinson 1981: die k-mal gescheiterte optimistische Transaktion läuft unter Sperre).
+// Die Schwelle des Nervs am Stand-Filter (`_fetchOrRequestChunkMesh`; der Bau tritt immer sofort ein, die Zahl hält nichts):
+// so viele Bauten einer Kachel kommen in Folge zu spät, bis der Zeuge spricht (Kung & Robinson 1981: k = 3 Wiederholungen).
 AnazhRealm.KACHEL_VERWORFEN_FOLGE = 3;
-// DER NERV DER KACHEL (A16b-stillstand, still bis zum Bruch, O(1) auf Werten, die der Filter ohnehin rechnet): fällt eine Kachel
-// zum KACHEL_VERWORFEN_FOLGE-ten Mal in Folge, nennt er den Heber — welches Glied des Stands (`_voxelStand` „welt|gen“) stieg.
+// DER NERV DER KACHEL (A16b-stillstand, still bis zum Bruch, O(1) auf Werten, die der Filter ohnehin rechnet): kommt eine Kachel
+// zum KACHEL_VERWORFEN_FOLGE-ten Mal in Folge zu spät, nennt er den Heber — welches Glied des Stands (`_voxelStand` „welt|gen“) stieg.
 // → null (still) oder der Satz des Bruchs.
 AnazhRealm.kachelVerworfenNerv = (n, vorher, jetzt) => {
     if (n !== AnazhRealm.KACHEL_VERWORFEN_FOLGE) return null;
@@ -4000,7 +3996,7 @@ AnazhRealm.kachelVerworfenNerv = (n, vorher, jetzt) => {
             : g0 !== g1
               ? "Edit, Erdbau oder Stau im 3×3 (_chunkGenKarte: _erdbauWirkt / _stauAn)"
               : "der Pegel (_pegelMarke, wasser-hydro _pegelTakt)";
-    return `fiel ${n}× in Folge, Stand ${vorher} → ${jetzt} (Schwelle ${AnazhRealm.KACHEL_VERWORFEN_FOLGE}, Kung & Robinson 1981) · Heber: ${heber} · der Bau tritt ein und baut hinten nach`;
+    return `kam ${n}× in Folge zu spät, Stand ${vorher} → ${jetzt} (Schwelle ${AnazhRealm.KACHEL_VERWORFEN_FOLGE}, Kung & Robinson 1981) · Heber: ${heber} · jeder Bau trat ein, die Kachel baut hinten nach`;
 };
 // Selbsttest des Nervs: provoziert feuert er, ohne Bruch schweigt er
 if (
