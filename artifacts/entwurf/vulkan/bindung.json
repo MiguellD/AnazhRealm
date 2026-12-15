@@ -350,7 +350,7 @@
           "dehnrate",
           "hang"
         ],
-        "grund": "p.T_eruption bewegt 1 Größen, 0 Kanäle · p.T_kruste bewegt 5 Größen, 0 Kanäle · p.T_luft bewegt 4 Größen, 0 Kanäle · p.k_kruste bewegt 4 Größen, 0 Kanäle · p.haut bewegt 4 Größen, 0 Kanäle · p.poren bewegt 4 Größen, 0 Kanäle · p.h_konv bewegt 4 Größen, 0 Kanäle · p.tau_y bewegt 3 Größen, 0 Kanäle · p.rho bewegt 3 Größen, 0 Kanäle · p.rho_kruste_rel bewegt 1 Größen, 0 Kanäle · p.g bewegt 3 Größen, 0 Kanäle · p.v_haut bewegt 0 Größen, 0 Kanäle, Dreiecke 154388/154388/154388 · p.dehnrate bewegt 1 Größen, 0 Kanäle · p.hang bewegt 1 Größen, 1 Kanäle"
+        "grund": "p.T_eruption bewegt 1 Größen, 0 Kanäle · p.T_kruste bewegt 5 Größen, 0 Kanäle · p.T_luft bewegt 4 Größen, 0 Kanäle · p.k_kruste bewegt 4 Größen, 0 Kanäle · p.haut bewegt 4 Größen, 0 Kanäle · p.poren bewegt 4 Größen, 0 Kanäle · p.h_konv bewegt 4 Größen, 0 Kanäle · p.tau_y bewegt 3 Größen, 0 Kanäle · p.rho bewegt 3 Größen, 0 Kanäle · p.rho_kruste_rel bewegt 1 Größen, 0 Kanäle · p.g bewegt 3 Größen, 0 Kanäle · p.v_haut bewegt 0 Größen, 0 Kanäle, Dreiecke 154388/154388 · p.dehnrate bewegt 1 Größen, 0 Kanäle · p.hang bewegt 1 Größen, 1 Kanäle"
       }
     },
     "Kultur": {
@@ -428,7 +428,7 @@
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1973",
+      "welt": "stamm/bild-himmel.js:1992",
       "entwurf": [
         "T_luft"
       ],
@@ -456,13 +456,14 @@
       "vorschlag": "p.v_haut, p.alter_zehe, p.dehnrate, p.dehn_tau, p.himmel_lux ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 7,
+        "zahl": 8,
         "traeger": [
           "v_haut",
           "alter_zehe",
-          "dehnrate"
+          "dehnrate",
+          "dehn_tau"
         ],
-        "grund": "p.v_haut bewegt 0 Größen, 0 Kanäle, Dreiecke 154388/154388/154388 · p.alter_zehe bewegt 5 Größen, 0 Kanäle · p.dehnrate bewegt 1 Größen, 0 Kanäle"
+        "grund": "p.v_haut bewegt 0 Größen, 0 Kanäle, Dreiecke 154388/154388 · p.alter_zehe bewegt 5 Größen, 0 Kanäle · p.dehnrate bewegt 1 Größen, 0 Kanäle · p.dehn_tau bewegt 0 Größen, 0 Kanäle, Dreiecke 154388/154388"
       }
     },
     "Nähe": {
@@ -480,14 +481,14 @@
     }
   },
   "matrix": {
-    "ms": 1720,
+    "ms": 1631,
     "groessen": 16,
     "kanaele": 4,
     "heim": "gelaende-core.js",
     "zwilling": null,
     "naehe": null,
     "bau": {
-      "gemessen": 1,
+      "gemessen": 3,
       "von": 4
     },
     "rauschen": [],
@@ -574,7 +575,6 @@
         "kanaele": [],
         "bau": [
           154388,
-          154388,
           154388
         ]
       },
@@ -599,9 +599,13 @@
         "kanaele": []
       },
       "dehn_tau": {
-        "stand": "tot",
+        "stand": "formt",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "bau": [
+          154388,
+          154388
+        ]
       },
       "dehn_riss": {
         "stand": "formt",
@@ -619,9 +623,13 @@
         "kanaele": []
       },
       "seil_amp": {
-        "stand": "tot",
+        "stand": "formt",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "bau": [
+          154388,
+          154388
+        ]
       },
       "hang": {
         "stand": "formt",
@@ -631,9 +639,10 @@
         ]
       },
       "himmel_lux": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "bruch_D": {
         "stand": "formt",
@@ -663,13 +672,13 @@
       "zustand": "trägt",
       "zahl": 40,
       "aus": "Achse Ort",
-      "grund": "p.T_eruption bewegt 1 Größen, 0 Kanäle · p.T_kruste bewegt 5 Größen, 0 Kanäle · p.T_luft bewegt 4 Größen, 0 Kanäle · p.k_kruste bewegt 4 Größen, 0 Kanäle · p.haut bewegt 4 Größen, 0 Kanäle · p.poren bewegt 4 Größen, 0 Kanäle · p.h_konv bewegt 4 Größen, 0 Kanäle · p.tau_y bewegt 3 Größen, 0 Kanäle · p.rho bewegt 3 Größen, 0 Kanäle · p.rho_kruste_rel bewegt 1 Größen, 0 Kanäle · p.g bewegt 3 Größen, 0 Kanäle · p.v_haut bewegt 0 Größen, 0 Kanäle, Dreiecke 154388/154388/154388 · p.dehnrate bewegt 1 Größen, 0 Kanäle · p.hang bewegt 1 Größen, 1 Kanäle"
+      "grund": "p.T_eruption bewegt 1 Größen, 0 Kanäle · p.T_kruste bewegt 5 Größen, 0 Kanäle · p.T_luft bewegt 4 Größen, 0 Kanäle · p.k_kruste bewegt 4 Größen, 0 Kanäle · p.haut bewegt 4 Größen, 0 Kanäle · p.poren bewegt 4 Größen, 0 Kanäle · p.h_konv bewegt 4 Größen, 0 Kanäle · p.tau_y bewegt 3 Größen, 0 Kanäle · p.rho bewegt 3 Größen, 0 Kanäle · p.rho_kruste_rel bewegt 1 Größen, 0 Kanäle · p.g bewegt 3 Größen, 0 Kanäle · p.v_haut bewegt 0 Größen, 0 Kanäle, Dreiecke 154388/154388 · p.dehnrate bewegt 1 Größen, 0 Kanäle · p.hang bewegt 1 Größen, 1 Kanäle"
     },
     "Welt-Uhr t": {
       "zustand": "trägt",
-      "zahl": 7,
+      "zahl": 8,
       "aus": "Achse Tageszeit",
-      "grund": "p.v_haut bewegt 0 Größen, 0 Kanäle, Dreiecke 154388/154388/154388 · p.alter_zehe bewegt 5 Größen, 0 Kanäle · p.dehnrate bewegt 1 Größen, 0 Kanäle"
+      "grund": "p.v_haut bewegt 0 Größen, 0 Kanäle, Dreiecke 154388/154388 · p.alter_zehe bewegt 5 Größen, 0 Kanäle · p.dehnrate bewegt 1 Größen, 0 Kanäle · p.dehn_tau bewegt 0 Größen, 0 Kanäle, Dreiecke 154388/154388"
     },
     "Nähe": {
       "zustand": "offen",
@@ -713,5 +722,12 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.77 `const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "kern": {
+    "quelle": "Vertrag",
+    "sha": "c41fc49d3aa4",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
   }
 }

@@ -64,6 +64,13 @@ function kernBlock(src) {
     if (a < 0 || e < 0 || e < a) return null;
     return { text: src.slice(a, e), zeile: zeileAn(src, a) };
 }
+// (rein, A147) der Welt-Block des Ergänzers hinter KERN-ENDE (WELT-ANFANG … WELT-ENDE), leer ohne ihn — derselbe Schnitt wie samen-core entwurfWeltBlock
+function weltText(src) {
+    const k = src.indexOf("// KERN-ENDE"),
+        a = k < 0 ? -1 : src.indexOf("// WELT-ANFANG", k),
+        b = a < 0 ? -1 : src.indexOf("// WELT-ENDE", a);
+    return b < 0 ? "" : "\n" + src.slice(a, b);
+}
 
 // was eine Funktion unrein macht: DOM, GPU, Uhr der Maschine, unbesäter Zufall, Netz
 const UNREIN = /\b(gl|ctx|document|window|location|navigator|THREE|performance|localStorage|renderer|canvas)\.|requestAnimationFrame|Math\.random|Date\.now|new Date\b|addEventListener|getContext|fetch\(/;
@@ -249,7 +256,7 @@ function blockGlobal(zufall) {
 }
 // (A147) DER VERTRAG IN JEDER FORM: oberste Ebene (vulkan), die Hülle `const KERN = (() => { … })()` (archiv, maschinenwesen) und das
 // Objekt `const KERN = { PARAMETER, … }` (erde, fremde-atmosphaeren) — der Name aus KERN gilt vor dem der obersten Ebene, feld zählt mit
-const VERTRAG_ENDE = "\n;(() => { const k = typeof KERN !== 'undefined' && KERN && typeof KERN === 'object' ? KERN : {}; const f = (n, v) => (typeof k[n] === 'function' ? k[n] : typeof v === 'function' ? v : null); return Object.assign({}, k, { PARAMETER: k.PARAMETER !== undefined ? k.PARAMETER : typeof PARAMETER !== 'undefined' ? PARAMETER : undefined, derive: f('derive', typeof derive !== 'undefined' ? derive : null), feld: f('feld', typeof feld !== 'undefined' ? feld : null), build: f('build', typeof build !== 'undefined' ? build : null), lehren: f('lehren', typeof lehren !== 'undefined' ? lehren : null) }); })();"; // prettier-ignore
+const VERTRAG_ENDE = "\n;(() => { const W = typeof WELT !== 'undefined' && WELT && typeof WELT === 'object' ? WELT : null; const k = W && W.KERN && typeof W.KERN === 'object' ? W.KERN : typeof KERN !== 'undefined' && KERN && typeof KERN === 'object' ? KERN : {}; const f = (n, v) => (typeof k[n] === 'function' ? k[n] : typeof v === 'function' ? v : null); return Object.assign({}, k, { PARAMETER: k.PARAMETER !== undefined ? k.PARAMETER : typeof PARAMETER !== 'undefined' ? PARAMETER : undefined, derive: f('derive', typeof derive !== 'undefined' ? derive : null), feld: f('feld', typeof feld !== 'undefined' ? feld : null), build: f('build', typeof build !== 'undefined' ? build : null), lehren: f('lehren', typeof lehren !== 'undefined' ? lehren : null), __kernQuelle: W && W.KERN ? 'WELT.KERN' : typeof KERN !== 'undefined' ? 'KERN' : 'Vertrag', __welt: W });  })();"; // prettier-ignore
 // der Block in seinem eigenen Kontext: Math.random zählt die Zeile jedes Zufalls, __K trägt die fünf Namen des Vertrags
 function blockKontext(block, zufall, ms) {
     const ctx = blockGlobal(zufall);
@@ -2788,7 +2795,7 @@ function saugVorkommen(g) {
     if (blk)
         try {
             const ctx = blockGlobal(null);
-            B = { K: vm.runInContext(blk.text + VERTRAG_ENDE, ctx, { filename: "kern-block", timeout: 3000 }) }; // prettier-ignore
+            B = { K: vm.runInContext(blk.text + weltText(src) + VERTRAG_ENDE, ctx, { filename: "kern-block", timeout: 3000 }) }; // prettier-ignore
         } catch (e) {
             B = { K: {}, fehler: ["Block läuft nicht: " + e.message] };
         }
@@ -2868,15 +2875,29 @@ function matrixMessen(blk, o = {}) {
             const offen = M.ursachen.filter((z) => z.stand === "tot");
             M.bau.von = offen.length;
             if (f0.unbesaet) M.fehler.push("build zieht freien Zufall — der Bau urteilt nicht über die Form");
-            else
+            else {
+                // je Ursache JEDE Stufe ihres Bereichs (Morris 1991: der Elementar-Effekt liegt auch innen — eine Ursache, die erst in
+                // der Mitte formt, ist nicht tot) an JEDER Stufe der Nähe (eine, die erst nah formt, ebenso); die Grundform je Nähe einmal
+                const grund = new Map([[st[0], f0]]);
+                const basis = (s) => (grund.has(s) || grund.set(s, baue(Object.assign({}, p0), s)), grund.get(s));
                 for (const z of offen) {
-                    if (Date.now() + 2 * preis + 50 > frist) break;
                     const u = U.find((x) => x.name === z.name);
-                    const a = baue(Object.assign({}, p0, { [z.name]: u.werte[0] }), st[0]);
-                    const b = baue(Object.assign({}, p0, { [z.name]: u.werte[u.werte.length - 1] }), st[0]);
-                    M.bau.gemessen++;
-                    if (a.dreiecke !== f0.dreiecke || b.dreiecke !== f0.dreiecke || formWeicht(f0.summe, a.summe, MATRIX.epsFeld) || formWeicht(f0.summe, b.summe, MATRIX.epsFeld)) Object.assign(z, { stand: "formt", bau: [a.dreiecke, f0.dreiecke, b.dreiecke] }); // prettier-ignore
+                    let ganz = true;
+                    suche: for (const s of st)
+                        for (const w of u.werte) {
+                            if (Date.now() + 2 * preis + 50 > frist) {
+                                ganz = false;
+                                break suche;
+                            }
+                            const f = basis(s), a = baue(Object.assign({}, p0, { [z.name]: w }), s); // prettier-ignore
+                            if (a.dreiecke !== f.dreiecke || formWeicht(f.summe, a.summe, MATRIX.epsFeld)) {
+                                Object.assign(z, { stand: "formt", bau: [f.dreiecke, a.dreiecke], bauBei: z.name + " = " + w + (st.length > 1 ? " · Nähe " + s.etikett : "") }); // prettier-ignore
+                                break suche;
+                            }
+                        }
+                    if (z.stand === "formt" || ganz) (M.bau.gemessen++, (z.ganzGebaut = true));
                 }
+            }
             if (st.length > 1 && Date.now() + 4 * preis + 50 < frist) {
                 const g = baue(Object.assign({}, p0), st[st.length - 1]);
                 M.naehe = { stufen: [st[0].etikett, st[st.length - 1].etikett], dreiecke: [f0.dreiecke, g.dreiecke] };
@@ -2884,7 +2905,9 @@ function matrixMessen(blk, o = {}) {
         } catch (e) {
             M.fehler.push("build(p) " + (e.frist ? e.message : wurfText(e)).slice(0, 120));
         }
-        for (const z of M.ursachen) if (z.stand === "tot" && M.bau.von && !z.bau && M.bau.gemessen < M.bau.von) z.grundBau = "build nicht gemessen (Frist)";
+        // tot heißt nur, was die Frist GANZ baute (jede Stufe des Bereichs, jede Nähe) ohne Form — was sie nicht baute, steht „nicht gemessen“
+        for (const z of M.ursachen) if (z.stand === "tot" && M.bau.von && !z.ganzGebaut) (z.stand = "nicht gemessen"), (z.grund = "build nicht ganz gemessen (Frist)"); // prettier-ignore
+        for (const z of M.ursachen) delete z.ganzGebaut;
     }
     M.ms = Date.now() - t0;
     return M;
@@ -2943,7 +2966,8 @@ function matrixHaelt(M, A, wer = "?") {
 // lesen denselben; Hand-Zeilen bleiben (bindungMit)
 function bindungMessen(g) {
     const r = saugVorkommen(g);
-    const blk = kernBlock(r.src);
+    const kb = kernBlock(r.src);
+    const blk = kb && { text: kb.text + weltText(r.src), zeile: kb.zeile }; // EIN Kern: WELT.KERN, wo der Welt-Block ihn trägt (VERTRAG_ENDE)
     const M = blk ? matrixMessen(blk) : { ursachen: [], groessen: 0, kanaele: 0, rauschen: [], fehler: ["die Seite trägt keinen KERN-Block"], bau: { gemessen: 0, von: 0 }, naehe: null, ms: 0 }; // prettier-ignore
     let H = null;
     try {
@@ -2955,6 +2979,9 @@ function bindungMessen(g) {
     const Pf = matrixPflichten(A, luecken(r.q, null));
     const b = bindungMit(r.alt, g, r.V);
     b.matrix = { ms: M.ms, groessen: M.groessen, kanaele: M.kanaele, heim: H && H.kern ? H.kern : null, zwilling: M.zwilling, naehe: M.naehe, bau: M.bau, rauschen: M.rauschen, fehler: M.fehler, ursachen: Object.fromEntries(M.ursachen.map((z) => [z.name, Object.assign({ stand: z.stand, groessen: z.groessen.length, kanaele: z.kanaele }, z.bau ? { bau: z.bau } : {}, z.grund ? { grund: z.grund } : {})])) }; // prettier-ignore
+    // der EINE Kern, aus dem die Matrix rechnete, und der sha des Kern-Blocks — ändert der Ergänzer ihn, steht ein anderer sha hier (ROT am Täter)
+    const KB = (r.B && r.B.K) || {}, UE = KB.__welt && Array.isArray(KB.__welt.UEBERSCHRIEBEN) ? KB.__welt.UEBERSCHRIEBEN : []; // prettier-ignore
+    b.kern = { quelle: KB.__kernQuelle || "Vertrag", sha: kb ? require("crypto").createHash("sha256").update(kb.text).digest("hex").slice(0, 12) : null, welt: !!KB.__welt, ueberschrieben: UE.length, namen: UE.map((x) => x && x.name) }; // prettier-ignore
     for (const a of A) b.vorkommen[a.achse].gemessen = Object.assign({ zustand: a.zustand, zahl: a.zahl, traeger: a.traeger }, a.grund ? { grund: a.grund } : {}, a.ort ? { ort: a.ort } : {}); // prettier-ignore
     b.pflichten = Object.fromEntries(Pf.map((x) => [x.pflicht, { zustand: x.zustand, zahl: x.zahl, aus: x.aus, grund: x.grund }]));
     return { r, M, A, Pf, b, nerv: matrixHaelt(M, A, g) };
@@ -4550,7 +4577,8 @@ function selbsttest() {
     // die gemessene Matrix (A147): r formt d, saat ist tot; der KERN-Objekt-Block mit feld(d, x, z, out) trägt einen Kanal
     const MX = matrixMessen(blk);
     const standVon = (M, n) => (M.ursachen.find((z) => z.name === n) || {}).stand;
-    pruef("Matrix: r formt, saat tot", standVon(MX, "r") === "formt" && standVon(MX, "saat") === "tot", standVon(MX, "r") + "/" + standVon(MX, "saat")); // prettier-ignore
+    // saat bewegt derive und feld nicht, und build zieht freien Zufall — der Bau urteilt nicht, also heißt saat „nicht gemessen“, nie falsch tot
+    pruef("Matrix: r formt, saat nicht gemessen (build unbesät)", standVon(MX, "r") === "formt" && standVon(MX, "saat") === "nicht gemessen", standVon(MX, "r") + "/" + standVon(MX, "saat")); // prettier-ignore
     const MK = matrixMessen(kernBlock("// KERN-ANFANG\nconst KERN = { PARAMETER: [{ name: 'k', bereich: [0, 1], wert: 0.5 }], derive(p) { return { h: 1 }; }, feld(d, x, z, o) { if (!d || d.h !== 1) throw new Error('p statt d'); o[0] = x * 0 + 0.5; return o; } };\n// KERN-ENDE")); // prettier-ignore
     pruef("Matrix: KERN-Objekt, feld(d, …) gerufen, k tot", MK.kanaele === MATRIX.kanaele && !MK.fehler.length && standVon(MK, "k") === "tot", MK.kanaele + "/" + MK.fehler.join("|"));
     pruef("Nerv matrix: trägt ohne Zahl feuert", !!matrixHaelt(MX, [{ achse: "Saat", zustand: "trägt", zahl: 0 }], "probe"), "still");

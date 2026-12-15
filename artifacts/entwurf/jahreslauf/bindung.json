@@ -254,7 +254,7 @@
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1973",
+      "welt": "stamm/bild-himmel.js:1992",
       "entwurf": [
         "tag"
       ],
@@ -300,7 +300,7 @@
     }
   },
   "matrix": {
-    "ms": 1954,
+    "ms": 1957,
     "groessen": 12,
     "kanaele": 0,
     "heim": "phyto-jahr.js",
@@ -312,7 +312,7 @@
     },
     "rauschen": [],
     "fehler": [
-      "build(p) build(p, 0.05) riss die Zeitgrenze 292 ms — rechnete am meisten an unbekannter Zeile (Ruf ohne Profiler)"
+      "build(p) build(p, 0.05) riss die Zeitgrenze 282 ms — rechnete am meisten an unbekannter Zeile (Ruf ohne Profiler)"
     ],
     "ursachen": {
       "breite": {
@@ -514,5 +514,12 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.87 `const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "kern": {
+    "quelle": "Vertrag",
+    "sha": "f3aab4a7ef02",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
   }
 }

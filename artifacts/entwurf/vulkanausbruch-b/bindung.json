@@ -1,0 +1,612 @@
+{
+  "entwurf": "vulkanausbruch-b",
+  "parameter": {
+    "sio2": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort (Tektonik: Hotspot basaltisch, Subduktion andesitisch-rhyolithisch)",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „Gew.-%“",
+      "aus": "Aufsauger"
+    },
+    "temp": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „°C“",
+      "aus": "Aufsauger"
+    },
+    "gas": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „Gew.-%“",
+      "aus": "Aufsauger"
+    },
+    "rate": {
+      "art": "konstante",
+      "haengt": "Zeit (Ausbruch)",
+      "achsen": [],
+      "quelle": "PARAMETER „m³/s“",
+      "aus": "Aufsauger"
+    },
+    "dauer": {
+      "art": "welt",
+      "achse": "Alter",
+      "haengt": "Zeit (Ausbruch)",
+      "achsen": [
+        "Alter"
+      ],
+      "quelle": "PARAMETER „d“",
+      "aus": "Aufsauger"
+    },
+    "wuchs": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „km³/ka“",
+      "aus": "Aufsauger"
+    },
+    "alter": {
+      "art": "welt",
+      "achse": "Epoche",
+      "haengt": "Zeit (Zeitalter)",
+      "achsen": [
+        "Epoche"
+      ],
+      "quelle": "PARAMETER „a“",
+      "aus": "Aufsauger"
+    },
+    "t": {
+      "art": "welt",
+      "achse": "Alter",
+      "haengt": "Zeit (Sekunden bis Jahre)",
+      "achsen": [
+        "Alter",
+        "Tageszeit"
+      ],
+      "quelle": "PARAMETER „s“",
+      "aus": "Aufsauger"
+    },
+    "wasser": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort (Grundwasser, Meer, Eis) + Klima",
+      "achsen": [
+        "Ort",
+        "Standort"
+      ],
+      "quelle": "PARAMETER „Anteil“",
+      "aus": "Aufsauger"
+    },
+    "g": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort (Himmelskoerper)",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „m/s²“",
+      "aus": "Aufsauger"
+    },
+    "luft": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort (Hoehe, Himmelskoerper)",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „bar“",
+      "aus": "Aufsauger"
+    },
+    "wind": {
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Klima",
+      "achsen": [
+        "Standort"
+      ],
+      "quelle": "PARAMETER „m/s“",
+      "aus": "Aufsauger"
+    },
+    "windri": {
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Klima",
+      "achsen": [
+        "Standort"
+      ],
+      "quelle": "PARAMETER „°“",
+      "aus": "Aufsauger"
+    },
+    "stunde": {
+      "art": "welt",
+      "achse": "Tageszeit",
+      "haengt": "Zeit (Tag)",
+      "achsen": [
+        "Tageszeit"
+      ],
+      "quelle": "PARAMETER „h“",
+      "aus": "Aufsauger"
+    },
+    "breite": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „°“",
+      "aus": "Aufsauger"
+    },
+    "buehne": {
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "saat": {
+      "art": "welt",
+      "achse": "Saat",
+      "haengt": "Saat",
+      "achsen": [
+        "Saat"
+      ],
+      "faden": "saat",
+      "quelle": "PARAMETER",
+      "aus": "Aufsauger"
+    },
+    "tz": {
+      "art": "regler",
+      "quelle": "Schieber",
+      "aus": "Aufsauger"
+    },
+    "gattung": {
+      "art": "welt",
+      "achse": "Art",
+      "quelle": "TYPEN (fuego, …)",
+      "aus": "Aufsauger"
+    },
+    "name": {
+      "art": "konstante",
+      "quelle": "TYPEN.fuego",
+      "aus": "Aufsauger"
+    },
+    "p": {
+      "art": "konstante",
+      "quelle": "TYPEN.fuego",
+      "aus": "Aufsauger"
+    }
+  },
+  "vorkommen": {
+    "Art": {
+      "zustand": "trägt",
+      "dwc": "scientificName",
+      "welt": "stamm/werkstatt-vorschau.js:905",
+      "entwurf": [
+        "gattung"
+      ],
+      "vorschlag": "p.gattung ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "p.gattung steht nicht in der Tafel des Kerns"
+      }
+    },
+    "Saat": {
+      "zustand": "trägt",
+      "dwc": "occurrenceID",
+      "welt": "stamm/feld-dsl.js:2330",
+      "entwurf": [
+        "saat"
+      ],
+      "vorschlag": "p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 5,
+        "traeger": [
+          "saat"
+        ],
+        "grund": "p.saat bewegt 1 Größen, 4 Kanäle"
+      }
+    },
+    "Ort": {
+      "zustand": "trägt",
+      "dwc": "decimalLatitude/decimalLongitude",
+      "welt": "stamm/feld-dsl.js:1215",
+      "entwurf": [
+        "sio2",
+        "temp",
+        "gas",
+        "wuchs",
+        "wasser",
+        "g",
+        "luft",
+        "breite",
+        "buehne"
+      ],
+      "vorschlag": "p.sio2, p.temp, p.gas, p.wuchs, p.wasser, p.g, p.luft, p.breite, p.buehne ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 195,
+        "traeger": [
+          "sio2",
+          "temp",
+          "gas",
+          "wuchs",
+          "wasser",
+          "g",
+          "luft",
+          "breite",
+          "buehne"
+        ],
+        "grund": "p.sio2 bewegt 33 Größen, 4 Kanäle · p.temp bewegt 31 Größen, 4 Kanäle · p.gas bewegt 30 Größen, 4 Kanäle · p.wuchs bewegt 20 Größen, 4 Kanäle · p.wasser bewegt 24 Größen, 4 Kanäle · p.g bewegt 18 Größen, 4 Kanäle · p.luft bewegt 11 Größen, 2 Kanäle · p.breite bewegt 1 Größen, 0 Kanäle · p.buehne bewegt 1 Größen, 0 Kanäle"
+      }
+    },
+    "Kultur": {
+      "zustand": "Lücke",
+      "dwc": "locality/country",
+      "welt": "worlds/huelle/huelle.js:4976",
+      "entwurf": [],
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    },
+    "Standort": {
+      "zustand": "trägt",
+      "dwc": "habitat",
+      "welt": "planet-core.js:3157",
+      "entwurf": [
+        "wasser",
+        "wind",
+        "windri"
+      ],
+      "vorschlag": "p.wasser, p.wind, p.windri ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 30,
+        "traeger": [
+          "wasser",
+          "wind",
+          "windri"
+        ],
+        "grund": "p.wasser bewegt 24 Größen, 4 Kanäle · p.wind bewegt 1 Größen, 0 Kanäle · p.windri bewegt 1 Größen, 0 Kanäle"
+      }
+    },
+    "Epoche": {
+      "zustand": "trägt",
+      "dwc": "year/ChronometricAge",
+      "welt": "stamm/studio-wort.js:338",
+      "entwurf": [
+        "alter"
+      ],
+      "vorschlag": "p.alter ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 25,
+        "traeger": [
+          "alter"
+        ],
+        "grund": "p.alter bewegt 21 Größen, 4 Kanäle"
+      }
+    },
+    "Alter": {
+      "zustand": "trägt",
+      "dwc": "eventDate-Intervall (Beginn/Dauer)",
+      "welt": "stamm/feld-dsl.js:2622",
+      "entwurf": [
+        "dauer",
+        "t"
+      ],
+      "vorschlag": "p.dauer, p.t ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
+      "massstab": {
+        "dauer": {
+          "ereignis": null,
+          "einheiten": []
+        },
+        "t": {
+          "ereignis": null,
+          "einheiten": [
+            "unitYear",
+            "unitSecond"
+          ]
+        }
+      },
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 5,
+        "traeger": [
+          "dauer"
+        ],
+        "grund": "p.dauer bewegt 5 Größen, 0 Kanäle"
+      }
+    },
+    "Jahreszeit": {
+      "zustand": "Lücke",
+      "dwc": "month/startDayOfYear",
+      "welt": "stamm/bild-himmel.js:1992",
+      "entwurf": [],
+      "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    },
+    "Tageszeit": {
+      "zustand": "trägt",
+      "dwc": "eventTime",
+      "welt": "worlds/huelle/huelle.js:3593",
+      "entwurf": [
+        "t",
+        "stunde"
+      ],
+      "vorschlag": "p.t, p.stunde ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 1,
+        "traeger": [
+          "stunde"
+        ],
+        "grund": "p.stunde bewegt 1 Größen, 0 Kanäle"
+      }
+    },
+    "Nähe": {
+      "zustand": "Lücke",
+      "dwc": "coordinateUncertaintyInMeters",
+      "welt": "worlds/huelle/huelle.js:3239",
+      "entwurf": [],
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    }
+  },
+  "matrix": {
+    "ms": 837,
+    "groessen": 55,
+    "kanaele": 4,
+    "heim": "gelaende-core.js",
+    "zwilling": null,
+    "naehe": null,
+    "bau": {
+      "gemessen": 0,
+      "von": 1
+    },
+    "rauschen": [],
+    "fehler": [],
+    "ursachen": {
+      "sio2": {
+        "stand": "formt",
+        "groessen": 33,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "temp": {
+        "stand": "formt",
+        "groessen": 31,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "gas": {
+        "stand": "formt",
+        "groessen": 30,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "rate": {
+        "stand": "formt",
+        "groessen": 19,
+        "kanaele": [
+          0
+        ]
+      },
+      "dauer": {
+        "stand": "formt",
+        "groessen": 5,
+        "kanaele": []
+      },
+      "wuchs": {
+        "stand": "formt",
+        "groessen": 20,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "alter": {
+        "stand": "formt",
+        "groessen": 21,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "t": {
+        "stand": "nicht gemessen",
+        "groessen": 0,
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
+      },
+      "wasser": {
+        "stand": "formt",
+        "groessen": 24,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "g": {
+        "stand": "formt",
+        "groessen": 18,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      "luft": {
+        "stand": "formt",
+        "groessen": 11,
+        "kanaele": [
+          0,
+          3
+        ]
+      },
+      "wind": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "windri": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "stunde": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "breite": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "buehne": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "saat": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    }
+  },
+  "kern": {
+    "quelle": "WELT.KERN",
+    "sha": "e3645495bd99",
+    "welt": true,
+    "ueberschrieben": 6,
+    "namen": [
+      "derive",
+      "derive",
+      "derive",
+      "derive",
+      "derive",
+      "lehren"
+    ]
+  },
+  "pflichten": {
+    "Saat": {
+      "zustand": "trägt",
+      "zahl": 5,
+      "aus": "Achse Saat",
+      "grund": "p.saat bewegt 1 Größen, 4 Kanäle"
+    },
+    "Ort": {
+      "zustand": "trägt",
+      "zahl": 195,
+      "aus": "Achse Ort",
+      "grund": "p.sio2 bewegt 33 Größen, 4 Kanäle · p.temp bewegt 31 Größen, 4 Kanäle · p.gas bewegt 30 Größen, 4 Kanäle · p.wuchs bewegt 20 Größen, 4 Kanäle · p.wasser bewegt 24 Größen, 4 Kanäle · p.g bewegt 18 Größen, 4 Kanäle · p.luft bewegt 11 Größen, 2 Kanäle · p.breite bewegt 1 Größen, 0 Kanäle · p.buehne bewegt 1 Größen, 0 Kanäle"
+    },
+    "Welt-Uhr t": {
+      "zustand": "trägt",
+      "zahl": 1,
+      "aus": "Achse Tageszeit",
+      "grund": "p.stunde bewegt 1 Größen, 0 Kanäle"
+    },
+    "Nähe": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Nähe",
+      "grund": "kein Parameter trägt die Achse"
+    },
+    "Stoffnamen": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Stoffe Z.1057 `o = {}) => new THREE.MeshBasicNodeMaterial(o);` tragen Namen der STOFF-Tafel statt Farbwerten"
+    },
+    "spawn_studio-Tag": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Art",
+      "grund": "p.gattung steht nicht in der Tafel des Kerns"
+    },
+    "Kamera": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sicht des Entwurfs Z.1713 `const camera = new THREE.PerspectiveCamera(35, RW / RH, 0.05, 2e6);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in d"
+    },
+    "Öffnung/Belichtung": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Belichtung Z.1127 `Ud = u.Udat, t = p.t, S = opt.belichtung ?? 1 / 48;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
+    },
+    "Sonne": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sonne Z.102 `e Uhr t laeuft weiter (Titel: Sonne -2,75°)', haengt: 'Zeit (Tag)' },` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Lich"
+    },
+    "Boden": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "der Boden Z.71 `i > 0; i--) { const j = Math.floor(hh(i, 17) * (i + 1)); const t = PERM[i]; PERM[i] = PERM[j]; PERM`; das Werk steht mit dem Fuß auf y = 0"
+    }
+  }
+}

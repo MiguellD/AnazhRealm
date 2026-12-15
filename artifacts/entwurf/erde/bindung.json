@@ -228,7 +228,7 @@
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1973",
+      "welt": "stamm/bild-himmel.js:1992",
       "entwurf": [
         "jahrestag"
       ],
@@ -274,7 +274,7 @@
     }
   },
   "matrix": {
-    "ms": 574,
+    "ms": 647,
     "groessen": 43,
     "kanaele": 0,
     "heim": "phyto-wald.js",
@@ -455,5 +455,12 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.1010 `const wg = new THREE.PlaneGeometry(9000, 9000, 1, 1); wg.rotateX(-Math.PI / 2);`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "kern": {
+    "quelle": "KERN",
+    "sha": "802533157f43",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
   }
 }

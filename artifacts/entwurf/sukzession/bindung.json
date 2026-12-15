@@ -268,7 +268,7 @@
         "zustand": "offen",
         "zahl": 0,
         "traeger": [],
-        "grund": "p.brennstoffFeuchte, p.bueschelDichte, p.halmLaenge, p.baumgrenze, p.dunst tot, nicht gemessen (Frist 1650 ms des Rechnens verbraucht), nicht gemessen (Frist 1650 ms des Rechnens verbraucht), nicht gemessen (Frist 1650 ms des Rechnens verbraucht), nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
+        "grund": "p.brennstoffFeuchte, p.bueschelDichte, p.halmLaenge, p.baumgrenze, p.dunst tot, tot, nicht gemessen (Frist 1650 ms des Rechnens verbraucht), nicht gemessen (Frist 1650 ms des Rechnens verbraucht), nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
       }
     },
     "Epoche": {
@@ -330,7 +330,7 @@
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1973",
+      "welt": "stamm/bild-himmel.js:1992",
       "entwurf": [
         "tagImJahr",
         "halmLaenge"
@@ -378,7 +378,7 @@
     }
   },
   "matrix": {
-    "ms": 1959,
+    "ms": 1952,
     "groessen": 29,
     "kanaele": 0,
     "heim": "phyto-wald.js",
@@ -390,7 +390,7 @@
     },
     "rauschen": [],
     "fehler": [
-      "build(p) build(p, Vorgabe des Werks) riss die Zeitgrenze 233 ms — rechnete am meisten an unbekannter Zeile (Ruf ohne Profiler)"
+      "build(p) build(p, Vorgabe des Werks) riss die Zeitgrenze 225 ms — rechnete am meisten an unbekannter Zeile (Ruf ohne Profiler)"
     ],
     "ursachen": {
       "jahre": {
@@ -434,10 +434,9 @@
         "kanaele": []
       },
       "bueschelDichte": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "kanaele": []
       },
       "halmLaenge": {
         "stand": "nicht gemessen",
@@ -562,5 +561,12 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.86 `const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "kern": {
+    "quelle": "Vertrag",
+    "sha": "9c150ce8e4f5",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
   }
 }

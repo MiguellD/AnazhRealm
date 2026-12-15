@@ -14,9 +14,8 @@
     const ORDNER = new URL("../../artifacts/entwurf/", location.href);
     const ACHSEN = S.WELT_SPRACHE.achsen;
     const BILD_MS = 33; // die Bildzeit der Welt am Standardgerät (CLAUDE.md ZIELLINIE: p95 ≤ 33 ms)
-    const RASTER = [128, 80]; // Orte des Bilds (Breite × Tiefe); die Reihe nimmt ein Viertel je Achse
     const TAFEL = { bild: [768, 480], kachel: [240, 150] }; // die eine Leinwand 1280 × 680: Bild links oben, Text rechts, Reihe darunter
-    const zust = { g: null, hash: null, K: null, p0: null, U: null, M: null, bindung: [], ext: 6000, werte: {}, sitz: null, R: null };
+    const zust = { g: null, hash: null, K: null, law: null, kern: null, p0: null, U: null, M: null, bindung: [], ext: 6000, werte: {}, sitz: null, R: null };
     const stand = (window.__skelett = { g: null, hash: null, achsenRegler: 0, achsenTraegt: 0, geruest: 0, matrixMs: null, wechselMs: null, fps: 0, fehler: [] }); // prettier-ignore
     const melde = (t, rot) => {
         $("stand").textContent = t;
@@ -39,15 +38,23 @@
     async function seiteLesen(g) {
         const r = await fetch(new URL(g + "/index.html", ORDNER), { cache: "no-store" });
         if (!r.ok) throw new Error("die Seite " + g + " antwortet " + r.status);
-        const block = S.entwurfKernBlock(await r.text());
+        const html = await r.text();
+        const block = S.entwurfKernBlock(html);
         if (block == null) throw new Error("die Seite " + g + " trägt keinen Kern-Block (// KERN-ANFANG … // KERN-ENDE)");
-        return { block, hash: await S.entwurfKernHash(block) };
+        const welt = S.entwurfWeltBlock(html);
+        // der sha des Studios ist der des Kerns (= der der Welt); der Welt-Block trägt seinen eigenen, der Schlüssel des Gedächtnisses beide
+        const hash = await S.entwurfKernHash(block);
+        return { block: welt == null ? block : block + "\n" + welt, hash: welt == null ? hash : hash + "+" + (await S.entwurfKernHash(welt)), kernHash: hash, welt: welt != null }; // prettier-ignore
     }
     async function gesetzLaden(block) {
         const url = URL.createObjectURL(new Blob([S.entwurfModulQuelle(block, S.entwurfBlockNamen(block))], { type: "text/javascript" }));
         try {
             const law = await import(url);
-            return law.KERN && typeof law.KERN === "object" ? law.KERN : law;
+            // K liest die Matrix — der EINE Kern: WELT.KERN, wo der Welt-Block ihn trägt, sonst KERN (samen-core entwurfEinKern); der Bau
+            // der Form nimmt das ganze Modul (T, zeichne, Vorgaben) mit diesem Kern darüber
+            const E = S.entwurfEinKern(law);
+            const K = E.K;
+            return { K, law, kern: Object.assign({}, law, K), W: E.W, kernQuelle: E.quelle, ueberschrieben: E.ueberschrieben };
         } finally {
             URL.revokeObjectURL(url);
         }
@@ -57,7 +64,12 @@
     function zeileDerTafel(K, name) {
         return (Array.isArray(K.PARAMETER) ? K.PARAMETER : []).find((q) => q && (q.name || q.id) === name) || {};
     }
-    function bindungen(K, U) {
+    // trägt die Seite einen Welt-Block, binden SEINE Größen die Achsen (WELT.GROESSEN je achse, WELT.ACHSEN gilt/grund)
+    function bindungen(K, U, W) {
+        if (W && Array.isArray(W.GROESSEN)) {
+            const A = W.ACHSEN || {};
+            return ACHSEN.map((a) => ({ a, id: "achse_" + a.name, welt: true, gilt: A[a.achse] ? A[a.achse].gilt !== false : null, grund: A[a.achse] && A[a.achse].grund, u: W.GROESSEN.filter((x) => x && x.achse === a.achse && (x.werte || x.min != null)) })); // prettier-ignore
+        }
         return ACHSEN.map((a) => ({
             a,
             id: "achse_" + a.name,
@@ -91,12 +103,18 @@
     }
     // p aus der Heimat: p0, jede gebundene Ursache an der Stelle ihrer Achse
     function pAus(m, ueber) {
-        const p = Object.assign({}, zust.p0);
+        const p = Object.assign({}, zust.p0), w = zust.W && Array.isArray(zust.W.GROESSEN) ? weltW0(zust.W) : null; // prettier-ignore
         for (const b of zust.bindung) {
             const u = ueber && ueber.achse === b.a.achse ? ueber.u : m.welt.achsen[b.a.achse];
-            if (typeof u === "number") for (const x of b.u) p[x.name] = wertAm(x, u);
+            if (typeof u === "number") for (const x of b.u) (w || p)[x.name] = wertAm(x, u);
         }
-        return p;
+        return w ? Object.assign(p, zust.W.bindung(w)) : p;
+    }
+    // die Größen der Welt an ihrem Ruhewert (wert, sonst Mitte ihres Bereichs)
+    function weltW0(W) {
+        const w = {};
+        for (const x of W.GROESSEN) if (x && x.name) w[x.name] = x.wert != null ? x.wert : x.werte ? x.werte[0] : x.min != null ? (x.min + x.max) / 2 : undefined; // prettier-ignore
+        return w;
     }
 
     // ── die Matrix (Morris 1991 über den EINEN Gang des Samen-Kerns) ──
@@ -115,9 +133,19 @@
     function matrixZeigen() {
         const { M, bindung } = zust;
         const n = (s) => M.ursachen.filter((z) => z.stand === s).length;
-        const traegt = bindung.filter((b) => b.u.some((x) => (M.ursachen.find((z) => z.name === x.name) || {}).stand === "formt"));
+        const formt = (name) => (M.ursachen.find((z) => z.name === name) || {}).stand === "formt";
+        // Welt-Block: eine Achse trägt, wenn bindung(w) ihrer Größen vom einen zum anderen Rand eine Ursache rückt, die die Form misst
+        const weltTraegt = (b) => {
+            const W = zust.W, a = weltW0(W), z = weltW0(W); // prettier-ignore
+            for (const x of b.u) (a[x.name] = wertAm(x, 0)), (z[x.name] = wertAm(x, 1));
+            const pa = W.bindung(a), pz = W.bindung(z); // prettier-ignore
+            return Object.keys(Object.assign({}, pa, pz)).some((k) => pa[k] !== pz[k] && formt(k));
+        };
+        for (const b of bindung) b.traegt = zust.W ? b.u.length > 0 && weltTraegt(b) : b.u.some((x) => formt(x.name));
+        const traegt = bindung.filter((b) => b.traegt);
         stand.achsenTraegt = traegt.length;
-        $("matrixKopf").textContent = `${M.ursachen.length} Ursachen · formt ${n("formt")} · tot ${n("tot")} · ${M.groessen} Größen · ${M.kanaele} Kanäle · Achsen trägt ${traegt.length} von ${ACHSEN.length} · ${M.ms} ms`; // prettier-ignore
+        stand.achsenGiltNicht = bindung.filter((b) => b.gilt === false).length;
+        $("matrixKopf").textContent = `${M.ursachen.length} Ursachen · formt ${n("formt")} · tot ${n("tot")} · ${M.groessen} Größen · ${M.kanaele} Kanäle · Achsen trägt ${traegt.length} von ${ACHSEN.length}${zust.W ? ` · gilt nicht ${stand.achsenGiltNicht} · offen ${ACHSEN.length - traegt.length - stand.achsenGiltNicht}` : ""} · ${M.ms} ms`; // prettier-ignore
         const achseVon = (name) => bindung.filter((b) => b.u.some((x) => x.name === name)).map((b) => b.a.achse).join(", ");
         const t = $("matrix");
         t.innerHTML = "<tr><th>Ursache</th><th>Stand</th><th>Größen</th><th>Kanäle</th><th>Achse</th></tr>";
@@ -158,10 +186,13 @@
         const i = h.findIndex((y, k) => k > 0 && Math.abs(y - fern) < 0.05 * spanne);
         return Math.min(30000, Math.max(500, (i > 0 ? r[i] : 6000) * 1.3));
     }
-    function malen(cv, K, p, nx, nz, ext) {
-        const f = feldRaster(K, p, nx, nz, ext);
-        const g = cv.getContext("2d");
-        const img = g.createImageData(nx, nz);
+    // DAS FELD ALS GELÄNDE UNTER DEM AUGE (nicht die Karte von oben): Kanal 0 ist die Höhe in Metern, die Kanäle 1–3 tönen die Krume
+    function gelaende(K, p, ext, n) {
+        const T = buehne.T;
+        const f = feldRaster(K, p, n, n, ext);
+        const pos = new Float32Array(n * n * 3),
+            col = new Float32Array(n * n * 3),
+            idx = new Uint32Array((n - 1) * (n - 1) * 6);
         let lo = Infinity,
             hi = -Infinity;
         const max = [0, 0, 0];
@@ -170,31 +201,254 @@
             hi = Math.max(hi, w[0]);
             for (let c = 1; c < 4; c++) max[c - 1] = Math.max(max[c - 1], Math.abs(w[c] || 0));
         }
-        const zelle = (2 * ext) / nx;
-        for (let j = 0; j < nz; j++)
-            for (let i = 0; i < nx; i++) {
-                const k = j * nx + i;
-                const h = (a, b) => f[Math.min(nz - 1, Math.max(0, b)) * nx + Math.min(nx - 1, Math.max(0, a))][0];
-                const gx = (h(i + 1, j) - h(i - 1, j)) / (2 * zelle),
-                    gz = (h(i, j + 1) - h(i, j - 1)) / (2 * zelle);
-                const licht = Math.max(0.12, (-gx * 0.6 - gz * 0.6 + 0.53) / Math.sqrt(gx * gx + gz * gz + 1)); // Sonne aus Nordwest, 45°
+        for (let j = 0; j < n; j++)
+            for (let i = 0; i < n; i++) {
+                const k = j * n + i;
+                pos.set([((i + 0.5) / n - 0.5) * 2 * ext, f[k][0], ((j + 0.5) / n - 0.5) * 2 * ext], 3 * k);
                 const t = hi > lo ? (f[k][0] - lo) / (hi - lo) : 0.5;
                 let rgb = [72 + 110 * t, 86 + 70 * t, 58 + 80 * t];
                 for (let c = 0; c < 3; c++) {
                     const a = max[c] > 0 ? Math.min(1, Math.abs(f[k][c + 1] || 0) / max[c]) * 0.8 : 0;
                     rgb = rgb.map((v, q) => v * (1 - a) + TINTE[c][q] * a);
                 }
-                const glut = max[1] > 0 ? Math.min(1, Math.abs(f[k][2] || 0) / max[1]) : 0; // Lava leuchtet selbst
-                for (let q = 0; q < 3; q++) img.data[4 * k + q] = Math.min(255, rgb[q] * (licht * (1 - glut) + glut));
-                img.data[4 * k + 3] = 255;
+                col.set(rgb.map((v) => Math.pow(v / 255, 2.2)), 3 * k);
             }
-        const zw = document.createElement("canvas");
-        zw.width = nx;
-        zw.height = nz;
-        zw.getContext("2d").putImageData(img, 0, 0);
-        g.imageSmoothingEnabled = true;
-        g.drawImage(zw, 0, 0, cv.width, cv.height);
-        return { orte: nx * nz, hoch: hi - lo };
+        let q = 0;
+        for (let j = 0; j + 1 < n; j++)
+            for (let i = 0; i + 1 < n; i++) {
+                const a = j * n + i;
+                idx.set([a, a + n, a + 1, a + 1, a + n, a + n + 1], q);
+                q += 6;
+            }
+        const geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+        geo.setAttribute("color", new T.BufferAttribute(col, 3));
+        geo.setIndex(new T.BufferAttribute(idx, 1));
+        geo.computeVertexNormals();
+        const me = new T.Mesh(geo, new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
+        me.name = "feld";
+        return { me, orte: n * n, hoch: hi - lo };
+    }
+
+    // ── DIE GEBAUTE FORM (A147): was der Entwurf BAUT, als Körper auf der Bühne der Hülle (Auge, Sonne, Boden der Heimat), in der
+    // Reihenfolge der Welt (stamm/feld-dsl.js `_entwurfBauen`): `zeichne(build(p, naehe, true), T)` der Seite · sonst der Bauer ihres
+    // Einbaus (`entwurf-<g>.js` im Heim-Studio des Buchs, `bauer({ kern, p, naehe, nurWerk })` mit dem Kern-Block AM SHA als Kern) ·
+    // sonst die Netze ihres Baus (Samen-Kern `formSchichten`); ein Feld liegt als Gelände darunter. Die Kosten sind die Bildzeit der
+    // Form: Bank-Runde der Hülle (`bankRunde`, n Bilder ohne VSync, dann auf die GPU warten) mit und ohne Form bei 1920 × 1080.
+    const BUEHNE_PX = [1920, 1080];
+    const buehne = { T: null, B: null, R: null, teller: null, kam: null, zug: null };
+    function buehneAuf() {
+        return (buehne.zug = buehne.zug || (async () => {
+            const T = await H.weltThree();
+            const szene = new T.Scene();
+            const B = H.buehne({ szene, uhr: frage.get("uhr") || "frueh" });
+            const R = B.renderer;
+            R.domElement.style.cssText = "position:fixed;left:0;top:0;width:8px;height:8px;visibility:hidden;pointer-events:none";
+            await B.steht;
+            R.setPixelRatio(1);
+            R.setSize(BUEHNE_PX[0], BUEHNE_PX[1], false);
+            const teller = new T.Group();
+            szene.add(teller);
+            return Object.assign(buehne, { T, B, R, szene, teller, kam: new T.PerspectiveCamera(36, 1.6, 0.1, 1000) });
+        })()); // prettier-ignore
+    }
+    // der Einbau der Seite: das Buch nennt ihr Heim-Studio, dort liegt `entwurf-<g>.js` (werkbank `entwurf einbau`) oder nichts
+    const einbauZug = new Map();
+    function einbauVon(g) {
+        if (!einbauZug.has(g))
+            einbauZug.set(g, (async () => {
+                const r = await fetch(new URL("../../scripts/lib/entwurf-buch/" + g + ".json", location.href), { cache: "no-store" });
+                const heim = (r.ok && (await r.json()).heim) || {};
+                if (!heim.studio) return null;
+                const url = new URL("../../" + heim.studio + "/entwurf-" + g + ".js", location.href);
+                return (await fetch(url, { method: "HEAD", cache: "no-store" })).ok ? import(url.href) : null;
+            })()); // prettier-ignore
+        return einbauZug.get(g);
+    }
+    // p in den Kern des Bauers: jede Vorgabe des Kerns (ein Objekt, das ≥ 3 Namen von p trägt, aufzug `P`) nimmt die Werte von p
+    function kernMitP(kern, p) {
+        const k = Object.assign({}, kern),
+            namen = Object.keys(p);
+        for (const n of Object.keys(k)) {
+            const v = k[n];
+            if (!v || typeof v !== "object" || Array.isArray(v) || ArrayBuffer.isView(v)) continue;
+            const teil = namen.filter((x) => x in v && typeof v[x] === typeof p[x]);
+            if (teil.length >= Math.min(3, namen.length)) k[n] = Object.assign({}, v, Object.fromEntries(teil.map((x) => [x, p[x]])));
+        }
+        return k;
+    }
+    function netzeDerSchichten(L) {
+        const T = buehne.T,
+            g = new T.Group();
+        L.forEach((s, i) => {
+            const geo = new T.BufferGeometry();
+            geo.setAttribute("position", new T.BufferAttribute(s.pos instanceof Float32Array ? s.pos : Float32Array.from(s.pos), 3));
+            if (s.idx) geo.setIndex(new T.BufferAttribute(s.idx instanceof Uint32Array || (s.idx instanceof Uint16Array && s.idx.length % 2 === 0) ? s.idx : Uint32Array.from(s.idx), 1)); // prettier-ignore
+            if (s.nor) geo.setAttribute("normal", new T.BufferAttribute(s.nor instanceof Float32Array ? s.nor : Float32Array.from(s.nor), 3));
+            else geo.computeVertexNormals();
+            const mat = new T.MeshStandardNodeMaterial({ color: new T.Color().setHSL((0.08 + i * 0.137) % 1, 0.22, 0.5), roughness: 0.85, metalness: 0, side: T.DoubleSide }); // prettier-ignore
+            let me;
+            if (s.inst) {
+                me = new T.InstancedMesh(geo, mat, s.inst.length / 16);
+                me.instanceMatrix.array.set(s.inst);
+                me.instanceMatrix.needsUpdate = true;
+            } else me = new T.Mesh(geo, mat);
+            me.name = s.name;
+            g.add(me);
+        });
+        return g;
+    }
+    // Licht, Schild und Linie der Seite sind ihr Werkzeug, nie Werk — Licht und Auge trägt die Bühne
+    function nurKoerper(o) {
+        const fort = [];
+        o.traverse((x) => (x.isLight || x.isSprite || x.isLine || x.isCamera) && x !== o && fort.push(x));
+        fort.forEach((x) => x.removeFromParent());
+        return o;
+    }
+    // DIE UMWELT DES WERKS (Vertrag `zeichne(bau, T)`, vulkanausbruch-b Z. 1029: T = { THREE, tsl, umwelt: { E, tiefe, invP }, cache }):
+    // die Seite reicht ihrem Werk eine 32 × 1 Float-Textur E (Sonne, Lichter, Glut, Güte, Kamera) — hier füllt sie die Bühne der Hülle
+    // aus IHRER Sonne und dem Auge, das gerade zeichnet (je Mesh `onBeforeRender`, eine Zeile Floats je Bild)
+    function umweltT(p) {
+        const T = buehne.T, tsl = zust.law.T || {}, U = (buehne.umw = buehne.umw || {}); // prettier-ignore
+        if (!U.tex) {
+            U.dat = new Float32Array(32 * 4);
+            U.tex = new T.DataTexture(U.dat, 32, 1, T.RGBAFormat, T.FloatType);
+            U.tex.minFilter = U.tex.magFilter = T.NearestFilter;
+            U.tex.generateMipmaps = false;
+            U.E = tsl.texture(U.tex);
+            U.invP = tsl.uniform(new T.Matrix4());
+            U.tiefe = tsl.float(1);
+        }
+        const d = U.dat, s = buehne.B.welt.richtung, setE = (i, a, b, c, e) => d.set([a, b, c, e], i * 4); // prettier-ignore
+        // Planck bei der Temperatur des Magmas (die Seite Z. 1553), 1200 °C, wo der Entwurf keine nennt
+        const Tk = (+p.temp || 1200) + 273, pl = [610e-9, 550e-9, 465e-9].map((l) => Math.pow(610e-9 / l, 5) / (Math.exp(Math.min(0.014388 / (l * Tk), 80)) - 1)), nrm = 0.3 * pl[0] + 0.6 * pl[1] + 0.1 * pl[2]; // prettier-ignore
+        U.setzen = (kam) => {
+            setE(0, s.x, s.y, s.z, -1e6);
+            setE(1, 160, 160, 150, 120);
+            setE(6, pl[0] / nrm, pl[1] / nrm, pl[2] / nrm, 0);
+            setE(8, 48, 1, 0, 0);
+            setE(9, kam.position.x, kam.position.y, kam.position.z, kam.near);
+            setE(10, +p.luft || 0.5, 1, 0, 0);
+            setE(11, 1000, 1650, 0.035, 0);
+            setE(12, (kam.fov * Math.PI) / 180 / BUEHNE_PX[1], BUEHNE_PX[0], BUEHNE_PX[1], +p.t || 0);
+            const m = kam.matrixWorld.elements;
+            for (let i = 0; i < 4; i++) setE(13 + i, m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]);
+            U.invP.value.copy(kam.projectionMatrixInverse);
+            U.tex.needsUpdate = true;
+        };
+        return { THREE: T, tsl, umwelt: { E: U.E, tiefe: U.tiefe, invP: U.invP }, cache: null };
+    }
+    function umweltBinden(werk) {
+        const U = buehne.umw, C = werk.userData.C; // prettier-ignore
+        werk.traverse((o) => {
+            if (o.isMesh || o.isPoints)
+                o.onBeforeRender = (r, sz, kam) => {
+                    U.setzen(kam);
+                    if (C && C.uRes) (C.uRes.value.set(BUEHNE_PX[0], BUEHNE_PX[1]), (C.uPx.value = BUEHNE_PX[1] / (2 * Math.tan((kam.fov * Math.PI) / 360)))); // prettier-ignore
+                };
+        });
+    }
+    async function formBauen(p, naehe) {
+        const T = buehne.T,
+            kern = zust.kern,
+            g = new T.Group();
+        g.userData.werk = { kind: "entwurf", preset: zust.g };
+        let weg = null,
+            grund = null,
+            wahl = null;
+        const t0 = performance.now();
+        try {
+            if (typeof kern.zeichne === "function" && typeof kern.build === "function") {
+                const w = kern.zeichne(kern.build(p, naehe, true), umweltT(p));
+                const werk = w && (w.isObject3D ? w : w.werk);
+                if (werk && werk.isObject3D) {
+                    if (typeof kern.bewege === "function") kern.bewege(werk, p, { belichtung: 1 });
+                    umweltBinden(werk);
+                    g.add(nurKoerper(werk));
+                    weg = "zeichne(build) der Seite";
+                }
+                else grund = "zeichne(build) gibt kein Werk";
+            }
+            const m = weg ? null : await einbauVon(zust.g);
+            if (m && typeof m.bauer === "function") {
+                const f = await m.bauer({ kern: kernMitP(kern, p), p, suche: "", naehe, nurWerk: true, breite: BUEHNE_PX[0], hoehe: BUEHNE_PX[1] }); // prettier-ignore
+                const e = f.gruppe.userData.einheit;
+                if (e > 0 && e !== 1) f.gruppe.scale.setScalar(e);
+                g.add(nurKoerper(f.gruppe));
+                weg = "Bauer des Einbaus " + (m.KERN ? m.KERN.datei + " " + m.KERN.ns : "");
+                wahl = m.WAHL || null;
+            }
+            if (!weg && typeof kern.build === "function") {
+                const L = S.formSchichten(kern.build(p, naehe, true));
+                if (L.length) (g.add(netzeDerSchichten(L)), (weg = "Netze des Baus · " + L.length + " Schichten"));
+                else grund = "build trägt kein Netz (formSchichten leer)";
+            }
+            if (!weg && !grund) grund = "die Seite trägt weder zeichne noch build noch einen Einbau";
+        } catch (e) {
+            grund = (weg || "der Bau") + " riss — " + ((e && e.message) || e);
+            weg = null;
+            for (const c of [...g.children]) g.remove(c);
+        }
+        let feld = null;
+        if (typeof kern.feld === "function") {
+            feld = gelaende(zust.K, p, zust.ext, naehe > 200 ? 129 : 65);
+            g.add(feld.me);
+            weg = (weg ? weg + " · " : "") + "Feld als Gelände " + feld.orte + " Orte";
+        }
+        return { g, weg, grund, wahl, feld, ms: performance.now() - t0 };
+    }
+    function zaehleForm(o) {
+        let tris = 0,
+            aufrufe = 0;
+        o.traverse((m) => {
+            const gm = m.isMesh && m.visible && m.geometry;
+            if (!gm) return;
+            const n = gm.index ? gm.index.count : gm.attributes.position ? gm.attributes.position.count : 0;
+            tris += Math.floor(Math.min(n, gm.drawRange.count) / 3) * (m.isInstancedMesh ? m.count : 1);
+            aufrufe += Array.isArray(m.material) ? m.material.length : 1;
+        });
+        return { tris, aufrufe };
+    }
+    function wegwerfen(o) {
+        o.traverse((m) => {
+            if (m.geometry) m.geometry.dispose();
+            for (const s of [].concat(m.material || [])) s.dispose();
+        });
+    }
+    // das feste Auge: aus der Kiste der Hauptform, 65° neben der Sonne, 14° über dem Grund — die Reihe sieht mit DEMSELBEN Auge
+    function augeStellen(kam, st) {
+        const s = buehne.B.welt.richtung,
+            az = Math.atan2(s.x, s.z) + (65 * Math.PI) / 180,
+            hoch = 0.25;
+        [kam.near, kam.far] = [Math.max(0.02, st.rad / 40), 80 * st.rad + 400];
+        kam.position.set(Math.sin(az) * Math.cos(hoch), Math.sin(hoch), Math.cos(az) * Math.cos(hoch)).multiplyScalar((st.rad * 1.05) / Math.sin((kam.fov * Math.PI) / 360) / Math.min(1, kam.aspect)).add(st.mitte); // prettier-ignore
+        kam.lookAt(st.mitte);
+        kam.updateProjectionMatrix();
+        kam.updateMatrixWorld(true);
+    }
+    // die Form auf den Teller, ein Bild der Kette der Welt (`B.bild`), im selben Zug auf die Tafel
+    async function formZeigen(form, kam, g2, x, y, w, h, auge) {
+        const { B, R, teller } = buehne;
+        for (const c of [...teller.children]) (teller.remove(c), wegwerfen(c));
+        teller.add(form.g);
+        B.wahl(form.wahl);
+        const st = B.stelle(form.g);
+        if (auge) augeStellen(kam, st);
+        await B.werkSteht(kam);
+        for (let i = 0; i < 40; i++) {
+            if (B.bild(kam)) return (g2.drawImage(R.domElement, x, y, w, h), st);
+            await new Promise((ok) => requestAnimationFrame(ok));
+        }
+        throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
+    }
+    async function bildzeit(kam) {
+        const { B, R, teller } = buehne;
+        const runde = () => H.bankRunde(R, 8, () => B.bild(kam));
+        const mit = await runde();
+        teller.visible = false;
+        const ohne = await runde();
+        teller.visible = true;
+        return { mit: mit.jeFrame, ohne: ohne.jeFrame, form: Math.max(0, mit.jeFrame - ohne.jeFrame), cpu: mit.cpuJeFrame };
     }
 
     // ── die Lehren und die Kosten ──
@@ -204,6 +458,7 @@
         let L = [];
         try {
             L = typeof K.lehren === "function" ? K.lehren(p) || [] : [];
+            if (zust.W && typeof zust.W.lehren === "function") L = L.concat(zust.W.lehren(Object.assign(weltW0(zust.W), p)) || []); // prettier-ignore
         } catch (e) {
             melde("lehren(p) wirft — " + (e && e.message), true);
         }
@@ -218,32 +473,79 @@
         }
         return L;
     }
+    const ms2 = (v) => (v == null ? "—" : v.toFixed(2).replace(".", ","));
+    function kostenText(k) {
+        if (!k.form) return `keine gebaute Form — ${k.grund} · derive ${ms2(k.derive)} ms · Matrix ${zust.M.ms} ms je sha`;
+        const z = k.zeit;
+        return `Form ${k.tris.toLocaleString("de-DE")} Dreiecke · ${k.aufrufe} Zeichen-Aufrufe · GPU ${ms2(z.form)} ms je Bild (Bühne mit Form ${ms2(z.mit)} · ohne ${ms2(z.ohne)}) bei ${BUEHNE_PX.join(" × ")} = ${Math.round((100 * z.form) / BILD_MS)} % von ${BILD_MS} ms · CPU ${ms2(z.cpu)} ms · Bau ${Math.round(k.bauMs)} ms · derive ${ms2(k.derive)} ms`; // prettier-ignore
+    }
     function kostenZeigen(k) {
-        $("kosten").innerHTML = "";
-        const anteil = Math.round((100 * k.bild) / BILD_MS);
-        H.kosten($("kosten"), { titel: "KOSTEN GEGEN DIE BILDZEIT DER WELT", meshfrei: `derive ${k.derive.toFixed(2).replace(".", ",")} ms · feld ${k.feldUs.toFixed(1).replace(".", ",")} µs je Ort · Bild ${k.bild.toFixed(1).replace(".", ",")} ms für ${k.orte} Orte = ${anteil} % von ${BILD_MS} ms Bildzeit der Welt · Matrix ${zust.M.ms} ms einmal je sha` }); // prettier-ignore
+        const el = $("kosten");
+        el.innerHTML = "";
+        const kopf = document.createElement("div");
+        kopf.className = "h-gruppe";
+        kopf.textContent = "KOSTEN DER FORM GEGEN DIE BILDZEIT DER WELT";
+        const t = document.createElement("div");
+        t.className = "h-kosten-quelle";
+        t.textContent = kostenText(k) + " · Weg: " + (k.weg || "—");
+        el.append(kopf, t);
     }
 
     // ── das Zeichnen nach jedem Zug: die Heimat, das Bild, die Reihe, die Lehren, die Kosten ──
-    async function zeichnen() {
+    // ein Zug zur Zeit: die Bühne ist EINE, ein Regler-Zug während des Bilds rechnet danach einmal neu
+    let zeichnetZug = null,
+        nochmal = false;
+    function zeichnen() {
+        if (zeichnetZug) return ((nochmal = true), zeichnetZug);
+        zeichnetZug = (async () => {
+            try {
+                do {
+                    nochmal = false;
+                    await zeichnenEinmal();
+                } while (nochmal);
+            } catch (e) {
+                stand.riss = "zeichnen riss — " + ((e && e.message) || e);
+                melde(zust.g + ": " + ((e && e.message) || e), true);
+            } finally {
+                zeichnetZug = null;
+            }
+        })();
+        return zeichnetZug;
+    }
+    async function zeichnenEinmal() {
         const { K } = zust;
         if (!K) return;
         const m = heimatAus(zust.werte);
         await H.heimat(m);
+        await buehneAuf();
         const p = pAus(m);
         const t0 = performance.now();
         if (K.derive) K.derive(p);
         const t1 = performance.now();
-        // DIE TAFEL ist EINE Leinwand (der Abzug des Studios liest die größte): oben das Bild, rechts die Matrix und die Lehren,
-        // unten die Reihe entlang der gewählten Achse über die Stufen der Matrix (MORRIS.stufen) — dieselben Pixel wie im Fenster
+        // DIE TAFEL ist EINE Leinwand (der Abzug des Studios liest die größte): oben die gebaute Form auf der Bühne, rechts die
+        // Matrix und die Lehren, unten die Reihe entlang der gewählten Achse über die Stufen der Matrix (MORRIS.stufen) aus
+        // DEMSELBEN Auge der Hauptform — dieselben Pixel wie im Fenster
         const tafel = $("bild"),
             g = tafel.getContext("2d");
         g.fillStyle = "#101418";
         g.fillRect(0, 0, tafel.width, tafel.height);
-        const haupt = leinwand(TAFEL.bild[0], TAFEL.bild[1]);
-        const b = malen(haupt, K, p, RASTER[0], RASTER[1], zust.ext);
-        const t2 = performance.now();
-        g.drawImage(haupt, 0, 0);
+        const kam = buehne.kam;
+        kam.aspect = TAFEL.bild[0] / TAFEL.bild[1];
+        const form = await formBauen(p, TAFEL.bild[0]);
+        const k = { derive: t1 - t0, weg: form.weg, grund: form.grund, bauMs: form.ms, form: !!form.weg, tris: 0, aufrufe: 0, zeit: null };
+        if (form.weg) {
+            window.__g = form.g; // das Werk der Seite für den Abzug des Studios (userData.werk)
+            await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], true);
+            Object.assign(k, zaehleForm(form.g), { zeit: await bildzeit(kam) });
+        } else {
+            g.fillStyle = "#ef9a9a";
+            g.font = "14px monospace";
+            g.fillText("keine gebaute Form: " + String(form.grund).slice(0, 80), 16, 32);
+        }
+        g.font = "12px monospace";
+        g.fillStyle = "#ffffff";
+        g.fillText(String(form.weg || "—").slice(0, 100), 8, TAFEL.bild[1] - 8);
+        stand.form = { weg: form.weg, grund: form.grund, tris: k.tris, aufrufe: k.aufrufe, gpu: k.zeit, bauMs: Math.round(form.ms), px: BUEHNE_PX.slice() }; // prettier-ignore
         const achse = $("reiheAchse").value;
         const bi = zust.bindung.find((x) => x.a.achse === achse);
         const [kw, kh] = TAFEL.kachel,
@@ -251,30 +553,31 @@
         g.font = "13px monospace";
         g.fillStyle = "#cfd8dc";
         g.fillText(`REIHE entlang ${achse} — ` + (bi && bi.u.length ? bi.u.map((x) => x.name).join(" · ") : "trägt keine Ursache (fehlt)"), 6, y0 + 12); // prettier-ignore
-        S.MORRIS.stufen.forEach((u, i) => {
+        let reiheTris = [];
+        for (const [i, u] of S.MORRIS.stufen.entries()) {
             const x = 6 + i * (kw + 6);
-            if (bi && bi.u.length) {
-                const cv = leinwand(kw, kh);
-                malen(cv, K, pAus(m, { achse, u }), RASTER[0] >> 1, RASTER[1] >> 1, zust.ext);
-                g.drawImage(cv, x, y0 + 20);
+            if (bi && bi.u.length && form.weg && !stand.ohneReihe) {
+                const f = await formBauen(pAus(m, { achse, u }), kh);
+                if (f.weg) {
+                    await formZeigen(f, kam, g, x, y0 + 20, kw, kh, false);
+                    reiheTris.push(zaehleForm(f.g).tris);
+                } else {
+                    g.fillStyle = "#ef9a9a";
+                    g.fillText(String(f.grund).slice(0, 28), x + 2, y0 + 40);
+                    reiheTris.push(null);
+                }
             } else {
                 g.strokeStyle = "#455a64";
                 g.strokeRect(x, y0 + 20, kw, kh);
             }
             g.fillStyle = "#cfd8dc";
             g.fillText(bi && bi.u.length ? bi.u.map((q) => zahlText(wertAm(q, u))).join(" · ") : achse + " " + u, x + 2, y0 + 36 + kh); // prettier-ignore
-        });
-        $("reiheStand").textContent = bi && bi.u.length ? `${bi.u.length} Ursache(n) · ${S.MORRIS.stufen.length} Stufen` : "trägt keine Ursache — fehlt";
+        }
+        stand.reihe = { achse, tris: reiheTris };
+        $("reiheStand").textContent = bi && bi.u.length ? `${bi.u.length} Ursache(n) · ${S.MORRIS.stufen.length} Stufen aus einem Auge` : "trägt keine Ursache — fehlt"; // prettier-ignore
         const L = lehrenZeigen(K, p);
-        const k = { derive: t1 - t0, bild: t2 - t1, orte: b.orte, feldUs: (1000 * (t2 - t1)) / b.orte };
         kostenZeigen(k);
         tafelText(g, L, k, achse);
-    }
-    function leinwand(w, h) {
-        const c = document.createElement("canvas");
-        c.width = w;
-        c.height = h;
-        return c;
     }
     // rechts neben dem Bild: der Kopf der Matrix, die Achsen mit ihren Ursachen, die Lehren, die Kosten — Text der Tafel
     function tafelText(g, L, k, achse) {
@@ -287,6 +590,7 @@
         };
         g.font = "12px monospace";
         zeile(`${zust.g} · sha ${zust.hash} · ${stand.achsenRegler} Achsen als Regler`, "#ffffff");
+        zeile(`Kern: ${stand.kernQuelle || "?"}${zust.W ? ` · Welt-Block: ${stand.weltAchsen} Achsen gebunden · ${stand.ueberschrieben} überschrieben` : " · ohne Welt-Block"}`, zust.W ? "#ffe082" : "#90a4ae"); // prettier-ignore
         zeile($("matrixKopf").textContent);
         y += 4;
         for (const bi of zust.bindung) zeile(`${bi.a.achse === achse ? "▶" : " "} ${bi.a.achse.padEnd(8)} ${bi.u.length ? bi.u.map((u) => u.name).join(" · ") : "— fehlt"}`, bi.u.length ? "#a5d6a7" : "#ef9a9a"); // prettier-ignore
@@ -294,7 +598,8 @@
         zeile(`LEHREN ${L.filter((l) => l.ok).length} von ${L.length} wahr`, "#ffffff");
         for (const l of L) zeile(`${l.ok ? "wahr  " : "falsch"} ${l.name || l.lehre || ""} · ist ${typeof l.ist === "number" ? zahlText(l.ist) : l.ist}`, l.ok ? "#a5d6a7" : "#ef9a9a"); // prettier-ignore
         y += 4;
-        zeile(`KOSTEN derive ${k.derive.toFixed(2)} ms · Bild ${k.bild.toFixed(1)} ms / ${k.orte} Orte = ${Math.round((100 * k.bild) / BILD_MS)} % von ${BILD_MS} ms`, "#ffffff"); // prettier-ignore
+        const kt = "KOSTEN " + kostenText(k);
+        for (let i = 0; i < kt.length; i += 78) zeile(kt.slice(i, i + 78), k.form && k.zeit.form <= BILD_MS ? "#ffffff" : "#ef9a9a");
         zeile(`Matrix ${zust.M.ms} ms · Seitenwechsel ${stand.wechselMs == null ? "—" : stand.wechselMs + " ms"} · ${stand.fps} fps · Gerüst ${stand.geruest}`, "#ffffff"); // prettier-ignore
     }
 
@@ -304,10 +609,12 @@
         try {
             const s = await seiteLesen(g);
             if (s.hash === zust.hash && g === zust.g) return;
-            const K = await gesetzLaden(s.block);
-            const p0 = S.parameterP(K.PARAMETER, K);
+            const { K, law, kern, W, kernQuelle, ueberschrieben } = await gesetzLaden(s.block);
+            const Wg = W && Array.isArray(W.GROESSEN) && typeof W.bindung === "function" ? W : null;
+            const p0 = Object.assign(S.parameterP(K.PARAMETER, K), Wg ? Wg.bindung(weltW0(Wg)) : {});
             const { U, M } = matrixRechnen(K, p0);
-            Object.assign(zust, { g, hash: s.hash, K, p0, U, M, bindung: bindungen(K, U) });
+            Object.assign(zust, { g, hash: s.hash, K, law, kern, W: Wg, p0, U, M, bindung: bindungen(K, U, Wg) });
+            Object.assign(stand, { kernQuelle, ueberschrieben: ueberschrieben.length, weltAchsen: Wg ? zust.bindung.filter((b) => b.u.length).length : null }); // prettier-ignore
             zust.ext = K.feld ? ausdehnung(K, p0) : 6000;
             Object.assign(stand, { g, hash: s.hash, matrixMs: M.ms });
             $("name").textContent = g;
@@ -324,6 +631,7 @@
             g2.fillText(`${warum || "geladen"}: Seite → Gesetz → Matrix → Regler → Bild ${ms} ms (ohne Neu-Laden; der Puls sieht einen neuen sha binnen 2 s)`, TAFEL.bild[0] + 12, TAFEL.bild[1] - 8); // prettier-ignore
             melde(`${warum || "geladen"}: Kern-Block ${s.hash} · Matrix ${M.ms} ms · bis zum Bild ${ms} ms${M.fehler.length ? " · " + M.fehler.join(" · ") : ""}`, M.fehler.length > 0); // prettier-ignore
         } catch (e) {
+            stand.riss = "laden riss — " + ((e && e.message) || e);
             melde(g + ": " + ((e && e.message) || e), true);
         }
     }
@@ -335,9 +643,9 @@
             min: 0,
             max: 1,
             step: 0.01,
-            def: b.u.length ? uVon(b.u[0], p0[b.u[0].name]) : 0.5,
+            def: b.u.length ? uVon(b.u[0], zust.W ? weltW0(zust.W)[b.u[0].name] : p0[b.u[0].name]) : 0.5,
             grp: "DIE ACHSEN DER WELT",
-            law: b.u.length ? `${b.a.dwc} → ${b.u.map((x) => x.name).join(", ")}` : `${b.a.dwc} — trägt keine Ursache dieses Entwurfs, fehlt`,
+            law: b.u.length ? `${b.a.dwc} → ${b.u.map((x) => x.name).join(", ")}${b.welt ? (b.traegt ? " · trägt" : " · offen") : ""}` : b.gilt === false ? `${b.a.dwc} — gilt nicht: ${b.grund || "ohne Grund"}` : `${b.a.dwc} — trägt keine Ursache dieses Entwurfs, fehlt`, // prettier-ignore
             fest: !b.u.length,
             festText: "trägt keine Ursache dieses Entwurfs — fehlt (der Fund des Glieds)",
         }));
@@ -383,13 +691,57 @@
         requestAnimationFrame(takt);
     }
 
+    // der Griff des Werktischs (`studio huelle.skelett reihe --nach "window.__skelett.zeige('<g>', '<Achse>')"`): die Seite, die Reihe
+    // entlang der Achse, zurück das gebaute Werk (userData.werk) — dieselben Züge wie Feld und Wahl der Seite
+    // DIE TAFEL DER ENTWÜRFE: je Entwurf die Spalte „Form im Skelett“ (Weg der gebauten Form oder ihr Grund, Dreiecke, GPU-ms der Form)
+    // die Tafel „Form im Skelett“ über viele Entwürfe: sie hält ihr Gedächtnis je Seite (Schlüssel = Name), ein Ruf baut bis `frist` ms
+    // und kehrt mit dem Rest zurück — der nächste Ruf setzt fort; ein Entwurf, der länger als 30 s baut, steht „riss“ mit Grund
+    stand.tafel = async (liste, frist = 90000) => {
+        const z = (stand.tafel25 = stand.tafel25 || JSON.parse(localStorage.getItem("skelett-tafel-3") || "{}"));
+        const t0 = performance.now();
+        stand.ohneReihe = true;
+        for (const g of liste) {
+            if (z[g]) continue;
+            if (performance.now() - t0 > frist) break;
+            stand.form = null;
+            // vor dem Bau steht der Riss im Gedächtnis: reißt die Seite selbst (Speicher, Gerät verloren), liest der nächste Ruf ihn als Grund
+            localStorage.setItem("skelett-tafel-3", JSON.stringify({ ...z, [g]: { form: false, grund: "die Seite riss beim Bau (Speicher oder Gerät)" } }));
+            try {
+                await Promise.race([stand.zeige(g), new Promise((_, nein) => setTimeout(() => nein(new Error("baut länger als 30 s")), 30000))]);
+                const f = stand.form || {};
+                z[g] = { form: !!f.weg, weg: f.weg || null, grund: f.grund || stand.riss || (stand.form ? null : "kein Bild entstand"), tris: f.tris || 0, aufrufe: f.aufrufe || 0, gpu: f.gpu || null }; // prettier-ignore
+            } catch (e) {
+                z[g] = { form: false, grund: "riss — " + ((e && e.message) || e) };
+            }
+            localStorage.setItem("skelett-tafel-3", JSON.stringify(z));
+        }
+        stand.ohneReihe = false;
+        // die Tafel liegt sichtbar über der Bühne (die Abnahme liest sie im Bild): je Entwurf Form ja/nein, Weg oder Grund, Dreiecke, GPU ms
+        const el = $("tafelForm") || document.body.appendChild(Object.assign(document.createElement("pre"), { id: "tafelForm" }));
+        el.style.cssText = "position:fixed;left:8px;top:8px;z-index:9;margin:0;padding:6px 8px;background:#000c;color:#eee;font:12px/1.35 monospace;max-height:96vh;overflow:hidden"; // prettier-ignore
+        const gpuT = (x) => (x && x.gpu ? String(x.gpu.mit).replace(".", ",") + " ms" : "—");
+        el.textContent = "FORM IM SKELETT · " + liste.filter((g) => z[g] && z[g].form).length + " von " + liste.length + "\n" + liste.map((g) => { const x = z[g]; return (g + " ".repeat(22)).slice(0, 22) + (!x ? "offen" : x.form ? "JA   " + String(x.tris).padStart(9) + " tris " + String(x.aufrufe).padStart(4) + " dc  " + gpuT(x).padStart(9) + "  " + (x.weg || "").slice(0, 48) : "nein " + (x.grund || "").slice(0, 90)); }).join("\n"); // prettier-ignore
+        return { gemessen: liste.filter((g) => z[g]).length, offen: liste.filter((g) => !z[g]), mitForm: liste.filter((g) => z[g] && z[g].form).length, z };
+    };
+    stand.zeige = async (g, achse) => {
+        window.__g = null;
+        stand.riss = null;
+        $("wahl").value = g;
+        await laden(g, "Werktisch");
+        if (zeichnetZug) await zeichnetZug;
+        // derselbe sha lädt nicht neu — das Bild aber entsteht in jedem Ruf neu (der Abzug und die Tafel lesen das Werk DIESES Rufs)
+        if (achse && $("reiheAchse").value !== achse) $("reiheAchse").value = achse;
+        if (zust.g === g && !window.__g && !stand.riss) await zeichnen();
+        if (zeichnetZug) await zeichnetZug;
+        return window.__g || { kind: "entwurf", preset: g, seed: 0 };
+    };
     function start() {
         if (!S || !H || !S.morrisGang || !H.regler) return melde("der Samen-Kern oder die Hülle fehlt", true);
         const g = (frage.get("g") || "").trim(); // ohne ?g= die leere Seite: der Takt der Hülle allein (Soll ≥ 60 fps)
         $("wahl").value = g;
         $("wahl").addEventListener("change", () => laden($("wahl").value.trim(), "Entwurf gewechselt"));
         $("reiheAchse").addEventListener("change", () => zeichnen());
-        H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild") });
+        H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), { THREE: buehne.T, kamera: buehne.kam, renderer: buehne.R, scene: buehne.szene }) }); // prettier-ignore
         // der Zustand der Sitzung nennt den Entwurf (vom ersten Bild an den gewollten) und seinen Kern-Block: die Werkbank liest daraus, was die Seite zeigt
         zust.sitz = H.sitzung({ werte: zust.werte, anwenden: () => zeichnen(), zustand: () => ({ entwurf: zust.g || $("wahl").value.trim(), kern: zust.hash || "" }) }); // prettier-ignore
         zust.sitz.leiste($("sitzung"), { seed: false });
@@ -411,6 +763,17 @@
             g.fillStyle = "#cfd8dc";
             g.fillText(`${a.name.padEnd(10)} ${a.dwc || ""}`, 16, 56 + 18 * i);
         });
+        // die Bildrate der leeren Seite am Takt des Fensters (Soll ≥ 60 fps), mit der Fläche, an der sie gilt
+        const y = 56 + 18 * ACHSEN.length + 18;
+        const takt = setInterval(() => {
+            if (zust.g) return clearInterval(takt);
+            const d = window.devicePixelRatio || 1;
+            stand.leer = { fps: stand.fps, px: [Math.round(innerWidth * d), Math.round(innerHeight * d)] };
+            g.fillStyle = "#101418";
+            g.fillRect(0, y - 14, $("bild").width, 20);
+            g.fillStyle = stand.fps >= 60 ? "#a5d6a7" : "#ef9a9a";
+            g.fillText(`leere Seite ${stand.fps} fps (Soll ≥ 60) bei ${stand.leer.px.join(" × ")} Pixeln`, 16, y);
+        }, 1000);
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
     else start();

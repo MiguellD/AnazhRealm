@@ -312,7 +312,7 @@
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1973",
+      "welt": "stamm/bild-himmel.js:1992",
       "entwurf": [
         "doy"
       ],
@@ -354,7 +354,7 @@
     }
   },
   "matrix": {
-    "ms": 1530,
+    "ms": 1528,
     "groessen": 23,
     "kanaele": 0,
     "heim": "phyto-wald.js",
@@ -509,5 +509,12 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.68 `const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * (3`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "kern": {
+    "quelle": "Vertrag",
+    "sha": "d77285fff2db",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
   }
 }

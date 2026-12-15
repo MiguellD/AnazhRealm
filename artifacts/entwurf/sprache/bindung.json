@@ -108,7 +108,7 @@
     "Jahreszeit": {
       "zustand": "Lücke",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1973",
+      "welt": "stamm/bild-himmel.js:1992",
       "entwurf": [],
       "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
       "gemessen": {
@@ -146,7 +146,7 @@
     }
   },
   "matrix": {
-    "ms": 366,
+    "ms": 321,
     "groessen": 5,
     "kanaele": 0,
     "heim": "klang-core.js",
@@ -243,5 +243,12 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.60 `1) * 8, k = Math.min(7, Math.floor(x)); o.push(b[k] + (b[k + 1] - b[k]) * (x - k)); } return o; };`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "kern": {
+    "quelle": "Vertrag",
+    "sha": "dfb5e00aa621",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
   }
 }

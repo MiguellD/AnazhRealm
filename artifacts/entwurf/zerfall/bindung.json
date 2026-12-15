@@ -262,7 +262,7 @@
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1973",
+      "welt": "stamm/bild-himmel.js:1992",
       "entwurf": [
         "temperatur",
         "alterWochen",
@@ -316,7 +316,7 @@
     }
   },
   "matrix": {
-    "ms": 1606,
+    "ms": 1589,
     "groessen": 32,
     "kanaele": 0,
     "heim": "tetrapoda-core.js",
@@ -444,5 +444,12 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.40 `n, Aggregate 1–10 mm (KA5, AG Boden 2005)', haengt: 'Ort · Gestein · Klima' },`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "kern": {
+    "quelle": "Vertrag",
+    "sha": "ae8056325835",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
   }
 }

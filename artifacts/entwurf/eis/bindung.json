@@ -143,7 +143,7 @@
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1973",
+      "welt": "stamm/bild-himmel.js:1992",
       "entwurf": [
         "doy"
       ],
@@ -189,7 +189,7 @@
     }
   },
   "matrix": {
-    "ms": 13,
+    "ms": 24,
     "groessen": 6,
     "kanaele": 0,
     "heim": "planet-core.js",
@@ -309,5 +309,12 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.214 `p){ uvec2 u=pcg2d(uvec2(ivec2(floor(p))+ivec2(1<<20))); return vec2(u)*(1./4294967296.); }`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "kern": {
+    "quelle": "Vertrag",
+    "sha": "55ab851261a1",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
   }
 }

@@ -291,7 +291,7 @@
         "zustand": "offen",
         "zahl": 0,
         "traeger": [],
-        "grund": "p.saat tot"
+        "grund": "p.saat nicht gemessen (build nicht ganz gemessen (Frist))"
       }
     },
     "Ort": {
@@ -410,7 +410,7 @@
     "Jahreszeit": {
       "zustand": "Lücke",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1973",
+      "welt": "stamm/bild-himmel.js:1992",
       "entwurf": [],
       "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
       "gemessen": {
@@ -453,7 +453,7 @@
     }
   },
   "matrix": {
-    "ms": 923,
+    "ms": 937,
     "groessen": 50,
     "kanaele": 0,
     "heim": "gelaende-core.js",
@@ -467,14 +467,16 @@
     "fehler": [],
     "ursachen": {
       "saat": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "naehe": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "planet": {
         "stand": "formt",
@@ -527,9 +529,10 @@
         "kanaele": []
       },
       "wetter": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "tide": {
         "stand": "formt",
@@ -537,14 +540,16 @@
         "kanaele": []
       },
       "seegang": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "sekunde": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "alter": {
         "stand": "formt",
@@ -572,14 +577,16 @@
         "kanaele": []
       },
       "hartAnteil": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "kluftIndex": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "verkuerzung": {
         "stand": "formt",
@@ -607,19 +614,22 @@
         "kanaele": []
       },
       "grat": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "rinnen": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "eisen": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "build nicht ganz gemessen (Frist)"
       }
     }
   },
@@ -628,7 +638,7 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Achse Saat",
-      "grund": "p.saat tot"
+      "grund": "p.saat nicht gemessen (build nicht ganz gemessen (Frist))"
     },
     "Ort": {
       "zustand": "trägt",
@@ -684,5 +694,12 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.91 `ausch1(x, s) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); const a = hsh(i, 3, s, 5`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "kern": {
+    "quelle": "Vertrag",
+    "sha": "e4c007253db2",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
   }
 }

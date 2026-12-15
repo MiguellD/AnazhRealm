@@ -273,7 +273,7 @@
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1973",
+      "welt": "stamm/bild-himmel.js:1992",
       "entwurf": [
         "tag"
       ],
@@ -552,5 +552,12 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.45 `chfield 1990)', haengt: 'Ort (Boden) · Klima' },`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "kern": {
+    "quelle": "Vertrag",
+    "sha": "90f3b5889fc8",
+    "welt": false,
+    "ueberschrieben": 0,
+    "namen": []
   }
 }
