@@ -4328,6 +4328,10 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     // die Streu, deren Region auf ihr Asset der Gießerei wartet (`_streuRegionWartet` „wartet auf ihr Asset“) — ein Nachfüller
     "streu.asset": "wald",
     karten: "wald",
+    // die Karten, deren nächster Leser jenseits von Nahring und Saum steht (`ankunftFern`) — ein Nachfüller unter dem Dach
+    "karten.fern": "wald",
+    // die Bauten im Blick jenseits der Nähe der Ankunft (`ANKUNFT_NAH_ANTEIL`) — ein Nachfüller
+    "bauten.fern": "bauten",
     leib: "leute",
     // die Terme außerhalb des Weltbilds (`_ankunftOffen`): die Leute im Blick, die Gesehenen ohne gezeichneten Leib, der Verkehr
     blick: "leute",
@@ -4338,8 +4342,37 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
 // läuft: die Streu ohne Asset, die Leute im Blick, die Gesehenen ohne Leib, der Verkehr. `_ankunftOffen` zählt sie in `nach`, nicht in
 // den Stufen; `steht`, der Vorhang und das erste Weltbild warten nur auf die tragenden Terme. Epic, Unreal World Partition 2021: nur
 // Zellen mit bBlockOnSlowLoading halten das Spiel, der Rest streamt nach; Cerny 2019: Schnellreise 15 s -> 0,8 s
-AnazhRealm.ANKUNFT_NACH = Object.freeze(["streu.asset", "pflanzung.fern", "blick", "zeichnet", "verkehr"]);
+AnazhRealm.ANKUNFT_NACH = Object.freeze([
+    "streu.asset",
+    "pflanzung.fern",
+    "karten.fern",
+    "bauten.fern",
+    "blick",
+    "zeichnet",
+    "verkehr",
+]);
 AnazhRealm.ankunftHaelt = (term) => !AnazhRealm.ANKUNFT_NACH.includes(term);
+// DIE FERNE DER ANKUNFT (rein, A16b — Nähe vor Ferne, EIN Maß für Pflanzung und Karte): ein Halter, dessen nächster Rand `dRandM`
+// jenseits von Nahring `R` und Saum (`KARTEN_HORIZONT_SAUM_M`) liegt, trägt im ersten Bild das Dach seiner Deckung (gelaende-fern
+// `fernDachInnen`) und füllt nach; ohne Leser (∞, NaN) wartet kein Bild auf ihn. Cerny 2019 (PS5): Schnellreise 15 s -> 0,8 s, weil
+// nur das Nahe vor dem ersten Bild steht; OMEN 15.12., Sprung 802 m: 40 Karten im Blick, alle in 185 … 1501 m, hielten den Vorhang 10 s
+AnazhRealm.ankunftFern = (dRandM, R, saum = AnazhRealm.KARTEN_HORIZONT_SAUM_M) => !(dRandM < R + (saum || 0));
+// die Nähe der Bauten (Anteil des Mesh-Radius): diesseits hält ein Bau ohne Bild den Vorhang, jenseits füllt er nach (OMEN 15.12.,
+// Sprung 802 m: 220 Bauten im Blick in 150 m ohne Bild hielten das erste Bild 10 s)
+AnazhRealm.ANKUNFT_NAH_ANTEIL = 0.5;
+// Mutante „fern hält“: ohne "bauten.fern" in ANKUNFT_NACH (oder ein Bau in 80 m diesseits der Nähe) reißt der Selbsttest
+if (
+    AnazhRealm.ankunftFern(60, 75, 0) ||
+    !AnazhRealm.ankunftFern(80, 75, 0) ||
+    AnazhRealm.ankunftHaelt("bauten.fern") ||
+    AnazhRealm.ankunftFern(120, 150, 32) ||
+    !AnazhRealm.ankunftFern(185, 150, 32) ||
+    !AnazhRealm.ankunftFern(Infinity, 150, 32) ||
+    AnazhRealm.ankunftHaelt("karten.fern") ||
+    !AnazhRealm.ankunftHaelt("karten")
+)
+    // prettier-ignore
+    throw new Error("ankunftFern: der Selbsttest der Ferne der Ankunft reisst (dirigent-takt.js)");
 // DER NERV DES BLICK-BAUERS (rein, O(1)): die Lose im Blick, die ohne Frist bauen (`BAUER_BLICK.dorf`), sind eine Zahl aus 0 … Rest
 // des Zugs — mehr hieße, der Zähler zählt etwas anderes als die Arbeit, und die Frist bliebe ohne Ende offen
 AnazhRealm.blickZaehlerHaelt = (n, rest) => Number.isInteger(n) && n >= 0 && n <= Math.max(0, rest);

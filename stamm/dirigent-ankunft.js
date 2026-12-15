@@ -1392,6 +1392,11 @@ class AnazhRealm_dirigent_ankunft {
         // dort fehlt nichts). Bis hier fragte der Term nur Mesh und Instanz: ein Baum jenseits seines Karten-Rands, eine Fernform im
         // March hielten die Bauten, die die Abnahme des Blicks schon im Bild zählte (OMEN am Heim: 18 von 283 ohne Mesh, alle 18 im
         // Bild nach der Kette, 7 jenseits des Pixel-Horizonts; am Sprung 2600 -2400 hielt eine Birke in 135 m den Vorhang bis 12,7 s)
+        // DIE FERNEN BAUTEN SIND NACHFÜLLER (A16b, Nähe vor Ferne): ein Bau jenseits der Nähe der Ankunft (`ankunftFern` mit
+        // `ANKUNFT_NAH_ANTEIL` des Radius) zählt „bauten.fern“, der den Vorhang nie hält — OMEN 15.12., Sprung 802 m: 220 Bauten im
+        // Blick ohne Bild, zuerst eine Tanne, hielten das erste Bild bis an den Deckel 10 s
+        const nahR = R * AnazhRealm.ANKUNFT_NAH_ANTEIL;
+        let bautenFern = 0;
         const nah = this._ankunftNah || (this._ankunftNah = []);
         nah.length = 0;
         this._blockerUmPlatz(p.x, p.z, R, nah);
@@ -1404,11 +1409,14 @@ class AnazhRealm_dirigent_ankunft {
                 (!this._archImBild(e) || this._stufeOffen(e)) &&
                 imBlick(e.position.x, e.position.z, 0, e.position.y) &&
                 !this._stadtAusserKegel(e)
-            )
-                zeuge = ungebaut++ ? zeuge : e;
+            ) {
+                if (AnazhRealm.ankunftFern(Math.sqrt(dx * dx + dz * dz), nahR, 0)) bautenFern++;
+                else zeuge = ungebaut++ ? zeuge : e;
+            }
         }
+        if (bautenFern) luecke("bauten.fern", ["ankunft.bauten", { n: bautenFern }], false, bautenFern, undefined, `Bauten ${bautenFern} fern im Blick (jenseits ${Math.round(nahR)} m) ohne Bild`); // prettier-ignore
         // der Zähler des Blick-Bauers der Bauten (`BAUER_BLICK.bau` · `.stufen`, A16b): nie mehr Bauten im Blick als in der Nähe
-        if (!AnazhRealm.blickZaehlerHaelt(ungebaut, nah.length))
+        if (!AnazhRealm.blickZaehlerHaelt(ungebaut + bautenFern, nah.length))
             this._bruchMelden(`BAUTEN IM BLICK: ${this._bautenBlickOffen | 0} -> ${ungebaut} ohne Bild, mehr als ${nah.length} in der Nähe (dirigent-ankunft.js, Täter A16b)`); // prettier-ignore
         this._bautenBlickOffen = ungebaut;
         nah.length = 0;
@@ -1496,14 +1504,13 @@ class AnazhRealm_dirigent_ankunft {
         // DIE FERNE ZELLE IST EIN NACHFÜLLER (A16b, ANKUNFT_NACH „pflanzung.fern“): jenseits von Nahring und Saum trägt sie im
         // ersten Bild das Dach ihrer Deckung (gelaende-fern `fernDachInnen`), ihr Plan füllt nach. Bis hier hielten sie den Vorhang
         // bis zum Deckel: OMEN, Sprung 837 m an −1640 820 (15.12.), 232 Zellen des Plans offen beim Fall nach 10 s
-        const fernAb = R + AnazhRealm.KARTEN_HORIZONT_SAUM_M;
         let fern = 0;
         for (const [k, g] of this._waldPlanSchlange || []) {
             if (dartMemo && dartMemo.has(k)) continue;
             const x = (g[0] + 0.5) * C;
             const z = (g[1] + 0.5) * C;
             if (!imBlick(x, z, C * Math.SQRT1_2)) continue;
-            if (Math.hypot(x - p.x, z - p.z) - C * Math.SQRT1_2 >= fernAb) fern++;
+            if (AnazhRealm.ankunftFern(Math.hypot(x - p.x, z - p.z) - C * Math.SQRT1_2, R)) fern++;
             else saat++;
         }
         if (fern) luecke("pflanzung.fern", ["ankunft.pflanzung", { teile: [["ankunft.boeden-bepflanzt", { n: fern }]] }], false, fern, undefined, `Plan ${fern} ferne Zellen im Blick unter dem Dach (vegetation-wiese _tickWaldPlan)`); // prettier-ignore
@@ -1587,9 +1594,22 @@ class AnazhRealm_dirigent_ankunft {
             return !z || (z._jahrDrift !== true && (!!rundum || this._karteImBlick(z)));
         };
         // der Zeuge: der Schlüssel der ersten Karte im Blick (der Nerv des stillen Halters nennt ihn, `halterStill`)
+        // DIE FERNE KARTE IST EIN NACHFÜLLER (A16b, ANKUNFT_NACH „karten.fern“, `ankunftFern`): steht ihr nächster Leser
+        // (`_karteD2`) jenseits von Nahring und Saum, trägt im ersten Bild das Dach ihrer Deckung, sie backt nach. Bis hier hielten sie
+        // den Vorhang bis zum Deckel: OMEN 15.12., Sprung 802 m, 40 Karten im Blick, die nächste in 185 m, erstes Bild nach 10 s
         let karten = 0;
+        let kartenFern = 0;
         let ersteKarte;
-        for (const k of this._impostorBakeQueue || []) if (imBild(k) && karten++ === 0) ersteKarte = k;
+        for (const k of this._impostorBakeQueue || []) {
+            if (!imBild(k)) continue;
+            const z = zellen.get(k);
+            if (z && AnazhRealm.ankunftFern(Math.sqrt(this._karteD2(z)), R)) kartenFern++;
+            else if (karten++ === 0) ersteKarte = k;
+        }
+        // der Nerv der Ferne (O(1)): nah und fern zusammen nie mehr als die Schlange — sonst zählt der Term doppelt, was er teilt
+        if (!AnazhRealm.blickZaehlerHaelt(karten + kartenFern, (this._impostorBakeQueue || []).length))
+            this._bruchMelden(`KARTEN DER ANKUNFT: ${karten} nah + ${kartenFern} fern, mehr als die Schlange ${(this._impostorBakeQueue || []).length} (dirigent-ankunft.js _weltbildLuecken, Täter A16b)`); // prettier-ignore
+        if (kartenFern) luecke("karten.fern", ["ankunft.karten", { n: kartenFern }], false, kartenFern, undefined, `Karten ${kartenFern} fern im Blick unter dem Dach (stoff-karte _impostorBakeQueue)`); // prettier-ignore
         if (karten) luecke("karten", ["ankunft.karten", { n: karten }], false, karten, ersteKarte, `Karten ${karten} im Blick (stoff-karte _impostorBakeQueue: Schlange ${this._impostorBakeQueue.length})`); // prettier-ignore
         return out;
     }
