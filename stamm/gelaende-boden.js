@@ -2656,10 +2656,17 @@ class AnazhRealm_gelaende_boden {
         const Ny = dimY + 1;
         const Nz = dimZ + 1;
         const preGrid = { density, ox, oy, oz, Nx, Ny, Nz, step };
-        const normals = this._voxelGradientNormals(positions, sample, step, preGrid);
+        let normals = this._voxelGradientNormals(positions, sample, step, preGrid);
         if (fein)
             for (let i = 0; i < fein.ecken.length; i++)
                 normals.set(fein.normalen.subarray(3 * i, 3 * i + 3), 3 * fein.ecken[i]);
+        // DER KÖRPER DER WAND (C14, gelaende-core `wandVerfeinern`, wie der Faden in `buildChunkMesh`): wo der Hang Fels ist,
+        // teilt sich das Netz bis `WAND_MASCHE.kante` und trägt die Bank als Geometrie — ohne Fels byte-gleich
+        const wand = densityFn
+            ? null
+            : globalThis.__gelaendeCore.wandVerfeinern(this._gelaende(), positions, indices, triZelle, normals, step);
+        if (wand) normals = wand.normalen;
+        this._wandMascheMelden(ox, oz, globalThis.__gelaendeCore.wandMascheHaelt(wand));
         const geom = new THREE.BufferGeometry();
         geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
         if (indices.length > 0) geom.setIndex(indices);
@@ -3471,6 +3478,11 @@ class AnazhRealm_gelaende_boden {
     // (`buildChunkMesh`, per Transfer — `_buildVoxelChunkDataFromWorkerMesh` setzt nur die Attribute), der Haupt-Thread rechnet
     // ihn nur im Sync-Bau (`_attachVoxelFieldColors`: Spieler-Chunk, Graben, Voxel-Test). Bis K17-2 rechnete `_felsStoff` je
     // Worker-Bau im Haupt-Thread (Mess-Wiese Σ 59,4 ms je Ring, max 7,3 ms je Chunk, `gate:hoehlen-sicht` (n)).
+    // DER NERV DER WAND-MASCHE (C14, gelaende-core `wandMascheHaelt`): Dreiecke je Kachel über dem Deckel `teil`² × vorher, oder
+    // am Fels eine Kante über `step` (Shannon 1949) — still bis zum Bruch; Faden und Sync-Bau melden hier
+    _wandMascheMelden(x, z, riss) {
+        if (riss) this._bruchMelden(`WAND-MASCHE BRICHT (gelaende-core wandMascheHaelt, C14) am Netz ${x},${z}: ${riss.was} — ${riss.wert} (Schwelle ${riss.schwelle}) · Täter gelaende-core wandVerfeinern`); // prettier-ignore
+    }
     _felsStoff(geom) {
         const col = geom.attributes.color;
         const him = geom.attributes.aHimmel;
