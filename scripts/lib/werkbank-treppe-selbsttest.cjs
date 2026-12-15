@@ -78,13 +78,13 @@ function treppeSelbsttest() {
     // werfen — im ERSTEN Takt mit Würfen fällt genau der jüngste fremde Akt (beide Dateien), heilt er, steht die Treppe still; wirft die
     // Welt weiter, lädt Stufe 1 die ganze Seite nach 3 Takten; ohne fremden Tausch dasselbe ohne Stufe 0; die Mutante „ohne Null“ wartet
     const fremdG = [{ datei: "stamm/kreatur-leib.js", autor: "leib1", nr: 7, seitS: 40 }, { datei: "stamm/siedlung-menge.js", autor: "leib1", nr: 7, seitS: 40 }, { datei: "welt-licht.js", autor: "ferne1", nr: 3, seitS: 900 }]; // prettier-ignore
-    const nullLauf = (heilt, fremd, mutante) => {
+    const nullLauf = (heilt, fremd, mutante, aktBei = () => null) => {
         const t = { ...neu(), ab: null };
         const z = [];
         let w = 0;
         for (let s = 0; s <= 60; s += TREPPE.taktMs / 1000) {
             if (s >= 10 && !(heilt && z.some((x) => x.tat === "zurueck"))) w += 40;
-            const r = treppeSchritt(t, S({ bilder: 300 * s, wurf: w, wurfWas: w ? ["X is not a function"] : [], wurfWo: w ? ["AnazhRealm._a ← AnazhRealm._loopTakt"] : [], ankunft: { steht: true, stufen: {} } }), D + s * 1000, true, mutante, fremd);
+            const r = treppeSchritt(t, S({ bilder: 300 * s, wurf: w, wurfWas: w ? ["X is not a function"] : [], wurfWo: w ? ["AnazhRealm._a ← AnazhRealm._loopTakt"] : [], ankunft: { steht: true, stufen: {} } }), D + s * 1000, true, mutante, fremd, aktBei(s)); // prettier-ignore
             if (r.tat && r.tat !== "angekommen") z.push({ ...r, s }); // die erste Antwort ist die Ankunft der Seite
         }
         return z;
@@ -106,6 +106,19 @@ function treppeSelbsttest() {
     const n2 = nullLauf(false, fremdN.slice(1));
     if (n2.map((x) => `${x.tat}@${x.s}`).join() !== "heilen@30") f.push(`(g') nur ein Zug nach dem Wurf: ${n2.map((x) => `${x.tat}@${x.s}#${x.nr}`).join()} (Soll heilen@30, die alte Treppe)`); // prettier-ignore
     if ((nullLauf(true, fremdN, "Zug nach dem Wurf")[0] || {}).nr !== 9) f.push("(g') die Mutante „Zug nach dem Wurf“ nahm nicht den Unschuldigen — der Fall misst nichts");
+    // (g'') DER WURF UNTER DER SCHAU (platz8, A134; Meister-Welt 15.12. 02:58: die Folge zog um 02:56 a549e89912 — Linie, kein fremder
+    // Zug —, ihr nächster Zug ging 02:57 selbst zurück; die Schau +10 J des Koordinators (Akt 7579, 02:58:15) warf 1 031-mal, die Treppe 1
+    // lud 13 s in seinem Akt die Seite neu, Heilung 6, 23 s): unter der Schau ruft die Treppe EINMAL ihren Halter und lädt nie; nach dem
+    // Ende des Akts zählt sie neu — wirft die Welt weiter, heilt sie 3 Takte danach. Jede Zeile trägt den Wurf wörtlich und den Akt davor.
+    // Die Mutante „Wurf im Akt lädt“ (die Treppe bis hier) lädt mitten in der Schau — ROT
+    const schau = (s) => (s < 40 ? { nr: 7579, autor: "koordinator", was: "schau", weg: "/schau", seit: D, laeuft: true } : { nr: 7579, autor: "koordinator", was: "schau", weg: "/schau", ende: D + 40000, laeuft: false }); // prettier-ignore
+    const wa1 = nullLauf(false, [], null, schau);
+    if (wa1.map((x) => `${x.tat}@${x.s}`).join() !== "aktwurf@30,heilen@60") f.push(`(g'') Wurf unter der Schau: ${wa1.map((x) => `${x.tat}@${x.s}`).join()} (Soll aktwurf@30,heilen@60 — Neu-Ladungen im Akt 0)`); // prettier-ignore
+    if (!wa1.every((x) => /der erste Wurf wörtlich: X is not a function @ AnazhRealm\._a.* · der Akt davor: Akt 7579 \(koordinator · schau, (läuft seit 30|endete vor 20) s\)/.test(x.text || ""))) f.push(`(g'') eine Stufe ohne Wurf oder Akt: ${wa1.map((x) => x.text).join(" | ")}`); // prettier-ignore
+    const wa2 = nullLauf(false, [], "Wurf im Akt lädt", schau);
+    if (!(wa2[0] && wa2[0].tat === "heilen" && wa2[0].s < 40)) f.push("(g'') die Mutante „Wurf im Akt lädt“ lud nicht in der Schau — der Fall misst nichts");
+    const wa3 = nullLauf(false, [], null, () => ({ nr: 12, autor: "platz3", was: "tausch", weg: "/tausch", seit: D, laeuft: true }));
+    if (wa3.map((x) => `${x.tat}@${x.s}`).join() !== "heilen@30") f.push(`(g'') unter einem Tausch wartet die Treppe nie: ${wa3.map((x) => `${x.tat}@${x.s}`).join()} (Soll heilen@30)`); // prettier-ignore
     // (k) DIE TREPPE ALS FUNKTION (treppe1, Schlange A2): die halbe Welt nach dem kalten Kopf (Fracht über der Linie, Radeon 65–123 s)
     // kommt nicht an — die ganze Seite nach 1 × der langsamsten Ankunft (130 s im Takt), nie erst nach 2 × (250 s); die ganze Seite
     // danach wartet 2 × bis zum Neustart (380 s). Die Mutante „halb wie ganz“ (die Frist bis treppe1) wartet 250 s — ROT

@@ -887,7 +887,15 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             if (!treppeBlick.offen) treppeBlick.offen = page.evaluate(BILD_PULS_SEITE).catch(() => null).finally(() => (treppeBlick.offen = null)); // prettier-ignore
             const s = pulsSeite(await Promise.race([treppeBlick.offen, sleep(TREPPE.blickMs).then(() => null)]));
             const stufeVor = treppe.stufe;
-            const T = treppeSchritt(treppe, s, Date.now(), !!treppe.tuer && !heil.an, null, treppeStapel(lebendeHalter().filter((x) => !x.tuer), s && s.wurfWo, (d) => weltTraegt.get(d))); // prettier-ignore
+            // (platz8, A134) der Akt, der läuft oder zuletzt ging — jede Stufe nennt ihn, unter einer Schau oder Fahrt wartet sie sein Ende
+            const H = tuer.halter;
+            const akt = H ? { nr: H.nr, autor: H.autor, was: H.was, weg: H.weg, seit: H.seit, laeuft: true } : tuer.zuvor || null;
+            const T = treppeSchritt(treppe, s, Date.now(), !!treppe.tuer && !heil.an, null, treppeStapel(lebendeHalter().filter((x) => !x.tuer), s && s.wurfWo, (d) => weltTraegt.get(d)), akt); // prettier-ignore
+            if (T.tat === "aktwurf") {
+                tod(T.text);
+                SCHRITT_LIB.schrittAn(tuer.schritte, T.autor, T.text, "tür", Date.now());
+                return;
+            }
             const nerv = treppeStieg(stufeVor, treppe.stufe, T.tat);
             if (nerv) tod(nerv);
             // DER NERV DER BLINDEN TREPPE (A17, `treppeBlind`): einmal je Ladung, im Log der Tür und im Bruch-Buch der Seite
@@ -3036,6 +3044,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         if (fristNerv) (tod(fristNerv), void page.evaluate((t) => r._bruchMelden(t), fristNerv).catch(() => {}));
         if (tuer.halter === a) {
             const gabe = loopGabe(welt.lebt, a, tuer.halter);
+            tuer.zuvor = { nr: a.nr, autor: a.autor, was: a.was, weg: a.weg, ende: Date.now(), laeuft: false }; // der Zeuge der Treppe (A134)
             tuer.halter = null;
             if (gabe) void Promise.race([page.evaluate(() => (window.__buehneAus && __buehneAus(), window.__loop && __loop(true))).catch(() => {}), sleep(BILD_PULS.evalMs)]); // prettier-ignore
             a.entlassen = true;
