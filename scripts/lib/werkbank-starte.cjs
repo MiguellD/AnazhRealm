@@ -6730,6 +6730,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const TUA = require("./tuer-uebergabe.cjs");
                     const epoche = TUA.tuerAbgabeDarf({ pid: process.pid, abgegeben: heil.abgegeben || null, von: (boot.uebernahme && boot.uebernahme.von) || null, wartend: tuer.reihe.length, wartendNr: tuer.reihe.map((a) => `${a.nr} ${a.autor || "?"}`) }, b); // prettier-ignore
                     if (!epoche.darf) return console.log(`[tür] ÜBERGABE ABGEWIESEN: ${epoche.wort}`), send({ fehler: `/uebergabe: ${epoche.wort}` });
+                    // (platz8, A134) die Abgabe ohne Abnehmer (tuer-uebergabe.cjs `abgabeOhneAbnehmer`): starb das Kind in der Reihe, gibt die Tür nicht ab
+                    const ohne = TUA.abgabeOhneAbnehmer({ pid: b.pid, leitung: !req.socket.destroyed });
+                    if (ohne) return console.log(`[tür] ÜBERGABE ABGEWIESEN: ${ohne} — die Tür bleibt`), send({ fehler: `/uebergabe: ${ohne}` });
                     heil.ende = true; // die Heilung gehört jetzt dem neuen Prozess
                     heil.abgegeben = b.pid;
                     if (epoche.wort) console.log(`[tür] ÜBERGABE: ${epoche.wort}`);
@@ -6739,9 +6742,26 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     ab.forEach((a, i) => (a.laut(laute[i]), a.los(false)));
                     const abNerv = TUA.abgabeTraegtHaelt(laute);
                     if (abNerv) { const t = `NERV ${abNerv.ort}: ${abNerv.vorher} → ${abNerv.jetzt} (Schwelle ${abNerv.schwelle}) · Täter scripts/lib/tuer-uebergabe.cjs abgabeLaut`; tod(t); void page.evaluate((x) => r._bruchMelden(x), t).catch(() => {}); } // prettier-ignore
-                    if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
                     const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt, linie: welt.linie || null }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null, wegeFremd: WERKBANK_NAMEN.TUER_WEGE ? WERKBANK_NAMEN.TUER_WEGE.buch() : [] }; // prettier-ignore
+                    // die Tür nimmt sich zurück, wenn die Leitung des Kindes vor dem Stand schließt (sein Prozess starb oder gab auf): sonst
+                    // hinge sie ewig in „übergibt sich“ und wiese jede Übergabe als Brücke ab (:4496, 15.12. 08:19 → 09:20)
+                    res.on("close", () => {
+                        const zurueck = res.writableFinished ? null : TUA.abgabeOhneAbnehmer({ pid: b.pid, leitung: false });
+                        if (!zurueck || heil.abgegeben !== b.pid) return;
+                        heil.abgegeben = null;
+                        heil.ende = false;
+                        const z = `:${PORT} DIE TÜR NAHM SICH ZURÜCK: ${zurueck} — Übergabe-Akt ${akt.nr} fiel, die Tür dient weiter (Prozess ${process.pid}), ${ab.length} gereiste Akte rufen sie erneut`; // prettier-ignore
+                        tod(z);
+                        try {
+                            const W = require("./wort.cjs");
+                            const g = W.geraetHier();
+                            W.wortAnhaengen([{ w: W.wortNeu({ von: `tuer-${PORT}`, geraet: g, an: [`koordinator@${g}`], text: z.slice(0, 900), stoss: true }, Date.now()) }]); // prettier-ignore
+                        } catch (e) {
+                            console.log(`[tür] Stoß der Rücknahme fiel: ${(e && e.message) || e}`);
+                        }
+                    });
                     res.on("finish", () => {
+                        if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, erst wenn der Stand ging; der Nachfolger schreibt ihn weiter
                         seiten.close();
                         steuer.close();
                         steuer.closeAllConnections();

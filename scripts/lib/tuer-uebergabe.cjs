@@ -68,6 +68,12 @@ const abgabeAltWahl = (a) => (!a ? "warte" : !tuerAltCode(a) ? "neu" : (a.reihe 
 const abgabeAltNochmal = (u) => !!u && !u.uebergabe && /warte[tn]? in der Reihe/.test(String(u.fehler || "")); // prettier-ignore
 // DIE ZEILE DER BRÜCKE (rein): was die alte Tür einem wartenden Akt antwortet — `tuerRissWahl` erkennt sie als Brücke, der Rufer geht nach
 const abgabeLaut = (nach, uebergabeNr, nr) => `DIE TÜR ÜBERGIBT SICH an den Prozess ${nach} (Akt ${uebergabeNr}) — dein Akt ${nr} lief nicht und geht an den Nachfolger am selben Port`; // prettier-ignore
+// DIE ABGABE OHNE ABNEHMER (rein; platz8 15.12., A134; :4496 08:19: die Tür 26744 gab an ein Kind, dessen Leitung schloss, bevor die
+// Antwort ging — `finish` kam nie, die Tür blieb 60 min in „übergibt sich“, jede neue Übergabe prallte als Brücke ab, ihr Kopf f1df33136b
+// stand 9 Werkzeug-Landungen hinter der Linie): die Abgabe gilt erst, wenn der Stand das LEBENDE Kind erreicht; lebt sein Prozess nicht
+// oder schloss seine Leitung vorher, nimmt die Tür sich zurück und nennt es. Band: Envoy hot restart (2024) — der alte Prozess dient,
+// bis der neue den Stand hat; stirbt der neue, bleibt der alte. → null (die Abgabe gilt) | Zeile, die den toten Abnehmer nennt
+const abgabeOhneAbnehmer = ({ pid, fertig = false, leitung = true }, lebt = lebtStd) => (fertig ? null : !lebt(Number(pid)) ? `das Kind ${pid} lebt nicht mehr` : !leitung ? `die Leitung des Kindes ${pid} schloss, bevor der Stand ging` : null); // prettier-ignore
 // DER NERV DER ÜBERGABE (rein, O(n) über die Abgewiesenen, die die Tür ohnehin hält): jeder wartende Akt, den die alte Tür abgab, trägt
 // eine Zeile, die brückt — sonst verlöre sein Rufer den Zug (01:20: fünf Macher). → null | { ort, vorher, jetzt, schwelle }
 function abgabeTraegtHaelt(texte) {
@@ -192,6 +198,13 @@ function uebergabeSelbsttest() {
     const laute = [10056, 10057].map((nr) => abgabeLaut(3001, 10055, nr));
     if (abgabeTraegtHaelt(laute)) f.push(`Nerv: die Zeile der Brücke heißt ohne Brücke (${JSON.stringify(abgabeTraegtHaelt(laute))})`);
     if (!abgabeTraegtHaelt([...laute, "die Tür geht zu — dein Akt 10063 lief nicht; ruf erneut"])) f.push("Nerv: die Mutante „ruf erneut“ blieb still");
+    // die Abgabe ohne Abnehmer am Fall :4496 08:19 (Kind 27764 starb vor der Antwort): die Tür nimmt sich zurück und nennt das Kind
+    const tot = abgabeOhneAbnehmer({ pid: 444 }, lebt);
+    if (!/Kind 444 lebt nicht mehr/.test(tot || "")) f.push(`Abnehmer: ein totes Kind hielt die Tür (${tot})`);
+    if (!/Leitung des Kindes 111 schloss/.test(abgabeOhneAbnehmer({ pid: 111, leitung: false }, lebt) || "")) f.push("Abnehmer: eine geschlossene Leitung hielt die Tür");
+    if (abgabeOhneAbnehmer({ pid: 111 }, lebt) !== null || abgabeOhneAbnehmer({ pid: 444, fertig: true }, lebt) !== null) f.push("Abnehmer: eine gelungene Abgabe nahm die Tür zurück"); // prettier-ignore
+    const mutAbnehmer = () => null; // die Regel bis 15.12.: die Abgabe gilt mit dem Setzen von heil.abgegeben — die Tür hängt ewig
+    if (mutAbnehmer({ pid: 444 }) === tot) f.push("die Mutante „Abgabe ohne Abnehmer“ nahm zurück — der Fall misst nichts");
     // die Vormerkung: hinter der Pacht beginnt nur die Übergabe, ohne sie wartet die Reihe; sie endet 3 s nach dem letzten Blick
     const q = [{ autor: "platz4" }, { autor: "uebergabe" }];
     const v = vormerkNimm({ ms: 99999, wer: "folge" }, T);
@@ -233,4 +246,4 @@ function uebergabeSelbsttest() {
     return f;
 }
 
-module.exports = { UEBERGABE, UEBERGABE_ALT_MS, tuerAltCode, abgabeAltWahl, abgabeAltNochmal, VORMERK_MS,vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, codeKopf, uebergabeSelbsttest };
+module.exports = { UEBERGABE, UEBERGABE_ALT_MS, tuerAltCode, abgabeAltWahl, abgabeAltNochmal, VORMERK_MS,vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeOhneAbnehmer, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, codeKopf, uebergabeSelbsttest };
