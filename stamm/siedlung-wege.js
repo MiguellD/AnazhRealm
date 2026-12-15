@@ -802,6 +802,9 @@ class AnazhRealm_siedlung_wege {
             // seit der Extrusion — die Rinne jung, offen zum Kern (FLOWGO), die Levée seit der Front, die Stirn frisch; der Ort
             // VOR `hinterFront`, deren Nachbarn den letzten Punkt der Zunge überschreiben
             const h = ri ? G.lavaRinneHaut(ri.s, o.weg, o.quer, ri.t) : null;
+            // DIE STIRN KNOSPT (C8 platz5, Hon et al. 1994: die gespeiste Front treibt alle 30–60 s einen Zeh von ≈ 1 m, gelaende-core
+            // `lavaHautAlter`): um das Ende der Bahn ist der Rand die Front — ihre Haut ist sM/vHaut jung, solange gefördert wird
+            const stirn = h && ri.t < ri.s.tau && o.weg >= ri.s.L - ri.s.W / 2;
             // DER OFFENE KERN (C8 platz5, Harris & Rowland 2001: die gespeiste Rinne zeigt ≥ 1 − 0,9 = 10 % Kern zwischen ihren
             // Platten): solange gefördert wird, trägt die Riss-Schicht ohne Inflationsriss in G die Schmelze (255) — die Risse der
             // ganzen Rinne zeigen den Kern (`_lavaKruste`), nicht die gealterte Haut; bis hier hatte `offen` keinen Leser, die Glut
@@ -821,7 +824,8 @@ class AnazhRealm_siedlung_wege {
                     );
                 // die Platte trägt IHR Alter, der offene Kern (FLOWGO `offen`) glüht nur in den Rissen (`_lavaKruste`) — bis hier mischte
                 // jeder Texel 10 % Kern in die Platte (Wien-Mittel 1 216 K): der ganze Lappen glühte gleich orange, keine Platte dunkelte
-                const [db, a] = [dickeByte(sM), h.alterS < 120 ? Math.round(h.alterS) : Math.round(h.alterS / 10) * 10];
+                const ah = stirn ? Math.min(ri.t, sM / G.LAVA_ZEH.vHaut) : h.alterS;
+                const [db, a] = [dickeByte(sM), ah < 120 ? Math.round(ah) : Math.round(ah / 10) * 10];
                 T = haut(db, n, a);
             } else if (d > 0) T = haut(dickeByte(sM), n, hautAlter(n, sM));
             // A (`_lavaByte`): 0 die kalte Decke (≤ 0 °C, der Schnee liegt), 1 warm, ≥ 2 die Glut und das flüssige Innere; außen der Saum
@@ -2238,7 +2242,8 @@ class AnazhRealm_siedlung_wege {
                     if (fb) this._bruchMelden(`LAVA_KRUSTE: ${fb} · Täter: gelaende-core.js (lavaKrusteForm)`, new Error("form")); // prettier-ignore
                     // die Weite des Risses: offen, solange darunter Schmelze liegt — er schließt sich nicht, er erlischt (`wr` unten)
                     // der offene Kern der gespeisten Rinne (`_lavaFlaeche`: G ohne Weite R, Harris & Rowland 2001): der Riss steht
-                    // weit wie in der Schmelze und zeigt sie
+                    // weit wie in der Schmelze und zeigt sie — nur im Netz der Schollen (`rS`), nie im feinen Netz der jungen Haut,
+                    // das bei 300 s die ganze Zunge orange deckte (Keszthelyi & Denlinger 1996: die Haut ist nach einer Minute dunkel)
                     const ko = ri.y.mul(_T.float(1).sub(_T.step(_T.float(0.5 / 255), ri.x)));
                     const wo = _T.max(_T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((K.rissK - td) / (t0 - td)))), ko); // prettier-ignore
                     // zwei Netze (Dance, Hancock, Sparks, Wallman 2001, J. Struct. Geol.: Pahoehoe-Kruste 24,2 cm (10,5–48) zwischen
@@ -2342,7 +2347,7 @@ class AnazhRealm_siedlung_wege {
                     const fa = fi.abs();
                     const ki = _T.float(1).sub(_T.smoothstep(_T.float(0), ri.x.mul(1.275).mul(wg(fi).length()).add(_T.fwidth(fa)), fa)).mul(_T.step(_T.float(0.5 / 255), ri.x)); // prettier-ignore
                     const T = _T
-                        .mix(_T.mix(wh, _T.max(wr, ko), riss), ri.y, ki)
+                        .mix(_T.mix(_T.mix(wh, wr, riss), _T.max(wr, ko), rS), ri.y, ki)
                         .sub(k7(G.GLUT_FLUES_STUFE))
                         .max(0)
                         .mul(k7((t0 - td) / (1 - G.GLUT_FLUES_STUFE)))
