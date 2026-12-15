@@ -232,7 +232,6 @@ function bodenMoosStart() {
         const nE = SN.sb.length;
         const fpos = new Float32Array(3 * nE);
         const fc = new Float32Array(3 * nE);
-        const fr = new Float32Array(nE);
         for (let i = 0; i < nE; i++) {
             fpos[3 * i] = 0.01 * SN.pos[3 * i];
             fpos[3 * i + 1] = 0.01 * SN.sb[i].h - 0.003;
@@ -260,16 +259,32 @@ function bodenMoosStart() {
             fc[3 * i] = al[0];
             fc[3 * i + 1] = al[1];
             fc[3 * i + 2] = al[2];
-            fr[i] = al[3];
             // der Stamm über dem Boden am selben Ort (nie an einer Flanke, die das Netz überspringen kann)
             if (sb.lw > 0.5) stammOben = Math.max(stammOben, sb.h - sb.boden);
         }
-        fg.setAttribute("color", new T3.BufferAttribute(fc, 3));
-        fg.setAttribute("rauh", new T3.BufferAttribute(fr, 1));
-        // die Rauheit je Ecke aus dem Kern (nass 0,55 · trocken 0,88), ein Knoten-Stoff liest sie
-        const fm = new T3.MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 });
-        fm.roughnessNode = T3.TSL.attribute("rauh", "float");
-        const fels = new T3.Mesh(fg, fm);
+        // DIE KUPPEL LIEST DEN STOFF DER WELT (B15d): das Substrat trägt dieselben Ecken-Felder wie das Beet und der Chunk —
+        // Farbe des Grunds (`moosKuppelSubstratFarbe`), Moos-Gewicht als Deckung (`aStoff`) und Vorrat (`aMoos`) —, und der
+        // Stoff des Bodens (`_getVoxelChunkMaterial`) zeichnet Decke, Kuppe und Fuge; ein eigener Knoten-Stoff zeigte ein
+        // Polster, das die Welt nie zeichnet
+        const f4 = new Float32Array(4 * nE);
+        const n4 = new Float32Array(4 * nE);
+        const zl = new Float32Array(4 * nE);
+        const fs = new Float32Array(nE);
+        for (let i = 0; i < nE; i++) {
+            f4.set([fc[3 * i], fc[3 * i + 1], fc[3 * i + 2], 0], 4 * i);
+            zl.set([fc[3 * i], fc[3 * i + 1], fc[3 * i + 2], 0], 4 * i);
+            n4.set([fn.getX(i), fn.getY(i), fn.getZ(i), 1], 4 * i);
+            const w = SN.sb[i].moos;
+            fs[i] = w > 0 ? (w < 1 ? w : 1) : 0;
+        }
+        fg.setAttribute("color", new T3.BufferAttribute(f4, 4));
+        fg.setAttribute("aNormalZiel", new T3.BufferAttribute(n4, 4));
+        fg.setAttribute("aFarbeZiel", new T3.BufferAttribute(zl, 4));
+        fg.setAttribute("aZunge", new T3.BufferAttribute(new Float32Array(nE), 1));
+        fg.setAttribute("aStoff", new T3.BufferAttribute(fs, 1));
+        fg.setAttribute("aMoos", new T3.BufferAttribute(Float32Array.from(fs), 1));
+        fg.setAttribute("aMorphTarget", new T3.BufferAttribute(Float32Array.from(fpos), 3));
+        const fels = new T3.Mesh(fg, wirt._getVoxelChunkMaterial());
         fels.name = "moos-substrat";
         fels.position.set(POLSTER.x, BEET.y + 0.002, POLSTER.z);
         fels.receiveShadow = true;
