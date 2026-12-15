@@ -76,6 +76,22 @@ function bildUnterFremd(halter, autor, mutante = null) {
 }
 const bildUnterFremdZeile = (u, port) =>
     `ROT: BILD WÄHREND TAUSCH VON ${[...new Set(u.map((x) => x.autor))].join(" und ")} an :${port} (${u.map((x) => `${x.datei} ${String(x.blob || "").slice(0, 8)}`).join(" · ")}) — dieses Bild zeigt fremden Code, sein Urteil zählt nicht; blicke neu, wenn ${u.length === 1 ? "er" : "sie"} landet oder zurücktauscht`; // prettier-ignore
+// DER WURF, DEN DIE SEITE SCHON TRUG (platz8 A134; Akt 7622 15.12. 02:41 an :4496: die Probe der Folge tauschte gelaende-core auf den
+// Stand vor 2d9370d70a, der Leser stoff-material warf an `MOOS_KUPPE.zelle` NACH dem Namensraum, `hin.pop()` nahm das Buch aus dem
+// Rücktausch — die Welt trug alten Kern + neuen Stoff 13 min bis Ladung 18, TREPPE 1 ANKUNFT HÄNGT): ein Wurf heißt nicht, dass die
+// Seite das Buch nicht nahm. Das sagt `genommen` (die Texte, die `_buchTexte` im Wurf neu trägt; der Kern merkt sie, sobald sein
+// Namensraum steht) — ein genommenes Buch geht mit zurück. Band: Mohan et al. 1992 (ARIES, ACM TODS 17(1) 94–162, Write-Ahead
+// Logging: das Undo steht im Log, bevor die Änderung wirkt — 0 Änderungen ohne Undo). Mutante „Wurf nahm nichts“: die alte Lesart
+const tauschNahm = (o, mutante = null) =>
+    !!(o && Array.isArray(o.genommen) && o.genommen.length && !(mutante === "Wurf nahm nichts" && o.fehler));
+// DER ZEUGE NACH DEM RÜCKTAUSCH (der Nerv): je Datei eines Kerns die Länge des Texts, den die Seite trägt (`ist`, null = nie
+// getauscht), gegen die der Linie (`soll`) — ein Buch, das im Rücktausch fehlte, steht hier beim Namen. Mutante „Zeuge blind“
+function rueckHalb(soll, ist, mutante = null) {
+    if (mutante === "Zeuge blind") return [];
+    return Object.keys(soll || {}).filter((d) => ist && ist[d] != null && ist[d] !== soll[d]);
+}
+const rueckHalbZeile = (h, kopf) =>
+    `NERV HALBER ZUG: nach dem Rücktausch trägt die Seite ${h.join(", ")} nicht im Stand der Linie ${String(kopf || "").slice(0, 8)} (Länge des Texts) — ein Buch fehlte im Rücktausch (Täter scripts/lib/werkbank-starte.cjs /probe), die Folge tauscht es vorwärts`; // prettier-ignore
 // was die Welt für den Beleg eines Bilds von DIESEM Autor trägt (rein; Abnahme-Buch, `landeAbnahme`): je Datei der letzte Tausch, wenn er
 // seiner ist und einen Blob trägt — der Tausch eines anderen danach nimmt ihn aus dem Beleg (er sähe nicht mehr seinen Blob)
 function traegtVon(tausch, autor) {
@@ -611,5 +627,5 @@ function kaltFrachtLaden(fracht, { heilung = false, linie, lebend = [], mutante 
     return fiel;
 }
 
-Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, bildUnterFremd, bildUnterFremdZeile, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, weltLiest, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, TUER_STREIFEN, tuerStreifenSoll, streifenAbgleich, streifenNerv, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { tauschArgs, fremdLebt, bildUnterFremd, bildUnterFremdZeile, tauschNahm, rueckHalb, rueckHalbZeile, halterSperre, halterSperreZeile, halterGriff, schrittText, fremdZeile, traegtVon, tauschAusBaum, zugMischstand, baumAnders, gliedEsc, gliedSicht, gliedKandidaten, zugGliedUrteil, zugGliedText, zugGliedNerv, zugGliedLesen, zugGliedSelbsttest, topLevelBindungen, kaltVorab, zugKaltUrteil, zugKaltText, weltLiest, kaltImAkt, kaltOhneWortNerv, tuerCodeStand, linieLesung, linieUebergang, TUER_STREIFEN, tuerStreifenSoll, streifenAbgleich, streifenNerv, zugKaltSelbsttest, kaltFrachtSetzen, kaltFrachtLaden }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GIT_OHNE_HOLEN, PORT, STAMM_BUCH, TAUSCH_NAHT, TUER_HEISS, fs, gitKennung, gitRuf, path, root, tuerHeissSha, zugGanz } = WERKBANK_NAMEN); } }; // prettier-ignore
