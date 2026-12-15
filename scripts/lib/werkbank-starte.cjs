@@ -4774,8 +4774,17 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             const d = blick ? Math.hypot(blick[0] - auge[0], blick[1] - auge[1], blick[2] - auge[2]) : 0;
                             vorn = blick && d > 0 ? blick.map((v, i) => (v - auge[i]) / d) : null;
                         } else {
-                            const K = await page.evaluate(async (blick) => {
-                                if (blick) {
+                            // (platz5, A152b) DER SCHIRM AM DING NIMMT SEINE POSE: kennt die Ankunft die Pose des Dings (`D.pose`), steht das
+                            // Auge des Schirms in der freien Sicht genau dort (wie `/bild`, die Kamera ist das Auge, kein Rig zieht sie zurück) —
+                            // bis hier drehte der Schirm nur Gier und Nick am Kopf des Spielers (15.12. Vulkan: Auge y 159 unter der Krone statt
+                            // 196, der Horizont schief). Nach dem inneren Ruf steht wieder die Sicht des Spiels
+                            const pose = D && D.pose && [D.pose.px, D.pose.py, D.pose.pz].every(Number.isFinite) ? D.pose : null;
+                            const K = await page.evaluate(async (blick, pose) => {
+                                if (pose) {
+                                    if (st.cameraMode !== "frei") (window.__schauSicht = st.cameraMode), r.setCameraMode("frei");
+                                    st.camera.position.set(pose.px, pose.py, pose.pz);
+                                    st.camera.lookAt(pose.lx, pose.ly, pose.lz + 1e-4);
+                                } else if (blick) {
                                     if (st.cameraMode !== "first") r.setCameraMode("first");
                                     await __werkTakt();
                                     const c = st.camera.position;
@@ -4785,12 +4794,14 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                                 st.camera.updateMatrixWorld();
                                 const e = st.camera.matrixWorld.elements;
                                 return { auge: [e[12], e[13], e[14]], vorn: [-e[8], -e[9], -e[10]] };
-                            }, blick);
+                            }, blick, pose);
                             [auge, vorn] = [K.auge, blick ? K.vorn : null];
                         }
                         const zielPunkt = blick || [ort[0], null, ort[1]];
                         const grenzeM = D ? Math.max(SCHAU_NAH_M, 1.5 * Math.hypot(D.pose.px - D.pose.lx, D.pose.pz - D.pose.lz)) : (bildPose || Array.isArray(b.blick)) && blick ? Infinity : SCHAU_NAH_M; // prettier-ignore
                         aus.ort = schauOrt({ auge, vorn, ziel: zielPunkt, grenzeM });
+                        const sichtZurueck = () => page.evaluate(() => { const v = window.__schauSicht; window.__schauSicht = null; if (v && st.cameraMode === "frei") r.setCameraMode(v); }); // prettier-ignore
+                        if (aus.ort.wurf) await sichtZurueck();
                         if (aus.ort.wurf) throw new Error(`WURF — ${aus.ort.wurf}: das Auge bei ${aus.ort.auge.join(" ")}, das Ziel ${aus.ort.ziel.join(" ")} — kein Bild am falschen Ort`); // prettier-ignore
                         if (innen) {
                             const t3 = Date.now();
@@ -4802,7 +4813,11 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             // Ein FERNES Ding (A152 Vulkan, `D.fern`: das Auge fährt das Bild selbst hin, der Spieler bleibt) ist ein eigenes
                             // Auge — 15.12. an :4496 schoss das Bild 0,3 s nach der Ankunft, „Ankunft im Blick offen: eiche ohne Bild 40 m“
                             const eigen = (Number.isFinite(Number(innen.last && innen.last.px)) && !innen.last.schauPose) || !!(D && D.fern); // prettier-ignore
-                            aus.innen = await imAktRuf(sa, innen.weg, bildPose && !eigen ? { ...innen.last, getragen: true } : innen.last);
+                            try {
+                                aus.innen = await imAktRuf(sa, innen.weg, bildPose && !eigen ? { ...innen.last, getragen: true } : innen.last);
+                            } finally {
+                                await sichtZurueck();
+                            }
                             [aus.innenS, aus.innenWeg] = [sek(t3), innen.weg.slice(1)];
                         }
                     } catch (e) {
