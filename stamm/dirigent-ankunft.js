@@ -2179,6 +2179,7 @@ AnazhRealm._vorhangSelbsttest = function () {
     if (AnazhRealm._ringBahnenRuhen(2400, [200, 300, 200, 9900, 26], 5) || AnazhRealm._ringBahnenRuhen(800, [0, 0, 0, 100, 1], 5) || AnazhRealm._ringBahnenRuhen(4800, null, 5)) bruch.push("ringBahnenRuhen: ein Ring, dessen Bahnen zugleich rechneten (oder unter 1 s, oder ohne Uhr), feuert"); // prettier-ignore
     // die Masche und die Bahnen des Rings sind Gesetz im Kern (gelaende-core `fernMaschenSelbsttest`), der Stamm fragt nur nach
     for (const f of globalThis.__gelaendeCore.fernMaschenSelbsttest()) bruch.push(`fernMaschen: ${f}`);
+    for (const f of AnazhRealm._bodenKachelKernSelbsttest()) bruch.push(`bodenKachelKern: ${f}`); // der Nerv des Boden-Satzes (A16b)
     const W = AnazhRealm.TEILUNG_WARTEN_MS;
     if (!AnazhRealm._teilungWartetZuLang([1600, 4, 1], W)) bruch.push("teilungWartetZuLang: eine Teilung, die 1,6 s vor ihrem Faden wartete, weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm._teilungWartetZuLang([3, 900, 1], W) || AnazhRealm._teilungWartetZuLang(null, W)) bruch.push("teilungWartetZuLang: eine Teilung, die rechnete statt wartete (oder ohne Uhr), feuert"); // prettier-ignore

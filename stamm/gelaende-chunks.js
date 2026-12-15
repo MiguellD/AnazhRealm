@@ -21,6 +21,7 @@ class AnazhRealm_gelaende_chunks {
         }
         try {
             const worker = new Worker(Q.url, { name: "voxel" });
+            worker.kern = Q.url; // der Kern-Stand des Fadens: jede seiner Kacheln trägt ihn (`_chunkMeshAntwort`)
             if (!tausch) this._ladeMarke("faden"); // die Stufe des Starts: der Voxel-Faden ist geboren
             // die EINE Tafel der Rückfragen: ein nachgeborener Faden behält sie, die Antworten des alten (eine Kachel im Flug) kommen an
             if (!this.state.voxelWorkerPending) this.state.voxelWorkerPending = new Map();
@@ -39,76 +40,10 @@ class AnazhRealm_gelaende_chunks {
                     const pending = this.state.voxelWorkerPending.get(msg.requestId);
                     if (pending) {
                         this.state.voxelWorkerPending.delete(msg.requestId);
-                        if (msg.empty) {
-                            pending.resolve({ empty: true, lod: msg.lod | 0, vonPlatte: !!msg.vonPlatte });
-                        } else {
-                            pending.resolve({
-                                empty: false,
-                                lod: msg.lod | 0,
-                                positions: new Float32Array(msg.positions),
-                                // das Ziel der gröberen Stufe je Vertex (K51-2, Geomorph), null in der gröbsten Stufe; das
-                                // Morph-Ziel (das der Geomorph beschreibt) und in der gröbsten Stufe Normalen- und Farb-Ziel
-                                // sind eigene Kopien des Fadens (Karte hydro-faden: der Haupt-Faden kopiert nie)
-                                stufeZiel: msg.stufeZiel ? new Float32Array(msg.stufeZiel) : null,
-                                morphZiel: new Float32Array(msg.morphZiel),
-                                normalZiel: new Float32Array(msg.normalZiel),
-                                farbeZiel: new Float32Array(msg.farbeZiel),
-                                normals: new Float32Array(msg.normals),
-                                indices: new Uint32Array(msg.indices),
-                                colors: new Float32Array(msg.colors),
-                                // der Stoff (K17-2): Himmels-Sicht und Schutt je Vertex, die Feuchte des Mooses je Netz
-                                himmel: new Float32Array(msg.himmel),
-                                schutt: new Float32Array(msg.schutt),
-                                felsFeuchte: msg.felsFeuchte,
-                                // die Mulde des Gesetzes je Vertex (wetter.K2, gelaende-core `muldeEcken`)
-                                mulde: new Float32Array(msg.mulde),
-                                // die Zunge der Schneegrenze je Vertex (gelaende-core `schneeZunge`, schnee2): `aZunge`
-                                zunge: new Float32Array(msg.zunge),
-                                // das Moos des Gesetzes je Vertex (gelaende-core `felsStoff` moosW, B15): `aMoos`
-                                moos: new Float32Array(msg.moos),
-                                // die Boden-Karte des Netzes (w4-b-boden, gelaende-core `bodenKarte` im Faden): undefined heißt,
-                                // der Faden lieferte keine (der Einbau bricht laut), null: das Netz trägt kein Dreieck
-                                karte:
-                                    msg.karteHoehe === undefined
-                                        ? undefined
-                                        : msg.karteHoehe && {
-                                              hoehe: new Float32Array(msg.karteHoehe),
-                                              gruen: new Uint8Array(msg.karteGruen),
-                                              zellen: new Int16Array(msg.karteZellen),
-                                          },
-                                // die Karte der Morph-Ziele (null in der gröbsten Stufe), ihre Lage das Morph-Ziel des Fadens
-                                karteZiel: msg.zielHoehe
-                                    ? {
-                                          hoehe: new Float32Array(msg.zielHoehe),
-                                          gruen: new Uint8Array(msg.zielGruen),
-                                          zellen: new Int16Array(msg.zielZellen),
-                                      }
-                                    : null,
-                                // DER BODEN KOMMT FERTIG (w4-b-boden2): die Bau-Nummer, unter der der Faden das Netz hält
-                                // (sein Geomorph, `_bodenEin`), seine Naht und die Vorlage seines Bereichs im Satz
-                                bid: msg.bid,
-                                naht: msg.naht,
-                                satz: msg.satz,
-                                waterCells: new Uint8Array(msg.waterCells),
-                                zid: msg.zid || null, // die Zellen behält der Faden unter dieser Nummer (das Wasser-Sheet)
-                                vonPlatte: !!msg.vonPlatte, // ein Treffer der Platte des Fadens (der Warm-Start)
-                                // die Antwort eines getauschten Fadens (`_fadenTausch`): seine Bau- und Zell-Nummern gelten im neuen
-                                // Faden nicht — das Netz reist ganz zu ihm, die Zellen reicht der Main selbst (`_buildVoxelChunkDataFromWorkerMesh`)
-                                altFaden: worker !== this.state.voxelWorker,
-                                // der Höhlen-Graph (Welle 7): je Dreieck die Zelle seiner Luft + Zellen · Seiten · Portale
-                                hoehle: msg.hTri
-                                    ? {
-                                          tri: new Int32Array(msg.hTri),
-                                          n: msg.hN | 0,
-                                          knoten: new Float32Array(msg.hKnoten),
-                                          muend: new Float32Array(msg.hMuend),
-                                          seiten: new Float32Array(msg.hSeiten),
-                                          kanten: new Float32Array(msg.hKanten),
-                                          rand: new Int32Array(msg.hRand),
-                                      }
-                                    : null,
-                            });
-                        }
+                        // die Kachel eines getauschten Fadens trägt den alten Kern (Satz 8): verworfen, neu bestellt beim Faden
+                        // von jetzt — nie eingebaut (bis A16b baute der Main sie ein und reichte ihr Netz dem neuen Faden nach)
+                        if (worker !== this.state.voxelWorker && pending.nach) pending.resolve(pending.nach());
+                        else pending.resolve(this._chunkMeshAntwort(msg, worker.kern));
                     }
                 } else if (msg.type === "water-sheet-result" && msg.requestId) {
                     // B1 (V18.345) — der OFF-THREAD-Wasser-Sheet (Streaming, CA-frei).
@@ -619,13 +554,118 @@ class AnazhRealm_gelaende_chunks {
     // (`empty` = kein Iso). Density/Iso/Cells/Colors (~145 ms) laufen off-thread; der Main baut nur
     // BufferGeometry + Architektur-Cell-Stempel + BVH + Scene-Attach. Der Auftrag trägt die Flut-Saat der Nachbarn
     // (`_flutSaat`, null ohne Carve im 3×3) — der Worker flutet damit wie der Sync-Bau.
+    // DER SATZ DER BODEN-FÄDEN (A16b, 15.12.): die Kacheln rechnen auf so vielen Fäden zugleich, wie das Gerät Kerne trägt
+    // (gelaende-core `bodenBahnenVon`) — der Voxel-Faden und die Bahnen „boden-2“ …; je Kachel die Bahn mit den wenigsten Kacheln
+    // im Flug, gleichauf der Voxel-Faden. Die Reihe der Bestellung ist die Nähe zum Blick (der Takt bestellt die nächste zuerst),
+    // die freie Bahn nimmt die nächste. Bis hier rechnete der EINE Voxel-Faden jede Kachel nacheinander (OMEN 15.12.: 1,9 Kacheln
+    // je Sekunde nach dem Tausch eines Kerns, das Dorf stand 60 s). Eine Bahn des Satzes hält kein Netz: es reist mit der Kachel
+    // (`netz`), der Main reicht es per Transfer dem Faden des Rings (`_bodenEin`), der es morpht.
+    // Jede Kachel trägt den Kern ihres Fadens (`kern`, die Adresse der Quelle bei seiner Geburt): die eines getauschten Fadens
+    // wird verworfen und beim Faden von jetzt neu bestellt, nie eingebaut (Satz 8, der Nerv `bodenKachelKernHaelt`).
+    static bodenBahnen() {
+        return Array.from({ length: AnazhRealm.BODEN_BAHNEN - 1 }, (_, i) => "boden-" + (i + 2));
+    }
+    _bodenBahn() {
+        const flug = this._bodenFlug || (this._bodenFlug = new Map());
+        let wahl = "voxel";
+        let min = flug.get("voxel") | 0;
+        for (const name of AnazhRealm.bodenBahnen()) {
+            const n = flug.get(name) | 0;
+            if (n < min) [wahl, min] = [name, n];
+        }
+        return wahl;
+    }
     _voxelWorkerComputeChunkMesh(cx, cz, lod, platte = null) {
         const worker = this._getVoxelWorker();
         if (!worker) return Promise.reject(new Error("voxel-worker not available"));
         // die Saat am Stand der Bestellung — ändert ein Edit den Stand vor der Antwort, verwirft sie der Stand-Filter
         // (`_fetchOrRequestChunkMesh`, `_voxelStand`)
         const saat = this._flutSaat(cx, cz);
-        return this._voxelFadenAuftrag(worker, { type: "chunk-mesh", cx, cz, lod: lod | 0, saat, platte });
+        const msg = { type: "chunk-mesh", cx, cz, lod: lod | 0, saat, platte };
+        // die Bahnen des Satzes erst, wenn der Voxel-Faden die Welt trägt (ihre Geburt liest seine Regionen)
+        const bahn = this._voxelFadenTraegt() ? this._bodenBahn() : "voxel";
+        const flug = this._bodenFlug || (this._bodenFlug = new Map());
+        flug.set(bahn, (flug.get(bahn) | 0) + 1);
+        const fertig = () => flug.set(bahn, (flug.get(bahn) | 0) - 1);
+        const f = bahn === "voxel" ? null : this._nebenFaden(bahn);
+        if (!f) {
+            const p = this._voxelFadenAuftrag(worker, msg);
+            p.then(fertig, fertig);
+            return p;
+        }
+        this._zustandNachreisen(); // die Kachel liest den Stand von jetzt (wie jeder Auftrag an einen Neben-Faden)
+        const requestId = f.next++;
+        // ohne `nach`: geht der Faden im Tausch, fällt die Kachel mit `tausch` und wird beim Satz von jetzt neu bestellt
+        const p = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject, nach: null }));
+        f.worker.postMessage(Object.assign({}, msg, { requestId, fremd: true }));
+        return p.then(
+            (antwort) => {
+                fertig();
+                // die Bahn wurde neu geboren (der Kern tauschte): die Kachel des alten Kerns fällt, der Satz von jetzt baut sie
+                if (!this._nebenFaeden || this._nebenFaeden.get(bahn) !== f)
+                    return this._voxelWorkerComputeChunkMesh(cx, cz, lod, platte);
+                return this._chunkMeshAntwort(antwort, f.worker.kern);
+            },
+            (e) => {
+                fertig();
+                if (e && e.tausch) return this._voxelWorkerComputeChunkMesh(cx, cz, lod, platte);
+                throw e;
+            }
+        );
+    }
+    // Die Kachel eines Fadens (`chunk-mesh-result`) → {empty, positions, …}: jedes Feld per Transfer (zero-copy). Die Ziele der
+    // Stufe (K51-2, Geomorph; null in der gröbsten) und die Stoffe sind Kopien des Fadens (Karte hydro-faden: der Main kopiert nie);
+    // `karte` undefined heißt, der Faden lieferte keine (der Einbau bricht laut), null: das Netz trägt kein Dreieck. `bid` ist die
+    // Bau-Nummer, unter der der Voxel-Faden das Netz hält, `netz` das Netz einer Bahn des Satzes, das zu ihm reist; `zid` die
+    // Nummer seiner Zellen (das Wasser-Blatt), `teil` die eigene Naht gegen seinen Ring (`bodenSelbst`), `kern` der Kern des Fadens.
+    _chunkMeshAntwort(msg, kern) {
+        if (msg.empty) return { empty: true, lod: msg.lod | 0, vonPlatte: !!msg.vonPlatte, kern };
+        const F = (a) => new Float32Array(a);
+        const karte = (h, g, z) => ({ hoehe: F(h), gruen: new Uint8Array(g), zellen: new Int16Array(z) });
+        return {
+            empty: false,
+            lod: msg.lod | 0,
+            positions: F(msg.positions),
+            stufeZiel: msg.stufeZiel ? F(msg.stufeZiel) : null,
+            morphZiel: F(msg.morphZiel),
+            normalZiel: F(msg.normalZiel),
+            farbeZiel: F(msg.farbeZiel),
+            normals: F(msg.normals),
+            indices: new Uint32Array(msg.indices),
+            colors: F(msg.colors),
+            himmel: F(msg.himmel), // der Stoff (K17-2): Himmels-Sicht und Schutt je Vertex, die Feuchte des Mooses je Netz
+            schutt: F(msg.schutt),
+            felsFeuchte: msg.felsFeuchte,
+            mulde: F(msg.mulde), // wetter.K2, gelaende-core `muldeEcken`
+            zunge: F(msg.zunge), // gelaende-core `schneeZunge`, `aZunge`
+            moos: F(msg.moos), // gelaende-core `felsStoff` moosW, `aMoos`
+            karte:
+                msg.karteHoehe === undefined
+                    ? undefined
+                    : msg.karteHoehe && karte(msg.karteHoehe, msg.karteGruen, msg.karteZellen),
+            karteZiel: msg.zielHoehe ? karte(msg.zielHoehe, msg.zielGruen, msg.zielZellen) : null,
+            bid: msg.bid,
+            netz: msg.netz || null,
+            naht: msg.naht,
+            satz: msg.satz,
+            teil: msg.teil || null,
+            waterCells: new Uint8Array(msg.waterCells),
+            zid: msg.zid || null,
+            vonPlatte: !!msg.vonPlatte, // ein Treffer der Platte des Fadens (der Warm-Start)
+            kern,
+            // der Höhlen-Graph (Welle 7): je Dreieck die Zelle seiner Luft + Zellen · Seiten · Portale
+            hoehle: msg.hTri
+                ? {
+                      tri: new Int32Array(msg.hTri),
+                      n: msg.hN | 0,
+                      knoten: F(msg.hKnoten),
+                      muend: F(msg.hMuend),
+                      seiten: F(msg.hSeiten),
+                      kanten: F(msg.hKanten),
+                      rand: new Int32Array(msg.hRand),
+                  }
+                : null,
+        };
     }
 
     // DAS SPIEGEL-FELD off-thread (D10): ein Rechteck der Welt-Zellen (`auftrag`: i0, j0, w, h, texel, bezug, wasserFarbe,
@@ -690,6 +730,7 @@ class AnazhRealm_gelaende_chunks {
         const voxel = this.state.voxelWorker || this._bodenFaden || this._getVoxelWorker();
         if (!voxel) return null;
         const worker = new Worker(this._quelleStand().url, { name });
+        worker.kern = this._quelleStand().url;
         f = { worker, pending: new Map(), next: 1, geboren: performance.now(), quittiert: null };
         const NAME = name.toUpperCase();
         const Name = name[0].toUpperCase() + name.slice(1);
@@ -1255,6 +1296,15 @@ class AnazhRealm_gelaende_chunks {
                     return;
                 }
                 this.state.voxelMeshGenAtRequest.delete(cacheKey);
+                const vw = this.state.voxelWorker;
+                const riss = AnazhRealm.bodenKachelKernHaelt(meshData.kern, [vw && vw.kern, this._quelleStand().url]);
+                if (riss) {
+                    this._bruchMelden(
+                        `Bruch Boden-Satz: Kachel ${cacheKey} — ${riss} (Schwelle 0 Kacheln eines alten Kerns, Satz 8) · Täter stamm/gelaende-chunks.js _voxelWorkerComputeChunkMesh`
+                    );
+                    this._bodenFrei(meshData);
+                    return;
+                }
                 if (!this.state.voxelMeshCache) this.state.voxelMeshCache = new Map();
                 this.state.voxelMeshCache.set(cacheKey, meshData);
                 if (meshData.vonPlatte) {
@@ -1368,7 +1418,7 @@ class AnazhRealm_gelaende_chunks {
             const oy = base - lod0Cfg.floorDrop;
             const fest = [];
             this._stampArchitectureSolidCellsInto(waterCells, ox, oy, oz, 0, fest);
-            zellenId = (!meshData.altFaden && meshData.zid) || null;
+            zellenId = (!meshData.netz && meshData.zid) || null;
             if (fest.length) zellenFest = new Int32Array(fest);
         }
         // die Karte liest die FERTIGE Farbe (nach dem Stein unter Fels), wie der synchrone Bau — vorher die rohe des
@@ -1384,7 +1434,7 @@ class AnazhRealm_gelaende_chunks {
         // Teil-Morph und die Karte lesen), die Vorlage seines Bereichs im Satz (`satzVorlage`) und den Geomorph seiner eigenen
         // Naht gegen den Ring, wie der Faden ihn kennt (`teil`, der Einbau legt ihn an). Fail-closed: ein Faden ohne sie (eine alte
         // Platte, ein fremder Faden) bricht laut — der Haupt-Faden rechnet sie nie nach.
-        if (!(meshData.bid > 0) || !meshData.naht || !meshData.satz)
+        if (!(meshData.bid > 0 || meshData.netz) || !meshData.naht || !meshData.satz)
             throw new Error(
                 `_buildVoxelChunkDataFromWorkerMesh(${cx},${cz}): der Worker liefert keine Naht (Bau-Nummer, Satz)`
             );
@@ -1395,7 +1445,8 @@ class AnazhRealm_gelaende_chunks {
             lage: null,
             ziel: null,
         });
-        geom.userData.bid = meshData.altFaden ? 0 : meshData.bid; // 0: das Netz reist ganz zum neuen Faden (`_bodenEin`)
+        geom.userData.bid = meshData.netz ? 0 : meshData.bid; // 0: das Netz einer Bahn des Satzes reist zum Faden des Rings (`_bodenEin`)
+        if (meshData.netz) geom.userData.netzFremd = meshData.netz;
         geom.userData.satzVorlage = Object.assign(meshData.satz, { nur: naht.rand });
         naht.lage = karte && Object.assign(karte, { ref: meshData.positions });
         // die Karte der Ziele (`_bodenStufeMisch`): ihre Lage ist das Morph-Ziel, das der Faden lieferte (der Satz trägt danach
@@ -2043,6 +2094,19 @@ class AnazhRealm_gelaende_chunks {
             gm: U && U.geomorph ? U.geomorph.value : At && Number.isFinite(At.geomorph) ? At.geomorph : 1,
         };
         const transfer = [];
+        if (u.netzFremd && !u.netzImFaden) {
+            // das Netz einer Bahn des Satzes (A16b): seine Kopien kamen aus ihrem Faden, sie reisen per Transfer weiter
+            u.netzImFaden = true;
+            if (!u.bid) u.bid = -(this._bodenNetzNr = (this._bodenNetzNr | 0) + 1);
+            const sammle = (o) => {
+                if (!o || typeof o !== "object") return;
+                if (ArrayBuffer.isView(o)) {
+                    if (!transfer.includes(o.buffer)) transfer.push(o.buffer);
+                } else for (const v of Object.values(o)) sammle(v);
+            };
+            sammle((msg.netz = u.netzFremd));
+            u.netzFremd = null;
+        }
         if (!(u.bid > 0) && !u.netzImFaden) {
             u.netzImFaden = true;
             if (!u.bid) u.bid = -(this._bodenNetzNr = (this._bodenNetzNr | 0) + 1);
@@ -3889,6 +3953,25 @@ _stammZonen(AnazhRealm, [AnazhRealm_gelaende_chunks]);
 // Eintrags-Deckel des Chunk-Mesh-Stores "anazhChunkMesh" (grobes Überlauf-Ventil der Platte im voxel-worker, `platteLege`,
 // kein LRU): LOD-0-Chunk ≈ 0.2–0.6 MB → ~600 Einträge halten den Store unter wenigen hundert MB.
 AnazhRealm.CHUNK_IDB_MAX = 600;
+// Die Bahnen des Bodens (`bodenBahnen`, gelaende-core `bodenBahnenVon`): die Kerne des Geräts weniger zwei, gedeckelt am Speicher
+// je Faden mit geladenem Kern (OMEN 15.12. gemessen, die Radeon hat 4,6 GB frei).
+AnazhRealm.BODEN_BAHNEN = __gelaendeCore.bodenBahnenVon(
+    (typeof navigator !== "undefined" && navigator.hardwareConcurrency) | 0,
+    6
+);
+// Der Nerv des Satzes (Satz 8): eine Kachel, deren Kern keiner der Kerne von jetzt ist (die Quelle von jetzt, der Faden des
+// Rings — im Tausch beide, bis der neue Voxel-Faden quittiert), wird nie eingebaut → Riss oder null
+AnazhRealm.bodenKachelKernHaelt = function (kernDerKachel, kerneJetzt) {
+    const jetzt = (kerneJetzt || []).filter(Boolean);
+    if (!kernDerKachel || !jetzt.length || jetzt.includes(kernDerKachel)) return null;
+    return "die Kachel trägt den Kern " + kernDerKachel + ", die Welt rechnet " + jetzt.join(" · ");
+};
+AnazhRealm._bodenKachelKernSelbsttest = function () {
+    const f = [];
+    if (!AnazhRealm.bodenKachelKernHaelt("blob:a", ["blob:b", "blob:c"])) f.push("der Nerv schweigt bei altem Kern");
+    if (AnazhRealm.bodenKachelKernHaelt("blob:a", ["blob:b", "blob:a"])) f.push("der Nerv feuert beim Kern von jetzt");
+    return f;
+};
 // Die FORM des rohen Worker-Replys im Store (ein Teil des Stempels, `_chunkPlatte`): ändert sich, was der Worker liefert,
 // liest kein Boot die alte Form — seit Welle 7 trägt er den Höhlen-Graph (`hTri` · `hKnoten` · `hSeiten` · `hKanten`); seit
 // Welle L liegt das Fluss-Bett auf dem Spiegel (`_hydrosphereCarveAt`): ein alter Chunk trüge den alten Kanal; und die

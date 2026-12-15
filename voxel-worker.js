@@ -1312,12 +1312,15 @@ function chunkPost(msg, a) {
     if (!a && msg.platte) platteLege(msg.platte, antwort);
     // der Faden hält das Netz (`bodenHalten`) und morpht seine eigene Naht gleich mit dem Bau (`bodenSelbst`): der Main legt
     // sie mit dem Einbau an, im selben Takt wie das Netz
-    if (!antwort.empty) {
+    // eine Bahn des Satzes (A16b, `fremd`) hält nichts: der Ring lebt im Voxel-Faden, das Netz reist mit der Kachel (`netz`),
+    // ohne Zellen-Nummer (das Wasser-Blatt nimmt die Zellen der Antwort) und ohne eigene Naht (sie entsteht beim Eintritt)
+    if (!antwort.empty && msg.fremd) antwort.netz = bodenStoff(antwort, msg.cx, msg.cz, msg.lod | 0);
+    else if (!antwort.empty) {
         antwort.bid = bodenHalten(antwort, msg.cx, msg.cz, msg.lod | 0);
         antwort.teil = bodenSelbst(boeden.get(antwort.bid));
     }
     const transfer = puffer(antwort);
-    if (antwort.waterCells && antwort.waterCells.byteLength) {
+    if (!msg.fremd && antwort.waterCells && antwort.waterCells.byteLength) {
         antwort.zid = ++zellenNr;
         const k = msg.cx + "," + msg.cz;
         const l = (zellen.get(k) || []).concat({
@@ -1364,13 +1367,13 @@ const BODEN_OHNE_RING = 64;
 let bodenNr = 0;
 const kopieF = (b) => new Float32Array(b.slice(0));
 
-// Das Netz eines Replys in den Halt des Fadens (Kopien: die Puffer des Replys gehen per Transfer an den Main) → seine `bid`
-function bodenHalten(a, cx, cz, lod) {
+// Der Stoff des Netzes eines Replys (Kopien: die Puffer des Replys gehen per Transfer an den Main) — der Halt dieses Fadens
+// (`bodenHalten`) oder, rechnet ihn eine Bahn des Satzes (A16b, `msg.fremd`), die Reise zum Faden des Rings (`bodenEin`)
+function bodenStoff(a, cx, cz, lod) {
     const P = kopieF(a.positions);
     const N = a.naht;
     const kopieI = (x) => x.slice();
-    const r = bodenNetz({
-        bid: ++bodenNr,
+    const r = {
         cx,
         cz,
         lod,
@@ -1410,8 +1413,13 @@ function bodenHalten(a, cx, cz, lod) {
             seite: N.seite.map(kopieI),
             seiteV: N.seiteV.slice(),
         },
-    });
+    };
     if (r.ziel) r.ziel.ref = r.basis; // die Lage der Ziel-Karte: das Morph-Ziel des Baus (unveränderlich, wie `basis`)
+    return r;
+}
+// Das Netz eines Replys in den Halt des Fadens → seine `bid`
+function bodenHalten(a, cx, cz, lod) {
+    const r = bodenNetz(Object.assign(bodenStoff(a, cx, cz, lod), { bid: ++bodenNr }));
     bodenOhneRing.set(r.bid, true);
     if (bodenOhneRing.size > BODEN_OHNE_RING) {
         const alt = bodenOhneRing.keys().next().value;
