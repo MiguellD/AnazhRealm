@@ -1634,22 +1634,10 @@ class AnazhRealm_siedlung_bauten {
             if (studio) return studio;
         }
         const group = this._buildArchMeshMerged(bp);
-        const merged = !!(group.userData && group.userData.archMerged);
         group.traverse((node) => {
-            if (node.material) {
-                if (merged) {
-                    // geteiltes Material → GECACHTER transparenter Klon (kein Leck in die platzierte Struktur).
-                    node.material = this._ghostMaterialFor(node.material);
-                } else {
-                    // Fallback-Pfad: die Per-Teil-Materialien sind FRISCH (nicht geteilt) → Mutation sicher; der Alpha-
-                    // Test skaliert mit der Deckkraft wie im Klon (`_ghostMaterialFor`).
-                    node.material.transparent = true;
-                    node.material.opacity = 0.4;
-                    node.material.alphaTest =
-                        (Number.isFinite(node.material.alphaTest) ? node.material.alphaTest : 0) * 0.4;
-                    node.material.depthWrite = false;
-                }
-            }
+            // jeder Stoff ist geteilt (beide Pfade holen ihn aus `_sharedFoliageMaterial`) → GECACHTER transparenter
+            // Klon, nie Mutation (kein Leck in die platzierte Struktur).
+            if (node.material) node.material = this._ghostMaterialFor(node.material);
             if (node.castShadow !== undefined) node.castShadow = false;
         });
         return group;
@@ -2243,6 +2231,17 @@ class AnazhRealm_siedlung_bauten {
             this.state._foliageMatCache.set(sig, mat);
         }
         return mat;
+    }
+
+    // Der EIGENE Stoff eines Teils, das umgefärbt wird (Auswahl, Phantom, Wesen-Tönung): ein geteilter Stoff wird EINMAL
+    // geklont, danach gehört der Klon dem Mesh — der geteilte bleibt unberührt (sonst färbt sich jedes Teil mit).
+    _eigenerStoff(mesh) {
+        const m = mesh && mesh.material;
+        if (!m || Array.isArray(m) || !m.userData || !m.userData.sharedFoliage) return m;
+        const eigen = m.clone();
+        eigen.userData = { ...m.userData, sharedFoliage: false, eigenerStoff: true };
+        mesh.material = eigen;
+        return eigen;
     }
 
     // Trägt das Backend Bündel? Nur das WebGPU-Backend implementiert die Bundle-API (beginBundle/finishBundle/addBundle) —

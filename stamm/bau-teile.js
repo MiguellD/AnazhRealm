@@ -2307,9 +2307,11 @@ class AnazhRealm_bau_teile {
                 matOpts.transparent = true;
                 matOpts.opacity = part.opacity;
             }
-            // Architektur-Part-Material über den EINEN Helfer _buildToonNodeMaterial (immer PBR: roughness/
-            // metalness aus den Tags).
-            const mat = this._buildToonNodeMaterial(matOpts);
+            // Architektur-Part-Material aus dem EINEN Stoff-Gedächtnis (`_sharedFoliageMaterial`, Schlüssel = die Eingabe,
+            // Name = Schlüssel): gleiche Eingabe → dasselbe Objekt, dieselbe Pipeline (A143b: Mühle 41 Teile → 41 Stoffe).
+            // Wer EINEN Teil umfärbt, holt sich vorher `_eigenerStoff` (nie den geteilten mutieren).
+            const mat = this._sharedFoliageMaterial(matOpts);
+            if (!mat.name) mat.name = "werk:" + JSON.stringify(matOpts); // Name = Schlüssel des Gedächtnisses
             materials.push(mat);
             const mesh = new THREE.Mesh(geom, mat);
             const pos = part.position || { x: 0, y: 0, z: 0 };

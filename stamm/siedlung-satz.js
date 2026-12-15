@@ -1098,7 +1098,7 @@ class AnazhRealm_siedlung_satz {
                     mat.needsUpdate = true;
                 }
             } else if (!mat.vertexColors) {
-                mat.vertexColors = true; // der Teil-Stoff ist sein eigener (`_buildFromBlueprint`); r184 liest Farbe × Ecke
+                mat.vertexColors = true; // der geteilte Teil-Stoff (`_buildFromBlueprint`); r184 liest Farbe × Ecke, ein Teil ohne Ecke liest Weiß
                 mat.needsUpdate = true;
             }
         });

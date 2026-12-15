@@ -1126,10 +1126,12 @@ class AnazhRealm_werkstatt_vorschau {
                             this._queueDispose(obj.geometry);
                         // DAS NEUE KLEID — die Skelett-Vorschau nutzt die GETEILTEN Welt-Materialien
                         // (_sharedFoliageMaterial); die dürfen NIE disposed werden (sonst bricht die
-                        // Welt-Krone). Nur eigene Part-Materialien freigeben.
+                        // Welt-Krone). Nur eigene Part-Materialien freigeben — die Bauplan-Teile holen ihren Stoff
+                        // ebenfalls aus dem Gedächtnis (`userData.sharedFoliage`), nur ein `_eigenerStoff`-Klon geht.
                         if (obj.material && !(obj.userData && obj.userData.sharedMat)) {
-                            if (Array.isArray(obj.material)) obj.material.forEach((m) => this._queueDispose(m));
-                            else this._queueDispose(obj.material);
+                            const frei = (m) => !(m && m.userData && m.userData.sharedFoliage) && this._queueDispose(m);
+                            if (Array.isArray(obj.material)) obj.material.forEach(frei);
+                            else frei(obj.material);
                         }
                     }
                 });
@@ -1464,6 +1466,10 @@ class AnazhRealm_werkstatt_vorschau {
             const orig = p.origColors.get(mesh);
             if (typeof orig !== "number") continue;
             if (!mesh.material || !mesh.material.color) continue;
+            const getoent = idx === selIdx || (floatSet && floatSet.has(idx));
+            // der geteilte Stoff trägt schon die Original-Farbe; getönt wird nur ein eigener Klon (`_eigenerStoff`)
+            if (!getoent && mesh.material.userData && mesh.material.userData.sharedFoliage) continue;
+            if (getoent) this._eigenerStoff(mesh);
             if (idx === selIdx) {
                 const r1 = (orig >> 16) & 0xff;
                 const g1 = (orig >> 8) & 0xff;

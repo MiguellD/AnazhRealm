@@ -664,6 +664,7 @@ class AnazhRealm_werkstatt_bauen {
         const tb = targetColor & 0xff;
         phantom.traverse((node) => {
             if (node.material && node.material.color && !node.material.colorNode) {
+                this._eigenerStoff(node); // der Bauplan-Stoff ist geteilt — getönt wird der eigene Klon
                 if (node.userData._origColor === undefined) {
                     node.userData._origColor = node.material.color.getHex();
                 }

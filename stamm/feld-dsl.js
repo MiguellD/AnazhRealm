@@ -1958,7 +1958,7 @@ class AnazhRealm_feld_dsl {
                     } else if (typeof cr.traverse === "function") {
                         cr.traverse((node) => {
                             if (node.isMesh && node.material && node.material.color) {
-                                node.material.color.copy(tint);
+                                this._eigenerStoff(node).color.copy(tint); // nie den geteilten Bauplan-Stoff tönen
                             }
                         });
                     }
