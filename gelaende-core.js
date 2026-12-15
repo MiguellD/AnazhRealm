@@ -9106,6 +9106,9 @@
         winkel: 2.39996, // rad, der Goldene Winkel der Blattstellung
         sorten: 7,
         zelle: 0.3,
+        // der Durchlass des einschichtigen Blättchens (`moosDurchlass`): Rücken tau, Vorwärts-Keule vor × (V·−L)^n × (saum + Rücken)
+        // — gegen das Laub (LAUB_LICHT: Keule 0,7 × 4,5 nur am Rücken) trägt die Spitze den Saum auch seitlich zur Sonne (der Entwurf)
+        durchlass: Object.freeze({ tau: 1.1, vor: 2.6, n: 7, saum: 0.3 }),
         // das Nahfeld der Welt: im Kreis nahM (m) um das Auge trägt eine Ecke mit Normale ≥ steile ein Polster mit der Dichte der
         // Decke (`moosPolsterDichte`: dieselbe Rampe, die die Fuge schließt), höchstens triebeNah Triebe (≈ 650 Dreiecke je Trieb:
         // 1 M Dreiecke in 7 Aufrufen); nahM folgt dem Schirm — ein Trieb von 3,6 cm deckt bei 4 m und 935 px Brennweite ≈ 8 px
@@ -9971,6 +9974,14 @@
         if (!(q >= 0.5 && q <= 6)) return "Durchlicht/Albedo im Gruen " + q.toFixed(2) + " ausser 0,5 … 6";
         if (!(s[4] > s[3] && s[4] > s[5])) return "Durchlicht der Spitze nicht gruen (" + s.slice(3, 6).map((x) => x.toFixed(3)).join(" ") + ")"; // prettier-ignore
         return null;
+    }
+    // (rein) DER DURCHLASS DES MOOS-BLÄTTCHENS über einer Algebra (wie `laubDurchlass`, nl = N·L der gesehenen Seite, vl = V·(−L)):
+    // das Blättchen ist EINE Zellschicht (Jacquemoud & Baret 1990, PROSPECT N = 1; Laub N 1,5–2,5) — es streut kaum, die Vorwärts-
+    // Keule trägt auch ohne Rücken-Licht (`saum`: die durchleuchtete Spitze im Gegenlicht). Rückgabe: der Faktor auf Licht × Durchlicht
+    function moosDurchlass(A, nl, vl, K = MOOS_TRIEB.durchlass) {
+        const hinten = A.max(A.mul(nl, A.k(-1)), A.k(0));
+        const vor = A.pow(A.max(vl, A.k(0.0001)), A.k(K.n));
+        return A.add(A.mul(A.k(K.tau), hinten), A.mul(A.mul(A.k(K.vor), vor), A.add(A.k(K.saum), hinten)));
     }
     // (rein) eine Röhre um die Punkte pts (cm) wie im Entwurf: Tangente aus der Mitten-Differenz, die Normale nachgeführt, je Ring
     // `seiten` Ecken mit Radius rad(t, a) und Farbe farbe(t, a); ecke(x, y, z, rgb) legt eine Ecke, I die Dreiecke
@@ -18358,6 +18369,7 @@
         moosTriebFarbe: moosTriebFarbe,
         moosStoff: moosStoff,
         moosDurchHaelt: moosDurchHaelt,
+        moosDurchlass: moosDurchlass,
         moosTriebGeometrie: moosTriebGeometrie,
         moosPolster: moosPolster,
         MOOS_KUPPEL: MOOS_KUPPEL,

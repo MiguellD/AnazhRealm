@@ -74,7 +74,7 @@ class AnazhRealm_stoff_instanz {
                       ? T.select(T.attribute("uv", "vec2").x.greaterThanEqual(ab), T.float(1), T.float(0))
                       : T.float(0),
                 narbe || null,
-                art === "durch" ? T.attribute("durch", "vec4").xyz : null
+                art === "durch" ? T.attribute("durch", "vec4") : null
             );
             // DIE WACHE DER REIHEN (w27-karte-nadel): je Programm-Bau der Karte liest jeder Leser „karteNadel" und „karteJahr" aus
             // EINEM Knoten (`_karteNadel`) — zwei Knoten eines Namens sind zwei Deklarationen im WGSL, und die Pipeline sagt ab
@@ -118,7 +118,25 @@ class AnazhRealm_stoff_instanz {
                 super();
                 this.nadel = nadel;
                 this.narbe = narbe;
-                this.durch = durch;
+                // `durch` je Ecke (vec4, gelaende-core `moosStoff`): xyz das Durchlicht, w der Rest-Himmel occ/kd — die Farbe der Ecke
+                // trägt die Dämpfung der Sonne kd, der Himmel des Polsters dämpft nur um occ (der Entwurf: Hemisphäre × occ)
+                this.durch = durch ? durch.xyz : null;
+                this.himmel = durch ? durch.w : null;
+            }
+            // DER HIMMEL AM DÜNNEN BLATT (nur mit `durch`): r184 trägt den Himmel der Umgebung als `iblIrradiance` (der Diffus-Anteil
+            // fließt in `indirectSpecular`, `irradiance` bleibt ohne Hemisphären-Licht 0) — er dämpft um den Rest-Himmel, und der Himmel
+            // HINTER dem Blättchen (die Umgebung an −n, Stufe 1 = Bestrahlung) fällt mit dem Durchlicht des Kerns hindurch: L = τ·E(−n)/π
+            // (Jacquemoud & Baret 1990, PROSPECT N = 1: das einschichtige Blatt lässt im Grün ≈ so viel durch, wie es zurückwirft)
+            indirect(builder) {
+                const env = this.himmel && builder.environmentNode;
+                if (env) {
+                    const c = builder.context;
+                    c.iblIrradiance.mulAssign(this.himmel);
+                    const q = env.isTextureNode ? T.pmremTexture(env.value) : env;
+                    const hinten = q.context({ getUV: () => T.normalWorld.negate(), getTextureLevel: () => T.float(1) });
+                    c.reflectedLight.indirectDiffuse.addAssign(hinten.mul(this.durch).mul(this.himmel));
+                }
+                super.indirect(builder);
             }
             direct(e, builder) {
                 const L = e.lightDirection;
@@ -135,7 +153,12 @@ class AnazhRealm_stoff_instanz {
                       })
                     : e;
                 super.direct(ein, builder);
-                const f = durchlass(A, T.normalView.dot(L), T.positionViewDirection.dot(L).negate(), this.nadel);
+                // das einschichtige Moos-Blättchen (`durch`) trägt den Durchlass seiner Sorte (gelaende-core `moosDurchlass`), das Laub den geteilten
+                const nl = T.normalView.dot(L),
+                    vl = T.positionViewDirection.dot(L).negate();
+                const f = this.durch
+                    ? globalThis.__gelaendeCore.moosDurchlass(A, nl, vl)
+                    : durchlass(A, nl, vl, this.nadel);
                 // die Farbe des Durchlasses: die Albedo × tau, oder je Ecke das Durchlicht des Kerns (Moos: `moosTriebFarbe`)
                 ein.reflectedLight.directDiffuse.addAssign(
                     ein.lightColor
