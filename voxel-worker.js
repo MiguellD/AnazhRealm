@@ -266,8 +266,18 @@ function nachricht(e) {
             // Footprints), liest der Faden ihn zuerst von der Platte und legt jeden frischen Bau dort ab — der Haupt-Faden
             // klont nie mehr einen Reply in die IndexedDB oder aus ihr. Die Flut-Saat der Nachbarn (Main `_flutSaat`, null
             // ohne Carve im 3×3) reist als Daten mit dem Auftrag.
-            if (msg.platte) plattePost(msg);
-            else chunkPost(msg, null);
+            // DER BAU STEHT IM STAND SEINES SCHLÜSSELS (A16b-platte): der Main schneidet den Schlüssel aus dem Stand, den er bis
+            // zum Auftrag sandte — der Faden trägt an dieser Stelle der Reihe genau ihn. Das Lesen der Platte HÄLT die Reihe bis
+            // zum Bau (wie der Gau): bis hier liefen die Zustands-Nachrichten dahinter (Erdbau eines Orts, Pegel, Regionen)
+            // während des IndexedDB-Wegs, und der Bau unter dem NEUEN Stand lag unter dem ALTEN Schlüssel (am Moos-Fleck −128/222
+            // las der nächste Boot einen Bach ohne den Grund des Dorfs)
+            if (msg.platte) {
+                reiheHaelt = true;
+                plattePost(msg, reiheNr).then(() => {
+                    reiheHaelt = false;
+                    if (reihe.length) reiheTakt.port2.postMessage(0);
+                });
+            } else chunkPost(msg, null);
         } else if (msg.type === "boden-ein") {
             // DER EINTRITT EINES NETZES (w4-b-boden2): der Geomorph seiner Naht und der Nachbarn, die es lesen (`bodenEin`)
             bodenEin(msg);
@@ -1306,10 +1316,14 @@ let zellenNr = 0;
 
 // Der Reply an den Main, die Puffer per Transfer: die Zellen behält der Faden als Kopie (`zellen`), die Platte bekommt den
 // Reply VOR dem Transfer (ihr Put klont hier im Faden).
-function chunkPost(msg, a) {
+function chunkPost(msg, a, an) {
     const antwort =
         a || chunkAntwort(buildChunkMesh(msg.cx, msg.cz, msg.lod, msg.saat || null), msg.lod, msg.cx, msg.cz);
-    if (!a && msg.platte) platteLege(msg.platte, antwort);
+    if (!a && msg.platte) {
+        const nerv = platteStandHaelt(an, reiheNr);
+        if (nerv) self.postMessage({ type: "error", op: "platte", message: nerv + " · " + msg.platte });
+        else platteLege(msg.platte, antwort);
+    }
     // der Faden hält das Netz (`bodenHalten`) und morpht seine eigene Naht gleich mit dem Bau (`bodenSelbst`): der Main legt
     // sie mit dem Einbau an, im selben Takt wie das Netz
     if (!antwort.empty) {
@@ -1598,8 +1612,11 @@ const platte = { auf: null, db: null, stempel: null, tot: false, zahl: 0, von: n
 function platteAuf() {
     const P = state.platte;
     if (!P || !P.an || platte.tot || !self.indexedDB) return Promise.resolve(null);
+    // die FORM des Fadens im Stempel (A16b-platte): die Einträge vor der haltenden Reihe (`platteStandHaelt`) trugen ein Netz
+    // unter fremdem Stand bei gleichem Gesetz — der Stempel ändert sich mit der Form, die Platte fällt EINMAL ganz
+    const recht = (s) => s && s + "|stand";
     if (platte.von !== P || platte.gesetz !== QUELLE.gesetz)
-        [platte.von, platte.gesetz, platte.recht] = [P, QUELLE.gesetz, G.platteStempel(QUELLE.gesetz, state)];
+        [platte.von, platte.gesetz, platte.recht] = [P, QUELLE.gesetz, recht(G.platteStempel(QUELLE.gesetz, state))];
     const stempel = platte.recht;
     if (!stempel) return Promise.resolve(null);
     if (platte.auf && platte.stempel === stempel) return platte.auf;
@@ -1631,8 +1648,18 @@ function platteAuf() {
     });
     return platte.auf;
 }
-function plattePost(msg) {
-    platteAuf()
+// DER NERV DES STANDS (A16b-platte): ein Bau, der auf die Platte geht, rechnet im Stand seines Auftrags — zwischen der Ankunft
+// (die Nummer der Reihe `an`, vor ihrem eigenen Schritt) und dem Bau lief kein anderer Auftrag (`bau` = an + 1). Sonst ist der
+// Eintrag ein Netz unter fremdem Stand: er geht nicht auf die Platte, der Nerv nennt beide Nummern (Satz 8: ein Gedächtnis
+// ist nie falsch; Gray & Reuter 1993, Kap. 7: die Lesung gilt nur im Stand, unter dem ihr Schlüssel gebildet wurde)
+function platteStandHaelt(an, bau) {
+    if (bau === an + 1) return null;
+    return "PLATTE: der Bau rechnete nach Auftrag " + an + " erst bei Reihe " + bau + " — " + (bau - an - 1) + " Aufträge liefen dazwischen, sein Stand ist nicht der seines Schlüssels (Täter: voxel-worker plattePost, die Reihe hielt nicht)"; // prettier-ignore
+}
+if (platteStandHaelt(4, 5) || !platteStandHaelt(4, 7))
+    throw new Error("voxel-worker: der Nerv des Platten-Stands schweigt beim Bruch oder feuert ohne ihn");
+function plattePost(msg, an) {
+    return platteAuf()
         .then(
             (db) =>
                 db &&
@@ -1665,7 +1692,7 @@ function plattePost(msg) {
             )
                 p = null;
             if (p) p.vonPlatte = true;
-            chunkPost(msg, p || null);
+            chunkPost(msg, p || null, an);
         })
         .catch((err) =>
             self.postMessage({ type: "error", op: "chunk-mesh", requestId: msg.requestId, message: String(err) })
