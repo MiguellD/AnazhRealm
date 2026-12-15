@@ -2727,10 +2727,8 @@ function rezeptGesetze(ordner, code, fn) {
         vorige = zellen;
         if (inTafel) reihen.push(/^\d+$/.test(zellen[0]) ? [zellen[0], zellen[1] || "", zellen[2] || ""] : [String(reihen.length + 1), zellen[0], zellen[1] || ""]);
     }
-    for (const r of reihen) {
-        const m = [null, ...r];
-        const namen = [...m[3].matchAll(/`([^`]+)`/g)].flatMap((x) => x[1].split(/[\s,·]+/)).filter((w) => /^[A-Za-z_$][\w$]*$/.test(w));
-        const bind = namen.map((n) => {
+    const binde = (text) =>
+        [...new Set([...String(text).matchAll(/`([^`]+)`/g)].flatMap((x) => x[1].split(/[\s,·/+()]+/)).filter((w) => /^[A-Za-z_$][\w$]*$/.test(w)))].map((n) => {
             const f = fn.find((x) => x.name === n);
             if (f) return n + " Z." + f.zeile + (f.rein ? " rein" : " unrein (" + f.grund + ")");
             const g = zeilen.findIndex((z) => new RegExp("\\b(?:float|vec[234]|mat[34]|void|bool|int)\\s+" + n + "\\s*\\(").test(z));
@@ -2738,15 +2736,48 @@ function rezeptGesetze(ordner, code, fn) {
             const i = zeilen.findIndex((z) => new RegExp("\\b(?:const|let|var)\\s+" + n + "\\b").test(z));
             return i < 0 ? n + " fehlt" : n + " Z." + (i + 1) + (/^(VS|FS|CS)_/.test(n) ? " Shader" : " Wert");
         });
-        gesetze.push({ nr: +m[1], name: m[2].replace(/\*/g, "").split("·")[0].trim(), bind });
-    }
-    // ohne Tafel: die nummerierte Liste „n. **Name.** …" unter „Gesetze" — ihre Funktion nennt das Rezept nicht
-    if (!gesetze.length) {
-        const ab = md.search(/^#+[^\n]*Gesetz/im);
-        const teil = ab < 0 ? "" : md.slice(ab).split(/\n#+ /)[0];
-        for (const m of teil.matchAll(/^(\d+)\.\s+\*\*([^*]+)\*\*/gm)) gesetze.push({ nr: +m[1], name: m[2].replace(/\.$/, ""), bind: [] });
-    }
+    for (const [nr, name, funktion] of reihen) gesetze.push({ nr: +nr, name: name.replace(/\*/g, "").split("·")[0].trim(), bind: binde(funktion) });
+    // ohne Tafel: die gereihte Liste unter dem Gesetz-Kopf — jede Zeile bindet die Funktionen, die sie in `…` nennt
+    if (!gesetze.length) for (const r of rezeptListe(md)) gesetze.push({ nr: r.nr, name: r.name, bind: binde(r.text) });
+    gesetze.nerv = rezeptNerv(md, gesetze.length);
     return gesetze;
+}
+// (rein) DIE GEREIHTE LISTE DER GESETZE (platz8 15.12., A134; 11 von 20 Rezepten lasen 0 Gesetze, darunter zerfall mit neun unter
+// „**2 · Gesetze nach Bildanteil**“): der Kopf ist jede Form, die die Entwürfe schreiben — `## 2 Gesetze …`, `**2. Die Gesetze …**`,
+// `2. **Gesetze, gereiht …**` — und endet am nächsten Kopf derselben Form; jede Zeile `n. …` oder `- …` ist ein Gesetz, ihr Name das Fette
+// am Anfang oder der Text vor dem ersten Trenner (— · :) → [{ nr, name, text }]
+// — trägt das Rezept keinen Gesetz-Kopf, liest es die Kette (`2. **Die Kette …**` bei aufzug und motorrad: derive → build → Betrieb)
+function rezeptListe(md, wort = "Gesetz", mutante) {
+    const L = String(md || "").split(/\r?\n/);
+    const formen = (mutante === "kopf-blind" ? (f) => f.slice(0, 1) : (f) => f)([
+        [new RegExp(`^(#+)\\s.*${wort}`, "i"), (k) => new RegExp(`^#{1,${k[1].length}}\\s`)],
+        [new RegExp(`^\\*\\*[^*]*${wort}[^*]*\\*\\*`, "i"), () => /^\*\*\d/],
+        [new RegExp(`^\\d+\\.\\s+\\*\\*[^*]*${wort}[^*]*\\*\\*`, "i"), () => /^\d+\.\s+\*\*/],
+    ]);
+    let ab = -1;
+    let ende = null;
+    for (let i = 0; i < L.length && ab < 0; i++)
+        for (const [kopf, bis] of formen) {
+            const k = kopf.exec(L[i]);
+            if (k) (ab = i), (ende = bis(k));
+            if (k) break;
+        }
+    const aus = [];
+    for (let i = ab + 1; ab >= 0 && i < L.length && !ende.test(L[i]); i++) {
+        const m = /^\s{0,3}(?:(\d+)\.|[-*])\s+(.+)/.exec(L[i]);
+        if (!m) continue;
+        const t = m[2];
+        const fett = /^\*\*([^*]+)\*\*/.exec(t);
+        const name = (fett ? fett[1] : t.split(/\s+[—·]\s+|:\s/)[0]).replace(/`/g, "").replace(/[.:]+$/, "").trim().slice(0, 60);
+        aus.push({ nr: m[1] ? +m[1] : aus.length + 1, name, text: t });
+    }
+    return aus.length || wort !== "Gesetz" ? aus : rezeptListe(md, "Kette", mutante);
+}
+// (rein) DER NERV DES LESERS: las er 0 Gesetze, obwohl das Rezept ≥ 3 gereihte Zeilen mit `Funktion` trägt, ist der Leser blind, nicht
+// das Rezept (vorher 11 von 20 so) → die Meldung mit Ort und Zahl, sonst ""
+function rezeptNerv(md, n) {
+    const reihen = String(md || "").split(/\r?\n/).filter((z) => /^\s{0,3}(?:\d+\.|[-*])\s+.*`[A-Za-z_$][\w$]*`/.test(z)).length;
+    return n === 0 && reihen >= 3 ? "NERV rezept-blind: 0 Gesetze gelesen, " + reihen + " gereihte Zeilen mit `Funktion` im Rezept (Schwelle 3) · Täter rezeptListe (scripts/lib/entwurf-saug.cjs)" : "";
 }
 
 // DER GRIFF: Ordner → Lücken-Liste in EINEM Ruf
@@ -2816,7 +2847,7 @@ function bericht(r) {
     if (q.gesetze) {
         const geb = q.gesetze.filter((g) => g.bind.length && g.bind.every((b) => !/ fehlt$/.test(b)));
         const rein = q.gesetze.filter((g) => g.bind.length && g.bind.every((b) => / (rein|Wert|Shader)$/.test(b)));
-        if (!q.gesetze.length) o.push("  rezept.md: Gesetze 0 — LÜCKE: weder Gesetz-Tafel noch gereihte Liste, kein Gesetz ist an eine Funktion gebunden");
+        if (!q.gesetze.length) o.push("  rezept.md: Gesetze 0 — LÜCKE: weder Gesetz-Tafel noch gereihte Liste, kein Gesetz ist an eine Funktion gebunden" + (q.gesetze.nerv ? " · " + q.gesetze.nerv : ""));
         else o.push("  rezept.md: Gesetze " + q.gesetze.length + " · gebunden " + geb.length + " · rein " + rein.length);
         for (const g of q.gesetze) o.push("    " + String(g.nr).padStart(2) + " " + g.name.slice(0, 34).padEnd(34) + " " + (g.bind.length ? g.bind.join(" · ") : "ohne Funktions-Namen im Rezept"));
     } else o.push("  rezept.md fehlt — keine Gesetze zu binden");
@@ -4344,6 +4375,18 @@ function selbsttest() {
     const L = luecken(q, B);
     pruef("10 Leser, jeder mit Datei:Zeile", L.length === 10 && L.every((l) => /:\d+$/.test(l.leser)), L.filter((l) => !/:\d+$/.test(l.leser)).map((l) => l.leser).join(" | "));
     pruef("Nähe passt", L.find((l) => l.feld === "Nähe").zustand === "passt", L.find((l) => l.feld === "Nähe").zustand);
+    // die gereihte Liste in den Formen der Entwürfe (zerfall · sprache · dichte · aufzug); die Mutante „kopf-blind“ liest nur `## …`
+    const rz = {
+        zerfall: "**2 · Gesetze nach Bildanteil**\n\n1. `derive`/`leibPunkt`: die Lage\n2. `faul` — der Zerfall\n3. `knochen` · Knochen\n\n**3 · Formen**\n- `x` nicht",
+        sprache: "**2. Gesetze**\n1. **Selbstschwingung** — `synth`\n2. **Bernoulli** — `synth`\n**3. Formen**\n- `y`",
+        dichte: "2. **Gesetze, gereiht**\n   - **Packung** · `pack`\n   - **Druck** · `druck`\n3. **Formen**\n   - `z`",
+        aufzug: "1. **Ein Satz:** x\n2. **Die Kette:**\n   - `derive()` — Maße\n   - `planFahrt` / `planEval` — Fahrplan\n3. **Die Formen:** y",
+    };
+    const soll = { zerfall: "3 knochen", sprache: "2 Bernoulli", dichte: "2 Druck", aufzug: "2 planFahrt / planEval" };
+    const ist = (m) => Object.keys(rz).map((k) => { const r = rezeptListe(rz[k], "Gesetz", m); return r.length + " " + (r[r.length - 1] || {}).name; }); // prettier-ignore
+    pruef("Rezept-Liste liest alle vier Kopf-Formen (zerfall 3 · sprache 2 · dichte 2 · aufzug-Kette 2)", ist().join("|") === Object.values(soll).join("|"), ist().join("|"));
+    pruef("Mutante kopf-blind fällt (die Formen ohne `##` lesen 0)", ist("kopf-blind").join("|") !== Object.values(soll).join("|"), ist("kopf-blind").join("|"));
+    pruef("Nerv rezept-blind: feuert bei 0 aus drei gereihten Funktionen, still bei 3", !!rezeptNerv(rz.zerfall, 0) && !rezeptNerv(rz.zerfall, 3), rezeptNerv(rz.zerfall, 0));
     // A74 EIN allgemeiner Weg (das Blatt): der Block hat keinen eigenen Abgleich mehr, die Punkte stellt die PARAMETER-Tafel
     const zwP = (name) => (name === "hoehe" ? { f: (p) => p.r * 2, kname: "hoehe", wo: "probe" } : name === "derive" ? { f: (p) => ({ d: p.r * 3 }), kname: "derive", wo: "probe" } : null); // prettier-ignore
     const A = abgleichBlatt("probe-ohne-hand", 20, { quelle: roh, zwilling: zwP });
@@ -4812,7 +4855,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereLiveWahl, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereLaufGilt, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereLiveWahl, rezeptListe, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereLaufGilt, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
