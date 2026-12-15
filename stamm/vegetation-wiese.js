@@ -1913,6 +1913,9 @@ class AnazhRealm_vegetation_wiese {
             arten.some((A) => A.zeile.brand) && this._tatIndex().brand.length > 0
                 ? this._brandNarbeFn(this._brandZellen())
                 : null;
+        // DER ZÄHLNERV DER NARBE (phyto-wald SUKZESSION.zaehlHaelt): Fläche der Narbe (m ≥ ½), gesetzte Jungkiefern und liegende
+        // Stangen gegen ihr Gesetz — über die Kacheln gesammelt, bis 100 m² stehen
+        const zahl = narbe ? { fl: 0, jung: 0, jungSoll: 0, liegt: 0, liegtSoll: 0 } : null;
         for (let gj = tz * n; gj < tz * n + n; gj++) {
             for (let gi = tx * n; gi < tx * n + n; gi++) {
                 const x = (gi + 0.5) * Z;
@@ -1945,6 +1948,7 @@ class AnazhRealm_vegetation_wiese {
                 if (narbe) {
                     const nb = narbe(x, z);
                     if (nb && nb.baum) u.brand = SK.pionier(nb.baum, nb.m, nb.wald, SK.PIONIER_SOLL);
+                    if (nb && nb.m >= 0.5) zahl.fl += Z * Z;
                 }
                 // DAS LICHT AM GRUND (die Koralle): der Anteil des Lichts der Oberfläche in der Tiefe −ufer, e^(−Kd·z) mit der Dämpfung des
                 // Wassers am Ort (`_wasserMedium`: die Optik des EINEN Plankton-Gesetzes, der grüne Kanal trägt das PAR)
@@ -1973,16 +1977,13 @@ class AnazhRealm_vegetation_wiese {
                     const A = arten[a];
                     const gw = this._nahStreuBodenGewicht(core, A.zeile, u, uf, y);
                     // × der Wuchs des Orts (`klima`, oben): das Kraut die Krautschicht samt der Oase, das Totholz der Wald, der Stein 1
-                    const lam =
-                        A.zeile.dichte *
-                        Z *
-                        Z *
-                        0.01 *
-                        gw *
-                        last *
-                        klima[A.ernte === "kraut" ? 0 : A.ernte === "holz" ? 1 : 2] *
-                        // die Blume ist ein Bedecktsamer (w28-reise-ort): vor ihrer Zeit blüht nichts (`wuchs.laub`, die Heimat 1)
-                        (A.kind === "flower" ? WO.laub : 1);
+                    const kl = klima[A.ernte === "kraut" ? 0 : A.ernte === "holz" ? 1 : 2];
+                    // die Blume ist ein Bedecktsamer (w28-reise-ort): vor ihrer Zeit blüht nichts (`wuchs.laub`, die Heimat 1)
+                    const lam = A.zeile.dichte * Z * Z * 0.01 * gw * last * kl * (A.kind === "flower" ? WO.laub : 1);
+                    // das Soll des Zählnervs: die Schicht des Gesetzes am Ort, ohne den Leser (`gw`)
+                    if (A.zeile.brand && u.brand)
+                        zahl.jungSoll +=
+                            A.zeile.dichte * Z * Z * 0.01 * last * kl * Math.min(1, u.brand[A.zeile.brand] || 0);
                     if (!(lam > 0)) continue;
                     // der EINE Generator (Welle SAMEN: samen-core `mulberry32`), die Saat je (Zelle, Art)
                     const w = globalThis.__samenCore.mulberry32(
@@ -2015,7 +2016,8 @@ class AnazhRealm_vegetation_wiese {
                         // was brennt (die Kräuter, `ernte` kraut), wächst auf der Asche erst mit dem Busch der Sukzession
                         if (A.ernte === "kraut" && !this._streuNachBrand(px, pz, ordnung)) continue;
                         const it = { art: a, id: `${gi}|${gj}|${a}|${i}`, x: px, y: py, z: pz, rot, s, same, ordnung };
-                        this._naturSetzen(null, it, null, () => items.push(it)); // die EINE Natur-Wand: nie im Haus
+                        // die EINE Natur-Wand: nie im Haus
+                        this._naturSetzen(null, it, null, () => (items.push(it), A.zeile.brand && zahl.jung++));
                     }
                 }
             }
@@ -2034,6 +2036,8 @@ class AnazhRealm_vegetation_wiese {
                         const nb = narbe(d.x, d.z);
                         if (!nb || !(nb.m >= 0.5) || !nb.baum) continue;
                         const u = (k) => this._brandWurf(d.seed, k);
+                        // das Soll: der Wurf liegt mit 1 − stehend (ohne die rote Krone des ersten Jahrs, `brandBaum`)
+                        zahl.liegtSoll += (1 - nb.baum.stehend) * (nb.baum.rotNadel > 0.05 ? 0.975 : 1);
                         if (SK.brandBaum(nb.baum, u(1), u(2), u(3), nb.baum.flaeche).form !== "liegt") continue;
                         const L = SK.liegt(nb.baum, u(2), u(4));
                         const bruchL = SK.liegtHaelt(nb.baum, u(2), L);
@@ -2041,8 +2045,20 @@ class AnazhRealm_vegetation_wiese {
                         const py = this._bodenSichtAt(d.x, d.z);
                         if (!L || py === null) continue;
                         const it = { art: iT, id: `liegt|${d.seed >>> 0}`, x: d.x, y: py, z: d.z, rot: L.richtung, s: d.s, same: d.seed >>> 0, ordnung: u(5) }; // prettier-ignore
-                        this._naturSetzen(null, it, null, () => items.push(it));
+                        this._naturSetzen(null, it, null, () => (items.push(it), zahl.liegt++));
                     }
+        }
+        if (zahl && zahl.fl > 0) {
+            const S = this._narbeZaehl || (this._narbeZaehl = { fl: 0, jung: 0, jungSoll: 0, liegt: 0, liegtSoll: 0 });
+            for (const k in S) S[k] += zahl[k];
+            if (S.fl >= 100) {
+                const je = 100 / S.fl;
+                // der letzte Stand je 100 m² (ein Gedächtnis zum Lesen, wegwerfbar): Jungkiefern, liegende Stangen, ihr Soll
+                this._narbeZaehlLetzt = { fl: S.fl, jung: S.jung * je, jungSoll: S.jungSoll * je, liegt: S.liegt * je, liegtSoll: S.liegtSoll * je }; // prettier-ignore
+                const b = SK.zaehlHaelt(S.fl, S.jung, S.jungSoll, S.liegt, S.liegtSoll);
+                if (b) this._bruchMelden(`${b} · Täter stamm/vegetation-wiese.js _nahStreuKachel`);
+                this._narbeZaehl = null;
+            }
         }
         return { items, chunks, wasser: this._wasserKennungen(tx * K, tz * K, (tx + 1) * K, (tz + 1) * K) };
     }
@@ -3148,8 +3164,8 @@ class AnazhRealm_vegetation_wiese {
         const q = ([lo, hi], n = S.stufen) => Math.ceil(Math.min(1, Math.max(0, (s - lo) / (hi - lo))) * n) / n;
         const [J, brand] = [S.jugend.length, a.tat === "brand"];
         // Asche (die Albedo des Bodens, `_ascheMalen`) und Deckung (`busch`) folgen DEM GESETZ DER ZEIT SEIT DEM FEUER (phyto-wald
-        // SUKZESSION.zeit; Turner et al. 1997, Romme 1982: Kohle e^(−t/0,9), Horstgras 1 − e^(−(t/0,8)²)) in Achteln — t in Jahren
-        // im Wuchs des Orts (`_brandJahre`)
+        // SUKZESSION.zeit; Turner et al. 1997, Romme 1982: Kohle e^(−t/0,9), Horstgras 1 − e^(−(t/0,8)²)) in Achteln — t in Kalender-
+        // jahren seit dem Feuer (`_brandJahre`, `_tatDauer`)
         // und der Wald (`wald`, das Alter seines Jungwuchses) ist die Reife des Gesetzes (Chapman-Richards der Lodgepole) auf der
         // nächsten Stufe seiner Gestalt (`_jugendStufe`): der Brand ist GESCHICHTE bis ans Ende des Gesetzes (`_brandEnde`), keine Rampe
         const Z = brand ? globalThis.__phytoCore.SUKZESSION.zeit(this._brandJahre(s)) : null;
@@ -3390,9 +3406,12 @@ class AnazhRealm_vegetation_wiese {
         // das Werk heilt nicht (es steht bis zu seinem Abriss): es misst keinen Wuchs — seine Zeile trägt nur Ort, Fläche, Stempel
         if (a.tat === "bauen" || a.tat === "abriss") return Infinity;
         if (!Number.isFinite(a.w)) a.w = Math.round(this._wuchsAt(a.x, a.z) * 1e3) / 1e3;
-        // der Brand ist Geschichte bis ans Ende seines Gesetzes (`_brandEnde` Spieljahre), nie eine Rampe fester Stunden
-        const st = a.tat === "brand" ? this._brandEnde() * AnazhRealm._spieljahrStunden() : N[a.tat].stunden;
-        return st / Math.max(N.lebMin, a.w);
+        // der Brand ist Geschichte bis ans Ende seines Gesetzes (`_brandEnde` Spieljahre), nie eine Rampe fester Stunden — in
+        // KALENDERJAHREN seit dem Feuer, nie im Wuchs des Orts: der Fall der Snags und die Ansiedlung der Sämlinge sind in Jahren
+        // gemessen (Rhoades et al. 2017, stehend(10 J.) = 0,62; Turner et al. 1997) — bis A139#7 lief die Uhr durch w (0,75 an der
+        // Heimat), J10 der Welt stand bei 7,5 J. des Gesetzes: ein Viertel lag, der Jungwuchs 0,38 m im Gras
+        if (a.tat === "brand") return this._brandEnde() * AnazhRealm._spieljahrStunden();
+        return N[a.tat].stunden / Math.max(N.lebMin, a.w);
     }
 
     // DER NACHWUCHS (feld.K4): geheilte Taten fallen aus dem Gedächtnis der Welt (`worldMeta.taten`), ihre Kachel baut neu

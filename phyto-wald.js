@@ -3251,7 +3251,7 @@ function lehren(p) {
 return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslundHoehe, kronenRadius, sdiSumme, lueckenWahrscheinlichkeit, bestandesLai, verfaerbung, laubAnteil, entfaltung, dgAusAlter, kronenSchale, schneeAmBoden, mittagsSonne, derive, bestand, gelaende, weich, hangRoh, landschaft, hangHoehe, rangTafel, rang, mischRang, artAn, lueckenAnteil, lueckeRang, waldRand, RODUNG, TAFEL_RODUNG, waldFeld, waldZelle, KLUMPEN, koerper, dachKarte, Puffer, norm, kreuz, punkt, senkrecht, drehe, roehre, huelle, abstandZurHuelle, baum, umriss, Geo, blatt, laubTrieb, kahlerZweig, nadelZweig, einheiten, belauben, PROBE, laubSchaetzung, streuGeometrie, blick, build, kosten, lehren };
     })();
     // DICHTE-ENDE
-    // SUKZESSION-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/sukzession/index.html WORTGLEICH, 64 Namen; geschrieben
+    // SUKZESSION-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/sukzession/index.html WORTGLEICH, 81 Namen; geschrieben
     // von `werkbank entwurf einbau sukzession` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
     // prettier-ignore
     const SUKZESSION = (function () {
@@ -3483,6 +3483,16 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           if (!(n > 0)) return null;
           const band = 3 * Math.sqrt(Math.max(0, sv)) + 1;
           return Math.abs(k - sp) > band ? `Busch der Narbe steht nach fremdem Gesetz: ${k} von ${n} stehen, Soll ${sp.toFixed(1)} ± ${band.toFixed(1)} (phyto-wald SUKZESSION busch)` : null; // prettier-ignore
+        }
+        // NERV zaehlHaelt (O(1), Zeuge): auf `flaeche` m² der Narbe (≥ 100) setzt der Leser `jung` Jungkiefern und `liegt` liegende
+        // Stangen, das Gesetz trägt `jungSoll` (Σ pionier · Dichte der Zeile) und `liegtSoll` (Σ 1 − stehend der Würfe) — fällt eine
+        // Zahl unter Soll − (3·√Soll + 1), zeichnet der Leser das Gesetz nicht (Turner et al. 1997: Sämlinge bis 535 000/ha;
+        // Rhoades et al. 2017: stehend(10 J.) = 0,62). Leser: die Nah-Streu (`_nahStreuKachel`). Mutante „Leser fehlt“: 0 gesetzt.
+        function zaehlHaelt(flaeche, jung, jungSoll, liegt, liegtSoll) {
+          if (!(flaeche >= 100)) return null;
+          const je = 100 / flaeche, aus = (k, s) => k < s - 3 * Math.sqrt(Math.max(0, s)) - 1;
+          const f = [aus(jung, jungSoll) ? `Jungkiefern ${(jung * je).toFixed(1)} je 100 m², Soll ${(jungSoll * je).toFixed(1)}` : '', aus(liegt, liegtSoll) ? `liegende Stangen ${(liegt * je).toFixed(1)} je 100 m², Soll ${(liegtSoll * je).toFixed(1)}` : ''].filter(Boolean); // prettier-ignore
+          return f.length ? `Narbe zeichnet das Gesetz nicht: ${f.join(' · ')} auf ${flaeche.toFixed(0)} m² (phyto-wald SUKZESSION pionier · liegt)` : null; // prettier-ignore
         }
 
         function derive(p, k = KOMPOSITION) {
@@ -4150,6 +4160,8 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           pruef('Liegende Stämme J. 0 · 10 · Median des Falls', '0 · 1 − stehend(10) = 0,38 · Halbwert 7,5–20 J. (Rhoades et al. 2017), derselbe Wurf wie brandBaum', l0.toFixed(2) + ' · ' + l10.toFixed(2) + ' · ' + med.toFixed(1) + ' J.', l0 === 0 && Math.abs(l10 - (1 - zeit(10).stehend)) < 0.01 && med >= 7.5 && med <= 20 && g0 && g10, 'Weibull-Umkehr');
           const z20 = zeit(20), nl = [liegt(z20, 0.6, 0), liegt(z20, 0.6, 0, 'Fall ohne Umkehr')].map((L2) => liegtHaelt(z20, 0.6, L2));
           pruef('Nerv liegtHaelt still am Gesetz, feuert an der Mutante', 'still · feuert (Mutante „Fall ohne Umkehr“)', (nl[0] === null ? 'still' : 'feuert') + ' · ' + (nl[1] ? 'feuert' : 'still'), nl[0] === null && !!nl[1], 'Selbsttest');
+          const zh = [zaehlHaelt(112, 30, 31.4, 10, 10.5), zaehlHaelt(112, 0, 31.4, 0, 10.5)];
+          pruef('Nerv zaehlHaelt still am Gesetz, feuert an der Mutante', 'still · feuert (Mutante „Leser fehlt“)', (zh[0] === null ? 'still' : 'feuert') + ' · ' + (zh[1] ? 'feuert' : 'still'), zh[0] === null && !!zh[1], 'Selbsttest');
           const bh = [buschHaelt(30, 4, 3.6, 3.2), buschHaelt(30, 30, 3.6, 3.2)];
           pruef('Nerv buschHaelt still am Gesetz, feuert an der Mutante', 'still · feuert (Mutante „Brand ohne Busch“)', (bh[0] === null ? 'still' : 'feuert') + ' · ' + (bh[1] ? 'feuert' : 'still'), bh[0] === null && !!bh[1], 'Selbsttest');
           const borke = [0.353, 0.333, 0.294], tl = ['schwarz', 'silber'].map((f) => brandTonHaelt(f, borke, brandTon(f, borke))), tm = brandTonHaelt('silber', borke, brandTon('silber', BRAND_FARBE.gruen));
@@ -4161,7 +4173,7 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const sum = L.filter((l) => l.wahr).length;
           return { lehren: L, wahr: sum, von: L.length };
         }
-        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, zeit, _grenzen, zeitGrenzen, zeitEnde, brandBaum, brandBaumHaelt, BRAND_BAUM_KANAELE, pionier, PIONIER_H, PIONIER_SOLL, liegt, liegtHaelt, buschHaelt, SNAG_FALL, BRAND_FARBE, brandTon, brandTonHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
+        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, PIONIER_H, PIONIER_SOLL, SNAG_FALL, zeit, _grenzen, ZEIT_MAX, zeitGrenzen, zeitEnde, BRAND_BAUM_KANAELE, BRAND_BAUM, brandBaum, BRAND_FARBE, brandTon, brandTonHaelt, brandBaumHaelt, pionier, liegt, liegtHaelt, buschHaelt, zaehlHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo };
     })();
     // SUKZESSION-ENDE
     Object.assign(N, {
