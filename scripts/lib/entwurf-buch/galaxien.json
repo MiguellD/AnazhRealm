@@ -6,5 +6,32 @@
         "wert": 0,
         "abstand": 0,
         "zeit": "2026-12-14"
+    },
+    "lauf": {
+        "schluessel": "cadf5af98a302fbd",
+        "saat": 7,
+        "welt": "1dcd78b31d",
+        "zeit": "2026-12-15T06:57:14.891Z",
+        "s": 195.8,
+        "stationen": [
+            {
+                "name": "STUDIO",
+                "traegt": true,
+                "zahl": "das Werk im Studio tetrapoda neben artifacts/entwurf/galaxien/bild.jpg: UMRISS 100 % gedeckt (Band ≥ 50 %) · ΔE00 76,2 · MASSE L/H 1,78 ↔ 1,78 · artifacts/werkbank/integriere-galaxien/studio-werk.jpg (305 kB) · 31.1 s",
+                "grund": ""
+            },
+            {
+                "name": "GESETZT",
+                "traegt": false,
+                "zahl": "",
+                "grund": "die Welt setzte nichts: {\"event\":\"ergebnis\",\"op\":\"spawn_studio\",\"gewollt\":1,\"gesetzt\":0,\"gruende\":{},\"art\":\"galaxien\",\"verb\":\"gebaut\",\"folgt\":null} | {\"event\":\"spawned_studio\",\"count\":0,\"pos\":{\"x\":10,\"y\":89.99869499677493,\"z\":11},\"kind\":\"entwurf_galaxien\"} — stamm/feld-dsl.js:2585"
+            },
+            {
+                "name": "WELT",
+                "traegt": false,
+                "zahl": "",
+                "grund": "folgt aus GESETZT (ihr Eingang hält) — stamm/feld-dsl.js:2585"
+            }
+        ]
     }
 }

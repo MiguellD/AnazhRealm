@@ -26,7 +26,10 @@ const __schirm = { width: wirt.breite || globalThis.innerWidth || 1920, height: 
 const __kann = new Proxy({ getMaxAnisotropy: () => 16 }, { get: (o, k) => (k in o ? o[k] : __stumm[k]) }); // prettier-ignore
 const __r = new Proxy(__stumm, { get: (t, k) => (k === 'domElement' ? __schirm : k === 'coordinateSystem' ? __THREE.WebGPUCoordinateSystem : k === 'capabilities' ? __kann : __stumm[k]) }); // prettier-ignore
 if (wirt.naehe > 0) { const s = new URLSearchParams(wirt.suche || ''); s.set('naehe', String(wirt.naehe)); wirt = { ...wirt, suche: '?' + s }; } // prettier-ignore
-const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, __steuerung: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore
+// die Ziele des WebGL-Renderers (Würfel-, Bild- und Spiegel-Ziel, die Würfel-Kamera) zeichnen nur auf IHN — r163 trägt sie nicht mehr
+// unter three/webgpu, die Seite brach am Konstruktor (B15a moos: `new WebGLCubeRenderTarget` → „is not a constructor“); sie sind stumm
+// wie er, das Werk der Seite (Netze und Stoffe) baut weiter
+const fenster = await seite(wirt, { WebGPURenderer: function () { return __r; }, RenderPipeline: function () { return __stumm; }, PostProcessing: function () { return __stumm; }, PMREMGenerator: function () { return __stumm; }, WebGLRenderTarget: function () { return __stumm; }, WebGLCubeRenderTarget: function () { return __stumm; }, CubeCamera: function () { return __stumm; }, __steuerung: function () { return __stumm; }, Scene, PerspectiveCamera }); // prettier-ignore
 const gruppe = new __THREE.Group();
 // nennt die Seite ihr Werk (userData.werk === true, wie die Maske es liest), ist nur das Werk die Gruppe — Boden, Gitter und Grund bleiben Bühne
 // das Werk ist die ERSTE Szene der Seite (die, die sie zeichnet) — spätere sind Werkzeug (zerfall: die Spiegel-Umwelt, eine Kugel r 10 m
@@ -64,7 +67,7 @@ const THREE = new Proxy(__T, { get: (o, k) => (k in o || typeof k !== 'string' |
 const __nichts = new Proxy(function () {}, { get: (t, k) => (k === 'then' ? undefined : k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? [][Symbol.iterator] : __nichts), apply: () => __nichts, construct: () => __nichts, set: () => true }); // prettier-ignore
 const __el = () => new Proxy({ value: '', textContent: '', innerHTML: '', style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, addEventListener() {}, appendChild() {} }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore
 const document = new Proxy({ body: __el(), hidden: false, getElementById: __el, createElement: (t) => (t === 'canvas' && globalThis.document ? globalThis.document.createElement('canvas') : __el()), querySelector: __el, querySelectorAll: () => [], addEventListener() {}, removeEventListener() {}, title: '' }, { get: (o, k) => (k in o || typeof k === 'symbol' ? o[k] : __nichts) }); // prettier-ignore
-const addEventListener = () => {}, location = { search: wirt.suche || '' }; // prettier-ignore
+const addEventListener = () => {}, location = { search: wirt.suche || '', hash: '', pathname: '/', href: '', origin: '', host: '', hostname: '', protocol: 'https:', reload() {}, assign() {}, replace() {} }; // prettier-ignore
 // das Fenster der Seite liest Getter und Methoden des echten Fensters AN IHM (Object.create(globalThis) rief sie am falschen Träger:
 // „Illegal invocation“ bei devicePixelRatio, requestAnimationFrame — platz6 A107) und schreibt in sein eigenes Fach, nie ins Spiel
 const window = (() => { const eigen = {}; return new Proxy(globalThis, { get: (o, k) => (k in eigen ? eigen[k] : ((v) => (typeof v === 'function' && !/^[A-Z]/.test(String(k)) ? v.bind(o) : v))(Reflect.get(o, k, o))), set: (o, k, v) => ((eigen[k] = v), true), has: (o, k) => k in eigen || k in o }); })(); // prettier-ignore
@@ -214,33 +217,6 @@ scherben.instanceMatrix.needsUpdate = true;
 scherben.frustumCulled = false;
 werk.add(scherben);
 
-// ---------- DER GUSS ALS EREIGNIS (C8 platz5): Rate Q und Dauer τ (gelaende-core `lavaStrom`, wie `lava x y z alter rate dauer` der Welt) ----------
-// Die Decke unter dem Ziel hebt sich, solange gefördert wird (Hon et al. 1994); ihr Inflationsriss (w = Δh/5) zeigt die Basis der Kruste
-// mit der Sicht min(1, w/C) (Sparrow & Cess 1978) und erlischt nach τ wie die Haut. Regler: `?alter=30|300|4200|7800&rate=1&dauer=7200`.
-const GK = globalThis.__gelaendeCore;
-const guss = { Q: url.has('rate') ? +url.get('rate') : 1, tau: url.has('dauer') ? +url.get('dauer') : 7200, hang: url.has('hang') ? +url.get('hang') : 0.28 }; // prettier-ignore
-const gussStein = { stein: { rho: 2650, c: 790, tSchmelz: 1500 } };
-const gussBild = GK.glutBild(GK.LAVA.glueht, GK.LAVA.ausbruch);
-const rissFarbe = uniform(new THREE.Color(0, 0, 0));
-const rissStoff = new THREE.MeshBasicNodeMaterial({ colorNode: rissFarbe, fog: false });
-const rissNetz = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.6), rissStoff);
-rissNetz.rotation.x = -Math.PI / 2;
-rissNetz.position.set(ziel.x, ziel.y + 0.004, ziel.z);
-werk.add(rissNetz);
-let gussStand = null;
-function gussSetzen(t) {
-  const s = GK.lavaStrom(guss, t);
-  const z = GK.lava(t, false, 20, gussStein, 0, guss);
-  const rK = z.riss + 273.15, l0 = GK.glutAus(rK, GK.LAVA.ausbruch);
-  const k = l0 > 0 ? z.rissGlut / l0 : 0; // die Sicht des Spalts: Leuchtdichte, nie Grade
-  rissFarbe.value.setRGB(...[0, 1, 2].map((i) => GK.glutKanal(gussBild, i, rK) * k), THREE.LinearSRGBColorSpace);
-  rissNetz.visible = s.w > 0;
-  rissNetz.scale.set(Math.max(1e-3, s.w), 1, 1);
-  gussStand = { t, s, z, nerv: GK.lavaInflationsRissHaelt(z, s, t), zunge: GK.lavaStromHaelt(GK.lavaStrom({ ...guss, hang: 0.28 }, 300)) };
-  return gussStand;
-}
-gussSetzen(url.has('alter') ? +url.get('alter') : 0);
-
 // ---------- Himmel, Umgebung, Dunst ----------
 scene.backgroundNode = himmelsLicht(positionWorldDirection);
 const envSzene = new THREE.Scene();
@@ -287,7 +263,6 @@ function tafelSchreiben() {
   tafel.textContent =
     `PĀHOEHOE-ZEHE · KĪLAUEA · Kruste C = ${p.C_k} m·√(t/h)  (Hon et al. 1994)\n` +
     `Zehe ${(p.alter_zehe + t).toFixed(0)} s alt · Kruste ${(krusteDicke(p, p.alter_zehe + t) * 100).toFixed(2)} cm · Haut ${oberflaechenTemp(p, p.alter_zehe + t).toFixed(0)} °C · Kern ${p.T_eruption} °C · Platten ${(d.platte_zehe * 100).toFixed(1)} cm\n` +
-    (gussStand ? `Guss Q ${guss.Q} m³/s · τ ${(guss.tau / 60).toFixed(0)} min · Hang ${guss.hang} · Rinne ${gussStand.s.W.toFixed(2)} m · Zunge ${gussStand.s.L.toFixed(0)} m (L/W ${(gussStand.s.L / gussStand.s.W).toFixed(0)}) · Hebung ${(gussStand.s.dh * 100).toFixed(0)} cm · Riss ${(gussStand.s.w * 100).toFixed(1)} cm · Glut ${gussStand.z.rissGlut.toFixed(3)} · Nerv ${gussStand.nerv || gussStand.zunge || 'still'}\n` : '') + // prettier-ignore
     `${(bau.dreiecke / 1e6).toFixed(2)} M Dreiecke · ${renderer.info.render.drawCalls} Züge · ${gpuMs ? gpuMs.toFixed(1) + ' ms GPU' : ''} · lehren ${lehre.wahr}/${lehre.von}`;
 }
 async function schleife() {
@@ -309,8 +284,7 @@ tafelSchreiben();
 window.__vulkan = {
   p, d, bau, bauMs, lehre, lq, renderer, scene, camera,
   // der Guss ist ein Ereignis mit Zeit: jede Haut der Bühne um `s` Sekunden älter, ohne zu warten (wie `lava x y z <alter>` der Welt)
-  zeit(s) { zeitPlus = +s || 0; uZeit.value = zeitPlus; lichtSetzen(zeitPlus); gussSetzen(zeitPlus); tafelSchreiben(); },
-  guss() { return gussStand; },
+  zeit(s) { zeitPlus = +s || 0; uZeit.value = zeitPlus; lichtSetzen(zeitPlus); },
   async bild(w = 1920, h = 1080, name = 'bild.jpg') {
     const alt = [renderer.domElement.width, renderer.domElement.height, renderer.getPixelRatio(), innerWidth, innerHeight];
     renderer.setAnimationLoop(null);
