@@ -12837,12 +12837,15 @@
     // ihr Fels-Gewicht entlang ihrer Normale — Silhouette, Schatten und Umriss tragen die Bank, die Normale des Stoffs schattiert
     // sie weiter (die Normale des Netzes bleibt die des Hangs: sie kippt nicht doppelt). Die neue Ecke liegt in der Mitte ihrer
     // Kante mit der gemittelten Normale (nur die Kante entscheidet, zwei Chunks bauen dieselbe Ecke). Die Bühne gießt in DIESER
-    // Masche (`WAND_MASCHE.kante`). Nur die feinste Stufe (`step` ≤ `bisStep`); ohne Fels im Netz null (byte-gleich).
-    // P, I, Z wachsen, N (Float32Array) bleibt. → { normalen: Float32Array, neu, zuLang } oder null
-    const WAND_MASCHE = Object.freeze({ kante: 0.45, bisStep: 1.8, runden: 3 });
+    // Masche (`WAND_MASCHE.kante`). JEDE Stufe teilt (Probe 14: nur Stufe 0 trug den Körper, sie reicht bis `bis(0)` ≈ 36 m, die
+    // Wand steht aus 30–200 m): die Kante ist `step / teil` — die Stufe verdoppelt Schritt und Abstand, die Kante am Schirm bleibt
+    // dieselbe Zahl Bildpunkte (Luebke et al. 2003, p = ε·H / (2d·tan θ/2)); die Bank fällt am Nyquist der Kante (`felsTraegtO`).
+    // Ohne Fels im Netz null (byte-gleich). P, I, Z wachsen, N (Float32Array) bleibt. → { normalen, neu, zuLang, kante } oder null
+    const WAND_MASCHE = Object.freeze({ kante: 0.45, teil: 4, runden: 3 });
     function wandVerfeinern(L, P, I, Z, N, step) {
         const M = WAND_MASCHE;
-        if (!(step <= M.bisStep + 1e-6) || !(I.length >= 3) || !N) return null;
+        if (!(step > 0) || !(I.length >= 3) || !N) return null;
+        const kante = step / M.teil;
         const n0 = P.length / 3;
         const nv = Array.from(N);
         const wv = new Array(n0);
@@ -12850,7 +12853,7 @@
         for (let i = 0; i < n0; i++) if ((wv[i] = felsFrei(1 - N[3 * i + 1])) > 0) fels = true;
         if (!fels) return null;
         const G = felsGeologie(L);
-        const grenze = M.kante * 1.25;
+        const grenze = kante * 1.25;
         let neu = 0,
             zuLang = 0;
         for (let r = 0; r < M.runden; r++) {
@@ -12881,12 +12884,79 @@
         // die Bank am Ort jeder Ecke, die Fels trägt (die alte wie die neue: zwei Chunks lesen an der geteilten Ecke dieselbe Lage)
         for (let i = 0; i < wv.length; i++) {
             if (!(wv[i] > 0)) continue;
-            const d = felsWandHautO(ZAHL, G, P[3 * i], P[3 * i + 1], P[3 * i + 2], null, undefined, M.kante) * wv[i];
+            const d = felsWandHautO(ZAHL, G, P[3 * i], P[3 * i + 1], P[3 * i + 2], null, undefined, kante) * wv[i];
             P[3 * i] += nv[3 * i] * d;
             P[3 * i + 1] += nv[3 * i + 1] * d;
             P[3 * i + 2] += nv[3 * i + 2] * d;
         }
-        return { normalen: new Float32Array(nv), neu, zuLang };
+        return { normalen: new Float32Array(nv), neu, zuLang, kante };
+    }
+    // DER ANKER DER WAND (C14, Probe 14: −22/170 trägt im Raster höchstens 34,1° — unter der Fels-Schwelle, das Gesetz will dort
+    // keine Wand): wo die Höhe der Lage (`hoehe`) eine Wand will — Zellen mit `felsFrei` ≥ `fels` (> 40°, Catani et al. 2010),
+    // 8-zusammenhängend, Höhe ≥ `hoch` m, Länge ≥ `lang` m — im Raster `d` m bis `r` m um den Ursprung; der Anker ist die nächste
+    // (keine Wahl: der Abstand zum Ursprung ordnet). Leser: die Bühne `falte("heimat")` gießt Höhe, Böschung und Breite DIESES Ankers.
+    // → { x, z, hoch, lang, grad, fuss, n } oder null
+    const WAND_ANKER = Object.freeze({ fels: 0.5, hoch: 20, lang: 60, r: 1200, d: 4 });
+    function wandAnker(L, A = WAND_ANKER) {
+        const n = Math.round((2 * A.r) / A.d) + 1;
+        const H = new Float32Array(n * n);
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) H[i + j * n] = hoehe(L, -A.r + i * A.d, -A.r + j * A.d, true);
+        const st = new Float32Array(n * n);
+        for (let j = 1; j < n - 1; j++)
+            for (let i = 1; i < n - 1; i++) {
+                const gx = (H[i + 1 + j * n] - H[i - 1 + j * n]) / (2 * A.d),
+                    gz = (H[i + (j + 1) * n] - H[i + (j - 1) * n]) / (2 * A.d);
+                st[i + j * n] = 1 - 1 / Math.sqrt(1 + gx * gx + gz * gz);
+            }
+        const fels = (k) => felsFrei(st[k]) >= A.fels;
+        const seen = new Uint8Array(n * n);
+        let best = null;
+        for (let k0 = 0; k0 < n * n; k0++) {
+            if (seen[k0] || !fels(k0)) continue;
+            const stapel = [k0],
+                zellen = [];
+            seen[k0] = 1;
+            while (stapel.length) {
+                const k = stapel.pop();
+                zellen.push(k);
+                const i = k % n,
+                    j = (k / n) | 0;
+                for (let dj = -1; dj <= 1; dj++)
+                    for (let di = -1; di <= 1; di++) {
+                        const q = i + di + (j + dj) * n;
+                        if (i + di >= 0 && j + dj >= 0 && i + di < n && j + dj < n && !seen[q] && fels(q)) (seen[q] = 1), stapel.push(q); // prettier-ignore
+                    }
+            }
+            let lo = Infinity,
+                hi = -Infinity,
+                sx = 0,
+                sz = 0,
+                sg = 0;
+            for (const k of zellen) {
+                lo = Math.min(lo, H[k]);
+                hi = Math.max(hi, H[k]);
+                sx += k % n;
+                sz += (k / n) | 0;
+                sg += Math.acos(1 - st[k]);
+            }
+            let lang = 0;
+            for (const [a, b] of [[1, 0], [0, 1], [Math.SQRT1_2, Math.SQRT1_2], [Math.SQRT1_2, -Math.SQRT1_2]]) {
+                let mn = Infinity,
+                    mx = -Infinity;
+                for (const k of zellen) {
+                    const p = (k % n) * a + ((k / n) | 0) * b;
+                    if (p < mn) mn = p;
+                    if (p > mx) mx = p;
+                }
+                lang = Math.max(lang, (mx - mn + 1) * A.d);
+            }
+            if (hi - lo < A.hoch || lang < A.lang) continue;
+            const x = -A.r + (sx / zellen.length) * A.d,
+                z = -A.r + (sz / zellen.length) * A.d;
+            const d = Math.hypot(x, z);
+            if (!best || d < best.d) best = { x: Math.round(x), z: Math.round(z), d, hoch: +(hi - lo).toFixed(1), lang: Math.round(lang), grad: +((sg / zellen.length) * (180 / Math.PI)).toFixed(1), fuss: +lo.toFixed(1), n: zellen.length }; // prettier-ignore
+        }
+        return best;
     }
     // DER NERV DER WAND-MASCHE (die Ratsche in `wandVerfeinern`): blieb nach der letzten Runde eine Kante am Fels länger als
     // `kante` × 1,25, trägt das Netz die Bank dort über Nyquist (die Bank der Dicke 4 × `kante` fällt auf ihr Mittel, Shannon
@@ -18723,6 +18793,8 @@
         WAND_MASCHE: WAND_MASCHE, // C14: die Masche der Wand (Bühne und Welt gießen in ihr)
         wandVerfeinern: wandVerfeinern,
         wandMascheHaelt: wandMascheHaelt,
+        WAND_ANKER: WAND_ANKER,
+        wandAnker: wandAnker,
         bodenSchnitt: bodenSchnitt,
         SCHNITT_KORN: SCHNITT_KORN, // relief7: das Korn des Schnitts (Skelett, Krume, Gefüge, Wurzeln) als Körper im Raum
         schnittKorn: schnittKornO,

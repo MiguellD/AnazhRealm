@@ -473,7 +473,23 @@
         const q = u ** 6 + v ** 6;
         return q < 1 ? hb * Math.pow(1 - q, 1 / 6) * (1 + 0.15 * (u * (z(7) - 0.5) + v * (z(8) - 0.5))) : 0;
     };
+    // die Maße der Bühne am ANKER der Heimat (C14, gelaende-core `wandAnker`): Höhe, Böschung (mittlerer Fels-Winkel) und Breite
+    // der Wand, die die Höhe der Lage dort will — dieselbe Funktion wie die Welt, keine Wahl
+    const falteMass = (ort) =>
+        ort && ort.anker
+            ? Object.freeze(Object.assign({}, FALTE, { hoehe: ort.anker.hoch, neige: 1 / Math.tan((ort.anker.grad * Math.PI) / 180), breite: ort.anker.lang })) // prettier-ignore
+            : FALTE;
+    // die Wand der Heimat: die Geologie der Lage und ihr Anker (`wandAnker`, ≈ 0,4 s je Lage, einmal gerechnet)
+    const heimatWand = (wirt) => {
+        const K = globalThis.__gelaendeCore;
+        const L = wirt._gelaende();
+        const a = K.wandAnker(L);
+        if (!a) throw new Error(`falte: die Heimat trägt bis ${K.WAND_ANKER.r} m keine Wand (wandAnker)`);
+        const zonen = `Länge ${a.lang} m · Fuss ${a.fuss} m`;
+        return { G: K.felsGeologie(L), ort: { anker: a, faltung: 0, breite: a.x, laenge: a.z, zonen } };
+    };
     const falte = (wirt, G, preset, ort) => {
+        const FALTE = falteMass(ort);
         const T = window.THREE;
         const K = globalThis.__gelaendeCore;
         const BF = wirt.constructor.BODEN_FARBE;
@@ -559,7 +575,7 @@
         m.receiveShadow = true;
         m.castShadow = true; // die Rippe und die Scholle werfen Schatten auf die Wand selbst
         // die Wahl nennt Ort und Geologie im Bogen der Reihe (Gestein, λ, Amplitude) — das Bild trägt, woraus es gerechnet ist
-        const wahl = `${preset} ${ort ? ort.breite + "°/" + ort.laenge + "° " : ""}g${G.gestein || 0} λ${G.k ? ((2 * Math.PI) / G.k).toFixed(1) : 0} a${G.amp.toFixed(1)}${ort ? " · " + ort.zonen : ""}`; // prettier-ignore
+        const wahl = `${preset} ${ort ? (ort.anker ? `Anker ${ort.anker.x}/${ort.anker.z} H${ort.anker.hoch} ${ort.anker.grad}° ` : ort.breite + "°/" + ort.laenge + "° ") : ""}g${G.gestein || 0} λ${G.k ? ((2 * Math.PI) / G.k).toFixed(1) : 0} a${G.amp.toFixed(1)}${ort ? " · " + ort.zonen : ""}`; // prettier-ignore
         m.userData.werk = { kind: "felswand", preset: wahl, seed: ort ? Math.round(ort.breite * 1000 + ort.laenge) : 0 };
         m.userData.sicht = { ort: [FALTE.x + 27, 11, 40], ziel: [FALTE.x, 9, -4], fov: 40 }; // schräg von unten rechts: Bankstufe, Kluftblock und Halde am Fuss im selben Bild
         stand.falte = { ort, faltung, lambda: G.k ? +((2 * Math.PI) / G.k).toFixed(1) : 0, amp: +G.amp.toFixed(1), relief: +(hi - lo).toFixed(2), sand: +(hart / n).toFixed(2), gestein: G.gestein || 0, bloecke: +(bloecke / n).toFixed(3), nerv: K.faltungHaelt(G) || K.felsWandHaelt(lo, hi) || (G.gestein ? null : K.felsSandHaelt(hart / n)) }; // prettier-ignore
@@ -1025,7 +1041,7 @@
                 .engine()
                 .then((wirt) =>
                     art === "heimat"
-                        ? [wirt, { G: globalThis.__gelaendeCore.felsGeologie(wirt._gelaende()), ort: null }]
+                        ? [wirt, heimatWand(wirt)]
                         : ortWand(wirt, art).then((w) => [wirt, w])
                 )
                 .then(([wirt, { G, ort }]) => {

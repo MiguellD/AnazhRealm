@@ -3481,7 +3481,7 @@ class AnazhRealm_gelaende_boden {
     // DER NERV DER WAND-MASCHE (C14, gelaende-core `wandMascheHaelt`): blieb am Fels eine Kante über `WAND_MASCHE.kante` × 1,25,
     // trägt das Netz die Bank dort über Nyquist (Shannon 1949) — still bis zum Bruch; Faden und Sync-Bau melden hier
     _wandMascheMelden(x, z, riss) {
-        if (riss) this._bruchMelden(`WAND OHNE KÖRPER (gelaende-core wandMascheHaelt, C14) am Netz ${x},${z}: ${riss.wert} Kanten am Fels nach ${globalThis.__gelaendeCore.WAND_MASCHE.runden} Runden länger als ${globalThis.__gelaendeCore.WAND_MASCHE.kante} m × 1,25 (> ${riss.schwelle}) · Täter gelaende-core wandVerfeinern`); // prettier-ignore
+        if (riss) this._bruchMelden(`WAND OHNE KÖRPER (gelaende-core wandMascheHaelt, C14) am Netz ${x},${z}: ${riss.wert} Kanten am Fels nach ${globalThis.__gelaendeCore.WAND_MASCHE.runden} Runden länger als step / ${globalThis.__gelaendeCore.WAND_MASCHE.teil} × 1,25 (> ${riss.schwelle}) · Täter gelaende-core wandVerfeinern`); // prettier-ignore
     }
     _felsStoff(geom) {
         const col = geom.attributes.color;
