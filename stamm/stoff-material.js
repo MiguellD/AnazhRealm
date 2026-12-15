@@ -4269,16 +4269,18 @@ class AnazhRealm_stoff_material {
             // nodeUniform0 not found“ (WGSL, GTX 1050 und swiftshader gleich: gate:pruefbuehne-licht S0 Albedo, Kopf 9).
             const _welle = GK.felsWelle(_O, wp.x, wp.y, wp.z, _geo);
             const _felsFn = _T
-                .Fn(([x, y, z, w, te, cs, sn, amp, k, bf, sand]) => {
+                .Fn(([x, y, z, w, te, cs, sn, amp, k, bf, sand, fuss]) => {
                     const _G = { te, cs, sn, amp, k, bf, sand };
-                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, _G);
+                    // `fuss` = Schirm-Meter je Pixel (`_pxM`): Farbe und Körper der Bank stehen als ihr Mittel, wo der Pixel sie
+                    // nicht trägt — dieselbe Nyquist-Regel wie die Masche des Studios (gelaende-core `felsTraegtO`)
+                    const _f = GK.felsFein(_O, FS.basis, x, y, z, w, _G, fuss);
                     // DER KÖRPER DER WAND (B19, gelaende-core `felsWand`): Rippe, Kehle, Scholle und Rinne aus DERSELBEN Lage;
                     // xyz reisen als Abstand zur 1 (der Zweig ohne Gewicht gibt 0 → Bank, Kante, Korn 1, Körper 0)
                     return _T.vec4(
                         _f.bank.sub(1),
                         _f.kante.sub(1),
                         GK.schuttKorn(_O, x, z).sub(1),
-                        GK.felsWand(_O, _G, x, y, z, null, _f.lage)
+                        GK.felsWand(_O, _G, x, y, z, null, _f.lage, fuss)
                     );
                 })
                 .setLayout({
@@ -4296,6 +4298,7 @@ class AnazhRealm_stoff_material {
                         { name: "k", type: "float" },
                         { name: "bf", type: "float" },
                         { name: "sand", type: "float" },
+                        { name: "fuss", type: "float" },
                     ],
                 });
             // DER KÖRPER DES LAGERS TRÄGT KEINE BANK (B20, gelaende-core `lagerAusbissO`, dasselbe Gesetz wie Ecke und Punkt): wo
@@ -4316,7 +4319,20 @@ class AnazhRealm_stoff_material {
                 ? _T.min(1, GK.lagerAusbissO(_O, _geo, _lagerK, wp.x, wp.y, wp.z).mul(_lagerU((k) => 2 * k.an)))
                 : _T.float(0);
             const _feinV4 = AnazhRealm._zweig4TSL(_T)(
-                _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k, _geo.bf, _geo.sand),
+                _felsFn(
+                    wp.x,
+                    wp.y,
+                    wp.z,
+                    _welle,
+                    _geo.te,
+                    _geo.cs,
+                    _geo.sn,
+                    _geo.amp,
+                    _geo.k,
+                    _geo.bf,
+                    _geo.sand,
+                    _pxM
+                ),
                 _gate
             ).mul(_T.float(1).sub(_lagerFrei));
             const _feinV = _feinV4.xyz.add(1);
