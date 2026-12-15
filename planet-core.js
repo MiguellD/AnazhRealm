@@ -4483,6 +4483,48 @@
     KRATER_ORT.set(teil, { samen: teil.samen, breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa, g: teil.g, liste });
     return liste;
   }
+  // DER VULKAN DES ORTS (A145, Satz 8 FUNKTION): der Kegel der Saat, der dem Ort einer Reise-Welt am nächsten steht — eine Funktion
+  // ihres Teils `ort` (Samen, Lage in Grad, Zeit), gelesen aus dem Abstandsfeld der Tektonik (`planetPunktR`: vulkanArt/-Id/-Abstand,
+  // Bogen 70 km hinter dem Graben, Rift-Spalten, Hotspot-Ketten). Die Mitte trianguliert das Feld (|q − c| an drei Proben 2 km
+  // auseinander, zweimal), x Ost / z Süd in m wie `kraterDesOrts`. Die Art des Planeten wird die Art des Entwurfs (artifacts/entwurf/
+  // vulkan, Walker 1973: Bogen → Schichtvulkan, Hotspot → Schild, Rücken und Trapp → Spalte, unter > 500 m Wasser → Kissen).
+  // → null | { id, x, z, art, artPlanet, alterMa, aktiv, hoeheKm, abstandKm } (dasselbe gefrorene Objekt je Teil, WeakMap)
+  const VULKAN_ORT = new WeakMap(), VULKAN_PLAN = new Map();
+  const VULKAN_ORT_GESETZ = Object.freeze({ fangKm: 60, probeKm: 2, kissenKm: -0.5 });
+  const VULKAN_ENTWURF_ART = Object.freeze(['', 'schicht', 'schild', 'spalte', 'spalte']);
+  function vulkanPlanDer(samen) {
+    let p = VULKAN_PLAN.get(samen);
+    if (!p) { p = planetPlan(samen, PLANET_ERDE); VULKAN_PLAN.set(samen, p); }
+    return p;
+  }
+  function vulkanDesOrtsKalt(teil) {
+    if (!teil || typeof teil.samen !== 'string' || !teil.samen) throw new Error('vulkanDesOrts: der Teil trägt keinen Samen');
+    const rad = PI / 180, b0 = teil.breite * rad, l0 = teil.laenge * rad;
+    if (!Number.isFinite(b0) || !Number.isFinite(l0)) throw new Error('vulkanDesOrts: der Teil trägt keine Lage (breite/laenge in Grad)');
+    const S = planetScheibe(vulkanPlanDer(teil.samen), teil.zeitMa || 0), R = S.R, G = VULKAN_ORT_GESETZ;
+    const liste = []; planetVulkane(S, b0, l0, G.fangKm, liste);
+    if (!liste.length) return null;
+    let v = null, dv = Infinity;
+    for (const w of liste) { const d = Math.hypot((w.breite - b0) * R, (w.laenge - l0) * R * Math.cos(b0)); if (d < dv) { dv = d; v = w; } }
+    const P = {}, r3 = new Float64Array(3);
+    const probe = (b, l) => { planetRichtung(b, l, r3); planetPunktR(S, r3[0], r3[1], r3[2], 40, P); return P.vulkanId === v.id ? P.vulkanAbstandKm : NaN; };
+    let b = v.breite, l = v.laenge;
+    for (let n = 0; n < 2; n++) {
+      const h = G.probeKm, cb = Math.cos(b), d0 = probe(b, l), dE = probe(b, l + h / (R * cb)), dN = probe(b + h / R, l);
+      if (!(d0 >= 0 && dE >= 0 && dN >= 0)) break;
+      b += (d0 * d0 - dN * dN + h * h) / (2 * h) / R; l += (d0 * d0 - dE * dE + h * h) / (2 * h) / (R * cb);
+    }
+    const cb0 = Math.cos(b0), x = R * 1000 * cb0 * (l - l0), z = -R * 1000 * (b - b0);
+    const art = v.hoeheKm < G.kissenKm ? 'kissen' : VULKAN_ENTWURF_ART[v.art];
+    return Object.freeze({ id: v.id, x, z, art, artPlanet: v.art, alterMa: v.alterMa, aktiv: v.aktiv, hoeheKm: v.hoeheKm, abstandKm: Math.hypot(x, z) / 1000 });
+  }
+  function vulkanDesOrts(teil) {
+    const M = VULKAN_ORT.get(teil);
+    if (M && M.samen === teil.samen && M.breite === teil.breite && M.laenge === teil.laenge && M.zeitMa === teil.zeitMa) return M.v;
+    const v = vulkanDesOrtsKalt(teil);
+    VULKAN_ORT.set(teil, { samen: teil.samen, breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa, v });
+    return v;
+  }
   // DER NERV DES GEDÄCHTNISSES (B17): das Gedächtnis des Teils ist dieselbe Liste, die der Teil jetzt kalt rechnet (Zahl, Lage und
   // Durchmesser je Krater auf 1 mm) — ein Gedächtnis ist wegwerfbar und nie falsch (Satz 8); O(n) einmal je Satz, nie je Bild
   // → null | der Grund
@@ -5484,7 +5526,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, vulkanDesOrts, vulkanDesOrtsKalt, VULKAN_ORT_GESETZ, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,

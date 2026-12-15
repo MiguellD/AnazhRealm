@@ -913,6 +913,23 @@ class AnazhRealm_gelaende_chunks {
         if (!teil || !Number.isFinite(teil.breite) || !Number.isFinite(teil.laenge)) return null;
         return { breite: (teil.breite * Math.PI) / 180, laenge: (teil.laenge * Math.PI) / 180 };
     }
+    // DER VULKAN DER ANKUNFT (A145 boden): eine Reise-Welt, deren Teil die Saat einen Kegel nennt (planet-core `vulkanDesOrts`), trägt
+    // ihn als Gelände (gelaende-core `vulkanY` in `hoeheGrund`); die Ankunft nennt Art, Lage und Höhe im Log und fragt den Nerv
+    // `vulkanStehtHaelt` an zwei Lesungen des Höhenfelds — reißt er, steht der Kegel der Saat nicht (Täter gelaende-core vulkanY).
+    _vulkanDerAnkunft() {
+        const K = globalThis.__gelaendeCore;
+        const L = this._gelaende();
+        const W = K.vulkanDerWelt(L);
+        if (!W) return null;
+        const riss = K.vulkanStehtHaelt(L, (x, z) => K.hoehe(L, x, z, true));
+        if (riss) this._bruchMelden("VULKAN OHNE KEGEL (gelaende-core vulkanStehtHaelt, A145): " + riss);
+        const v = W.v;
+        this.log(
+            `Vulkan der Saat: ${W.art} (${v.aktiv ? "tätig" : `erloschen ${v.alterMa.toFixed(1)} Ma`}) an ${Math.round(v.x)} ${Math.round(v.z)} m, Kegel ${Math.round(W.kegelM)} m, Fuß ${Math.round(W.reichM)} m`,
+            "INFO"
+        );
+        return W;
+    }
     // DIE SCHICHTFOLGE DER WELT (karte2.planet.zeit.archiv#3–#5): das Gestein unter dem Ort der Welt als Funktion seiner Geschichte —
     // der Planet-Faden fragt den Ort (die Heimat am Anker, eine Reise-Welt am Teil `ort`) zu jeder Zeit der Geschichte (gelaende-core
     // `schichtZeiten`, planet-ort), der Gelände-Kern stapelt sie (gelaende-core `schichtfolgeAus`): je Lage
