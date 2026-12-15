@@ -1281,6 +1281,7 @@ class AnazhRealm_gelaende_chunks {
         this.state.voxelMeshPending.add(cacheKey);
         const expectedStateGen = this._voxelStand(cx, cz);
         const pegel = this._pegelMarke(cx, cz); // der Faden hebt sein Wasser mit dem Pegel, den er trägt
+        const kernBeiBitte = this._quelleStand().url; // der Kern, unter dem die Bitte ging (der Nerv unten unterscheidet so)
         this.state.voxelMeshGenAtRequest.set(cacheKey, expectedStateGen);
         // die Platte NUR für edit-freie Footprints bei stehender Worldgen-Wahrheit (Lesen und Stiften, auch `empty:true`)
         const platte =
@@ -1297,12 +1298,23 @@ class AnazhRealm_gelaende_chunks {
                 }
                 this.state.voxelMeshGenAtRequest.delete(cacheKey);
                 const vw = this.state.voxelWorker;
-                const riss = AnazhRealm.bodenKachelKernHaelt(meshData.kern, [vw && vw.kern, this._quelleStand().url]);
+                const kernJetzt = this._quelleStand().url;
+                const riss = AnazhRealm.bodenKachelKernHaelt(meshData.kern, [vw && vw.kern, kernJetzt]);
                 if (riss) {
+                    this._bodenFrei(meshData);
+                    if (
+                        this.state.voxelChunks &&
+                        this.state.voxelChunks.has(`${cx},${cz}`) &&
+                        this.state.dirtyVoxelChunks
+                    )
+                        this.state.dirtyVoxelChunks.add(`${cx},${cz}`); // die Kachel baut unter dem neuen Kern neu
+                    // ging die Bitte vor dem Tausch des Kerns, ist die alte Antwort das Ereignis des Tauschs, kein Bruch
+                    // (:4496 15.12.: Kachel −26,−15,1 war im Flug, als der Zug kam); ein Bruch ist nur die Bahn, die NACH dem Tausch
+                    // noch den alten Kern rechnet
+                    if (kernBeiBitte !== kernJetzt) return;
                     this._bruchMelden(
                         `Bruch Boden-Satz: Kachel ${cacheKey} — ${riss} (Schwelle 0 Kacheln eines alten Kerns, Satz 8) · Täter stamm/gelaende-chunks.js _voxelWorkerComputeChunkMesh`
                     );
-                    this._bodenFrei(meshData);
                     return;
                 }
                 if (!this.state.voxelMeshCache) this.state.voxelMeshCache = new Map();
