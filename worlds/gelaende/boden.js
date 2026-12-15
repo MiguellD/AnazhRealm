@@ -714,11 +714,20 @@
             let lo = Infinity;
             for (let i = 0; i < HP.count; i++) lo = Math.min(lo, hangH(HP.getX(i), HP.getZ(i)));
             const off = 0.2 - lo;
+            // DER LEIB (C8 platz5, gelaende-core `lavaRelief`, das Glied der Kette RELIEF): der Grund hebt sich um den Leib der Zunge —
+            // vom Saum im Profil der Fließgrenze bis zur Dicke H = max(hc, d) + Δh (Hulme 1974), derselbe Leib, den die Welt trägt
+            Gk.lavaLeibZungen([{ zg, s: sz }]);
+            const leibH = (x, z) => hangH(x, z) + Gk.lavaRelief(null, null, x, z);
+            let leibMax = 0;
             for (let i = 0; i < HP.count; i++) {
                 const [x, z] = [HP.getX(i), HP.getZ(i)];
-                const [gx, gz] = [(hangH(x + 0.1, z) - hangH(x - 0.1, z)) / 0.2, (hangH(x, z + 0.1) - hangH(x, z - 0.1)) / 0.2];
+                const [gx, gz] = [(leibH(x + 0.1, z) - leibH(x - 0.1, z)) / 0.2, (leibH(x, z + 0.1) - leibH(x, z - 0.1)) / 0.2];
                 const l = Math.hypot(gx, 1, gz);
-                HP.setY(i, hangH(x, z) + off);
+                const dh = Gk.lavaRelief(null, null, x, z);
+                const riss = dh > 0 && Gk.lavaLeibHaelt(dh, sz, zg.rand(x, z));
+                if (riss && typeof wirt._bruchMelden === "function") wirt._bruchMelden("gelaende/boden lava-leib " + i, riss);
+                leibMax = Math.max(leibMax, dh);
+                HP.setY(i, hangH(x, z) + dh + off);
                 HN.setXYZ(i, -gx / l, 1 / l, -gz / l);
                 if (HZ) HZ.setXYZ(i, -gx / l, 1 / l, -gz / l);
             }
@@ -731,7 +740,7 @@
             hg.userData.werk = { kind: "lava", preset: "zunge", seed: Math.round(alter) };
             STUDIO.szene.add(hg);
             window.__g = hg;
-            stand.lava.hang ={ front: F.map((v) => +v.toFixed(1)), off: +off.toFixed(2), yFront: +(hangH(F[0], F[1]) + off).toFixed(2) };
+            stand.lava.hang ={ front: F.map((v) => +v.toFixed(1)), off: +off.toFixed(2), yFront: +(hangH(F[0], F[1]) + off).toFixed(2), leibH: +Gk.lavaLeibH(sz).toFixed(2), leibMax: +leibMax.toFixed(2), halb: +zg.halb.toFixed(1), L: +zg.L.toFixed(1) }; // prettier-ignore
         }
         STUDIO.wecke();
         return stand.lava;

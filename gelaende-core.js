@@ -3992,11 +3992,50 @@
         if (s.L >= LAVA_STROM.laengeSoll * s.W && zg.L < LAVA_STROM.laengeSoll * 2 * soll) return "die Zunge ist " + zg.L.toFixed(1) + " m lang bei " + (2 * soll).toFixed(2) + " m Breite (Soll ≥ " + LAVA_STROM.laengeSoll + "-mal)"; // prettier-ignore
         return null;
     }
+    // DER LEIB DER ZUNGE (C8 platz5): die Höhe des Stroms über dem Grund an (x, z) — vom Saum (`rand` m nach innen) steigt er im
+    // Profil der Fließgrenze h = √(2 τy m / (ρ g)) (Nye 1951, Hulme 1974 Geophys. J. 39:361) weich bis zur Dicke H = max(hc, d) + Δh
+    // der Rinne: hc = τy / (ρ g sin α) am Hang 0,099 = 0,88 m, die Stirn ist derselbe Saum um das Ende der Bahn — ein gewölbter Wulst.
+    function lavaLeibH(s) {
+        return Math.max(s.hc, s.d) + s.dh;
+    }
+    function lavaLeib(zg, s, x, z) {
+        const m = zg.rand(x, z);
+        return m > 0 ? VULKAN.lobusProfil(lavaP(), m, lavaLeibH(s)) : 0;
+    }
+    // DER NERV DES LEIBS (rein, O(1) auf der Höhe, die das Netz ohnehin setzt): der Leib liegt zwischen 0 und seiner Dicke H, und
+    // 1 m innerhalb des Saums trägt er die Fließgrenze √(2 τy/(ρ g)) ± 10 % (Hulme 1974) → null oder der Bruch als Satz
+    function lavaLeibHaelt(h, s, m) {
+        const H = lavaLeibH(s);
+        if (!(h >= 0 && h <= H * 1.001)) return "der Leib der Zunge trägt " + (+h).toFixed(3) + " m außerhalb [0, " + H.toFixed(3) + "] (Hulme 1974: H = max(hc, d) + Δh)"; // prettier-ignore
+        if (Math.abs(m - 1) < 0.05) {
+            const p = lavaP(), soll = VULKAN.lobusProfil(p, 1, H);
+            if (!(Math.abs(h - soll) <= 0.1 * soll)) return "der Leib trägt 1 m im Saum " + h.toFixed(3) + " m statt " + soll.toFixed(3) + " (Nye 1951: √(2 τy m/(ρ g)))"; // prettier-ignore
+        }
+        return null;
+    }
+    // DAS GLIED DER LAVA IN RELIEF (Signatur der Kette: (N, L, x, z, h, mess, aus, fuss) → Δh in m): die Zungen sind GEDÄCHTNIS der
+    // Taten (`lavaLeibZungen` setzt sie aus dem Guss der Geschichte, Schlüssel = die Liste), das Glied hebt den Grund um den Leib
+    const LAVA_LEIB = { zungen: [] };
+    function lavaLeibZungen(liste) {
+        LAVA_LEIB.zungen = (liste || []).map(({ zg, s }) => {
+            let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+            const nL = Math.min(zg.b.length / 2, Math.ceil(zg.L / LAVA_ZUNGE.schrittM) + 1);
+            for (let i = 0; i < nL; i++) [x0, z0, x1, z1] = [Math.min(x0, zg.b[2 * i]), Math.min(z0, zg.b[2 * i + 1]), Math.max(x1, zg.b[2 * i]), Math.max(z1, zg.b[2 * i + 1])]; // prettier-ignore
+            const r = zg.halb + LAVA_ZUNGE.zehM;
+            return { zg, s, x0: x0 - r, z0: z0 - r, x1: x1 + r, z1: z1 + r };
+        });
+        return LAVA_LEIB.zungen.length;
+    }
+    function lavaRelief(N, L, x, z) {
+        let dh = 0;
+        for (const e of LAVA_LEIB.zungen) if (x >= e.x0 && x <= e.x1 && z >= e.z0 && z <= e.z1) dh = Math.max(dh, lavaLeib(e.zg, e.s, x, z)); // prettier-ignore
+        return dh;
+    }
     // DIE HAUT DER RINNE (C8): je Punkt der Zunge das Alter seiner Kruste seit der Extrusion — gespeist die Laufzeit weg/u(r) im
     // Profil u = 1,5·ū·(1 − (2r/W)²) (Jeffreys 1925), höchstens seit der Ankunft der Front; die Levée (r ≥ W/2) steht seit der
     // Front; die Stirn rollt in d/(u_s − ū) über (die Raupe); nach dem Ende τ altert alles ab τ. Zwischen den Platten reißt die
     // Kruste auf: sie deckt f = 0,9·e^(−7,56·10⁻³·u) (Harris & Rowland 2001, Bull Volcanol 63:20, FLOWGO), der Rest ist der Kern.
-    const LAVA_RINNE = Object.freeze({ fc: 0.9, alpha: -7.56e-3, profil: 1.5, wellenM: 6e-7, c2: 0.014388 });
+    const LAVA_RINNE = Object.freeze({ fc: 0.9, alpha: -7.56e-3, profil: 1.5 });
     function lavaRinneHaut(s, weg, quer, t) {
         const [tr, um] = [Math.min(t, s.tau), s.Q / (s.W * s.d)];
         const seit = Math.max(0, tr - Math.min(tr, lavaStromAnkunft(s, weg)));
@@ -4007,13 +4046,6 @@
         if (t < s.tau && L < s.Lgz && u > um && L - weg <= s.d) alter = Math.min(alter, s.d / (u - um));
         const nach = Math.max(0, t - s.tau);
         return { alterS: nach + alter, nahtS: nach, offen: u > 0 ? 1 - LAVA_RINNE.fc * Math.exp(LAVA_RINNE.alpha * u) : 0 };
-    }
-    // die Glut im Sichtbaren (Wien bei 600 nm): der Anteil `offen` bei T_naht, der Rest bei T_kruste (K) → die Temperatur
-    // gleicher Leuchtdichte; die Naht des Kerns überstrahlt die dunkle Platte (10 % offen bei 1 373 K → 1 216 K)
-    function lavaGlutMisch(tKruste, tNaht, offen) {
-        const [k, f] = [LAVA_RINNE.c2 / LAVA_RINNE.wellenM, Math.max(0, Math.min(1, offen))];
-        const l = f * Math.exp(-k / tNaht) + (1 - f) * Math.exp(-k / tKruste);
-        return l > 0 ? Math.max(tKruste, -k / Math.log(l)) : tKruste;
     }
     // DER NERV DER RINNE (rein, O(1), auf der Haut, die das Malen ohnehin rechnet): keine Kruste älter als ihr Guss, und solange
     // gespeist wird, zeigt die Rinne mindestens 1 − f_c = 10 % offenen Kern (Harris & Rowland 2001) → null oder der Bruch.
@@ -4059,11 +4091,23 @@
         // 5 min gespeist: die Mitte jung, die Levée seit der Front, die Stirn frisch, die Rinne glüht im Sichtbaren über 900 °C
         const [hM, hL, hF] = [lavaRinneHaut(s5, 50, 0, 300), lavaRinneHaut(s5, 50, s5.W / 2 + 0.1, 300), lavaRinneHaut(s5, s5.L - 0.1, 0, 300)]; // prettier-ignore
         if (!(hM.alterS < hL.alterS) || !(hL.offen === 0) || !(hF.alterS < 3)) f.push("die Haut der Rinne: Mitte " + hM.alterS.toFixed(1) + " s, Levée " + hL.alterS.toFixed(1) + " s, Stirn " + hF.alterS.toFixed(1) + " s"); // prettier-ignore
-        if (!(lavaGlutMisch(700, 1373, hM.offen) > 1173)) f.push("die offene Rinne leuchtet nur wie " + (lavaGlutMisch(700, 1373, hM.offen) - 273.15).toFixed(0) + " °C"); // prettier-ignore
+        if (!(hM.offen >= 1 - LAVA_RINNE.fc - 1e-9)) f.push("die gespeiste Rinne zeigt " + (hM.offen * 100).toFixed(1) + " % offenen Kern"); // prettier-ignore
         const hN = lavaRinneHaut(s5, 50, 0, e.tau + 600);
         if (!(hN.nahtS === 600) || !(hN.alterS >= 600)) f.push("nach dem Ende kühlt die Naht nicht ab τ");
         if (lavaRinneHaelt(hM, s5, 0, 300) !== null || lavaRinneHaelt(hL, s5, s5.W, 300) !== null) f.push(lavaRinneHaelt(hM, s5, 0, 300) || "der Nerv der Rinne feuert an der Levée"); // prettier-ignore
         if (!lavaRinneHaelt({ ...hM, offen: 0 }, s5, 0, 300) || !lavaRinneHaelt({ ...hM, alterS: 400 }, s5, 0, 300)) f.push("der Nerv der Rinne schweigt bei geschlossener Kruste oder zu alter Haut"); // prettier-ignore
+        // der Leib: mitten auf der Bahn das Profil bis zur Dicke H = max(hc, d) + Δh, 1 m im Saum die Fließgrenze, außerhalb 0; das Glied in RELIEF
+        // trägt denselben Leib, solange die Zunge gesetzt ist, und 0 ohne sie
+        const HL = lavaLeibH(s70), [lM, l1, lA] = [lavaLeib(zg, s70, 100, 8), lavaLeib(zg, s70, 100, 8 + zg.halb - 1), lavaLeib(zg, s70, 100, 8 + zg.halb + 3)]; // prettier-ignore
+        if (!(Math.abs(lM - VULKAN.lobusProfil(lavaP(), zg.rand(100, 8), HL)) < 1e-9) || !(lM <= HL) || !(l1 > 0.2 && l1 < lM) || lA !== 0) f.push("der Leib der Zunge: mitten " + lM.toFixed(3) + " m (H " + HL.toFixed(3) + "), 1 m im Saum " + l1.toFixed(3) + ", außerhalb " + lA); // prettier-ignore
+        if (lavaLeibHaelt(lM, s70, zg.rand(100, 8)) !== null || lavaLeibHaelt(l1, s70, 1) !== null) f.push(lavaLeibHaelt(lM, s70, 9) || lavaLeibHaelt(l1, s70, 1)); // prettier-ignore
+        if (!lavaLeibHaelt(1.5 * HL, s70, 9) || !lavaLeibHaelt(0.5 * l1, s70, 1)) f.push("der Nerv des Leibs schweigt bei 1,5·H oder halber Fließgrenze im Saum"); // prettier-ignore
+        const alt = LAVA_LEIB.zungen;
+        lavaLeibZungen([{ zg, s: s70 }]);
+        const [gM, gA] = [lavaRelief(null, null, 100, 8), lavaRelief(null, null, 100, 60)];
+        lavaLeibZungen([]);
+        if (gM !== lM || gA !== 0 || lavaRelief(null, null, 100, 8) !== 0) f.push("das Glied der Lava trägt " + gM + " / " + gA + " statt des Leibs " + lM.toFixed(3) + " / 0"); // prettier-ignore
+        LAVA_LEIB.zungen = alt;
         return f;
     }
     function lavaSelbsttest() {
@@ -18487,7 +18531,6 @@
         lavaStrom: lavaStrom,
         LAVA_RINNE: LAVA_RINNE,
         lavaRinneHaut: lavaRinneHaut,
-        lavaGlutMisch: lavaGlutMisch,
         lavaRinneHaelt: lavaRinneHaelt,
         lavaStromAnkunft: lavaStromAnkunft,
         lavaStromHaelt: lavaStromHaelt,
@@ -18497,6 +18540,11 @@
         lavaZungeBahn: lavaZungeBahn,
         lavaZunge: lavaZunge,
         lavaZungeHaelt: lavaZungeHaelt,
+        lavaLeib: lavaLeib,
+        lavaLeibH: lavaLeibH,
+        lavaLeibHaelt: lavaLeibHaelt,
+        lavaLeibZungen: lavaLeibZungen,
+        lavaRelief: lavaRelief,
         lavaStromSelbsttest: lavaStromSelbsttest,
         glutBildHaelt: glutBildHaelt,
         glutKanal: glutKanal,

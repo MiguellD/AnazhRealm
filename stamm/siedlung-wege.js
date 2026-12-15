@@ -807,9 +807,10 @@ class AnazhRealm_siedlung_wege {
                         `LAVA_RINNE: ${rr} · Täter: gelaende-core.js (lavaRinneHaut)`,
                         new Error("rinne")
                     );
+                // die Platte trägt IHR Alter, der offene Kern (FLOWGO `offen`) glüht nur in den Rissen (`_lavaKruste`) — bis hier mischte
+                // jeder Texel 10 % Kern in die Platte (Wien-Mittel 1 216 K): der ganze Lappen glühte gleich orange, keine Platte dunkelte
                 const [db, a] = [dickeByte(sM), h.alterS < 120 ? Math.round(h.alterS) : Math.round(h.alterS / 10) * 10];
-                const tk = haut(db, n, a);
-                T = h.offen > 0 ? G.lavaGlutMisch(tk, haut(db, n, h.nahtS), h.offen) : tk;
+                T = haut(db, n, a);
             } else if (d > 0) T = haut(dickeByte(sM), n, hautAlter(n, sM));
             // A (`_lavaByte`): 0 die kalte Decke (≤ 0 °C, der Schnee liegt), 1 warm, ≥ 2 die Glut und das flüssige Innere; außen der Saum
             const g = d > 0 ? this._lavaByte(T, flues.has(hk)) : n ? saum(n, x, z) : 0;
