@@ -84,7 +84,7 @@ function treppeSelbsttest() {
         let w = 0;
         for (let s = 0; s <= 60; s += TREPPE.taktMs / 1000) {
             if (s >= 10 && !(heilt && z.some((x) => x.tat === "zurueck"))) w += 40;
-            const r = treppeSchritt(t, S({ bilder: 300 * s, wurf: w, ankunft: { steht: true, stufen: {} } }), D + s * 1000, true, mutante, fremd);
+            const r = treppeSchritt(t, S({ bilder: 300 * s, wurf: w, wurfWas: w ? ["X is not a function"] : [], wurfWo: w ? ["AnazhRealm._a ← AnazhRealm._loopTakt"] : [], ankunft: { steht: true, stufen: {} } }), D + s * 1000, true, mutante, fremd);
             if (r.tat && r.tat !== "angekommen") z.push({ ...r, s }); // die erste Antwort ist die Ankunft der Seite
         }
         return z;
@@ -96,6 +96,16 @@ function treppeSelbsttest() {
     const g3 = nullLauf(false, []);
     if (g3.map((x) => `${x.tat}@${x.s}`).join() !== "heilen@30") f.push(`(g) ohne fremden Tausch: ${g3.map((x) => `${x.tat}@${x.s}`).join()} (Soll heilen@30)`); // prettier-ignore
     if (nullLauf(true, fremdG, "ohne Null").some((x) => x.tat === "zurueck")) f.push("(g) die Mutante „ohne Null“ tauschte zurück — der Fall misst nichts");
+    // (g') DER TÄTER KAM VOR DEM ERSTEN WURF (platz8, A134; OMEN-Nacht 14./15.12.): Akt 9 tauschte, als die Seite schon warf (`wurfVor` 40
+    // über dem ruhigen Zähler 0) — er ist der jüngste, fällt aber nie; Akt 7 davor fällt, die Seite steht. Kam KEIN Zug vor dem Wurf, lädt
+    // die alte Treppe die Seite (heilen@30, kein Rücktausch); die Mutante „Zug nach dem Wurf“ nimmt den Unschuldigen
+    const fremdN = [{ datei: "stamm/kreatur-leib.js", autor: "leib1", nr: 7, seitS: 40, wurfVor: 0 }, { datei: "welt-licht.js", autor: "ferne1", nr: 9, seitS: 5, wurfVor: 40 }]; // prettier-ignore
+    const n1 = nullLauf(true, fremdN);
+    if (n1.map((x) => `${x.tat}@${x.s}#${x.nr}`).join() !== "zurueck@10#7") f.push(`(g') der Zug vor dem Wurf: ${n1.map((x) => `${x.tat}@${x.s}#${x.nr}`).join()} (Soll zurueck@10#7, die Seite steht)`); // prettier-ignore
+    if (!/der erste Wurf wörtlich: X is not a function @ AnazhRealm\._a/.test((n1[0] && n1[0].text) || "")) f.push(`(g') das Wort an den Täter trägt den ersten Wurf nicht wörtlich: ${(n1[0] && n1[0].text) || "-"}`); // prettier-ignore
+    const n2 = nullLauf(false, fremdN.slice(1));
+    if (n2.map((x) => `${x.tat}@${x.s}`).join() !== "heilen@30") f.push(`(g') nur ein Zug nach dem Wurf: ${n2.map((x) => `${x.tat}@${x.s}#${x.nr}`).join()} (Soll heilen@30, die alte Treppe)`); // prettier-ignore
+    if ((nullLauf(true, fremdN, "Zug nach dem Wurf")[0] || {}).nr !== 9) f.push("(g') die Mutante „Zug nach dem Wurf“ nahm nicht den Unschuldigen — der Fall misst nichts");
     // (k) DIE TREPPE ALS FUNKTION (treppe1, Schlange A2): die halbe Welt nach dem kalten Kopf (Fracht über der Linie, Radeon 65–123 s)
     // kommt nicht an — die ganze Seite nach 1 × der langsamsten Ankunft (130 s im Takt), nie erst nach 2 × (250 s); die ganze Seite
     // danach wartet 2 × bis zum Neustart (380 s). Die Mutante „halb wie ganz“ (die Frist bis treppe1) wartet 250 s — ROT

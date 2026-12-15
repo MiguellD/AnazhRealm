@@ -27,7 +27,7 @@ function tauschArgs(texte, manifest) {
 function fremdLebt(liste, jetzt = Date.now(), mutante = null, linie = () => null) {
     const letzt = new Map();
     for (const t of liste || []) if (mutante !== "bleibt" || !letzt.has(t.datei) || !(letzt.get(t.datei) || {}).fremd) letzt.set(t.datei, t); // prettier-ignore
-    return [...letzt.values()].filter((t) => t && t.fremd && (mutante === "landet nie" || !t.blob || linie(t.datei) !== t.blob)).map((t) => ({ datei: t.datei, autor: t.autor, baum: t.fremd.baum || null, blob: String(t.blob || "").slice(0, 10), seitS: Math.round((jetzt - t.seit) / 1000), nr: t.nr })); // prettier-ignore
+    return [...letzt.values()].filter((t) => t && t.fremd && (mutante === "landet nie" || !t.blob || linie(t.datei) !== t.blob)).map((t) => ({ datei: t.datei, autor: t.autor, baum: t.fremd.baum || null, blob: String(t.blob || "").slice(0, 10), seitS: Math.round((jetzt - t.seit) / 1000), nr: t.nr, wurfVor: Number.isFinite(t.wurfVor) ? t.wurfVor : null })); // prettier-ignore
 }
 // DER EINE LEBENDE HALTER (schloss1 8.12.; Schöpfer: „wie konnte eine solche kollision entstehen … ins gedächnis oder in den brief des
 // koordinators?“ — 14:08 nannte der Brief von patina2 stamm/stoff-material.js, während der Blob 55213231 von schnee3 an der 4496 lebte; die

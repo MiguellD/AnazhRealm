@@ -2681,7 +2681,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             }
             const reihe = d.slice(0, B.vor);
             const s = reihe.slice().sort((a, b) => a - b);
-            return { wurf: (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0), bruch: r._bruchBuch ? r._bruchBuch.size : 0, bildMs: s.length ? s[s.length >> 1] : null, reihe, art, ableitungVor }; // prettier-ignore
+            return { wurf: (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0), loop: st._loopErrorCount | 0, bruch: r._bruchBuch ? r._bruchBuch.size : 0, bildMs: s.length ? s[s.length >> 1] : null, reihe, art, ableitungVor }; // prettier-ignore
         }, TAUSCH_BAND, String(ableitungOffenSeite), String(bildUhrSeite), BILD_ART);
     // nach dem ersten Takt (Seite): erst die Bilder der ABLEITUNG (tuer6, `ableitungOffenSeite` je TAUSCH_ABLEITUNG.blickMs über dem
     // Stand davor; geschlossen, wenn `ruhig` Blicke in Folge nichts offen sehen — das Bild des ersten ist ihr Ende), höchstens
@@ -5280,7 +5280,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             const blob = gitBlob(d, txt);
                             const kopfBlob = gitKennung(`${kopf}:${d}`);
                             const fremd = !b.zurueck && blob !== kopfBlob;
-                            tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf, blob, amKopf: kopfBlob, ...(fremd ? { fremd: { baum: (b.aus && b.aus.baum) || null } } : {}) }); // prettier-ignore
+                            tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf, blob, amKopf: kopfBlob, wurfVor: wv && Number.isFinite(wv.loop) ? wv.loop : null, ...(fremd ? { fremd: { baum: (b.aus && b.aus.baum) || null } } : {}) }); // prettier-ignore
                             // `von` (tuer3): der Blob, den die Welt VOR diesem Tausch trug — heiß gilt nur gegen ihn; `lande` verlangt ihn gleich der Linie
                             const vt = (vorText[x.kern || x.datei] || {})[d];
                             bauten.push({ datei: d, blob, fremd, von: vt == null ? null : gitBlob(d, vt) });

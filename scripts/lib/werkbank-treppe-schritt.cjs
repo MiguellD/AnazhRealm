@@ -51,7 +51,7 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
     // eine neue Seite, die keine Ladung der Tür trug (sie lud selbst): ihre Uhr läuft ab ihrer Herkunft
     if (s && s.herkunft && s.herkunft !== t.herkunft) {
         t.herkunft = s.herkunft;
-        Object.assign(t, { wurf: 0, wurfAb: null }); // die Würfe zählt jede Seite ab 0
+        Object.assign(t, { wurf: 0, wurfAb: null, wurfRuhig: 0 }); // die Würfe zählt jede Seite ab 0
         // (platz2) `fremd`: die Tür sah diese Seite nicht laden (eine Übergabe, eine Wiederkehr) — ihre Uhr ab der Herkunft ist ihr ALTER,
         // nie die Dauer ihrer Ankunft
         // (A17) `seite`: die Herkunft der Seite DIESER Ladung — der Nerv `treppeBlind` liest sie; die Ruhe beginnt mit jeder Ladung bei 0
@@ -69,6 +69,7 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
     if (s && Number.isFinite(s.wurf)) {
         t.wurfAb = s.wurf - (t.wurf || 0) >= TREPPE.wurfMin ? (t.wurfAb ?? jetzt) : null;
         t.wurf = s.wurf;
+        if (t.wurfAb == null) t.wurfRuhig = s.wurf; // der Zähler im letzten ruhigen Takt: wer danach mehr trug, kam nach dem ersten Wurf
     }
     if (t.wurfAb == null) t.nullNr = null; // die Folge der Würfe riss ab: ein neuer Wurf ist eine neue Geschichte
     const lage = (ladeS) => ({ ladeS, wurfS: t.wurfAb == null ? null : (jetzt - t.wurfAb + TREPPE.taktMs) / 1000, dauern: t.dauern, halb: t.halb, kann: kannHeilen, antwortet: !!s }); // prettier-ignore
@@ -80,14 +81,19 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
     // ROT beim Macher, nie still: das ist kein fail-soft, die Welt trägt nur sofort wieder, was gelandet ist. Band: Kubernetes Deployment
     // `rollout undo` (die vorige Revision, nicht der Neustart des Knotens); Erlang/OTP release_handler (eine fehlgeschlagene Installation
     // fällt auf die alte Version, das System läuft weiter)
-    const F = (fremd || []).filter((x) => x && x.datei && Number.isFinite(x.nr));
+    // (platz8, A134; OMEN-Nacht 14./15.12.: sechs Seiten-Neuladungen, zwei fremde Züge verloren) der Täter ist ein Zug VOR dem ersten Wurf:
+    // wer kam, als die Seite schon warf (`wurfVor` ≥ der ruhige Zähler + wurfMin, oder getauscht nach dem ersten werfenden Takt), fällt nie —
+    // sonst fiel der Unschuldige, die Würfe blieben und die Treppe 1 lud die ganze Seite. Band: git bisect (Torvalds/Hamano 2005) — der
+    // Schuldige ist der erste Stand, an dem der Fehler steht, nie ein späterer
+    const vorWurf = (x) => !(mutante !== "Zug nach dem Wurf" && ((Number.isFinite(x.wurfVor) && Number.isFinite(t.wurfRuhig) && x.wurfVor >= t.wurfRuhig + TREPPE.wurfMin) || (t.wurfAb != null && Number.isFinite(x.seitS) && x.seitS * 1000 < jetzt - t.wurfAb))); // prettier-ignore
+    const F = (fremd || []).filter((x) => x && x.datei && Number.isFinite(x.nr) && vorWurf(x));
     if (mutante !== "ohne Null" && t.wurfAb != null && kannHeilen && F.length && t.nullNr == null) {
         // der Täter aus dem Stapel (`treppeStapel`: die innerste Funktion, die ein fremder Text definiert), sonst der jüngste
         const S = mutante === "ohne Stapel" ? [] : F.filter((x) => Number.isFinite(x.stapel));
         const jung = (S.length ? S : F).reduce((a, x) => ((x.stapel ?? 0) < (a.stapel ?? 0) || ((x.stapel ?? 0) === (a.stapel ?? 0) && x.seitS < a.seitS) ? x : a)); // prettier-ignore
         const wer = F.filter((x) => x.nr === jung.nr);
         t.nullNr = jung.nr;
-        return { tat: "zurueck", nr: jung.nr, autor: jung.autor, dateien: wer.map((x) => x.datei), text: `DIE TREPPE 0: der Takt der Welt wirft (${s.wurf} Würfe der Fehler-Grenze des Loops, ≥ ${TREPPE.wurfMin} je Takt) — ${Number.isFinite(jung.stapel) ? "der fremde Tausch, dessen Text die werfende Funktion trägt," : "der jüngste fremde Tausch"} fällt auf die Linie: Akt ${jung.nr} von ${jung.autor} (${wer.map((x) => x.datei).join(", ")}, seit ${jung.seitS} s)` }; // prettier-ignore
+        return { tat: "zurueck", nr: jung.nr, autor: jung.autor, dateien: wer.map((x) => x.datei), text: `DIE TREPPE 0: der Takt der Welt wirft (${s.wurf} Würfe der Fehler-Grenze des Loops, ≥ ${TREPPE.wurfMin} je Takt) — ${Number.isFinite(jung.stapel) ? "der fremde Tausch, dessen Text die werfende Funktion trägt," : "der jüngste fremde Tausch"} fällt auf die Linie: Akt ${jung.nr} von ${jung.autor} (${wer.map((x) => x.datei).join(", ")}, seit ${jung.seitS} s) — die Seite bleibt stehen, der erste Wurf wörtlich: ${(s.wurfWas && s.wurfWas[0]) || "(ohne Text)"} @ ${(s.wurfWo && s.wurfWo[0]) || "(ohne Ort)"}` }; // prettier-ignore
     }
     if (!t.ab) {
         // die angekommene Welt, die weiter wirft (ohne fremden Tausch, oder nach der Treppe 0): die ganze Seite, wie an der offenen Ladung
