@@ -4104,6 +4104,22 @@ function integriereFest(g, o = {}) {
 function integriereMass(I = INTEGRIERE, deckung = ENTWURF_DECKUNG_MIN) {
     return [JSON.stringify(I), deckung, integriereWerkImBild, integriereNebenFoto].map((x) => String(x).replace(/\r/g, "")).join("\0"); // prettier-ignore
 }
+// (rein, platz8 A134) WAS EINE DATEI DEM SCHLÜSSEL EINES LAUFS GIBT: Seite und Bühne im Wortlaut, der Kern NUR den Namensraum des
+// Entwurfs. Ohne Namensraum (der Anschluss A142: die Welt liest die Seite selbst, `_entwurfSeiteLaden`, und die Seite steht schon im
+// Schlüssel) gibt der Kern nichts — nie den ganzen Kern: zerfall und felswand alterten an jeder fremden Landung in tetrapoda-core.js und
+// gelaende-core.js (Michie 1968, Nature 218:19, Memo-Funktion: die Tafel ist dieselbe Funktion, ihr Schlüssel genau deren Argumente)
+function integriereEigen(t, rel, R) {
+    t = String(t).replace(/\r/g, "");
+    if (!R || rel !== R.kern) return t;
+    if (!R.ns) return "anschluss";
+    const b = namensraumAus(t, R.ns);
+    return b ? b.text : "ohne Namensraum " + R.ns;
+}
+// (rein) der Zeuge des Schlüssels: null oder die NERV-Zeile, wenn der Teil des Kerns mehr als die Hälfte eines Kerns über 20 000 Zeichen trägt
+function integriereSchluesselHaelt(g, rel, teil, ganz) {
+    if (!(ganz > 20000 && teil * 2 > ganz)) return null;
+    return "NERV integriereSchluesselEigen: " + g + " — der Schlüssel des Laufs trägt " + teil + " von " + ganz + " Zeichen von " + rel + " · Schwelle die Hälfte · Täter scripts/lib/entwurf-saug.cjs integriereEigen"; // prettier-ignore
+}
 // DAS GEDÄCHTNIS DER LEBENDEN STATIONEN (Studio · gesetzt · Welt): sein Schlüssel trägt jede Eingabe des Baums — die Seite, den Kern,
 // die Bühne im Wortlaut. Ändert sich eine, passt der Schlüssel nicht mehr und die Tafel zeigt die Stationen wieder offen (wegwerfbar,
 // nie falsch); die Welt, an der der Lauf stand, nennt die Zeile selbst
@@ -4114,9 +4130,12 @@ function integriereSchluessel(R, fest = false) {
     // DER SCHLÜSSEL EINES LAUFS (nicht `fest`) trägt, was dem ENTWURF gehört: Seite, Bühne und SEIN Namensraum im Kern (namensraumAus), als
     // Text ohne Zeilenende des Geräts — er passt an jedem Gerät der Linie und kippt nicht, wenn ein anderer den Kern an anderer Stelle ändert
     const eigen = (rel) => {
-        const t = fs.readFileSync(path.join(WURZEL, String(rel)), "utf8").replace(/\r/g, "");
-        const b = rel === R.kern && R.ns ? namensraumAus(t, R.ns) : null;
-        return b ? b.text : t;
+        const t = fs.readFileSync(path.join(WURZEL, String(rel)), "utf8");
+        const teil = integriereEigen(t, rel, R);
+        // NERV integriereSchluesselEigen (Zeuge): trägt der Teil des Kerns mehr als die Hälfte eines Kerns über 20 000 Zeichen, altert der
+        // Schlüssel durch fremde Landungen (zerfall vor dem Schnitt: der ganze tetrapoda-core.js, 657 363 → 704 225 Zeichen) — still bis zum Bruch
+        if (rel === R.kern) R.nerv = integriereSchluesselHaelt(R.g, rel, teil.length, t.length) || R.nerv;
+        return teil;
     };
     // DAS MASS gehört in den Schlüssel eines Laufs (Satz 8: ein Gedächtnis trägt JEDE Eingabe): das Tor der Station WELT (scripts/werkbank.cjs
     // `integriere`) misst mit INTEGRIERE (Urteil, JND, Füllung), dem Band der Deckung und den zwei Messern im Wortlaut — ein Lauf, den ein
@@ -4138,7 +4157,7 @@ function integriereSchluessel(R, fest = false) {
 function integriereLanden(g, lauf) {
     const b = buchLesen(g), n = (x) => (x && Array.isArray(x.stationen) ? x.stationen.filter((s) => s.traegt).length : 0), alt = b.lauf; // prettier-ignore
     const zahlen = (x) => x.stationen.map((s) => String(s.zahl || "").replace(/\d+[.,]?\d* (s|ms|kB)\b/g, "")).join("\n");
-    if (!lauf || !n(lauf) || (alt && alt.schluessel === lauf.schluessel && (n(alt) > n(lauf) || (n(alt) === n(lauf) && zahlen(alt) === zahlen(lauf))))) return false; // prettier-ignore
+    if (!integriereLaufGilt(lauf) || !n(lauf) || (alt && alt.schluessel === lauf.schluessel && (n(alt) > n(lauf) || (n(alt) === n(lauf) && zahlen(alt) === zahlen(lauf))))) return false; // prettier-ignore
     b.lauf = lauf;
     buchSchreiben(g);
     return true;
@@ -4156,11 +4175,17 @@ function integriereFestGemerkt(g, fach) {
     fach[g] = { k, hk, heim: JSON.parse(JSON.stringify(H)), R: JSON.parse(JSON.stringify(R)) };
     return R;
 }
+// (rein, platz8 A134) EIN HALT DER HAND IST KEIN LAUF: hält eine lebende Station an der Absage der Tür an den RUFER („die Hand: …“,
+// scripts/lib/raum-halter.cjs — der Baum des Wächters, kein Baum mit Heim), hat der Lauf das Werk nie gesehen; er tritt weder ins Gedächtnis
+// des Geräts noch ins Buch, und ein gehaltener zählt nicht (sukzession 15.12.: ein Ruf aus dem Baum des Wächters hielt die Tafel an STUDIO)
+function integriereLaufGilt(lauf) {
+    return !!(lauf && Array.isArray(lauf.stationen)) && !lauf.stationen.some((s) => !s.traegt && /^die Hand: /.test(String(s.grund || "")));
+}
 function integriereErinnert(R, m) {
     // (platz5 A134) auch hinter einem Halt der festen Kette: der Lauf trägt die lebenden Stationen bei, die noch fehlen
     // das Gedächtnis des Geräts (der letzte Lauf hier) oder das gelandete Buch der Entwürfe — wer den Schlüssel trägt, gilt
-    const k = integriereSchluessel(R), buch = buchLesen(R.g).lauf; // prettier-ignore
-    const hier = m && m.schluessel === k && Array.isArray(m.stationen);
+    const k = integriereSchluessel(R), buch0 = buchLesen(R.g).lauf, buch = integriereLaufGilt(buch0) ? buch0 : null; // prettier-ignore
+    const hier = m && m.schluessel === k && integriereLaufGilt(m);
     // (A128) ohne Lauf für diesen Schlüssel hält die Kette an der ersten LEBENDEN Station, mit Ort — „trägt bis REZEPT, dahinter offen“
     // (motorrad) war ein Halt ohne Datei:Zeile; der Halt an STUDIO bleibt ein Halt des Laufs, `--alle --live` fährt ihn (integriereLiveWahl)
     if (!hier && !(buch && buch.schluessel === k && Array.isArray(buch.stationen))) {
@@ -4366,6 +4391,14 @@ function selbsttest() {
         pruef("A86 eine Kamera: die Maske auf dem Polster des Fotos deckt sein Werk ≥ 90 %, der Nerv bleibt still", dEine >= 0.9 && deckungHaelt(dEine, "moos") === null, dEine); // prettier-ignore
         pruef("A86 Mutante Startsicht: der Streifen des Rückzugs quer durch Polster und Grund deckt < 50 %, der Nerv feuert mit Schwelle und Täter", dStreifen < ENTWURF_DECKUNG_MIN && /NERV deckung moos: .* Schwelle 50 % .*Täter .*ENTWURF_RAHMEN/.test(deckungHaelt(dStreifen, "moos") || ""), dStreifen); // prettier-ignore
         pruef("A86 eine zweite Kamera neben dem Motiv deckt < 50 %", dFremd < ENTWURF_DECKUNG_MIN, dFremd);
+        // A134 DER SCHLÜSSEL TRÄGT NUR DAS EIGENE: eine fremde Kern-Zeile ändert den Teil eines Anschluss-Laufs (ohne Namensraum) und eines
+        // Einbau-Laufs (Namensraum X) nicht, eine Zeile IM Namensraum ändert ihn; Mutante „ganzer Kern“ (der Teil vor dem Schnitt) kippt an der fremden Zeile
+        const kE = "    // X-ANFANG\n    const X = (function () {\n        const a = 1;\n        return { a };\n    })();\n    // X-ENDE\n", kF = "const FREMD = 1;\n" + kE, kI = kE.replace("a = 1", "a = 2"), rA = { kern: "k.js", ns: null }, rX = { kern: "k.js", ns: "X" }; // prettier-ignore
+        const ganz = (t) => String(t).replace(/\r/g, "");
+        pruef("A134 Mutante ganzer Kern: fremde Kern-Zeile lässt den Schlüssel von Anschluss und Einbau stehen, eine Zeile im Namensraum kippt ihn, der ganze Kern kippt an der fremden", integriereEigen(kE, "k.js", rA) === integriereEigen(kF, "k.js", rA) && integriereEigen(kE, "k.js", rX) === integriereEigen(kF, "k.js", rX) && integriereEigen(kE, "k.js", rX) !== integriereEigen(kI, "k.js", rX) && integriereEigen("a\r\nb", "s.html", rX) === "a\nb" && ganz(kE) !== ganz(kF), integriereEigen(kF, "k.js", rX)); // prettier-ignore
+        const lHand = { stationen: [{ name: "STUDIO", traegt: false, grund: "die Hand: AnazhRealm-mp ist das Heim des Wächters — `studio` schreibt nie dorthin" }] }, lWerk = { stationen: [{ name: "STUDIO", traegt: false, grund: "UMRISS 13 % gedeckt — x.js:1" }] }; // prettier-ignore
+        pruef("A134 Mutante Hand als Lauf: ein Halt der Hand tritt nicht ins Gedächtnis (gilt nein, Landen nein), ein Halt des Werks gilt", !integriereLaufGilt(lHand) && integriereLaufGilt(lWerk) && !integriereLaufGilt(null), 0); // prettier-ignore
+        pruef("A134 Nerv integriereSchluesselEigen: der ganze tetrapoda-core.js (704 225 von 704 225) feuert mit Schwelle und Täter, der Namensraum (45 742 von 1 179 391) bleibt still", /NERV integriereSchluesselEigen: zerfall .*Schwelle die Hälfte .*Täter/.test(integriereSchluesselHaelt("zerfall", "tetrapoda-core.js", 704225, 704225) || "") && integriereSchluesselHaelt("aufzug", "fachwerk-core.js", 45742, 1179391) === null, 0); // prettier-ignore
         // RAHMEN = MOTIV: vulkan (Werk 0,997 des Rahmens, Deckung 0 aus Bauart) und eine Bühne aus Uniforms tragen ihren benannten Fall,
         // ein Ding mit 60 % Fläche und 0 Deckung bleibt rot; die Mutante ohne den Fall reißt vulkan wieder an der Deckung
         const rV = rahmenMotiv({ maske: { flaeche: 0.997 } }), rU = rahmenMotiv({ quelle: "uniform" }), rD = rahmenMotiv({ maske: { flaeche: 0.6 } }); // prettier-ignore
@@ -4703,7 +4736,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereLiveWahl, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereLiveWahl, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereLaufGilt, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

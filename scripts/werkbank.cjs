@@ -816,6 +816,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         R.ms = Date.now() - t0;
         // trocken: die Kette endet nach REZEPT ohne Tür — das Gedächtnis eines lebenden Laufs bleibt stehen, keine Datei wird geschrieben
         if (trocken) return (console.log(S.integriereBericht(R, "trocken · ohne Tür, ohne Datei")), R.haelt && (console.error(S.integriereHalteZeile(R)), (process.exitCode = 2))); // prettier-ignore
+        // (platz8 A134) ein Halt der Hand (die Tür verweigert den RUFER, `S.integriereLaufGilt`) ist kein Lauf: kein Gedächtnis, kein Buch
+        if (!S.integriereLaufGilt(R)) return (console.log(S.integriereBericht(R, "Halt der Hand · kein Lauf ins Gedächtnis, die Tafel lässt die Station offen")), console.error(S.integriereHalteZeile(R)), (process.exitCode = 2)); // prettier-ignore
         const akt = await rufe("/akt").catch(() => ({}));
         stand[g] = { schluessel: S.integriereSchluessel(R), saat, welt: akt.welt ? String(akt.welt).slice(0, 10) : null, zeit: new Date().toISOString(), s: Math.round(R.ms / 100) / 10, stationen: R.stationen.filter((s) => ["STUDIO", "GESETZT", "WELT"].includes(s.name)) }; // prettier-ignore
         fs.writeFileSync(standDatei, JSON.stringify(stand, null, 1));
