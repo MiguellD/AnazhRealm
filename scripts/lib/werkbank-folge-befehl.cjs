@@ -95,6 +95,60 @@ async function folgeBefehl() {
                 }
                 if (wege.join(" ") !== "20:anstoss 50:heilen") f.push(`bildGriff im Lauf: ${wege.join(" ")}, Soll 20:anstoss 50:heilen`);
             }
+            // DAS VERLORENE GERÄT HEILT DIE TÜR SELBST (A146) — der Fall der Meister-Welt :4496 am 15.12.: verloren 12:32:02Z, geheilt
+            // 12:32:12Z, wieder verloren 12:32:52Z, die Hand erst 12:43:32Z (11,6 min ohne Bild). Soll: Karte da → heilt nach der Pause der
+            // Serie (≤ 2 min ohne Bild); Karte fort oder nur der Rückfall → heilt nicht und nennt es; keine Zeile ruft „die Hand“
+            {
+                const N = WERKBANK_NAMEN, T = (m, s) => Date.UTC(2026, 11, 15, 12, m, s); // prettier-ignore
+                const uV = { tot: "das Gerät der GPU ist verloren (device lost) — kein Bild kommt mehr" }, sV = { verloren: true }; // prettier-ignore
+                const karte = { da: true, rueckfall: false, name: "amd rdna-3" };
+                const zeilen = [];
+                const griff = (z) => {
+                    const g = bildGriff(uV, sV, z);
+                    zeilen.push(g.zeile);
+                    return g;
+                };
+                // im Lauf je Schlag (10 s): das Gerät ist verloren in [12:32:02, Heilung 1) und ab 12:32:52 bis Heilung 2
+                let [heilungen, seit, geheilt, ohneBildMs, wege] = [[], null, null, 0, []];
+                for (let t = T(32, 2); t <= T(45, 2); t += 10000) {
+                    const tot = heilungen.length === 0 || (heilungen.length === 1 && t >= T(32, 52));
+                    if (!tot) {
+                        seit = null;
+                        continue;
+                    }
+                    if (seit == null) seit = t;
+                    const g = griff({ anstoss: null, letzterAkt: null, geheilt, heilungen, karte, seit, jetzt: t });
+                    wege.push(`${new Date(t).toISOString().slice(14, 19)}:${g.griff}`);
+                    if (g.griff !== "heilen") continue;
+                    ohneBildMs += t - seit;
+                    [geheilt, heilungen, seit] = [t, [...heilungen, t], null];
+                    if (heilungen.length === 2) break;
+                }
+                if (heilungen.length !== 2 || ohneBildMs / 60000 > 2 || wege.join(" ") !== "32:02:heilen 32:52:wartet 33:02:heilen") f.push(`das verlorene Gerät im Fall 15.12. 13:32: ${wege.join(" ")} · ${(ohneBildMs / 60000).toFixed(1)} min ohne Bild (Soll 32:02:heilen 32:52:wartet 33:02:heilen, ≤ 2 min)`); // prettier-ignore
+                const zu = { anstoss: null, letzterAkt: null, geheilt: T(32, 12), heilungen: [T(32, 12)], seit: T(32, 52), jetzt: T(33, 22) };
+                const fort = griff({ ...zu, karte: { da: false, name: null } }), stumm = griff({ ...zu, karte: null }), weich = griff({ ...zu, karte: { da: true, rueckfall: true, name: "SwiftShader" } }); // prettier-ignore
+                if ([fort, stumm, weich].some((g) => g.griff !== "ohne karte" || !/heilt nicht/.test(g.zeile))) f.push(`das verlorene Gerät ohne Karte heilt nicht und nennt es: ${JSON.stringify([fort, stumm, weich])}`); // prettier-ignore
+                // die Pause wächst (10 · 20 · 40 s …, Decke 300 s), die Ruhe von 10 min setzt sie zurück, 8 je Stunde sind die Decke
+                const serie = (n, abstand) => Array.from({ length: n }, (_, i) => T(0, 0) - (n - i) * abstand);
+                const p3 = N.heilPause(serie(3, 30000), T(0, 0)), p9 = N.heilPause(serie(6, 60000), T(0, 0)), ruhe = N.heilPause([T(0, 0) - 660000], T(0, 0)); // prettier-ignore
+                const decke = N.heilPause(serie(8, 420000), T(0, 0));
+                if (p3.k !== 3 || p3.pauseMs !== 40000 || p9.pauseMs !== 300000 || ruhe.k !== 0 || ruhe.inMs !== 0 || !decke.voll || !(decke.inMs > 0)) f.push(`heilPause (10·2^(k−1) s, Decke 300 s, Ruhe 10 min, 8 je Stunde): ${JSON.stringify([p3, p9, ruhe, decke])}`); // prettier-ignore
+                if (griff({ ...zu, heilungen: serie(8, 420000).map((x) => x - T(0, 0) + T(33, 22)), karte }).griff !== "wartet") f.push("das verlorene Gerät: die Decke von 8 Heilungen je Stunde hielt nicht"); // prettier-ignore
+                // die Mutante bis A146 (der Kreis hält den Tod, die Zeile ruft die Hand) — keine Zeile dieses Laufs trägt sie
+                zeilen.push(bildGriff({ tot: "kein neues Bild seit 20 s bei bereiter Welt (22 Bilder) — der Loop läuft, die Seite zeichnet nicht" }, S({ bilder: 22 }), { anstoss: 1e9 - 20000, letzterAkt: null, geheilt: 1e9 - 100000, jetzt: 1e9 }).zeile); // prettier-ignore
+                if (zeilen.some((z) => /braucht die Hand/.test(z))) f.push(`eine Zeile der Tür ruft die Hand, die die Wand verweigert: ${zeilen.find((z) => /braucht die Hand/.test(z))}`); // prettier-ignore
+                // der Täter: das Fenster, das zur Zeit des Verlusts die Karte hielt (das längste Bild zuerst), nie eines, das lange zu war
+                const buch = [
+                    { id: "s", fenster: "Studio :4471 · Entwurf artifacts/entwurf/vulkan/index.html", autor: "platz5", ab: T(31, 30) },
+                    { id: "b", fenster: "Bühne :4472", autor: "platz3", ab: T(20, 0) },
+                    { id: "b", ende: T(25, 0), ms: 900 },
+                    { id: "k", fenster: "Studio :4473 · Entwurf artifacts/entwurf/kiesel/index.html", autor: "platz4", ab: T(31, 0) },
+                    { id: "k", ende: T(31, 50), ms: 40 },
+                ]; // prettier-ignore
+                const taeter = N.karteTaeter(buch, T(32, 2)), keiner = N.karteTaeter(buch.slice(1, 3), T(32, 2)); // prettier-ignore
+                if (!taeter || taeter.autor !== "platz5" || keiner) f.push(`karteTaeter (offenes Fenster zur Zeit des Verlusts, nie eines, das 7 min zu war): ${JSON.stringify([taeter, keiner])}`); // prettier-ignore
+                if (!(N.KARTE_FRIST_MS > 33 && N.KARTE_FRIST_MS < 2000)) f.push(`KARTE_FRIST_MS ${N.KARTE_FRIST_MS} liegt nicht zwischen einem Bild (33 ms) und TdrDelay (2 s)`); // prettier-ignore
+            }
             const ohneMotor = lauf([[0, { herkunft: 2, ohneThree: true, dcl: true }]]);
             if (!ohneMotor || ohneMotor[0] !== 0 || !/THREE fehlt/.test(ohneMotor[1])) f.push(`bildUrteil Seite ohne THREE ist tot beim ersten Schlag: ${JSON.stringify(ohneMotor)}`); // prettier-ignore
             // DIE HEILUNG URTEILT AM FORTSCHRITT (werkbank1) — je Fall die Mutante, die den Täter trägt, ROT:
