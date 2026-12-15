@@ -597,7 +597,10 @@ const foundryKanal = (() => {
                 const s = {}, rows = []; // prettier-ignore
                 for (const z of B.PARAMETER) {
                     if (!z || typeof z.name !== "string") continue;
+                    // (platz8, A134) ein Wert je Glied (lebenslauf `alter` [1,35, 0,12, 0,04] je Keimling) reist als Liste — ohne ihn rief die
+                    // Welt derive(p) mit p.alter undefined, das Studio las ihn ganz (dieselbe Regel: studio-bruecke `_entwurfSeiteRezept`)
                     if (typeof z.wert === "number" || typeof z.wert === "string") s[z.name] = z.wert;
+                    else if (Array.isArray(z.wert) && z.wert.every((v) => Number.isFinite(v))) s[z.name] = z.wert.slice();
                     if (!Array.isArray(z.bereich) || typeof z.wert !== "number") continue;
                     const row = { id: z.name, lab: z.name + (z.einheit ? " (" + z.einheit + ")" : ""), min: z.bereich[0], max: z.bereich[1], def: z.wert };
                     if (Number.isInteger(z.bereich[0]) && Number.isInteger(z.bereich[1]) && z.bereich[1] - z.bereich[0] > 1e4) row.step = 1;

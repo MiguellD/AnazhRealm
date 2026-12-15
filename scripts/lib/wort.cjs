@@ -1625,10 +1625,14 @@ function heimVon(baum) {
     }
 }
 // DIE TATSACHEN DER TAT (git): der Rufer und jeder Baum des Geräts, der eine der Dateien offen hält — auf die Basis des Rufers abgebildet
+// (platz8, A134, 15.12. 10:20: die Station GESETZT trug aus `gast-AnazhRealm-pm-platz8` und ihr eigener Baum AnazhRealm-pm-platz8 hielt den
+// Zug „seit 10:18“ — zweimal an einem Vormittag) DER GAST-BAUM IST DER RUFER: `<eltern>/gast-<baum>` (werkbank-reflex-start.cjs
+// studioGastBaum) trägt die Texte genau EINES Baums daneben — beide sind derselbe Halter, nie einer des anderen (rein)
+const selbeHalter = (a, b) => { const n = (p) => String(p).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase(); const [x, y] = [n(a), n(b)]; const gast = (g, o) => path.posix.dirname(g) === path.posix.dirname(o) && path.posix.basename(g) === `gast-${path.posix.basename(o)}`; return x === y || gast(x, y) || gast(y, x); }; // prettier-ignore
 function halterTatsachen(blatt, baum, dateien, auchIch = false, jetzt = Date.now()) {
     const norm = (p) => String(p).replace(/\\/g, "/").toLowerCase();
     const seitVon = (B) => Object.fromEntries((B.offen || []).filter((o) => Number.isFinite(o.seit)).map((o) => [o.d, o.seit]));
-    const kand = Object.entries(blatt.baeume || {}).filter(([p, B]) => norm(p) !== norm(baum) && (B.offen || []).some((o) => dateien.includes(o.d))); // prettier-ignore
+    const kand = Object.entries(blatt.baeume || {}).filter(([p, B]) => !selbeHalter(p, baum) && (B.offen || []).some((o) => dateien.includes(o.d))); // prettier-ignore
     if (!kand.length && !auchIch) return { ich: { dateien: {} }, andere: [] };
     const meinB = Object.entries(blatt.baeume || {}).find(([p]) => norm(p) === norm(baum));
     // unlesbare Tatsachen (git warf) halten die ganze Datei ab dem Augenblick des Blatts — nie still offen, nie still zu
@@ -2107,6 +2111,9 @@ function halterSelbsttest(mutante = null) {
     if (streuDesRufers(streu.replace(`+${neu}`, "+    eigenesWerkDesHeims(), stromSeite,"), mein, 20, streuM)) f.push("eine eigene Zeile des Heims fiele als Streu zurück");
     if (streuDesRufers("@@ -3 +3 @@\n+}\n+\n", mein, 20, streuM)) f.push("lauter Klammern fielen als Streu zurück");
     if (!streuNerv("", "x", () => true) || !streuNerv("p", "x", () => false) || streuNerv("p", "x", () => true)) f.push("der Nerv streu-ohne-patch feuert nicht am leeren oder fehlenden Patch, oder am liegenden");
+    // (platz8, A134) der Gast-Baum des Rufers hält den Rufer nie, ein fremder Gast-Baum und ein Nachbar mit gleichem Namensende halten
+    if (!selbeHalter("C:\\Users\\m\\AnazhRealm-pm-platz8", "C:/Users/m/gast-AnazhRealm-pm-platz8") || !selbeHalter("C:/Users/m/gast-A/", "c:/users/m/a")) f.push("der Gast-Baum des Rufers hielt den Rufer (selbeHalter)"); // prettier-ignore
+    if (selbeHalter("C:/Users/m/gast-AnazhRealm-platz2", "C:/Users/m/AnazhRealm-pm-platz8") || selbeHalter("C:/Users/m/x-gast-B", "C:/Users/m/B") || selbeHalter("D:/gast-B", "C:/Users/m/B")) f.push("ein fremder Baum galt als derselbe Halter (selbeHalter)"); // prettier-ignore
     const N = (hm) => Date.parse(`2026-12-09T${hm}:00`);
     const WB = "scripts/werkbank.cjs";
     const J = N("02:04");

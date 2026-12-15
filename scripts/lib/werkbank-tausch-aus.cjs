@@ -186,6 +186,16 @@ function integriereZug(R, rez, da, mutante = null) {
     const d = [...new Set([...(neu ? [R.kern, R.export, R.buehne] : []), ...(R.geschrieben || [])].filter((x) => typeof x === "string" && x && da(x)))]; // prettier-ignore
     return d.length ? { dateien: d } : null;
 }
+// (platz8, A134, Koordinator 15.12.: „GESETZT wartet in der Schlange mit Frist, statt zu fallen“) DER ZUG WARTET AUF DIE STEHENDE WELT
+// (rein): weist die Tür ab, weil die Welt lädt („die Welt steht nicht“, werkbank-starte.cjs `tauschAbsage`), wartet die Station und
+// trägt erneut, bis die Frist ab dem ersten Griff steht — jede andere Absage hält sofort. Brooker 2019 (AWS Builders' Library, „Timeouts,
+// retries and backoff“): begrenzte Wiederholung unter einer Frist; Band: Frist 120 s ≥ Ankunft + ein Bild 88 s (Stoß der Tür 15.12.).
+// text die Antwort des Griffs · seitMs seit dem ersten Griff → ms bis zum nächsten Griff, 0 = nicht mehr tragen
+const GESETZT_FRIST_MS = 120000, GESETZT_TAKT_MS = 10000; // prettier-ignore
+function integriereZugWartet(text, seitMs, fristMs = GESETZT_FRIST_MS, taktMs = GESETZT_TAKT_MS) {
+    if (!/die Welt steht nicht/.test(String(text || ""))) return 0;
+    return seitMs + taktMs < fristMs ? taktMs : 0;
+}
 // DER SELBSTTEST DES KALTEN TAUSCHS (`tausch --aus --selbsttest`, ohne Welt, Millisekunden): der Seiten-Server der Tür liefert nach einem
 // kalten Tausch von foundry-core.js genau dessen Blob (über http, wie die Seite lädt), die Linie bewegt die Datei → die Linie gewinnt, die
 // Heilung nimmt alles; der Beleg steht im Abnahme-Buch und `lande` nimmt die Datei mit dem Bild danach; `--zurueck` einer Datei lässt jede
@@ -752,6 +762,11 @@ function tauschAusSelbsttest(mutante = null) {
     const z2 = integriereZug({ ...RZ, buehne: "fehlt.js", geschrieben: ["phyto-core.js"] }, { rezept: true }, da, mutante);
     if (!z2 || JSON.stringify(z2.dateien) !== '["phyto-core.js"]') f.push(`der Einbau schrieb eben, die Station trug nicht genau das Geschriebene: ${JSON.stringify(z2)}`); // prettier-ignore
     if (integriereZug(RZ, { rezept: false, fehler: "ECONNREFUSED" }, da, mutante)) f.push("die Station trug einen Zug an eine Tür, die nicht antwortet");
+    // (platz8, A134) GESETZT wartet auf die stehende Welt: die ladende Welt wartet unter der Frist, jede andere Absage und die Frist halten
+    const laedt = "ABSAGE: tausch bricht: Tür: welt lädt (laden), die Welt steht nicht — tausch nach steht";
+    if (integriereZugWartet(laedt, 0) !== GESETZT_TAKT_MS) f.push("GESETZT fiel an einer ladenden Welt, statt zu warten");
+    if (integriereZugWartet(laedt, GESETZT_FRIST_MS - 5000)) f.push("GESETZT wartete über seine Frist");
+    if (integriereZugWartet("ABSAGE: der Blob ist älter als die Linie", 0)) f.push("GESETZT wartete an einer Absage, die kein Laden ist");
     return f;
 }
 // `tausch <datei|kern> --aus <baum>` · `tausch <datei|kern> --zurueck` (der Rufer, `/tausch` mit `texte` bzw. `zurueck`): der Inhalt aus
@@ -1130,5 +1145,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { integriereZug, geschichteWahl, zugGanz, zugUeberdeckt, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, zugGlieder, zugGerissen, zugGerissenZeile, koerperText, frachtBlob, frachtBlobe, frachtBricht, frachtBrichtZeile, rueckZug, rueckFaellt, rueckLiegt, rueckLiegtZeile, tuerAbsage, zugHalbLebtNerv, platzEndeUm, platzEndeGrund,tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { integriereZug, integriereZugWartet, geschichteWahl, zugGanz, zugUeberdeckt, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, zugGlieder, zugGerissen, zugGerissenZeile, koerperText, frachtBlob, frachtBlobe, frachtBricht, frachtBrichtZeile, rueckZug, rueckFaellt, rueckLiegt, rueckLiegtZeile, tuerAbsage, zugHalbLebtNerv, platzEndeUm, platzEndeGrund,tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rotBildAus, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore

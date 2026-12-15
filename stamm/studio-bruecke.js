@@ -5743,6 +5743,7 @@ class AnazhRealm_studio_bruecke {
         for (const z of S.law.PARAMETER) {
             if (!z || typeof z.name !== "string") continue;
             if (typeof z.wert === "number" || typeof z.wert === "string") s[z.name] = z.wert;
+            else if (Array.isArray(z.wert) && z.wert.every((v) => Number.isFinite(v))) s[z.name] = z.wert.slice(); // ein Wert je Glied (foundry-bruecke, A134)
             if (!Array.isArray(z.bereich) || typeof z.wert !== "number") continue;
             const row = { id: z.name, lab: z.name + (z.einheit ? " (" + z.einheit + ")" : ""), min: z.bereich[0], max: z.bereich[1], def: z.wert }; // prettier-ignore
             if (Number.isInteger(z.bereich[0]) && Number.isInteger(z.bereich[1]) && z.bereich[1] - z.bereich[0] > 1e4)
