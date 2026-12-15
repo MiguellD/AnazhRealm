@@ -326,13 +326,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         // stirbt er, während die Abgabe nur gesetzt ist, nimmt sich die Tür zurück und heilt, statt als Hülle ohne Browser zu lauschen
         const art = require("./tuer-uebergabe.cjs").abgabeTodWahl({ abgegeben: heil.ende ? heil.abgegeben : null, geloest: !!heil.geloest });
         if (art === "abgegeben") return tod(`Browser abgegeben an den Prozess ${heil.abgegeben} (die Verbindung dieses Prozesses ist gelöst, der Browser lebt)`); // prettier-ignore
-        if (art === "zurueck" && dieser === browser) {
-            const z = `:${PORT} DIE TÜR NAHM SICH ZURÜCK: der Browser starb während der Abgabe an den Prozess ${heil.abgegeben} (${dieser.todGrund || "ohne Abbau"}) — sie heilt mit neuem Browser (Prozess ${process.pid})`; // prettier-ignore
-            heil.abgegeben = null;
-            heil.ende = false;
-            tod(z);
-        }
         tod("Browser getrennt");
+        // (platz7, A151) die EINE Rücknahme `abgabeZurueck` — sie heilt auch den toten Browser
+        if (art === "zurueck" && dieser === browser) return void abgabeZurueck(`der Browser starb während der Abgabe an den Prozess ${heil.abgegeben} (${dieser.todGrund || "ohne Abbau"})`, heil.abgegeben); // prettier-ignore
         if (dieser === browser && heil.bereit && !heil.ende) void heilen(dieser.todGrund ? `ABSTURZ der Seite: ${dieser.todGrund}` : "der Browser riss ohne Abbau (der Prozess ist fort)", { browser: true });
     });
     await seiteGebaeren();
@@ -3582,6 +3578,46 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         L.raum.liest = true;
         void Promise.all([heapLesen(), heapLesen(null, true)]).then(([h, g]) => { delete L.raum.liest; Object.assign(L.raum, { stehtS: Math.round(a.steht), nachMb: h ? Math.round(h.mb) : null, lebtMb: g ? Math.round(g.mb) : null, stufen: a.stufen }); tod(`LADUNG ${raumZeile(L.raum)}`); }, () => delete L.raum.liest); // prettier-ignore
     };
+    // DIE TÜR NIMMT SICH ZURÜCK (platz7, A151; tuer-uebergabe.cjs `abgabeWacheWahl`): die EINE Rücknahme einer Abgabe, deren Stand das
+    // lebende Kind nie erreichte — gerufen von der Wache (je Sekunde), vom Akt, den die Tür als Brücke abwiese, von der geschlossenen
+    // Leitung und vom Wurf zwischen Abgabe und Stand; sie dient weiter, nennt es laut (Stoß an den Koordinator) und heilt einen toten Browser
+    function abgabeZurueck(grund, pid, haengtMs = heil.abgabeSeit ? Date.now() - heil.abgabeSeit : null) {
+        if (!heil.abgegeben || heil.abgegeben !== pid || heil.geloest) return false;
+        clearInterval(heil.abgabeUhr);
+        heil.abgabeUhr = null;
+        heil.abgegeben = null;
+        heil.abgabeSeit = null;
+        heil.ende = false;
+        const z = `:${PORT} DIE TÜR NAHM SICH ZURÜCK: ${grund} — ${haengtMs == null ? "?" : (haengtMs / 1000).toFixed(1)} s in „übergibt sich“ ohne Nachfolger, die Tür dient weiter (Prozess ${process.pid})`; // prettier-ignore
+        tod(z);
+        const nerv = require("./tuer-uebergabe.cjs").abgabeWacheHaelt({ grund, haengtMs });
+        if (nerv && page) void page.evaluate((t) => r._bruchMelden(t), `NERV ${nerv.ort}: ${nerv.vorher} → ${nerv.jetzt} (Schwelle ${nerv.schwelle}) · Täter scripts/lib/werkbank-starte.cjs abgabeZurueck`).catch(() => {}); // prettier-ignore
+        try {
+            const W = require("./wort.cjs");
+            const g = W.geraetHier();
+            W.wortAnhaengen([{ w: W.wortNeu({ von: `tuer-${PORT}`, geraet: g, an: [`koordinator@${g}`], text: z.slice(0, 900), stoss: true }, Date.now()) }]); // prettier-ignore
+        } catch (e) {
+            console.log(`[tür] Stoß der Rücknahme fiel: ${(e && e.message) || e}`);
+        }
+        const offen = heil.abgabeHeil;
+        heil.abgabeHeil = null;
+        if (browser && !browser.isConnected() && heil.bereit) void heilen("der Browser riss, während die Tür sich übergab", { browser: true });
+        else if (offen) void heilen(`${offen.grund} (nach der Rücknahme)`, { browser: offen.neu });
+        tuerWeiter();
+        return true;
+    }
+    // die Wache der Abgabe: je ABGABE_WACHE.pruefMs fragt sie, ob das Kind lebt (O(1), `process.kill(pid, 0)`), bis der Stand ging
+    function abgabeWacheStellen(pid) {
+        const TUA = require("./tuer-uebergabe.cjs");
+        clearInterval(heil.abgabeUhr);
+        heil.abgabeSeit = Date.now();
+        heil.abgabeUhr = setInterval(() => {
+            const w = TUA.abgabeWacheWahl({ abgegeben: heil.abgegeben, geloest: !!heil.geloest, seit: heil.abgabeSeit });
+            if (heil.abgegeben !== pid || heil.geloest) return clearInterval(heil.abgabeUhr);
+            if (w) abgabeZurueck(w.grund, pid, w.haengtMs);
+        }, TUA.ABGABE_WACHE.pruefMs);
+        if (heil.abgabeUhr.unref) heil.abgabeUhr.unref();
+    }
     async function heilen(grund, { browser: neu = false } = {}, versuch = 1) {
         if (heil.an || heil.ende) return;
         if (versuch === 1) wache.taeter(grund); // die Wunde steht beim Macher, dessen Arbeit eben in der Seite lief (`tuerWache`)
@@ -3593,7 +3629,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const drin = new Promise((ja) => (akt.los = ja));
         tuer.reihe.unshift(akt);
         tuerWeiter();
-        await drin;
+        // (platz7, A151) reiste die Heilung mit der Abgabe aus der Reihe, lädt sie nicht neben dem Kind — nimmt sich die Tür zurück, heilt sie neu
+        if ((await drin) === false && heil.ende) return void ((heil.an = null), (heil.abgabeHeil = { grund, neu }));
         let fiel = null;
         try {
             // die Heilung lädt erst, wenn ihr save-server antwortet (`seiteBereit`: wartet, hebt ihn, nennt ihn beim Namen)
@@ -3695,7 +3732,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 tuer.reihe.unshift(akt);
                 tuerWeiter();
                 return void (await drin
-                    .then(async () => {
+                    .then(async (ja) => {
+                        if (ja === false) return; // (platz7, A151) reiste mit der Abgabe: das Kind liest die Werkzeuge selbst
                         const w = await page.evaluate(() => window.__werkzeugStempel || null).catch(() => undefined);
                         if (w !== undefined) await werkzeugeDa(w, "der Herzschlag der Tür");
                     })
@@ -4160,7 +4198,12 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 if (leserHoertUmzug(tuer.halter, req.url, akt.art, UMZUG_WEG)) return send({ fehler: umzugLaeuftZeile(tuer.halter), tauschLaeuft: aktBild(tuer.halter) }); // prettier-ignore
                 akt.laut = (text) => send({ fehler: text, laut: true });
                 // der Späte nach der Abgabe (A134): die Tür ist schon des Nachfolgers — er bekommt die Brücke, nie ECONNRESET
-                if (heil.abgegeben) return akt.laut(require("./tuer-uebergabe.cjs").abgabeLaut(heil.abgegeben, "?", akt.nr));
+                // (platz7, A151) lebt der Nachfolger nicht und ist der Browser nicht gelöst, nimmt die Tür sich zurück und dient DIESEM Akt
+                if (heil.abgegeben) {
+                    const TUA = require("./tuer-uebergabe.cjs");
+                    const w = TUA.abgabeWacheWahl({ abgegeben: heil.abgegeben, geloest: !!heil.geloest, seit: heil.abgabeSeit });
+                    if (!w || !abgabeZurueck(`${w.grund} (bemerkt am Akt ${akt.nr} von ${akt.autor})`, heil.abgegeben, w.haengtMs)) return akt.laut(TUA.abgabeLaut(heil.abgegeben, "?", akt.nr)); // prettier-ignore
+                }
                 const vor = tuer.halter;
                 const drin = new Promise((ja) => (akt.los = ja));
                 res.on("close", () => {
@@ -6844,44 +6887,42 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // (platz8, A134) die Abgabe ohne Abnehmer (tuer-uebergabe.cjs `abgabeOhneAbnehmer`): starb das Kind in der Reihe, gibt die Tür nicht ab
                     const ohne = TUA.abgabeOhneAbnehmer({ pid: b.pid, leitung: !req.socket.destroyed });
                     if (ohne) return console.log(`[tür] ÜBERGABE ABGEWIESEN: ${ohne} — die Tür bleibt`), send({ fehler: `/uebergabe: ${ohne}` });
+                    // (platz7, A151) der Stand steht, BEVOR die Tür sich abgibt: wirft sein Bau, bleibt sie ganz die alte (:4496 20:17 warf
+                    // zwischen `heil.abgegeben = b.pid` und `send` die Reise der Wartenden, die Tür hing 40 min in „übergibt sich“)
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt, linie: welt.linie || null }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: tuer.reihe.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null, wegeFremd: WERKBANK_NAMEN.TUER_WEGE ? WERKBANK_NAMEN.TUER_WEGE.buch() : [] }; // prettier-ignore
                     heil.ende = true; // die Heilung gehört jetzt dem neuen Prozess
                     heil.abgegeben = b.pid;
-                    if (epoche.wort) console.log(`[tür] ÜBERGABE: ${epoche.wort}`);
-                    // die wartenden Akte reisen (platz8, A134): jeder erhält die Zeile der Brücke, sein Rufer geht an den Nachfolger
-                    const ab = tuer.reihe.splice(0);
-                    const laute = ab.map((a) => TUA.abgabeLaut(b.pid, akt.nr, a.nr));
-                    ab.forEach((a, i) => (a.laut(laute[i]), a.los(false)));
-                    const abNerv = TUA.abgabeTraegtHaelt(laute);
-                    if (abNerv) { const t = `NERV ${abNerv.ort}: ${abNerv.vorher} → ${abNerv.jetzt} (Schwelle ${abNerv.schwelle}) · Täter scripts/lib/tuer-uebergabe.cjs abgabeLaut`; tod(t); void page.evaluate((x) => r._bruchMelden(x), t).catch(() => {}); } // prettier-ignore
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt, linie: welt.linie || null }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null, wegeFremd: WERKBANK_NAMEN.TUER_WEGE ? WERKBANK_NAMEN.TUER_WEGE.buch() : [] }; // prettier-ignore
-                    // die Tür nimmt sich zurück, wenn die Leitung des Kindes vor dem Stand schließt (sein Prozess starb oder gab auf): sonst
-                    // hinge sie ewig in „übergibt sich“ und wiese jede Übergabe als Brücke ab (:4496, 15.12. 08:19 → 09:20)
-                    res.on("close", () => {
-                        const zurueck = res.writableFinished ? null : TUA.abgabeOhneAbnehmer({ pid: b.pid, leitung: false });
-                        if (!zurueck || heil.abgegeben !== b.pid) return;
-                        heil.abgegeben = null;
-                        heil.ende = false;
-                        const z = `:${PORT} DIE TÜR NAHM SICH ZURÜCK: ${zurueck} — Übergabe-Akt ${akt.nr} fiel, die Tür dient weiter (Prozess ${process.pid}), ${ab.length} gereiste Akte rufen sie erneut`; // prettier-ignore
-                        tod(z);
-                        try {
-                            const W = require("./wort.cjs");
-                            const g = W.geraetHier();
-                            W.wortAnhaengen([{ w: W.wortNeu({ von: `tuer-${PORT}`, geraet: g, an: [`koordinator@${g}`], text: z.slice(0, 900), stoss: true }, Date.now()) }]); // prettier-ignore
-                        } catch (e) {
-                            console.log(`[tür] Stoß der Rücknahme fiel: ${(e && e.message) || e}`);
-                        }
-                    });
-                    res.on("finish", () => {
-                        if (heil.abgegeben !== b.pid) return console.log(`[tür] der Stand ging an ${b.pid}, doch die Tür nahm sich vorher zurück (ihr Browser starb) — sie dient weiter`); // prettier-ignore
-                        heil.geloest = true; // (platz5) die EINE gewollte Lösung des Browsers: erst jetzt heißt sein Riss „abgegeben“
-                        if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, erst wenn der Stand ging; der Nachfolger schreibt ihn weiter
-                        seiten.close();
-                        steuer.close();
-                        steuer.closeAllConnections();
-                        tod(`ÜBERGABE an den Prozess ${b.pid}: Tür und Seiten-Server zu, der Browser lebt bei ihm weiter`);
-                        browserAbgeben(browser).finally(() => process.exit(0));
-                    });
-                    return send({ uebergabe: stand });
+                    abgabeWacheStellen(b.pid);
+                    try {
+                        if (epoche.wort) console.log(`[tür] ÜBERGABE: ${epoche.wort}`);
+                        // die wartenden Akte reisen (platz8, A134): jeder mit Leitung erhält die Zeile der Brücke, sein Rufer geht an den
+                        // Nachfolger; der eigene Akt der Tür (Heilung, Werkzeuge) fällt nur aus der Reihe (`abgabeReisen`)
+                        const ab = tuer.reihe.splice(0);
+                        const laute = ab.map((a) => TUA.abgabeLaut(b.pid, akt.nr, a.nr));
+                        TUA.abgabeReisen(ab, laute);
+                        const abNerv = TUA.abgabeTraegtHaelt(laute);
+                        if (abNerv) { const t = `NERV ${abNerv.ort}: ${abNerv.vorher} → ${abNerv.jetzt} (Schwelle ${abNerv.schwelle}) · Täter scripts/lib/tuer-uebergabe.cjs abgabeLaut`; tod(t); void page.evaluate((x) => r._bruchMelden(x), t).catch(() => {}); } // prettier-ignore
+                        // die Tür nimmt sich zurück, wenn die Leitung des Kindes vor dem Stand schließt (sein Prozess starb oder gab auf)
+                        res.on("close", () => {
+                            const zurueck = res.writableFinished ? null : TUA.abgabeOhneAbnehmer({ pid: b.pid, leitung: false });
+                            if (zurueck) abgabeZurueck(`${zurueck} — Übergabe-Akt ${akt.nr} fiel, ${ab.length} gereiste Akte rufen sie erneut`, b.pid);
+                        });
+                        res.on("finish", () => {
+                            if (heil.abgegeben !== b.pid) return console.log(`[tür] der Stand ging an ${b.pid}, doch die Tür nahm sich vorher zurück — sie dient weiter`); // prettier-ignore
+                            heil.geloest = true; // (platz5) die EINE gewollte Lösung des Browsers: erst jetzt heißt sein Riss „abgegeben“
+                            clearInterval(heil.abgabeUhr);
+                            if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, erst wenn der Stand ging; der Nachfolger schreibt ihn weiter
+                            seiten.close();
+                            steuer.close();
+                            steuer.closeAllConnections();
+                            tod(`ÜBERGABE an den Prozess ${b.pid}: Tür und Seiten-Server zu, der Browser lebt bei ihm weiter`);
+                            browserAbgeben(browser).finally(() => process.exit(0));
+                        });
+                        return send({ uebergabe: stand });
+                    } catch (e) {
+                        abgabeZurueck(`die Abgabe an ${b.pid} warf vor dem Stand: ${String((e && e.message) || e).split("\n")[0]}`, b.pid);
+                        throw e;
+                    }
                 }
                 if (req.url === "/stop") {
                     heil.ende = true; // ein gewollter Tod heilt nie

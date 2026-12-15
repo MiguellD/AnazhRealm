@@ -179,6 +179,32 @@ function abgabeTodWahl({ abgegeben = null, geloest = false } = {}) {
     if (geloest) return "abgegeben";
     return abgegeben ? "zurueck" : "tod";
 }
+// DIE WACHE DER ABGABE (rein, O(1); platz7 15.12., A151; :4496 20:17–21:00: die Tür 29532 setzte heil.abgegeben = 31552, dann warf die
+// Reise der Wartenden „a.laut is not a function“ — ein eigener Akt der Werkbank (Heilung, Werkzeuge) hat keine Leitung —, der Stand ging
+// nie, das Kind starb, die Tür wies 40 min jeden Akt als Brücke ab, zwei Landungen erreichten die Meister-Welt nicht): die Tür, die abgab
+// und nicht gelöst ist, fragt je Sekunde und an jedem Akt, den sie als Brücke abwiese, ob ihr Nachfolger lebt; lebt er nicht, nimmt sie
+// sich zurück. Band: Envoy hot restart (2024) — der alte Prozess dient, bis der neue den Stand hat; stirbt der neue, dient der alte weiter.
+const ABGABE_WACHE = { pruefMs: 1000, haengtMs: 3000 };
+// → null (die Abgabe gilt oder läuft am lebenden Kind) | { grund, haengtMs }
+function abgabeWacheWahl({ abgegeben = null, geloest = false, seit = null } = {}, jetzt = Date.now(), lebt = lebtStd) {
+    if (!abgegeben || geloest) return null;
+    const grund = abgabeOhneAbnehmer({ pid: abgegeben }, lebt);
+    return grund ? { grund, haengtMs: seit ? Math.max(0, jetzt - seit) : null } : null;
+}
+// DER NERV DER WACHE (rein, O(1) am Wert, den die Rücknahme ohnehin rechnet): hing die Tür länger als ABGABE_WACHE.haengtMs ohne lebenden
+// Nachfolger, schlief die Wache → null | { ort, vorher, jetzt, schwelle }
+const abgabeWacheHaelt = (w) => (w && w.haengtMs > ABGABE_WACHE.haengtMs ? { ort: "tuer-uebergabe abgabeWacheWahl", vorher: `≤ ${ABGABE_WACHE.haengtMs} ms in „übergibt sich“ ohne Nachfolger`, jetzt: `${w.haengtMs} ms (${w.grund})`, schwelle: `${ABGABE_WACHE.haengtMs} ms` } : null); // prettier-ignore
+// DIE REISE DER WARTENDEN: jeder wartende Akt erhält die Brücke über SEINE Leitung, wenn er eine hat; der eigene Akt der Tür (Heilung,
+// Werkzeuge) hat keine und fällt nur aus der Reihe (`los(false)`) — nie wirft die Reise zwischen Abgabe und Stand → Zahl der Leitungslosen
+function abgabeReisen(akte, laute) {
+    let ohne = 0;
+    akte.forEach((a, i) => {
+        if (typeof a.laut === "function") a.laut(laute[i]);
+        else ohne++;
+        if (typeof a.los === "function") a.los(false);
+    });
+    return ohne;
+}
 
 // der Kopf des Codes, den ein Prozess trägt: der Kopf seines Baums beim Start (10 Zeichen) oder null
 function codeKopf(dir) {
@@ -241,6 +267,32 @@ function uebergabeSelbsttest() {
     if (abgabeTodWahl({ abgegeben: 29484, geloest: true }) !== "abgegeben" || abgabeTodWahl({}) !== "tod") f.push("Tod: die gewollte Abgabe oder der freie Tod");
     const mutTod = (t) => (t.abgegeben ? "abgegeben" : "tod"); // werkbank-starte.cjs:286 bis 15.12.: heil.abgegeben hieß gelöst
     if (mutTod({ abgegeben: 29484 }) === abgabeTodWahl({ abgegeben: 29484 })) f.push("Tod: die Mutante „gesetzt heißt gelöst“ traf die Wahl — der Fall misst nichts");
+    // die Wache am Fall :4496 20:17 (Kind 31552 tot, nicht gelöst): die Tür nimmt sich binnen 3 s zurück; ein lebendes Kind, eine gelöste
+    // Abgabe und eine Tür ohne Abgabe bleiben still; der Nerv feuert erst über der Schwelle
+    const S = T + 1000;
+    const w = abgabeWacheWahl({ abgegeben: 31552, seit: S }, S + ABGABE_WACHE.pruefMs, lebt);
+    if (!w || !/Kind 31552 lebt nicht mehr/.test(w.grund) || w.haengtMs > ABGABE_WACHE.haengtMs) f.push(`Wache: das tote Kind nach dem Stand hielt die Tür (${JSON.stringify(w)})`); // prettier-ignore
+    if (abgabeWacheWahl({ abgegeben: 111, seit: S }, S + 60000, lebt) || abgabeWacheWahl({ abgegeben: 31552, geloest: true }, S, lebt) || abgabeWacheWahl({}, S, lebt)) f.push("Wache: ein lebendes Kind, eine gelöste Abgabe oder keine Abgabe nahm die Tür zurück"); // prettier-ignore
+    if (abgabeWacheHaelt(w)) f.push("Nerv Wache: die Rücknahme binnen einer Sekunde feuerte");
+    // die Regel bis A151 (nur `close` der Leitung nahm zurück): ein Wurf vor dem Stand hielt die Tür 40 min — dort feuert der Nerv
+    if (!abgabeWacheHaelt({ ...w, haengtMs: 40 * 60000 })) f.push("Nerv Wache: die Mutante „nur die Leitung nimmt zurück“ blieb still");
+    // die Reise am Fall 20:17: die Heilung (ohne Leitung) wartete hinter der Übergabe — die Reise wirft nicht, jeder fällt aus der Reihe
+    const los = [];
+    const akte = [{ nr: 1, los: (x) => los.push(x) }, { nr: 2, laut: () => los.push("laut"), los: (x) => los.push(x) }];
+    let ohne = -1;
+    try {
+        ohne = abgabeReisen(akte, ["a", "b"]);
+    } catch (e) {
+        f.push(`Reise: ${e.message}`);
+    }
+    if (ohne !== 1 || los.join() !== "false,laut,false") f.push(`Reise: ${ohne} ohne Leitung, Folge ${los.join()}`);
+    let mutWarf = false;
+    try {
+        akte.forEach((a, i) => (a.laut(["a", "b"][i]), a.los(false))); // werkbank-starte.cjs:6853 bis A151
+    } catch (e) {
+        mutWarf = true;
+    }
+    if (!mutWarf) f.push("Reise: die Mutante „jeder Akt hat eine Leitung“ warf nicht — der Fall misst nichts");
     // die Vormerkung: hinter der Pacht beginnt nur die Übergabe, ohne sie wartet die Reihe; sie endet 3 s nach dem letzten Blick
     const q = [{ autor: "platz4" }, { autor: "uebergabe" }];
     const v = vormerkNimm({ ms: 99999, wer: "folge" }, T);
@@ -282,4 +334,4 @@ function uebergabeSelbsttest() {
     return f;
 }
 
-module.exports = { UEBERGABE, UEBERGABE_ALT_MS, tuerAltCode, abgabeAltWahl, abgabeAltNochmal, VORMERK_MS,vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeOhneAbnehmer, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, uebergabeKaltWahl, uebergabeKaltHaelt, abgabeTodWahl, codeKopf, uebergabeSelbsttest };
+module.exports = { UEBERGABE, UEBERGABE_ALT_MS, tuerAltCode, abgabeAltWahl, abgabeAltNochmal, VORMERK_MS,vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeOhneAbnehmer, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, uebergabeKaltWahl, uebergabeKaltHaelt, abgabeTodWahl, ABGABE_WACHE, abgabeWacheWahl, abgabeWacheHaelt, abgabeReisen, codeKopf, uebergabeSelbsttest };
