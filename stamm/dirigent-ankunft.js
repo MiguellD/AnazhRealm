@@ -305,57 +305,8 @@ class AnazhRealm_dirigent_ankunft {
         // Schöpfer-Log war EIN Bau mit ZWEI Log-Sites (Builder + Call-Site), kein Doppel-Bau.
         this.createGalaxySkybox();
 
-        // Sonne + Mond als emissive Sphere-Meshes; die Position setzt _updateCelestialBodies(angle)
-        // (Mond gegenüber). Die Sonne trägt den echten Winkel (`HIMMEL.sonneWinkelGrad`, aus 380 m 1,76 m Radius) —
-        // 12 m waren 3,6° (sieben Sonnen breit) und deckten den HDR-Hof der Skybox als graue Scheibe.
-        const _H = AnazhRealm.HIMMEL;
-        const sunGeo = new THREE.SphereGeometry(
-            _H.koerperAbstandM * Math.tan(((_H.sonneWinkelGrad / 2) * Math.PI) / 180),
-            16,
-            16
-        );
-        // Sonne und Mond hinter der EINEN Wolke (`_hinterDerWolke`, wie das Sternfeld)
-        const sunMat = AnazhRealm._himmelImUnendlichen(
-            this._hinterDerWolke(
-                new THREE.MeshBasicNodeMaterial({
-                    color: 0xffe8b0,
-                    fog: false,
-                    transparent: true,
-                    opacity: 0.95,
-                })
-            )
-        );
-        const sunMesh = new THREE.Mesh(sunGeo, sunMat);
-        sunMesh.name = "himmel-sonne";
-        sunMesh.frustumCulled = false; // immer rendern (Himmelskörper)
-        scene.add(sunMesh);
-        this.state.sunMesh = sunMesh;
-        // die runde Scheibe (stern-ring): 64 × 32 — 16 × 16 zeigte am Rand ein Vieleck, sobald der Blick ihn traf
-        const moonGeo = new THREE.SphereGeometry(9, 64, 32);
-        const moonMat = AnazhRealm._himmelImUnendlichen(
-            this._hinterDerWolke(
-                new THREE.MeshBasicNodeMaterial({
-                    // die Scheibe des Vollmonds: ihre Leuchtdichte in der EINEN Skala (`HIMMEL.mondCd`), ADDIERT zum Himmel vor ihr; ihr
-                    // Ton auf Luma 1 (`_lichtLinear`, die EINE Norm der Lichtfarbe) — bis hier trug 0xd0d4e0 Luma 0,659 mit: 1 648 statt
-                    // 2 500 cd/m²
-                    color: this._lichtLinear({ farbe: 0xd0d4e0 }, new THREE.Color()).multiplyScalar(
-                        AnazhRealm.HIMMEL.mondCd / __weltLicht.EINHEIT_LX
-                    ),
-                    fog: false,
-                    transparent: true,
-                    blending: THREE.AdditiveBlending,
-                    depthWrite: false,
-                })
-            )
-        );
-        // die Phase der Scheibe (`_mondPhase`, stamm/bild-himmel.js: Lommel–Seeliger, die Uniform der Sonne)
-        const moonMesh = new THREE.Mesh(moonGeo, moonMat);
-        moonMesh.userData.sonne = this._mondPhase(moonMat);
-        moonMesh.name = "himmel-mond";
-        moonMesh.frustumCulled = false;
-        scene.add(moonMesh);
-        this.state.moonMesh = moonMesh;
-        this.log("Himmelskörper hinzugefügt (Sonne + Mond)", "INFO");
+        // Sonne und Mond (`_sonneMondBauen`: EIN Bauer mit seinem Faden, der Tausch dieses Buchs gießt sie neu)
+        this._sonneMondBauen();
 
         const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
         directionalLight.position.set(1, 1, 1);
@@ -762,6 +713,76 @@ class AnazhRealm_dirigent_ankunft {
     }
 
     // DER ANSCHLUSS DER ANGEKOMMENEN WELT (init und der Welt-Wechsel am Ort): das Tor des Wohnens, dann die Leitung.
+    // SONNE UND MOND — EIN Bauer mit seinem Faden (A143b; bis hier legte init sie, und jeder Tausch dieses Buchs lud die Seite kalt:
+    // „geänderte Bauer ohne Faden: init“). Gezogen aus init (Fowler 1999, „Refactoring“, Extract Method: der Rumpf zieht in eine
+    // eigene Methode, das Verhalten bleibt) — der Tausch gießt sie über _sonneMondFaden neu, die Welt steht wie kalt geladen
+    _sonneMondBauen() {
+        const scene = this.state.scene;
+        // Sonne + Mond als emissive Sphere-Meshes; die Position setzt _updateCelestialBodies(angle)
+        // (Mond gegenüber). Die Sonne trägt den echten Winkel (`HIMMEL.sonneWinkelGrad`, aus 380 m 1,76 m Radius) —
+        // 12 m waren 3,6° (sieben Sonnen breit) und deckten den HDR-Hof der Skybox als graue Scheibe.
+        const _H = AnazhRealm.HIMMEL;
+        const sunGeo = new THREE.SphereGeometry(
+            _H.koerperAbstandM * Math.tan(((_H.sonneWinkelGrad / 2) * Math.PI) / 180),
+            16,
+            16
+        );
+        // Sonne und Mond hinter der EINEN Wolke (`_hinterDerWolke`, wie das Sternfeld)
+        const sunMat = AnazhRealm._himmelImUnendlichen(
+            this._hinterDerWolke(
+                new THREE.MeshBasicNodeMaterial({
+                    color: 0xffe8b0,
+                    fog: false,
+                    transparent: true,
+                    opacity: 0.95,
+                })
+            )
+        );
+        const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+        sunMesh.name = sunMat.name = "himmel-sonne"; // der Stoff trägt den Namen seiner Art (A143b)
+        sunMesh.frustumCulled = false; // immer rendern (Himmelskörper)
+        scene.add(sunMesh);
+        this.state.sunMesh = sunMesh;
+        // die runde Scheibe (stern-ring): 64 × 32 — 16 × 16 zeigte am Rand ein Vieleck, sobald der Blick ihn traf
+        const moonGeo = new THREE.SphereGeometry(9, 64, 32);
+        const moonMat = AnazhRealm._himmelImUnendlichen(
+            this._hinterDerWolke(
+                new THREE.MeshBasicNodeMaterial({
+                    // die Scheibe des Vollmonds: ihre Leuchtdichte in der EINEN Skala (`HIMMEL.mondCd`), ADDIERT zum Himmel vor ihr; ihr
+                    // Ton auf Luma 1 (`_lichtLinear`, die EINE Norm der Lichtfarbe) — bis hier trug 0xd0d4e0 Luma 0,659 mit: 1 648 statt
+                    // 2 500 cd/m²
+                    color: this._lichtLinear({ farbe: 0xd0d4e0 }, new THREE.Color()).multiplyScalar(
+                        AnazhRealm.HIMMEL.mondCd / __weltLicht.EINHEIT_LX
+                    ),
+                    fog: false,
+                    transparent: true,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false,
+                })
+            )
+        );
+        // die Phase der Scheibe (`_mondPhase`, stamm/bild-himmel.js: Lommel–Seeliger, die Uniform der Sonne)
+        const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+        moonMesh.userData.sonne = this._mondPhase(moonMat);
+        moonMesh.name = moonMat.name = "himmel-mond";
+        moonMesh.frustumCulled = false;
+        scene.add(moonMesh);
+        this.state.moonMesh = moonMesh;
+        this.log("Himmelskörper hinzugefügt (Sonne + Mond)", "INFO");
+    }
+    // der Faden (STAMM_FAEDEN): die alten Körper gehen mit Geometrie und Stoff, _sonneMondBauen legt sie aus dem Gesetz von jetzt;
+    // die Lage setzt das nächste Bild (_updateCelestialBodies) → die Zahl der neu gegossenen Körper
+    _sonneMondFaden() {
+        const st = this.state;
+        for (const m of [st.sunMesh, st.moonMesh]) {
+            if (!m) continue;
+            if (m.parent) m.parent.remove(m);
+            m.geometry && m.geometry.dispose();
+            m.material && m.material.dispose();
+        }
+        this._sonneMondBauen();
+        return 2;
+    }
     _weltAnschluss(weltVerbunden) {
         // W18-D — wohnt der Spieler in einer Fremd-Welt, kehrt der Boot
         // durch das Tor zurück (die Heimat trägt darunter eingefroren).

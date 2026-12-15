@@ -707,6 +707,25 @@ class AnazhRealm_bild_himmel {
 
     // ### Skybox ###
     createGalaxySkybox() {
+        this._himmelKuppelBauen();
+        // Das Sternfeld (mit den Wandelsternen) ist Fern-Deko: es baut NACH der Bühne (`_tickBootFernDeko`), der
+        // Himmel selbst bleibt Boot. Headless baut sofort (die Playtest-Bänder sehen die volle Szene). Alle
+        // Konsumenten (_dayNightApplyStarField · Kamera-Pin) sind null-sicher (starField/starFieldUniforms).
+        if (this.state.renderer && this.state.renderer._isHeadlessNull) {
+            // V8.28 6.G4.b A — echtes Stern-Feld als THREE.Points
+            this._buildStarField();
+        } else {
+            this._fernDekoDeferred = true; // Instanz-Feld (this._x — nicht serialisiert)
+        }
+        // V8.28 6.G4.b D — Welt-Wasser (Wave-Plane in Senken)
+        this._buildWaterPlane();
+        // Die Ferne tragen Fern-Ring + Feld-Pass (die Luft dunstet sie, V18.530) — keine eigene Fern-Kulisse
+        // (Canopy-Shell) auf dem Boot-Pfad.
+    }
+    // DIE KUPPEL — EIN Bauer, sein eigener Faden (A143b; gezogen aus `createGalaxySkybox`, studio-bruecke `_bauerZog`: bis hier
+    // verlangte jeder Tausch dieses Buchs, der die Kuppel änderte, die kalte Seite, weil derselbe Bauer Sternfeld und Wasser legt).
+    // Idempotent: ein zweiter Bau ersetzt den ersten → 1
+    _himmelKuppelBauen() {
         // Skybox als MeshBasicNodeMaterial (TSL): die Himmels-Sicht der EINEN Atmosphäre + horizont-genordete Wolken.
         // vDir = normalize(positionLocal) hält den Sample-Punkt in Welt-Richtung, egal wo der Spieler steht.
         // Live-Uniforms in `state.skyboxUniforms` (`.value`-Setter): _dayNightApplySkybox (cloudCover; die Tönung über
@@ -733,7 +752,7 @@ class AnazhRealm_bild_himmel {
         this._himmelUniformen();
 
         const skybox = new THREE.Mesh(skyboxGeometry, skyboxMaterial);
-        skybox.name = "himmel";
+        skybox.name = skyboxMaterial.name = "himmel"; // der Stoff trägt den Namen seiner Art (A143b)
         skybox.userData.zeichenSchicht = "himmel"; // nach allem Opaken: nur Himmel-Pixel zahlen (`_zeichenRang`, T3)
         // V10.0-j — Skybox wirft keine Schatten (BackSide-Hülle um die Welt).
         skybox.castShadow = false;
@@ -741,20 +760,7 @@ class AnazhRealm_bild_himmel {
         this.state.scene.add(skybox);
         this.state.skybox = skybox;
         this.log("Galaxy-Skybox erstellt (V10.0-f-1 TSL)");
-
-        // Das Sternfeld (mit den Wandelsternen) ist Fern-Deko: es baut NACH der Bühne (`_tickBootFernDeko`), der
-        // Himmel selbst bleibt Boot. Headless baut sofort (die Playtest-Bänder sehen die volle Szene). Alle
-        // Konsumenten (_dayNightApplyStarField · Kamera-Pin) sind null-sicher (starField/starFieldUniforms).
-        if (this.state.renderer && this.state.renderer._isHeadlessNull) {
-            // V8.28 6.G4.b A — echtes Stern-Feld als THREE.Points
-            this._buildStarField();
-        } else {
-            this._fernDekoDeferred = true; // Instanz-Feld (this._x — nicht serialisiert)
-        }
-        // V8.28 6.G4.b D — Welt-Wasser (Wave-Plane in Senken)
-        this._buildWaterPlane();
-        // Die Ferne tragen Fern-Ring + Feld-Pass (die Luft dunstet sie, V18.530) — keine eigene Fern-Kulisse
-        // (Canopy-Shell) auf dem Boot-Pfad.
+        return 1;
     }
 
     // Deferierter Fern-Deko-Bau: das Sternfeld (mit den Wandelsternen) erscheint EINMAL, sobald die Bühne steht —
@@ -1066,7 +1072,7 @@ class AnazhRealm_bild_himmel {
         };
 
         const starField = AnazhRealm._instanzMesh(planeGeo, starMat, STAR_COUNT);
-        starField.name = "himmel-sterne";
+        starField.name = starMat.name = "himmel-sterne";
         // Per-Instance-Matrix (`_sternMatrix`): Translation auf die Sphäre + Rotation (Normal zum Zentrum), Kante 1 (die Kante
         // trägt der Stoff, `uPixel` × `aKante`). Die Sterne einmal beim Build, die Planeten je Stufe des Tags; die Lage am Himmel des
         // Orts trägt die Drehung des Felds (`_sternDrehung`, `__weltLicht.feldLage`).
@@ -1554,6 +1560,7 @@ class AnazhRealm_bild_himmel {
         mesh.receiveShadow = true;
         mesh.renderOrder = 2;
         mesh.name = "kronendach";
+        mat.name = "kronendach";
         mesh.userData.kind = "canopyChunk";
         mesh.userData.regX = regX;
         mesh.userData.regZ = regZ;
@@ -1562,6 +1569,18 @@ class AnazhRealm_bild_himmel {
         this.state.scene.add(mesh);
         map.set(key, mesh);
         return mesh;
+    }
+    // der Faden des Kronendachs (A143b, `STAMM_FAEDEN`): jeder stehende Chunk geht über den Bau-Pfad seines Gesetzes neu (`_dirty`
+    // → `_canopyEnsureChunk` ersetzt ihn) — die Welt steht wie kalt geladen → die Zahl der neu gebauten Chunks
+    _kronendachFaden() {
+        const map = this.state.canopyChunks;
+        if (!(map instanceof Map)) return 0;
+        let n = 0;
+        for (const m of [...map.values()]) {
+            m.userData._dirty = true;
+            if (this._canopyEnsureChunk(m.userData.regX, m.userData.regZ)) n++;
+        }
+        return n;
     }
 
     _canopyDisposeChunkByKey(key) {
@@ -2346,6 +2365,7 @@ class AnazhRealm_bild_himmel {
                 .mul(himmel)
         );
         const mat = new THREE.PointsNodeMaterial({ color: RG.farbe, transparent: true, depthWrite: false, opacity: 0 });
+        mat.name = "regen"; // der Stoff trägt den Namen seiner Art (A143b)
         // DIE SCHLIERE STREUT DAS LICHT DES ORTS (licht-eine-skala, die Klasse Schein-Emissiv): ihr Ton × die Beleuchtungsstärke der
         // waagrechten Fläche ÷ π (`uLicht`, die Lesung des Lichtmessers `_belichtungE`, `_tickRain`) — die weiße Karte im Regen.
         // Bis hier zeichnete sie ihren Ton als Konstante: nachts leuchtete der Regen in der EINEN Skala × k.
@@ -2376,6 +2396,20 @@ class AnazhRealm_bild_himmel {
         this.state.scene.add(mesh);
         this._rainSystem = { mesh, uZeit, uDrift, uWeg, uProj, uLicht, RG };
         return this._rainSystem;
+    }
+    // der Faden des Regens (A143b, `STAMM_FAEDEN`): das Gedächtnis `_rainSystem` fällt mit Stoff und Netz, der Bau legt es aus dem
+    // Gesetz von jetzt; die Sicht bleibt, die Ruhe wacht auf (`_tickRain` setzt die Uniformen im nächsten Bild) → 1
+    _regenFaden() {
+        const R = this._rainSystem;
+        if (!R) return 0;
+        const sichtbar = R.mesh.visible;
+        if (R.mesh.parent) R.mesh.parent.remove(R.mesh);
+        R.mesh.material.dispose();
+        this._rainSystem = null;
+        this._regenRuht = null;
+        const neu = this._ensureRainSystem();
+        if (neu) neu.mesh.visible = sichtbar;
+        return 1;
     }
     _tickRain() {
         const st = this.state;

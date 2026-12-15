@@ -66,8 +66,8 @@ async function checkBandStoffSignatur({ page, check }) {
         const tb = tor("kathedrale");
         const ma = r._membranMaterialFor(ta);
         const mb = r._membranMaterialFor(tb);
-        const sa = ma.mat.userData.tor;
-        const sb = mb.mat.userData.tor;
+        const sa = ma.werte;
+        const sb = mb.werte;
         out.gestaltVerschieden = !sa.a.equals(sb.a) && !sa.pd.equals(sb.pd);
         out.membran = k(ma.mat) === k(mb.mat);
         out.atem = typeof ma.u.time.value === "number" && ma.u !== mb.u;

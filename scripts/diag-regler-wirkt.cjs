@@ -301,15 +301,15 @@ function leserMessen(page, opts) {
                 return () => __samenCore.mulberrySchritt(z, "s");
             };
             const TRIG = [Math.cos, Math.sin].map((fn) => Float64Array.from({ length: 65536 }, (_, k) => fn((2 * Math.PI * (2 + 8 * (k >> 10)) * (k & 1023)) / 1024)));
-            const tor = (p, ov) => r._membranMaterialFor(r._torGesetzFor({ type: KP.gate.prefix + p, studioOv: ov }), 0, 0).mat.userData.tor;
-            // was der Graph liest: Pfad.Komponente je Referenz auf `material.userData.tor.*`
+            const tor = (p, ov) => r._membranMaterialFor(r._torGesetzFor({ type: KP.gate.prefix + p, studioOv: ov }), 0, 0).werte;
+            // was der Graph liest: Pfad.Komponente je Referenz auf `userData.tor.*` (die Werte trägt der Leib, A143b)
             const liest = new Set();
             const gesehen = new Set();
             const gehe = (n) => {
                 if (!n || !n.isNode || gesehen.has(n)) return;
                 gesehen.add(n);
                 for (const k of n.getChildren()) {
-                    const pf = /^material\.userData\.tor\.(\w+)$/.exec(k.property || "");
+                    const pf = /^(?:material\.)?userData\.tor\.(\w+)$/.exec(k.property || "");
                     if (pf) for (const c of n.isSplitNode ? n.components : "xyzw") liest.add(pf[1] + "." + c);
                     gehe(k);
                 }

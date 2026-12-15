@@ -1141,14 +1141,17 @@ class AnazhRealm_kreatur_leben {
     // DER GUSS FÄLLT, DIE TOTEN KEHREN WIEDER (`_leibGussFaden`, der Tausch eines Gießers): ein Leib ist eine Funktion seines
     // Ereignisses — er geht, `_todeLeiber` baut ihn in der Frist (`SPRUNG_BILD`) aus den Vorlagen des NEUEN Gesetzes wieder, wie
     // nach dem kalten Laden; vorher blieb er mit dem alten Guss liegen, bis er verweste (Leichnam 9 gehalten). Zurück: wer bleibt.
+    // IN SCHEIBEN: der Faden MARKIERT nur (`__altGuss`), `_todeLeiber` tauscht je Leib alt gegen neu in SEINER Frist, der nahe
+    // zuerst — kein Bild ohne den Toten, kein Bild über dem Band (17 Leiber auf einmal hielten den Tausch 54 ms, RAIL 50 ms)
     _todeNeuGiessen() {
         this._todeGeschichte();
         let bleibt = 0;
-        for (const c of this.state.leichname.slice()) {
+        for (const c of this.state.leichname) {
             if (!c.__ofenVorlagen) continue;
-            if (c.userData.kadaver && c.userData.kadaver.tod) this.removeCreature(c);
+            if (c.userData.kadaver && c.userData.kadaver.tod) c.__altGuss = true;
             else bleibt++;
         }
+        this._todeMarke = null; // die Leiber folgen den Toten im nächsten Bild
         return bleibt;
     }
     // EIN TOTER OHNE EREIGNIS (gefallen unter dem Buch vor der Geschichte, der heiße Tausch): sein Tod wird Geschichte mit
@@ -1189,7 +1192,8 @@ class AnazhRealm_kreatur_leben {
         const da = new Map();
         for (const c of L) if (c.userData.kadaver && c.userData.kadaver.tod) da.set(c.userData.kadaver.tod.id, c);
         let [soll, ist] = [0, 0];
-        const fehlt = [];
+        const fehlt = [],
+            altGuss = new Map(); // der Leib am alten Guss steht, bis sein neuer in der Frist kommt (`_todeNeuGiessen`)
         for (const ev of TD) {
             if (ev.welt !== welt) continue;
             const c = da.get(ev.id);
@@ -1204,7 +1208,8 @@ class AnazhRealm_kreatur_leben {
                 continue;
             }
             soll++;
-            if (c) ist++;
+            if (c && c.__altGuss) (altGuss.set(ev.id, c), fehlt.push(ev));
+            else if (c) ist++;
             else fehlt.push(ev);
         }
         for (const c of da.values()) this.removeCreature(c); // sein Ereignis ging mit dem Stand
@@ -1220,6 +1225,7 @@ class AnazhRealm_kreatur_leben {
                 continue;
             }
             const snap = { ...ev, position: { x: ev.x, y: ev.y, z: ev.z } };
+            if (altGuss.has(ev.id)) this.removeCreature(altGuss.get(ev.id));
             const neu = this._restoreCreatureFromSnapshot(snap, undefined, ev.los);
             if (!neu) continue;
             this._kreaturFaellt(neu, ev);

@@ -46,21 +46,28 @@ class AnazhRealm_siedlung_tor {
     // (`_membranGraph`) — jedes Tor zeichnet mit DEMSELBEN Programm. Bis dahin faltete der Bau sie als Konstanten ein: je Tor
     // ein Programm, 59–504 ms Knoten-Bau auf dem Haupt-Faden (1310-17: 5 Membranen, 1,01 s). D8: `ziel` ist die Zeile des Ziels im
     // Atlas der Ziele (`_torZielZeile`), `dreh` die Drehung des Tors (der Spiegel des Films liest den Himmel in der Welt).
+    // EIN STOFF JE GESETZ (A143b): alle Tore eines Gesetzes zeichnen mit DEMSELBEN Stoff „tor-membran“ — ihre Werte stehen in
+    // `userData.tor` des Leibs (der Verweis des Graphen liest das zeichnende Objekt, `_membranGraph`); der Leib trägt
+    // `sharedMat`, sein Abschied lässt den Stoff stehen. Bis dahin trug jedes Tor seinen eigenen Stoff (10 Stoffe für 10 Tore).
     _membranMaterialFor(tor, ziel, dreh) {
         const T = THREE;
         const MG = tor.gesetz;
-        const mat = new T.MeshBasicNodeMaterial({ side: T.DoubleSide });
-        mat.name = "tor-membran"; // die Art (A143b): der Graph ist einer für alle Tore, die Werte reisen in userData.tor
-        mat.userData.tor = this._membranWerte(tor, ziel, dreh, null);
-        const u = mat.userData.tor.u;
-        const G = this._membranGraph(MG);
-        mat.positionNode = G.positionNode;
-        mat.colorNode = G.colorNode;
-        mat.opacityNode = G.opacityNode;
-        mat.alphaTest = 0.5;
-        mat.transparent = false;
-        mat.userData.portalMembran = true; // Linsen-Marker
-        return { mat, u };
+        const S = this._membranStoffe || (this._membranStoffe = new WeakMap());
+        let mat = S.get(MG);
+        if (!mat) {
+            mat = new T.MeshBasicNodeMaterial({ side: T.DoubleSide });
+            mat.name = "tor-membran";
+            const G = this._membranGraph(MG);
+            mat.positionNode = G.positionNode;
+            mat.colorNode = G.colorNode;
+            mat.opacityNode = G.opacityNode;
+            mat.alphaTest = 0.5;
+            mat.transparent = false;
+            mat.userData.portalMembran = true; // Linsen-Marker
+            S.set(MG, mat);
+        }
+        const werte = this._membranWerte(tor, ziel, dreh, null);
+        return { mat, u: werte.u, werte };
     }
 
     // DIE STOFF-WERTE EINER MEMBRAN (EINE Quelle für Bau und Gesetz-Wert): jeder Wert ist ein Verweis je Objekt (`_stoffWert`),
@@ -155,7 +162,8 @@ class AnazhRealm_siedlung_tor {
         const da = this._membranGraphen.get(MG);
         if (da) return da;
         const TSL = THREE.TSL;
-        const W = (p, typ) => this._stoffWert(TSL, "userData.tor." + p, typ);
+        // der Verweis je LEIB (das zeichnende Objekt trägt `userData.tor`, alle Tore teilen den Stoff, `_membranMaterialFor`)
+        const W = (p, typ) => TSL.reference("userData.tor." + p, typ || "float");
         const time = W("u.time.value");
         // DAS AUGE IM RAHMEN DES TORS: die Kamera des Renders, in die Geometrie des Tors zurückgerechnet (die Parallaxe rechnet
         // im Lab-Rahmen) — der Graph liest sie selbst, je Render. Vorher schrieb der Membran-Tick sie als Stoff-Wert aus der
@@ -644,14 +652,10 @@ class AnazhRealm_siedlung_tor {
             }
             for (const [id, rec] of reg) {
                 if (!seen.has(id)) {
-                    // Nur ein WIRKLICH gefallener Eintrag räumt — mit seinem Stoff (er trägt den topTex-dispose-
-                    // Listener und gehört dem Tor). Die Geometrie gehört dem Memo je Gestalt (`_membranGeometryFor`) und
-                    // allen Toren dieser Gestalt — sie bleibt (Frost-Nachbesserung 4: die Entsorgungs-Wand nannte sie, ein
-                    // Tor außer Sicht entsorgte die Geometrie seiner Geschwister).
-                    if (rec.mesh) {
-                        st.scene.remove(rec.mesh);
-                        if (rec.mesh.material) rec.mesh.material.dispose();
-                    }
+                    // Nur ein WIRKLICH gefallener Eintrag räumt. Stoff (je Gesetz, `_membranMaterialFor`) und Geometrie (das
+                    // Memo je Gestalt, `_membranGeometryFor`) gehören allen Toren — sie bleiben (Frost-Nachbesserung 4: die
+                    // Entsorgungs-Wand nannte sie, ein Tor außer Sicht entsorgte die Geometrie seiner Geschwister).
+                    if (rec.mesh) st.scene.remove(rec.mesh);
                     reg.delete(id);
                 }
             }
@@ -804,6 +808,8 @@ class AnazhRealm_siedlung_tor {
             const built = this._membranMaterialFor(tor, ziel, entry.rotationY);
             u = built.u;
             mesh = new THREE.Mesh(this._membranGeometryFor(tor), built.mat);
+            mesh.userData.tor = built.werte;
+            mesh.userData.sharedMat = true;
         } catch (err) {
             throw this._stoffBruch(`die Welt-Membran (${tor.gestalt})`, err);
         }
@@ -817,6 +823,39 @@ class AnazhRealm_siedlung_tor {
         st.scene.add(mesh);
         rec.mesh = mesh;
         rec.u = u;
+    }
+    // der Faden der Membranen (A143b, `STAMM_FAEDEN`): Graph und Stoff je Gesetz sind Gedächtnisse — sie fallen mit jedem
+    // stehenden Leib, der Bau-Pfad legt jede Membran aus dem Gesetz von jetzt neu (die Welt steht wie kalt geladen) → die Zahl
+    _membranFaden() {
+        const reg = this._portalMembranes;
+        const alt = new Set();
+        if (reg)
+            for (const rec of reg.values()) {
+                if (!rec.mesh) continue;
+                if (rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
+                alt.add(rec.mesh.material);
+                rec.mesh = null;
+                rec.u = null;
+            }
+        // die Waisen (ein Tausch vor dem Bestand-Schnitt in `stammTausch` ließ die Tafel fallen, ihre Leiber blieben): jede Membran
+        // der Szene ohne Tafel geht mit — danach steht die Welt wie kalt geladen, 10 Leiber für 10 Tore
+        const waisen = [];
+        if (this.state && this.state.scene)
+            this.state.scene.traverse((o) => o.userData && o.userData.inventar === "portal-membran" && waisen.push(o));
+        for (const o of waisen) (o.parent && o.parent.remove(o), alt.add(o.material));
+        // NERV membranWaisen (Soll ≤ 0, kalt geladen: 10 Leiber für 10 Tore): eine Waise heißt, der Tausch davor ließ die Tafel als
+        // Gedächtnis fallen — die Mutante „Bestand als Merker“ (`merkerWert` in stamm/studio-bruecke.js ohne `stehtLeib`) weckt ihn
+        if (waisen.length) this._bruchMelden(`TOR: membranWaisen ${waisen.length} (Soll ≤ 0) — ein Tausch ließ die Tafel der Membranen als Gedächtnis fallen, ihre Leiber blieben · Täter: stamm/studio-bruecke.js (merkerWert, Bestand als Merker)`, new Error("membranWaisen")); // prettier-ignore
+        for (const m of alt) if (m) m.dispose();
+        this._membranGraphen = new WeakMap();
+        this._membranStoffe = new WeakMap();
+        let n = 0;
+        if (reg)
+            for (const rec of reg.values()) {
+                const ziel = this._torZielZeile(rec.entry);
+                if (ziel != null) (this._membranBauFor(rec, ziel), n++);
+            }
+        return n;
     }
 
     // Flügel drehen im Template-Raum VOR der Welt-Scale auf den gebackenen Geschlossen-Vertices:

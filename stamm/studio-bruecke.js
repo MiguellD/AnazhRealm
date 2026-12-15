@@ -1877,16 +1877,21 @@ class AnazhRealm_studio_bruecke {
         const bauer = new Map();
         const vorher = new Map(); // je Bauer sein alter Text (der Satz der Uniformen vergleicht alt und neu, `_satzFolgt`)
         const traege = []; // die Bauer, deren geänderte Zeilen nichts bauen (`_bauerTraege`)
+        const gezogen = []; // die Bauer, deren Änderung ganz in einer gezogenen Methode liegt (`_bauerZog`)
         for (const [ort, k, d] of T.rueck) {
             if (!d || typeof d.value !== "function" || typeof ort[k] !== "function") continue;
             const q = String(ort[k]);
             if (!anders(q, String(d.value))) continue;
             const warum = this._bauerWarum(q);
             if (!warum.length) continue;
-            if (this._bauerTraege(q, String(d.value), String(k))) traege.push(String(k));
-            else (bauer.set(String(k), warum), vorher.set(String(k), d.value));
+            const zog = this._bauerTraege(q, String(d.value), String(k)) ? "" : this._bauerZog(q, String(d.value));
+            if (zog === null) (bauer.set(String(k), warum), vorher.set(String(k), d.value));
+            else if (!zog) traege.push(String(k));
+            else (gezogen.push(`${k} → ${zog}`), bauer.set(zog, this._bauerWarum(String(this[zog]))));
         }
         if (traege.length) neu.push(`geänderte Zeilen bauen nichts: ${traege.join(", ")} (sein Gebautes gilt)`);
+        if (gezogen.length)
+            neu.push(`gezogen: ${gezogen.join(", ")} (der Rest des Rufers gilt, die gezogene Methode gießt neu)`);
         // DIE EINE REGEL DER FÄDEN (`_bauerFaden`): ein Faden beim Namen (`STAMM_FAEDEN`), sonst die Ankunft der Welt am Ort, wenn
         // alles, was der Bauer baute, der WELT gehört — oder laut neu laden, der Grund beim Namen
         const FF = AnazhRealm.STAMM_FAEDEN;
@@ -1907,20 +1912,25 @@ class AnazhRealm_studio_bruecke {
                             leserJe.add(AnazhRealm.WELT_FAEDEN[n]);
             return leserJe;
         };
+        const gehend = new Map(); // die Fäden, die mit dem Tausch gehen und mit den geltenden Bauern gießen
         for (const [k, w] of bauer) {
             // DER FADEN, DER MIT DEM TAUSCH FIEL (Bruch 7.12., Akt 1026): nennt die Tafel einen Faden, den die Fassung davor trug und
             // die geltende nicht mehr, baut niemand, was er baute — die Kette darunter fände eine Grenze, die das Gegossene der
-            // gehenden Fassung stehen lässt. Die Seite lädt laut neu, der Faden beim Namen
+            // gehenden Fassung stehen lässt. Die Seite lädt laut neu, der Faden beim Namen …
             const fk = FF[k];
-            if (
-                fk &&
-                typeof this[fk] !== "function" &&
-                T.rueck.some(([, x, d]) => x === fk && d && typeof d.value === "function")
-            ) {
-                ohneFaden.push([
-                    k,
-                    [...w, `sein Faden ${fk} fiel mit dem Tausch, die geltende Fassung trägt ihn nicht`],
-                ]);
+            const geht =
+                fk && typeof this[fk] !== "function"
+                    ? T.rueck.find(([, x, d]) => x === fk && d && typeof d.value === "function")
+                    : null;
+            if (geht) {
+                // … ES SEI DENN, ER BAUT SELBST NICHTS (A143b, 15.12.: der Rückzug von siedlung-tor auf die Linie verlangte kalt, weil
+                // nur die neue Fassung `_membranFaden` trägt): ein gehender Faden ohne eigenen Bau (`_bauerWarum` leer), der jeden Bau
+                // beim Namen ruft (`this._m(`), gießt nach dem Tausch mit den Bauern der GELTENDEN Fassung — die Welt steht wie kalt
+                const q = String(geht[2].value);
+                if (this._bauerWarum(q).length || !/\bthis\.(_\w+)\(/.test(q))
+                    ohneFaden.push([k, [...w, `sein Faden ${fk} fiel mit dem Tausch und baut selbst`]]);
+                else
+                    (gehend.set(fk, geht[2].value), faeden.add(fk), neu.push(`der gehende Faden ${fk} gießt für ${k}`));
                 continue;
             }
             const u = this._bauerFaden(k, H);
@@ -2038,7 +2048,7 @@ class AnazhRealm_studio_bruecke {
         // ein Faden, der bricht (ein NaN im Satz des Himmels, `_himmelSatzFaden`), lädt laut neu — nie GRÜN mit dem halben Bau
         for (const fd of faeden)
             try {
-                neu.push(`${fd} (${this[fd]()})`);
+                neu.push(`${fd} (${(this[fd] || gehend.get(fd)).call(this)})`);
             } catch (e) {
                 return neuLaden(`der Faden ${fd} bricht: ${(e && e.message) || e}`);
             }
@@ -2065,7 +2075,10 @@ class AnazhRealm_studio_bruecke {
         // neue Gesetz. Ein Glied, das ein gelaufener Faden beim Namen nennt (`this._x` in seinem Text oder in einer Methode, die er
         // ruft), ist neu gebaut — nie „alt bleibt“ an einem Stück, das sein Faden eben umbaute
         const fadenText = [...faeden]
-            .flatMap((fd) => [fd, ...[...String(this[fd] || "").matchAll(/\bthis\.(_\w+)\(/g)].map((c) => c[1])])
+            .flatMap((fd) => [
+                fd,
+                ...[...String(this[fd] || gehend.get(fd) || "").matchAll(/\bthis\.(_\w+)\(/g)].map((c) => c[1]),
+            ])
             .map((fn) => (typeof this[fn] === "function" ? String(this[fn]) : ""))
             .join("\n");
         const amOrtUmgebaut = (text) => {
@@ -2298,6 +2311,21 @@ class AnazhRealm_studio_bruecke {
     // DIE FÄDEN DER STAMM-BÜCHER: je Bauer (eine Methode, die Gebautes erzeugt oder hält) der Faden, der es aus dem Gesetz von
     // jetzt neu baut — die Umgebung der Stoffe (bild-sicht `_spiegelUmgebung`: der Knoten der Umgebung, sein Faden selbst)
     static STAMM_FAEDEN = Object.freeze({
+        // Sonne und Mond (dirigent-ankunft `_sonneMondBauen`, aus `init` gezogen — `_bauerZog`): der Faden gießt beide neu
+        _sonneMondBauen: "_sonneMondFaden",
+        _sonneMondFaden: "_sonneMondFaden",
+        // die Kuppel (bild-himmel `_himmelKuppelBauen`, aus `createGalaxySkybox` gezogen): idempotent, ihr eigener Faden
+        _himmelKuppelBauen: "_himmelKuppelBauen",
+        // der Regen und das Kronendach (bild-himmel): ihr Gedächtnis fällt, der Bau legt es neu
+        _ensureRainSystem: "_regenFaden",
+        _regenFaden: "_regenFaden",
+        _canopyEnsureChunk: "_kronendachFaden",
+        _kronendachFaden: "_kronendachFaden",
+        // die Membranen der Tore (siedlung-tor): Graph und Stoff je Gesetz fallen, jede stehende Membran baut neu
+        _membranGraph: "_membranFaden",
+        _membranMaterialFor: "_membranFaden",
+        _membranBauFor: "_membranFaden",
+        _membranFaden: "_membranFaden",
         _spiegelUmgebung: "_umgebungNeuBauen",
         _umgebungNeuBauen: "_umgebungNeuBauen",
         // der Stoff der Gestalt (studio-stoff `_foundryTreeMaterial` und jedes Glied, dessen Kette an ihn steigt): je Signatur EINE
@@ -2316,6 +2344,8 @@ class AnazhRealm_studio_bruecke {
         _mikroGestalt: "_werkStoffNeu",
         _bodenStoffNeu: "_werkStoffNeu",
         _werkStoffNeu: "_werkStoffNeu",
+        // der Chunk-Stoff des Bodens (wasser-zellen `_getVoxelChunkMaterial`): sein Faden gießt ihn neu, jedes Netz trägt den neuen
+        _getVoxelChunkMaterial: "_bodenStoffNeu",
         // das Register der fernen Halm-Stoffe (stoff-material schreibt es): bis hier stand jeder Tausch des Buchs ROT an „alt bleibt …
         // r._halmFerneStoffe (1 Stoff)“ — sein Faden baut den Knoten der Ferne neu, jeder Klon nimmt ihn am Ort
         _halmFerneStoffe: "_halmFerneFaden",
@@ -2618,11 +2648,18 @@ class AnazhRealm_studio_bruecke {
         const traegtGebautes = (x) =>
             knoten(x) ||
             (flach(x) && Object.values(x).some((y) => knoten(y) || (flach(y) && Object.values(y).some(knoten))));
+        const stehtLeib = (x) =>
+            !!x &&
+            typeof x === "object" &&
+            (x.isObject3D === true ? !!x.parent : flach(x) && Object.values(x).some((y) => !!y && y.isObject3D === true && !!y.parent)); // prettier-ignore
         const merkerWert = (v) => {
             if (v instanceof WeakMap || v instanceof WeakSet) return true;
             // ein LEERER Merker bleibt ein Merker (takt 9: `_werkStoffGestalt` war in der frisch geladenen Welt leer, und 24 Bauer des
             // Stoffs luden laut neu statt am Ort — dieselbe Regel urteilte je nach dem Augenblick der Welt anders); er hält nichts Altes
-            if (v instanceof Map) return [...v.values()].every(traegtGebautes);
+            // EIN BESTAND IST KEIN MERKER (A143b, 15.12.: der Tausch von siedlung-tor ließ `_portalMembranes` fallen, je Tausch blieben
+            // 10 Membranen als Waisen in der Szene, 30 Leiber für 10 Tore): eine Tafel, deren Eintrag einen STEHENDEN Leib trägt
+            // (ein Object3D mit Eltern), hält Geschichte der Welt — sie fällt nie, der Faden ihres Buchs gießt aus ihr neu
+            if (v instanceof Map) return [...v.values()].every(traegtGebautes) && ![...v.values()].some(stehtLeib);
             if (!v || typeof v !== "object" || Object.getPrototypeOf(v) !== Object.prototype) return false;
             const w = Object.values(v);
             return w.length > 0 && w.every((y) => stueck(y) || (!!y && y.isNode === true && !y.isUniformNode));
@@ -3376,6 +3413,29 @@ class AnazhRealm_studio_bruecke {
         const [rn, ra] = [rest(neu), rest(alt)];
         if (rn === ra) return true;
         return k != null && k === AnazhRealm.SEITE_EINSTIEG && this._bootZeilenStill(rn, ra, baut);
+    }
+    // DIE GEZOGENE METHODE (A143b: `init` legte Sonne und Mond, jeder Tausch dieses Buchs lud die Seite kalt). Ein Bauer, dessen neue
+    // Fassung an EINER Stelle `this.m();` ruft, wo die alte den Rumpf von m inline trug, ändert nichts außerhalb von m: setzt man den
+    // Rumpf von m (ohne Eingang, nicht async) an den Ruf, liegt jeder Unterschied zur alten Fassung in ihm. Dann gilt der Rest des
+    // Rufers, und m ist der Bauer — sein Faden gießt neu, was er baut. → m, oder null
+    // Quelle: Fowler 1999, „Refactoring“ (Extract Method, S. 110): der Rumpf zieht in eine eigene Methode, das Verhalten bleibt
+    _bauerZog(neu, alt) {
+        const zeilen = (t) => AnazhRealm._codeKern(t).split("\n").filter(Boolean);
+        const [N, A] = [zeilen(neu), zeilen(alt)];
+        for (let i = 0; i < N.length; i++) {
+            const x = /^this\.(\w+)\(\);?$/.exec(N[i]);
+            if (!x || A.includes(N[i])) continue;
+            const f = this[x[1]];
+            if (typeof f !== "function" || !/^\w+\(\)\s*\{/.test(String(f).trim())) continue;
+            const R = zeilen(String(f)).slice(1, -1);
+            const M = [...N.slice(0, i), ...R, ...N.slice(i + 1)];
+            let p = 0;
+            while (p < M.length && p < A.length && M[p] === A[p]) p++;
+            let s = 0;
+            while (s < M.length - p && s < A.length - p && M[M.length - 1 - s] === A[A.length - 1 - s]) s++;
+            if ((p === M.length && M.length === A.length) || (p >= i && M.length - s <= i + R.length)) return x[1];
+        }
+        return null;
     }
     // die geänderten Zeilen (je Zeile des Codes, gezählt: was wegfiel, was hinzukam) sind still — rein bis auf die Glieder der Seite,
     // die ein Ruf nennt (`baut`: bauen sie, ist der Ruf nicht still; ihr eigener Code muss es auch sein, bis drei Rufe tief)

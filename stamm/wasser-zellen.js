@@ -1552,6 +1552,7 @@ class AnazhRealm_wasser_zellen {
             himmelsSicht: true, // die Verdeckung des Himmels-Lichts und die Normale der Höhle (`_buildPbrNodeMaterial`)
             felsImVertex: true, // die Vertex-Farbe IST der Fels-Stoff (`_felsStoff`), der Shader legt nur die feinen Bänke auf
         });
+        mat.name = "boden"; // der Stoff trägt den Namen seiner Art (A143b): der Boden-Satz und jeder Chunk-Boden
         this.state.voxelChunkMaterial = mat;
         return mat;
     }

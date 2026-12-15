@@ -544,7 +544,7 @@ hauptLauf(async () => {
             );
             res.m.marker = res.m.echt || !!rec.mesh.material.isMeshBasicMaterial;
             // die Membran liest die Zeile IHRES Ziels (Stoff-Wert `ziel`), nichts hängt neben ihr in der Szene
-            res.m.zielZeile = rec.mesh.material.userData.tor ? rec.mesh.material.userData.tor.ziel : null;
+            res.m.zielZeile = rec.mesh.userData.tor ? rec.mesh.userData.tor.ziel : null;
             res.n.keinKasten = rec.nebel === undefined;
             let fremd = 0;
             st.scene.traverse((o) => {

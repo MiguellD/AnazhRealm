@@ -1985,6 +1985,7 @@ class AnazhRealm_bild_sicht {
         const alphaCulled = cond(wegM.lessThan(uMinDepth), float(0.0), alpha);
 
         const mat = new THREE.MeshBasicNodeMaterial();
+        mat.name = "wasser"; // die Art (A143b): der EINE Stoff aller Wasser-Sätze
         mat.positionNode = pd;
         // DER MESS-MODUS DES SPIEGELS (Kopf 3, nur im Akt — nie im Bild): `_spiegelMess` beim Bau schreibt R = F (der Fresnel, den
         // das Wasser je Pixel liest), G = 0,5 als Eich-Marke der Ausgabe, B = der Schaum fw, deckend und ohne Luft; der Akt baut das
@@ -2618,6 +2619,7 @@ class AnazhRealm_bild_sicht {
         // mit `instanceCount` = Obergrenze × Plätze je Block (der Pass-Takt). Er schreibt ECHTE TIEFE (depthNode): opak,
         // komponiert per Tiefentest mit allem — Wasser/Transparentes zeichnet DANACH und testet gegen die Feld-Tiefe.
         const matMarch = new THREE.MeshBasicNodeMaterial({ depthWrite: true, depthTest: true, side: THREE.BackSide });
+        matMarch.name = "feld-march"; // die Art (A143b)
         matMarch.fog = false;
         matMarch.vertexNode = stellvertreter({
             i: TSL.instanceIndex,
@@ -2683,6 +2685,7 @@ class AnazhRealm_bild_sicht {
         // DER PANORAMA-DRAW: Vollbild-Dreieck in NDC (der Vertex-Knoten setzt CLIP-Koordinaten direkt, z = 0,999999 —
         // die Tiefe des Panoramas, hinter allem). OHNE Fragment-Tiefe: der frühe Tiefentest verwirft Szene und Sätze.
         const mat = new THREE.MeshBasicNodeMaterial({ depthWrite: true, depthTest: true });
+        mat.name = "feld-panorama"; // die Art (A143b)
         mat.fog = false;
         mat.vertexNode = TSL.vec4(TSL.positionGeometry.x, TSL.positionGeometry.y, 0.999999, 1.0);
         // DAS LICHT DER WELT auf der Ferne (`_weltLicht`): das Gelände liegt flach, die Normale oben

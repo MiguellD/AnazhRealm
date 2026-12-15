@@ -1953,6 +1953,7 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe, tonProbe,
                     };
                     const mitte = async (m, nacht) => {
                         flach.material = m;
+                        if (m.userData.tor) flach.userData.tor = m.userData.tor; // die Membran liest ihre Werte am Leib (A143b)
                         r._blendeBestellen({ k: flammeProbe.k });
                         for (let i = 0; i < nFrames; i++) {
                             nachtU.value = nacht;
@@ -2053,7 +2054,8 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe, tonProbe,
                             r._nachtAuge = auge;
                             try {
                                 const gesetz = Object.assign({}, tor.gesetz);
-                                const { mat } = r._membranMaterialFor(Object.assign({}, tor, { gesetz }), 0, 0);
+                                const { mat, werte } = r._membranMaterialFor(Object.assign({}, tor, { gesetz }), 0, 0);
+                                mat.userData.tor = werte; // der Probe-Stoff ist eigen (eigenes Gesetz); `mitte` legt die Werte an den Leib
                                 stoffe.push(mat);
                                 const G = r._membranGraph(gesetz);
                                 if (!G.ohneFilm) throw new Error("der Graph der Membran trägt keinen Ziel-Knoten `ohneFilm`");
@@ -2092,6 +2094,7 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe, tonProbe,
                     FL.abbruch = fehlerStapel(e).split("\n").slice(0, 4).join(" ← ");
                 } finally {
                     flach.material = stoffVor;
+                    delete flach.userData.tor;
                     for (const m of stoffe) m.dispose();
                 }
             } finally {
