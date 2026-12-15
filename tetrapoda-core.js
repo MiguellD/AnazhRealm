@@ -9589,6 +9589,14 @@
         // Fläche im Rumpf), am Steiß als Halbkugel geschlossen; Hals und Kopf bleiben die des lebenden Tiers. Gleiche Masse → v0 wächst,
         // L fällt: das Junge ist kürzer und runder. `rund` 1 das Ferkel, 0 das Alttier (Gedächtnis je Gattung und Stufe 0,01).
         const JUNG_LEIB = new Map();
+        // Hals und Kopf des Frischlings je L (Entwurf zerfall PROFIL: Rückenhöhe, Bauchtiefe, halbe Breite, Achse ab dem Nacken)
+        const JUNG_PROFIL = {
+          u: [0.62, 0.64, 0.72, 0.78, 0.84, 0.9, 0.95, 0.985, 1],
+          oben: [0.173, 0.174, 0.156, 0.138, 0.11, 0.09, 0.073, 0.062, 0.057],
+          unten: [0.147, 0.143, 0.128, 0.117, 0.099, 0.066, 0.051, 0.046, 0.044],
+          breit: [0.094, 0.092, 0.081, 0.075, 0.066, 0.051, 0.044, 0.042, 0.041],
+          achse: [0, 0, -0.004, -0.014, -0.024, -0.034, -0.041, -0.045, -0.046],
+        };
         function jungLeib(G, rund) {
           const j = Math.round(klemm(rund, 0, 1) * 100) / 100;
           if (!(j > 0)) return { profil: G.profil, v0: G.v0 };
@@ -9599,12 +9607,24 @@
           // ± 2,98 cm nach 24 h — Umfang : Länge 1,02): der Radius der Walze ist Länge · 1,02 / 2π, nie kleiner als der des Alttiers
           let rB = (Math.abs(A.x[NS] - A.x[0]) * 1.02) / (2 * Math.PI);
           for (let i = 0; i <= NS; i++) if (A.u[i] >= 0.175 && A.u[i] <= 0.65) rB = Math.max(rB, Math.sqrt(A.flaeche[i] / Math.PI));
-          const P = { ...A, strahl: [], flaeche: [], breit: [] };
+          // die Lage längs des Frischlings ist linear in u (Entwurf zerfall derive: x = (u − 0,55) · L, L = 0,26 · m^⅓): der Kopf ab dem
+          // Nacken u 0,72 trägt 0,28 L, Ohr → Rüssel 0,21 L — das Alttier streckt den Kopf (bauTier-Anker Ohr · Auge · Nase)
+          const P = { ...A, x: A.x.map((x, i) => mischen(x, A.x[0] + (A.x[NS] - A.x[0]) * A.u[i], j)), achse: A.achse.slice(), strahl: [], flaeche: [], breit: [] };
+          const a62 = kurve(A.u, A.achse, 0.62);
           for (let i = 0; i <= NS; i++) {
             const u = A.u[i], x = A.x[i], w = j * (1 - glatt(0.62, 0.74, u));
             const kappe = x < rB ? Math.sqrt(Math.max(0, 1 - ((rB - x) / rB) ** 2)) : 1;
             const rT = Math.max(Math.sqrt(A.flaeche[i] / Math.PI), rB * kappe);
-            const R = A.strahl[i].map((r) => mischen(r, rT, w));
+            // Hals und Kopf des Frischlings: der Querschnitt des Entwurfs (Superellipse n 2,1 aus Rücken · Bauch · Breite je L) statt des
+            // schmalen Alttier-Kopfs, der Kopf sinkt längs der Achse — Gesetz der Altersklasse, kein Winkel vom Bild
+            const wk = j * glatt(0.62, 0.74, u), e = 2 / 2.1, q = (t) => kurve(JUNG_PROFIL.u, JUNG_PROFIL[t], u);
+            const R = A.strahl[i].map((r, k) => {
+              const ph = (2 * Math.PI * k) / QK, c = Math.cos(ph), s = Math.sin(ph);
+              const rS = Math.hypot(q('breit') * Math.abs(s) ** e, (c >= 0 ? q('oben') : q('unten')) * Math.abs(c) ** e);
+              return mischen(mischen(r, rT, w), rS, wk);
+            });
+            // die Achse sinkt mit der Kopfbeugung des Entwurfs (zk = 0,6 L (u − 0,7)²): am Rüssel 0,1 L unter dem Nacken
+            P.achse[i] = mischen(A.achse[i], a62 + q('achse') - 0.6 * Math.max(0, u - 0.7) ** 2, wk);
             P.strahl.push(R);
             P.flaeche.push(R.reduce((a, v) => a + 0.5 * v * v * (2 * Math.PI / QK), 0));
             P.breit.push(Math.max(...R.map((v, k) => Math.abs(v * Math.sin((2 * Math.PI * k) / QK)))));
@@ -9707,7 +9727,7 @@
           const d = { p, T, h, ADD, TBS, stufe, stufeName: STUFEN[stufe], trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel, knochenKopf, knochenRumpf,
             kernTemp, L, k, V0, Vsoll, akt, fliegenZahl, gelege, madenLaenge, haarLang, streifen, korn, halbschatten, saat: p.saat | 0, profil: J.profil, rund, gattung: G.name };
           d.beine = G.beine.map((b) => beinKette(b, d, G.beine));
-          const qn = quer(0.66, d); d.nacken = { x: (lage(d.profil, 0.66) - 0.55) * L, z: -qn.ax, beuge: LIEGE_KOPF };
+          const qn = quer(0.66, d); d.nacken = { x: (lage(d.profil, 0.66) - 0.55) * L, z: -qn.ax, beuge: LIEGE_KOPF * (1 - rund) }; // der Frischling beugt mit der Achse (jungLeib)
           return d;
         }
 
@@ -9760,6 +9780,13 @@
         }
         // die Lage des Leichnams auf der Flanke (Foto bild.jpg in der Sicht seiner Bühne 7,6°/64,7°): rad je Lauf um die Wurzel, + nach vorn
         const LIEGE_LAUF = { vorn: (10 * Math.PI) / 180, hinten: (-25 * Math.PI) / 180 }, LIEGE_KOPF = (20 * Math.PI) / 180;
+        // die Läufe des Frischlings in Seitenlage je L (Entwurf zerfall BEINE: Gelenkkette längs, dorsoventral; Radien) — rechts unten, links oben
+        const JUNG_LAUF = {
+          'vorn rechts': { weg: [[0, 0], [0.03, -0.14], [0.05, -0.25], [0.068, -0.335], [0.074, -0.372]], r: [0.042, 0.026, 0.016, 0.012, 0.0115] },
+          'hinten rechts': { weg: [[0, 0], [0.06, -0.13], [-0.01, -0.245], [-0.06, -0.325], [-0.082, -0.355]], r: [0.05, 0.032, 0.017, 0.013, 0.012] },
+          'vorn links': { weg: [[0, 0], [0.012, -0.15], [-0.02, -0.262], [-0.04, -0.356], [-0.046, -0.396]], r: [0.042, 0.027, 0.016, 0.012, 0.0115] },
+          'hinten links': { weg: [[0, 0], [0.04, -0.14], [-0.06, -0.235], [-0.14, -0.295], [-0.176, -0.316]], r: [0.054, 0.034, 0.018, 0.013, 0.0125] },
+        };
         const LIEGE_DRUCK = 7500; // Pa, mittlerer Auflagedruck auf Waldboden: zwischen weicher Unterlage 6–8 und hartem Boden 10 kPa
         // die Senke des Querschnitts q in den Boden (EINE Quelle für Rumpf und Läufe; Herleitung in leibPunkt)
         function liegeSenke(q, d) {
@@ -9826,7 +9853,7 @@
           const pkt = [], rad = [];
           const n = b.weg.length;
           // die Blähung spreizt die Läufe: der Druck im Rumpf hebt das obere Paar starr vom unteren (Probst 2020) — vorher lag es ihm auf
-          const spreiz = klemm(d.blaeh / 0.42, 0, 1), zuPaar = mischen(0.45, 0.15, spreiz);
+          const spreiz = klemm(d.blaeh / 0.42, 0, 1), zuPaar = mischen(mischen(0.45, 0.8, d.rund), 0.15, spreiz); // Frischling: 0,8 (Entwurf beinKette)
           // DER LAUF DES FRISCHLINGS (rund): schlank und gestreckt — dieselben Glied-Längen des lebenden Laufs (bauTier), die Kette zu 85 %
           // auf die Gerade von der Wurzel zum Huf gelegt, die Röhre zum Huf auf die Hälfte verjüngt (Foto bild.jpg: Röhre : Rumpf ≈ 0,15, der
           // Stempel des Alttiers 0,28) — vorher ein geknickter, dicker Lauf mit Pranke
@@ -9842,13 +9869,19 @@
           // (bild.jpg in der Sicht der Bühne: Hinterlauf 25° nach hinten, Vorderlauf 10° nach vorn) — vorher standen vier Stelzen
           const liege = (W, a) => { const c = Math.cos(a), s = Math.sin(a), o = W[0]; return W.map((p) => [o[0] + (p[0] - o[0]) * c - (p[1] - o[1]) * s, o[1] + (p[0] - o[0]) * s + (p[1] - o[1]) * c]); };
           const aL = (B) => LIEGE_LAUF[B.u > 0.4 ? 'vorn' : 'hinten'];
-          const wegB = liege(gerade(b), aL(b)), wegP = paar ? liege(gerade(paar), aL(paar)) : null;
+          // DER LAUF DES FRISCHLINGS IN SEITENLAGE ist Gesetz der Altersklasse (Entwurf zerfall BEINE, je L: Hinterlauf 0,41–0,43 L lang,
+          // diagonal 13° · 29° hinter die Senkrechte, Wurzel 0,05 L → Huf 0,012 L; Vorderlauf 0,38 L, 11° vor): mit `rund` tritt die Kette
+          // des Entwurfs an die Stelle des gebeugten Alttier-Laufs, abgetastet auf die Punkte des lebenden Laufs
+          const jl = (B) => { const E = JUNG_LAUF[B.name], m = E.weg.length - 1; return B.weg.map((p, i) => { const s = (i / (B.weg.length - 1)) * m, k = Math.min(m - 1, Math.floor(s)), f = s - k; return [mischen(E.weg[k][0], E.weg[k + 1][0], f), mischen(E.weg[k][1], E.weg[k + 1][1], f), mischen(E.r[k], E.r[k + 1], f)]; }); };
+          const mitJung = (B) => { const W = liege(gerade(B), aL(B)), E = d.rund > 0 ? jl(B) : null; return E ? W.map((p, i) => [mischen(p[0], E[i][0], d.rund), mischen(p[1], E[i][1], d.rund)]) : W; };
+          const rJung = d.rund > 0 ? jl(b) : null, rAus = (B, i, t) => (rJung ? mischen(B.r[i] * duenn(t), jl(B)[i][2], d.rund) : B.r[i] * duenn(t));
+          const wegB = mitJung(b), wegP = paar ? mitJung(paar) : null;
           for (let i = 0; i < n; i++) {
             // der Lauf schwindet mit dem Leib (Payne 1965: Haut und Knochen), die Keule tiefer als Röhrbein und Fessel
-            const t = i / (n - 1), r = b.r[i] * rs * duenn(t) * (1 - d.schwund * (1 - mischen(0.35, 0.75, t)));
+            const t = i / (n - 1), r = rAus(b, i, t) * rs * (1 - d.schwund * (1 - mischen(0.35, 0.75, t)));
             // das obere Bein fällt versetzt auf sein Paar (zuPaar 0,45: die vier Läufe stehen im Bild nebeneinander, nicht deckungsgleich)
             const w = paar ? [mischen(wegB[i][0], wegP[i][0], zuPaar) + 0.03 * t, mischen(wegB[i][1], wegP[i][1], zuPaar)] : wegB[i];
-            const yRest = paar ? 1.8 * paar.r[i] * rs * duenn(t) + 0.9 * r : r * 0.9; // das obere Bein liegt dem unteren auf, das untere dem Boden
+            const yRest = paar ? 1.8 * rAus(paar, i, t) * rs + 0.9 * r : r * 0.9; // das obere Bein liegt dem unteren auf, das untere dem Boden
             const yLieg = mischen(yStart, yRest, glatt(0, 0.55, t)), yGas = yStart + 0.12 * d.L * t;
             pkt.push([X0 + w[0] * d.L, paar ? mischen(yLieg, yGas, spreiz) : yLieg, -(D0 + w[1] * d.L)]);
             rad.push(r);
