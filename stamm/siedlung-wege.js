@@ -62,7 +62,9 @@ class AnazhRealm_siedlung_wege {
         // Sampler, EIN Abgriff je Stufe im Boden-Stoff. Hinter den Stufen trägt sie eine Schicht im selben Raster: DIE NEIGUNG DES
         // GESETZES für den Fern-Ring (`_fernNeigungTakt`, R/G die Normale x/z) — der Ring-Stoff trägt 16 von 16 Texturen, eine
         // eigene Karte bände er nie (WebGPU 16 je Stufe, WebGL2 16 Einheiten): darum trägt die Lava ihre Kanäle HIER (B/A).
-        const streu = karte(kN, 4, THREE.RGBAFormat, "kronen-streu", 0, W.stufen.length + 1);
+        // Hinter der Neigung je Stufe EINE Schicht des INFLATIONSRISSES (C8, `_lavaFlaeche`): R seine Weite (cm), G die Wärme
+        // seiner Wand in der Spanne der Glut, B die Hebung der Decke (2 cm), A der Guss mit Rate — derselbe Sampler
+        const streu = karte(kN, 4, THREE.RGBAFormat, "kronen-streu", 0, 2 * W.stufen.length + 1);
         const fluesse = karte(N, 1, THREE.RedFormat, "fluss-karte");
         const stufen = W.stufen.map((S, si) => {
             const daten = wege.schicht(si);
@@ -80,6 +82,8 @@ class AnazhRealm_siedlung_wege {
                 glut: new Uint8Array(kN * kN),
                 daten: streu.schicht(si),
                 tex: streu.tex,
+                riss: streu.schicht(W.stufen.length + 1 + si),
+                rissSchicht: W.stufen.length + 1 + si,
                 schmutz: null,
                 upload: 0,
             };
@@ -632,6 +636,8 @@ class AnazhRealm_siedlung_wege {
                         asche: Math.max(0, L.alterS),
                         busch: this._temperaturAt(a.y, 0),
                         wald: a.wasser === 1 ? 1 : 0,
+                        // der Guss mit Rate und Dauer (`_lavaGiessen`): sein Strom trägt den Inflationsriss (`_lavaFlaeche`)
+                        strom: L.strom ? { Q: a.Q, tau: a.tau, hang: a.hang } : null,
                     };
                 }
                 M.set(k, (c = z));
@@ -709,9 +715,42 @@ class AnazhRealm_siedlung_wege {
                 this._bruchMelden(`LAVA: ${riss} · Täter: stamm/siedlung-wege.js (_lavaFlaeche)`, new Error("saum"));
             return b;
         };
+        // DER INFLATIONSRISS (C8, gelaende-core `lavaStrom`, Hon et al. 1994: die gespeiste Decke hebt sich, ihre Kruste klafft):
+        // die Zelle eines Gusses mit Rate und Dauer trägt in der Riss-Schicht R die Weite (cm), G die Wärme ihrer Wand in der Weite
+        // der Glut — die Leuchtdichte von `lava().rissGlut` (Sparrow & Cess 1978: der Spalt unter seiner Tiefe dunkel) —, B die
+        // Hebung (2 cm); EINMAL je Zelle und Gang
+        const [Ri, cs, I, [td]] = [stufe.kronen.riss, AnazhRealm.LIFE_FIELD.cell, new Map(), this._lavaSpanne()];
+        const wandByte = (glut) => {
+            if (!(glut > 0)) return 0;
+            let [lo, hi] = [td, t0];
+            for (let i = 0; i < 24; i++) {
+                const m = (lo + hi) / 2;
+                if (G.glutAus(m, t0) < glut) lo = m;
+                else hi = m;
+            }
+            const f = (hi - td) / (t0 - td);
+            return Math.max(2, Math.round((G.GLUT_FLUES_STUFE + f * (1 - G.GLUT_FLUES_STUFE)) * 255));
+        };
+        const inflation = (x, z) => {
+            const c = zelle(Math.floor(x / cs), Math.floor(z / cs));
+            if (!c || !c.strom) return null;
+            const ik = c.strom.Q + "," + c.strom.tau + "," + c.strom.hang + "," + Math.round(c.asche) + "," + Math.round(c.busch); // prettier-ignore
+            let v = I.get(ik);
+            if (v === undefined) {
+                const s = G.lavaStrom(c.strom, c.asche);
+                const L = G.lava(Math.round(c.asche), c.wald > 0.5, Math.round(c.busch), st, G.LAVA.dicke, c.strom);
+                v = s && s.w > 0 ? [Math.min(255, Math.round(s.w * 100)), wandByte(L.rissGlut), Math.min(255, Math.round(s.dh / 0.02))] : null; // prettier-ignore
+                I.set(ik, v);
+            }
+            return v;
+        };
         return this._deckeTexel(stufe, x0, z0, x1, z1, (k, x, z) => {
             const n = rand(x, z);
             const d = n ? Math.round(n.m * 255) : 0;
+            const iv = d > 0 ? inflation(x, z) : null;
+            const [r0, g0, b0] = iv || [0, 0, 0];
+            const neu = Ri[4 * k] !== r0 || Ri[4 * k + 1] !== g0 || Ri[4 * k + 2] !== b0;
+            [Ri[4 * k], Ri[4 * k + 1], Ri[4 * k + 2], Ri[4 * k + 3]] = [r0, g0, b0, iv ? 255 : 0];
             const sM = d > 0 ? hinterFront(n, x, z) : 0;
             const T = d > 0 ? haut(dickeByte(sM), n, hautAlter(n, sM)) : 0;
             // A (`_lavaByte`): 0 die kalte Decke (≤ 0 °C, der Schnee liegt), 1 warm, ≥ 2 die Glut und das flüssige Innere; außen der Saum
@@ -720,7 +759,7 @@ class AnazhRealm_siedlung_wege {
             const grund = d > 0 && G.lavaGrundHaelt({ haut: T, byte: g });
             if (grund)
                 this._bruchMelden(`LAVA: ${grund} · Täter: stamm/siedlung-wege.js (_lavaByte)`, new Error("grund"));
-            const aus = d !== B[k] ? 2 : g !== A[k] ? 1 : 0;
+            const aus = d !== B[k] ? 2 : g !== A[k] || neu ? 1 : 0;
             [B[k], A[k]] = [d, g];
             return aus;
         });
@@ -730,6 +769,7 @@ class AnazhRealm_siedlung_wege {
     _lavaStufeMalen(stufe) {
         stufe.kronen.lava.fill(0);
         stufe.kronen.glut.fill(0);
+        stufe.kronen.riss.fill(0);
         const zelle = this._lavaJeZelle();
         this._deckeStufeMalen(stufe, this._tatIndex().lava, (s, x0, z0, x1, z1) =>
             this._lavaFlaeche(s, x0, z0, x1, z1, zelle)
@@ -1197,6 +1237,7 @@ class AnazhRealm_siedlung_wege {
                 kr.daten[4 * k + 3] = kr.glut[k];
             }
         this._wegeSchichtHoch(kr.tex, stufe.schicht);
+        this._wegeSchichtHoch(kr.tex, kr.rissSchicht);
         kr.schmutz = null;
         kr.upload = Number.isFinite(jetzt) ? jetzt : performance.now();
     }
@@ -1731,7 +1772,15 @@ class AnazhRealm_siedlung_wege {
             .max(wA.sub(_T.float(256 / 255).sub(_T.mix(dFern.b, dNah.b, innen))), 0)
             .mul(255 / 254)
             .mul(imFenster);
-        const kruste = this._lavaKruste(_T, _laubFeld, glutIn, _lava);
+        // die Riss-Schicht des Inflationsrisses (`_lavaFlaeche`, C8): R Weite, G Wand, B Hebung
+        const rS = (st, rel) => _T.texture(st.kronen.tex, rel.add(0.5)).depth(_T.int(st.kronen.rissSchicht)).xyz;
+        const kruste = this._lavaKruste(
+            _T,
+            _laubFeld,
+            glutIn,
+            _lava,
+            _T.mix(rS(fern, relFern), rS(nah, relNah), innen)
+        );
         if (aus) {
             // DER GRUND OHNE SCHNEE (B13a, Edwards 2015: Schnee unter frischer Lava schmilzt binnen 24 h): wo die Haut über 0 °C
             // liegt, nimmt der Boden-Stoff die Schneedecke von der Lava (`_wegeBodenFarbe` → `_schneeW`)
@@ -2027,7 +2076,7 @@ class AnazhRealm_siedlung_wege {
     // riss die Ratsche des Boden-Programms, gate:pruefbuehne-licht 101 675 > 100 062; mit der Atlas-Lage als ivec2 und den
     // kürzesten f32-Zahlen, `_rauschAtlas` · `_f32`, trägt das Programm 98 415, main 98 732). Rückgabe vec4: der Ton der
     // Kruste, `kalt` (1/t0 − 1/T der Oberfläche, `_lavaGlutNode`) und der Kipp (x, z).
-    _lavaKruste(_T, schollen, w, decke) {
+    _lavaKruste(_T, schollen, w, decke, riss) {
         const K = AnazhRealm.LAVA_KRUSTE;
         const f2 = AnazhRealm.TERRAIN_BUMP.freq2;
         const n2 = this._mikroFestProbe(_T, _T.positionWorld, f2);
@@ -2038,7 +2087,7 @@ class AnazhRealm_siedlung_wege {
         const fn =
             this._lavaKrusteFn ||
             (this._lavaKrusteFn = _T
-                .Fn(([s, r, w, L, xz, r3]) => {
+                .Fn(([s, r, w, L, xz, r3, ri]) => {
                     const n = s.add(r.x.mul(K.rissAnteil));
                     const c = n.abs();
                     const aa = _T.fwidth(c);
@@ -2110,13 +2159,6 @@ class AnazhRealm_siedlung_wege {
                         .min(wr);
                     // die Weite der Glut über der Stufe des flüssigen Inneren (gelaende-core `glutWeite`): die Stufe hält den Riss
                     // offen, sie glüht nicht. Bis hier lag die Haut eines 71 min alten Felds 2,4 K über dem Draper-Punkt
-                    const T = _T
-                        .mix(wh, wr, riss)
-                        .sub(k7(G.GLUT_FLUES_STUFE))
-                        .max(0)
-                        .mul(k7((t0 - td) / (1 - G.GLUT_FLUES_STUFE)))
-                        .add(td);
-                    const kalt = _T.float(k7(1 / t0)).sub(_T.float(1).div(T));
                     // der Ton: je Scholle verschieden, in der kalten Fuge dunkel (mix(fugeTon, 1, 1 − fuge))
                     const ton = s
                         .mul(K.ton)
@@ -2132,11 +2174,31 @@ class AnazhRealm_siedlung_wege {
                     // Neigung, λ 1,4 m ist glatt über ein Pixel-Quad), die der Risse aus ihrer Probe (`r.yz` je Zelle, mal f2)
                     const [px, py, sx, sy] = [_T.dFdx(xz), _T.dFdy(xz), _T.dFdx(s), _T.dFdy(s)];
                     const det = px.x.mul(py.y).sub(px.y.mul(py.x));
+                    const j = det.div(det.mul(det).max(1e-24));
                     const grad = _T
                         .vec2(sx.mul(py.y).sub(sy.mul(px.y)), sy.mul(px.x).sub(sx.mul(py.x)))
-                        .mul(det.div(det.mul(det).max(1e-24)))
+                        .mul(j)
                         .add(r.yz.mul(k7(K.rissAnteil * f2)))
                         .mul(n.div(c.add(1e-4)));
+                    // DER INFLATIONSRISS (C8, Hon et al. 1994, GSA Bull. 106:351: die gespeiste Decke hebt sich in steilen
+                    // Monoklinen am Rand, die Kruste klafft dort): die Kluft liegt auf der Höhenlinie 0,9 der Decke, gezackt von den
+                    // Schollen, ri.x · 2,55 m weit IN DER WELT (∇ durch J⁻¹); ihre Wand glüht mit ri.y (`_lavaFlaeche`), und die
+                    // Decke steigt über ihrem inneren Rand um ri.z · 5,1 m — die Normale kippt gegen ∇h
+                    const wg = (a) => {
+                        const [ax, ay] = [_T.dFdx(a), _T.dFdy(a)];
+                        return _T.vec2(ax.mul(py.y).sub(ay.mul(px.y)), ay.mul(px.x).sub(ax.mul(py.x))).mul(j);
+                    };
+                    const fi = L.sub(0.9).add(s.mul(0.04));
+                    const fa = fi.abs();
+                    const ki = _T.float(1).sub(_T.smoothstep(_T.float(0), ri.x.mul(1.275).mul(wg(fi).length()).add(_T.fwidth(fa)), fa)).mul(_T.step(_T.float(0.5 / 255), ri.x)); // prettier-ignore
+                    const T = _T
+                        .mix(_T.mix(wh, wr, riss), ri.y, ki)
+                        .sub(k7(G.GLUT_FLUES_STUFE))
+                        .max(0)
+                        .mul(k7((t0 - td) / (1 - G.GLUT_FLUES_STUFE)))
+                        .add(td);
+                    const kalt = _T.float(k7(1 / t0)).sub(_T.float(1).div(T));
+                    const hub = wg(ri.z.mul(5.1).mul(_T.smoothstep(_T.float(0.1), _T.float(0.9), L)));
                     // die Scholle wölbt sich über der Fuge: h = smoothstep(0, 2·fuge, |n|) · relief, die Normale kippt gegen ∇h
                     // (sichtbar, solange der Pixel die Fuge trägt)
                     const t = c.div(2 * K.fuge).clamp(0.0, 1.0);
@@ -2144,7 +2206,7 @@ class AnazhRealm_siedlung_wege {
                         .mul(_T.float(1).sub(t))
                         .mul(k7((-6 * K.relief) / (2 * K.fuge)))
                         .mul(_T.float(1).sub(_T.smoothstep(_T.float(K.fuge), _T.float(4 * K.fuge), aa)));
-                    return _T.vec4(ton, kalt, grad.mul(steil));
+                    return _T.vec4(ton, kalt, grad.mul(steil).sub(hub));
                 })
                 .setLayout({
                     name: "lavaKruste",
@@ -2156,9 +2218,10 @@ class AnazhRealm_siedlung_wege {
                         { name: "L", type: "float" },
                         { name: "xz", type: "vec2" },
                         { name: "r3", type: "vec3" },
+                        { name: "ri", type: "vec3" },
                     ],
                 }));
-        const q = fn(schollen, n2, w, decke, _T.positionWorld.xz, n3);
+        const q = fn(schollen, n2, w, decke, _T.positionWorld.xz, n3, riss);
         const b = AnazhRealm.BODEN_FARBE.kruste.map(k7);
         return {
             farbe: _T.vec3(b[0], b[1], b[2]).mul(q.x),
@@ -5317,8 +5380,10 @@ class AnazhRealm_siedlung_wege {
                 stufe.kronen.lava.fill(0);
                 stufe.kronen.glut.fill(0);
                 stufe.kronen.daten.fill(0);
+                stufe.kronen.riss.fill(0);
                 stufe.kronen.schmutz = null;
                 this._wegeSchichtHoch(stufe.kronen.tex, stufe.schicht);
+                this._wegeSchichtHoch(stufe.kronen.tex, stufe.kronen.rissSchicht);
             }
         }
         if (this._stlWegeKeys) this._stlWegeKeys.clear(); // die Session-Marken fallen mit (Rebuild baut neu)
