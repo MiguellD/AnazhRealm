@@ -1099,6 +1099,7 @@ class AnazhRealm_kreatur_fauna {
         const T = THREE.TSL;
         const K = AnazhRealm._kleintierArt(art);
         const m = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, roughness: K.G.rau, metalness: 0 });
+        m.name = "kleintier:" + schluessel; // Name = Schlüssel des Gedächtnisses (A143b)
         const farbe = T.attribute("color", "vec4");
         const a = AnazhRealm._senkenKnoten().attribut("aKleintier", "vec4");
         const [p, n] = [T.positionGeometry, T.normalGeometry];

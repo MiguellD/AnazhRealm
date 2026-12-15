@@ -1420,6 +1420,7 @@ class AnazhRealm_gelaende_fern {
             throw new Error("Kamm-Krone: der Stoff trägt keine Farbe für die Deckung im Jahr");
         kk.stoff.colorNode = T.vec4(c.rgb, T.step(this._ditherIGN(T, 0), T.attribute("aDeckt", "float")));
         kk.stoff.alphaTest = 0.5;
+        kk.stoff.name = "kamm-krone"; // der Stoff trägt den Namen seiner Art (A143b)
         return kk.stoff;
     }
     // DAS EINE MESH der Kamm-Krone (das Netz und sein Gast tragen dieselben Schalter: der Schlüssel des Programms liest sie)

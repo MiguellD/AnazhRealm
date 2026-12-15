@@ -3033,6 +3033,7 @@ class AnazhRealm_siedlung_wege {
             return this._leuchtStoff(m, null); // der Licht-Pool (K11) und die Nässe
         })();
         const mat = stoff || this._stlWegeMatMemo;
+        mat.name ||= stoff ? name : "kiste"; // der Stoff trägt den Namen seiner Art (A143b): der geteilte heißt kiste, der eigene wie sein Pool
         const mesh = AnazhRealm._poolKennung(AnazhRealm._instanzMesh(geo, mat, cap), name);
         // instanceColor-Buffer anlegen SOLANGE count == cap (r128: setColorAt
         // alloziert count*3 — nach count=0 wäre der Buffer leer, GEMESSEN).
