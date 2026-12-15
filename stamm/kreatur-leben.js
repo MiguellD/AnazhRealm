@@ -1138,14 +1138,24 @@ class AnazhRealm_kreatur_leben {
     // (`_restoreCreatureFromSnapshot` mit Seele, Größe, Saat der Gestalt, dann der stille Fall `_kreaturFaellt(c, ev)`), ein Leib vor
     // seinem Tod geht, ein Leib, dessen Ereignis der Stand nicht mehr trägt, geht. Der Takt der Gefallenen ruft ihn nur am Sprung der
     // Uhr, an einem neuen Stand und an einer neuen Zahl der Leiber — nie je Bild.
-    _todeLeiber() {
+    // DER GUSS FÄLLT, DIE TOTEN KEHREN WIEDER (`_leibGussFaden`, der Tausch eines Gießers): ein Leib ist eine Funktion seines
+    // Ereignisses — er geht, `_todeLeiber` baut ihn in der Frist (`SPRUNG_BILD`) aus den Vorlagen des NEUEN Gesetzes wieder, wie
+    // nach dem kalten Laden; vorher blieb er mit dem alten Guss liegen, bis er verweste (Leichnam 9 gehalten). Zurück: wer bleibt.
+    _todeNeuGiessen() {
+        this._todeGeschichte();
+        let bleibt = 0;
+        for (const c of this.state.leichname.slice()) {
+            if (!c.__ofenVorlagen) continue;
+            if (c.userData.kadaver && c.userData.kadaver.tod) this.removeCreature(c);
+            else bleibt++;
+        }
+        return bleibt;
+    }
+    // EIN TOTER OHNE EREIGNIS (gefallen unter dem Buch vor der Geschichte, der heiße Tausch): sein Tod wird Geschichte mit
+    // SEINER Stunde, Wärme, seinem Fleisch und seinen Bissen — danach folgt auch er seinem Ereignis, kein Leib bleibt ohne
+    _todeGeschichte() {
         const TD = this.state.tode || (this.state.tode = []),
-            L = this.state.leichname,
-            welt = this.state.worldMeta && this.state.worldMeta.worldId;
-        const jetzt = this._weltStunde(),
-            T = globalThis.__tetrapodaCore;
-        // EIN TOTER OHNE EREIGNIS (gefallen unter dem Buch vor der Geschichte, der heiße Tausch): sein Tod wird Geschichte mit
-        // SEINER Stunde, Wärme, seinem Fleisch und seinen Bissen — danach folgt auch er seinem Ereignis, kein Leib bleibt ohne
+            L = this.state.leichname;
         for (const c of L) {
             const k = c.userData.kadaver,
                 dy = c.userData.dying;
@@ -1168,6 +1178,14 @@ class AnazhRealm_kreatur_leben {
             });
             for (const key of Object.keys(k)) if (!(key in c.userData.kadaver)) c.userData.kadaver[key] = k[key];
         }
+    }
+    _todeLeiber() {
+        const TD = this.state.tode || (this.state.tode = []),
+            L = this.state.leichname,
+            welt = this.state.worldMeta && this.state.worldMeta.worldId;
+        const jetzt = this._weltStunde(),
+            T = globalThis.__tetrapodaCore;
+        this._todeGeschichte();
         const da = new Map();
         for (const c of L) if (c.userData.kadaver && c.userData.kadaver.tod) da.set(c.userData.kadaver.tod.id, c);
         let [soll, ist] = [0, 0];

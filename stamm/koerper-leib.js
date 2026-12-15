@@ -1991,7 +1991,8 @@ class AnazhRealm_koerper_leib {
             if (grund && grund !== "Nah-Kreis") haelt.set(grund, (haelt.get(grund) || 0) + 1);
             else (this._bestandEntkoerpern(c), tiere++);
         }
-        const gefallene = (st.leichname || []).filter((c) => c.__ofenVorlagen).length;
+        // die Toten gehen und kehren aus dem neuen Guss wieder (`_todeNeuGiessen`, in der Frist von `_todeLeiber`)
+        const gefallene = this._todeNeuGiessen();
         if (gefallene) haelt.set("Leichnam", gefallene);
         // ein Tier-Satz, den kein Leib mehr trägt, geht mit seinem Back-Leib (er hielte die gefallene Vorlage bis `leerTakte`)
         const M = this._tierSaetze;
