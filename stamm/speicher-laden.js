@@ -1545,6 +1545,7 @@ class AnazhRealm_speicher_laden {
             () => this._weltAnkunft()
         );
         this._weltAnschluss(verbunden);
+        this._vulkanDerAnkunft(); // der Kegel der Saat steht im Höhenfeld der Reise-Welt (A145, der Nerv vulkanStehtHaelt)
         this._weltWechselWartet = null;
         this._weltTausch = false;
     }

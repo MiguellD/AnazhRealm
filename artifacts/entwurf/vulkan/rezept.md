@@ -1,46 +1,46 @@
-# Vulkan — die Pāhoehoe-Zehe (Kīlauea, Dämmerung)
+# Vulkane — Rezept
 
-**1. Was macht Vulkan zu Vulkan?** Gestein, das als Schmelze aus der Erde tritt und sich an der Luft schneller eine Haut aus Glas zieht, als es fließt — jede Form ist der Streit zwischen dieser wachsenden, reißenden, glühenden Haut und der Schmelze darunter.
+## 1 Was einen Vulkan macht
+Ein Vulkan ist der Haufen, den gefoerdertes Magma um seinen Schlot baut. Viskositaet und Gas entscheiden, ob es als Strom fliesst, als Fontaene springt oder als Saeule explodiert; die Zeit danach verkrustet, zerschneidet und begruent ihn.
 
-**2. Die Gesetze, nach Anteil am Bild**
-1. **Haut-Alter → Glut** (trägt das ganze Bild) · `glutTabelle` = `oberflaechenTemp` ∘ `glut`, im Stoff `glutStrahlung`: Ts aus k(Tb−Ts)/C(t) = εσ(Ts⁴−Ta⁴) + h(Ts−Ta), dann L = 683·ε·∫B(λ,Ts)·x̄ȳz̄ dλ → lineares sRGB in cd/m² · Hon et al. 1994 (Kruste unter 1070 °C), Planck, CIE-1931 als Wyman-Sloan-Shirley-2013-Fit · Zehe 32 s: Ts = 631 °C; 1 s: 72 cd/m²; 1070 °C: 1122 cd/m² · 512 Texel, 1 Textur-Lesen je Bildpunkt.
-2. **Krustenwachstum** · `krusteDicke`: C = 0,0779 m·√(t/h) · Hon et al. 1994 (das Motiv) · treibt Freibord, Plattengröße, Hautbilanz · 0 ms (Kern).
-3. **Haut reißt unter Dehnung** · `lobusBau` (Schicht Haut): e = ε̇(1+3·Stirn)·τ(1−e^(−t/τ)); Fugenanteil φ = (e−e₀)/(1+e); Fuge altert von der Spreizungsmitte nach außen; Platten L = κ·C(t), κ = 5 · Flächenerhalt, Bai & Pollard 2000 (Bruchabstand ∝ Schichtdicke) · Zehe: Platten 3,7 cm, Fugen 34 % (Soll 29 %) · ≈ 0,55 M Dreiecke Zehe.
-4. **Freibord** · `lobusBau`: Höhe = (1−ρk/ρ)·C(Alter) — dicke Platten stehen über den frischen Fugen · Archimedes · 2,1 mm an der Zehe, Gestalt in Geometrie.
-5. **Lobenhöhe aus der Fließgrenze** · `hulmeHoehe`, `lobusProfil`: h(d) = √(2τd/(ρg)) · Hulme 1974 · Zehe 0,29 m bei τ = 1700 Pa; steile, überhängende Stirn (Überhang 8,5 cm).
-6. **Haut wandert von der Stirn zur Krone** · `lobusBau`: Alter = Ruhe + Bogenlänge/v_haut, Aufbrüche am Fuß · Hon 1994 (mm/s–cm/s) · die glühende Stirnbinde.
-7. **Licht der Glut** · `lichtquellen`: I = Σ L·dA (cd), gebündelt je 0,45 m, nach Nähe zum Bild gewichtet · 5 Punktlichter, ≈ 7 ms.
-8. **Seillava** · `lobusBau`: Bogenfalten λ ∝ √C, nur in einem Band entlang der Mittellinie · Fink & Fletcher 1978.
-9. **Bruchstücke** · `bruchGroesse`: N(>r) ∝ r^−2,5 · Turcotte 1986 · 2 600 Instanzen, 1 Zug.
-10. **Glas der Haut** · `glasHaut`, `glasRauheit`, `kornNormal`, `blasenFenster`: Sideromelan-Schwarz → Braungrau, Rauheit 0,2 → 0,52 mit lg t; Poren zeigen jüngere Haut · Mikkelsen-Bump aus 3 geteilten Rauschfeldern.
-11. **Himmelssicht** · `himmelSicht`: Horizontwinkel über einem 1,2-cm-Höhenraster aller Schichten, 10 Richtungen.
+## 2 Gesetze nach Bildanteil
+| Rang | Gesetz | Funktion | Formel | Quelle | Kosten |
+|---|---|---|---|---|---|
+| 1 | Bauform | `bau`, `profil` | h = H·(1−xᵏ)^(1/k), Krater-Schnitt am Wandwinkel | Wood 1980 Hco = 0,18 Wco; Karátson 2010 | 1 Gitter, Bau ≈ 0,8 s |
+| 2 | Himmel und Luft | `himmel`, `luftperspektive` | Rayleigh + Mie, 24 Stuetzstellen, Erdschatten √(2h/R), Streiflicht √(πR/2H) | Bruneton 2008; Kasten & Young 1989 | je Pixel |
+| 3 | Lavastrom | `lavaZustand`, `simVor` | Bingham-Zellautomat, h_y = τ₀/(ρ g sinα), Kruste C = 0,0779 √t[h] | Miyamoto & Sasaki 1997; Hon 1994 | 0,3–6 s CPU |
+| 4 | Saeule und Schirm | `augenblick` (Ballen) | H = 2·V̇^0,241 km, MTT-Schirm | Mastin 2009; Woods & Kienle 1994 | 1400–2600 Ballen |
+| 5 | Glut | `planck`, `krusteT`, `kernT`, `glutQuellen` | Planck, Risse ~ e^(−C/3,5 cm) → < 0,5 % nach Stunden | Keszthelyi & Denlinger 1996 | 8 Lichter |
+| 6 | Fontaene und Fetzen | `augenblick` (Fetzen) | u = √(2gH), Ort am Gang lokalisiert, N = Q·t_Flug/V_Fetzen | Wilson 1980; Wylie 1999 | 7000–9000 Instanzen |
+| 7 | Alter | `bau` (Rinnen), `gelaendeStoff` | Diffusion κ ≈ 5 m²/ka, Bewuchs nach Klima | Hooper & Sheridan 1998 | 0 |
+| 8 | Planeten | `derive` | H ∝ 1/g, Kraterdichte N ∝ D⁻², Fluchtgeschw. | Plescia 2004; Pike 1977 | 0 |
 
-**3. Die Formen**
-Arten: Pāhoehoe (glatt, Seil, Zehen, Schollen, Tumuli), ʻAʻā (Brocken, hohe Viskosität/Scherung), Blocklava (Andesit), Kissenlava (unter Wasser), Lavaseen, Karbonatit-Ströme (Ol Doinyo Lengai, 550 °C, schwarz statt glühend); andere Welten: Io (Tvashtar, Loki — Silikat 1200–1600 °C bei g = 1,80, T_luft −143 °C), Venus (Pfannkuchen-Dome, 464 °C Luft), Mars (Tharsis-Lobenfelder), Mond (Mare-Basalte), Kryovulkane (Enceladus, Wasser statt Fels).
-Parameter (Bereich · Quelle · was er im Bild ändert · woran er hängt · Szene):
-- T_eruption 1100–1200 °C · Helz & Thornber 1987 · Farbe der Fugen · Ort (Magma) · 1145
-- C_k 0,07–0,085 m/√h · Hon 1994 · Dunkeln, Plattengröße · Gesetz · 0,0779
-- alter_zehe 1–600 s · Hon 1994 · glühend ↔ grau · Zeit (Sekunden) · 32 s
-- alter_eltern 60 s–1 d · Mutterlobus dunkel/silbern · Zeit (Minuten) · 1500 s; alter_feld 1 h–10⁴ a · Zeit (Tage–Jahrtausende) · 4 d
-- v_haut 0,002–0,05 m/s · Hon 1994 · Breite der Stirnbinde · Zeit, Förderrate · 0,02
-- dehnrate 0,002–0,05 /s, dehn_tau 10–600 s, dehn_riss 0,02–0,2 · (Annahme) · Fugenanteil · Zeit · 0,012 / 40 s / 0,05
-- tau_y 10²–10⁵ Pa · Hulme 1974, Moore 1987 · Zehendicke · Ort, Abkühlung · 1700
-- g 1,62–9,81 m/s² · Planeten · Zehendicke ∝ g^−½ (Io 2,33×) · Ort (Planet) · 9,81
-- rho 1000–2800, rho_kruste_rel 0,5–0,95 · Cashman & Kauahikaua 1997 · Höhe, Freibord · Entgasung · 2000 / 0,72
-- k_kruste 0,4–1,6, emissivitaet 0,85–0,98, h_konv 5–100 · Keszthelyi 1995, Flynn 1992 · Abkühltempo · Ort, Wind · 0,9 / 0,95 / 30
-- platte_zu_kruste 1–8 · Bai & Pollard 2000 · Plattengröße · — · 5; seil_lambda/amp · Fink & Fletcher 1978 · Seile · 8,5 cm / 6 mm
-- hang 0–8° · Rowland & Walker 1990 · Gefälle · Ort · 1,5°; himmel_lux 10⁻³–10⁵ · CIE · Tag ↔ Nacht · Tageszeit, Klima · 12 lx (bürgerliche Dämmerung)
-- zehe_breite/laenge 0,1–3 m · Hon 1994, Self 1998 · Saat · 0,98 × 1,4 m; bruch_D 2–3 · Turcotte 1986 · 2,5; saat 1994
-Vorkommen: Basaltische Pāhoehoe an Hotspots und Riften (Hawaiʻi, Island, Galápagos, Réunion, Afar), Puʻu ʻŌʻō 1983–2018 ≈ 4,4 km³; die großen Flutbasalte (Dekkan 66 Ma, Columbia River 16 Ma) sind aufgeblähte Pāhoehoe-Loben. Zeitmaßstäbe: Sekunden — Haut erstarrt, reißt, Stirn rückt vor; Minuten — Zehe bläht sich, glüht aus (Draper 525 °C); Stunden — Kruste 8 cm, Seile frieren ein; Jahre — Glas oxidiert braun, Flechten (Stereocaulon) nach ~10 a; Jahrtausende — Boden, Wald; Jahrmillionen — Schild wächst und sinkt.
+## 3 Formen, Parameter
+Arten im SELBEN Gesetz (`ARTEN`): schild (Mauna Loa, Szenenwert), schicht (Fuji), schlacke (Paricutin), spalte (Holuhraun), caldera (Crater Lake), kissen (Tiefsee); Planeten erde · mars · io · enceladus.
+Wichtigste Parameter (alle per URL): `t` −1 d…1 Ma (Welt-Uhr), `rate` 0,1–2·10⁵ m³/s (Hawaii 10²–10³, Pinatubo 10⁵), `gas` 0,1–80 % (Basalt 0,3–1, Andesit 3–6), `magma` basalt…rhyolith/schwefel/wasser, `hoehe` 5–26 000 m, `radius` 30–330 000 m, `konkav` 0,4–2,5, `krater`, `laenge` (Spalte), `meer`, `see`, `stunde`, `tagImJahr`, `wetter`, `wind`, `abstand`, `naehe`, `nurWerk`.
+`haengt` je Parameter steht im Kern (`PARAMETER`); Auftreten: Schild/Spalte effusiv auf Hotspot und Rift, Schicht explosiv an Subduktion, Kissen unter > 500 m Wasser (Head & Wilson 2003).
 
-**4. Kosten** (Gerät: AMD-GPU unter Chrome/WebGPU, geteilt mit einer laufenden Welt; 1920 × 1080, MSAA 4×): 3,06 M Dreiecke, 4 Züge (Welt, Bruchstücke, Himmel, Umgebung einmalig), **38 ms GPU je Bild** (Zeitstempel-Abfrage, Median 10 Bilder; vorher 155 ms, Schnitt: Worley-Rauschen raus, 3 geteilte Rauschfelder). Bau im Kern 8–10 s JS (einmalig).
+## 4 Kosten der Szene (dieses Geraet, Browser-Pane, WebGPU, 1920 px)
+| Bild | Dreiecke | Aufrufe | ms/Bild | Bau |
+|---|---|---|---|---|
+| schild 6 h | 4,00 Mio | 7 | 26,3 | 3,5 s |
+| schicht | 6,70 Mio | 7 | 24,3 | 1,8 s |
+| schlacke | 4,03 Mio | 7 | 27,3 | 3,3 s |
+| caldera | 1,50 Mio | 6 | 29,8 | 7,7 s (Strom-Sim) |
+| mars | 2,60 Mio | 3 | 20,6 | 4,2 s |
+`nurWerk`: 3 Gitter (≤ 12), userData.werk = true; Dreiecke fallen mit der Naehe (schild 706 @ 80 px → 64 676 @ 800 px; schlacke 1162 → 119 212).
 
-**5. Was noch nicht stimmt**
-- Die Fugen der Zehe sind zu gleich breit und zu hell gesäumt — das Foto zeigt mehr breit glühende Fläche mit dunklen Schollen (die junge Haut reißt dort flockiger).
-- Der linke junge Lobus ist bei 6 px/Kante körnig-flackrig; das Korn der Fugen liegt unter der Netzauflösung.
-- Alte Loben sind zu rund und zu glatt (Gummi-Anmutung); es fehlen Tumuli, Aufbläh-Klüfte und der silbrige Interferenzglanz frischen Glases.
-- Oben links zeigt sich der ferne Horizont als graues Band; die fernen Ausbrüche sind grob.
-- Kein Hitzeflimmern, kein Dampf, keine Glut-Streuung in der Luft. 38 ms > 33 ms.
+## 5 Was noch falsch ist
+- Kissen (09): der Haufen liest sich als zerknitterte Flaeche, die Kissenform ist im Bild nicht erkennbar.
+- Io (11): der Schirm ist ein Schwarm facettierter Teilchen statt eines Schleiers mit Ring-Ablagerung; Enceladus-Strahlen sind im Gegenlicht unsichtbar (fiel aus der Reihe).
+- Spaltennaht (01, 03): die Zellen-Treppe der Speisung zeichnet noch eine feine gestrichelte Linie.
+- Mars (10): Gelaende grau statt ocker; Stempel-Hang 86° wird am Steilrand gemessen; der Himmel ist aus 53 km korrekt dunkel, wirkt aber leer.
+- Schild-Flanke (01–04): ohne Kegel im Bild liest sich der Schild als Hang; Glutlawine (06) hebt sich vom Boden ab.
+- Caldera-Bau braucht 7,7 s (Strom-Simulation ueber 30 Tage bei 4-m-Zellen).
+- Stempel: `normalWorld` lieferte im Gelaende-Shader auf dem Mars NaN; umgangen durch die Ecken-Normale × modelWorldMatrix, Ursache nicht gefunden.
 
-**6. Der Kern in einer Zeile**
-`node -e "const s=require('fs').readFileSync('index.html','utf8');const K=new Function(s.slice(s.indexOf('// KERN-ANFANG'),s.indexOf('// KERN-ENDE'))+';return {werte,derive,build,lehren}')();console.log(K.lehren(K.werte()))"` → `lehren(p)` meldet **14 von 14 wahr** (Hon-Kruste, √t, Hautbilanz, Draper ×2, Planck-Integral = σT⁴/π, Wien 2,04 µm, Zehendicke, Io-Skalierung, Hulme-Krone der gebauten Zehe, Fugenanteil, Dreiecke ∝ Pixel², Bruch-D, Plattengröße).
+## 6 Kern
+`node -e` mit dem Block zwischen `// KERN-ANFANG` und `// KERN-ENDE` (module.exports: PARAMETER, derive, build, lehren, zeichne) — lehren 18 von 18.
+
+## 7 Die Haut des Stroms
+Der Kern traegt dazu die Haut-Gesetze der frueheren Pahoehoe-Seite (HAUT, werte, krusteDicke, oberflaechenTemp, glut, lobusProfil, hulmeHoehe, bruchGroesse; Hon et al. 1994 C = 0,0779 sqrt(t[h]) m). Die Welt liest sie am Lavastrom (gelaende-core lavaP, lavaPlatteM; stamm/siedlung-wege). EINE Seite: artifacts/entwurf/vulkan.
