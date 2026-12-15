@@ -228,6 +228,21 @@
         var q = Math.max(0, Math.min(1, (alter - J.kleid.blass[0]) / (J.kleid.blass[1] - J.kleid.blass[0])));
         return 1 - q * q * (3 - 2 * q);
     }
+    // DAS JUGENDKLEID DES FRISCHLINGS (Feral Hogs Extension „Coat Coloration“: ein dunkler Rückenstrich und je Seite 3–4 dunkle
+    // Längsbänder im Wechsel mit gelblichen; Animals 2024 14:2109: über Rücken und beide Flanken): v der Umfang vom Rückgrat (0)
+    // zur Bauchmitte (1), Periode 0,14, hell und dunkel je die halbe Periode bis zur Bauchkante 0,84 → 0 dunkel … 1 hell.
+    // Der lebende Frischling (`fellFarbe`) und sein Kadaver (ZERFALL `fellTon`) lesen dasselbe Gesetz.
+    function frischStreif(v) {
+        var q = Math.max(0, Math.min(1, (0.5 - 0.5 * Math.cos((2 * Math.PI * v) / 0.14) - 0.3) / 0.4)),
+            k = Math.max(0, Math.min(1, (v - 0.76) / 0.08));
+        return q * q * (3 - 2 * q) * (1 - k * k * (3 - 2 * k));
+    }
+    // Das Streifenkleid im Alter w (Wochen): 1 voll, 0 fort — es verblasst mit 10–16 Wochen (Briedermann 1990); nur das Wildschwein.
+    function frischKleid(art, w) {
+        if (art !== "wildschwein" || typeof w !== "number" || !isFinite(w)) return 0;
+        var q = Math.max(0, Math.min(1, (w - 10) / 6));
+        return 1 - q * q * (3 - 2 * q);
+    }
     // Die Guss-Stufe eines Tiers im Alter a (Jahre): die nächste der `stufen` der Art — null ab der Mitte über der letzten (das
     // Alttier des Buchs) und für Arten ohne Zeile. Die Welt gießt je Stufe EINE Vorlage (stamm `_jungGuss`).
     function jungStufe(art, alter) {
@@ -1296,6 +1311,7 @@
             jungRumpf: jung.rumpf,
             jungLang: jung.lang,
             jungKleid: jungKleid(artG.art, typeof d.alter === "number" ? d.alter : NaN),
+            frischKleid: frischKleid(artG.art, typeof d.alter === "number" ? d.alter * 52.18 : NaN),
             legMuscle: legMuscle,
             beinQuer: beinQuer,
             beinHaltung: beinHaltung,
@@ -7308,6 +7324,12 @@
         c = mix(c, mix(mu.bauch, mu.kehle, kehle / Math.max(1e-9, bauch + kehle)), Math.max(bauch, kehle));
         // die Mähne (der Hirsch): der Hals dunkelt über Kamm und Kehle — das Kalb im Fleckenkleid trägt sie nicht
         c = mix(c, mu.maehne, hals * mu.maehne[3] * (1 - (P.jungKleid > 0 ? P.jungKleid : 0)));
+        // das Streifenkleid des Frischlings (`frischStreif`): v der Höhe → Umfang vom Rückgrat (acos), dunkel im Rücken-Ton, hell im
+        // Bauch-Ton, über den Rumpf ohne Hals; der Bauch bleibt hell
+        if (P.frischKleid > 0) {
+            var fs = frischStreif(Math.acos(Math.max(-1, Math.min(1, 2 * v - 1))) / Math.PI);
+            c = mix(c, mix(mu.ruecken, mu.bauch, fs), P.frischKleid * ss(0.03, 0.12, u) * (1 - hals) * (1 - bauch));
+        }
         // das Fleckenkleid des Kalbs trägt NICHT die Ecken-Farbe: der Stoff rechnet es je Pixel (`kleidLage`, `fellKleid`, `kleidFeld`)
         // der Spiegel: der helle Keulen-Fleck hinten über dem Sitzbein (Hirsch; die Raubtiere tragen dort ihre Basis)
         c = mix(c, mu.spiegel, (1 - ss(0.04, 0.16, u)) * ss(0.25, 0.5, v) * (1 - ss(0.72, 0.92, v)));
@@ -9719,7 +9741,7 @@
           const madenLaenge = (gs) => 0.0018 + 0.0132 * Math.pow(klemm((gs - SCHLUPF_GS) / 1400, 0, 1), 0.75);
           const fliegenZahl = Math.round(akt * licht(p.tageszeit) * anlock(h, ADD) * (3 + 5 * Math.sqrt(p.masse)));
           const haarLang = mischen(0.012, 0.07, glatt(12, 80, p.alterWochen));
-          const streifen = (1 - glatt(10, 16, p.alterWochen)) * G.streifen;
+          const streifen = frischKleid(G.name, p.alterWochen);
           const korn = p.kornBoden / 1000;
           const halbschatten = p.kronenHoehe * Math.tan(0.533 * Math.PI / 180); // Sonnenscheibe 0.533°
           const d = { p, T, h, ADD, TBS, stufe, stufeName: STUFEN[stufe], trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel, knochenKopf, knochenRumpf,
@@ -9927,11 +9949,8 @@
           if (region === 3) return 0.62;                                 // Ohr
           const rumpf = glatt(0.03, 0.12, u) * (1 - glatt(0.7, 0.8, u));
           const vv = v + 0.03 * w + 0.018 * Math.sin(u * 11);
-          // DAS JUGENDKLEID ÜBER DIE GANZE FLANKE (Feral Hogs Extension „Coat Coloration“: ein dunkler Rückenstrich und je Seite 3–4
-          // dunkle Längsbänder im Wechsel mit gelblichen; Animals 2024 14:2109: über Rücken und beide Flanken): Periode 0,14 im Umfang
-          // vom Rückgrat (v 0) bis zur Bauchkante (v 0,84), hell und dunkel je die halbe Periode — vorher drei dünne Linien am Rücken;
-          // die Bänder laufen bis zur unteren Flanke (im Foto ≈ drei Viertel der sichtbaren Flanke), erst der Bauch bleibt hell
-          const st = glatt(0.3, 0.7, 0.5 - 0.5 * Math.cos((2 * Math.PI * vv) / 0.14)) * (1 - glatt(0.76, 0.84, vv));
+          // DAS JUGENDKLEID ÜBER DIE GANZE FLANKE: dasselbe Gesetz wie am lebenden Frischling (`frischStreif`, fellFarbe)
+          const st = frischStreif(vv);
           const bauch = glatt(0.82, 0.95, v);
           let t = 0.1 + 0.68 * st * rumpf * d.streifen + 0.55 * bauch + 0.06 * w;
           t = mischen(t, 0.33 + 0.12 * w + 0.22 * glatt(0.55, 0.8, v), glatt(0.68, 0.78, u));
@@ -11030,6 +11049,8 @@
         geweihImJahr: geweihImJahr,
         JUNG_GESTALT: JUNG_GESTALT,
         jungKleid: jungKleid,
+        frischStreif: frischStreif,
+        frischKleid: frischKleid,
         WURF_GESETZ: WURF_GESETZ,
         wurfFenster: wurfFenster,
         LEBENS_ZEIT: LEBENS_ZEIT,
