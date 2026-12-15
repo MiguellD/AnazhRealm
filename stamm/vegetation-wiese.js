@@ -4370,6 +4370,13 @@ class AnazhRealm_vegetation_wiese {
         }
         const N = AnazhRealm.WALD_PLAN.faden;
         const flug = this._waldFlug;
+        // DIE UHR DES FADENS (ankunft3): die Zellen, die auf ihre Kachel warten, und je Auftrag im Flug seine Sendezeit — der Halter
+        // der Pflanzung nennt beides (`_waldUhrZeile`); je Auftrag seine Zellen und sein Rang (A16b, `_waldNeuReihen`)
+        // eine Uhr ohne Zellen stammt von einem Buch vor A16b (heißer Tausch): sie fällt, ihre Aufträge enden an ihrer alten Uhr
+        if (!this._waldUhr || !this._waldUhr.zellen)
+            this._waldUhr = { kachel: 0, auftraege: new Map(), nr: 0, zellen: new Map(), rang: new Map(), basis: 0, schluessel: "" }; // prettier-ignore
+        const U = this._waldUhr;
+        this._waldNeuReihen(U);
         const liste = this._waldPlanListe(flug);
         if (!liste.length) return;
         const C = AnazhRealm.FOREST.cell;
@@ -4377,15 +4384,13 @@ class AnazhRealm_vegetation_wiese {
         const extras = this._forestExtraSpecies();
         const erd = this._erdbauStand | 0;
         const stand = this._waldStandSchluessel();
-        // DIE UHR DES FADENS (ankunft3): die Zellen, die auf ihre Kachel warten, und je Auftrag im Flug seine Sendezeit — der Halter
-        // der Pflanzung nennt beides (`_waldUhrZeile`)
-        const U = this._waldUhr || (this._waldUhr = { kachel: 0, auftraege: new Map(), nr: 0 });
         U.kachel = 0;
         // ein Auftrag trägt nie beide Hälften des Rangs (`_waldPlanListe`): die Zellen im Blick reisen in eigenen Aufträgen, der Faden
         // rechnet sie zuerst (sein `rang`), und keine wartet in ihrem Auftrag auf eine Zelle außer Blick
         const aus = AnazhRealm.ERSTER_BLICK.ausserD2;
         for (let a = 0, bis = 0; a < liste.length; a = bis) {
             const zellen = [];
+            const gs = [];
             for (bis = a + 1; bis < Math.min(liste.length, a + N) && liste[bis][0] < aus === liste[a][0] < aus;) bis++;
             for (let b = a; b < bis; b++) {
                 const g = liste[b][2];
@@ -4397,6 +4402,7 @@ class AnazhRealm_vegetation_wiese {
                 }
                 flug.add(liste[b][1]);
                 zellen.push(g[0], g[1]);
+                gs.push(g);
             }
             if (!zellen.length) continue;
             // der Nerv des Rangs (`waldRangHaelt`): ein Auftrag mit einer Zelle eines wartenden Chunks im Blick reist im Blick
@@ -4410,10 +4416,12 @@ class AnazhRealm_vegetation_wiese {
             this._waldRangRiss = grund;
             const nr = ++U.nr;
             U.auftraege.set(nr, performance.now());
-            this._voxelWorkerWaldDarts(new Int32Array(zellen), seedInt, extras, liste[a][0], stand).then(
-                (r) => (U.auftraege.delete(nr), this._waldDartsAn(memo, zellen, r, erd)),
+            U.zellen.set(nr, gs);
+            U.rang.set(nr, liste[a][0]);
+            this._voxelWorkerWaldDarts(new Int32Array(zellen), seedInt, extras, liste[a][0], stand, nr).then(
+                (r) => (this._waldReiheZeuge(U, nr, r), this._waldDartsAn(memo, zellen, r, erd)),
                 (e) => {
-                    U.auftraege.delete(nr);
+                    this._waldReiheZeuge(U, nr, null);
                     this._waldDartsAn(memo, zellen, null, erd); // die Zellen bleiben in der Schlange, der Takt schickt neu
                     this._bruchMelden(
                         "WALD: der Faden rechnete die Darts nicht — " + (e && e.message ? e.message : e),
@@ -4436,6 +4444,59 @@ class AnazhRealm_vegetation_wiese {
             z.push(`Aufträge im Flug ${U.auftraege.size}, ältester ${((performance.now() - alt) / 1000).toFixed(1)} s`);
         if (U.kachel) z.push(`${U.kachel} Zellen warten auf ihre Kachel`);
         return z.join(", ");
+    }
+
+    // DER RANG IM FLUG GILT DEM JETZT (A16b, Cesium 2019 „Faster 3D Tiles“: die Priorität jeder Anfrage im Flug fällt je Bild neu,
+    // was den Blick verließ, fällt zurück): springt die Basis des Rangs (`waldRangBasis`: Ort auf 4 Zellen, unter dem Blick der
+    // Ankunft auch die Gier auf 30°), rechnet der Main den Rang jedes Auftrags im Flug neu — das kleinste `waldZellRang` seiner
+    // Zellen — und reicht ihn dem Wald-Faden (`wald-rang`). Bis hier rechnete der Faden mit dem Rang vom Senden: am kalten Sprung
+    // 1640 −820 (OMEN 15.12., 837 m) warteten 1 052 Zellen im Blick hinter 4 587 im Flug vom alten Ort, der Vorhang fiel am Deckel.
+    _waldNeuReihen(U) {
+        const p = this.state.playerMesh && this.state.playerMesh.position;
+        if (!p || !U.zellen.size) return;
+        const C = AnazhRealm.FOREST.cell;
+        // die Hälfte des Blicks im Rang (`_blickRang`) gilt bis zum ersten Weltbild und unter dem Vorhang des Sprungs
+        const blick = !this.state._weltbildDa || !!this._sprungVorhang;
+        const s = AnazhRealm.waldRangBasis(blick, p.x, p.z, this.state.yaw, 4 * C);
+        if (s === U.schluessel) return;
+        U.schluessel = s;
+        const f = this._nebenFaden("wald");
+        if (!f) return;
+        const nr = new Int32Array(U.zellen.size);
+        const rang = new Float64Array(U.zellen.size);
+        const halter = new Map();
+        let i = 0;
+        for (const [n, gs] of U.zellen) {
+            let r = Infinity;
+            for (const g of gs) {
+                const [x, z] = [(g[0] + 0.5) * C, (g[1] + 0.5) * C];
+                let h = Infinity;
+                if (g[2]) {
+                    h = halter.get(g[2]);
+                    if (h === undefined) halter.set(g[2], (h = this._waldHalterBlick(g[2])));
+                }
+                r = Math.min(r, AnazhRealm.waldZellRang(this._spielerD2(x, z), this._blickRang(x, z), h));
+            }
+            U.rang.set(n, r);
+            nr[i] = n;
+            rang[i++] = r;
+        }
+        U.basis++;
+        f.worker.postMessage({ type: "wald-rang", nr, rang, basis: U.basis }, [nr.buffer, rang.buffer]);
+    }
+
+    // Der Zeuge der Reihe (A16b, `waldReiheHaelt`): eine Antwort des Fadens, der die Basis des Jetzt kannte, trägt den Rang des
+    // Jetzt — sonst rechnete er mit dem Rang vom Senden, und der Schirm wartet hinter dem alten Ort. O(1) an der Antwort.
+    _waldReiheZeuge(U, nr, r) {
+        const jetzt = U.rang.get(nr);
+        U.auftraege.delete(nr);
+        U.zellen.delete(nr);
+        U.rang.delete(nr);
+        if (!r) return;
+        const grund = AnazhRealm.waldReiheHaelt(r.rang, jetzt, r.basis, U.basis);
+        if (grund && this._waldReiheRiss !== grund)
+            this._bruchMelden(`WALD: ${grund} — Täter: voxel-worker.js (wald-rang) / stamm/vegetation-wiese.js (_waldNeuReihen)`, new Error("wald-reihe")); // prettier-ignore
+        this._waldReiheRiss = grund;
     }
 
     // Der Bestand des Fadens ins Gedächtnis seines Stands: ein gewechselter Stand verwirft ihn, ein Erdbau seit dem Auftrag
@@ -4721,6 +4782,28 @@ if (
     AnazhRealm.waldRangHaelt(1e12 + 9, 1e12, false)
 )
     throw new Error("vegetation-wiese: der Selbsttest des Wald-Rangs (waldZellRang/waldRangHaelt) bricht");
+// DIE BASIS DES RANGS (A16b): der Ort auf `schrittM` und — nur solange der Rang die Hälfte des Blicks trägt — die Gier auf 30°;
+// springt sie, reiht der Main die Aufträge im Flug neu (`_waldNeuReihen`). → der Schlüssel
+AnazhRealm.waldRangBasis = function (nurBlick, x, z, gier, schrittM) {
+    const g = nurBlick && Number.isFinite(gier) ? Math.round(gier / (Math.PI / 6)) : 0;
+    return `${nurBlick ? 1 : 0}|${Math.round(x / schrittM)}|${Math.round(z / schrittM)}|${g}`;
+};
+// DER NERV DER REIHE (A16b): kannte der Faden die Basis des Jetzt (`basisFaden` = `basisJetzt`), wählte er den Auftrag mit dem
+// Rang des Jetzt — sonst rechnete er mit dem Rang vom Senden (der Bruch vor A16b). → "" (hält) oder der Grund.
+AnazhRealm.waldReiheHaelt = function (rangFaden, rangJetzt, basisFaden, basisJetzt) {
+    return basisFaden === basisJetzt && Number.isFinite(rangJetzt) && rangFaden !== rangJetzt
+        ? `der Wald-Faden wählte einen Auftrag mit Rang ${rangFaden} statt dem Rang des Jetzt ${rangJetzt} (Basis ${basisJetzt})`
+        : "";
+};
+if (
+    AnazhRealm.waldReiheHaelt(5, 5, 2, 2) ||
+    !AnazhRealm.waldReiheHaelt(5, 1e12 + 9, 2, 2) ||
+    AnazhRealm.waldReiheHaelt(5, 1e12 + 9, 1, 2) ||
+    AnazhRealm.waldRangBasis(true, 0, 0, 0, 48) === AnazhRealm.waldRangBasis(true, 0, 0, Math.PI, 48) ||
+    AnazhRealm.waldRangBasis(false, 0, 0, 0, 48) !== AnazhRealm.waldRangBasis(false, 0, 0, Math.PI, 48) ||
+    AnazhRealm.waldRangBasis(false, 0, 0, 0, 48) === AnazhRealm.waldRangBasis(false, 837, 0, 0, 48)
+)
+    throw new Error("vegetation-wiese: der Selbsttest der Reihe des Walds (waldReiheHaelt/waldRangBasis) bricht");
 // DIE SCHRANKE DER GEBORENEN (w14-strom-tempo): trägt `karte` mehr als `cap` Zellen, fallen die ältesten (die Reihe der Map ist
 // die Reihe der Geburt — die Fahrt ließ sie hinter sich) bis auf drei Viertel; der Plan um den Spieler bleibt. Der Wald-Faden
 // trägt dieselbe Schranke (voxel-worker `geborenRaum`). Bis w14-strom-tempo fiel das ganze Gedächtnis. → die Zahl der gefallenen.
