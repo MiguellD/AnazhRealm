@@ -5483,7 +5483,8 @@ class AnazhRealm_studio_bruecke {
             .then((text) => {
                 // ein Eintrag trägt sein Datum; der Kopf der Tafel („gegenstand · Zeilen der Schlange · Datum“) ist kein Entwurf (platz7 Fund 1ffab7e7d8: 404 gegenstand)
                 const namen = new Set(text.split("\n").filter((z) => /·\s*\d{1,2}\.\d{1,2}\.\d{4}\s*$/.test(z)).map((z) => z.split("·")[0].trim()).filter((g) => /^[a-z0-9_-]+$/.test(g))); // prettier-ignore
-                return Promise.all([...namen].map((g) => this._entwurfSeiteLaden(g).catch((e) => this.log(`ENTWURF-SEITE ${g}: ${e && e.message}`, "ERROR")))); // prettier-ignore
+                return Promise.all([...namen].map((g) => this._entwurfSeiteLaden(g).catch((e) => this.log(`ENTWURF-SEITE ${g}: ${e && e.message}`, "ERROR")))) // prettier-ignore
+                    .then(() => this.log(`ENTWURF-SEITEN: ${M.size} von ${namen.size} Kern-Blöcken am Anschluss, ${[...M.values()].filter((S) => S.zeichnet).length} mit Zeichner`, M.size < namen.size ? "ERROR" : "INFO")); // prettier-ignore
             })
             .catch((e) => this.log(`ENTWURF-SEITEN: ${e && e.message} — keine Seite gelesen`, "ERROR"))
             // jedes neue Buch liest die Seiten wieder (eine Landung der Seite zieht mit dem nächsten Buch ein); der Hash hält den Import
@@ -5496,13 +5497,15 @@ class AnazhRealm_studio_bruecke {
         const a = html.indexOf("// KERN-ANFANG"),
             b = html.indexOf("// KERN-ENDE");
         if (a < 0 || b < a) return; // die Seite trägt keinen Kern-Block
+        // (A142) JEDER Kern-Block reist über den Anschluss, mit und ohne Zeichner: `zeichne` entscheidet nur, ob die Welt das Werk
+        // als Gegenstand setzt (`_entwurfSeiteRezept`); ein Gesetz ohne Zeichner liest sein Leser am sha (`entwurfGesetz`)
         const block = html.slice(html.indexOf("\n", a) + 1, b);
-        if (!/\bfunction zeichne\(/.test(block)) return; // noch kein Anschluss: ihr Kern-Entwurf fährt
         const roh = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(block)));
         const hash = Array.from(roh.slice(0, 6), (x) => x.toString(16).padStart(2, "0")).join("");
         const vor = this._entwurfSeiten.get(g);
         if (vor && vor.hash === hash) return;
-        const quelle = 'import * as __THREE from "three/webgpu";\nimport * as __TSL from "three/tsl";\n' + block + "\nexport const T = { ...__TSL, THREE: __THREE };\nexport { PARAMETER, derive, build, zeichne };\n"; // prettier-ignore
+        const namen = AnazhRealm._entwurfBlockNamen(block);
+        const quelle = 'import * as __THREE from "three/webgpu";\nimport * as __TSL from "three/tsl";\n' + block + (namen.includes("T") ? "" : "\nexport const T = { ...__TSL, THREE: __THREE };") + "\nexport { " + namen.join(", ") + " };\n"; // prettier-ignore
         const url = URL.createObjectURL(new Blob([quelle], { type: "text/javascript" }));
         let law;
         try {
@@ -5510,15 +5513,50 @@ class AnazhRealm_studio_bruecke {
         } finally {
             URL.revokeObjectURL(url);
         }
-        const S = { hash, law };
+        const S = { hash, law, zeichnet: typeof law.zeichne === "function" };
         this._entwurfSeiten.set(g, S);
         this._entwurfSeiteRezept(g, S);
-        this.log(`ENTWURF-SEITE ${g}: Kern-Block ${hash} gelesen — das Rezept entwurf_${g} zeichnet die Seite`, "INFO");
+        this.log(`ENTWURF-SEITE ${g}: Kern-Block ${hash} gelesen, ${namen.length} Namen — ${S.zeichnet ? `das Rezept entwurf_${g} zeichnet die Seite` : "ein Gesetz ohne Zeichner, sein Leser holt es am sha"}`, "INFO"); // prettier-ignore
+    }
+    // (rein, A142) die Namen eines Kern-Blocks auf seiner äußersten Ebene (die kleinste Einrückung einer Erklärung) — das Modul
+    // des Anschlusses reicht jeden hinaus, so liest ein Leser jedes Gesetz der Seite, nicht nur PARAMETER/derive/build/zeichne
+    static _entwurfBlockNamen(block) {
+        const re = /^([ \t]*)(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm;
+        let min = Infinity;
+        const d = [];
+        for (const m of String(block).matchAll(re)) (d.push([m[1].length, m[2]]), (min = Math.min(min, m[1].length)));
+        return [...new Set(d.filter((x) => x[0] === min).map((x) => x[1]))];
+    }
+    // (rein, A142) DER NERV DER KOPIE: eine Kopie eines Kern-Blocks im Kern ist nur Gedächtnis MIT dem sha des Blocks, aus dem sie
+    // geschrieben wurde (SHA-256 des Blocktexts, 12 Zeichen wie der Anschluss) — ohne sha oder mit einem anderen als dem der Seite
+    // reißt er und nennt beide; ohne gelesene Seite oder ohne Kopie still (O(1))
+    static _entwurfKopieRiss(g, hash, kopie, mutante = null) {
+        if (!kopie || !hash) return null;
+        const sha = mutante === "Kopie ohne sha wird gelesen" ? undefined : kopie.SHA;
+        if (typeof sha !== "string")
+            return `ENTWURF-KOPIE ${g}: die Kopie im Kern trägt keinen sha, die Seite ${hash} — Täter: der Einbau (scripts/lib/entwurf-saug.cjs einbauBlock) oder die Hand am Kern`; // prettier-ignore
+        if (sha !== hash)
+            return `ENTWURF-KOPIE ${g}: die Kopie im Kern trägt ${sha}, die Seite ${hash} — der Leser liest die Seite; die Kopie ist veraltet oder von Hand geändert`; // prettier-ignore
+        return null;
+    }
+    // DER ANSCHLUSS EINES LESERS (A142): das Gesetz der Seite g, gelesen am sha; `kopie` (der Namensraum im Kern) ist nur Gedächtnis —
+    // steht die Seite, liest der Leser die Seite und der Nerv vergleicht den sha; steht sie noch nicht, gilt die Kopie nur MIT sha
+    entwurfGesetz(g, kopie = null) {
+        const S = this._entwurfSeiten && this._entwurfSeiten.get(g);
+        if (!S) {
+            if (!this._entwurfSeitenZug) this._entwurfSeitenEin();
+            return kopie && typeof kopie.SHA === "string" ? kopie : null;
+        }
+        const riss = AnazhRealm._entwurfKopieRiss(g, S.hash, kopie);
+        const M = this._entwurfKopieGemeldet || (this._entwurfKopieGemeldet = new Set());
+        if (riss && !M.has(g + S.hash)) (M.add(g + S.hash), this._bruchMelden(riss));
+        return S.law;
     }
     // das Rezept der Seite: s = die Werte ihrer PARAMETER, die Regler aus den Zahl-Zeilen (bereich → min/max, wert → def, quelle → law)
     _entwurfSeiteRezept(g, S) {
         const f = this._foundry;
-        if (!f || !f.recipes || !S || !S.law || !Array.isArray(S.law.PARAMETER)) return;
+        // ein Gesetz ohne Zeichner setzt kein Werk (A142) — es reist über den Anschluss zu seinem Leser
+        if (!f || !f.recipes || !S || !S.law || !S.zeichnet || !Array.isArray(S.law.PARAMETER)) return;
         const s = {},
             rows = [];
         for (const z of S.law.PARAMETER) {

@@ -468,6 +468,18 @@ function stammRegelSelbsttest(teile) {
         if (HB(U) !== "neu") f.push(`Hydrosphäre nach dem Boden: eine geänderte Fläche ließ sie ${HB(U)} (Soll neu)`);
         if (HB(U, "Hydro nach Eingang") !== "steht") f.push("Mutante „Hydro nach Eingang“ misst nichts");
     }
+    // (A142) JEDER KERN-BLOCK AM ANSCHLUSS: das Modul reicht jeden Namen der äußersten Ebene hinaus (nicht nur die vier des Zeichners);
+    // die Kopie im Kern ist Gedächtnis nur MIT dem sha der Seite, die Mutante „Kopie ohne sha wird gelesen“ reißt den Nerv
+    {
+        const BN = typeof A._entwurfBlockNamen === "function" ? A._entwurfBlockNamen : () => ["PARAMETER", "derive", "build", "zeichne"]; // prettier-ignore
+        const KR = typeof A._entwurfKopieRiss === "function" ? A._entwurfKopieRiss : () => null;
+        const bn = BN("const PARAMETER = [];\nfunction derive(p) {\n    const innen = 1;\n    return innen;\n}\nfunction moosGewicht() {}\n").join(); // prettier-ignore
+        if (bn !== "PARAMETER,derive,moosGewicht") f.push(`Anschluss ohne Zeichner: _entwurfBlockNamen = ${bn} (Soll PARAMETER,derive,moosGewicht)`); // prettier-ignore
+        if (KR("zerfall", "a1b2c3d4e5f6", { SHA: "a1b2c3d4e5f6" }) !== null) f.push("Nerv der Kopie: die Kopie mit dem sha der Seite feuert");
+        if (!KR("zerfall", "a1b2c3d4e5f6", { SHA: "a1b2c3d4e5f6" }, "Kopie ohne sha wird gelesen")) f.push("Nerv der Kopie: die Mutante „Kopie ohne sha wird gelesen“ reißt ihn nicht"); // prettier-ignore
+        if (!KR("zerfall", "a1b2c3d4e5f6", { SHA: "000000000000" })) f.push("Nerv der Kopie: eine abweichende Kopie ist still");
+        if (KR("zerfall", null, {}) !== null) f.push("Nerv der Kopie: ohne gelesene Seite feuert er");
+    }
     // DER NERV DES SEITEN-MODULS (A120, Armstrong 2003): ein Bau der aktuellen Fassung trägt das Modul des Registers — ein fremdes feuert
     const mE = { fassung: 2, modul: { bauer() {} } };
     if (A.seitenModulHaelt(mE, 2, mE.modul) !== null) f.push("Nerv des Seiten-Moduls: das Modul des Registers feuert");
