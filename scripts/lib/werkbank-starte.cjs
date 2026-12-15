@@ -3728,6 +3728,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 // (A134) DER RISS AM BILD (`zugGerissen`): schrieb ein anderer seit deinem Tausch eine deiner Dateien, nennt jede Antwort es rot
                 const rz = akt && akt.autor ? WERKBANK_NAMEN.zugGerissen(tauschSeitLaden, akt.autor, linieBlob) : [];
                 if (rz.length) o = Object.assign({}, o, { gerissen: rz, gerissenZeile: WERKBANK_NAMEN.zugGerissenZeile(rz, PORT) });
+                // (A134, Akt 10237) DAS BILD UNTER FREMDEM TAUSCH (`bildUnterFremd`): hält ein anderer einen Blob, nennt die Antwort ihn rot
+                const uf = akt && akt.autor ? WERKBANK_NAMEN.bildUnterFremd(fr, akt.autor) : [];
+                if (uf.length) o = Object.assign({}, o, { unterFremd: uf, unterFremdZeile: WERKBANK_NAMEN.bildUnterFremdZeile(uf, PORT) });
                 // (ankunft2, A23 Lauf 2) trägt die Tür älteren Code als die Linie ihrer Welt, sagt es jede Antwort mit dem Griff der Übergabe
                 const tc = tuerCode();
                 if (tc && tc.zeile) o = Object.assign({}, o, { tuerAlt: tc.zeile });

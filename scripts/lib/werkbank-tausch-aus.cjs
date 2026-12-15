@@ -416,6 +416,10 @@ function tauschAusSelbsttest(mutante = null) {
     if (fremdLebt(L, J, mutante, () => "anders").length !== 1) f.push("ein Blob, der nicht gelandet ist, fiel aus der Liste");
     L.push({ nr: 8, autor: "fernost1", datei: "stamm/x.js", seit: J - 6e4, blob: "x1", fremd: { baum: "d-fernost" } });
     if (fremdLebt(L, J, mutante).length !== 2) f.push("zwei Macher, zwei fremde Blobs: einer fiel");
+    // (A134, Akt 10237) das Bild von huelle1, während fernost1 stamm/x.js hält: rot beim Namen; das eigene Halten und die Folge nie
+    const U = WERKBANK_NAMEN.bildUnterFremd(fremdLebt(L, J), "huelle1", mutante);
+    if (U.length !== 1 || U[0].autor !== "fernost1" || !/^ROT: BILD WÄHREND TAUSCH VON fernost1 an :4496 \(stamm\/x\.js x1\)/.test(WERKBANK_NAMEN.bildUnterFremdZeile(U, 4496))) f.push(`das Bild unter fremdem Tausch: ${JSON.stringify(U)}`); // prettier-ignore
+    if (WERKBANK_NAMEN.bildUnterFremd([{ autor: "Huelle1", datei: "a" }, { autor: "folge", datei: "b" }], "huelle1", mutante).length) f.push("das eigene Halten oder die Folge macht das Bild rot"); // prettier-ignore
     if (JSON.stringify(traegtVon(L, "huelle1")) !== '{"fachwerk-core.js":"f1abcdef99"}') f.push(`der Beleg des Bilds: ${JSON.stringify(traegtVon(L, "huelle1"))}`); // prettier-ignore
     // der Rücktausch (der Kopf der Welt, ohne `fremd`) beendet ihn — und nimmt ihn aus dem Beleg des Bilds
     L.push({ nr: 9, autor: "huelle1", datei: "fachwerk-core.js", seit: J - 1e4, blob: "kopf0" });
@@ -1011,7 +1015,9 @@ async function horizontZeile(datei, pose) {
 }
 async function bildBeleg(o, pose = null) {
     const datei = o && (o.datei || (o.ergebnis && o.ergebnis.datei));
-    const rot = !datei && o && rotBildAus(o.fehler);
+    // (A134, Akt 10237) ein Bild unter dem Tausch eines anderen zeigt fremden Code: es bucht rot, nie als Beleg
+    const rot = (o && typeof o.unterFremdZeile === "string" && { rotBild: datei || null, rot: o.unterFremdZeile }) || (!datei && o && rotBildAus(o.fehler)); // prettier-ignore
+    if (rot && o.unterFremdZeile) console.error(o.unterFremdZeile);
     if (rot) {
         // DAS ROTE BILD IN DAS BUCH (platz8 A134): ohne `abnahme` — es belegt nie, `lande` nennt „Bild rot: <Grund>“ statt „kein Bild“
         const akt = await rufe("/akt").catch(() => null);
