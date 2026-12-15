@@ -374,6 +374,12 @@ const hoeheUeber = (w) => {
     const m = HOEHE_UEBER.exec(String(w == null ? "" : w).trim());
     return m ? +m[1].replace(",", ".") : null;
 };
+// (platz6 A134) rein: das Höhen-Wort, das die Tür liest — `boden+5`/`+5` → `+5` (die Tür löst `+N` beim Schuss am Boden, werkbank-starte
+// `boden`), jede Zahl bleibt; `bildLast` trägt es auf JEDEM Weg zum Bild (bild, schau -- bild, probe -- bild), bis hier nur `bild` (15.12.: NaN)
+const hoeheWort = (w) => {
+    const h = hoeheUeber(w);
+    return h == null ? w : `+${h}`;
+};
 // rein: `--planet` → { heim } | { breite, laenge } | { grund }
 function planetWort(roh) {
     if (roh == null) return null;
@@ -394,6 +400,24 @@ function planetAbweichung(verlangt, seed) {
     if (J.heim) return `die Tür steht an der HEIMAT (${seed}), verlangt ${soll} — die Reise dorthin kam nicht an`;
     const d = Math.max(Math.abs(J.breite - verlangt.breite), Math.abs(((((J.laenge - verlangt.laenge) % 360) + 540) % 360) - 180));
     return d > PLANET_TOL_GRAD + 1e-9 ? `die Tür steht an ${J.breite} ${J.laenge} (${seed}), verlangt ${soll} (${d.toFixed(2)}° > ${PLANET_TOL_GRAD}°)` : null; // prettier-ignore
+}
+// rein: das Urteil über den Planeten-Ort (EINE Regel für jeden Weg zum Bild) → null | der Grund mit dem Satz, der dorthin reist
+function planetUrteil(P, seed) {
+    const weg = planetAbweichung(P, seed);
+    return weg ? `${weg} — das Bild schösse am falschen Ort und unterbleibt; erst \`satz '${P.heim ? "reise heim" : `reise ${P.breite} ${P.laenge}`}'\`` : null; // prettier-ignore
+}
+// `--planet` vor schau -- bild und probe -- bild: der Seed der Tür, eine Lesung, Absage vor dem Zug — ohne Fahne nichts
+async function planetStellen(wer) {
+    const P = planetWort(process.argv.includes("--planet") ? opt("--planet") || "" : null);
+    if (!P) return null;
+    if (P.grund) throw new Absage(`${wer}: ${P.grund}`, { hilfe: "" });
+    const o = await rufe("/lesen", { code: WELT_LESEN, name: `${wer}-planet` }).catch((e) => ({ fehler: e.message }));
+    if (!o || o.fehler || !o.ergebnis) throw new Absage(`${wer}: die Tür las ihren Ort nicht — ${(o && o.fehler) || "keine Antwort"}`, { hilfe: "" }); // prettier-ignore
+    const J = weltOrtLies(o.ergebnis.welt);
+    console.log(`ORT DER TÜR ${o.ergebnis.welt || "?"}${J ? (J.heim ? " · Heimat" : ` · ${J.breite} ${J.laenge}`) : ""} · verlangt ${P.heim ? "Heimat" : `${P.breite} ${P.laenge}`}`); // prettier-ignore
+    const grund = planetUrteil(P, o.ergebnis.welt);
+    if (grund) throw new Absage(`${wer} ROT: ${grund}`, { hilfe: "" });
+    return P;
 }
 // rein: die Höhen der Pose aus dem Boden der Welt (`boden` je Auge und Ziel, null ungemessen) → { pose, zeilen } | { grund }
 function poseHoehen(a, boden) {
@@ -440,8 +464,8 @@ async function poseStellen(a, wer = "bild") {
 const ZIEL_GRUND_M = 2;
 // rein: die gestellte Pose an der gelesenen Welt (`L` = { welt, boden: { auge, ziel }, auge: augeBoden am Auge }) → null | der Grund der Absage
 function poseUrteil(p, L, P) {
-    const weg = planetAbweichung(P, L.welt);
-    if (weg) return `${weg} — das Bild schösse am falschen Ort und unterbleibt; erst \`satz '${P.heim ? "reise heim" : `reise ${P.breite} ${P.laenge}`}'\``; // prettier-ignore
+    const weg = planetUrteil(P, L.welt);
+    if (weg) return weg;
     const unter = require("./abnahme-urteil.cjs").augeUnterBoden(L.auge, +p[1]);
     if (unter) return `${unter} — ABSAGE vor dem Bild; die Höhe über dem Boden: \`bild ${p[0]} boden+5 ${p[2]} ${p.slice(3).join(" ")}\``; // prettier-ignore
     const bz = L.boden && L.boden.ziel;
@@ -755,6 +779,15 @@ function blickSelbsttest() {
     if (!nachtLauf(poseHoehen, (p, L, P) => poseUrteil(p, { ...L, boden: { auge: L.boden.auge, ziel: null } }, P))) f.push("Mutante „Ziel blind“ feuert nicht: die Draufsicht ging durch"); // prettier-ignore
     if (!/Boden bei y 97\.9/.test(poseUrteil(["1586", "92", "378", "1600", "80", "250"], { welt: orogen, boden: { auge: 97.9, ziel: 78 }, auge: weltAm(97.9, 92) }, null) || "")) f.push("die Absage unter dem Boden nennt den Boden-Wert nicht"); // prettier-ignore
     if (poseHoehen(["1", "boden+5", "2", "3", "4", "5"], { auge: null, ziel: 0 }).grund == null) f.push("poseHoehen stellte eine Höhe über einem unbekannten Boden");
+    // (platz6 A134) schau -- bild 798 boden+5 -190 … (15.12. 02:20 „die Pose ist nicht endlich“): das Höhen-Wort, das bildLast trägt, liest die
+    // Regel der Tür (werkbank-starte `boden`: „+N“ über dem Boden, sonst Zahl) endlich; die Mutante (das rohe Wort) ist NaN
+    const tuerBoden = (v) => (typeof v === "string" && v[0] === "+" ? 97.9 + Number(v.slice(1)) : Number(v));
+    for (const [w, soll] of [["boden+5", 102.9], ["+3", 100.9], ["BODEN+2,5", 100.4], ["12.5", 12.5], [80, 80]]) {
+        if (Math.abs(tuerBoden(hoeheWort(w)) - soll) > 1e-9) f.push(`hoeheWort ${JSON.stringify(w)} → ${JSON.stringify(hoeheWort(w))} liest die Tür als ${tuerBoden(hoeheWort(w))}, Soll ${soll}`); // prettier-ignore
+    }
+    if (Number.isFinite(tuerBoden("boden+5"))) f.push("Mutante „rohes Höhen-Wort“ feuert nicht: die Tür las boden+5 endlich ohne hoeheWort");
+    if (!planetUrteil({ heim: true }, orogen) || planetUrteil({ breite: -22, laenge: 170 }, orogen)) f.push("planetUrteil: Heimat verlangt an −22/170 ging durch oder −22/170 an −22/170 fiel"); // prettier-ignore
+    if (!/reise heim/.test(planetUrteil({ heim: true }, orogen) || "")) f.push("planetUrteil nennt den Satz der Reise nicht");
     return f;
 }
 
@@ -855,5 +888,5 @@ async function teilenBefehl(a) {
     if (!pu.gruen) process.exitCode = 1;
 }
 
-Object.assign(WERKBANK_NAMEN, { schubUrteil, pngHelle, mitteWeg, mitteAus, leinwandMitte, BLICK_SCHWARZ, studioFensterFallen, browserAnschluss, CDP_FRIST_MS, istWeltSeite, BLICK_BILDER, BLICK_WARTE, BLICK_HINTERGRUND, BLICK_SPIELER, blickBefund, BLICK_VERDACHT, blickTauschS, blickVerdacht, blickBefehl, blickSelbsttest, TEILEN_LIB, teilenBefehl, weltOrtLies, weltWeg, weltReisen, briefOrt, amOrt, heimHaelt, poseUnten, hoeheUeber, planetWort, planetAbweichung, poseHoehen, poseStellen }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { schubUrteil, pngHelle, mitteWeg, mitteAus, leinwandMitte, BLICK_SCHWARZ, studioFensterFallen, browserAnschluss, CDP_FRIST_MS, istWeltSeite, BLICK_BILDER, BLICK_WARTE, BLICK_HINTERGRUND, BLICK_SPIELER, blickBefund, BLICK_VERDACHT, blickTauschS, blickVerdacht, blickBefehl, blickSelbsttest, TEILEN_LIB, teilenBefehl, weltOrtLies, weltWeg, weltReisen, briefOrt, amOrt, heimHaelt, poseUnten, hoeheUeber, planetWort, planetAbweichung, poseHoehen, poseStellen, hoeheWort, planetUrteil, planetStellen }); // prettier-ignore
 module.exports = { binden: () => { ({ AA, ABNAHME_WEG, Absage, FREMD_FENSTER_MS, PORT, WERK_CODE, WERK_LIB, WL, abnahmeBasis, abnahmeBuchen, abnahmePatch, autorName, ergebnis, fs, gitDa, gitRuf, hat, jsonAb, opt, ordnerFuer, path, root, rufe, saisonWort, schauDruck, sleep, sprossenWechsel, stimmeNeu, stundeWort, stundeZeile, tuerOrt, werkBlob, werkbankRuf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

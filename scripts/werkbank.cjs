@@ -1339,6 +1339,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // Bild trägt denselben Winter (bis hier stellte /schau den Winter und das Bild stand wieder im Sommer)
         const saison = saisonWort() || (zielOrt && /^eis/.test(zielOrt) ? "winter" : null);
         if (zielOrt && innenS && innenS.last && saison) innenS.last.saison = saison;
+        // (platz6 A134) `--planet` gilt auf jedem Weg zum Bild: der Seed der Tür vor dem Zug, Absage statt Bild am falschen Ort
+        if (innenS && innenS.weg === "/bild") await WERKBANK_NAMEN.planetStellen("schau");
         o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: sx, z: sz, warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: zielS, innen: innenS, stunde: stundeWort(), saison, ...WERKBANK_NAMEN.sprungWort() }); // prettier-ignore
         stundeZeile(o);
         const schauRot = schauDruck(o, hinten[0]);
@@ -2031,6 +2033,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const innen = { bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }), karte: () => null, dsl: () => ({ weg: "/dsl", last: { worte: pos } }) }; // prettier-ignore
         if (hinten[0] === "eval") throw new Absage("probe -- eval: die Probe ist kein Mess-Griff (fluss 39) — ihre Antwort trägt Strom, Glieder und die Maße der Sprossen vorher → nachher; was dort fehlt, setze als Maß deiner Sprosse (`_sprosse`) oder als Glied, dann nennt `probe <datei>` es — keine Tür genommen"); // prettier-ignore
         if (hinten[0] && !innen[hinten[0]]) throw new Absage(`probe: der innere Akt „${hinten[0]}“ ist keiner von bild · schirm · karte · dsl`);
+        if (hinten[0] === "bild") await WERKBANK_NAMEN.planetStellen("probe"); // (platz6 A134) `--planet` vor dem Tausch, wie am Bild
         const M = jsonLesen("cores.manifest.json");
         const mit = dateien.some((d) => M.some((c) => c.scripts.includes(d))) && !dateien.includes("cores.manifest.json") ? ["cores.manifest.json"] : [];
         let texte = Object.fromEntries(zugReihe([...dateien, ...mit], jsonLesen("cores.manifest.json")).map((d) => [d, fs.readFileSync(path.join(root, d), "utf8")]));

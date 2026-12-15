@@ -547,9 +547,13 @@ const SATZ_LAUF = async ([satz, laufMs]) => {
 };
 // das Bleiben, das das Spiel selbst nennt (der Spieler steht schon am Ziel · ist daheim · das Ziel ist Meer): kein Rot, die Zeile sagt es
 const SATZ_BLEIBT = /^chat\.befehl\.reise\.(schon|daheim|meer)$/;
+// (platz6 A134) DIE ABSAGE DES SPIELS ist jede Zeile, mit der ein Satz nicht geht (feld-leben „reise heim“: heim-fehlt · welt.wechsel-verweigert,
+// „reise B L“: reise.nicht · reise.form) — bis hier las der Griff nur ohne-ort|fehler: `satz 'reise heim'` an der Meister-Welt (15.12. 02:20)
+// hieß „reist nicht (Weg 0.0 m, keine Absage)“, während das Spiel den Grund schrieb; die Antwort nennt ihn jetzt mit seinem Text
+const SATZ_ABSAGE = /ohne-ort|fehler|-fehlt$|verweigert|^chat\.befehl\.reise\.(nicht|form)$/;
 // der Zeuge der Reise: ein Satz mit `reise: true`, der ohne Absage und ohne genanntes Bleiben antwortet und den Spieler doch nicht bewegt, reist nicht
 function satzReisteNicht(e) {
-    const absage = (e.zeilen || []).some((z) => /ohne-ort|fehler/.test(z.k || "") || SATZ_BLEIBT.test(z.k || ""));
+    const absage = (e.zeilen || []).some((z) => SATZ_ABSAGE.test(z.k || "") || SATZ_BLEIBT.test(z.k || ""));
     // (platz6 A134) nach dem Stand ohne Spieler und Kamera: die Reise kam an keinem Ort an — ROT mit Grund, nie ein Wurf am Vergleich
     if (!e.nachher || !e.vorher) return `nach dem Satz „${e.satz}“ trägt die Welt weder Spieler noch Kamera (Lage ${JSON.stringify(e.vorher)} → ${JSON.stringify(e.nachher)})`; // prettier-ignore
     const weg = Math.hypot(e.nachher[0] - e.vorher[0], e.nachher[2] - e.vorher[2]);
@@ -565,7 +569,7 @@ async function satz(T, b) {
         T.log(`satz „${b.satz}“ → VERWEIGERT ${e.fehler}`);
         return { satz: e, fehler: `satz: ${e.fehler}` };
     }
-    const absage = (e.zeilen || []).find((z) => /ohne-ort|fehler/.test(z.k || ""));
+    const absage = (e.zeilen || []).find((z) => SATZ_ABSAGE.test(z.k || ""));
     const steht = absage ? null : await reiseSteht(T, { datei: b.datei, warteS: Math.max(1, WEGE_BAND.warteMaxS - e.laufS) });
     const n = steht ? await T.page.evaluate(SATZ_NACH).catch(() => null) : null; // die Zeilen nach der Frist (Ort und Akt) und die Lage am Stand
     if (n && "nachher" in n) Object.assign(e, { zeilen: n.zeilen, nachher: n.nachher }); // die stehende Welt ohne Spieler heißt null, nie die Lage mitten im Wechsel
@@ -1117,6 +1121,14 @@ async function satzSelbsttest(welt) {
     if (da.fehler || da.satz.bleibt !== "schon hier") f.push(`das genannte Bleiben las sich rot: ${JSON.stringify(da).slice(0, 120)}`);
     const ab = await satz(stub({ satz: "krater", zeilen: [{ k: "chat.befehl.reise.ohne-ort", t: "kein Krater" }], vorher: [5, 0, 5], nachher: [5, 0, 5], laufS: 1 }), { satz: "krater" }); // prettier-ignore
     if (!/sagte ab/.test(ab.fehler || "") || rufe.length !== 3) f.push(`die Absage (${rufe.length} Rufe der Tür, die Absage wartet nicht): ${JSON.stringify(ab).slice(0, 120)}`);
+    // (platz6 A134) „reise heim“ ohne Heimat im Speicher (Meister-Welt 15.12. 02:20): das Spiel sagt ab, die Antwort nennt seinen Text;
+    // die Mutante (die Absage nur ohne-ort|fehler, der Griff vor A134) hieße es „reist nicht … keine Absage“
+    for (const k of ["chat.befehl.reise.heim-fehlt", "chat.befehl.welt.wechsel-verweigert", "chat.befehl.reise.nicht"]) {
+        const h = await satz(stub({ satz: "reise heim", zeilen: [{ k, t: "Die Heimat ab12cd34… liegt nicht im Speicher." }], vorher: [0.1, 15.6, -0.3, -22, 170], nachher: [0.1, 15.6, -0.3, -22, 170], laufS: 0 }), { satz: "reise heim" }); // prettier-ignore
+        if (!/sagte ab: Die Heimat/.test(h.fehler || "")) f.push(`die Absage ${k} las sich als ${JSON.stringify(h.fehler)}`);
+        if (satzReisteNicht({ satz: "reise heim", zeilen: [{ k }], vorher: [0, 0, 0, -22, 170], nachher: [0, 0, 0, -22, 170] })) f.push(`der Zeuge der Reise las ${k} als Stehen`); // prettier-ignore
+        if (/ohne-ort|fehler/.test(k)) f.push(`die Mutante „Absage nur ohne-ort|fehler“ fing ${k} schon — der Fall prüft nichts`);
+    }
     const nein = await satz(stub({ fehler: "x" }), { satz: "krater\nx" });
     if (!/eine Zeile/.test(nein.fehler || "")) f.push(`der Text vor der Seite: ${JSON.stringify(nein)}`);
     // (platz6 A134) DIE SEITE OHNE SPIELER (Meister-Welt 15.12. 01:30, „reading 'position'“): der Lauf sagt mit Grund ab, nie ein Wurf;
