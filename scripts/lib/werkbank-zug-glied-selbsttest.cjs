@@ -90,8 +90,9 @@ function rueckHalb(soll, ist, mutante = null) {
     if (mutante === "Zeuge blind") return [];
     return Object.keys(soll || {}).filter((d) => ist && ist[d] != null && ist[d] !== soll[d]);
 }
-const rueckHalbZeile = (h, kopf) =>
-    `NERV HALBER ZUG: nach dem Rücktausch trägt die Seite ${h.join(", ")} nicht im Stand der Linie ${String(kopf || "").slice(0, 8)} (Länge des Texts) — ein Buch fehlte im Rücktausch (Täter scripts/lib/werkbank-starte.cjs /probe), die Folge tauscht es vorwärts`; // prettier-ignore
+// (platz8 A134, Akt 7667: der Zeuge schlug ohne Zahl, die Seite trug danach den Text der Linie) — die Zeile trägt je Datei Seite ↔ Soll
+const rueckHalbZeile = (h, kopf, soll = null, ist = null) =>
+    `NERV HALBER ZUG: nach dem Rücktausch trägt die Seite ${h.map((d) => (soll && ist ? `${d} (Seite ${ist[d]} ↔ Soll ${soll[d]} Zeichen, Soll = der getragene Stand der Tür)` : d)).join(", ")} nicht im Stand der Linie ${String(kopf || "").slice(0, 8)} (Länge des Texts) — ein Buch fehlte im Rücktausch (Täter scripts/lib/werkbank-starte.cjs /probe), die Folge tauscht es vorwärts`; // prettier-ignore
 // was die Welt für den Beleg eines Bilds von DIESEM Autor trägt (rein; Abnahme-Buch, `landeAbnahme`): je Datei der letzte Tausch, wenn er
 // seiner ist und einen Blob trägt — der Tausch eines anderen danach nimmt ihn aus dem Beleg (er sähe nicht mehr seinen Blob)
 function traegtVon(tausch, autor) {

@@ -5638,8 +5638,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         const istL = await page.evaluate((ds) => Object.fromEntries(ds.map((d) => [d, r._buchTexte && r._buchTexte.has(d) ? r._buchTexte.get(d).length : null])), Object.keys(sollL)).catch(() => null); // prettier-ignore
                         const halbN = WERKBANK_NAMEN.rueckHalb(sollL, istL);
                         if (halbN.length) {
-                            aus.rueckRot = `${aus.rueckRot ? `${aus.rueckRot} | ` : ""}${WERKBANK_NAMEN.rueckHalbZeile(halbN, kopf)}`;
-                            await page.evaluate((t) => r._bruchMelden(t), WERKBANK_NAMEN.rueckHalbZeile(halbN, kopf)).catch(() => {});
+                            const zeileN = WERKBANK_NAMEN.rueckHalbZeile(halbN, kopf, sollL, istL);
+                            aus.rueckRot = `${aus.rueckRot ? `${aus.rueckRot} | ` : ""}${zeileN}`;
+                            await page.evaluate((t) => r._bruchMelden(t), zeileN).catch(() => {});
                             for (const d of halbN) tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf: "probe", blob: null, amKopf: "" }); // prettier-ignore
                         }
                         aus.gedaechtnis = await page.evaluate(PROBE_GEDAECHTNIS_ZURUECK).catch((e) => ({ rot: String((e && e.message) || e) }));
