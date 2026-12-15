@@ -745,9 +745,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const augeH = rez.augeH > 0.3 && rez.augeH < 3 ? rez.augeH : 1.6;
             // DIE SONNE DES ENTWURFS (platz3, A138; 14.12.: zerfall trägt in buehne.json keine Sonne, die Seite el 29° — die Station stand
             // zu Mittag): nennt die Bühne des Fotos keine, gilt die Sonne der Seite (`entwurfBuehne` → buehneZahlen.sonne), EIN Leser
-            const ebS = buehne && (buehne.sonne || buehne.licht) ? null : (() => { try { const e = S.entwurfBuehne(g); return e && ((e.zahlen && e.zahlen.sonne && Number.isFinite(+e.zahlen.sonne.hoehe) && { hoehe: +e.zahlen.sonne.hoehe }) || (e.sicht && e.sicht.licht && Number.isFinite(+e.sicht.licht.el) && { hoehe: +e.sicht.licht.el })); } catch (e) { return null; } })(); // prettier-ignore
-            const sonneE = buehne && (buehne.sonne || buehne.licht) ? buehne : ebS ? Object.assign({}, buehne, { sonne: ebS }) : buehne; // prettier-ignore
-            const bahn = sonneE && (sonneE.sonne || sonneE.licht) ? await lies(`const wl = globalThis.__weltLicht; if (!wl || typeof r._dayNightSunDirection !== "function") return { bahn: [] }; const B = []; for (let h = 5; h <= 12.001; h += 0.25) { const d = r._dayNightSunDirection(wl.sonnenWinkel(h / 24)).clone().normalize(); B.push([h, +((Math.asin(Math.max(-1, Math.min(1, d.y))) * 180) / Math.PI).toFixed(2)]); } return { bahn: B };`, "integriere-bahn") : {}; // prettier-ignore
+            const sonneE = S.entwurfSonne(g, buehne), ebS = sonneE !== buehne; // prettier-ignore
+            const bahn = sonneE && (sonneE.sonne || sonneE.licht) ? await lies(`return (${S.sonneBahnSeite.toString()})();`, "integriere-bahn") : {};
             const St = S.integriereStunde(sonneE, bahn.bahn);
             if (ebS) St.quelle = St.quelle.replace("die Sonne des Fotos", "die Sonne der Seite des Entwurfs");
             (stunde = St.h), (stundeQuelle = St.quelle);

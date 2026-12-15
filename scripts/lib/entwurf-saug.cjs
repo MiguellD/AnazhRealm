@@ -4010,6 +4010,23 @@ function integriereStunde(buehne, bahn) {
     const best = B.reduce((m, p) => (Math.abs(p[1] - el) < Math.abs(m[1] - el) ? p : m), B[0]);
     return { h: +(+best[0]).toFixed(2), el, quelle: `die Sonne des Fotos ${el}° hoch — die Welt ${(+best[1]).toFixed(1)}° um ${(+best[0]).toFixed(2)} Uhr` };
 }
+// DIE SONNE EINES ENTWURFS (platz3 A138, platz7 A139): die Bühne des Fotos (buehne.json `sonne`/`licht`); nennt sie keine, die Sonne der
+// Seite (`entwurfBuehne` → buehneZahlen.sonne, sonst sicht.licht.el) — EIN Leser für `integriere` und `bild --entwurf` → buehne-artig | null
+function entwurfSonne(g, buehne, ordner = ORDNER) {
+    if (buehne === undefined) buehne = (() => { try { return JSON.parse(fs.readFileSync(path.join(ordner, g, "buehne.json"), "utf8")); } catch (e) { return null; } })(); // prettier-ignore
+    if (buehne && (buehne.sonne || buehne.licht)) return buehne;
+    const ebS = (() => { try { const e = entwurfBuehne(g); return e && ((e.zahlen && e.zahlen.sonne && Number.isFinite(+e.zahlen.sonne.hoehe) && { hoehe: +e.zahlen.sonne.hoehe }) || (e.sicht && e.sicht.licht && Number.isFinite(+e.sicht.licht.el) && { hoehe: +e.sicht.licht.el })); } catch (e) { return null; } })(); // prettier-ignore
+    return ebS ? Object.assign({}, buehne, { sonne: ebS }) : buehne;
+}
+// DIE BAHN DER SONNE DER WELT am Vormittag (IN DER SEITE, serialisiert): [[stunde, höhe in Grad], …] von 5 bis 12 Uhr je Viertelstunde —
+// dieselbe Bahn wie Licht und Himmel (`__weltLicht.sonnenWinkel` → `_dayNightSunDirection`); `integriereStunde` liest sie
+function sonneBahnSeite() {
+    const r = globalThis.anazhRealm, wl = globalThis.__weltLicht; // prettier-ignore
+    if (!r || !wl || typeof r._dayNightSunDirection !== "function") return { bahn: [] };
+    const B = [];
+    for (let h = 5; h <= 12.001; h += 0.25) { const d = r._dayNightSunDirection(wl.sonnenWinkel(h / 24)).clone().normalize(); B.push([h, +((Math.asin(Math.max(-1, Math.min(1, d.y))) * 180) / Math.PI).toFixed(2)]); } // prettier-ignore
+    return { bahn: B };
+}
 // DAS WERK IM BILD — Pixel, keine Rechnung aus Pose und L: zwei Bilder gleicher Pose und Uhr (ohne · mit Werk, je { w, h, rgb } aus
 // bildLesen), je Pixel ΔE00; Werk ist, was über der Schwelle liegt und als EIN Feld am gerechneten Punkt hängt (höchstens 15 % der
 // Bildhöhe daneben). → Kiste, Anteil der Bildhöhe (längste Seite), mittlere Farbe, Maske. Über der Hälfte des Bilds ist es kein Paar.
@@ -4863,7 +4880,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereLiveWahl, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereLaufGilt, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereLiveWahl, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereLaufGilt, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

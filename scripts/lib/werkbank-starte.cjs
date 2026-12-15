@@ -4256,9 +4256,20 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 // Akt dazwischen. Im `try` (werk23): ein Fehler der Stunde endet den Akt wie jeder andere (bis hier hielt er die Tür 60 s)
                 // (reise1) die Jahreszeit (`saison`, ein Wort der Welt) ist dieselbe Eingabe: mit oder ohne Stunde, zurück mit ihr
                 // (A134) der Sprung der Welt-Uhr um Tage und Jahre (`--tage` · `--jahre`) ist dieselbe Eingabe des Akts, zurück mit ihr
+                // (A139) die Stunde aus der Sonne der Bühne eines Entwurfs (`--entwurf <g>` → `stundeEntwurf`): EIN Leser (`entwurfSonne`), EINE Bahn
+                // der Welt (`sonneBahnSeite`), EIN Gesetz (`integriereStunde`, A128) — dieselbe Stunde, die `integriere` setzt; die Stunde des Rufs geht vor
+                if (akt && b && b.stundeEntwurf != null && b.stunde == null && UHR_WEG.test(req.url) && page) {
+                    const ES = require("./entwurf-saug.cjs"), gE = String(b.stundeEntwurf); // prettier-ignore
+                    const sE = ES.entwurfSonne(gE);
+                    if (!sE || !(sE.sonne || sE.licht)) return akt.laut(`entwurf ${gE}: die Bühne trägt keine Sonne (buehne.json sonne/licht, die Seite keine) — der Griff ist --stunde <0..1>`); // prettier-ignore
+                    const bahn = await page.evaluate(ES.sonneBahnSeite).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] }));
+                    if (!bahn || bahn.fehler || !(bahn.bahn || []).length) return akt.laut(`entwurf ${gE}: die Welt nannte keine Bahn der Sonne (${(bahn && bahn.fehler) || "__weltLicht, _dayNightSunDirection"})`); // prettier-ignore
+                    const St = ES.integriereStunde(sE, bahn.bahn);
+                    (b.stunde = St.h), (b.stundeVon = `--entwurf ${gE}: ${St.quelle}`);
+                }
                 if (akt && b && (b.stunde != null || b.saison != null || b.tage != null || b.jahre != null) && UHR_WEG.test(req.url) && page) {
                     const SW = require("./strom-wache.cjs");
-                    const u = await page.evaluate(SW.uhrHin, { h: b.stunde == null ? null : Number(b.stunde), saison: b.saison == null ? null : String(b.saison), tage: Number(b.tage) || 0, jahre: Number(b.jahre) || 0, nr: akt.nr, autor: akt.autor }, SW.UHR_BAND).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
+                    const u = await page.evaluate(SW.uhrHin, { h: b.stunde == null ? null : Number(b.stunde), saison: b.saison == null ? null : String(b.saison), tage: Number(b.tage) || 0, jahre: Number(b.jahre) || 0, stundeVon: b.stundeVon || null, nr: akt.nr, autor: akt.autor }, SW.UHR_BAND).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
                     if (u && u.fehler && !u.vor) return akt.laut(`${b.stunde != null ? `uhr ${b.stunde} ` : ""}${b.saison != null ? `saison ${b.saison} ` : ""}${b.tage != null ? `tage ${b.tage} ` : ""}${b.jahre != null ? `jahre ${b.jahre}` : ""}: ${u.fehler}`); // prettier-ignore
                     akt.stunde = u;
                 }

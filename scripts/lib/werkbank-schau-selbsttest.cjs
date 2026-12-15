@@ -115,6 +115,7 @@ function schauSelbsttest() {
     if (typeof (0, eval)("(" + SCHAU_DING_TEXT + ")") !== "function") f.push("das Ding der Schau wird als Text in der Seite keine Funktion");
     // der Sprung im Bild-Griff (A139): bild und probe tragen ihn zur Tür, schau -- bild trägt ihn nur auf der Schau (nie zweimal)
     if (bildSprung("bild", { jahre: 10 }).jahre !== 10 || bildSprung("probe", { tage: 3 }).tage !== 3) f.push("bild/probe -- bild verschluckt --jahre/--tage auf dem Weg zur Tür"); // prettier-ignore
+    if (stundeWort("0.5") !== 12 || stundeWort("18") !== 18 || stundeWort(undefined) !== null) f.push("--stunde 0.5 landet nicht auf 12 Uhr (der Bruch des Tags)");
     if (bildSprung("schau", { jahre: 10 }).jahre != null) f.push("schau -- bild trüge den Sprung zweimal (Schau und inneres Bild: +20 statt +10)");
     // die Pose des Entwurfs am Werk (A76a GANZ UND FREI): die Bühne des Motorrads, um 90° gedreht an (100, 5, -40) — das Auge zielt auf
     // die Mitte der Kiste, der senkrechte Bildwinkel bleibt 36° an 16:9 (contain), jede der 8 Ecken steht im Rahmen; die alte Pose
@@ -282,10 +283,11 @@ const vorherHimmel = (f) => {
 // DIE JAHRESZEIT DES BLICKS (reise1): `--saison <wort>` — ein Wort der Welt (frühling · frühsommer · sommer · herbst · winter), dieselbe
 // Eingabe des Akts wie die Stunde an jedem lesenden Weg (`UHR_WEG`), zurück mit ihr
 const saisonWort = (v = opt("--saison")) => (v == null || v === true || v === "" ? null : String(v));
-const stundeWort = (v = opt("--uhr")) => {
+// `--stunde <h>` ist dasselbe Wort (Koordinator 15.12., A139: „der Sprung der Uhr LANDET auf dieser Stunde“ — `bild … --jahre 10 --stunde 0.5`)
+const stundeWort = (v = opt("--uhr") ?? opt("--stunde")) => {
     if (v == null || v === true || v === "") return null;
     const x = Number(String(v).replace(",", "."));
-    if (!Number.isFinite(x) || x < 0 || x > 24) throw new Absage(`--uhr ${v}: die Stunde gilt von 0 bis 24`);
+    if (!Number.isFinite(x) || x < 0 || x > 24) throw new Absage(`--uhr/--stunde ${v}: die Stunde gilt von 0 bis 24`);
     return x <= 1 ? +(x * 24).toFixed(4) : x;
 };
 // DER SPRUNG DER WELT-UHR (A134, Koordinator 14.12.: „die Welt-Uhr springt nicht um TAGE und JAHRE“): `--tage n` · `--jahre n` rückt
@@ -320,6 +322,8 @@ const bildLast = (a) => ({
         datei: opt("--datei"),
         uhr: stundeWort() == null ? null : stundeWort() / 24,
         stunde: stundeWort(),
+        // (A139) `--entwurf <g>`: die Stunde aus der Sonne seiner Bühne — die Tür rechnet sie (`integriereStunde`), die Stunde des Rufs geht vor
+        stundeEntwurf: opt("--entwurf") == null || opt("--entwurf") === true ? undefined : String(opt("--entwurf")),
         saison: saisonWort(),
         wetter: opt("--wetter"),
         w: Number(opt("--w", 640)),

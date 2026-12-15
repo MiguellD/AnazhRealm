@@ -397,7 +397,7 @@ function bildOhneMotiv(b, alter = null) {
     const grenze = nacht ? 0.5 / 255 : MOTIV.dunkelY;
     let dunkel = 0;
     for (let j = 0; j < n; j++) if ((0.2126 * b.rgb[j * 3] + 0.7152 * b.rgb[j * 3 + 1] + 0.0722 * b.rgb[j * 3 + 2]) / 255 < grenze) dunkel++; // prettier-ignore
-    if (nacht) return dunkel / n >= MOTIV.dunkelAnteil ? `leer bei Nacht (Sonne ${alter.sonne}°): Y' = 0 auf ${Math.round((100 * dunkel) / n)} % der Fläche — die Leinwand malte nicht` : ""; // prettier-ignore
+    if (nacht) return dunkel / n >= MOTIV.dunkelAnteil ? `leer bei Nacht (Sonne ${alter.sonne}°): Y' = 0 auf ${Math.round((100 * dunkel) / n)} % der Fläche — die Leinwand malte nicht; der Griff für Tag: \`bild … --stunde 0.5\` (nach Zeitsprung landet die Uhr darauf, \`--jahre n --stunde 0.5\`) oder \`--entwurf <g>\` (die Stunde aus der Sonne seiner Bühne)` : ""; // prettier-ignore
     const ohneSonne = alter && typeof alter.sonne !== "number" ? " — der Beleg trägt keine Sonnenhöhe (alter.sonne), es gilt die Regel des Tags" : ""; // prettier-ignore
     return dunkel / n >= MOTIV.dunkelAnteil ? `schwarz: Y' < ${MOTIV.dunkelY} auf ${Math.round((100 * dunkel) / n)} % der Fläche (Band ≥ ${MOTIV.dunkelAnteil * 100} %, FFmpeg blackdetect)${ohneSonne}` : ""; // prettier-ignore
 }
@@ -2264,6 +2264,7 @@ function mappeSelbsttest() {
             if (bildOhneMotiv(grau(3), al(23, -30)) !== "" || bildOhneMotiv(grau(0), al(23, -30)) === "" || bildOhneMotiv(grau(3), al(12, 40)) === "") f.push("bildOhneMotiv: die Nacht-Regel (Sonne ≤ −6°) trennt Nacht, leer und Tag nicht"); // prettier-ignore
             // (platz1 A45 Rest 3) DIE NACHT IST DIE SONNE, NIE DIE UHR — Mutante 1: Uhr 21,5 bei Sonne +4° (Sommer, hoher Norden) ist Tag, das
             // dunkle Bild fällt; Mutante 2: Uhr 12 bei Sonne −10° (Polarnacht, andere Bahn) ist Nacht, es steht; ohne Sonne gilt der Tag mit Grund
+            if (!/--stunde 0\.5/.test(bildOhneMotiv(grau(0), al(23, -30)))) f.push("bildOhneMotiv: die Absage bei Nacht nennt den Griff mit der Stunde nicht (--stunde)");
             if (bildOhneMotiv(grau(3), al(21.5, 4)) === "") f.push("bildOhneMotiv: Uhr 21,5 bei Sonne +4° galt als Nacht (die Regel las die Uhr)");
             if (bildOhneMotiv(grau(3), al(12, -10)) !== "") f.push("bildOhneMotiv: Uhr 12 bei Sonne −10° galt als Tag (die Regel las die Uhr)");
             if (!/keine Sonnenhöhe/.test(bildOhneMotiv(grau(3), al(23)))) f.push("bildOhneMotiv: ein Beleg ohne Sonnenhöhe nennt die Regel des Tags nicht");

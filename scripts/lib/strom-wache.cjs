@@ -407,7 +407,8 @@ function stromWacheSeite(o, schritt, B) {
 // gewollter Sprung ist ein Akt mit Rufer, `_uhrAkt`), und nennt nur, was nicht folgte. Band: Unreal Engine „Time of Day“ und Sequencer
 // (die Szene ist eine Funktion der Zeit: ein Sprung des Reglers gibt im selben Bild die Szene der Stunde); Houdini (ein Parameter
 // ändert sich, nur die abhängigen Knoten rechnen neu — was nicht neu rechnet, hängt nicht an ihm).
-const UHR_BAND = Object.freeze({ bilderNach: 30, nachMs: 1500, kE: 0.002, sonneE: 0.005, stundeMin: 1 });
+// landeMin: der Sprung landet auf der Stunde des Rufs auf 1 min genau (zwei Bilder Gang des Tags liegen weit darunter)
+const UHR_BAND = Object.freeze({ bilderNach: 30, nachMs: 1500, kE: 0.002, sonneE: 0.005, stundeMin: 1, landeMin: 1 });
 // was eine Stunde liest, beim Namen seines Buchs (der Halter der Datei nennt es `fund`)
 const UHR_BUECHER = Object.freeze({ himmel: "Himmel-Abdruck (stamm/bild-himmel.js)", sonneE: "Sonnenhöhe der Tonkurve (stamm/bild-himmel.js)", k: "Belichtung k (stamm/welt-licht.js)", leute: "Leute (stamm/siedlung-bewohner.js)" }); // prettier-ignore
 // IN DER SEITE (serialisiert, `page.evaluate`): die Stunde setzen, das erste Bild danach und das Bild nach UHR_BAND.bilderNach lesen
@@ -436,18 +437,25 @@ async function uhrHin(a, B) {
     // der Gang des Tags trägt die Tage im nächsten Bild (`tickDayNight`), jedes Buch, das t liest (Brand, Sukzession, Zerfall), steht
     // als Funktion der neuen Zeit; ohne `h` steht danach die Stunde von vorher (dieselbe Pose, dasselbe Licht). Ein Jahr ist
     // `jahrK · tagS / normS` Welt-Sekunden (der Kalender, `_kalender`). `uhrZurueck` stellt die Uhr um genau `vorS` zurück
+    // die Stunde des Rufs: `--stunde`/`--uhr`, oder die Tür rechnete sie aus der Sonne der Bühne eines Entwurfs (`--entwurf`, `stundeVon`)
+    const h = a.h, stundeVon = a.h == null ? null : a.stundeVon || "--stunde"; // prettier-ignore
     const K = (a.tage || a.jahre) && typeof r._kalender === "function" ? r._kalender() : null;
-    const vorS = K ? (a.tage || 0) * K.tagS + ((a.jahre || 0) * K.jahrK * K.tagS) / K.normS : 0;
+    const basisS = K ? (a.tage || 0) * K.tagS + ((a.jahre || 0) * K.jahrK * K.tagS) / K.normS : 0;
+    // DER SPRUNG LANDET AUF DER STUNDE (Koordinator 15.12.: „Jahre/Tage + der Bruchteil bis zur Stunde, eine Rechnung aus der Welt-Uhr,
+    // kein zweiter Sprung“): der Gang des Tags trägt `vorS / tagS` Tage (`tickDayNight`), also rückt die Uhr um den Rest bis `h` weiter —
+    // EIN `_weltUhrNimm`, kein Schreiber der Stunde danach; `uhrZurueck` nimmt genau `vorS` zurück
+    const zielTod = h == null ? null : (((h % 24) + 24) % 24) / 24;
+    const vorS = basisS > 0 && zielTod != null ? basisS + ((((zielTod - vor.tod - basisS / K.tagS) % 1) + 1) % 1) * K.tagS : basisS;
     if ((a.tage || a.jahre) && !(vorS > 0 && typeof r._weltUhrNimm === "function" && typeof r._weltUhrNeu === "function")) return !lief && window.__loop && window.__loop(false), { fehler: "die Welt trägt keinen Kalender oder keine Tür der Welt-Uhr (_kalender, _weltUhrNimm, _weltUhrNeu)" }; // prettier-ignore
-    r._uhrAkt = { nr: a.nr, autor: a.autor, h: a.h, saison: a.saison == null ? null : a.saison, vorS, offen: true, t: performance.now() };
+    r._uhrAkt = { nr: a.nr, autor: a.autor, h, saison: a.saison == null ? null : a.saison, vorS, offen: true, t: performance.now() };
     if (vorS > 0) {
         const s0 = st.spielZeit;
         r._weltUhrNimm(s0 + vorS);
         if (!(st.spielZeit >= s0 + vorS - 1e-6)) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: `die Welt-Uhr nahm den Sprung nicht (${s0} → ${st.spielZeit}, Soll +${vorS.toFixed(0)} s)`, vor }; // prettier-ignore
         await bild();
-        if (a.h == null) r.setTimeOfDay(vor.tod, "regler");
+        if (zielTod == null) r.setTimeOfDay(vor.tod, "regler");
     }
-    if (a.h != null && !r.setTimeOfDay((((a.h % 24) + 24) % 24) / 24, "regler")) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: "die Uhr nahm die Stunde nicht (setTimeOfDay verweigerte)", vor }; // prettier-ignore
+    if (zielTod != null && !(vorS > 0) && !r.setTimeOfDay(zielTod, "regler")) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: "die Uhr nahm die Stunde nicht (setTimeOfDay verweigerte)", vor }; // prettier-ignore
     if (a.saison != null && !r.setSeason(String(a.saison), st.spielZeit)) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: `die Welt nahm die Jahreszeit „${a.saison}“ nicht (setSeason verweigerte)`, vor }; // prettier-ignore
     await bild();
     await bild();
@@ -456,7 +464,7 @@ async function uhrHin(a, B) {
     for (let i = 0; i < B.bilderNach && performance.now() - t0 < B.nachMs; i++) await bild();
     const nach = lese();
     if (!lief && typeof window.__loop === "function") window.__loop(false);
-    return { h: a.h, saison: a.saison == null ? null : a.saison, tage: a.tage || 0, jahre: a.jahre || 0, vorS, lief, vor: { ...vor, t: vor.spielZeit }, erst: { ...erst, t: st.spielZeit }, nach }; // prettier-ignore
+    return { h, stundeVon, zielTod, saison: a.saison == null ? null : a.saison, tage: a.tage || 0, jahre: a.jahre || 0, vorS, lief, vor: { ...vor, t: vor.spielZeit }, erst: { ...erst, t: st.spielZeit }, nach }; // prettier-ignore
 }
 // IN DER SEITE: die Uhr steht wieder, wo sie ohne den Akt stünde
 // — über den EINEN Weg jedes Akts, der die Uhr stellt (`__uhrZurueck`, ausgabe-aufnahme; die Bühne gibt sie ebenso zurück, werk22)
@@ -501,8 +509,12 @@ function uhrUrteil(u, z, B = UHR_BAND) {
     const jahr = u.saison != null || (vor.phase != null && erst.phase != null && vor.phase !== erst.phase) ? ` · JAHR ${vor.saison || "?"} ${vor.phase ?? "?"} → ${erst.saison || "?"} ${erst.phase ?? "?"}${z && Number.isFinite(z.jahr) ? ` (zurück ${+z.jahr.toFixed(4)})` : ""}` : ""; // prettier-ignore
     // der Sprung um Tage und Jahre: die Welt-Uhr vorher → im ersten Bild und zurück (Soll: zurück ≤ 1 Bild-Takt über dem Vorher)
     const welt = u.vorS > 0 ? ` · WELT-UHR +${u.jahre ? `${u.jahre} J ` : ""}${u.tage ? `${u.tage} T ` : ""}(${Math.round(u.vorS)} s): ${Math.round(vor.t)} → ${Math.round(erst.t)}${z && Number.isFinite(z.tZurueck) ? ` → zurück ${Math.round(z.tZurueck)}` : " NICHT zurück"}` : ""; // prettier-ignore
-    const ok = !!z && zurueckMin <= 1 && !(u.vorS > 0 && !(z && Number.isFinite(z.tZurueck) && Math.abs(z.tZurueck - vor.t) < 60));
-    return { haelt, folgt, ok, zeile: `UHR ${hm(vor.uhr)} → ${hm(erst.uhr)} (Sprung ${sprungH.toFixed(1)} h)${welt}${jahr} · folgte im ersten Bild: ${folgt.join(", ") || "—"} · ${haelt.length ? `HÄLT DIE STUNDE (${haelt.length}): ${haelt.join(" · ")}` : "nichts hält die Stunde"} · ${zurueck}` }; // prettier-ignore
+    // DER NERV DER LANDUNG (Koordinator 15.12.: „Sprung +10 J ohne Stunde landet 18:14“): nennt der Ruf eine Stunde, steht das erste Bild
+    // auf ihr (Band `landeMin`) — sonst ist der Akt rot, mit beiden Stunden und woher die Soll-Stunde kam
+    const landeMin = u.zielTod != null && erst.uhr != null ? Math.abs(((((erst.uhr - u.zielTod) % 1) + 1.5) % 1) - 0.5) * 1440 : null;
+    const landet = landeMin == null ? "" : ` · LANDET ${hm(erst.uhr)}${landeMin > B.landeMin ? ` STATT ${hm(u.zielTod)} (Δ ${landeMin.toFixed(1)} min)` : ""} (Stunde aus ${u.stundeVon || "--stunde"})`; // prettier-ignore
+    const ok = !!z && zurueckMin <= 1 && !(landeMin != null && landeMin > B.landeMin) && !(u.vorS > 0 && !(z && Number.isFinite(z.tZurueck) && Math.abs(z.tZurueck - vor.t) < 60));
+    return { haelt, folgt, ok, zeile: `UHR ${hm(vor.uhr)} → ${hm(erst.uhr)} (Sprung ${sprungH.toFixed(1)} h)${welt}${landet}${jahr} · folgte im ersten Bild: ${folgt.join(", ") || "—"} · ${haelt.length ? `HÄLT DIE STUNDE (${haelt.length}): ${haelt.join(" · ")}` : "nichts hält die Stunde"} · ${zurueck}` }; // prettier-ignore
 }
 
 // der Code für den Beginn jedes Dokuments (und für das Einsetzen in eine stehende Seite): die Wache mit ihrem Kern und ihrem Band
@@ -626,6 +638,13 @@ function stromWacheSelbsttest() {
     const SU = uhrUrteil(S, { soll: 0.5, ist: 0.5, tag: 1, tagVor: 1, tZurueck: 1001 });
     if (!SU.ok || !/WELT-UHR \+10 J \(26400 s\): 1000 → 27400 → zurück 1001/.test(SU.zeile)) f.push(`uhrUrteil Sprung: ${SU.zeile}`);
     if (uhrUrteil(S, { soll: 0.5, ist: 0.5, tag: 1, tagVor: 1 }).ok) f.push("uhrUrteil Sprung: eine Welt-Uhr, die nicht zurückkam, gilt als gut");
+    // der Nerv der Landung: Mutante „Sprung +10 J ohne Stunde landet 18:14“ feuert, die Landung auf 12:00 schweigt
+    const SL = { ...S, h: 12, zielTod: 0.5, stundeVon: "--stunde", vor: { uhr: 18.23 / 24, t: 1000 }, erst: { uhr: 0.5, t: 27400 }, nach: { uhr: 0.5 } }; // prettier-ignore
+    const SLz = { soll: 18.23 / 24, ist: 18.23 / 24, tag: 1, tagVor: 1, tZurueck: 1001 };
+    const SLgut = uhrUrteil(SL, SLz);
+    if (!SLgut.ok || !/LANDET 12:00 \(Stunde aus --stunde\)/.test(SLgut.zeile)) f.push(`uhrUrteil Landung: die Landung auf 12:00 gilt nicht als gut: ${SLgut.zeile}`);
+    const SLmut = uhrUrteil({ ...SL, erst: { uhr: 18.23 / 24, t: 27400 } }, SLz);
+    if (SLmut.ok || !/LANDET 18:14 STATT 12:00/.test(SLmut.zeile)) f.push(`uhrUrteil Landung: Mutante „Sprung +10 J ohne Stunde landet 18:14“ schweigt: ${SLmut.zeile}`);
     for (const fn of [uhrHin, uhrZurueck])
         try {
             new Function(`return (${fn})`);
