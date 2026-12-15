@@ -154,7 +154,7 @@ function guete(a, b) {
 // des Koordinators (15.12.): Sporenkapseln im Kopf des Sporophyten trägt (0,98), Gelände im Kopf der Schneedecke nicht (0,80)
 const SCHWELLE = 0.9;
 // (rein, wo die Zuträger rein sind) DIE KANDIDATEN ALLER GESETZE eines Entwurfs:
-//   gesetze  [{ nr, name, text }] (rezeptListe) · entwurf { funktionen: [{ name, stellen, rein }] } · buecher [{ datei, txt }]
+//   gesetze  [{ nr, name, text }] (entwurf-saug.cjs rezeptGesetzeIn) · entwurf { funktionen: [{ name, stellen, rein }] } · buecher [{ datei, txt }]
 //   entwurfFn(name) / buchFn(datei, name) → aufrufbar oder null (die Saat-Rechnung; ohne sie urteilt der Text allein)
 // → [{ nr, name, urteil, kandidaten: [{ datei, zeile, name, gruende, punkte, abw }], spur, mehr: [..], kopie: [..] }]
 // Ein Indiz wiegt nach der Seltenheit seines Worts in den Büchern: Spärck Jones 1972 (J. Doc. 28:11), idf = ln(N/df), hier / ln N auf 0…1.
@@ -392,7 +392,7 @@ function gesetzErkennen(g, { wurzel = WURZEL, rechne = true } = {}) {
     const md = fs.readFileSync(path.join(ordner, "rezept.md"), "utf8");
     const seite = path.join(ordner, "index.html"); // die Seite des Entwurfs ist das Datum des Erkenners, kein Quelltext des Spiels
     const src = fs.readFileSync(seite, "utf8");
-    const gesetze = S.rezeptListe(md);
+    const gesetze = S.rezeptGesetzeIn(md); // der EINE Leser des Saugers: Tafel, sonst die gereihte Liste
     const kern = S.einbauKern(src);
     const ktext = kern ? kern.kern : src;
     const entwurf = { funktionen: buchFunktionen(ktext).map((f) => ({ name: f.name, stellen: f.stellen, rein: !/\b(document|window|THREE|performance|renderer|canvas)\.|Math\.random|Date\.now/.test(ktext.slice(f.pos, f.ende)) })) }; // prettier-ignore
@@ -486,6 +486,9 @@ function selbsttest() {
     if (h[0].urteil !== "BINDEN" || h[0].kandidaten[0].gegen !== "hulme(PARAMETER)") f.push("ein Paar mit den benannten Parametern des Entwurfs bindet nicht · ist " + gesetzZeile(h[0])); // prettier-ignore
     const h2 = gesetzKandidaten({ gegenstand: "probe", gesetze: hG, entwurf: hE, buecher: [{ datei: "h.js", txt: hBuch }], entwurfFn: (n) => (n === "hulme" ? hA : null), buchFn: () => hB }); // prettier-ignore
     if (h2[0].urteil === "BINDEN") f.push("ein Paar ungleicher Stellen bindet ohne benannte Parameter · ist " + gesetzZeile(h2[0]));
+    // der Leser des Saugers liest die Tafel (erde, wolken: | Gesetz | Funktion · Formel | Quelle |) und die Nummer-Spalte
+    const T = require("./entwurf-saug.cjs").rezeptGesetzeIn("## 2. Gesetze\n| # | Gesetz | Funktion | Quelle |\n|---|---|---|---|\n| 1 | **Krone** | `krone` | Fink 1978 |\n| 2 | Glut | `glut` | Hon 1994 |\n"); // prettier-ignore
+    if (T.length !== 2 || T[0].name !== "Krone" || !/Fink 1978/.test(T[0].text)) f.push("die Tafel eines Rezepts liest keine zwei Gesetze mit Quelle · ist " + JSON.stringify(T)); // prettier-ignore
     return f;
 }
 module.exports = { gesetzKandidaten, gesetzZeile, gesetzErkennen, buchFunktionen, einbauSpannen, quellenIn, zahlenIn, stammGleich, abweichung, selbsttest }; // prettier-ignore
