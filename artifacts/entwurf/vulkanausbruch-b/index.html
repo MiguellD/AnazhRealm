@@ -1460,7 +1460,33 @@ const WELT = (() => {
     p.weltSinkM = absinken(p.weltAlterMa);
     return p;
   }
-  const VORKOMMEN = { art: 'gelaendeform', buch: 'planet-core.js planetVulkane' };
+  const VORKOMMEN = [{ art: 'gelaendeform', buch: 'planet-core.js planetVulkane' }, { art: 'ereignis', buch: 'planet-core.js planetVulkane' }];
+  // die Einheit des Lichts im Werk: die Sonne strahlt 160 (Zeile 1); die Welt rechnet das Bild des Werks mit E0/LICHT in ihre
+  const LICHT = 160;
+  // was das Werk zeichnet, wenn die Welt Boden, Steine und Gras selbst traegt (der Vertrag: ZEICHNET)
+  const ZEICHNET = ['strom', 'striche', 'schnitt', 'saeule'];
+  // die Umwelt des Werks (dieselben Zeilen wie die Seite, umwelt()): die Welt reicht Sonne, Auge, Kamera, Pixel und Bild-Nummer
+  // im Raum des Werks, die Zeilen des Werks (Erdschatten, Lichter, Glut, Blitz, Luft, Wolke) rechnet es hier selbst
+  function UMWELT(E, p, G, w) {
+    const set = (i, a, b, c, d) => { E[i * 4] = a; E[i * 4 + 1] = b; E[i * 4 + 2] = c; E[i * 4 + 3] = d; };
+    const s = w.sonne, el = Math.asin(Math.max(-1, Math.min(1, s[1]))), dEff = Math.max(-el / (Math.PI / 180) - 0.57, 0) * (Math.PI / 180);
+    set(0, s[0], s[1], s[2], 6371000 * (1 / Math.cos(dEff) - 1) - 1350);
+    set(1, LICHT, LICHT, LICHT * 150 / 160, 6371000 * dEff * 0.0047 + 120);
+    const u = (G && G.userData) || {}, L = u.lichter || [], l0 = L[0], l1 = L[1];
+    set(4, l0 ? l0.pos[0] : 0, l0 ? l0.pos[1] : 0, l0 ? l0.pos[2] : 0, l0 ? l0.I : 0);
+    set(5, l1 ? l1.pos[0] : 0, l1 ? l1.pos[1] : 0, l1 ? l1.pos[2] : 0, l1 ? l1.I : 0);
+    const Tk = (p.temp ?? 1100) + 273, pl = [610e-9, 550e-9, 465e-9].map(l => Math.pow(610e-9 / l, 5) / (Math.exp(Math.min(0.014388 / (l * Tk), 80)) - 1)), nrm = 0.3 * pl[0] + 0.6 * pl[1] + 0.1 * pl[2];
+    set(6, pl[0] / nrm, pl[1] / nrm, pl[2] / nrm, 0);
+    const bl = u.blitz; set(7, bl ? bl.pos[0] : 0, bl ? bl.pos[1] : 0, bl ? bl.pos[2] : 0, bl ? bl.I : 0);
+    set(8, w.schritte, 1, w.bild % 997, 0);
+    set(9, w.auge[0], w.auge[1], w.auge[2], w.near);
+    const B = Math.pow(10, Math.max(-5, Math.min(2, (el * 180 / Math.PI + 2.75) * 0.36))), tag = Math.max(0, Math.min(1, (el * 180 / Math.PI - 2) / 10)), luft = p.luft ?? 0.5;
+    set(10, luft, Math.max(Math.max(B, 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(luft / 0.65, 1.3) + 0.1 * LICHT * Math.max(Math.sin(el), 0)), 1e-3), 0, 0);
+    set(11, 1000, 1650, 0.035, 0);
+    set(12, w.pix, w.breite, w.hoehe, p.t);
+    const m = w.kamera; for (let i = 0; i < 4; i++) set(13 + i, m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]);
+    const C = u.C; if (C && C.uRes) { C.uRes.value.set(w.breite, w.hoehe); C.uPx.value = w.pix; }
+  }
   // die Lehren der Bindung: [{ name, soll, quelle, ist, wahr }]
   function lehren(w) {
     const s = satz(w), p = bindung(w), d = KERN_WELT.derive(p), L = [];
@@ -1655,7 +1681,7 @@ const WELT = (() => {
     { name: 'derive', was: 'Ruhe des erloschenen Vulkans (p.weltRuht): Saeule, Explosionen, Fontaene, Gas, Strom 0', grund: 'der Kern kennt keinen Vulkan ohne Ausbruch: seine kleinste Foerderung stellte an 154 Saetzen erloschener Hotspots eine Saeule von 80 m (Lehre Saeule hier falsch)', quelle: 'planet-core planetVulkane aktiv', lehre: 'Erloschen ruht' },
     { name: 'lehren', was: 'Stromlaenge: L = c · Qf^0,6 km (zaeh c 0,3–4, hawaiianisch 0,5–5) statt fester Baender', grund: 'an 24 Boegen falsch (0,06–0,23 km bei einem Zehntel von Fuegos Foerderung), an 66 Saetzen des laufenden Ausbruchs falsch (Hotspot 1,2 km bei 3 m³/s; Bogen 15 km bei 27 m³/s gegen 20–120 km linear)', quelle: 'Walker 1973; Malin 1980; Calvari & Pinkerton 1998; Lockwood et al. 1987; Neal et al. 2019', lehre: 'Stromlaenge (Graetz)' },
   ];
-  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
+  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
 })();
 // WELT-ENDE
 </script>
