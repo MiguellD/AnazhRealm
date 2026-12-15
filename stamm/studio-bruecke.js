@@ -5657,20 +5657,18 @@ class AnazhRealm_studio_bruecke {
     async _entwurfSeiteLaden(g) {
         const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
         if (!r.ok) throw new Error("die Seite antwortet " + r.status);
-        const html = await r.text();
-        const a = html.indexOf("// KERN-ANFANG"),
-            b = html.indexOf("// KERN-ENDE");
-        if (a < 0 || b < a) return; // die Seite trägt keinen Kern-Block
         // (A142) JEDER Kern-Block reist über den Anschluss, mit und ohne Zeichner: `zeichne` entscheidet nur, ob die Welt das Werk
-        // als Gegenstand setzt (`_entwurfSeiteRezept`); ein Gesetz ohne Zeichner liest sein Leser am sha (`entwurfGesetz`)
-        const block = html.slice(html.indexOf("\n", a) + 1, b);
-        const roh = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(block)));
-        const hash = Array.from(roh.slice(0, 6), (x) => x.toString(16).padStart(2, "0")).join("");
+        // als Gegenstand setzt (`_entwurfSeiteRezept`); ein Gesetz ohne Zeichner liest sein Leser am sha (`entwurfGesetz`) — den
+        // Block schneidet der Samen-Kern (`entwurfKernBlock`), dasselbe Messer wie das Skelett-Studio (A147)
+        const block = globalThis.__samenCore.entwurfKernBlock(await r.text());
+        if (block == null) return; // die Seite trägt keinen Kern-Block
+        const hash = await globalThis.__samenCore.entwurfKernHash(block);
         const vor = this._entwurfSeiten.get(g);
         if (vor && vor.hash === hash) return;
         // DER BLOCK IST GEDÄCHTNIS (platz8, A142; Satz 8): sein Schlüssel ist der sha, geladen wird er, wenn sein erster Leser ihn braucht —
         // nur die Seite mit Zeichner setzt ein Rezept und lädt sofort, ein Gesetz ohne Zeichner lädt `entwurfGesetz` beim ersten Ruf
         const namen = AnazhRealm._entwurfBlockNamen(block);
+        if (!globalThis.__samenCore.entwurfTiefeHaelt(namen)) this._bruchMelden(`ENTWURF-TIEFE ${g} sha ${hash}: der Scanner endet bei Klammer-Tiefe ${namen.rest} (Soll 0) — die Namen der Tiefe 0 sind falsch gelesen · Täter samen-core.js entwurfBlockNamen`); // prettier-ignore
         const S = { hash, block, namen, law: null, laedt: null, zeichnet: namen.includes("zeichne") };
         this._entwurfSeiten.set(g, S);
         if (S.zeichnet) await this._entwurfSeiteImport(g, S);
@@ -5679,7 +5677,7 @@ class AnazhRealm_studio_bruecke {
     // der Import EINES Blocks (einmal je sha; ein neuer sha ist ein neues S): danach trägt S das Gesetz, die Seite mit Zeichner ihr Rezept
     _entwurfSeiteImport(g, S) {
         if (S.laedt) return S.laedt;
-        const quelle = 'import * as __THREE from "three/webgpu";\nimport * as __TSL from "three/tsl";\n' + S.block + (S.namen.includes("T") ? "" : "\nexport const T = { ...__TSL, THREE: __THREE };") + "\nexport { " + S.namen.join(", ") + " };\n"; // prettier-ignore
+        const quelle = globalThis.__samenCore.entwurfModulQuelle(S.block, S.namen);
         const url = URL.createObjectURL(new Blob([quelle], { type: "text/javascript" }));
         S.laedt = import(/* @vite-ignore */ url)
             .then((law) => {
@@ -5695,11 +5693,7 @@ class AnazhRealm_studio_bruecke {
     // (rein, A142) die Namen eines Kern-Blocks auf seiner äußersten Ebene (die kleinste Einrückung einer Erklärung) — das Modul
     // des Anschlusses reicht jeden hinaus, so liest ein Leser jedes Gesetz der Seite, nicht nur PARAMETER/derive/build/zeichne
     static _entwurfBlockNamen(block) {
-        const re = /^([ \t]*)(?:async\s+)?(?:function\*?|const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm;
-        let min = Infinity;
-        const d = [];
-        for (const m of String(block).matchAll(re)) (d.push([m[1].length, m[2]]), (min = Math.min(min, m[1].length)));
-        return [...new Set(d.filter((x) => x[0] === min).map((x) => x[1]))];
+        return globalThis.__samenCore.entwurfBlockNamen(block);
     }
     // (rein, A142) DER NERV DER KOPIE: eine Kopie eines Kern-Blocks im Kern ist nur Gedächtnis MIT dem sha des Blocks, aus dem sie
     // geschrieben wurde (SHA-256 des Blocktexts, 12 Zeichen wie der Anschluss) — ohne sha oder mit einem anderen als dem der Seite

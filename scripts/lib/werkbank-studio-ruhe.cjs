@@ -93,12 +93,15 @@ function studioSichtGedaechtnis(schluessel, neu, datei = STUDIO_SICHT_DATEI) {
 // die Stunde der Bühne des Studios (huelle `B.uhrIst`), 0 … 1, sonst null
 const STUDIO_UHR = `(() => { const B = ((window.__studio || {}).buehnen || []).filter((b) => b && typeof b.uhrIst === "function").pop(); const u = B ? Number(B.uhrIst()) : NaN; return u >= 0 && u <= 1 ? +u.toFixed(4) : null; })()`; // prettier-ignore
 const STUDIO_REISE = "anazh.huelle.reise"; // der Schlüssel des reisenden Werks der Hülle (worlds/huelle/huelle.js `REISE`)
-// die Seite des Studios (nur ein Name unter worlds/ mit index.html, nie ein Pfad hinaus)
+// die Seite des Studios (nur ein Name unter worlds/ mit index.html, nie ein Pfad hinaus); `<studio>.<seite>` nennt eine weitere
+// leichte Seite desselben Ordners (platz5, A147: `huelle.skelett` = worlds/huelle/skelett.html, das Skelett-Studio der Hülle)
 function studioSeite(name, wurzel = root) {
     const alle = () => fs.readdirSync(path.join(wurzel, "worlds")).filter((n) => fs.existsSync(path.join(wurzel, "worlds", n, "index.html")));
-    if (!/^[\w-]+$/.test(String(name || "")) || !fs.existsSync(path.join(wurzel, "worlds", name, "index.html")))
+    const m = /^([\w-]+)(?:\.([\w-]+))?$/.exec(String(name || ""));
+    const datei = m && (m[2] ? m[2] + ".html" : "index.html");
+    if (!m || !fs.existsSync(path.join(wurzel, "worlds", m[1], datei)))
         throw new Absage(`studio: „${name || ""}“ ist kein Studio dieses Baums — ${alle().join(" · ")}`);
-    return `worlds/${name}/index.html`;
+    return `worlds/${m[1]}/${datei}`;
 }
 // die Dateien, die sich seit dem Lesen der Seite änderten (gelesen: Datei → Stand beim Lesen, `null` = fehlte beim Lesen; eine
 // verschwundene zählt, eine fehlende erst, wenn sie entsteht); `mitStand` hängt Stand UND Größe an („a.js@123#4096“, der Abdruck des
