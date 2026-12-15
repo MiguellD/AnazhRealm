@@ -642,6 +642,10 @@
         for (let o; (o = STUDIO.szene.getObjectByName("boden-lava")); ) {
             STUDIO.szene.remove(o);
             o.geometry.dispose();
+            if (o.material.userData.zehTex) {
+                o.material.userData.zehTex.dispose();
+                o.material.dispose();
+            }
         }
         const ZEH = [LAVA_ORT.x, LAVA_ORT.z];
         const fleck = feld(wirt, ZEH, LAVA_ZEH_HALB, 72);
@@ -673,6 +677,37 @@
         fleck.userData.werk = { kind: "lava", preset: "pahoehoe", seed: Math.round(alter) };
         // am Hang trägt die Zunge ihre Zehen selbst (der Leib des Hangs): kein Fleck als Scheibe am Schlot
         if (!(zg && strom.hang > 0)) {
+            // DIE HAUT DES ZEHS (C8 platz5): je 1,3 mm das Alter der Haut nach dem Gesetz des Entwurfs (gelaende-core `lavaHaut`:
+            // Platten `VULKAN.voronoi2`, Nachreißen `VULKAN.bruchGroesse`, Fuge aMitte), 0 m an der Stirn (+z) bis 0,64 m dahinter,
+            // daraus die Temperatur der Oberfläche (`VULKAN.oberflaechenTemp`, die Tafel `VULKAN.glutTabelle`) als `kalt` =
+            // 1/t0 − 1/T — die Glut zeichnet derselbe Schirm wie die Welt (`_lavaGlutNode`: Planck × CIE 1931 je Kanal), das Glas
+            // der frischen Haut ist das des Entwurfs (Sideromelan 0,034). Bis hier trug der Zeh den Stoff des Bodens, 1,4 m je Zelle.
+            const TH = window.THREE, TSL = TH.TSL, VK = K.VULKAN;
+            if (!TH.MeshStandardNodeMaterial || typeof wirt._lavaGlutNode !== "function")
+                throw new Error("boden lava: der Stoff des Zehs fehlt (MeshStandardNodeMaterial, _lavaGlutNode)");
+            const [HX, HZ, NX, NZ2] = [LB * RING, LAVA_ZEH_HALB * RING, 640, 1024];
+            const tafel = VK.glutTabelle(VK.werte()), t0K = K.LAVA.ausbruch, lgS = (VK.LUT_N - 1) / (VK.LUT_LG1 - VK.LUT_LG0);
+            const tK = (lg) => {
+                const u = Math.min(VK.LUT_N - 1.001, Math.max(0, (lg - VK.LUT_LG0) * lgS)), i = Math.floor(u);
+                return tafel[i * 4 + 3] + (tafel[i * 4 + 7] - tafel[i * 4 + 3]) * (u - i) + 273.15;
+            };
+            const kd = new Uint16Array(NX * NZ2 * 4), hf = TH.DataUtils.toHalfFloat;
+            for (let j = 0; j < NZ2; j++)
+                for (let i = 0; i < NX; i++) {
+                    const [x, z] = [(((i + 0.5) / NX) * 2 - 1) * HX, (((j + 0.5) / NZ2) * 2 - 1) * HZ];
+                    const h = K.lavaHaut(x, z, alter, Math.max(0, LAVA_ZEH_HALB - z));
+                    const k = (j * NX + i) * 4;
+                    [kd[k], kd[k + 1], kd[k + 3]] = [hf((1 / t0K - 1 / tK(Math.log10(h.alter))) * 1e4), hf(h.fuge), hf(1)];
+                }
+            const kTex = new TH.DataTexture(kd, NX, NZ2, TH.RGBAFormat, TH.HalfFloatType);
+            kTex.magFilter = kTex.minFilter = TH.LinearFilter;
+            kTex.needsUpdate = true;
+            const uvZ = TSL.positionWorld.xz.sub(TSL.vec2(ZEH[0] - HX, ZEH[1] - HZ)).div(TSL.vec2(2 * HX, 2 * HZ));
+            const zm = new TH.MeshStandardNodeMaterial({ roughness: 0.3, metalness: 0 });
+            zm.colorNode = TSL.vec3(0.034, 0.033, 0.036);
+            zm.emissiveNode = wirt._lavaGlutNode(TSL, TSL.texture(kTex, uvZ).x.mul(1e-4));
+            zm.userData.zehTex = kTex;
+            fleck.material = zm;
             STUDIO.szene.add(fleck);
             window.__g = fleck;
         } else fleck.geometry.dispose();

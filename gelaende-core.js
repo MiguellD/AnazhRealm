@@ -3795,6 +3795,8 @@
             riss: riss - 273.15,
             rissGlut,
             glut: glutAus(haut, t0),
+            // die Leuchtdichte der Haut als lineares sRGB in cd/m² (Planck × CIE 1931, `VULKAN.glut`, 0 bis zum Draper-Punkt 525 °C)
+            licht: VULKAN.glut(P, haut - 273.15),
             kruste,
             erstarrt: t >= fest,
             dampf: !!amWasser && haut > V.sieden,
@@ -3808,7 +3810,8 @@
     }
     // Höhe (m) im Zeh an (x, z) relativ zur Mitte, Ellipse mit Halbachsen a (Fluss) × b; d = Abstand zum Rand (ellipsennah), die Kuppe
     // ist das weiche Minimum aus Hulme(d) und Hulme(b): steile Stirn am Rand, flacher Rücken innen. → { h, nx, ny, nz } (Normale aus dem Gradienten)
-    function lavaLobus(x, z, a, b) {
+    // `alterS`/`sM` (C8 platz5): die Haut an (x, z) nach dem Gesetz des Entwurfs (`lavaHaut`), im Alter des Entwurfs (alter_zehe).
+    function lavaLobus(x, z, a, b, alterS = lavaP().alter_zehe, sM) {
         const H = hulmeHoehe(b);
         const hAn = (u, v) => {
             const r = Math.hypot(u / a, v / b);
@@ -3818,7 +3821,7 @@
         const e = 0.004, h = hAn(x, z);
         const gx = (hAn(x + e, z) - hAn(x - e, z)) / (2 * e), gz = (hAn(x, z + e) - hAn(x, z - e)) / (2 * e);
         const n = Math.hypot(gx, 1, gz);
-        return { h, nx: -gx / n, ny: 1 / n, nz: -gz / n };
+        return { h, nx: -gx / n, ny: 1 / n, nz: -gz / n, haut: lavaHaut(x, z, alterS, sM) };
     }
     // DER NERV DES LOBUS (O(1), still bis zum Bruch): der Zeh steht nie höher als die Fließgrenze trägt (h ≤ Hulme(b)) und nie unter dem Boden.
     function lavaLobusHaelt(h, b) {
@@ -3836,14 +3839,46 @@
         if (!(sM >= 0) || !Number.isFinite(sM)) return t;
         return Math.min(t, Math.max(0, t - q.aktivS) + sM / q.vHaut);
     }
-    // DIE FUGE DES GESPEISTEN ZEHS (C8 platz5, Hon et al. 1994: der Zeh von ≈ 1 m [zehM] wächst und dehnt seine Haut, die Fugen
-    // reißen fortwährend bis auf die Schmelze, erst der nächste Zeh lässt ihn stehen; Keszthelyi & Denlinger 1996: die Platte sinkt
-    // binnen Minuten unter den Draper-Punkt ≈ 475 °C): die Fuge ist max(0, s − zehM)/vHaut alt — im Zeh 0 s, sie trägt den Kern,
-    // die Platte daneben s/vHaut. → Alter der Fuge in s, nie über dem der Platte (`lavaHautAlter`).
+    // DIE FUGE DES ZEHS ist die Spreizungsmitte des Entwurfs (`VULKAN.build`, lobusBau: aMitte = max(0,15 s, a − 2,5·τ), τ =
+    // dehn_tau 40 s; Hon et al. 1994: die Fugen reißen, solange der Zeh sich bläht, bis auf die Schmelze): die Mitte der Fuge
+    // ist 2,5·τ jünger als ihre Platte (`lavaHautAlter`), nie unter 0,15 s. Bis hier trug der Kern eine eigene Fuge
+    // max(0, s − zehM)/vHaut neben dem Gesetz des Entwurfs. → Alter der Fuge in s, nie über dem der Platte.
     function lavaFugeAlter(alterS, sM, q = LAVA_ZEH) {
-        const t = Math.max(0, alterS);
-        if (!(sM >= 0) || !Number.isFinite(sM)) return t;
-        return Math.min(t, Math.max(0, t - q.aktivS) + Math.max(0, sM - q.zehM) / q.vHaut);
+        const platte = lavaHautAlter(alterS, sM, q);
+        return Math.min(platte, Math.max(0.15, platte - 2.5 * lavaP().dehn_tau));
+    }
+    // DIE HAUT DES ZEHS JE ORT (C8 platz5): das Gesetz der Haut des Entwurfs (`VULKAN.build`, lobusBau) in der Ebene des Zehs (x, z
+    // in m) — die Haut ist a alt (`lavaHautAlter`), sie dehnt sich e = dehnrate·4·τ·(1 − e^(−a/τ)) über der Stirn und reißt über der
+    // Bruchdehnung e0 (dehn_riss) in Platten L = κ·C(a) (Bai & Pollard 2000, Nature 403:753: Bruchabstand/Schichtdicke ≈ 5, die
+    // Zellen `VULKAN.voronoi2`); die Fuge klafft φ = (e − e0)/(1 + e) der Platte, ihre Mitte ist aMitte alt. Jede Platte riss zu
+    // ihrer Zeit (a·e^(0,5·(id − 0,5))); ob sie in zweiter Ordnung (L/2,2) nachreißt, sagt die Bruchverteilung (Turcotte 1986,
+    // JGR 91:1921: N(> r) ∝ r^−D, `VULKAN.bruchGroesse` — ein Bruchstück größer als √2,2 der kleinsten Ordnung reißt nach).
+    // → { alter (s, das Auge sieht es), platte (s), fuge (0 in der Mitte der Fuge … 1 auf der Platte) }
+    function lavaHaut(x, z, alterS, sM) {
+        const p = lavaP(), V = VULKAN;
+        const a = Math.max(0.3, lavaHautAlter(alterS, sM));
+        const tau = p.dehn_tau, e0 = p.dehn_riss, eMax = p.dehnrate * 4 * tau;
+        const e = eMax * (1 - Math.exp(-a / tau));
+        const Lk = Math.max(0.012, lavaPlatteM(a)); // die Form der Kruste (`lavaKrusteForm`): κ·C(a), dasselbe Netz je Ort
+        V.voronoi2(x / Lk, z / Lk, p.saat + 70);
+        const dB = V.V2.d * Lk, id = V.V2.id;
+        const platte = a * Math.exp(0.5 * (id - 0.5));
+        let alter = platte, fuge = 1;
+        if (e > e0) {
+            const phi = (e - e0) / (1 + e);
+            const halb = ((phi * Lk) / 4) * (0.25 + 1.5 * V.rausch3((x * 2.5) / Lk, 0, (z * 2.5) / Lk, p.saat + 63));
+            if (V.bruchGroesse(p, V.hash3(id * 1e7, 5, 0, p.saat), 1, 2.2) > Math.sqrt(2.2)) {
+                V.voronoi2((x * 2.2) / Lk, (z * 2.2) / Lk, p.saat + 90);
+                const dB2 = (V.V2.d * Lk) / 2.2, halb2 = halb * 0.35;
+                if (dB2 < halb2) alter = Math.min(alter, Math.max(a - 2.5 * tau, platte * (0.3 + 0.7 * (dB2 / halb2))));
+            }
+            if (dB < halb) {
+                const tOff = -tau * Math.log(Math.max(1e-6, 1 - e0 / eMax)), aMitte = Math.max(0.15, a - 2.5 * tau);
+                alter = Math.min(alter, aMitte + (dB / halb) * Math.max(0.2, a - tOff - aMitte));
+                fuge = dB / halb;
+            }
+        }
+        return { alter, platte, fuge };
     }
     // DER NERV DER FUGE (O(1), still bis zum Bruch): 0 ≤ Fuge ≤ Platte — eine Fuge älter als ihre Platte riss nie
     function lavaFugeHaelt(fuge, platte) {
@@ -4246,8 +4281,17 @@
         if (lavaHautAlter(1500, 40) !== 1500 || lavaHautAlter(1500, Infinity) !== 1500) f.push("das Innere trägt nicht das Alter des Gusses"); // prettier-ignore
         if (Math.abs(lavaHautAlter(9000, 0) - 1800) > 1e-6) f.push("die erstarrte Front altert nicht ab ihrem Ende");
         if (lavaHautAlterHaelt(lavaHautAlter(1500, 0.5), 1500) !== null) f.push("der Haut-Nerv feuert ohne Bruch");
-        // die Fuge im gespeisten Zeh trägt den Kern (0 s), 1,5 m hinter der Front 25 s, nie älter als die Platte
-        if (lavaFugeAlter(1500, 0.5) !== 0 || Math.abs(lavaFugeAlter(1500, 1.5) - 25) > 1e-6) f.push("die Fuge des Zehs trägt " + lavaFugeAlter(1500, 0.5) + " / " + lavaFugeAlter(1500, 1.5) + " s statt 0 / 25"); // prettier-ignore
+        // die Mitte der Fuge ist 2,5·τ jünger als die Platte (Entwurf aMitte): 0,5 m hinter der Front 0,15 s, 10 m dahinter 400 s
+        if (lavaFugeAlter(1500, 0.5) !== 0.15 || Math.abs(lavaFugeAlter(1500, 10) - 400) > 1e-6) f.push("die Fuge des Zehs trägt " + lavaFugeAlter(1500, 0.5) + " / " + lavaFugeAlter(1500, 10) + " s statt 0,15 / 400"); // prettier-ignore
+        // die Haut im Alter des Entwurfs (32 s): ein Teil klafft als Fuge, deren Mitte unter 1 s alt ist, keine Stelle älter als ihre Platte
+        let hautF = 0, hautMin = Infinity, hautAlt = 0;
+        for (let i = 0; i < 400; i++) {
+            const hz = lavaHaut((i % 20) * 0.015, Math.floor(i / 20) * 0.015, 32);
+            hautF += hz.fuge < 1 ? 1 / 400 : 0;
+            hautMin = Math.min(hautMin, hz.alter);
+            hautAlt += hz.alter > hz.platte + 1e-9 ? 1 : 0;
+        }
+        if (!(hautF > 0.05 && hautF < 0.8 && hautMin < 1 && hautAlt === 0)) f.push("die Haut des Zehs bei 32 s: Fuge " + (hautF * 100).toFixed(0) + " % (Soll 5–80), jüngste " + hautMin.toFixed(2) + " s (Soll < 1), " + hautAlt + " Stellen älter als ihre Platte"); // prettier-ignore
         if (lavaFugeHaelt(lavaFugeAlter(1500, 1.5), lavaHautAlter(1500, 1.5)) !== null || !lavaFugeHaelt(lavaHautAlter(1500, 1.5), lavaFugeAlter(1500, 1.5))) f.push("der Fugen-Nerv feuert ohne Bruch oder schweigt, wenn die Fuge älter ist als die Platte"); // prettier-ignore
         if (!lavaHautAlterHaelt(1600, 1500)) f.push("der Haut-Nerv schweigt bei einer Haut älter als ihr Guss");
         const lb = lavaLobus(0, 0, 0.505, 0.37), lr = lavaLobus(0.5, 0, 0.505, 0.37), ls = lavaLobus(0.45, 0, 0.505, 0.37);
@@ -18887,6 +18931,7 @@
         lavaHautAlter: lavaHautAlter,
         lavaHautAlterHaelt: lavaHautAlterHaelt,
         lavaFugeAlter: lavaFugeAlter,
+        lavaHaut: lavaHaut,
         lavaFugeHaelt: lavaFugeHaelt,
         lavaGlutEnde: lavaGlutEnde,
         lavaGegenHon: lavaGegenHon,
