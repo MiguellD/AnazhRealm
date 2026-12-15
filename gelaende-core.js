@@ -3092,6 +3092,14 @@
     function fernRingBahnenVon(kerne) {
         return Math.max(3, Math.min(8, Math.floor((kerne | 0) / 2)));
     }
+    // DIE BAHNEN DES BODENS (A16b, 15.12.): so viele Fäden bauen Kacheln zugleich, wie das Gerät Kerne trägt, zwei bleiben dem Spiel
+    // (Haupt-Faden und Bild) — nie unter 1 (der Voxel-Faden), nie über `deckel` (der Speicher je Faden mit geladenem Kern, gemessen
+    // an der OMEN). Ein Faden baut eine Kachel in ≈ 0,5 s (OMEN 15.12.: 1,9 Kacheln je Sekunde auf EINEM Faden); Amdahl 1967: der
+    // Gewinn ist die Zahl der Bahnen, solange der Haupt-Faden den Einbau trägt.
+    function bodenBahnenVon(kerne, deckel) {
+        const d = Number.isFinite(deckel) && deckel >= 1 ? Math.floor(deckel) : 1;
+        return Math.max(1, Math.min(d, (kerne | 0) - 2));
+    }
     // DER NERV „DIE MASCHE IST ZU TEUER“ (die Ratsche des Gitters): nach Crow 1984 kostet ein Kasten 4 Zugriffe — zieht ein Ring
     // mehr neue Proben je gefärbten Punkt als das Band (Werte, die die Uhr der Scheibe ohnehin zählt), teilt das Gitter nicht (eine Stufe
     // springt, das Gedächtnis leert sich je Scheibe). O(1), still unter 256 Punkten (der Rand eines kleinen Auftrags).
@@ -3125,6 +3133,8 @@
         if (b.ix0 === a.ix0) for (let k = 0; k < a.nx; k++) if (Math.abs(b.wx[k] - wa[k]) > 1e-3) f.push("das Gewicht springt im Ort");
         if (fernRingBahnenVon(16) !== 8 || fernRingBahnenVon(8) !== 4 || fernRingBahnenVon(2) !== 3 || fernRingBahnenVon(NaN) !== 3)
             f.push("die Bahnen folgen den Kernen nicht (16 → 8, 8 → 4, 2 → 3)");
+        if (bodenBahnenVon(12, 6) !== 6 || bodenBahnenVon(6, 6) !== 4 || bodenBahnenVon(2, 6) !== 1 || bodenBahnenVon(NaN, 6) !== 1)
+            f.push("die Bahnen des Bodens folgen den Kernen nicht (12 → 6, 6 → 4, 2 → 1)");
         if (!fernMascheZuTeuer(9 * 1000, 1000)) f.push("der Nerv schweigt bei 9 Proben je Punkt");
         if (!fernMascheZuTeuer(37004, 10356)) f.push("der Nerv schweigt beim Gitter der halben Seite (3,57 Proben je Punkt)");
         if (fernMascheZuTeuer(1400, 1000)) f.push("der Nerv feuert bei 1,4 Proben je Punkt");
@@ -18456,6 +18466,7 @@
         schneeStandSelbsttest: schneeStandSelbsttest,
         fernMaschenGitter: fernMaschenGitter,
         fernRingBahnenVon: fernRingBahnenVon,
+        bodenBahnenVon: bodenBahnenVon,
         fernMascheZuTeuer: fernMascheZuTeuer,
         fernMaschenSelbsttest: fernMaschenSelbsttest,
         unterDeckeGesetz: unterDeckeGesetz,
