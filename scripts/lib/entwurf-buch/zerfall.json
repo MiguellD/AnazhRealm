@@ -8,29 +8,29 @@
         "zeit": "2026-12-14"
     },
     "lauf": {
-        "schluessel": "4760b2af07c784c9",
+        "schluessel": "02e75e283bc40d95",
         "saat": 7,
-        "welt": "711c3884ad",
-        "zeit": "2026-12-14T14:23:53.899Z",
-        "s": 240.9,
+        "welt": "1dcd78b31d",
+        "zeit": "2026-12-15T06:46:31.999Z",
+        "s": 26.2,
         "stationen": [
             {
                 "name": "STUDIO",
                 "traegt": false,
                 "zahl": "",
-                "grund": "FEHLER ENTWURF zerfall neben, die Seite zeigt „wolf kreatur wolf“ — ihre Brücke trägt kein Wort mit „zerfall“: kein Abgleich, keine Zahl — scripts/lib/werkbank-studio-halter.cjs:850"
+                "grund": "studio: an der Tür :4471 hält der Baum AnazhRealm-pm-platz8 sein Studio tetrapoda (Halter 31432) — nimm eine freie Tür (`--tuer 4470…4489`, `studio` nennt die besetzten) — scripts/lib/werkbank-studio-halter.cjs:853"
             },
             {
                 "name": "GESETZT",
                 "traegt": true,
-                "zahl": "Saat 7 · 9158 Dreiecke in 6 Gittern · Gestalt 123755 · 16.63 m vor dem Auge bei 12.09 11.29 · Fleck 11 m vor, -12 m zur Seite auf Erde (Erde 55 %, Pflaster+Fahrbahn 0 %) im Licht 100 % der Sonne 33° hoch zur Stunde 16 (--stunde, das Foto nennt 8 (die Sonne der Seite des Entwurfs 29° hoch — die Welt 28.6° um 8.00 Uhr); 3 von 150 Flecken geprüft gegen 178 Schattenwerfer, 509 ms) · gedreht -140° auf das Azimut 7.6° des Fotos · L 0.35 m aus dem Kern · Nähe 15 px · 10 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 15 px → Gestalt 123755 (1×) · 187.0 s",
+                "zahl": "Saat 7 · 25970 Dreiecke in 6 Gittern · Gestalt 360766 · 2.89 m vor dem Auge bei 2 7 · kein Fleck las sich (Protocol error (Runtime.callFunctionOn): Execution was terminated) — der Fleck des Worts · L 0.35 m aus dem Kern · Nähe 85 px · 10 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 85 px → Gestalt 360766 (1×) · 3.4 s",
                 "grund": ""
             },
             {
                 "name": "WELT",
                 "traegt": false,
                 "zahl": "",
-                "grund": "die freie Kamera legte das Bild mit Werk nicht: --geraet LAPTOP-4BN3RL0L: die Tür an LAPTOP-4BN3RL0L: /bild: socket hang up nach 13585 ms (Verbindung neu) — die Werkbank :4851 schloss sie — /bild riss (ECONNRESET), während die Tür sich an 12296 übergibt (Übergeber 16368) — ein Akt geht nie zweimal, lies den Stand — scripts/lib/werkbank-starte.cjs:3819"
+                "grund": "die Farbe des Werks in der Welt liegt ΔE00 8,2 neben dem Foto, das Studio bei ?, das Band bei ? (Mahy 1994, 2 × JND 2.3) — Licht und Grund des Flecks: kein Fleck las sich (Protocol error (Runtime.callFunctionOn): Execution was terminated) — der Fleck des Worts"
             }
         ]
     }

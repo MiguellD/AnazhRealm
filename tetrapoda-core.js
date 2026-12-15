@@ -9684,11 +9684,12 @@
         function merkmal(u, phi, d, q) {
           MK.ein = 0; MK.stoff = 0; MK.kahl = false;
           const sL = d.L / 0.35, r = 0.5 * (q.wid + q.top);
-          // das gebrochene Auge: die Lidspalte des Rehs ≈ 2,3 cm lang (Augapfel ≈ 2,5 cm), im Tod halb geschlossen und flach
-          // eingesunken — ein tiefer Krater mit Wulst las sich im Studio als Loch mit hellem Rand
-          const du = (u - 0.872) * d.L / (0.0055 * sL), dp = (phi - 1.0) * r / (0.0028 * sL);
+          // das gebrochene Auge: im Tod erschlafft der Lidheber, das Lid bleibt OFFEN (die Probe des Jägers: ein offenes, starres
+          // Auge ohne Lidschlag heißt tot) — die Lidspalte des Rehs ≈ 2,9 × 1,8 cm über dem Augapfel ≈ 2,5 cm, gewölbt, dunkel,
+          // feucht, gesäumt vom schwarzen Lidrand; vorher halb geschlossen und eingesunken: im Bild kein Auge
+          const du = (u - 0.872) * d.L / (0.0055 * sL), dp = (phi - 1.0) * r / (0.0034 * sL);
           const e2 = du * du + dp * dp;
-          if (e2 < 9) { MK.ein += -0.0011 * sL * Math.exp(-1.6 * e2) + 0.0004 * sL * Math.exp(-(((Math.sqrt(e2) - 1.15) / 0.38) ** 2)); if (e2 < 0.55) MK.stoff = 4; if (e2 < 1.2) MK.kahl = true; }
+          if (e2 < 9) { MK.ein += 0.0005 * sL * Math.exp(-1.2 * e2) + 0.0003 * sL * Math.exp(-(((Math.sqrt(e2) - 1.05) / 0.3) ** 2)); if (e2 < 0.8) MK.stoff = 4; else if (e2 < 1.35) MK.stoff = 1; if (e2 < 1.35) MK.kahl = true; }
           // die Maulspalte der Wiederkäuer endet im vorderen Drittel des Kopfs (Mundwinkel über dem ersten Prämolaren, ≈ 0,37
           // der Kopflänge hinter der Nase; Habermehl 1985) — über die ganze Länge vom Auge bis zur Nase las sie sich als Schnabel;
           // die Lippen liegen im Tod aufeinander: eine dunkle Linie, kaum vertieft (eine tiefe Rinne warf eine helle Kante wie Zähne)
@@ -9774,6 +9775,22 @@
             rad.push(r);
           }
           return { name: b.name, pkt, rad, seite: b.seite };
+        }
+        // Melanin, linear: Eumelanin dunkelbraun (Albedo ≈ 0,02) ↔ Phäomelanin gelblich-weiß (≈ 0,5) entlang des Tons 0 … 1
+        function melanin(t) {
+          const a = glatt(0, 0.45, t), b = glatt(0.42, 0.95, t);
+          return [0, 1, 2].map((k) => mischen(mischen([0.024, 0.018, 0.014][k], [0.15, 0.115, 0.082][k], a), [0.56, 0.49, 0.39][k], b));
+        }
+        // das Kleid am Strahl: das Fell des Lebenden (fa), im Jugendkleid (streifen) das Melanin des Tons statt eines Faktors darauf
+        function kleid(fa, tn, streifen) { const mel = melanin(tn); return [0, 1, 2].map((k) => mischen(fa[k], mel[k], streifen)); }
+        // DER NERV DES KLEIDS (Briedermann 1990: gelblich-weiße Streifen auf Dunkelbraun): hell : dunkel der Leuchtdichte zwischen
+        // Streifen-Mitte (Ton 0,78) und Zwischenraum (0,1) ≥ 6 — Melanin-Albedo 0,02 ↔ 0,5 trägt ≈ 12,8, ein Faktor auf dem Alttier-Fell
+        // höchstens (0,45 + 1,1 · 0,78) / 0,56 ≈ 2,3; ein Grund bei Bruch, sonst null (f: die Kleid-Funktion, die Mutante tauscht sie)
+        function kleidHaelt(streifen, f) {
+          if (!(streifen > 0.5)) return null;
+          const fa = [0.27, 0.2, 0.15], lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], k = f || kleid;
+          const r = lum(k(fa, 0.78, 1)) / lum(k(fa, 0.1, 1)); // das volle Kleid; das Verblassen ab Woche 10 ist die Mischung, nicht der Bruch
+          return r >= 6 ? null : 'Jugendkleid hell : dunkel ' + r.toFixed(1) + ' < 6 — die Streifen nur Schatten auf dem Fell des Alttiers';
         }
         // Fellmuster: Eumelanin-Streifen längs des Rumpfes (Frischling), Bauch hell, Kopf meliert. ton 0 dunkel … 1 hell
         function fellTon(u, v, region, d, w) {
@@ -9880,8 +9897,11 @@
             const ventral = phi <= Math.PI ? 1 : -1, wk = 0.35 * Math.sin(phi) ** 2;
             const F = norm([tu[0] + tv[0] * ventral * wk, tu[1] + tv[1] * ventral * wk, tu[2] + tv[2] * ventral * wk]);
             // das Fell des lebenden Tiers am selben Strahl (fellAm), Haar-Wolke ±7 %, die Streifen des Frischlings als Melanin darüber
-            const tn = fellTon(uu, v, uu > 0.72 ? 1 : 0, d, w), fa = fellAm(d.profil, uu, phi, _F), hb = (1 + 0.14 * w) * mischen(1, 0.45 + 1.1 * tn, d.streifen);
-            punkt(m, P, R, tn, st, F, o.kahl ? 0 : hautLang(uu, st), uu, v, [fa[0] * hb, fa[1] * hb, fa[2] * hb]);
+            const tn = fellTon(uu, v, uu > 0.72 ? 1 : 0, d, w), fa = fellAm(d.profil, uu, phi, _F), hb = 1 + 0.14 * w;
+            // das Jugendkleid IST das Fell des lebenden Frischlings (Briedermann 1990: gelblich-weiße Längsstreifen auf Dunkelbraun bis zur
+            // 12.–16. Woche): kein Faktor auf dem Rotbraun des Alttiers — der trug die Streifen als Schatten auf Orange (ΔE00 8,2 zum Foto)
+            const kl = kleid(fa, tn, d.streifen);
+            punkt(m, P, R, tn, st, F, o.kahl ? 0 : hautLang(uu, st), uu, v, [kl[0] * hb, kl[1] * hb, kl[2] * hb]);
           });
           const ringEnde = m.p.length / 3 - nB;
           const leibEnde = m.i.length;
@@ -9918,8 +9938,9 @@
             const FLa = d.profil.fellLauf, kn = d.knochenRumpf * 0.7;
             rohr(m, b.pkt, b.rad, nL, nR, (a) => {
               const w = fbm3(a * 5, b.seite, 2, d.saat, 2), g = glatt(0, 0.45, a), hb = 1 + 0.14 * w, kk = kn * (0.6 + 0.4 * a), fa = [0, 0, 0];
-              for (let c = 0; c < 3; c++) fa[c] = mischen(mischen(FLa.oben[c], FLa.unten[c], g) * hb, KNOCHEN[c], kk);
-              return { ton: fellTon(0.5, 0.5, 2, d, w), stoff: 0, lang: d.haarLang * 0.45 * (1 - glatt(0.92, 1, a)) * (1 - kk), u: -1, fa };
+              const tl = fellTon(0.5, 0.5, 2, d, w), ml = kleid([0, 1, 2].map((c) => mischen(FLa.oben[c], FLa.unten[c], g)), tl, d.streifen);
+              for (let c = 0; c < 3; c++) fa[c] = mischen(ml[c] * hb, KNOCHEN[c], kk);
+              return { ton: tl, stoff: 0, lang: d.haarLang * 0.45 * (1 - glatt(0.92, 1, a)) * (1 - kk), u: -1, fa };
             }, 0.85);
             const P = b.pkt, e = P[P.length - 1], e0 = P[P.length - 2];
             const T = norm([e[0] - e0[0], e[1] - e0[1], e[2] - e0[2]]);
@@ -10449,6 +10470,11 @@
           pruef('Leibvolumen = 0.88·m/ρ (ρ 1050 kg/m³, Rumpf ohne Beine)', `${(Vs * 1e3).toFixed(2)} l ±12 %`, `${(V * 1e3).toFixed(2)} l`, d.blaeh > 0.02 || Math.abs(V / Vs - 1) < 0.12);
           const leibGrund = leibHaelt(gattungLeib(p.gattung));
           pruef('Leib der Gattung = lebendes Tier (Umriss-IoU, liegend)', '≥ 0,8', leibGrund || 'hält', !leibGrund);
+          const kleidGrund = kleidHaelt(d.streifen);
+          pruef('Jugendkleid: Melanin-Streifen hell : dunkel (Briedermann 1990)', '≥ 6', kleidGrund || 'hält', !kleidGrund);
+          // Mutante „Streifen als Faktor“ (der Bruch vor diesem Kopf): die Streifen als Faktor auf dem Fell des Alttiers — der Nerv MUSS feuern
+          const kleidMutante = kleidHaelt(1, (fa, tn) => fa.map((c) => c * (0.45 + 1.1 * tn)));
+          pruef('Nerv des Kleids feuert an der Mutante „Streifen als Faktor“', 'Grund', kleidMutante || 'still', !!kleidMutante);
           const L100 = derive({ ...p, gattung: 'wildschwein', masse: 100 }).L;
           pruef('Allometrie: Kopf-Rumpf-Länge Keiler 100 kg', '0.9–1.8 m (Briedermann 1990)', `${L100.toFixed(2)} m`, L100 >= 0.9 && L100 <= 1.8);
           pruef('Henssge: Kern hat Umgebungstemperatur erreicht', `|T_kern − T| < 0.5 °C nach ${p.stunden} h`, `${(d.kernTemp - p.temperatur).toFixed(2)} °C`, p.stunden < 20 || Math.abs(d.kernTemp - p.temperatur) < 0.5);
@@ -10516,7 +10542,16 @@
               s.lessThan(4.5).select(vec3(0.018, 0.014, 0.012), s.lessThan(5.5).select(vec3(0.03, 0.024, 0.022), haut))))));
             // die Rauheit ebenso nur an der eigenen Ecke: der Saum zwischen Fell und Maulspalte lief durch das spiegelnde Auge (0,12) und
             // warf den Himmel als hellen Streifen mit Zähnen; im Tod trocknen Nase und Lippe, die Hornhaut trübt binnen Stunden (≈ 2 h offen)
-            m.roughnessNode = s.lessThan(0.5).select(float(0.62), s.sub(4).abs().lessThan(0.1).select(float(0.35), float(0.58)));
+            m.roughnessNode = s.lessThan(0.5).select(float(0.92), s.sub(4).abs().lessThan(0.1).select(float(0.35), float(0.58)));
+            // Fell ist kein Lack: der Schaft streut fast alles diffus, die Spiegelung R trägt wenige Prozent (Marschner et al. 2003),
+            // das Haarkleid unter flachem Licht ein Samt-Glanz (Estevez & Kulla 2017, sheen roughness ≈ 0,5) — vorher glänzte die Haut
+            // mit der vollen Spiegelung F0 0,04 wie Kunststoff; der Strich (Haarlänge ≈ 12 mm längs u, ≈ 3 mm quer) bricht die glatte Fläche
+            const fell = s.lessThan(0.5).select(float(1), float(0));
+            const strich = mx_noise_float(vec3(luv.x.mul(45.0), luv.y.mul(330.0), 0.7)).mul(0.16).add(mx_noise_float(vec3(luv.x.mul(9.0), luv.y.mul(60.0), 2.1)).mul(0.08));
+            m.colorNode = mix(m.colorNode, m.colorNode.mul(float(1).add(strich)), fell);
+            m.specularIntensityNode = mix(float(1), float(0.25), fell);
+            m.sheenNode = haut.mul(fell).mul(0.9);
+            m.sheenRoughnessNode = float(0.5);
             m.aoNode = ao;
             // Maske statt select: ein Fn-Ergebnis im select-Zweig färbte die ganze Haut schwarz
             const knorpel = smoothstep(2.95, 3.0, s).mul(oneMinus(smoothstep(3.0, 3.05, s))).add(smoothstep(5.5, 5.6, s));
@@ -10530,8 +10565,11 @@
             const v = uv().y;
             m.colorNode = verwesung(farbe.mul(mix(float(0.85), float(1.25), smoothstep(0.45, 1.0, v))), vec2(0.4, 0.3));
             // pigmentiertes Fell glänzt matt: der Glanzlappen R trägt wenige Prozent (Marschner et al. 2003), sonst leuchtet jeder Schaft weiß
-            m.roughness = 0.72; m.anisotropy = 0.5; m.metalness = 0.0; m.specularIntensity = 0.3;
-            m.aoNode = mix(float(0.22), float(1.0), pow(v, 0.55));
+            m.roughness = 0.72; m.anisotropy = 0.5; m.metalness = 0.0; m.specularIntensity = 0.25;
+            // derselbe Samt wie die Haut darunter (Estevez & Kulla 2017): ohne ihn stand jeder Schaft dunkler als die Haut — ein Punkt
+            m.sheenNode = farbe.mul(0.9); m.sheenRoughness = 0.5;
+            // die Wurzel liegt in der Haut gleicher Farbe: Verdeckung 0,6 statt 0,22 — sonst steht jeder Schaft als dunkler Punkt auf der Haut
+            m.aoNode = mix(float(0.6), float(1.0), pow(v, 0.55));
             return m;
           }
           // Gesetz: Humus — Albedo aus Huminstoffen, Mineralkörner, Feuchte; die Zersetzungsinsel dunkelt und glänzt
