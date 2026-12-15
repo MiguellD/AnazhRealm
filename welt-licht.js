@@ -1757,7 +1757,10 @@ var __weltLicht = (function () {
         // ~5 m/s ÷ Fallgeschwindigkeit der Tropfen 4–9 m/s, Gunn & Kinzer 1949): der Vorhang neigt sich in Windrichtung.
         // `reichweite`: der Anteil der Höhe der Basis, den der Regen je Einheit seiner Stärke fällt, bevor er verdunstet — ab
         // 1 ÷ `reichweite` erreicht er den Boden, am Rand der Front hängt er als Virga
-        regen: Object.freeze({ proben: 3, schraeg: 0.8, reichweite: 1.6 }),
+        // `stueckM`: die Länge eines Stücks des Vorhangs (`vorhangStuecke`) — die halbe kürzeste Welle der Front (phyto-wetter
+        // `WIND_FELD.front.wellen` 2 500 m; Nyquist), unter der halben Zelle des Schauers (JDR 8(1):57, 179 Gewitter um Tokio: ein
+        // Drittel der Zellen unter 3,5 km, Mittel 5,5 km). Bis hier drei Stücke bis 11 km lang, je an EINEM Punkt gelesen (A156)
+        regen: Object.freeze({ stueckM: 1250, schraeg: 0.8, reichweite: 1.6 }),
     });
     // DIE LUFT ZWISCHEN DEM AUGE UND DER HÖHE `y` (m über ihm), senkrecht gezählt — je Kanal die optische Tiefe der EINEN Luft
     // (foundry-core `ATMO_GESETZ`): Rayleigh (`rayleighTiefe` mit `rayleighH`, das Blau streut fünfmal das Rot) und der Dunst der
@@ -1779,13 +1782,16 @@ var __weltLicht = (function () {
         const d = T.float(1).sub(T.exp(y.div(-L.skalenHoeheM))).mul(bD * L.skalenHoeheM);
         return T.vec3(...G.rayleighTiefe).mul(T.float(1).sub(T.exp(y.div(-G.rayleighH)))).add(d);
     }
-    // DIE STÜCKE DES VORHANGS (ferne2 8.12.): `n` Stücke des Wegs vom Auge bis zur Sichtweite `V` in FESTER Entfernung, nah fein, fern
-    // grob (Grenzen V·(k/n)², bei 20 km und drei Stücken 0 · 2,2 · 8,9 · 20 km) — der Ort eines Stücks hängt nur am Azimut des Blicks,
-    // nie an seiner Höhe: der Rand einer Front wird ein lotrechter Rand des Vorhangs (die Regenwand), nie ein Streifen fester Höhe.
-    // Koschmieder 1924: jenseits von V = 3,912/σ trägt die Luft weniger als 2 % des Kontrasts — dort endet der Vorhang
+    // DIE STÜCKE DES VORHANGS (ferne2 8.12.): `n` GLEICH LANGE Stücke des Wegs vom Auge bis zur Sichtweite `V` in FESTER Entfernung —
+    // der Ort eines Stücks hängt nur am Azimut des Blicks, nie an seiner Höhe: der Rand einer Front wird ein lotrechter Rand des
+    // Vorhangs (die Regenwand), nie ein Streifen fester Höhe. Jedes Stück liest die Front in seiner Mitte, also tastet es sie im Abstand
+    // seiner Länge ab — die Front gilt nur, wo das Stück kürzer ist als ihre halbe kürzeste Welle (Nyquist; `WOLKEN_SCHICHT.regen.stueckM`).
+    // Bis A156 nah fein, fern grob (V·(k/n)², 0 · 2,2 · 8,9 · 20 km): das ferne Stück trug den Regen EINES Punkts über 11 km, die Zellen
+    // der Front (~1,3 km je 5° bei 14 km) wurden lotrechte Wände und jedes Stück ein waagerechter Balken. Koschmieder 1924: jenseits
+    // von V = 3,912/σ trägt die Luft weniger als 2 % des Kontrasts — dort endet der Vorhang
     function vorhangStuecke(V, n) {
         if (!(V > 0) || !(n >= 1)) throw new Error(`vorhangStuecke: Sichtweite ${V} m und ${n} Stücke`);
-        return Array.from({ length: n }, (_, k) => [V * (k / n) ** 2, V * ((k + 1) / n) ** 2]);
+        return Array.from({ length: n }, (_, k) => [(V * k) / n, (V * (k + 1)) / n]);
     }
     // DER NERV DER LUFT (ferne2 8.12., die Ratsche der Luftperspektive): wo die Welt die Dichte β ihrer Luft und ihr Spektrum SETZT
     // (Stamm `_dayNightApplyLuft`), hält die Luft zwei Gesetze — sie ist nie klarer als die reine Luft (β ≥ β Rayleigh, Bucholtz
@@ -1809,8 +1815,10 @@ var __weltLicht = (function () {
         if (luftHaelt(L.betaRayleigh / 10, [0.74, 1, 1.4]) === null) f.push("Luft klarer als Rayleigh still");
         if (luftHaelt(klar, [1.4, 1, 0.74]) === null) f.push("rote Ferne still");
         if (luftHaelt(NaN, [0.74, 1, 1.4]) === null) f.push("β NaN still");
-        const S = vorhangStuecke(L.sichtKlarM, 3);
-        if (S[0][0] !== 0 || S[2][1] !== L.sichtKlarM || S.some((s, i) => i && s[0] !== S[i - 1][1])) f.push("Stücke mit Lücke");
+        const lang = WOLKEN_SCHICHT.regen.stueckM;
+        const S = vorhangStuecke(L.sichtKlarM, Math.ceil(L.sichtKlarM / lang));
+        if (S[0][0] !== 0 || S[S.length - 1][1] !== L.sichtKlarM || S.some((s, i) => i && s[0] !== S[i - 1][1])) f.push("Stücke mit Lücke");
+        if (S.some(([a, b]) => b - a > lang)) f.push(`ein Stück länger als ${lang} m tastet die Front unter ihrer halben Welle`);
         return f;
     }
     // DER GLANZ, DER SPIEGELT (material.K4): ganz bis zur Rauheit [0], nicht mehr ab [1] — dieselbe Kurve wiegt den Spiegel-Pass der
@@ -2121,7 +2129,7 @@ var __weltLicht = (function () {
                 const fern = sicht.toVar();
                 const farbe = vec3(0).toVar();
                 const durchR = float(1).toVar();
-                for (const [d0, d1] of vorhangStuecke(Lf.sichtKlarM, R.proben)) {
+                for (const [d0, d1] of vorhangStuecke(Lf.sichtKlarM, Math.ceil(Lf.sichtKlarM / R.stueckM))) {
                     const dm = (d0 + d1) / 2;
                     const ym = TSL.min(steig.mul(dm), hW);
                     const ort = H.auge.xz.add(vDir.xz.mul(dm));
