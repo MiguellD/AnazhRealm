@@ -1113,7 +1113,7 @@ class AnazhRealm_vegetation_baum {
         if (!ov) M.set(k, (ov = Object.freeze({ alter: st })));
         return ov;
     }
-    _waldDartSetzen(d, alter) {
+    _waldDartSetzen(d, alter, vor = null) {
         const worldSeed = AnazhRealm._saatJe(this);
         const regionSeed = `${worldSeed}|${d.sp}|${Math.floor(d.x / 256)},${Math.floor(d.z / 256)}`;
         const variantIndex =
@@ -1134,11 +1134,40 @@ class AnazhRealm_vegetation_baum {
                 d.alter < 1 ? { _schicht: d.alter } : null, // die Schicht am Eintrag (`entry._schicht`): die Leser des Unterstands
                 ((ov) => (ov ? { studioOv: ov } : null))(this._waldPraegung(d, alter)),
                 // der Baum im Brand: sein Ton je Instanz (`_baumGestalt`), am Schlüssel seiner Art
-                d.brandTon ? { tintH: d.brandTon[0], tintS: d.brandTon[1], tintV: d.brandTon[2] } : null
+                d.brandTon ? { tintH: d.brandTon[0], tintS: d.brandTon[1], tintV: d.brandTon[2] } : null,
+                vor ? { _vorgaenger: vor } : null // der stehende Baum, den er ablöst (`_baumAbloesen`)
             )
         );
         if (this._scatterRegisterCell) this._scatterRegisterCell(d.x, d.z, "tree", d.sp, variantIndex);
         if (this._scatterIncrementCounter) this._scatterIncrementCounter("tree");
+    }
+
+    // DIE ABLÖSUNG DES BAUMS (Satz 8: nach dem Sprung der Uhr steht die Welt im ersten Bild wie kalt geladen — nie „ohne Bild“): der
+    // Baum, den `_waldNachwuchs` in einem neuen Alter setzt, löst den stehenden erst ab, wenn er selbst einen Leib hat
+    // (`_archIsRendered`) oder der alte keinen trug; fällt der neue vorher (der Plan nahm ihn), fällt der alte mit ihm. Je Takt
+    // der Culling (1 Hz) und nur, solange eine Ablösung offen ist. DER NERV (phyto-wald SUKZESSION.leibHaelt): ein alter Baum mit
+    // Leib, der fiel, ohne dass ein neuer mit Leib an seiner Stelle stand, ist ein Loch im Bild.
+    _baumAbloesen() {
+        const A = this._abloesung;
+        if (!A || !A.length) return;
+        const L = new Set(this.state.architectures);
+        let [ohne, k] = [0, 0];
+        for (const x of A) {
+            const neuDa = !!x.neu && L.has(x.neu);
+            const vorLeib = L.has(x.vor) && this._archIsRendered(x.vor);
+            if (neuDa && vorLeib && !this._archIsRendered(x.neu)) {
+                A[k++] = x;
+                continue;
+            }
+            // (ein Nachfolger, der selbst abgelöst wurde, reichte seinen Platz weiter — kein Loch)
+            if (vorLeib && !(neuDa && this._archIsRendered(x.neu)) && !(x.neu && x.neu._abgeloest)) ohne++;
+            this.removeArchitecture(x.vor, { still: true });
+        }
+        const n = A.length;
+        A.length = k;
+        const SK = globalThis.__phytoCore.SUKZESSION;
+        const b = typeof SK.leibHaelt === "function" ? SK.leibHaelt(ohne, n) : null;
+        if (b) this._bruchMelden(`${b} · Täter stamm/vegetation-baum.js _baumAbloesen`);
     }
 
     // DER SAUM RÄUMT (w20-wald-kosten): kam oder ging der Rand eines Orts `r` [x, z, rand] (`_erdbauWirkt`), folgt der gepflanzte
@@ -1209,7 +1238,7 @@ class AnazhRealm_vegetation_baum {
         const Q = st.pendingVegSpawns || [];
         const nah = this._blockerUmPlatz((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0) / 2 + 1, []);
         const steht = [
-            ...nah.filter((e) => e && e._lodSpecies && imKasten(e.position)),
+            ...nah.filter((e) => e && e._lodSpecies && !e._abgeloest && imKasten(e.position)),
             ...Q.filter((q) => q.opts && q.opts._lodSpecies && imKasten(q.position)),
         ];
         // je Dart-Ort binnen 5 cm: das Raster der Bäume in 10 cm (die Nachbar-Felder tragen die Kante), nie je Dart alle
@@ -1250,9 +1279,15 @@ class AnazhRealm_vegetation_baum {
                     const ist = e ? ((ov && ov.alter) || 1) + "|" + ton(e.opts ? e.opts.tintH : e.tintH) : "";
                     if (ist === (g ? ((soll && soll.alter) || 1) + "|" + ton(g.brandTon && g.brandTon[0]) : ""))
                         continue;
+                    // DER LEIB BLEIBT, BIS DER NEUE STEHT (Satz 8, Koordinator 15.12.: „nie ohne Bild“): der stehende Baum
+                    // trägt seinen Platz, bis der Baum des neuen Alters einen Leib hat (`_baumAbloesen`); bis hier fiel er im
+                    // Sprung sofort, und 7 von 17 Bäumen in 12 m standen 10,4 s ohne Bild (OMEN, --jahre 10)
+                    // (ein wartender Wurf reicht den Baum, den er ablösen sollte, an seinen Nachfolger weiter)
+                    const vor = e && e.opts ? e.opts._vorgaenger || null : e || null;
                     if (e && e.opts) Q.splice(Q.indexOf(e), 1);
-                    else if (e) this.removeArchitecture(e, { still: true });
-                    if (g) this._waldDartSetzen(g, alter);
+                    if (vor && !g) this.removeArchitecture(vor, { still: true });
+                    else if (vor) vor._abgeloest = true;
+                    if (g) this._waldDartSetzen(g, alter, vor);
                     n++;
                 }
         // der Baum des Walds ohne Dart im Plan fällt still (der Kasten der Darts: x0 ≤ x < x1, im gepflanzten Chunk)
@@ -1262,6 +1297,7 @@ class AnazhRealm_vegetation_baum {
             if (!dart || getragen.has(e) || p.x < x0 || p.x >= x1 || p.z < z0 || p.z >= z1 || !gepflanzt(p.x, p.z))
                 continue;
             const q = e.opts ? Q.indexOf(e) : -1;
+            if (q >= 0 && e.opts._vorgaenger) this.removeArchitecture(e.opts._vorgaenger, { still: true });
             if (q >= 0) Q.splice(q, 1);
             else if (!e.opts) this.removeArchitecture(e, { still: true });
             n++;
@@ -2691,7 +2727,10 @@ class AnazhRealm_vegetation_baum {
             rang.pop();
             this._pflanzRegung = (this._pflanzRegung | 0) + 1; // der Wurf verließ die Schlange: seine Krone kommt nicht mehr (`_kroneKommt`)
             if (!task) continue;
-            this._naturSetzen(task.name, task.position, task.opts);
+            const vor = task.opts && task.opts._vorgaenger;
+            if (vor) delete task.opts._vorgaenger;
+            const neu = this._naturSetzen(task.name, task.position, task.opts);
+            if (vor) (this._abloesung || (this._abloesung = [])).push({ vor, neu });
             spawned++;
         }
         return spawned;
@@ -3356,6 +3395,7 @@ class AnazhRealm_vegetation_baum {
             }
             nahOffen.length = 0;
         }
+        this._baumAbloesen(); // nach dem Bau der Nah-Stufe: der neue Baum mit Leib löst den alten ab
         // DIE EINE ZIEGEL-SCHLANGE (nah wie fern), nach Distanz: der Bake-Takt geht an den nächsten Bau. In der
         // Mesh-Zone trägt ein frischer Slot nur, solange das Mesh nicht steht.
         // Der Ziegel schläft auf seiner Zusage (oben) an seinem eigenen Schläfer (`_ziegelSchlaf`): Bau und Ziegel eines Eintrags

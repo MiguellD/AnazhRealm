@@ -2062,7 +2062,7 @@ class AnazhRealm_vegetation_wiese {
                 // der letzte Stand je 100 m² im Jahr seiner Zählung (ein Gedächtnis zum Lesen, wegwerfbar; sein Schlüssel `jahr`):
                 // Jungkiefern, liegende Stangen, ihr Soll
                 this._narbeZaehlLetzt = { jahr, fl: S.fl, jung: S.jung * je, jungSoll: S.jungSoll * je, liegt: S.liegt * je, liegtSoll: S.liegtSoll * je }; // prettier-ignore
-                const b = SK.zaehlHaelt(S.fl, S.jung, S.jungSoll, S.liegt, S.liegtSoll);
+                const b = typeof SK.zaehlHaelt === "function" ? SK.zaehlHaelt(S.fl, S.jung, S.jungSoll, S.liegt, S.liegtSoll) : null; // prettier-ignore
                 if (b) this._bruchMelden(`${b} · Täter stamm/vegetation-wiese.js _nahStreuKachel`);
                 this._narbeZaehl = null;
             }
@@ -3452,7 +3452,10 @@ class AnazhRealm_vegetation_wiese {
             for (; k < Q.length && (!k || performance.now() < frist); k++)
                 if (J.dauer.has(Q[k]) && this._sukzessionMalen(Q[k])) this._weltRegt();
             Q.splice(0, k);
-            const mh = globalThis.__phytoCore.SUKZESSION.malHaelt(performance.now() - t0, k);
+            // der Zeuge wirft nie: kommt das Buch im heißen Tausch vor seinem Kern (die Folge zieht Datei um Datei), schweigt er
+            // bis zum Kern — das Malen selbst liest nichts von ihm (Befund Koordinator 15.12. 02:58: drei Würfe in Folge)
+            const MH = globalThis.__phytoCore.SUKZESSION.malHaelt;
+            const mh = typeof MH === "function" ? MH(performance.now() - t0, k) : null;
             if (mh) this._bruchMelden(`${mh} · Täter stamm/vegetation-wiese.js _tickScatterRegrow`);
         }
         if (!(stunde >= this._nachwuchsFaellig)) return;

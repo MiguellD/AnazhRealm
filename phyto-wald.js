@@ -3251,7 +3251,7 @@ function lehren(p) {
 return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslundHoehe, kronenRadius, sdiSumme, lueckenWahrscheinlichkeit, bestandesLai, verfaerbung, laubAnteil, entfaltung, dgAusAlter, kronenSchale, schneeAmBoden, mittagsSonne, derive, bestand, gelaende, weich, hangRoh, landschaft, hangHoehe, rangTafel, rang, mischRang, artAn, lueckenAnteil, lueckeRang, waldRand, RODUNG, TAFEL_RODUNG, waldFeld, waldZelle, KLUMPEN, koerper, dachKarte, Puffer, norm, kreuz, punkt, senkrecht, drehe, roehre, huelle, abstandZurHuelle, baum, umriss, Geo, blatt, laubTrieb, kahlerZweig, nadelZweig, einheiten, belauben, PROBE, laubSchaetzung, streuGeometrie, blick, build, kosten, lehren };
     })();
     // DICHTE-ENDE
-    // SUKZESSION-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/sukzession/index.html WORTGLEICH, 82 Namen; geschrieben
+    // SUKZESSION-ANFANG — der KERN des freien Entwurfs artifacts/entwurf/sukzession/index.html WORTGLEICH, 83 Namen; geschrieben
     // von `werkbank entwurf einbau sukzession` (scripts/lib/entwurf-saug.cjs), NIE von Hand ändern — der Beweis zahlengleich im selben Ruf.
     // prettier-ignore
     const SUKZESSION = (function () {
@@ -3499,6 +3499,14 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         // (`_tickScatterRegrow`). Mutante „am Stück“: 40 Narben in 3 623 ms.
         function malHaelt(ms, n) {
           return ms > 100 ? `Narben malen am Stück: ${n} in ${ms.toFixed(0)} ms in einem Bild (Soll ≤ 100 ms, Nielsen 1993)` : null;
+        }
+
+        // NERV leibHaelt (O(1), Zeuge): von `n` Ablösungen eines Baums durch den Baum seines neuen Alters fielen `ohne` alte Bäume mit
+        // Leib, ohne dass ein neuer mit Leib an ihrer Stelle stand — nach dem Sprung der Uhr steht die Welt im ersten Bild wie kalt geladen
+        // (Satz 8), ein Loch ist sichtbar, solange der Neubau dauert (Nielsen 1993: über 1 s verliert der Blick den Fluss). Soll 0.
+        // Leser: die Ablösung (`_baumAbloesen`). Mutante „Abriss im Sprung“: 7 von 17 Bäumen in 12 m ohne Bild (OMEN, --jahre 10).
+        function leibHaelt(ohne, n) {
+          return ohne > 0 ? `Bäume ohne Bild nach der Ablösung: ${ohne} von ${n} (Soll 0, Satz 8: das erste Bild wie kalt geladen)` : null;
         }
 
         function derive(p, k = KOMPOSITION) {
@@ -4170,6 +4178,8 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           pruef('Nerv zaehlHaelt still am Gesetz, feuert an der Mutante', 'still · feuert (Mutante „Leser fehlt“)', (zh[0] === null ? 'still' : 'feuert') + ' · ' + (zh[1] ? 'feuert' : 'still'), zh[0] === null && !!zh[1], 'Selbsttest');
           const mh = [malHaelt(1.4, 1), malHaelt(3623, 40)];
           pruef('Nerv malHaelt still in der Frist, feuert an der Mutante', 'still · feuert (Mutante „am Stück“)', (mh[0] === null ? 'still' : 'feuert') + ' · ' + (mh[1] ? 'feuert' : 'still'), mh[0] === null && !!mh[1], 'Selbsttest');
+          const lh = [leibHaelt(0, 17), leibHaelt(7, 17)];
+          pruef('Nerv leibHaelt still an der Ablösung, feuert an der Mutante', 'still · feuert (Mutante „Abriss im Sprung“)', (lh[0] === null ? 'still' : 'feuert') + ' · ' + (lh[1] ? 'feuert' : 'still'), lh[0] === null && !!lh[1], 'Selbsttest');
           const bh = [buschHaelt(30, 4, 3.6, 3.2), buschHaelt(30, 30, 3.6, 3.2)];
           pruef('Nerv buschHaelt still am Gesetz, feuert an der Mutante', 'still · feuert (Mutante „Brand ohne Busch“)', (bh[0] === null ? 'still' : 'feuert') + ' · ' + (bh[1] ? 'feuert' : 'still'), bh[0] === null && !!bh[1], 'Selbsttest');
           const borke = [0.353, 0.333, 0.294], tl = ['schwarz', 'silber'].map((f) => brandTonHaelt(f, borke, brandTon(f, borke))), tm = brandTonHaelt('silber', borke, brandTon('silber', BRAND_FARBE.gruen));
@@ -4181,7 +4191,7 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
           const sum = L.filter((l) => l.wahr).length;
           return { lehren: L, wahr: sum, von: L.length };
         }
-        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, PIONIER_H, PIONIER_SOLL, SNAG_FALL, zeit, _grenzen, ZEIT_MAX, zeitGrenzen, zeitEnde, BRAND_BAUM_KANAELE, BRAND_BAUM, brandBaum, BRAND_FARBE, brandTon, brandTonHaelt, brandBaumHaelt, pionier, liegt, liegtHaelt, buschHaelt, zaehlHaelt, malHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo, ENTWURF: "sukzession", SHA: "c8e73e9e3e89" };
+        return { RAD, PARAMETER, KOMPOSITION, szene, h2, rausch, fbm, grat, rausch3, zufallsQuelle, sig, glatt, sonnenstand, rayleighBeta, luftmasse, sonnenTransmission, streuung, himmelsLicht, chapmanRichards, PIONIER_H, PIONIER_SOLL, SNAG_FALL, zeit, _grenzen, ZEIT_MAX, zeitGrenzen, zeitEnde, BRAND_BAUM_KANAELE, BRAND_BAUM, brandBaum, BRAND_FARBE, brandTon, brandTonHaelt, brandBaumHaelt, pionier, liegt, liegtHaelt, buschHaelt, zaehlHaelt, malHaelt, leibHaelt, derive, maeander, rinnenRaster, rinnenAbstand, mulde, tuempel, berg, hoehe, feuchte, brennt, schwere, aschFleck, waldBrandAnteil, waldAnteil, stoffe, ringe, normalen, polarNetz, kragbalken, halm, horst, grasFlur, schneide, flaeche, rissPlatten, rissNetz, ikosaeder, stein, steinFeld, leonardo, verzehrt, rohr, strauch, strauchFeld, matrixSetzen, baumForm, snagForm, waldInstanzen, build, lehren, Puffer, Geo, ENTWURF: "sukzession", SHA: "9060611008d9" };
     })();
     // SUKZESSION-ENDE
     Object.assign(N, {
