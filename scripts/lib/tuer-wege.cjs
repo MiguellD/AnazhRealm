@@ -557,7 +557,8 @@ function satzReisteNicht(e) {
     // (platz6 A134) nach dem Stand ohne Spieler und Kamera: die Reise kam an keinem Ort an — ROT mit Grund, nie ein Wurf am Vergleich
     if (!e.nachher || !e.vorher) return `nach dem Satz „${e.satz}“ trägt die Welt weder Spieler noch Kamera (Lage ${JSON.stringify(e.vorher)} → ${JSON.stringify(e.nachher)})`; // prettier-ignore
     const weg = Math.hypot(e.nachher[0] - e.vorher[0], e.nachher[2] - e.vorher[2]);
-    const teil = e.nachher.length > 3 && (e.nachher[3] !== e.vorher[3] || e.nachher[4] !== e.vorher[4]); // ein neuer Teil des Planeten ist Reise
+    // ein anderer Teil des Planeten ist Reise — auch sein Gehen (platz6 A134: „reise heim“ lässt den Spieler am Ort, die Heimat trägt keinen Teil)
+    const teil = e.nachher.slice(3).join() !== e.vorher.slice(3).join();
     return !absage && !e.frist && !teil && weg < SATZ_BAND.standM ? `der Satz „${e.satz}“ reist nicht (Weg ${weg.toFixed(1)} m < ${SATZ_BAND.standM} m, keine Absage)` : null; // prettier-ignore
 }
 async function satz(T, b) {
@@ -1129,6 +1130,14 @@ async function satzSelbsttest(welt) {
         if (satzReisteNicht({ satz: "reise heim", zeilen: [{ k }], vorher: [0, 0, 0, -22, 170], nachher: [0, 0, 0, -22, 170] })) f.push(`der Zeuge der Reise las ${k} als Stehen`); // prettier-ignore
         if (/ohne-ort|fehler/.test(k)) f.push(`die Mutante „Absage nur ohne-ort|fehler“ fing ${k} schon — der Fall prüft nichts`);
     }
+    // (platz6 A134) DER HEIMWEG AM ORT (Meister-Welt 15.12. 03:13, `satz 'reise heim'` reiste und hieß rot): der Spieler bleibt an x, z,
+    // die Heimat trägt keinen Teil — das Gehen des Teils ist Reise; die Mutante (der Teil zählte nur, wenn nachher einer stand) hieße es Stehen
+    const heimweg = { satz: "reise heim", zeilen: [{ k: "chat.befehl.reise.heim", t: "Heim" }], vorher: [0.1, 15.6, -0.3, -22, 170], nachher: [0.1, 15.6, -0.3] }; // prettier-ignore
+    if (satzReisteNicht(heimweg)) f.push(`der Heimweg am Ort las sich als Stehen: ${satzReisteNicht(heimweg)}`);
+    const altTeil = (e) => e.nachher.length > 3 && (e.nachher[3] !== e.vorher[3] || e.nachher[4] !== e.vorher[4]);
+    if (altTeil(heimweg)) f.push("die Mutante „Teil nur, wenn nachher einer steht“ las den Heimweg schon als Reise — der Fall prüft nichts");
+    const bleibtTeil = { satz: "reise -22 170", zeilen: [], vorher: [0, 0, 0, -22, 170], nachher: [0, 0, 0, -22, 170] };
+    if (!satzReisteNicht(bleibtTeil)) f.push("derselbe Teil am selben Ort ohne Absage las sich als Reise");
     const nein = await satz(stub({ fehler: "x" }), { satz: "krater\nx" });
     if (!/eine Zeile/.test(nein.fehler || "")) f.push(`der Text vor der Seite: ${JSON.stringify(nein)}`);
     // (platz6 A134) DIE SEITE OHNE SPIELER (Meister-Welt 15.12. 01:30, „reading 'position'“): der Lauf sagt mit Grund ab, nie ein Wurf;
