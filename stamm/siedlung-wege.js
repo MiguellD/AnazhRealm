@@ -2226,11 +2226,19 @@ class AnazhRealm_siedlung_wege {
                     // Platten von Metern): die Schollen (λ 1,4 m) und die Kiesel-Oktave (`freq2`, ≈ 37 cm), schmaler um `fein`
                     const o = wo.mul(K.offen).mul(rand);
                     const cf = r.x.abs();
-                    const riss0 = _T.float(1).sub(_T.min(_T.smoothstep(_T.float(0), o.add(aa), c), _T.smoothstep(_T.float(0), o.mul(K.fein).add(_T.fwidth(cf)), cf))); // prettier-ignore
+                    // DIE LINIE BEHÄLT IHRE ENERGIE (Gefilterte Linie, Gupta & Sproull 1981: Deckung = Breite / Fußabdruck des
+                    // Pixels): ein Riss schmaler als das Pixel deckt o/(o+aa) davon, nie das ganze — bis hier glühte jeder ferne Riss
+                    // pixelbreit voll (Kiesel ≈ 3 % der Fläche → 15–20 %), die Schmelze überstrahlte die Platte zu EINER Farbe
+                    const fcf = _T.fwidth(cf);
+                    const o2 = o.mul(K.fein);
+                    const rS = _T.float(1).sub(_T.smoothstep(_T.float(0), o.add(aa), c)).mul(o.div(o.add(aa).max(1e-6)));
+                    const rK = _T.float(1).sub(_T.smoothstep(_T.float(0), o2.add(fcf), cf)).mul(o2.div(o2.add(fcf).max(1e-6)));
+                    const riss0 = _T.max(rS, rK);
                     // das feine Netz öffnet mit der Hitze der Haut (w) und schließt, wenn sein Pixel die Zelle nicht trägt
                     const c3 = r3.x.abs();
                     const a3 = _T.fwidth(c3);
-                    const riss = _T.max(riss0, _T.float(1).sub(_T.smoothstep(_T.float(0), w.mul(K.offen * K.netzOffen).add(a3), c3)).mul(_T.float(1).sub(_T.smoothstep(_T.float(0.1), _T.float(0.4), a3)))); // prettier-ignore
+                    const o3 = w.mul(K.offen * K.netzOffen);
+                    const riss = _T.max(riss0, _T.float(1).sub(_T.smoothstep(_T.float(0), o3.add(a3), c3)).mul(o3.div(o3.add(a3).max(1e-6))).mul(_T.float(1).sub(_T.smoothstep(_T.float(0.1), _T.float(0.4), a3)))); // prettier-ignore
                     // die Temperatur der Oberfläche als `kalt`: die Scholle ist die HAUT des Kerns (`lava`, Hon 1994: über der
                     // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`). DIE HAUT IST GESTRECKT (C8 platz7): ihre Dicke wechselt
                     // im cm-Maß (Keszthelyi & Denlinger 1996, Bull. Volcanol. 58:5: mm–cm-Texturen der ersten Minuten), C·f mit dem

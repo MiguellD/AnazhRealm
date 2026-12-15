@@ -711,9 +711,11 @@
             hg.name = "boden-lava-hang";
             hg.position.y = 0;
             const [HP, HN, HZ] = ["position", "normal", "aNormalZiel"].map((k) => hg.geometry.attributes[k]);
-            let lo = Infinity;
-            for (let i = 0; i < HP.count; i++) lo = Math.min(lo, hangH(HP.getX(i), HP.getZ(i)));
-            const off = 0.2 - lo;
+            // DIE LAGE IST EINE FUNKTION DES ORTS, NIE DER AUSDEHNUNG (Koordinator 15.12. „Stand 1 und 2 sind LEER“): der Hang hebt sich
+            // um den tiefsten Punkt der GANZEN Zunge (Länge bei τ, 25 m Vorlauf, ±2 m Welle) — bis hier hob er sich um den tiefsten
+            // Punkt des Netzes, das mit der Zunge wuchs: bei 4 200 s lag alles 19 m höher, die Kamera der Reihe stand im Hang
+            const LT = Gk.lavaStrom(strom, strom.tau).L;
+            const off = 0.2 + strom.hang * (rx * LAVA_ORT.x + rz * LAVA_ORT.z + LT + 25) + 2;
             // DER LEIB (C8 platz5, gelaende-core `lavaRelief`, das Glied der Kette RELIEF): der Grund hebt sich um den Leib der Zunge —
             // vom Saum im Profil der Fließgrenze bis zur Dicke H = max(hc, d) + Δh (Hulme 1974), derselbe Leib, den die Welt trägt
             Gk.lavaLeibZungen([{ zg, s: sz }]);
