@@ -3128,6 +3128,7 @@ async function bildLinsenSelbsttest() {
 }
 
 module.exports = {
+    augeBoden, // (platz6 A134) die Pose von `bild` liest den Boden mit DERSELBEN Funktion wie der Befund des Auges
     bildLinsenSelbsttest,
     wahlReihe,
     wahlReiheSelbsttest,

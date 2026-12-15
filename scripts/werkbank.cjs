@@ -1598,9 +1598,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const ortB = WERKBANK_NAMEN.briefOrt();
         if (ortB.pose && !a.length && opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null) a.push(...ortB.pose.split(/[,>]/));
         if (opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null && !([0, 2, 3, 5].every((i) => a[i] != null && Number.isFinite(Number(a[i]))) && a[1] != null && a[4] != null))
-            throw new Absage("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` oder `--gesicht`/`--arm`/`--folge`; die Welt bleibt unberührt");
+            throw new Absage("bild: die Pose fehlt oder ist keine Zahl (" + a.slice(0, 6).join(" ") + ") — `bild px py pz lx ly lz` (Höhe absolut oder `boden+5` über dem Boden, Ort `--planet B_L`) oder `--gesicht`/`--arm`/`--folge`; die Welt bleibt unberührt");
         // (A127) amOrt reist an die Welt der Zeile; mit `--wo` fährt es das Bild als Schau zur Uhr des Treffers und bringt Welt und Spieler heim
-        o = await WERKBANK_NAMEN.amOrt(ortB, "bild", bildLast(a));
+        // (A134) die Pose geht als Wörter mit: `boden+5` ist Höhe über dem Boden, `--planet B_L` der verlangte Ort — gestellt nach der Reise
+        const posePlain = opt("--gesicht") == null && opt("--arm") == null && opt("--folge") == null;
+        o = await WERKBANK_NAMEN.amOrt(ortB, "bild", bildLast(a), posePlain ? a.slice(0, 6) : null);
         stundeZeile(o);
         // die Kamera stand jenseits der geladenen Welt: die Tür fuhr das Bild als Schau — die Antwort des Bilds ist ihr innerer Akt
         if (o && o.schauS != null) {
