@@ -7827,7 +7827,10 @@
     // das Sims; die Klüfte stehen senkrecht im Abstand Paket / kluftIndex (Narr & Suppe 1991: Abstand ≈ Mächtigkeit / 1,3), jeder
     // Block springt um seinen Teil der Stufe. Ab Hang tan 20° (Strahler 1950: Fels-Hänge ≥ 20°), voll ab tan 30°. Die Stufe hält das
     // Mittel des Hangs (Masse und Wasser bleiben). `aus.schutt` trägt die Halde. → Δh (m)
-    const WAND_KOERPER = Object.freeze({ stufeMin: 4.5, hang: [0.36, 0.58], sprung: 0.35, kluftNetz: [3, 6], ueberWasser: 1 }); // prettier-ignore
+    // Das Paket der Stufe: drei Maschen der Nah-Kachel (3 × 1,8 m) an der 60°-Flanke = 9,4 m Höhe — darunter liest das Netz den
+    // Zahn (≈ 0,4 Paket) nicht (Probe 15.12.: Paket 4,5 m → Zahn 1,2–2,9 m an 63°, „kein Körper“); die Profis: Stufen-Wände aus
+    // Sandstein über Ton tragen Bänke von 3 bis über 70 m, die Leiste 10 m (USGS/UNM: Morrison-Sandstein > 70 m, < 3 m; Thunderhead 10 m)
+    const WAND_KOERPER = Object.freeze({ stufeMin: 9.4, hang: [0.36, 0.58], sprung: 0.35, kluftNetz: [3, 6], ueberWasser: 1 }); // prettier-ignore
     let _wandKoerperBruch = false;
     function wandKoerper(N, G, x, z, h, s, aus) {
         const w = glatt(WAND_KOERPER.hang[0], WAND_KOERPER.hang[1], s);
