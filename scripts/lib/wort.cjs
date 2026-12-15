@@ -907,7 +907,17 @@ function rufSammeln(korb, s) {
 // liest dort, der Rufer schreibt dort den Pfad am eigenen Gerät zurück — EIN Ort für beide
 const rufDateiTraeger = (o) => [o, o && o.ergebnis, o && o.innen].find((x) => x && typeof x === "object" && typeof x.datei === "string") || null; // prettier-ignore
 // (rein) die Datei, die ein Akt schrieb — nur ein Bild oder JSON dieses Akts reist mit
-const rufDatei = (o) => { const t = rufDateiTraeger(o); return t && /\.(png|jpe?g|json)$/i.test(t.datei) ? t.datei : null; }; // prettier-ignore
+// (platz8 A159, Fund platz7 867bceaaf3) DAS ROTE BILD REIST WIE DAS GRÜNE: ein Akt, der ABNAHME ROT warf, nennt sein Bild nur im Fehler
+// („… · ROT-Bild <pfad>-rot.png“, werkbank-lande-abnahme.cjs `rotBildAus`) — bis hier blieb es an der Tür dort, `probe -- bild` brachte 0 Bilder heim
+const ROT_BILD_IM_FEHLER = /ROT-Bild (\S+\.png)/;
+const rufDatei = (o) => {
+    const t = rufDateiTraeger(o);
+    if (t && /\.(png|jpe?g|json)$/i.test(t.datei)) return t.datei;
+    const rot = [o, o && o.innen].map((x) => x && typeof x === "object" && typeof x.fehler === "string" && ROT_BILD_IM_FEHLER.exec(x.fehler)).find(Boolean); // prettier-ignore
+    return rot ? rot[1] : null;
+};
+// (rein) der Ort am Gerät des Rufers: das rote Bild eines Rufs mit `datei` landet als `<datei>-rot.png` (wie an der Tür hier), das grüne als `<datei>`
+const zielDerDatei = (ziel, dort) => (/-rot\.png$/i.test(String(dort)) && !/-rot\.png$/i.test(ziel) ? ziel.replace(/(\.png)?$/i, "-rot.png") : ziel);
 // (rein, werkzeug1 A43) DER BELEG EINES BILDS — `<bild>.abnahme.json` neben jedem png UND jpg; EINE Regel für beide Enden des Raums und
 // die Hand. Gray & Reuter 1993 (Transaction Processing): ein Ergebnis ohne seinen Beleg ist nicht übergeben — 0 Bilder ohne Beleg
 const bildBelegPfad = (p) => (typeof p === "string" && /\.(jpe?g|png)$/i.test(p) ? p.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json" : null);
@@ -1048,9 +1058,12 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
     const ich = `ruf-${geraetHier().slice(0, 20)}-${process.pid}-${id.slice(0, 4)}`;
     // der Ort am Gerät des RUFERS — die fremde Tür wählt ihren; am `/tausch` ist `datei` das BUCH (tuer1: bis hier fiel es hier heraus,
     // die Tür dort sagte „der Tausch trägt weder kern noch datei“ — kein Tausch eines Buchs beim Namen reiste je über den Raum)
-    const ziel = weg !== "/tausch" && nutzlast && typeof nutzlast.datei === "string" ? nutzlast.datei : null;
+    // (platz8 A159) der innere Akt einer Probe trägt seinen Ort ebenso: er gilt hier, die Tür dort wählt ihren (bis hier schrieb sie an den
+    // Pfad dieses Geräts und das Bild kam als `fern-<gerät>-…` an, nie am genannten Ort)
+    const innenLast = weg === "/probe" && nutzlast && nutzlast.innen && nutzlast.innen.last && typeof nutzlast.innen.last.datei === "string" ? nutzlast.innen.last : null; // prettier-ignore
+    const ziel = weg !== "/tausch" && nutzlast && typeof nutzlast.datei === "string" ? nutzlast.datei : innenLast ? innenLast.datei : null;
     // ein `/eval` reist ohne Code: der Wächter dort baut ihn unter dem Namen (RAUM_RUF.evalNamen)
-    const last = { ...(nutzlast || {}), ...(ziel ? { datei: undefined } : {}), ...(weg === "/eval" ? { code: undefined } : {}) };
+    const last = { ...(nutzlast || {}), ...(ziel && !innenLast ? { datei: undefined } : {}), ...(innenLast ? { innen: { ...nutzlast.innen, last: { ...innenLast, datei: undefined } } } : {}), ...(weg === "/eval" ? { code: undefined } : {}) }; // prettier-ignore
     return new Promise((ja, nein) => {
         let ws = null, wache = null, quittiert = false, korb = {}, frist = null, hin = null, teile = null, fort = null, fertig = false, wieder = 0; // prettier-ignore
         const uhr = { t0: Date.now() }; // die Glieder des Rundwegs (`rundwegGlieder`): Sockel · Raum · Quittung · Antwort
@@ -1137,7 +1150,7 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
             if (w.fehler && !w.o) return ende(new Error(`--geraet ${host}: ${w.fehler}`));
             const o = w.o;
             if (w.datei && typeof w.datei.b64 === "string") {
-                const aus = ziel ? path.resolve(ziel) : path.join(ablage, `fern-${String(host).toLowerCase()}-${path.basename(w.datei.name).replace(/[^\w.-]/g, "_")}`); // prettier-ignore
+                const aus = ziel ? path.resolve(zielDerDatei(ziel, w.datei.name)) : path.join(ablage, `fern-${String(host).toLowerCase()}-${path.basename(w.datei.name).replace(/[^\w.-]/g, "_")}`); // prettier-ignore
                 fs.mkdirSync(path.dirname(aus), { recursive: true });
                 fs.writeFileSync(aus, Buffer.from(w.datei.b64, "base64"));
                 const traeger = rufDateiTraeger(o);
@@ -1527,7 +1540,26 @@ function baumTatsachen(pfad, dateien, seitBlatt = {}, jetzt = Date.now(), mutant
 // der Platz eines Baums ist tot NUR mit Beleg: die Ende-Marke neben der Heim-Datei (werkbank.cjs `platzEnde` — `lande`, `schritt A`, der
 // Wächter beim toten Agenten; derselbe Macher, der weiterruft, öffnet ihn wieder, welt-boot `heimWieder`). Ein Baum ohne Heim-Datei lebt
 // (9.12. 02:34: buchung1 gebrieft, sein Baum AnazhRealm-buendel ohne Heim — ein Tod aus fehlender Datei legte die Arbeit eines Lebenden ab)
-const platzLebt = (pfad) => !require("./welt-boot.cjs").heimEndeLesen(pfad);
+// DIE FRIST (Gray & Cheriton 1989, SOSP „Leases“: wer seine Frist nicht erneuert, verliert sie ohne Rückfrage; ein Macher-Lauf misst Stunden,
+// die Frist 7 Tage): ohne Tat des Baums — sein HEAD, sein Reflog, seine Heim-Datei, die gehaltenen Dateien selbst, nie der Index, den jedes
+// `git status` eines Lesers auffrischt — ist auch ohne Ende-Marke kein Platz mehr da (platz8, A159, 16.12.: w19-fahrt-ziel-2, sechs Wochen
+// unberührt, hielt scripts/werkbank.cjs gegen jede Landung); ohne lesbare Zeit lebt er weiter (rein bis auf stat)
+const HALTER_FRIST_MS = 7 * 864e5;
+function platzLebt(pfad, dateien = [], jetzt = Date.now()) {
+    const wb = require("./welt-boot.cjs");
+    if (wb.heimEndeLesen(pfad)) return false;
+    const gd = wb.gitVerzeichnis(pfad);
+    const orte = [...(gd ? ["HEAD", path.join("logs", "HEAD"), "werkbank-heim.json"].map((n) => path.join(gd, n)) : []), ...dateien.map((d) => path.join(pfad, d))]; // prettier-ignore
+    let zuletzt = -Infinity;
+    for (const f of orte) {
+        try {
+            zuletzt = Math.max(zuletzt, fs.statSync(f).mtimeMs);
+        } catch {
+            /* keine Zeit an diesem Ort */
+        }
+    }
+    return !Number.isFinite(zuletzt) || jetzt - zuletzt < HALTER_FRIST_MS;
+}
 // DER TOTE FÄLLT BEIM NAMEN: seine berührende Änderung (`diff <basis>` der Dateien) liegt als Patch neben den Blättern des Hauptbaums
 // (`artifacts/meister-<TTMM>/halb-<wer>-<prüfsumme>.patch`), das Wort geht an ihn (sein Erbe hört es, `wortErbe`) und den Koordinator
 // des Geräts — einmal je Inhalt; der Baum selbst bleibt unberührt
@@ -1655,7 +1687,7 @@ function halterTatsachen(blatt, baum, dateien, auchIch = false, jetzt = Date.now
             const ab = hunksVoll(I.git("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", T.basis, I.basis, "--", ...Object.keys(T.dateien)) || ""); // prettier-ignore
             for (const [d, D] of Object.entries(T.dateien)) if (ab[d]) D.hunks = D.hunks.map((h) => [...bereichAbbilden(h, ab[d]), h[2], ...h.slice(3)]);
         }
-        andere.push({ baum: path.basename(p), pfad: p, wer: B.name, geraet: blatt.geraet, lebt: platzLebt(p), dateien: T.dateien, T });
+        andere.push({ baum: path.basename(p), pfad: p, wer: B.name, geraet: blatt.geraet, lebt: platzLebt(p, ds, jetzt), dateien: T.dateien, T });
     }
     return { ich: I, andere };
 }
@@ -1927,6 +1959,9 @@ function wortSelbsttest() {
     for (const s of [...st].reverse()) zurueck = rufSammeln(korb, s) ?? zurueck;
     if (st.length < 2 || st.some((s) => s.z.length > RAUM_RUF.stueckZ) || !zurueck || zurueck.datei.b64 !== bildB || zurueck.o.ms !== 4) f.push(`die Stücke des Bilds kommen nicht ganz an (${st.length} Stücke)`); // prettier-ignore
     if (rufSammeln({}, { i: 5, n: 2, z: "x" }) !== undefined || rufDatei({ ergebnis: { datei: "a/b.png" } }) !== "a/b.png" || rufDatei({ datei: "a.exe" }) !== null) f.push("das Sieb der Stücke oder der Datei"); // prettier-ignore
+    // (platz8 A159) das rote Bild reist: im Fehler oben und im inneren Akt der Probe; ohne ROT-Bild bleibt es still; heim als `<datei>-rot.png`
+    if (rufDatei({ fehler: "ABNAHME ROT [x] · ROT-Bild C:/d/b-rot.png" }) !== "C:/d/b-rot.png" || rufDatei({ innen: { fehler: "ROT · ROT-Bild C:/d/c-rot.png" } }) !== "C:/d/c-rot.png" || rufDatei({ fehler: "kein Bild" }) !== null) f.push("das rote Bild reist nicht"); // prettier-ignore
+    if (zielDerDatei("C:/h/p.png", "C:/d/bild-1-rot.png") !== "C:/h/p-rot.png" || zielDerDatei("C:/h/p.png", "C:/d/bild-1.png") !== "C:/h/p.png") f.push("das rote Bild landet nicht als <datei>-rot.png"); // prettier-ignore
     // (mappe2) ein fernes `bild`, das die Tür als Schau fuhr: die Datei steht im inneren Akt — sie reist, der Rufer schreibt dort zurück
     const schauO = { ziel: "10 20", innen: { abnahme: "x", datei: "C:/w/bild-schau.png" } };
     if (rufDatei(schauO) !== "C:/w/bild-schau.png" || rufDateiTraeger(schauO) !== schauO.innen) f.push(`die Datei der Schau (innen) reist nicht: ${rufDatei(schauO)}`); // prettier-ignore
@@ -2284,6 +2319,10 @@ function halterGitSelbsttest() {
         if (!L || (L.dateien["f.txt"] && L.dateien["f.txt"].hunks.length)) f.push(`luft1: licht6 steht nur hinter der Linie und trägt doch Zeilen ${JSON.stringify(L && L.dateien)}`); // prettier-ignore
         const R = E ? halterGesetz({ dateien: E.dateien }, [{ baum: "gw", wer: "scheibe1", geraet: "MiguellD", lebt: true, dateien: gefasst.ich.dateien }], J) : { halter: [] }; // prettier-ignore
         if (R.halter.map((x) => x.wer).join() !== "scheibe1") f.push(`reise1 (T2) wartet nicht auf scheibe1 (T1): ${JSON.stringify(R.halter)}`);
+        // DIE FRIST (A159): reise1 ohne Ende-Marke lebt heute und ist nach 8 Tagen ohne Tat tot — der Index, den ein Leser auffrischt, erneuert nichts
+        const nun = Date.now();
+        fs.utimesSync(path.join(W.gitVerzeichnis(B.buendel), "index"), new Date(nun + 8 * 864e5), new Date(nun + 8 * 864e5));
+        if (!platzLebt(B.buendel, ["f.txt"], nun) || platzLebt(B.buendel, ["f.txt"], nun + 8 * 864e5)) f.push(`die Frist: reise1 lebt heute ${platzLebt(B.buendel, ["f.txt"], nun)} (Soll ja), nach 8 Tagen ohne Tat ${platzLebt(B.buendel, ["f.txt"], nun + 8 * 864e5)} (Soll nein)`); // prettier-ignore
         // Mutante „rebase-uhr“ an echten Bäumen: ohne das Buch der ersten Änderung nennt scheibe1 den Augenblick nach dem Pop — er stünde hinter reise1
         fs.rmSync(path.join(W.gitVerzeichnis(B.gw), ERST_DATEI), { force: true });
         const M = baumTatsachen(B.gw, ["f.txt"], { "f.txt": T3 }, J);
