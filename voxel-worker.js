@@ -1274,6 +1274,7 @@ function chunkAntwort(mesh, lod, cx, cz) {
         // Band der Welt darüber (`aZunge`), die Farbe trägt keinen
         zunge: mesh.zunge.buffer,
         moos: mesh.moos.buffer,
+        wandBruch: mesh.wandBruch, // der Nerv der Wand-Masche (C14): der Main meldet ihn (`_bruchMelden`)
         // die Boden-Karte des Netzes (w4-b-boden): Höhe, Grün und je Dreieck sein Zellen-Rechteck — null ohne Dreieck
         karteHoehe: mesh.karte ? mesh.karte.hoehe.buffer : null,
         karteGruen: mesh.karte ? mesh.karte.gruen.buffer : null,
@@ -5280,10 +5281,15 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
     // Graben im Kasten byte-gleich
     const editsKasten = G.editsImKasten(editKarteFrisch(), ox - step, ox + span + step, oz - step, oz + span + step);
     const masche = G.editVerfeinern(state, positions, indices, triZelle, editsKasten, step);
-    const normals = gradientNormals(positions, density, sampleOx, oy, sampleOz, step, Nx, Ny, Nz);
+    let normals = gradientNormals(positions, density, sampleOx, oy, sampleOz, step, Nx, Ny, Nz);
     if (masche)
         for (let i = 0; i < masche.ecken.length; i++)
             normals.set(masche.normalen.subarray(3 * i, 3 * i + 3), 3 * masche.ecken[i]);
+    // DER KÖRPER DER WAND (C14, gelaende-core `wandVerfeinern`): wo der Hang Fels ist, teilt sich das Netz der Nähe bis
+    // `WAND_MASCHE.kante` und trägt die Bank als Geometrie — ohne Fels byte-gleich
+    const wand = G.wandVerfeinern(state, positions, indices, triZelle, normals, step);
+    if (wand) normals = wand.normalen;
+    const wandBruch = G.wandMascheHaelt(wand);
     // V9.91 — positions VOR colors zu Float32 konvertieren. Sonst rechnet
     // `attachFieldColors` mit Float64-Werten, Main hat aber Float32 (via
     // THREE.Float32BufferAttribute) — sub-pixel Float-Drift bei colors
@@ -5387,6 +5393,7 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
         farbeZiel: stufe ? stufe.felder[1] : null,
         indices: indicesU32,
         normals,
+        wandBruch, // der Nerv der Wand-Masche (`wandMascheHaelt`): null still, sonst { wert, schwelle }
         colors,
         himmel,
         schutt: fels.schutt,

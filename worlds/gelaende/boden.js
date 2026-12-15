@@ -392,7 +392,7 @@
     // die Höhe der Küstenwand des Entwurfs (felswand: 29,9 E bei 1 E = 1 m), die Zeilen tragen dieselbe Kante wie die Spalten (0,3 m)
     // Das Netz läuft vom Grund vor der Wand (`grund` m, flach) über die Wand (`hoehe` − Rücken) in den Rücken (Radius `ruecken`):
     // der Kopf der Wand biegt nach hinten in die Fläche, keine Kante (die Küstenwand des Entwurfs endet oben als runder Rücken)
-    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 30, nx: 320, ny: 140, neige: 0.45, grund: 12, ruecken: 5 }); // prettier-ignore
+    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 30,neige: 0.45, grund: 12, ruecken: 5 }); // prettier-ignore
     // DER ORT DER WAND (C14): die Wand des Studios ist die Wand eines ECHTEN Orts des Planeten der Welt — `art` „orogen“ (die
     // Turbidit-Folge des aktiven Orogens, gefaltet) oder „kraton“ (der Tafel-Sandstein, flach). Der Kern sucht ihn (`ortGestein` auf
     // `planetPunkt`, 2°-Raster, der nächste Land-Ort zum Anker der Heimat), die Frage des Orts (dieselben Griffe wie der Faden der Reise,
@@ -487,14 +487,16 @@
             Rk = FALTE.ruecken,
             Hw = FALTE.hoehe - Rk * (1 - Math.cos(beta)),
             lang = FALTE.grund + Hw + Rk * beta;
-        const geo = new T.PlaneGeometry(FALTE.breite, lang, FALTE.nx, FALTE.ny);
+        // die Bühne gießt in der Masche der Welt (C14, gelaende-core `WAND_MASCHE`): das Studio zeigt nichts, was die Welt nicht baut
+        const kante = K.WAND_MASCHE.kante;
+        const geo = new T.PlaneGeometry(FALTE.breite, lang, Math.round(FALTE.breite / kante), Math.round(lang / kante));
         const p = geo.attributes.position;
         const n = p.count;
         const krumm = new Float32Array(n);
         const block = new Uint8Array(n);
         const teil = { bank: 0, hart: 0 };
         // die Kante des Netzes (m): Körper und Farbe tragen nur, was sie auflöst (C14, Nyquist)
-        const fuss = FALTE.breite / FALTE.nx;
+        const fuss = FALTE.breite / Math.round(FALTE.breite / kante);
         let lo = Infinity,
             hi = -Infinity,
             hart = 0,

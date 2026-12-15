@@ -66,6 +66,7 @@ class AnazhRealm_gelaende_chunks {
                                 zunge: new Float32Array(msg.zunge),
                                 // das Moos des Gesetzes je Vertex (gelaende-core `felsStoff` moosW, B15): `aMoos`
                                 moos: new Float32Array(msg.moos),
+                                wandBruch: msg.wandBruch || null, // der Nerv der Wand-Masche (gelaende-core `wandMascheHaelt`)
                                 // die Boden-Karte des Netzes (w4-b-boden, gelaende-core `bodenKarte` im Faden): undefined heißt,
                                 // der Faden lieferte keine (der Einbau bricht laut), null: das Netz trägt kein Dreieck
                                 karte:
@@ -1281,6 +1282,7 @@ class AnazhRealm_gelaende_chunks {
         // V18.263 — der Worker LIEFERTE einen fertigen Mesh (der gesunde Pfad);
         // das Perf-Overlay zählt die Rate (0/s beim Laufen ⇒ Worker kommt nicht nach).
         this._perfMark("workerMesh");
+        this._wandMascheMelden(cx, cz, meshData.wandBruch);
         // DIE BYTES DES FADENS SIND DIE ATTRIBUTE (Lehre 24, B-K2): der Faden überträgt jedes Array (Transfer) — der Bau
         // übernimmt sie, statt sie zu kopieren (`Float32BufferAttribute` kopiert jedes Array; bis B-K2 elf Kopien je Chunk).
         // Eine eigene Kopie trägt das Morph-Ziel (der Naht-Morph des Fadens beschreibt seinen Rand, `_bodenTeilLegen`), in der
