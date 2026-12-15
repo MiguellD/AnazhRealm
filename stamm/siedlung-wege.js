@@ -809,11 +809,8 @@ class AnazhRealm_siedlung_wege {
             // Platten): solange gefördert wird, trägt die Riss-Schicht ohne Inflationsriss in G die Schmelze (255) — die Risse der
             // ganzen Rinne zeigen den Kern (`_lavaKruste`), nicht die gealterte Haut; bis hier hatte `offen` keinen Leser, die Glut
             // stand nur am Schlot und an der Stirn, die Mitte der 5 min jungen Zunge lag dunkel
-            const [r0, g0, b0] = iv || [0, h && h.offen > 0 && ri.t < ri.s.tau ? 255 : 0, 0];
-            const neu = Ri[4 * k] !== r0 || Ri[4 * k + 1] !== g0 || Ri[4 * k + 2] !== b0;
-            [Ri[4 * k], Ri[4 * k + 1], Ri[4 * k + 2], Ri[4 * k + 3]] = [r0, g0, b0, iv || g0 ? 255 : 0];
             const sM = d > 0 ? hinterFront(n, x, z) : 0;
-            let T = 0;
+            let [T, fa] = [0, -1];
             if (h) {
                 // DER NERV DER RINNE (`lavaRinneHaelt`, O(1) auf der Haut, die das Malen ohnehin rechnet)
                 const rr = G.lavaRinneHaelt(h, ri.s, o.quer, ri.t);
@@ -827,7 +824,31 @@ class AnazhRealm_siedlung_wege {
                 const ah = stirn ? Math.min(ri.t, sM / G.LAVA_ZEH.vHaut) : h.alterS;
                 const [db, a] = [dickeByte(sM), ah < 120 ? Math.round(ah) : Math.round(ah / 10) * 10];
                 T = haut(db, n, a);
-            } else if (d > 0) T = haut(dickeByte(sM), n, hautAlter(n, sM));
+                if (stirn) fa = G.lavaFugeAlter(ri.t, sM);
+            } else if (d > 0) {
+                T = haut(dickeByte(sM), n, hautAlter(n, sM));
+                if (n.asche < G.LAVA_ZEH.aktivS) fa = G.lavaFugeAlter(n.asche, sM);
+            }
+            // DIE FUGE DES GESPEISTEN ZEHS (gelaende-core `lavaFugeAlter`, Hon et al. 1994): im Zeh von ≈ 1 m hinter der Front reißt
+            // die Haut fortwährend bis auf die Schmelze, die Fuge trägt ihr Alter max(0, s − zehM)/vHaut — G trägt die Temperatur
+            // ihrer Wand wie die Platte (≤ 254: die Fuge glüht in JEDEM Netz, `_lavaKruste`; 255 bleibt der offene Kern der Rinne,
+            // nur im Netz der Schollen). Bis hier glühte am Zeh nur die Linie der Stirn, die Fugen alterten mit der Platte
+            let gf = 0;
+            if (fa >= 0) {
+                const hk0 = hk;
+                const pa = stirn ? Math.min(ri.t, sM / G.LAVA_ZEH.vHaut) : hautAlter(n, sM);
+                const fb = G.lavaFugeHaelt(fa, pa);
+                if (fb) this._bruchMelden(`LAVA: ${fb} · Täter: gelaende-core.js (lavaFugeAlter)`, new Error("fuge"));
+                const Tf = haut(dickeByte(sM), n, fa < 120 ? Math.round(fa) : Math.round(fa / 10) * 10);
+                hk = hk0;
+                const f = (Tf - td) / (t0 - td);
+                gf = f > 0 ? Math.min(254, Math.max(2, Math.round((G.GLUT_FLUES_STUFE + f * (1 - G.GLUT_FLUES_STUFE)) * 255))) : 0; // prettier-ignore
+            }
+            // der gespeiste Zeh ist noch nicht gebläht (Hon 1994: die Decke hebt sich in Stunden HINTER der Front): wo seine Fuge
+            // glüht, trägt R keine Kluft — bis hier deckte die Kluft-Weite der Zunge (R > 0) jede Fuge, der Zeh lag ganz dunkel
+            const [r0, g0, b0] = gf > 0 ? [0, gf, iv ? iv[2] : 0] : iv || [0, h && h.offen > 0 && ri.t < ri.s.tau ? 255 : 0, 0]; // prettier-ignore
+            const neu = Ri[4 * k] !== r0 || Ri[4 * k + 1] !== g0 || Ri[4 * k + 2] !== b0;
+            [Ri[4 * k], Ri[4 * k + 1], Ri[4 * k + 2], Ri[4 * k + 3]] = [r0, g0, b0, iv || g0 ? 255 : 0];
             // A (`_lavaByte`): 0 die kalte Decke (≤ 0 °C, der Schnee liegt), 1 warm, ≥ 2 die Glut und das flüssige Innere; außen der Saum
             const g = d > 0 ? this._lavaByte(T, flues.has(hk)) : n ? saum(n, x, z) : 0;
             // DER NERV DES GRUNDS (B13a, still bis zum Bruch): über 0 °C trägt das Byte die Wärme, sonst läge Schnee auf der Haut
@@ -2220,12 +2241,41 @@ class AnazhRealm_siedlung_wege {
     // riss die Ratsche des Boden-Programms, gate:pruefbuehne-licht 101 675 > 100 062; mit der Atlas-Lage als ivec2 und den
     // kürzesten f32-Zahlen, `_rauschAtlas` · `_f32`, trägt das Programm 98 415, main 98 732). Rückgabe vec4: der Ton der
     // Kruste, `kalt` (1/t0 − 1/T der Oberfläche, `_lavaGlutNode`) und der Kipp (x, z).
+    // DIE PLATTEN DER JUNGEN HAUT SIND POLYGONE (Worley 1996, SIGGRAPH: F2 − F1 ist 0 auf der Kante der Voronoi-Zelle; Hon 1994 /
+    // Bai & Pollard 2000: die Haut reißt in Platten von ≈ 5·C mit geraden Fugen, Tripelpunkte unter ≈ 120°): x = F2 − F1 in
+    // Zellen, eine Zelle je Platte (`f` je Meter), die Zelle periodisch auf dem Gitter des Rauschens (`RAUSCH_GESETZ.P`). Bis hier
+    // war das feine Netz die Null-Linie eines Rauschens — gewellte Höhenlinien statt Platten (Studio gelaende, Zug 167).
+    // `x` ≈ (F2 − F1)/2 ist der Abstand zur Kante in Zellen (die Mittelsenkrechte zweier Kerne): die Weite der Fuge ist ein Abstand
+    _lavaPlatten(_T, f) {
+        const c = this._lavaPlattenKn || (this._lavaPlattenKn = new Map());
+        if (c.has(f)) return c.get(f);
+        const P = AnazhRealm.RAUSCH_GESETZ.P;
+        const zelle =
+            this._lavaZelleFn ||
+            (this._lavaZelleFn = _T.Fn(([i, x, g]) => {
+                const h = i.add(g).mod(P);
+                const o = _T.vec2(h.dot(_T.vec2(127.1, 311.7)), h.dot(_T.vec2(269.5, 183.3))).sin().mul(43758.5453).fract(); // prettier-ignore
+                return g.add(o).sub(x).length();
+            }));
+        const q = _T.positionWorld.xz.mod(_T.float(P / f)).mul(f);
+        const [i, x] = [q.floor(), q.fract()];
+        let [f1, f2] = [_T.float(9), _T.float(9)];
+        for (let u = -1; u <= 1; u++)
+            for (let v = -1; v <= 1; v++) {
+                const d = zelle(i, x, _T.vec2(u, v));
+                [f1, f2] = [_T.min(f1, d), _T.min(f2, _T.max(f1, d))];
+            }
+        const e = _T.vec3(f2.sub(f1).mul(0.5), 0, 0);
+        c.set(f, e);
+        return e;
+    }
+
     _lavaKruste(_T, schollen, w, decke, riss, flach = null) {
         const K = AnazhRealm.LAVA_KRUSTE;
         const f2 = AnazhRealm.TERRAIN_BUMP.freq2;
         const n2 = this._mikroFestProbe(_T, _T.positionWorld, f2);
         // DAS FEINE NETZ der jungen Haut (Bai & Pollard 2000: Plattenmaß ≈ 5·C; Hon 1994 C = 0,0779 m·√(t/h) → 3,7 cm bei 32 s)
-        const n3 = this._mikroFestProbe(_T, _T.positionWorld, f2 * K.netz);
+        const n3 = this._lavaPlatten(_T, f2 * K.netz);
         // die Zahlen kurz (die kürzeste desselben f32): jedes Zeichen des Boden-Programms zählt (`S0_ZEICHEN`)
         const k7 = AnazhRealm._f32;
         const fn =
@@ -2252,7 +2302,11 @@ class AnazhRealm_siedlung_wege {
                     // weit wie in der Schmelze und zeigt sie — nur im Netz der Schollen (`rS`), nie im feinen Netz der jungen Haut,
                     // das bei 300 s die ganze Zunge orange deckte (Keszthelyi & Denlinger 1996: die Haut ist nach einer Minute dunkel)
                     const ko = ri.y.mul(_T.float(1).sub(_T.step(_T.float(0.5 / 255), ri.x)));
-                    const wo = _T.max(_T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((K.rissK - td) / (t0 - td)))), ko); // prettier-ignore
+                    // die Fuge des gespeisten Zehs (`_lavaFlaeche`: G ≤ 254, gelaende-core `lavaFugeAlter`) glüht in JEDEM Netz
+                    const kz = ko.mul(_T.float(1).sub(_T.step(_T.float(254.5 / 255), ri.y)));
+                    // die Fuge weitet die Schollen NICHT (Hon 1994: die Haut des jungen Zehs reißt im cm-Netz, nicht in Rinnen) —
+                    // nur der offene Kern (255) steht weit; bis hier öffnete die Fuge das 1,4-m-Netz zu glatten Strömen ohne Platte
+                    const wo = _T.max(_T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((K.rissK - td) / (t0 - td)))), ko.sub(kz)); // prettier-ignore
                     // zwei Netze (Dance, Hancock, Sparks, Wallman 2001, J. Struct. Geol.: Pahoehoe-Kruste 24,2 cm (10,5–48) zwischen
                     // Platten von Metern): die Schollen (λ 1,4 m) und die Kiesel-Oktave (`freq2`, ≈ 37 cm), schmaler um `fein`
                     const o = wo.mul(K.offen).mul(rand);
@@ -2274,7 +2328,7 @@ class AnazhRealm_siedlung_wege {
                     // das feine Netz öffnet mit der Hitze der Haut (w) und schließt, wenn sein Pixel die Zelle nicht trägt
                     const c3 = r3.x.abs();
                     const a3 = _T.fwidth(c3);
-                    const o3 = w.mul(K.offen * K.netzOffen);
+                    const o3 = _T.max(w, kz).mul(K.offen * K.netzOffen);
                     const riss = _T.max(riss0, _T.float(1).sub(_T.smoothstep(_T.float(0), o3.add(a3), c3)).mul(o3.div(o3.add(a3).max(1e-6))).mul(_T.float(1).sub(_T.smoothstep(_T.float(0.1), _T.float(0.4), a3)))); // prettier-ignore
                     // die Temperatur der Oberfläche als `kalt`: die Scholle ist die HAUT des Kerns (`lava`, Hon 1994: über der
                     // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`). DIE HAUT IST GESTRECKT (C8 platz7): ihre Dicke wechselt
@@ -2354,7 +2408,7 @@ class AnazhRealm_siedlung_wege {
                     const fa = fi.abs();
                     const ki = _T.float(1).sub(_T.smoothstep(_T.float(0), ri.x.mul(1.275).mul(wg(fi).length()).add(_T.fwidth(fa)), fa)).mul(_T.step(_T.float(0.5 / 255), ri.x)); // prettier-ignore
                     const T = _T
-                        .mix(_T.mix(_T.mix(wh, wr, riss), _T.max(wr, ko), rS), ri.y, ki)
+                        .mix(_T.mix(_T.mix(wh, _T.max(wr, kz), riss), _T.max(wr, ko.sub(kz)), rS), ri.y, ki)
                         .sub(k7(G.GLUT_FLUES_STUFE))
                         .max(0)
                         .mul(k7((t0 - td) / (1 - G.GLUT_FLUES_STUFE)))

@@ -775,11 +775,38 @@
             window.__g = hg;
             stand.lava.hang ={ front: F.map((v) => +v.toFixed(1)), off: +off.toFixed(2), yFront: +(hangH(F[0], F[1]) + off).toFixed(2), leibH: +Gk.lavaLeibH(sz).toFixed(2), leibMax: +leibMax.toFixed(2), halb: +zg.halb.toFixed(1), L: +zg.L.toFixed(1) }; // prettier-ignore
             // die Sicht der Zehe (Koordinator 15.12.): 5 m vor der Front hangab, 1 m über dem Grund, der Blick hangauf auf die Stirn
-            // — die Stirn ist, wo der Leib endet (der Saum reicht über die Achse hinaus): hangab von F bis lavaRelief 0, die Höhe aus dem Leib
+            // — die Stirn ist, wo der Leib 10 cm trägt (Hon 1994: die Zehe bricht 0,2–0,3 m dick aus; der dünne Saum der Fließgrenze läuft
+            // Meter weiter und trägt keine Zehe — dort stand die Kamera des Fotos auf blankem Grund): hangab, solange der Leib trägt, dann
+            // hangauf, bis er wieder trägt; die Höhe aus dem Leib
+            const traegt = (k) => Gk.lavaRelief(null, null, F[0] + rx * k * 0.25, F[1] + rz * k * 0.25) > 0.1;
             let k = 0;
-            while (k < 160 && Gk.lavaRelief(null, null, F[0] + rx * k * 0.5, F[1] + rz * k * 0.5) > 0) k++;
-            const r2 = (v) => +v.toFixed(2), [tx, tz] = [F[0] + rx * k * 0.5, F[1] + rz * k * 0.5], [ax, az] = [tx + 5 * rx, tz + 5 * rz]; // prettier-ignore
+            while (k < 320 && traegt(k)) k++;
+            while (k > -320 && !traegt(k)) k--;
+            const r2 = (v) => +v.toFixed(2), [tx, tz] = [F[0] + rx * k * 0.25, F[1] + rz * k * 0.25], [ax, az] = [tx + 5 * rx, tz + 5 * rz]; // prettier-ignore
             stand.lava.hang.zeh = `zeh=${r2(ax)},${r2(leibH(ax, az) + off + 1)},${r2(az)}>${r2(tx - 2 * rx)},${r2(leibH(tx - 2 * rx, tz - 2 * rz) + off)},${r2(tz - 2 * rz)}`; // prettier-ignore
+            // DER RAHMEN DER ZEHE (Hartley & Zisserman 2004: P = K[R|t], die Kamera steht relativ zum Motiv): das Werk der Reihe ist der
+            // Hang im Rahmen seiner Stirn — Ursprung am Grund der Stirn, +z hangab —, so steht die Kamera des Fotos (`buehne.json`
+            // `kamera`, Meter) vor DIESER Zehe wie im Entwurf vor seiner; bis hier lag der Rahmen im Ursprung der Welt, die Sicht wurde geraten
+            const rahmen = new window.THREE.Group();
+            rahmen.position.set(tx, hangH(tx, tz) + off, tz);
+            rahmen.rotation.y = Math.atan2(rx, rz);
+            rahmen.updateMatrixWorld(true);
+            // die Hülle des Werks ist die ZEHE, nicht der Hang: dieselben Puffer, aber die Schachtel der Bühne (`buehne.json` mitte ·
+            // groesse, Meter im Rahmen) — mit der Schachtel des ganzen Hangs (Saum 800 m) stand die nahe Ebene der Reihe bei 6 m, die
+            // Kamera des Fotos 1,8 m vor der Stirn sah durch das Werk hindurch (Umriss 0 %, ΔE00 —)
+            const TH = window.THREE, gz = new TH.BufferGeometry();
+            for (const n in hg.geometry.attributes) gz.setAttribute(n, hg.geometry.attributes[n]);
+            gz.setIndex(hg.geometry.index);
+            for (const gr of hg.geometry.groups) gz.addGroup(gr.start, gr.count, gr.materialIndex);
+            const zehe = new TH.Mesh(gz, hg.material);
+            zehe.matrixAutoUpdate = false;
+            hg.updateMatrixWorld(true);
+            zehe.matrix.copy(rahmen.matrixWorld).invert().multiply(hg.matrixWorld);
+            gz.boundingBox = new TH.Box3(new TH.Vector3(-0.54, -0.3, -0.8), new TH.Vector3(0.46, 0, 0.4)).applyMatrix4(zehe.matrix.clone().invert()); // prettier-ignore
+            gz.boundingSphere = gz.boundingBox.getBoundingSphere(new TH.Sphere());
+            rahmen.add(zehe);
+            rahmen.updateMatrixWorld(true);
+            window.__g = rahmen;
         }
         STUDIO.wecke();
         return stand.lava;
