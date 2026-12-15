@@ -11,8 +11,10 @@ let { Absage, HALTER_LIB, PORT, STUDIO_HIER, TREPPE, WERKBANK, ablage, argv, aut
 // hinter einem laufenden Akt — „stadt2 · probe“ — und starb nativ mit 0xC0000409, die Tür blieb alt bis zur nächsten Landung ihres
 // Codes). Band: Envoy hot restart — der neue Prozess steht erst ganz bereit, dann übernimmt er die Sockel, der alte leert seine
 // laufende Arbeit (`--drain-time-s` 600 s, `--parent-shutdown-time-s` 900 s, envoyproxy.io/docs/envoy/latest/operations/cli), nie
-// wird laufende Arbeit abgeschnitten; hier: das Kind entsteht erst an einer FREIEN Tür (kein Halter, leere Reihe), tritt vor jeden
-// Akt (`tuerEinreihen`), die Lücke bleibt die von heute (1–4 ms). Bleibt die Tür TUER_UEBERGABE_WARTE_MS belegt (zwei Fristen eines
+// wird laufende Arbeit abgeschnitten; hier: das Kind entsteht erst an einer FREIEN Tür (kein Halter), tritt vor jeden Akt
+// (`tuerEinreihen`), die Lücke bleibt die von heute (1–4 ms). Die REIHE wartet nicht mehr vor (A134 15.12.: bei vier Machern stand
+// fast immer ein Akt, die OMEN-Tür trug 6 Köpfe alten Code): der Übergeber merkt die Tür vor (`/akt` `vormerken`, 3 s je Blick), hinter
+// dem Halter beginnt nur noch die Übergabe, die Wartenden gehen mit `abgabeLaut` als Brücke an den Nachfolger. Bleibt die Tür TUER_UEBERGABE_WARTE_MS belegt (zwei Fristen eines
 // Akts), entsteht kein Kind: die Folge sagt es und versucht es im nächsten Takt (`folgeUebergabeTakt`)
 const TUER_UEBERGABE_WARTE_MS = 120000;
 // DER STOSS DER LINIE (fluss 33; Wort des Schöpfers 6.12.: „wie eine dynamische strömunsanalyse, die mir beim verändern der geometrie
@@ -165,7 +167,9 @@ async function tuerFreiAbwarten(sag = (z) => console.log(z), warteMs = TUER_UEBE
     // gezählte Blicke à 250 ms (gate:altlasten Warte-Wand): die Frist ist die Zahl der Blicke, nie die Wanduhr eines belasteten Geräts
     for (let n = 0; ; n++) {
         const a = await akt().catch(() => null);
-        if (a && !a.halter && !(a.reihe || []).length) return Date.now() - t0;
+        // die vorgemerkte Tür (A134, tuer-uebergabe.cjs vormerkWahl) ist frei, sobald ihr Halter endet — die Reihe dahinter reist mit;
+        // eine Tür älteren Codes kennt keine Vormerkung, für sie gilt weiter die leere Reihe
+        if (a && !a.halter && (a.vorgemerkt || !(a.reihe || []).length)) return Date.now() - t0;
         const wer = a && a.halter ? `Akt ${a.halter.nr}: ${a.halter.autor} · ${a.halter.was}` : a ? `${a.reihe.length} Akte in der Reihe` : "die Tür antwortet nicht"; // prettier-ignore
         if (n * 250 >= warteMs) throw new Error(`die Tür :${PORT} blieb ${Math.round((Date.now() - t0) / 1000)} s belegt (${wer}) — kein Kind entstand, die Übergabe versucht es im nächsten Takt`); // prettier-ignore
         if (Date.now() - gesagt >= 15000) sag(`die Übergabe der Tür :${PORT} wartet ihre Reihe ab — ${wer}`), (gesagt = Date.now());
@@ -254,7 +258,23 @@ function tuerWegeLader(dir = root, Mod = require("module")) {
             return { fehler: `tausch der Tür: ${e.message}` };
         }
     };
-    return { wege: () => laden().WEGE, modul: () => laden(), tausche, bild, signatur };
+    // DAS BUCH REIST MIT DER TÜR (platz8 15.12., A134; Koordinator 06:45: „ein Tausch gehört der Welt, nicht dem Prozess der Tür“): die
+    // Übergabe trägt jeden lebenden Text (Datei, Text, Blob, Autor, Baum, seit) zum Nachfolger, der ihn im ersten Ruf wieder lädt; was
+    // die Platte des Nachfolgers schon trägt, fällt in `laden` als gelandet. Ein Buch, das nicht lädt, bleibt beim Namen draußen
+    const buch = () => [...fremd].map(([datei, f]) => ({ datei, ...f }));
+    const nimm = (liste) => {
+        const alt = new Map(fremd);
+        for (const f of liste || []) if (f && TUER_HEISS.includes(f.datei) && typeof f.text === "string") fremd.set(f.datei, { text: f.text, sha: tuerHeissSha(f.text), autor: f.autor, baum: f.baum, seit: Number(f.seit) || Date.now() }); // prettier-ignore
+        try {
+            laden();
+            return `DAS BUCH DER WEGE REISTE: ${(liste || []).length} Text${(liste || []).length === 1 ? "" : "e"} kamen, ${fremd.size} leb${fremd.size === 1 ? "t" : "en"} (${[...fremd].map(([d, f]) => `${path.basename(d)} ${f.autor || "?"}`).join(", ") || "alle gelandet"})`; // prettier-ignore
+        } catch (e) {
+            fremd.clear();
+            for (const [d, f] of alt) fremd.set(d, f);
+            return `DAS BUCH DER WEGE REISTE NICHT: ${e.message} — die Wege der Platte gelten`;
+        }
+    };
+    return { wege: () => laden().WEGE, modul: () => laden(), tausche, bild, signatur, buch, nimm };
 }
 WERKBANK_NAMEN.TUER_WEGE = null;
 const tuerWege = () => WERKBANK_NAMEN.TUER_WEGE || (WERKBANK_NAMEN.TUER_WEGE = tuerWegeLader());
@@ -292,6 +312,17 @@ function tuerWegeSelbsttest() {
         if (x() !== '{"v":1,"w":7}' || L.bild().fremd.length) f.push(`die Landung desselben Texts blieb fremd: ${JSON.stringify(L.bild().fremd)}`);
         L.tausche({ "scripts/lib/fahrt.cjs": "module.exports = { v: 2 };" }, { autor: "probe" });
         if (x() !== '{"v":2,"w":7}') f.push(`ein getauschtes Buch, das der Weg liest, kam nicht an: ${x()}`);
+        // die Übergabe (A134): der Nachfolger nimmt das Buch und antwortet mit dem lebenden Text; die Mutante ohne Buch fällt auf die Platte
+        const buch = L.buch();
+        const nach = tuerWegeLader(dir);
+        const wort = nach.nimm(JSON.parse(JSON.stringify(buch)));
+        if (JSON.stringify(nach.wege()["/x"]()) !== '{"v":2,"w":7}' || nach.bild().fremd[0].autor !== "probe" || !/REISTE: 1 Text kamen, 1 lebt/.test(wort)) f.push(`das Buch der Wege reiste nicht: ${wort} · ${JSON.stringify(nach.wege()["/x"]())}`); // prettier-ignore
+        if (JSON.stringify(tuerWegeLader(dir).wege()["/x"]()) === '{"v":2,"w":7}') f.push("die Mutante ohne Buch trug den Tausch — der Fall misst nichts");
+        // die Zeile des Falls: der Wurf, nie das Rauschen der Antwort (die Mutante „letzte drei Zeilen“ trüge FREMD LEBT)
+        const fz = uebergabeFehlerZeile("\n❌ die Tür :4851 blieb 120 s belegt (Akt 7)\nFREMD LEBT an :4851\nTÜR-CODE ÄLTER (3 Dateien)", "");
+        if (!/blieb 120 s belegt/.test(fz) || /FREMD LEBT/.test(fz)) f.push(`die Zeile des Falls trug das Rauschen: ${fz}`);
+        if (uebergabeFehlerZeile("", "") !== "(ohne Ausgabe)") f.push("die Zeile des Falls ohne Ausgabe blieb leer");
+        x(); // der Lader davor lädt seine Fassung wieder in den Cache
         L.tausche({ "scripts/lib/fahrt.cjs": null }, { autor: "probe", zurueck: true });
         if (x() !== '{"v":1,"w":7}') f.push(`zurück: ${x()}`);
     } catch (e) {
@@ -573,8 +604,7 @@ async function tuerUebergeben(sag = (z) => console.log(z), { port = PORT } = {})
     const s = await ruf("/status").catch((e) => ({ fehler: e.message }));
     if (s.fern) {
         const b = await dortBefehl(["uebergabe"], ruf);
-        const letzt = (t) => t.trim().split("\n").filter(Boolean).slice(-3).join(" | ").slice(0, 400);
-        if (b.code !== 0) throw new Absage(`die Übergabe an ${s.fern.geraet} fiel dort (Ausgang ${b.code} nach ${Math.round(b.ms / 1000)} s): ${letzt(b.err) || letzt(b.aus)}`, { hilfe: "" }); // prettier-ignore
+        if (b.code !== 0) throw new Absage(`die Übergabe an ${s.fern.geraet} fiel dort (Ausgang ${b.code} nach ${Math.round(b.ms / 1000)} s): ${uebergabeFehlerZeile(b.err, b.aus)}`, { hilfe: "" }); // prettier-ignore
         // die Zeile der Übernahme GANZ (tuer10 9.12. 01:53: die Antwort trägt VORHER → NACHHER und ist länger als 400 Zeichen — der Schnitt
         // über die letzten drei Zeilen gab eine Zeile davor zurück, die Übergabe an der OMEN lief, der Rufer las nichts von ihr)
         const zeile = /^WERKBANK ÜBERNAHM.*$/m.exec(b.aus) || [b.aus.trim().split("\n").filter(Boolean).pop() || "(ohne Ausgabe)"];
@@ -611,8 +641,10 @@ async function tuerUebergeben(sag = (z) => console.log(z), { port = PORT } = {})
     if (!sperre.darf) throw new Absage(`die Übergabe der Tür :${port} entfällt: ${sperre.wort}`, { hilfe: "" });
     if (sperre.wort) sag(sperre.wort);
     const vorKopf = s.boot.kopf ? `Kopf ${s.boot.kopf}` : `Code ${s.boot.code || "?"}`;
+    // DIE VORMERKUNG: jeder Blick pachtet die Tür 3 s (vormerkNimm) — kein neuer Akt beginnt hinter dem laufenden, bis das Kind übernahm
+    const merk = (ms) => ruf("/akt", { vormerken: { ms, wer: `uebergabe ${process.pid}` } });
     try {
-        const wartete = await tuerFreiAbwarten(sag, undefined, () => ruf("/akt"));
+        const wartete = await tuerFreiAbwarten(sag, undefined, () => merk(TU.VORMERK_MS));
         const log = ablage(`tuer-${port}.log`);
         fs.mkdirSync(path.dirname(log), { recursive: true });
         const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
@@ -623,13 +655,25 @@ async function tuerUebergeben(sag = (z) => console.log(z), { port = PORT } = {})
             const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
             const tot = n % 4 === 3 && !ER.lebt(kind.pid) ? "sein Prozess endete" : null;
             const z = /^WERKBANK ÜBERNAHM.*$/m.exec(neu);
+            if (!z && n % 4 === 0) void merk(TU.VORMERK_MS).catch(() => {}); // die Pacht lebt, solange der Übergeber lebt
             const nach = z && /· Kopf .* → (\S+) \(Code (\w+)\)/.exec(z[0]);
             if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)}${wartete > 1000 ? `, wartete ${Math.round(wartete / 1000)} s auf die freie Tür` : ""}) · VORHER ${vorKopf} (Prozess ${s.boot.pid || "?"}) → NACHHER ${nach ? `Kopf ${nach[1]} (Code ${nach[2]})` : "ein Nachfolger älteren Codes (ohne Kopf)"}`; // prettier-ignore
             if (tot != null || n > 720) throw new Absage(`die Übergabe der Tür :${port} fiel, die Tür bleibt bei ihrem Halter (${tot != null ? tot : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
         }
     } finally {
         sperre.frei();
+        await merk(0).catch(() => {}); // die Pacht fällt mit dem Übergeber, nie erst mit ihrer Frist
     }
+}
+// DIE ZEILE DES FALLS (rein; A134 15.12.: „fiel dort (Ausgang 1 nach 0 s): FREMD LEBT an :4851“ — die letzten drei Zeilen von stderr
+// trugen das Rauschen der Antwort, der Grund stand davor): zuerst die Zeile des Wurfs (❌), sonst die letzten zwei Zeilen ohne Rauschen
+const UEBERGABE_RAUSCHEN = /^(FREMD LEBT|TÜR-CODE ÄLTER|FERN ·|\[tür\]|GRIFF)/;
+function uebergabeFehlerZeile(err, aus) {
+    const zeilen = (t) => String(t || "").split("\n").map((z) => z.trim()).filter(Boolean); // prettier-ignore
+    const alle = [...zeilen(err), ...zeilen(aus)];
+    const wurf = alle.filter((z) => z.startsWith("❌"));
+    const rein = alle.filter((z) => !UEBERGABE_RAUSCHEN.test(z));
+    return ((wurf.length ? wurf : rein).slice(-2).join(" | ") || alle.slice(-2).join(" | ") || "(ohne Ausgabe)").slice(0, 400);
 }
 // DER WÄCHTER FÜHRT JEDEN BEFEHL DER WERKBANK AN SEINEM GERÄT AUS (tuer2 8.12., scripts/lib/wort.cjs `RAUM_RUF.befehl`; Koordinator: „der
 // Raum-Weg am Wächter als Ruf, der JEDEN Werkbank-Befehl an der OMEN ausführt“): `werkbank.cjs dort --geraet <g> <befehl …>` reist als

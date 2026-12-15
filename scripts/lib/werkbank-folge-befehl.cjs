@@ -788,6 +788,9 @@ async function folgeBefehl() {
             if (!(frei >= 400) || !/Akt 197: stadt2 · probe/.test(gesagt[0] || "")) f.push(`tuerFreiAbwarten: wartete ${frei} ms, sagte ${JSON.stringify(gesagt)}`); // prettier-ignore
             const nie = await tuerFreiAbwarten(() => {}, 300, async () => ({ halter: { nr: 5, autor: "x", was: "bild" }, reihe: [] })).then(() => "frei", (e) => e.message); // prettier-ignore
             if (!/blieb \d+ s belegt \(Akt 5: x · bild\) — kein Kind entstand/.test(nie)) f.push(`tuerFreiAbwarten an belegter Tür: ${nie}`);
+            // (A134) die vorgemerkte Tür ist frei, sobald ihr Halter endet — die Reihe dahinter reist mit, sie hält das Kind nicht mehr
+            const vm = await tuerFreiAbwarten(() => {}, 300, async () => ({ halter: null, reihe: [{}, {}, {}], vorgemerkt: { bis: 1 } })).then((ms) => ms < 250, (e) => e.message); // prettier-ignore
+            if (vm !== true) f.push(`tuerFreiAbwarten an vorgemerkter Tür mit Reihe: ${vm}`);
             if (!/^[0-9a-f]{12}$/.test(werkzeugStempel())) f.push(`werkzeugStempel: ${werkzeugStempel()}`);
             f.push(...wacheBefehlSelbsttest());
             // wer den Umzug hält: die Schleife, das Offene ohne die Nullen, der letzte Bruch der Ruhe

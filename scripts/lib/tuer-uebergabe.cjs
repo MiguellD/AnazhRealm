@@ -36,12 +36,32 @@ function uebergabeDarf(sperre, jetzt, wer, lebt = lebtStd) {
 function tuerAbgabeDarf(tuer, last) {
     if (tuer.abgegeben) return { darf: false, wort: `die Tür (Prozess ${tuer.pid}) gab schon an den Prozess ${tuer.abgegeben} ab` };
     if (last && last.von != null && Number(last.von) !== tuer.pid) return { darf: false, wort: `das Kind ${last.pid} kam für die Tür im Prozess ${last.von}, sie ist aber Prozess ${tuer.pid}${tuer.von ? ` (übernommen vom Prozess ${tuer.von})` : ""} — eine zweite Übergabe derselben Epoche; die Tür bleibt` }; // prettier-ignore
-    // DIE REIHE GEHT VOR (OMEN :4851 15.12. 01:20, Übergabe 3b1e003cf9 → 6320c88798): die Übergabe wies jeden wartenden Akt ab („dein Akt
-    // lief nicht; ruf erneut“), fünf Macher verloren nach 150–190 s Warten ihren Zug — sie stellt sich hinten an wie jeder Rufer: wartet
-    // ein Akt hinter ihr, bleibt die alte Tür, das Kind geht, der nächste Rufer an leerer Reihe übergibt
+    // DIE REIHE REIST MIT (platz8 15.12., Schlange A134; OMEN :4851 06:45: die Tür trug Kopf 75284931bf, 8 Werkzeug-Dateien hinter der
+    // Linie, weil „die Reihe geht vor“ (01:20) jede Übergabe abwies, solange einer wartete — bei vier Machern wartet immer einer, kein
+    // Werkzeug-Schnitt kam je an): die wartenden Akte fallen nicht, sie gehen an den Nachfolger — die alte Tür antwortet jedem mit der
+    // Zeile der Brücke (`abgabeLaut`, `tuerRissWahl` → bruecke), `werkbankRuf` ruft am selben Port erneut. Wie Envoy hot restart (2024):
+    // der neue Prozess nimmt den Port, der Rufer verliert nichts
     const wartend = Math.max(0, Number(tuer.wartend) || 0);
-    if (wartend > 0) return { darf: false, wort: `${wartend} Akt${wartend === 1 ? "" : "e"} warte${wartend === 1 ? "t" : "n"} in der Reihe (${(tuer.wartendNr || []).slice(0, 4).join(", ") || "?"}) — die Übergabe stellt sich hinten an, die Tür bleibt bis zur leeren Reihe` }; // prettier-ignore
-    return { darf: true, wort: null };
+    return { darf: true, wort: wartend > 0 ? `${wartend} Akt${wartend === 1 ? "" : "e"} in der Reihe (${(tuer.wartendNr || []).slice(0, 4).join(", ") || "?"}) reis${wartend === 1 ? "t" : "en"} an den Nachfolger` : null, traegt: wartend }; // prettier-ignore
+}
+// DIE VORMERKUNG (rein; platz8 15.12., A134): der Übergeber hält die Tür an, statt auf eine leere Reihe zu warten, die bei vier Machern
+// nie kommt — jeder Blick auf `/akt` mit `vormerken` verlängert die Pacht um `ms` (höchstens VORMERK_MS); solange sie gilt, beginnt
+// hinter dem laufenden Halter nur der Akt der Übergabe, die Reihe wartet und reist dann (`abgabeLaut`). Stirbt der Übergeber, endet die
+// Pacht mit seinem letzten Blick (≤ 3 s), nie mit einer Frist von Minuten. Wie Envoy hot restart (2024): der alte Prozess nimmt nichts Neues an
+const VORMERK_MS = 3000;
+const vormerkNimm = (v, jetzt) => (v && typeof v === "object" ? { bis: jetzt + Math.min(Math.max(0, v.ms == null ? VORMERK_MS : Number(v.ms) || 0), VORMERK_MS), wer: String(v.wer || "?").slice(0, 60) } : null); // prettier-ignore
+// → { i, weckMs }: i ≥ 0 der Akt der Übergabe, i = -1 die Reihe wartet bis `weckMs`; null = keine Pacht, die Tür wählt wie immer
+function vormerkWahl(reihe, vorgemerkt, jetzt) {
+    if (!vorgemerkt || !(vorgemerkt.bis > jetzt)) return null;
+    return { i: (reihe || []).findIndex((a) => a && a.autor === "uebergabe"), weckMs: vorgemerkt.bis - jetzt + 50 };
+}
+// DIE ZEILE DER BRÜCKE (rein): was die alte Tür einem wartenden Akt antwortet — `tuerRissWahl` erkennt sie als Brücke, der Rufer geht nach
+const abgabeLaut = (nach, uebergabeNr, nr) => `DIE TÜR ÜBERGIBT SICH an den Prozess ${nach} (Akt ${uebergabeNr}) — dein Akt ${nr} lief nicht und geht an den Nachfolger am selben Port`; // prettier-ignore
+// DER NERV DER ÜBERGABE (rein, O(n) über die Abgewiesenen, die die Tür ohnehin hält): jeder wartende Akt, den die alte Tür abgab, trägt
+// eine Zeile, die brückt — sonst verlöre sein Rufer den Zug (01:20: fünf Macher). → null | { ort, vorher, jetzt, schwelle }
+function abgabeTraegtHaelt(texte) {
+    const fallen = (texte || []).filter((t) => tuerRissWahl({ laut: t, weg: "/tausch" }).art !== "bruecke");
+    return fallen.length ? { ort: "die Übergabe der Tür", vorher: `${texte.length} wartende Akte`, jetzt: `${fallen.length} ohne Brücke: „${String(fallen[0]).slice(0, 80)}“`, schwelle: "0 Akte ohne Brücke" } : null; // prettier-ignore
 }
 
 const sperreDatei = (port, dir = os.tmpdir()) => path.join(dir, `anazh-tuer-${port}-uebergabe.json`);
@@ -151,12 +171,25 @@ function uebergabeSelbsttest() {
     if (tuerAbgabeDarf({ ...tuer, abgegeben: 5 }, { pid: 1, von: 309928 }).darf) f.push("Epoche: eine Tür gab zweimal ab");
     const mutante = (t, l) => ({ darf: !t.abgegeben || !l }); // die Regel vor tuer10: nur „schon abgegeben?“
     if (!mutante(tuer, { pid: 315872, von: 315872 }).darf) f.push("die Mutante ohne Epoche wies den Fall ab — der Fall misst nichts");
-    // die Reihe am Fall :4851 01:20: vier Akte warteten, die Übergabe hätte sie abgewiesen — Soll: die Übergabe wartet, nie die Reihe
+    // die Reihe am Fall :4851 06:45 (vier Macher, immer einer wartend): die Übergabe geht, die vier Akte reisen an den Nachfolger
     const reihe = tuerAbgabeDarf({ ...tuer, pid: 2872, von: null, wartend: 4, wartendNr: [10056, 10057, 10062, 10063] }, { pid: 3001, von: 2872 });
-    if (reihe.darf || !/stellt sich hinten an/.test(reihe.wort || "")) f.push(`Reihe: die Übergabe wies vier wartende Akte ab (${JSON.stringify(reihe)})`);
+    if (!reihe.darf || reihe.traegt !== 4 || !/reisen an den Nachfolger/.test(reihe.wort || "")) f.push(`Reihe: die Übergabe fiel an vier wartenden Akten (${JSON.stringify(reihe)}) — bei vier Machern käme kein Werkzeug je an`); // prettier-ignore
     if (!tuerAbgabeDarf({ ...tuer, pid: 2872, von: null, wartend: 0 }, { pid: 3001, von: 2872 }).darf) f.push("Reihe: an leerer Reihe übergab die Tür nicht");
-    const mutReihe = (t, l) => ({ darf: !t.abgegeben && !(l && l.von != null && Number(l.von) !== t.pid) }); // die Regel vor dem 15.12.: die Reihe zählt nicht
-    if (!mutReihe({ pid: 2872, wartend: 4 }, { pid: 3001, von: 2872 }).darf) f.push("die Mutante ohne Reihe wies den Fall ab — der Fall misst nichts");
+    const mutReihe = (t) => ({ darf: !(Number(t.wartend) > 0) }); // die Regel 01:20–06:45: „die Reihe geht vor“ — sie verhungert
+    if (mutReihe({ pid: 2872, wartend: 4 }).darf) f.push("die Mutante „die Reihe geht vor“ übergab — der Fall misst nichts");
+    // der Nerv: jede Zeile der abgegebenen Akte brückt; die Mutante „ruf erneut“ (die Zeile vor A50 ohne Brücken-Wort) feuert
+    const laute = [10056, 10057].map((nr) => abgabeLaut(3001, 10055, nr));
+    if (abgabeTraegtHaelt(laute)) f.push(`Nerv: die Zeile der Brücke heißt ohne Brücke (${JSON.stringify(abgabeTraegtHaelt(laute))})`);
+    if (!abgabeTraegtHaelt([...laute, "die Tür geht zu — dein Akt 10063 lief nicht; ruf erneut"])) f.push("Nerv: die Mutante „ruf erneut“ blieb still");
+    // die Vormerkung: hinter der Pacht beginnt nur die Übergabe, ohne sie wartet die Reihe; sie endet 3 s nach dem letzten Blick
+    const q = [{ autor: "platz4" }, { autor: "uebergabe" }];
+    const v = vormerkNimm({ ms: 99999, wer: "folge" }, T);
+    if (!v || v.bis !== T + VORMERK_MS) f.push(`Vormerkung: die Pacht hielt ${v && v.bis - T} ms, Soll höchstens ${VORMERK_MS}`);
+    if ((vormerkWahl(q, v, T + 1000) || {}).i !== 1) f.push("Vormerkung: ein Macher trat vor die Übergabe");
+    if ((vormerkWahl([q[0]], v, T + 1000) || {}).i !== -1) f.push("Vormerkung: ohne Übergabe in der Reihe trat ein Macher ein");
+    if (vormerkWahl(q, v, T + VORMERK_MS + 1) !== null) f.push("Vormerkung: die Pacht eines toten Übergebers hielt die Tür");
+    if (vormerkNimm(undefined, T) !== null) f.push("Vormerkung: ein Blick ohne vormerken pachtete");
+    if (vormerkWahl(q, vormerkNimm({ ms: 0 }, T), T) !== null) f.push("Vormerkung: die Freigabe (ms 0) hielt die Tür");
     // die Sperre an der Platte: zwei Nehmer, Freigabe, eine verwaiste, die Brücke
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "anazh-uebergabe-test-"));
     try {
@@ -185,4 +218,4 @@ function uebergabeSelbsttest() {
     return f;
 }
 
-module.exports = { UEBERGABE, uebergabeDarf, tuerAbgabeDarf, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, codeKopf, uebergabeSelbsttest };
+module.exports = { UEBERGABE, VORMERK_MS, vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, codeKopf, uebergabeSelbsttest };
