@@ -226,7 +226,9 @@ require("./lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs �
 const path = require("path");
 // KEIN GRIFF SCHREIBT RELATIV ZUM CWD (platz7, A139; Koordinator 15.12.: zwei Streu-Zeilen im Heim-Baum aus einem relativen Pfad): ein
 // relativer Pfad jedes Griffs (`--datei`, `--ordner`, `-F`, jede Ablage) meint den Baum DIESER Werkbank, nie das Verzeichnis der Hand
-process.chdir(path.resolve(__dirname, ".."));
+// — im Faden der Hand (raum-halter.cjs handGeladenMelden, ein Worker) wirft chdir ERR_WORKER_UNSUPPORTED_OPERATION; dort setzt
+// der Prozess der Hand das Verzeichnis (platz6 15.12., FUND 3ce1c8cd87)
+if (require("worker_threads").isMainThread) process.chdir(path.resolve(__dirname, ".."));
 // DIE TEILE DER WERKBANK (platz8, A24a; Yang et al. 2024, SWE-agent: das Fenster von 100 Zeilen löst 18,0 % gegen 12,7 % der ganzen
 // Datei): der Griff liest EINE Datei unter 50 KB statt 2,4 MB — jeder Teil (scripts/lib/werkbank-*.cjs) legt beim Laden seine Namen in
 // werkbank-namen.cjs, nach dem letzten bindet jeder die Namen der anderen; `node scripts/werkbank.cjs wo <wort>` nennt den Teil
