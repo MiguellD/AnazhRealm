@@ -10185,7 +10185,9 @@
           const budget = Math.round(420000 * Math.min(q * q, 1.4));
           const nZiel = Math.max(0, Math.min(nEcht, budget, Math.floor(deckel)));
           const breiteEcht = 0.00015; // Borstenschaft 0.1–0.3 mm
-          const breite = Math.min(0.0025, breiteEcht * nEcht / Math.max(1, nZiel)); // Deckung bleibt, wenn weniger Haare gezeichnet werden
+          // Deckung bleibt, wenn weniger Haare gezeichnet werden (Cook u. a. 2007): der gezeichnete Schaft steht für die Strähne seiner
+          // nEcht/nZiel Nachbarn, nie breiter als sein halbes Haar lang — vorher hielt eine feste Kappe 2,5 mm, der Frischling deckte 0,28
+          const breite = breiteEcht * nEcht / Math.max(1, nZiel);
           const M = new Float32Array(nZiel * 16), farbe = new Float32Array(nZiel * 3);
           let n = 0, deck = 0;
           for (let k = 0; k < nZiel; k++) {
@@ -10208,7 +10210,7 @@
             const neig = 0.2 + R() * 0.22; // Haar liegt flach: 11–24° über der Haut
             const dir = norm([Fw[0] * Math.cos(neig) + Nn[0] * Math.sin(neig), Fw[1] * Math.cos(neig) + Nn[1] * Math.sin(neig), Fw[2] * Math.cos(neig) + Nn[2] * Math.sin(neig)]);
             const X = norm(kreuz(dir, Nn)), Zn = norm(kreuz(X, dir));
-            const l = lang * (0.7 + R() * 0.55), wbr = breite * (0.75 + R() * 0.5), krumm = 0.25 + R() * 0.35;
+            const l = lang * (0.7 + R() * 0.55), wbr = Math.min(breite * (0.75 + R() * 0.5), 0.5 * l), krumm = 0.25 + R() * 0.35;
             matrix(M, n * 16, mal(X, wbr), mal(dir, l), mal(Zn, l * krumm), [Pp[0] - Nn[0] * 0.0003, Pp[1] - Nn[1] * 0.0003, Pp[2] - Nn[2] * 0.0003]);
             // das Haar in der Farbe seines Orts, je Schaft ±12 % Helligkeit: auf dem Rumpf das Kleid als FUNKTION an der Wurzel (u, v wie
             // baueLeib: fellTon → fellAm → kleid), nicht die Farbe des Netzes dazwischen — die Bänder des Frischlings tragen die Haare
@@ -10431,16 +10433,20 @@
           const md2 = (D / (D - 2)) * dmin ** D * (dmin ** (2 - D) - dmax ** (2 - D)) / (1 - (dmin / dmax) ** D); // E[d²]
           const deck = 0.13;
           const nEcht = Math.round(deck * A / (md2 * Math.PI / 4));
-          const nZiel = Math.round(nEcht * Math.min(1, q * q));
-          const M = new Float32Array(nZiel * 16), ton = new Float32Array(nZiel), ao = new Float32Array(nZiel), groesse = [];
+          // DIE DECKUNG DER KRÜMEL BLEIBT beim Lichten (Cook u. a. 2007, `lichten`): ein Krümel ab einem Pixel bleibt ganz, ein kleinerer
+          // bleibt mit 1/s² und wächst um s — die Bedeckung 0,13 hält in jeder Nähe. Vorher fiel jeder Krümel gleich mit q²: bei 85 px
+          // blieben 0,7 % ohne Ausgleich, die Krümel deckten 0,1 % statt 13 % und der Boden lag glatt (Studio Korn σL* 3,84, Foto 5,34)
+          const anteil = Math.min(1, q * q);
+          const M = new Float32Array(nEcht * 16), ton = new Float32Array(nEcht), ao = new Float32Array(nEcht), groesse = [];
           let n = 0;
-          for (let k = 0; k < nZiel; k++) {
+          for (let k = 0; k < nEcht; k++) {
             const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0);
             const ab = leibAbstand(x, z, d); if (ab < 0.002) continue;
             const u = R(), dd = Math.pow(dmin ** -D - u * (dmin ** -D - dmax ** -D), -1 / D);
-            const h = bodenHoehe(x, z, d, ab);
+            const li = lichten(d, q, anteil, dd); if (li.bleibt < 1 && R() > li.bleibt) continue;
+            const h = bodenHoehe(x, z, d, ab), ds = dd * li.s;
             const a1 = R() * 6.283, a2 = R() * 6.283, a3 = R() * 6.283;
-            const sx = dd * (0.4 + R() * 0.2), sy = dd * (0.3 + R() * 0.18), sz = dd * (0.4 + R() * 0.2);
+            const sx = ds * (0.4 + R() * 0.2), sy = ds * (0.3 + R() * 0.18), sz = ds * (0.4 + R() * 0.2);
             const c1 = Math.cos(a1), s1 = Math.sin(a1), c2 = Math.cos(a2), s2 = Math.sin(a2), c3 = Math.cos(a3), s3 = Math.sin(a3);
             const X = norm([c1 * c2, s2, s1 * c2]), Y0 = [-c1 * s2 * c3 + s1 * s3, c2 * c3, -s1 * s2 * c3 - c1 * s3];
             const Y = norm(kreuz(kreuz(X, Y0), X)), Z = norm(kreuz(X, Y));
@@ -10576,7 +10582,10 @@
           // der Leib trägt höchstens die Hälfte, das Fell den Rest — der Haar-Deckel schneidet die Instanzen, die Breite hält die Deckung
           const band = WERK_BAND * LEBEND_DREIECKE;
           let leib = baueLeib(d, q);
-          if (leib.dreiecke > 0.5 * band) leib = baueLeib(d, q * Math.sqrt((0.5 * band) / leib.dreiecke) * 0.95);
+          // die Dreiecke des Leibs wachsen nicht mit q² (Ringe und Läufe tragen einen Boden): die Wurzel wird bis zu dreimal nachgezogen,
+          // bis er in seiner Hälfte liegt — vorher ein Schritt, der Frischling trug bei 2000 px 57 590 statt 34 276 und das Fell fiel auf 0
+          let qL = q;
+          for (let i = 0; i < 3 && leib.dreiecke > 0.5 * band; i++) leib = baueLeib(d, (qL *= Math.sqrt((0.5 * band) / leib.dreiecke) * 0.95));
           let eier = baueEier(d, q, R);
           let maden = baueMaden(d, q, R);
           const fliegen = baueFliegen(d, q, R);
