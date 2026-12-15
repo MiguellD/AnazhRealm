@@ -7519,12 +7519,15 @@
         o.add(sand, o.mul(o.mul(FELS_PAKET_STREU / (FELS_SAND_FALTE - FELS.akzentAnteil), o.max(0, o.min(o.sub(sand, FELS.akzentAnteil), o.sub(1, sand)))), o.sub(o.mul(2, fzO(o, paket, 13, 0)), 1))); // prettier-ignore
     // Wo das Netz die Bank trägt (Kante `fuss` ≤ ¼ ihrer Dicke, Nyquist wie `traegt`) → 1, ab der halben Dicke → 0
     const felsTraegtO = (o, dicke, fuss) => o.sub(1, o.glatt(o.mul(0.25, dicke), o.mul(0.5, dicke), fuss));
+    // Der Fuß ist eine Zahl (die Masche des Studios) oder ein Knoten (der Schirm-Meter je Pixel des Shaders): bis hier fragte
+    // `fuss > 0` den Knoten als Zahl, die Antwort war immer nein — der Shader trug jede Bank bis 260 m, über Nyquist (Moiré, C14).
+    const fussAn = (fuss) => (fuss !== null && typeof fuss === "object") || fuss > 0;
     // DIE HARTE BANK (Körper, Farbe, Fein-Term lesen DIESE Funktion): 1 Sandstein, 0 Tonstein; trägt das Netz (`fuss` m) die Bank
     // nicht, steht ihr Erwartungswert — der Sand ihres Pakets, nie das Fell der Abtastung. → 0..1
     function felsHartO(o, sand, L, fuss) {
         const sp = felsPaketSandO(o, sand, L.paket);
         const hart = o.sub(1, o.step(sp, fzO(o, L.paket, L.bank, 5)));
-        return fuss > 0 ? o.add(sp, o.mul(felsTraegtO(o, L.dicke, fuss), o.sub(hart, sp))) : hart;
+        return fussAn(fuss) ? o.add(sp, o.mul(felsTraegtO(o, L.dicke, fuss), o.sub(hart, sp))) : hart;
     }
     // `lage`: die Lage des Fein-Terms (`felsFeinO(…).lage`) — der Boden des Spiels rechnet Körper und Farbe aus EINER Lage (B19)
     // `fuss`: die Kante des tragenden Netzes (m, wie `felsFarbe`) — die Bank, die es nicht trägt, steht als Mittel ihres Pakets
@@ -7532,7 +7535,7 @@
         const L = lage || felsLageO(o, x, y, z, felsWelleO(o, x, y, z, G), {}, G);
         const hart = o.fest(felsHartO(o, felsSandO(o, G), L, fuss));
         const kante = o.glatt(0, WAND.kante, o.min(L.unten, L.oben));
-        const rand = fuss > 0 ? o.add(1, o.mul(felsTraegtO(o, L.dicke, fuss), o.sub(kante, 1))) : kante;
+        const rand = fussAn(fuss) ? o.add(1, o.mul(felsTraegtO(o, L.dicke, fuss), o.sub(kante, 1))) : kante;
         const bank = o.fest(o.mul(rand, o.sub(o.mul(hart, WAND.rippe + WAND.kehle), WAND.kehle)));
         const xs = o.div(o.add(x, o.mul(WAND.stoerFall, y)), WAND.scholle);
         const b = o.fest(o.floor(xs)),
@@ -7680,7 +7683,9 @@
         if (felsSandHaelt(felsSandO(ZAHL, felsGeoFalte(1, 0, 0)))) v.push("die Falte feuert");
         return v;
     }
-    function felsFeinO(o, B, x, y, z, welle, G) {
+    // `fuss`: der Schirm-Meter je Pixel — die Bank, die der Pixel nicht trägt (Nyquist ¼ … ½ ihrer Dicke, `felsTraegtO`),
+    // steht als Mittel: ihre Helligkeit 1, ihr Sand der des Pakets (Shannon 1949: unter zwei Proben je Periode faltet sie zurück)
+    function felsFeinO(o, B, x, y, z, welle, G, fuss) {
         const F = FELS;
         const FM = felsMittelWerte();
         const Yl = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -7689,11 +7694,12 @@
         const w = welle === undefined ? felsWelleO(o, x, y, z, G) : welle;
         const L = felsLageO(o, x, y, z, w, {}, G);
         const K = felsKantenO(o, L, {});
-        const hell = o.div(o.add(1, o.mul(F.bankKontrast, o.sub(o.mul(2, fzO(o, L.paket, L.bank, 3)), 1))), FM.hell);
+        const kontrast = fussAn(fuss) ? o.mul(F.bankKontrast, felsTraegtO(o, L.dicke, fuss)) : F.bankKontrast;
+        const hell = o.div(o.add(1, o.mul(kontrast, o.sub(o.mul(2, fzO(o, L.paket, L.bank, 3)), 1))), FM.hell);
         const sand = felsSandO(o, G),
             spreiz = felsSpreizO(o, G);
         const mitte = o.mul(FM.akzent, o.div(sand, F.akzentAnteil));
-        const hart = felsHartO(o, sand, L);
+        const hart = felsHartO(o, sand, L, fuss);
         const akz = o.div(
             o.add(o.add(1, o.mul(aRel, o.mul(spreiz, hart))), o.mul(o.mul(aRel, o.sub(1, spreiz)), mitte)),
             o.add(1, o.mul(aRel, mitte))
