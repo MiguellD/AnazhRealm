@@ -8,23 +8,29 @@
         "zeit": "2026-12-14"
     },
     "lauf": {
-        "schluessel": "fb9c9310f01a036e",
+        "schluessel": "79bcae7c49ac6a32",
         "saat": 7,
-        "welt": null,
-        "zeit": "2026-12-14T04:09:38.046Z",
-        "s": 42.7,
+        "welt": "fe7bf9fca3",
+        "zeit": "2026-12-15T10:31:51.715Z",
+        "s": 230.4,
         "stationen": [
             {
                 "name": "STUDIO",
-                "traegt": true,
-                "zahl": "das Werk im Studio fachwerk neben artifacts/entwurf/lebenslauf/bild.jpg: UMRISS 67 % gedeckt (Band ≥ 50 %) · ΔE00 50,4 · MASSE L/H 1,97 ↔ 2,28 · artifacts/werkbank/integriere-lebenslauf/studio-werk.jpg (452 kB) · 41.5 s",
-                "grund": ""
+                "traegt": false,
+                "zahl": "",
+                "grund": "die Hand an 127.0.0.1:4312 antwortet nicht: keine Antwort binnen 150 s — scripts/lib/werkbank-studio-halter.cjs:853"
             },
             {
                 "name": "GESETZT",
+                "traegt": true,
+                "zahl": "Saat 7 · 5382310 Dreiecke in 12 Gittern · Gestalt 189594680 · 9.27 m vor dem Auge bei 10 9 · Fleck 4 m vor, -8 m zur Seite auf Erde (Erde 94 %, Pflaster+Fahrbahn 0 %) im Licht 100 % der Sonne 37.7° hoch zur Stunde 9 (die Sonne des Fotos 38.4° hoch — die Welt 37.7° um 9.00 Uhr; 10 von 150 Flecken geprüft gegen 15 Schattenwerfer, 238 ms) · gedreht -116° auf das Azimut -0.3° des Fotos · L 0.44 m aus der Kiste des gebauten Werks · Nähe 33 px · 24 Regler · allein am Fleck · in der Szene Saat 7 bei Nähe 33 px → Gestalt 189594680 (1×) · 24.8 s",
+                "grund": ""
+            },
+            {
+                "name": "WELT",
                 "traegt": false,
                 "zahl": "",
-                "grund": "die Tür :4851 antwortet nicht: /lesen: an :4851 steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt `git config werkbank.welt`, eine andere Tür `--port <tür>` — scripts/werkbank.cjs:460"
+                "grund": "die freie Kamera legte das Bild mit Werk nicht: ABNAHME ROT [Ziel Blickziel verdeckt von welt_portale in 78.68 m] · beweis · Ankunft bauten 1.1 s · leute 8.6 s · wald 8.6 s (14 Takte, still) · Auge 0.26 m über dem Boden · Sicht 0.0 % · Ziel Blickziel im Bild VERDECKT 106.91 m · Luma 78.2 σ 46.3 schwarz 0.3 % weiß 0.0 % · Stand 18.546.658 · Bühne summer sunny 0.38 Tiere gehalten · Gerät WebGPU nvidia pascal · Seitenfehler 5 · STRÖMTE an der Frist 4 s: Boden 0 · Bauten 0 im Blick · im Bild 0 · Auge 0 · Leute 21 offen (nach 14 Takten an der Frist — die Welt lebt) · an der Frist des Schusses: Erst-Zeichnung offen 2 · Geschichte 1 von 32 Bildern (die Welt rechnet 498 ms für den Schuss) · ROT-Bild artifacts/werkbank/bild-1797330706200-rot.png (an OMEN) — scripts/lib/werkbank-starte.cjs:4017"
             }
         ]
     }
