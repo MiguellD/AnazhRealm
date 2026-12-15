@@ -214,6 +214,33 @@ scherben.instanceMatrix.needsUpdate = true;
 scherben.frustumCulled = false;
 werk.add(scherben);
 
+// ---------- DER GUSS ALS EREIGNIS (C8 platz5): Rate Q und Dauer τ (gelaende-core `lavaStrom`, wie `lava x y z alter rate dauer` der Welt) ----------
+// Die Decke unter dem Ziel hebt sich, solange gefördert wird (Hon et al. 1994); ihr Inflationsriss (w = Δh/5) zeigt die Basis der Kruste
+// mit der Sicht min(1, w/C) (Sparrow & Cess 1978) und erlischt nach τ wie die Haut. Regler: `?alter=30|300|4200|7800&rate=1&dauer=7200`.
+const GK = globalThis.__gelaendeCore;
+const guss = { Q: url.has('rate') ? +url.get('rate') : 1, tau: url.has('dauer') ? +url.get('dauer') : 7200, hang: url.has('hang') ? +url.get('hang') : 0.28 }; // prettier-ignore
+const gussStein = { stein: { rho: 2650, c: 790, tSchmelz: 1500 } };
+const gussBild = GK.glutBild(GK.LAVA.glueht, GK.LAVA.ausbruch);
+const rissFarbe = uniform(new THREE.Color(0, 0, 0));
+const rissStoff = new THREE.MeshBasicNodeMaterial({ colorNode: rissFarbe, fog: false });
+const rissNetz = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.6), rissStoff);
+rissNetz.rotation.x = -Math.PI / 2;
+rissNetz.position.set(ziel.x, ziel.y + 0.004, ziel.z);
+werk.add(rissNetz);
+let gussStand = null;
+function gussSetzen(t) {
+  const s = GK.lavaStrom(guss, t);
+  const z = GK.lava(t, false, 20, gussStein, 0, guss);
+  const rK = z.riss + 273.15, l0 = GK.glutAus(rK, GK.LAVA.ausbruch);
+  const k = l0 > 0 ? z.rissGlut / l0 : 0; // die Sicht des Spalts: Leuchtdichte, nie Grade
+  rissFarbe.value.setRGB(...[0, 1, 2].map((i) => GK.glutKanal(gussBild, i, rK) * k), THREE.LinearSRGBColorSpace);
+  rissNetz.visible = s.w > 0;
+  rissNetz.scale.set(Math.max(1e-3, s.w), 1, 1);
+  gussStand = { t, s, z, nerv: GK.lavaInflationsRissHaelt(z, s, t), zunge: GK.lavaStromHaelt(GK.lavaStrom({ ...guss, hang: 0.28 }, 300)) };
+  return gussStand;
+}
+gussSetzen(url.has('alter') ? +url.get('alter') : 0);
+
 // ---------- Himmel, Umgebung, Dunst ----------
 scene.backgroundNode = himmelsLicht(positionWorldDirection);
 const envSzene = new THREE.Scene();
@@ -260,6 +287,7 @@ function tafelSchreiben() {
   tafel.textContent =
     `PĀHOEHOE-ZEHE · KĪLAUEA · Kruste C = ${p.C_k} m·√(t/h)  (Hon et al. 1994)\n` +
     `Zehe ${(p.alter_zehe + t).toFixed(0)} s alt · Kruste ${(krusteDicke(p, p.alter_zehe + t) * 100).toFixed(2)} cm · Haut ${oberflaechenTemp(p, p.alter_zehe + t).toFixed(0)} °C · Kern ${p.T_eruption} °C · Platten ${(d.platte_zehe * 100).toFixed(1)} cm\n` +
+    (gussStand ? `Guss Q ${guss.Q} m³/s · τ ${(guss.tau / 60).toFixed(0)} min · Hang ${guss.hang} · Rinne ${gussStand.s.W.toFixed(2)} m · Zunge ${gussStand.s.L.toFixed(0)} m (L/W ${(gussStand.s.L / gussStand.s.W).toFixed(0)}) · Hebung ${(gussStand.s.dh * 100).toFixed(0)} cm · Riss ${(gussStand.s.w * 100).toFixed(1)} cm · Glut ${gussStand.z.rissGlut.toFixed(3)} · Nerv ${gussStand.nerv || gussStand.zunge || 'still'}\n` : '') + // prettier-ignore
     `${(bau.dreiecke / 1e6).toFixed(2)} M Dreiecke · ${renderer.info.render.drawCalls} Züge · ${gpuMs ? gpuMs.toFixed(1) + ' ms GPU' : ''} · lehren ${lehre.wahr}/${lehre.von}`;
 }
 async function schleife() {
@@ -281,7 +309,8 @@ tafelSchreiben();
 window.__vulkan = {
   p, d, bau, bauMs, lehre, lq, renderer, scene, camera,
   // der Guss ist ein Ereignis mit Zeit: jede Haut der Bühne um `s` Sekunden älter, ohne zu warten (wie `lava x y z <alter>` der Welt)
-  zeit(s) { zeitPlus = +s || 0; uZeit.value = zeitPlus; lichtSetzen(zeitPlus); },
+  zeit(s) { zeitPlus = +s || 0; uZeit.value = zeitPlus; lichtSetzen(zeitPlus); gussSetzen(zeitPlus); tafelSchreiben(); },
+  guss() { return gussStand; },
   async bild(w = 1920, h = 1080, name = 'bild.jpg') {
     const alt = [renderer.domElement.width, renderer.domElement.height, renderer.getPixelRatio(), innerWidth, innerHeight];
     renderer.setAnimationLoop(null);
