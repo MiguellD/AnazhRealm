@@ -3927,6 +3927,15 @@ class AnazhRealm_dirigent_takt {
         // WebGPURenderer.init() ist async, der Loop läuft sofort — Render-Frames überspringen, bis
         // rendererReady.
         if (!this.state.rendererReady) return;
+        // die Naht des Ereignisses (studio-bruecke _entwurfEreignisTakt): ein Entwurf mit VORKOMMEN `ereignis` lebt je Bild
+        if (this._entwurfEreignis)
+            try {
+                this._entwurfEreignisTakt(this.state.camera);
+            } catch (e) {
+                const g = this._entwurfEreignis && this._entwurfEreignis.g;
+                this._entwurfEreignisWeg();
+                this._bruchMelden(`EREIGNIS ${g}: der Takt warf (${(e && e.message) || e}) — das Werk geht · Täter stamm/studio-bruecke.js _entwurfEreignisTakt oder die Seite`, e); // prettier-ignore
+            }
         // Nach GPU-Device-Verlust rendert kein Pfad mehr (jeder Versuch wirft createBuffer-Fehler, endlos):
         // EIN Chokepoint. Der Wächter hat Error + Gate schon gezeigt; die Simulation läuft weiter.
         if (this.state._deviceLost) return;

@@ -1088,6 +1088,40 @@
     function entwurfModulQuelle(block, namen) {
         return 'import * as __THREE from "three/webgpu";\nimport * as __TSL from "three/tsl";\n' + block + (namen.includes("T") ? "" : "\nexport const T = { ...__TSL, THREE: __THREE };") + "\nexport { " + namen.join(", ") + " };\n"; // prettier-ignore
     }
+    // (rein) DIE ARTEN DES VORKOMMENS EINES ENTWURFS: der Vertrag (artifacts/meister-1512/ergaenzer.md) nennt VORKOMMEN als ein
+    // Objekt {art, buch} oder als Liste davon — ein Entwurf kommt als Form UND als Ereignis vor; jeder Leser liest diese Liste
+    function entwurfVorkommen(W) {
+        const V = W && W.VORKOMMEN;
+        if (!V) return [];
+        return (Array.isArray(V) ? V : [V]).filter((v) => v && typeof v.art === "string");
+    }
+    // was die Welt je Art des Vorkommens vom Entwurf ruft (der Vertrag in ergaenzer.md, „Was die Welt ruft“)
+    const ENTWURF_RUFT = {
+        gelaendeform: ["bindung", "derive", "feld"],
+        ereignis: ["bindung", "aktiv", "build", "zeichne", "bewege", "UMWELT"],
+    };
+    // (rein) DIE TIEFE DER NAHT: welche Teile des Vertrags der Entwurf trägt (m) und welche die Welt ruft (n) — gerufen ist ein
+    // Teil, wenn eine Art seines VORKOMMENS ihn nennt UND die Welt für diese Art einen Rufer hat (`rufer` = Liste der Arten mit
+    // Rufer im Stamm); jeder getragene, nicht gerufene Teil steht beim Namen in `fehlt`
+    function entwurfTeile(E, rufer) {
+        const K = (E && E.K) || {};
+        const W = (E && E.W) || {};
+        const hat = (n) => typeof K[n] === "function" || typeof W[n] === "function";
+        const alle = [];
+        for (const a in ENTWURF_RUFT) for (const n of ENTWURF_RUFT[a]) if (!alle.includes(n) && hat(n)) alle.push(n);
+        const arten = entwurfVorkommen(W).map((v) => v.art);
+        const gerufen = [];
+        for (const a of arten) if ((rufer || []).includes(a)) for (const n of ENTWURF_RUFT[a] || []) if (hat(n) && !gerufen.includes(n)) gerufen.push(n); // prettier-ignore
+        return { m: alle.length, n: gerufen.length, gerufen, fehlt: alle.filter((n) => !gerufen.includes(n)), arten };
+    }
+    // (rein) DER NERV DER UMWELT: die Welt reicht dem Werk eine Zeile je Größe (Licht, Auge, Uhr); eine nicht endliche Zahl in
+    // ihr trägt das Werk als NaN durch jeden Strahl — das ganze Ereignis schwarz oder weiß (IEEE 754: NaN steckt jede Rechnung an).
+    // O(n) über die 128 Zahlen, die der Takt ohnehin schreibt; → der Index der ersten nicht endlichen Zahl, sonst -1
+    function entwurfUmweltHaelt(Edat) {
+        if (!Edat) return -1;
+        for (let i = 0; i < Edat.length; i++) if (!Number.isFinite(Edat[i])) return i;
+        return -1;
+    }
     // der sha eines Kern-Blocks: SHA-256 seines Texts, die ersten 6 Bytes hex (der Schlüssel des Gedächtnisses der Welt) → Promise
     function entwurfKernHash(block) {
         return globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(block)).then((b) => Array.from(new Uint8Array(b).slice(0, 6), (x) => x.toString(16).padStart(2, "0")).join("")); // prettier-ignore
@@ -1274,6 +1308,10 @@
         entwurfBlockNamen: entwurfBlockNamen,
         entwurfTiefeHaelt: entwurfTiefeHaelt,
         entwurfModulQuelle: entwurfModulQuelle,
+        entwurfVorkommen: entwurfVorkommen,
+        ENTWURF_RUFT: ENTWURF_RUFT,
+        entwurfTeile: entwurfTeile,
+        entwurfUmweltHaelt: entwurfUmweltHaelt,
         entwurfKernHash: entwurfKernHash,
         formSchichten: formSchichten,
         parameterWert: parameterWert,
