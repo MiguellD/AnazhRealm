@@ -9179,6 +9179,13 @@
         winkel: 2.39996, // rad, der Goldene Winkel der Blattstellung
         sorten: 7,
         zelle: 0.3,
+        // DIE STUFE AM SCHIRM (Luebke et al. 2002, Level of Detail for 3D Graphics: der projizierte Fehler 1–4 px, Lindstrom 1996 bei
+        // 1 und 4 px, Lindstrom & Pascucci 2001 bei 2 px): ein Teil unter stufePx Bildpunkten trägt keine eigene Fläche — `stufen` die
+        // Zahl der Stufen jeder Sorte (0 voll · 1 das Blättchen EINE Fläche · 2 das Blättchen im Körper des Stiels), `kapselCm` die Länge
+        // der Kapsel, das feinste Teil des Sporophyten (beim Trieb ist es das Blättchen, `leafLen`)
+        stufePx: 2,
+        stufen: 3,
+        kapselCm: 0.42,
         // das Nahfeld der Welt: im Kreis nahM (m) um das Auge trägt eine Ecke mit Normale ≥ steile ein Polster mit der Dichte der
         // Decke (`moosPolsterDichte`: dieselbe Rampe, die die Fuge schließt), höchstens triebeNah Triebe (≈ 650 Dreiecke je Trieb:
         // 1 M Dreiecke in 7 Aufrufen); nahM folgt dem Schirm — ein Trieb von 3,6 cm deckt bei 4 m und 935 px Brennweite ≈ 8 px
@@ -10028,8 +10035,12 @@
     // (rein) die Geometrie EINES Sporophyten der Vorlage v ∈ [0, 5) (Saat seed) in Metern, y = Wuchsrichtung: der Stiel (Seta, 16
     // Glieder, 5 Seiten), oben in die Neigung incl gebogen, die vierkantige Kapsel (0,42 cm, 12 Seiten), die Haube (Calyptra) über ihr
     // — Maße und Farben des Entwurfs `buildSporo`; die Farbe je Ecke ist die Albedo, das Gegenlicht trägt die Licht-Kette des Laubs
-    function moosSporophytGeometrie(v, seed) {
+    // `stufe` (moosTriebStufe): 1 und 2 nehmen jedes 2./4. Glied von Stiel, Kapsel und Haube und weniger Seiten — dieselbe Gestalt
+    function moosSporophytGeometrie(v, seed, stufe = 0) {
         const o = MOOS_TRIEB.sporo[v];
+        const jede = (n) => (pts) => pts.filter((_, i) => i % n === 0 || i === pts.length - 1);
+        const glied = [jede(1), jede(2), jede(4)][stufe];
+        const gliedK = [jede(1), jede(2), jede(5)][stufe];
         const rg = moosZufall(seed);
         const s = MOOS_TRIEB.cm;
         const P = [];
@@ -10062,7 +10073,7 @@
             p = [p[0] + (dir[0] * o.L) / glieder, p[1] + (dir[1] * o.L) / glieder, p[2] + (dir[2] * o.L) / glieder];
             seta.push(p);
         }
-        moosRoehre(seta, 5, (t) => 0.013 * (1 - 0.25 * t), (t) => {
+        moosRoehre(glied(seta), [5, 4, 3][stufe], (t) => 0.013 * (1 - 0.25 * t), (t) => {
             const alb = mix3([0.08, 0.02, 0.007], [0.26, 0.12, 0.025], t);
             const occ = moosMix(0.25, 1, glatt(0, 0.35, t));
             return moosStoff(alb, mix3([0.22, 0.035, 0.005], [0.42, 0.2, 0.03], t), occ, occ);
@@ -10070,12 +10081,12 @@
         // die Kapsel: längs der letzten Richtung, vierkantig im Bauch (die 4-Norm des Kreises)
         const ax = dir;
         const top = p;
-        const cl = 0.42;
+        const cl = MOOS_TRIEB.kapselCm;
         const prof = (t) => (t < 0.12 ? moosMix(0.016, 0.07, glatt(0, 0.12, t)) : t < 0.78 ? 0.074 + 0.006 * Math.sin(3 * t) : moosMix(0.074, 0.01, glatt(0.78, 1, t))); // prettier-ignore
         const sq = (a) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(a)), 4) + Math.pow(Math.abs(Math.sin(a)), 4), 0.25);
         const kap = [];
         for (let i = 0; i <= 10; i++) kap.push([top[0] + ax[0] * cl * (i / 10), top[1] + ax[1] * cl * (i / 10), top[2] + ax[2] * cl * (i / 10)]); // prettier-ignore
-        moosRoehre(kap, 12, (t, a) => prof(t) * (t > 0.15 && t < 0.78 ? sq(a) * 0.88 : 1), (t) => {
+        moosRoehre(gliedK(kap), [12, 6, 4][stufe], (t, a) => prof(t) * (t > 0.15 && t < 0.78 ? sq(a) * 0.88 : 1), (t) => {
             const alb = mix3(mix3([0.11, 0.09, 0.03], [0.2, 0.1, 0.03], glatt(0.6, 1, t)), [0.3, 0.07, 0.02], glatt(0.85, 0.95, t));
             return moosStoff(alb, [alb[0] * 1.6, alb[1] * 1.6, alb[2] * 1.6], 1);
         }, ecke, I); // prettier-ignore
@@ -10086,7 +10097,7 @@
             const hau = [];
             for (let i = 0; i <= 10; i++) hau.push([hb[0] + ax[0] * hl * (i / 10), hb[1] + ax[1] * hl * (i / 10), hb[2] + ax[2] * hl * (i / 10)]); // prettier-ignore
             const haar = (t, a) => 0.5 + 0.5 * Math.sin(7 * a + 20 * t);
-            moosRoehre(hau, 10, (t, a) => moosMix(0.1, 0.02, Math.pow(t, 1.6)) * (1 + 0.12 * Math.sin(7 * a + 20 * t)), (t, a) => {
+            moosRoehre(gliedK(hau), [10, 5, 4][stufe], (t, a) => moosMix(0.1, 0.02, Math.pow(t, 1.6)) * (1 + 0.12 * Math.sin(7 * a + 20 * t)), (t, a) => {
                 const k = 0.7 + 0.5 * haar(t, a);
                 return moosStoff([0.42 * k, 0.3 * k, 0.11 * k], [0.9, 0.6, 0.18], 1);
             }, ecke, I); // prettier-ignore
@@ -10094,8 +10105,11 @@
         return { pos: new Float32Array(P), col: new Float32Array(C), durch: new Float32Array(D), idx: new Uint32Array(I), seta: o.L }; // prettier-ignore
     }
     // (rein) die Geometrie EINES Triebs der Sorte v (Saat seed) in Metern, y = Wuchsrichtung: pos/col je Ecke, idx je Dreieck — das
-    // Stämmchen als Röhre (5 Seiten, 10 Ringe), jedes Blättchen als Fläche mit Rinne (3 Ecken quer, 5 Reihen längs)
-    function moosTriebGeometrie(v, seed) {
+    // Stämmchen als Röhre (5 Seiten, 10 Ringe), jedes Blättchen als Fläche mit Rinne (3 Ecken quer, 5 Reihen längs). `stufe`
+    // (moosTriebStufe): 1 — das Blättchen EINE Fläche (Grund und Spitze, 2 Dreiecke), der Stiel 5 Ringe × 4 Seiten; 2 — die Blättchen
+    // fallen in den Körper des Stiels: sein Halbmesser je Ring ist der Schwerpunkt der Blättchen dort (½ ihrer Reichweite), seine
+    // Farbe die ihre, die Spitze schließt über dem höchsten Blättchen
+    function moosTriebGeometrie(v, seed, stufe = 0) {
         const o = moosTriebSorte(v);
         const rg = moosZufall(seed);
         const L = MOOS_TRIEB.laenge;
@@ -10121,8 +10135,27 @@
             return [a[0] / n, a[1] / n, a[2] / n];
         };
         // das Stämmchen: Rahmen wie im Entwurf (Normale gegen die Tangente nachgeführt)
-        const ringe = 10;
-        const seiten = 5;
+        const ringe = [10, 5, 3][stufe];
+        const seiten = [5, 4, 4][stufe];
+        // Stufe 2: die Hülle der Blättchen je Ring (gewichtet nach dem Abstand ihrer Mitte zum Ring) und die höchste Spitze
+        let huelle = null;
+        let spitze = 1;
+        if (stufe === 2) {
+            huelle = new Array(ringe + 1).fill(0);
+            const gw = huelle.slice();
+            for (let i = 0; i < o.leafN; i++) {
+                const B = moosTriebBlatt(i, o.leafN, o, rg);
+                const am = B.theta + B.rec * 0.25;
+                const hoch = (Math.cos(am) * B.len) / L;
+                spitze = Math.max(spitze, B.t + hoch);
+                for (let j = 0; j <= ringe; j++) {
+                    const w = Math.exp(-(((B.t + hoch / 2 - j / ringe) * ringe) ** 2));
+                    huelle[j] += w * 0.5 * Math.abs(Math.sin(am)) * B.len;
+                    gw[j] += w;
+                }
+            }
+            huelle = huelle.map((h, j) => 0.022 * (1 - (0.35 * j) / ringe) + (gw[j] > 0 ? h / gw[j] : 0));
+        }
         let nr = [1, 0, 0];
         for (let i = 0; i <= ringe; i++) {
             const t = i / ringe;
@@ -10133,12 +10166,13 @@
             const nn = Math.hypot(nr[0], nr[1], nr[2]);
             nr = [nr[0] / nn, nr[1] / nn, nr[2] / nn];
             const b = [T[1] * nr[2] - T[2] * nr[1], T[2] * nr[0] - T[0] * nr[2], T[0] * nr[1] - T[1] * nr[0]];
-            const r = 0.022 * (1 - 0.35 * t);
+            const r = huelle ? huelle[i] : 0.022 * (1 - 0.35 * t);
             for (let k = 0; k < seiten; k++) {
                 const a = (k / seiten) * Math.PI * 2;
                 const ca = Math.cos(a) * r;
                 const sa = Math.sin(a) * r;
-                ecke(p[0] + nr[0] * ca + b[0] * sa, p[1] + nr[1] * ca + b[1] * sa, p[2] + nr[2] * ca + b[2] * sa, (1 - t) * L, 0, 2);
+                if (huelle) ecke(p[0] + nr[0] * ca + b[0] * sa, p[1] + nr[1] * ca + b[1] * sa, p[2] + nr[2] * ca + b[2] * sa, (1 - t) * L, 0.5, 0); // prettier-ignore
+                else ecke(p[0] + nr[0] * ca + b[0] * sa, p[1] + nr[1] * ca + b[1] * sa, p[2] + nr[2] * ca + b[2] * sa, (1 - t) * L, 0, 2);
             }
         }
         for (let i = 0; i < ringe; i++)
@@ -10147,9 +10181,15 @@
                 const b = i * seiten + ((k + 1) % seiten);
                 I.push(a, a + seiten, b, b, a + seiten, b + seiten);
             }
+        if (huelle) {
+            const q = stamm(spitze);
+            const kap = ecke(q[0], q[1], q[2], 0, 0.5, 0);
+            for (let k = 0; k < seiten; k++) I.push(ringe * seiten + k, kap, ringe * seiten + ((k + 1) % seiten));
+            return { pos: new Float32Array(P), col: new Float32Array(C), durch: new Float32Array(D), idx: new Uint32Array(I), blaetter: o.leafN, stufe }; // prettier-ignore
+        }
         // die Blättchen: Scheide breit, dann die schmale Spreite (Profil des Entwurfs)
         const prof = (l) => (l < 0.14 ? 1.0 : 0.62 * Math.pow(1 - (l - 0.14) / 0.86, 0.7));
-        const LS = [0, 0.14, 0.42, 0.72, 1];
+        const LS = stufe === 0 ? [0, 0.14, 0.42, 0.72, 1] : [0, 1];
         for (let i = 0; i < o.leafN; i++) {
             const B = moosTriebBlatt(i, o.leafN, o, rg);
             const up = tangente(B.t);
@@ -10177,7 +10217,14 @@
                 const hw = B.W * prof(l);
                 const c = hw * o.cup;
                 const q = (sw, sn, u) => ecke(pos[0] + w[0] * sw + n[0] * sn, pos[1] + w[1] * sw + n[1] * sn, pos[2] + w[2] * sw + n[2] * sn, B.d, l, u); // prettier-ignore
-                reihen.push([q(-hw, c, -1), q(0, -hw * 0.12, 0), q(hw, c, 1)]);
+                if (stufe === 1 && k > 0) reihen.push([q(0, 0, 0)]); // die Spitze EINE Ecke: das Blättchen ein Dreieck-Paar
+                else reihen.push([q(-hw, c, -1), q(0, -hw * 0.12, 0), q(hw, c, 1)]);
+            }
+            if (stufe === 1) {
+                const [a0, a1, a2] = reihen[0];
+                const sp = reihen[1][0];
+                I.push(a0, a1, sp, a1, a2, sp);
+                continue;
             }
             for (let k = 0; k < reihen.length - 1; k++) {
                 const [a0, a1, a2] = reihen[k];
@@ -10219,6 +10266,27 @@
     function moosTriebBauHaelt(ms, polster, schwelle = MOOS_TRIEB.bauMs) {
         if (ms > schwelle)
             return `moosTrieb: der Bau am Auge hielt das Bild ${ms.toFixed(1)} ms für ${polster} Polster (Schwelle ${schwelle} ms${schwelle === MOOS_TRIEB.bauMs ? ", Nielsen 1993" : ", Google RAIL 2015"}) — Täter _moosTriebeGruppe/moosNahStellen`; // prettier-ignore
+        return null;
+    }
+    // (rein) DIE STUFE EINER PFLANZE DER FAMILIE AM SCHIRM (Luebke et al. 2002: kein Teil unter 2 px trägt eine eigene Fläche): `px` die
+    // Länge ihres feinsten Teils in Bildpunkten (moosTriebPx) — trägt jede der vier Reihen des Blättchens im Mittel ≥ stufePx, steht
+    // die volle Gestalt (0), trägt das Blättchen ≥ stufePx, ist es EINE Fläche (1), darunter fällt es in den Körper des Stiels (2)
+    function moosTriebStufe(px) {
+        const s = MOOS_TRIEB.stufePx;
+        return px >= 4 * s ? 0 : px >= s ? 1 : 2;
+    }
+    // (rein) die Länge des feinsten Teils der Sorte v (0 … sorten − 1 Triebe, dann die Sporophyten) in Bildpunkten: Maßstab sc, Abstand
+    // zum Auge d (m), Brennweite f (px) — das Blättchen des Triebs (`leafLen`), die Kapsel des Sporophyten (`kapselCm`)
+    function moosTriebPx(v, sc, d, f) {
+        const cm = v < MOOS_TRIEB.sorten ? moosTriebSorte(v).leafLen : MOOS_TRIEB.kapselCm;
+        return (f * cm * MOOS_TRIEB.cm * sc) / Math.max(d, 1e-3);
+    }
+    // DER NERV DER STUFE (O(1), auf dem ersten Trieb eines Polsters, dessen Stufe das Bild ohnehin wählt): ein Teil unter stufePx trägt
+    // keine eigene Fläche (Luebke et al. 2002) — eine feinere Stufe als das Gesetz der Pixel ist der Bruch beim Namen
+    function moosTriebStufeHaelt(stufe, px) {
+        const soll = moosTriebStufe(px);
+        if (stufe < soll)
+            return `moosTrieb: ein Blättchen von ${px.toFixed(1)} px trägt die Stufe ${stufe} (Soll ${soll}: unter ${MOOS_TRIEB.stufePx} px fällt es in den Stiel, unter ${4 * MOOS_TRIEB.stufePx} px ist es EINE Fläche, Luebke et al. 2002) — Täter _moosTriebeGruppe`; // prettier-ignore
         return null;
     }
     // DIE FARBE DER ERDE NACH DEM KLIMA DES ORTS (karte2.planet.relief.boden#1) — die Erde (`dirt`, die einzige nackte Boden-Klasse der
@@ -18339,6 +18407,9 @@
         moosStoff: moosStoff,
         moosDurchHaelt: moosDurchHaelt,
         moosTriebGeometrie: moosTriebGeometrie,
+        moosTriebStufe: moosTriebStufe,
+        moosTriebPx: moosTriebPx,
+        moosTriebStufeHaelt: moosTriebStufeHaelt,
         moosPolster: moosPolster,
         MOOS_KUPPEL: MOOS_KUPPEL,
         moosKuppelFels: moosKuppelFels,

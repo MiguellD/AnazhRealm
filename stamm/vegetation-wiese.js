@@ -2230,7 +2230,8 @@ class AnazhRealm_vegetation_wiese {
     _moosTriebSortenBau(frist = Infinity) {
         const GK = globalThis.__gelaendeCore;
         const MT = GK.MOOS_TRIEB;
-        const N = MT.sorten + MT.sporo.length;
+        // je Sorte `stufen` Geometrien (gelaende-core `moosTriebStufe`, Luebke et al. 2002): der Platz v·stufen + stufe
+        const N = (MT.sorten + MT.sporo.length) * MT.stufen;
         if (!this._moosTriebSorten || this._moosTriebSorten.length < N) {
             if (!this._moosTriebSorten) this._moosTriebSorten = [];
             // EIN Knoten-Stoff durch die EINE Licht-Kette des Laubs: das Gegenlicht im Blättchen und im Stiel (phyto-core
@@ -2242,12 +2243,17 @@ class AnazhRealm_vegetation_wiese {
                 mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: THREE.DoubleSide }); // prettier-ignore
                 this._laubLichtStoff(mat, false);
                 this._moosTriebSorten.stoff = mat;
+                // der Selbsttest des Nervs der Stufe, einmal je Kern: provoziert feuert er, ohne Bruch schweigt er
+                if (!GK.moosTriebStufeHaelt(0, 1) || GK.moosTriebStufeHaelt(2, 1) || GK.moosTriebStufeHaelt(0, 20)) // Mutante „Blättchen unter 2 px mit eigener Fläche“
+                    this._bruchMelden("moosTrieb: der Nerv der Stufe schweigt am Blättchen von 1 px mit Stufe 0 — Täter gelaende-core moosTriebStufeHaelt"); // prettier-ignore
                 if (frist !== Infinity) return null;
             }
             // die Sorten 0 … 6 sind Triebe, 7 … 11 die Sporophyten (Kapsel auf dem Stiel)
-            for (let v = this._moosTriebSorten.length, neu = 0; v < N; v++, neu++) {
+            for (let w = this._moosTriebSorten.length, neu = 0; w < N; w++, neu++) {
                 if (neu > 0 && performance.now() > frist) return null;
-                const T = v < MT.sorten ? GK.moosTriebGeometrie(v, 100 + v) : GK.moosSporophytGeometrie(v - MT.sorten, 500 + v); // prettier-ignore
+                const v = Math.floor(w / MT.stufen);
+                const stufe = w % MT.stufen;
+                const T = v < MT.sorten ? GK.moosTriebGeometrie(v, 100 + v, stufe) : GK.moosSporophytGeometrie(v - MT.sorten, 500 + v, stufe); // prettier-ignore
                 const geo = new THREE.BufferGeometry();
                 geo.setAttribute("position", new THREE.BufferAttribute(T.pos, 3));
                 geo.setAttribute("color", new THREE.BufferAttribute(T.col, 3));
@@ -2262,10 +2268,13 @@ class AnazhRealm_vegetation_wiese {
     // Instanzen neu gefüllt werden — ohne sie baut der Ruf eine frische (das Studio), die nur ihre gefüllten Sorten trägt. Das Polster
     // einer Stelle ist ihr Gedächtnis (`s.pol`, eine Funktion ihres Orts und der Saat); nach `frist` (die Uhr in ms) rechnet keine
     // Stelle ihr Polster neu, sie zählt `offen` und wartet auf das nächste Bild (die Welt, A16b: 5 ms)
-    _moosTriebeGruppe(stellen, budget, gruppe = null, frist = Infinity) {
+    // `auge` (Ort + Brennweite in px) wählt je Trieb die Stufe aus der Größe seines Blättchens auf dem Schirm (Luebke et al. 2002)
+    _moosTriebeGruppe(stellen, budget, gruppe = null, frist = Infinity, auge = null) {
+        if (!auge) auge = this._moosAuge(); // ohne Ruf-Auge das Auge des Wirts (die Welt und das Studio rufen ohne)
         const GK = globalThis.__gelaendeCore;
         const MT = GK.MOOS_TRIEB;
         const S = this._moosTriebSortenBau();
+        const stufen = [0, 0, 0];
         const frisch = !gruppe;
         if (frisch) {
             gruppe = new THREE.Group();
@@ -2316,12 +2325,23 @@ class AnazhRealm_vegetation_wiese {
             }
             if (!pol.length) continue;
             if (n + pol.length > budget) break;
-            for (const t of pol) {
+            const weit = Math.hypot(s.x - auge.x, s.y - auge.y, s.z - auge.z);
+            for (let i = 0; i < pol.length; i++) {
+                const t = pol[i];
                 const v = t.sorte;
+                const px = GK.moosTriebPx(v, t.sc, weit, auge.f);
+                const stufe = GK.moosTriebStufe(px);
+                if (i === 0) {
+                    // der Nerv der Stufe (O(1) je Polster, auf dem Maß, das die Wahl ohnehin rechnet)
+                    const bruchS = GK.moosTriebStufeHaelt(stufe, px);
+                    if (bruchS) this._bruchMelden(bruchS);
+                }
+                const w = v * MT.stufen + stufe;
                 p.set(s.x + t.fuss[0], s.y + t.fuss[1], s.z + t.fuss[2]);
                 q.setFromUnitVectors(Y, d.set(t.dir[0], t.dir[1], t.dir[2]));
                 q.multiply(qs.setFromAxisAngle(Y, t.spin));
-                ims[v].setMatrixAt(zahl[v]++, M.compose(p, q, sk.setScalar(t.sc)));
+                ims[w].setMatrixAt(zahl[w]++, M.compose(p, q, sk.setScalar(t.sc)));
+                stufen[stufe]++;
                 if (v >= MT.sorten) kapseln++;
             }
             n += pol.length;
@@ -2344,8 +2364,13 @@ class AnazhRealm_vegetation_wiese {
                     gruppe.remove(im);
                     im.dispose();
                 }
-        gruppe.userData.stand = { polster, triebe: n - kapseln, kapseln, dreiecke, aufrufe, offen };
+        gruppe.userData.stand = { polster, triebe: n - kapseln, kapseln, dreiecke, aufrufe, offen, stufen };
         return gruppe;
+    }
+    // das Auge der Triebe: der Ort der Kamera und die Brennweite in px des Schirms (vegetation-streu `_brennweite`)
+    _moosAuge() {
+        const c = this.state.camera.position;
+        return { x: c.x, y: c.y, z: c.z, f: AnazhRealm._brennweite(this._schirm().hoehe) };
     }
 
     // DAS MOOS-GEWICHT EINES ORTS (B15a): dasselbe Gesetz wie die Ecke des Chunks (`aMoos` = gelaende-core `felsStoffPunkt`
