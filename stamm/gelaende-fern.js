@@ -730,6 +730,32 @@ class AnazhRealm_gelaende_fern {
             off += W * reihen;
             return sh;
         });
+        // DIE SCHALEN DER FORMEN (A154: die Gelände-Form wird um ihren Schlot gezeichnet, nicht um das Auge): jede Form des Grunds
+        // (gelaende-core `formNormal`, gereicht vom Rufer `_gelaendeFormRufen`) bekommt EINE Schale mehr, deren Anker ihr Schlot ist —
+        // dieselben Winkel, die Reihen von der Mitte bis rMax (`_fernRingOrt`), r0 und rMax aus ihrem Gedächtnis. Der Ring um das Auge
+        // trug einen Kegel 2,4 km entfernt mit 79 m quer und 238 m längs: ein 130-m-Krater fiel zwischen zwei Ecken. Es zeichnet je Ort
+        // die feinere Masche (die Stoffe unten); der Re-Anker rückt sie nie.
+        const formen = this._fernRingFormen(playerPos);
+        const ringOff = off;
+        let budget = F.formReihen;
+        for (const form of formen) {
+            const r0 = form.gitter.r0, rMax = form.gitter.rMax; // prettier-ignore
+            const q0 = 1 + (F.seite * 2 * Math.PI) / W;
+            const reihen = Math.min(budget, Math.ceil(Math.log(rMax / r0 + 1) / Math.log(q0)) + 1);
+            if (reihen < 8) break;
+            budget -= reihen;
+            const q = Math.pow(rMax / r0 + 1, 1 / (reihen - 1));
+            schalen.push(Object.freeze({ form: true, ax: form.x, az: form.z, quelle: form.quelle, r0, inner: 0, aussen: rMax, snap: 0, reihen, q, off, per: W * reihen })); // prettier-ignore
+            off += W * reihen;
+        }
+        const ringN = F.schalen.length;
+        // DER NERV DER FORM-SCHALE (A154): jede Form im Blick trägt eine Schale, die an ihrem Schlot feiner zeichnet als der Ring
+        // dort — sonst fiele ihr Krater still zwischen zwei Ecken des Rings (Vulkan B: 130 m Krater, Ring 79 × 238 m)
+        for (const form of formen) {
+            const sh = schalen.find((s) => s.form && s.ax === form.x && s.az === form.z) || null;
+            const grund = AnazhRealm._fernFormSchaleGrund(form, sh, Math.hypot(form.x - playerPos.x, form.z - playerPos.z), innerRand); // prettier-ignore
+            if (grund) this._bruchMelden(`HORIZONT: die Gelände-Form bei ${form.x.toFixed(0)},${form.z.toFixed(0)} ${grund} · Täter: stamm/gelaende-fern.js (die Schalen der Formen)`, new Error("form-schale")); // prettier-ignore
+        }
         // DER BODEN-STOFF DES CHUNKS (K16, die Naht) — dieselbe
         // Fabrik (`_buildToonNodeMaterial`) mit denselben Gesetzen: die Vertex-Farbe (`_bodenFarbeAt`) durch die Wege-Karte
         // (`_wegeBodenFarbe`) und die Geologie (`_terrainGeologyAlbedo`: Fels am Hang, der Wiesen-Grund, Moos), die geflattete
@@ -765,7 +791,7 @@ class AnazhRealm_gelaende_fern {
         // DER TREFFER DES BLICKS AUF DEM GESETZ (ferne.K4, w25-ferne-licht-4): der Schatten, der Grat-Himmel und die Normale des
         // Rings lesen den Punkt, an dem der Strahl des Auges das Gesetz trifft (`_horizontBoden`), nie die Sehne der Masche
         const treffer = this._horizontBoden(TSL.positionWorld, masche);
-        const stoff = () =>
+        const stoff = (m = masche, t = treffer) =>
             this._buildToonNodeMaterial({
                 vertexColors: true,
                 side: THREE.DoubleSide,
@@ -781,8 +807,8 @@ class AnazhRealm_gelaende_fern {
                 dachVertex: TSL.attribute("aDach", "float"),
                 // der Schnee des Punkts als Wert (schnee4): Zunge und freier Grund, das Band der Welt legt ihn darüber
                 schneeVertex: TSL.attribute("aSchnee", "vec2"),
-                fernNeigung: masche,
-                fernOrt: treffer,
+                fernNeigung: m,
+                fernOrt: t,
             });
         const material = stoff();
         const stoffNaht = stoff();
@@ -824,6 +850,40 @@ class AnazhRealm_gelaende_fern {
         // Schatten-Höhe am Boden des Gitters, aus dem die Karte sie rechnet, nie an seiner Sehne (bei 4–7 km ±50 m daneben).
         material.receivedShadowPositionNode = treffer;
         stoffNaht.receivedShadowPositionNode = treffer;
+        // JE ORT DIE FEINERE MASCHE (A154): die Schale einer Form trägt am Radius r vom Schlot die Masche (r + r0)·je m, der Ring
+        // |Ort − Anker|·je m + Snap. Die Form zeichnet, wo sie feiner ist als der Ring und jede andere Form, jenseits der Bau-Zone
+        // (dort trägt das Gebaute); der Ring weicht ihr erst, wo sie um ein Sechstel feiner ist und eine Masche innerhalb ihres
+        // Rands — das Band dazwischen zeichnen beide (kein Spalt), beide auf demselben Gesetz.
+        const dAuge = TSL.length(TSL.positionWorld.xz.sub(uAnker));
+        const formMasche = schalen
+            .filter((sh) => sh.form)
+            .map((sh) => {
+                const d = TSL.length(TSL.positionWorld.xz.sub(TSL.vec2(sh.ax, sh.az)));
+                return { sh, d, m: d.add(sh.r0).mul(AnazhRealm._fernFormJeM(sh)) };
+            });
+        let formWeicht = null;
+        for (const f of formMasche) {
+            const w = f.d
+                .lessThan(f.sh.aussen * 0.98)
+                .and(f.m.lessThan(masche.mul(0.85)))
+                .and(dAuge.greaterThan(bauZoneRad));
+            formWeicht = formWeicht ? formWeicht.or(w) : w;
+        }
+        if (formWeicht) material.maskNode = formWeicht.not();
+        const formStoffe = formMasche.map((f, i) => {
+            const t = this._horizontBoden(TSL.positionWorld, f.m);
+            const s = stoff(f.m, t);
+            if (!s || !s.colorNode || !s.emissiveNode)
+                throw new Error("Fern-Ring: der Stoff der Form-Schale entstand nicht");
+            s.name = "horizont-form";
+            s.receivedShadowPositionNode = t;
+            let traegt = f.d.lessThan(f.sh.aussen).and(f.m.lessThan(masche)).and(dAuge.greaterThan(bauZoneRad));
+            formMasche.forEach((g, j) => {
+                if (j !== i) traegt = traegt.and(g.d.lessThan(g.sh.aussen).and(g.m.lessThan(f.m)).not());
+            });
+            s.maskNode = traegt;
+            return s;
+        });
         // DIE REGEL (K16, die Naht; der CPU-Spiegel ist `_fernRingRegel`, die Linse misst nach ihm): das Deck eines Chunks
         // deckt nicht seine Zelle. Der Pad-Aufruf (`ox − step`, `dim + 3`, crop 1) behält die Zellen 1 … dim + 1: die erste
         // Vertex-Spalte steht in der ersten Voxel-Spalte der Zelle, die letzte in der des +Nachbarn, und die Glättung (eine
@@ -878,7 +938,7 @@ class AnazhRealm_gelaende_fern {
                 .and(nahZ.not().or(traegt(TZ)))
                 .and(nahX.and(nahZ).not().or(traegt(TXZ)));
             const saum = sicher.not().and(T00.b.or(nahX.and(TX.b)).or(nahZ.and(TZ.b)).or(nahX.and(nahZ).and(TXZ.b)));
-            stoffNaht.maskNode = sicher.not();
+            stoffNaht.maskNode = formWeicht ? sicher.not().and(formWeicht.not()) : sicher.not();
             // die Weiche: der Strahl bis zur um H gesenkten Ring-Fläche (Normale n, Strahl d: Δt = H·|n_y| / |n·d|). H trägt
             // den Fehler der MASCHE (`_fernRingWeiche`, der CPU-Spiegel): ihre Ecken liegen auf dem Feld, dazwischen
             // interpoliert sie linear — über einer Wand des Feldes (Sockel, Höhlen-Mündung, Kanal) steht sie bis zu ihrer Steigung
@@ -948,7 +1008,7 @@ class AnazhRealm_gelaende_fern {
             geo.setAttribute("normal", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
             geo.setIndex(indices);
             geos.push(geo);
-            if (s > 0) zeichne(geo, material);
+            if (s > 0) zeichne(geo, schalen[s].form ? formStoffe[s - ringN] : material);
         }
         // DIE SCHALE 0 IN ZWEI TEILEN (`_fernRingTeilung`): ihr Träger (`geos[0]`, das volle Index-Muster — Normalen und Linsen
         // lesen ihn, gezeichnet wird er nie) und zwei Teil-Geometrien über DENSELBEN Attributen, je mit eigenem Index fester
@@ -977,7 +1037,11 @@ class AnazhRealm_gelaende_fern {
         st.fernRing = {
             meshes, // die gezeichneten: Schale 1, Schale 2, Schale 0 frei, Schale 0 Naht
             geos, // je Schale die volle Geometrie (Schreiber, Normalen, Linsen)
-            stoffe: { frei: material, naht: stoffNaht },
+            stoffe: { frei: material, naht: stoffNaht, formen: formStoffe },
+            // die Formen, um die er gebaut ist (`_fernRingFormSchluessel`): wechselt der Grund eine, baut `_tickFernRing` neu;
+            // die Ecken davor gehören dem Ring um das Auge (der Re-Anker bestellt nur sie neu)
+            formSchluessel: AnazhRealm._fernRingFormSchluessel(formen),
+            ringVerts: ringOff,
             // DIE TEILUNG DER SCHALE 0 (`_fernRingTeilung`): je Dreieck 0 frei · 1 Naht · 2 sicher getragen (kein Index)
             teilung: {
                 frei: frei0.geometry,
@@ -1959,6 +2023,8 @@ class AnazhRealm_gelaende_fern {
         const ai = li - row * W;
         const ort = AnazhRealm._fernRingOrt(fr, sh, row, ai, {});
         const rad = ort.rad;
+        // die Masche einer Form-Schale wächst mit r + r0 (ihre Reihen r0·(q^j − 1)), die des Rings mit r
+        const rM = sh.form ? rad + sh.r0 : rad;
         return {
             s,
             g: gIdx,
@@ -1967,26 +2033,69 @@ class AnazhRealm_gelaende_fern {
             rad, // der LOCH-DECKEL liest den Reihen-Radius (Deck-Zonen-Urteil)
             ang: ort.ang, // der ungerundete Winkel um den Anker und der Reihen-Faktor der Schale (die Masche, `fernKrone`)
             q: sh.q,
+            // der Abstand zum Auge in der Ebene (das Dach im Blick, `fernDachImBlick`): im Ring der Radius, in der Form gemessen
+            weit: sh.form ? Math.hypot(ort.x - fr.anchorX, ort.z - fr.anchorZ) : rad,
             // die Masche des Punkts (`_fernFarbeMasche`): halbe Breite tangential, halbe Tiefe radial (Reihen-Faktor)
             fuss: {
-                ax: fr.anchorX,
-                az: fr.anchorZ,
-                ht: (Math.PI * rad) / W,
-                hr: (AnazhRealm.FERN_RING.seite * Math.PI * rad) / W,
+                ax: AnazhRealm._fernRingAx(fr, sh),
+                az: AnazhRealm._fernRingAz(fr, sh),
+                ht: (Math.PI * rM) / W,
+                hr: (AnazhRealm.FERN_RING.seite * Math.PI * rM) / W,
             },
             x: ort.x,
             z: ort.z,
         };
     }
 
+    // DER ANKER EINER SCHALE (A154): der Ring liegt um das Auge (`anchorX/Z`, der Re-Anker rückt ihn), die Schale einer Form um
+    // ihren Schlot (fest, solange die Form gilt)
+    static _fernRingAx(fr, sh) {
+        return sh.form ? sh.ax : fr.anchorX;
+    }
+    static _fernRingAz(fr, sh) {
+        return sh.form ? sh.az : fr.anchorZ;
+    }
+    // der Radius der Reihe `row` und die (gebrochene) Reihe am Radius d: der Ring geometrisch inner·q^row, die Form r0·(q^row − 1)
+    static _fernRingReiheRad(sh, row) {
+        if (sh.form) return row >= sh.reihen - 1 ? sh.aussen : sh.r0 * (Math.pow(sh.q, row) - 1);
+        return sh.inner * Math.pow(sh.aussen / sh.inner, row / (sh.reihen - 1));
+    }
+    static _fernRingRadReihe(sh, d) {
+        if (sh.form) return Math.log(Math.max(d, 0) / sh.r0 + 1) / Math.log(sh.q);
+        return Math.log(Math.max(d, sh.inner) / sh.inner) / Math.log(sh.q);
+    }
+    // die Formen des Grunds (gelaende-core `formNormal`, der Rufer `_gelaendeFormRufen`), die nächste zum Ort zuerst — heute
+    // trägt der Grund-Term eine; jede weitere teilt sich das Budget der Reihen (`FERN_RING.formReihen`)
+    _fernRingFormen(pos) {
+        const g = this._gelaende && this._gelaende();
+        const terme = g && g.erbgut && g.erbgut.terme;
+        const aus = [];
+        if (terme) for (const t of terme) if (t && t.form) aus.push(t.form);
+        if (pos) aus.sort((a, b) => Math.hypot(a.x - pos.x, a.z - pos.z) - Math.hypot(b.x - pos.x, b.z - pos.z));
+        return aus;
+    }
+    static _fernRingFormSchluessel(formen) {
+        // nur die Lage der Schale (Schlot, innerste und äußerste Reihe): ein neuer Welt-Tag derselben Form baut kein Netz neu
+        return formen
+            .map((f) => `${Math.round(f.x)}:${Math.round(f.z)}:${f.gitter.r0}:${f.gitter.rMax}`)
+            .sort()
+            .join("|");
+    }
+
     // DER ORT EINES SCHALEN-PUNKTS (Reihe, Winkel-Index): GEOMETRISCHE Reihen-Radien — Auflösung dort, wo das Auge ist (Reihe-0-
     // Tiefe ≈ inner·(q−1); lineare Reihen gäben Riesen-Quads an der Innenkante, deren Farb-Interpolation als Streifen liest) —,
     // das Welt-XZ aufs Schalen-Snap-Gitter gerundet. Der Punkt-Helfer und die Nachbar-Frage der Naht lesen ihn.
     static _fernRingOrt(fr, sh, row, ai, out) {
-        const rad = sh.inner * Math.pow(sh.aussen / sh.inner, row / (sh.reihen - 1));
+        const rad = AnazhRealm._fernRingReiheRad(sh, row);
         const ang = (ai / AnazhRealm.FERN_RING.winkel) * Math.PI * 2;
         out.rad = rad;
         out.ang = ang;
+        if (sh.form) {
+            // die Form-Schale steht fest um ihren Schlot: kein Snap-Gitter (es hielt den Ring beim Re-Anker still)
+            out.x = sh.ax + Math.cos(ang) * rad;
+            out.z = sh.az + Math.sin(ang) * rad;
+            return out;
+        }
         out.x = Math.round((fr.anchorX + Math.cos(ang) * rad) / sh.snap) * sh.snap;
         out.z = Math.round((fr.anchorZ + Math.sin(ang) * rad) / sh.snap) * sh.snap;
         return out;
@@ -2048,6 +2157,26 @@ class AnazhRealm_gelaende_fern {
     static _fernRingMascheJeM() {
         const F = AnazhRealm.FERN_RING;
         return Math.hypot((F.seite * 2 * Math.PI) / F.winkel, (2 * Math.PI) / F.winkel);
+    }
+    // die Masche einer Form-Schale je Meter Abstand vom Schlot (+ r0): ihr wahrer Reihen-Schritt q−1 (das geteilte Budget kann
+    // ihn über den des Rings heben) neben dem Winkel-Schritt
+    static _fernFormJeM(sh) {
+        return Math.hypot(sh.q - 1, (2 * Math.PI) / AnazhRealm.FERN_RING.winkel);
+    }
+    // DER NERV DER FORM-SCHALE als reine Frage: "" oder der Grund, warum die Form `form` (Schlot dAuge m vom Auge) im Bild gröber
+    // stünde als ihr Gesetz — eine Form im Blick (dAuge − rMax unter der äußersten Ring-Kante) ohne Schale, oder eine Schale,
+    // deren Masche am Schlot nicht unter 0,85 × der des Rings dort liegt (die Weiche der Stoffe). Am Auge (dAuge ≤ inner) zeichnen
+    // die Chunks
+    static _fernFormSchaleGrund(form, sh, dAuge, inner) {
+        const F = AnazhRealm.FERN_RING;
+        const rMax = form.gitter.rMax;
+        if (!(dAuge > inner) || dAuge - rMax > F.schalen[F.schalen.length - 1].aussen) return "";
+        if (!sh)
+            return `steht im Blick (${dAuge.toFixed(0)} m) ohne Schale — das Budget formReihen ${F.formReihen} ist verteilt`;
+        const [mForm, mRing] = [form.gitter.r0 * AnazhRealm._fernFormJeM(sh), dAuge * AnazhRealm._fernRingMascheJeM()];
+        if (!(mForm < 0.85 * mRing))
+            return `zeichnet am Schlot ${mForm.toFixed(1)} m, der Ring dort ${mRing.toFixed(1)} m (Soll < 0,85×)`;
+        return "";
     }
 
     // ═══ DIE NEIGUNG DES GESETZES FÜR DEN RING (ferne.K4) ═══
@@ -2473,7 +2602,8 @@ class AnazhRealm_gelaende_fern {
             const sp = fr.flussSp[g];
             if (c > 0 && sp === sp) y += (sp - y) * c;
         }
-        if (p.row === 0) y -= F.saumDrop;
+        // die innerste Reihe des Rings taucht (die Saum-Tauchkante); die einer Form ist ihr Schlot und taucht nie
+        if (p.row === 0 && !fr.schalen[p.s].form) y -= F.saumDrop;
         return y;
     }
     // die Höhe des Auges (die Kamera der Welt): Ring, Feld und Kamm-Krone rechnen ihr Dach im Blick von ihr (B4/B5)
@@ -2495,16 +2625,29 @@ class AnazhRealm_gelaende_fern {
     // das Dreieck der Schale, das x/z trägt (dasselbe Index-Muster je Schale: (v00, v01, v10), (v01, v11, v10)), baryzentrisch in xz
     _fernRingFlaeche(fr, x, z, ecken, mitDach) {
         const W = AnazhRealm.FERN_RING.winkel;
-        const [dx, dz] = [x - fr.anchorX, z - fr.anchorZ];
-        const rad = Math.hypot(dx, dz);
-        const a0 = Math.floor((((Math.atan2(dz, dx) / (2 * Math.PI)) * W) % W) + W) % W;
         const [q, O] = [this._fernFlaecheQ || (this._fernFlaecheQ = new Int32Array(4)), [0, -1, 1]]; // die Masche der Stelle zuerst, dann ihre Nachbarn (der Snap rückt die Ecken)
+        // die Schale, die das Bild an der Stelle zeichnet, zuerst (der Stoff `_fernRingEnsure`: die Form, wo sie feiner ist)
+        const dAuge = Math.hypot(x - fr.anchorX, z - fr.anchorZ);
+        const folge = this._fernFlaecheFolge || (this._fernFlaecheFolge = []);
+        folge.length = 0;
+        // (der Spiegel der Weiche im Stoff: die Form, wo ihre Masche unter 0,85 × der des Rings liegt)
+        const mRing = dAuge * AnazhRealm._fernRingMascheJeM() + AnazhRealm.FERN_RING.schalen[0].snap * Math.SQRT2;
         for (let s = 0; s < fr.schalen.length; s++) {
             const sh = fr.schalen[s];
+            const dF = sh.form ? Math.hypot(x - sh.ax, z - sh.az) : 0;
+            const weicht = sh.form && dAuge > fr.bauZoneRad && dF < sh.aussen * 0.98;
+            if (weicht && (dF + sh.r0) * AnazhRealm._fernFormJeM(sh) < 0.85 * mRing) folge.unshift(s);
+            else folge.push(s);
+        }
+        for (const s of folge) {
+            const sh = fr.schalen[s];
+            const [dx, dz] = [x - AnazhRealm._fernRingAx(fr, sh), z - AnazhRealm._fernRingAz(fr, sh)];
+            const rad = Math.hypot(dx, dz);
+            const a0 = Math.floor((((Math.atan2(dz, dx) / (2 * Math.PI)) * W) % W) + W) % W;
             if (!(rad >= sh.inner - sh.snap && rad <= sh.aussen + sh.snap)) continue;
             const P = fr.geos[s].attributes.position.array;
             const D = mitDach ? fr.geos[s].attributes.aDach : null; // (verschränkt in der Zeile der Ecke: `getX`)
-            const r0 = Math.floor(((sh.reihen - 1) * Math.log(Math.max(rad, sh.inner) / sh.inner)) / Math.log(sh.aussen / sh.inner)); // prettier-ignore
+            const r0 = Math.floor(AnazhRealm._fernRingRadReihe(sh, rad));
             for (let n = 0; n < 9; n++) {
                 const r = r0 + O[n % 3];
                 if (r < 0 || r > sh.reihen - 2) continue;
@@ -2542,12 +2685,13 @@ class AnazhRealm_gelaende_fern {
     // Kreis um x/z mit dem Radius r (samt Snap, je ±2 Reihen und Winkel, wie `_fernRingUmEdits`) schneidet, gehen neu zum Faden
     _fernRingUmKreis(fr, x, z, r, wer) {
         const W = AnazhRealm.FERN_RING.winkel;
-        const rad = Math.hypot(x - fr.anchorX, z - fr.anchorZ);
-        const ai = Math.round((Math.atan2(z - fr.anchorZ, x - fr.anchorX) / (2 * Math.PI)) * W);
         const gs = new Set();
         for (const sh of fr.schalen) {
+            const [ax, az] = [AnazhRealm._fernRingAx(fr, sh), AnazhRealm._fernRingAz(fr, sh)];
+            const rad = Math.hypot(x - ax, z - az);
+            const ai = Math.round((Math.atan2(z - az, x - ax) / (2 * Math.PI)) * W);
             const R = r + sh.snap;
-            const zeile = (d) => Math.log(Math.max(d, sh.inner) / sh.inner) / Math.log(sh.q);
+            const zeile = (d) => AnazhRealm._fernRingRadReihe(sh, d);
             const da = R >= rad ? W >> 1 : Math.ceil((Math.asin(R / rad) / (2 * Math.PI)) * W) + 2;
             const r1 = Math.min(sh.reihen - 1, Math.ceil(zeile(rad + R)) + 2);
             for (let row = Math.max(0, Math.floor(zeile(rad - R)) - 2); row <= r1; row++)
@@ -2653,7 +2797,7 @@ class AnazhRealm_gelaende_fern {
         const L = fr.wasserLauf;
         if (!L) return 0;
         const wl = Number.isFinite(this.state.waterLevel) ? this.state.waterLevel : 0;
-        const bewegt = [[], [], []];
+        const bewegt = fr.schalen.map(() => []);
         const aus = this._fernRingWasserAus || (this._fernRingWasserAus = { y: 0, spiegel: 0 });
         const frist = this._bauFrist("horizont");
         let n = 0;
@@ -3131,7 +3275,7 @@ class AnazhRealm_gelaende_fern {
     _fernRingBestellen(fr, gs) {
         const n = gs.length;
         const punkte = new Float64Array(n * 2);
-        const [ht, hr, rad, ang, q] = [0, 0, 0, 0, 0].map(() => new Float64Array(n));
+        const [ht, hr, rad, ang, q, fax, faz, weit] = [0, 0, 0, 0, 0, 0, 0, 0].map(() => new Float64Array(n));
         const zone = new Uint8Array(n);
         for (let k = 0; k < n; k++) {
             const p = this._fernRingPunkt(fr, gs[k]);
@@ -3139,6 +3283,10 @@ class AnazhRealm_gelaende_fern {
             punkte[k * 2 + 1] = p.z;
             ht[k] = p.fuss.ht;
             hr[k] = p.fuss.hr;
+            // der Anker der Masche und der Abstand zum Auge je Punkt (A154: eine Scheibe trägt Ring und Form-Schale zugleich)
+            fax[k] = p.fuss.ax;
+            faz[k] = p.fuss.az;
+            weit[k] = p.weit;
             rad[k] = p.rad;
             ang[k] = p.ang;
             q[k] = p.q;
@@ -3156,14 +3304,15 @@ class AnazhRealm_gelaende_fern {
                 ang,
                 q,
                 zone,
-                ax: fr.anchorX,
-                az: fr.anchorZ,
+                fax,
+                faz,
+                weit,
                 augeY, // das Dach im Blick (B6)
                 brennweite: AnazhRealm._brennweite(this._schirm().hoehe),
                 deckZoneRad: fr.deckZoneRad,
                 memo: this._fernMemoGen | 0,
             },
-            [punkte.buffer, ht.buffer, hr.buffer, rad.buffer, ang.buffer, q.buffer, zone.buffer]
+            [punkte.buffer, ht.buffer, hr.buffer, rad.buffer, ang.buffer, q.buffer, zone.buffer, fax.buffer, faz.buffer, weit.buffer] // prettier-ignore
         ).then((a) => {
             // DAS FENSTER DES AUGES (B6): jede Antwort gilt, solange das Auge um weniger als ihre Toleranz steigt oder sinkt
             const f = fr.dachFenster;
@@ -3215,13 +3364,16 @@ class AnazhRealm_gelaende_fern {
         const gs = new Set();
         for (let k = von; k < bis; k++) {
             const e = ed[k];
-            const rad = e ? Math.hypot(e.x - fr.anchorX, e.z - fr.anchorZ) : NaN;
-            if (!(rad > 0)) continue;
-            const ai = Math.round((Math.atan2(e.z - fr.anchorZ, e.x - fr.anchorX) / (2 * Math.PI)) * W);
+            if (!e) continue;
             for (const sh of fr.schalen) {
+                // jede Schale um IHREN Anker (das Auge, oder der Schlot der Form)
+                const [ax, az] = [AnazhRealm._fernRingAx(fr, sh), AnazhRealm._fernRingAz(fr, sh)];
+                const rad = Math.hypot(e.x - ax, e.z - az);
+                if (!(rad >= 0)) continue;
+                const ai = Math.round((Math.atan2(e.z - az, e.x - ax) / (2 * Math.PI)) * W);
                 const R = (e.r > 0 ? e.r : 0) + sh.snap;
-                const zeile = (d) => Math.log(d / sh.inner) / Math.log(sh.q);
-                const da = Math.ceil((Math.asin(Math.min(1, R / rad)) / (2 * Math.PI)) * W) + 2;
+                const zeile = (d) => AnazhRealm._fernRingRadReihe(sh, d);
+                const da = rad <= R ? W / 2 : Math.ceil((Math.asin(Math.min(1, R / rad)) / (2 * Math.PI)) * W) + 2;
                 const r1 = Math.min(sh.reihen - 1, Math.ceil(zeile(rad + R)) + 2);
                 for (let r = Math.max(0, Math.floor(zeile(rad - R)) - 2); r <= r1; r++)
                     for (let a = ai - da; a <= ai + da; a++) gs.add(sh.off + r * W + (((a % W) + W) % W));
@@ -3279,7 +3431,7 @@ class AnazhRealm_gelaende_fern {
     _fernRingEinhaengen(fr) {
         if (!fr.einhaengen.length && !fr.nachEdit.length) return 0;
         const wl = Number.isFinite(this.state.waterLevel) ? this.state.waterLevel : 0;
-        const bewegt = [[], [], []];
+        const bewegt = fr.schalen.map(() => []);
         const G = globalThis.__gelaendeCore;
         const TS = G.SPIEGEL_TEILE;
         const JT = globalThis.__phytoCore.KRONE_JAHR.teile;
@@ -3515,6 +3667,11 @@ AnazhRealm.FERN_RING = Object.freeze({
         Object.freeze({ aussen: 3000, snap: 24 }),
         Object.freeze({ aussen: 8000, snap: 64 }),
     ]),
+    // DIE SCHALEN DER FORMEN (A154): jede Gelände-Form im Grund bekommt eine Schale um IHREN Schlot, Reihe j auf r0·(q^j − 1)
+    // mit r0 und rMax ihres Gedächtnisses (gelaende-core `formPolarNormal`), q so nah am Ring-Faktor 1 + seite·2π/winkel, dass die
+    // Masche quer = längs (Seitenverhältnis 1, wie die Reihen des Rings); eine Form von R trägt so ≈ 64 Reihen gleich welcher Größe,
+    // alle Formen im Blick teilen sich `formReihen` — die nächste zuerst
+    formReihen: 128,
     randPad: 40,
     saumDrop: 6,
     // DIE WEICHE IM SAUM DES GEBAUTEN (`_fernRingRegel` 1): so tief (m, senkrecht) weicht der Ring dem Chunk in der ersten

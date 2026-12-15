@@ -6457,7 +6457,7 @@ function fernAuftrag(msg) {
         const dd = [0, 0];
         if (!Number.isFinite(msg.augeY)) throw new Error("Fern-Ring: das Dach braucht das Auge (augeY)");
         const fl = { spiegel: NaN };
-        const fuss = { ax: msg.ax, az: msg.az, ht: 0, hr: 0 };
+        const fuss = { ax: 0, az: 0, ht: 0, hr: 0 };
         const deck = msg.deckZoneRad;
         const kronen = new Map();
         // DIE UHR DER SCHEIBE (ankunft2 B1b, der Halter des Horizonts): ms je Glied des Punkts — Boden · Krone · Nass und Fluss · Farbe
@@ -6483,7 +6483,10 @@ function fernAuftrag(msg) {
             const zone = msg.zone[k] === 1;
             lap(0);
             // die Krone der Füll-Edits in der Masche hebt das Gesetz; der Ring legt sie auch über Naht und Feld (`_fernRingY`)
-            krone[k] = fernKrone(msg.ax, msg.az, msg.rad[k], msg.ang[k], msg.ht[k], msg.q[k], kronen);
+            // der Anker der Masche je Punkt (A154): der Ring um das Auge, die Schale einer Gelände-Form um ihren Schlot
+            fuss.ax = msg.fax[k];
+            fuss.az = msg.faz[k];
+            krone[k] = fernKrone(fuss.ax, fuss.az, msg.rad[k], msg.ang[k], msg.ht[k], msg.q[k], kronen);
             lap(1);
             if (zone) {
                 const V = G.hoehe(state, x, z, true);
@@ -6513,7 +6516,7 @@ function fernAuftrag(msg) {
             schnee.set(f.subarray(13 + FERN_JAHR_T, 15 + FERN_JAHR_T), k * 2);
             fernDachImBlick(
                 f.subarray(8 + FERN_JAHR_T, 13 + FERN_JAHR_T),
-                msg.rad[k],
+                msg.weit[k], // der Abstand zum Auge (in der Schale einer Form nicht ihr Radius)
                 msg.augeY - nass.y,
                 msg.brennweite,
                 dd,
