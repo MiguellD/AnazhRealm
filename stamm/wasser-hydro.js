@@ -658,6 +658,7 @@ class AnazhRealm_wasser_hydro {
     // Faden bekommt ihn als Änderung), neu gebaut werden die gezeichneten Chunks, deren Marke der Gezeit wechselt — Meer und
     // geflutetes Watt, mit oder ohne Wasser (das Watt bekommt es) —, und das Fern-Wasser baut neu (sein Stempel trägt den Träger).
     _pegelTakt() {
+        this._linieAnstoss(this.state.worldMeta); // der Rufer der Art linie: einmal je Welt, auch nach dem heißen Tausch dieses Buchs
         const alt = this._pegelTafelGilt;
         if (alt === undefined) return;
         const neu = this._pegelTafel();
@@ -1763,6 +1764,182 @@ class AnazhRealm_wasser_hydro {
             if (e.mesh) e.mesh.position.y = y - 0.5;
             else if (e.instanced) this._archInstanceUpdate.call(this, e);
         }
+    }
+
+    // DER RUFER DER ART LINIE (A157): JEDE Entwurf-Seite, deren VORKOMMEN die Art `linie` an einem Buch eines Laufs trägt, legt
+    // die Form quer zu diesem Lauf — die Tafel über log A aus ihrem Gesetz (`bindung` → `derive`), gemerkt am Term der Wildnis
+    // unter `linieQuer[buch]`, Schlüssel = Seite · sha · Prüfsumme. Welches Buch, welche Größen der Welt, welche Spalten: der
+    // Vertrag des Kerns (gelaende-core `LINIE_BUECHER`); hier steht kein Name und keine Zahl eines Laufs. Der LAUF bleibt Buch der Welt.
+    // DIE SEITEN (Gedächtnis am sha, im Wirt — es überlebt jeden Tausch eines Buchs): jedes Vorkommen der Art `linie` jeder Seite,
+    // gelesen über den Vertrag (`SC.entwurfVorkommen`: ein Objekt oder eine Liste); eine neue Gestalt der Seite ist ein neuer sha,
+    // nur sie wird neu eingeführt. Jede Seite meldet die Tiefe ihrer Naht (`state.entwurfNaht[g]`) an die eine Tafel.
+    _linieSeitenLesen() {
+        const SC = globalThis.__samenCore;
+        const GK = globalThis.__gelaendeCore;
+        if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
+        return Promise.resolve(this._entwurfSeitenZug).then(async () => {
+            const alt = this._linieSeiten || [];
+            const seiten = [];
+            for (const g of [...(this._entwurfSeiten || new Map()).keys()].sort()) {
+                const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
+                if (!r.ok) continue;
+                const html = await r.text();
+                const welt = SC.entwurfWeltBlock(html);
+                if (welt == null || !/['"]linie['"]/.test(welt)) continue;
+                const block = SC.entwurfKernBlock(html) + "\n" + welt;
+                const sha = await SC.entwurfKernHash(block);
+                const da = alt.find((s) => s.g === g && s.sha === sha);
+                let K = da && da.K;
+                let W = da && da.W;
+                if (!da) {
+                    const url = URL.createObjectURL(new Blob([SC.entwurfModulQuelle(block, SC.entwurfBlockNamen(block))], { type: "text/javascript" })); // prettier-ignore
+                    let law;
+                    try {
+                        law = await import(/* @vite-ignore */ url);
+                    } finally {
+                        URL.revokeObjectURL(url);
+                    }
+                    const E = SC.entwurfEinKern(law);
+                    K = E.K;
+                    W = E.W;
+                }
+                const linien = SC.entwurfVorkommen(W).filter((v) => v.art === "linie");
+                if (!linien.length) continue;
+                const T = SC.entwurfTeile({ K, W }, Object.keys(SC.ENTWURF_RUFT));
+                (this.state.entwurfNaht || (this.state.entwurfNaht = {}))[g] = Object.assign({ sha }, T);
+                for (const V of linien) {
+                    // das Buch des Laufs, das die Seite nennt — der Vertrag steht im Kern (gelaende-core `LINIE_BUECHER`), nie hier
+                    const buch = Object.keys(GK.LINIE_BUECHER).find((b) => new RegExp("\\b" + b + "\\b").test(String(V.buch))); // prettier-ignore
+                    if (!buch) {
+                        this._bruchMelden(`LINIE: ${g} trägt die Art linie am Buch „${V.buch}“, das die Welt nicht als Lauf kennt (${Object.keys(GK.LINIE_BUECHER).join(", ")}) · Täter der Welt-Block der Seite oder gelaende-core.js LINIE_BUECHER`); // prettier-ignore
+                        continue;
+                    }
+                    if (seiten.some((s) => s.buch === buch)) {
+                        this._bruchMelden(`LINIE: ${seiten.find((s) => s.buch === buch).g} und ${g} legen beide die Form quer zum Buch ${buch} — die erste gilt · Täter die Welt-Blöcke der Seiten`); // prettier-ignore
+                        continue;
+                    }
+                    seiten.push({ g, sha, buch, K, W });
+                }
+            }
+            this._linieSeiten = seiten;
+            return seiten;
+        });
+    }
+    // DIE TAFEL IST EINE FUNKTION DER SEITEN UND DES ORTS (synchron, 29 Ableitungen je Seite): je Seite EINE Tafel über ihr Buch —
+    // die Größen der Welt am Lauf (`welt`) binden die gleichnamigen GROESSEN der Seite, der Rest trägt ihren Wert; `bindung` →
+    // `derive`, je Spalte der Wert, den die Leser des Buchs lesen. Gesetzt am Term der Wildnis, nie gebaut: den Bau trägt, wer
+    // ruft — der Tausch eines Buchs baut den Boden ohnehin (EIN Grund, EIN Bau). → { neu, zeilen, quelle } oder null ohne Reise-Welt
+    _linieSetzen() {
+        const wm = this.state.worldMeta;
+        const q = wm ? AnazhRealm._weltGesetz(wm) : null;
+        if (!q || !q.ort || !q.gelaende || !this._linieSeiten) return null;
+        const GK = globalThis.__gelaendeCore;
+        const seiten = this._linieSeiten;
+        const LG = this._gelaende();
+        const tafeln = {};
+        const zeilen = [];
+        for (const { K, W, g, sha, buch } of seiten) {
+            const B = GK.LINIE_BUECHER[buch];
+            const { a0, da, n } = B.stuetzen;
+            const namen = new Set((W.GROESSEN || []).map((x) => x && x.name));
+            const spalten = Object.keys(B.quer);
+            const tafel = { a0, da, n };
+            for (const k of spalten) tafel[k] = new Array(n);
+            let gebunden = 0;
+            let aus = 0;
+            let pruef = 2166136261;
+            for (let i = 0; i < n; i++) {
+                const welt = B.welt(LG, Math.pow(10, a0 + i * da), q.ort);
+                const w = {};
+                for (const k of Object.keys(welt)) if (namen.has(k)) w[k] = welt[k];
+                gebunden = Object.keys(w).length;
+                const d = K.derive(W.bindung(w));
+                aus = Object.keys(d).length;
+                for (const k of spalten) {
+                    tafel[k][i] = Math.round(d[B.quer[k].aus] * 100) / 100;
+                    pruef = Math.imul(pruef ^ Math.round(tafel[k][i] * 100), 16777619) >>> 0;
+                }
+            }
+            tafel.quelle = `${g}:${sha.slice(0, 16)}:${pruef.toString(16)}`;
+            tafeln[buch] = tafel;
+            zeilen.push(`${buch} ← ${tafel.quelle} · Größen der Welt ${gebunden} von ${namen.size} · liest ${spalten.length} von ${aus} Werten der Ableitung`); // prettier-ignore
+            // DIE RATSCHE (gelaende-core `linieQuerHaelt`), wo das Gesetz den Wert setzt: stromab wird kein Lauf schmaler, der
+            // Exponent der Breite über A liegt im Band der hydraulischen Geometrie
+            const r = B.haelt(tafel);
+            if (r) this._bruchMelden(`LINIE: ${r.was} ${r.wert.toFixed(2)} (Schwelle ${r.schwelle}) — die Tafel ${tafel.quelle} am Buch ${buch} trägt ihr Gesetz nicht · Täter der Entwurf ${g} über stamm/wasser-hydro.js _linieSetzen`); // prettier-ignore
+        }
+        const quelle = (m) => Object.keys(m || {}).sort().map((b) => b + "=" + m[b].quelle).join(" "); // prettier-ignore
+        const w0 = q.gelaende.terme[0];
+        if (quelle(w0.linieQuer) === quelle(tafeln)) return { neu: false, zeilen, quelle: quelle(tafeln) };
+        const t2 = Object.assign({}, w0);
+        if (seiten.length) t2.linieQuer = tafeln;
+        else delete t2.linieQuer;
+        AnazhRealm._weltGesetzSetzen(wm, "gelaende", Object.assign({}, q.gelaende, { terme: [t2].concat(q.gelaende.terme.slice(1)) })); // prettier-ignore
+        return { neu: true, zeilen, quelle: quelle(tafeln) };
+    }
+    // DER RUFER: die Seiten lesen, die Tafel setzen; nur wenn sie sich änderte, baut der Boden neu — und nie über einen Bau, der
+    // noch läuft (zwei Bauten übereinander verwerfen die Aufträge im Flug: OMEN 16.12., 34 → 32 offene Kacheln in 18,7 s)
+    _linieRufen() {
+        const wm = this.state.worldMeta;
+        const q = wm ? AnazhRealm._weltGesetz(wm) : null;
+        if (!q || !q.ort || !q.gelaende) return Promise.resolve("keine Reise-Welt");
+        const weltId = wm.worldId;
+        const t00 = performance.now();
+        return this._linieSeitenLesen().then(async (seiten) => {
+            const wm2 = this.state.worldMeta;
+            if (!wm2 || wm2.worldId !== weltId) return "die Welt wechselte";
+            const S = this._linieSetzen();
+            const ms = Math.round(performance.now() - t00);
+            if (!S) return "keine Reise-Welt";
+            if (!S.neu) return seiten.length ? `Querschnitt gleich (${S.quelle}, ${ms} ms)` : `kein Querschnitt (keine Seite der Art linie, ${ms} ms)`; // prettier-ignore
+            const offen = () => { const s = this._bodenNeuStand ? this._bodenNeuStand() : null; return s && s.offen > 0 && s.s < 30; }; // prettier-ignore
+            while (offen()) await new Promise((r) => setTimeout(r, 250));
+            const boden = await this._bodenNeu("planet", null);
+            // der Grund trägt jede Tafel (gelaende-core `linieNormal` ließ sie stehen)
+            const L0 = this._gelaende().erbgut.terme[0];
+            for (const { buch: b } of seiten)
+                if (!(L0.quer && L0.quer[b])) this._bruchMelden(`LINIE: der Grund der Welt trägt die Tafel am Buch ${b} nicht (der Term verlor sie) · Täter gelaende-core.js linieNormal`); // prettier-ignore
+            if (!seiten.length) return `Querschnitt fällt · ${boden}`;
+            return `Querschnitt ${S.zeilen.join(" | ")} · ${ms} ms · ${boden}`;
+        });
+    }
+    // der Ruf beim ersten Takt des Pegels einer Welt (nach dem Rufer der Form)
+    _linieStart() {
+        this._linieLauf = Promise.resolve(this._gelaendeFormLauf)
+            .then(() => this._linieRufen())
+            .then(
+                (s) => {
+                    this._linieLauf = null;
+                    this._linieStand = s;
+                    this.log(`LINIE: ${s}`, "INFO");
+                },
+                (e) => {
+                    this._linieLauf = null;
+                    this._bruchMelden("LINIE: der Rufer warf — " + (e && e.message), e);
+                }
+            );
+        return 1;
+    }
+    // O(1) je Lesen der Lage: einmal je Welt gerufen, gemeldet als Gedächtnis der Bücher, die die Tafel tragen
+    _linieAnstoss(wm) {
+        if (!(this._abgeleitete && this._abgeleitete.has("linieQuer")))
+            this._abgeleitetMelden("linieQuer", {
+                buecher: ["planet", "gelaende", "boden"],
+                zaehle: () => ({ alt: 0, neu: this._linieStand ? 1 : 0, offen: this._linieLauf ? 1 : 0 }),
+                // der Eintrag lebt im Wirt; ist das Buch des Rufers zurückgetauscht, geht der Eintrag mit ihm (der Ruf ist Gedächtnis).
+                // Der Tausch ruft VOR seinem Bau des Bodens (`_fassungTausch`): stehen die Seiten im Gedächtnis, setzt die Tafel sich
+                // synchron und reist in DEMSELBEN Bau — kein zweiter Grund, kein zweiter Bau
+                erneuere: () => {
+                    if (!this._linieSetzen) return (this._abgeleitete.delete("linieQuer"), 0);
+                    if (!this._linieSeiten) return this._linieStart();
+                    const S = this._linieSetzen();
+                    if (S) this._linieStand = `Querschnitt ${S.neu ? "im Bau des Tauschs" : "gleich"} · ${S.zeilen.join(" | ") || "keine Seite der Art linie"}`; // prettier-ignore
+                    return 1;
+                },
+            });
+        if (!wm || this._linieWelt === wm.worldId || this._linieLauf) return;
+        this._linieWelt = wm.worldId;
+        setTimeout(() => this._linieStart(), 0);
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_wasser_hydro]);

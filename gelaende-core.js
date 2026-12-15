@@ -112,6 +112,8 @@
                 // Gestalt davor liest ihn nicht und bricht nicht an ihm, dieses liest `form` (grob/fein, vor A154) nicht — der Rufer
                 // rechnet die Form neu und streicht `form`; so trägt jeder heiße Tausch zwischen beiden Gestalten ein Gesetz, das gilt
                 if (t.formPolar !== undefined) w.form = formNormal(t.formPolar, nein);
+                // die Form quer zum Lauf (A157): GEDÄCHTNIS unter dem neuen Schlüssel `linieQuer` (`querNormal`)
+                if (t.linieQuer !== undefined) w.quer = linieNormal(t.linieQuer, nein);
                 return w;
             }
             if (t.art === "insel")
@@ -601,6 +603,20 @@
         if (formStoffMisch({ erbgut: { terme: [{ form: FS }] } }, 10 + 500, -20, [1, 1, 1]) !== 0) v.push("der Stoff außerhalb deckt");
         if (formWuchs({ erbgut: { terme: [{ form: FS }] } }, 10, -20) !== 0) v.push("die kahle Lava trägt Wuchs");
         if (formWuchs({ erbgut: { terme: [{ form: FS }] } }, 10 + 500, -20) !== 1) v.push("der Wuchs außerhalb fällt");
+        // die Form quer zum Lauf (A157): W ∝ A^0,4 trägt zwischen den Stützen auf 0,1 %, die Ratsche still; ein schrumpfender Fluss feuert
+        const pot = (k, b) => Array.from({ length: 5 }, (_, i) => k * Math.pow(Math.pow(10, 4 + i), b));
+        const QM = linieNormal({ flussLaeufe: { quelle: "probe", a0: 4, da: 1, n: 5, w: pot(0.05, 0.4), h: pot(0.01, 0.3) } }, nein); // prettier-ignore
+        const QQ = QM.flussLaeufe;
+        const wSoll = 0.05 * Math.pow(3e6, 0.4);
+        if (Math.abs(querWert(QQ, "w", 3e6) / wSoll - 1) > 1e-3) v.push(`die Tafel trägt bei 3 km² ${querWert(QQ, "w", 3e6)} statt ${wSoll} m`); // prettier-ignore
+        if (flussBreite(3e6, QQ) !== querWert(QQ, "w", 3e6)) v.push("die Breite liest die Tafel nicht");
+        if (flussQuer({ erbgut: { terme: [{ quer: QM }] } }) !== QQ) v.push("der Ort nennt seine Tafel nicht");
+        if (linieQuerHaelt(QQ)) v.push("der wachsende Fluss feuert");
+        let fremd = 0;
+        linieNormal({ seeUfer: QQ }, () => fremd++);
+        if (!fremd) v.push("ein Buch ohne Lauf der Art linie trägt eine Tafel");
+        const QS = querNormal({ quelle: "probe", a0: 4, da: 1, n: 5, w: pot(0.05, 0.4).reverse(), h: pot(0.01, 0.3) }, nein, "flussLaeufe"); // prettier-ignore
+        if (!linieQuerHaelt(QS)) v.push("der schrumpfende Fluss feuert nicht");
         return v;
     }
     // Der Term an (x, z): das Fenster mal Catmull-Rom über das Gitter (C¹ längs jeder Achse) — Leser: `grossform`.
@@ -861,6 +877,8 @@
         const GR = GR0 && t0.form && GR0.ohne ? GR0.ohne : GR0;
         if (GR) schl += "|g" + GR.id;
         if (t0 && t0.form) schl += "|f" + t0.form.quelle;
+        const quer = flussQuer(L);
+        if (quer) schl += "|q" + quer.quelle;
         const da = NETZE.get(schl);
         if (da && da.noise === L.noise) return da;
         if (NETZE.size >= 6) NETZE.delete(NETZE.keys().next().value);
@@ -868,6 +886,7 @@
             P,
             noise: L.noise,
             sh: saatHash(String(L.seed) + ":netz"),
+            quer,
             base,
             wl,
             S: NETZ_KANTE.map((s) => s / P.netzDichte),
@@ -1140,8 +1159,102 @@
     // Leopold 1978, W ∝ A^0,37: 0,16 km² ≈ 4,4 m, 25 km² ≈ 17 m). Leser: der Mäander (Wellenlänge und Raum in der Aue) und die
     // Hydrosphäre des Wirts (`_hydroNetzFluesse`) — EIN Gesetz der Breite.
     const FLUSS_BREITE = Object.freeze({ min: 2, k: 4.7, exp: 0.37 });
-    function flussBreite(A) {
+    // Q (`flussQuer`): liegt die Form quer zum Lauf aus dem Entwurf, ist SIE der eine Rechner der Breite — sonst Dunne & Leopold
+    function flussBreite(A, Q) {
+        if (Q) return querWert(Q, "w", A);
         return FLUSS_BREITE.min + FLUSS_BREITE.k * Math.pow(Math.max(0, A) / 1e6, FLUSS_BREITE.exp);
+    }
+    // DIE FORM QUER ZUM LAUF (A157, die Art `linie` des Vorkommens): der Rufer `_linieRufen` (stamm/wasser-hydro.js) rechnet den
+    // Entwurf `fluss` (Parker et al. 2007, Kiesbett-Flüsse: Ŵ = 4,63·Q̂^0,4, Ĥ = 0,382·Q̂^0,4) je Einzugsgebiet A und legt Bankvoll-
+    // Breite w und -Tiefe h als Tafel über log10 A (a0 + i·da) GEDÄCHTNIS am sha in den Wildnis-Term (`linieQuer`, ein neuer
+    // Schlüssel: ein Buch davor liest ihn nicht und bricht nicht an ihm). Leser: jeder Aufruf von `flussBreite` mit L/N, `flussTiefe`.
+    const QUER = Object.freeze({ aMin: 2, aMax: 14, nMax: 200 });
+    // DIE BÜCHER DER ART LINIE: je Buch eines Laufs der Welt der Vertrag mit JEDER Entwurf-Seite, deren VORKOMMEN die Art `linie`
+    // an diesem Buch trägt — `welt(LG, A, ort)` die Größen der Welt am Lauf unter den Namen, deren `buch` die GROESSEN des Entwurfs
+    // hier nennen (Flint 1974 S = ks·A^−θ mit den Reglern des Netzes, Sternberg-Korn, Aue, Klima des Orts); `stuetzen` die Tafel
+    // über log10 A; `quer` je Spalte der Wert der Ableitung, den die Leser dieses Buchs lesen, und seine Decke. Der Rufer
+    // (stamm/wasser-hydro.js `_linieRufen`) nennt kein Buch, keine Größe und keine Zahl eines Laufs.
+    const LINIE_BUECHER = Object.freeze({
+        flussLaeufe: Object.freeze({
+            stuetzen: Object.freeze({ a0: 4, da: 0.25, n: 29 }),
+            quer: Object.freeze({ w: Object.freeze({ aus: "wAll", max: 5000 }), h: Object.freeze({ aus: "h", max: 200 }) }),
+            haelt: linieQuerHaelt,
+            welt(LG, A, ort) {
+                const O = LG.ort, kh = O.klimaHeute, P = landformRegler(LG); // prettier-ignore
+                return {
+                    einzugKm2: A / 1e6,
+                    gefaelle: Math.min(0.15, P.ks * Math.pow(A, -P.theta)),
+                    kornM: kornBett(A) / 1000,
+                    auenM: auenBreite(0, A, 1),
+                    spendeMm: kh.spendeMm,
+                    niederschlagMm: kh.niederschlagMm,
+                    tJahrC: (kh.sommer + kh.winter) / 2,
+                    decke: O.wuchs.decke,
+                    eis: O.eis > 0.5 ? 1 : 0,
+                    // der Mittelwert der Achse Landnutzung des Entwurfs, gewogen mit dem Bau der Siedlung am Ort
+                    landnutzung: Math.min(1, 0.3 * O.siedlung.bau),
+                    breite: ort.breite,
+                };
+            },
+        }),
+    });
+    // die Tafeln der Art linie je Buch (`linieQuer` des Wildnis-Terms): ein Buch, das die Welt nicht als Lauf kennt, trägt keine
+    function linieNormal(m, nein) {
+        if (!m || typeof m !== "object") return nein("wildnis.linieQuer ist kein Objekt je Buch");
+        const aus = {};
+        for (const b of Object.keys(m)) {
+            if (!LINIE_BUECHER[b]) {
+                nein(`wildnis.linieQuer.${b} ist kein Lauf der Art linie (${Object.keys(LINIE_BUECHER).join(", ")})`);
+                continue;
+            }
+            aus[b] = querNormal(m[b], nein, b);
+        }
+        return Object.freeze(aus);
+    }
+    function querNormal(q, nein, buch) {
+        const was = `wildnis.linieQuer.${buch}`;
+        if (!q || typeof q !== "object") return nein(`${was} ist kein Objekt`);
+        if (typeof q.quelle !== "string" || !q.quelle || q.quelle.length > 160) nein(`${was}.quelle fehlt (sha · Klima)`);
+        if (!Number.isInteger(q.n) || q.n < 2 || q.n > QUER.nMax) nein(`${was}.n ${q.n}`);
+        if (!(q.a0 >= QUER.aMin && q.a0 + q.da * (q.n - 1) <= QUER.aMax && q.da > 0)) nein(`${was} a0 ${q.a0} da ${q.da}`);
+        const aus = { quelle: q.quelle, a0: q.a0, da: q.da, n: q.n };
+        const spalten = LINIE_BUECHER[buch].quer;
+        for (const k of Object.keys(spalten)) {
+            const a = q[k];
+            const max = spalten[k].max;
+            if (!Array.isArray(a) || a.length !== q.n) nein(`${was}.${k} trägt nicht n = ${q.n} Werte`);
+            else for (const v of a) if (typeof v !== "number" || !(v > 0 && v <= max)) nein(`${was}.${k} ${v} (0 < v ≤ ${max})`); // prettier-ignore
+            aus[k] = Float64Array.from(a || []);
+        }
+        return Object.freeze(aus);
+    }
+    // der Wert k ("w" | "h") der Tafel Q am Einzugsgebiet A (m²): log-linear zwischen den Stützen, jenseits der Enden mit ihrer
+    // Steigung (das Potenzgesetz der hydraulischen Geometrie)
+    function querWert(Q, k, A) {
+        const t = Math.max(-8, Math.min(Q.n + 7, (Math.log10(Math.max(1, A)) - Q.a0) / Q.da));
+        const i = Math.max(0, Math.min(Q.n - 2, Math.floor(t)));
+        const a = Q[k];
+        return Math.exp(Math.log(a[i]) + (t - i) * (Math.log(a[i + 1]) - Math.log(a[i])));
+    }
+    // die Tafel des Orts L (null ohne Entwurf)
+    function flussQuer(L) {
+        const t0 = L && L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
+        return (t0 && t0.quer && t0.quer.flussLaeufe) || null;
+    }
+    // DIE RATSCHE DER FORM QUER: stromab wird ein Fluss nie schmaler — der Exponent b = dlnW/dlnA der Tafel liegt im Band der
+    // hydraulischen Geometrie (Leopold & Maddock 1953, b ≈ 0,5 je Abfluss, mit Q ∝ A^0,7…1 also 0,1 … 0,7 je Fläche über die
+    // ganze Tafel; je Stütze nur ≥ 0, denn das Rinnsal hat einen Boden und der Kornwechsel einen Knick). Leser der Monotonie:
+    // die Schwelle Bach/Fluss (`gewaesserArt`), der Mäander. → null, wenn sie hält, sonst { wert, schwelle, was }
+    const QUER_BAND = Object.freeze([0.1, 0.7]);
+    function linieQuerHaelt(Q) {
+        for (let i = 0; i + 1 < Q.n; i++)
+            if (Q.w[i + 1] < Q.w[i]) {
+                const A = Math.pow(10, Q.a0 + (i + 1) * Q.da) / 1e6;
+                return { wert: Q.w[i + 1] - Q.w[i], schwelle: 0, was: `Breite stromab bei ${A.toPrecision(2)} km² (m)` };
+            }
+        const b = Math.log(Q.w[Q.n - 1] / Q.w[0]) / ((Q.n - 1) * Q.da * Math.LN10);
+        if (!(b >= QUER_BAND[0] && b <= QUER_BAND[1])) return { wert: b, schwelle: QUER_BAND.join(" … "), was: "Exponent der Breite über A" }; // prettier-ignore
+        return null;
     }
 
     // DAS KORN DES BODENS (karte2.planet.relief.boden#2) — EIN Feld, die Korngröße D (mm, Median) an (x, z) aus ihrer HERKUNFT,
@@ -1206,7 +1319,7 @@
         const Aob = knotenA(N, kn) * S2;
         const Aun = kn.fluss ? knotenA(N, kn.fluss) * S2 : Aob;
         const A = Aob + (Aun - Aob) * sT;
-        const b = flussBreite(A) / 2;
+        const b = flussBreite(A, N.quer) / 2;
         return { A, t: glatt(b, b * (1 + 2 * KORN.bankBreiten), sQ) };
     }
     // DER NÄCHSTE LAUF an (x, z) → { A, t } oder null: über den Segmenten der Ebenen 0 und 1 (die Läufe, `flussLaeufe` — die
@@ -1656,9 +1769,9 @@
     // Leser: das Gewässer der Hydrosphäre (`gewaesserAm` → der Stamm, `_wasserArtAt`, `_wasserMedium`) und das Terrain-Studio (`waterArtAt`). Bis w13-bach-klar entschied jeder Leser
     // selbst („im Kanal → fluss"): der Bach der Mess-Wiese (4,4 m, ~0,2 km²) trug die Trübung eines Tieflandflusses, Sicht 1,1 m.
     const GEWAESSER_ART = Object.freeze({ bachBisKm2: 100 });
-    function gewaesserArt(breiteM) {
+    function gewaesserArt(breiteM, Q) {
         if (!(breiteM > 0)) return "see";
-        return breiteM < flussBreite(GEWAESSER_ART.bachBisKm2 * 1e6) ? "bach" : "fluss";
+        return breiteM < flussBreite(GEWAESSER_ART.bachBisKm2 * 1e6, Q) ? "bach" : "fluss";
     }
 
     // DAS GEWÄSSER AN (x, z) (unter-wasser) → { art, abfluss } aus der Hydrosphäre: ein Lauf an der Stelle (`flussAm`) trägt
@@ -1695,7 +1808,7 @@
         if (rv) {
             const k = Number.isFinite(boden) ? null : flussKanal(L, x, z);
             const bett = Number.isFinite(boden) ? boden : Math.min(hoehe(L, x, z), k ? k.P : Infinity);
-            if (rv.surfaceY > bett) return { art: gewaesserArt(rv.breite), abfluss: laufAbfluss(L, rv) };
+            if (rv.surfaceY > bett) return { art: gewaesserArt(rv.breite, flussQuer(L)), abfluss: laufAbfluss(L, rv) };
         }
         const h = hydroRegion(L, x, z);
         if (!(h && h.ready && h.water && h.water.waterKind)) return gewaesserFern(L, x, z, boden);
@@ -2286,7 +2399,7 @@
         let mv = 1;
         if (kn.k <= 1) {
             const len = Math.hypot(ex, ez) || 1;
-            const w = flussBreite(Am2);
+            const w = flussBreite(Am2, N.quer);
             const lam0 =
                 MAEANDER.lambdaBreiten *
                 w *
@@ -3514,7 +3627,7 @@
         const H = L.hydroGesetz;
         if (!(H && H.kanalTiefe > 0 && H.spiegelFreibord > 0 && H.dammFreibord > 0))
             throw new Error("gelaende-core pegelTafel: das Gesetz der Hydrosphäre fehlt (kanalTiefe, Freibord)");
-        const B = flussBreite(AUE.A);
+        const B = flussBreite(AUE.A, flussQuer(L));
         const F = auenBreite(AUE.k, AUE.A, landformRegler(L).aue);
         const R = (Math.max(0, 2 * F - B) / B) * (AUE.nBett / AUE.nAue);
         return [(1 - H.spiegelFreibord) * H.kanalTiefe, Math.min(H.spiegelFreibord * H.kanalTiefe, H.dammFreibord), R, F];
@@ -4798,6 +4911,7 @@
                             ba: base + t.quelle,
                             bb: base + t.muendung,
                             A: t.einzug * 1e6,
+                            breite: flussBreite(t.einzug * 1e6, flussQuer(L)),
                             bahn,
                         },
                     ],
@@ -4810,9 +4924,11 @@
             const S = 2 * N.S[kn.k];
             return kn.x >= x0 - S && kn.x < x1 + S && kn.z >= z0 - S && kn.z < z1 + S;
         };
+        // je Glied die Bankvoll-Breite (der eine Rechner `flussBreite`, mit der Form quer zum Lauf des Entwurfs, A157)
         const glied = (kn) => {
             const f = knotenFluss(N, kn);
             const t = f || kn.aus;
+            const A = knotenA(N, kn) * N.S[kn.k] * N.S[kn.k];
             return {
                 ax: kn.x,
                 az: kn.z,
@@ -4820,7 +4936,8 @@
                 bz: t.z,
                 ba: knotenSohle(N, kn),
                 bb: f ? knotenSohle(N, f) : t.bed,
-                A: knotenA(N, kn) * N.S[kn.k] * N.S[kn.k],
+                A,
+                breite: flussBreite(A, N.quer),
                 bahn: bahnPunkte(segment(N, kn), schritt),
                 kn: knotenId(kn),
             };
@@ -5081,7 +5198,7 @@
                 break;
             }
             [gl, ende, k] = weiter;
-            if (!gleich && !meer(vor)) bergab = bergab && sohle <= vor + (e === "muendung" && H ? flussTiefe(H, { width: flussBreite(A), quelle: 1 }) : 0) && faellt(gl);
+            if (!gleich && !meer(vor)) bergab = bergab && sohle <= vor + (e === "muendung" && H ? flussTiefe(H, flussVoll(L, A)) : 0) && faellt(gl);
             glieder += gleich ? 0 : gl.length;
             ({ bx: x, bz: z } = gl[gl.length - 1]);
         }
@@ -7299,7 +7416,7 @@
                 const ez = gl.bz - gl.az;
                 const sehne = Math.hypot(ex, ez);
                 if (!(sehne > 0) || (gl.ba - gl.bb) / sehne >= MAEANDER.gefaelleVoll) continue;
-                const w = flussBreite(gl.A);
+                const w = gl.breite;
                 if (sehne < 3 * MAEANDER.lambdaBreiten * w) continue;
                 const P = gl.bahn || [
                     { x: gl.ax, z: gl.az },
@@ -14458,10 +14575,17 @@
     // DIE BETT-TIEFE eines Fluss-Punkts (der EINE Leser): carveBedMin + carveBedK · volle Breite, an der Quelle mit ihrem
     // Anteil (W-F5: eine Quelle ist ein Rinnsal, nie ein 1,4-m-Graben aus dem Nichts). Leser: `hydroRiverSpiegel`,
     // `hydroBuildCarveIndex` (seg.dA/dB → der Kanal des Wirts) und der Stamm (`AnazhRealm._flussTiefe`).
+    // Trägt der Punkt die Bankvoll-Tiefe der Form quer zum Lauf (`hVoll`, A157), ist SIE der eine Rechner der Tiefe.
     function flussTiefe(H, p) {
         const q = p.quelle;
         if (!(q > 0 && q <= 1)) throw new Error(`gelaende-core flussTiefe: Fluss-Punkt ohne Quell-Anteil (quelle = ${q})`);
+        if (p.hVoll > 0) return Math.min(H.kanalTiefe, p.hVoll * q);
         return Math.min(H.kanalTiefe, (H.carveBedMin + (H.carveBedK * p.width) / q) * q);
+    }
+    // der volle Punkt eines Laufs mit Einzugsgebiet A am Ort L (Mündung, `flussSenke`): Breite und Tiefe aus demselben Rechner
+    function flussVoll(L, A) {
+        const Q = flussQuer(L);
+        return { width: flussBreite(A, Q), quelle: 1, hVoll: Q ? querWert(Q, "h", A) : 0 };
     }
 
     // DAS GLOBALE WASSER-Y-BAND über alle Regionen (Heimat und Kacheln): top = der höchste Spiegel JEDES Wasser-Körpers
@@ -14840,6 +14964,7 @@
         const laeufe = flussLaeufe(L, originX, originZ, originX + size, originZ + size, cell);
         const T0 = L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
         const form = T0 && T0.form && T0.form.gitter ? T0.form : null;
+        const Q = flussQuer(L);
         const zelle = (x, z) => {
             const i = Math.floor((x - originX) / cell);
             const j = Math.floor((z - originZ) / cell);
@@ -14865,7 +14990,8 @@
             for (let g = 0; g < lf.glieder.length && !mouth; g++) {
                 const gl = lf.glieder[g];
                 const B = gl.bahn;
-                const voll = flussBreite(gl.A);
+                const voll = gl.breite;
+                const hVoll = Q ? querWert(Q, "h", gl.A) : 0;
                 const bis = g === lf.glieder.length - 1 ? B.length : B.length - 1;
                 for (let m = 0; m < bis; m++) {
                     const { t, x, z } = B[m];
@@ -14893,6 +15019,7 @@
                         y: gl.ba + (gl.bb - gl.ba) * t + (form ? formTerm(form, x, z) : 0),
                         width: voll * quelle,
                         quelle,
+                        hVoll,
                         flowX: B[m].fx,
                         flowZ: B[m].fz,
                         inLake: false,
@@ -18991,6 +19118,10 @@
         MAEANDER: MAEANDER,
         FLUSS_BREITE: FLUSS_BREITE,
         flussBreite: flussBreite,
+        flussQuer: flussQuer,
+        querWert: querWert,
+        LINIE_BUECHER: LINIE_BUECHER,
+        linieQuerHaelt: linieQuerHaelt,
         GEWAESSER_ART: GEWAESSER_ART,
         gewaesserArt: gewaesserArt,
         gewaesserAm: gewaesserAm,
