@@ -1351,7 +1351,8 @@ class AnazhRealm_gelaende_boden {
     // GEDÄCHTNIS im Term (`form`, Schlüssel sha · Eintrag · Tag · Prüfsumme; gleich → kein Neubau). Der Kegel des Planeten fällt dort
     // (`gross.kegel` → gelaende-core `grossNormal` `ohne`): EINE Form je Ort. Walker 1973 / Wood 1980: Kegel H/D ≈ 0,18, das Gitter
     // reicht bis 2 R (der Vorversuch: jenseits 1,5 R trägt das Feld nur noch sein Fernfeld, 7,5 m am Median-Eintrag).
-    _gelaendeFormRufen() {
+    // `ohne`: derselbe Ruf ohne die Seiten — der Grund des Planeten mit seinem Kegel, das Vorher des Paars (`entwurf integriere`, Zweig Gelände-Form)
+    _gelaendeFormRufen(ohne = false) {
         const wm = this.state.worldMeta;
         const q = wm ? AnazhRealm._weltGesetz(wm) : null;
         if (!q || !q.ort || !q.gelaende) return Promise.resolve("keine Reise-Welt");
@@ -1404,7 +1405,7 @@ class AnazhRealm_gelaende_boden {
                     ) // prettier-ignore
                     .then(async (o) => {
                         // die Seite, deren Buch der Eintrag ist (planetVulkane); zwei Seiten für dasselbe Buch sind ein Bruch, nie ein Los
-                        const S = seiten.filter((s) => /planetVulkane/.test(String(s.W.VORKOMMEN.buch)));
+                        const S = ohne ? [] : seiten.filter((s) => /planetVulkane/.test(String(s.W.VORKOMMEN.buch)));
                         if (S.length > 1) this._bruchMelden(`GELÄNDE-FORM: ${S.map((s) => s.g).join(" und ")} legen beide die Form des Buchs planetVulkane — die erste (${S[0].g}) gilt · Täter die Welt-Blöcke der Seiten`); // prettier-ignore
                         const v = o.vulkan;
                         let form = null;
@@ -1460,7 +1461,7 @@ class AnazhRealm_gelaende_boden {
                         else delete t2.form;
                         const gleich = JSON.stringify(t2.gross) === JSON.stringify(w0.gross) && (t2.form ? t2.form.quelle : "") === (w0.form ? w0.form.quelle : ""); // prettier-ignore
                         const ms = Math.round(performance.now() - t00);
-                        if (gleich) return form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`; // prettier-ignore
+                        if (gleich) return form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${ohne ? "ohne Seite gerufen" : S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`; // prettier-ignore
                         AnazhRealm._weltGesetzSetzen(wm2, "gelaende", Object.assign({}, vor.gelaende, { terme: [t2].concat(vor.gelaende.terme.slice(1)) })); // prettier-ignore
                         const boden = await this._bodenNeu("planet", null);
                         // DIE RATSCHE (gelaende-core `formZwillingHaelt`, `formSchlotHaelt`): der Grund trägt EINE Form, und am Schlot die des Gesetzes

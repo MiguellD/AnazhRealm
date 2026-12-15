@@ -611,6 +611,60 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // `--trocken` entscheidet HIER, einmal für die ganze Kette: kein Einbau, keine Bühne, keine Art, kein Lauf ins Buch — nur das
         // Gedächtnis (integriere-stand.json) und die Blätter der Ablage (A128: `integriere motorrad --trocken` schrieb entwurf-motorrad.js)
         const trocken = hat("trocken");
+        // (platz5 A145, kette.md Glied 4) DER ZWEIG GELÄNDE-FORM: eine Seite, deren Welt-Block als VORKOMMEN die Gelände-Form nennt, setzt kein
+        // Werk — ihr Ort ist ein Eintrag ihres Buchs (`S.integriereGelaende`: je Art der kleinste Vulkan an Land). Der Griff reist dorthin
+        // (`reise B L`), der Rufer der Welt legt (stamm/gelaende-boden.js _gelaendeFormRufen), das Paar gleicher Pose und Stunde: Form
+        // nachher, der Ruf ohne Seite (der Kegel des Planeten) vorher — dann `reise heim`. Die Pose: 2,4 R vom Schlot, 0,15 D über dem
+        // Gipfel, Sichtfeld 50° (der Kegel füllt ≈ 45° der Breite; Walker 1973 / Wood 1980: H/D ≈ 0,18)
+        const GF = S.integriereGelaende(g);
+        if (GF) {
+            if (GF.fehler) throw new Absage(`INTEGRIERE ${g} · GELÄNDE-FORM · ${GF.fehler}`);
+            const orteWort = GF.orte.map((o) => `${o.name} ${o.id} bei ${o.breite} ${o.laenge} (R ${o.R} m, H ${o.H} m)`).join(" · "); // prettier-ignore
+            console.log(`GELÄNDE-FORM ${g} · Buch ${GF.buch}: ${GF.eintraege} Einträge, ${GF.gebunden} an Land gebunden · Orte ${orteWort}`);
+            if (trocken || !GF.orte.length) return console.log(`INTEGRIERE ${g} · GELÄNDE-FORM · ${trocken ? "trocken · ohne Tür" : "kein Ort an Land"} · ${sek(t0)}`); // prettier-ignore
+            // `/lesen` wie `zeig` der Kette: der Weg reist über den Raum an jedes Gerät (`/eval` nicht)
+            const evalW = async (code, wie) => { const o = await rufe("/lesen", { code, name: wie }).catch((e) => ({ fehler: e.message })); return o && o.fehler ? { fehler: String(o.fehler).split("\n")[0] } : (o && o.ergebnis) || {}; }; // prettier-ignore
+            const STUNDE = 10, B = 1280, H = 720; // eine Stunde für beide Bilder des Paars: Morgenlicht, das Relief wirft Schatten
+            const zeilen = [], paare = []; // prettier-ignore
+            for (const o of GF.orte) {
+                const ts = Date.now();
+                const hin = await rufe("/satz", { satz: `reise ${o.breite} ${o.laenge}` }).catch((e) => ({ fehler: e.message }));
+                if (hin && hin.fehler) { zeilen.push(`HALT ${o.name} ${o.id} · die Reise: ${String(hin.fehler).split("\n")[0]}`); continue; } // prettier-ignore
+                // der Rufer lief bei der Ankunft (`_gelaendeFormStart`); erst sein Ende, dann die Pose aus der Form, die er legte
+                const nach = await evalW(`return Promise.resolve(r._gelaendeFormLauf).then(() => r._gelaendeFormRufen()).then((s) => { const L = r._gelaende(), f = L.erbgut.terme[0].form, GK = globalThis.__gelaendeCore; if (!f) return { stand: s }; const R = (f.grob.schrittM * (f.grob.n - 1)) / 4, P = r.state.playerMesh && r.state.playerMesh.position; let ax = P ? P.x - f.x : 0, az = P ? P.z - f.z : 1; const n = Math.hypot(ax, az); if (n < 50) (ax = 0.6), (az = 0.8); else (ax /= n), (az /= n); const D = Math.min(12000, Math.max(1500, 2.4 * R)), hs = GK.hoehe(L, f.x, f.z), cx = f.x + ax * D, cz = f.z + az * D, hc = GK.hoehe(L, cx, cz); return { stand: s, quelle: f.quelle, R: Math.round(R), D: Math.round(D), schlot: Math.round(hs), kamera: [cx, Math.max(hc + 0.2 * D, hs + 0.3 * D), cz], ziel: [f.x, hs, f.z] }; });`, "integriere-gelaende-nachher"); // prettier-ignore
+                if (nach.fehler || !nach.kamera) { zeilen.push(`HALT ${o.name} ${o.id} · der Rufer legte keine Form: ${nach.fehler || nach.stand}`); await rufe("/satz", { satz: "reise heim" }).catch(() => null); continue; } // prettier-ignore
+                if (!String(nach.quelle).includes(`:${o.id}:`)) zeilen.push(`ROT ${o.name}: die Welt legte ${nach.quelle}, das Buch nannte ${o.id} — der Fang des Orts (planet-core VULKAN_ORT_GESETZ) traf einen anderen Eintrag`); // prettier-ignore
+                const Q = { px: nach.kamera[0], py: nach.kamera[1], pz: nach.kamera[2], lx: nach.ziel[0], ly: nach.ziel[1], lz: nach.ziel[2], fov: 50, uhr: STUNDE / 24, stunde: STUNDE, w: B, h: H, wahl: 0, fuss: "false" }; // prettier-ignore
+                const dN = ablage(`integriere-${g}-${o.name}-nachher.png`), dV = ablage(`integriere-${g}-${o.name}-vorher.png`); // prettier-ignore
+                const bN = await rufe("/bild", Object.assign({ datei: dN }, Q)).catch((e) => ({ fehler: e.message }));
+                const ohne = await evalW(`return r._gelaendeFormRufen(true).then((s) => ({ stand: s, form: !!r._gelaende().erbgut.terme[0].form, schlot: Math.round(globalThis.__gelaendeCore.hoehe(r._gelaende(), ${nach.ziel[0]}, ${nach.ziel[2]})) }));`, "integriere-gelaende-vorher"); // prettier-ignore
+                const bV = ohne.fehler || ohne.form ? { fehler: ohne.fehler || "der Ruf ohne Seite ließ die Form liegen" } : await rufe("/bild", Object.assign({ datei: dV }, Q)).catch((e) => ({ fehler: e.message })); // prettier-ignore
+                // die Form zurück, dann heim: die Reise-Welt steht, wie der Rufer sie legt (Funktion), bis der Spieler geht
+                await evalW("return r._gelaendeFormRufen();", "integriere-gelaende-zurueck");
+                const heim = await rufe("/satz", { satz: "reise heim" }).catch((e) => ({ fehler: e.message }));
+                const da = (d) => (fs.existsSync(d) ? d : fs.existsSync(d.replace(/\.png$/i, "-rot.png")) ? d.replace(/\.png$/i, "-rot.png") : null); // prettier-ignore
+                // über den Raum kommt das Bild als eigene Datei hier an (welt-boot `fernDatei`): ihr Pfad steht in der Antwort
+                const pN = da((bN && !bN.fehler && bN.datei) || dN), pV = da((bV && !bV.fehler && bV.datei) || dV);
+                const lese = (d) => { try { const b = require("./lib/referenz-pose.cjs").bildLesen(fs.readFileSync(d)); return b && !b.fehlt ? b : null; } catch (e) { return null; } }; // prettier-ignore
+                const relKB = (d) => `${path.relative(root, d).replace(/\\/g, "/")} (${Math.round(fs.statSync(d).size / 1024)} kB)`;
+                const iN = pN && lese(pN), iV = pV && lese(pV);
+                // ΔBild: die mittlere Abweichung der Helligkeit zwischen Vorher und Nachher (0–255) — die Form steht im Bild, wenn sie über dem Rauschen liegt
+                let dB = null;
+                if (iN && iV && iN.w === iV.w && iN.h === iV.h && iN.rgb && iV.rgb) { let s = 0; for (let i = 0; i < iN.rgb.length; i++) s += Math.abs(iN.rgb[i] - iV.rgb[i]); dB = s / iN.rgb.length; } // prettier-ignore
+                const traegt = !!(pN && pV) && dB != null && dB > 2;
+                paare.push({ name: o.name, id: o.id, vorher: pV && relKB(pV), nachher: pN && relKB(pN), dB, traegt });
+                zeilen.push(`${traegt ? "TRÄGT" : "HALT"} ${o.name} ${o.id} · ${nach.stand} · Schlot ${nach.schlot} m mit Form, ${ohne.schlot} m mit Kegel · Pose D ${nach.D} m (R ${nach.R} m), Stunde ${STUNDE} · Paar ${pV ? relKB(pV) : "vorher fehlt (" + ((bV && bV.fehler) || "kein Bild") + ")"} · ${pN ? relKB(pN) : "nachher fehlt (" + ((bN && bN.fehler) || "kein Bild") + ")"} · ΔBild ${dB == null ? "–" : dB.toFixed(1)} · heim ${heim && heim.fehler ? "HALT " + String(heim.fehler).split("\n")[0] : "ja"} · ${sek(ts)}`); // prettier-ignore
+            }
+            for (const z of zeilen) console.log("  " + z);
+            const n = paare.filter((p) => p.traegt).length;
+            const akt = await rufe("/akt").catch(() => ({}));
+            stand[g] = { schluessel: `gelaendeform:${GF.buch}:${GF.orte.map((o) => o.id).join(",")}`, saat, welt: akt.welt ? String(akt.welt).slice(0, 10) : null, zeit: new Date().toISOString(), s: Math.round((Date.now() - t0) / 100) / 10, stationen: [{ name: "WELT", traegt: n === GF.orte.length, zahl: `${n} von ${GF.orte.length} Orten als Form im Grund · ${paare.map((p) => p.name + " ΔBild " + (p.dB == null ? "–" : p.dB.toFixed(1))).join(" · ")}`, zeile: S.zeileIn("stamm/gelaende-boden.js", /^\s*_gelaendeFormRufen\(ohne = false\)/) }] }; // prettier-ignore
+            fs.writeFileSync(standDatei, JSON.stringify(stand, null, 1));
+            if (S.integriereLanden(g, stand[g])) console.log(`  DER LAUF STEHT IM BLATT scripts/lib/entwurf-buch/${g}.json — nimm das Blatt in den Zug (git add)`); // prettier-ignore
+            console.log(`INTEGRIERE ${g} · GELÄNDE-FORM · ${n} von ${GF.orte.length} Orten tragen die Form im Grund · ${sek(t0)}`);
+            if (n < GF.orte.length) process.exitCode = 2;
+            return;
+        }
         // (platz8 A134, Koordinator 15.12.: „die Kette verlangt Griffe von Hand, die sie selbst nennt, aber nicht fährt“) DER EINGANG DER
         // WELT ZEICHNET SICH: fehlen maske.png oder buehne.json (integriereWeltEingang), fährt die Kette den Griff ihres Halts —
         // `entwurf bild <g>` (werkbank-werk-baum.cjs entwurfBild: Werktisch dieses Baums, sonst das Gerät des Studios) — vor der Rechnung
