@@ -2027,10 +2027,9 @@ class AnazhRealm_vegetation_wiese {
             }
         }
         // DER LIEGENDE STAMM (A139, phyto-wald SUKZESSION.liegt; Rhoades et al. 2017): jeder Baum des Walds in der Narbe (≥ ½),
-        // den das Gesetz der Zeit mit seinem Wurf gefällt hat (`brandBaum` liegt), liegt an SEINEM Dart in SEINE Richtung als
-        // Totstamm des Bodens — dieselbe Art, gefallen statt gestreut; die Narbe wechselt die Stufe → `_sukzessionMalen` baut neu
-        const iT = narbe ? arten.findIndex((A) => A.id === "totstamm") : -1;
-        if (iT >= 0) {
+        // den das Gesetz der Zeit mit seinem Wurf gefällt hat (`brandBaum` liegt), liegt neben SEINEM Dart in SEINE Richtung als
+        // Eintrag des Walds (`_baumLiegt`) — die Kachel zählt hier Soll und Ist ihrer Narbe
+        if (narbe) {
             const C = AnazhRealm.FOREST.cell;
             const [x0, z0, x1, z1] = [tx * K, tz * K, (tx + 1) * K, (tz + 1) * K];
             for (let gz = Math.floor(z0 / C); gz <= Math.floor(z1 / C); gz++)
@@ -2046,10 +2045,8 @@ class AnazhRealm_vegetation_wiese {
                         const L = SK.liegt(nb.baum, u(2), u(4));
                         const bruchL = SK.liegtHaelt(nb.baum, u(2), L);
                         if (bruchL) this._bruchMelden(bruchL);
-                        const py = this._bodenSichtAt(d.x, d.z);
-                        if (!L || py === null) continue;
-                        const it = { art: iT, id: `liegt|${d.seed >>> 0}`, x: d.x, y: py, z: d.z, rot: L.richtung, s: d.s, same: d.seed >>> 0, ordnung: u(5) }; // prettier-ignore
-                        this._naturSetzen(null, it, null, () => (items.push(it), zahl.liegt++));
+                        // er liegt als Eintrag des Walds (`_baumLiegt`, die Reichweite des Baums) — hier zählt die Narbe ihn nur
+                        if (L) zahl.liegt++;
                     }
         }
         if (zahl && zahl.fl > 0) {
@@ -3360,6 +3357,42 @@ class AnazhRealm_vegetation_wiese {
     // (`_baumGestalt`) und seinen liegenden Stamm (die Nah-Streu, `SUKZESSION.liegt`)
     _brandWurf(seed, k) {
         return (Math.imul((seed >>> 0) ^ Math.imul(k, 0x9e3779b9), 2654435761) >>> 0) / 4294967296;
+    }
+
+    // DER LIEGENDE STAMM DES DARTS (A139, phyto-wald SUKZESSION.liegt; Rhoades et al. 2017: stehend(10 J.) = 0,62): der Baum, den
+    // das Gesetz der Zeit mit seinem Wurf gefällt hat, liegt als EIGENER Eintrag des Walds (die kahle Stange `baum_totholz`,
+    // gekippt) — er ist baumgroß und braucht die Reichweite des Baums; bis A139#9 lag er als Nah-Streu im 24-m-Ring und war aus
+    // 50 m nie zu sehen. Sein Fuß liegt 0,6 m neben dem Dart in seiner Fallrichtung (der Sämling desselben Darts steht frei);
+    // `_liegtOrt` ist allein aus der Saat (der Nachwuchs findet ihn auch, wenn er nicht mehr liegt). null = er liegt nicht.
+    // Leser: `_forestPlantChunk`, `_waldNachwuchs`; der Zähler der Narbe (`_nahStreuKachel`) zählt denselben Wurf.
+    _liegtOrt(d) {
+        const r = 2 * Math.PI * this._brandWurf(d.seed, 4);
+        return { x: d.x + 0.6 * Math.cos(r), z: d.z + 0.6 * Math.sin(r), richtung: r };
+    }
+
+    _baumLiegt(d, zelle) {
+        const I = this._tatIndex();
+        if (!I.n || !I.brand.length) return null;
+        const n = this._brandNarbe(d.x, d.z, zelle);
+        if (!n || !(n.m >= 0.5) || !n.baum) return null;
+        const SK = globalThis.__phytoCore.SUKZESSION;
+        const u = (k) => this._brandWurf(d.seed, k);
+        const b = SK.brandBaum(n.baum, u(1), u(2), u(3), n.baum.flaeche);
+        if (b.form !== "liegt" || !SK.liegt(n.baum, u(2), u(4))) return null;
+        const o = this._liegtOrt(d);
+        const T = AnazhRealm.BRAND.ton;
+        // gekippt um die Achse des Fußes: der Stamm ruht auf Wurzelteller und Aststummeln, nie im Boden (π/2 − 0,04 hebt die
+        // Spitze eines 15-m-Stamms um 0,6 m)
+        return Object.assign({}, d, {
+            x: o.x,
+            z: o.z,
+            rotY: o.richtung,
+            sp: "baum_totholz",
+            T: 0,
+            ortAlter: 1,
+            brandTon: n.baum.rindeKohle > 0.5 ? T.schwarz : T.silber,
+            liegt: Math.PI / 2 - 0.04,
+        });
     }
 
     _baumGestalt(d, zelle) {

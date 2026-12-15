@@ -1135,6 +1135,7 @@ class AnazhRealm_vegetation_baum {
                 ((ov) => (ov ? { studioOv: ov } : null))(this._waldPraegung(d, alter)),
                 // der Baum im Brand: sein Ton je Instanz (`_baumGestalt`), am Schlüssel seiner Art
                 d.brandTon ? { tintH: d.brandTon[0], tintS: d.brandTon[1], tintV: d.brandTon[2] } : null,
+                d.liegt ? { _liegt: d.liegt } : null, // der liegende Stamm (`_baumLiegt`): sein Kipp um den Fuß
                 vor ? { _vorgaenger: vor } : null // der stehende Baum, den er ablöst (`_baumAbloesen`)
             )
         );
@@ -1267,6 +1268,19 @@ class AnazhRealm_vegetation_baum {
                     if (d.x < x0 || d.x >= x1 || d.z < z0 || d.z >= z1 || !gepflanzt(d.x, d.z)) continue;
                     const e = am(d);
                     if (e) getragen.add(e);
+                    // der liegende Stamm des Darts (`_baumLiegt`, sein Fuß 0,6 m in Fallrichtung): Funktion der Uhr seit dem Brand —
+                    // fällt er, kommt er; trägt er den falschen Ton (Kohle -> Silber), tauscht er; steht der Baum wieder, geht er
+                    const eL0 = am(this._liegtOrt(d));
+                    const eL = eL0 && (eL0._rideTerrainPitch || (eL0.opts && eL0.opts._liegt)) ? eL0 : undefined;
+                    if (eL) getragen.add(eL);
+                    const lg = fd < 1 && d.keep >= fd ? null : this._baumLiegt(d, zelle);
+                    const hL = eL ? (eL.opts ? eL.opts.tintH : eL.tintH) : null;
+                    const gleich = !!(eL && lg && hL === lg.brandTon[0]);
+                    if (eL && !gleich) {
+                        if (eL.opts) Q.splice(Q.indexOf(eL), 1);
+                        else this.removeArchitecture(eL, { still: true });
+                    }
+                    if (lg && !gleich) this._waldDartSetzen(lg, 1);
                     if (fd < 1 && d.keep >= fd) continue;
                     // die Gestalt des Orts (_baumGestalt: Alter, Ton im Brand; die Schicht trägt nur die Größe)
                     const g = this._baumGestalt(d, zelle);
@@ -1376,6 +1390,9 @@ class AnazhRealm_vegetation_baum {
                     // Unterstand, phyto-core `forestSchicht`, `d.alter`) legt `_waldDartSetzen` an
                     const g = this._baumGestalt(d, zelle);
                     const alter = g ? (g === d ? 1 : g.ortAlter) : 0;
+                    // der liegende Stamm des Darts (`_baumLiegt`) neben seinem Sämling oder allein
+                    const lg = fd < 1 && d.keep >= fd ? null : this._baumLiegt(d, zelle);
+                    if (lg) this._waldDartSetzen(lg, 1);
                     if (!(alter > 0)) continue;
                     // die Genesis-Lichtung hält die EINE Natur-Wand frei (`_naturSetzen`, die Plattform ist ein Grundriss)
                     // Dichte = die Vorlage: das Studio dünnt den Wald NIE (volle Dichte, Last über LOD + Sicht-Kappung).
@@ -2730,6 +2747,12 @@ class AnazhRealm_vegetation_baum {
             const vor = task.opts && task.opts._vorgaenger;
             if (vor) delete task.opts._vorgaenger;
             const neu = this._naturSetzen(task.name, task.position, task.opts);
+            // der liegende Stamm (`_baumLiegt`): der Nick der Instanz-Matrix (`_archEntryWorldMatrix`, R_x nach R_y·S um den Fuß;
+            // nur Optik, der Blocker bleibt der Fuß) — die Slots ziehen nach, falls der Eintrag schon zeichnet
+            if (neu && task.opts && task.opts._liegt) {
+                neu._rideTerrainPitch = task.opts._liegt;
+                this._archInstanceUpdate(neu);
+            }
             if (vor) (this._abloesung || (this._abloesung = [])).push({ vor, neu });
             spawned++;
         }
