@@ -539,21 +539,33 @@
                 const i = r * (FALTE.nx + 1) + c;
                 const x = E.xw - xd,
                     z = E.zw - zd;
-                let y = yd + E.yw;
+                let y = yd + E.yw,
+                    zv = z;
                 decke[i] = fl[f < 0.5 ? k : k + 1];
                 if (decke[i] === 1) {
                     // die Halde des Entwurfs trägt die Blöcke der Kluft-Körper der Wand
                     const hb = haldeBlock(K, G, x, Math.abs(zd - sp.k), dE.hoehe);
                     if (hb > 0) (block[i] = 1), bloecke++, (y += hb);
                 } else if (!decke[i]) {
-                    // die Bank der Wand (Rippe, Kehle) trägt die Farbe — der Körper ist die Großform des Entwurfs
+                    // DIE BANK IST DIE FALTE (C14): die harte Bank steht vor, die weiche ist ausgeräumt, das Paket tritt als Ganzes
+                    // vor oder zurück — das Gesetz der Anwitterung des Entwurfs (`FELSWAND.derive` vorHart, zurueckWeich, paketVor;
+                    // Sunamura 1992: die kompetente Lage steht > 0,05 m vor der weichen) auf der Härte der Bank-Folge, gefaltet in der
+                    // Lage des Kerns (`bankYO`). Wo das Netz die Bank nicht trägt, steht ihr Erwartungswert (die Ziehung des Entwurfs
+                    // 0,35 + 0,65 u → 0,675, 0,6 + 0,4 u → 0,8) und das Paket. Der Versatz steht senkrecht zur Großform an den Ecken,
+                    // die das Netz ohnehin setzt: der Chevron ist Relief, nicht Farbe, 0 neue Dreiecke.
                     const dz = K.felsWandZ(G, x, y, z, teil, fuss);
                     if (dz < lo) lo = dz;
                     if (dz > hi) hi = dz;
                     hart += teil.hart;
+                    const h = teil.hart;
+                    const dl = h * dE.vorHart * 0.675 - (1 - h) * dE.zurueckWeich * 0.8 + dE.paketVor * Math.max(-1, Math.min(1, 2 * h - 1)); // prettier-ignore
+                    const s = (ys[k + 1] - ys[k]) / E.dz,
+                        nq = 1 / Math.hypot(1, s);
+                    y += dl * nq;
+                    zv = z + dl * s * nq;
                     krumm[i] = 4 * teil.bank; // die Rippe ist konvex, die Kehle konkav — die Farbe liest die Krümmung
                 }
-                p.setXYZ(i, x, y, z);
+                p.setXYZ(i, x, y, zv);
             }
         }
         geo.computeVertexNormals();
