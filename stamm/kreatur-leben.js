@@ -4288,7 +4288,14 @@ class AnazhRealm_kreatur_leben {
             ) // prettier-ignore
                 .then((B) => {
                     if (!B || !B.schichten) throw new Error(wort);
-                    return Z.zeichne({ d: Z.derive(p), q: B.q, schichten: B.schichten, vorlagen: B.vorlagen }, knoten);
+                    const d = Z.derive(p);
+                    // DER NERV DER STADIEN (Z.stufeHaelt, Megyesi 2005 · Payne 1965): gebläht, Knochen erst aktiv, Schädel vor Rippen
+                    const lesbar = Z.stufeHaelt(d, d.ADD);
+                    if (lesbar)
+                        this._bruchMelden(
+                            `STADIEN: ${lesbar} — Täter tetrapoda-core.js ZERFALL.zerfallStufe · kreatur-leben.js _kadaverLeib`
+                        );
+                    return Z.zeichne({ d, q: B.q, schichten: B.schichten, vorlagen: B.vorlagen }, knoten);
                 })
                 .then((w) => this._kadaverLeibSetzen(creature, KF, w.gruppe, schluessel))
                 .catch((e) => this._kadaverLeibBruch(KF, ud, e))

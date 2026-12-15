@@ -87,7 +87,7 @@ pruefe("quer", () => DE.forEach((d, i) => U.forEach((u) => vergleich(tief(E.quer
 pruefe("merkmal", () => DE.forEach((d, i) => U.forEach((u) => PHI.forEach((f) => { const qe = tief(E.quer(u, d)), qz = tief(Z.quer(u, DZ[i])); vergleich(tief(E.merkmal(u, f, d, qe)), tief(Z.merkmal(u, f, DZ[i], qz)), "merkmal"); }))));
 pruefe("leibPunkt", () => DE.forEach((d, i) => U.forEach((u) => PHI.forEach((f) => vergleich(E.leibPunkt(u, f, d, {}), Z.leibPunkt(u, f, DZ[i], {}), "leibPunkt")))));
 pruefe("flaeche", () => DE.forEach((d, i) => U.forEach((u) => PHI.forEach((f) => vergleich(tief(E.flaeche(u, f, d)), tief(Z.flaeche(u, f, DZ[i])), "flaeche")))));
-pruefe("beinKette", () => DE.forEach((d, i) => E.BEINE.forEach((b) => vergleich(tief(E.beinKette(b, d)), tief(Z.beinKette(b, DZ[i])), "beinKette"))));
+pruefe("beinKette", () => DE.forEach((d, i) => E.BEINE.forEach((b) => vergleich(tief(E.beinKette(b, d, E.BEINE)), tief(Z.beinKette(b, DZ[i], E.BEINE)), "beinKette"))));
 pruefe("fellTon", () => DE.forEach((d, i) => U.forEach((u) => [0, 0.13, 0.4, 0.7, 1].forEach((v) => [0, 1, 2, 3].forEach((r) => vergleich(E.fellTon(u, v, r, d, 0.2), Z.fellTon(u, v, r, DZ[i], 0.2), "fellTon"))))));
 // Netz-Werkzeug
 pruefe("crPunkt", () => [0, 0.3, 0.77, 1].forEach((t) => vergleich(E.crPunkt([[0, 0, 0], [1, 2, 0], [2, 1, 1], [3, 3, 3]], t), Z.crPunkt([[0, 0, 0], [1, 2, 0], [2, 1, 1], [3, 3, 3]], t), "crPunkt")));
