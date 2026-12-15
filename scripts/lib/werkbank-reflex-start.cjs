@@ -264,7 +264,31 @@ const folgeBaumEnde = (kind) => {
     require("./baum-ende.cjs").baumEndeLos([kind]);
     kind.kill("SIGKILL");
 };
-async function folgeHueter(uhr, { argv = [WERKBANK, ...process.argv.slice(2)], frist = folgeHerzFrist(0), max = Infinity, sag = console.log } = {}) { // prettier-ignore
+// EINE FOLGE JE TÜR (15.12., an :4496 liefen zwei Hüter samt Kind = vier Prozesse: jede Geburt hob eine dazu, keine sah die alte):
+// rein — die Nummer des ÄLTEREN lebenden Hüters derselben Tür (eine Folge, deren Elter keine Folge ist; nie ich, nie mein Ahne), sonst
+// null; der Ältere gewinnt (Startzeit, dann Nummer), so startet von zwei gleichzeitigen genau einer
+const folgeAndere = (liste, ich, port, dienst = require("./erwachen.cjs").dienstVon) => {
+    const by = new Map(liste.map((p) => [p.pid, p]));
+    const folge = new Set(liste.filter((p) => dienst(p.cmd, port) === "folge").map((p) => p.pid));
+    const ahnen = new Set();
+    for (let p = by.get(ich); p && !ahnen.has(p.pid); p = by.get(p.ppid)) ahnen.add(p.pid);
+    const t = (p) => Date.parse(p && p.seit) || Infinity;
+    const mein = by.get(ich);
+    const alt = (p) => !mein || t(p) < t(mein) || (t(p) === t(mein) && p.pid < ich);
+    const w = liste.find((p) => folge.has(p.pid) && !folge.has(p.ppid) && !ahnen.has(p.pid) && alt(p));
+    return w ? w.pid : null;
+};
+async function folgeHueter(uhr, { argv = [WERKBANK, ...process.argv.slice(2)], frist = folgeHerzFrist(0), max = Infinity, sag = console.log, liste = null } = {}) { // prettier-ignore
+    const port = (/--port\s+(\d+)/.exec(argv.join(" ")) || [])[1];
+    if (port) {
+        let andere = null;
+        try {
+            andere = folgeAndere(liste || require("./erwachen.cjs").prozesse(), process.pid, port);
+        } catch (e) {
+            sag(`FOLGE ${uhr()} ROT: die Prozesse der Tür :${port} sind nicht lesbar (${String(e.message || e).slice(0, 160)}) — der Hüter startet`); // prettier-ignore
+        }
+        if (andere) return sag(`FOLGE ${uhr()}: EINE FOLGE JE TÜR — der Hüter ${andere} folgt der Tür :${port} schon, dieser (Prozess ${process.pid}) startet nicht`), process.exit(0); // prettier-ignore
+    }
     const tode = [];
     for (let lauf = 0; lauf < max; lauf++) {
         const t0 = Date.now();
@@ -680,5 +704,5 @@ function weltFassung(traegt, d, ladeKopf, show, ...nie) {
     return g.stdout;
 }
 
-Object.assign(WERKBANK_NAMEN, { platzEnde, PLATZ_PULS_MS, PLATZ_PULS, platzPuls, STUDIO_TUEREN, studioHalterFallen, HALTER_FALLEN, wacheGastArgv, tuerDesGasts, tuerFremd, studioGastBaum, gastZugAbnahme, dortBefehl, wacheBefehlSelbsttest, folgeUebergabeTakt, FOLGE_NEU, folgeHueter, folgeHueterLebt, folgeHerzFrist, folgeHerzUrteil, folgeHerz, eigenerCode, MACHER_LINIE, LEITER_WORT, macherDerLinie, frontBereich, frontenLesen, REFLEX, GL, reflexZeiten, reflexPlan, BEFEHL_JS, befehlArgv, reflexStart, reflexEnde, gliedName, leiternAmBuch, karteStand, EINFLUSS_BUECHER, funktionenImSchnitt, leserVon, einflussZeilen, sprossenWechsel, MASSE_WECHSEL, masseWechsel, FREMD_FENSTER_MS, weltFassung }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { platzEnde, PLATZ_PULS_MS, PLATZ_PULS, platzPuls, STUDIO_TUEREN, studioHalterFallen, HALTER_FALLEN, wacheGastArgv, tuerDesGasts, tuerFremd, studioGastBaum, gastZugAbnahme, dortBefehl, wacheBefehlSelbsttest, folgeUebergabeTakt, FOLGE_NEU, folgeAndere, folgeHueter, folgeHueterLebt, folgeHerzFrist, folgeHerzUrteil, folgeHerz, eigenerCode, MACHER_LINIE, LEITER_WORT, macherDerLinie, frontBereich, frontenLesen, REFLEX, GL, reflexZeiten, reflexPlan, BEFEHL_JS, befehlArgv, reflexStart, reflexEnde, gliedName, leiternAmBuch, karteStand, EINFLUSS_BUECHER, funktionenImSchnitt, leserVon, einflussZeilen, sprossenWechsel, MASSE_WECHSEL, masseWechsel, FREMD_FENSTER_MS, weltFassung }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, FOLGE_OHNE_WELT, GIT_OHNE_HOLEN, HALTER_LIB, PORT, STUDIO_GAST, WERKBANK, WL, argv, fs, gitKennung, gitRuf, gitText, jsonAb, jsonLesen, mappeSeiteFern, nebenRuf, path, root, rufNeben, rufe, stammLib, studioAbloesen, studioAkt, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, studioCodeDatei, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore

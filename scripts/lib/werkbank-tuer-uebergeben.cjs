@@ -445,10 +445,15 @@ async function tuerDa(sag, akt = () => rufe("/akt")) {
     const bisEnde = async (pid, ms) => {
         for (const t = Date.now(); Date.now() - t < ms && folgeHueterLebt(pid); ) await sleep(250);
     };
+    // DER HALTENDE PORT DER GEBURT (15.12., folge-4496.log 11:13 und 11:15: sechs Tode der Folge, je „read ECONNRESET nach ~10 ms“):
+    // die neue Tür hält ihren Port, bis sie lauscht (`portVorWelt`, jede Verbindung fällt) — ein Reset ist eine Tür, die startet; ohne
+    // lebenden Schein wartet die Folge höchstens 40 Blicke (10 s), bis die Geburt ihren Schein schreibt
+    let reset = 0;
     for (let blick = 0; ; blick++) {
         const e = await akt().then(() => null, (x) => x);
         if (!e) return null;
-        if (!/ECONNREFUSED/.test(String(e.message || e))) throw e;
+        const geburt = /ECONNRESET/.test(String(e.message || e));
+        if (!geburt && !/ECONNREFUSED/.test(String(e.message || e))) throw e;
         const datei = ablage(`tuer-${PORT}-letzte.json`);
         let v = null;
         try {
@@ -471,6 +476,11 @@ async function tuerDa(sag, akt = () => rufe("/akt")) {
             }
             if (blick % 15 === 0) sag(`die Tür :${PORT} lauscht noch nicht — ihr Prozess ${lebt} lebt (${v.treppe ? `Treppe ${v.treppe.stufe}, Frist bis ${v.treppe.bis ? new Date(v.treppe.bis).toTimeString().slice(0, 8) : "—"}` : "sie startet"}), die Folge wartet`); // prettier-ignore
             await bisEnde(lebt, 2000);
+            continue;
+        }
+        if (geburt) {
+            if (++reset > 40) throw new Error(`die Tür :${PORT} hält ihren Port seit 10 s ohne lebenden Schein (jede Verbindung fällt) — die Folge startet keine zweite daneben`); // prettier-ignore
+            await sleep(250);
             continue;
         }
         const jetzt = Date.now();
