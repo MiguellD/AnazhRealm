@@ -962,7 +962,7 @@ const GEGENSTAND = Object.freeze({
     moos: { kern: "gelaende-core.js", fehlt: "bodenFeuchte(L, x, z) — die Feuchte, die moosDeckung liest, steht nur im Stamm (stamm/gelaende-boden.js _feuchteAt)" },
     eis: { ort: "eis:0.5" },
     // A152: der Kegel steht als Form im Gelände (erbgut.terme[0].form, der Entwurf vulkanausbruch-b) — die Schau nimmt ihn beim Namen
-    vulkan: { tat: `reise 10.68 77.57 (der Kegel als Form des Geländes, Entwurf vulkanausbruch-b) · der Ausbruch: dsl '["lava",x,y,z]'`, ding: "vulkan" }, // prettier-ignore
+    vulkan: { tat: `reise 10.68 77.57 (der Kegel als Form des Geländes, Entwurf vulkanausbruch-b) · der Ausbruch: dsl '["lava",x,y,z]'`, ding: "vulkan", welt: "anazh-realm-seed@10.68_77.57_0" }, // prettier-ignore
     sukzession: { tat: "die Fackel entfacht den Brand (stamm/kampf.js _brandEntfachen → stamm/feld-brand.js), der Stubben treibt den Sämling (stamm/vegetation-baum.js) · reise <x> <z> --uhr <h>" },
     lebenslauf: { tat: "der Baum fällt im Brand (stamm/feld-brand.js), sein Stubben treibt den Sämling (stamm/vegetation-baum.js) · reise <x> <z> --uhr <h>" },
     zerfall: { tat: "der Riss eines Tiers (stamm/kreatur-leben.js _kreaturFaellt → KADAVER) · schau --ziel tier", ding: "tier" },
@@ -984,7 +984,7 @@ function gegenstandAntwort(wo) {
     // A96: die Bedingung selbst (`schau --ziel lager:2`) ist ihre eigene Ort-Antwort — dieselbe Suche wie `ort --wo lager:2`
     if (!g) return /^(steil|lager|eis|see|bucht|falte)(?::\d+(?:[.,]\d+)?)?$/.test(wo) ? { art: "ort", text: wo } : null;
     if (g.ort) return { art: "ort", text: g.ort };
-    if (g.tat) return { art: "tat", text: `die Saat trägt ihn nur als Tat — ${g.tat}`, ding: g.ding || null };
+    if (g.tat) return { art: "tat", text: `${g.welt ? "die Saat trägt ihn an einem Welt-Ort" : "die Saat trägt ihn nur als Tat"} — ${g.tat}`, ding: g.ding || null, welt: g.welt || null }; // prettier-ignore
     return { art: "gesetz", text: `kein Gesetz stellt ihn in die Welt — Kern ${g.kern}, es fehlt ${g.fehlt}` };
 }
 

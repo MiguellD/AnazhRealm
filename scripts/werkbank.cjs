@@ -1525,6 +1525,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             console.log(`TAT ${zielS}: ${ga.text}`);
             if (!ga.ding) process.exit(0);
             zielS = ga.ding;
+            // A152: trägt der Gegenstand einen Welt-Ort (der Vulkan als Form des Geländes), reist der EINE Griff selbst dorthin
+            if (ga.welt) await WERKBANK_NAMEN.weltReisen(ga.welt, "schau");
         }
         if (ga && ga.art === "ort") {
             const r = require("./lib/werkbank-ort.cjs").ortFinde(zielS);

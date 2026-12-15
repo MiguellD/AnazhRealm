@@ -380,7 +380,11 @@ const SCHAU_DING = function (zielArg) {
             name: `Vulkan ${id} · Schlot ${Math.round(H)} m über dem Fernfeld · Fuß ${(fuss / 1000).toFixed(1)} km · ${(ab / 1000).toFixed(1)} km in Richtung ${Math.round(gier)}° (0° = +z, 90° = +x) vom Bezugspunkt`, // prettier-ignore
             lage: [Math.round(ex), Math.round(ez)],
             abstandM: Math.round(Math.hypot(ex - p.x, ez - p.z)),
-            steht: gb != null,
+            // der Kegel steht, sobald die Form liegt; das Auge fährt das Bild selbst hin (`fern`): 15.12. trat der Spieler 32 km an
+            // den Stand und der Umzug hielt 180 s ohne Ankunft, das Bild an derselben Pose kam in 12 s an
+            steht: true,
+            fern: true,
+            augeGeladen: gb != null,
             pose,
             stand: { x: pose.px, z: pose.pz },
             vulkan: { id, schlot: [Math.round(F.x), Math.round(F.z)], hoeheM: Math.round(H), fussM: Math.round(fuss), abstandM: Math.round(d), grundSchlotY: +gS.toFixed(1), grundAugeY: +gE.toFixed(1), augeUeberGrundM: +(ey - gE).toFixed(1), rahmenBreite: +(Math.asin(Math.min(1, fuss / d)) / hy).toFixed(3), ...(Number.isFinite(decke) && gS > decke && { traegtNicht: `der Grund im Bild trägt die Form nicht: der Schlot liegt im Gesetz bei y ${gS.toFixed(0)}, die Decke der Chunks bei y ${decke.toFixed(1)} (Band base − ${cfg.floorDrop} … + ${(cfg.dimY * cfg.step - cfg.floorDrop).toFixed(1)}, _voxelChunkConfig)` }) }, // prettier-ignore

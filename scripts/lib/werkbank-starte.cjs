@@ -4720,7 +4720,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         // halten ihren Ort (`__halten` tiere, derselbe Halter wie der Schuss: der Fuchs flieht nicht vor dem Auge, das ihn sucht)
                         const lebt = D && !D.fehler && D.gezeichnet !== undefined;
                         if (lebt && dingArt === "tier") aus.hieltTiere = await page.evaluate(() => { const h = !!window.__gehalten?.has("tiere"); __halten(["tiere"]); return h; }); // prettier-ignore
-                        if (D && !D.fehler && (D.abstandM > SCHAU_NAH_M || !D.steht || D.immerNah)) {
+                        if (D && !D.fehler && !D.fern && (D.abstandM > SCHAU_NAH_M || !D.steht || D.immerNah)) {
                             const t2 = Date.now();
                             if (D.abstandM > SCHAU_NAH_M || lebt || D.immerNah) {
                                 // am Werk steht der Spieler HINTER dem Auge (A81 `werkSpielerStand`), nie auf seiner Lage im Bild
