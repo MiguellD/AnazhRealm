@@ -1540,7 +1540,26 @@ function baumTatsachen(pfad, dateien, seitBlatt = {}, jetzt = Date.now(), mutant
 // der Platz eines Baums ist tot NUR mit Beleg: die Ende-Marke neben der Heim-Datei (werkbank.cjs `platzEnde` — `lande`, `schritt A`, der
 // Wächter beim toten Agenten; derselbe Macher, der weiterruft, öffnet ihn wieder, welt-boot `heimWieder`). Ein Baum ohne Heim-Datei lebt
 // (9.12. 02:34: buchung1 gebrieft, sein Baum AnazhRealm-buendel ohne Heim — ein Tod aus fehlender Datei legte die Arbeit eines Lebenden ab)
-const platzLebt = (pfad) => !require("./welt-boot.cjs").heimEndeLesen(pfad);
+// DIE FRIST (Gray & Cheriton 1989, SOSP „Leases“: wer seine Frist nicht erneuert, verliert sie ohne Rückfrage; ein Macher-Lauf misst Stunden,
+// die Frist 7 Tage): ohne Tat des Baums — sein HEAD, sein Reflog, seine Heim-Datei, die gehaltenen Dateien selbst, nie der Index, den jedes
+// `git status` eines Lesers auffrischt — ist auch ohne Ende-Marke kein Platz mehr da (platz8, A159, 16.12.: w19-fahrt-ziel-2, sechs Wochen
+// unberührt, hielt scripts/werkbank.cjs gegen jede Landung); ohne lesbare Zeit lebt er weiter (rein bis auf stat)
+const HALTER_FRIST_MS = 7 * 864e5;
+function platzLebt(pfad, dateien = [], jetzt = Date.now()) {
+    const wb = require("./welt-boot.cjs");
+    if (wb.heimEndeLesen(pfad)) return false;
+    const gd = wb.gitVerzeichnis(pfad);
+    const orte = [...(gd ? ["HEAD", path.join("logs", "HEAD"), "werkbank-heim.json"].map((n) => path.join(gd, n)) : []), ...dateien.map((d) => path.join(pfad, d))]; // prettier-ignore
+    let zuletzt = -Infinity;
+    for (const f of orte) {
+        try {
+            zuletzt = Math.max(zuletzt, fs.statSync(f).mtimeMs);
+        } catch {
+            /* keine Zeit an diesem Ort */
+        }
+    }
+    return !Number.isFinite(zuletzt) || jetzt - zuletzt < HALTER_FRIST_MS;
+}
 // DER TOTE FÄLLT BEIM NAMEN: seine berührende Änderung (`diff <basis>` der Dateien) liegt als Patch neben den Blättern des Hauptbaums
 // (`artifacts/meister-<TTMM>/halb-<wer>-<prüfsumme>.patch`), das Wort geht an ihn (sein Erbe hört es, `wortErbe`) und den Koordinator
 // des Geräts — einmal je Inhalt; der Baum selbst bleibt unberührt
@@ -1668,7 +1687,7 @@ function halterTatsachen(blatt, baum, dateien, auchIch = false, jetzt = Date.now
             const ab = hunksVoll(I.git("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", T.basis, I.basis, "--", ...Object.keys(T.dateien)) || ""); // prettier-ignore
             for (const [d, D] of Object.entries(T.dateien)) if (ab[d]) D.hunks = D.hunks.map((h) => [...bereichAbbilden(h, ab[d]), h[2], ...h.slice(3)]);
         }
-        andere.push({ baum: path.basename(p), pfad: p, wer: B.name, geraet: blatt.geraet, lebt: platzLebt(p), dateien: T.dateien, T });
+        andere.push({ baum: path.basename(p), pfad: p, wer: B.name, geraet: blatt.geraet, lebt: platzLebt(p, ds, jetzt), dateien: T.dateien, T });
     }
     return { ich: I, andere };
 }
@@ -2300,6 +2319,10 @@ function halterGitSelbsttest() {
         if (!L || (L.dateien["f.txt"] && L.dateien["f.txt"].hunks.length)) f.push(`luft1: licht6 steht nur hinter der Linie und trägt doch Zeilen ${JSON.stringify(L && L.dateien)}`); // prettier-ignore
         const R = E ? halterGesetz({ dateien: E.dateien }, [{ baum: "gw", wer: "scheibe1", geraet: "MiguellD", lebt: true, dateien: gefasst.ich.dateien }], J) : { halter: [] }; // prettier-ignore
         if (R.halter.map((x) => x.wer).join() !== "scheibe1") f.push(`reise1 (T2) wartet nicht auf scheibe1 (T1): ${JSON.stringify(R.halter)}`);
+        // DIE FRIST (A159): reise1 ohne Ende-Marke lebt heute und ist nach 8 Tagen ohne Tat tot — der Index, den ein Leser auffrischt, erneuert nichts
+        const nun = Date.now();
+        fs.utimesSync(path.join(W.gitVerzeichnis(B.buendel), "index"), new Date(nun + 8 * 864e5), new Date(nun + 8 * 864e5));
+        if (!platzLebt(B.buendel, ["f.txt"], nun) || platzLebt(B.buendel, ["f.txt"], nun + 8 * 864e5)) f.push(`die Frist: reise1 lebt heute ${platzLebt(B.buendel, ["f.txt"], nun)} (Soll ja), nach 8 Tagen ohne Tat ${platzLebt(B.buendel, ["f.txt"], nun + 8 * 864e5)} (Soll nein)`); // prettier-ignore
         // Mutante „rebase-uhr“ an echten Bäumen: ohne das Buch der ersten Änderung nennt scheibe1 den Augenblick nach dem Pop — er stünde hinter reise1
         fs.rmSync(path.join(W.gitVerzeichnis(B.gw), ERST_DATEI), { force: true });
         const M = baumTatsachen(B.gw, ["f.txt"], { "f.txt": T3 }, J);
