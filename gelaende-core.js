@@ -3953,11 +3953,13 @@
                     if (!(nah.get(kk) <= d2)) (nah.set(kk, d2), zellen.set(kk, i * Z.schrittM));
                 }
         }
+        // `ort` der nächste Punkt der Achse: `weg` (m ab der Quelle) und `quer` (m von der Achse) — die Haut der Rinne liest ihn
         let [lx, lz, lr] = [NaN, NaN, -Infinity];
+        const lo = { weg: 0, quer: Infinity };
         const rand = (x, z) => {
             if (x === lx && z === lz) return lr;
             const k0 = ek(x, z);
-            let d2 = Infinity;
+            let [d2, wg] = [Infinity, 0];
             for (let j = -1; j <= 1; j++)
                 for (let q = -1; q <= 1; q++) {
                     const e = eimer.get(k0 + q * 65536 + j);
@@ -3967,15 +3969,17 @@
                         const [ex, ez] = [(b[2 * i + 2] - ax) * f, (b[2 * i + 3] - az) * f];
                         const ll = ex * ex + ez * ez;
                         const t = ll > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / ll)) : 0;
-                        d2 = Math.min(d2, (x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2);
+                        const dd = (x - ax - ex * t) ** 2 + (z - az - ez * t) ** 2;
+                        if (dd < d2) [d2, wg] = [dd, (i + t * f) * Z.schrittM];
                         }
                 }
             const r = halb - Math.sqrt(d2);
-            [lx, lz] = [x, z];
+            [lx, lz, lo.weg, lo.quer] = [x, z, wg, Math.sqrt(d2)];
             return (lr = Math.abs(r) < Z.zehM ? r + (Z.zehM / 2) * rauschRaum(x / Z.zehM, z / Z.zehM, saat) : r);
         };
         const front = (x, z) => Math.max(0, Math.min(1, 0.5 + rand(x, z) / (2 * Z.saumM)));
-        return Object.freeze({ halb, L: Math.max(0, nL) * Z.schrittM, b, rand, front, zellen, orte });
+        const ort = (x, z) => (rand(x, z), lo);
+        return Object.freeze({ halb, L: Math.max(0, nL) * Z.schrittM, b, rand, front, ort, zellen, orte });
     }
     // DER NERV DES UMRISSES (rein, O(1) auf der Zunge, die das Bild ohnehin rechnet): mitten auf der Bahn liegt der Saum in der
     // halben Breite der Rinne mit Levées (W/2 + W/4 ± ein halber Zeh), und die Zunge ist ≥ 5-mal so lang wie breit → null oder Satz
@@ -3986,6 +3990,36 @@
         const soll = s.W / 2 + s.levee;
         if (!(Math.abs(r - soll) <= LAVA_ZUNGE.zehM / 2 + 1e-9)) return "der Umriss der Zunge trägt mitten " + r.toFixed(2) + " m halbe Breite statt " + soll.toFixed(2) + " ± " + (LAVA_ZUNGE.zehM / 2).toFixed(2) + " (Hulme 1974: W/2 + Levée)"; // prettier-ignore
         if (s.L >= LAVA_STROM.laengeSoll * s.W && zg.L < LAVA_STROM.laengeSoll * 2 * soll) return "die Zunge ist " + zg.L.toFixed(1) + " m lang bei " + (2 * soll).toFixed(2) + " m Breite (Soll ≥ " + LAVA_STROM.laengeSoll + "-mal)"; // prettier-ignore
+        return null;
+    }
+    // DIE HAUT DER RINNE (C8): je Punkt der Zunge das Alter seiner Kruste seit der Extrusion — gespeist die Laufzeit weg/u(r) im
+    // Profil u = 1,5·ū·(1 − (2r/W)²) (Jeffreys 1925), höchstens seit der Ankunft der Front; die Levée (r ≥ W/2) steht seit der
+    // Front; die Stirn rollt in d/(u_s − ū) über (die Raupe); nach dem Ende τ altert alles ab τ. Zwischen den Platten reißt die
+    // Kruste auf: sie deckt f = 0,9·e^(−7,56·10⁻³·u) (Harris & Rowland 2001, Bull Volcanol 63:20, FLOWGO), der Rest ist der Kern.
+    const LAVA_RINNE = Object.freeze({ fc: 0.9, alpha: -7.56e-3, profil: 1.5, wellenM: 6e-7, c2: 0.014388 });
+    function lavaRinneHaut(s, weg, quer, t) {
+        const [tr, um] = [Math.min(t, s.tau), s.Q / (s.W * s.d)];
+        const seit = Math.max(0, tr - Math.min(tr, lavaStromAnkunft(s, weg)));
+        const r = Math.min(1, Math.abs(quer) / (s.W / 2));
+        const u = r < 1 ? LAVA_RINNE.profil * um * (1 - r * r) : 0;
+        let alter = u > 0 ? Math.min(seit, weg / u) : seit;
+        const L = Math.min(s.Lgz, (s.Q * tr) / (s.W * s.d));
+        if (t < s.tau && L < s.Lgz && u > um && L - weg <= s.d) alter = Math.min(alter, s.d / (u - um));
+        const nach = Math.max(0, t - s.tau);
+        return { alterS: nach + alter, nahtS: nach, offen: u > 0 ? 1 - LAVA_RINNE.fc * Math.exp(LAVA_RINNE.alpha * u) : 0 };
+    }
+    // die Glut im Sichtbaren (Wien bei 600 nm): der Anteil `offen` bei T_naht, der Rest bei T_kruste (K) → die Temperatur
+    // gleicher Leuchtdichte; die Naht des Kerns überstrahlt die dunkle Platte (10 % offen bei 1 373 K → 1 216 K)
+    function lavaGlutMisch(tKruste, tNaht, offen) {
+        const [k, f] = [LAVA_RINNE.c2 / LAVA_RINNE.wellenM, Math.max(0, Math.min(1, offen))];
+        const l = f * Math.exp(-k / tNaht) + (1 - f) * Math.exp(-k / tKruste);
+        return l > 0 ? Math.max(tKruste, -k / Math.log(l)) : tKruste;
+    }
+    // DER NERV DER RINNE (rein, O(1), auf der Haut, die das Malen ohnehin rechnet): keine Kruste älter als ihr Guss, und solange
+    // gespeist wird, zeigt die Rinne mindestens 1 − f_c = 10 % offenen Kern (Harris & Rowland 2001) → null oder der Bruch.
+    function lavaRinneHaelt(h, s, quer, t) {
+        if (!(h.alterS <= Math.max(0, t) + 1e-9)) return "die Kruste der Rinne trägt " + h.alterS.toFixed(1) + " s, älter als ihr Guss (" + t.toFixed(0) + " s)"; // prettier-ignore
+        if (t < s.tau && Math.abs(quer) < s.W / 2 && !(h.offen >= 1 - LAVA_RINNE.fc - 1e-9)) return "die gespeiste Rinne zeigt " + (h.offen * 100).toFixed(1) + " % offenen Kern (Soll ≥ " + ((1 - LAVA_RINNE.fc) * 100).toFixed(0) + " %, Harris & Rowland 2001)"; // prettier-ignore
         return null;
     }
     function lavaStromSelbsttest() {
@@ -4020,6 +4054,16 @@
         if (!(zg.zellen.get("0,0") === 0) || !(zg.zellen.get("31,0") > 400)) f.push("die Zellen der Zunge tragen nicht den Weg der Front");
         if (lavaZungeHaelt(zg, s70) !== null) f.push(lavaZungeHaelt(zg, s70));
         if (!lavaZungeHaelt({ ...zg, rand: () => 8 }, s70)) f.push("der Nerv des Umrisses schweigt bei 8 m halber Breite");
+        const o = zg.ort(100, 8 + 0.3);
+        if (!(Math.abs(o.weg - 92) < 2.5) || !(Math.abs(o.quer - 0.3) < 0.05)) f.push("der Ort der Zunge trägt Weg " + o.weg.toFixed(1) + ", quer " + o.quer.toFixed(2) + " statt 92 und 0,3"); // prettier-ignore
+        // 5 min gespeist: die Mitte jung, die Levée seit der Front, die Stirn frisch, die Rinne glüht im Sichtbaren über 900 °C
+        const [hM, hL, hF] = [lavaRinneHaut(s5, 50, 0, 300), lavaRinneHaut(s5, 50, s5.W / 2 + 0.1, 300), lavaRinneHaut(s5, s5.L - 0.1, 0, 300)]; // prettier-ignore
+        if (!(hM.alterS < hL.alterS) || !(hL.offen === 0) || !(hF.alterS < 3)) f.push("die Haut der Rinne: Mitte " + hM.alterS.toFixed(1) + " s, Levée " + hL.alterS.toFixed(1) + " s, Stirn " + hF.alterS.toFixed(1) + " s"); // prettier-ignore
+        if (!(lavaGlutMisch(700, 1373, hM.offen) > 1173)) f.push("die offene Rinne leuchtet nur wie " + (lavaGlutMisch(700, 1373, hM.offen) - 273.15).toFixed(0) + " °C"); // prettier-ignore
+        const hN = lavaRinneHaut(s5, 50, 0, e.tau + 600);
+        if (!(hN.nahtS === 600) || !(hN.alterS >= 600)) f.push("nach dem Ende kühlt die Naht nicht ab τ");
+        if (lavaRinneHaelt(hM, s5, 0, 300) !== null || lavaRinneHaelt(hL, s5, s5.W, 300) !== null) f.push(lavaRinneHaelt(hM, s5, 0, 300) || "der Nerv der Rinne feuert an der Levée"); // prettier-ignore
+        if (!lavaRinneHaelt({ ...hM, offen: 0 }, s5, 0, 300) || !lavaRinneHaelt({ ...hM, alterS: 400 }, s5, 0, 300)) f.push("der Nerv der Rinne schweigt bei geschlossener Kruste oder zu alter Haut"); // prettier-ignore
         return f;
     }
     function lavaSelbsttest() {
@@ -18405,6 +18449,10 @@
         lavaRissGlutHaelt: lavaRissGlutHaelt,
         LAVA_STROM: LAVA_STROM,
         lavaStrom: lavaStrom,
+        LAVA_RINNE: LAVA_RINNE,
+        lavaRinneHaut: lavaRinneHaut,
+        lavaGlutMisch: lavaGlutMisch,
+        lavaRinneHaelt: lavaRinneHaelt,
         lavaStromAnkunft: lavaStromAnkunft,
         lavaStromHaelt: lavaStromHaelt,
         lavaInflationsRissHaelt: lavaInflationsRissHaelt,

@@ -593,12 +593,17 @@
         // ohne Gefälle) so breit wie seine Rinne mit Levées und so lang wie L(t) — seine Zellen tragen den Weg der Front
         const Gk = globalThis.__gelaendeCore;
         const sz = strom && Gk.lavaStrom(strom, alter);
-        const zg = sz && Gk.lavaZunge(Gk.lavaZungeBahn(() => 0, LAVA_ORT.x, LAVA_ORT.z, sz, LAVA_ORT.richtung || [0, 1]), sz, cs); // prettier-ignore
+        // (C8 platz5) der Werktisch der Zunge ist ein HANG mit Mulden (Gefälle `ort.hang` längs `richtung`, 2 m Wellen über
+        // 40 × 60 m): auf der Ebene wäre die Zunge ein Lineal, am Hang biegt der steilste Abstieg (O'Callaghan & Mark 1984)
+        const [rx, rz] = LAVA_ORT.richtung || [0, 1];
+        const hangH = (x, z) => -(strom ? strom.hang : 0) * (rx * x + rz * z) + 2 * Math.sin(x / 40) * Math.sin(z / 60);
+        const zg = sz && Gk.lavaZunge(Gk.lavaZungeBahn(hangH, LAVA_ORT.x, LAVA_ORT.z, sz, [rx, rz]), sz, cs);
         const zelle = (cx, cz) => {
             const weg = zg ? zg.zellen.get(cx + "," + cz) : cx === lx && cz === lz ? 0 : undefined;
             if (weg === undefined) return null;
             const asche = Math.max(0, alter - (zg ? Gk.lavaStromAnkunft(sz, weg) : 0));
-            return { asche, busch: LAVA_ORT.luftC, wald: 0, strom, front: zg ? zg.front : undefined };
+            const rinne = zg ? { s: sz, t: alter, ort: zg.ort } : null;
+            return { asche, busch: LAVA_ORT.luftC, wald: 0, strom, front: zg ? zg.front : undefined, rinne };
         };
         let aus = 0;
         for (const stufe of wk.stufen) {
