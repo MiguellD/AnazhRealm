@@ -579,6 +579,16 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // `--trocken` entscheidet HIER, einmal für die ganze Kette: kein Einbau, keine Bühne, keine Art, kein Lauf ins Buch — nur das
         // Gedächtnis (integriere-stand.json) und die Blätter der Ablage (A128: `integriere motorrad --trocken` schrieb entwurf-motorrad.js)
         const trocken = hat("trocken");
+        // (platz8 A134, Koordinator 15.12.: „die Kette verlangt Griffe von Hand, die sie selbst nennt, aber nicht fährt“) DER EINGANG DER
+        // WELT ZEICHNET SICH: fehlen maske.png oder buehne.json (integriereWeltEingang), fährt die Kette den Griff ihres Halts —
+        // `entwurf bild <g>` (werkbank-werk-baum.cjs entwurfBild: Werktisch dieses Baums, sonst das Gerät des Studios) — vor der Rechnung
+        if (!trocken && S.integriereWeltEingang(g)) {
+            const tb = Date.now();
+            const b = await WERKBANK_NAMEN.entwurfBild(g, {}).then((s) => ({ s: String(s || "") }), (e) => ({ f: String((e && e.message) || e).split("\n")[0] })); // prettier-ignore
+            const fehlt = S.integriereWeltEingang(g);
+            const grund = b.f || (String(b.s).match(/^(?:BEILAGE BLIEB DORT|ABSAGE|BÜHNE FEHLT|ZWEI KAMERAS)[^\n]*/m) || [String(b.s).trim().split("\n").pop()])[0]; // prettier-ignore
+            console.log(`ENTWURF BILD ${g} · ${fehlt ? "der Eingang fehlt noch (" + fehlt.split(" — ")[0] + "): " + String(grund).slice(0, 280) : "Maske und Bühne stehen"} · ${sek(tb)}`); // prettier-ignore
+        }
         const R = S.integriereFest(g, { trocken });
         const name = JSON.stringify(R.rezept);
         const lies = async (code, wie) => { const o = await rufe("/lesen", { code, name: wie }).catch((e) => ({ fehler: e.message })); return o && o.fehler ? { fehler: String(o.fehler).split("\n")[0] } : (o && o.ergebnis) || {}; }; // prettier-ignore

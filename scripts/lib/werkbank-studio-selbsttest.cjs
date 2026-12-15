@@ -216,6 +216,8 @@ function studioSelbsttest() {
     f.push(...WERKBANK_NAMEN.studioGeraetWahlSelbsttest());
     // (A136) das Werk der Zeile am Griff: fremde Wahl und die Wolf-Reihe an Werk zerfall sind eine Absage, das Werk selbst nicht
     f.push(...WERKBANK_NAMEN.werkDerZeileSelbsttest());
+    // (A134) die Maske reist als Zweiton: Byte für Byte zurück, Nerv still ohne Bruch, Mutante „ein Pixel verloren“ feuert
+    f.push(...WERKBANK_NAMEN.maskeFrachtSelbsttest());
     return f;
 }
 

@@ -392,6 +392,44 @@ async function studioFern(host, a, w = {}) {
 // (A78b) DORT, im Gast-Baum am Gerät des Studios: entwurfBild an der Tür, die der Wächter gab — das zweite Foto reist als BILD (die erste
 // Zeile, die der Wächter liest), Foto, Maske und Bühne als BEILAGE (Base64 in der Ausgabe, ≤ 380 KB: der Wächter kappt bei 512 KB)
 const ENTWURF_BEILAGE = /^BEILAGE (artifacts\/entwurf\/[\w-]+\/[\w.-]+) ([A-Za-z0-9+/=]+)$/;
+// (platz8 A134) die Maske reist als ZWEITON: ein Bit je Pixel statt 24 (W3C PNG 2003 §6.1: Graustufe Tiefe 1 trägt Zweiton) — die RGB-
+// Maske eines Fotos 3200×1800 lag über 380 KB, blieb dort, und die Kette fiel an WELT „trägt kein maske.png“; nur Schwarz/Weiß reist so
+const ENTWURF_MASKE = /^BEILAGE1 (artifacts\/entwurf\/[\w-]+\/maske\.png) (\d+) (\d+) (\d+) ([A-Za-z0-9+/=]+)$/;
+function maskeFracht(buf) {
+    const px = require("./abnahme-urteil.cjs").pngLesen(buf);
+    const n = px.W * px.H, bits = Buffer.alloc((n + 7) >> 3); // prettier-ignore
+    let weiss = 0;
+    for (let i = 0; i < n; i++) {
+        const r = px.u8[4 * i];
+        if ((r !== 0 && r !== 255) || px.u8[4 * i + 1] !== r || px.u8[4 * i + 2] !== r) return null; // kein Zweiton: der Weg der Bytes
+        if (r) (bits[i >> 3] |= 128 >> (i & 7)), weiss++;
+    }
+    return { W: px.W, H: px.H, weiss, b64: require("zlib").deflateSync(bits, { level: 9 }).toString("base64") };
+}
+function maskeAusFracht(W, H, b64) {
+    const bits = require("zlib").inflateSync(Buffer.from(b64, "base64"));
+    const rgb = new Uint8Array(W * H * 3);
+    let weiss = 0;
+    for (let i = 0; i < W * H; i++) if (bits[i >> 3] & (128 >> (i & 7))) (rgb.fill(255, 3 * i, 3 * i + 3), weiss++);
+    return { png: require("./fahrt.cjs").pngRgb(rgb, W, H), weiss };
+}
+// NERV maske_fracht_weiss: die weißen Pixel vor der Reise = nach dem Wiederaufbau (Soll Differenz 0) — reißt er, schreibt der Rufer keine Maske
+function maskeFrachtNerv(soll, ist, ort) {
+    return soll === ist ? null : `NERV maske_fracht_weiss: ${ort} trug ${soll} weiße Pixel, der Wiederaufbau ${ist} (Soll Differenz 0) — werkbank-studio-befehl.cjs maskeAusFracht`; // prettier-ignore
+}
+function maskeFrachtSelbsttest() {
+    const f = [], W = 37, H = 11, rgb = new Uint8Array(W * H * 3); // prettier-ignore
+    for (let i = 0; i < W * H; i++) if ((i * 7) % 5 < 2) rgb.fill(255, 3 * i, 3 * i + 3);
+    const png = require("./fahrt.cjs").pngRgb(rgb, W, H);
+    const fr = maskeFracht(png);
+    const zur = fr && maskeAusFracht(fr.W, fr.H, fr.b64);
+    if (!zur || !zur.png.equals(png)) f.push("maskeFracht: die Maske kam nicht Byte für Byte zurück");
+    if (zur && maskeFrachtNerv(fr.weiss, zur.weiss, "probe")) f.push("maskeFrachtNerv: feuert ohne Bruch");
+    if (!maskeFrachtNerv(fr ? fr.weiss : 0, (fr ? fr.weiss : 0) - 1, "probe")) f.push("maskeFrachtNerv: Mutante „ein Pixel verloren“ blieb still");
+    rgb[0] = 128;
+    if (maskeFracht(require("./fahrt.cjs").pngRgb(rgb, W, H)) !== null) f.push("maskeFracht: ein Grauton reiste als Zweiton");
+    return f;
+}
 async function studioEntwurfHier(g) {
     const text = await WERKBANK_NAMEN.entwurfBild(g, { port: STUDIO_TUER, sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), ohneBoden: hat("ohne-boden"), kamera: opt("--kamera", "") }); // prettier-ignore
     const ord = path.join(root, "artifacts", "entwurf", String(g));
@@ -406,7 +444,13 @@ async function studioEntwurfHier(g) {
     let rest = 380 * 1024;
     const blieb = [];
     for (const f of ["buehne.json", "maske.png", "bild.jpg"].filter(frisch)) {
-        const b64 = fs.readFileSync(path.join(ord, f)).toString("base64");
+        const roh = fs.readFileSync(path.join(ord, f));
+        const zw = f === "maske.png" ? maskeFracht(roh) : null;
+        if (zw && zw.b64.length <= rest) {
+            (rest -= zw.b64.length), sag(`BEILAGE1 artifacts/entwurf/${g}/${f} ${zw.W} ${zw.H} ${zw.weiss} ${zw.b64}`);
+            continue;
+        }
+        const b64 = roh.toString("base64");
         if (b64.length > rest) blieb.push(f);
         else (rest -= b64.length), sag(`BEILAGE artifacts/entwurf/${g}/${f} ${b64}`);
     }
@@ -455,7 +499,13 @@ async function entwurfFern(host, g, wahl = {}, absage = null) {
     const text = [];
     for (const z of r.text.split("\n")) {
         const m = z.match(ENTWURF_BEILAGE);
-        if (m) (fs.mkdirSync(path.dirname(zielVon(m[1])), { recursive: true }), fs.writeFileSync(zielVon(m[1]), Buffer.from(m[2], "base64")), n++);
+        const mz = !m && z.match(ENTWURF_MASKE);
+        if (mz) {
+            const zur = maskeAusFracht(+mz[2], +mz[3], mz[5]);
+            const nerv = maskeFrachtNerv(+mz[4], zur.weiss, mz[1]);
+            if (nerv) throw new Absage(nerv);
+            fs.mkdirSync(path.dirname(zielVon(mz[1])), { recursive: true }), fs.writeFileSync(zielVon(mz[1]), zur.png), n++;
+        } else if (m) (fs.mkdirSync(path.dirname(zielVon(m[1])), { recursive: true }), fs.writeFileSync(zielVon(m[1]), Buffer.from(m[2], "base64")), n++); // prettier-ignore
         else if (!/^BILD \S+\.(png|jpe?g)$/.test(z)) text.push(z);
     }
     const weltDort = WERKBANK_NAMEN.entwurfWeltDort(r.text);
@@ -991,5 +1041,5 @@ function studioHorizontZeile(datei) {
     if (kd) console.log(`  HORIZONT-KANTE: der Strahl der Kante im Bild trifft die Kugel in ${g(kd.kanteKm, 0)} km, die Kimm des Gesetzes liegt ${g(kd.kimmKm, 0)} km fern — horizont_kante_vor_kimm_km ${g(kd.kimmKm - kd.kanteKm, 0)}`); // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioEntwurfHier, entwurfFern, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest, werkDerZeileWahl, werkDerZeileSelbsttest, studioLastAusBlatt, studioHerdeNerv }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioEntwurfHier, entwurfFern, maskeFracht, maskeAusFracht, maskeFrachtSelbsttest, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest, werkDerZeileWahl, werkDerZeileSelbsttest, studioLastAusBlatt, studioHerdeNerv }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, bildPoseLesen, fernHost, horizontKanteKm, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, rufGlied, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
