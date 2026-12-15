@@ -812,6 +812,38 @@
         // läuft über die Knoten-Jahre des Buchs (`r.achse`, steigend) zur Stufe i + t — der Aufzug des Jahres 1300 ist Tretrad
         epoche: Object.freeze({ feld: "jahrOrt", einheit: "Stufe", achse: true }),
     });
+    // DIE SPRACHE DER WELT (A147, EIN Ort für Sauger, Bindung und Skelett-Studio): die ACHSEN, über die ein Gesetzbündel in Raum und
+    // Zeit in die Welt einfließt (TDWG Darwin Core 2023: ein Vorkommen ist Taxon + Location + Event, je Achse ein Term `dwc`), je Achse
+    // der Leser der Welt (`datei` + `muster`, die Zeile liest der Sauger frisch), die Wörter, die einen Parameter an sie binden, und
+    // sein Name im Vorschlag; daneben die PFLICHTEN des Anschlusses (je Feld der Leser in Studio und Welt) und die FÄDEN (oben).
+    // A84 das ALTER ist die Dauer SEIT einem Ereignis — ein Intervall, kein Zeitpunkt (W3C OWL-Time 2022: hasBeginning + hasTemporalDuration)
+    // prettier-ignore
+    const WELT_ACHSEN = Object.freeze([
+        { achse: "Art", dwc: "scientificName", datei: "stamm/werkstatt-vorschau.js", muster: /_studioStampFor\(blueprintName/, form: "_studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name", wort: /^(gattung|art|typ|sorte|spezies)$/i, haengt: /(?<![\wäöüß])(art|gattung|sorte|spezies)(?![\wäöüß])/i, name: "gattung" },
+        { achse: "Saat", dwc: "occurrenceID", datei: "stamm/feld-dsl.js", muster: /_bauSame\("studio:"/, form: "seed ?? _bauSame(\"studio:\" + name) → ov.seed", wort: /^(saat|seed|same)$/i, haengt: /(?<![\wäöüß])(saat|seed)(?![\wäöüß])/i, name: "saat" },
+        { achse: "Ort", dwc: "decimalLatitude/decimalLongitude", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt", wort: /^(ort|lage|breite|laenge|palaeobreite|lat|lon)(_grad)?$/i, etikett: /(breitengrad|längengrad|geogr)/i, haengt: /(?<![\wäöüß])(ort|lage|breite|länge)(?![\wäöüß])/i, name: "ort" },
+        { achse: "Kultur", dwc: "locality/country", datei: "worlds/huelle/huelle.js", muster: /function regionenDerWelt/, form: "regionenDerWelt() — REGION_HIST, die Kultur des Orts", wort: /^(kultur|region|marke|volk|stil)$/i, haengt: /(?<![\wäöüß])(kultur|region|volk|stil)(?![\wäöüß])/i, name: "kultur" },
+        { achse: "Standort", dwc: "habitat", datei: "planet-core.js", muster: /function planetBiom/, form: "planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag", wort: /^(biom|klima|standort|feuchte|habitat|trockenheit|niederschlag|tjahr|sal|salz\w*|dt|druck_bar)$/i, etikett: /(temp|niederschlag|feuchte|salz|klima|biom|taupunkt)/i, haengt: /(?<![\wäöüß])(klima|standort|biom|habitat|niederschlag)(?![\wäöüß])/i, name: "biom" },
+        { achse: "Epoche", dwc: "year/ChronometricAge", datei: "stamm/studio-wort.js", muster: /_werkDerZeit\(name, treffer/, form: "_werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))", wort: /^(jahr|epoche|zeitalter|alter_ma|aera|baujahr)$/i, etikett: /(epoche|zeitalter|baujahr)/i, haengt: /(?<![\wäöüß])(epoche|zeitalter|jahr|ära|baujahr)(?![\wäöüß])/i, name: "jahr" },
+        { achse: "Alter", dwc: "eventDate-Intervall (Beginn/Dauer)", datei: "stamm/feld-dsl.js", muster: /S\.alterWert\(E\.p\[tr\.name\], tr, tage\)/, form: "_entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)", wort: ALTER_TERM.wort, etikett: ALTER_TERM.etikett, haengt: ALTER_TERM.haengt, name: "alter" },
+        { achse: "Jahreszeit", dwc: "month/startDayOfYear", datei: "stamm/bild-himmel.js", muster: /st\.seasonPhase = this\._saisonPhaseZu/, form: "state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)", wort: /^(saison|jahreszeit|monat|doy|tag|jahrestag)$/i, etikett: /(tag des jahres|jahreszeit|monat)/i, haengt: /(?<![\wäöüß])(jahreszeit|saison|monat|tag des jahres)(?![\wäöüß])/i, name: "saison" },
+        { achse: "Tageszeit", dwc: "eventTime", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)", wort: /^(t|uhr|uhrzeit|stunde|hour|tageszeit|ortszeit_h|\w+\.an)$/i, etikett: /(uhrzeit|stunde|tageszeit|sonnenhöhe)/i, haengt: /(?<![\wäöüß])(tageszeit|uhrzeit|uhr|sekunden?|tag(?! des jahres))(?![\wäöüß])/i, name: "t" },
+        { achse: "Nähe", dwc: "coordinateUncertaintyInMeters", datei: "worlds/huelle/huelle.js", muster: /type:\s*"build-asset"/, form: "build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel", wort: /^(naehe|lod|stufe)$/i, haengt: /(?<![\wäöüß])(nähe|abstand|lod|stufe)(?![\wäöüß])/i, name: "naehe" },
+    ].map(Object.freeze));
+    // prettier-ignore
+    const WELT_PFLICHTEN = Object.freeze([
+        { feld: "Saat", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ort, count, SEED, ov) → _spawnStudioWerk", aus: "saat", achse: "Saat" },
+        { feld: "Ort", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ORT, …) — das Werk steht in lokalen Koordinaten um seinen Ursprung", aus: "boden", achse: "Ort" },
+        { feld: "Welt-Uhr t", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (B.uhr(u) 0..1, B.weltStunde)", aus: "uhr", achse: "Tageszeit" },
+        { feld: "Nähe", datei: "worlds/huelle/huelle.js", muster: /type:\s*"build-asset"/, form: "build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel", aus: null, achse: "Nähe" },
+        { feld: "Stoffnamen", datei: "vehicle-core.js", muster: /const STOFF = \{/, form: "STOFF-Tafel / materials() — benannte Stoffe, Farbe aus stoffFarbe(m)", aus: "stoffe" },
+        { feld: "spawn_studio-Tag", datei: "stamm/werkstatt-vorschau.js", muster: /_studioStampFor\(blueprintName/, form: "_studioStampFor(blueprintName, ov) — der Tag ist der Bauplan-Name", aus: "titel", achse: "Art" },
+        { feld: "Kamera", datei: "worlds/huelle/huelle.js", muster: /function buehne\(o\)/, form: "buehne(o): Kamera und Ziel der Hülle (o.ziel)", aus: "kamera" },
+        { feld: "Öffnung/Belichtung", datei: "stamm/bild-himmel.js", muster: /toneMappingExposure = k/, form: "renderer.toneMappingExposure = k (Himmel führt die Belichtung)", aus: "belichtung" },
+        { feld: "Sonne", datei: "worlds/huelle/huelle.js", muster: /function buehne\(o\)/, form: "buehne(o): o.sonne, o.sonnenWeite — die Sonne der Welt", aus: "sonne" },
+        { feld: "Boden", datei: "worlds/huelle/huelle.js", muster: /nachHeimat/, form: "nachHeimat({saat}): der Boden der Heimat trägt das Werk", aus: "boden" },
+    ].map(Object.freeze));
+    const WELT_SPRACHE = Object.freeze({ achsen: WELT_ACHSEN, pflichten: WELT_PFLICHTEN, faeden: FADEN });
     // DER LEIB AUS DER SAAT (ZERFALL masse „Saat (Alter, Geschlecht)“, alterWochen „Jahreszeit (Frischzeit März–Mai) · Saat“): der
     // Tote eines Bestands mit festem Jahres-Überleben S stirbt im Lebensjahr n = ⌊ln u / ln S⌋ (geometrisch; Toïgo et al. 2008,
     // J Wildl Manage 72(7): Sus scrofa jährliche Sterblichkeit > 50 %, gleich über Alter und Geschlecht → S = 0,5), geboren im
@@ -914,6 +946,7 @@
         alterStufeNeu: alterStufeNeu,
         alterBruch: alterBruch,
         FADEN: FADEN,
+        WELT_SPRACHE: WELT_SPRACHE,
         fadenAm: fadenAm,
         entfalte: entfalte,
         fadenBruch: fadenBruch,

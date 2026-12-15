@@ -169,32 +169,60 @@
       "dwc": "scientificName",
       "welt": "stamm/werkstatt-vorschau.js:905",
       "entwurf": [],
-      "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name"
+      "vorschlag": "p.gattung (scientificName) ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Saat": {
       "zustand": "trägt",
       "dwc": "occurrenceID",
-      "welt": "stamm/feld-dsl.js:2304",
+      "welt": "stamm/feld-dsl.js:2330",
       "entwurf": [
         "saat"
       ],
-      "vorschlag": "p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed"
+      "vorschlag": "p.saat ← seed ?? _bauSame(\"studio:\" + name) → ov.seed",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 1,
+        "traeger": [
+          "saat"
+        ],
+        "grund": "p.saat bewegt 1 Größen, 0 Kanäle"
+      }
     },
     "Ort": {
       "zustand": "trägt",
       "dwc": "decimalLatitude/decimalLongitude",
-      "welt": "stamm/feld-dsl.js:1203",
+      "welt": "stamm/feld-dsl.js:1215",
       "entwurf": [
         "breite"
       ],
-      "vorschlag": "p.breite ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt"
+      "vorschlag": "p.breite ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 2,
+        "traeger": [
+          "breite"
+        ],
+        "grund": "p.breite bewegt 2 Größen, 0 Kanäle"
+      }
     },
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
       "welt": "worlds/huelle/huelle.js:4976",
       "entwurf": [],
-      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts"
+      "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Standort": {
       "zustand": "trägt",
@@ -203,7 +231,15 @@
       "entwurf": [
         "feuchte"
       ],
-      "vorschlag": "p.feuchte ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag"
+      "vorschlag": "p.feuchte ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 2,
+        "traeger": [
+          "feuchte"
+        ],
+        "grund": "p.feuchte bewegt 2 Größen, 0 Kanäle"
+      }
     },
     "Epoche": {
       "zustand": "trägt",
@@ -212,15 +248,27 @@
       "entwurf": [
         "jahr"
       ],
-      "vorschlag": "p.jahr ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))"
+      "vorschlag": "p.jahr ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "p.jahr tot"
+      }
     },
     "Alter": {
       "zustand": "Lücke",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
-      "welt": "stamm/feld-dsl.js:2545",
+      "welt": "stamm/feld-dsl.js:2622",
       "entwurf": [],
       "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
-      "massstab": {}
+      "massstab": {},
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
     },
     "Jahreszeit": {
       "zustand": "trägt",
@@ -229,7 +277,15 @@
       "entwurf": [
         "tag"
       ],
-      "vorschlag": "p.tag ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)"
+      "vorschlag": "p.tag ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 2,
+        "traeger": [
+          "tag"
+        ],
+        "grund": "p.tag bewegt 2 Größen, 0 Kanäle"
+      }
     },
     "Tageszeit": {
       "zustand": "trägt",
@@ -238,14 +294,263 @@
       "entwurf": [
         "stunde"
       ],
-      "vorschlag": "p.stunde ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)"
+      "vorschlag": "p.stunde ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)",
+      "gemessen": {
+        "zustand": "trägt",
+        "zahl": 2,
+        "traeger": [
+          "stunde"
+        ],
+        "grund": "p.stunde bewegt 2 Größen, 0 Kanäle"
+      }
     },
     "Nähe": {
       "zustand": "Lücke",
       "dwc": "coordinateUncertaintyInMeters",
       "welt": "worlds/huelle/huelle.js:3239",
       "entwurf": [],
-      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel"
+      "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel",
+      "gemessen": {
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "kein Parameter trägt die Achse"
+      }
+    }
+  },
+  "matrix": {
+    "ms": 1965,
+    "groessen": 8,
+    "kanaele": 4,
+    "heim": "phyto-wald.js",
+    "zwilling": null,
+    "naehe": null,
+    "bau": {
+      "gemessen": 0,
+      "von": 0
+    },
+    "rauschen": [],
+    "fehler": [
+      "build(p) build(p, Vorgabe des Werks) riss die Zeitgrenze 293 ms — rechnete am meisten an unbekannter Zeile (Ruf ohne Profiler)"
+    ],
+    "ursachen": {
+      "saat": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "R": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "elliptik": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "tiefe": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "Q": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "T_quelle": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "T_rand": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "T_luft": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "feuchte": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "wind": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "windRichtung": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "hoehe": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "breite": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "tag": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "stunde": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "T_photo_max": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "versickerung": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "q_film": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "fingerBreite": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "wanderung": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "jahr": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "huegel": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "terrasse": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "kolloid": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "jahreSeitFeuer": {
+        "stand": "formt",
+        "groessen": 1,
+        "kanaele": []
+      },
+      "H_max": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "k_wuchs": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "c_wuchs": {
+        "stand": "formt",
+        "groessen": 2,
+        "kanaele": []
+      },
+      "nadelJahre": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "walddichte": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      },
+      "besucher": {
+        "stand": "tot",
+        "groessen": 0,
+        "kanaele": []
+      }
+    }
+  },
+  "pflichten": {
+    "Saat": {
+      "zustand": "trägt",
+      "zahl": 1,
+      "aus": "Achse Saat",
+      "grund": "p.saat bewegt 1 Größen, 0 Kanäle"
+    },
+    "Ort": {
+      "zustand": "trägt",
+      "zahl": 2,
+      "aus": "Achse Ort",
+      "grund": "p.breite bewegt 2 Größen, 0 Kanäle"
+    },
+    "Welt-Uhr t": {
+      "zustand": "trägt",
+      "zahl": 2,
+      "aus": "Achse Tageszeit",
+      "grund": "p.stunde bewegt 2 Größen, 0 Kanäle"
+    },
+    "Nähe": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Nähe",
+      "grund": "kein Parameter trägt die Achse"
+    },
+    "Stoffnamen": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Stoffe Z.686 `nst m = new THREE.MeshStandardNodeMaterial();` tragen Namen der STOFF-Tafel statt Farbwerten"
+    },
+    "spawn_studio-Tag": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Achse Art",
+      "grund": "kein Parameter trägt die Achse"
+    },
+    "Kamera": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sicht des Entwurfs Z.222 `if (Math.hypot(x - NAEHE.kamera[0], z - NAEHE.kamera[2]) < 12) wald = 0;` → die Sicht des Studios nimmt fov und Pose des Entwurfs "
+    },
+    "Öffnung/Belichtung": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Belichtung Z.567 `renderer.toneMappingExposure = Q.has('ev') ? +Q.get('ev') : 0.62;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
+    },
+    "Sonne": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "die Sonne Z.612 `const sonne = new THREE.DirectionalLight(new THREE.Color(sonneFarbe[0], sonneFarbe[1], sonneFa` → o.sonne der Hülle mit dieser Höhe und Seite; "
+    },
+    "Boden": {
+      "zustand": "offen",
+      "zahl": 0,
+      "aus": "Quelltext",
+      "grund": "der Boden Z.45 `chfield 1990)', haengt: 'Ort (Boden) · Klima' },`; das Werk steht mit dem Fuß auf y = 0"
     }
   }
 }

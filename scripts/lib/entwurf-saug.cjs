@@ -13,7 +13,9 @@ const vm = require("vm");
 const WURZEL = path.resolve(__dirname, "..", "..");
 require(path.join(WURZEL, "samen-core.js")); // A84: Tafel und Term des Alters aus dem EINEN Samen-Kern (Stempel der Welt und Aufsauger)
 const SAMEN = globalThis.__samenCore;
-const ORDNER = path.join(WURZEL, "artifacts", "entwurf");
+// (A147) `--ordner <pfad>` liest die Entwürfe eines fremden Baums — nur lesend: der Griff schreibt dort keine Bindung
+const ORDNER_FREMD = require.main === module && process.argv.includes("--ordner") ? path.resolve(process.argv[process.argv.indexOf("--ordner") + 1]) : null;
+const ORDNER = ORDNER_FREMD || path.join(WURZEL, "artifacts", "entwurf");
 const NAEHEN = [1, 0.3, 0.05];
 const FRIST_MS = 10000;
 const BAU_MS = 1500;
@@ -279,11 +281,13 @@ function blockGlobal(zufall) {
     }
     return ctx;
 }
-// der Block in seinem eigenen Kontext: Math.random zählt die Zeile jedes Zufalls, __K trägt die vier Namen des Vertrags
+// (A147) DER VERTRAG IN JEDER FORM: oberste Ebene (vulkan), die Hülle `const KERN = (() => { … })()` (archiv, maschinenwesen) und das
+// Objekt `const KERN = { PARAMETER, … }` (erde, fremde-atmosphaeren) — der Name aus KERN gilt vor dem der obersten Ebene, feld zählt mit
+const VERTRAG_ENDE = "\n;(() => { const k = typeof KERN !== 'undefined' && KERN && typeof KERN === 'object' ? KERN : {}; const f = (n, v) => (typeof k[n] === 'function' ? k[n] : typeof v === 'function' ? v : null); return Object.assign({}, k, { PARAMETER: k.PARAMETER !== undefined ? k.PARAMETER : typeof PARAMETER !== 'undefined' ? PARAMETER : undefined, derive: f('derive', typeof derive !== 'undefined' ? derive : null), feld: f('feld', typeof feld !== 'undefined' ? feld : null), build: f('build', typeof build !== 'undefined' ? build : null), lehren: f('lehren', typeof lehren !== 'undefined' ? lehren : null) }); })();"; // prettier-ignore
+// der Block in seinem eigenen Kontext: Math.random zählt die Zeile jedes Zufalls, __K trägt die fünf Namen des Vertrags
 function blockKontext(block, zufall, ms) {
     const ctx = blockGlobal(zufall);
-    const ende = "\n;({ PARAMETER: typeof PARAMETER !== 'undefined' ? PARAMETER : undefined, derive: typeof derive === 'function' ? derive : null, build: typeof build === 'function' ? build : null, lehren: typeof lehren === 'function' ? lehren : null });";
-    const K = vm.runInContext(block.text + ende, ctx, { filename: "kern-block", lineOffset: block.zeile - 1, timeout: Math.max(1, Math.round(ms)) });
+    const K = vm.runInContext(block.text + VERTRAG_ENDE, ctx, { filename: "kern-block", lineOffset: block.zeile - 1, timeout: Math.max(1, Math.round(ms)) });
     ctx.__block = block;
     ctx.__K = K;
     return { ctx, K };
@@ -430,18 +434,8 @@ function saugBlock(block, naehen = NAEHEN, frist = Date.now() + BLOCK_MS) {
 }
 
 // DIE LESER in Studio und Welt — Muster, die Zeile wird bei jedem Ruf frisch gelesen (ein verschobener Leser meldet sich laut)
-const LESER = [
-    { feld: "Saat", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ort, count, SEED, ov) → _spawnStudioWerk", aus: "saat" },
-    { feld: "Ort", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ORT, …) — das Werk steht in lokalen Koordinaten um seinen Ursprung", aus: "boden" },
-    { feld: "Welt-Uhr t", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (B.uhr(u) 0..1, B.weltStunde)", aus: "uhr" },
-    { feld: "Nähe", datei: "worlds/huelle/huelle.js", muster: /type:\s*"build-asset"/, form: "build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel", aus: null },
-    { feld: "Stoffnamen", datei: "vehicle-core.js", muster: /const STOFF = \{/, form: "STOFF-Tafel / materials() — benannte Stoffe, Farbe aus stoffFarbe(m)", aus: "stoffe" },
-    { feld: "spawn_studio-Tag", datei: "stamm/werkstatt-vorschau.js", muster: /_studioStampFor\(blueprintName/, form: "_studioStampFor(blueprintName, ov) — der Tag ist der Bauplan-Name", aus: "titel" },
-    { feld: "Kamera", datei: "worlds/huelle/huelle.js", muster: /function buehne\(o\)/, form: "buehne(o): Kamera und Ziel der Hülle (o.ziel)", aus: "kamera" },
-    { feld: "Öffnung/Belichtung", datei: "stamm/bild-himmel.js", muster: /toneMappingExposure = k/, form: "renderer.toneMappingExposure = k (Himmel führt die Belichtung)", aus: "belichtung" },
-    { feld: "Sonne", datei: "worlds/huelle/huelle.js", muster: /function buehne\(o\)/, form: "buehne(o): o.sonne, o.sonnenWeite — die Sonne der Welt", aus: "sonne" },
-    { feld: "Boden", datei: "worlds/huelle/huelle.js", muster: /nachHeimat/, form: "nachHeimat({saat}): der Boden der Heimat trägt das Werk", aus: "boden" },
-];
+// die Pflichten stehen EINMAL in der Sprache der Welt (samen-core.js WELT_SPRACHE, A147) — Sauger, Bindung und Skelett-Studio lesen dieselbe
+const LESER = SAMEN.WELT_SPRACHE.pflichten;
 const LESER_TEXT = new Map();
 function leserOrt(l) {
     if (!LESER_TEXT.has(l.datei)) {
@@ -525,20 +519,8 @@ function luecken(q, blk) {
 // A82 DAS VORKOMMEN eines Entwurfs: die Achsen, über die sein Gesetzbündel in Raum und Zeit in die Welt einfließt — je Achse der Leser
 // der Welt (Datei:Zeile frisch gelesen) und der Parameter des Entwurfs, der sie trägt (TDWG Darwin Core 2023: ein Vorkommen ist
 // Taxon + Location + Event, 47 Ort- und 27 Ereignis-Terme — decimalLatitude, habitat, year, month, eventTime — als Felder, nie als Prosa).
-const VORKOMMEN = [
-    { achse: "Art", dwc: "scientificName", datei: "stamm/werkstatt-vorschau.js", muster: /_studioStampFor\(blueprintName/, form: "_studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name", wort: /^(gattung|art|typ|sorte|spezies)$/i, haengt: /(?<![\wäöüß])(art|gattung|sorte|spezies)(?![\wäöüß])/i, name: "gattung" },
-    { achse: "Saat", dwc: "occurrenceID", datei: "stamm/feld-dsl.js", muster: /_bauSame\("studio:"/, form: "seed ?? _bauSame(\"studio:\" + name) → ov.seed", wort: /^(saat|seed|same)$/i, haengt: /(?<![\wäöüß])(saat|seed)(?![\wäöüß])/i, name: "saat" },
-    { achse: "Ort", dwc: "decimalLatitude/decimalLongitude", datei: "stamm/feld-dsl.js", muster: /spawn_studio:\s*\(/, form: "spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt", wort: /^(ort|lage|breite|laenge|palaeobreite|lat|lon)(_grad)?$/i, etikett: /(breitengrad|längengrad|geogr)/i, haengt: /(?<![\wäöüß])(ort|lage|breite|länge)(?![\wäöüß])/i, name: "ort" },
-    { achse: "Kultur", dwc: "locality/country", datei: "worlds/huelle/huelle.js", muster: /function regionenDerWelt/, form: "regionenDerWelt() — REGION_HIST, die Kultur des Orts", wort: /^(kultur|region|marke|volk|stil)$/i, haengt: /(?<![\wäöüß])(kultur|region|volk|stil)(?![\wäöüß])/i, name: "kultur" },
-    { achse: "Standort", dwc: "habitat", datei: "planet-core.js", muster: /function planetBiom/, form: "planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag", wort: /^(biom|klima|standort|feuchte|habitat|trockenheit|niederschlag|tjahr|sal|salz\w*|dt|druck_bar)$/i, etikett: /(temp|niederschlag|feuchte|salz|klima|biom|taupunkt)/i, haengt: /(?<![\wäöüß])(klima|standort|biom|habitat|niederschlag)(?![\wäöüß])/i, name: "biom" },
-    { achse: "Epoche", dwc: "year/ChronometricAge", datei: "stamm/studio-wort.js", muster: /_werkDerZeit\(name, treffer/, form: "_werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))", wort: /^(jahr|epoche|zeitalter|alter_ma|aera|baujahr)$/i, etikett: /(epoche|zeitalter|baujahr)/i, haengt: /(?<![\wäöüß])(epoche|zeitalter|jahr|ära|baujahr)(?![\wäöüß])/i, name: "jahr" },
-    // A84 das ALTER: die Dauer SEIT einem Ereignis (Brand, Tod, Keimung, Stempel) — ein Intervall, kein Zeitpunkt (W3C OWL-Time 2022:
-    // Interval = hasBeginning + hasTemporalDuration, 10 TemporalUnits unitSecond … unitMillenium; Darwin Core eventDate als ISO-8601-Intervall)
-    { achse: "Alter", dwc: "eventDate-Intervall (Beginn/Dauer)", datei: "stamm/feld-dsl.js", muster: /S\.alterWert\(E\.p\[tr\.name\], tr, tage\)/, form: "_entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)", wort: SAMEN.ALTER_TERM.wort, etikett: SAMEN.ALTER_TERM.etikett, haengt: SAMEN.ALTER_TERM.haengt, name: "alter" }, // prettier-ignore
-    { achse: "Jahreszeit", dwc: "month/startDayOfYear", datei: "stamm/bild-himmel.js", muster: /st\.seasonPhase = this\._saisonPhaseZu/, form: "state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)", wort: /^(saison|jahreszeit|monat|doy|tag|jahrestag)$/i, etikett: /(tag des jahres|jahreszeit|monat)/i, haengt: /(?<![\wäöüß])(jahreszeit|saison|monat|tag des jahres)(?![\wäöüß])/i, name: "saison" },
-    { achse: "Tageszeit", dwc: "eventTime", datei: "worlds/huelle/huelle.js", muster: /weltUhr\s*=/, form: "weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)", wort: /^(t|uhr|uhrzeit|stunde|hour|tageszeit|ortszeit_h|\w+\.an)$/i, etikett: /(uhrzeit|stunde|tageszeit|sonnenhöhe)/i, haengt: /(?<![\wäöüß])(tageszeit|uhrzeit|uhr|sekunden?|tag(?! des jahres))(?![\wäöüß])/i, name: "t" },
-    { achse: "Nähe", dwc: "coordinateUncertaintyInMeters", datei: "worlds/huelle/huelle.js", muster: /type:\s*"build-asset"/, form: "build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel", wort: /^(naehe|lod|stufe)$/i, haengt: /(?<![\wäöüß])(nähe|abstand|lod|stufe)(?![\wäöüß])/i, name: "naehe" },
-];
+// die Achsen stehen EINMAL in der Sprache der Welt (samen-core.js WELT_SPRACHE, A147, neben FADEN) — Sauger, Bindung und Skelett-Studio lesen dieselbe
+const VORKOMMEN = SAMEN.WELT_SPRACHE.achsen;
 
 // A84 der Maßstab eines Alters (Einheit des Intervalls und Ereignis seines Beginns) ist EIN Gesetz im Samen-Kern (samen-core.js
 // `alterMassstab`, W3C OWL-Time 2022) — derselbe, mit dem der Stempel der Welt das Alter rechnet (stamm/feld-dsl.js `_entwurfAlterP`)
@@ -2837,12 +2819,307 @@ function saugVorkommen(g) {
     if (blk)
         try {
             const ctx = blockGlobal(null);
-            B ={ K: vm.runInContext(blk.text + "\n;({ PARAMETER: typeof PARAMETER !== 'undefined' ? PARAMETER : undefined });", ctx, { filename: "kern-block", timeout: 3000 }) }; // prettier-ignore
+            B = { K: vm.runInContext(blk.text + VERTRAG_ENDE, ctx, { filename: "kern-block", timeout: 3000 }) }; // prettier-ignore
         } catch (e) {
             B = { K: {}, fehler: ["Block läuft nicht: " + e.message] };
         }
     const alt = bindungVon(g);
     return { g, q, B, src, alt, V: vorkommen(q, B, src, alt && alt.parameter), allein: vorkommen(q, B, src, null), ms: Date.now() - t0 };
+}
+
+// A147 DIE GEMESSENE MATRIX (Glied 2 der Kette): jede Ursache der Tafel fährt ALLEIN über ihren Bereich, gelesen wird, was sich an der
+// FORM bewegt — Größen aus derive, Kanäle aus feld, Dreiecke aus build. Morris 1991 (Technometrics 33:161): ein-Faktor-Schritte auf p
+// Stufen über den Bereich, p = 4…8; hier 5 Stufen, Schwelle 1e-9 relativ (derive) bzw. 1e-6 (feld, Float32). Frist je Entwurf 2 s.
+const MATRIX = Object.freeze({ stufen: [0, 0.25, 0.5, 0.75, 1], orte: [[0, 0], [300, 0], [0, 900], [2500, 1500], [6000, -4000], [12000, 9000]], kanaele: 4, eps: 1e-9, epsFeld: 1e-6, soll: 2000, frist: 1950, rechnen: 1650, wahl: 5 }); // prettier-ignore
+// (rein) die Ursachen der Tafel: je Zeile ihr Name und die Werte, über die sie fährt — Bereich (Tupel, bereich/range, min/max, log),
+// Wahl (optionen/werte/wahl), Schalter (boolean); ohne Bereich steht die Zeile mit Grund, nie stumm
+function ursachenDerTafel(T, p0 = {}) {
+    const U = [];
+    const zahl = (x) => typeof x === "number" && Number.isFinite(x);
+    const reihe = (min, max, log) => MATRIX.stufen.map((u) => (log && min > 0 ? min * Math.pow(max / min, u) : min + (max - min) * u));
+    const zeile = (name, e) => {
+        if (!name) return;
+        if (Array.isArray(e)) {
+            const n = e.slice(1).filter(zahl);
+            return U.push(n.length >= 2 && n[1] > n[0] ? { name, werte: reihe(n[0], n[1], false) } : { name, werte: null, grund: "Tupel ohne Bereich" });
+        }
+        if (e && typeof e === "object") {
+            const b = Array.isArray(e.bereich) ? e.bereich : Array.isArray(e.range) ? e.range : [e.min, e.max];
+            if (zahl(b[0]) && zahl(b[1]) && b[1] > b[0]) return U.push({ name, werte: reihe(b[0], b[1], !!e.log), log: !!e.log });
+            const w = ["optionen", "werte", "wahl", "options", "choices"].map((k) => e[k]).find((x) => Array.isArray(x) && x.length > 1);
+            if (w) return U.push({ name, werte: w.slice(0, MATRIX.wahl).map((x) => (x && typeof x === "object" ? (x.wert !== undefined ? x.wert : x.id !== undefined ? x.id : x.name) : x)) }); // prettier-ignore
+        }
+        if (typeof p0[name] === "boolean") return U.push({ name, werte: [false, true] });
+        U.push({ name, werte: null, grund: "ohne Bereich" });
+    };
+    if (Array.isArray(T)) for (const e of T) Array.isArray(e) ? typeof e[0] === "string" && zeile(e[0], e) : e && zeile(e.name || e.id, e);
+    else if (T && typeof T === "object") for (const k of Object.keys(T)) zeile(k, T[k]);
+    return U;
+}
+// (rein) die Form einer Antwort als flache Zahlen: oberste Ebene wörtlich, Felder und Objekte darunter als Summe ihrer Zahlen (Tiefe ≤ 2)
+function formFlach(d) {
+    const o = {};
+    if (!d || typeof d !== "object") return o;
+    const summe = (v, t) => {
+        if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+        if (!v || typeof v !== "object" || t > 2) return 0;
+        const a = ArrayBuffer.isView(v) || Array.isArray(v) ? v : Object.values(v);
+        const schritt = Math.max(1, Math.floor(a.length / 2048));
+        let s = 0;
+        for (let i = 0; i < a.length; i += schritt) s += summe(a[i], t + 1);
+        return s;
+    };
+    for (const k of Object.keys(d)) {
+        const v = d[k];
+        if (typeof v === "number") o[k] = Number.isFinite(v) ? v : String(v);
+        else if (typeof v === "string" || typeof v === "boolean") o[k] = String(v);
+        else if (v && typeof v === "object") o[k + "Σ"] = summe(v, 0);
+    }
+    return o;
+}
+const formWeicht = (x, y, eps) => (typeof x === "number" && typeof y === "number" ? Math.abs(y - x) > eps * Math.max(1, Math.abs(x)) : x !== y);
+// (rein) das Zeichen eines Baus: Dreiecke und die Summe seiner Lagen (gestichprobt) — ändert sich eins, bewegt die Ursache die Form
+function formZeichen(b) {
+    let s = 0;
+    const lauf = (o, t) => {
+        if (!o || typeof o !== "object" || t > 4) return;
+        for (const k of ["positions", "position", "pos", "positionen"]) {
+            const a = o[k];
+            if (a && typeof a.length === "number") for (let i = 0, st = Math.max(1, Math.floor(a.length / 4096)); i < a.length; i += st) s += Number.isFinite(a[i]) ? a[i] : 0; // prettier-ignore
+        }
+        if (!ArrayBuffer.isView(o)) for (const v of Array.isArray(o) ? o : Object.values(o)) if (v && typeof v === "object" && !ArrayBuffer.isView(v)) lauf(v, t + 1); // prettier-ignore
+    };
+    lauf(b, 0);
+    return { dreiecke: dreiecke(b), summe: s };
+}
+// die Messung im Kontext des Blocks: jede Ursache allein (p0 + eine Zeile), derive und feld an sechs Orten; danach baut build die Ursachen,
+// die derive und feld nicht bewegen, an der kleinsten Nähe bei min und max — solange die Frist reicht, sonst „nicht gemessen (Frist)“
+function matrixMessen(blk, o = {}) {
+    const t0 = Date.now();
+    const frist = t0 + (o.frist || MATRIX.frist);
+    const M = { ursachen: [], groessen: 0, kanaele: 0, rauschen: [], fehler: [], bau: { gemessen: 0, von: 0 }, naehe: null, ms: 0 };
+    const zufall = [];
+    let ctx, K;
+    try {
+        ({ ctx, K } = blockKontext(blk, zufall, Math.min(3000, frist - Date.now())));
+    } catch (e) {
+        M.fehler.push("Block läuft nicht: " + e.message);
+        M.ms = Date.now() - t0;
+        return M;
+    }
+    if (!K.PARAMETER && !K.derive) M.fehler.push("kein Vertrag im Block: weder PARAMETER noch derive — keine Ursache zu fahren");
+    const p0 = parameterP(K.PARAMETER, K);
+    const U = ursachenDerTafel(K.PARAMETER, p0);
+    ctx.__orte = MATRIX.orte;
+    let mitFeld = !!K.feld;
+    // feld kennt drei Rufe der Entwürfe: feld(p, x, z, out) · feld(d, x, z, out) · feld(p, d, x, z, out); der erste, der rechnet, gilt
+    // für alle Werte; ein Ergebnis-Objekt (feld(p) als Gedächtnis) zählt je Schlüssel einen Kanal (Zahl, sonst Länge)
+    vm.runInContext("var __feldModus = -1; function __feldEins(m, p, d, x, z, a) { return m === 0 ? __K.feld(p, x, z, a) : m === 1 ? __K.feld(d, x, z, a) : __K.feld(p, d, x, z, a); } function __feldNorm(r, a, n) { var q = typeof r === 'number' ? [r] : r && typeof r.length === 'number' && typeof r !== 'string' ? r : r && typeof r === 'object' ? Object.keys(r).sort().map(function (k) { var v = r[k]; return typeof v === 'number' ? v : v && typeof v.length === 'number' ? v.length : v && typeof v.size === 'number' ? v.size : 0; }) : a; return Array.prototype.slice.call(q, 0, n).map(Number); } function __feldRuf(p, d, orte, n) { if (__feldModus < 0) { var letzter; for (var m = 0; m < 3; m++) { try { __feldEins(m, p, d, orte[0][0], orte[0][1], new Float32Array(8)); __feldModus = m; break; } catch (e) { letzter = e; } } if (__feldModus < 0) throw letzter; } return orte.map(function (o) { var a = new Float32Array(8); return __feldNorm(__feldEins(__feldModus, p, d, o[0], o[1], a), a, n); }); }", ctx); // prettier-ignore
+    const feldRuf = "__feldRuf(__p, __d, __orte, " + MATRIX.kanaele + ")";
+    const rechne = (p) => {
+        ctx.__p = p;
+        ctx.__d = undefined;
+        const d = K.derive ? formFlach(imBlock(ctx, "__d = __K.derive(__p)", frist, "derive(p)")) : null;
+        ctx.__p = p;
+        const f = mitFeld ? imBlock(ctx, feldRuf, frist, "feld(p, x, z)") : null;
+        return { d, f };
+    };
+    let b0;
+    try {
+        b0 = rechne(Object.assign({}, p0));
+        // das Rauschen des Gesetzes: dieselbe p zweimal — was dabei weicht, ist Zufall, nie Form
+        const b1 = rechne(Object.assign({}, p0));
+        if (b0.d) for (const k of Object.keys(b0.d)) if (formWeicht(b0.d[k], b1.d[k], MATRIX.eps)) M.rauschen.push(k);
+    } catch (e) {
+        if (mitFeld && !e.frist) {
+            M.fehler.push("feld(p, x, z) " + wurfText(e));
+            mitFeld = false;
+            try {
+                b0 = rechne(Object.assign({}, p0));
+            } catch (e2) {
+                M.fehler.push("derive(p) " + (e2.frist ? e2.message : wurfText(e2)));
+            }
+        } else M.fehler.push("derive(p) " + (e.frist ? e.message : wurfText(e)));
+    }
+    const groessen = b0 && b0.d ? Object.keys(b0.d).filter((k) => !M.rauschen.includes(k)) : [];
+    M.groessen = groessen.length;
+    M.kanaele = b0 && b0.f ? b0.f[0].length : 0;
+    // zwei Gänge (Morris 1991: je Ursache allein, Stufen über den Bereich): erst die Ränder jeder Ursache, dann das Innere, solange
+    // die Frist des Rechnens reicht — so trägt jede Ursache mit Bereich einen Stand, auch wo derive teuer ist
+    const lauf = [];
+    for (const u of U) {
+        const z = { name: u.name, stand: "ohne Bereich", groessen: [], kanaele: [], wurf: 0 };
+        M.ursachen.push(z);
+        if (!u.werte) z.grund = u.grund;
+        else if (!b0) Object.assign(z, { stand: "wirft", grund: "der Kern rechnet bei p0 nicht" });
+        else lauf.push({ u, z, bew: new Set(), kan: new Set(), gerechnet: 0 });
+    }
+    const rand = (w) => (w.length > 1 ? [w[0], w[w.length - 1]] : w);
+    const innen = (w) => (w.length > 2 ? w.slice(1, -1) : []);
+    let abgebrochen = false;
+    for (const gang of [rand, innen])
+        for (const l of lauf) {
+            for (const v of gang(l.u.werte)) {
+                if (abgebrochen || Date.now() > t0 + MATRIX.rechnen) break;
+                try {
+                    const b = rechne(Object.assign({}, p0, { [l.u.name]: v }));
+                    l.gerechnet++;
+                    if (b.d) for (const k of groessen) if (formWeicht(b0.d[k], b.d[k], MATRIX.eps)) l.bew.add(k);
+                    if (b.f) b.f.forEach((w, i) => w.forEach((y, c) => formWeicht(b0.f[i][c], y, MATRIX.epsFeld) && l.kan.add(c)));
+                } catch (e) {
+                    if (e.frist) abgebrochen = true;
+                    else {
+                        l.z.wurf++;
+                        l.z.grund = wurfText(e).slice(0, 80);
+                    }
+                }
+            }
+        }
+    for (const { z, bew, kan, gerechnet } of lauf) {
+        z.groessen = [...bew];
+        z.kanaele = [...kan].sort();
+        z.stand = bew.size || kan.size ? "formt" : gerechnet ? "tot" : z.wurf ? "wirft" : "nicht gemessen";
+        if (z.stand === "nicht gemessen") z.grund = "Frist " + MATRIX.rechnen + " ms des Rechnens verbraucht";
+    }
+    // der Bau: kleinste Nähe, Grund-Zeichen; dann die toten Ursachen bei min und max, und die Nähe von der kleinsten zur größten Stufe
+    if (K.build && Date.now() < frist) {
+        const leiter = naeheLeiter(blk.text);
+        const st = [...leiter.stufen].sort((a, b) => (a.wert === null ? 0 : a.wert) - (b.wert === null ? 0 : b.wert));
+        const baue = (p, s) => {
+            ctx.__p = p;
+            const z0 = zufall.length;
+            const r = formZeichen(imBlock(ctx, "__K.build(__p, " + s.ausdruck + ")", frist, "build(p, " + s.etikett + ")", BAU_MS));
+            r.unbesaet = zufall.length > z0;
+            return r;
+        };
+        try {
+            const t1 = Date.now();
+            const f0 = baue(Object.assign({}, p0), st[0]);
+            const preis = Date.now() - t1;
+            const offen = M.ursachen.filter((z) => z.stand === "tot");
+            M.bau.von = offen.length;
+            if (f0.unbesaet) M.fehler.push("build zieht freien Zufall — der Bau urteilt nicht über die Form");
+            else
+                for (const z of offen) {
+                    if (Date.now() + 2 * preis + 50 > frist) break;
+                    const u = U.find((x) => x.name === z.name);
+                    const a = baue(Object.assign({}, p0, { [z.name]: u.werte[0] }), st[0]);
+                    const b = baue(Object.assign({}, p0, { [z.name]: u.werte[u.werte.length - 1] }), st[0]);
+                    M.bau.gemessen++;
+                    if (a.dreiecke !== f0.dreiecke || b.dreiecke !== f0.dreiecke || formWeicht(f0.summe, a.summe, MATRIX.epsFeld) || formWeicht(f0.summe, b.summe, MATRIX.epsFeld)) Object.assign(z, { stand: "formt", bau: [a.dreiecke, f0.dreiecke, b.dreiecke] }); // prettier-ignore
+                }
+            if (st.length > 1 && Date.now() + 4 * preis + 50 < frist) {
+                const g = baue(Object.assign({}, p0), st[st.length - 1]);
+                M.naehe = { stufen: [st[0].etikett, st[st.length - 1].etikett], dreiecke: [f0.dreiecke, g.dreiecke] };
+            }
+        } catch (e) {
+            M.fehler.push("build(p) " + (e.frist ? e.message : wurfText(e)).slice(0, 120));
+        }
+        for (const z of M.ursachen) if (z.stand === "tot" && M.bau.von && !z.bau && M.bau.gemessen < M.bau.von) z.grundBau = "build nicht gemessen (Frist)";
+    }
+    M.ms = Date.now() - t0;
+    return M;
+}
+// (rein) DER ZWILLING: rechnet das Heim-Buch dieselbe Größe schon (eine Funktion `<name>Am(…)`, deren Name der Entwurf oder eine seiner
+// bewegten Größen ist — fluss → gelaende-core.js flussAm), steht die Achse als Zwilling mit Datei:Zeile; am Ort (x, z) ist es die Achse Ort
+function zwillingIm(text, datei, g, namen) {
+    if (!text) return null;
+    const wer = new Set([g, ...namen].map((n) => String(n).toLowerCase().replace(/[^a-zäöüß]/g, "")).filter((n) => n.length >= 4));
+    for (const m of text.matchAll(/function\s+([a-z][\wäöüß$]*?)Am\s*\(([^)]*)\)/g)) {
+        if (!wer.has(m[1].toLowerCase())) continue;
+        const arg = m[2].split(",").map((s) => s.trim());
+        return { name: m[1] + "Am", ort: datei + ":" + text.slice(0, m.index).split("\n").length, achse: arg.includes("x") && arg.includes("z") ? "Ort" : "Art" };
+    }
+    return null;
+}
+// (rein) je Achse der GEMESSENE Stand: „trägt“ nur mit Zahl (Größen + Kanäle + Bau der Träger, die die Form bewegen), „Zwilling“ mit
+// Datei:Zeile des Heims, sonst „offen“ mit Grund — „gilt nicht“ schreibt die Maschine nie
+function matrixAchsen(M, V) {
+    const U = new Map(M.ursachen.map((z) => [z.name, z]));
+    return V.achsen.map((a) => {
+        const tr = a.entwurf.filter((n) => U.has(n));
+        const formt = tr.filter((n) => U.get(n).stand === "formt");
+        const zahl = formt.reduce((s, n) => s + U.get(n).groessen.length + U.get(n).kanaele.length + (U.get(n).bau ? 1 : 0), 0);
+        const aus = { achse: a.achse, zustand: formt.length && zahl > 0 ? "trägt" : "offen", zahl, traeger: formt };
+        if (a.achse === "Nähe" && M.naehe && M.naehe.dreiecke[0] !== M.naehe.dreiecke[1]) Object.assign(aus, { zustand: "trägt", zahl: Math.abs(M.naehe.dreiecke[1] - M.naehe.dreiecke[0]), traeger: ["build(p, naehe)"], grund: "Dreiecke " + M.naehe.dreiecke.join(" → ") + " (Nähe " + M.naehe.stufen.join(" → ") + ")" }); // prettier-ignore
+        else if (aus.zustand === "offen") aus.grund = !a.entwurf.length ? "kein Parameter trägt die Achse" : !tr.length ? "p." + a.entwurf.join(", p.") + " steht nicht in der Tafel des Kerns" : "p." + tr.join(", p.") + " " + tr.map((n) => U.get(n).stand + (U.get(n).grund ? " (" + U.get(n).grund + ")" : "")).join(", "); // prettier-ignore
+        else aus.grund = formt.map((n) => "p." + n + " bewegt " + U.get(n).groessen.length + " Größen, " + U.get(n).kanaele.length + " Kanäle" + (U.get(n).bau ? ", Dreiecke " + U.get(n).bau.join("/") : "")).join(" · "); // prettier-ignore
+        if (M.zwilling && M.zwilling.achse === a.achse) Object.assign(aus, { zustand: "Zwilling", ort: M.zwilling.ort, grund: "das Heim rechnet " + M.zwilling.name + " schon (" + M.zwilling.ort + ")" + (aus.grund ? " · " + aus.grund : "") }); // prettier-ignore
+        return aus;
+    });
+}
+// (rein) je Pflicht der Stand: die Pflicht mit Achse (samen-core WELT_PFLICHTEN `achse`) erbt deren GEMESSENEN Stand, die übrigen lesen
+// den Quelltext der Seite (luecken: passt → trägt, aus „Quelltext“)
+function matrixPflichten(A, L) {
+    return LESER.map((l) => {
+        const a = l.achse && A.find((x) => x.achse === l.achse);
+        if (a) return { pflicht: l.feld, zustand: a.zustand, zahl: a.zahl, aus: "Achse " + a.achse, grund: a.grund };
+        const q = L.find((x) => x.feld === l.feld) || {};
+        return { pflicht: l.feld, zustand: q.zustand === "passt" ? "trägt" : "offen", zahl: q.zustand === "passt" ? 1 : 0, aus: "Quelltext", grund: String(q.vorschlag || "").slice(0, 160) }; // prettier-ignore
+    });
+}
+// DER NERV der Matrix (Ratsche, O(Achsen + Ursachen)): „trägt“ ohne Zahl > 0, eine Ursache mit Bereich ohne gemessenen Stand oder ein
+// Stand „gilt nicht“ aus der Maschine — reißt es, nennt er Ort, Wert und Täter
+function matrixHaelt(M, A, wer = "?") {
+    const riss = [];
+    for (const a of A) {
+        if (a.zustand === "trägt" && !(a.zahl > 0)) riss.push("Achse " + a.achse + " trägt mit Zahl " + a.zahl);
+        if (a.zustand === "gilt nicht") riss.push("Achse " + a.achse + " „gilt nicht“ aus der Maschine");
+        if (a.zustand === "Zwilling" && !/:\d+$/.test(a.ort || "")) riss.push("Zwilling " + a.achse + " ohne Datei:Zeile");
+    }
+    for (const z of M.ursachen) if (!["formt", "tot", "wirft", "ohne Bereich", "nicht gemessen"].includes(z.stand)) riss.push("Ursache " + z.name + " ohne Stand (" + z.stand + ")");
+    return riss.length ? "NERV matrix " + wer + ": " + riss.length + " Riss(e) — " + riss.slice(0, 3).join(" · ") + " · Schwelle 0 (Morris 1991: jeder Faktor hat seinen Elementar-Effekt) · Täter scripts/lib/entwurf-saug.cjs matrixMessen" : null; // prettier-ignore
+}
+// DER EINE SCHREIBER (A147): Vorkommen + gemessene Matrix + Stand je Achse und Pflicht in EINE Bindung — `--vorkommen` und `entwurf saug`
+// lesen denselben; Hand-Zeilen bleiben (bindungMit)
+function bindungMessen(g) {
+    const r = saugVorkommen(g);
+    const blk = kernBlock(r.src);
+    const M = blk ? matrixMessen(blk) : { ursachen: [], groessen: 0, kanaele: 0, rauschen: [], fehler: ["die Seite trägt keinen KERN-Block"], bau: { gemessen: 0, von: 0 }, naehe: null, ms: 0 }; // prettier-ignore
+    let H = null;
+    try {
+        H = heimVon(g);
+    } catch {}
+    const bewegt = [...new Set(M.ursachen.flatMap((z) => z.groessen))];
+    M.zwilling = H && H.kern ? zwillingIm(((f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8") : ""))(path.join(WURZEL, H.kern)), H.kern, g, bewegt) : null;
+    const A = matrixAchsen(M, r.V);
+    const Pf = matrixPflichten(A, luecken(r.q, null));
+    const b = bindungMit(r.alt, g, r.V);
+    b.matrix = { ms: M.ms, groessen: M.groessen, kanaele: M.kanaele, heim: H && H.kern ? H.kern : null, zwilling: M.zwilling, naehe: M.naehe, bau: M.bau, rauschen: M.rauschen, fehler: M.fehler, ursachen: Object.fromEntries(M.ursachen.map((z) => [z.name, Object.assign({ stand: z.stand, groessen: z.groessen.length, kanaele: z.kanaele }, z.bau ? { bau: z.bau } : {}, z.grund ? { grund: z.grund } : {})])) }; // prettier-ignore
+    for (const a of A) b.vorkommen[a.achse].gemessen = Object.assign({ zustand: a.zustand, zahl: a.zahl, traeger: a.traeger }, a.grund ? { grund: a.grund } : {}, a.ort ? { ort: a.ort } : {}); // prettier-ignore
+    b.pflichten = Object.fromEntries(Pf.map((x) => [x.pflicht, { zustand: x.zustand, zahl: x.zahl, aus: x.aus, grund: x.grund }]));
+    return { r, M, A, Pf, b, nerv: matrixHaelt(M, A, g) };
+}
+// DIE TAFEL der Matrizen: je Entwurf messen, im eigenen Baum die Bindung schreiben (ein fremder Ordner bleibt unberührt), die Summe am Fuß
+function matrixTafel(namen = entwuerfe(), o = {}) {
+    const t0 = Date.now();
+    const z = [];
+    let gem = 0, ursachen = 0, mitStand = 0, langsam = 0; // prettier-ignore
+    for (const g of namen) {
+        let m;
+        try {
+            m = bindungMessen(g);
+        } catch (e) {
+            z.push("MATRIX " + g.padEnd(22) + " wirft: " + e.message.slice(0, 160));
+            continue;
+        }
+        if (o.schreiben !== false && !ORDNER_FREMD) fs.writeFileSync(path.join(ORDNER, g, "bindung.json"), JSON.stringify(m.b, null, 2) + "\n");
+        const U = m.M.ursachen;
+        ursachen += U.length;
+        mitStand += U.filter((x) => x.stand !== "nicht gemessen").length;
+        if (U.length && !m.M.fehler.some((f) => /Block läuft nicht|derive\(p\)/.test(f))) gem++;
+        if (m.M.ms > MATRIX.soll) langsam++;
+        z.push(matrixZeile(g, m));
+    }
+    z.push("MATRIX-TAFEL · Entwürfe mit gemessener Matrix " + gem + " von " + namen.length + " · Ursachen mit gemessenem Stand " + mitStand + " von " + ursachen + " · über " + MATRIX.soll + " ms: " + langsam + " · " + (ORDNER_FREMD || o.schreiben === false ? "nur gelesen (" + ORDNER + ")" : "bindung.json geschrieben") + " · " + (Date.now() - t0) + " ms"); // prettier-ignore
+    return z.join("\n");
+}
+// (rein) die Zeile der Tafel eines Entwurfs
+function matrixZeile(g, m) {
+    const U = m.M.ursachen;
+    const n = (s) => U.filter((z) => z.stand === s).length;
+    const tr = m.A.filter((a) => a.zustand === "trägt");
+    return "MATRIX " + g.padEnd(22) + " Ursachen " + String(U.length).padStart(3) + " (formt " + n("formt") + " · tot " + n("tot") + " · wirft " + n("wirft") + " · ohne Bereich " + n("ohne Bereich") + " · nicht gemessen " + n("nicht gemessen") + ") · derive " + m.M.groessen + " Größen · feld " + m.M.kanaele + " Kanäle · Achsen trägt " + tr.length + " von " + m.A.length + " (" + tr.map((a) => a.achse + " " + a.zahl).join(", ") + ")" + (m.M.zwilling ? " · Zwilling " + m.M.zwilling.achse + " " + m.M.zwilling.ort : "") + " · Pflichten trägt " + m.Pf.filter((x) => x.zustand === "trägt").length + " von " + m.Pf.length + " · " + m.M.ms + " ms" + (m.M.fehler.length ? "\n  " + m.M.fehler.join(" · ") : "") + (m.nerv ? "\n  " + m.nerv : ""); // prettier-ignore
 }
 
 function bericht(r) {
@@ -4401,6 +4678,14 @@ function selbsttest() {
     const pruef = (name, ok, ist) => fall.push({ name, ok: !!ok, ist });
     const blk = kernBlock(roh);
     pruef("Block gefunden ab Z.2", blk && blk.zeile === 2, blk && blk.zeile);
+    // die gemessene Matrix (A147): r formt d, saat ist tot; der KERN-Objekt-Block mit feld(d, x, z, out) trägt einen Kanal
+    const MX = matrixMessen(blk);
+    const standVon = (M, n) => (M.ursachen.find((z) => z.name === n) || {}).stand;
+    pruef("Matrix: r formt, saat tot", standVon(MX, "r") === "formt" && standVon(MX, "saat") === "tot", standVon(MX, "r") + "/" + standVon(MX, "saat")); // prettier-ignore
+    const MK = matrixMessen(kernBlock("// KERN-ANFANG\nconst KERN = { PARAMETER: [{ name: 'k', bereich: [0, 1], wert: 0.5 }], derive(p) { return { h: 1 }; }, feld(d, x, z, o) { if (!d || d.h !== 1) throw new Error('p statt d'); o[0] = x * 0 + 0.5; return o; } };\n// KERN-ENDE")); // prettier-ignore
+    pruef("Matrix: KERN-Objekt, feld(d, …) gerufen, k tot", MK.kanaele === MATRIX.kanaele && !MK.fehler.length && standVon(MK, "k") === "tot", MK.kanaele + "/" + MK.fehler.join("|"));
+    pruef("Nerv matrix: trägt ohne Zahl feuert", !!matrixHaelt(MX, [{ achse: "Saat", zustand: "trägt", zahl: 0 }], "probe"), "still");
+    pruef("Nerv matrix: still ohne Bruch", matrixHaelt(MX, [{ achse: "Saat", zustand: "trägt", zahl: 1 }, { achse: "Ort", zustand: "Zwilling", ort: "a.js:3" }], "probe") === null, "feuert"); // prettier-ignore
     const B = saugBlock(blk);
     pruef("lehren 2 von 3", B.lehren && B.lehren.n === 2 && B.lehren.m === 3, B.lehren && B.lehren.n + "/" + B.lehren.m);
     pruef("Dreiecke fallen mit der Nähe (128 → 38 → 6)", B.bau && B.bau[0].dreiecke === 128 && B.bau[2].dreiecke === 6, B.bau && B.bau.map((b) => b.dreiecke).join(","));
@@ -4894,7 +5179,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereLiveWahl, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereLaufGilt, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereLiveWahl, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, INTEGRIERE, zeileIn, integriereWeiter, integriereFolgt, integriereWeltEingang, integriereHalteZeile, integriereOrt, integriereZiel, integriereTele, integriereBildPunkt, integriereLeibWirft, integriereGrundSicht, integriereStunde, integriereWerkImBild, integriereNebenFoto, integriereFest, integriereFestGemerkt, integriereSchluessel, integriereLanden, integriereErinnert, integriereLaufGilt, integriereBericht, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, integriereTafel, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
@@ -4915,19 +5200,24 @@ if (require.main === module) {
         const t0 = Date.now();
         for (const g of da) console.log(bericht(saug(g)) + "\n");
         console.log("ALLE " + da.length + " Entwürfe mit Liste in " + (Date.now() - t0) + " ms");
+    } else if (a[0] === "--matrix") {
+        // DER GRIFF (A147): die gemessene Matrix je Entwurf in bindung.json, die Tafel am Fuß; `--ordner <pfad>` liest einen fremden Baum
+        console.log(matrixTafel(a[1] && !a[1].startsWith("--") ? [a[1]] : entwuerfe()));
     } else if (a[0] === "--vorkommen") {
         // DER GRIFF (A82): je Entwurf sein Vorkommen in der Welt — die Achsen, ihr Leser, der tragende Parameter — in bindung.json, Hand-Zeilen bleiben
-        const da = a[1] ? [a[1]] : entwuerfe();
+        const da = a[1] && !a[1].startsWith("--") ? [a[1]] : entwuerfe();
         const t0 = Date.now();
         let gebunden = 0;
         const zahl = {};
         for (const g of da) {
-            const r = saugVorkommen(g);
+            // A147 EIN Schreiber: bindungMessen trägt Vorkommen und gemessene Matrix in dieselbe Bindung
+            const m = bindungMessen(g);
+            const r = m.r;
             const alt = r.alt;
-            const b = bindungMit(alt, g, r.V);
-            const datei = path.join(ORDNER, g, "bindung.json");
-            fs.writeFileSync(datei, JSON.stringify(b, null, 2) + "\n");
+            const b = m.b;
+            if (!ORDNER_FREMD) fs.writeFileSync(path.join(ORDNER, g, "bindung.json"), JSON.stringify(b, null, 2) + "\n");
             gebunden++;
+            console.log(matrixZeile(g, m));
             const nerv = vorkommenHaelt(r.V, g);
             const traegt = r.V.achsen.filter((x) => x.zustand === "trägt");
             for (const x of traegt) zahl[x.achse] = (zahl[x.achse] || 0) + 1;
