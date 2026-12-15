@@ -129,106 +129,247 @@ function abweichung(a, b) {
     }
     return +(max * 100).toFixed(3);
 }
+// die Füllwörter des Satzes (Luhn 1958: die häufigsten Wörter tragen keinen Inhalt), nie ein Thema
+const STOPP = new Set(["nach", "dann", "oder", "aber", "wenn", "eine", "einer", "eines", "jede", "jeder", "jedes", "auch", "dazu", "davon", "ihre", "beim", "sein", "seine", "ohne", "unter", "ueber", "wenig", "wenige", "viel", "viele", "alle", "oben", "unten", "dort", "hier", "immer", "nicht", "kosten", "dreieck", "dreiecke", "woche", "wochen", "seite", "stelle", "stellen", "stueck"]); // prettier-ignore
+// (rein) die Hauptwörter eines Satzes (groß geschrieben, Code in Backticks nicht): „Bank-Gitter mit Falte“ → bank · gitter · falte
+function hauptWoerter(s) {
+    return [...String(s).replace(/`[^`]*`/g, " ").matchAll(/(?<![\wäöüßÄÖÜ])[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)*/g)].flatMap((m) => m[0].split("-")).map(wortNorm).filter((w) => w.length >= 4 && !ALLGEMEIN.has(w) && !STOPP.has(w)); // prettier-ignore
+}
+// (rein) die Namen der zitierten Autoren („Fink & Fletcher 1978“ → fink · fletcher) — ein Autor ist eine Quelle, kein Wort der Sache
+function autorenIn(text) {
+    const aus = new Set();
+    for (const m of String(text).matchAll(/(?<![\wäöüßÄÖÜ])([A-ZÄÖÜ][a-zäöüß]{2,})(?:\s+(?:et al\.?|(?:&|und)\s+([A-ZÄÖÜ][a-zäöüß]+)))?,?\s+(?:19|20)\d\d\b/g)) // prettier-ignore
+        for (const n of [m[1], m[2]]) if (n) aus.add(wortNorm(n));
+    return aus;
+}
+// (rein) die Wörter eines Quelltexts: Bezeichner zerlegt (freibordM → freibord · m), klein, Umlaute ausgeschrieben
+function worte(s) {
+    return String(s).replace(/([a-zäöüß])([A-ZÄÖÜ])/g, "$1 $2").split(/[^A-Za-zÄÖÜäöüß]+/).map(wortNorm); // prettier-ignore
+}
+// (rein) die Güte eines Stamm-Treffers: Flexion (falte ↔ falten, ≤ 3 Zeichen) zählt ganz, ein Kompositum nach seinem Anteil (stand ↔ kluftabstand 5/12)
+function guete(a, b) {
+    return Math.abs(a.length - b.length) <= 3 ? 1 : Math.min(a.length, b.length) / Math.max(a.length, b.length);
+}
+// die Schwelle eines Kandidaten (fast so viel wie ein Wort, das genau eine Funktion trägt, in ihrem Namen), geeicht an den acht Ankern
+// des Koordinators (15.12.): Sporenkapseln im Kopf des Sporophyten trägt (0,98), Gelände im Kopf der Schneedecke nicht (0,80)
+const SCHWELLE = 0.9;
 // (rein, wo die Zuträger rein sind) DIE KANDIDATEN ALLER GESETZE eines Entwurfs:
 //   gesetze  [{ nr, name, text }] (rezeptListe) · entwurf { funktionen: [{ name, stellen, rein }] } · buecher [{ datei, txt }]
 //   entwurfFn(name) / buchFn(datei, name) → aufrufbar oder null (die Saat-Rechnung; ohne sie urteilt der Text allein)
-// → [{ nr, name, urteil, kandidaten: [{ datei, zeile, name, gruende, abw }], mehr: [..], kopie: [..] }]
+// → [{ nr, name, urteil, kandidaten: [{ datei, zeile, name, gruende, punkte, abw }], spur, mehr: [..], kopie: [..] }]
+// Ein Indiz wiegt nach der Seltenheit seines Worts in den Büchern: Spärck Jones 1972 (J. Doc. 28:11), idf = ln(N/df), hier / ln N auf 0…1.
 function gesetzKandidaten({ gegenstand, gesetze, entwurf, buecher, entwurfFn, buchFn, saat = 7 }) {
     const efn = new Map((entwurf.funktionen || []).map((f) => [f.name, f]));
     const tafeln = buecher.map((b) => ({ ...b, fn: buchFunktionen(b.txt), spannen: einbauSpannen(b.txt, gegenstand) }));
+    // DER INDEX (einmal je Lauf): je Wort die Funktionen, die es tragen, und wo — 3 im Namen · 2 im Kopf-Kommentar · 1 im Leib
+    const doks = [], post = new Map(), qpost = new Map(), namenDok = new Map(); // prettier-ignore
+    for (const b of tafeln)
+        for (const f of b.fn) {
+            const i = doks.length, inEinbau = b.spannen.some(([a, e]) => f.pos >= a && f.pos < e); // prettier-ignore
+            const kopie = inEinbau && efn.has(f.name);
+            doks.push({ b, f, kopie, skip: kopie || /Haelt$|Nerv$|Selbsttest$/.test(f.name) }); // ein Nerv, ein Selbsttest ist ein Zeuge des Gesetzes, nie sein Ort
+            const text = (f.kopf + "\n" + b.txt.slice(f.pos, Math.min(f.ende, f.pos + 6000))).replace(/\n\s*(?:\/\/+|\*)\s?/g, " ");
+            const ort = new Map();
+            const leg = (w, o) => w.length >= 3 && (ort.get(w) || 0) < o && ort.set(w, o);
+            for (const w of worte(text)) if (w.length >= 4) leg(w, 1);
+            for (const w of worte(f.kopf)) if (w.length >= 4) leg(w, 2);
+            for (const w of bezeichnerTeile(f.name)) leg(w, 3);
+            for (const [w, o] of ort) (post.get(w) || post.set(w, []).get(w)).push(i, o);
+            for (const q of quellenIn(text)) (qpost.get(q) || qpost.set(q, []).get(q)).push(i);
+            (namenDok.get(f.name) || namenDok.set(f.name, []).get(f.name)).push(i);
+        }
+    const N = Math.max(doks.length, 2), lnN = Math.log(N); // prettier-ignore
+    const idf = (df) => Math.log(N / Math.max(1, df)) / lnN;
+    const vokabel = [...post.keys()], fuge = "\n" + vokabel.join("\n") + "\n", vier = new Map(); // prettier-ignore
+    for (const t of vokabel) if (t.length >= 4) (vier.get(t.slice(0, 4)) || vier.set(t.slice(0, 4), []).get(t.slice(0, 4))).push(t);
+    // (Gedächtnis je Lauf) die Wörter der Bücher, die den Stamm eines Gesetz-Worts tragen, mit Güte
+    const tc = new Map();
+    const treffer = (w) => {
+        if (tc.has(w)) return tc.get(w);
+        const m = new Map();
+        if (post.has(w)) m.set(w, 1);
+        if (w.length >= 4) {
+            for (const t of vier.get(w.slice(0, 4)) || []) if (t !== w && stammGleich(w, t)) m.set(t, guete(w, t));
+            if (w.length >= 5) {
+                for (let i = fuge.indexOf(w); i >= 0; ) {
+                    const a = fuge.lastIndexOf("\n", i) + 1, e = fuge.indexOf("\n", i); // prettier-ignore
+                    const t = fuge.slice(a, e);
+                    if (t !== w && !m.has(t)) m.set(t, guete(w, t));
+                    i = fuge.indexOf(w, e);
+                }
+                for (let a = 0; a < w.length; a++)
+                    for (let e = a + 5; e <= w.length; e++) {
+                        const t = w.slice(a, e);
+                        if (t !== w && !m.has(t) && post.has(t)) m.set(t, guete(w, t));
+                    }
+            }
+        }
+        tc.set(w, m);
+        return m;
+    };
+    // die Seltenheit eines Worts ist die seiner Familie: leib · leibs · leibes zählen als EIN Wort (sonst wiegt die seltene Beugung mehr)
+    const fc = new Map();
+    const familie = (w) => {
+        if (fc.has(w)) return fc.get(w);
+        const s = new Set();
+        for (const [t, q] of treffer(w)) if (q === 1) for (let j = 0, p = post.get(t); j < p.length; j += 2) s.add(p[j]);
+        fc.set(w, s.size);
+        return s.size;
+    };
+    const ORT = [0, 0.4, 0.7, 1.5]; // das Feld wiegt (BM25F, Robertson et al. 2004): der Name sagt, was eine Funktion IST, der Leib nur, was sie berührt
+    let P; // die benannten Parameter des Entwurfs (`werte()` oder PARAMETER der Seite): sie stellen die Stelle, die das Buch selbst hält
+    const werteP = () => {
+        if (P !== undefined) return P;
+        P = null;
+        try {
+            const w = entwurfFn && entwurfFn("werte"), L = entwurfFn && entwurfFn("PARAMETER"); // prettier-ignore
+            if (typeof w === "function") P = w();
+            else if (Array.isArray(L)) P = Object.fromEntries(L.map((e) => [e.name, e.wert]));
+        } catch (e) {
+            P = null;
+        }
+        return P;
+    };
     return gesetze.map((g) => {
         // die Funktionen DES Gesetzes stehen in seinem Kopf (vor dem ersten Doppelpunkt), die im Text sind Helfer (`glatt(10,16,…)`)
         const kopfText = String(g.name || "") + " " + String(g.text).split(/:\s/)[0];
         const namen = [...new Set([...kopfText.matchAll(/[A-Za-z_$][\w$]*/g)].map((m) => m[0]).filter((w) => efn.has(w) || /[a-z][A-Z]/.test(w)))]; // prettier-ignore
-        // das Thema: das erste Hauptwort nach dem Kopf („anatomischer Leib“, „Frischlingsstreifen“) — es wiegt mehr als ein Namensteil
+        const autoren = autorenIn(g.name + " " + g.text);
+        const ohneAutor = (w) => !autoren.has(w);
+        // das Thema: die Hauptwörter des Gesetz-Namens („Freibord“, „Bank-Gitter mit Falte“); trägt der Name nur Bezeichner, das erste
+        // Hauptwort nach dem Kopf („`leibPunkt`: anatomischer Leib“) — es wiegt ganz, ein Namensteil 0,6, ein Wort der Sache 0,5
         const rumpf = String(g.text).includes(": ") ? String(g.text).slice(String(g.text).indexOf(": ") + 2) : String(g.text);
-        const thema = ((rumpf.replace(/`[^`]*`/g, " ").match(/\b[A-ZÄÖÜ][\wäöüß]*(?:-[A-ZÄÖÜ][\wäöüß]*)?/) || [""])[0].split("-").map(wortNorm)).filter((w) => w.length >= 4); // prettier-ignore
-        const namensTeile = namen.flatMap(bezeichnerTeile).filter((w) => w.length >= 4 && !ALLGEMEIN.has(w));
-        const stamm = [...new Set([...thema, ...namensTeile])];
-        const gewicht = (w) => (thema.includes(w) ? 4 : 2);
-        // die Sache des Gesetzes: seine Hauptwörter (Querschnitt, Volumen, Seitenlage …) — je eines im Leib des Kandidaten zählt 1
-        const sache = [...new Set([...rumpf.replace(/`[^`]*`/g, " ").matchAll(/\b[A-ZÄÖÜ][a-zäöüß]{4,}/g)].map((m) => wortNorm(m[0])))].filter((w) => !ALLGEMEIN.has(w) && !/^(kosten|dreieck|woche|seite|stelle)/.test(w)); // prettier-ignore
+        let thema = [...new Set(hauptWoerter(g.name).filter(ohneAutor))];
+        if (!thema.length) thema = hauptWoerter(rumpf).filter(ohneAutor).slice(0, 1);
+        const teile = [...new Set(namen.flatMap(bezeichnerTeile).filter((w) => w.length >= 4 && !thema.includes(w)))];
+        const sache = [...new Set(hauptWoerter(g.text).filter((w) => w.length >= 5 && ohneAutor(w) && !thema.includes(w) && !teile.includes(w)))]; // prettier-ignore
         const verwandt = (w) => VERWANDT.filter((r) => r.some((x) => stammGleich(x, w))).flat().filter((x) => !stammGleich(x, w)); // prettier-ignore
         const quellen = quellenIn(g.text), zahlen = zahlenIn(g.text); // prettier-ignore
         const stellig = new Set(namen.filter((n) => efn.has(n) && !ALLGEMEIN.has(n)).map((n) => efn.get(n).stellen.length));
-        const kopie = [], kand = []; // prettier-ignore
-        for (const b of tafeln)
-            for (const f of b.fn) {
-                const inEinbau = b.spannen.some(([a, e]) => f.pos >= a && f.pos < e);
-                if (inEinbau && efn.has(f.name)) {
-                    if (namen.includes(f.name)) kopie.push(b.datei + ":" + f.zeile + " " + f.name);
-                    continue;
-                }
-                if (/Haelt$|Nerv$/.test(f.name)) continue; // ein Nerv ist ein Zeuge des Gesetzes, nie sein Ort
-                const gruende = [];
-                let punkte = 0;
-                if (namen.includes(f.name) && !ALLGEMEIN.has(f.name)) gruende.push("gleicher Name"), (punkte += 6);
-                const nt = bezeichnerTeile(f.name).filter((w) => w.length >= 3);
-                const imNamen = stamm.filter((w) => nt.some((t) => stammGleich(w, t)));
-                const sinnNamen = stamm.filter((w) => !imNamen.includes(w) && nt.some((t) => verwandt(w).includes(t)));
-                if (imNamen.length && !gruende.length) gruende.push("Wort " + imNamen.slice(0, 2).join("/")), (punkte += Math.max(...imNamen.map(gewicht))); // prettier-ignore
-                else if (sinnNamen.length && !gruende.length) gruende.push("Sinn " + sinnNamen[0] + "→" + nt.find((t) => verwandt(sinnNamen[0]).includes(t))), (punkte += gewicht(sinnNamen[0]) - 1); // prettier-ignore
-                const kopfW = new Set(f.kopf.split(/[^A-Za-zÄÖÜäöüß]+/).map(wortNorm).filter((w) => w.length >= 4));
-                const imKopf = stamm.filter((w) => !imNamen.includes(w) && [...kopfW].some((t) => stammGleich(w, t)));
-                if (imKopf.length) gruende.push("Kopf " + imKopf.slice(0, 2).join("/")), (punkte += Math.min(2, imKopf.length));
-                const leib = f.kopf + "\n" + b.txt.slice(f.pos, Math.min(f.ende, f.pos + 6000));
-                const leibW = new Set(leib.split(/[^A-Za-zÄÖÜäöüß]+/).filter((w) => w.length >= 5).map(wortNorm));
-                const inSache = punkte ? sache.filter((w) => !stamm.includes(w) && [...leibW].some((t) => stammGleich(w, t))) : [];
-                if (inSache.length) gruende.push("Sache " + inSache.slice(0, 3).join("/")), (punkte += Math.min(4, inSache.length));
-                const fq = quellenIn(leib);
-                const gq = quellen.filter((q) => fq.includes(q));
-                if (gq.length) gruende.push("Quelle " + gq.join("/")), (punkte += 3);
-                if (stellig.has(f.stellen.length) && punkte) gruende.push(f.stellen.length + " Stellen"), (punkte += 1);
-                if (punkte && b.heim) punkte += 1; // das gewählte Buch vor seinen Nachbarn
-                if (punkte >= 4) kand.push({ datei: b.datei, zeile: f.zeile, name: f.name, gruende, punkte, f, b });
-            }
-        // bei gleichem Gewicht das größere Gesetz (der Bau eines Tiers vor seinem Helfer)
-        kand.sort((x, y) => y.punkte - x.punkte || y.f.bis - y.f.zeile - (x.f.bis - x.f.zeile));
-        const besten = kand.slice(0, 4);
-        // die Saat-Rechnung: je Kandidat mit gleicher Stelligkeit wie eine reine Funktion des Gesetzes, beide erreichbar
-        for (const k of besten) {
-            const partner = namen.find((n) => efn.has(n) && efn.get(n).rein && efn.get(n).stellen.length === k.f.stellen.length);
-            const a = partner && entwurfFn && entwurfFn(partner), b = partner && buchFn && buchFn(k.datei, k.name); // prettier-ignore
-            if (typeof a !== "function" || typeof b !== "function") continue;
-            let s = saat >>> 0 || 1, max = null; // prettier-ignore
-            const zufall = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
-            try {
-                for (let i = 0; i < 5; i++) {
-                    const args = k.f.stellen.map(() => 0.1 + 0.8 * zufall());
-                    const d = abweichung(a(...args), b(...args));
-                    if (d === null) {
-                        max = null;
-                        break;
+        const kopie = [...new Set(namen.flatMap((n) => (namenDok.get(n) || []).filter((i) => doks[i].kopie).map((i) => doks[i].b.datei + ":" + doks[i].f.zeile + " " + n)))]; // prettier-ignore
+        const tafel = new Map();
+        const eintrag = (i) => tafel.get(i) || tafel.set(i, { i, punkte: 0, thema: new Set(), gleich: false, quelle: [], orte: [[], [], [], []], sinn: [] }).get(i); // prettier-ignore
+        // je Gesetz-Wort zählt EINE Stelle je Funktion, die beste: Güte × Seltenheit × Ort
+        const wiege = (w, faktor, istThema) => {
+            const best = new Map();
+            const lauf = (wort, q0, nurName, sinn) => {
+                for (const [t, q] of treffer(wort)) {
+                    const p = post.get(t), id = idf(q === 1 ? familie(wort) : p.length / 2); // prettier-ignore
+                    for (let j = 0; j < p.length; j += 2) {
+                        if (nurName && p[j + 1] < 3) continue;
+                        const v = q * q0 * id * ORT[p[j + 1]], alt = best.get(p[j]); // prettier-ignore
+                        if (!alt || alt.v < v) best.set(p[j], { v, o: p[j + 1], sinn: sinn && w + "→" + t });
                     }
-                    max = Math.max(max || 0, d);
                 }
-            } catch (e) {
-                max = null;
+            };
+            lauf(w, 1, false, false);
+            if (istThema) for (const r of verwandt(w)) lauf(r, 0.5, true, true); // ein Sinn-Verwandter zählt halb und nur im Namen
+            for (const [i, x] of best) {
+                if (doks[i].skip) continue;
+                const e = eintrag(i);
+                e.punkte += x.v * faktor;
+                if (x.sinn) e.sinn.push(x.sinn);
+                else e.orte[x.o].push(w);
+                if (istThema) e.thema.add(w);
             }
-            if (max !== null) k.abw = max, k.gegen = partner; // prettier-ignore
+        };
+        for (const w of thema) wiege(w, 1, true);
+        for (const w of teile) wiege(w, 0.6, false);
+        for (const w of sache) wiege(w, 0.5, false);
+        for (const q of quellen)
+            for (const i of new Set(qpost.get(q) || [])) {
+                if (doks[i].skip) continue;
+                const e = eintrag(i);
+                e.punkte += 1.5 * idf(new Set(qpost.get(q)).size);
+                e.quelle.push(q);
+            }
+        for (const n of namen)
+            if (!ALLGEMEIN.has(n))
+                for (const i of namenDok.get(n) || []) {
+                    if (doks[i].skip) continue;
+                    const e = eintrag(i);
+                    e.punkte += 2;
+                    e.gleich = true;
+                }
+        const alle = [];
+        for (const e of tafel.values()) {
+            const { b, f } = doks[e.i];
+            const gruende = [];
+            if (e.gleich) gruende.push("gleicher Name");
+            if (e.orte[3].length) gruende.push("Wort " + e.orte[3].slice(0, 2).join("/"));
+            if (e.sinn.length) gruende.push("Sinn " + e.sinn[0]);
+            if (e.orte[2].length) gruende.push("Kopf " + e.orte[2].slice(0, 2).join("/"));
+            if (e.orte[1].length) gruende.push("Sache " + e.orte[1].slice(0, 3).join("/"));
+            if (e.quelle.length) gruende.push("Quelle " + e.quelle.join("/"));
+            if (stellig.has(f.stellen.length)) gruende.push(f.stellen.length + " Stellen"), (e.punkte += 0.1);
+            if (b.heim) e.punkte += 0.1; // das gewählte Buch vor seinen Nachbarn
+            gruende.push("Gewicht " + e.punkte.toFixed(2));
+            alle.push({ datei: b.datei, zeile: f.zeile, name: f.name, gruende, punkte: e.punkte, f, b, traegt: e.thema.size >= Math.min(2, thema.length) || e.gleich || e.quelle.length > 0 });
+        }
+        // bei gleichem Gewicht das größere Gesetz (der Bau eines Tiers vor seinem Helfer)
+        alle.sort((x, y) => y.punkte - x.punkte || y.f.bis - y.f.zeile - (x.f.bis - x.f.zeile));
+        // ein Kandidat trägt das Thema (zwei seiner Wörter, wo es zwei hat: „Licht der Glut“ ist kein Licht allein), den Namen oder die
+        // Quelle des Gesetzes UND wiegt die Schwelle — sonst bleibt er eine Spur
+        const kand = alle.filter((k) => k.traegt && k.punkte >= SCHWELLE);
+        const besten = kand.slice(0, 4);
+        const spur = !besten.length && alle.length ? alle[0] : null;
+        // die Saat-Rechnung: je Kandidat gegen eine reine Funktion des Gesetzes (die gleichnamige zuerst) — gleiche Stelligkeit, oder eine
+        // mehr, wenn der Entwurf seine benannten Parameter als erste Stelle nimmt (hulmeHoehe(p, d) ↔ das Buch hält p selbst: hulmeHoehe(d))
+        for (const k of besten) {
+            const ks = k.f.stellen.length;
+            const paare = namen.filter((n) => efn.has(n) && efn.get(n).rein).sort((x, y) => (y === k.name) - (x === k.name));
+            for (const partner of paare) {
+                const es = efn.get(partner).stellen.length, mitP = es === ks + 1; // prettier-ignore
+                if (es !== ks && !(mitP && werteP())) continue;
+                const a = entwurfFn && entwurfFn(partner), b = buchFn && buchFn(k.datei, k.name); // prettier-ignore
+                if (typeof a !== "function" || typeof b !== "function") continue;
+                let s = saat >>> 0 || 1, max = null; // prettier-ignore
+                const zufall = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+                try {
+                    for (let i = 0; i < 5; i++) {
+                        const args = k.f.stellen.map(() => 0.1 + 0.8 * zufall());
+                        const d = abweichung(a(...(mitP ? [werteP(), ...args] : args)), b(...args));
+                        if (d === null) {
+                            max = null;
+                            break;
+                        }
+                        max = Math.max(max || 0, d);
+                    }
+                } catch (e) {
+                    max = null;
+                }
+                if (max !== null) {
+                    k.abw = max;
+                    k.gegen = partner + (mitP ? "(PARAMETER)" : "");
+                    break;
+                }
+            }
         }
         // der Faden: ruft ein Kandidat ein großes Gesetz desselben Buchs außerhalb des Einbaus (≥ 60 Zeilen, lebenderLeib → bauTier), steht es dabei
         for (const k of besten) {
-            const tafel = tafeln.find((t) => t.datei === k.datei), gross = new Map(tafel.fn.filter((f) => f.bis - f.zeile >= 60 && f.name !== k.name && !tafel.spannen.some(([a, e]) => f.pos >= a && f.pos < e)).map((f) => [f.name, f])); // prettier-ignore
+            const tafelB = tafeln.find((t) => t.datei === k.datei), gross = new Map(tafelB.fn.filter((f) => f.bis - f.zeile >= 60 && f.name !== k.name && !tafelB.spannen.some(([a, e]) => f.pos >= a && f.pos < e)).map((f) => [f.name, f])); // prettier-ignore
             const ruf = [...k.b.txt.slice(k.f.pos, k.f.ende).matchAll(/\b([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]).find((n) => gross.has(n)); // prettier-ignore
             if (ruf) k.gruende.push("ruft " + ruf + " " + k.datei + ":" + gross.get(ruf).zeile);
         }
         const bindet = besten.find((k) => k.abw !== undefined && k.abw <= 1);
         let mehr = [];
         if (!bindet && besten.length) {
-            const t = besten.map((k) => k.b.txt.slice(k.f.pos, k.f.ende) + "\n" + k.f.kopf).join("\n");
+            const t = besten.map((k) => k.b.txt.slice(k.f.pos, k.f.ende) + "\n" + k.f.kopf).join("\n").replace(/\n\s*(?:\/\/+|\*)\s?/g, " "); // ein Zitat bricht über Zeilen
             mehr = [...zahlen.filter((z) => !new RegExp("(?<![\\d.])" + z.replace(".", "\\.") + "(?![\\d])").test(t)).slice(0, 6), ...quellen.filter((q) => !quellenIn(t).includes(q)).map((q) => "Quelle " + q)]; // prettier-ignore
         }
         const urteil = !besten.length ? "NEU" : bindet ? "BINDEN" : "ERWEITERN";
-        return { nr: g.nr, name: g.name, urteil, mehr, kopie, kandidaten: besten.map(({ datei, zeile, name, gruende, abw, gegen }) => ({ datei, zeile, name, gruende, abw, gegen })) }; // prettier-ignore
+        const aus = ({ datei, zeile, name, gruende, punkte, abw, gegen }) => ({ datei, zeile, name, gruende, punkte, abw, gegen });
+        return { nr: g.nr, name: g.name, urteil, mehr, kopie, spur: spur && aus(spur), kandidaten: besten.map(aus) };
     });
 }
 // (rein) EINE Zeile je Gesetz
 function gesetzZeile(e) {
-    const k = e.kandidaten.map((c) => `${c.name} ${c.datei}:${c.zeile} (${c.gruende.join(" · ")}${c.abw !== undefined ? ` · gegen ${c.gegen} ${c.abw} %` : ""})`); // prettier-ignore
+    const zeig = (c) => `${c.name} ${c.datei}:${c.zeile} (${c.gruende.join(" · ")}${c.abw !== undefined ? ` · gegen ${c.gegen} ${c.abw} %` : ""})`; // prettier-ignore
+    const k = e.kandidaten.map(zeig);
     const kopie = e.kopie.length ? ` · eigene Kopie des Einbaus ${e.kopie.join(", ")}` : "";
     const mehr = e.urteil === "ERWEITERN" && e.mehr.length ? ` · der Entwurf trägt mehr: ${e.mehr.join(", ")}` : "";
-    return `GESETZ ${e.nr} ${String(e.name).replace(/`/g, "").slice(0, 40)} · ${e.urteil}${k.length ? " · " + k.join(" · ") : " · kein Kandidat im Buch und seinen Nachbarn"}${mehr}${kopie}`; // prettier-ignore
+    const leer = e.spur ? " · schwache Spur: " + zeig(e.spur) : " · kein Kandidat im Buch und seinen Nachbarn";
+    return `GESETZ ${e.nr} ${String(e.name).replace(/`/g, "").slice(0, 40)} · ${e.urteil}${k.length ? " · " + k.join(" · ") : leer}${mehr}${kopie}`; // prettier-ignore
 }
 // die Bücher eines Entwurfs: das gewählte (entwurf-buch/<g>.json heim.kern) und seine Nachbarn im Manifest (es liest sie, sie lesen es)
 function buecherVon(g, wurzel = WURZEL) {
@@ -289,6 +430,8 @@ function gesetzErkennen(g, { wurzel = WURZEL, rechne = true } = {}) {
 // SELBSTTEST: am kleinsten Buch, das die drei Urteile und die eigene Kopie trägt
 function selbsttest() {
     const f = [];
+    // ein Buch aus drei Funktionen kennt keine Seltenheit: acht Allerwelts-Funktionen geben dem idf seinen Boden
+    const rest = (n) => Array.from({ length: n }, (_, i) => "// Hoehe und Breite\nfunction rest" + i + "(x) { return x; }").join("\n");
     const buch = [
         "// Die Farbe des Fells nach Briedermann 1990",
         "function fellFarbe(P, M) { return P * 0.5; }",
@@ -299,6 +442,7 @@ function selbsttest() {
         "  function fellTon(u, v) { return u; }",
         "  return { fellTon };",
         "})();",
+        rest(8),
     ].join("\n");
     const gesetze = [
         { nr: 1, name: "fellTon", text: "`fellTon`: Frischlingsstreifen im Fell, 4 Streifen auf v 0.13/0.27 (Briedermann 1990)." },
@@ -318,11 +462,30 @@ function selbsttest() {
     const schief = gesetzKandidaten({ gegenstand: "probe", gesetze: [gesetze[1]], entwurf, buecher: [{ datei: "b.js", txt: buch }], entwurfFn: () => lang, buchFn: () => (m) => 1.02 * lang(m) }); // prettier-ignore
     if (schief[0].urteil !== "ERWEITERN") f.push("2 % daneben gerechnet bindet trotzdem · ist " + gesetzZeile(schief[0]));
     // der Faden und der Zeuge: ein Leib, der den großen Tier-Bau ruft, nennt ihn; ein Nerv (…Haelt) ist nie ein Kandidat
-    const bau = ["function bauTier(F) {", ...Array.from({ length: 61 }, () => "  F += 1;"), "  return F;", "}", "// der Leib des toten Tiers", "function totLeib(m) { return bauTier(m); }", "// die Ratsche des Leibs", "function leibHaelt(m) { return m > 0; }"].join("\n"); // prettier-ignore
+    const bau = ["function bauTier(F) {", ...Array.from({ length: 61 }, () => "  F += 1;"), "  return F;", "}", "// der Leib des toten Tiers mit seinem Querschnitt", "function totLeib(m) { return bauTier(m); }", "// die Ratsche des Leibs", "function leibHaelt(m) { return m > 0; }", rest(8)].join("\n"); // prettier-ignore
     const faden = gesetzKandidaten({ gegenstand: "probe", gesetze: [{ nr: 1, name: "derive", text: "`derive`: toter Leib mit Querschnitt." }], entwurf: { funktionen: [{ name: "derive", stellen: ["m"], rein: false }] }, buecher: [{ datei: "t.js", txt: bau, heim: true }] }); // prettier-ignore
     const fz = gesetzZeile(faden[0]);
     if (!/totLeib t\.js:\d+ \([^)]*ruft bauTier t\.js:1/.test(fz)) f.push("ein Kandidat, der den großen Bau ruft, nennt ihn nicht · ist " + fz);
     if (faden[0].kandidaten.some((k) => k.name === "leibHaelt")) f.push("ein Nerv gilt als Ort des Gesetzes · ist " + fz);
+    // die Seltenheit: ein seltenes Wort der Sache (Seillava) schlägt zwei Allerweltswörter (Hoehe, Breite)
+    const selten = ["// mit Hoehe und Breite", "function krusteMass(x) { return x; }", "// mit Seillava", "function krusteForm(x) { return x; }", rest(8)].join("\n"); // prettier-ignore
+    const s = gesetzKandidaten({ gegenstand: "probe", gesetze: [{ nr: 1, name: "**Kruste**", text: "**Kruste** · `kr`: Kruste mit Seillava, Hoehe und Breite." }], entwurf: { funktionen: [] }, buecher: [{ datei: "s.js", txt: selten }] }); // prettier-ignore
+    if (!s[0].kandidaten.length || s[0].kandidaten[0].name !== "krusteForm") f.push("zwei Allerweltswörter schlagen ein seltenes · ist " + gesetzZeile(s[0])); // prettier-ignore
+    // die schwache Spur: ein Gesetz, dessen Thema zwei Wörter trägt, findet im Buch nur das eine, häufige → NEU, nie ERWEITERN
+    const licht = [...Array.from({ length: 8 }, (_, i) => "// das Licht des Himmels\nfunction licht" + i + "(x) { return x; }"), rest(3)].join("\n"); // prettier-ignore
+    const l = gesetzKandidaten({ gegenstand: "probe", gesetze: [{ nr: 7, name: "**Licht der Glut**", text: "**Licht der Glut** · `lq`: fuenf Punktlichter." }], entwurf: { funktionen: [] }, buecher: [{ datei: "l.js", txt: licht }] }); // prettier-ignore
+    const lz = gesetzZeile(l[0]);
+    if (l[0].urteil !== "NEU" || !/schwache Spur: licht\d/.test(lz)) f.push("ein einzelnes Allerweltswort macht ERWEITERN · ist " + lz);
+    // die benannten Parameter: der Entwurf nimmt p als erste Stelle (hulme(p, d)), das Buch hält p selbst (hulme(d)) → BINDEN
+    const hBuch = ["// Lobenhoehe aus der Fliessgrenze (Hulme 1974)", "function hulme(d) { return Math.sqrt((2 * 100 * d) / (2600 * 9.81)); }", rest(8)].join("\n"); // prettier-ignore
+    const hG = [{ nr: 5, name: "**Lobenhöhe**", text: "**Lobenhöhe** · `hulme`: h = Wurzel aus 2·tau·d/(rho·g) (Hulme 1974)." }];
+    const hE = { funktionen: [{ name: "hulme", stellen: ["p", "d"], rein: true }] };
+    const hA = (p, d) => Math.sqrt((2 * p.tau * d) / (p.rho * 9.81)), hB = (d) => Math.sqrt((2 * 100 * d) / (2600 * 9.81)); // prettier-ignore
+    const PARAM = [{ name: "tau", wert: 100 }, { name: "rho", wert: 2600 }];
+    const h = gesetzKandidaten({ gegenstand: "probe", gesetze: hG, entwurf: hE, buecher: [{ datei: "h.js", txt: hBuch }], entwurfFn: (n) => (n === "hulme" ? hA : n === "PARAMETER" ? PARAM : null), buchFn: () => hB }); // prettier-ignore
+    if (h[0].urteil !== "BINDEN" || h[0].kandidaten[0].gegen !== "hulme(PARAMETER)") f.push("ein Paar mit den benannten Parametern des Entwurfs bindet nicht · ist " + gesetzZeile(h[0])); // prettier-ignore
+    const h2 = gesetzKandidaten({ gegenstand: "probe", gesetze: hG, entwurf: hE, buecher: [{ datei: "h.js", txt: hBuch }], entwurfFn: (n) => (n === "hulme" ? hA : null), buchFn: () => hB }); // prettier-ignore
+    if (h2[0].urteil === "BINDEN") f.push("ein Paar ungleicher Stellen bindet ohne benannte Parameter · ist " + gesetzZeile(h2[0]));
     return f;
 }
 module.exports = { gesetzKandidaten, gesetzZeile, gesetzErkennen, buchFunktionen, einbauSpannen, quellenIn, zahlenIn, stammGleich, abweichung, selbsttest }; // prettier-ignore
@@ -331,7 +494,7 @@ if (require.main === module) {
     const a = process.argv.slice(2);
     if (a.includes("--selbsttest")) {
         const f = selbsttest();
-        console.log(f.length ? "SELBSTTEST ROT — " + f.join(" · ") : "SELBSTTEST GRÜN — Kopie, ERWEITERN mit Mehr, BINDEN ≤ 1 %, 2 % daneben bindet nicht, NEU");
+        console.log(f.length ? "SELBSTTEST ROT — " + f.join(" · ") : "SELBSTTEST GRÜN — Kopie, ERWEITERN mit Mehr, das seltene Wort vor dem Allerweltswort, schwache Spur wird NEU, BINDEN ≤ 1 % auch über PARAMETER, 2 % daneben bindet nicht, NEU");
         process.exitCode = f.length ? 1 : 0;
     } else {
         const r = gesetzErkennen(a[0] || "zerfall", { rechne: !a.includes("--ohne-rechnen") });
