@@ -9582,6 +9582,58 @@
           GATTUNG_LEIB.set(name, G);
           return G;
         }
+        // DER RUMPF DES FRISCHLINGS (Smith & Ramirez 2021, Front. Anim. Sci. 2:694299, CC BY: bis 20 kg ist die Tiefe des Ferkels gleich
+        // seiner Breite, 2 kg: Breite 7,3 cm bei Länge 35,4 cm): der Querschnitt ist ein KREIS, der Rumpf eine Walze von der Keule bis
+        // zur Schulter, das Alttier dagegen ein hohes, schmales Brett mit fallender Kruppe (lebend Keiler-Gestalt: Tiefe : Breite an der
+        // Keule 0,69). Je Station blendet jeder Strahl zum Kreis um die Mitte, sein Radius die Walze der Brust (größter Kreis gleicher
+        // Fläche im Rumpf), am Steiß als Halbkugel geschlossen; Hals und Kopf bleiben die des lebenden Tiers. Gleiche Masse → v0 wächst,
+        // L fällt: das Junge ist kürzer und runder. `rund` 1 das Ferkel, 0 das Alttier (Gedächtnis je Gattung und Stufe 0,01).
+        const JUNG_LEIB = new Map();
+        function jungLeib(G, rund) {
+          const j = Math.round(klemm(rund, 0, 1) * 100) / 100;
+          if (!(j > 0)) return { profil: G.profil, v0: G.v0 };
+          const key = G.name + '|' + j;
+          if (JUNG_LEIB.has(key)) return JUNG_LEIB.get(key);
+          const A = G.profil, NS = A.u.length - 1;
+          // die Fülle des Jungtiers (Tucker u. a. 2022, Animals 12:658, CC BY: Bauch-Umfang 25,45 ± 2,81 cm bei Scheitel-Steiß 24,83
+          // ± 2,98 cm nach 24 h — Umfang : Länge 1,02): der Radius der Walze ist Länge · 1,02 / 2π, nie kleiner als der des Alttiers
+          let rB = (Math.abs(A.x[NS] - A.x[0]) * 1.02) / (2 * Math.PI);
+          for (let i = 0; i <= NS; i++) if (A.u[i] >= 0.175 && A.u[i] <= 0.65) rB = Math.max(rB, Math.sqrt(A.flaeche[i] / Math.PI));
+          const P = { ...A, strahl: [], flaeche: [], breit: [] };
+          for (let i = 0; i <= NS; i++) {
+            const u = A.u[i], x = A.x[i], w = j * (1 - glatt(0.62, 0.74, u));
+            const kappe = x < rB ? Math.sqrt(Math.max(0, 1 - ((rB - x) / rB) ** 2)) : 1;
+            const rT = Math.max(Math.sqrt(A.flaeche[i] / Math.PI), rB * kappe);
+            const R = A.strahl[i].map((r) => mischen(r, rT, w));
+            P.strahl.push(R);
+            P.flaeche.push(R.reduce((a, v) => a + 0.5 * v * v * (2 * Math.PI / QK), 0));
+            P.breit.push(Math.max(...R.map((v, k) => Math.abs(v * Math.sin((2 * Math.PI * k) / QK)))));
+          }
+          let v0 = 0; const NU = 400;
+          for (let i = 0; i < NU; i++) {
+            const u = (i + 0.5) / NU, dx = (lage(P, Math.min(1, u + 0.5 / NU)) - lage(P, Math.max(0, u - 0.5 / NU))) * NU;
+            v0 += kurve(P.u, P.flaeche, u) * 0.94 * dx / NU;
+          }
+          const J = { profil: P, v0 };
+          JUNG_LEIB.set(key, J);
+          return J;
+        }
+        // DER NERV DER WALZE: am Leib, den das Bild baut (quer), steht der Querschnitt des Ferkels an Keule und Bauch rund — Tiefe : Breite
+        // 0,85 … 1,15 (Smith & Ramirez 2021: gleich bis 20 kg); ein Grund bei Bruch, sonst null
+        function walzeHaelt(d) {
+          if (!(d.rund > 0.5)) return null;
+          for (const u of [0.5, 0.2]) {
+            const q = quer(u, d), r = (q.top + q.bot) / (2 * q.wid);
+            if (!(r >= 0.85 && r <= 1.15)) return 'Rumpf des Frischlings bei u ' + u + ' Tiefe : Breite ' + r.toFixed(2) + ' außerhalb 0,85 … 1,15 — das Brett des Alttiers';
+          }
+          // der Lauf: die Röhre am Huf ≤ 0,2 des Rumpf-Radius (Foto bild.jpg ≈ 0,15; der Stempel des Alttiers 0,28)
+          const wid = quer(0.4, d).wid;
+          for (const b of d.beine || []) {
+            const rr = b.rad[b.rad.length - 1] / wid;
+            if (!(rr <= 0.2)) return 'Lauf ' + b.name + ': Röhre : Rumpf ' + rr.toFixed(2) + ' > 0,2 — der Stempel des Alttiers';
+          }
+          return null;
+        }
         // DER NERV DES LEIBS (leben.oeko.zerfall#2): der Leichnam an Tag 0 deckt den lebenden Rumpf seiner Art (bauTier masse.rumpf) im
         // Umriss der Seite zu ≥ 80 % (Schnitt durch Vereinigung je Station) und trägt den Kopf an seinem Ort — ein Grund bei Bruch, sonst null
         function leibHaelt(G) {
@@ -9628,7 +9680,9 @@
           // Volumen-Eichung auf m/ρ (ρ = 1050 kg/m³), Leib ohne Läufe ≈ 88 %: die Gestalt der Art trägt v0 je L³ (gattungLeib), so ist
           // L = (V/v0)^⅓ — geometrische Ähnlichkeit L ∝ m^⅓ an der Gestalt des lebenden Tiers, k bleibt die Probe der Eichung
           const Vsoll = 0.88 * p.masse / 1050;
-          const L = Math.cbrt(Vsoll / G.v0), V0 = G.v0 * L * L * L;
+          // das Ferkel ist eine Walze (jungLeib), sie weicht mit dem Jugendkleid (Woche 10 … 18) dem Brett des Alttiers
+          const rund = G.streifen * (1 - glatt(10, 18, p.alterWochen)), J = jungLeib(G, rund);
+          const L = Math.cbrt(Vsoll / J.v0), V0 = J.v0 * L * L * L;
           const k = Math.sqrt(Vsoll / V0);
           // Fliegen: Flugaktivität aus Temperatur und Tageslicht, Anlockung frisch bis aktiv
           const licht = (tz) => { const z = ((tz % 24) + 24) % 24; return glatt(5, 7, z) * (1 - glatt(20.5, 22, z)); };
@@ -9651,7 +9705,7 @@
           const korn = p.kornBoden / 1000;
           const halbschatten = p.kronenHoehe * Math.tan(0.533 * Math.PI / 180); // Sonnenscheibe 0.533°
           const d = { p, T, h, ADD, TBS, stufe, stufeName: STUFEN[stufe], trocken, blaeh, schwund, fellVerlust, gruen, marmor, dunkel, insel, knochenKopf, knochenRumpf,
-            kernTemp, L, k, V0, Vsoll, akt, fliegenZahl, gelege, madenLaenge, haarLang, streifen, korn, halbschatten, saat: p.saat | 0, profil: G.profil, gattung: G.name };
+            kernTemp, L, k, V0, Vsoll, akt, fliegenZahl, gelege, madenLaenge, haarLang, streifen, korn, halbschatten, saat: p.saat | 0, profil: J.profil, rund, gattung: G.name };
           d.beine = G.beine.map((b) => beinKette(b, d, G.beine));
           return d;
         }
@@ -9764,12 +9818,23 @@
           const n = b.weg.length;
           // die Blähung spreizt die Läufe: der Druck im Rumpf hebt das obere Paar starr vom unteren (Probst 2020) — vorher lag es ihm auf
           const spreiz = klemm(d.blaeh / 0.42, 0, 1), zuPaar = mischen(0.45, 0.15, spreiz);
+          // DER LAUF DES FRISCHLINGS (rund): schlank und gestreckt — dieselben Glied-Längen des lebenden Laufs (bauTier), die Kette zu 85 %
+          // auf die Gerade von der Wurzel zum Huf gelegt, die Röhre zum Huf auf die Hälfte verjüngt (Foto bild.jpg: Röhre : Rumpf ≈ 0,15, der
+          // Stempel des Alttiers 0,28) — vorher ein geknickter, dicker Lauf mit Pranke
+          const gerade = (B) => {
+            const W = B.weg, s = [0];
+            for (let i = 1; i < W.length; i++) s.push(s[i - 1] + Math.hypot(W[i][0] - W[i - 1][0], W[i][1] - W[i - 1][1]));
+            const E = W[W.length - 1], dl = Math.hypot(E[0] - W[0][0], E[1] - W[0][1]) || 1, g = 0.85 * d.rund;
+            return W.map((p, i) => [mischen(p[0], W[0][0] + ((E[0] - W[0][0]) / dl) * s[i], g), mischen(p[1], W[0][1] + ((E[1] - W[0][1]) / dl) * s[i], g)]);
+          };
+          const duenn = (t) => 1 - 0.5 * d.rund * glatt(0.15, 0.6, t);
+          const wegB = gerade(b), wegP = paar ? gerade(paar) : null;
           for (let i = 0; i < n; i++) {
             // der Lauf schwindet mit dem Leib (Payne 1965: Haut und Knochen), die Keule tiefer als Röhrbein und Fessel
-            const t = i / (n - 1), r = b.r[i] * rs * (1 - d.schwund * (1 - mischen(0.35, 0.75, t)));
+            const t = i / (n - 1), r = b.r[i] * rs * duenn(t) * (1 - d.schwund * (1 - mischen(0.35, 0.75, t)));
             // das obere Bein fällt versetzt auf sein Paar (zuPaar 0,45: die vier Läufe stehen im Bild nebeneinander, nicht deckungsgleich)
-            const w = paar ? [mischen(b.weg[i][0], paar.weg[i][0], zuPaar) + 0.03 * t, mischen(b.weg[i][1], paar.weg[i][1], zuPaar)] : b.weg[i];
-            const yRest = paar ? 1.8 * paar.r[i] * rs + 0.9 * r : r * 0.9; // das obere Bein liegt dem unteren auf, das untere dem Boden
+            const w = paar ? [mischen(wegB[i][0], wegP[i][0], zuPaar) + 0.03 * t, mischen(wegB[i][1], wegP[i][1], zuPaar)] : wegB[i];
+            const yRest = paar ? 1.8 * paar.r[i] * rs * duenn(t) + 0.9 * r : r * 0.9; // das obere Bein liegt dem unteren auf, das untere dem Boden
             const yLieg = mischen(yStart, yRest, glatt(0, 0.55, t)), yGas = yStart + 0.12 * d.L * t;
             pkt.push([X0 + w[0] * d.L, paar ? mischen(yLieg, yGas, spreiz) : yLieg, -(D0 + w[1] * d.L)]);
             rad.push(r);
@@ -9783,25 +9848,46 @@
         }
         // das Kleid am Strahl: das Fell des Lebenden (fa), im Jugendkleid (streifen) das Melanin des Tons statt eines Faktors darauf
         function kleid(fa, tn, streifen) { const mel = melanin(tn); return [0, 1, 2].map((k) => mischen(fa[k], mel[k], streifen)); }
-        // DER NERV DES KLEIDS (Briedermann 1990: gelblich-weiße Streifen auf Dunkelbraun): hell : dunkel der Leuchtdichte zwischen
-        // Streifen-Mitte (Ton 0,78) und Zwischenraum (0,1) ≥ 6 — Melanin-Albedo 0,02 ↔ 0,5 trägt ≈ 12,8, ein Faktor auf dem Alttier-Fell
-        // höchstens (0,45 + 1,1 · 0,78) / 0,56 ≈ 2,3; ein Grund bei Bruch, sonst null (f: die Kleid-Funktion, die Mutante tauscht sie)
-        function kleidHaelt(streifen, f) {
-          if (!(streifen > 0.5)) return null;
-          const fa = [0.27, 0.2, 0.15], lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], k = f || kleid;
-          const r = lum(k(fa, 0.78, 1)) / lum(k(fa, 0.1, 1)); // das volle Kleid; das Verblassen ab Woche 10 ist die Mischung, nicht der Bruch
-          return r >= 6 ? null : 'Jugendkleid hell : dunkel ' + r.toFixed(1) + ' < 6 — die Streifen nur Schatten auf dem Fell des Alttiers';
+        // Punkte je Leib-Ring: die Nähe setzt das Netz; das Jugendkleid (Periode 0,14 in v, v 0 … 1 = ein halber Umfang) braucht
+        // ≥ 4 Punkte je Periode bei Nähe 85, der Bühne (Shannon 1949: ≥ 2 je Periode, sonst Alias) — mit 29 Punkten fielen die Bänder
+        // zu Linien; der Boden wächst mit √Nähe, damit die Dreiecke weiter den Pixeln folgen (Nähe 1000 : 250 > 6×) und dem Fell im
+        // Band genug bleibt; die Haare tragen das Kleid ohnehin als Funktion (baueHaare)
+        function ringe(d, q) { return Math.max(Math.round(150 * q) + 16, d.streifen > 0.5 ? Math.ceil(((2 * 4) / 0.14) * Math.sqrt(q / 0.085)) : 0); }
+        // DER NERV DES KLEIDS (Briedermann 1990: gelblich-weiße Streifen auf Dunkelbraun) liest das NETZ, nicht die Formel: die Farbe, die
+        // der Leib an seinen Punkten des Rings u 0,4 setzt (fellTon → fellAm → kleid in baueLeib), zwischen den Punkten linear wie das
+        // Dreieck sie malt, vom Rückgrat bis zur Bauchkante (v 0 … 0,6). Zwei Forderungen: hell : dunkel (90. : 10. Perzentil) ≥ 6 — ein
+        // Faktor auf dem Alttier-Fell trägt ≈ 2 — und das Netz folgt dem Gesetz: mittlere Abweichung (RMS) ≤ 0,25 des Hubs bei der
+        // Nähe der Bühne (86 Punkte 0,14, 40 Punkte 0,28, 29 Punkte 0,39).
+        // Ein Grund bei Bruch, sonst null (f: die Kleid-Funktion, nB: Punkte je Ring — die Mutanten tauschen sie).
+        function kleidHaelt(d, f, nB) {
+          if (!(d.streifen > 0.5)) return null;
+          const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], k = f || kleid, u = 0.4, fa = [0, 0, 0], n = nB || ringe(d, 0.085);
+          const am = (v) => lum(k(fellAm(d.profil, u, v * Math.PI, fa), fellTon(u, v, 0, d, 0), d.streifen));
+          const netzV = [];
+          for (let j = 0; j <= n / 2 + 1; j++) netzV.push([(2 * j) / n, am((2 * j) / n)]);
+          const bild = [], soll = [];
+          for (let i = 0; i <= 240; i++) {
+            const v = (0.6 * i) / 240, j = Math.floor((v * n) / 2), a = netzV[j], b = netzV[j + 1], t = (v - a[0]) / (b[0] - a[0]);
+            bild.push(a[1] + (b[1] - a[1]) * t); soll.push(am(v));
+          }
+          const s = [...bild].sort((x, y) => x - y), hi = s[Math.round(0.9 * 240)], lo = s[Math.round(0.1 * 240)];
+          const r = hi / Math.max(lo, 1e-6), hub = Math.max(...soll) - Math.min(...soll) || 1;
+          const ab = Math.sqrt(bild.reduce((a, x, i) => a + (x - soll[i]) ** 2, 0) / bild.length) / hub;
+          if (r < 6) return 'Jugendkleid am Netz hell : dunkel auf der Flanke ' + r.toFixed(1) + ' < 6 — die Streifen nur Schatten auf dem Fell des Alttiers';
+          return ab <= 0.25 ? null : 'Jugendkleid am Netz: ' + n + ' Punkte je Ring weichen ' + ab.toFixed(2) + ' des Hubs vom Gesetz — die Bänder fallen ins Alias';
         }
         // Fellmuster: Eumelanin-Streifen längs des Rumpfes (Frischling), Bauch hell, Kopf meliert. ton 0 dunkel … 1 hell
         function fellTon(u, v, region, d, w) {
           if (region === 2) return klemm(0.3 + 0.12 * w, 0, 1);         // Läufe dunkel graubraun (Frischling: Beine ohne Streifen)
           if (region === 3) return 0.62;                                 // Ohr
-          const rumpf = glatt(0.03, 0.12, u) * (1 - glatt(0.64, 0.75, u));
+          const rumpf = glatt(0.03, 0.12, u) * (1 - glatt(0.7, 0.8, u));
           const vv = v + 0.03 * w + 0.018 * Math.sin(u * 11);
-          // helle Längsstreifen (Phäomelanin) zwischen dunklen (Eumelanin): Rückenstrich dunkel, drei helle je Seite, Flanke meliert
-          let st = 0;
-          for (const [c, b] of [[0.13, 0.04], [0.27, 0.04], [0.42, 0.045], [0.56, 0.035]]) st = Math.max(st, 1 - glatt(b * 0.55, b, Math.abs(vv - c)));
-          const bauch = glatt(0.62, 0.78, v);
+          // DAS JUGENDKLEID ÜBER DIE GANZE FLANKE (Feral Hogs Extension „Coat Coloration“: ein dunkler Rückenstrich und je Seite 3–4
+          // dunkle Längsbänder im Wechsel mit gelblichen; Animals 2024 14:2109: über Rücken und beide Flanken): Periode 0,14 im Umfang
+          // vom Rückgrat (v 0) bis zur Bauchkante (v 0,84), hell und dunkel je die halbe Periode — vorher drei dünne Linien am Rücken;
+          // die Bänder laufen bis zur unteren Flanke (im Foto ≈ drei Viertel der sichtbaren Flanke), erst der Bauch bleibt hell
+          const st = glatt(0.3, 0.7, 0.5 - 0.5 * Math.cos((2 * Math.PI * vv) / 0.14)) * (1 - glatt(0.76, 0.84, vv));
+          const bauch = glatt(0.82, 0.95, v);
           let t = 0.1 + 0.68 * st * rumpf * d.streifen + 0.55 * bauch + 0.06 * w;
           t = mischen(t, 0.33 + 0.12 * w + 0.22 * glatt(0.55, 0.8, v), glatt(0.68, 0.78, u));
           return klemm(mischen(t, 0.3 + 0.08 * w, 1 - d.streifen), 0, 1);
@@ -9883,7 +9969,7 @@
         // ---------- Schicht: Leib (Gerüst → Haut): Rumpf, Kopf, Rüsselscheibe, Beine, Klauen, Schwanz, Ohr ----------
         function baueLeib(d, q) {
           const m = netz(), o = {};
-          const nA = Math.round(260 * q) + 20, nB = Math.round(150 * q) + 16, sL = d.L / 0.35;
+          const nA = Math.round(260 * q) + 20, nB = ringe(d, q), sL = d.L / 0.35;
           const hautLang = (u, stoff) => (stoff ? 0 : d.haarLang * (u > 0.72 ? mischen(1, 0.45, glatt(0.72, 0.9, u)) * (u > 0.95 ? 0.4 : 1) : 1));
           gitter(m, nA, nB, true, (u, b) => {
             const phi = b * Math.PI * 2, uu = Math.max(u, 0.004);
@@ -9946,10 +10032,12 @@
             const T = norm([e[0] - e0[0], e[1] - e0[1], e[2] - e0[2]]);
             const Bv = norm(kreuz(T, [0, 1, 0])), U = norm(kreuz(Bv, T)), r = b.rad[b.rad.length - 1];
             for (const sgn of [1, -1]) {
-              const c = [e[0] + T[0] * r * 1.3 + U[0] * sgn * r * 0.48, e[1] + T[1] * r * 1.3 + U[1] * sgn * r * 0.48, e[2] + T[2] * r * 1.3 + U[2] * sgn * r * 0.48];
-              ellipsoid(m, c, mal(T, r * 1.55), mal(U, r * 0.5), mal(Bv, r * 0.78), 8, 12, 0.5, 1);
-              const c2 = [e[0] - T[0] * r * 1.2 + U[0] * sgn * r * 0.9 - Bv[0] * r * 0.7, e[1] - T[1] * r * 1.2 + U[1] * sgn * r * 0.9 - Bv[1] * r * 0.7, e[2] - T[2] * r * 1.2 + U[2] * sgn * r * 0.9 - Bv[2] * r * 0.7];
-              ellipsoid(m, c2, mal(T, r * 0.55), mal(U, r * 0.3), mal(Bv, r * 0.35), 5, 8, 0.5, 1);
+              // die Klaue ist eine schmale Spitze in der Flucht der Röhre (Frischling: Klauen ≈ 1,2 × die Röhre lang, halb so breit), die
+              // Afterklaue ein Höcker hinten über ihr — vorher vier breite Linsen quer zum Lauf, im Bild ein Stapel grauer Scheiben
+              const c = [e[0] + T[0] * r * 0.9 + U[0] * sgn * r * 0.3, e[1] + T[1] * r * 0.9 + U[1] * sgn * r * 0.3, e[2] + T[2] * r * 0.9 + U[2] * sgn * r * 0.3];
+              ellipsoid(m, c, mal(T, r * 1.2), mal(U, r * 0.34), mal(Bv, r * 0.52), 8, 12, 0.22, 1);
+              const c2 = [e[0] - T[0] * r * 1.4 + U[0] * sgn * r * 0.45 - Bv[0] * r * 0.75, e[1] - T[1] * r * 1.4 + U[1] * sgn * r * 0.45 - Bv[1] * r * 0.75, e[2] - T[2] * r * 1.4 + U[2] * sgn * r * 0.45 - Bv[2] * r * 0.75];
+              ellipsoid(m, c2, mal(T, r * 0.32), mal(U, r * 0.16), mal(Bv, r * 0.2), 5, 8, 0.22, 1);
             }
           }
           // Schwanz: dünn, liegt am Boden, leicht geringelt
@@ -10010,13 +10098,13 @@
             const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
             V += (P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c])) / 6;
           }
-          f.volumen = V; f.leibEnde = leibEnde;
+          f.volumen = V; f.leibEnde = leibEnde; f.rumpfEcken = ringEnde + nB;
           return f;
         }
 
         // ---------- Schicht: Fell (Haare als Instanzen, entlang des Haarstrichs) ----------
         function baueHaare(d, leib, q, R, deckel = Infinity) {
-          const P = leib.position, N = leib.normal, I = leib.index, FL = leib.fl, LA = leib.lang, FA = leib.farbe;
+          const P = leib.position, N = leib.normal, I = leib.index, FL = leib.fl, LA = leib.lang, FA = leib.farbe, UV = leib.uv, RE = leib.rumpfEcken || 0;
           const nt = I.length / 3, cum = new Float64Array(nt); let A = 0;
           for (let t = 0; t < nt; t++) {
             const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2];
@@ -10058,9 +10146,16 @@
             const X = norm(kreuz(dir, Nn)), Zn = norm(kreuz(X, dir));
             const l = lang * (0.7 + R() * 0.55), wbr = breite * (0.75 + R() * 0.5), krumm = 0.25 + R() * 0.35;
             matrix(M, n * 16, mal(X, wbr), mal(dir, l), mal(Zn, l * krumm), [Pp[0] - Nn[0] * 0.0003, Pp[1] - Nn[1] * 0.0003, Pp[2] - Nn[2] * 0.0003]);
-            // das Haar in der Farbe seiner Haut (fellAm), je Schaft ±12 % Helligkeit
+            // das Haar in der Farbe seines Orts, je Schaft ±12 % Helligkeit: auf dem Rumpf das Kleid als FUNKTION an der Wurzel (u, v wie
+            // baueLeib: fellTon → fellAm → kleid), nicht die Farbe des Netzes dazwischen — die Bänder des Frischlings tragen die Haare
+            // bei jeder Nähe; Kopf, Läufe, Ohr und Scheibe nehmen die Farbe ihrer Haut
             const hh = 1 + (R() - 0.5) * 0.24;
-            for (let j = 0; j < 3; j++) farbe[n * 3 + j] = ip(FA, j) * hh;
+            if (a < RE && b < RE && c < RE) {
+              const uu = UV[a * 2] * s0 + UV[b * 2] * s1 + UV[c * 2] * s2, vv = UV[a * 2 + 1] * s0 + UV[b * 2 + 1] * s1 + UV[c * 2 + 1] * s2;
+              const w = fbm3(uu * 14, vv * 6, 0.5, d.saat + 3, 3), hb = (1 + 0.14 * w) * hh;
+              const kl = kleid(fellAm(d.profil, uu, vv * Math.PI, _F), fellTon(uu, vv, uu > 0.72 ? 1 : 0, d, w), d.streifen);
+              for (let j = 0; j < 3; j++) farbe[n * 3 + j] = kl[j] * hb;
+            } else for (let j = 0; j < 3; j++) farbe[n * 3 + j] = ip(FA, j) * hh;
             deck += wbr * l * 0.6; n++;
           }
           return { matrizen: M.slice(0, n * 16), farbe: farbe.slice(0, n * 3), n, nEcht, breite, flaeche: A, deckung: deck / Math.max(A, 1e-9), dreiecke: n * 8 };
@@ -10470,11 +10565,19 @@
           pruef('Leibvolumen = 0.88·m/ρ (ρ 1050 kg/m³, Rumpf ohne Beine)', `${(Vs * 1e3).toFixed(2)} l ±12 %`, `${(V * 1e3).toFixed(2)} l`, d.blaeh > 0.02 || Math.abs(V / Vs - 1) < 0.12);
           const leibGrund = leibHaelt(gattungLeib(p.gattung));
           pruef('Leib der Gattung = lebendes Tier (Umriss-IoU, liegend)', '≥ 0,8', leibGrund || 'hält', !leibGrund);
-          const kleidGrund = kleidHaelt(d.streifen);
-          pruef('Jugendkleid: Melanin-Streifen hell : dunkel (Briedermann 1990)', '≥ 6', kleidGrund || 'hält', !kleidGrund);
+          const kleidGrund = kleidHaelt(d);
+          pruef('Jugendkleid: Melanin-Streifen hell : dunkel auf der Flanke (Briedermann 1990)', '≥ 6', kleidGrund || 'hält', !kleidGrund);
           // Mutante „Streifen als Faktor“ (der Bruch vor diesem Kopf): die Streifen als Faktor auf dem Fell des Alttiers — der Nerv MUSS feuern
-          const kleidMutante = kleidHaelt(1, (fa, tn) => fa.map((c) => c * (0.45 + 1.1 * tn)));
+          const kleidMutante = kleidHaelt({ ...d, streifen: 1 }, (fa, tn) => fa.map((c) => c * (0.45 + 1.1 * tn)));
           pruef('Nerv des Kleids feuert an der Mutante „Streifen als Faktor“', 'Grund', kleidMutante || 'still', !!kleidMutante);
+          // Mutante „Ring des Alttiers“: 29 Punkte je Ring (Nähe 85 ohne Kleid-Boden) — das Netz verliert die Bänder, der Nerv MUSS feuern
+          const ringMutante = kleidHaelt(d, null, Math.round(150 * 0.085) + 16);
+          pruef('Nerv des Kleids feuert an der Mutante „Ring des Alttiers“', 'Grund', ringMutante || 'still', !!ringMutante);
+          const walzeGrund = walzeHaelt(d);
+          pruef('Frischling: Rumpf eine Walze, Tiefe : Breite (Smith & Ramirez 2021)', '0,85 … 1,15', walzeGrund || 'hält', !walzeGrund);
+          // Mutante „Brett des Alttiers“: der Frischling auf dem Querschnitt des Keilers (vor diesem Kopf) — der Nerv MUSS feuern
+          const walzeMutante = walzeHaelt({ ...d, profil: gattungLeib(p.gattung).profil });
+          pruef('Nerv der Walze feuert an der Mutante „Brett des Alttiers“', 'Grund', walzeMutante || 'still', !!walzeMutante);
           const L100 = derive({ ...p, gattung: 'wildschwein', masse: 100 }).L;
           pruef('Allometrie: Kopf-Rumpf-Länge Keiler 100 kg', '0.9–1.8 m (Briedermann 1990)', `${L100.toFixed(2)} m`, L100 >= 0.9 && L100 <= 1.8);
           pruef('Henssge: Kern hat Umgebungstemperatur erreicht', `|T_kern − T| < 0.5 °C nach ${p.stunden} h`, `${(d.kernTemp - p.temperatur).toFixed(2)} °C`, p.stunden < 20 || Math.abs(d.kernTemp - p.temperatur) < 0.5);
