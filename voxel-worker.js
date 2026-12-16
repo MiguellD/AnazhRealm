@@ -218,10 +218,9 @@ function nachricht(e) {
         } else if (msg.type === "hydro-geht") {
             // DIE KACHELN FOLGEN DEM BLICK (w28-speicher-ring): was der Haupt-Faden aus seinem Register der Zell-Gedächtnisse
             // fallen ließ (`_hydroGeht`), lässt jeder Faden an derselben Stelle seiner Reihe — das Band folgt den bleibenden
-            for (const key of msg.keys || []) {
-                if (state.hydroTiles) state.hydroTiles.delete(key);
-                hydroDa.delete(key);
-            }
+            // (eine schon gekommene Ankunft in `hydroDa` bleibt: sie antwortet der Bestellung DAHINTER — sie hier zu löschen hielt
+            // die Reihe des Neben-Fadens ewig in `hydroErwarten`, Meister 16.12. 07:44)
+            for (const key of msg.keys || []) if (state.hydroTiles) state.hydroTiles.delete(key);
             hydroBandNeu();
         } else if (msg.type === "kern-neu") {
             // DER HEISSE TAUSCH IM FADEN (heiss-tausch-1, der Wirt `_gesetzFaedenTausch`): das Buch `ns` steht im neuen Text —
@@ -3139,8 +3138,15 @@ function hydroAntwort(h, daten) {
 // Neben-Faden hält seine Reihe an der Bestellung, bis sie da ist (`hydroErwarten`), eine früher gekommene liegt schon (`hydroDa`).
 let hydroPort = null; // der Neben-Faden: der Port vom Voxel-Faden (der Voxel-Faden selbst trägt keinen)
 const hydroNeben = []; // der Voxel-Faden: die Ports seiner Neben-Fäden
-const hydroDa = new Set(); // die Schlüssel, deren Region vor ihrer Bestellung kam
+// JE ANKUNFT GENAU EINE BESTELLUNG (platz1 16.12., Meister 07:44: Reise weg und heim, die Ankunft stand 140 s am Horizont): nach
+// `fertig` antwortet jede Ankunft eines Schlüssels der nächsten `hydro`-Nachricht desselben Schlüssels in der Reihe (der EINE
+// Sender ordnet beide Fäden gleich) — sie liegt hier in Folge und wird erst AN IHRER Stelle der Reihe gesetzt; ein `hydro-geht`
+// davor lässt sie liegen (sie gehört der Bestellung dahinter), zwei frühe Ankünfte zählen zwei
+const hydroDa = new Map(); // Schlüssel → die Ankünfte vor ihrer Bestellung, in Folge
 let hydroWartet = null;
+function hydroAnkunftSetzen(key, a) {
+    if (!a.fehler) hydroSetzen(key, a.region);
+}
 function hydroVom(port) {
     hydroPort = port;
     reiheHalten("die Regionen der Geburt (hydroVom)");
@@ -3151,16 +3157,24 @@ function hydroVom(port) {
     };
     port.onmessage = (e) => {
         if (e.data.fertig) return void ((fertig = true), los());
-        if (!e.data.fehler) hydroSetzen(e.data.key, e.data.region);
-        if (!fertig) return;
+        if (!fertig) return void hydroAnkunftSetzen(e.data.key, e.data);
         if (hydroWartet === e.data.key) {
             hydroWartet = null;
+            hydroAnkunftSetzen(e.data.key, e.data);
             los();
-        } else hydroDa.add(e.data.key);
+        } else {
+            const da = hydroDa.get(e.data.key);
+            if (da) da.push(e.data);
+            else hydroDa.set(e.data.key, [e.data]);
+        }
     };
 }
 function hydroErwarten(key) {
-    if (hydroDa.delete(key)) return;
+    const da = hydroDa.get(key);
+    if (da) {
+        if (da.length <= 1) hydroDa.delete(key);
+        return void hydroAnkunftSetzen(key, da.shift());
+    }
     hydroWartet = key;
     reiheHalten(`die Region ${key} vom Voxel-Faden (hydroErwarten)`);
 }

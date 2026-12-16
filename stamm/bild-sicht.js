@@ -2880,6 +2880,7 @@ class AnazhRealm_bild_sicht {
             }
         }
         fp.flug = true;
+        fp.flugAb = performance.now();
         const gen = ++fp.gen;
         const ankerX = fr.anchorX;
         const ankerZ = fr.anchorZ;
@@ -3429,6 +3430,16 @@ class AnazhRealm_bild_sicht {
         }
         if (!fp) fp = this._feldPassEnsure(fr);
         if (!fp) return;
+        // DER NERV DES FELD-AUFTRAGS: der Horizont der Ankunft wartet auf genau diese Antwort (`panoLaeufe`) — bleibt sie aus,
+        // nennt er den Faden und seine Reihe, statt 140 s still zu stehen (Meister 16.12. 07:44: reise heim, Stillstand, Neu-Laden)
+        const haengt =
+            fp.flug && fp.gemeldet !== fp.gen ? AnazhRealm.feldAuftragHaengt(performance.now() - fp.flugAb) : "";
+        if (haengt) {
+            fp.gemeldet = fp.gen;
+            const f = this._nebenFaeden && this._nebenFaeden.get("feld");
+            const reihe = f ? `der Feld-Faden hält ${f.pending.size} Aufträge, quittierte vor ${f.quittiert == null ? "nie" : Math.round(performance.now() - f.quittiert) + " ms"}` : "kein Feld-Faden"; // prettier-ignore
+            this._bruchMelden(`FELD-AUFTRAG OHNE ANTWORT (bild-sicht feldAuftragHaengt, platz1): ${haengt} · ${reihe} — Täter: die Reihe des Feld-Fadens (voxel-worker hydroErwarten)`); // prettier-ignore
+        }
         // Neu malen bei Anker-Wechsel ODER wenn die Saison seit dem letzten Bild um mehr als `saisonDrift` (je Kanal)
         // gewandert ist — das Feld trägt die Saison als Farbe (der Ring liest `uSeasonMul` im Stoff).
         if (fp.anchorX !== fr.anchorX || fp.anchorZ !== fr.anchorZ || this._feldSaisonDrift(fp))
@@ -4005,6 +4016,16 @@ AnazhRealm.kameraWeiteRiss = (far, gesetzt) =>
     Number.isFinite(gesetzt) && far < gesetzt - 1
         ? `far ${Math.round(gesetzt)} m → ${Math.round(far)} m (Schwelle: die fernste Ecke des Rings, kameraWeite)`
         : "";
+// DER NERV DES FELD-AUFTRAGS: "" oder der Grund, warum der Horizont der Ankunft nicht gemalt wird — ein Auftrag des Feld-Fadens
+// ohne Antwort länger als die Frist der Ankunft (der Koordinator 16.12.: „Horizont gemalt nach Reise + Tausch ≤ 5 s“; RAIL,
+// Google 2015: über 1 s verliert der Nutzer den Faden, 5 s ist das Fünffache)
+AnazhRealm.FELD_AUFTRAG_FRIST_MS = 5000;
+AnazhRealm.feldAuftragHaengt = (seitMs) =>
+    seitMs > AnazhRealm.FELD_AUFTRAG_FRIST_MS
+        ? `der Auftrag wartet ${Math.round(seitMs)} ms (Schwelle ${AnazhRealm.FELD_AUFTRAG_FRIST_MS} ms)`
+        : "";
+if (!AnazhRealm.feldAuftragHaengt(6000) || AnazhRealm.feldAuftragHaengt(800) || AnazhRealm.feldAuftragHaengt(NaN))
+    throw new Error("FELD-AUFTRAG-NERV taub oder laut (bild-sicht feldAuftragHaengt): der Selbsttest fiel");
 // der Selbsttest: der Vulkan B aus 11 km (Schlot 10 km vom Auge, rMax 7 949 m) braucht 18 449 m; gekürzt feuert der Nerv
 {
     const w = AnazhRealm.kameraWeite(
