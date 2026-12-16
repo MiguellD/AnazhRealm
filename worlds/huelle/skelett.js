@@ -109,6 +109,13 @@
     // p aus der Heimat: p0, jede gebundene Ursache an der Stelle ihrer Achse
     function pAus(m, ueber) {
         const p = Object.assign({}, zust.p0), w = zust.W && Array.isArray(zust.W.GROESSEN) ? weltW0(zust.W) : null; // prettier-ignore
+        // DIE LINIE AM LAUF (A198): wie die Welt (wasser-hydro `_linieWerkTakt`) reicht das Studio die Größen des Laufs im Fenster —
+        // Einzugsgebiet, das Gefälle seines Betts, Korn, Aue (gelaende-core LINIE_BUECHER `lauf`); ein gezogener Regler gilt danach
+        const Li = w && linieLage();
+        if (Li && Li.lage) {
+            const GK = globalThis.__gelaendeCore, buch = Object.keys(GK.LINIE_BUECHER).find((n) => new RegExp("\\b" + n + "\\b").test(String(zust.Wb.VORKOMMEN.buch))); // prettier-ignore
+            if (buch) for (const [k, v] of Object.entries(GK.LINIE_BUECHER[buch].lauf(Li.L, Li.lage.lauf.A, Li.lage))) if (k in w) w[k] = v; // prettier-ignore
+        }
         for (const b of zust.bindung) {
             const u = ueber && ueber.achse === b.a.achse ? ueber.u : m.welt.achsen[b.a.achse];
             // EIN UNBERÜHRTER REGLER IST DER RUHEWERT: eine Achse trägt mehrere Ursachen, ihre Stellung kommt von der ersten — auf alle
@@ -388,7 +395,7 @@
         L.hydroComputing = false;
         const warum = {};
         const lage = S.entwurfLinieLage(GK, L, { x: o[0], z: o[1], halb: LINIE_HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => GK.hoehe(L, x, z, true) }); // prettier-ignore
-        zust.linie = { schl, saat, x: o[0], z: o[1], lage, warum, ms: Math.round(performance.now() - t0) };
+        zust.linie = { schl, saat, x: o[0], z: o[1], L, lage, warum, ms: Math.round(performance.now() - t0) };
         return zust.linie;
     }
     // der Grund des Fensters (lage.grund, absolute Höhen) als Boden der Bühne: dieselbe Fläche, auf die die Welt das Werk legt

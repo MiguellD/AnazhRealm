@@ -2059,7 +2059,8 @@ class AnazhRealm_wasser_hydro {
             if (tat === "baue" && !R.baut) {
                 // der Werker baut abseits (das Einzige, was nur die Linie hat, mit ihrer Lage); der Einbau nimmt die Argumente des Kerns
                 const namen = new Set((R.W.GROESSEN || []).map((x) => x && x.name));
-                const welt = GK.LINIE_BUECHER[R.buch].welt(this._gelaende(), L.lauf.A, ortT);
+                // die Größen der Welt AM LAUF: das Gefälle seines Betts über das Fenster (A198), nie die Formel über A
+                const welt = GK.LINIE_BUECHER[R.buch].welt(this._gelaende(), L.lauf.A, ortT, L);
                 const w = {};
                 for (const k of Object.keys(welt)) if (namen.has(k)) w[k] = welt[k];
                 const O = R.lageAt;

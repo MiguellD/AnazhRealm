@@ -1410,7 +1410,7 @@
                 h[i + j * nf] = y;
             }
         // `mitte` ist der Anker des Fensters in der Welt (A183): die Seite hängt die Muster ihrer Stoffe an den Ort, nie ans Fenster
-        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, mitte: [cx, cz], bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h } }; // prettier-ignore
+        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende, glieder: lauf.glieder }, mitte: [cx, cz], bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h } }; // prettier-ignore
         }
     }
     // (rein) DIE TIEFE AM LAUF: der kleinste Abstand Spiegel − Grund (bilinear) über die Zeilen der Bahn — > 0 heißt, das Werk

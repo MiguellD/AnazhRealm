@@ -1464,18 +1464,56 @@
     // hier nennen (Flint 1974 S = ks·A^−θ mit den Reglern des Netzes, Sternberg-Korn, Aue, Klima des Orts); `stuetzen` die Tafel
     // über log10 A; `quer` je Spalte der Wert der Ableitung, den die Leser dieses Buchs lesen, und seine Decke. Der Rufer
     // (stamm/wasser-hydro.js `_linieRufen`) nennt kein Buch, keine Größe und keine Zahl eines Laufs.
+    // DAS GEFÄLLE SEINES BETTS ÜBER DAS FENSTER (A198; Schöpfer 16.12. 13:35: „flüsse kennen kein gefälle“): die Lage einer Linie
+    // (samen-core `entwurfLinieLage`: der Lauf mit seinen Gliedern, die Mitte, der Grund ±halb) → der Fall der Sohle zwischen dem
+    // ersten und dem letzten Punkt der Bahn im Fenster durch ihren Weg längs der Bahn. Je Glied liegt die Sohle linear von `ba` nach
+    // `bb` über die Bahn der Welt (A199), am Knoten stoßen zwei Glieder auf derselben Höhe an: der Wert ist eine Funktion des Orts
+    // längs des Laufs, zwei Fenster an der Naht legen dasselbe Korn. Das Gefälle des Gerinnes, nie des Tals (Leopold & Wolman 1957:
+    // S_Gerinne = S_Tal / Sinuosität); gemessen an :4496 streut es je Glied um die Formel (2–4 km²: 25 % unter 1,06, 25 % über 2,0 %).
+    function laufGefaelle(lage) {
+        const gl0 = lage && lage.lauf && lage.lauf.glieder;
+        if (!gl0 || !gl0.length) throw new Error("gelaende-core laufGefaelle: die Lage trägt keinen Lauf mit Gliedern (samen-core entwurfLinieLage)"); // prettier-ignore
+        const [cx, cz] = lage.mitte;
+        const halb = -lage.grund.x0;
+        let s0 = 0;
+        let a = null;
+        let b = null;
+        let ein = null;
+        for (const gl of gl0) {
+            const B = gl.bahn;
+            const len = B[B.length - 1].s || 1;
+            for (const p of B) {
+                if (Math.abs(p.x - cx) > halb || Math.abs(p.z - cz) > halb) continue;
+                const q = { s: s0 + p.s, y: gl.ba + ((gl.bb - gl.ba) * p.s) / len };
+                if (!a) (a = q), (ein = (gl.ba - gl.bb) / len);
+                b = q;
+            }
+            s0 += len;
+        }
+        if (!a) throw new Error(`gelaende-core laufGefaelle: der Lauf hat keinen Punkt im Fenster ${cx} ${cz} ±${halb}`);
+        const S = b.s - a.s > 1 ? (a.y - b.y) / (b.s - a.s) : ein;
+        return Math.min(PARKER.sMax, Math.max(PARKER.sMin, S));
+    }
     const LINIE_BUECHER = Object.freeze({
         flussLaeufe: Object.freeze({
             stuetzen: Object.freeze({ a0: 4, da: 0.25, n: 29 }),
             quer: Object.freeze({ w: Object.freeze({ aus: "wAll", max: 5000 }), h: Object.freeze({ aus: "h", max: 200 }) }),
             haelt: linieQuerHaelt,
-            welt(LG, A, ort) {
-                const O = LG.ort, kh = O.klimaHeute, P = landformRegler(LG); // prettier-ignore
+            // die Größen des LAUFS (ohne Ort): mit der Lage einer Linie das Gefälle seines Betts (`laufGefaelle`), ohne Lage
+            // (die Tafel über A, wo es keinen Lauf gibt) Flint 1974 S = ks·A^−θ mit den Reglern des Netzes
+            lauf(LG, A, lage) {
+                const P = landformRegler(LG);
                 return {
                     einzugKm2: A / 1e6,
-                    gefaelle: Math.min(0.15, P.ks * Math.pow(A, -P.theta)),
+                    gefaelle: lage ? laufGefaelle(lage) : Math.min(0.15, P.ks * Math.pow(A, -P.theta)),
                     kornM: kornBett(A) / 1000,
                     auenM: auenBreite(0, A, 1),
+                };
+            },
+            welt(LG, A, ort, lage) {
+                const O = LG.ort, kh = O.klimaHeute; // prettier-ignore
+                return {
+                    ...LINIE_BUECHER.flussLaeufe.lauf(LG, A, lage),
                     spendeMm: kh.spendeMm,
                     niederschlagMm: kh.niederschlagMm,
                     tJahrC: (kh.sommer + kh.winter) / 2,
