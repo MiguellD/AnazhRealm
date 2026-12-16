@@ -2130,6 +2130,25 @@ class AnazhRealm_koerper_bewegung {
         if (this._fahrt) this._fahrt.ende = true; // der nächste Takt stellt Uhr und Kamera zurück (`_fahrtUhr`)
     }
 
+    // DER REGLER DER LEISTE (A176, werkstatt-hud `_zeitLeiste`): stellt die laufende Fahrt auf den Tag `tag` — nur die Film-Uhr
+    // springt (t0), die Fahrt bleibt dieselbe Funktion; die Film-Sekunde zum Tag sucht `fahrtBei` selbst (der Tag läuft entlang
+    // der Fahrt monoton, Fritsch-Carlson 1980), 24 Halbierungen
+    _fahrtSuche(tag) {
+        const F = this._fahrt;
+        if (!F || F.ende || !Number.isFinite(tag)) return false;
+        const d = F.fahrt.dauer;
+        const steigt = AnazhRealm.fahrtBei(F.fahrt, d).weltTag >= AnazhRealm.fahrtBei(F.fahrt, 0).weltTag;
+        let [lo, hi] = [0, d];
+        for (let i = 0; i < 24; i++) {
+            const m = 0.5 * (lo + hi);
+            if (AnazhRealm.fahrtBei(F.fahrt, m).weltTag < tag === steigt) lo = m;
+            else hi = m;
+        }
+        const u = Math.min(Math.max(0.5 * (lo + hi), d * 0.001), d * 0.999); // am Rand endete die Fahrt im selben Takt
+        F.t0 = performance.now() / 1000 - (F.rueck ? d - u : u);
+        return true;
+    }
+
     // die Tür der Uhr im Takt (dirigent-takt): gibt die betrachtete Zeit dieses Takts
     _fahrtUhr(delta) {
         const F = this._fahrt;
