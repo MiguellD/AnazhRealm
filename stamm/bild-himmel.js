@@ -1039,7 +1039,7 @@ class AnazhRealm_bild_himmel {
         if (!U || !F || !M || !A || !(A.koerper.radiusKm > 0)) return U && (U.an.value = 0);
         const G = M.MAGNET_GESETZ;
         const P = AnazhRealm.POLARLICHT;
-        const stunde = (((this.state.timeOfDay % 1) + 1) % 1) * 24;
+        const stunde = (((this._schauUhr() % 1) + 1) % 1) * 24;
         const c = Math.cos((stunde * 2 * Math.PI) / 24);
         const lm = Math.abs(F.geomagBreiteGrad);
         const mitte = G.ovalDaemmerungGrad - (G.ovalDaemmerungGrad - G.ovalNachtGrad) * Math.max(0, c);
@@ -1201,7 +1201,7 @@ class AnazhRealm_bild_himmel {
             k.seed = wm ? wm.seed : undefined;
             k.gesetz = wm ? wm.gesetz : undefined;
         }
-        const t = (wm ? wm.tag || 0 : 0) + (typeof st.timeOfDay === "number" ? st.timeOfDay : 0.5);
+        const t = (wm ? wm.tag || 0 : 0) + this._schauUhr();
         const schritt = AnazhRealm.HIMMEL.kosmosSchrittTage;
         const ts = Math.floor(t / schritt) * schritt;
         if (ts !== k.t) {
@@ -1607,7 +1607,7 @@ class AnazhRealm_bild_himmel {
     _sternDrehung(bahn = this._sonnenBahn(), U = this.state.skyboxUniforms && this.state.skyboxUniforms.band) {
         const sf = this.state.starField;
         if (!sf && !(U && U.kosmos)) return;
-        const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
+        const t = this._schauUhr();
         const L = __weltLicht.feldLage(
             __weltLicht.sonnenWinkel(t),
             bahn,
@@ -1660,7 +1660,7 @@ class AnazhRealm_bild_himmel {
             ME = __weltLicht.METEOR,
             MH = AnazhRealm.HIMMEL.meteor;
         const k = this._kosmosJetzt();
-        const tau = ((wm ? wm.tag || 0 : 0) + (typeof st.timeOfDay === "number" ? st.timeOfDay : 0.5)) * 24;
+        const tau = ((wm ? wm.tag || 0 : 0) + this._schauUhr()) * 24;
         const u = st.starFieldUniforms;
         const G = u && u.grenze ? u.grenze.value : -10;
         // der Flug an der BILD-UHR (die Spiel-Zeit des Takts, `_bildZeit`, dieselbe Uhr wie Wind und Wolke) — nie die Gerätezeit:
@@ -2892,7 +2892,7 @@ class AnazhRealm_bild_himmel {
     // (Affinität am Spieler), Emotion-Tint (siehe _dayNightComputeTint).
     _applyDayNightToScene() {
         if (!this.state.directionalLight) return; // Pre-init safe
-        const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
+        const t = this._schauUhr();
         const tint = this._dayNightComputeTint();
         // der Winkel der Sonne in Stufen (`_sonnenWinkel`): Licht, Schatten, Himmelskörper und Luft lesen dieselbe Richtung
         const angle = this._sonnenWinkel(t);
@@ -3175,6 +3175,24 @@ class AnazhRealm_bild_himmel {
         return new THREE.Vector3(x, y, z);
     }
 
+    // DIE SONNE DER SCHAU (A194): während einer Fahrt mit Schau (koerper-bewegung `_fahrtLos`) die gehaltene Stunde, sonst die
+    // Welt-Uhr — Sonne, Mond, Himmel, Sterne und Blende lesen hier; Wetter, Wärme und Wolkenwind lesen weiter `timeOfDay`
+    _schauUhr() {
+        const F = this._fahrt;
+        if (F && F.schau != null) return F.schau;
+        const t = this.state.timeOfDay;
+        return typeof t === "number" ? t : 0.5;
+    }
+
+    // die Stunde des Seitenlichts dieser Welt an diesem Tag (koerper-bewegung `schauSeitenlicht` über dieselbe Sonnenbahn)
+    _schauSeitenlicht() {
+        const B = this._sonnenBahn();
+        return AnazhRealm.schauSeitenlicht((t) => {
+            const y = __weltLicht.sonnenRichtung(__weltLicht.sonnenWinkel(t), B)[1];
+            return (Math.asin(Math.max(-1, Math.min(1, y))) * 180) / Math.PI;
+        });
+    }
+
     // DIE RICHTUNG ZUM MOND zum Winkel der Uhr: dieselbe Bahn (`__weltLicht.mondRichtung` — seine eigene Lage aus der Zeit des
     // Kosmos, topozentrisch); Licht, Luft, Belichtung und Körper lesen sie hier
     _dayNightMoonDirection(angle) {
@@ -3324,13 +3342,13 @@ class AnazhRealm_bild_himmel {
 
     // Die Richtung ZUR Sonne jetzt (Einheitsvektor; y ≤ 0 unter dem Horizont) — dieselbe Quelle wie Licht und Skybox.
     _sonnenRichtung() {
-        const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
+        const t = this._schauUhr();
         return this._dayNightSunDirection(this._sonnenWinkel(t));
     }
 
     // Die Richtung ZUM Mond jetzt (Einheitsvektor; y ≤ 0 unter dem Horizont) — dieselbe Quelle wie sein Licht und sein Körper.
     _mondRichtung() {
-        const t = typeof this.state.timeOfDay === "number" ? this.state.timeOfDay : 0.5;
+        const t = this._schauUhr();
         return this._dayNightMoonDirection(this._sonnenWinkel(t));
     }
 
@@ -4528,7 +4546,7 @@ class AnazhRealm_bild_himmel {
         const o = this._raumBlendeOrt || (this._raumBlendeOrt = new THREE.Vector3(NaN, NaN, NaN));
         // … und ein Sprung der Uhr (welt-licht `uhrSprung`, licht3 8.12.): nach dem Regler, einem Akt, einer Reise in die Zeit steht der
         // Raum im ersten Bild in der Blende der neuen Stunde, wie kalt geladen — bis hier zog sie ihr mit τ nach (0,8 s, ins Helle 0,3 s)
-        const uhr = st.timeOfDay;
+        const uhr = this._schauUhr();
         const sprung =
             !p || !(o.distanceTo(p) <= R.sprungM) || __weltLicht.uhrSprung(uhr - (this._raumBlendeUhr ?? uhr));
         this._raumBlendeUhr = uhr;
@@ -4707,7 +4725,7 @@ class AnazhRealm_bild_himmel {
         // `lichtDerStunde`, der Durchlass der Luft unter dem Auge; Moon & Spencer 1945: das Auge adaptiert an das Feld, das es
         // sieht, nicht an den Boden unter ihm) — Himmel, Land und Dunst brannten aus (58,9 % der Pixel ≥ 250). Das Richtlicht
         // des beleuchteten Orts (`_atmoSonne`) bleibt am Boden; am Boden steht das Auge 1,7 m über ihm, der Tag bleibt bitgleich.
-        const o = { uhr: st.timeOfDay, himmel, hKm: this._atmoAugeKm(), tafel: T, anker: EA, glocke: this._atmoGlockeJetzt().rgb, stufen }; // prettier-ignore
+        const o = { uhr: this._schauUhr(), himmel, hKm: this._atmoAugeKm(), tafel: T, anker: EA, glocke: this._atmoGlockeJetzt().rgb, stufen }; // prettier-ignore
         const r = __weltLicht.belichtungDerStunde(o);
         const [w, so] = [this._belichtungE || (this._belichtungE = [0, 0, 0]), this._belichtungSonne || (this._belichtungSonne = [0, 0, 0])]; // prettier-ignore
         for (let c = 0; c < 3; c++) [w[c], so[c]] = [r.E[c], r.sonneE[c]];
@@ -5603,7 +5621,12 @@ class AnazhRealm_bild_himmel {
         const dz = st.spielZeit - anker;
         // ein Schritt über eine Sekunde Spielzeit kam nie aus dem Takt des Loops (er trägt höchstens `TAKT_DECKEL_S` je Takt): die
         // Uhr sprang — der Himmel malt neu, der Licht-Pool wählt zur neuen Stunde (wie bei jedem Schreiber außer dem Gang)
-        if (Math.abs(dz) > 1) {
+        // In der Schau einer Fahrt (A194) springt der Himmel nur, wo SEINE Stunde springt — an ihrem Anfang (und ihr Ende springt
+        // die Uhr zurück ins Jetzt): bis hier malte jeder Takt der Fahrt Tafeln und Umgebung sofort neu (12,5 ms je Bild)
+        const schau = this._fahrt && this._fahrt.schau != null ? this._fahrt.schau : NaN;
+        const schauNeu = Number.isFinite(schau) && this._himmelSchau !== schau;
+        this._himmelSchau = schau;
+        if (Number.isFinite(schau) ? schauNeu : Math.abs(dz) > 1) {
             this._himmelSprung = true;
             if (this._leuchtPool) this._leuchtPool.t = -Infinity;
         }
