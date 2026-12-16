@@ -1578,6 +1578,8 @@ class AnazhRealm_gelaende_boden {
         const fT = GK.formTerm(L0.form, P.x, P.z);
         const schlot = GK.formSchlotHaelt(fT, -P.rand, P.feld0);
         if (schlot) this._bruchMelden(`GELÄNDE-FORM: ${schlot.was} ${schlot.wert.toFixed(2)} (Schwelle ${schlot.schwelle}) — das Gedächtnis trägt das Feld des Gesetzes nicht · Täter gelaende-core.js formTerm`); // prettier-ignore
+        const kappe = GK.formKappeHaelt(L0.form.gitter);
+        if (kappe) this._bruchMelden(`GELÄNDE-FORM: ${kappe.was} ${kappe.wert.toFixed(1)} (Schwelle ${kappe.schwelle.toFixed(1)}) — der Gipfel von ${form.quelle} läuft in eine Spitze statt in Kappe und Krater · Täter: die Seite der Form (korrigiere, Kappe)`); // prettier-ignore
         const LG = this._gelaende();
         const dS = GK.schneeZunge(LG, P.x, P.z) - GK.schneeZunge(Object.assign({}, LG, { erbgut: null }), P.x, P.z) + fT; // prettier-ignore
         const kl = GK.formKlimaHaelt(dS, fT, Math.min(1, 0.0065 / LG.ort.kuehlungKJeM));

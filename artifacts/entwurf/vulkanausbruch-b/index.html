@@ -1568,14 +1568,21 @@ const WELT = (() => {
     n.theta = mix(r.thetaLava, 30 + 3 * n.wKegel / ws, r.X);
     n.a = (n.wSchild * 2 + n.wKegel * 1 + n.wStrato * 1 + n.wDom * 2) / ws;
     n.b = (n.wSchild * 0.7 + n.wKegel * 1 + n.wStrato * 1.5 + n.wDom * 0.33) / ws;
+    const form = (rho0) => {
+      let kv = rho0 * rho0; for (let i = 0; i < 64; i++) { const s = (i + 0.5) / 64, q = rho0 + (1 - rho0) * s; kv += 2 * q * Math.pow(1 - Math.pow(s, n.a), n.b) * (1 - rho0) / 64; }
+      const tn = Math.tan(n.theta * DEG) * (1 - rho0), H0 = Math.cbrt(r.V * tn * tn / (Math.PI * kv)), H0c = H0 / Math.pow(1 + Math.pow(H0 / r.Hmax, 4), 0.25);
+      return { kv, H0: H0c, R: H0c / tn * Math.sqrt(H0 / H0c) };
+    };
+    // (1b) KEIN GIPFEL LAEUFT IN EINE SPITZE: der Krater sitzt auf der Kappe, ihr Rand traegt seinen Rand (Wood 1980). Der Kern zog die
+    //      Mulde vom spitzen Strato-Gipfel ab (rho0 = 0), die Mitte stand ueber dem Rand. Grosse et al. 2014 (759 Kompositvulkane, SRTM):
+    //      Gipfel-/Basisbreite 0,02-0,62, Median 0,19 -> ausser dem Schlackenkegel (0,4) traegt die Kappe 1,2 Rk (Rauschen des Rands +16 %)
+    const kraterJeR = (0.40 * n.wKegel + 0.025 * n.wStrato + 0.012 * n.wSchild + 0.02 * n.wDom) / ws;
     n.rho0 = 0.4 * n.wKegel / ws;
-    let kv = n.rho0 * n.rho0; for (let i = 0; i < 64; i++) { const s = (i + 0.5) / 64, q = n.rho0 + (1 - n.rho0) * s; kv += 2 * q * Math.pow(1 - Math.pow(s, n.a), n.b) * (1 - n.rho0) / 64; }
-    n.kv = kv;
-    const tn = Math.tan(n.theta * DEG) * (1 - n.rho0), H0 = Math.cbrt(r.V * tn * tn / (Math.PI * kv));
-    n.H0 = H0 / Math.pow(1 + Math.pow(H0 / r.Hmax, 4), 0.25);
-    n.R = n.H0 / tn * Math.sqrt(H0 / n.H0);
+    n.rho0 += (1 - n.wKegel / ws) * Math.min(1.2 * (kraterJeR + 12 / form(n.rho0).R), 0.6);
+    const F = form(n.rho0);
+    n.kv = F.kv; n.H0 = F.H0; n.R = F.R;
     n.H = n.H0 * (1 - 0.12 * r.erosion * (1 - Math.exp(-p.alter / 400000))) * (1 - 0.9 * r.phreato);
-    n.Rk = n.R * (0.40 * n.wKegel + 0.025 * n.wStrato + 0.012 * n.wSchild + 0.02 * n.wDom) / ws + 12;
+    n.Rk = n.R * kraterJeR + 12;
     n.tiefK = n.Rk * (0.35 * n.wKegel + 0.55 * n.wStrato + 0.3 * n.wSchild + 0.1 * n.wDom) / ws;
     // (2) DER PRAEGENDE AUSBRUCH formt Caldera, Maar und Kammer: der Kern las sie aus rate · dauer — dem laufenden Ausbruch, der in der
     //     Welt mit der Uhr wechselt; die Caldera von Crater Lake ist die von Mazama 7,7 ka (Bacon 1983), nicht die der heutigen Unruhe

@@ -565,6 +565,27 @@
         const d = Math.abs(mitForm - ohneForm - form);
         return d <= FORM_NERV.schlotM ? null : { wert: d, schwelle: FORM_NERV.schlotM, was: "Schlot: Welt − Grund − Form in m" };
     }
+    // DIE KAPPE (A154): kein Gipfel einer Form läuft in eine Spitze — Grosse et al. 2014 (759 Kompositvulkane, SRTM): Gipfel-/Basis-
+    // breite 0,02–0,62, Median 0,19. Innerhalb 1 % von rMax (= 2 % der Basis-Halbbreite) fällt das Ringmittel des Gitters höchstens um
+    // 1 % seiner höchsten Höhe unter die Mitte; ein Krater liegt unter dem Rand und ist still. → null still, sonst { wert, schwelle, was }
+    const FORM_KAPPE = Object.freeze({ breite: 0.01, fall: 0.01 });
+    function formKappeHaelt(G) {
+        if (!G || !(G.w > 0) || !(G.n > 1) || !(G.rMax > G.r0)) return null;
+        const k = Math.log(G.rMax / G.r0 + 1) / (G.n - 1);
+        const ring = (j) => {
+            let s = 0;
+            for (let i = 0; i < G.w; i++) s += G.h[j * G.w + i];
+            return s / G.w;
+        };
+        const mitte = ring(0);
+        let fall = -Infinity;
+        for (let j = 1; j < G.n && G.r0 * (Math.exp(j * k) - 1) <= FORM_KAPPE.breite * G.rMax; j++) fall = Math.max(fall, mitte - ring(j));
+        if (!(fall > 0)) return null;
+        let hoch = 0;
+        for (let i = 0; i < G.h.length; i++) if (G.h[i] > hoch) hoch = G.h[i];
+        const schwelle = FORM_KAPPE.fall * hoch;
+        return fall > schwelle ? { wert: fall, schwelle, was: "Gipfel: Fall der Mitte auf 1 % rMax in m" } : null;
+    }
     // DER SELBSTTEST: ein Schlot von 100 m trägt an der Mitte 100 m, außerhalb 0, ein Kegel zwischen den Knoten auf 0,5 m; Form mit Groß ohne `ohne` feuert, mit `ohne`
     // und ohne Form still; der Schlot um 2 m daneben feuert, genau getroffen still. → [] oder die Verstöße
     function formSelbsttest() {
@@ -591,6 +612,12 @@
         if (formZwillingHaelt({ gross: { id: "x" } })) v.push("ohne Form feuert");
         if (!formSchlotHaelt(102, 0, 100)) v.push("der Schlot 2 m daneben feuert nicht");
         if (formSchlotHaelt(100.2, 0, 100)) v.push("der getroffene Schlot feuert");
+        // die Kappe: ein Strato-Kegel h = 100·(1 − r/400)^1,5 ohne Kappe feuert, derselbe mit Kappe 20 m und Krater still
+        const rJ = (j) => 4 * (Math.exp(j * kk) - 1);
+        const spitz = Array.from({ length: 64 * 33 }, (_, i) => 100 * Math.pow(1 - rJ(Math.floor(i / 64)) / 400, 1.5));
+        const kappe = Array.from({ length: 64 * 33 }, (_, i) => (rJ(Math.floor(i / 64)) < 20 ? 90 + rJ(Math.floor(i / 64)) / 2 : 100 * Math.pow(1 - (rJ(Math.floor(i / 64)) - 20) / 380, 1.5))); // prettier-ignore
+        if (!formKappeHaelt({ w: 64, n: 33, r0: 4, rMax: 400, h: spitz })) v.push("der spitze Gipfel feuert nicht");
+        if (formKappeHaelt({ w: 64, n: 33, r0: 4, rMax: 400, h: kappe })) v.push("der Gipfel mit Kappe und Krater feuert");
         if (!formKlimaHaelt(100, 100, 0.0587)) v.push("das Klima mit der vollen Form feuert nicht");
         if (formKlimaHaelt(5.87, 100, 0.0587)) v.push("das Klima mit sv·Form feuert");
         const LK = { erbgut: { terme: [{ form: F }] }, ort: { klimaHeute: 1, kuehlungKJeM: 0.13 } };
@@ -19363,6 +19390,7 @@
         formTerm, // A145: die Gelände-Form eines Entwurfs (der Rufer stamm/feld-dsl.js `_gelaendeFormRufen`)
         formZwillingHaelt,
         formSchlotHaelt,
+        formKappeHaelt,
         formKlima, // A154: die Form im Maß des Klimas (sv·Form), gelesen von `schneeZunge`
         formKlimaHaelt,
         ZUNGE_TAFEL,
