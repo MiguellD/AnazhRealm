@@ -921,31 +921,48 @@ class AnazhRealm_gelaende_fern {
                     .div(fernKarte.N);
                 const t = TSL.texture(fernKarte.tex, uv).depth(TSL.int(1)).level(TSL.float(0));
                 const b = drin.and(t.x.greaterThan(0.5));
-                return { b, s: TSL.select(b, t.w.mul(25.5), TSL.float(0)) };
+                return { b, s: TSL.select(b, t.w.mul(25.5), TSL.float(0)), t };
             };
-            const N = {};
-            let w = TSL.float(0);
-            for (let dx = -1; dx <= 1; dx++)
-                for (let dz = -1; dz <= 1; dz++) {
-                    N[`${dx},${dz}`] = lies(dx, dz);
-                    w = TSL.max(w, N[`${dx},${dz}`].s);
-                }
-            const T00 = N["0,0"];
-            // je Achse das untere Band (bis 1½ s) und das obere (ab span − ½ s)
-            const untenX = lokal.x.lessThan(w.mul(1.5));
-            const untenZ = lokal.y.lessThan(w.mul(1.5));
-            const nahX = untenX.or(lokal.x.greaterThan(TSL.float(cfg.span).sub(w.mul(0.5))));
-            const nahZ = untenZ.or(lokal.y.greaterThan(TSL.float(cfg.span).sub(w.mul(0.5))));
-            const wahl = (a, b, c) => ({ b: TSL.select(a, b.b, c.b), s: TSL.select(a, b.s, c.s) });
-            const TX = wahl(untenX, N["-1,0"], N["1,0"]);
-            const TZ = wahl(untenZ, N["0,-1"], N["0,1"]);
-            const TXZ = wahl(untenX, wahl(untenZ, N["-1,-1"], N["-1,1"]), wahl(untenZ, N["1,-1"], N["1,1"]));
-            const traegt = (T) => T.b.and(T.s.equal(T00.s));
-            const sicher = T00.b
-                .and(nahX.not().or(traegt(TX)))
-                .and(nahZ.not().or(traegt(TZ)))
-                .and(nahX.and(nahZ).not().or(traegt(TXZ)));
-            const saum = sicher.not().and(T00.b.or(nahX.and(TX.b)).or(nahZ.and(TZ.b)).or(nahX.and(nahZ).and(TXZ.b)));
+            const T00 = lies(0, 0);
+            // DIE GLEICHE NACHBARSCHAFT LIEST NUR SICH (Andersson 2007: ein Leser, dessen Ergebnis der Bildpunkt nicht ändert, wird
+            // nicht gelesen): trägt der Texel im Grün `gleich` (seine 3 × 3 Zellen gleich gebaut, gleiche Kante — `_fernRingMaskeHoch`),
+            // ist das Band ohne Wirkung — sicher = gebaut, kein Saum. Nur am Rand des Gebauten liest der Zweig die acht Nachbarn
+            // (unbedingt 9 → 1 Abtastung im ganzen Ring). Vor dem Zweig stehen Zelle, Lage und die Mitte (die zweite Falle an `_zweigTSL`).
+            const gleich = T00.t.y.greaterThan(0.5);
+            const rand = AnazhRealm._zweig4TSL(TSL)(
+                (() => {
+                    const N = { "0,0": T00 };
+                    let w = T00.s;
+                    for (let dx = -1; dx <= 1; dx++)
+                        for (let dz = -1; dz <= 1; dz++) {
+                            if (dx === 0 && dz === 0) continue;
+                            N[`${dx},${dz}`] = lies(dx, dz);
+                            w = TSL.max(w, N[`${dx},${dz}`].s);
+                        }
+                    // je Achse das untere Band (bis 1½ s) und das obere (ab span − ½ s)
+                    const untenX = lokal.x.lessThan(w.mul(1.5));
+                    const untenZ = lokal.y.lessThan(w.mul(1.5));
+                    const nahX = untenX.or(lokal.x.greaterThan(TSL.float(cfg.span).sub(w.mul(0.5))));
+                    const nahZ = untenZ.or(lokal.y.greaterThan(TSL.float(cfg.span).sub(w.mul(0.5))));
+                    const wahl = (a, b, c) => ({ b: TSL.select(a, b.b, c.b), s: TSL.select(a, b.s, c.s) });
+                    const TX = wahl(untenX, N["-1,0"], N["1,0"]);
+                    const TZ = wahl(untenZ, N["0,-1"], N["0,1"]);
+                    const TXZ = wahl(untenX, wahl(untenZ, N["-1,-1"], N["-1,1"]), wahl(untenZ, N["1,-1"], N["1,1"]));
+                    const traegt = (T) => T.b.and(T.s.equal(T00.s));
+                    const sicherR = T00.b
+                        .and(nahX.not().or(traegt(TX)))
+                        .and(nahZ.not().or(traegt(TZ)))
+                        .and(nahX.and(nahZ).not().or(traegt(TXZ)));
+                    const saumR = sicherR
+                        .not()
+                        .and(T00.b.or(nahX.and(TX.b)).or(nahZ.and(TZ.b)).or(nahX.and(nahZ).and(TXZ.b)));
+                    return TSL.vec4(TSL.select(sicherR, 1, 0), TSL.select(saumR, 1, 0), 0, 1);
+                })(),
+                TSL.select(gleich, 0, 1),
+                TSL.vec4(zelle, lokal.x, T00.s)
+            ).toVar("nahtRand"); // EIN Wert für Maske und Tiefe: ohne Variable baute jede den Zweig neu (+8 Abtastungen im Zweig)
+            const sicher = TSL.select(gleich, T00.b, rand.x.greaterThan(0.5));
+            const saum = gleich.not().and(rand.y.greaterThan(0.5));
             stoffNaht.maskNode = formWeicht ? sicher.not().and(formWeicht.not()) : sicher.not();
             // die Weiche: der Strahl bis zur um H gesenkten Ring-Fläche (Normale n, Strahl d: Δt = H·|n_y| / |n·d|). H trägt
             // den Fehler der MASCHE (`_fernRingWeiche`, der CPU-Spiegel): ihre Ecken liegen auf dem Feld, dazwischen
@@ -1131,12 +1148,24 @@ class AnazhRealm_gelaende_fern {
         const k = this._fernKroneNahEnsure();
         const S = k.maske;
         S.fill(0);
+        // G = gleich: die 3 × 3 Zellen (jenseits der Maske ungebaut) sind gleich gebaut und tragen dieselbe Kante — dort liest der
+        // Naht-Stoff keinen Nachbarn (`_fernRingStoffe`, der Zweig `rand`); 255 und 0 überstehen die sRGB-Kodierung genau
+        const zelle = (a, b) => {
+            if (a < 0 || b < 0 || a >= M.n || b >= M.n) return -1;
+            const q = (b * M.n + a) * 4;
+            return M.daten[q] > 127 ? M.daten[q + 1] : -1;
+        };
         for (let b = 0; b < M.n; b++)
             for (let a = 0; a < M.n; a++) {
                 const q = (b * M.n + a) * 4;
                 const z = (b * k.N + a) * 4;
                 S[z] = M.daten[q];
                 S[z + 3] = M.daten[q + 1];
+                const mitte = zelle(a, b);
+                let gleich = true;
+                for (let db = -1; db <= 1 && gleich; db++)
+                    for (let da = -1; da <= 1 && gleich; da++) gleich = zelle(a + da, b + db) === mitte;
+                S[z + 1] = gleich ? 255 : 0;
             }
         k.tex.addLayerUpdate(1);
         k.tex.needsUpdate = true;
