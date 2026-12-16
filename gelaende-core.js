@@ -593,6 +593,14 @@
         if (formKlimaHaelt(5.87, 100, 0.0587)) v.push("das Klima mit sv·Form feuert");
         const LK = { erbgut: { terme: [{ form: F }] }, ort: { klimaHeute: 1, kuehlungKJeM: 0.13 } };
         if (Math.abs(formKlima(LK, 10, -20) + 95) > 1e-9) v.push(`die Zunge der Form trägt ${formKlima(LK, 10, -20)} statt −95 m`);
+        // die Tafel der GPU trägt den Kegel auf 2 m; eine verdorbene Zeile feuert, ohne Form ist sie still
+        const LT = { noise: { perm: new Uint8Array(512) }, erbgut: { terme: [{ form: FK }] }, ort: LK.ort };
+        const DT = zungeTafel(LT);
+        if (zungeTafelHaelt(DT, LT)) v.push(`die Tafel der Zunge feuert am Kegel: ${zungeTafelHaelt(DT, LT).wert} m`);
+        if (Math.abs(zungeTafelAn(DT, 37, -53) - formKlima(LT, 37, -53)) > ZUNGE_TAFEL.nervM) v.push(`die Tafel trägt bei 64,6 m ${zungeTafelAn(DT, 37, -53)} statt ${formKlima(LT, 37, -53)}`); // prettier-ignore
+        DT[ZUNGE_TAFEL.breite * ZUNGE_TAFEL.kopf] += 50;
+        if (!zungeTafelHaelt(DT, LT)) v.push("die verdorbene Tafel der Zunge feuert nicht");
+        if (zungeTafel({ noise: LT.noise })[ZUNGE_TAFEL.breite] !== 0) v.push("die Tafel ohne Form trägt eine Form");
         const st = { w: 8, n: 5, r0: 4, rMax: 400, frisch: Array(40).fill(0), lava: Array(40).fill(100), bewuchs: Array(40).fill(0) };
         const FS = formNormal({ quelle: "probe", x: 10, z: -20, gitter: G(100), stoff: st }, nein);
         const cS = [1, 1, 1];
@@ -2708,6 +2716,67 @@
     function formKlimaHaelt(dSchnee, form, sv) {
         const d = Math.abs(dSchnee - sv * form);
         return d <= FORM_NERV.schlotM ? null : { wert: d, schwelle: FORM_NERV.schlotM, was: "Klima am Schlot: Schneehöhe mit − ohne Form − sv·Form in m" }; // prettier-ignore
+    }
+    // DIE TAFEL DER ZUNGE FÜR DIE GPU (A154): EIN Gedächtnis von `schneeZunge` ohne die Oktaven — Zeile 0 die Perm-Tafel des Rauschens
+    // (Wert/255), Zeile 1 der Kopf [an, Schlot x, z, r0, rMax, k], die Zeilen 2… die Zunge der Form (`formKlima`, m) auf einem polaren
+    // Gitter `winkel` × `reihen` (r = r0·(e^(j·k) − 1) wie die Form selbst). Die Leser auf der GPU (Panorama, Kugel, Halm, Stoff) lasen
+    // bis hier nur die Oktaven: ein Kegel in Erd-m stand dort weiß ab der Linie des Orts, am Boden daneben nicht. Der Schlüssel ist
+    // die Form und die Kühlung des Orts; die Schwelle des Nervs ist 1/20 des Bands der Grenze (SCHNEE.voll − start = 45 m → 2 m).
+    // Die Linie selbst steht im Band der Profis: 281 m der Welt = 281 · 0,11/0,0065 ≈ 4,8 km Erd-m am Ort 27° S — die klimatische
+    // Schneegrenze der Subtropen liegt bei 4,5–6,3 km (Penck 1920, Brüggen 1950: 6 300 m bei 27° S in den Anden).
+    // Die Reihen beginnen bei r0 ≥ rMax/200: 128 Reihen tragen den Krater auf 15 m und den Fuß bei 6 km auf 250 m (Fehler < 1 m).
+    const ZUNGE_TAFEL = Object.freeze({ breite: 512, winkel: 512, reihen: 128, kopf: 2, nervM: 2, r0Teil: 1 / 200 });
+    function zungeTafel(L) {
+        const Z = ZUNGE_TAFEL;
+        const D = new Float32Array(Z.breite * (Z.kopf + Z.reihen));
+        const perm = L.noise && L.noise.perm;
+        if (!perm || perm.length !== Z.breite) throw new Error("gelaende-core zungeTafel: das Rauschen der Lage trägt keine Perm-Tafel"); // prettier-ignore
+        for (let i = 0; i < Z.breite; i++) D[i] = perm[i] / 255;
+        const T = L.erbgut && L.erbgut.terme;
+        const F = T && T[0] && T[0].form;
+        if (!F || !F.gitter) return D;
+        const G = F.gitter;
+        const r0 = Math.max(G.r0, G.rMax * Z.r0Teil);
+        const k = Math.log(G.rMax / r0 + 1) / (Z.reihen - 1);
+        D.set([1, F.x, F.z, r0, G.rMax, k], Z.breite);
+        for (let j = 0; j < Z.reihen; j++) {
+            const r = r0 * (Math.exp(j * k) - 1);
+            for (let i = 0; i < Z.winkel; i++) {
+                const a = (2 * Math.PI * i) / Z.winkel;
+                D[(Z.kopf + j) * Z.breite + i] = formKlima(L, F.x + r * Math.cos(a), F.z + r * Math.sin(a));
+            }
+        }
+        return D;
+    }
+    // der Leser der Tafel an (x, z) — Zeile für Zeile der WGSL-Text `schneeForm` (Stamm `_schneeZungeTexte`): bilinear, Winkel umlaufend
+    function zungeTafelAn(D, x, z) {
+        const Z = ZUNGE_TAFEL;
+        const K = Z.breite;
+        if (!(D[K] > 0.5)) return 0;
+        const u = x - D[K + 1], v = z - D[K + 2]; // prettier-ignore
+        const r = Math.hypot(u, v);
+        if (r > D[K + 4]) return 0;
+        let a = (Math.atan2(v, u) / (2 * Math.PI)) * Z.winkel;
+        if (a < 0) a += Z.winkel;
+        if (a >= Z.winkel) a -= Z.winkel;
+        const b = Math.min(Z.reihen - 1, Math.log(r / D[K + 3] + 1) / D[K + 5]);
+        const i = Math.floor(a) % Z.winkel, i1 = (i + 1) % Z.winkel; // prettier-ignore
+        const j = Math.min(Z.reihen - 2, Math.floor(b));
+        const fu = a - Math.floor(a), fv = b - j; // prettier-ignore
+        const o0 = (Z.kopf + j) * K, o1 = o0 + K; // prettier-ignore
+        return (D[o0 + i] * (1 - fu) + D[o0 + i1] * fu) * (1 - fv) + (D[o1 + i] * (1 - fu) + D[o1 + i1] * fu) * fv;
+    }
+    // DER NERV DER TAFEL: an drei Orten der Form (Schlot, ein Achtel und die Hälfte des Radius) liest die Tafel die Zunge des Kerns auf
+    // `nervM` genau — sonst trägt die GPU einen anderen Kegel als der Boden. → null still, sonst { wert, schwelle, was }
+    function zungeTafelHaelt(D, L) {
+        const K = ZUNGE_TAFEL.breite;
+        if (!(D[K] > 0.5)) return null;
+        let d = 0;
+        for (const [f, w] of [[0, 0], [0.125, 0.7], [0.5, 2.3]]) {
+            const x = D[K + 1] + f * D[K + 4] * Math.cos(w), z = D[K + 2] + f * D[K + 4] * Math.sin(w); // prettier-ignore
+            d = Math.max(d, Math.abs(zungeTafelAn(D, x, z) - formKlima(L, x, z)));
+        }
+        return d <= ZUNGE_TAFEL.nervM ? null : { wert: d, schwelle: ZUNGE_TAFEL.nervM, was: "Zunge der Form: Tafel − Kern in m" };
     }
     // DIE HÖHENSTUFE DES WALDS (biome-hoehenstufen, karte2.leben.pflanzen.biome#2): die Höhe am Ort im Maß der EINEN Waldgrenze
     // der Welt — 0 am Meer, 1 dort, wo der Schnee des Sommers beginnt (`SCHNEE.start` über der Linie des Orts, mit ihren Zungen
@@ -19161,6 +19230,10 @@
         formSchlotHaelt,
         formKlima, // A154: die Form im Maß des Klimas (sv·Form), gelesen von `schneeZunge`
         formKlimaHaelt,
+        ZUNGE_TAFEL,
+        zungeTafel,
+        zungeTafelAn,
+        zungeTafelHaelt,
         formWuchs, // A154: der Bewuchs der Form, gelesen von voxel-worker `fernFarbeTeile` (Kronen-Deckung)
         formStoffMisch, // A154: der Stoff der Form, gelesen von voxel-worker `bodenFarbe` und Stamm `_bodenFarbeAt`
         formSelbsttest,
