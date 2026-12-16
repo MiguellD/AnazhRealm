@@ -3609,6 +3609,8 @@ class AnazhRealm_kreatur_leben {
         const L = st.faunaLifecycle;
         const B = AnazhRealm._bestandGesetz().B;
         const bis = this._feldHorizont();
+        // DIE BETRACHTETE ZEIT GEHT ZURÜCK (A177, die Fahrt): der Bestand an ihr ist sein Anker davor und die Takte bis zu ihr
+        if (this._fahrt && L.feldUhr != null && bis < L.feldUhr - B.taktS) this._zeitZurueck(bis);
         const schritte = Math.max(1, Math.round((bis - (L.feldUhr ?? bis)) / B.taktS));
         L.feldUhr = Math.max(L.feldUhr ?? bis, bis);
         const regionen = this._bestandNah()
@@ -3632,19 +3634,76 @@ class AnazhRealm_kreatur_leben {
             let wahl = null;
             for (const e of regionen) if (bis - e[1].t >= B.taktS && (!wahl || e[1].t < wahl[1].t)) wahl = e;
             if (A.length && A[0].w <= bis && (!wahl || A[0].w <= wahl[1].t + B.taktS)) {
-                this._feldAktWirkt(A.shift());
+                const akt = A.shift();
+                // die Geschichte des Bestands (A177): ein Akt gilt ab seiner Zeit, auch nach dem Rücklauf (`_zeitZurueck`)
+                if (AnazhRealm.ZEIT_ANKER.bestandArt[akt.art]) (this._zeitAkte || (this._zeitAkte = [])).push(akt);
+                if (this._zeitAkte && this._zeitAkte.length > 4096) this._zeitAkte.splice(0, 1024);
+                this._feldAktWirkt(akt);
                 continue;
             }
             // die Folge wartet GEORDNET: der früheste Takt steht an, seine Region noch ohne ihre Hydro-Wahrheit (`_bestandBereit`)
             if (!wahl || budget-- <= 0 || !this._bestandGauSteht(wahl[0], wahl[1])) break;
             this._bestandSchritt(wahl[0], wahl[1], bis - wahl[1].t >= 2 * B.taktS, tode);
             L.feldLetzt = wahl[1].t; // das zuletzt gerechnete Ereignis der Folge (der Moment des Felds, gate:mp-sync (f))
+            this._zeitAnkerAm(regionen);
         }
         if (tode.length) this._bestandTode(tode);
         const bruch = AnazhRealm.sprungBildHaelt(performance.now() - t0);
         if (bruch) this._bruchMelden(`SPRUNG: ${bruch} — Täter stamm/kreatur-leben.js _feldTakt`);
         // das Netz im Spielgang (leben.oeko.netz S2): die Regionen des Gangs nach ihren Takten am EINEN Leser des Bestands
         for (const [key, R] of regionen) this._netzAm(key, R);
+    }
+
+    // DAS GEDÄCHTNIS DER ZEIT (A177, `ZEIT_ANKER`): steht die früheste nahe Region genau auf einer Spanne U, wirkte jeder Akt bis U
+    // — der Bestand an U ist eine Funktion aus Saat, Akten und U, sein Stand (`_lebenImStand`, das Format des Speichers) ein
+    // Anker. Lag an U schon einer, rechnete die Folge U ein zweites Mal (nach dem Rücklauf einer Fahrt): gleiche Zeichen, oder
+    // die Geschichte hängt am Weg — der Nerv nennt die Regionen (Soll 0; Fowler 2005: Schnappschuss plus Wiederholung ist der Stand).
+    _zeitAnkerAm(regionen) {
+        const S = AnazhRealm.ZEIT_ANKER.spanneS;
+        let min = Infinity;
+        for (const e of regionen) if (e[1].t < min) min = e[1].t;
+        const U = Math.round(min / S) * S;
+        if (!Number.isFinite(min) || Math.abs(min - U) > 1e-6 || U === this._zeitAnkerU) return;
+        this._zeitAnkerU = U;
+        const G = this._zeitAnker || (this._zeitAnker = []);
+        const stand = this._lebenImStand(regionen.map((e) => e[0]));
+        const alt = AnazhRealm.zeitAnkerBei(G, U);
+        if (!alt || alt.t !== U) return void AnazhRealm.zeitAnkerLegen(G, { t: U, stand });
+        const d = AnazhRealm.zeitAbweichung(alt.stand, stand);
+        this._zeitAbweichung = { t: U, n: d.n, von: d.von };
+        if (d.n) this._bruchMelden(`ZEIT: der Bestand an ${U} s, von hinten angefahren, weicht von seinem Anker ab — ${d.n} von ${d.von} Regionen (${d.regionen.slice(0, 4).join(" ")}), Soll 0 (Fowler 2005, Elnozahy u. a. 2002) — Täter stamm/kreatur-leben.js _feldTakt`); // prettier-ignore
+    }
+
+    // DIE ZEIT GEHT ZURÜCK (A177): die Fahrt zeigt `bis`, der Bestand steht später. Er wird der Anker an oder vor `bis` (ohne Anker
+    // der kalte Bestand an `bis`, wie ein Stand ihn lädt), die Akte der Geschichte nach dem Anker treten wieder in die Reihe — die
+    // Takte bis `bis` rechnet die Folge (`_feldTakt`), vorwärts wie nach jedem Sprung. Was nicht der Bestand ist (Brand, Hang,
+    // Werk), bleibt gewirkt: Betrachten ändert die Geschichte nie. Die Leiber suchen ihr Tier im Stand (`_bestandLeibWieder`).
+    _zeitZurueck(bis) {
+        const st = this.state;
+        const L = st.faunaLifecycle;
+        const a = AnazhRealm.zeitAnkerBei(this._zeitAnker, bis);
+        const T = a ? a.t : bis;
+        const leiber = [];
+        for (const c of st.creatures) {
+            const t = c.userData && c.userData._bestand;
+            if (!t || t.gau) continue;
+            [c.userData._bestand, t.leib] = [null, null];
+            leiber.push([c, t.id, [t.x, t.z]]);
+        }
+        const bestandArt = AnazhRealm.ZEIT_ANKER.bestandArt;
+        const vorher = this._feldAktGewirkt || new Map();
+        const offen = [...(st.feldAkte || [])];
+        this._lebenAusStand(a ? a.stand : { bestand: {}, feld: [], akte: [], gewirkt: [], seite: this._bestandSeite(), gaue: this._gauImStand() }); // prettier-ignore
+        // was nicht der Bestand ist, wirkte einmal und bleibt gewirkt (der Anker trug es vielleicht noch als offen)
+        const G = this._feldAktGewirkt;
+        for (const [k, w] of vorher) if (!bestandArt[(/\|\["(\w+)"/.exec(k) || [])[1]]) G.set(k, w);
+        st.feldAkte = st.feldAkte.filter((x) => bestandArt[x.art] || !G.has(x.w + "|" + x.k));
+        for (const x of [...offen, ...(this._zeitAkte || []).filter((x) => x.w > T)])
+            this._feldAkt(Object.assign({}, x), false, false, true);
+        this._zeitAkte = (this._zeitAkte || []).filter((x) => x.w <= T);
+        L.feldUhr = L.feldLetzt = T;
+        this._zeitAnkerU = a ? T : null;
+        for (const [c, id, ort] of leiber) this._bestandLeibWieder(c, id, ort);
     }
 
     // DER NAH-KREIS (das Feld des Stufen-Gesetzes, `_feldGrenzen`): steht der Leib dort, wo das Bild ihn als Körper zeichnet? Mit
@@ -5088,6 +5147,94 @@ AnazhRealm.BESTAND_REGION = Object.freeze({
     // die Höhe (px am Schirm), bis zu der ein Leib im Blick erscheinen darf (`_bestandErscheint`; Johnson 1958, Erkennen 4 Linienpaare)
     erscheinenPx: 8,
 });
+// DAS GEDÄCHTNIS DER ZEIT (A177): Bestand und Feld an der Zeit t sind eine Funktion aus Saat, den Ereignissen bis t und t — ein
+// Schlüsselstand je `spanneS` (Gedächtnis, wegwerfbar), von ihm die Takte bis t, vorwärts wie rückwärts angefahren (Fowler 2005,
+// Event Sourcing: Schnappschuss + Wiederholung; Elnozahy u. a. 2002: Checkpoint und Replay; Young 1974: Abstand √(2·C·M) —
+// C ≈ 1 ms je Stand, die Wiederholung höchstens spanneS/taktS = 10 Takte ≈ 2,5 ms je Region). Mehr als `max` Anker: es fällt
+// der innere, dessen Nachbarn am engsten stehen (die Abdeckung bleibt über die ganze Geschichte, nur gröber).
+AnazhRealm.ZEIT_ANKER = Object.freeze({
+    spanneS: 600,
+    max: 96,
+    bestandArt: Object.freeze({ annahme: 1, aus: 1, leben: 1 }),
+});
+// der späteste Anker an oder vor t (G aufsteigend nach t), sonst null
+AnazhRealm.zeitAnkerBei = function (G, t) {
+    let a = null;
+    for (const e of G || []) {
+        if (e.t > t + 1e-9) break;
+        a = e;
+    }
+    return a;
+};
+// legt den Anker e in G (aufsteigend); steht dort schon einer derselben Zeit, bleibt der erste (die Geschichte schrieb ihn)
+AnazhRealm.zeitAnkerLegen = function (G, e, max = AnazhRealm.ZEIT_ANKER.max) {
+    let i = G.length;
+    while (i > 0 && G[i - 1].t > e.t) i--;
+    if (i > 0 && Math.abs(G[i - 1].t - e.t) < 1e-9) return G;
+    G.splice(i, 0, e);
+    while (G.length > Math.max(2, max)) {
+        let [k, eng] = [1, Infinity];
+        for (let j = 1; j < G.length - 1; j++)
+            if (G[j + 1].t - G[j - 1].t < eng) [k, eng] = [j, G[j + 1].t - G[j - 1].t];
+        G.splice(k, 1);
+    }
+    return G;
+};
+// DAS ZEICHEN EINER REGION im Stand (`_lebenImStand`): Zeit, Köpfe, je Tier Kennung · Alter · Ort — FNV-1a über die Folge
+AnazhRealm.zeitZeichen = function (r) {
+    let h = 2166136261;
+    const s = (r ? r.t + "|" + r.tiere.map((t) => t.id + ":" + Math.round(t.alterS) + ":" + Math.round(t.x) + ":" + Math.round(t.z)).sort().join(",") : ""); // prettier-ignore
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return h >>> 0;
+};
+// DER NERV DER ZEIT (O(1) je Spanne, auf dem Stand, den der Anker ohnehin schreibt): zwei Stände derselben Zeit — einmal von
+// vorn, einmal von hinten angefahren — tragen in jeder Region, die beide zur selben Zeit kennen, dasselbe Zeichen. Liefert die
+// Zahl der abweichenden Regionen und ihre Schlüssel.
+AnazhRealm.zeitAbweichung = function (alt, neu) {
+    const ab = [];
+    let von = 0;
+    const [A, N] = [(alt && alt.bestand) || {}, (neu && neu.bestand) || {}];
+    for (const k in A)
+        if (N[k] && N[k].t === A[k].t && ++von && AnazhRealm.zeitZeichen(A[k]) !== AnazhRealm.zeitZeichen(N[k]))
+            ab.push(k);
+    return { n: ab.length, von, regionen: ab };
+};
+{
+    // Selbsttest (Laden, ms): ein Spielzeug-Bestand je Takt (Geburt und Tod aus der Saat des Takts, nie aus der Folge der Bilder)
+    // von vorn bis 3 300 s, dann bis 9 000 s und zurück an 3 300 s — mit Anker und Wiederholung gleicht der Stand dem von vorn;
+    // die Mutante (die Zeit geht zurück, der Stand bleibt) weicht ab und der Nerv feuert
+    const T = 60;
+    const schritt = (R) => {
+        R.t += T;
+        let h = Math.imul((R.t / T) ^ 0x9e3779b9, 2654435761) >>> 0;
+        for (const t of R.tiere) t.alterS += T;
+        if (h % 3 === 0) R.tiere.push({ id: "k" + R.t, alterS: 0, x: h % 97, z: h % 89 });
+        if (h % 5 === 0 && R.tiere.length) R.tiere.splice(h % R.tiere.length, 1);
+    };
+    const stand = (R) => ({ bestand: { "0,0": { t: R.t, tiere: R.tiere.map((t) => ({ ...t })) } } });
+    const G = [];
+    const lauf = (R, bis) => {
+        while (bis - R.t >= T) {
+            schritt(R);
+            if (R.t % AnazhRealm.ZEIT_ANKER.spanneS === 0) AnazhRealm.zeitAnkerLegen(G, { t: R.t, stand: stand(R) });
+        }
+        return R;
+    };
+    const vorn = stand(lauf({ t: 0, tiere: [] }, 3300));
+    const spaet = lauf({ t: 0, tiere: [] }, 9000);
+    const a = AnazhRealm.zeitAnkerBei(G, 3300);
+    const r = a.stand.bestand["0,0"];
+    const hinten = stand(lauf({ t: r.t, tiere: r.tiere.map((t) => ({ ...t })) }, 3300));
+    const riss = [];
+    if (a.t !== 3000 || AnazhRealm.zeitAbweichung(vorn, hinten).n !== 0) riss.push("von hinten weicht ab");
+    const mutante = { bestand: { "0,0": Object.assign({}, stand(spaet).bestand["0,0"], { t: 3300 }) } };
+    if (AnazhRealm.zeitAbweichung(vorn, mutante).n !== 1) riss.push("die Mutante schweigt");
+    const D = [];
+    for (let t = 0; t < 200; t++) AnazhRealm.zeitAnkerLegen(D, { t: t * 600 }, 8);
+    if (D.length !== 8 || D[0].t !== 0 || D[7].t !== 199 * 600 || AnazhRealm.zeitAnkerBei(D, 599).t !== 0)
+        riss.push("das Ausdünnen");
+    if (riss.length) throw new Error("kreatur-leben.js: Selbsttest der Zeit — " + riss.join(" · "));
+}
 // DER TIER-SATZ (profiband.K1, `_tickTierSatz`): als Leib lebt im Nah-Kreis, wem das Stufen-Gesetz am Abstand L0 gibt
 // (`_tierLeibTraegt`: am Abstand, keine feste Zahl), jedes andere steht im Satz seiner Gestalt — `phasen` Posen je Band (der Knoten legt zwischen zwei Zeilen linear: mit 16 glitt der Stand-Fuß an den Kanten des
 // Stands, gate:tier-gang Satz Wolf im Schritt 0,054, mit 32 0,033), die Bänder sind die Gangarten der GANG_FOLGE, gebacken an der Froude-Zahl `froude` (die Mitte
