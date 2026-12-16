@@ -5821,7 +5821,7 @@ class AnazhRealm_studio_bruecke {
         const art = anker && SC.entwurfVorkommen(anker.W).some((v) => v.art === "ereignis");
         if (alt && (!art || alt.schluessel0 !== `${anker.g}:${anker.sha}:${anker.id}`)) this._entwurfEreignisWeg();
         // DIE NAHT ALS FELD (A159 liest es, ohne Rechnung je Bild): je Entwurf, welche Teile des Vertrags die Welt ruft und welche nicht
-        const T = anker ? SC.entwurfTeile({ K: anker.K, W: anker.W }, Object.keys(SC.ENTWURF_RUFT)) : null;
+        const T = anker ? SC.entwurfTeile({ K: anker.K, W: anker.W }, ["gelaendeform", "ereignis"]) : null;
         if (T)
             (this.state.entwurfNaht || (this.state.entwurfNaht = {}))[anker.g] = Object.assign({ sha: anker.sha }, T);
         if (!art) return "";
