@@ -1044,6 +1044,9 @@ function flurImStueck(q, x, z) {
                 var zp = welt(g0 + (Math.floor(c / gN) + 0.5) * Z, g0 + ((c % gN) + 0.5) * Z),
                     zg = Math.hypot(zp.x, zp.z) > rLand ? Infinity : gefaelle(zp.x, zp.z, G2);
                 kl[c] = zg <= hangAcker ? 0 : zg <= T.hangMax ? 1 : 2;
+                // DIE ZELLE TRÄGT DIE NÄSSE (A209): Meer, Kanal, Damm und Bank (`ctx.grundNass`) sind Allmend — Gewann und
+                // Streifen enden am Bach wie am Steilhang, kein Streifen quert ihn ungefragt
+                if (kl[c] < 2 && zg < Infinity && nass(ox + zp.x, oz + zp.z)) kl[c] = 2;
                 if (zg < Infinity) {
                     gmZ[c] = zg;
                     gxZ[c] = G2.gx;
@@ -1585,10 +1588,14 @@ function flurImStueck(q, x, z) {
                 // das Pflugland darin, das die Äcker schon decken (an Daetert 4 830 von 5 857 Läufen ohne Acker) — dasselbe Urteil
                 if (terr && !eimerFrei(o)) return 0;
                 if (!frei(o) || nass(ox + P.x, oz + P.z) || !(gefaelle(P.x, P.z) <= gMax)) return 0;
-                for (var a = -1; a <= 1; a += 2)
-                    for (var b = -1; b <= 1; b += 2) {
+                // die Nässe trägt der Schritt wie den Hang über seine ganze Fläche (A209): die Mitte allein ließ einen Streifen
+                // über den Bach, dessen Mitte am Ufer lag; die Mitten der Kanten fragen die Nässe dazu (der Rand der Bank ist
+                // gekrümmt: an den Ecken allein ragten 58 von 6 386 Äckern bis 11 m² hinein)
+                for (var a = -1; a <= 1; a++)
+                    for (var b = -1; b <= 1; b++) {
+                        if (!a && !b) continue;
                         var e = welt(pu + (tm + (a * sl) / 2) * ru + ((b * w) / 2) * nu, pv + (tm + (a * sl) / 2) * rv + ((b * w) / 2) * nv);
-                        if (!(gefaelle(e.x, e.z) <= gMax)) return 0;
+                        if ((a && b && !(gefaelle(e.x, e.z) <= gMax)) || nass(ox + e.x, oz + e.z)) return 0;
                     }
                 // das Gewann des Pflugs weicht jedem Acker eines früheren um den Rain (die Bank fragte oben)
                 if (!terr && !eimerFrei(o)) return 0;

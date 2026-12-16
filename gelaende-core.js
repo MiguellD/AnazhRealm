@@ -7211,7 +7211,9 @@
             // das Welt-Wasser: der Erdbau früherer Orte und das Urteil `ortNass` des Fadens legten in der Welt andere Äcker als im
             // Studio (O Akt: 159 gegen 123, O Auto-Dorf: 109 gegen 131). Das nasse Feld in der Welt wirft der Maler (`_ackerLiegt`).
             grundAt: (x, z) => hoeheGrund(L, x, z, true),
-            grundNass: (x, z) => hoeheGrund(L, x, z, true) < L.waterLevel,
+            // DER GRUND IST AUCH IM LAUF NASS (A209): Kanal, Damm und Bank des EINEN Fluss-Netzes (`flussKanal` ≠ null; Pegel-
+            // und uhrfrei) tragen keinen Pflug — Hochwasser-Aue bleibt Grünland (Minnesota Stat. 103F.48, 2015: Uferstreifen ≥ 9,1 m)
+            grundNass: (x, z) => hoeheGrund(L, x, z, true) < L.waterLevel || flussKanal(L, x, z) !== null,
             wasserAt: typeof wasserAt === "function" ? wasserAt : (x, z) => hoehe(L, x, z, true) < L.waterLevel,
             // DIE FLIESSRICHTUNG AM ORT (bruecke-quert): der Lauf des EINEN Fluss-Netzes (`flussAm`: flowX/flowZ, centerness,
             // breite; null jenseits jeder Krone und ohne Hydrosphäre der Lage) — das Brücken-Etikett des Plans liest, ob seine
