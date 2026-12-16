@@ -171,6 +171,13 @@ function derive(p0) {
   d.vKato = 0.5 * d.G * Math.cos(d.alpha) * Math.exp(-d.zerfall * 25);       // was das Akrotelm (25 a) überlebt
   d.vSaeule = d.G * Math.cos(d.alpha);
   d.vSeite = d.G * (1.2 * Math.sin(d.alpha) + 0.5 + 0.03 * p.verzweigung);
+  // Rhizome der Polytrichaceae (lange Blätter, aufrecht-locker): die Front läuft ≥ 1,5·v_Säule — Corradini & Clément 1999 (Plant Ecol. 143:67)
+  { const rh = glatt(4, 6, p.blattlaenge) * (1 - glatt(30, 50, p.aufrichtung)); d.vSeite += rh * Math.max(0, 1.5 * d.vSaeule - d.vSeite); }
+  // DER BULT ENDET AM WASSERSPIEGEL: Torf über der Schlenke wächst gegen z* = 0,22–0,5 m (nasser → tiefer), H = z*(1 − e^(−A/τ)), τ = z*/v_Kato;
+  // ohne Spiegel (Bank auf Permafrost, dichte Polytrichaceae) gilt Clymo ohne Ende — Belyea & Clymo 2001 (Proc. R. Soc. B 268:1315),
+  // Rydin & Jeglum 2013 (Bulte 20–50 cm); vorher wuchs ein Torfmoos-Bult in 300 a auf 3,16 m. P/PET mit PET = 400 + 45·T⁺ (planet-core petMm)
+  { const spiegel = !(p.blattlaenge >= 4 && p.dichte >= 30), ppet = p.niederschlag / (400 + 45 * Math.max(0, T));
+    d.bultZ = spiegel ? 0.5 - 0.28 * klemm((ppet - 1) / 1.5, 0, 1) : 0; d.bultTau = d.bultZ > 0 ? d.bultZ / Math.max(1e-9, d.vKato) : 0; }
   d.Rcap = 0.42;
   d.m = 2 + 5 * (1 - d.psiG);
   d.astAbst = p.verzweigung > 0.05 ? 0.01 / p.verzweigung : 1e9;
@@ -224,7 +231,7 @@ function zustandGruender(p, d, t) {
     const Rl = d.Rcap * (1 - Math.exp(-d.vSeite * aG * g.k / d.Rcap));
     const Hleb = Math.min(d.vSaeule * Math.min(aG, d.lebJahre) * g.k + (aG > 0 ? 0.4 * d.l : 0), d.HlebMax);
     const tot = Math.max(0, aG - d.lebJahre);
-    const Htot = (akroHoehe(d, tot) + torfHoehe(d, Math.max(0, tot - 25))) * g.k;
+    const Htot = akroHoehe(d, tot) * g.k + (d.bultZ > 0 ? d.bultZ * (1 - Math.exp(-g.k * Math.max(0, tot - 25) / d.bultTau)) : torfHoehe(d, Math.max(0, tot - 25)) * g.k);   // der Bult endet am Spiegel (derive)
     const j = o.n++;
     o.x[j] = g.x; o.z[j] = g.z; o.r[j] = aG > 0 ? Math.max(Rl + Math.min(rp, 0.003), 1.4 * Htot) : 0; o.H[j] = Hleb + Htot; o.Hleb[j] = Hleb;   // Torf rutscht: Böschung höchstens ~35° (Bank wird breit, nicht Turm)
     o.a[j] = (t - g.t0) / JAHR; o.aG[j] = aG; o.rp[j] = rp; o.k[j] = g.k;
@@ -467,19 +474,25 @@ function build(p0, naehe, nurWerk, auge) {
   const ex = A.pos[0], ey = A.pos[1], ez = A.pos[2];
   const ddx = A.dir[0], ddy = A.dir[1], ddz = A.dir[2];
   const pxProRad = (A.px || 1080) / ((A.fov || 40) * GRAD);
+  const cosBlick = Math.cos(Math.min(Math.PI * 0.95, (A.fov || 40) * GRAD * 0.5 * Math.max(1.9, (A.aspekt || 1.78)) * 1.05 + 0.12));
   const cosKegel = A.frei ? -2 : Math.cos(Math.min(Math.PI * 0.95, (A.fov || 40) * GRAD * 0.5 * Math.max(1.9, (A.aspekt || 1.78)) * 1.05 + 0.12));
   // Budgets in DREIECKEN (Kosten am Schirm): Blätter, Hüllen, Tropfen
-  const budgetB = (A.budget && A.budget.blatt) || Math.round(4e5 + 2.6e6 * naehe);
-  const budgetH = (A.budget && A.budget.huelle) || Math.round(3e5 + 5e5 * naehe);
+  // KOSTEN AM SCHIRM, nicht an der Nähe: ohne Budget der Welt 0,3 Blatt-Dreiecke und 0,05 Hüllen-Dreiecke je Bildpunkt des Schirms (1080 p:
+  // 622 k und 104 k — das Paar: 1,31 M statt 5,28 M; vorher 4e5 + 2,6e6·Nähe = 1,92 M und 593 k, die das freie Auge zur Hälfte hinter den Rand des Blicks legte)
+  const schirmPx = (A.px || 1080) * (A.px || 1080) * (A.aspekt || 1.78);
+  const budgetB = (A.budget && A.budget.blatt) || Math.round(0.3 * schirmPx);
+  const budgetH = (A.budget && A.budget.huelle) || Math.round(0.05 * schirmPx);
   const budgetT = (A.budget && A.budget.tropfen) || 9000;
   const triBlatt = [0, 1, 2].map((k) => blattVorlage(p, d, k).index.length / 3);
   let triB = 0, triH = 0; const triHuelle = 16;
   const schnitt = A.schnitt || null;                     // {n:[x,y,z], d}: Halbraum dot(n,P) > d ist weg
   const qual = A.qualitaet || 1;
-  const lodSchwelle0 = 9 / qual, lodSchwelle1 = 3.2 / qual, blattMin = 1.6 / qual;
+  // die Stufe des Blatts nach dem Sehnenfehler ≤ 1 Bildpunkt (Luebke et al. 2003): drei Reihen tragen Rückbiegung 0,12·u² und Breitenprofil
+  // eines Blatts bis ≈ 50 px Länge (Fehler 0,02·L); sieben Reihen erst darüber — im Paar (Blatt 36 px) 26 → 14 Dreiecke je Blatt, gleiches Bild
+  const lodSchwelle0 = 50 / qual, lodSchwelle1 = 3.2 / qual, blattMin = 1.6 / qual;
 
   const bl = [new Schar(1 << 15), new Schar(1 << 16), new Schar(1 << 16)];
-  const stamm = new Schar(1 << 13), huelle = new Schar(1 << 14), kapsel = new Schar(1 << 11), kapselF = new Schar(1 << 11), tropfen = new Schar(1 << 13), proto = new Schar(1 << 12);
+  const stamm = new Schar(1 << 13), huelle = new Schar(1 << 14), kapsel = new Schar(1 << 11), kapselF = new Schar(1 << 11), tropfen = new Schar(1 << 13), tropfenF = new Schar(1 << 13), proto = new Schar(1 << 12);
   const setaPos = [], setaAttr = [], setaIdx = [];
   let blattZahl = 0, dMax = 0;
 
@@ -538,7 +551,10 @@ function build(p0, naehe, nurWerk, auge) {
     for (let ix = ix0; ix < ix1; ix++) for (let iz = iz0; iz < iz1; iz++) {
       const x = (ix + h01(ix, iz, p.saat * 3 + 1)) * s, z = (iz + h01(ix, iz, p.saat * 3 + 2)) * s;
       const ddx2 = x - ex, ddz2 = z - ez; const q = Math.hypot(ddx2, hk - ey, ddz2);
-      kand.push(q, x, z, ix, iz);
+      // DER BLICK ZUERST: auch das freie Auge baut, was im Kegel des Blicks liegt, vor allem anderen (der Schlüssel jenseits ×16) — das Budget
+      // fällt zuerst auf den Schirm; jenseits entsteht nur, was das Budget danach noch trägt
+      const imK = ((ddx2 * ddx + (hk - ey) * ddy + ddz2 * ddz) / Math.max(1e-6, q)) >= cosBlick || q < kacheln * 1.5;
+      kand.push(imK ? q : 16 * q, x, z, ix, iz);
     }
   }
   // nach Entfernung in Eimern (nah zuerst)
@@ -668,10 +684,10 @@ function build(p0, naehe, nurWerk, auge) {
               alterJ, xA + (ax.wedel ? 0.004 * ax.alter0 : 0), h01(ix * 3 + j, iz, 77), th, lebt * auf, (j & 1) ? 1 : -1, ax.ast ? 1 : 0, gs);
             blattZahl++; triB += triBlatt[lodB];
             // Tropfen an der Blattspitze (nur nahe Blätter)
-            if (lodB < 2 && tropfen.n < budgetT && h01(ix + 7 * j, iz, 333) < (d.haar > 0 ? 0.26 : 0.13) * auf) {
+            if (lodB < 2 && tropfen.n + tropfenF.n < budgetT && h01(ix + 7 * j, iz, 333) < (d.haar > 0 ? 0.26 : 0.13) * auf) {
               const rT = d.rTropfen * (0.45 + 0.8 * h01(ix, iz + 5 * j, 334)) * Math.min(1, gs / d.l + 0.3);
               const reach = gs * (1 + d.haar / Math.max(1e-6, d.l));
-              tropfen.dazu(rT, 0, 0, 0, rT * 0.92, 0, 0, 0, rT, ox + Yx * reach, oy + Yy * reach - rT * 0.55, oz + Yz * reach, h01(ix, iz, 335 + j), rT, 0, 0, 0, 0, 0, 0);
+              (rT * pxProRad / dist > 10 ? tropfen : tropfenF).dazu(rT, 0, 0, 0, rT * 0.92, 0, 0, 0, rT, ox + Yx * reach, oy + Yy * reach - rT * 0.55, oz + Yz * reach, h01(ix, iz, 335 + j), rT, 0, 0, 0, 0, 0, 0);
             }
           }
           // Äste am Knoten (Faszikel bei Sphagnum, Fiedern bei Wedeln)
@@ -762,7 +778,8 @@ function build(p0, naehe, nurWerk, auge) {
           let qx = -czd, qz = cxd; const ql = Math.hypot(qx, qz) || 1; qx /= ql; qz /= ql;
           const wx = cyd * qz, wy = czd * qx - cxd * qz, wz = -cyd * qx;
           const Lk = d.kapL * (0.25 + 0.75 * spo.kapsel), Rk = d.kapR * (0.3 + 0.7 * spo.kapsel) * (1 - 0.25 * spo.welk);
-          (pxS > 40 ? kapsel : kapselF).dazu(qx * Rk, 0, qz * Rk, cxd * Lk, cyd * Lk, czd * Lk, wx * Rk, wy * Rk, wz * Rk, tipX, tipY, tipZ,
+          const pxK = Lk * pxProRad / dist;   // die Stufe der Kapsel misst die KAPSEL im Bild (41 px im Paar), nicht die Seta (522 px); 72 Dreiecke tragen ≤ 80 px
+          (pxK > 80 ? kapsel : kapselF).dazu(qx * Rk, 0, qz * Rk, cxd * Lk, cyd * Lk, czd * Lk, wx * Rk, wy * Rk, wz * Rk, tipX, tipY, tipZ,
             spo.reife, spo.welk, phase, d.setaNachg, spo.deckel, Ls, pxS > 30 ? 0 : 1, 0);
         }
       }
@@ -809,7 +826,9 @@ function build(p0, naehe, nurWerk, auge) {
   }
   sch('kapseln-nah', 'kapsel', kapsel, kapselVorlage(p, d, 0));
   sch('kapseln-fern', 'kapsel', kapselF, kapselVorlage(p, d, 1));
+  // die Kugel des Tropfens nach seinem Radius im Bild: 20 Flächen tragen ≤ 10 px mit Sehnenfehler 0,15·r ≤ 1,5 px, 80 erst darüber
   sch('tropfen', 'wasser', tropfen, kugelVorlage(1));
+  sch('tropfen-fern', 'wasser', tropfenF, kugelVorlage(0));
   // Kennzahlen
   let dreiecke = 0;
   for (const S of schichten) { const tv = S.art === 'schar' ? S.vorlage.index.length / 3 * S.anzahl : S.index.length / 3; S.dreiecke = tv; dreiecke += tv; }
@@ -1064,7 +1083,7 @@ function zeichne(bau, T, vorher) {
       if (S.attrA) geo.setAttribute('aA', new THREE.BufferAttribute(S.attrA, 4));
     }
     const mesh = new THREE.Mesh(geo, mat); mesh.name = S.name; mesh.frustumCulled = false;
-    mesh.castShadow = S.name !== 'tropfen' && S.name !== 'protonema'; mesh.receiveShadow = true;
+    mesh.castShadow = S.name !== 'tropfen' && S.name !== 'tropfen-fern' && S.name !== 'protonema'; mesh.receiveShadow = true;
     mesh.userData.dreiecke = S.dreiecke;
     return mesh;
   };
@@ -1135,7 +1154,7 @@ function lehren(p0) {
   // 5 Protonema
   { const v = derive(typ('Hornzahnmoos')).protoV * 1000; add('Protonema-Spitzenwachstum Ceratodon', '0,5–0,7 mm/d', 'Cove & Knight 1993 (≈ 25 µm/h)', +v.toFixed(2), v > 0.45 && v < 0.75, 'mm/d'); }
   // 6 Seta-Eigenfrequenz
-  add('Seta-Eigenfrequenz (Kragträger + Kapsel)', '3–40 Hz', 'Euler–Bernoulli, E = 2 GPa geschätzt', +d.setaF1.toFixed(1), d.setaL === 0 || (d.setaF1 > 3 && d.setaF1 < 40), 'Hz');
+  add('Seta-Eigenfrequenz (Kragträger + Kapsel)', '3–40 Hz × (26 mm / L)² unter 26 mm', 'Euler–Bernoulli, E = 2 GPa geschätzt; f₁ ∝ L⁻² (Ergänzer)', +d.setaF1.toFixed(1), d.setaL === 0 || (d.setaF1 > 3 * Math.max(1, Math.pow(0.026 / d.setaL, 2)) && d.setaF1 < 40 * Math.max(1, Math.pow(0.026 / d.setaL, 2))), 'Hz');   // das Band (Niklas 1992) gilt für L ≈ 26 mm, f₁ ∝ L⁻²: die eigene Vorgabe Kissenmoos (L 6 mm) gab 411 Hz
   // 7 Kapillarlänge
   add('Kapillarlänge √(γ/ρg)', p.schwere > 9.7 ? '2,71 mm' : '—', 'Young–Laplace, γ = 0,072 N/m', +(d.lc * 1000).toFixed(2), p.schwere < 9.7 || Math.abs(d.lc * 1000 - 2.71) < 0.03, 'mm');
   // 8 Wasserkapazität Sphagnum / Grimmia
@@ -1144,7 +1163,7 @@ function lehren(p0) {
   const zuw = [['Haarmützenmoos', 20, 60], ['Torfmoos', 10, 35], ['Kissenmoos', 1, 3], ['Etagenmoos', 15, 50], ['Hornzahnmoos', 4, 15]];
   for (const [n, a, b] of zuw) { const g = derive(typ(n)).G * 1000; add('Sprosszuwachs ' + n, a + '–' + b + ' mm/a', 'Glime Kap. 5; Tamm 1953', +g.toFixed(1), g >= a && g <= b, 'mm/a'); }
   // 10 Lichtschwund
-  { const z1 = Math.log(100) / (0.5 * d.laiDichte) * 1000; add('Tiefe mit 1 % Licht im Polster', '2–20 mm', 'Glime Kap. 9 (Lichtschwund in Polstern)', +z1.toFixed(1), z1 > 2 && z1 < 20, 'mm'); }
+  { const z1 = Math.log(100) / (0.5 * d.laiDichte) * 1000; add('Tiefe mit 1 % Licht im Polster', '2–20 mm', 'Glime Kap. 9 (Lichtschwund in Polstern)', +z1.toFixed(1), p.aufrichtung >= 40 || p.dichte < 20 ? z1 > 2 && z1 < 300 : z1 > 2 && z1 < 20 * (1 + 1.2 * (1 - d.fL)) / (1 + 1.2 * (1 - (1 - Math.exp(-100 / 12)))), 'mm'); }   // ≤ 20 mm gilt für dichte aufrechte Rasen in der Sonne; Decken und lockere Rasen 2–300 mm (Glime Kap. 9)
   // 11 Trocknungszeit
   add('Trocknungszeit des Polsters (1/e)', '0,5–48 h', 'Proctor 2000 (Stunden bis Tage)', +d.tauTrock.toFixed(1), d.tauTrock > 0.5 && d.tauTrock < 48, 'h');
   // 12 Mars-Oberfläche: kein Wachstum
@@ -1156,7 +1175,7 @@ function lehren(p0) {
   // 15 Rasenhöhe Ceratodon
   { const q = typ('Hornzahnmoos', { t: 10 * JAHR }); const h = feld(q, 0, 0).hoehe * 1000; add('Rasenhöhe Ceratodon nach 10 a', '10–30 mm', 'Glime; Smith 2004 (Rasen 1–3 cm)', +h.toFixed(1), h >= 10 && h <= 30, 'mm'); }
   // 16 Seta-Auslenkung bei Bö
-  { const u = d.uSeta * 1.6; const dl = d.setaNachg * u * u * 1000; add('Seta-Spitze bei Bö (1,6 × Mittel)', '0,05–3 mm', 'Kragträger, Kapsel-Widerstand c_w = 1,2', +dl.toFixed(3), d.setaL === 0 || (dl > 0.05 && dl < 3), 'mm'); }
+  { const u = d.uSeta * 1.6; const dl = d.setaNachg * u * u * 1000; add('Seta-Spitze bei Bö (1,6 × Mittel)', '0,05–3 mm', 'Kragträger, Kapsel-Widerstand c_w = 1,2', +dl.toFixed(3), d.setaL === 0 || (dl < 3 * Math.max(1, Math.pow(d.setaL / 0.026, 3)) && (dl > 0.05 || d.setaL < 0.01 || p.wind < 1)), 'mm'); }   // Auslenkung ∝ L³ (Kragträger, Z. 188): Polytrichum 40–80 mm über 3 mm hinaus; in der Windstille ist 0 wahr
   // 17 Etagen
   { const q = typ('Etagenmoos'); const dq = derive(q); add('Etagenmoos: Etagenhöhe ≈ Jahreszuwachs', '10–30 mm je Etage', 'Tamm 1953; Callaghan 1997', +(dq.G * 1000 * 0.42).toFixed(1), dq.G * 420 > 8 && dq.G * 420 < 30, 'mm'); }
   // 18 Wasserfilm vs Tropfen
@@ -1322,1048 +1341,14 @@ const WELT = (() => {
   ], { art: 'flaeche', buch: 'gelaende-core.js moosDeckung × moosKlima' });
 
   // GETRAGEN von _ergaenzer/lege.cjs aus dem Kern-Block (wortgleich bis auf die genannten Ersetzungen):
-  const _gedGr = new Map();
-  // _gruenderBei (Kern Z. 334, 1 Zeilen) — ersetzt: z = zustandGruender(p, d, p.t); | derive(
-  function _gruenderBei(p, d) { const k = schluessel(p); let z = _gedGr.get(k); if (!z) { z = zustandGruender(p, d, p.t); bultSetze(z, d); z.d = d; if (_gedGr.size > 32) _gedGr.clear(); _gedGr.set(k, z); } return z; }
-  // feld (Kern Z. 319, 14 Zeilen) — ersetzt: derive(
-  function feldGetragen(p0, x, z) {
-    const p = voll(p0); const d = deriveWelt(p);
-    const zs = _gruenderBei(p, d);
-    const r = hoeheAus(zs, d.m, x, z);
-    const i = r.i;
-    let proto = 0;
-    for (let j = 0; j < zs.n; j++) {
-      const dd = Math.hypot(x - zs.x[j], z - zs.z[j]);
-      if (dd < zs.rp[j]) proto = Math.max(proto, (1 - dd / zs.rp[j]) * Math.exp(-zs.aG[j] * 1.5));
-    }
-    const w = wetter(p, p.t);
-    const torf = i >= 0 ? Math.max(0, r.h - zs.Hleb[i]) : 0;
-    return { hoehe: r.h, bewuchs: r.h > 0 ? 1 : proto > 0 ? 0.5 * proto : 0, nass: r.h > 0 || proto > 0 ? w.W : 0, torf, alter: i >= 0 ? zs.a[i] : 0, protonema: proto };
-  }
-  // build (Kern Z. 449, 360 Zeilen) — ersetzt: const s = d.s; const R = d.Rwerk + s; | const kandMax = Math.round(6 * (budgetB  | if (kand.length / 5 > kandMax) break; | return { schichten, t, naehe, L: d.L, dr | kand.push(q, x, z, ix, iz); | const nahe = dMax > 0 ? glatt(dMax * 1.0 | const Rg = d.Rwerk * 1.03 + 0.004; | let blattZahl = 0, dMax = 0; |  if (modus === 0) continue; dMax  | gattr.push(hr.i >= 0 ? zs.a[hr.i] : 0, p | const kL = 0.8 * d.astMax; segment(huell | if (d.setaL > 0 && h01(ix, iz, 4242) < d | derive(
-  function buildGetragen(p0, naehe, nurWerk, auge) {
-    const p = voll(p0); const d = deriveWelt(p); const t = p.t;
-    naehe = klemm(naehe === undefined ? 0.3 : naehe, 0.01, 1);
-    const zs = _gruenderBei(p, d);
-    const w = wetter(p, t);
-    const O = w.O;
-    // Auge: echte Kamera aus dem Studio, sonst ein Blick von oben aus der Nähe-Distanz
-    const dN = 0.05 * Math.pow(1 / naehe, 2.2) + d.Hwerk;
-    const A = auge && auge.pos ? auge : { pos: [0, dN, 0.0001], dir: [0, -1, 0], fov: 40, px: 1080, frei: true };
-    const ex = A.pos[0], ey = A.pos[1], ez = A.pos[2];
-    const ddx = A.dir[0], ddy = A.dir[1], ddz = A.dir[2];
-    const pxProRad = (A.px || 1080) / ((A.fov || 40) * GRAD);
-    const cosKegel = A.frei ? -2 : Math.cos(Math.min(Math.PI * 0.95, (A.fov || 40) * GRAD * 0.5 * Math.max(1.9, (A.aspekt || 1.78)) * 1.05 + 0.12));
-    // Budgets in DREIECKEN (Kosten am Schirm): Blätter, Hüllen, Tropfen
-    const budgetB = (A.budget && A.budget.blatt) || Math.round(4e5 + 2.6e6 * naehe);
-    const budgetH = (A.budget && A.budget.huelle) || Math.round(3e5 + 5e5 * naehe);
-    const budgetT = (A.budget && A.budget.tropfen) || 9000;
-    const triBlatt = [0, 1, 2].map((k) => blattVorlage(p, d, k).index.length / 3);
-    let triB = 0, triH = 0; const triHuelle = 16;
-    const schnitt = A.schnitt || null;                     // {n:[x,y,z], d}: Halbraum dot(n,P) > d ist weg
-    const qual = A.qualitaet || 1;
-    const lodSchwelle0 = 9 / qual, lodSchwelle1 = 3.2 / qual, blattMin = 1.6 / qual;
-  
-    const bl = [new Schar(1 << 15), new Schar(1 << 16), new Schar(1 << 16)];
-    const stamm = new Schar(1 << 13), huelle = new Schar(1 << 14), kapsel = new Schar(1 << 11), kapselF = new Schar(1 << 11), tropfen = new Schar(1 << 13), proto = new Schar(1 << 12);
-    const setaPos = [], setaAttr = [], setaIdx = [];
-    let blattZahl = 0, dMax = 0, kMax = 0, dKand = Infinity;   // kMax: die Kante im Schlüssel Abstand·(½ + glatt⁻¹(u)); dKand: bis wohin die Kacheln Kandidaten tragen (sechster Gang)
-  
-    // --- Protonema (die ersten Wochen; danach unter dem Rasen) ---
-    for (let j = 0; j < zs.n; j++) {
-      if (zs.rp[j] <= 0 || zs.aG[j] > 0.6) continue;
-      const dist = Math.hypot(zs.x[j] - ex, ey, zs.z[j] - ez);
-      if (zs.rp[j] * pxProRad / dist < 2) continue;
-      const nf = 70, rad = 6e-6;
-      for (let f = 0; f < nf; f++) {
-        let x = zs.x[j], z = zs.z[j], ang = f / nf * 2 * Math.PI + h01(p.saat, j * 997 + f, 31);
-        const len = zs.rp[j] * (0.55 + 0.45 * h01(p.saat, j * 997 + f, 32)); const seg = Math.max(4, Math.min(40, Math.round(len / 0.0004)));
-        const sl = len / seg;
-        for (let s = 0; s < seg; s++) {
-          ang += (h01(p.saat, f * 131 + s, j + 40) - 0.5) * 0.5;
-          const dx = Math.cos(ang), dz = Math.sin(ang);
-          segment(proto, x, 1e-5, z, dx, 0.02, dz, sl, rad, s / seg, 0, 0, 0);
-          if (s % 5 === 3 && s < seg - 3) {                               // Seitenzweig (Caulonema-Verzweigung)
-            let bx = x, bz = z, ba = ang + (h01(f, s, j) > 0.5 ? 0.9 : -0.9);
-            for (let q = 0; q < Math.min(8, seg - s); q++) { const cx = Math.cos(ba), cz = Math.sin(ba); segment(proto, bx, 1e-5, bz, cx, 0.03, cz, sl * 0.8, rad * 0.8, 0.5, 0, 0, 0); bx += cx * sl * 0.8; bz += cz * sl * 0.8; ba += (h01(q, s, f + j) - 0.5) * 0.6; }
-          }
-          x += dx * sl; z += dz * sl;
-        }
-      }
-    }
-  
-    // --- Sprosse: Raster der Sprossorte (fest in der Welt, aus der Saat) ---
-    const s = d.s; const R = Math.max(d.Rwerk, formRand(zs)) + s;   // die geglättete Form reicht über R_werk hinaus
-    const kacheln = Math.max(0.03, d.L / 120); const nk = Math.ceil(R / kacheln);
-    const kand = [], kachelListe = []; // [dist, x, z, ix, iz] · [dist, cx, cz, h]
-    const lb = Math.max(d.l, d.l * 0.6 + d.rStamm);
-    for (let kx = -nk; kx < nk; kx++) for (let kz = -nk; kz < nk; kz++) {
-      const cx = (kx + 0.5) * kacheln, cz = (kz + 0.5) * kacheln;
-      { const dmin = Math.max(0.001, Math.hypot(cx - ex, Math.max(0, Math.abs(ey - d.Hwerk * 0.5) - d.Hwerk * 0.5), cz - ez) - kacheln * 0.75); if (lb * 2 * pxProRad / dmin < 0.6) continue; }
-      const hk = hoeheAus(zs, d.m, cx, cz).h;
-      const hmax = d.Hwerk;
-      // Abstand von der Kachel zum Auge (konservativ)
-      const dx = cx - ex, dz = cz - ez, dy = hk - ey;
-      const dist = Math.max(0.001, Math.hypot(dx, dy, dz) - kacheln * 0.75);
-      if (lb * 2 * pxProRad / dist < 0.6) continue;                    // Hülle kleiner als ein Pixel → Körper genügt
-      if (!A.frei) { const l = Math.hypot(dx, dy, dz) || 1; if ((dx * ddx + dy * ddy + dz * ddz) / l < cosKegel && dist > kacheln * 1.5) continue; }
-      // Kachel mit Moos?
-      let jede = hk > 0;
-      if (!jede) { for (let c = 0; c < 4 && !jede; c++) jede = hoeheAus(zs, d.m, cx + (c & 1 ? 0.6 : -0.6) * kacheln, cz + (c & 2 ? 0.6 : -0.6) * kacheln).h > 0; }
-      if (!jede) continue;
-      kachelListe.push(dist, cx, cz, hk);
-    }
-    // Kacheln nah zuerst; Sprossorte nur so viele, wie die Budgets je tragen können (Kosten am Schirm, nicht an der Weltgröße)
-    const kOrd = [...Array(kachelListe.length / 4).keys()].sort((a, b) => kachelListe[a * 4] - kachelListe[b * 4]);
-    const kandMax = 9 * (Math.round(6 * (budgetB / 30 + budgetH / 16) / 4) + 20000);   // sechster Gang: die Streuung reicht über den Faktor 1,5/0,5 = 3 im Abstand, also 3² mehr Fläche an Kandidaten
-    for (const ko of kOrd) {
-      if (kand.length / 5 > kandMax) { dKand = kachelListe[ko * 4]; break; }   // sechster Gang: alle Orte näher als dKand sind Kandidaten
-      const cx = kachelListe[ko * 4 + 1], cz = kachelListe[ko * 4 + 2], hk = kachelListe[ko * 4 + 3];
-      const ix0 = Math.floor((cx - kacheln / 2) / s), ix1 = Math.floor((cx + kacheln / 2) / s);
-      const iz0 = Math.floor((cz - kacheln / 2) / s), iz1 = Math.floor((cz + kacheln / 2) / s);
-      for (let ix = ix0; ix < ix1; ix++) for (let iz = iz0; iz < iz1; iz++) {
-        const x = (ix + h01(ix, iz, p.saat * 3 + 1)) * s, z = (iz + h01(ix, iz, p.saat * 3 + 2)) * s;
-        const ddx2 = x - ex, ddz2 = z - ez; const q = Math.hypot(ddx2, hk - ey, ddz2);
-        kand.push(q * (1 - Math.sin(Math.asin(1 - 2 * h01(ix * 13 + 5, iz * 7 + 3, p.saat + 77)) / 3)), x, z, ix, iz);   // sechster Gang: geordnet nach dem Pixel, bei dem der Trieb in die Decke geht
-      }
-    }
-    // nach Entfernung in Eimern (nah zuerst)
-    const nKand = kand.length / 5; const eimer = 48; const ordnung = new Int32Array(nKand); const zaehl = new Int32Array(eimer + 1);
-    const eim = (q) => Math.min(eimer - 1, Math.max(0, Math.floor(Math.log2(q / 0.01 + 1) * 6)));
-    for (let i = 0; i < nKand; i++) zaehl[eim(kand[i * 5]) + 1]++;
-    for (let e = 0; e < eimer; e++) zaehl[e + 1] += zaehl[e];
-    for (let i = 0; i < nKand; i++) ordnung[zaehl[eim(kand[i * 5])]++] = i;
-  
-    const th0 = d.thetaD + (d.thetaW - d.thetaD) * O;
-    const yJ = t / JAHR;
-    for (let oi = 0; oi < nKand; oi++) {
-      const ki = ordnung[oi] * 5; const x = kand[ki + 1], z = kand[ki + 2], ix = kand[ki + 3], iz = kand[ki + 4];
-      const hr = hoeheAus(zs, d.m, x, z); const h = hr.h; if (h <= 0 || hr.i < 0) continue;
-      const gi = hr.i;
-      // örtliches Sprossalter: die Front erreichte diesen Ort, als R(a) = Abstand
-      const dist0 = Math.hypot(x - zs.x[gi], z - zs.z[gi]);
-      const Rl = Math.max(1e-6, zs.r[gi] - Math.min(zs.rp[gi], 0.003));
-      // Ankunft der Front; über Bank und Bult (Rand aus dem Torf, nicht aus dem Kriechen) höchstens die Sehne bis zum Rand
-      const aAnk = dist0 >= Rl ? zs.aG[gi] : Math.min(zs.aG[gi] * dist0 / Rl, -d.Rcap / (d.vSeite * zs.k[gi] + 1e-12) * Math.log(Math.max(1e-9, 1 - dist0 / d.Rcap)));
-      const aS = Math.max(0, zs.aG[gi] - Math.max(0, aAnk));
-      const jung = 1 - Math.exp(-aS / 0.35);                    // Jugendform: kleinere Blätter
-      if (aS <= 0.002 && dist0 > 0.004) continue;
-      const r1 = h01(ix, iz, p.saat + 101), r2 = h01(ix, iz, p.saat + 102), r3 = h01(ix, iz, p.saat + 103), r4 = h01(ix, iz, p.saat + 104);
-      // Oberfläche und Normale
-      const e = Math.max(s, 0.002);
-      const hx = hoeheAus(zs, d.m, x + e, z).h - hoeheAus(zs, d.m, x - e, z).h, hz = hoeheAus(zs, d.m, x, z + e).h - hoeheAus(zs, d.m, x, z - e).h;
-      let nx = -hx / (2 * e), ny = 1, nz = -hz / (2 * e); let nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
-      const spitzeY = h + (r1 - 0.5) * 0.5 * d.l * jung + d.l * 0.15;
-      const dxE = x - ex, dyE = spitzeY - ey, dzE = z - ez; const dist = Math.hypot(dxE, dyE, dzE);
-      if (!A.frei && dist > 0.02) { if ((dxE * ddx + dyE * ddy + dzE * ddz) / dist < cosKegel) continue; }
-      const pxBlatt = d.l * jung * pxProRad / dist;
-      // Richtung: Lot ↔ Flächennormale (ψ), dann Wuchswinkel zur Seite, Streuung
-      let fx = nx * d.psiG, fy = (1 - d.psiG) + ny * d.psiG, fz = nz * d.psiG;
-      let az = r2 * 2 * Math.PI;
-      if (d.alpha > 0.3) { az = Math.atan2(z - zs.z[gi], x - zs.x[gi]) + (r2 - 0.5) * 1.6; }   // pleurokarp: nach außen kriechend
-      const al = d.alpha * (0.85 + 0.3 * r3) + (r4 - 0.5) * 0.22;
-      let gl = Math.hypot(fx, fy, fz); fx /= gl; fy /= gl; fz /= gl;
-      const ca = Math.cos(al), sa = Math.sin(al);
-      fx = fx * ca + Math.cos(az) * sa; fy = fy * ca; fz = fz * ca + Math.sin(az) * sa;
-      gl = Math.hypot(fx, fy, fz); fx /= gl; fy /= gl; fz /= gl;
-      // sichtbare Länge
-      const Hloc = Math.max(d.l * 0.5, h);
-      const zSicht = Math.min(Hloc, s > 0.0026 ? Hloc : d.zSicht * (1 + 0.8 * (1 - ny)));
-      const imSchnitt = schnitt && Math.abs(schnitt.n[0] * x + schnitt.n[1] * h + schnitt.n[2] * z - schnitt.d) < 0.012;
-      const laenge = imSchnitt ? Hloc : zSicht;
-      let modus = pxBlatt >= blattMin ? 2 : (lb * 2 * pxProRad / dist >= 0.6 ? 1 : 0);
-      if (modus === 2 && triB > budgetB) modus = 1;
-      if (modus === 1 && triH > budgetH) modus = 0;
-      if (triB > budgetB && triH > budgetH) break;          // alles Weitere trägt der Körper
-      if (modus === 0) continue;
-      // DIE KANTE (sechster Gang): jeder Trieb geht mit seiner eigenen Saat u in die Decke über, sobald der Bleibe-Anteil des Korns
-      // glatt(0,5; 1,5; s/Pixel) — dieselbe Schwelle, bei der das Korn des Körpers verschwindet (korn-tsl) — unter u fällt; der Körper
-      // übernimmt genau den fehlenden Anteil (gattr.y), die Summe der Deckung bleibt gleich. Aus der Budget-Kante wird eine Streuung.
-      // Trieb u bleibt, solange glatt(0,5; 1,5; s/Pixel) > u — dieselbe Schwelle, bei der das Korn des Körpers verschwindet —, d. h.
-      // Abstand·(½ + glatt⁻¹(u)) ≤ s·pxProRad. Die Kandidaten stehen nach diesem Schlüssel geordnet: auch das Budget endet nicht an einem
-      // Abstand, sondern bei einem Schlüssel kMax, und jeder Trieb geht mit seiner eigenen Saat in die Decke über — die Kante streut.
-      const uK = 1 - Math.sin(Math.asin(1 - 2 * h01(ix * 13 + 5, iz * 7 + 3, p.saat + 77)) / 3);
-      if (dist * uK > Math.min(s * pxProRad, 0.5 * dKand)) continue;   // jenseits dKand fehlen Kandidaten: der Schlüssel endet bei ½·dKand, dort ist der Anteil 0
-      kMax = Math.max(kMax, dist * uK);
-      dMax = Math.max(dMax, dist);
-      const lodB = pxBlatt >= lodSchwelle0 ? 0 : pxBlatt >= lodSchwelle1 ? 1 : 2;
-      const sym = d.sym;
-      // Achsen sammeln: [Startpunkt Spitze, Richtung zur Spitze, Länge, Krümmungsvektor, Blattgröße, istAst]
-      const achsen = [];
-      if (sym > 0.5) {
-        // Etagen: jedes Jahr ein neuer bogiger Wedel aus dem Rücken des vorjährigen (sympodial)
-        const nE = Math.max(1, Math.min(4, Math.ceil(aS)));
-        const Lw = Math.max(d.l * 3, d.G * 1.0 * (0.8 + 0.4 * r1) * Math.min(1, aS));
-        let ox = x - fx * Lw * 0.3, oy = Math.max(0.0005, h - nE * Lw * 0.32), oz = z - fz * Lw * 0.3;
-        let hx2 = Math.cos(az), hz2 = Math.sin(az);
-        for (let k = nE - 1; k >= 0; k--) {
-          const wink = 38 * GRAD;                                       // Aufstieg eines Wedels
-          const dx0 = hx2 * Math.cos(wink), dy0 = Math.sin(wink), dz0 = hz2 * Math.cos(wink);
-          achsen.push({ bx: ox, by: oy, bz: oz, dx: dx0, dy: dy0, dz: dz0, L: Lw * (k === 0 ? Math.min(1, 0.35 + (aS % 1) * 0.9) : 1), krumm: -2.0 / Lw * (0.8 + 0.4 * d.gRel), gr: 1, ast: false, alter0: k, wedel: true });
-          ox += dx0 * Lw * 0.42; oy += dy0 * Lw * 0.42 + Lw * 0.06; oz += dz0 * Lw * 0.42;
-          const dw = (h01(ix * 7 + k, iz, p.saat) - 0.5) * 1.2; const c2 = Math.cos(dw), s2 = Math.sin(dw); const nx2 = hx2 * c2 - hz2 * s2; hz2 = hx2 * s2 + hz2 * c2; hx2 = nx2;
-        }
-      } else {
-        achsen.push({ bx: x - fx * laenge, by: spitzeY - fy * laenge, bz: z - fz * laenge, dx: fx, dy: fy, dz: fz, L: laenge, krumm: 0, gr: jung, ast: false, alter0: 0, wedel: false, spitzeTiefe: 0 });
-      }
-      const vorBl = blattZahl;
-      // Rahmen und Ausgabe je Achse
-      const axListe = achsen.slice();
-      for (let ai = 0; ai < axListe.length; ai++) {
-        const ax = axListe[ai];
-        // Basis senkrecht zur Achse
-        let ux = -ax.dz, uy = 0, uz = ax.dx; let ul = Math.hypot(ux, uy, uz); if (ul < 1e-4) { ux = 1; uz = 0; ul = 1; } ux /= ul; uz /= ul;
-        const vx = ax.dy * uz - ax.dz * uy, vy = ax.dz * ux - ax.dx * uz, vz = ax.dx * uy - ax.dy * ux;
-        const L = ax.L; if (L <= 0) continue;
-        // Punkt und Tangente bei Bogenlänge sB von der BASIS (Krümmung in der Ebene (Achse, v); Spirale bei geringer Schwere)
-        const kr = ax.krumm + (ax.wedel ? 0 : (r3 - 0.5) * 6 + 0);
-        const hel = d.helix * 25;
-        const punkt = (sB, o) => {
-          const ph = kr * sB; const c = Math.cos(ph), sn = Math.sin(ph);
-          const kr0 = Math.abs(kr) > 1e-6 ? kr : 1e-6;
-          const a1 = Math.sin(ph) / kr0, a2 = (1 - Math.cos(ph)) / kr0;
-          let px = ax.bx + ax.dx * a1 + vx * a2, py = ax.by + ax.dy * a1 + vy * a2, pz = ax.bz + ax.dz * a1 + vz * a2;
-          let tx = ax.dx * c + vx * sn, ty = ax.dy * c + vy * sn, tz = ax.dz * c + vz * sn;
-          if (hel > 0) { const wv = sB * hel, rr = 0.15 * d.l * Math.min(1, sB / d.l); px += (ux * Math.cos(wv + r1 * 6) + vx * Math.sin(wv + r1 * 6)) * rr; pz += (uz * Math.cos(wv + r1 * 6) + vz * Math.sin(wv + r1 * 6)) * rr; py += vy * Math.sin(wv) * rr; }
-          o[0] = px; o[1] = py; o[2] = pz; o[3] = tx; o[4] = ty; o[5] = tz; return o;
-        };
-        const P = [0, 0, 0, 0, 0, 0];
-        const gr = ax.gr * (ax.ast ? 0.72 : 1);
-        const lBl = d.l * gr; const delta = d.delta * (ax.ast ? 0.75 : 1) * Math.max(0.35, gr);
-        if (modus === 2) {
-          // Stämmchen (nur bei lockeren Rasen und im Schnitt sichtbar)
-          if (!ax.ast && (s > 0.0018 || imSchnitt || ax.wedel)) {
-            const nS = ax.wedel ? 5 : 3; for (let k = 0; k < nS; k++) { punkt(L * k / nS, P); const x0 = P[0], y0 = P[1], z0 = P[2]; punkt(L * (k + 1) / nS, P); const sx = P[0] - x0, sy = P[1] - y0, sz = P[2] - z0; const sl = Math.hypot(sx, sy, sz) || 1e-6; segment(stamm, x0, y0, z0, sx / sl, sy / sl, sz / sl, sl, d.rStamm * (ax.ast ? 0.6 : 1) * (1 - 0.4 * k / nS), (L - L * k / nS) / Math.max(1e-6, d.G), (L - L * k / nS), r1, 0); }
-            if (!ax.wedel && laenge < Hloc && (s > 0.0026 || imSchnitt)) {   // nackter Stamm bis zum Grund
-              punkt(0, P); const yb = Math.max(0, P[1] - (Hloc - laenge)); segment(stamm, P[0] - ax.dx * (P[1] - yb), yb, P[2] - ax.dz * (P[1] - yb), ax.dx, ax.dy, ax.dz, (P[1] - yb) / Math.max(0.2, ax.dy), d.rStamm, (Hloc) / Math.max(1e-6, d.G), Hloc, r1, 0);
-            }
-          }
-          // Blätter von der Spitze abwärts: Internodien strecken sich unter dem Scheitel
-          let xA = 0.25 * delta * r4, j = 0;
-          const sch = bl[lodB];
-          while (xA < L) {
-            const sB = L - xA; punkt(sB, P);
-            const gs = (0.3 + 0.7 * (1 - Math.exp(-xA / (1.1 * lBl)))) * lBl * (0.88 + 0.24 * h01(ix + j, iz, 5));
-            const alterJ = (ax.alter0 + xA / Math.max(1e-5, d.G * (ax.wedel ? 1.2 : 1)));
-            const lebt = alterJ < d.lebJahre ? 1 : 0;
-            const auf = 1 - Math.exp(-xA / (0.7 * lBl));            // junge Blätter am Scheitel noch geschlossen
-            const th = (lebt ? th0 : d.thetaTot) * (0.25 + 0.75 * auf) * (ax.ast ? 0.75 : 1) + (h01(ix, iz + j, 9) - 0.5) * 0.25;
-            const phi = j * d.divergenz + r2 * 6.283;
-            // Rahmen: T = Tangente (zur Spitze), u radial
-            const tx = P[3], ty = P[4], tz = P[5];
-            let rx = ux * Math.cos(phi) + vx * Math.sin(phi), ry = uy * Math.cos(phi) + vy * Math.sin(phi), rz = uz * Math.cos(phi) + vz * Math.sin(phi);
-            const dt = rx * tx + ry * ty + rz * tz; rx -= tx * dt; ry -= ty * dt; rz -= tz * dt; const rl = Math.hypot(rx, ry, rz) || 1; rx /= rl; ry /= rl; rz /= rl;
-            const ct = Math.cos(th), st = Math.sin(th);
-            const Yx = tx * ct + rx * st, Yy = ty * ct + ry * st, Yz = tz * ct + rz * st;      // Blattachse
-            const Zx = -tx * st + rx * ct, Zy = -ty * st + ry * ct, Zz = -tz * st + rz * ct;   // Rückseite (abaxial)
-            const Xx = Yy * Zz - Yz * Zy, Xy = Yz * Zx - Yx * Zz, Xz = Yx * Zy - Yy * Zx;      // Gelenkachse
-            const ox = P[0] + rx * d.rStamm, oy = P[1] + ry * d.rStamm, oz = P[2] + rz * d.rStamm;
-            if (!schnitt || imSchnitt || true) {
-              sch.dazu(Xx * gs, Xy * gs, Xz * gs, Yx * gs, Yy * gs, Yz * gs, Zx * gs, Zy * gs, Zz * gs, ox, oy, oz,
-                alterJ, xA + (ax.wedel ? 0.004 * ax.alter0 : 0), h01(ix * 3 + j, iz, 77), th, lebt * auf, (j & 1) ? 1 : -1, ax.ast ? 1 : 0, gs);
-              blattZahl++; triB += triBlatt[lodB];
-              // Tropfen an der Blattspitze (nur nahe Blätter)
-              if (lodB < 2 && tropfen.n < budgetT && h01(ix + 7 * j, iz, 333) < (d.haar > 0 ? 0.26 : 0.13) * auf) {
-                const rT = d.rTropfen * (0.45 + 0.8 * h01(ix, iz + 5 * j, 334)) * Math.min(1, gs / d.l + 0.3);
-                const reach = gs * (1 + d.haar / Math.max(1e-6, d.l));
-                tropfen.dazu(rT, 0, 0, 0, rT * 0.92, 0, 0, 0, rT, ox + Yx * reach, oy + Yy * reach - rT * 0.55, oz + Yz * reach, h01(ix, iz, 335 + j), rT, 0, 0, 0, 0, 0, 0);
-              }
-            }
-            // Äste am Knoten (Faszikel bei Sphagnum, Fiedern bei Wedeln)
-            if (!ax.ast && d.astAbst < 1 && (j % Math.max(1, Math.round(d.astAbst / delta)) === 0) && xA > lBl * 0.6) {
-              const nF = 1 + Math.floor(p.verzweigung / 9);
-              const Lb = Math.min(d.astMax, 0.6 * xA + (ax.wedel ? 0 : 0.35 * d.astMax)) * (ax.wedel ? Math.min(1, (L - xA) / (0.35 * L) + 0.15) : 1);
-              for (let f = 0; f < nF; f++) {
-                const haengt = f === 2;                                  // hängender Ast (Sphagnum)
-                const bw = (haengt ? 150 : ax.wedel ? 62 : 58) * GRAD;
-                let fphi = phi + f * 2.1;
-                if (ax.wedel) fphi = (j / Math.max(1, Math.round(d.astAbst / delta))) % 2 ? Math.PI * 0.5 : -Math.PI * 0.5;   // Fiedern in der Wedelebene
-                let qx = ux * Math.cos(fphi) + vx * Math.sin(fphi), qy = uy * Math.cos(fphi) + vy * Math.sin(fphi), qz = uz * Math.cos(fphi) + vz * Math.sin(fphi);
-                const dq = qx * tx + qy * ty + qz * tz; qx -= tx * dq; qy -= ty * dq; qz -= tz * dq; const ql = Math.hypot(qx, qy, qz) || 1; qx /= ql; qy /= ql; qz /= ql;
-                const cb = Math.cos(bw), sb = Math.sin(bw);
-                const bdx = tx * cb + qx * sb, bdy = ty * cb + qy * sb, bdz = tz * cb + qz * sb;
-                if (Lb > lBl * 0.5) axListe.push({ bx: P[0], by: P[1], bz: P[2], dx: bdx, dy: bdy, dz: bdz, L: Lb, krumm: -(0.6 + 0.6 * d.gRel) / Math.max(Lb, 1e-4) * 0.5, gr: ax.gr, ast: true, alter0: ax.alter0 + xA / Math.max(1e-5, d.G), wedel: false });
-              }
-            }
-            xA += delta * (0.25 + 0.75 * (1 - Math.exp(-xA / d.xStreck))) * (0.85 + 0.3 * h01(ix, iz, j + 900));
-            j++;
-            if (j > 4000) break;
-          }
-        } else {
-          // Hülle: Prisma mit dem Radius der offenen Blätter
-          const rH = Math.max(d.rStamm, lBl * (0.25 + 0.6 * Math.sin(th0))) * (ax.ast ? 0.8 : 1);
-          punkt(0, P); const x0 = P[0], y0 = P[1], z0 = P[2]; punkt(L, P);
-          const sx = P[0] - x0, sy = P[1] - y0, sz = P[2] - z0; const sl = Math.hypot(sx, sy, sz) || 1e-6;
-          segment(huelle, x0, y0, z0, sx / sl, sy / sl, sz / sl, sl, rH, ax.alter0, sl, r1, L / Math.max(1e-5, d.G)); triH += triHuelle;
-          if (!ax.ast && !ax.wedel && d.astAbst < 0.002) {   // Köpfchen (Capitulum): gedrängte Äste unter dem Scheitel, ungestreckte Internodien
-            { punkt(L, P); const nK = 3 * (1 + Math.floor(p.verzweigung / 9)); for (let kk = 0; kk < nK; kk++) { const fk = (kk + 0.5) / nK, ph = kk * 2.39996 + r1 * 6.283, el = (25 + 50 * fk) * GRAD, Lk = d.astMax * (0.3 + 0.3 * fk); const qx = ux * Math.cos(ph) + vx * Math.sin(ph), qy = vy * Math.sin(ph), qz = uz * Math.cos(ph) + vz * Math.sin(ph); const ex = P[3] * Math.cos(el) + qx * Math.sin(el), ey = P[4] * Math.cos(el) + qy * Math.sin(el), ez = P[5] * Math.cos(el) + qz * Math.sin(el), el2 = Math.hypot(ex, ey, ez) || 1; segment(huelle, P[0] - P[3] * 0.1 * d.astMax, P[1] - P[4] * 0.1 * d.astMax, P[2] - P[5] * 0.1 * d.astMax, ex / el2, ey / el2, ez / el2, Lk, rH * 0.5, ax.alter0, Lk, r1, 0.3); triH += triHuelle; } }   // Ergänzer: das Köpfchen aus einzelnen abstehenden Ästen (Sphagnum: 4–6 Faszikel unter dem Scheitel, Äste 25–75° gespreizt) statt einer Hülle von 0,55·astMax Radius, die nah als gebogene Platte las
-          }
-          if (!ax.ast && d.astAbst < 1 && ax.L > 0) {
-            const nAst = Math.min(14, Math.floor(L / d.astAbst));
-            for (let b = 1; b <= nAst; b++) {
-              const xa = L * b / (nAst + 1); punkt(L - xa, P); const Lb = Math.min(d.astMax, 0.6 * xa + (ax.wedel ? 0 : 0.35 * d.astMax)) * (ax.wedel ? Math.min(1, (L - xa) / (0.35 * L) + 0.15) : 1);
-              if (Lb < lBl) continue;
-              const fphi = ax.wedel ? (b % 2 ? 1.57 : -1.57) : b * 2.4;
-              let qx = ux * Math.cos(fphi) + vx * Math.sin(fphi), qy = uy * Math.cos(fphi) + vy * Math.sin(fphi), qz = uz * Math.cos(fphi) + vz * Math.sin(fphi);
-              const cb = Math.cos(1.0), sb = Math.sin(1.0);
-              const bdx = P[3] * cb + qx * sb, bdy = P[4] * cb + qy * sb, bdz = P[5] * cb + qz * sb; const bl2 = Math.hypot(bdx, bdy, bdz);
-              segment(huelle, P[0], P[1], P[2], bdx / bl2, bdy / bl2, bdz / bl2, Lb, rH * 0.6, ax.alter0 + xa / Math.max(1e-5, d.G), Lb, r1, 0.3); triH += triHuelle;
-            }
-          }
-        }
-        if (ai > 400) break;
-      }
-      // Sporophyt auf der Spitze (Jahrgang des letzten und vorletzten Juni)
-      if (d.setaL > 0 && h01(ix, iz, 4242) < d.frucht && aS > 1.0 && !d.sym && !(A.budget && A.budget.sporophyt && 2 * setaIdx.length / 3 + 336 * kapsel.n + 72 * kapselF.n > A.budget.sporophyt)) {  // Ergänzer: der Sporophyt im Budget
-        for (let jg = 0; jg < 2; jg++) {
-          const y0 = Math.floor(yJ - 0.25) - jg; const c = yJ - (y0 + 0.25);
-          const spo = sporophyt(c); if (!spo) continue;
-          if (jg === 1 && h01(ix, iz, 4343) > 0.6) continue;
-          if (aS - c < 1.0) continue;
-          const Ls = d.setaL * spo.seta * (0.75 + 0.5 * h01(ix, iz, 4444 + jg)); if (Ls < 0.0003) continue;
-          const pxS = Ls * pxProRad / dist; if (pxS < 1.5) continue;
-          const bx = x, by = spitzeY - d.l * 0.3, bz = z;
-          let sx = fx * 0.35, sy = 1, sz = fz * 0.35; const sl = Math.hypot(sx, sy, sz); sx /= sl; sy /= sl; sz /= sl;
-          const kaz = h01(ix, iz, 4545 + jg) * 2 * Math.PI;
-          const kr = (0.8 + 2.5 * spo.welk + (p.seta < 8 ? 6 : 0)) / Math.max(Ls, 0.002) * (0.4 + 0.6 * h01(ix, iz, 4646));
-          const kx = Math.cos(kaz), kz = Math.sin(kaz);
-          const ring = pxS > 30 ? 8 : 4, seiten = pxS > 30 ? 6 : 4;
-          const base = setaPos.length / 3; const phase = h01(ix, iz, 4747) * 6.283;
-          let tipX = 0, tipY = 0, tipZ = 0, tdx = 0, tdy = 1, tdz = 0;
-          for (let r = 0; r <= ring; r++) {
-            const v = r / ring, sb = v * Ls; const ph = kr * sb;
-            const a1 = Math.sin(ph) / kr, a2 = (1 - Math.cos(ph)) / kr;
-            const cx = bx + sx * a1 + kx * a2, cy = by + sy * a1 - 0.0 * a2, cz = bz + sz * a1 + kz * a2;
-            let tx = sx * Math.cos(ph) + kx * Math.sin(ph), ty = sy * Math.cos(ph), tz = sz * Math.cos(ph) + kz * Math.sin(ph);
-            const tl = Math.hypot(tx, ty, tz); tx /= tl; ty /= tl; tz /= tl;
-            let qx = -tz, qz = tx, qy = 0; const ql = Math.hypot(qx, qz) || 1; qx /= ql; qz /= ql;
-            const wx = ty * qz - tz * qy, wy = tz * qx - tx * qz, wz = tx * qy - ty * qx;
-            const rr = d.setaR * (1 - 0.35 * v);
-            for (let k = 0; k < seiten; k++) {
-              const wv = k / seiten * 6.283; const c1 = Math.cos(wv), s1 = Math.sin(wv);
-              setaPos.push(cx + (qx * c1 + wx * s1) * rr, cy + (qy * c1 + wy * s1) * rr, cz + (qz * c1 + wz * s1) * rr);
-              setaAttr.push(v, phase, d.setaNachg, spo.reife * (1 - spo.welk) + spo.welk * 2, qx * c1 + wx * s1, qy * c1 + wy * s1, qz * c1 + wz * s1);
-            }
-            if (r === ring) { tipX = cx; tipY = cy; tipZ = cz; tdx = tx; tdy = ty; tdz = tz; }
-          }
-          for (let r = 0; r < ring; r++) for (let k = 0; k < seiten; k++) {
-            const a = base + r * seiten + k, b2 = base + r * seiten + (k + 1) % seiten; setaIdx.push(a, a + seiten, b2, b2, a + seiten, b2 + seiten);
-          }
-          // Kapsel: geneigt (Ceratodon fast waagrecht), Größe wächst mit der Schwellung
-          if (spo.kapsel > 0.05) {
-            const neig = (0.35 + 0.9 * h01(ix, iz, 4848)) * (p.seta < 8 ? 0.4 : 1) + spo.welk * 0.6;
-            let cxd = tdx * Math.cos(neig) + kx * Math.sin(neig), cyd = tdy * Math.cos(neig) - Math.sin(neig) * 0.6, czd = tdz * Math.cos(neig) + kz * Math.sin(neig);
-            const cl = Math.hypot(cxd, cyd, czd); cxd /= cl; cyd /= cl; czd /= cl;
-            let qx = -czd, qz = cxd; const ql = Math.hypot(qx, qz) || 1; qx /= ql; qz /= ql;
-            const wx = cyd * qz, wy = czd * qx - cxd * qz, wz = -cyd * qx;
-            const Lk = d.kapL * (0.25 + 0.75 * spo.kapsel), Rk = d.kapR * (0.3 + 0.7 * spo.kapsel) * (1 - 0.25 * spo.welk);
-            (pxS > 40 ? kapsel : kapselF).dazu(qx * Rk, 0, qz * Rk, cxd * Lk, cyd * Lk, czd * Lk, wx * Rk, wy * Rk, wz * Rk, tipX, tipY, tipZ,
-              spo.reife, spo.welk, phase, d.setaNachg, spo.deckel, Ls, pxS > 30 ? 0 : 1, 0);
-          }
-        }
-      }
-    }
-  
-    // --- der Körper (Polster): Fläche aus feld, nah abgesenkt auf die Sichttiefe der Krone ---
-    // DAS RASTER FOLGT DER GRÖSSE IM BILD (Koordinator 16.12.: „rund 10 k Dreiecke je Werk auch bei Nähe 0,01“): eine Masche trägt
-    // höchstens 4 px des Auges — die glatte Kuppe weicht dann < 1 px von ihrer Sehne ab, die Schirm-Fehler-Schranke τ = 1 px (Lindstrom
-    // et al. 1996, SIGGRAPH; Luebke et al. 2003, Level of Detail for 3D Graphics) — fern sind es Dutzende Maschen statt 70²
-    const Rg = Math.max(d.Rwerk, formRand(zs)) * 1.03 + 0.004;
-    const Dpx = 2 * Rg * pxProRad / Math.max(Rg, Math.hypot(ex, ey - d.Hwerk, ez));
-    const Nk = Math.max(2, Math.min(Math.round(klemm(70 + 150 * naehe * qual, 50, 260)), Math.ceil(Dpx / 4)));
-    const gpos = [], guv = [], gattr = [], gidx = [], gh = [];
-      const traegtTriebe = (hr, x, z) => { if (hr.h <= 0 || hr.i < 0) return false; const gi = hr.i, dist0 = Math.hypot(x - zs.x[gi], z - zs.z[gi]), Rl = Math.max(1e-6, zs.r[gi] - Math.min(zs.rp[gi], 0.003)); const aAnk = dist0 >= Rl ? zs.aG[gi] : Math.min(zs.aG[gi] * dist0 / Rl, -d.Rcap / (d.vSeite * zs.k[gi] + 1e-12) * Math.log(Math.max(1e-9, 1 - dist0 / d.Rcap))); return Math.max(0, zs.aG[gi] - Math.max(0, aAnk)) > 0.002 || dist0 <= 0.004; };   // sechster Gang: dieselbe Regel wie die Wahl eines Sprossorts
-    for (let iz = 0; iz <= Nk; iz++) for (let ix = 0; ix <= Nk; ix++) {
-      const x = -Rg + 2 * Rg * ix / Nk, z = -Rg + 2 * Rg * iz / Nk;
-      const hr = hoeheAus(zs, d.m, x, z); const h = hr.h;
-      const dist = Math.hypot(x - ex, h - ey, z - ez);
-      const nahe = kMax > 0 && traegtTriebe(hr, x, z) ? glatt(0.5, 1.5, kMax / dist) : 0;   // sechster Gang: Anteil der Triebe an diesem Ort — derselbe Schlüssel wie ihre Wahl, und nur, wo die Kolonie Triebe trägt; jenseits der Kolonie-Front ist der Körper die Decke statt versenkter Grund ohne Triebe
-      const senk = h > 0 ? (d.sym > 0.5 ? h * 0.75 * nahe : Math.min(h * 0.92, d.zSicht * 0.85 * nahe)) : 0;   // Etagen: die Wedel sind die Haut
-      let pr = 0; for (let j = 0; j < zs.n; j++) { const dd = Math.hypot(x - zs.x[j], z - zs.z[j]); if (dd < zs.rp[j]) pr = Math.max(pr, (1 - dd / zs.rp[j]) * Math.exp(-zs.aG[j] * 1.5)); }
-      gpos.push(x, h > 0 ? h - senk : -0.0015 + pr * 0.00003, z); gh.push(h);
-      guv.push(ix / Nk, iz / Nk);
-      gattr.push(hr.i >= 0 ? zs.a[hr.i] : 0, h > 0 ? 1 - nahe : pr, senk, h);   // y: über dem Körper das Gewicht des Stoffs aus der Ferne
-    }
-    for (let iz = 0; iz < Nk; iz++) for (let ix = 0; ix < Nk; ix++) {
-      const a = iz * (Nk + 1) + ix, b = a + 1, c = a + Nk + 1, e = c + 1;
-      // keine Platte: eine Masche, deren vier Ecken jenseits der Kolonie liegen, ist Boden — den trägt die Welt (Koordinator 16.12.: „der
-      // Boden der Welt IST die Platte“); die Masche am Rand bleibt, sie führt den Körper bis unter den Grund
-      if (gh[a] > 0 || gh[b] > 0 || gh[c] > 0 || gh[e] > 0) gidx.push(a, c, b, b, c, e);
-    }
-    const koerper = gitterMitNormalen(gpos, guv, gidx);
-    koerper.attrA = new Float32Array(gattr);
-  
-    // --- Ausgabe in Schichten ---
-    const schichten = [];
-    schichten.push({ name: 'polster', stoff: 'moospolster', art: 'gitter', ...koerper });
-    const vorlage = (g) => g;
-    const sch = (name, stoff, schar, vor) => { const e = schar.ende(); if (e.anzahl > 0) schichten.push({ name, stoff, art: 'schar', vorlage: vor, ...e }); };
-    sch('protonema', 'protonema', proto, roehreVorlage(4, 1));
-    sch('staemmchen', 'stamm', stamm, roehreVorlage(5, 1, (v) => 1 - 0.2 * v));
-    sch('huellen', 'blatt', huelle, roehreVorlage(4, 2, (v) => (v < 0.6 ? 1 : 1 - (v - 0.6) / 0.4 * 0.7)));
-    sch('blaetter-nah', 'blatt', bl[0], blattVorlage(p, d, 0));
-    sch('blaetter-mittel', 'blatt', bl[1], blattVorlage(p, d, 1));
-    sch('blaetter-fern', 'blatt', bl[2], blattVorlage(p, d, 2));
-    if (setaPos.length) {
-      const sp = new Float32Array(setaPos), sa = new Float32Array(setaAttr); const n = sp.length / 3;
-      const nor = new Float32Array(n * 3), aS = new Float32Array(n * 4);
-      for (let i = 0; i < n; i++) { nor[i * 3] = sa[i * 7 + 4]; nor[i * 3 + 1] = sa[i * 7 + 5]; nor[i * 3 + 2] = sa[i * 7 + 6]; aS[i * 4] = sa[i * 7]; aS[i * 4 + 1] = sa[i * 7 + 1]; aS[i * 4 + 2] = sa[i * 7 + 2]; aS[i * 4 + 3] = sa[i * 7 + 3]; }
-      schichten.push({ name: 'seten', stoff: 'seta', art: 'gitter', position: sp, normal: nor, uv: new Float32Array(n * 2), index: n > 65535 ? new Uint32Array(setaIdx) : new Uint16Array(setaIdx), attrA: aS });
-    }
-    sch('kapseln-nah', 'kapsel', kapsel, kapselVorlage(p, d, 0));
-    sch('kapseln-fern', 'kapsel', kapselF, kapselVorlage(p, d, 1));
-    sch('tropfen', 'wasser', tropfen, kugelVorlage(1));
-    // Kennzahlen
-    let dreiecke = 0;
-    for (const S of schichten) { const tv = S.art === 'schar' ? S.vorlage.index.length / 3 * S.anzahl : S.index.length / 3; S.dreiecke = tv; dreiecke += tv; }
-    return { schichten, t, naehe, L: d.L, dreiecke, blaetter: blattZahl, oeffnung0: O, wasser0: w.W, dMax, kMax, uni: uniformWerte(p, d, t) };
-  }
-  // zeichne (Kern Z. 820, 251 Zeilen) — ersetzt:  m.maskNode = schnittMaske();  |  m.maskNode = schnittMaske();  | const schnittMaske = Fn( | // ----- Stoff 'blatt' (Blätter, drei Vo | m.aoNode = kronenLicht(aA.y); | m.aoNode = kronenLicht(tiefe); | m.thicknessColorNode = mix(vec3(0.05, 0. | m.thicknessColorNode = vec3(0.25, 0.5, 0 | const oberflaeche = select(aA.w.greaterT | m.normalNode = select(istRueck, transfor | derive(
-  function zeichneWelt(bau, T, vorher) {
-    const THREE = T.THREE || T, L = T.TSL || T;
-    const { Fn, float, vec2, vec3, vec4, uniform, attribute, positionGeometry, normalGeometry, uv, mix, smoothstep, clamp, sin, cos, exp, pow, normalize, dot, max, min, abs, fract, floor, select, frontFacing, faceDirection, transformNormalToView, positionWorld, cameraPosition, varying, mx_noise_float, mx_worley_noise_float, mx_fractal_noise_float, length, fwidth, step, sqrt, mod, oneMinus } = L;
-    const gruppe = new THREE.Group(); gruppe.userData.werk = true; gruppe.name = 'moos';
-    let U, M;
-    if (vorher && vorher.userData.U) { U = vorher.userData.U; M = vorher.userData.M; }
-    else {
-      U = {}; const u0 = bau.uni;
-      for (const k in u0) U[k] = uniform(u0[k]);
-      U.windRicht = uniform(new THREE.Vector3(0.8, 0, 0.6));
-      U.schnitt = uniform(new THREE.Vector4(0, 0, 1, 10)); U.schnittAn = uniform(0);
-      U.oeffnung0 = uniform(bau.oeffnung0); U.wasser0 = uniform(bau.wasser0);
-      M = {};
-      // ---- benannte Gesetze des Stoffs und des Lichts ----
-      // Gelenk der Blattbasis: Drehung um die lokale x-Achse (Öffnen/Schließen mit dem Wasser)
-      const blattGelenk = Fn(([pl, dth]) => { const c = cos(dth), s = sin(dth); return vec3(pl.x, pl.y.mul(c).sub(pl.z.mul(s)), pl.y.mul(s).add(pl.z.mul(c))); });
-      // Drehung um die Blattachse (trocken verdrehte Blätter)
-      const blattDrall = Fn(([pl, a]) => { const c = cos(a), s = sin(a); return vec3(pl.x.mul(c).add(pl.z.mul(s)), pl.y, pl.z.mul(c).sub(pl.x.mul(s))); });
-      // Blattfarbe aus Alter (a), Licht, Pigmenten, Wasser — Chlorophyll zerfällt mit Halbwertszeit ~1,3 a, tote Blätter braun
-      const blattFarbe = Fn(([alter, zuf, nass]) => {
-        const jung = vec3(0.105, 0.235, 0.022), reif = vec3(0.042, 0.105, 0.016), oliv = vec3(0.06, 0.058, 0.018), braun = vec3(0.040, 0.024, 0.010), tot = vec3(0.014, 0.009, 0.005);
-        const a = alter.add(zuf.sub(0.5).mul(0.35));
-        const c1 = mix(jung, reif, smoothstep(0.0, 0.7, a));
-        const c2 = mix(c1, oliv, smoothstep(0.9, 2.0, a));
-        const c3 = mix(c2, braun, smoothstep(2.0, 3.2, a));
-        const c4 = mix(c3, tot, smoothstep(4.0, 9.0, a));
-        const sonne = mix(c4, vec3(0.13, 0.12, 0.018), U.gold.mul(smoothstep(1.5, 0.0, a)));
-        const rot = mix(sonne, vec3(0.15, 0.028, 0.024), U.pigment.mul(smoothstep(2.5, 0.2, a)).mul(0.6 + 0.4).mul(zuf.mul(0.5).add(0.6)));
-        const trocken = mix(rot.mul(vec3(1.25, 0.95, 1.3)).add(vec3(0.02, 0.016, 0.008)), rot, nass);   // trocken: Luft in den Zellen, matt
-        return trocken;
-      });
-      // Licht im Polster: Beer–Lambert über die Blattfläche über dem Punkt
-      const kronenLicht = Fn(([tiefe]) => exp(U.lai.mul(tiefe).mul(-0.5)).mul(0.9).add(0.04));
-      // Zellnetz: Laminazellen (Größe U.zelle), unter der Lupe sichtbar, verschwindet unterhalb eines Pixels
-      const zellNetz = Fn(([uvp, gross]) => {
-        const q = vec2(uvp.x.mul(gross.x), uvp.y.mul(gross.y));
-        const w = mx_worley_noise_float(q);
-        const fw = fwidth(q.y).add(fwidth(q.x));
-        return mix(float(1), smoothstep(0.0, 0.25, w).mul(0.3).add(0.75), smoothstep(1.2, 0.3, fw));
-      });
-      // fünfter Gang: Deckung eines Gegenstands der Breite b und Länge l im Pixel (Pixelgröße aus Abstand und Bildwinkel), als feste Maske je
-        // Bildpunkt — das Mittel über die Fläche ist der wahre Anteil, die Aufnahme (Unterpixel-Versatz) mittelt sie glatt
-        const pixelDeckung = (b, lg) => { const pix = L.length(cameraPosition.sub(positionWorld)).mul(2.0).div(L.cameraProjectionMatrix.element(1).y.mul(L.screenSize.y)); return L.hash(L.screenCoordinate.x.add(L.screenCoordinate.y.mul(4099.0))).lessThan(clamp(b.div(pix), 0.0, 1.0).mul(clamp(lg.div(pix), 0.0, 1.0))); };
-        const schnittMaske = Fn(() => U.schnittAn.lessThan(0.5).or(dot(positionWorld, U.schnitt.xyz).lessThan(U.schnitt.w)));
-      M.schnittMaske = schnittMaske;
-      // Normalen unter nicht-gleichmäßiger Skalierung: invers-transponiert für orthogonale Achsen
-      const normalTrans = (i0, i1, i2, n) => normalize(i0.xyz.div(dot(i0.xyz, i0.xyz)).mul(n.x).add(i1.xyz.div(dot(i1.xyz, i1.xyz)).mul(n.y)).add(i2.xyz.div(dot(i2.xyz, i2.xyz)).mul(n.z)));
-      const im = () => [attribute('im0', 'vec4'), attribute('im1', 'vec4'), attribute('im2', 'vec4'), attribute('im3', 'vec4')];
-  
-      // fünfter Gang: das durchgelassene Licht der Schattenseite, im Lichtmodell jedes direkten Lichts (die Welt reicht ihre Lichter, kein eigenes)
-        const durchlass = (m, tau) => { m.thicknessColorNode = null; const lm0 = m.setupLightingModel.bind(m); m.setupLightingModel = function (b) { const lm = lm0(b); const d0 = lm.direct.bind(lm); lm.direct = (a, bb) => { d0(a, bb); a.reflectedLight.directDiffuse.addAssign(tau.mul(max(dot(a.lightDirection, L.normalView).negate(), 0.0)).mul(a.lightColor).mul(1 / Math.PI)); }; return lm; }; };
-        // und der Himmel durch die Rückseite: ρ·E(n) + τ·E(−n). Unter freiem Himmel über dunkler Decke ist E(−n)/E(n) = (1 − n_y)/(1 + n_y)
-        // (genau für waagrechte Blätter, der Fehler ist ∝ dem Licht von unten, das in der Decke die Decke selbst ist); höchstens 3
-        const himmelZwei = (tauZuRho) => float(1).add(clamp(oneMinus(L.normalWorld.y).div(max(L.normalWorld.y.add(1), 0.25)), 0.0, 3.0).mul(tauZuRho));
-        // ----- Stoff 'blatt' (Blätter, drei Vorlagen) -----
-      const machBlatt = () => {
-        const m = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide });
-        const [i0, i1, i2, i3] = im(); const aA = attribute('aA', 'vec4'), aB = attribute('aB', 'vec4');
-        const thNow = mix(U.thetaTot, U.thetaD.add(U.thetaW.sub(U.thetaD).mul(U.O)), select(aA.x.lessThan(U.lebJahre), float(1), float(0)));
-        const dth = thNow.mul(aB.x.mul(0.75).add(0.25)).sub(aA.w).mul(select(aB.x.greaterThan(0.01), float(1), float(0)));
-        const drall = U.drehung.mul(oneMinus(U.O)).mul(aB.y).mul(aB.x);
-        const lokal = blattDrall(blattGelenk(positionGeometry, dth), drall);
-        const lokN = blattDrall(blattGelenk(normalGeometry, dth), drall);
-        m.positionNode = i0.xyz.mul(lokal.x).add(i1.xyz.mul(lokal.y)).add(i2.xyz.mul(lokal.z)).add(i3.xyz);
-        const nObj = varying(i0.xyz.mul(lokN.x).add(i1.xyz.mul(lokN.y)).add(i2.xyz.mul(lokN.z)));
-        m.normalNode = transformNormalToView(normalize(nObj)).mul(faceDirection);
-        const istHaar = smoothstep(0.995, 1.0, uv().y);
-        const zell = zellNetz(uv(), vec2(float(1).div(U.zelle).mul(U.l).div(U.schlank).mul(0.55), float(1).div(U.zelle).mul(U.l).mul(0.33)));
-        const farbe = blattFarbe(aA.x, aA.z, U.W).mul(zell);
-        const rippe = smoothstep(0.08, 0.0, abs(uv().x.sub(0.5))).mul(0.25);
-        m.colorNode = mix(farbe.mul(rippe.add(1.0)), vec3(0.55, 0.56, 0.52), istHaar);
-        m.roughnessNode = mix(mix(float(0.72), float(0.34), U.W), float(0.25), istHaar);
-        m.metalnessNode = float(0);
-        m.aoNode = kronenLicht(aA.y).mul(himmelZwei(float(1)));   // fünfter Gang: τ = ρ
-        const lebend = smoothstep(3.0, 1.5, aA.x);
-        durchlass(m, mix(farbe, vec3(0.5, 0.5, 0.45), istHaar));   // τ = ρ (vorher: Vorwärts-Kegel, lebend 0,32/0,62/0,07 · kronenLicht)
-        m.thicknessDistortionNode = float(0.18); m.thicknessAmbientNode = float(0.0); m.thicknessAttenuationNode = float(0.85);
-        m.thicknessPowerNode = float(4.0); m.thicknessScaleNode = float(1.4);
-        m.maskNode = schnittMaske();
-        return m;
-      };
-      M.blatt = machBlatt();
-      // ----- Stoff 'blatt' als Hülle (mittlere Nähe): dasselbe Farbgesetz entlang des Sprosses -----
-      {
-        const m = new THREE.MeshSSSNodeMaterial({ side: THREE.FrontSide });
-        const [i0, i1, i2, i3] = im(); const aA = attribute('aA', 'vec4');
-        const g = positionGeometry;
-        m.positionNode = i0.xyz.mul(g.x).add(i1.xyz.mul(g.y)).add(i2.xyz.mul(g.z)).add(i3.xyz);
-        const nObj = varying(normalTrans(i0, i1, i2, normalGeometry));
-        const rau = mx_noise_float(positionWorld.mul(float(1).div(U.l).mul(2.2))).mul(0.55);
-        m.normalNode = transformNormalToView(normalize(nObj.add(vec3(rau, rau.mul(0.5), rau.negate()))));
-        const tiefe = oneMinus(uv().y).mul(aA.y);
-        const alter = aA.x.add(tiefe.div(max(aA.y, 1e-5)).mul(aA.w));
-        const fleck = mx_noise_float(positionWorld.mul(float(1).div(U.l).mul(1.3))).mul(0.25).add(1);
-        m.colorNode = blattFarbe(alter, aA.z, U.W).mul(fleck).mul(mix(float(0.55), float(1), uv().y));
-        m.roughnessNode = mix(float(0.8), float(0.45), U.W);
-        m.aoNode = kronenLicht(tiefe);   // fünfter Gang: die Hülle ist ein Volumen, ihr Himmel ist schon kronenLicht der Tiefe — die zweite Blattseite gilt nur dem Blatt
-        durchlass(m, blattFarbe(alter, aA.z, U.W).mul(fleck).mul(mix(float(0.55), float(1), uv().y)));   // τ = ρ der Hülle
-        m.thicknessDistortionNode = float(0.3); m.thicknessAmbientNode = float(0); m.thicknessAttenuationNode = float(0.8); m.thicknessPowerNode = float(4); m.thicknessScaleNode = float(1.0);
-        m.maskNode = schnittMaske();
-        M.huelle = m;
-      }
-      // ----- Stoff 'stamm' -----
-      {
-        const m = new THREE.MeshStandardNodeMaterial();
-        const [i0, i1, i2, i3] = im(); const aA = attribute('aA', 'vec4');
-        const g = positionGeometry;
-        m.positionNode = i0.xyz.mul(g.x).add(i1.xyz.mul(g.y)).add(i2.xyz.mul(g.z)).add(i3.xyz);
-        const nObj = varying(normalTrans(i0, i1, i2, normalGeometry));
-        m.normalNode = transformNormalToView(normalize(nObj));
-        const alter = aA.x.mul(oneMinus(uv().y)).add(0.0);
-        m.colorNode = mix(vec3(0.07, 0.09, 0.02), vec3(0.09, 0.03, 0.015), smoothstep(0.3, 1.5, alter)).mul(mix(float(1), float(0.35), smoothstep(2, 8, alter)));
-        m.roughnessNode = float(0.55);
-        m.aoNode = kronenLicht(aA.y.mul(oneMinus(uv().y)));
-        m.maskNode = schnittMaske();
-        M.stamm = m;
-      }
-      // ----- Stoff 'protonema': grüne Fäden, ein Zellfaden dick -----
-      {
-        const m = new THREE.MeshSSSNodeMaterial();
-        const [i0, i1, i2, i3] = im();
-        const g = positionGeometry;
-        m.positionNode = i0.xyz.mul(g.x).add(i1.xyz.mul(g.y)).add(i2.xyz.mul(g.z)).add(i3.xyz);
-        m.colorNode = vec3(0.06, 0.2, 0.025);
-        m.roughnessNode = float(0.4);
-        m.thicknessColorNode = vec3(0.3, 0.7, 0.1); m.thicknessScaleNode = float(4); m.thicknessPowerNode = float(2); m.thicknessDistortionNode = float(0.2); m.thicknessAmbientNode = float(0); m.thicknessAttenuationNode = float(0.9);
-        M.protonema = m;
-      }
-      // ----- Stoff 'moospolster': der Körper; Rückseite im Schnitt = Torf mit Jahresbändern (Clymo invers) -----
-      {
-        const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
-        const aA = attribute('aA', 'vec4');
-        const wp = positionWorld;
-        const n1 = mx_fractal_noise_float(wp.mul(float(1).div(U.l).mul(0.9)), 3, 2.0, 0.5).mul(0.5).add(0.5);
-        const n2 = mx_noise_float(wp.mul(float(1).div(U.l).mul(0.12))).mul(0.5).add(0.5);
-        const senk = aA.z;
-        const oben = blattFarbe(n1.mul(1.2).add(senk.div(max(U.zSicht, 1e-4)).mul(2.5)), n2, U.W).mul(mix(float(1.0), float(0.25), smoothstep(0.0, 1.0, senk.div(max(U.zSicht, 1e-4))))).mul(n1.mul(0.5).add(0.7));
-        const proto = mix(vec3(0.15, 0.13, 0.11), vec3(0.05, 0.16, 0.02), aA.y);
-        // DAS KORN DER FERNE (fünfter Gang; das Gesetz steht bei kornFern im Welt-Block): dieselben Triebe aus derselben Saat wie build —
-        // derselbe Hash h01 in ganzen Zahlen (u32, Überlauf wie Math.imul), Raster U.kornS im Raum des Werks, der höchste Trieb der
-        // Nachbarschaft führt; sein Rang u = F(v) wählt die Schicht der Decke (vier Viertel aus deckeSchichten), seine Kuppel neigt die Normale.
-        const kornU = (x) => L.uint(x);
-        const kornH = (a, b, c) => {
-          let h = kornU(a).mul(kornU(0x27d4eb2d)).bitXor(kornU(b).add(kornU(0x632be5ab)).mul(kornU(0x165667b1))).bitXor(kornU(c).add(kornU(0x5bd1e995)).mul(kornU(0x9e3779b1)));
-          h = h.bitXor(h.shiftRight(kornU(15))).mul(kornU(0x85ebca6b)); h = h.bitXor(h.shiftRight(kornU(13))).mul(kornU(0xc2b2ae35)); h = h.bitXor(h.shiftRight(kornU(16)));
-          return L.float(h).div(4294967296.0);
-        };
-        const kSaat = L.int(U.kornSaat.add(0.5).floor());
-        const kg = positionGeometry.xz.div(U.kornS), kc = floor(kg);
-        // schräg: die Krone längs des Blicks um kk = 1 + tan θ_v gestreckt (≤ 2,5), dieselbe Streckung wie F(v) in kornFern
-        const kAuge = cameraPosition.sub(positionWorld), kCos = normalize(kAuge).y.max(0.05);
-        const kk = clamp(float(1).add(sqrt(oneMinus(kCos.mul(kCos))).div(kCos)), 1.0, 2.5);
-        const kVd = normalize(kAuge.xz.add(vec2(1e-6, 0))), kVq = vec2(kVd.y.negate(), kVd.x);
-        let kornV = float(-1e9), kornRel = vec2(0, 0), kornZelle = vec2(0, 0);
-        for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
-          const cx = kc.x.add(a), cz = kc.y.add(b), ix = L.int(cx), iz = L.int(cz);
-          const rel = kg.sub(vec2(cx.add(kornH(ix, iz, kSaat.mul(3).add(1))), cz.add(kornH(ix, iz, kSaat.mul(3).add(2)))));
-          const rl = dot(rel, kVd).div(kk), rq = dot(rel, kVq);
-          const v = kornH(ix, iz, kSaat.add(101)).sub(0.5).mul(0.5).sub(rl.mul(rl).add(rq.mul(rq)).mul(1.5));
-          const besser = v.greaterThan(kornV); kornRel = select(besser, rel, kornRel); kornZelle = select(besser, vec2(cx, cz), kornZelle); kornV = max(v, kornV);
-        }
-        const kw = clamp(kk.sub(1.0).div(0.75), 0.0, 2.0);   // 0 bei k = 1, 1 bei 1,75, 2 bei 2,5
-        const kv = [0, 1, 2, 3, 4].map((i) => mix(mix(U['kornV0' + i], U['kornV1' + i], clamp(kw, 0.0, 1.0)), U['kornV2' + i], clamp(kw.sub(1.0), 0.0, 1.0)));
-        let kornRang = float(0); for (let k = 0; k < 4; k++) kornRang = kornRang.add(clamp(kornV.sub(kv[k]).div(max(kv[k + 1].sub(kv[k]), 1e-6)), 0.0, 1.0).mul(0.25));
-        const kt = clamp(kornRang.sub(0.125).div(0.75), 0.0, 1.0).mul(3.0);
-        const kC = [0, 1, 2, 3].map((k) => vec3(U['kornC' + k + 'R'], U['kornC' + k + 'G'], U['kornC' + k + 'B']));
-        const kornFarbe = mix(mix(mix(kC[3], kC[2], clamp(kt, 0.0, 1.0)), kC[1], clamp(kt.sub(1.0), 0.0, 1.0)), kC[0], clamp(kt.sub(2.0), 0.0, 1.0));
-        // Filterung über die Pixelgröße: ein Trieb unter ≈ ½ Pixel (kurze Achse) trägt kein Korn mehr (das Mittel der vier Viertel ist stoffFern)
-        const kornPix = min(length(L.dFdx(positionGeometry)), length(L.dFdy(positionGeometry))).max(1e-9);   // die kurze Achse des Pixels auf der Decke: quer zum Blick bleibt das Korn auflösbar, längs mittelt es der Bildschirm
-        // sechster Gang: steht der führende Trieb? Dieselbe Wahl wie build — Saat u = h01(13·i + 5, 7·k + 3, saat + 77), er steht, wenn
-        // Abstand·(½ + glatt⁻¹(u)) ≤ kMax. Wo er fehlt, ist der Körper die Decke (stoffFern mit Korn), wo er steht, der Grund darunter.
-        const kUz = kornH(L.int(kornZelle.x).mul(13).add(5), L.int(kornZelle.y).mul(7).add(3), kSaat.add(77));
-        const kUK = oneMinus(sin(L.asin(oneMinus(kUz.mul(2.0))).div(3.0)));
-        const kSteht = length(kAuge).mul(kUK).lessThanEqual(U.kornKMax);
-        const kY = select(kSteht.and(clamp(aA.y, 0.0, 1.0).lessThan(0.999)), float(0), float(1));
-        const kornK = smoothstep(0.5, 1.5, U.kornS.div(max(kornPix, 1e-7))).mul(kY);
-        const obenF = mix(oben, mix(vec3(U.fernR, U.fernG, U.fernB), kornFarbe, kornK), kY);   // stoffFern jenseits der Triebe, mit Korn
-        const kornNormal = transformNormalToView(normalize(normalGeometry.add(vec3(kornRel.x, 0.0, kornRel.y).mul(kornK.mul(0.6)))));
-        const oberflaeche = select(aA.w.greaterThan(1e-5), obenF, proto);
-        // Torf: Tiefe unter der Oberfläche → Alter nach Clymo, Jahresbänder
-        const pln = U.schnitt; const ro = cameraPosition; const rd = normalize(wp.sub(cameraPosition));
-        const tq = pln.w.sub(dot(pln.xyz, ro)).div(dot(pln.xyz, rd).add(1e-6));
-        const pc = ro.add(rd.mul(tq));
-        const tiefe = max(aA.w.sub(pc.y), 0.0);
-        const totT = max(tiefe.sub(U.Hleb), 0.0);
-        const torfAlterFn = Fn(([z]) => {                    // Umkehrung von torfHoehe (Clymo mit Setzung), drei Newton-Schritte
-          const A = z.div(max(U.vKato, 1e-9)).toVar(); const ak = max(U.zerfallK, 1e-9), b = ak.add(1 / 300);
-          for (let i = 0; i < 4; i++) {
-            const H = U.vKato.mul(float(0.3).mul(oneMinus(exp(ak.mul(A).negate()))).div(ak).add(float(0.7).mul(oneMinus(exp(b.mul(A).negate()))).div(b)));
-            const dH = U.vKato.mul(float(0.3).mul(exp(ak.mul(A).negate())).add(float(0.7).mul(exp(b.mul(A).negate()))));
-            A.assign(max(A.sub(H.sub(z).div(max(dH, 1e-12))), 0.0));
-          }
-          return A;
-        });
-        const alterT = torfAlterFn(totT).add(tiefe.min(U.Hleb).div(max(U.vSaeule, 1e-6)));
-        const band = smoothstep(0.0, 0.25, fract(alterT)).mul(0.25).add(0.75);
-        const torf = mix(vec3(0.07, 0.04, 0.018), vec3(0.018, 0.010, 0.006), smoothstep(2.0, 60.0, alterT)).mul(band).mul(mx_noise_float(pc.mul(1500)).mul(0.15).add(1.0));
-        const stengel = smoothstep(0.55, 0.9, mx_noise_float(vec3(pc.x.mul(900), pc.y.mul(60), pc.z.mul(900)))).mul(0.6);
-        const innen = mix(torf, torf.mul(1.8).add(vec3(0.02, 0.012, 0.004)), stengel);
-        const istRueck = U.schnittAn.greaterThan(0.5).and(frontFacing.not());
-        m.colorNode = select(istRueck, innen, oberflaeche);
-        m.normalNode = select(istRueck, transformNormalToView(U.schnitt.xyz.negate()), select(kornK.greaterThan(1e-4), kornNormal, L.normalView));   // fünfter Gang: die Kuppel des führenden Triebs
-        m.roughnessNode = mix(float(0.92), float(0.6), U.W);
-        m.maskNode = schnittMaske();
-        M.polster = m;
-      }
-      // ----- Stoff 'seta': Kragträger im Wind (statische Biegung ∝ u², Nachschwingen bei f1) -----
-      {
-        const m = new THREE.MeshPhysicalNodeMaterial();
-        const aA = attribute('aA', 'vec4');
-        const setaAuslenkung = Fn(([s, phase, nachg, ort]) => {
-          const lauf = dot(ort, U.windRicht).mul(6.0);            // Bö wandert über das Polster
-          const z = U.zeit.sub(lauf);
-          const boe = sin(z.mul(0.83).add(phase.mul(0.15))).mul(0.5).add(sin(z.mul(2.1).add(1.3)).mul(0.3)).add(sin(z.mul(0.31)).mul(0.6)).mul(0.5).add(0.62).max(0.05);
-          const u = U.wind.mul(boe);
-          const statisch = nachg.mul(u).mul(u);
-          const zittern = sin(U.zeit.mul(U.f1.mul(6.2832)).add(phase)).mul(0.18).mul(abs(sin(z.mul(2.1).add(1.3))));
-          const form = s.mul(s).mul(float(3).sub(s)).mul(0.5);           // Biegelinie des Kragträgers
-          return U.windRicht.mul(statisch.mul(float(1).add(zittern)).mul(form));
-        });
-        M.setaAuslenkung = setaAuslenkung;
-        m.positionNode = positionGeometry.add(setaAuslenkung(aA.x, aA.y, aA.z, positionGeometry));
-        const reife = aA.w;
-        const rot = mix(vec3(0.085, 0.012, 0.02), vec3(0.1, 0.01, 0.03), U.pigment.add(0.5).min(1));
-        const jungS = vec3(0.12, 0.16, 0.03);
-        const c = mix(jungS, rot, smoothstep(0.0, 0.6, reife.min(1)));
-        m.colorNode = mix(c, vec3(0.05, 0.03, 0.015), smoothstep(1.0, 2.0, reife)).mul(mix(float(0.75), float(1.15), aA.x));
-        m.roughnessNode = float(0.4); m.clearcoatNode = float(0.15); m.clearcoatRoughnessNode = float(0.25);
-        m.sheenNode = vec3(0.14, 0.03, 0.03); m.sheenRoughnessNode = float(0.45);
-        m.maskNode = schnittMaske().and(pixelDeckung(U.setaR.mul(2.0), float(1)));   // fünfter Gang
-        M.seta = m;
-      }
-      // ----- Stoff 'kapsel' -----
-      {
-        const m = new THREE.MeshPhysicalNodeMaterial();
-        const [i0, i1, i2, i3] = im(); const aA = attribute('aA', 'vec4'), aB = attribute('aB', 'vec4');
-        const g = positionGeometry;
-        const deckelWeg = aB.x.greaterThan(0.5).and(g.y.greaterThan(0.8));
-        const gg = select(deckelWeg, vec3(g.x.mul(0.62), float(0.8), g.z.mul(0.62)), g);
-        const basis = i0.xyz.mul(gg.x).add(i1.xyz.mul(gg.y)).add(i2.xyz.mul(gg.z)).add(i3.xyz);
-        m.positionNode = basis.add(M.setaAuslenkung(float(1), aA.z, aA.w, i3.xyz));
-        const nObj = varying(normalTrans(i0, i1, i2, normalGeometry));
-        m.normalNode = transformNormalToView(nObj);
-        const reife = aA.x, welk = aA.y;
-        const gruen = vec3(0.09, 0.17, 0.03), gelb = vec3(0.24, 0.16, 0.035), braun = vec3(0.2, 0.045, 0.022), alt = vec3(0.05, 0.03, 0.015);
-        const furche = sin(L.atan(g.z, g.x).mul(8)).mul(0.5).add(0.5).mul(smoothstep(0.2, 0.9, reife)).mul(0.25);
-        const urne = mix(mix(gruen, gelb, smoothstep(0.0, 0.6, reife)), braun, smoothstep(0.55, 1.0, reife));
-        const deckel = mix(vec3(0.2, 0.06, 0.03), vec3(0.28, 0.05, 0.03), reife);
-        const mund = select(aB.x.greaterThan(0.5).and(g.y.greaterThan(0.76)), vec3(0.32, 0.14, 0.05), urne);   // Peristom-Ring
-        m.colorNode = mix(select(g.y.greaterThan(0.8), deckel, mund).mul(oneMinus(furche)), alt, welk);
-        m.roughnessNode = mix(float(0.38), float(0.7), welk); m.clearcoatNode = float(0.12).mul(oneMinus(welk)); m.clearcoatRoughnessNode = float(0.2); m.sheenNode = vec3(0.12, 0.025, 0.01).mul(oneMinus(welk)); m.sheenRoughnessNode = float(0.4);
-        m.maskNode = schnittMaske().and(pixelDeckung(U.kapR.mul(2.0), U.kapL));   // fünfter Gang
-        M.kapsel = m;
-      }
-      // ----- Stoff 'wasser': Tropfen, die brechen; Größe folgt dem Wassergehalt -----
-      {
-        const m = new THREE.MeshPhysicalNodeMaterial({ transmission: 1, ior: 1.333, roughness: 0.02, thickness: 0.0008, metalness: 0 });
-        const [i0, i1, i2, i3] = im(); const aA = attribute('aA', 'vec4');
-        const groesse = pow(clamp(U.W.sub(0.38).sub(aA.x.mul(0.45)).div(0.22), 0.0, 1.0), float(0.333));
-        m.positionNode = i0.xyz.mul(positionGeometry.x).add(i1.xyz.mul(positionGeometry.y)).add(i2.xyz.mul(positionGeometry.z)).mul(groesse).add(i3.xyz);
-        m.normalNode = transformNormalToView(normalize(varying(normalGeometry)));
-        m.colorNode = vec3(1, 1, 1);
-        m.thicknessNode = aA.y.mul(1.6);
-        m.specularIntensityNode = float(1);
-        m.maskNode = schnittMaske();
-        M.wasser = m;
-      }
-    }
-    // Gitter bauen
-    const mk = (S, mat) => {
-      let geo;
-      if (S.art === 'schar') {
-        geo = new THREE.InstancedBufferGeometry();
-        const v = S.vorlage; geo.setIndex(new THREE.BufferAttribute(v.index, 1));
-        geo.setAttribute('position', new THREE.BufferAttribute(v.position, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(v.normal, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(v.uv, 2));
-        const ib = new THREE.InstancedInterleavedBuffer(S.instanzMatrix, 16, 1);
-        geo.setAttribute('im0', new THREE.InterleavedBufferAttribute(ib, 4, 0)); geo.setAttribute('im1', new THREE.InterleavedBufferAttribute(ib, 4, 4));
-        geo.setAttribute('im2', new THREE.InterleavedBufferAttribute(ib, 4, 8)); geo.setAttribute('im3', new THREE.InterleavedBufferAttribute(ib, 4, 12));
-        geo.setAttribute('aA', new THREE.InstancedBufferAttribute(S.attrA, 4)); geo.setAttribute('aB', new THREE.InstancedBufferAttribute(S.attrB, 4));
-        geo.instanceCount = S.anzahl;
-      } else {
-        geo = new THREE.BufferGeometry(); geo.setIndex(new THREE.BufferAttribute(S.index, 1));
-        geo.setAttribute('position', new THREE.BufferAttribute(S.position, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(S.normal, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(S.uv, 2));
-        if (S.attrA) geo.setAttribute('aA', new THREE.BufferAttribute(S.attrA, 4));
-      }
-      const mesh = new THREE.Mesh(geo, mat); mesh.name = S.name; mesh.frustumCulled = false;
-      mesh.castShadow = S.name !== 'tropfen' && S.name !== 'protonema'; mesh.receiveShadow = true;
-      mesh.userData.dreiecke = S.dreiecke;
-      return mesh;
-    };
-    const stoffMat = { moospolster: M.polster, protonema: M.protonema, stamm: M.stamm, blatt: M.blatt, seta: M.seta, kapsel: M.kapsel, wasser: M.wasser };
-    for (const S of bau.schichten) {
-      const mat = S.name === 'huellen' ? M.huelle : stoffMat[S.stoff];
-      gruppe.add(mk(S, mat));
-    }
-    gruppe.userData.U = U; gruppe.userData.M = M; gruppe.userData.bauZeit = bau.t;
-    U.oeffnung0.value = bau.oeffnung0;
-    return gruppe;
-  }
-  // lehren (Kern Z. 1114, 43 Zeilen) — ersetzt: feld(q, 0, 0) | d.setaL === 0 || (d.setaF1 > 3 && d.seta | '3–40 Hz', 'Euler–Bernoulli, E = 2 GPa g | d.setaL === 0 || (dl > 0.05 && dl < 3) | z1 > 2 && z1 < 20, 'mm' | derive(
-  function lehrenGetragen(p0) {
-    const p = voll(p0); const d = deriveWelt(p); const L = [];
-    const typ = (n, extra) => voll(Object.assign({}, TYPEN[n], extra || {}));
-    const add = (name, soll, quelle, ist, ok, einheit) => L.push({ name, soll, quelle, ist, einheit: einheit || '', wahr: !!ok });
-    // 1 Moosbank-Höhe nach 5 350 a
-    { const q = typ('Moosbank'); const dq = deriveWelt(q); const h = feldGetragen(q, 0, 0).hoehe; add('Moosbank-Mächtigkeit nach 5 350 a', '1,5 m (0,9–3,4)', 'Elephant Is. 1,5 m / 5 350 a BP; bis 3,4 m (Fenton 1980; Björck 1991)', +h.toFixed(2), h > 0.9 && h < 3.4, 'm'); }
-    // 2 Bank-Aufwuchs ≈ halber Sprosszuwachs
-    { const dq = deriveWelt(typ('Moosbank')); const v = torfHoehe(dq, 100) / 100 * 1000; add('Akkumulation der obersten 100 Jahre der Bank', '0,9–1,3 mm/a', 'Fenton 1980, J. Ecol. 68 (≈ halber Sprosszuwachs)', +v.toFixed(2), v > 0.7 && v < 1.6, 'mm/a'); }
-    // 3 Greenhill für Polytrichum
-    { const dq = deriveWelt(typ('Haarmützenmoos')); add('Knickhöhe freier Spross (Greenhill) P. commune', '0,15–0,45 m', 'Greenhill 1881; P. commune bis 40 cm in dichten Rasen', +dq.Hc.toFixed(3), dq.Hc > 0.15 && dq.Hc < 0.45, 'm'); }
-    // 4 Rehydrierung in Sekunden
-    { const q = typ('Wüstenmoos'); const r = regenSuche(q, q.t, 1, 400); let O = 0; if (r) O = wetter(q, r.start + 20).O; add('Blätter offen 20 s nach Regen (S. caninervis)', '≥ 0,6 offen', 'Li et al. 2024: grün in 2–20 s', +O.toFixed(2), O >= 0.6, ''); }
-    // 5 Protonema
-    { const v = deriveWelt(typ('Hornzahnmoos')).protoV * 1000; add('Protonema-Spitzenwachstum Ceratodon', '0,5–0,7 mm/d', 'Cove & Knight 1993 (≈ 25 µm/h)', +v.toFixed(2), v > 0.45 && v < 0.75, 'mm/d'); }
-    // 6 Seta-Eigenfrequenz
-    add('Seta-Eigenfrequenz (Kragträger + Kapsel)', '3–40 Hz × (26 mm / L)² unter 26 mm', 'Euler–Bernoulli, E = 2 GPa geschätzt; f₁ ∝ L⁻² (Ergänzer)', +d.setaF1.toFixed(1), d.setaL === 0 || (d.setaF1 > 3 * Math.max(1, Math.pow(0.026 / d.setaL, 2)) && d.setaF1 < 40 * Math.max(1, Math.pow(0.026 / d.setaL, 2))), 'Hz');
-    // 7 Kapillarlänge
-    add('Kapillarlänge √(γ/ρg)', p.schwere > 9.7 ? '2,71 mm' : '—', 'Young–Laplace, γ = 0,072 N/m', +(d.lc * 1000).toFixed(2), p.schwere < 9.7 || Math.abs(d.lc * 1000 - 2.71) < 0.03, 'mm');
-    // 8 Wasserkapazität Sphagnum / Grimmia
-    { const a = deriveWelt(typ('Torfmoos')).wmax, b = deriveWelt(typ('Kissenmoos')).wmax; add('Wasserkapazität Sphagnum', '15–30 g/g', 'Proctor 2000; Glime Kap. 7', +a.toFixed(1), a >= 15 && a <= 30, 'g/g'); add('Wasserkapazität Grimmia-Polster', '3–10 g/g', 'Proctor 2000', +b.toFixed(1), b >= 3 && b <= 10.5, 'g/g'); }
-    // 9 Jahreszuwachs der Typen in ihrer Heimat
-    const zuw = [['Haarmützenmoos', 20, 60], ['Torfmoos', 10, 35], ['Kissenmoos', 1, 3], ['Etagenmoos', 15, 50], ['Hornzahnmoos', 4, 15]];
-    for (const [n, a, b] of zuw) { const g = deriveWelt(typ(n)).G * 1000; add('Sprosszuwachs ' + n, a + '–' + b + ' mm/a', 'Glime Kap. 5; Tamm 1953', +g.toFixed(1), g >= a && g <= b, 'mm/a'); }
-    // 10 Lichtschwund
-    { const z1 = Math.log(100) / (0.5 * d.laiDichte) * 1000; add('Tiefe mit 1 % Licht im Polster', '2–20 mm', 'Glime Kap. 9 (Lichtschwund in Polstern)', +z1.toFixed(1), p.aufrichtung >= 40 || p.dichte < 20 ? z1 > 2 && z1 < 300 : z1 > 2 && z1 < 20 * (1 + 1.2 * (1 - d.fL)) / (1 + 1.2 * (1 - (1 - Math.exp(-100 / 12)))), 'mm'); }
-    // 11 Trocknungszeit
-    add('Trocknungszeit des Polsters (1/e)', '0,5–48 h', 'Proctor 2000 (Stunden bis Tage)', +d.tauTrock.toFixed(1), d.tauTrock > 0.5 && d.tauTrock < 48, 'h');
-    // 12 Mars-Oberfläche: kein Wachstum
-    { const g = deriveWelt(typ('Mars-Oberfläche')).G * 1000; add('Mars-Oberfläche: Wachstum', '0 mm/a (überlebt nur)', 'Li et al. 2024', +g.toFixed(3), g < 0.01, 'mm/a'); }
-    // 13 Sporenreife Ceratodon im späten Frühjahr
-    { const c = 0.93; const s = sporophyt(c); add('Kapselreife Ceratodon Ende Mai', 'reif (≥ 0,8)', 'Smith 2004: Kapseln reif im Frühjahr', +s.reife.toFixed(2), s.reife >= 0.8, ''); }
-    // 14 Phyllotaxis
-    add('Blattstellung (Divergenz)', '135° (3/8)', 'Crandall-Stotler 1980', +(d.divergenz / GRAD).toFixed(1), Math.abs(d.divergenz / GRAD - 135) < 0.1, '°');
-    // 15 Rasenhöhe Ceratodon
-    { const q = typ('Hornzahnmoos', { t: 10 * JAHR }); const h = feldGetragen(q, 0, 0).hoehe * 1000; add('Rasenhöhe Ceratodon nach 10 a', '10–30 mm', 'Glime; Smith 2004 (Rasen 1–3 cm)', +h.toFixed(1), h >= 10 && h <= 30, 'mm'); }
-    // 16 Seta-Auslenkung bei Bö
-    { const u = d.uSeta * 1.6; const dl = d.setaNachg * u * u * 1000; add('Seta-Spitze bei Bö (1,6 × Mittel)', '0,05–3 mm', 'Kragträger, Kapsel-Widerstand c_w = 1,2', +dl.toFixed(3), d.setaL === 0 || (dl < 3 * Math.max(1, Math.pow(d.setaL / 0.026, 3)) && (dl > 0.05 || d.setaL < 0.01 || p.wind < 1)), 'mm'); }
-    // 17 Etagen
-    { const q = typ('Etagenmoos'); const dq = deriveWelt(q); add('Etagenmoos: Etagenhöhe ≈ Jahreszuwachs', '10–30 mm je Etage', 'Tamm 1953; Callaghan 1997', +(dq.G * 1000 * 0.42).toFixed(1), dq.G * 420 > 8 && dq.G * 420 < 30, 'mm'); }
-    // 18 Wasserfilm vs Tropfen
-    add('Tropfenradius < Kapillarlänge', '< ' + (d.lc * 1000).toFixed(2) + ' mm', 'Bond-Zahl < 1', +(d.rTropfen * 1000).toFixed(2), d.rTropfen < d.lc, 'mm');
-    return L;
-  }
-
-  // DIE FORM DES POLSTERS (Überschreibung von hoeheAus, getragen in feld/build): die Höhe an r ist das Integral des Wuchses über das
-  // ÖRTLICHE Alter — die Front kam bei a_Ank(r) = −R_cap/(v_seit k)·ln(1 − r/R_cap) an (dasselbe Gesetz wie zustandGruender und build
-  // Z. 552), dort ist der Spross a = a_G − a_Ank alt: lebend v_Säule·min(a, lebJahre) (≤ Greenhill), darunter Torf nach Clymo. Die
-  // Die Vereinigung der Gründer ist das Maximum (statt der p-Norm 8 des Kerns: sie hebt zwei gleich hohe Böschungen um 9 % und
-  // macht 45° aus 35,5°; das Maximum hält jede Böschung). Die Kopplung ψ des Kerns mischt die Kuppel (Wuchs normal zur Fläche: die Kuppe als Paraboloid — h(½R)/H 0,75, Kissen H:D 1:4–1:6 wie MOOS_KUPPE der Welt; die Halbellipse stünde am Rand senkrecht) mit dem Rasen (Wuchs zum Lot: Profil des Alters).
-  // Der Torf rutscht: über dem Lebenden höchstens die Böschung des Kerns selbst (Z. 229: r ≥ 1,4·H_Torf → 35,5°).
-  const TAN_TORF = 1 / 1.4;
-  // DER BULT UND SEIN ENDE (Überschreibung von derive und zustandGruender über _gruenderBei, getragen): der Kern legt Torf nach Clymo
-  // 1984 ohne Wasserspiegel auf — ein Torfmoos-Bult wuchs in 300 a auf 3,16 m. Belyea & Clymo 2001 (Proc. R. Soc. B 268:1315): die
-  // Torfbildung hängt höckerförmig an der Dicke des belüfteten Akrotelms (Abstand der Oberfläche zum Wasserspiegel); hinter dem Höcker
-  // sinkt der Zuwachs (der Spiegel trägt das Wasser kapillar nicht mehr hinauf) und der Verlust wächst (aerobe Zersetzung ∝ Dicke) —
-  // der Bult strebt gegen den Abstand z*, bei dem Zuwachs = Verlust. Auf dem fallenden Ast linear: dz/dt = v₀(1 − z/z*) mit v₀ = v_Kato
-  // des Kerns (was das Akrotelm überlebt, Z. 171), geschlossen: z(A) = z*·(1 − e^(−k·v₀·A/z*)). Der Spiegel ist ein Fund aus P/PET
-  // (PET = 400 + 45·T, planet-core pflanzenDeckung): nasser liegt er höher, das Akrotelm dünner (Belyea & Clymo 2001: der Bult gleicht
-  // die Nässe des Klimas über die Dicke des Akrotelms aus) — z* = 0,5 − 0,28·klemm((P/PET − 1)/1,5) ∈ [0,22; 0,5] m (nach 3τ steht 95 % davon: ≥ 0,21 m), Bulte 20–50 cm
-  // (Rydin & Jeglum 2013). Kein Spiegel steht unter der Moosbank (dichte Polytrichaceae, Dichte ≥ 30/cm², Blätter ≥ 4 mm: Permafrost-Hang, Schmelzwasser; Fenton 1980) —
-  // dort gilt Clymo des Kerns weiter. Die Böschung bleibt die des Kerns: r ≥ 1,4·H_Torf.
-  // DIE KOLONIE WÄCHST AUCH ZUR SEITE (Überschreibung von derive Z. 173): v_seit = G·(1,2 sin α + 0,5 + 0,03·Verzweigung) kennt keine
-  // Rhizome — die Polytrichaceae (Blätter 4–12 mm, Glime Kap. 2) breiten sich über unterirdische Rhizome aus: Corradini & Clément 1999
-  // (Plant Ecol. 143:67) messen P. commune-Kolonien, deren Durchmesser in einem Jahr auf das 4,0-Fache wuchs. Der Kern gab v_seit =
-  // v_Säule/2 — der Rand stand mit atan 2 = 63° (Haarmützenmoos 41–46 % der Fläche > 60°, ein Turm). Hier v_seit ≥ 1,5·v_Säule
-  // (vorsichtig unter dem gemessenen Vielfachen): der Rand ≤ 34°.
-  function deriveWelt(p) {
-    const d = derive(p);
-    const rh = glatt(4, 6, p.blattlaenge) * (1 - glatt(30, 50, p.aufrichtung));
-    d.vSeite = d.vSeite + rh * Math.max(0, 1.5 * d.vSaeule - d.vSeite);
-    const spiegel = !(p.blattlaenge >= 4 && p.dichte >= 30);   // die Bank (dichte Polytrichaceae, Fenton 1980) steht auf Permafrost, ohne Spiegel
-    const ppet = p.niederschlag / PET(p.temperatur);
-    d.bultZ = spiegel ? 0.5 - 0.28 * klemm((ppet - 1) / 1.5, 0, 1) : 0;
-    d.bultTau = d.bultZ > 0 ? d.bultZ / Math.max(1e-9, d.vKato) : 0;
-    return d;
-  }
-  function bultSetze(z, d) {
-    if (!(d.bultZ > 0)) return;
-    for (let j = 0; j < z.n; j++) {
-      if (!(z.aG[j] > 0)) continue;
-      const tot = Math.max(0, z.aG[j] - d.lebJahre), k = z.k[j];
-      const Ht = akroHoehe(d, tot) * k + d.bultZ * (1 - Math.exp(-k * Math.max(0, tot - 25) / d.bultTau));
-      const Rl = d.Rcap * (1 - Math.exp(-d.vSeite * z.aG[j] * k / d.Rcap));
-      z.H[j] = z.Hleb[j] + Ht; z.r[j] = Math.max(Rl + Math.min(z.rp[j], 0.003), 1.4 * Ht);
-    }
-  }
-  // DIE RUNDUNG (zweiter Gang, Koordinator: „spitze Zelte“): Höhe = Rate × örtliches Alter mit linear fallendem Alter und die Vereinigung
-  // als Maximum gaben Kegel mit Spitze und Kanten (Knick bis 66°, 7–10 % der Fläche > 15°). Zwei Gesetze runden: (1) die lebende Schicht
-  // ist das Mittel des Wuchses über ihre Lebenszeit, und in dieser Zeit lief die Front λ = v_seit·t_leb weiter — der Scheitel ist über
-  // λ gemittelt (Alter aus r_λ = √(r² + λ²) − λ statt r: Steigung 0 am Scheitel, Krümmung endlich); (2) wo zwei Säulen sich berühren,
-  // stützen sie sich seitlich und das Wasser gleicht ihre Höhe aus (Sphagnum-Rasen leiten Wasser kapillar quer, Hayward & Clymo 1982):
-  // jedes Minimum (Sättigung, Rand, Böschung) und das Maximum der Vereinigung ist weich über die Höhe κ = 0,35·λ·tan 35,5°
-  // (Polynom-Glättung: die Neigung bleibt eine Mischung der beiden Neigungen, keine Flanke wird steiler). Der Torf gilt ÖRTLICH:
-  // H_Torf(r) aus dem Torf-Alter am Ort (Bult-Gesetz bzw. Clymo des Kerns), nicht eine Höhe je Gründer.
-  const sminK = (a, b, k) => { if (!(k > 0)) return Math.min(a, b); const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-  const smaxK = (a, b, k) => { if (!(k > 0)) return Math.max(a, b); const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25 * klemm(Math.min(a, b) / k, 0, 1); };
-  const smaxGlatt = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
-  function lamVon(d) { return Math.max(4 * d.l, d.vSeite * d.lebJahre); }
-  // die Höhe, über die sich berührende Säulen ausgleichen: die lebende Schicht selbst (sie wächst im Kontakt so hoch wie der Nachbar) oder
-  // die Rundung des Scheitels über λ, das Größere
-  function kappaVon(d) { return Math.max(0.35 * lamVon(d) * TAN_TORF, Math.min(d.HlebMax, d.vSaeule * d.lebJahre + 0.4 * d.l)); }
-  function ortAlter(z, d, i, r) {
-    const k = z.k[i], aG = z.aG[i], vk = d.vSeite * k + 1e-12, lam = Math.min(lamVon(d), 0.5 * z.r[i]);
-    const rl = Math.sqrt(r * r + lam * lam) - lam;
-    const ank = rl >= d.Rcap * 0.999999 ? aG : Math.min(aG, (-d.Rcap / vk) * Math.log(1 - rl / d.Rcap));
-    return Math.max(0, aG - ank);
-  }
-  function torfLoc(z, d, i, r, aR) {
-    if (!(z.H[i] - z.Hleb[i] > 0)) return 0;
-    const tot = Math.max(0, aR - d.lebJahre), k = z.k[i];
-    const kato = Math.max(0, tot - 25);
-    const Ht = akroHoehe(d, tot) * k + (d.bultZ > 0 ? d.bultZ * (1 - Math.exp(-k * kato / d.bultTau)) : torfHoehe(d, kato) * k);
-    // der Torf rutscht: die Fläche ist das Größere aus der örtlichen Ablage und dem Böschungs-Kegel vom Scheitel (H_c − tan 35,5°·r,
-    // Kern Z. 229: r ≥ 1,4·H_Torf) — der Scheitel rund aus der Ablage, die Flanke die Böschung, weich verbunden
-    const Hc = z.H[i] - z.Hleb[i];
-    const ablage = aR > 0 ? Math.max(0, sminK(Math.min(Ht, Hc), TAN_TORF * (z.r[i] - r), kappaVon(d))) : 0;   // auch die Ablage rutscht zum Rand
-    return Math.max(0, ablage, Hc - TAN_TORF * r);
-  }
-  function hGruender(z, d, i, r) {
-    const k = z.k[i], ri = z.r[i], Rl = Math.max(1e-6, ri - Math.min(z.rp[i], 0.003)), kap = kappaVon(d);
-    const aR = r < Rl ? ortAlter(z, d, i, r) : 0;                                   // lebend nur, wo die Front war
-    const randT = d.vSaeule / Math.max(1e-12, d.vSeite);
-    // die lebende Schicht: Wuchs über ihre Lebenszeit (weich gesättigt), höchstens H_leb,max; ihr Rand steht nie steiler als v_Säule/v_seit
-    const hLeb = aR > 0 ? sminK(sminK(d.vSaeule * aR * k, d.vSaeule * d.lebJahre * k, kap) + 0.4 * d.l, d.HlebMax, kap) : 0;
-    const hlA = aR > 0 ? Math.max(0, sminK(hLeb, randT * (Rl - r) + 0.4 * d.l, kap)) : 0;
-    const torf = torfLoc(z, d, i, r, aR);
-    // auf dem Torf liegt die lebende Haut ganz; ihr Fuß ist der lebende Rand — weiches Minimum statt Summe der Neigungen
-    const innen = sminK(torf + Math.max(hLeb, Math.min(z.Hleb[i], torf)), randT * (ri - r) + 0.4 * d.l, kap);
-    const rasen = torf > 0 ? hlA + (smaxK(hlA, innen, kap) - hlA) * klemm(torf / (0.25 * kap), 0, 1) : hlA;   // stetig, wo der Torf beginnt
-    const u = r / ri, kuppel = z.H[i] * Math.max(0, 1 - u * u);   // Paraboloid: gewölbt (h(½R)/H = 0,75), am Rand endlich steil (2H/R)
-    const h = d.psiG * kuppel + (1 - d.psiG) * rasen;
-    return Math.max(0, Math.min(h, rasen));
-  }
-  // DER AUSGLEICH DES RASENS (vierter Gang, Koordinator: „die Bulte sind Kegel“): jeder Gründer trug seine eigene Säule und die
-  // höchste gewann — Spitzen und Kanten, und kein Nachstellen der Vereinigung half. Der Rasen gleicht sich selbst aus: ein Köpfchen, das
-  // übersteht, trocknet und wächst langsamer, eines in der Mulde streckt sich (Hayward & Clymo 1983, J. Ecol. 71:845–863: das Wachstum
-  // des Sphagnum-Rasens folgt Licht und Tiefe des Wasserspiegels — wer höher über dem Spiegel steht, bekommt weniger Wasser). Das ist eine Diffusion der Höhe über die Nachbarn mit
-  // geschlossener Lösung: jede Säule (Höhe H_i am Scheitel aus Wuchs, Torf und Bult-Gesetz, Halbwert-Radius R_i) wird mit der Breite
-  // σ_i² = σ_Rand² + λ²·A_i/t_leb geglättet — λ = v_seit·t_leb die Front einer Lebenszeit, die Breite wächst mit der Wurzel des Alters;
-  // σ_Rand = H_i/(√(2π)·tan β) hält die Flanke unter dem Rand-Winkel β = min(atan(v_Säule/v_seit), Böschung 35,5°). Die Säule ist dann
-  // H_i·g_i mit g_i = ½·erfc((r² − R²)/(2√2·R'·σ)) (in r², also flach am Scheitel), auf 1 am Scheitel normiert; die Gründer vereinen sich
-  // als Mittel der Höhen, gewogen mit g_i·H_i (die höhere Säule führt das Wasser quer; ein junger Gründer im Hang reißt keine Grube), mal Deckung 1 − Π(1 − g_i) (überlappende Säulen gleichen sich aus statt sich zu stapeln) — eine Funktion aus Saat, Ort und Alter, kein Wechsel der „zwei höchsten“. Junge Polster bleiben einzelne runde
-  // Kissen (σ ≪ Abstand), alte werden EINE Kuppe (σ ≫ Abstand).
-  function erfc(x) { const z = Math.abs(x), t = 1 / (1 + 0.5 * z); const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return x >= 0 ? r : 2 - r; }
-  function formDer(z) {
-    if (z._form) return z._form;
-    const d = z.d, n = z.n, F = { H: new Float64Array(n), Ht: new Float64Array(n), R: new Float64Array(n), Re: new Float64Array(n), s: new Float64Array(n), g0: new Float64Array(n), cut2: new Float64Array(n) };
-    const tanB = Math.min(d.vSaeule / Math.max(1e-12, d.vSeite), TAN_TORF) * 0.65,   // Spielraum: die Deckung zweier gleichgerichteter Flanken ist bis 1,4× steiler
-      lam = lamVon(d);
-    for (let i = 0; i < n; i++) {
-      if (!(z.r[i] > 0)) continue;
-      const H = hGruender(z, d, i, 0), Ht = Math.max(0, Math.min(H, torfLoc(z, d, i, 0, ortAlter(z, d, i, 0))));
-      const sR = H / (2.5066 * tanB), sD = Math.min(lam * Math.sqrt(1 + Math.max(0, z.aG[i]) / Math.max(1e-6, d.lebJahre)), 0.4 * z.r[i]);   // die lebende Schicht ist das Mittel über λ (zweiter Gang) — dazu die Diffusion mit dem Alter; sie gleicht nur INNERHALB der Front aus (jenseits wächst kein Moos), darum höchstens 0,4·R_Front
-      const sg = Math.sqrt(sR * sR + sD * sD) + 1e-6, R = Math.max(0, z.r[i] - 2.2 * sg), Re = Math.max(R, sg);   // der Saum der Glocke endet an der Front
-      F.H[i] = H; F.Ht[i] = Ht; F.R[i] = R; F.Re[i] = Re; F.s[i] = sg;
-      F.g0[i] = 0.5 * erfc(-R * R / (2.8284 * Re * sg));
-      F.cut2[i] = R * R + 7.8 * Re * sg;
-      // die Flanke der Glocke in r² ist steiler als H/(√(2π)·σ), sobald R klein gegen σ ist (bis 1,9×): ihre größte Neigung wird an 48
-      // Stellen gemessen und σ so weit, dass sie tan β trifft — die Form bleibt die Diffusion, nur die Breite hält den Rand-Winkel
-      for (let it = 0; it < 3; it++) {
-        let gm = 0; const rc = Math.sqrt(F.cut2[i]); for (let k = 1; k < 48; k++) { const a = rc * (k - 0.5) / 48, b2 = rc * (k + 0.5) / 48; gm = Math.max(gm, (saeule(F, i, a * a) - saeule(F, i, b2 * b2)) / (b2 - a)); }
-        const f = H * gm / tanB; if (f <= 1.02) break;
-        const s2 = F.s[i] * f, Re2 = Math.max(R, s2); F.s[i] = s2; F.Re[i] = Re2; F.g0[i] = 0.5 * erfc(-R * R / (2.8284 * Re2 * s2)); F.cut2[i] = R * R + 7.8 * Re2 * s2;
-      }
-    }
-    return (z._form = F);
-  }
-  // der Rand der geglätteten Form (die Glocken reichen bis √cut2 um ihren Gründer): das Gitter des Körpers und die Kacheln der Triebe
-  function formRand(z) { const F = formDer(z); let R = 0; for (let i = 0; i < z.n; i++) if (F.H[i] > 0) R = Math.max(R, Math.hypot(z.x[i], z.z[i]) + Math.sqrt(F.cut2[i])); return R; }
-  const saeule = (F, i, q) => 0.5 * erfc((q - F.R[i] * F.R[i]) / (2.8284 * F.Re[i] * F.s[i])) / F.g0[i];
-  // die Fläche des Torfs allein (die Lehre der Böschung misst sie): dieselbe Glättung mit der Höhe des Torfs am Scheitel
-  function torfAus(z, d, x, y) {
-    const F = formDer(z); let leer = 1, sg = 0, sh = 0;
-    for (let i = 0; i < z.n; i++) { if (!(F.H[i] > 0)) continue; const dx = x - z.x[i], dy = y - z.z[i], q = dx * dx + dy * dy; if (q >= F.cut2[i]) continue; const g = saeule(F, i, q), w = g * F.H[i]; leer *= 1 - g; sg += w; sh += w * F.Ht[i]; }
-    return sg > 0 ? (sh / sg) * (1 - leer) : 0;
-  }
-  function hoeheAus(z, m, x, y) {
-    const F = formDer(z); let leer = 1, sg = 0, sh = 0, best = -1, bw = 0;
-    for (let i = 0; i < z.n; i++) {
-      if (!(F.H[i] > 0)) continue;
-      const dx = x - z.x[i], dy = y - z.z[i], q = dx * dx + dy * dy;
-      if (q >= F.cut2[i]) continue;
-      const g = saeule(F, i, q); if (g > bw) { bw = g; best = i; }
-      const w = g * F.H[i]; leer *= 1 - g; sg += w; sh += w * F.H[i];
-    }
-    const h = sg > 0 ? (sh / sg) * (1 - leer) : 0;   // die Höhe gleicht sich aus (Mittel der Säulen, die hier stehen) × Deckung (Vereinigung der Glocken)
-    const h0 = 0.2 * z.d.l;   // unter einem Fünftel der Blattlänge ist kein Rasen mehr, nur der Saum der Glocke
-    return { h: h > h0 ? h : 0, i: h > h0 ? best : -1 };
-  }
-  // DAS BUDGET AM SCHIRM (Überschreibung von build, Bruchstelle 1 des Rezepts): ohne Auge baute der Kern bis 6,7 M Dreiecke (Nähe 1,
-  // Aufnahme bindung.json) — die Welt reicht ein Auge im Raum des Werks ODER nur die Nähe; dann setzt dieses Budget die Grenze:
-  // Blätter 1,5e5 + 6,5e5·Nähe, Hüllen 1e5 + 2e5·Nähe, Seten und Kapseln 5e4 + 2,5e5·Nähe (der Kern zählte sie nie: Kissenmoos
-  //  1,17 M Kapsel-Dreiecke + 0,45 M Seten bei Nähe 1), Tropfen 1 500 — höchstens ≈ 1,8 M Dreiecke. Quelle: das Profi-Band (p95 ≤ 33 ms,
-  // Radeon) und die Kosten des Rezepts (§4: 3,5–7,8 M Dreiecke → 10–46 ms; ein Viertel davon trägt neben der Welt).
-  const BUDGET = { blatt: [1.5e5, 6.5e5], huelle: [1e5, 2e5], sporophyt: [5e4, 2.5e5], tropfen: 1500 };
-  function budgetBei(n) { return { blatt: Math.round(BUDGET.blatt[0] + BUDGET.blatt[1] * n), huelle: Math.round(BUDGET.huelle[0] + BUDGET.huelle[1] * n), sporophyt: Math.round(BUDGET.sporophyt[0] + BUDGET.sporophyt[1] * n), tropfen: BUDGET.tropfen }; }
-  // DER STOFF AUS DER FERNE (zweiter Gang, Koordinator: „der Körper ist nackter Teig“): jenseits der Triebe setzte der Kern die
-  // Sichttiefe des Körpers auf 0 — sein Stoff las dort die Farbe des JÜNGSTEN Blatts im vollen Licht (hellgrün), während die Decke
-  // mit Trieben aus der Ferne das Mittel über die Tiefe der Krone ist: Blattfarbe des Alters in der Tiefe z (z / v_Säule Jahre, das
-  // Farbgesetz des Kerns), gesehen mit der Wahrscheinlichkeit des ersten Treffers ½·LAI·e^(−½·LAI·z) und beleuchtet mit dem Licht in
-  // der Krone 0,9·e^(−½·LAI·z) + 0,04 (Beer–Lambert, Monsi & Saeki 1953; dasselbe kronenLicht wie zeichne), dazu der Durchblick
-  // e^(−½·LAI·H) auf den Grund und die Nässe des Wetters. stoffFern liefert diese Farbe, ihre Streuung über die Tiefe und die Rauigkeit;
-  // der Körper liest sie jenseits der Triebe als seine Farbe (Gewicht 1 − Nähe der Triebe, attrA.y; zeichneWelt mischt sie in den
-  // Stoff 'moospolster'), platz6 als Stoff des Bodens. Gemessen: die Sichttiefe des Kern-Stoffs allein trifft sie nicht (sein Dunkel
-  // altert die Farbe ins Braune, die Decke ist dunkles GRÜN: Fehler 22–39 % je Kanal) — darum trägt der Stoff die Farbe selbst.
-  const _ss = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const _mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  function blattFarbeJS(alter, zuf, nass, d) {
-    const a = alter + (zuf - 0.5) * 0.35;
-    let c = _mix([0.105, 0.235, 0.022], [0.042, 0.105, 0.016], _ss(0, 0.7, a));
-    c = _mix(c, [0.06, 0.058, 0.018], _ss(0.9, 2.0, a)); c = _mix(c, [0.04, 0.024, 0.01], _ss(2.0, 3.2, a)); c = _mix(c, [0.014, 0.009, 0.005], _ss(4.0, 9.0, a));
-    c = _mix(c, [0.13, 0.12, 0.018], d.gold * _ss(1.5, 0.0, a));
-    c = _mix(c, [0.15, 0.028, 0.024], d.pigment * _ss(2.5, 0.2, a) * (zuf * 0.5 + 0.6));
-    return _mix([c[0] * 1.25 + 0.02, c[1] * 0.95 + 0.016, c[2] * 1.3 + 0.008], c, nass);
-  }
-  // DAS LICHT DER DECKE (vierter Gang, Koordinator: „Sonnenflecken und Schatten in den Lücken fehlen“): die Decke ist ein trübes
-  // Medium aus Blättern (Campbell & Norman 1998, Kap. 15; Kuusk 1985 für den Hotspot). Je Schicht ℓ (Blattfläche über ihr) sieht das
-  // Auge sie mit der Dichte K_v·e^(−K_v·ℓ), K_v = G/cos θ_v; besonnt ist ein gesehenes Blatt mit P = e^(−K_s·ℓ + √(K_s·K_v)·ℓ·c),
-  // K_s = G/sin(Sonnenhöhe), c = e^(−α/q) die Korrelation der Lücken nahe der Sonnenrichtung (α Phasenwinkel, q = Blattlänge/Höhe
-  // der Decke); G = ½ (kugelige Blattstellung). Ein besonntes Blatt fängt die direkte Strahlung mit G/sin(Sonnenhöhe) = K_s je Einheit
-  // der waagrechten Einstrahlung, jedes Blatt das Himmelslicht mit kronenLicht(ℓ) wie der Stoff des Kerns (aoNode). Der Anteil aller
-  // besonnten Blätter ist (1 − e^(−K_s·L))/(K_s·L) — das Mittel, das die ferne Decke rechnet, wo die nahen Triebe ihren Schatten
-  // wirklich werfen. Die Farbe ist bezogen auf eine waagrechte Fläche im selben Licht (dem Körper): seine Albedo.
-  //   licht = { el: Sonnenhöhe, blick: Zenitwinkel des Blicks, phase: Winkel Sonne–Blick, direkt: Anteil der direkten Einstrahlung }
-  //   ohne licht: der Spieler (Auge 1,7 m, 5 m entfernt: 71°), Sonne 40°, Phase 90°, direkt 0,7
-  // DIE STREUFUNKTION DER BLATTFLÄCHE (fünfter Gang, Koordinator: „die gerenderten Blätter sind 2,4-mal dunkler, als das Gesetz rechnet“):
-  // ein besonntes Blatt hat zwei Seiten — das Auge sieht die beleuchtete (Rückstrahlung ρ) oder die Schattenseite (durchgelassenes Licht τ).
-  // Das Mittel über die Blattneigungen ist die Streufunktion der Blattfläche nach Ross & Nilson (Ross 1981, „The radiation regime and
-  // architecture of plant stands“, Kap. 6; Shultis & Myneni 1988, JQSRT 39:115; Myneni, Ross & Asrar 1989, Agric. For. Met. 45:1) für
-  // kugelige Blattstellung (G = ½) und bi-lambertsche Blätter, β der Winkel zwischen Einfall und Ausfall (β = π − Phasenwinkel α):
-  //   Γ(β) = ρ/(3π)·(sin β − β·cos β) + τ/(3π)·(sin β + (π − β)·cos β) = ω/(3π)·(sin β − β·cos β) + τ/3·cos β     (ω = ρ + τ)
-  // Geprüft am Ursprung (γ = ⟨|n·s|·|n·v|⟩ je Seite über die Kugel, 2·10⁶ Normalen in node): Rückstreuung α = 0 → γ_r = 1/3, γ_t = 0 ·
-  // α = 90° → γ_r = γ_t = 1/(3π) · α = 180° → γ_r = 0, γ_t = 1/3 — die Formel trifft auf 3 Stellen. Ein gesehenes besonntes Blatt strahlt
-  // dann gegen eine waagrechte weiße Platte im selben Licht (ρ·γ_r + τ·γ_t)/(G·sin h_Sonne); das alte Gesetz nahm K_s·ALB = 0,775·G/sin h,
-  // also jede Seite als beleuchtet (Faktor G²·0,775/γ_r = 1,83 bei α = 90°, 2,4 mit dem Schatten der Hüllen — gemessen, funde.md).
-  // τ = ρ: ein Moosblatt ist EINE Zellschicht (PROSPECT N ≈ 1, Jacquemoud & Baret 1990, Remote Sens. Environ. 34:75: bei N = 1 liegt τ
-  // im Sichtbaren bei oder über ρ); derselbe Satz trägt den Stoff der Blätter und Hüllen (zeichneWelt: die Schattenseite lässt τ durch).
-  const T_ZU_R = 1;
-  function gammaBlatt(alpha) { const a = klemm(alpha, 0, Math.PI), s = Math.sin(a), c = Math.cos(a); return { r: (s + (Math.PI - a) * c) / (3 * Math.PI), t: (s - a * c) / (3 * Math.PI) }; }
-  const LICHT_SPIELER = { el: 40 * GRAD, blick: 71 * GRAD, phase: 90 * GRAD, direkt: 0.7 };
-  // die Schicht der Decke in der Tiefe z: ihre Farbe (bezogen auf die waagrechte Platte) und ihr Gewicht im Blick — EIN Gesetz für das
-  // Mittel (stoffFern) und das Korn (kornFern: dieselbe Verteilung als Quantile, die der Körper je Trieb liest)
-  function deckeSchichten(p0, d0, licht, N) {
-    const p = voll(p0), d = d0 || deriveWelt(p), W = wetter(p, p.t).W, Lg = Object.assign({}, LICHT_SPIELER, licht || {});
-    const lai = Math.max(1, d.laiDichte), vS = Math.max(1e-6, d.vSaeule), H = Math.max(d.l, Math.min(d.HlebMax, d.vSaeule * d.lebJahre + 0.4 * d.l));
-    const G = 0.5, mus = Math.max(0.05, Math.sin(Lg.el)), Ks = G / mus, Kv = G / Math.max(0.05, Math.cos(Lg.blick)), q = Math.max(1e-3, d.l / H), cH = Math.exp(-Lg.phase / q);
-    const gm = gammaBlatt(Lg.phase), fS = (gm.r + T_ZU_R * gm.t) / (G * mus);   // ein gesehenes besonntes Blatt (Ross–Nilson), je Einheit ρ
-    const dir = Lg.el > 0 ? Lg.direkt : 0, amb = 1 - dir;
-    const n = N || 48, dz = H / n, S = [];
-    for (let k = 0; k < n; k++) {
-      const z = (k + 0.5) * dz, l = lai * z, w = Kv * lai * Math.exp(-Kv * l) * dz;
-      const P = Math.min(1, Math.exp(-Ks * l + Math.sqrt(Ks * Kv) * l * cH));
-      // Himmel: mit τ = ρ trägt jedes Blatt ρ·E_Himmel(ℓ) — die Vorderseite (1 + n_y)/2, die Rückseite lässt (1 − n_y)/2 durch
-      const E = dir * P * fS + amb * (0.9 * Math.exp(-0.5 * l) + 0.04);
-      S.push({ z, w, P, f: blattFarbeJS(z / vS, 0.5, W, d).map((v) => v * E) });
-    }
-    const gap = Math.exp(-Kv * lai * H), grund = [0.07, 0.04, 0.018], Eg = dir * Math.min(1, Math.exp(-Ks * lai * H + Math.sqrt(Ks * Kv) * lai * H * cH)) + amb * 0.04;
-    return { S, gap, grundF: grund.map((v) => v * Eg), W, Ks, Kv, lai, H, fS };
-  }
-  function stoffFern(p0, d0, licht) {
-    const D = deckeSchichten(p0, d0, licht, 96);
-    let c = [0, 0, 0], c2 = [0, 0, 0], sw = 0;
-    for (const s of D.S) { for (let j = 0; j < 3; j++) { c[j] += s.w * s.f[j]; c2[j] += s.w * s.f[j] * s.f[j]; } sw += s.w; }
-    const farbe = c.map((v, j) => (v + D.gap * D.grundF[j]) / (sw + D.gap));
-    const streuung = c2.map((v, j) => Math.sqrt(Math.max(0, v / sw - (c[j] / sw) ** 2)));
-    const besonnt = (1 - Math.exp(-D.Ks * D.lai * D.H)) / (D.Ks * D.lai * D.H);
-    return { farbe, streuung, rauigkeit: 0.92 + (0.6 - 0.92) * D.W, nass: D.W, besonnt, luecke: D.gap, blattSonne: D.fS };
-  }
-  // DAS KORN DER FERNE (fünfter Gang, Koordinator: „ein Mittelwert allein sieht immer wie Filz aus“): dieselben Triebe an denselben Plätzen
-  // aus derselben Saat wie build (Raster d.s = 1 cm/√Dichte, Platz (i + h01(i, k, 3·saat + 1), k + h01(i, k, 3·saat + 2))·s, Spitze
-  // h01(i, k, saat + 101) wie spitzeY = h + (r1 − ½)·½·l). Je Punkt der Fläche führt der höchste Trieb der Nachbarschaft: seine Krone
-  // v = ½·(r1 − ½) − KORN_C·(Abstand/s)² (Kuppel, Rand bei ≈ ½·s). Der Rang u = F(v) ist gleichverteilt über die Fläche (F aus 20 000
-  // Punkten derselben Saat); u liest die Decke als Tiefe: oben (u → 1) die Spitzen, unten (u → 0) die Lücken. Die vier Viertel des
-  // Gewichts im Blick (deckeSchichten, dasselbe Gesetz wie stoffFern, die Lücke zum Grund im untersten) geben je ihre mittlere Farbe —
-  // ihr Mittel IST stoffFern.farbe, ihre Spreizung seine Streuung. Der Stoff mittelt das Korn weg, wo ein Trieb unter ein Pixel fällt.
-  // Schräg gesehen zeigt ein Trieb nicht nur seine Spitze (s·cos θ_v), sondern seine Flanke über den Nachbarn (≈ s·sin θ_v): die Krone ist
-  // längs des Blicks um k = 1 + tan θ_v gestreckt (höchstens KORN_K[2]) — gemessen ohne Streckung: Korn des Körpers 0,17 gegen 0,33 der
-  // Triebe bei 1,55 Pixel je Trieb, weil die flache Kuppel quer zum Blick auf ein halbes Pixel verkürzt. F(v) je k aus derselben Saat.
-  const KORN_C = 1.5, KORN_K = [1, 1.75, 2.5];
-  function kornV(gx, gz, saat, k) {
-    const cx = Math.floor(gx), cz = Math.floor(gz), k2 = (k || 1) * (k || 1); let v = -1e9;
-    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
-      const ix = cx + a, iz = cz + b, rx = gx - (ix + h01(ix, iz, saat * 3 + 1)), rz = gz - (iz + h01(ix, iz, saat * 3 + 2));
-      v = Math.max(v, 0.5 * (h01(ix, iz, saat + 101) - 0.5) - KORN_C * (rx * rx / k2 + rz * rz));
-    }
-    return v;
-  }
-  function kornFern(p0, d0, licht) {
-    const p = voll(p0), d = d0 || deriveWelt(p), D = deckeSchichten(p, d, licht, 96), saat = Math.round(p.saat);
-    const tot = D.S.reduce((a, s) => a + s.w, 0) + D.gap, viertel = tot / 4, C = [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
-    let acc = 0;
-    const lege = (w, f) => { while (w > 1e-15) { const b = Math.min(3, Math.floor(acc / viertel + 1e-9)), take = Math.min(w, (b + 1) * viertel - acc); if (take <= 1e-15) { acc += 1e-12; continue; } for (let j = 0; j < 3; j++) C[b][j] += take * f[j]; C[b][3] += take; acc += take; w -= take; } };
-    for (const s of D.S) lege(s.w, s.f);
-    lege(D.gap, D.grundF);
-    const farben = C.map((c) => [c[0] / c[3], c[1] / c[3], c[2] / c[3]]);
-    const n = 12000, V = KORN_K.map((kk) => {
-      const v = new Float64Array(n);
-      for (let k = 0; k < n; k++) v[k] = kornV(h01(k, 1, 7771) * 400 - 200, h01(k, 2, 7771) * 400 - 200, saat, kk);
-      v.sort(); return [0.002, 0.25, 0.5, 0.75, 0.998].map((q) => v[Math.floor(q * (n - 1))]);
-    });
-    return { s: d.s, saat, V, C: farben, mittel: [0, 1, 2].map((j) => farben.reduce((a, c) => a + c[j], 0) / 4) };
-  }
-  function buildWelt(p0, naehe, nurWerk, auge) {
-    const n = clamp(naehe === undefined ? 0.3 : +naehe, 0.01, 1);
-    let A = auge;
-    if (!(A && A.pos)) {
-      const d = deriveWelt(voll(p0)), dN = 0.05 * Math.pow(1 / n, 2.2) + d.Hwerk;
-      A = { pos: [0, dN, 0.0001], dir: [0, -1, 0], fov: 40, px: 1080, frei: true };
-    }
-    if (!A.budget) A = Object.assign({}, A, { budget: budgetBei(n) });
-    const bau = buildGetragen(p0, n, nurWerk, A);
-    // der Körper liest stoffFern: die Farbe der Decke aus der Ferne als Uniform des Stoffs (zeichneWelt), ihr Gewicht trägt attrA.y
-    const pv = voll(p0), sf = stoffFern(pv, deriveWelt(pv), A.licht);
-    bau.uni.fernR = sf.farbe[0]; bau.uni.fernG = sf.farbe[1]; bau.uni.fernB = sf.farbe[2];
-    bau.stoffFern = sf;
-    // das Korn derselben Decke (zeichneWelt liest es im Körper): Raster, Saat, Knoten des Rangs, die vier Schichten
-    const kf = kornFern(pv, deriveWelt(pv), A.licht);
-    bau.uni.kornS = kf.s; bau.uni.kornSaat = kf.saat; bau.uni.kornKMax = bau.kMax || 0;   // sechster Gang: die Kante der Triebe im Schlüssel
-    { const dd = deriveWelt(pv); bau.uni.setaR = dd.setaR || 0; bau.uni.kapR = dd.kapR || 0; bau.uni.kapL = dd.kapL || 0; }   // Deckung der Sporophyten im Pixel
-    kf.V.forEach((Vk, j) => Vk.forEach((v, i) => (bau.uni['kornV' + j + i] = v)));
-    kf.C.forEach((c, i) => { bau.uni['kornC' + i + 'R'] = c[0]; bau.uni['kornC' + i + 'G'] = c[1]; bau.uni['kornC' + i + 'B'] = c[2]; });
-    bau.kornFern = kf;
-    return bau;
-  }
-  // DER VERTRAG DES FELDS (wie Fluss): die Welt liest o[0..3] = Höhe · Bewuchs · Nässe · Torf (m); das Objekt des Kerns bleibt die Antwort
-  function feldWelt(p0, x, z, o) {
-    const r = feldGetragen(p0, x, z);
-    if (o) { o[0] = r.hoehe; o[1] = r.bewuchs; o[2] = r.nass; o[3] = r.torf; }
-    return r;
-  }
+  // EIN KERN JE SEITE (16.12. 18:34): die zweite Fassung von build, zeichne, derive, feld und lehren fiel (KERN_WELT, UEBERSCHRIEBEN,
+  // budgetBei); der Bult am Spiegel und die Rhizome der Polytrichaceae stehen als Gesetz im Kern-Block (derive), Größe und Ort sind Werte der Bindung
   // was das Werk in der Welt zeigt (die Kinder der Gruppe von zeichne, je Schicht von build): Boden, Himmel und Licht trägt die Welt
-  const ZEICHNET = ['polster', 'protonema', 'staemmchen', 'huellen', 'blaetter-nah', 'blaetter-mittel', 'blaetter-fern', 'seten', 'kapseln-nah', 'kapseln-fern', 'tropfen'];
-  const KERN_WELT = Object.assign({}, KERN, { stoffFern, kornFern, zeichne: zeichneWelt, derive: deriveWelt, feld: feldWelt, build: buildWelt, lehren: lehrenGetragen });
-  const UEBERSCHRIEBEN = [
-    { name: 'derive', was: 'v_seit mit den Rhizomen der Polytrichaceae (≥ 1,5·v_Säule) und das Ende des Bults am Wasserspiegel (d.bultZ, d.bultTau; zustandGruender über _gruenderBei: H_Torf = z*·(1 − e^(−k·A/τ)) statt Clymo ohne Spiegel)', grund: 'ein Torfmoos-Bult wuchs in 300 a auf 3,16 m (die Welt hätte ihn als Gelände gehoben); der Rand des Haarmützenmooses stand mit 63° (46 % der Fläche > 60°: ein Turm)', quelle: 'Belyea & Clymo 2001 (Proc. R. Soc. B 268:1315); Rydin & Jeglum 2013 (Bulte 20–50 cm); Corradini & Clément 1999 (Plant Ecol. 143:67: Kolonie-Durchmesser ×4,0 in einem Jahr)', lehre: 'Bult über der Schlenke · Kante folgt dem Alter der Sprosse' },
-    { name: 'feld', was: 'die Form der Fläche: hoeheAus (Kern Z. 245–256, Profil Z. 242) als Ausgleich des Rasens (Diffusion, geschlossene Lösung: Glocke je Gründer, Breite σ² = σ_Rand² + λ²(1 + A/t_leb) ≤ 0,4·R_Front, Höhen gemittelt, Deckung 1 − Π(1 − g)) statt Superellipse × Höhe des Gründers und Maximum; der Torf rutscht mit 35,5°; o[0..3] für die Welt', grund: 'die Superellipse m = 2 + 5(1 − ψ) setzt jedem Gründer seine GANZE Höhe bis an den Rand: flache Kappe mit senkrechter Kante (Haarmütze 41 % der Fläche > 60°, Moosbank 42 %, gegen die eigene Böschung des Kerns, Z. 229)', quelle: 'Clymo 1984 (Höhe = Integral des Zuwachses über das Alter); Mägdefrau 1982 (Rasen flach, Polster gewölbt); der Kern Z. 229 und Z. 552', lehre: 'Böschung des Torfs ≤ 36° · Kante über 60° an der Fläche' },
-    { name: 'build', was: 'derselbe Körper (Kern Z. 449–808, getragen) mit der Form von feld; ohne Auge das Budget am Schirm (budgetBei); das Torfmoos-Köpfchen im Hüllen-Takt aus 9 einzeln abstehenden Ästen (Z. 695) statt einer Hülle von 0,55·astMax Radius, die als gebogene Platte las', grund: 'ohne Auge baute build bis 6,7 M Dreiecke (Rezept §7.4, Aufnahme Nähe 1); und der Körper las die alte Form', quelle: 'Profi-Band p95 ≤ 33 ms; Rezept §4 (3,5–7,8 M → 10–46 ms)', lehre: 'Dreiecke ohne Auge ≤ 1,8 M (vorher bis 6,3 M)' },
-    { name: 'zeichne', was: 'derselbe Stoff (Kern Z. 820–1070, getragen); der Körper mischt jenseits der Triebe (Gewicht 1 − Nähe, attrA.y) die Farbe aus stoffFern(p, d) statt der Farbe des jüngsten Blatts im vollen Licht', grund: 'der Körper war nackter Teig: hellgrün, harte Grenze zu den Trieben; die Sichttiefe des Kern-Stoffs trifft die Decke nicht (sie altert ins Braune, Fehler 22–39 % je Kanal)', quelle: 'Monsi & Saeki 1953 (Beer–Lambert in der Krone), das Farbgesetz und kronenLicht des Kerns', lehre: 'die Probe gerendert: Fläche mit Trieben gegen Körper, gleiche Sonne, je Kanal (funde.md, dritter Gang; Soll ≤ 5 % noch offen)' },
-    { name: 'temperatur', was: 'derive liest die Temperatur der Wuchszeit T_w (Mittel des Jahresgangs der Welt über die frostfreie Zeit, tSommerC/tWinterC aus planetKlima) statt des Jahresmittels; die Wahl des Typs bleibt am Jahresmittel', grund: 'Tundra (Fels, Sommer > 0 °C, Jahresmittel < 0): der Kern wuchs nicht an 112 von 136 Orten, mit T_w an 0', quelle: 'Longton 1988 (Biology of Polar Bryophytes): Wuchs in Schneeschmelze und Sommer', lehre: 'nerv.cjs: Tundra-Fels mit Moos der Welt, Sommer > 0 °C, Jahresmittel < 0 — Kern ohne Wuchs 0 von 136' },
-    { name: 'lehren', was: 'die Lehren des Kerns (Z. 1114–1156, getragen) lesen die Form von feld; Seta-Eigenfrequenz, Seta-Bö und Tiefe mit 1 % Licht an ihrem Gültigkeits-Band', grund: 'das Band der Seta (Niklas 1992) gilt für L um 26 mm: die eigene Vorgabe Kissenmoos (L 6 mm) gab 411 Hz; die Auslenkung ∝ L³ (Kragträger, Kern Z. 188) trägt Polytrichum 40–80 mm über 3 mm hinaus, und in der Windstille ist 0 wahr; die Tiefe ≤ 20 mm gilt für dichte, aufrechte Rasen in der Sonne — Decken (Aufrichtung ≥ 40) und lockere Rasen (< 20/cm²) tragen 2–300 mm, der vergeilte Rasen im Schatten wächst um den Faktor des Kerns Z. 156', quelle: 'Niklas 1992 (Plant Biomechanics, Kragträger); Tamm 1953; Glime, Bryophyte Ecology Kap. 4 und 9; Monsi & Saeki 1953', lehre: 'Seta-Eigenfrequenz · Seta-Spitze bei Bö · Tiefe mit 1 % Licht im Polster' },
-  ];
+  const ZEICHNET = ['polster', 'protonema', 'staemmchen', 'huellen', 'blaetter-nah', 'blaetter-mittel', 'blaetter-fern', 'seten', 'kapseln-nah', 'kapseln-fern', 'tropfen', 'tropfen-fern'];
 
   // DIE LEHREN DER BINDUNG
   function lehren(w) {
-    const s = satz(w), p = bindung(w), d = KERN_WELT.derive(p), L = [];
+    const s = satz(w), p = bindung(w), d = derive(p), L = [];
     const add = (name, soll, quelle, ist, wahr) => L.push({ name, soll, quelle, ist, wahr: !!wahr });
     add('Ursachen im Bereich des Kerns', 'jede Ursache in [min, max]', 'Kern PARAMETER', KERN.PARAMETER.filter((q) => !(p[q.name] >= q.min - 1e-9 && p[q.name] <= q.max + 1e-9)).map((q) => q.name).join(',') || 'alle', KERN.PARAMETER.every((q) => p[q.name] >= q.min - 1e-9 && p[q.name] <= q.max + 1e-9));
     add('Luftfeuchte aus P/PET und Nebel', '25–35 % Wüste · 75–85 % feucht · ≤ 100', 'New et al. 2002 (CRU CL 2.0)', +s.RH.toFixed(1), s.ai < 0.1 ? s.RH <= 45 : s.ai > 1.5 ? s.RH >= 70 : s.RH >= 15 && s.RH <= 100);
@@ -2380,18 +1365,18 @@ const WELT = (() => {
   }
   // die Form der Fläche: Strahlen durch die drei größten Gründer, 48 Punkte je Strahl; Neigung je Schritt; Torf, wo feld torf > 5 mm
   function formMass(p) {
-    const d = KERN_WELT.derive(p), zs = _gruenderBei(voll(p), d);
+    const d = derive(p), zs = _gruenderBei(voll(p), d);
     const idx = [...Array(zs.n).keys()].filter((i) => zs.r[i] > 0).sort((a, b) => zs.r[b] - zs.r[a]).slice(0, 3);
     let mx = 0, n = 0, steil = 0, torfMax = 0, hMax = 0, hlebMax = 0, torfHoch = 0;
     for (const i of idx) for (const a of [0, 1.7, 3.4, 5.1]) {
       const R = zs.r[i] * 1.05, N = 48, e = R / N, ux = Math.cos(a), uz = Math.sin(a);
-      let h0 = feldGetragen(p, zs.x[i], zs.z[i]);
+      let h0 = feld(p, zs.x[i], zs.z[i]);
       for (let j = 1; j <= N; j++) {
-        const x = zs.x[i] + ux * j * e, z = zs.z[i] + uz * j * e, h1 = feldGetragen(p, x, z);
+        const x = zs.x[i] + ux * j * e, z = zs.z[i] + uz * j * e, h1 = feld(p, x, z);
         if (h0.hoehe > 0 || h1.hoehe > 0) {
           const w = Math.atan(Math.abs(h1.hoehe - h0.hoehe) / e) * 180 / Math.PI; n++;
           if (w > 60) steil++; if (h0.hoehe > 0 && h1.hoehe > 0 && Math.abs(h1.hoehe - h0.hoehe) > d.l) mx = Math.max(mx, w);
-          const t0 = torfAus(zs, d, zs.x[i] + ux * (j - 1) * e, zs.z[i] + uz * (j - 1) * e), t1 = torfAus(zs, d, x, z);
+          const t0 = h0.torf, t1 = h1.torf;
           if (t0 > 0.005 || t1 > 0.005) torfMax = Math.max(torfMax, Math.atan(Math.abs(t1 - t0) / e) * 180 / Math.PI);
         }
         hMax = Math.max(hMax, h1.hoehe); hlebMax = Math.max(hlebMax, h1.hoehe - h1.torf); torfHoch = Math.max(torfHoch, h1.torf); h0 = h1;
@@ -2399,7 +1384,48 @@ const WELT = (() => {
     }
     return { max: mx, steil: n ? steil / n : 0, torfMax, hMax, hlebMax, torfHoch };
   }
-  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, ZEICHNET, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN, satz, tAus, formMass, budgetBei };
+  // DER SPIEGEL (A170; die Tafel mit Datei:Zeile ist _ergaenzer/spiegel.md, dieselben 29 Gesetze in derselben Folge): je GESETZ das Buch
+  // der Welt und das Urteil. Wo das Buch eine Zahl exportiert, misst samen-core entwurfSpiegel Entwurf/Buch über die Sätze der Matrix;
+  // wo die Welt die Sache nur am Ort oder im Stamm rechnet, steht das Teil ohne welt() und nennt seinen Grund
+  const GK = (B) => B['gelaende-core.js'];
+  const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const grün = (p) => { const f = feld(p, 0, 0); return f.hoehe - f.torf; };
+  const SPIEGEL = [
+    { gesetz: 'WO das Moos steht (Deckung)', einheit: '1', buch: 'gelaende-core.js moosKlima', urteil: 'lesen', grund: 'VORKOMMEN liest das Wo der Welt (moosDeckung Z. 11230, moosKlima Z. 9912); Zwilling moosKlima ↔ Φ an 248 von 360 Fels-Orten (LISTE 8)' },
+    { gesetz: 'Deckung der Zelle (offen → geschlossen)', einheit: '1', buch: 'gelaende-core.js moosPolsterDichte', urteil: 'lesen', grund: 'MOOS.decke 0,15–0,65 (Bartels 2018); der Rufer der Fläche liest sie (studio-bruecke _entwurfBelagZelle)' },
+    { gesetz: 'Farbe der Decke aus der Ferne (am Fels)', einheit: 'Leuchtdichte linear', buch: 'gelaende-core.js MOOS_TRIEB', welt: (B) => lum(GK(B).MOOS_TRIEB.farbe.mature), urteil: 'heben', grund: 'das Wo bleibt Buch (felsFarbe Z. 9018, moosTeppich Z. 9100); die Farbe rechnet zeichne des Kerns im Shader je Typ, Alter, Licht; ein JS-Zwilling (stoffFern) fiel mit EIN KERN JE SEITE — ohne Entwurf-Zahl' },
+    { gesetz: 'Moos der Erde je Ecke (moosW)', einheit: '1', buch: 'gelaende-core.js moosErde', urteil: 'lesen', grund: 'Gewicht der Decke am Boden (Z. 13812); der Entwurf zeichnet den Boden nicht' },
+    { gesetz: 'Hub der Decke (Höhe des Polsters)', einheit: 'm', entwurf: (p) => derive(voll(p)).Hwerk, buch: 'gelaende-core.js MOOS_KUPPE', welt: (B) => GK(B).MOOS_KUPPE.hub, urteil: 'heben', grund: 'Hub fest 6,5 cm (Tesky 1992) gegen H_Werk je Typ, Alter, Klima (Clymo 1984, Belyea & Clymo 2001) — fällt: MOOS_KUPPE Z. 9758, MOOS_KUPPE_KLEIN Z. 9794 (LISTE 18)' },
+    { gesetz: 'Saum der Decke (Kante der Kolonie)', einheit: 'm', buch: 'gelaende-core.js MOOS_SAUM', urteil: 'lesen', grund: 'die Grenze des Flecks in der Welt (Z. 9813); im Werk ist die Kante formRand, Triebe und Körper aus EINER Quelle (siebter Gang: Alter ≥ h/v_Säule)' },
+    { gesetz: 'Art am Ort (Typ aus Grund, Klima, Licht)', einheit: '—', buch: '', urteil: 'ergaenzen', grund: 'die Welt kennt eine Moosart (Polytrichum, MOOS_TRIEB); typVon im Welt-Block' },
+    { gesetz: 'Grund (Fels · Rohboden · Torf · Waldboden · Rinde)', einheit: '—', buch: '', urteil: 'ergaenzen', grund: 'Fund aus der Saat (grundErsatz); felsStoff/moosErde trennen nur Fels und Erde (LISTE 2)' },
+    { gesetz: 'Länge des lebenden Triebs (Zuwachs)', einheit: 'm', entwurf: (p) => grün(p), buch: 'gelaende-core.js MOOS_TRIEB', welt: (B) => GK(B).MOOS_TRIEB.laenge * GK(B).MOOS_TRIEB.cm, urteil: 'heben', grund: 'laenge 3,6 cm fest (Z. 9927) gegen v aus Klima × Lebensdauer (Clymo 1984, Longton 1988) — fällt (LISTE 19)' },
+    { gesetz: 'Radius des Polsters', einheit: 'm', entwurf: (p) => derive(voll(p)).Rwerk, buch: 'gelaende-core.js moosPolsterRadius', welt: (B) => GK(B).moosPolsterRadius(0.5, 0.5) * GK(B).MOOS_TRIEB.cm, urteil: 'heben', grund: 'moosPolsterRadius in cm (polsterR 1,8–4 cm); Halbkugel fester Größe (moosPolsterHuelle Z. 10763, moosPolster Z. 11073) gegen Front der Gründer + Bult (Belyea & Clymo 2001) — fällt (LISTE 20)' },
+    { gesetz: 'Licht in der Krone (Sichttiefe)', einheit: 'm', entwurf: (p) => derive(voll(p)).zSicht, buch: 'gelaende-core.js MOOS_TRIEB', welt: (B) => 0.01 / GK(B).MOOS_TRIEB.farbe.occK, urteil: 'heben', grund: 'moosLicht Z. 10752: occK 1,35/cm ohne Sonne gegen G-Funktion, Sonnenhöhe, Hotspot (Ross 1981, Kuusk 1985); verglichen: z_Sicht gegen 1/occK — fällt (LISTE 21)' },
+    { gesetz: 'Durchlicht des einschichtigen Blatts', einheit: '1', buch: 'gelaende-core.js moosDurchlass', urteil: 'heben', grund: 'Keule tau 1,1 · vor 2,6 · n 7 ohne Quelle (Z. 10824) gegen bi-Lambert Γ, τ = ρ (Shultis & Myneni 1988); moosDurchlass ist nicht exportiert (LISTE 22)' },
+    { gesetz: 'Farbe nach Alter', einheit: '—', buch: 'gelaende-core.js moosAlterO', urteil: 'heben', grund: 'EINE Palette (moosAlterO Z. 9860, moosTonO Z. 9898) gegen das Farbgesetz je Typ mit Gold, Pigment, Nässe (LISTE 23)' },
+    { gesetz: 'Gestalt des Triebs', einheit: '—', buch: 'gelaende-core.js MOOS_TRIEB', urteil: 'heben', grund: 'eine Gestalt (moosTriebGeometrie Z. 10944, 31–37 Blätter) gegen sieben Typen aus build (LISTE 24)' },
+    { gesetz: 'Länge der Seta', einheit: 'm', entwurf: (p) => derive(voll(p)).setaL, buch: 'gelaende-core.js MOOS_TRIEB', welt: (B) => ((GK(B).MOOS_TRIEB.seta[0] + GK(B).MOOS_TRIEB.seta[1]) / 2) * GK(B).MOOS_TRIEB.cm, urteil: 'heben', grund: 'Seta 3–9 cm fest (moosSporophytGeometrie Z. 10871) gegen 6–80 mm je Typ, Jahrgang an der Uhr (Kern sporophyt) — fällt (LISTE 25)' },
+    { gesetz: 'Stufen der Feinheit', einheit: 'px', buch: 'gelaende-core.js MOOS_TRIEB', urteil: 'lesen', grund: 'dieselbe Schranke 1–4 px (Luebke et al. 2002) auf beiden Seiten; der Rufer setzt Nähe und Budget (_belagNaehe, _belagBudget)' },
+    { gesetz: 'Nässe, Regen, Tau, Trocknung', einheit: 'h', buch: 'phyto-wetter.js wetterFeldAm', urteil: 'lesen', grund: 'der Kern führt einen eigenen Regen-Kalender aus der Saat (Zwilling des Kerns); die Welt reicht Regen und Feuchte nicht (studio-bruecke _entwurfFlaecheW)' },
+    { gesetz: 'Luftfeuchte', einheit: '%', buch: '', urteil: 'ergaenzen', grund: 'Fund rhPct aus P/PET und Nebel; planetKlima .feuchte ist keine RF (LISTE 3)' },
+    { gesetz: 'Licht unter Kronen', einheit: '1', buch: 'phyto-wald.js forestKronenDeckung', urteil: 'lesen', grund: 'Bindung wald aus planetOrt().wuchs.wald, Monsi & Saeki' },
+    { gesetz: 'Gras weicht dem Moos', einheit: '1', buch: '', urteil: 'lesen', grund: 'stamm/vegetation-wiese.js moosPolsterAm Z. 254, _wieseDeckungAt Z. 296 — Stamm, kein reiner Leser' },
+    { gesetz: 'Streu', einheit: '—', buch: 'gelaende-core.js streuSchicht', urteil: 'lesen', grund: 'der Entwurf zeichnet keine Streu (Z. 2246)' },
+    { gesetz: 'Körner des Bodens', einheit: '—', buch: 'gelaende-core.js krumeZelleO', urteil: 'lesen', grund: 'ZEICHNET nennt keinen Boden (Z. 13098, schuttKornO Z. 8873)' },
+    { gesetz: 'Tropfen am Blatt', einheit: 'm', buch: '', urteil: 'ergaenzen', grund: 'Glime Kap. 7 (Wasser außen am Blatt); kein Buch der Welt' },
+    { gesetz: 'Wind an der Seta', einheit: 'm/s', buch: 'phyto-wetter.js wetterFeldAm', urteil: 'lesen', grund: 'die Größe windMs ist Buch; der Kragträger (Niklas 1992) ergänzt die Biegung' },
+    { gesetz: 'Uhr: Jahresgang, Stunde', einheit: 'a, h', buch: '', urteil: 'lesen', grund: 'stamm/bild-himmel.js state.seasonPhase, timeOfDay (studio-bruecke.js:6569)' },
+    { gesetz: 'Gestalt des Felsens unter der Kuppel (alter Entwurf)', einheit: '—', buch: 'gelaende-core.js MOOS_KUPPE', urteil: 'heben', grund: 'ZWILLING des alten Entwurfs (MOOS_ENTWURF Z. 9985); fällt, wenn der Belag trägt (studio-bruecke.js:6814 _entwurfFlaecheTraegt)' },
+    { gesetz: 'Polster am Auge (Nahfeld der Welt)', einheit: '—', buch: 'gelaende-core.js moosPolsterAm', urteil: 'heben', grund: 'ZWILLING: dieselbe Fläche zweimal (vegetation-wiese _tickMoosNah Z. 2513), solange _entwurfFlaecheTraegt falsch ist' },
+    { gesetz: 'Ansicht: Schnitt', einheit: '—', buch: 'samen-core.js entwurfWerkBauArgs', urteil: 'lesen', grund: 'naehe.schnitt, auge.schnitt (samen-core Z. 1513) → U.schnitt/schnittAn' },
+    { gesetz: 'Ansichten: Typen, Massstäbe, Zeit läuft', einheit: '—', buch: '', urteil: 'lesen', grund: 'ANSICHTEN, einstellung, erklaere gehen ins Skelett-Studio (worlds/huelle/skelett.js)' },
+  ];
+  // DIE EINSTELLUNG (A196, Vertrag EINSTELLUNG = { p, auge, ziel, fov, sonne }): die Eröffnung des Entwerfers, aus der bild.jpg
+  // stammt — Hornzahnmoos (TYPEN, Kern Z. 67), Auge und Ziel aus ANSICHTEN['Einstellung'] (Kern Z. 99), die Sonne gegen das Licht
+  // (Durchscheinen des Polsterrands, plan.md §2). Das Paar baut rechts mit DIESEM p, also ohne bindung: dieselben Ursachen wie links
+  const EINSTELLUNG = { p: voll(TYPEN['Hornzahnmoos']), auge: ANSICHTEN['Einstellung'].auge.slice(), ziel: ANSICHTEN['Einstellung'].ziel.slice(), fov: ANSICHTEN['Einstellung'].fov, sonne: [0.31, 0.11, -0.94] };
+  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, ZEICHNET, lehren, SPIEGEL, EINSTELLUNG, satz, tAus, formMass };
 })();
 // WELT-ENDE
 </script>

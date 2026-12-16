@@ -108,6 +108,23 @@ Die übrigen 8 Orte haben fT > 0, und nass/Φ des Kerns ist dort knapp. Dafür g
 16. welt-pruef liest `VORKOMMEN.art` direkt, samen-core liest ein Array: 1 Riss im Apparat, im Block überbrückt.
 17. `einstellung` (Kern Z. 1085) ist nicht getragen und liest die alte Form: 1 Funktion.
 
+**HEBEN (Spiegel 16.12., das Buch bleibt unberührt; je Zeile: Größe · Einheit · Quelle · altes Gesetz, das fällt)**
+
+18. (S5) Hub der Moosdecke · m (H_Werk = Höhe des Polsters je Typ, Alter, Klima; 3 mm … 3,4 m) · Clymo 1984, Belyea & Clymo 2001 → Welt-Block `deriveWelt`/`feld o[0]` · fällt: `gelaende-core.js:9758` `MOOS_KUPPE` (Hub fest 6,5 cm) und `:9794` `MOOS_KUPPE_KLEIN`.
+19. (S9) Zuwachs des Triebs v · mm/a (aus T, Feuchte, Licht, Druck, Jahresgang) · Clymo 1984, Longton 1988 → Kern `derive` Z. 105–195 · fällt: `gelaende-core.js:9927` `MOOS_TRIEB.laenge` (3,6 cm fest).
+20. (S10) Höhe des Polsters, Torf, Akrotelm, Bult · m · Clymo 1984, Belyea & Clymo 2001 → `derive` + `feld` (Welt-Block: Diffusion, Bult am Wasserspiegel) · fällt: `gelaende-core.js:10763` `moosPolsterHuelle` (t = H√(1−r²/R²)) und `:11073` `moosPolster`.
+21. (S11) Licht in der Krone I(z)/I₀ · 1 (G-Funktion der Blattstellung, Sonnenhöhe, Hotspot) · Ross 1981, Kuusk 1985 → `kronenLicht` (Kern) + `deckeSchichten` (Welt-Block) · fällt: `gelaende-core.js:10752` `moosLicht` (occK 1,35/cm fest, ohne Sonne).
+22. (S12) Durchlicht des einschichtigen Blatts τ · 1 (bi-Lambert Γ, τ = ρ) · Shultis & Myneni 1988 (Monte-Carlo 3 Stellen) → Welt-Block `deckeSchichten` · fällt: `gelaende-core.js:10824` `moosDurchlass` (Keule tau 1,1 · vor 2,6 · n 7, ohne Quelle).
+23. (S13) Farbe nach Alter (jung · reif · alt · tot, je Typ mit Gold, Pigment, Nässe) · linear RGB · Kern Farbgesetz + `blattFarbeJS` → `stoffFern` · fällt: `gelaende-core.js:9860` `moosAlterO`, `:9898` `moosTonO`, `MOOS_TRIEB.farbe` (eine Palette).
+24. (S14) Gestalt des Triebs (Stämmchen, Blätter, Hülle, Köpfchen; sieben Typen) · m, Anzahl · Kern `build` (blattVorlage, verzweigung) · fällt: `gelaende-core.js:10944` `moosTriebGeometrie` (31–37 Blätter, eine Gestalt).
+25. (S15) Sporophyt (Seta 6–80 mm je Typ, Kapsel, Jahrgang an der Uhr) · mm, a · Kern `sporophyt` Z. 305 · fällt: `gelaende-core.js:10871` `moosSporophytGeometrie` (Seta 3–9 cm fest).
+
+**SIEBTER GANG (16.12., Auge der Welt ohne three: `belag-auge.cjs`, `_belagNaehe`/`_belagBudget` aus studio-bruecke.js:6479/6486, px 1080, fov 60)**
+
+26. Triebe im Belag bei 1 m / 3 m (Vorgabe Kissenmoos, H 3 cm): 0 / 0 Triebe, 52 / 0 Blätter, 10,6 k / 8,4 k Dreiecke. Auch mit dem freien `budgetBei` 0 Triebe (2 716 Blätter): der Trieb ist bei 1 m ≈ 1 px breit, den Eindruck trägt das Korn im Stoff (`kornFern`), nicht das Gitter — das ist Kosten am Schirm, kein Mangel.
+27. Haarmützenmoos (Waldboden, H 36 cm) bei 1 m / 3 m: 1 170 / 676 Triebe, 98 k / 55 k Dreiecke. Frei (`budgetBei`): 10 508 / 9 517 Triebe, 759 k / 634 k Dreiecke. Es liegt am BUDGET DER WELT: `studio-bruecke.js:6486` `_belagBudget` deckelt bei min(0,5; Schirmanteil)·170 k = 85 k Dreiecke je Werk; für Triebe bis an den Rand der Kolonie bei 1 m braucht es ≈ 760 k (Faktor 9), sonst steht der Kreis der Triebe nur bis kMax 0,5 m ums Auge des Baus.
+28. Fehler der Welt (Datei:Zeile, dort nichts geändert): `studio-bruecke.js:6576` `_entwurfBelagBestelle` baut mit dem Auge über der Mitte (D_k), der Stoff zeigt am Auge des Bilds. Die Seite liest jetzt das Auge des Baus als Uniform (`augeBX/Y/Z`) und den Ort im Werk aus uv (`gitterRg`) — der dunkle Fleck in der Mitte ist im eigenen Bild weg; für viele Zellen eines Gusses mit verschiedenem Auge bleibt es ein Fund der Welt.
+
 Hilfs-Skripte: `lade.cjs`, `lege.cjs`, `welt-block.js`, `lehren-ersetze.cjs`, `nerv.cjs [N]`, `profil-probe.cjs`.
 
 
@@ -190,3 +207,49 @@ Hilfs-Skripte dazu: `g5-sonde.js` (P5: `probe`, `lies2`, `korn`, `pose`, `bild`)
    - Die Streuung der Kante verlangt Kolonie und Form aus einer Quelle. Das ist Form bzw. Bindung und liegt außerhalb dieses Gangs.
 2. **Helligkeit.** Die Triebe sind hinten 10–18 % dunkler als die Decke. `stoffFern` rechnet mit EINEM Blickwinkel für das ganze Polster.
 3. **Nah-Bild.** Um die Kolonie liegt jetzt ein grüner Ring der Decke (die Form außerhalb der Kolonie), wo vorher versenkter Grund lag: `g6-haarmuetze-nachher.jpg` gegen `g5-haarmuetze-nachher.jpg`.
+
+**ACHTER GANG (16.12. 16:40, Baum AnazhRealm-licht, Studio mit dem Belag der Welt A189; `paar-weg.cjs`)**
+
+29. Das Paar, Pose: links `bild.jpg` = `ANSICHTEN.Einstellung` (Hornzahnmoos, Auge [0,089; 0,034; −0,022], Ziel [0,067; 0,024; −0,226], 0,21 m, fov 15°, Blende 5,6); rechts das Studio bei Nähe 0 = 1 m, 30° über dem Boden, fov 36° (`worlds/huelle/skelett.js:657` d = 30^u, u ≥ 0 → nie unter 1 m; fov `:289`). Zwischen beiden liegt der Faktor 20 im Bildmaßstab (20 px/mm gegen 1,0 px/mm).
+30. Weg der Merkmale bei 1 m, fov 36, Budget der Welt 85 k (Hornzahnmoos): Trieb Ø 0,35 px, Blatt 3,1 × 0,5 px, Seta 45 × 0,27 px, Kapsel 3,5 × 1,3 px. Im Bild: Trieb Ø 4,1 px, Blatt 36 × 6 px, Seta 522 × 3,2 px, Kapsel 41 × 16 px.
+    - Triebe/Blättchen: `build` baute sie NICHT (0 Hüllen, 1 952 ferne Blätter, 21 k von 85 k Dreiecken). Täter an der Seite: die Liste der Kandidaten (kandMax) endete bei dKand ≈ 1 m, der Schlüssel bei ½·dKand ließ nur Triebe mit u < 0,5 stehen. Geheilt: passen alle Orte der Kolonie in das Doppelte der Liste, sind alle Kandidat → 1 144 Triebe, 10 651 Blätter, 75,7 k Dreiecke, kMax 0,56 m.
+    - Heller Rand des Blatts (Durchlicht, Glashaar): bei 0,5 px Blattbreite kleiner als ein Bildpunkt; trägt nur das Korn/stoffFern.
+    - Stiele: 3 072 Seta-Dreiecke, aber 0,27 px breit (Deckung `pixelDeckung` 27 %) — als Haarlinie da, nicht als roter Stiel.
+    - Kapseln: 32 gebaut (21 nah, 11 fern), 3,5 px groß — sie hängen nur an gebauten Trieben (kMax 0,56 m); die übrigen fertilen Triebe der Kolonie (frucht 0,32) trägt nur die Farbe der Decke. Offen.
+31. Die Zählung des Budgets: der Körper (8,5–30 k Dreiecke) und die Stämmchen liefen ungezählt neben Blatt/Hülle/Sporophyt/Tropfen. Geheilt an der Zählung: das Raster des Körpers steht vor den Trieben, seine Dreiecke gehen vom Blatt-Budget ab, Stämmchen zählen in die Hüllen. Haarmützenmoos 1 m 98,1 k → 81,4 k, Torf 1 m 114,2 k → 78,3 k, 2 m 83,3 k (Ziel 85 k).
+32. Regen: `bindung` liest `niederschlagMm` (Standort trägt): 200/800/2000 mm → Typ Wüstenmoos/Kissenmoos/Kissenmoos, Nässe 0,06/0,23/0,44. Bodenfeuchte: `_entwurfFlaecheW` (stamm/studio-bruecke.js:6448–6471) reicht keine; das Moos ist ektohydrisch und nimmt Wasser von oben (Proctor 2000), die Bodenfeuchte gilt nicht. Was gilt, ist der Wasserspiegel des Moors (Fund z*, LISTE 5); den reicht die Welt nicht (`_feuchteAt` stamm/gelaende-boden.js:3065 ist keine Spiegeltiefe).
+
+## 33–36 · DAS PAAR (18:20, Einstellung aus WELT.EINSTELLUNG, Abstand 0,205 m, fov 15°)
+33. FORM — die Glocke der Gründer reichte ≈ 2,8 σ über die Front r_i hinaus: Kolonie 0,279 m² statt 0,085 m² (Kern), Rasen 2–22 mm in jeder Lücke.
+    Jetzt fällt die Säule auf der letzten Flanken-Breite H/tan β_i vor r_i glatt auf null: 0,078 m², Welt ohne Kern 0,000 m²; am Polster 41–44 mm wie der Kern.
+34. KAPSEL-STUFE nach der Kapsel im Bild (41 px), nicht nach der Seta (522 px): 7 → 30–60 Kapseln im selben Budget.
+35. BAUZEIT FERN: ein Kandidat jenseits der Kante fällt vor hoeheAus (3,2 s von 5,6 s). Warm: Haarmütze 10/30 m 90/74 ms, Torf 181/83 ms (vorher 1,9/1,8 s und 2,7/2,65 s).
+    Kissenmoos 1 m: Triebe 0 → 1 144 (Kandidaten bis 2 Mio, sie kosten nur den Schlüssel).
+36. BUDGET am Paar: 85 k tragen 1 370 beblätterte Triebe, 60 Kapseln, Seten 5,8 k. Das Bild braucht ≈ 680 k (12 700 Triebe mit Blatt, 476 Kapseln, Seten 46 k → 556 k gebaut).
+    Diese Zahl gehört in die Nah-Stufe der Belag-Formel (stamm: min(0,5, πR²(px/D)²/schirmPx)·170e3 → bei Abstand < 0,5 m Ziel × 8).
+
+## 37–42 · EIN KERN JE SEITE (18:35–18:47)
+37. Gefallen: KERN_WELT mit zeichneWelt, deriveWelt, feldWelt, buildWelt, buildGetragen, feldGetragen, lehrenGetragen, stoffFern, kornFern, budgetBei, UEBERSCHRIEBEN
+    (Welt-Block 1 333 → 474 Zeilen weniger der Zwilling; WELT gibt GROESSEN, ACHSEN, bindung, VORKOMMEN, ZEICHNET, lehren, SPIEGEL, EINSTELLUNG, satz, tAus, formMass).
+38. Im Kern geheilt, mit Quelle:
+    - derive: der Bult endet am Wasserspiegel (Belyea & Clymo 2001; Rydin & Jeglum 2013) und die Rhizome der Polytrichaceae (Corradini & Clément 1999).
+    - zustandGruender: H_Torf = z*(1 − e^(−A/τ)).
+    - lehren: Seta-Eigenfrequenz ∝ L⁻², Seta-Bö ∝ L³ und Windstille, Tiefe mit 1 % Licht für Decken und lockere Rasen — je mit ihrem Gültigkeits-Band.
+39. KOSTEN im einen build (das Paar, gleiche Kamera):
+    | Schritt | Dreiecke |
+    |---|---|
+    | vorher | 5 279 694 |
+    | Kapsel-Stufe nach Kapsel-px | 4 168 572 |
+    | der Blick zuerst (Schlüssel jenseits des Kegels ×16) | 4 327 068 |
+    | Budget am Schirm statt Nähe (0,3 / 0,05 je Bildpunkt) + Tropfen-Kugel nach Radius im Bild | 1 313 902 |
+    Im Studio 1 316 180, Bau 317 ms.
+40. Was die 5,3 M trug: das freie Auge (skelett.js:932 frei: true) baute das Budget 4e5 + 2,6e6·Nähe = 1,92 M Blatt-Dreiecke zur Hälfte hinter den Rand des Blicks
+    (nahe Triebe seitlich und hinten, Blätter in Stufe 0); dazu 4 891 Kapseln zu je 336 Dreiecken bei 41 px.
+41. Bauzeit warm (Kern, ohne Budget der Welt):
+    | Fall | 1 m | 10 m | 30 m |
+    |---|---|---|---|
+    | Kissenmoos | 440 ms | 22 ms | 23 ms |
+    | Haarmütze | 193 ms | 448 ms | 422 ms |
+    | Torf-Satz | 232 ms | 768 ms | 742 ms |
+42. Offen: die Lehre „Rasenhöhe Ceratodon nach 10 a“ (Kern, 10–30 mm) ist auch im unberührten Kern falsch: 49,2 mm (Hleb 21,6 + Akrotelm 34,3 mm).
+    Das eigene bild.jpg des Entwerfers zeigt bei 6,2 a 44 mm; die Heilung senkte das Polster des Paars — sie wartet auf das Wort des Koordinators.
