@@ -11,7 +11,7 @@ const studioNachJs = (code, name, roh) => `(async () => { const r = await (async
 // (in der Seite des Reiters) die Seite eines Entwurfs als Rahmen breit x hoch: laden, zwei Bilder stehen lassen, im dritten ihre
 // Leinwände zusammensetzen (die markierten `canvas[data-az]`, sonst jede sichtbare) über dem Grund der Seite — das Bild liegt in
 // `window.__studioGross` (der Halter liest es in Scheiben), die Antwort trägt seine Länge
-const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
+const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
     const alt = document.getElementById("az-entwurf");
     if (alt) alt.remove();
     const f = document.createElement("iframe");
@@ -22,6 +22,57 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
     // (platz8 A159) die Uhr der Karte lebt vor dem try: der Fang unten liest `lang` — im Block stand sie, die Weigerung der Karte kam als
     // „ReferenceError: lang is not defined“ (entwurf integriere vulkanausbruch-b, OMEN 16.12.), ihr Grund ging verloren
     let vor = 0, lang = 0, je = 0; // prettier-ignore
+    // DAS FOTO IN KACHELN (platz8 A159, Koordinator 16.12.: drei Seiten-Fotos verweigert, die Karte 1817 ms in einem Bild): die Seite zeichnet
+    // je Bild nur EINE Kachel ihrer Szene (`camera.setViewOffset` auf einer Leinwand von Kachel-Größe) und gibt die Karte dazwischen frei; das
+    // Studio setzt die Kacheln zusammen. Die Zahl folgt aus der gemessenen Zeit der ersten Kachel: Bild ≈ (Kachel − 16,7 ms) × g² + 16,7 ms,
+    // g = ⌈√(Bild / (karteMs / 2))⌉ ∈ 1..8 (Microsoft 2021, TdrDelay 2 s: ein Paket der GPU, das länger hält, setzt das Gerät zurück)
+    const K = { g: 4, i: 0, seit: 0, n: 0, t: 0, ms: 0, kamera: 0, ziel: 0, W: 0, H: 0, pr: 1, dom: null, klein: false, leinwand: null };
+    const kachel = (THREE) =>
+        function (weiter, sc, c) {
+            if (!sc || !sc.isScene || !c || !c.isPerspectiveCamera) return weiter(sc, c);
+            K.kamera++;
+            if (this.getRenderTarget && this.getRenderTarget()) return K.ziel++, weiter(sc, c); // prettier-ignore
+            if (K.cam && K.cam !== c) return weiter(sc, c); // die Kachel folgt EINER Kamera, der ersten auf der Leinwand
+            K.cam = c;
+            const jetzt = performance.now();
+            if (K.n >= 2 && K.t) {
+                const m = jetzt - K.t;
+                K.ms = Math.max(K.ms, m);
+                const g = kachelGitter(m, K.g, a.karteMs);
+                if (K.n === 2 ? g !== K.g : g > K.g) (K.g = g), (K.i = 0), (K.seit = 0); // prettier-ignore
+            }
+            K.t = jetzt;
+            K.n++;
+            if (!K.dom) {
+                const s = this.getSize(new THREE.Vector2());
+                (K.W = s.x), (K.H = s.y), (K.pr = this.getPixelRatio ? this.getPixelRatio() : 1), (K.dom = this.domElement); // prettier-ignore
+            }
+            if (K.g <= 1) {
+                if (K.klein) this.setSize(K.W, K.H, false), (K.klein = false); // prettier-ignore
+                return weiter(sc, c);
+            }
+            const g = K.g, tw = Math.ceil(K.W / g), th = Math.ceil(K.H / g), x = (K.i % g) * tw, y = Math.floor(K.i / g) * th; // prettier-ignore
+            this.setSize(tw, th, false);
+            K.klein = true;
+            c.setViewOffset(K.W, K.H, x, y, tw, th);
+            try {
+                const r = weiter(sc, c);
+                if (!K.leinwand) (K.leinwand = document.createElement("canvas")), (K.leinwand.width = Math.round(K.W * K.pr)), (K.leinwand.height = Math.round(K.H * K.pr)); // prettier-ignore
+                // im selben Task wie das Bild: eine WebGPU-Leinwand trägt es nur bis zum Ende des Tasks (W3C WebGPU, Canvas Rendering)
+                K.leinwand.getContext("2d").drawImage(K.dom, Math.round(x * K.pr), Math.round(y * K.pr), K.dom.width, K.dom.height);
+                K.i = (K.i + 1) % (g * g);
+                K.seit++;
+                return r;
+            } finally {
+                c.clearViewOffset();
+            }
+        };
+    // trägt eine Seite ihre Kamera nicht am Haken, nennt die Weigerung die Zeile, die ihr fehlt
+    const hakenFehlt = (w) =>
+        !w || !Array.isArray(w.__azHaken) ? " — die Seite trägt ihre Kamera nicht am Haken: es fehlt `window.THREE = THREE` vor ihrem ersten render (der Fang greift nur ein globales THREE)"
+        : !K.kamera ? " — der Haken sah kein render(szene, PerspectiveCamera): es fehlt die Zeile `renderer.render(scene, camera)` mit einer PerspectiveCamera"
+        : K.ziel && K.ziel >= K.kamera ? " — die Seite zeichnet ihre Szene nur in ein Rendertarget (Composer): es fehlt ein `renderer.render(scene, camera)` auf die Leinwand, die Kachel greift nur dort"
+        : ` · in Kacheln ${K.g}×${K.g}, die längste Kachel ${Math.round(K.ms)} ms — der feste Teil des Bilds (Ecken, Rechnung) hält die Karte, nicht die Fläche`; // prettier-ignore
     try {
         const geladen = new Promise((ja) => (f.onload = ja));
         f.src = a.url;
@@ -29,6 +80,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
         await warte(geladen, "das Laden der Seite");
         const w = f.contentWindow, d = f.contentDocument; // prettier-ignore
         if (!d || !d.body) return { fehler: "der Rahmen trägt kein Dokument" };
+        if (Array.isArray(w.__azHaken) && w.THREE && w.THREE.Vector2) w.__azHaken.push(kachel(w.THREE));
         // DIE FRIST DER KARTE (A146): das längste Bild, nachdem die Seite zweimal zeichnete (Bau und Pipelines davor zählen nicht) — hält
         // eines die Karte länger als a.karteMs, weigert das Studio die Seite, bevor der Treiber fällt (Windows TdrDelay 2 s → DEVICE_HUNG)
         d.addEventListener("visibilitychange", () => (vor = 0)); // ein verdecktes Fenster drosselt sein Bild — die Lücke ist nicht die Karte
@@ -38,7 +90,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
             je++;
             ja();
         })), "ein gezeichnetes Bild").then(() => {
-            if (lang > a.karteMs) throw Object.assign(new Error(`die Seite hält die Karte ${Math.round(lang)} ms in einem Bild (Frist ${a.karteMs} ms) — das Studio weigert sie, bevor der Treiber fällt (TdrDelay 2 s)`), { karte: true }); // prettier-ignore
+            if (lang > a.karteMs) throw Object.assign(new Error(`die Seite hält die Karte ${Math.round(lang)} ms in einem Bild (Frist ${a.karteMs} ms) — das Studio weigert sie, bevor der Treiber fällt (TdrDelay 2 s)${hakenFehlt(w)}`), { karte: true }); // prettier-ignore
         });
         await bild();
         await bild();
@@ -54,6 +106,9 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
             if (!w.__azBilder) return { fehler: `die Seite rief render ihres Renderers nicht binnen ${Math.round((a.frist - 3000) / 1000)} s nach dem Laden — kein gezeichnetes Bild, kein Foto, keine Maske${warf}` }; // prettier-ignore
             await bild();
             await bild();
+            // eine ganze Runde Kacheln nach dem Werk — erst dann trägt die Leinwand des Fotos jede Kachel aus der stehenden Szene
+            for (let s0 = K.seit; K.g > 1 && K.seit - s0 < K.g * K.g && !w.__sichtFehler && Date.now() < ende - 3000; ) await bild();
+            if (K.g > 1 && !K.leinwand) return { fehler: `die Seite zeichnete keine Kachel (Kacheln ${K.g}×${K.g}, Bilder ${w.__azBilder})${hakenFehlt(w)}` }; // prettier-ignore
         }
         if (w.__sichtFehler) return { fehler: `die Sicht der Seite warf „${String(w.__sichtFehler).slice(0, 200)}“ — kein Bild in falscher Sicht` };
         return await warte(new Promise((ja, nein) => w.requestAnimationFrame(() => {
@@ -68,21 +123,23 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
                 g.fillRect(0, 0, a.breit, a.hoch);
                 // der Haken zeichnet das letzte Bild der Seite IM SELBEN TASK neu (`__azLetzt`): eine WebGPU-Leinwand trägt ihr Bild nur bis
                 // zum Ende des Tasks, in dem es entstand (W3C WebGPU, Canvas Rendering: „get a copy of the image contents of a context“) — danach ist sie schwarz
-                if (w.__azLetzt && Array.isArray(w.__azHaken)) w.__azLetzt();
+                const gekachelt = K.g > 1 && K.leinwand; // die Kacheln liegen schon in der 2D-Leinwand des Studios, sie trägt ihr Bild über jeden Task
+                if (!gekachelt && w.__azLetzt && Array.isArray(w.__azHaken)) w.__azLetzt();
                 const markiert = [...d.querySelectorAll("canvas[data-az]")];
                 let n = 0;
                 const spur = [];
                 for (const cv of markiert.length ? markiert : [...d.querySelectorAll("canvas")]) {
                     const r = cv.getBoundingClientRect();
                     if (r.width < 1 || r.height < 1 || w.getComputedStyle(cv).visibility === "hidden" || !cv.width || !cv.height) continue;
-                    g.imageSmoothingEnabled = Math.abs(cv.width - r.width) > 0.5 || Math.abs(cv.height - r.height) > 0.5;
-                    g.drawImage(cv, r.left, r.top, r.width, r.height);
+                    const q = gekachelt && cv === K.dom ? K.leinwand : cv;
+                    g.imageSmoothingEnabled = Math.abs(q.width - r.width) > 0.5 || Math.abs(q.height - r.height) > 0.5;
+                    g.drawImage(q, r.left, r.top, r.width, r.height);
                     spur.push(g.getImageData(1, 1, 1, 1).data[0]);
                     n++;
                 }
                 if (!n) return ja({ fehler: "die Seite trägt keine sichtbare Leinwand" });
                 window.__studioGross = c.toDataURL(a.art, 0.9);
-                const zustand = `Bilder ${w.__azBilder || 0} · Haken ${(w.__azHaken || []).length} · Neuzeichnen ${w.__azLetzt ? "ja" : "nein"} · Leinwände ${markiert.map((cv) => { const q = cv.getBoundingClientRect(); return `${cv.width}x${cv.height}@${Math.round(q.left)},${Math.round(q.top)}/${Math.round(q.width)}x${Math.round(q.height)}/${w.getComputedStyle(cv).visibility}`; }).join(",") || "ohne Marke"} · Ecke ${[...g.getImageData(1, 1, 1, 1).data].join(",")} (je Leinwand ${spur.join(">")}) · Streifen-Ecke ${markiert.filter((cv) => cv.height <= 30).map((cv) => { const x = cv.getContext("2d"); return x ? [...x.getImageData(1, 1, 1, 1).data].join(",") : "kein 2d"; }).join(";") || "—"}`; // prettier-ignore
+                const zustand = `Kacheln ${K.g}×${K.g} (längste ${Math.round(K.ms)} ms) · Bilder ${w.__azBilder || 0} · Haken ${(w.__azHaken || []).length} · Neuzeichnen ${w.__azLetzt ? "ja" : "nein"} · Leinwände ${markiert.map((cv) => { const q = cv.getBoundingClientRect(); return `${cv.width}x${cv.height}@${Math.round(q.left)},${Math.round(q.top)}/${Math.round(q.width)}x${Math.round(q.height)}/${w.getComputedStyle(cv).visibility}`; }).join(",") || "ohne Marke"} · Ecke ${[...g.getImageData(1, 1, 1, 1).data].join(",")} (je Leinwand ${spur.join(">")}) · Streifen-Ecke ${markiert.filter((cv) => cv.height <= 30).map((cv) => { const x = cv.getContext("2d"); return x ? [...x.getImageData(1, 1, 1, 1).data].join(",") : "kein 2d"; }).join(";") || "—"}`; // prettier-ignore
                 ja({ gross: window.__studioGross.length, leinwaende: n, seite: (w.__azFehler || []).slice(0, 3), zustand, karte: Math.round(lang) });
             } catch (e) {
                 nein(e);
@@ -1361,7 +1418,7 @@ async function studioHalter() {
         WERKBANK_NAMEN.karteBuchen({ id: kid, fenster: `Studio :${STUDIO_TUER} · Entwurf ${weg}`, autor: autorName() || "studio", ab: t0 });
         let r;
         try {
-            r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 55000, karteMs: WERKBANK_NAMEN.KARTE_FRIST_MS })})`, 60000)); // prettier-ignore
+            r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 55000, karteMs: WERKBANK_NAMEN.KARTE_FRIST_MS })}, ${WERKBANK_NAMEN.kachelGitter})`, 60000)); // prettier-ignore
         } finally {
             WERKBANK_NAMEN.karteBuchen({ id: kid, ende: Date.now(), ms: r && r.karte });
         }

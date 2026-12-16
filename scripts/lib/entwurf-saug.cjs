@@ -4132,8 +4132,23 @@ const GELAENDE_ORT = Object.freeze({ landMinKm: 0.3, landMaxKm: 4, arten: Object
 // (platz8 A159, rein) DIE POSEN DES PAARS an der Seite, in IHREN Metern (Schlot bei 0,0): die Adresse trägt den Zustand der Welt am Tag des
 // Bilds (typ und jeder Name aus KERN.PARAMETER — die Seite liest sie aus `location.search`), die Posen sind die eines Spielers, nie
 // 10 km weit und 4,8 km hoch (Koordinator 16.12.): „spieler“ im Abstand 2 H vom Schlot, Auge auf halber Höhe der Form, Blick zur Achse;
-// „fuss“ ist die Titel-Pose der Seite (KERN.LAGER, Auge 1,55 m über dem Boden, Blick wie die Seite), wo sie eine trägt, sonst am Fuß
-// (1,05 R) mit Blick zum Gipfel. Band: Augenhöhe 1,55–1,7 m (DIN 33402: Augenhöhe stehend 1,50–1,70 m), Sichtfeld 35° wie die Seite
+// „fuss“ steht auf dem Grund vor der Form (Koordinator 16.12.: „Schlot, Flanke und Fuss müssen im Bild liegen, gerechnet aus Höhe und
+// Radius der Form“): der Abstand D, in dem der Schlot (Höhe H auf der Achse) und der nahe Fuß (Abstand D − R) zusammen 0,9 des Sichtfelds
+// füllen — ∠Schlot + ∠Fuß = atan((H − a)/D) + atan(a/(D − R)) — und der ferne Rand des Fußes (± R quer) in der Breite liegt; der Blick
+// zielt auf die Mitte beider Winkel. Band: Augenhöhe a 1,55–1,7 m (DIN 33402: Augenhöhe stehend 1,50–1,70 m), Sichtfeld senkrecht 35°
+// wie die Seite, Bild 16:9
+const POSE_FUSS = Object.freeze({ auge: 1.55, fov: 35, seite: 16 / 9, fuellen: 0.9 });
+function fussPose(H, R, a = POSE_FUSS.auge) {
+    const v = (POSE_FUSS.fov * Math.PI) / 180, voll = POSE_FUSS.fuellen * v; // prettier-ignore
+    const quer = POSE_FUSS.fuellen * Math.atan(Math.tan(v / 2) * POSE_FUSS.seite); // der halbe Winkel der Breite
+    const winkel = (D) => Math.atan((H - a) / D) + Math.atan(a / (D - R));
+    let lo = R + a, hi = Math.max(R / Math.tan(quer), R + 1) * 1.0001; // prettier-ignore
+    while (winkel(hi) > voll) hi *= 2;
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (winkel(m) > voll) lo = m; else hi = m; } // prettier-ignore
+    const D = Math.max(hi, R / Math.tan(quer));
+    const blick = (Math.atan((H - a) / D) - Math.atan(a / (D - R))) / 2; // die Mitte zwischen Schlot und Fuß
+    return { D, blick, schlot: Math.atan((H - a) / D), fuss: -Math.atan(a / (D - R)), rand: Math.atan(R / D), halb: v / 2, halbQuer: Math.atan(Math.tan(v / 2) * POSE_FUSS.seite) }; // prettier-ignore
+}
 function seitePosen(K, p, d) {
     if (!K || !p) return { adresse: "", posen: null, gipfel: null };
     const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
@@ -4142,14 +4157,13 @@ function seitePosen(K, p, d) {
     const gipfel = boden(0, 0), yaw = 0.35, sy = Math.sin(yaw), cy = Math.cos(yaw); // prettier-ignore
     const D = 2 * H, sx = sy * D, sz = cy * D; // prettier-ignore
     const spieler = { ansicht: "ganzes", auge: [sx, Math.max(boden(sx, sz) + 1.7, gipfel - H / 2), sz].map(r3), ziel: [0, gipfel - 0.4 * H, 0].map(r3) }; // prettier-ignore
-    let fuss;
-    if (Array.isArray(K.LAGER) && K.LAGER.length >= 2) {
-        const [lx, lz] = K.LAGER, hT = typeof K.D === "function" ? Number(K.D(p).H) : H; // prettier-ignore
-        fuss = { ansicht: "titel", auge: [lx, boden(lx, lz) + 1.55, lz].map(r3), ziel: [140, (Number.isFinite(hT) ? hT : H) - 210, 0].map(r3) }; // prettier-ignore
-    } else {
-        const fx = sy * 1.05 * R, fz = cy * 1.05 * R; // prettier-ignore
-        fuss = { ansicht: "ganzes", auge: [fx, boden(fx, fz) + 1.55, fz].map(r3), ziel: [0, gipfel, 0].map(r3) };
-    }
+    // der Grund am Fuß trägt die Form; der Schlot steht H darüber oder am Gipfel, was höher liegt
+    const yFuss = boden(sy * R, cy * R), hoch = Math.max(gipfel, yFuss + H) - yFuss; // prettier-ignore
+    const fp = fussPose(hoch, R);
+    const fx = sy * fp.D, fz = cy * fp.D, ya = boden(fx, fz) + POSE_FUSS.auge; // prettier-ignore
+    // der Blick aus dem Grund, auf dem das Auge wirklich steht: die Mitte zwischen dem Winkel zum Schlot und dem zum nahen Fuß
+    const blick = (Math.atan((yFuss + hoch - ya) / fp.D) + Math.atan((yFuss - ya) / (fp.D - R))) / 2;
+    const fuss = { ansicht: "ganzes", auge: [fx, ya, fz].map(r3), ziel: [0, ya + fp.D * Math.tan(blick), 0].map(r3) };
     const teile = [];
     if (typeof p.typ === "string" && /^\w+$/.test(p.typ)) teile.push("typ=" + p.typ);
     for (const q of K.PARAMETER || []) if (q && /^\w+$/.test(String(q.name)) && Number.isFinite(Number(p[q.name]))) teile.push(q.name + "=" + r3(p[q.name])); // prettier-ignore
@@ -4344,6 +4358,13 @@ function selbsttest() {
     pruef("Bühne: target.set, az 35,5 el 13,5, Nebel + Nebenlichter als Lücke, Grund-L* 54", auz.kamera && Math.abs(auz.kamera.az - 35.5) < 0.3 && Math.abs(auz.kamera.el - 13.5) < 0.3 && auz.luecken.includes("Nebel 10–90 m") && auz.luecken.some((l) => /^Nebenlichter 1 \(Himmel 1/.test(l)) &&Math.abs(auz.grundL - 53.6) < 1, JSON.stringify([auz.kamera, auz.luecken, auz.grundL]));
     const si = buehneSicht(auz, "aufzug");
     pruef("Sicht: Sonne relativ zur Kamera (Gegenlicht ≈ ±145°), fov 34", si && si.fov === 34 && Math.abs(Math.abs(si.licht.az) - 144.5) < 1 && si.licht.el > 30, JSON.stringify(si && si.licht));
+    // DIE POSE AM FUSS: Schlot, Flanke und Fuß im Bild, aus Höhe und Radius — der weite Schild (4,8 km auf 10 km), der Kegel, der Dom
+    const imBild = (f, H, R) => f.schlot - f.blick <= f.halb && f.blick - f.fuss <= f.halb && f.rand <= f.halbQuer && f.D > R; // prettier-ignore
+    const formen = [[4800, 10000], [300, 900], [1200, 1300]].map(([H, R]) => [H, R, fussPose(H, R)]); // prettier-ignore
+    pruef("Fuß-Pose: Schlot, Flanke und Fuß im Bild je Form (Schild, Kegel, Dom)", formen.every(([H, R, f]) => imBild(f, H, R)), JSON.stringify(formen.map(([H, R, f]) => [H, R, Math.round(f.D), +((f.schlot * 180) / Math.PI).toFixed(1), +((f.fuss * 180) / Math.PI).toFixed(1)]))); // prettier-ignore
+    // Mutante „Fuß bei 1,05 R“: das alte Auge am Fuß sieht den Schlot nicht mit dem Fuß zusammen
+    const fussAlt = (H, R) => { const D = 1.05 * R, v = (35 * Math.PI) / 180; return { D, blick: Math.atan(H / D), schlot: Math.atan(H / D), fuss: -Math.atan(1.55 / (D - R)), rand: Math.atan(R / D), halb: v / 2, halbQuer: Math.atan(Math.tan(v / 2) * 16 / 9) }; }; // prettier-ignore
+    pruef("Fuß-Pose: die Mutante „Fuß bei 1,05 R“ fällt", !formen.every(([H, R]) => imBild(fussAlt(H, R), H, R)), "");
     pruef("Sicht ohne Kamera: null, nie eine erfundene Pose", buehneSicht(gegen, "x") === null || (gegen.kamera && gegen.kamera.az === 0), JSON.stringify(gegen.kamera));
     const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "entwurf-"));
     fs.mkdirSync(path.join(tmp, "motorrad"));
