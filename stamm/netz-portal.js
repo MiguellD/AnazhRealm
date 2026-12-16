@@ -1036,9 +1036,8 @@ class AnazhRealm_netz_portal {
         // DER BODEN BAUT EINMAL (Fund 50e94e141e): Form (`_gelaendeFormRufen` am Vulkan des Orts, samt Ereignis) und Querschnitt
         // (`_linieSetzen`) setzen erst ihr Gesetz an der neuen Adresse, dann baut EIN Bau Lage und Form — bis hier lief die Form am
         // Ziel nie (Schlüssel worldId, :4496 02:55 nur Meer statt Kegel), und wo sie lief, baute sie den Boden ein zweites Mal
+        // kein Merker vor dem Ruf (A193): Form und Querschnitt fragen ihr Ergebnis, die Reise (`_reiseLauf`) gilt als unterwegs
         const ortK = this._reiseOrtSchluessel();
-        this._gelaendeFormWelt = ortK;
-        this._linieWelt = ortK;
         // DIE LEIBER DER VERLASSENEN ADRESSE FALLEN (A167, `_ortFremdeFallen`, siedlung-wege.js): Massen der Ferne, Pflaster und Gassen
         // der Wege-Karte, Zaun und Mauer tragen ihre Adresse — jeder fremde fällt hier, das Ziel legt seine aus seinem Gesetz
         const leiberWeg = this._ortFremdeFallen(ortK);
@@ -1053,6 +1052,7 @@ class AnazhRealm_netz_portal {
             return Promise.resolve(this._linieSeiten || this._linieSeitenLesen()).then(() => {
                 const Q = this._linieSetzen();
                 this._linieOrt = this._reiseOrtSchluessel();
+                this._linieGerufen = this._linieSchluessel();
                 if (Q) this._linieStand = `Querschnitt ${Q.neu ? "im Bau der Reise" : "gleich"} · ${Q.zeilen.join(" | ") || "keine Seite der Art linie"}`; // prettier-ignore
             });
         };

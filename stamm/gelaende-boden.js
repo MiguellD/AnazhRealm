@@ -1809,6 +1809,7 @@ class AnazhRealm_gelaende_boden {
         // die Sekunden des Glieds Form der Reise (A162): das Warten vor dem Ruf und der Ruf selbst, beim Namen
         const t0 = performance.now();
         let warte = 0;
+        const ortS = this.state && this.state.worldMeta ? this._reiseOrtSchluessel() : null;
         const lauf = (this._gelaendeFormLauf = Promise.resolve(reise ? null : this._gelaendeFormLauf)
             .then(() => {
                 warte = Math.round(performance.now() - t0);
@@ -1820,7 +1821,10 @@ class AnazhRealm_gelaende_boden {
                     this.log(`GELÄNDE-FORM: ${s}`, "INFO");
                     if (reise) this._gelaendeFormGlied = `Warten ${warte} ms · Ruf ${Math.round(performance.now() - t0) - warte} ms${this._formRufGlieder || ""}`; // prettier-ignore
                 },
-                (e) => this._bruchMelden("GELÄNDE-FORM: der Rufer warf — " + (e && e.message), e)
+                (e) => {
+                    this._gelaendeFormFehl = ortS; // der Wurf ist laut und ruft nicht im Kreis: erst ein neuer Ort ruft wieder
+                    this._bruchMelden("GELÄNDE-FORM: der Rufer warf — " + (e && e.message), e);
+                }
             )
             .then(() => {
                 if (this._gelaendeFormLauf !== lauf) return;
@@ -1830,6 +1834,61 @@ class AnazhRealm_gelaende_boden {
                 this._gelaendeFormStart();
             }));
         return reise ? lauf.then(() => this._gelaendeFormGlied) : 1;
+    }
+    // FEHLT DER RUF DER FORM? (A193) das Ergebnis am Schlüssel des Orts, unterwegs sind Lauf, Zug und Reise; der Nerv prüft beim
+    // ersten Fragen den Lebenslauf (`_rufLebenslaufSelbsttest`), sonst schweigt er
+    _gelaendeFormFehlt() {
+        if (!AnazhRealm._rufLebenslaufGeprueft) {
+            AnazhRealm._rufLebenslaufGeprueft = true;
+            const f = AnazhRealm._rufLebenslaufSelbsttest();
+            if (f.length) this._bruchMelden(`RUF-LEBENSLAUF: der Nerv rufFehlt trägt nicht — ${f.join(" · ")} · Täter stamm/gelaende-boden.js rufFehlt`); // prettier-ignore
+        }
+        if (!(this.state && this.state.worldMeta)) return false;
+        const unterwegs = this._gelaendeFormLauf || this._gelaendeFormZug || this._reiseLauf;
+        return AnazhRealm.rufFehlt(this._reiseOrtSchluessel(), this._gelaendeFormOrt, this._gelaendeFormFehl, unterwegs);
+    }
+    // (rein, A193) DER RUF FEHLT, WENN SEIN ERGEBNIS FEHLT (Satz 8: der Schlüssel ist das Ergebnis, nie der Ruf): `soll` der Schlüssel
+    // jetzt (Wert oder {Feld: Wert}), `ist` der, unter dem der Rufer zuletzt ein Ergebnis setzte, `fehl` der seines letzten Wurfs (laut
+    // gemeldet, er ruft nicht im Kreis), `unterwegs` ein Lauf, ein Zug oder die Reise → ob gerufen werden muss. Bis 16.12. fragte ein
+    // Merker, gesetzt VOR dem Ruf: er war ein Feld der Seite und überlebte den Weltwechsel (`_weltAbschied`), Lauf und Stand nicht —
+    // nach LADUNG 28 rief an :4496 10 min niemand die Form, Vulkan und Felswand fehlten, ein Hand-Ruf (519 ms) stellte sie
+    static rufFehlt(soll, ist, fehl, unterwegs) {
+        const gleich = (a, b) => a === b || (!!a && !!b && typeof a === "object" && Object.keys(a).every((k) => a[k] === b[k]));
+        return !unterwegs && soll != null && !gleich(soll, ist) && !gleich(soll, fehl);
+    }
+    // (rein, A193) DER LEBENSLAUF EINES RUFERS: `regel(W, soll)` entscheidet am Zustand W {merk, ist, fehl, lauf}, ob er ruft; ein Ruf
+    // setzt `lauf`, sein Ende `ist` (fällt er aus — der Ort wechselte, er warf — bleibt `ist` leer); der Weltwechsel löscht, was nach
+    // der Seite geboren wurde (ist, fehl, lauf), ein Feld der Seite (merk) bleibt. `schritte` je ["frage"|"ende"|"ausfall"|"wurf"|
+    // "laden", soll] → die Zahl der Rufe je Schritt
+    static rufLebenslauf(regel, schritte) {
+        const W = { merk: undefined, ist: undefined, fehl: undefined, lauf: null };
+        return schritte.map(([was, soll]) => {
+            if (was === "laden") return (Object.assign(W, { ist: undefined, fehl: undefined, lauf: null }), 0);
+            if (was === "ende") return (Object.assign(W, { ist: W.lauf, lauf: null }), 0);
+            if (was === "ausfall") return ((W.lauf = null), 0);
+            if (was === "wurf") return (Object.assign(W, { fehl: W.lauf, lauf: null }), 0);
+            if (!regel(W, soll)) return 0;
+            W.lauf = soll;
+            return 1;
+        });
+    }
+    // (rein) DER SELBSTTEST: der Lebenslauf mit ausgefallenem erstem Ruf und einem Laden derselben Welt ruft nach jedem Laden einmal;
+    // die Mutante (der alte Merker vor dem Ruf) ruft danach nie — sie muss fehlen, sonst trägt die Probe nicht; ein Wurf ruft nicht im
+    // Kreis, ein neuer Ort ruft wieder → [] oder die Liste der Fehler
+    static _rufLebenslaufSelbsttest() {
+        const neu = (W, soll) => AnazhRealm.rufFehlt(soll, W.ist, W.fehl, W.lauf);
+        const alt = (W, soll) => W.merk !== soll && ((W.merk = soll), true);
+        const L = [["frage", "w@heim"], ["ausfall"], ["frage", "w@heim"], ["ende"], ["frage", "w@heim"], ["laden"], ["frage", "w@heim"], ["ende"], ["frage", "w@heim"]]; // prettier-ignore
+        const f = [];
+        const n = AnazhRealm.rufLebenslauf(neu, L).join("");
+        if (n !== "101000100") f.push(`der Lebenslauf ruft ${n}, Soll 101000100`);
+        const m = AnazhRealm.rufLebenslauf(alt, L).join("");
+        if (m !== "100000000") f.push(`die Mutante (Merker vor dem Ruf) ruft ${m}, Soll 100000000`);
+        const w = AnazhRealm.rufLebenslauf(neu, [["frage", "a"], ["wurf"], ["frage", "a"], ["frage", "b"]]).join("");
+        if (w !== "1001") f.push(`nach dem Wurf ruft er ${w}, Soll 1001`);
+        if (!AnazhRealm.rufFehlt({ o: "a", n: 2 }, { o: "a", n: 1 }, null, null)) f.push("ein neuer Stand der Seiten ruft nicht");
+        if (AnazhRealm.rufFehlt("a", null, null, {})) f.push("ein Lauf unterwegs ruft");
+        return f;
     }
     // DER SCHLÜSSEL JEDES GEDÄCHTNISSES, DAS VOM ORT HÄLT (A162, Satz 8: der Schlüssel trägt jede Eingabe): worldId UND Adresse — die
     // Reise behält die worldId, ein Merker „je Welt einmal“ (Form, Querschnitt, Lage) lief am neuen Ort nie. Er wohnt beim Boden, dem
@@ -1925,12 +1984,16 @@ class AnazhRealm_gelaende_boden {
         const wmF = this.state && this.state.worldMeta;
         const tF = wmF && wmF.gesetz && wmF.gesetz.gelaende && wmF.gesetz.gelaende.terme;
         const formAlt = tF && tF[0] && tF[0].form && tF[0].form !== this._gelaendeFormAlt ? tF[0].form : null;
-        // der Schlüssel ist die Adresse mit der worldId (A162): ein Ruf, der läuft, ruft nach sich einmal neu (`_gelaendeFormNochmal`)
-        const ortF = wmF && this._reiseOrtSchluessel();
-        if (wmF && (this._gelaendeFormWelt !== ortF || formAlt)) {
-            if (formAlt) this._gelaendeFormAlt = formAlt;
-            this._gelaendeFormWelt = ortF;
-            setTimeout(() => this._gelaendeFormStart(), 0);
+        // der Schlüssel ist die Adresse mit der worldId (A162), gefragt wird das ERGEBNIS (A193, `rufFehlt`): die Form stand an diesem
+        // Ort (`_gelaendeFormOrt`), oder ein Lauf, ein Zug, die Reise ist unterwegs — nie ein Merker vor dem Ruf
+        if (wmF && (formAlt || this._gelaendeFormFehlt())) {
+            if (formAlt) [this._gelaendeFormAlt, this._gelaendeFormAltRuf] = [formAlt, true];
+            if (!this._gelaendeFormZug)
+                this._gelaendeFormZug = setTimeout(() => {
+                    const alt = this._gelaendeFormAltRuf;
+                    [this._gelaendeFormZug, this._gelaendeFormAltRuf] = [null, false];
+                    if (alt || this._gelaendeFormFehlt()) this._gelaendeFormStart();
+                }, 0);
         }
         if (this._gelaendeLage) return this._gelaendeLage;
         const realm = this;

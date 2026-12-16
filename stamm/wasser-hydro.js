@@ -1928,20 +1928,29 @@ class AnazhRealm_wasser_hydro {
     }
     // der Ruf beim ersten Takt des Pegels einer Welt (nach dem Rufer der Form)
     _linieStart() {
+        const sch = this._linieSchluessel();
         this._linieLauf = Promise.resolve(this._gelaendeFormLauf)
             .then(() => this._linieRufen())
             .then(
                 (s) => {
                     this._linieLauf = null;
                     this._linieStand = s;
+                    // das Ergebnis trägt den Schlüssel, unter dem gerufen wurde — nur wenn der Ort am Ende noch derselbe war (A193)
+                    if (sch && this._linieOrt === sch.ort) this._linieGerufen = sch;
                     this.log(`LINIE: ${s}`, "INFO");
                 },
                 (e) => {
                     this._linieLauf = null;
+                    this._linieFehl = sch;
                     this._bruchMelden("LINIE: der Rufer warf — " + (e && e.message), e);
                 }
             );
         return 1;
+    }
+    // der Schlüssel des Querschnitts: Ort, Rufer (ein getauschtes Buch trägt einen neuen), Stand der Seiten → { ort, von, n } | null
+    _linieSchluessel() {
+        if (!(this.state && this.state.worldMeta)) return null;
+        return { ort: this._reiseOrtSchluessel(), von: this._linieRufen, n: this._entwurfSeitenN || 0 };
     }
     // O(1) je Lesen der Lage: einmal je Welt gerufen, gemeldet als Gedächtnis der Bücher, die die Tafel tragen
     _linieAnstoss(wm) {
@@ -1966,14 +1975,17 @@ class AnazhRealm_wasser_hydro {
         // Buch trägt einen neuen `_linieRufen` und fragt neu — bis 16.12. blieb der Ort daheim nach dem Tausch null, bis ein Hand-Stoß kam
         // und der STAND DER SEITEN (A155, :4496 16.12.: nach der Landung der Seite fluss zeichnete die Linie weiter mit dem alten sha):
         // tritt ein neuer sha durch den Eingang (studio-bruecke `_entwurfSeitenRufen`), zählt `_entwurfSeitenN`, und der Rufer liest neu
-        if (!wm || this._linieLauf) return;
-        const ortK = this._reiseOrtSchluessel();
-        const n = this._entwurfSeitenN || 0;
-        if (this._linieWelt === ortK && this._linieVon === this._linieRufen && this._linieSeitenN === n) return;
-        this._linieWelt = ortK;
-        this._linieVon = this._linieRufen;
-        this._linieSeitenN = n;
-        setTimeout(() => this._linieStart(), 0);
+        // gefragt wird das ERGEBNIS (A193, gelaende-boden `rufFehlt`): bis 16.12. stand der Merker vor dem Ruf und überlebte den
+        // Weltwechsel als Feld der Seite, sein Ergebnis nicht — nach dem Laden derselben Welt rief der Querschnitt nie
+        const fehlt = () => {
+            const S = this._linieSchluessel();
+            return AnazhRealm.rufFehlt(S, this._linieGerufen, this._linieFehl, this._linieLauf || this._linieZug || this._reiseLauf); // prettier-ignore
+        };
+        if (!wm || this._linieZug || !fehlt()) return;
+        this._linieZug = setTimeout(() => {
+            this._linieZug = null;
+            if (fehlt()) this._linieStart();
+        }, 0);
     }
     // DAS WERK LÄNGS DER BAHN (A157; Vertrag artifacts/meister-1512/ergaenzer.md „Was die Welt der Linie reicht“): je Seite der Art
     // linie EIN Werker (samen-core `entwurfWerkerQuelle`, derselbe wie der Fläche), der `build(p, naehe, true, auge, lage)` rechnet;
