@@ -1824,6 +1824,31 @@ var __weltLicht = (function () {
         if (!(d <= halb)) return `die Karte der Luft steht ${Math.round(d)} m neben dem Auge (Schwelle ${halb} m)`;
         return null;
     }
+    // DIE FRONT-KARTE (A173, Stamm `_luftKarte` → `rtF`; Hillaire 2020: die Sky-View-Tafel 192 × 108 trägt, was am Himmel glatt ist,
+    // je Pixel bleibt nur das Feine): die Front AM Punkt, Azimut × √(Weg ÷ Reichweite), [Spalten, Zeilen]. Ihre Reichweite deckt
+    // beide Leser der Kuppel — die Wolke am Rand `hoeheM ÷ hor[0]` und den letzten Vorhang (Sicht V plus sein Versatz gegen den
+    // Wind `hoeheM · schraeg`)
+    const FRONT_KARTE = Object.freeze([256, 128]);
+    function frontKarteReichweite(hoeheM, hor0, sichtM, schraeg) {
+        return Math.max(hoeheM / hor0, sichtM + hoeheM * schraeg);
+    }
+    // DER NERV DER FRONT-KARTE (die Ratsche, gelesen, wo der Stamm die Karte baut, O(1)): bis zum letzten Vorhang tastet sie die
+    // Front mindestens so dicht wie die Stücke des Regens (Abstand der Texel ≤ `stueckM` ÷ 2, Nyquist, Shannon 1949), und ihre
+    // Reichweite deckt beide Leser → null oder der Grund
+    function frontKarteHaelt(RF, groesse = FRONT_KARTE) {
+        const HG = KERN.HIMMEL_GESETZ;
+        const L = KERN.ATMO_GESETZ.luft;
+        const R = WOLKEN_SCHICHT.regen;
+        const vor = L.sichtKlarM + WOLKEN_SCHICHT.hoeheM * R.schraeg;
+        const rand = WOLKEN_SCHICHT.hoeheM / HG.hor[0];
+        if (!(RF >= Math.max(vor, rand) * 0.999)) return `Reichweite ${Math.round(RF)} m unter dem Rand ${Math.round(Math.max(vor, rand))} m`; // prettier-ignore
+        const quer = (2 * Math.PI * vor) / groesse[0];
+        const laengs = (2 * Math.sqrt(vor / RF) * RF) / groesse[1];
+        const halb = R.stueckM / 2;
+        if (!(Math.max(quer, laengs) <= halb))
+            return `ein Texel der Front-Karte misst ${Math.round(Math.max(quer, laengs))} m am letzten Vorhang (Schwelle ${halb} m)`;
+        return null;
+    }
     // DER NERV DER LUFT (ferne2 8.12., die Ratsche der Luftperspektive): wo die Welt die Dichte β ihrer Luft und ihr Spektrum SETZT
     // (Stamm `_dayNightApplyLuft`), hält die Luft zwei Gesetze — sie ist nie klarer als die reine Luft (β ≥ β Rayleigh, Bucholtz
     // 1995: Sicht ≤ 3,912/β_R ≈ 337 km) und löscht Blau vor Grün vor Rot (Rayleigh λ⁻⁴, Ångström: die Ferne wird blau, nie rot).
@@ -1861,6 +1886,12 @@ var __weltLicht = (function () {
             f.push("ein Gewicht negativ oder seine Mitte hinter dem Weg");
         if (luftKarteHaelt(0, 0, 10, 10) !== null) f.push("Karte am Auge feuert");
         if (luftKarteHaelt(0, 0, lang, 0) === null) f.push("Karte ein Stück neben dem Auge still");
+        // die Front-Karte (A173): ihre Reichweite und ihre Größe still, eine zu kurze Reichweite und ein Viertel der Größe feuern
+        const RF = frontKarteReichweite(WOLKEN_SCHICHT.hoeheM, KERN.HIMMEL_GESETZ.hor[0], L.sichtKlarM, WOLKEN_SCHICHT.regen.schraeg);
+        const fk = frontKarteHaelt(RF);
+        if (fk !== null) f.push("Front-Karte feuert: " + fk);
+        if (frontKarteHaelt(L.sichtKlarM / 2) === null) f.push("Front-Karte halber Sicht still");
+        if (frontKarteHaelt(RF, [FRONT_KARTE[0] / 4, FRONT_KARTE[1] / 4]) === null) f.push("Front-Karte ein Viertel groß still");
         return f;
     }
     // DER GLANZ, DER SPIEGELT (material.K4): ganz bis zur Rauheit [0], nicht mehr ab [1] — dieselbe Kurve wiegt den Spiegel-Pass der
@@ -5116,6 +5147,9 @@ var __weltLicht = (function () {
         luftKarteStuecke,
         luftKarteGewichte,
         luftKarteHaelt,
+        FRONT_KARTE,
+        frontKarteReichweite,
+        frontKarteHaelt,
         wolkenWeg,
         wolkenVersatz,
         wolkeTrifftSchicht,

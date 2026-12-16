@@ -482,7 +482,8 @@ class AnazhRealm_bild_himmel {
         // die Wolke der Sicht trägt die Front an IHREM Ort (`_frontAm` → vec2(Deckung, Regen), das Wetter als Blase) — EIN Ruf,
         // `H.frontHier`, den die Sicht einmal hält und Muster, Dicke und Licht der Wolke teilen (welt-licht `himmelSicht`)
         // … und sucht unter der Decke den Regen der Front (die Vorhänge, `H.amOrt`)
-        const front = this._frontAm(this._frontOrt(vDir));
+        // (A173: beide aus der Front-Karte `_frontKarteLies`, EIN Griff je Leser — die Kuppel rechnet `_frontAm` nie mehr je Pixel)
+        const front = this._frontKarteLies(this._frontOrt(vDir));
         // … und die Luft vor ihr die Front längs des Wegs bis zur Schicht (am Horizont bis `hor[0]` geklemmt, 53 km), gewogen mit
         // ihrer Streuung — dieselbe Karte, aus der jeder Stoff seine Luft liest (`_luftFront`)
         const T = THREE.TSL;
@@ -491,7 +492,7 @@ class AnazhRealm_bild_himmel {
         // seine Kuppel darüber: Bild = Wolke (vormultipliziert, in Licht) + (1 − Deckkraft) · Himmel dahinter
         const E = this._himmelKuppelAktiv();
         const H = Object.assign(
-            this._himmelAm(front.x, (wp) => this._frontAm(wp)),
+            this._himmelAm(front.x, (wp) => this._frontKarteLies(wp)),
             {
                 frontHier: E ? T.vec2(__weltLicht.deckungWolkenlos(HG), front.y) : front,
                 frontLuft: this._luftFront(weg),
@@ -4894,6 +4895,64 @@ class AnazhRealm_bild_himmel {
         st.luftKarte = { rt, U, pass, V, auge: null, sigma: NaN, zeit: NaN, deckung: NaN, malZahl: 0, bruch: false };
         return this._karteZiel(st.luftKarte);
     }
+    // DIE FRONT AM ORT ALS KARTE (A173 — Hillaire 2020, Sky-View-Tafel 192 × 108: was am Himmel glatt ist, rechnet EINE Tafel je
+    // Änderung, jeder Pixel liest sie bilinear): dieselbe Polar-Lage wie die Luft (Azimut × √(Weg ÷ Reichweite)), aber die Front
+    // AM Punkt (`_frontAm`, ~2 500 Zeilen WGSL) bis zum Rand der Wolke `hoeheM ÷ hor[0]` und hinter den letzten Vorhang (welt-licht.js
+    // `frontKarteHaelt`, der Nerv). Bis hier entrollte die Kuppel `_frontAm` je Pixel und Bild einmal für die Wolke und einmal je
+    // Stück des Regens — 3,6 ms der OMEN für die Kuppel. Sie hängt an der Karte der Luft (`K.front`) und malt in ihrem Takt (Auge
+    // 20 m, Uhr `zugS`, Deckung); die Luft-Karte malt neu, sobald die Front-Karte entsteht (`K.auge = null`). → { rt, pass, RF, U }
+    _frontKarte() {
+        const K = this._luftKarte();
+        if (K.front) return this._karteZiel(K.front);
+        const T = THREE.TSL;
+        const WL = __weltLicht;
+        const U = K.U;
+        const HG =
+            AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
+        const WS = AnazhRealm.WOLKEN_SCHICHT;
+        const RF = WL.frontKarteReichweite(WS.hoeheM, HG.hor[0], K.V, WS.regen.schraeg);
+        const [fb, fh] = WL.FRONT_KARTE;
+        const riss = WL.frontKarteHaelt(RF);
+        if (riss) this._bruchMelden("FRONT-KARTE (stamm/bild-himmel.js `_frontKarte`, A173): " + riss);
+        const rtF = new THREE.RenderTarget(fb, fh, {
+            type: THREE.HalfFloatType,
+            depthBuffer: false,
+            generateMipmaps: false,
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+        });
+        rtF.name = rtF.texture.name = "front-karte";
+        rtF.texture.wrapS = THREE.RepeatWrapping;
+        rtF.texture.wrapT = THREE.ClampToEdgeWrapping;
+        const passF = AnazhRealm._schirmDreieck(
+            () =>
+                T.Fn(() => {
+                    const az = T.uv()
+                        .x.mul(2 * Math.PI)
+                        .sub(Math.PI);
+                    const D = T.uv().y.mul(T.uv().y).mul(RF);
+                    return T.vec4(this._frontAm(U.auge.xz.add(T.vec2(T.cos(az), T.sin(az)).mul(D))), 0, 1);
+                })(),
+            "front-karte"
+        );
+        K.front = { rt: rtF, pass: passF, RF, U };
+        K.auge = null;
+        return this._karteZiel(K.front);
+    }
+    // DER LESER DER FRONT-KARTE: die Front am Ort `wp` der Welt (vec2, TSL) → vec2(Deckung, Regen), EIN Griff statt `_frontAm`;
+    // der Weg zählt vom Auge, an dem die Karte gemalt wurde. Vor dem ersten Malen die Deckung des Spielers ohne Regen
+    _frontKarteLies(wp) {
+        const T = THREE.TSL;
+        const K = this._frontKarte();
+        const v = wp.sub(K.U.auge.xz);
+        const q = T.vec2(
+            T.atan(v.y, v.x)
+                .mul(0.5 / Math.PI)
+                .add(0.5),
+            T.sqrt(T.clamp(T.length(v).div(K.RF), 0, 1))
+        );
+        return T.mix(T.vec2(K.U.deckung, 0), T.texture(K.rt.texture, q).level(0).xy, K.U.aktiv);
+    }
 
     // DER TAKT DER KARTE DER LUFT (je Bild, vor dem Wurf der Wolke): neu gemalt, wenn das Auge 20 m weiter ist (die Karte tastet
     // die Front je Stück, `regen.stueckM`), σ der Luft um 1 % anders, die Bild-Uhr `zugS` weiter oder die Deckung eine andere. DER NERV: malt die Pipeline
@@ -4920,7 +4979,7 @@ class AnazhRealm_bild_himmel {
         if (gleich) return;
         K.U.auge.value.copy(p);
         K.U.sigma.value = sigma;
-        if (!this._atmoZeichne(K.pass, K.rt)) {
+        if (!this._atmoZeichne(K.pass, K.rt) || (K.front && !this._atmoZeichne(K.front.pass, K.front.rt))) {
             const riss = K.auge && __weltLicht.luftKarteHaelt(K.auge[0], K.auge[2], p.x, p.z);
             if (riss && !K.bruch) this._bruchMelden(`luft-karte (bild-himmel _luftKarteTakt, A160): ${riss}`);
             K.bruch = !!riss;
