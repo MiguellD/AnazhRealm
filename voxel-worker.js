@@ -5963,8 +5963,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) 
         throw new Error("Fern-Farbe: phyto-core forestNische/forestBestand/forestKronenDeckung fehlen (KERN-PFLICHT)");
     if (!fernLaub) throw new Error("Fern-Farbe: die Studio-Laubfarbe der Arten fehlt im Auftrag (laub)");
     bodenFarbe(x, y, z, out, fussM);
-    const steil = fernFelsStoff(x, y, z, out, fussM, schutt);
-    G.formStoffMisch(state, x, z, out); // A154: der Fels des Kegels ist der Stoff seiner Form (Tephra, Lava), nicht der Fels der Saat
+    const steil = fernFelsStoff(x, y, z, out, fussM, schutt); // der Fels trägt den Stoff der Form im Kern (A187, `felsStoffPunkt`)
     if (schnee) {
         schnee[0] = G.schneeZunge(state, x, z);
         schnee[1] = FERN_FELS_AUS.frei;

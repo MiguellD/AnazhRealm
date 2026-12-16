@@ -12962,6 +12962,8 @@
             const h = H ? H[i] : 1;
             const kr = K && KM[i] ? K[i] : 0;
             felsFarbe(B, P[3 * i], P[3 * i + 1], P[3 * i + 2], N[3 * i], N[3 * i + 1], N[3 * i + 2], kr, h, h > 0 ? fe : 0, o.fuss, t, km, G);
+            // A187: deckt die Gelände-Form, ist ihr Fels ihr Stoff (Tephra, Lava; Albedo ≤ 0,11, Essack 2020), nie der Sandstein der Saat
+            formStoffMisch(L, P[3 * i], P[3 * i + 2], t);
             C[3 * i] += (t[0] - C[3 * i]) * w;
             C[3 * i + 1] += (t[1] - C[3 * i + 1]) * w;
             C[3 * i + 2] += (t[2] - C[3 * i + 2]) * w;
@@ -14060,7 +14062,12 @@
             aus.moos = wm > 0 && w > 0 ? (w < 1 ? moosTeppich(x, y, z, tmP, MOOS.lambda, D, sohleP * (1 - w)) : 0) : wm;
             aus.anschnitt = ea;
         }
-        if (!(w > 0)) return 0;
+        // A187: deckt die Gelände-Form, trägt der Punkt ihren Stoff (Tephra, Lava; Albedo ≤ 0,11, Essack 2020) über Moos, Fels,
+        // Anschnitt und Korn der Ferne — nah und fern EINE Quelle, nie der Sandstein der Saat (ohne Form deckt sie 0: byte-gleich)
+        if (!(w > 0)) {
+            formStoffMisch(L, x, z, C);
+            return 0;
+        }
         const t = felsFarbe(B, x, y, z, 0, ny, nz < 0 ? nz : 0, 0, 1, fe, o.fuss, _felsPunkt, km, felsGeologie(L));
         C[0] += (t[0] - C[0]) * w;
         C[1] += (t[1] - C[1]) * w;
@@ -14078,6 +14085,7 @@
             C[1] *= k;
             C[2] *= k;
         }
+        formStoffMisch(L, x, z, C);
         return w;
     }
 
