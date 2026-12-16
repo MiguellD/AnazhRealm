@@ -1553,6 +1553,11 @@ class AnazhRealm_wasser_zellen {
             felsImVertex: true, // die Vertex-Farbe IST der Fels-Stoff (`_felsStoff`), der Shader legt nur die feinen Bänke auf
         });
         mat.name = "boden"; // der Stoff trägt den Namen seiner Art (A143b): der Boden-Satz und jeder Chunk-Boden
+        // DER BODEN WEICHT DER LINIE (A157, 16.12.): wo das Werk der Linie steht (`_linieLoch`, das Band halbe Breite + 1 m um seine
+        // Bahn), verwirft der Boden sein Fragment und das Bett des Werks trägt den Grund — bis hier deckte das Netz (Masche 2 m) einen
+        // Bach von 1,08 m Breite mit Gras, sein Wasser lag darunter. Die Tiefe des Bodens erbt die Maske (bild-kosten `tiefe:`)
+        const weicht = this._linieLoch(THREE.TSL, THREE.TSL.positionWorld).not();
+        mat.maskNode = mat.maskNode ? mat.maskNode.and(weicht) : weicht;
         this.state.voxelChunkMaterial = mat;
         return mat;
     }

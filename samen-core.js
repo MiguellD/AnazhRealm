@@ -1134,7 +1134,8 @@
     // Der Querschnitt ist der der Hydrosphäre (gelaende-core `hydroBuildCarveIndex`: Bett = Spiegel − (1 − f)·D, Krone = Spiegel +
     // f·D; f = `spiegelFreibord`, D = `flussTiefe` aus hVoll der Tafel, Parker et al. 2007 Ĥ = 0,382·Q̂^0,4): die Krone ist die Sohle
     // des Netzes (stromab streng fallend), der Spiegel f·D darunter, das Bett D darunter. o = { x, z (Mitte, Welt), halb, m (Masche
-    // des Grunds), schritt (Bahn), hoehe(x, z) → der gezeichnete Boden oder null } → { lauf, bahn, grund } oder null ohne Lauf
+    // des gezeichneten Bodens), fein (Masche des Grunds, ≤ m; ohne = m), schritt (Bahn), hoehe(x, z) → der gezeichnete Boden
+    // oder null } → { lauf, bahn, grund } oder null ohne Lauf
     function entwurfLinieLage(GK, L, o) {
         const { x: cx, z: cz, halb, m: masche } = o;
         const H = L.hydroGesetz;
@@ -1179,13 +1180,52 @@
         const bahn = { n: Z.s.length };
         for (const k in Z) bahn[k] = Float64Array.from(Z[k]);
         const nx = Math.round((2 * halb) / masche) + 1;
-        const h = new Float32Array(nx * nx);
+        const g = new Float32Array(nx * nx);
         for (let j = 0; j < nx; j++)
             for (let i = 0; i < nx; i++) {
                 const y = o.hoehe(cx - halb + i * masche, cz - halb + j * masche);
-                h[i + j * nx] = y == null ? NaN : y;
+                g[i + j * nx] = y == null ? NaN : y;
             }
-        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, bahn, grund: { x0: -halb, z0: -halb, m: masche, nx, nz: nx, h } };
+        // DER GRUND TRÄGT DIE RINNE (A157, 16.12.): das Netz des gezeichneten Bodens (Masche ≈ 2 m) verliert ein Bett, das schmaler
+        // ist als zwei Maschen — der Schnitt quer zum Lauf fand den Bach an −904 −628 (b 1,08 m, D 0,17 m) in der ungünstigen Lage
+        // des Gitters 0,000 m tief, das Werk zeichnete Gras statt Wasser. Abtastung ≤ halbe Breite (Shannon 1949: 1,08 m → 0,5 m);
+        // je Knoten der feinen Masche gilt die tiefere von zwei Höhen: der Boden bilinear zwischen seinen Knoten und die Rinne der
+        // Hydrosphäre (gelaende-core `flussKanal` P, dieselbe Fräse, aus der der Boden schneidet). Wo das Werk steht, gilt sein Bett
+        const fein = o.fein > 0 && o.fein < masche ? o.fein : masche;
+        const t = Math.round(masche / fein);
+        const nf = (nx - 1) * t + 1;
+        const h = new Float32Array(nf * nf);
+        for (let j = 0; j < nf; j++)
+            for (let i = 0; i < nf; i++) {
+                const ic = Math.min(nx - 2, Math.floor(i / t));
+                const jc = Math.min(nx - 2, Math.floor(j / t));
+                const u = i / t - ic;
+                const v = j / t - jc;
+                const k = ic + jc * nx;
+                let y = (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + nx] * (1 - u) + g[k + nx + 1] * u) * v;
+                const R = y === y ? GK.flussKanal(L, cx - halb + i * fein, cz - halb + j * fein) : null;
+                if (R && R.P < y) y = R.P;
+                h[i + j * nf] = y;
+            }
+        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h } };
+    }
+    // (rein) DIE TIEFE AM LAUF: der kleinste Abstand Spiegel − Grund (bilinear) über die Zeilen der Bahn — > 0 heißt, das Werk
+    // zeichnet an jeder Zeile Wasser im Bett; NaN ohne Zeile
+    function entwurfLinieTiefe(lage) {
+        const { bahn: B, grund: G } = lage;
+        let t = NaN;
+        for (let k = 0; k < B.n; k++) {
+            const u = Math.min(G.nx - 1.000001, Math.max(0, (B.x[k] - G.x0) / G.m));
+            const v = Math.min(G.nz - 1.000001, Math.max(0, (B.z[k] - G.z0) / G.m));
+            const i = Math.floor(u);
+            const j = Math.floor(v);
+            const a = i + j * G.nx;
+            const [fu, fv] = [u - i, v - j];
+            const y = (G.h[a] * (1 - fu) + G.h[a + 1] * fu) * (1 - fv) + (G.h[a + G.nx] * (1 - fu) + G.h[a + G.nx + 1] * fu) * fv; // prettier-ignore
+            const d = B.spiegel[k] - y;
+            if (!(d >= t)) t = d;
+        }
+        return t;
     }
     // (rein) DIE NAHT DER FENSTER (die Lehre des Vertrags): zwei Lagen desselben Laufs → der größte Abstand (m) zweier Zeilen an
     // derselben s (Welt-Koordinaten), NaN ohne gemeinsame Zeile; dazu, ob der Spiegel überall zwischen Bett und Krone liegt und
@@ -1220,6 +1260,9 @@
         const N = entwurfLinieNaht(alt || neu, alt ? ox : px, alt ? oz : pz, neu, px, pz);
         if (N.spiegelBruch) return `${N.spiegelBruch} Zeilen mit dem Spiegel außerhalb Bett…Krone oder steigend stromab (Soll 0)`;
         if (N.zeilen && N.naht > 1e-3) return `Naht der Fenster ${(N.naht * 1000).toFixed(1)} mm über ${N.zeilen} Zeilen (Soll ≤ 1 mm)`; // prettier-ignore
+        // der Grund trägt am Lauf Wasser: Spiegel − Grund > 0 an jeder Zeile (A157 — sonst zeichnet das Werk dort Gras statt Wasser)
+        const t = neu.grund ? entwurfLinieTiefe(neu) : NaN;
+        if (t <= 0) return `der Grund trägt am Lauf kein Wasser: kleinste Tiefe ${t.toFixed(3)} m (Soll > 0)`;
         return null;
     }
     // Selbsttest (Laden, O(1)): ein Lauf aus zwei Gliedern längs einer Welle (Sohle 10 → 8 → 6, D = 2, f = 1/4), zwei Fenster mit
@@ -1240,6 +1283,7 @@
             flussLaeufe: () => [{ k: 1, ende: "meer", glieder: [glied(0, 100, 10, 8), glied(100, 200, 8, 6)] }],
             talWeg: (L, x) => ({ weg: 300 - x }),
             flussAm: (L, x) => ({ depth: 2, surfaceY: 10.05 - x * 0.02, hub: 0.05, breite: 10 }),
+            flussKanal: (L, x) => ({ P: 8.5 - x * 0.02, L: 11, k: 0.5 }),
         };
         const L = { hydroGesetz: { spiegelFreibord: 0.25, kanalTiefe: 3 } };
         const o = (x) => ({ x, z: 0, halb: 60, m: 4, schritt: 5, hoehe: (x, z) => x * 0.01 + z });
@@ -1256,6 +1300,15 @@
         if (entwurfLinieHaelt(a, 100, 0, b, 130, 0)) riss.push("der Nerv feuert ohne Bruch");
         const m = { bahn: Object.assign({}, b.bahn, { spiegel: b.bahn.krone.map((k) => k + 0.1) }) };
         if (!entwurfLinieHaelt(a, 100, 0, m, 130, 0)) riss.push("der Nerv schweigt beim Spiegel über der Krone");
+        // die Rinne: ein Boden über der Krone (das grobe Netz verlor das Bett) — mit der Fräse trägt der feine Grund (1 m) die
+        // Tiefe 1,5 m, der Nerv schweigt; Mutante „Boden ohne Rinne“ (die Fräse fehlt) → Tiefe < 0, er feuert
+        const hoch = Object.assign(o(100), { hoehe: () => 20, fein: 1 });
+        const r = entwurfLinieLage(GK, L, hoch);
+        const tr = entwurfLinieTiefe(r);
+        if (r.grund.m !== 1 || r.grund.nx !== 121 || !(Math.abs(tr - 1.5) < 1e-3)) riss.push(`Rinne: Grund ${r.grund.m} m × ${r.grund.nx}, Tiefe ${tr} (Soll 1 m × 121, 1,5)`); // prettier-ignore
+        if (entwurfLinieHaelt(r, 100, 0, r, 100, 0)) riss.push("der Nerv feuert über der Rinne");
+        const ohne = entwurfLinieLage(Object.assign({}, GK, { flussKanal: () => null }), L, hoch);
+        if (!entwurfLinieHaelt(ohne, 100, 0, ohne, 100, 0)) riss.push("der Nerv schweigt beim Boden ohne Rinne");
         if (riss.length) throw new Error("samen-core.js: Selbsttest der Lage einer Linie — " + riss.join(" · "));
     }
     // (rein) DER NERV DER FLÄCHE: die Dreiecke ALLER Flächen-Werke am Schirm (das Budget des Bilds) gegen ein Viertel des Profi-Bands —
@@ -1490,6 +1543,7 @@
         entwurfLinieLage: entwurfLinieLage,
         entwurfLinieNaht: entwurfLinieNaht,
         entwurfLinieHaelt: entwurfLinieHaelt,
+        entwurfLinieTiefe: entwurfLinieTiefe,
         ENTWURF_LAESST: ENTWURF_LAESST,
         entwurfFlaecheHaelt: entwurfFlaecheHaelt,
         entwurfUmweltHaelt: entwurfUmweltHaelt,

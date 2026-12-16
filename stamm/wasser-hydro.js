@@ -1394,13 +1394,24 @@ class AnazhRealm_wasser_hydro {
     // Wasser, ist die Spalte trocken ohne Scan; ist ein Gitterpunkt über ihr + Marge Fels (`_felsUeber`), liegt der Boden
     // darüber. Bis K4 las die Probe die Obergrenze selbst (`_wasserBildAt`, `_atlasWaterLevelAt`): ein See, den die
     // Wahrheit an 50 Zufalls-Punkten trug, blieb für Klang, Trink-Ziel, Natur-Wand und Land an 50 von 50 trocken (K12 M).
+    // Ein gezeichneter Boden fragt die RINNE (A157): Gras, Streu und Moos stehen nie im benetzten Bett, das die Linie zeichnet.
     _nassAt(x, z, marge = -0.05, boden) {
         if (boden === undefined) {
             const oben = this._koerperWasser(x, z, -Infinity);
             if (!(oben > -Infinity) || this._felsUeber(x, z, oben + marge)) return false;
             boden = this._voxelSurfaceY(x, z);
-        }
+        } else boden = this._rinneUnter(x, z, boden);
         return boden !== null && Number.isFinite(boden) && boden < this._koerperWasser(x, z, boden) + marge;
+    }
+
+    // DIE RINNE UNTER DEM GEZEICHNETEN BODEN (A157, 16.12.): das Netz des Bodens (Masche ≈ 2 m) verliert ein Bett schmaler als zwei
+    // Maschen — der Schnitt quer zum Bach an −904 −628 (b 1,08 m, D 0,17 m) fand ihn in der ungünstigen Lage 0,000 m tief. Wo die
+    // Hydrosphäre ein Bett fräst (gelaende-core `flussKanal` P, dieselbe Fräse wie der Boden), gilt die tiefere der beiden Höhen —
+    // für die Linie (`entwurfLinieLage`) und für jeden Leser von `_nassAt` mit gezeichnetem Boden; null bleibt null
+    _rinneUnter(x, z, boden) {
+        if (boden === null || boden === undefined) return boden;
+        const R = this._hydrosphereCarveAt(x, z);
+        return R && R.P < boden ? R.P : boden;
     }
 
     // DER ANLEGER (Karte 2 planet.kopplung.siedlungslage#1, fahrzeug-gattung): am Ufer eines Orts der Steg (fachwerk `stegfeld`,
@@ -1972,10 +1983,13 @@ class AnazhRealm_wasser_hydro {
             });
         // der Schlüssel ist der ORT, nicht nur die Welt: die Reise tauscht seit A162 den Ort in DERSELBEN worldId (`_ortTausch`) —
         // ohne ihn hielt die Tafel das Klima des alten Orts (platz4 A157); EIN Schlüssel mit Form und Lage (`_reiseOrtSchluessel`)
+        // und der RUFER selbst ist Eingabe des Gedächtnisses (Satz 8: nach dem Tausch steht die Welt wie kalt geladen): ein getauschtes
+        // Buch trägt einen neuen `_linieRufen` und fragt neu — bis 16.12. blieb der Ort daheim nach dem Tausch null, bis ein Hand-Stoß kam
         if (!wm || this._linieLauf) return;
         const ortK = this._reiseOrtSchluessel();
-        if (this._linieWelt === ortK) return;
+        if (this._linieWelt === ortK && this._linieVon === this._linieRufen) return;
         this._linieWelt = ortK;
+        this._linieVon = this._linieRufen;
         setTimeout(() => this._linieStart(), 0);
     }
     // DAS WERK LÄNGS DER BAHN (A157; Vertrag artifacts/meister-1512/ergaenzer.md „Was die Welt der Linie reicht“): je Seite der Art
@@ -2023,7 +2037,7 @@ class AnazhRealm_wasser_hydro {
             const jetzt = performance.now();
             if ((R.fenster !== fenster || R.ort !== ort || R.luecke) && !(R.luecke && jetzt - R.luecke < 1000)) {
                 // der Boden der Welt unter dem Fenster muss stehen: ein Loch im Grund ließe Steine schweben — dann je Sekunde neu
-                const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, schritt: 8, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
+                const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
                 R.fenster = fenster;
                 R.ort = ort;
                 R.luecke = lage && lage.grund.h.some(Number.isNaN) ? jetzt : 0;
@@ -2122,12 +2136,14 @@ class AnazhRealm_wasser_hydro {
         if (R.url) URL.revokeObjectURL(R.url);
         this._linieWerk.delete(R.g);
     }
-    // DAS LOCH IM WASSER DER HYDROSPHÄRE (EIN Baustein für den Wasser-Stoff, bild-sicht `alphaCulled`): 1, wo das Werk der Linie
-    // steht — das Band um seine Bahn (halbe Breite + 1,5 m Ufer) auf einem Gitter des Fensters (2 m), Rand 0, außen 0
+    // DAS LOCH DER LINIE (EIN Baustein: der Boden-Stoff wasser-zellen `_getVoxelChunkMaterial` verwirft dort, das Wasser der
+    // Hydrosphäre bild-sicht `alphaCulled`): 1, wo das Werk der Linie steht — das Band um seine Bahn (halbe Breite + 1 m Ufer) auf
+    // einem Gitter des Fensters (1 m: die Kante wandert linear gefiltert ≤ ½ Texel, das Loch bleibt in halbe Breite + 0,5…1,5 m,
+    // innerhalb des Betts der Seite, halbe Breite + 2 m), Rand 0, außen 0
     _linieLochU() {
         const st = this.state;
         if (st.linieLochU) return st.linieLochU;
-        const N = 65;
+        const N = 129;
         const tex = new THREE.DataTexture(new Uint8Array(N * N * 4), N, N, THREE.RGBAFormat);
         tex.magFilter = tex.minFilter = THREE.LinearFilter;
         tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -2166,7 +2182,7 @@ class AnazhRealm_wasser_hydro {
                     const dz = B.z[k] - az;
                     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
                     const e = Math.hypot(x - ax - t * dx, z - az - t * dz);
-                    if (e < best) ((best = e), (halb = B.breite[k] / 2 + 1.5));
+                    if (e < best) ((best = e), (halb = B.breite[k] / 2 + 1));
                 }
                 if (best <= halb) d[(j * N + i) * 4] = 255;
             }
