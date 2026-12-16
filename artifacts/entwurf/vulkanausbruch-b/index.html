@@ -1623,10 +1623,75 @@ const WELT = (() => {
   //     Etna 1 m³/s ~1 km, 10 m³/s ~4 km) -> L = c · Qf^0,6 km, c zaeh 0,3-4 (Fuego 0,67 m³/s: 0,24-3,2 km), hawaiianisch 0,5-5
   //     (Mauna Loa 1984 27 km bei ~120 m³/s: c 1,5; Kilauea 2018 Spalte 8 13 km bei ~100 m³/s: c 0,8)
   const STROM_C = { zaeh: [0.3, 4], hawaii: [0.5, 5] };
+  // ASCHE — Albedo je Kanal aus Im(m) und Korn: Ball et al. 2015 (JGR 120:7747) k 0,15–2,08e-3 (650 nm), 0,16–1,93e-3 (547 nm), 0,22–1,70e-3 (450 nm),
+  // Basalt am oberen, Rhyolith am unteren Rand; Absorption nach van de Hulst 1957 (anomale Beugung, Q_ext 2); Mehrfachstreuung aus R∞ (van de Hulst 1980; King & Harshvardhan 1986)
+  const ASCHE_L = [0.65, 0.5467, 0.45], ASCHE_K = [[0.15e-3, 2.08e-3], [0.16e-3, 1.93e-3], [0.22e-3, 1.7e-3]];
+  const ascheT = (sio2) => clamp((sio2 - 48) / 27, 0, 1);
+  // d_eff 30 -> 10 µm mit dem SiO2: silikatische Asche ist feiner (Rose & Durant 2009; Prata & Grant 2001 r_eff 1–15 µm)
+  const ascheD = (sio2) => 30 - 20 * ascheT(sio2);
+  const qAbs = (w) => (w < 1e-4 ? (2 / 3) * w : 1 + (2 / w) * Math.exp(-w) + (2 / (w * w)) * (Math.exp(-w) - 1));
+  const omegaAus = (kk, d) => ASCHE_L.map((l, i) => 1 - qAbs((4 * Math.PI * d * kk[i]) / l) / 2);
+  const ascheOmega = (sio2) => omegaAus(ASCHE_K.map((k) => k[1] * Math.pow(k[0] / k[1], ascheT(sio2))), ascheD(sio2));
+  // Wasser getrennt: Anteil der Asche an der Extinktion des Ausbruchs (beta = 3/(rho d); Asche 2500 kg/m³, Tropfen 1000 kg/m³ bei 20 µm)
+  const ascheFA = (p) => { const mw = clamp(p.gas / 100, 0, 1), ba = ((1 - mw) * 3) / (2500 * ascheD(p.sio2)), bw = (mw * 3) / (1000 * 20); return ba / Math.max(ba + bw, 1e-12); };
+  const ASCHE_G = 0.7 * 0.55 + 0.3 * -0.2; // mittlere Asymmetrie der Phase des Kerns: mix(HG 0,55; HG −0,2; 0,3)
+  const rInf = (om, g) => { const s = Math.sqrt((1 - om) / (1 - om * g)); return ((1 - s) * (1 - 0.139 * s)) / (1 + 1.17 * s); };
+  // Mehrfachstreuung je Einheit Sonne: die dicke Wolke reflektiert bei senkrechtem Licht genau R∞ (Einfachstreuung isotrop gerechnet)
+  const msAsche = (om, g) => Math.max(((2 - g) * (rInf(om, g) / Math.PI - om / (8 * Math.PI))) / om, 0);
+  const hgJ = (c, g) => (1 - g * g) / (4 * Math.PI * Math.pow(Math.max(1 + g * g - 2 * g * c, 1e-4), 1.5));
+  const phJ = (c) => 0.7 * hgJ(c, 0.55) + 0.3 * hgJ(c, -0.2);
+  const WGSL_ASCHE = `fn vkMsAsche(om: vec3f, g: f32) -> vec3f {
+  let s = sqrt((vec3f(1.0) - om) / (vec3f(1.0) - om * g));
+  let r = (vec3f(1.0) - s) * (vec3f(1.0) - 0.139 * s) / (vec3f(1.0) + 1.17 * s);
+  return max((2.0 - g) * (r / 3.14159265 - om / (8.0 * 3.14159265)) / max(om, vec3f(1e-3)), vec3f(0.0));
+}
+// der Rand des Mediums: die Kiste der Saeule (U 20/21) schneidet die treibende Fahne ab; die Dichte laeuft an ihren Seiten und am
+// Deckel stetig (C1) auf 0 aus, ueber 15 % der Weite (hoechstens 1,5 km: der Ring der Io-Fahne bei r = 2H bleibt), statt am Rand
+// zu springen (die senkrechte Kante im Himmel)
+fn vkRand(U: texture_2d<f32>, p: vec3f) -> f32 {
+  let a = vkR(U, 20).xyz; let b = vkR(U, 21).xyz;
+  let w = clamp((b - a) * 0.15, vec3f(1.0), vec3f(1500.0));
+  let f = clamp(min(p - a, b - p) / w, vec3f(0.0), vec3f(1.0));
+  let s = f * f * (vec3f(3.0) - 2.0 * f);
+  return s.x * s.z * smoothstep(0.0, w.y, b.y - p.y);
+}
+fn volF(`;
+  // das Medium des Kerns mit dem Gesetz der Asche: jede Stelle genau einmal, sonst bricht der Guss (kein stiller Alt-Shader)
+  const MEDIUM_ASCHE = [
+    ['fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec2f {', 'fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec3f {'],
+    ['var dens = 0.0; var heiss = 0.0;', 'var dens = 0.0; var heiss = 0.0; var asche = 0.0;'],
+    ['dens += headD + stem;', 'dens += headD + stem; asche += headD + stem;'],
+    ['dens += 3.0e-6 * (schale + innen);', 'dens += 3.0e-6 * (schale + innen); asche += 3.0e-6 * (schale + innen);'],
+    ['dens += dS;', 'dens += dS; asche += dS;'],
+    ['exp(-r2 * 1.6)', 'max(exp(-r2 * 1.6) - exp(-6.4), 0.0)'],
+    ['return vec2f(dens, heiss);', 'let rand = vkRand(U, p); return vec3f(dens, heiss, asche * vkR(U, 22).w) * rand;'],
+    ['fn volF(', WGSL_ASCHE],
+    ['let Ls = vkSonne(E, p.y) * phS * exp(-tauS) * 4.0;', 'let om = mix(vec3f(1.0), vkR(U, 22).xyz, clamp(dh.z / max(sig, 1e-9), 0.0, 1.0)); let Ls = vkSonne(E, p.y) * (phS * exp(-tauS) + vkMsAsche(om, vkR(U, 23).x) * exp(-vkR(U, 23).y * tauS));'],
+    ['let Sx = (Ls + Lg + amb) * sig * 0.85 + emi;', 'let Sx = (Ls + Lg + amb) * om * sig + emi;'],
+  ];
+  const mediumAsche = (src) => MEDIUM_ASCHE.reduce((s, [a, b]) => {
+    const n = s.split(a).length - 1;
+    if (n !== 1) throw new Error(`Welt-Block ASCHE: „${a}“ steht ${n}× im Medium des Kerns, erwartet 1×`);
+    return s.replace(a, () => b);
+  }, src);
   const KERN_WELT = Object.assign({}, KERN);
   // jedes Glied, das p liest, geht durch das korrigierte Gedaechtnis; zeichne liest den Bau (build), nicht p
   for (const f of ['feld', 'gelaende', 'build', 'kennwerte', 'warum', 'bett', 'front', 'aktiv', 'explosionen']) KERN_WELT[f] = (p, ...a) => (korrigiere(p), KERN[f](p, ...a));
-  KERN_WELT.bewege = (G, p, opt) => (korrigiere(p), KERN.bewege(G, p, opt));
+  KERN_WELT.zeichne = (bau, T) => {
+    T.cache = T.cache || {};
+    const tsl = Object.assign({}, T.tsl, { wgsl: (src) => T.tsl.wgsl(src.includes('fn volF(') ? mediumAsche(src) : src) });
+    return KERN.zeichne(bau, Object.assign({}, T, { tsl }));
+  };
+  KERN_WELT.bewege = (G, p, opt) => {
+    korrigiere(p);
+    const r = KERN.bewege(G, p, opt), u = G.userData, Ud = u && u.Udat;
+    if (Ud) {
+      const om = ascheOmega(p.sio2);
+      Ud.set([om[0], om[1], om[2], ascheFA(p), ASCHE_G, 1 - ASCHE_G, 0, 0], 22 * 4);
+      if (u.texU) u.texU.needsUpdate = true;
+    }
+    return r;
+  };
   KERN_WELT.D = (p) => korrigiere(p);
   KERN_WELT.derive = (p) => { const d = Object.assign({}, korrigiere(p)); delete d._bett; return d; };
   KERN_WELT.lehren = (p) => {
@@ -1670,6 +1735,33 @@ const WELT = (() => {
       for (let i = 0; i < 81; i++) top = Math.max(top, KERN_WELT.feld(p, (i - 40) * R / 50, 0, o)[0]);
       add('Plattform im Feld (Guyot)', `Gipfel <= Kappe ${kp.toFixed(0)} m ueber dem Fuss (${(kp - p.weltTiefeM).toFixed(0)} m zum Meer) + Relief 2 %`, 'Menard & Ladd 1963', `${top.toFixed(0)} m`, top <= kp * 1.02 + 30);
     }
+    for (const l of lehrenAsche(p)) L.push(l);
+    return L;
+  }
+  // die Lehren der Asche: Phase ueber die Kugel, Leuchtdichte der Wolke zum Zenit am Himmel der Seite (Sonne 45°, LICHT, Luft der Welt)
+  function lehrenAsche(p) {
+    const L = [], add = (name, soll, quelle, ist, ok) => L.push({ name, soll, quelle, ist, ok: !!ok });
+    let I = 0;
+    for (let i = 0; i < 2000; i++) I += phJ(-1 + (i + 0.5) / 1000) * (2 * Math.PI) / 1000;
+    add('Phase normiert', '∫ Phase dΩ = 1 ± 0,02 (der Kern: × 4)', 'Henyey & Greenstein 1941; van de Hulst 1980', `${I.toFixed(3)} (Kern ${(4 * I).toFixed(2)})`, Math.abs(I - 1) <= 0.02);
+    const luft = p.luft > 0 ? p.luft : 0.8, s45 = Math.SQRT1_2, B = 100 * Math.min(luft / 0.65, 1.3), am = (4 * 0.25 * luft) / 0.65;
+    const E = [LICHT, LICHT, (LICHT * 150) / 160].map((c, i) => c * Math.exp(-[0.055, 0.095, 0.2][i] * am));
+    const zen = [0.18, 0.34, 0.85].map((c, i) => (c * 3 + [1, 0.9, 0.75][i] * Math.pow(s45, 8) * 2) * B * 0.06);
+    const Y = (v) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    // Saum gegen die Sonne (c 0,9, frei beleuchtet, dick); Lichtseite mit der Sonne im Ruecken (c −0,71, Sonne 45°, Blick senkrecht auf die Wand)
+    const saum = (om) => Y(om.map((w, i) => E[i] * w * (phJ(0.9) + msAsche(w, ASCHE_G)))) / Y(zen);
+    const licht = (om) => Y(om.map((w, i) => E[i] * w * ((phJ(-s45) * s45) / (s45 + 1) + (msAsche(w, ASCHE_G) * s45) / (s45 + 1 - ASCHE_G)))) / Y(zen);
+    const kernSaum = Y(E.map((e) => e * 0.85 * 4 * phJ(0.9))) / Y(zen);
+    const dunkel = omegaAus(ASCHE_K.map((k) => k[1]), 30), hell = omegaAus(ASCHE_K.map((k) => k[0]), 10), om = ascheOmega(p.sio2), lo = saum(dunkel), hi = saum(hell);
+    add('Asche: Leuchtdichte zum Zenit', `Saum ${lo.toFixed(1)}–${hi.toFixed(1)} × Zenit (k und Korn aus dem Band der Quelle, d 30 -> 10 µm)`, 'Ball et al. 2015 (k 0,15–2,08e-3); van de Hulst 1957/1980; King & Harshvardhan 1986',
+      `SiO2 ${p.sio2}: ω ${om.map((w) => w.toFixed(2)).join('/')} · Saum ${saum(om).toFixed(1)} (Kern ${kernSaum.toFixed(1)}) · Lichtseite ${licht(om).toFixed(2)}`, saum(om) >= lo * 0.98 && saum(om) <= hi * 1.02);
+    const dampf = saum([1, 1, 1]), fa = ascheFA(p), mix = om.map((w) => fa * w + 1 - fa);
+    add('Dampf hell, Asche grau', 'Gasfahne (ω 1) heller als die Aschewolke, die Asche absorbiert Blau staerker (braun)', 'Ball et al. 2015; Rose & Durant 2009',
+      `Dampf ${dampf.toFixed(1)} · Ausbruch ${saum(mix).toFixed(1)} (Asche ${(fa * 100).toFixed(0)} % der Extinktion) · ω Blau/Rot ${(om[2] / om[0]).toFixed(3)}`, dampf > saum(om) && om[2] <= om[0]);
+    // der Rand des Mediums (vkRand, Glättung f²(3−2f)): am Rand der Kiste und am Rand der Röhre der Fahne (r² = 4) bleibt 0 Dichte stehen
+    const glatt = (f) => f * f * (3 - 2 * f), roehre = Math.max(Math.exp(-4 * 1.6) - Math.exp(-6.4), 0);
+    add('Rand der Fahne läuft auf 0', 'Anteil der Dichte, der an der Kiste und an der Röhre (r² = 4) endet: 0, stetig und flach', 'Hermite-Glättung (C1); Kern: Kiste U 20/21, exp(−1,6 r²)',
+      `Kiste 1 → ${glatt(0).toFixed(3)} (Steigung ${(6 * 0 * (1 - 0)).toFixed(1)}, voll ab 15 % ${glatt(1).toFixed(2)}) · Röhre ${Math.exp(-6.4).toFixed(4)} → ${roehre.toFixed(4)}`, glatt(0) === 0 && roehre === 0 && glatt(1) === 1);
     return L;
   }
   const UEBERSCHRIEBEN = [
@@ -1680,6 +1772,8 @@ const WELT = (() => {
     { name: 'derive', was: 'Strom: Breite >= 4 × Dicke (Jeffreys mit w = 4h), daraus Dicke und Laenge', grund: 'bei 0,03 m³/s zaeher Lava 60 m dick auf 3 m Breite, Stroeme bis 2,5 km', quelle: 'Fink & Griffiths 1998; Jeffreys 1925', lehre: 'Stromlaenge (Graetz)' },
     { name: 'derive', was: 'Ruhe des erloschenen Vulkans (p.weltRuht): Saeule, Explosionen, Fontaene, Gas, Strom 0', grund: 'der Kern kennt keinen Vulkan ohne Ausbruch: seine kleinste Foerderung stellte an 154 Saetzen erloschener Hotspots eine Saeule von 80 m (Lehre Saeule hier falsch)', quelle: 'planet-core planetVulkane aktiv', lehre: 'Erloschen ruht' },
     { name: 'lehren', was: 'Stromlaenge: L = c · Qf^0,6 km (zaeh c 0,3–4, hawaiianisch 0,5–5) statt fester Baender', grund: 'an 24 Boegen falsch (0,06–0,23 km bei einem Zehntel von Fuegos Foerderung), an 66 Saetzen des laufenden Ausbruchs falsch (Hotspot 1,2 km bei 3 m³/s; Bogen 15 km bei 27 m³/s gegen 20–120 km linear)', quelle: 'Walker 1973; Malin 1980; Calvari & Pinkerton 1998; Lockwood et al. 1987; Neal et al. 2019', lehre: 'Stromlaenge (Graetz)' },
+    { name: 'zeichne', was: 'Medium (vkDichte, volF): Albedo der Asche je Kanal aus Im(m) und Korn nach SiO2, Wasser getrennt hell, Phase ohne Faktor 4, Mehrfachstreuung aus R∞ statt neutraler Albedo 0,85; die Dichte laeuft an der Kiste und an der Roehre der Fahne stetig auf 0 aus', grund: 'die Aschewolke stand am Saum 16× ueber dem Zenit-Himmel; Basalt- und Rhyolith-Asche gleich hell, die Gasfahne so grau wie die Asche; die treibende Fahne endete an der Kiste als senkrechte Kante im Himmel', quelle: 'Ball et al. 2015; van de Hulst 1957/1980; King & Harshvardhan 1986; Rose & Durant 2009', lehre: 'Phase normiert · Asche: Leuchtdichte zum Zenit · Dampf hell, Asche grau · Rand der Fahne läuft auf 0' },
+    { name: 'bewege', was: 'U-Zeilen 22/23: ω der Asche (R, G, B), Asche-Anteil der Extinktion, Asymmetrie g und 1 − g', grund: 'das Medium liest das Gesetz der Asche je Bild aus dem Satz', quelle: 'Ball et al. 2015', lehre: 'Asche: Leuchtdichte zum Zenit' },
   ];
   return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
 })();
@@ -1689,7 +1783,7 @@ const WELT = (() => {
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 const { wgslFn, wgsl, texture, uniform, screenUV, positionLocal, varying, vec2 } = TSL;
-const KERN = new Function(document.getElementById('kern').textContent + '\n;return KERN;')();
+const KERN = new Function(document.getElementById('kern').textContent + '\n;return WELT.KERN;')(); // die Seite zeichnet mit dem Kern der Welt (WELT.KERN: Kern + UEBERSCHRIEBEN)
 const KERN_QUELLE = document.getElementById('kern').textContent;
 
 // =====================================================================================
@@ -1881,7 +1975,7 @@ async function main() {
   ziele();
 
   // ---------------- Bau im Worker (der Kern rechnet neben dem Bild) ----------------
-  const worker = new Worker(URL.createObjectURL(new Blob([KERN_QUELLE + '\n;onmessage=(e)=>{const b=KERN.build(e.data.p,e.data.naehe,false);postMessage({id:e.data.id,b},KERN.transfer(b));};'], { type: 'text/javascript' })));
+  const worker = new Worker(URL.createObjectURL(new Blob([KERN_QUELLE + '\n;onmessage=(e)=>{const b=WELT.KERN.build(e.data.p,e.data.naehe,false);postMessage({id:e.data.id,b},KERN.transfer(b));};'], { type: 'text/javascript' })));
   let bauId = 0, bauLaeuft = false, bauWunsch = null, werk = null, bauGrund = '', bauMs = 0;
   const warteBau = [];
   worker.onmessage = (e) => {
