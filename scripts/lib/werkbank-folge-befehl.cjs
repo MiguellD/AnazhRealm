@@ -148,6 +148,17 @@ async function folgeBefehl() {
                 const taeter = N.karteTaeter(buch, T(32, 2)), keiner = N.karteTaeter(buch.slice(1, 3), T(32, 2)); // prettier-ignore
                 if (!taeter || taeter.autor !== "platz5" || keiner) f.push(`karteTaeter (offenes Fenster zur Zeit des Verlusts, nie eines, das 7 min zu war): ${JSON.stringify([taeter, keiner])}`); // prettier-ignore
                 if (!(N.KARTE_FRIST_MS > 33 && N.KARTE_FRIST_MS < 2000)) f.push(`KARTE_FRIST_MS ${N.KARTE_FRIST_MS} liegt nicht zwischen einem Bild (33 ms) und TdrDelay (2 s)`); // prettier-ignore
+                // das Gitter der Kacheln: die Seite, die die Karte 1817 ms in einem Bild hielt, zeichnet in Kacheln, deren jede unter der halben
+                // Frist bleibt; ein leichtes Bild bleibt ganz; die Grenze 8 hält ein Foto unter 64 Bildern
+                const gitterBricht = (G) => {
+                    const kg = [G(1817, 1, N.KARTE_FRIST_MS), G(130, 4, N.KARTE_FRIST_MS), G(16, 4, N.KARTE_FRIST_MS), G(60000, 1, N.KARTE_FRIST_MS)]; // prettier-ignore
+                    const kachelMs = (1817 - 16.7) / (kg[0] * kg[0]) + 16.7;
+                    return kachelMs > N.KARTE_FRIST_MS / 2 || kg[1] !== 4 || kg[2] !== 1 || kg[3] !== 8 ? JSON.stringify([kg, Math.round(kachelMs)]) : ""; // prettier-ignore
+                };
+                const gb = gitterBricht(N.kachelGitter);
+                if (gb) f.push(`kachelGitter (1817 ms ganz → jede Kachel ≤ halbe Frist, im Gitter 4 gemessen bleibt 4, leicht → 1, Decke 8): ${gb}`); // prettier-ignore
+                // Mutante „Kachel misst das ganze Bild“: wer die Zeit einer Kachel für das ganze Bild nimmt, fällt beim zweiten Messen auf 1 zurück
+                if (!gitterBricht((ms, g, frist) => Math.min(8, Math.max(1, Math.ceil(Math.sqrt(ms / (frist / 2))))))) f.push("kachelGitter: die Mutante „Kachel misst das ganze Bild“ bleibt still"); // prettier-ignore
             }
             const ohneMotor = lauf([[0, { herkunft: 2, ohneThree: true, dcl: true }]]);
             if (!ohneMotor || ohneMotor[0] !== 0 || !/THREE fehlt/.test(ohneMotor[1])) f.push(`bildUrteil Seite ohne THREE ist tot beim ersten Schlag: ${JSON.stringify(ohneMotor)}`); // prettier-ignore
