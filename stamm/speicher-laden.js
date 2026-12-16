@@ -26,7 +26,10 @@ class AnazhRealm_speicher_laden {
             // läuft spawnArchitecture in einen unbekannten Type-Builder (jeder grown_*-Baum wäre verloren).
             this._loadStateRestoreGrownBlueprints(state);
             // nach der Welt (Saat, Erbgut, Gesetz) und vor den Bauten: ein Save eines alten Bodens zieht um
-            this._loadStateRestoreArchitectures(state, this._bodenUmzug(state));
+            const umzug = this._bodenUmzug(state);
+            // DIE LAGE DES SPIELERS (A162): y = Gesetz(x, z) + seine Höhe über dem Boden — derselbe Griff für Laden, Reise, Heimkehr
+            if (state.playerPosition) this._spielerAufGrund(state.spielerUeberGrund);
+            this._loadStateRestoreArchitectures(state, umzug);
             this._loadStateRestoreHotbarAndInventory(state);
             this._loadStateRestoreEmotionsAndDsl(state);
             this._loadStateRestoreWorldRules(state);

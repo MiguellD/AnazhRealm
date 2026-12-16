@@ -806,6 +806,7 @@ class AnazhRealm_netz_portal {
             "creatures",
             "creatureEmotions",
             "playerPosition",
+            "spielerUeberGrund",
             "playerPathBuckets",
             "tode",
         ]),
@@ -837,6 +838,7 @@ class AnazhRealm_netz_portal {
             creatures: [],
             creatureEmotions: [],
             playerPosition: null,
+            spielerUeberGrund: null,
             playerPathBuckets: null,
             tode: [],
         };
@@ -976,6 +978,9 @@ class AnazhRealm_netz_portal {
             .then(glied("Boden", () => this._bodenNeu("reise", null)))
             .then(() => {
                 this._gelaendeFormHaelt();
+                // DER SPIELER AUF DEM GESETZ DES ZIELS (A162): Form und Boden stehen, sein y ist Gesetz(x, z) + seine Höhe über dem
+                // Boden (`_spielerAufGrund`, derselbe Griff wie das Laden) — nie das y, mit dem er den Ort einst verließ
+                if (!ankunft) this._spielerAufGrund(teil.spielerUeberGrund);
                 // der Nerv der Orts-Gedächtnisse: jeder Rufer, der vom Ort hält, lief an DIESER Adresse
                 const ort = AnazhRealm.reiseOrtGedaechtnisBruch(ortK, { form: this._gelaendeFormOrt, querschnitt: this._linieOrt }); // prettier-ignore
                 if (ort) this._bruchMelden(`REISE: ${ort} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
@@ -990,7 +995,18 @@ class AnazhRealm_netz_portal {
             .finally(() => {
                 if (this._reiseLauf === G) this._reiseLauf = null;
                 G.ms = Math.round(performance.now() - G.t0);
-                this.log(`REISE-GLIEDER ${adresse}: ${G.ms} ms — ${G.glieder.map(([n, m, x]) => `${n} ${m}${x ? ` (${x})` : ""}`).join(" · ")}`, "INFO"); // prettier-ignore
+                // DER NERV DER FÜSSE (A162): steht der Spieler, ist er in seiner Höhe über dem Gesetz des Ziels (≤ 1 m)
+                if (!AnazhRealm._spielerGrundGeprueft) {
+                    AnazhRealm._spielerGrundGeprueft = true;
+                    const f = AnazhRealm._spielerGrundSelbsttest();
+                    if (f.length) this._bruchMelden(`REISE: der Nerv spielerFussBruch trägt nicht — ${f.join(" · ")}`);
+                }
+                const pm = this.state.playerMesh;
+                const gF = pm ? this._voxelSurfaceY(pm.position.x, pm.position.z) : NaN;
+                const fussRiss = pm && AnazhRealm.spielerFussBruch(pm.position.y, gF, ankunft ? 1.2 : this._spielerUeberSoll); // prettier-ignore
+                if (fussRiss) this._bruchMelden(`REISE: ${fussRiss} (${von} → ${adresse}; Täter netz-portal.js _ortTausch / gelaende-boden.js _spielerAufGrund)`); // prettier-ignore
+                G.unterGrundM = pm && Number.isFinite(gF) ? Math.round(Math.max(0, gF - (pm.position.y - AnazhRealm.PLAYER_FOOT_OFFSET)) * 10) / 10 : null; // prettier-ignore
+                this.log(`REISE-GLIEDER ${adresse}: ${G.ms} ms — ${G.glieder.map(([n, m, x]) => `${n} ${m}${x ? ` (${x})` : ""}`).join(" · ")} · unter dem Boden ${G.unterGrundM} m`, "INFO"); // prettier-ignore
             });
         return { ok: true, adresse, ms };
     }

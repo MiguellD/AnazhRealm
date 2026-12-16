@@ -732,6 +732,59 @@ class AnazhRealm_gelaende_boden {
         return a;
     }
 
+    // DIE LAGE DES SPIELERS IST FUNKTION DES GRUNDS (A162, DENKWEISE Satz 8): der Stand trägt x, z und die Höhe über dem Boden
+    // (`spielerUeberGrund`: die Fuß-Höhe zu Fuß, mehr nur, wer fliegt oder auf einem Bau steht); y ist Gesetz(x, z) + sie — für
+    // Laden, Reise und Heimkehr derselbe Griff. Bis hier reiste das gespeicherte y samt jedem Boden, auf dem es stand: :4496
+    // 05:39 kam der Spieler nach der Reise bei 137,6 an, das Gesetz sagt dort 167,6 — 30 m im Berg. `ueber` die Höhe des Stands
+    // (fehlt sie, die Fuß-Höhe) → Δy in m | null (ohne Leib oder Grund)
+    _spielerAufGrund(ueber) {
+        const pm = this.state.playerMesh;
+        if (!pm) return null;
+        const p = pm.position;
+        const g = this._voxelSurfaceY(p.x, p.z);
+        if (!Number.isFinite(g)) return null;
+        const fuss = AnazhRealm.PLAYER_FOOT_OFFSET;
+        const u = Number.isFinite(ueber) ? ueber : fuss;
+        const fest = u < fuss - 0.05 && this._fieldSolid(p.x, g + u - fuss + 0.05, p.z);
+        const y = AnazhRealm.spielerLageY(g, ueber, fuss, fest);
+        const d = Math.round((y - p.y) * 100) / 100;
+        p.y = y;
+        this._spielerUeberSoll = y - g;
+        if (Math.abs(d) > 0.005) {
+            if (this.state.playerVel) this.state.playerVel.setValue(0, 0, 0);
+            this.state._fieldVy = 0;
+        }
+        return d;
+    }
+    // (rein) DIE HÖHE DES SPIELERS über dem Gesetz `g`: seine Höhe über dem Boden `ueber` (ohne sie die Fuß-Höhe `fuss`); liegt sie
+    // unter den Füßen und dort ist Fels (`fest`: ein Spieler, der sank, solange der Boden fehlte), steht er auf ihm — eine Höhle
+    // (Luft unter der Fläche) trägt ihn, wo er war. → y
+    static spielerLageY(g, ueber, fuss, fest) {
+        const u = Number.isFinite(ueber) ? ueber : fuss;
+        return u < fuss - 0.05 && fest ? g + fuss : g + u;
+    }
+    // (rein) DER NERV DER FÜSSE (A162, Ratsche): nach „steht“ ist der Spieler in seiner Höhe über dem Gesetz — |y − (g + u)| ≤ 1 m
+    // (Band: die Stufe des Leibs, `PLAYER_STEP_UP` ≈ 0,5 m, und der Rasterfehler der Fläche ±0,2 m, Lehre 22, mit Reserve); ein
+    // altes y aus dem Speicher ist die Mutante (30 m). → null | Satz
+    static spielerFussBruch(y, g, uSoll, tolM = 1) {
+        if (!Number.isFinite(y) || !Number.isFinite(g) || !Number.isFinite(uSoll)) return null;
+        const d = y - g - uSoll;
+        return Math.abs(d) <= tolM ? null : `der Spieler steht ${Math.abs(d).toFixed(1)} m ${d < 0 ? "unter" : "über"} seiner Lage über dem Gesetz (${(g + uSoll).toFixed(1)}, Band ${tolM} m)`; // prettier-ignore
+    }
+    // (rein) DER SELBSTTEST: das alte y (137,6 statt 167,6) feuert, der Griff schweigt, ohne Grund schweigt er; die Lage ohne Höhe
+    // ist die Fuß-Höhe, im Fels die Fuß-Höhe, in der Höhle die Höhe des Stands. → [] | Fehler
+    static _spielerGrundSelbsttest() {
+        const f = [];
+        if (!AnazhRealm.spielerFussBruch(137.6, 167.6, 0.9)) f.push("30 m im Berg feuert nicht");
+        if (AnazhRealm.spielerFussBruch(168.6, 167.6, 0.9)) f.push("der Griff feuert");
+        if (AnazhRealm.spielerFussBruch(137.6, NaN, 0.9)) f.push("ohne Grund feuert");
+        if (AnazhRealm.spielerLageY(100, undefined, 0.9, false) !== 100.9) f.push("ohne Höhe nicht die Fuß-Höhe");
+        if (AnazhRealm.spielerLageY(100, -30, 0.9, true) !== 100.9) f.push("im Fels nicht auf dem Grund");
+        if (AnazhRealm.spielerLageY(100, -8, 0.9, false) !== 92) f.push("die Höhle trägt nicht");
+        if (AnazhRealm.spielerLageY(100, 6, 0.9, false) !== 106) f.push("der Bau trägt nicht");
+        return f;
+    }
+
     // ### Terrain-Erweiterung ###
     // Höhen-Quelle ist `_voxelSurfaceY` (oberste Fest/Luft-Grenze im Dichte-Feld `_voxelDensityAt`);
     // `getTerrainHeightAt` + `findSurfaceAbove` routen darüber.
@@ -4704,16 +4757,7 @@ class AnazhRealm_gelaende_boden {
             hoehen.set(i, y);
             dh.push(Number.isFinite(p.y) ? Math.abs(y - p.y) : 0);
         }
-        let spieler = null;
-        const pm = this.state.playerMesh;
-        if (pm && state.playerPosition) {
-            const g = this._voxelSurfaceY(pm.position.x, pm.position.z);
-            if (Number.isFinite(g)) {
-                const y = g + (Number.isFinite(state.spielerUeberGrund) ? state.spielerUeberGrund : fuss);
-                spieler = Math.round((y - pm.position.y) * 100) / 100;
-                pm.position.y = y;
-            }
-        }
+        // der Spieler steht auf jedem Boden durch den EINEN Griff des Ladens (`_spielerAufGrund`), nie hier
         dh.sort((p, q) => p - q);
         const q = (f) =>
             dh.length ? Math.round(dh[Math.min(dh.length - 1, Math.floor(f * dh.length))] * 100) / 100 : 0;
@@ -4725,12 +4769,11 @@ class AnazhRealm_gelaende_boden {
             geerdet,
             dhP50: q(0.5),
             dhMax: q(1),
-            spieler,
         };
         this.state.bodenUmzug = bericht;
         this.log(
             `BODEN-UMZUG: ${bericht.bewegt} von ${bericht.bauten} Bauten stehen auf dem Boden der Generation ${gen} ` +
-                `(|Δh| p50 ${bericht.dhP50} m, max ${bericht.dhMax} m), der Spieler ${spieler} m`,
+                `(|Δh| p50 ${bericht.dhP50} m, max ${bericht.dhMax} m)`,
             "INFO"
         );
         return hoehen;
