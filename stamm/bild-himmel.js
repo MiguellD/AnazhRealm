@@ -5880,8 +5880,12 @@ class AnazhRealm_bild_himmel {
         // schrieb ein Gesetz ohne stehendes Wort `state.weather` neben dem Zug — zog eine Seite den Zug für einen späten Wunsch neu
         // (`_wunschNimm`, nach einem Reload `_akteNachholen`), überschrieb er das Gesetz nur dort (CI 140255711447, gate:mp-sync (f)
         // „A sunny von rule:human · B rainy von rule:emotion:sorrow“; die Linse gate:wetter-wache (GZ)).
+        // DAS WORT IST GESCHICHTE (A160, Satz 8): es steht ab der Tat-Uhr `akt.w` (sonst jetzt) für die Dauer einer Front am Ort
+        // (`wortDauer`, die gedeckte Spanne der Lage = 1 440 s), dann läuft es in die Funktion aus (`_wetterWortLaeuft`, der Takt).
         if (wer === "spieler" || wer === "gesetz") {
+            const ab = akt && Number.isFinite(akt.w) ? akt.w : this.state.spielZeit;
             this.state.wetterWort = name;
+            this.state.wetterBis = ab + globalThis.__phytoCore.wortDauer();
             this.state.wetterWuensche = [];
         }
         const oldWeather = this.state.weather;
@@ -5908,8 +5912,24 @@ class AnazhRealm_bild_himmel {
         const wer = this._himmelSchreiber(quelle, "wetter");
         if (wer !== "spieler" && wer !== "gesetz") return false;
         this.state.wetterWort = null;
+        this.state.wetterBis = null;
         this.state.wetterWuensche = [];
         this._wetterZug = Math.floor(this.state.spielZeit / AnazhRealm.WETTER_ZUG_SEK);
+        return true;
+    }
+
+    // DAS WORT LÄUFT AUS (A160, Satz 8): ein Wort ohne Ende gibt es nicht — fehlt `wetterBis` (ein alter Stand ohne Zeit) oder ist
+    // die Uhr darüber, fällt es, und der Takt zieht die Front am Ort mit dem Übergang AUS dem Wort. Rückgabe: das Wort lief aus.
+    _wetterWortLaeuft() {
+        const st = this.state;
+        if (!st.wetterWort || st.spielZeit < st.wetterBis) return false;
+        this.log(
+            `Wetter-Wort ${st.wetterWort} lief aus (bis ${st.wetterBis}, Uhr ${Math.round(st.spielZeit)})`,
+            "DEBUG"
+        );
+        st.wetterWort = null;
+        st.wetterBis = null;
+        st.wetterWuensche = [];
         return true;
     }
 

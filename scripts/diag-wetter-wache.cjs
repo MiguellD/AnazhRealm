@@ -267,15 +267,15 @@ const SCHREIBER_TAETER = {
     gesetz: [
         [
             "_setWeather",
-            '        if (wer === "spieler" || wer === "gesetz") {\n            this.state.wetterWort = name;\n            this.state.wetterWuensche = [];\n        }\n',
-            '        if (wer === "spieler") {\n            this.state.wetterWort = name;\n            this.state.wetterWuensche = [];\n        } else if (wer === "gesetz" && this.state.wetterWort) this.state.wetterWort = name;\n',
+            '        if (wer === "spieler" || wer === "gesetz") {\n            const ab =',
+            '        if (wer === "spieler" || (wer === "gesetz" && this.state.wetterWort)) {\n            const ab =',
         ],
     ],
     zug: [
         [
             "_loopWeatherAndGrowth",
-            "if (zug === this._wetterZug || !this._buehneSteht()) return;\n        this._wetterZug = zug;\n        if (!st.wetterWort && !this._messHalt()) this._wetterZugZiehen(zug);",
-            "if (st.wetterWort || zug === this._wetterZug || !this._buehneSteht()) return;\n        this._wetterZug = zug;\n        if (!this._messHalt()) this._wetterZugZiehen(zug);",
+            "if (zug === this._wetterZug && !lief) return;\n        this._wetterZug = zug;\n        if (!st.wetterWort && !this._messHalt()) this._wetterZugZiehen(zug, lief ? wort : undefined);",
+            "if (st.wetterWort || (zug === this._wetterZug && !lief)) return;\n        this._wetterZug = zug;\n        if (!this._messHalt()) this._wetterZugZiehen(zug, lief ? wort : undefined);",
         ],
     ],
 };

@@ -852,6 +852,21 @@
         var w = windSaat(saat);
         return x * Math.cos(w.t0) - z * Math.sin(w.t0);
     }
+    // DIE DAUER EINES WORTS (A160, Satz 8: ein Wetter-Wort ist GESCHICHTE — Zeit, Ort, Dauer —, danach gilt wieder die Funktion):
+    // die gedeckte Spanne der Lage am Ort, vom ersten Abschnitt mit Decke ≥ 0,7 (Nimbostratus) bis zum Aufklaren nach dem letzten
+    // (Rückseite) = 0,30 · zyklusS = 1 440 s; eine Front liegt „mehrere Stunden bis wenige Tage“ über einem Ort (NAV CANADA, Warm Front).
+    function wortDauer() {
+        var F = WETTER_LAGE.folge,
+            a = -1,
+            e = -1;
+        for (var i = 0; i < F.length; i++) {
+            if (F[i][1] < 0.7) continue;
+            if (a < 0) a = i;
+            e = i;
+        }
+        return a < 0 ? 0 : ((e + 1 < F.length ? F[e + 1][0] : 1) - F[a][0]) * WETTER_LAGE.zyklusS;
+    }
+
     // DIE TAFEL DER FRONT FÜR DIE KARTE (die Kuppel der Welt, welt-licht `frontRechnung`): am Ort (x, z) zur Uhr t, was die Form
     // auf der Karte liest — die Zahlen der Saat, die Basis am Ort, das Fenster der Lagen um ihn (`LAGE_FENSTER` davor,
     // 2·`LAGE_FENSTER` Plätze: Stau-Takte und Block je Lage n0 − F … n0 + F − 1) und die Stufen des Orts (`wetterStufen` — das Meer
@@ -1164,6 +1179,7 @@
         stufenGewichte,
         naturMisch,
         frontTafel,
+        wortDauer,
         LAGE_FENSTER,
         WETTER_ORT,
         wetterFeldAm,
