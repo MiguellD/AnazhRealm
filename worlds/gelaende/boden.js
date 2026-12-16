@@ -958,11 +958,12 @@
             // DER BACH (werkzeug1 11.12., Schlange C76): Wasser mit Gefälle 0,3 % nach +x, −z — die Fläche fließt längs des Betts
             // (aFlow aus dem Gefälle, `_buehneWasser`), das Maß `@stroemung` liest den optischen Fluss zweier Bilder 0,5 s auseinander
             // DAS BETT (platz5 14.12.): ein Gerinne von 60 m Lauf, die Breite aus dem EINEN Gesetz der Breite (gelaende-core
-            // `flussBreite`, Dunne & Leopold 1978) für ein Einzugsgebiet von 4 km² — 9,85 m, die Bachklasse der Køge Å (10 m,
-            // referenz fluss-breite/001); bis hier ein Quadrat von 30 × 30 m
+            // `flussForm`, Parker et al. 2007, A183: aus dem bordvollen Abfluss eines Einzugsgebiets von 4 km² bei der Spende des
+            // Orts und dem Gefälle des Betts — 5,9 m); bis hier ein Quadrat von 30 × 30 m
             const G = globalThis.__gelaendeCore;
-            if (!G || typeof G.flussBreite !== "function") throw new Error("DER BACH DER BÜHNE: ohne gelaende-core `flussBreite` keine Breite des Betts");
-            stand.bachBreite = +G.flussBreite(BACH.einzugKm2 * 1e6).toFixed(2);
+            if (!G || typeof G.flussForm !== "function") throw new Error("DER BACH DER BÜHNE: ohne gelaende-core `flussForm` keine Breite des Betts");
+            const qBach = G.flussAbflussVoll(G.ortGesetz(null).klimaHeute.spendeMm, BACH.einzugKm2 * 1e6);
+            stand.bachBreite = +G.flussForm(qBach, Math.hypot(BACH.gefaelle[0], BACH.gefaelle[1])).w.toFixed(2);
             const bach = wirt._buehneWasser(BACH.halbLaengs, -45, 60, 0.1, 1.5, 64, S.buehne.grund && S.buehne.grund(), BACH.gefaelle, stand.bachBreite, BACH.schnelle); // prettier-ignore
             bach.name = "boden-bach";
             bach.userData.werk = { kind: "wasser", preset: "bach", seed: 1 }; // das Werk der Reihe C76 (`--nach 'return window.__boden.see(''boden-bach'')'`)

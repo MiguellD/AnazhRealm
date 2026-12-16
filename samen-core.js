@@ -1270,7 +1270,7 @@
     // f·D; f = `spiegelFreibord`, D = `flussTiefe` aus hVoll der Tafel, Parker et al. 2007 Ĥ = 0,382·Q̂^0,4): die Krone ist die Sohle
     // des Netzes (stromab streng fallend), der Spiegel f·D darunter, das Bett D darunter. o = { x, z (Mitte, Welt), halb, m (Masche
     // des gezeichneten Bodens), fein (Masche des Grunds, ≤ m; ohne = m), schritt (Bahn), hoehe(x, z) → der gezeichnete Boden
-    // oder null } → { lauf, bahn, grund } oder null ohne Lauf
+    // oder null } → { lauf, mitte, bahn, grund } oder null ohne Lauf
     function entwurfLinieLage(GK, L, o) {
         const { x: cx, z: cz, halb, m: masche } = o;
         const H = L.hydroGesetz;
@@ -1367,7 +1367,8 @@
                 if (R && R.P < y) y = R.P;
                 h[i + j * nf] = y;
             }
-        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h } };
+        // `mitte` ist der Anker des Fensters in der Welt (A183): die Seite hängt die Muster ihrer Stoffe an den Ort, nie ans Fenster
+        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, mitte: [cx, cz], bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h } }; // prettier-ignore
         }
     }
     // (rein) DIE TIEFE AM LAUF: der kleinste Abstand Spiegel − Grund (bilinear) über die Zeilen der Bahn — > 0 heißt, das Werk

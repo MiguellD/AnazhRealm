@@ -649,6 +649,11 @@
         if (flussBreite(3e6, QQ) !== querWert(QQ, "w", 3e6)) v.push("die Breite liest die Tafel nicht");
         if (flussQuer({ erbgut: { terme: [{ quer: QM }] } }) !== QQ) v.push("der Ort nennt seine Tafel nicht");
         if (linieQuerHaelt(QQ)) v.push("der wachsende Fluss feuert");
+        // A183 ohne Entwurf: die Tafel der Welt trägt Parker 2007 aus dem Abfluss — nass tiefer als trocken bei gleicher Fläche
+        const LW = (mm) => ({ ort: { klimaHeute: { spendeMm: mm } }, erbgut: { terme: [{}] } });
+        const qN = flussAbflussVoll(600, 1e6), hN = (0.382 * Math.pow(qN, 0.4)) / Math.pow(9.81, 0.2);
+        if (Math.abs(querWert(flussQuer(LW(600)), "h", 1e6) / hN - 1) > 0.01) v.push(`die Tafel der Welt trägt bei 1 km² nicht Parkers Tiefe ${hN} m`); // prettier-ignore
+        if (!(querWert(flussQuer(LW(600)), "h", 1e6) > querWert(flussQuer(LW(150)), "h", 1e6))) v.push("ein nasses Gebiet trägt keinen tieferen Fluss als ein trockenes"); // prettier-ignore
         let fremd = 0;
         linieNormal({ seeUfer: QQ }, () => fremd++);
         if (!fremd) v.push("ein Buch ohne Lauf der Art linie trägt eine Tafel");
@@ -1192,14 +1197,53 @@
         return kn.bed;
     }
 
-    // DIE BREITE eines Flusses aus seinem Einzugsgebiet A (m²): die Bankvoll-Breite der hydraulischen Geometrie (Dunne &
-    // Leopold 1978, W ∝ A^0,37: 0,16 km² ≈ 4,4 m, 25 km² ≈ 17 m). Leser: der Mäander (Wellenlänge und Raum in der Aue) und die
-    // Hydrosphäre des Wirts (`_hydroNetzFluesse`) — EIN Gesetz der Breite.
-    const FLUSS_BREITE = Object.freeze({ min: 2, k: 4.7, exp: 0.37 });
-    // Q (`flussQuer`): liegt die Form quer zum Lauf aus dem Entwurf, ist SIE der eine Rechner der Breite — sonst Dunne & Leopold
+    // DIE BREITE eines Flusses mit dem Einzugsgebiet A (m²) am Ort der Tafel Q (`flussQuer`, die Form quer zum Lauf): EIN Rechner,
+    // der Abfluss und Gefälle des Orts trägt (`flussForm`) — die Breite aus der Fläche allein (Dunne & Leopold 1978) ist gefallen
+    // (A183): ein trockenes und ein nasses Gebiet gleicher Größe trugen denselben Fluss. Leser: der Mäander (Wellenlänge und Raum in
+    // der Aue), die Schwelle Bach/Fluss und die Hydrosphäre des Wirts (`_hydroNetzFluesse`).
     function flussBreite(A, Q) {
-        if (Q) return querWert(Q, "w", A);
-        return FLUSS_BREITE.min + FLUSS_BREITE.k * Math.pow(Math.max(0, A) / 1e6, FLUSS_BREITE.exp);
+        if (!Q || !Q.w) throw new Error("gelaende-core flussBreite: ohne die Tafel des Orts (`flussQuer(L)`) kein Fluss");
+        return querWert(Q, "w", A);
+    }
+    // DER EINE RECHNER DER FORM QUER (A183): der bordvolle Abfluss Q (m³/s) und das Gefälle S → Bankvoll-Breite w und -Tiefe h (m)
+    // nach Parker et al. 2007 (JGR 112 F04005, 72 einfädige Kiesbett-Flüsse GB · Alberta · Idaho): Q̂ aus der Gefälle-Beziehung
+    // S = 0,101·Q̂^−0,344, dann B = 4,63·Q̂^0,0667·Q^0,4/g^0,2, H = 0,382·Q̂^−0,0004·Q^0,4/g^0,2 — die Tiefe hängt fast nur an Q.
+    const PARKER = Object.freeze({ g: 9.81, aS: 0.101, bS: 0.344, aB: 4.63, bB: 0.0667, aH: 0.382, bH: -0.0004, sMin: 1e-5, sMax: 0.15 }); // prettier-ignore
+    function flussForm(Q, S) {
+        const P = PARKER;
+        const Qh = Math.pow(Math.min(P.sMax, Math.max(P.sMin, S)) / P.aS, -1 / P.bS);
+        const q = Math.pow(Q, 0.4) / Math.pow(P.g, 0.2);
+        return { w: P.aB * Math.pow(Qh, P.bB) * q, h: P.aH * Math.pow(Qh, P.bH) * q };
+    }
+    // DER BORDVOLLE ABFLUSS eines Laufs mit A (m²) im Klima des Orts: die Spende über A (das Mittel) mal Q_bf/Q_mittel, das mit
+    // der Fläche fällt (30·A_km²^−0,15 in 2 … 40: Dunne & Leopold 1978, Chaplin 2005 Pennsylvania ≈ 30 × an 1 km²) — dasselbe
+    // Gesetz, das der Entwurf `fluss` bindet; S nach Flint 1974 (ks·A^−θ, die Regler des Netzes).
+    const BORDVOLL = Object.freeze({ k: 30, exp: -0.15, min: 2, max: 40, qMin: 0.05, jahrS: 31557600 });
+    function flussAbflussVoll(spendeMm, A) {
+        const B = BORDVOLL, Akm2 = Math.max(1e-3, A / 1e6); // prettier-ignore
+        const f = Math.min(B.max, Math.max(B.min, B.k * Math.pow(Akm2, B.exp)));
+        return Math.max(B.qMin, (f * (Math.max(0, spendeMm) / 1000) * A) / B.jahrS);
+    }
+    // DIE TAFEL DER WELT am Ort L (ohne Entwurf): je Stütze über log10 A (die Stützen des Buchs `flussLaeufe`) w und h aus
+    // `flussForm` mit Q aus der Spende des Orts und S aus den Reglern — GEDÄCHTNIS je Lage (ihr Ort und ihre Regler sind fest)
+    const QUER_WELT = new WeakMap();
+    function flussQuerWelt(L) {
+        const da = QUER_WELT.get(L);
+        if (da) return da;
+        const spende = ortDer(L).klimaHeute.spendeMm;
+        const P = landformRegler(L), st = LINIE_BUECHER.flussLaeufe.stuetzen; // prettier-ignore
+        const w = new Float64Array(st.n), h = new Float64Array(st.n); // prettier-ignore
+        for (let i = 0; i < st.n; i++) {
+            const A = Math.pow(10, st.a0 + i * st.da);
+            const f = flussForm(flussAbflussVoll(spende, A), P.ks * Math.pow(A, -P.theta));
+            w[i] = f.w;
+            h[i] = f.h;
+        }
+        const Q = Object.freeze({ quelle: `welt|${spende}|${P.ks}|${P.theta}`, a0: st.a0, da: st.da, n: st.n, w, h });
+        const riss = linieQuerHaelt(Q);
+        if (riss) throw new Error(`gelaende-core flussQuerWelt: ${riss.was} ${riss.wert} (Band ${riss.schwelle}) · Täter flussForm`);
+        QUER_WELT.set(L, Q);
+        return Q;
     }
     // DIE FORM QUER ZUM LAUF (A157, die Art `linie` des Vorkommens): der Rufer `_linieRufen` (stamm/wasser-hydro.js) rechnet den
     // Entwurf `fluss` (Parker et al. 2007, Kiesbett-Flüsse: Ŵ = 4,63·Q̂^0,4, Ĥ = 0,382·Q̂^0,4) je Einzugsgebiet A und legt Bankvoll-
@@ -1273,10 +1317,10 @@
         const a = Q[k];
         return Math.exp(Math.log(a[i]) + (t - i) * (Math.log(a[i + 1]) - Math.log(a[i])));
     }
-    // die Tafel des Orts L (null ohne Entwurf)
+    // die Tafel des Orts L: die des Entwurfs `fluss`, sonst die der Welt (`flussQuerWelt`) — beide derselbe Rechner Parker 2007
     function flussQuer(L) {
         const t0 = L && L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
-        return (t0 && t0.quer && t0.quer.flussLaeufe) || null;
+        return (t0 && t0.quer && t0.quer.flussLaeufe) || flussQuerWelt(L);
     }
     // DIE RATSCHE DER FORM QUER: stromab wird ein Fluss nie schmaler — der Exponent b = dlnW/dlnA der Tafel liegt im Band der
     // hydraulischen Geometrie (Leopold & Maddock 1953, b ≈ 0,5 je Abfluss, mit Q ∝ A^0,7…1 also 0,1 … 0,7 je Fläche über die
@@ -14269,14 +14313,12 @@
         cell: 16, // Zell-Größe in m → dim = regionSize / cell = 128
         fillEpsilon: 0.01, // Priority-Flood-ε: definiertes Gefälle je Zelle
         minLakeCells: 6, // ein See ist ≥ 6 Zellen — kleinere Füll-Senken sind Mikro-Pits (Drainage gefüllt, kein gelisteter See)
-        // DIE BREITE (K16) ist das Gesetz des Kerns (`flussBreite`, `FLUSS_BREITE`). Gegen die ECHTE Voxel-Surface getunt (steilstes
+        // DIE BREITE (K16) ist das Gesetz des Kerns (`flussBreite` über `flussForm`). Gegen die ECHTE Voxel-Surface getunt (steilstes
         // Fluss-Segment ~0.5): Wasserfall = Lauf steiler als 0.4 UND in Summe ≥ 6 m Absturz (Kaskaden per run-merge verschmolzen).
         waterfallSlope: 0.4, // Δy/Δhoriz, ab dem ein Fluss-Segment steil zählt
         waterfallMinDrop: 6, // Mindest-Gesamtdrop in m für einen Wasserfall
         maxRiverPoints: 800, // Sicherheits-Cap je Fluss-Polylinie
-        // der Carve: die Dichte sinkt im Fluss-Kanal und in See-Senken, Bett-Tiefe ∝ Fluss-Breite
-        carveBedMin: 1.4, // m — Mindest-Tiefe eines Fluss-Betts
-        carveBedK: 0.16, // m je m Fluss-Breite — breitere Flüsse schneiden tiefer
+        // der Carve: die Dichte sinkt im Fluss-Kanal und in See-Senken, die Bett-Tiefe aus dem Abfluss (`flussTiefe`, A183)
         // DER KANAL IN DER AUE (K16): die Bett-Tiefe ist höchstens kanalTiefe — die Aue ist das Hochwasser-Bett, der Kanal liegt
         // in ihr, nie als Graben unter ihr (am 30-m-Raster: keine Senke > 1 m)
         kanalTiefe: 0.8,
@@ -14865,20 +14907,20 @@
         };
     }
 
-    // DIE BETT-TIEFE eines Fluss-Punkts (der EINE Leser): carveBedMin + carveBedK · volle Breite, an der Quelle mit ihrem
-    // Anteil (W-F5: eine Quelle ist ein Rinnsal, nie ein 1,4-m-Graben aus dem Nichts). Leser: `hydroRiverSpiegel`,
-    // `hydroBuildCarveIndex` (seg.dA/dB → der Kanal des Wirts) und der Stamm (`AnazhRealm._flussTiefe`).
-    // Trägt der Punkt die Bankvoll-Tiefe der Form quer zum Lauf (`hVoll`, A157), ist SIE der eine Rechner der Tiefe.
+    // DIE BETT-TIEFE eines Fluss-Punkts (der EINE Leser): die Bankvoll-Tiefe der Form quer zum Lauf (`hVoll` aus `flussQuer`,
+    // Parker et al. 2007 über den Abfluss, A183), an der Quelle mit ihrem Anteil (W-F5: eine Quelle ist ein Rinnsal), höchstens
+    // `kanalTiefe`. Leser: `hydroRiverSpiegel`, `hydroBuildCarveIndex` (seg.dA/dB → der Kanal des Wirts) und der Stamm
+    // (`AnazhRealm._flussTiefe`). Die Tiefe aus der Breite (1,4 m + 0,16 · Breite, ohne Quelle) ist gefallen.
     function flussTiefe(H, p) {
         const q = p.quelle;
         if (!(q > 0 && q <= 1)) throw new Error(`gelaende-core flussTiefe: Fluss-Punkt ohne Quell-Anteil (quelle = ${q})`);
-        if (p.hVoll > 0) return Math.min(H.kanalTiefe, p.hVoll * q);
-        return Math.min(H.kanalTiefe, (H.carveBedMin + (H.carveBedK * p.width) / q) * q);
+        if (!(p.hVoll > 0)) throw new Error(`gelaende-core flussTiefe: Fluss-Punkt ohne Bankvoll-Tiefe (hVoll = ${p.hVoll})`);
+        return Math.min(H.kanalTiefe, p.hVoll * q);
     }
     // der volle Punkt eines Laufs mit Einzugsgebiet A am Ort L (Mündung, `flussSenke`): Breite und Tiefe aus demselben Rechner
     function flussVoll(L, A) {
         const Q = flussQuer(L);
-        return { width: flussBreite(A, Q), quelle: 1, hVoll: Q ? querWert(Q, "h", A) : 0 };
+        return { width: flussBreite(A, Q), quelle: 1, hVoll: querWert(Q, "h", A) };
     }
 
     // DAS GLOBALE WASSER-Y-BAND über alle Regionen (Heimat und Kacheln): top = der höchste Spiegel JEDES Wasser-Körpers
@@ -15284,7 +15326,7 @@
                 const gl = lf.glieder[g];
                 const B = gl.bahn;
                 const voll = gl.breite;
-                const hVoll = Q ? querWert(Q, "h", gl.A) : 0;
+                const hVoll = querWert(Q, "h", gl.A);
                 const bis = g === lf.glieder.length - 1 ? B.length : B.length - 1;
                 for (let m = 0; m < bis; m++) {
                     const { t, x, z } = B[m];
@@ -20064,7 +20106,10 @@
         HANG_BAENDER: HANG_BAENDER,
         maeanderZahl: maeanderZahl,
         MAEANDER: MAEANDER,
-        FLUSS_BREITE: FLUSS_BREITE,
+        PARKER: PARKER,
+        BORDVOLL: BORDVOLL,
+        flussForm: flussForm,
+        flussAbflussVoll: flussAbflussVoll,
         flussBreite: flussBreite,
         flussQuer: flussQuer,
         querWert: querWert,

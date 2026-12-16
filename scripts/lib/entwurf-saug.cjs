@@ -4988,17 +4988,17 @@ function selbsttest() {
     const bahn = [[6, 0], [8, 30], [10, 50], [12, 60], [14, 50]];
     const stH = [integriereStunde({ sonne: { hoehe: 31 } }, bahn).h, integriereStunde({ sonne: null, licht: null }, bahn).h, integriereStunde({ licht: { el: 70 } }, bahn).h]; // prettier-ignore
     pruef("Stunde: die Stunde folgt der Sonne des Fotos, ohne Sonne der Mittag", stH.join() === "8,12,12", stH.join());
-    // A170 DER SPIEGEL an einem Probe-Block (keine Seite eines Entwurfs): drei Teile gegen gelaende-core.js flussBreite (Dunne &
-    // Leopold 1978, W = 2 + 4,7·(A/km²)^0,37) — eines gleich (×1), eines verschieden (×1,5), eines ohne Buch; ohne SPIEGEL 0 Teile
+    // A170 DER SPIEGEL an einem Probe-Block (keine Seite eines Entwurfs): drei Teile gegen gelaende-core.js hackLaenge (Hack 1957,
+    // L = 1,27 km·(A/km²)^0,6) — eines gleich (×1), eines verschieden (×1,5), eines ohne Buch; ohne SPIEGEL 0 Teile
     const spWelt = [
         "const KERN = { PARAMETER: [{ name: 'A', bereich: [1e5, 1e9], wert: 1e7 }], derive(p) { return { A: p.A }; } };",
         "// KERN-ENDE",
         "// WELT-ANFANG",
-        "const WELT = (() => { const dl = (A) => 2 + 4.7 * Math.pow(A / 1e6, 0.37);",
+        "const WELT = (() => { const dl = (A) => 1270 * Math.pow(A / 1e6, 0.6);",
         "  const GROESSEN = [{ name: 'A', achse: 'Größe', einheit: 'm²', min: 1e5, max: 1e9, log: true, wert: 1e7 }];",
         "  const SPIEGEL = [",
-        "    { gesetz: 'Breite gleich', einheit: 'm', entwurf: (p) => dl(p.A), buch: 'gelaende-core.js flussBreite', welt: (B, p) => B['gelaende-core.js'].flussBreite(p.A), urteil: 'lesen' },",
-        "    { gesetz: 'Breite verschieden', einheit: 'm', entwurf: (p) => 1.5 * dl(p.A), buch: 'gelaende-core.js flussBreite', welt: (B, p) => B['gelaende-core.js'].flussBreite(p.A), urteil: 'heben' },",
+        "    { gesetz: 'Laenge gleich', einheit: 'm', entwurf: (p) => dl(p.A), buch: 'gelaende-core.js hackLaenge', welt: (B, p) => B['gelaende-core.js'].hackLaenge(p.A), urteil: 'lesen' },",
+        "    { gesetz: 'Laenge verschieden', einheit: 'm', entwurf: (p) => 1.5 * dl(p.A), buch: 'gelaende-core.js hackLaenge', welt: (B, p) => B['gelaende-core.js'].hackLaenge(p.A), urteil: 'heben' },",
         "    { gesetz: 'ohne Buch', einheit: 'm', entwurf: (p) => dl(p.A), buch: 'gelaende-core.js gibtEsNicht', welt: (B, p) => B['gelaende-core.js'].gibtEsNicht(p.A), urteil: 'ergaenzen' },",
         "  ];",
         "  return { GROESSEN, bindung: (w) => ({ A: w.A }), SPIEGEL, UEBERSCHRIEBEN: [{ name: 'derive', was: 'Probe' }] }; })();",
@@ -5008,7 +5008,7 @@ function selbsttest() {
     const KS = spK(spWelt);
     const SP = spiegelMessen({ K: KS, W: KS.__welt, ueberschrieben: KS.__welt.UEBERSCHRIEBEN });
     const tS = (n) => SP.teile.find((t) => t.gesetz === n) || {};
-    const vm1 = tS("Breite gleich").verhaeltnis, vm2 = tS("Breite verschieden").verhaeltnis; // prettier-ignore
+    const vm1 = tS("Laenge gleich").verhaeltnis, vm2 = tS("Laenge verschieden").verhaeltnis; // prettier-ignore
     pruef("Spiegel: gleich ×1, verschieden ×1,5, ohne Buch beim Namen, 3 Teile über 64 Sätze", SP.genannt === 3 && SP.gemessen === 2 && SP.saetze === SPIEGEL_SAETZE && vm1 && Math.abs(vm1.med - 1) < 1e-9 && vm2 && Math.abs(vm2.med - 1.5) < 1e-9 && tS("ohne Buch").stand === "ohne Buch" && /gibtEsNicht fehlt in gelaende-core\.js/.test(tS("ohne Buch").fehler), spiegelZeile(SP)); // prettier-ignore
     const KO = spK(spWelt.replace("SPIEGEL, UEBERSCHRIEBEN", "UEBERSCHRIEBEN"));
     const SO = spiegelMessen({ K: KO, W: KO.__welt, ueberschrieben: KO.__welt.UEBERSCHRIEBEN });
