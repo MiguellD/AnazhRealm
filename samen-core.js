@@ -1562,6 +1562,152 @@
         const alt = S.map((m) => +(m.lights !== true)).join("");
         if (r !== "1110" || alt !== "0110") throw new Error("samen-core.js: Selbsttest entwurfStoffLeuchtet (Grundstoff · ohne Modell · leer · belichtet): " + r + " statt 1110"); // prettier-ignore
     }
+    // ── DER BELAG DER ART FLÄCHE (A161 → A189, Koordinator 16.12.: „die Art FLÄCHE ist kein Gegenstand, sie ist ein Belag“): Sprosse,
+    // Nähe, Preis, Maß, Guss und Legen sind reine Funktionen HIER — die Welt (studio-bruecke _entwurfBelag*) und das Skelett-Studio
+    // (worlds/huelle/skelett.js belagBauen) rufen dieselben; WO eine Zelle trägt und WANN ein Guss kommt, hält jeder Rufer selbst ──
+    // die Sprosse k des Gusses steht auf D_k = 0,25 m · 2^k (k 0…7, bis 32 m), die größte Sprosse ≤ D: nie gröber, als das Auge sieht
+    function belagSprosse(d) {
+        return Math.max(0, Math.min(7, Math.floor(Math.log2(Math.max(0.25, d) / 0.25) + 1e-9)));
+    }
+    // die Nähe der Seite ist ihr Gesetz rückwärts (buildWelt: ohne Auge steht es über dem Werk in 0,05 · n^−2,2 + H_Werk)
+    function belagNaehe(D, H) {
+        return Math.min(1, Math.max(0.005, (0.05 / Math.max(0.01, D - H)) ** (1 / 2.2)));
+    }
+    // DER PREIS AM SCHIRM: 170 k Dreiecke (1 ms bei 5,9 ms je M, Rezept moos-b §4) × der Anteil der Scheibe des Werks am Schirm,
+    // höchstens die Hälfte; Karis 2021 (Nanite, SIGGRAPH): über ≈ 1 Dreieck je Pixel zeigt Geometrie nichts mehr. Geteilt nach dem
+    // Verhältnis der Seite (budgetBei), nie über ihr Budget; ein Tropfen 80 Dreiecke; ohne budgetBei trägt die Seite ihr eigenes
+    function belagBudget(W, naehe, D, Rw, pxProRad, schirmPx) {
+        if (!W || typeof W.budgetBei !== "function") return undefined;
+        const B = W.budgetBei(naehe);
+        const ziel = Math.min(0.5, (Math.PI * Rw * Rw * (pxProRad / D) ** 2) / schirmPx) * 170e3;
+        const summe = (B.blatt || 0) + (B.huelle || 0) + (B.sporophyt || 0) + 80 * (B.tropfen || 0);
+        const s = summe > ziel ? ziel / summe : 1;
+        const o = {};
+        for (const k in B) o[k] = Math.max(1, Math.round(B[k] * s));
+        return o;
+    }
+    // DAS MASS EINES WERKS AN SEINER WELT: Hwerk und Rwerk aus derive(p), die Klasse des Gusses = Typ der Seite (satz am w, ohne w
+    // leer) × Stufe von Hwerk in Faktor 2 (innerhalb der Klasse 0,71–1,41 des Bezugs)
+    function belagMass(K, W, p, w) {
+        const d = K.derive(p);
+        if (!(d.Hwerk > 0 && d.Rwerk > 0)) return null;
+        const typ = w && W && typeof W.satz === "function" ? W.satz(w).typ : "";
+        return { w, H: d.Hwerk, R: d.Rwerk, kl: typ + ":" + Math.round(Math.log2(d.Hwerk / 0.001)) };
+    }
+    // DER GUSS AN VIELEN ZELLEN: der Bau einer Stufe (`schar` = Vorlage × Instanz-Matrizen, `gitter` = Ecken und Index) je Platz auf
+    // das Maß seiner Zelle (sy = H/H_Bezug, sr = R/R_Bezug), gedreht um die Hochachse, verschoben relativ zum Anker (ax, ay, az), dem
+    // Hang angelegt (Scherung y += gx·x + gz·z; die Normale mit der inversen Transponierten); die Triebe einer Schar stehen lotrecht
+    function belagGuss(bau, plaetze, ax, ay, az, bezug) {
+        const P = plaetze.length;
+        const schichten = bau.schichten.map((S) => {
+            if (S.art === "schar") {
+                const n = S.anzahl, m = S.instanzMatrix; // prettier-ignore
+                const om = new Float32Array(n * P * 16), oA = new Float32Array(n * P * 4), oB = new Float32Array(n * P * 4); // prettier-ignore
+                for (let p = 0; p < P; p++) {
+                    const Q = plaetze[p], sy = Q.H / bezug.H, sr = Q.R / bezug.R; // prettier-ignore
+                    const c = Math.cos(Q.dreh) * sr, s = Math.sin(Q.dreh) * sr; // prettier-ignore
+                    const tx = Q.x - ax, ty = Q.y - ay, tz = Q.z - az, gx = Q.gx || 0, gz = Q.gz || 0, o = p * n * 16; // prettier-ignore
+                    for (let k = 0; k < n * 16; k += 4) {
+                        const x = m[k], z = m[k + 2], w = m[k + 3]; // prettier-ignore
+                        const rx = c * x + s * z, rz = c * z - s * x; // prettier-ignore
+                        om[o + k] = rx + tx * w;
+                        om[o + k + 1] = m[k + 1] * sy + (ty + gx * rx + gz * rz) * w;
+                        om[o + k + 2] = rz + tz * w;
+                        om[o + k + 3] = w;
+                    }
+                    oA.set(S.attrA, p * n * 4);
+                    oB.set(S.attrB, p * n * 4);
+                }
+                return Object.assign({}, S, { instanzMatrix: om, attrA: oA, attrB: oB, anzahl: n * P });
+            }
+            const pos = S.position, nor = S.normal, nv = pos.length / 3, ni = S.index.length; // prettier-ignore
+            const oP = new Float32Array(nv * 3 * P), oN = new Float32Array(nv * 3 * P), oU = new Float32Array(S.uv.length * P); // prettier-ignore
+            const oI = new Uint32Array(ni * P);
+            const oA = S.attrA ? new Float32Array(S.attrA.length * P) : undefined;
+            for (let p = 0; p < P; p++) {
+                const Q = plaetze[p], sy = Q.H / bezug.H, sr = Q.R / bezug.R, c = Math.cos(Q.dreh), s = Math.sin(Q.dreh); // prettier-ignore
+                const tx = Q.x - ax, ty = Q.y - ay, tz = Q.z - az, gx = Q.gx || 0, gz = Q.gz || 0, o = p * nv * 3; // prettier-ignore
+                for (let v = 0; v < nv * 3; v += 3) {
+                    const rx = (c * pos[v] + s * pos[v + 2]) * sr, rz = (c * pos[v + 2] - s * pos[v]) * sr; // prettier-ignore
+                    oP[o + v] = rx + tx;
+                    oP[o + v + 1] = pos[v + 1] * sy + ty + gx * rx + gz * rz;
+                    oP[o + v + 2] = rz + tz;
+                    const ny = nor[v + 1] / sy;
+                    const nx = (c * nor[v] + s * nor[v + 2]) / sr - gx * ny, nz = (c * nor[v + 2] - s * nor[v]) / sr - gz * ny; // prettier-ignore
+                    const l = Math.hypot(nx, ny, nz) || 1;
+                    oN[o + v] = nx / l;
+                    oN[o + v + 1] = ny / l;
+                    oN[o + v + 2] = nz / l;
+                }
+                oU.set(S.uv, p * S.uv.length);
+                for (let k = 0; k < ni; k++) oI[p * ni + k] = S.index[k] + p * nv;
+                if (oA) oA.set(S.attrA, p * S.attrA.length);
+            }
+            return Object.assign({}, S, { position: oP, normal: oN, uv: oU, index: oI, attrA: oA });
+        });
+        return Object.assign({}, bau, { schichten });
+    }
+    // das Auge im Rahmen des Werks einer nahen Zelle (Sprosse k ≤ 2): die Drehung der Zelle zurück (belagGuss dreht x' = c·x + s·z,
+    // z' = c·z − s·x), auf ein Raster der halben Sprosse — je Zelle und Rasterpunkt höchstens ein Guss
+    function belagNahAuge(Z, k, auge) {
+        const q = 0.125 * 2 ** k, c = Math.cos(Z.dreh), s = Math.sin(Z.dreh), wx = auge[0] - Z.x, wz = auge[2] - Z.z; // prettier-ignore
+        return [Math.round((c * wx - s * wz) / q) * q, Math.max(q, Math.round((auge[1] - Z.y) / q) * q), Math.round((s * wx + c * wz) / q) * q]; // prettier-ignore
+    }
+    // DAS LEGEN: jede tragende Zelle (liste nach Abstand, e = { k: Schlüssel, Z: Zelle }) an den Guss ihrer Sprosse am Abstand des
+    // Auges zum nächsten Punkt des Werks — bis 1 m (k ≤ 2) der Guss DIESER Zelle mit dem Auge in ihrem Rahmen (`wahl.nah(e, k, lokal)`),
+    // sonst der der Klasse (`wahl.klasse(Z, k ≥ 3)`); die nächsten zuerst, bis das Dreieck-Budget (170 k) voll ist — reicht es nicht,
+    // trägt die Zelle eine fernere, billigere fertige Sprosse (`wahl.fertig(Z, j)`) statt keiner. Zurück: die Plätze je Guss
+    function belagLegen(liste, auge, wahl, frei) {
+        const lagen = new Map();
+        let rest = frei == null ? 170e3 : frei, sig = "", erst = null; // prettier-ignore
+        for (const e of liste) {
+            const Z = e.Z;
+            const k = belagSprosse(Math.hypot(Math.max(0, Math.hypot(Z.x - auge[0], Z.z - auge[2]) - Z.R), auge[1] - Z.y));
+            let G = k <= 2 ? wahl.nah(e, k, belagNahAuge(Z, k, auge)) : null;
+            if (!G) G = wahl.klasse(Z, Math.max(3, k));
+            if (!G) continue;
+            let d = G.bau.dreiecke || 1;
+            if (rest < d) {
+                G = null;
+                for (let j = Math.max(3, k + 1); j <= 7 && !G; j++) {
+                    const H = wahl.fertig(Z, j);
+                    if (H && H.bau && (H.bau.dreiecke || 1) <= rest) G = H;
+                }
+                if (!G) continue;
+                d = G.bau.dreiecke || 1;
+            }
+            let L = lagen.get(G);
+            if (!L) lagen.set(G, (L = []));
+            L.push(Z);
+            rest -= d;
+            sig += e.k + ":" + G.key + ",";
+            if (!erst) erst = Z;
+        }
+        return { lagen, sig, erst, frei: rest };
+    }
+    // DAS AUGE DES BELAGS aus dem Auge des BILDS (Öffnung, gezeichnete Bildpunkte `entwurfPixel`), nie aus der Kamera, die gerade
+    // zeichnet, und nie aus der Leinwand: ohne Öffnung kein Maß (wirft), kein Ersatzwert
+    function belagAuge(fov, breite, hoehe) {
+        if (!(fov > 0 && breite > 0 && hoehe > 0)) throw new Error("samen-core belagAuge: fov " + fov + " · Bild " + breite + " × " + hoehe); // prettier-ignore
+        return { fov, px: hoehe, pxProRad: hoehe / ((fov * Math.PI) / 180), schirmPx: breite * hoehe };
+    }
+    // DER EINE VERTRAG VON zeichne FÜR DEN BELAG (A189): jede Art bekommt { THREE, tsl, umwelt } wie das Ereignis
+    // (entwurfWerkBauen), die Fläche dazu `TSL`, bis beide Seiten neu stehen — Welt und Skelett-Studio rufen nur das
+    function belagZeichne(K, G, plaetze, ax, ay, az, TH, TS, umwelt, vorher) {
+        return K.zeichne(belagGuss(G.bau, plaetze, ax, ay, az, G), { THREE: TH, tsl: TS, TSL: TS, umwelt, cache: {} }, vorher || null); // prettier-ignore
+    }
+    {
+        // provoziert: Sprossen am Rand, ein Dreieck an zwei Plätzen, ein Budget, das nur die fernere Sprosse trägt
+        const f = [];
+        if ([0.1, 1, 3, 100].map(belagSprosse).join("") !== "0237") f.push("Sprosse " + [0.1, 1, 3, 100].map(belagSprosse).join(""));
+        const tri = { schichten: [{ art: "gitter", position: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), normal: new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), uv: new Float32Array(6), index: new Uint32Array([0, 1, 2]) }] }; // prettier-ignore
+        const g = belagGuss(tri, [{ x: 5, y: 0, z: 0, H: 2, R: 1, dreh: 0 }, { x: 0, y: 0, z: 0, H: 1, R: 1, dreh: 0 }], 0, 0, 0, { H: 1, R: 1 }).schichten[0]; // prettier-ignore
+        if (g.index.length !== 6 || g.position[0] !== 5 || g.position[7] !== 2 || g.index[3] !== 3) f.push("Guss " + g.index.length + " " + g.position[0] + " " + g.position[7]); // prettier-ignore
+        const nah = { key: "n", bau: { dreiecke: 9e5 } }, fern = { key: "f", bau: { dreiecke: 10 } }; // prettier-ignore
+        const r = belagLegen([{ k: "a", Z: { x: 0, y: 0, z: 0, R: 0.1, dreh: 0 } }], [0, 0.5, 0], { nah: () => nah, klasse: () => null, fertig: (Z, j) => (j === 3 ? fern : null) }); // prettier-ignore
+        if (!r.lagen.has(fern) || r.sig !== "a:f,") f.push("Legen " + r.sig);
+        if (f.length) throw new Error("samen-core.js: Selbsttest des Belags — " + f.join(" · "));
+    }
     // DER EINBAU JEDER ART (Ereignis, Linie, …): F.bau ist der Bau aus dem Werker, sonst baut der Einbau selbst (entwurfWerkBauArgs);
     // F.vorBoden nennt die Kinder, die auf dem gezeichneten Boden liegen (die Tiefe-Stufe vor, Vertrag der Linie)
     function entwurfWerkBauen(K, W, p, F) {
@@ -1902,6 +2048,15 @@
         entwurfUmweltHaelt: entwurfUmweltHaelt,
         entwurfWerkBauen: entwurfWerkBauen,
         entwurfWerkBauArgs: entwurfWerkBauArgs,
+        belagSprosse: belagSprosse,
+        belagNaehe: belagNaehe,
+        belagBudget: belagBudget,
+        belagMass: belagMass,
+        belagGuss: belagGuss,
+        belagNahAuge: belagNahAuge,
+        belagLegen: belagLegen,
+        belagZeichne: belagZeichne,
+        belagAuge: belagAuge,
         entwurfWerkOrt: entwurfWerkOrt,
         entwurfWerkSetzen: entwurfWerkSetzen,
         entwurfWerkWeg: entwurfWerkWeg,

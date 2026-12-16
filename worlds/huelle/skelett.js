@@ -274,6 +274,9 @@
     function buehneAuf() {
         return (buehne.zug = buehne.zug || (async () => {
             const T = await H.weltThree();
+            // DER NAMENSRAUM DES ENTWURFS wie in der Welt (studio-bruecke _entwurfFlaecheRufen): die Seite zeichnet gegen `three/webgpu`
+            // derselben Import-Karte, der Bootstrap reicht nur eine Auswahl (MeshSSSNodeMaterial fehlte)
+            buehne.D = await import("three/webgpu");
             const szene = new T.Scene();
             const B = H.buehne({ szene, uhr: frage.get("uhr") || "frueh" });
             const R = B.renderer;
@@ -414,6 +417,93 @@
             j = Math.round((z - gr.z0) / gr.m);
         return i >= 0 && j >= 0 && i < gr.nx && j < gr.nz ? gr.h[i + j * gr.nx] : NaN;
     }
+    // DER BELAG WIE IN DER WELT (A189): eine Art „flaeche“ (W.VORKOMMEN.art) liegt in der Welt als Belag — Zellen im Raster zweier
+    // Werk-Breiten, je Zelle das Maß aus derive (samen-core belagMass), die Güsse je Klasse und Sprosse (belagNaehe · belagBudget),
+    // gelegt nach Abstand zum Auge (belagLegen) und je Guss EIN Zeichnen (belagZeichne) — dieselben Funktionen wie studio-bruecke
+    // _entwurfBelag*; das Studio hält nur WO (ein ebener Boden von 10 × 10 m, jede Zelle trägt) und WANN (der Bau sofort, je Legen
+    // höchstens 24 neue Güsse, wie die Welt sie in Bildern nachreicht — bis dahin trägt die nächste fertige Sprosse)
+    const BELAG_SEITE = 10;
+    const istFlaeche = () => !!(zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "flaeche");
+    function belagBauen(kern, p) {
+        const T = buehne.T,
+            G = new T.Group(),
+            m = S.belagMass(kern, zust.Wb, p, null);
+        if (!m) throw new Error("derive gibt kein Maß des Werks (Hwerk, Rwerk) — der Belag trägt keine Länge");
+        const boden = new T.Mesh(new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE).rotateX(-Math.PI / 2), new T.MeshStandardNodeMaterial({ color: 0x4a3b2a, roughness: 0.95, metalness: 0 })); // prettier-ignore
+        boden.name = "boden";
+        G.add(boden);
+        // die Zellen: dasselbe Raster und derselbe Hash wie die Welt (`_entwurfBelagZelle`, Saat 0), eben (gx = gz = 0)
+        const b = 2 * m.R,
+            n = Math.floor(BELAG_SEITE / 2 / b),
+            zellen = [];
+        if (n > 400) throw new Error(`das Raster ${b.toFixed(3)} m trägt ${(2 * n + 1) ** 2} Zellen auf ${BELAG_SEITE} m`);
+        for (let i = -n; i <= n; i++)
+            for (let j = -n; j <= n; j++) {
+                const h = (k) => {
+                    let v = Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791);
+                    v = Math.imul(v ^ (v >>> 13), 1274126177);
+                    return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+                };
+                const x = (i + (h(1) - 0.5) * 0.5) * b,
+                    z = (j + (h(2) - 0.5) * 0.5) * b;
+                if (Math.abs(x) > BELAG_SEITE / 2 || Math.abs(z) > BELAG_SEITE / 2) continue;
+                zellen.push({ k: i + ":" + j, Z: { x, y: 0, z, dreh: h(3) * 2 * Math.PI, gx: 0, gz: 0, krumm: 0, w: null, H: m.H, R: m.R, kl: m.kl } }); // prettier-ignore
+            }
+        const guss = new Map(),
+            stand2 = { zellen: zellen.length, H: +m.H.toFixed(4), R: +m.R.toFixed(4) };
+        const bel = { G, zellen, guss, stand: stand2, sig: null };
+        bel.legen = (kam) => {
+            const P = ZEICHNET(kam.fov),
+                A = S.belagAuge(kam.fov, P.breite, P.hoehe),
+                e = [kam.position.x, kam.position.y, kam.position.z],
+                t0 = performance.now();
+            let neu = 0;
+            const bestelle = (key, Z, k, pos) => {
+                const da = guss.get(key);
+                if (da) return da;
+                if (neu >= 24) return null;
+                neu++;
+                const D = 0.25 * 2 ** k,
+                    naehe = S.belagNaehe(D, Z.H),
+                    budget = S.belagBudget(zust.Wb, naehe, D, Z.R, A.pxProRad, A.schirmPx);
+                const Gs = { key, kl: Z.kl, H: Z.H, R: Z.R, k, bau: kern.build(p, naehe, true, { pos, dir: [0, -1, 0], fov: A.fov, px: A.px, frei: true, budget }) }; // prettier-ignore
+                guss.set(key, Gs);
+                return Gs;
+            };
+            const liste = zellen
+                .map((c) => [Math.hypot(c.Z.x - e[0], c.Z.z - e[2]), c])
+                .sort((a, c) => a[0] - c[0])
+                .map((a) => a[1]);
+            const gelegt = S.belagLegen(liste, e, {
+                nah: (c, k, [lx, ly, lz]) => bestelle(`${c.k}|${k}|${lx.toFixed(3)},${ly.toFixed(3)},${lz.toFixed(3)}`, c.Z, k, [lx, ly, lz + 0.0001]), // prettier-ignore
+                klasse: (Z, k) => {
+                    for (let i = 0; i < 5; i++)
+                        for (const j of [k + i, k - i]) {
+                            const Gs = j >= 3 && j <= 7 ? bestelle(Z.kl + "@" + j, Z, j, [0, 0.25 * 2 ** j, 0.0001]) : null;
+                            if (Gs) return Gs;
+                        }
+                    return null;
+                },
+                fertig: (Z, j) => guss.get(Z.kl + "@" + j),
+            });
+            const msBau = performance.now() - t0;
+            for (const c of [...G.children]) if (c !== boden) (G.remove(c), wegwerfen(c));
+            const umwelt = { licht: 1, sonne: futter(kam).sonne };
+            let tri = 0,
+                werke = 0;
+            const je = {};
+            for (const [Gs, plaetze] of gelegt.lagen) {
+                G.add(S.belagZeichne(kern, Gs, plaetze, 0, 0, 0, buehne.D, buehne.D.TSL, umwelt, null));
+                tri += (Gs.bau.dreiecke || 0) * plaetze.length;
+                werke += plaetze.length;
+                je[Gs.k] = (je[Gs.k] || 0) + plaetze.length;
+            }
+            Object.assign(stand2, { auge: +kam.position.length().toFixed(2), werke, guesse: gelegt.lagen.size, neu, dreiecke: tri, je, msBau: Math.round(msBau), msLege: Math.round(performance.now() - t0) }); // prettier-ignore
+            stand.belag = stand2;
+            return stand2;
+        };
+        return bel;
+    }
     // je Bild der Bühne EINMAL je Auge setzen (bewege · UMWELT · Einheit), wie der Takt der Welt je Bild
     function werkBinden(werk, kern, p) {
         const C = werk.G.userData.C;
@@ -425,8 +515,11 @@
             // DER HAKEN DER SEITE LÄUFT WEITER: sie setzt dort die Größe ihres eigenen Ziels (der Strahl in halber Auflösung) — ersetzt
             // blieb es 2 × 2, und die Säule war im Studio leer
             const derSeite = o.onBeforeRender;
-            o.onBeforeRender = function (r, sz, kam, ...rest) {
-                derSeite.call(this, r, sz, kam, ...rest);
+            o.onBeforeRender = function (r, sz, zeichnet, ...rest) {
+                derSeite.call(this, r, sz, zeichnet, ...rest);
+                    // DAS AUGE DES BILDS, nie die Kamera, die gerade zeichnet (die Schattenkamera ist orthographisch, ohne fov:
+                    // „entwurfPixel: fov undefined“, 16.12.) — wie die Welt, die Setzen einmal je Bild am Auge des Takts ruft
+                    const kam = buehne.auge;
                     const f = r.info && r.info.render ? r.info.render.frame : -1;
                     if (werk.zuletzt === f && werk.kamZ === kam) return;
                     [werk.zuletzt, werk.kamZ] = [f, kam];
@@ -447,8 +540,13 @@
             wahl = null,
             teile = null;
         const t0 = performance.now();
+        let belag = null;
         try {
-            if (typeof kern.zeichne === "function" && typeof kern.build === "function" && typeof kern.bewege === "function") {
+            if (istFlaeche()) {
+                belag = belagBauen(kern, p);
+                g.add(belag.G);
+                weg = `der Belag der Welt (samen-core belagMass · belagLegen · belagGuss · belagZeichne) auf ${BELAG_SEITE} × ${BELAG_SEITE} m · ${belag.zellen.length} Zellen`; // prettier-ignore
+            } else if (typeof kern.zeichne === "function" && typeof kern.build === "function" && typeof kern.bewege === "function") {
                 const Li = linieLage();
                 if (Li && !Li.lage) throw new Error(`die Linie trägt am Fenster ${Li.x} ${Li.z} keine Lage (${JSON.stringify(Li.warum)})`);
                 const werk = S.entwurfWerkBauen(kern, zust.Wb, p, futter(buehne.kam, Li));
@@ -487,12 +585,12 @@
             for (const c of [...g.children]) g.remove(c);
         }
         let feld = null;
-        if (typeof kern.feld === "function" && !linieLage() && !(stand.schnitt && weg)) {
+        if (typeof kern.feld === "function" && !belag && !linieLage() && !(stand.schnitt && weg)) {
             feld = gelaende(zust.K, p, zust.ext, naehe > 200 ? 129 : 65);
             g.add(feld.me);
             weg = (weg ? weg + " · " : "") + "Feld als Gelände " + feld.orte + " Orte";
         }
-        return { g, weg, grund, wahl, feld, teile, ms: performance.now() - t0 };
+        return { g, weg, grund, wahl, feld, teile, belag, ms: performance.now() - t0 };
     }
     function zaehleForm(o) {
         let tris = 0,
@@ -553,6 +651,19 @@
         const bn = zust.bindung.find(istAuge),
             u = bn && typeof zust.werte[bn.id] === "number" ? zust.werte[bn.id] : 0.5,
             mal = naeheMal(u);
+        // DAS AUGE ÜBER DEM BELAG (A189): die Achse Nähe stellt den Abstand zur Mitte des Bodens, 1 m · 30^u (u 0 · ⅓ · ⅔ · 1 →
+        // 1 · 3 · 10 · 30 m), 30° über dem Boden aus der Seite der Sonne — die Sprossen der Welt fallen dort, wo ihr Auge steht
+        if (istFlaeche()) {
+            const d = Math.pow(30, u),
+                h = (30 * Math.PI) / 180;
+            [kam.near, kam.far] = [0.01, 200];
+            kam.position.set(Math.sin(az) * Math.cos(h), Math.sin(h), Math.cos(az) * Math.cos(h)).multiplyScalar(d);
+            stand.auge = { naehe: u, abstandM: Math.round(d * 100) / 100, hoeheM: Math.round(kam.position.y * 100) / 100 };
+            kam.lookAt(0, 0, 0);
+            kam.updateProjectionMatrix();
+            kam.updateMatrixWorld(true);
+            return;
+        }
         [kam.near, kam.far] = [Math.max(0.02, (st.rad * Math.min(1, mal)) / 40), 80 * st.rad * Math.max(1, mal) + 400];
         kam.position.set(Math.sin(az) * Math.cos(hoch), Math.sin(hoch), Math.cos(az) * Math.cos(hoch)).multiplyScalar((mal * st.rad * 1.05) / Math.sin((kam.fov * Math.PI) / 360) / Math.min(1, kam.aspect)).add(st.mitte); // prettier-ignore
         // abseits der Mitte sinkt das Auge auf den Boden: ein Mensch (1,7 m, vor einem kleinen Werk ein Drittel seiner Größe) auf dem Feld
@@ -584,6 +695,7 @@
     }
     async function formZeigen(form, kam, g2, x, y, w, h, auge) {
         const { B, R, teller } = buehne;
+        buehne.auge = kam; // das Auge des Bilds: Pixelmaß und Futter des Werks (werkBinden) gehören ihm
         for (const c of [...teller.children]) (teller.remove(c), wegwerfen(c));
         teller.add(form.g);
         B.wahl(form.wahl);
@@ -596,6 +708,7 @@
             stand.schnittKiste = [k.min.toArray(), k.max.toArray()];
         }
         if (auge && !augeAnTeil(kam, form, auge)) augeStellen(kam, st, auge);
+        if (form.belag) form.belag.legen(kam); // der Belag legt sich am Auge DIESES Bilds (Sprosse, Preis, nahe Güsse)
         await B.werkSteht(kam);
         for (let i = 0; i < 40; i++) {
             // das erste Bild setzt die Lichter der Seite (bewege), aus ihnen folgt die Blende — geändert, zeichnet dasselbe Auge neu
@@ -606,6 +719,7 @@
     }
     async function bildzeit(kam) {
         const { B, R, teller } = buehne;
+        buehne.auge = kam;
         const runde = () => H.bankRunde(R, 8, () => B.bild(kam));
         const mit = await runde();
         teller.visible = false;
