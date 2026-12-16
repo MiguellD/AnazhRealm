@@ -874,7 +874,10 @@ class AnazhRealm_bild_kosten {
                     this._currentRenderContext.renderTarget === welt.state.scenePass.renderTarget
                 ) {
                     E.tiefeBild = this.info.frame;
-                    welt._tiefeZuerst(this, scene, camera, lightsNode, E);
+                    // die Vor-Tiefe ist eine eigene Strecke des Szenen-Passes (dirigent-regler `_gpuStreckeTiefe`, A165)
+                    const strecke = welt._gpuStreckeTiefe;
+                    if (strecke) strecke.call(welt, this, welt._tiefeZuerst, [this, scene, camera, lightsNode, E]);
+                    else welt._tiefeZuerst(this, scene, camera, lightsNode, E);
                 }
                 // DER GLANZ DES PIXELS (`_glanzFilter`): jeder Stoff trägt ihn, bevor sein Render-Objekt den Bau-Schlüssel nimmt
                 // (der Schatten-Stoff über sein Original)

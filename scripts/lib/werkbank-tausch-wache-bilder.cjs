@@ -53,7 +53,18 @@ const GPU_DES_AKTS = async (seit, fristMs) => {
     const G = window.__bruchGesehen;
     const form = (z) => String(z).replace(/ \[Akt \d+ · [^\]]*\]\s*$/, "").replace(/-?\d+(?:[.,]\d+)?/g, "#");
     const verlorenBruch = (window.__bruchZeilen ? __bruchZeilen() : []).filter((z) => /device\]? is lost|device lost|DEVICE VERLOREN/i.test(z) && !((G && G.get(form(z))) < seit)).slice(0, 3); // prettier-ignore
-    return { leer, buch, verloren: st && st._deviceLost ? { grund: String(st._deviceLost), um: (buch && buch.verlorenUm) || null } : null, verlorenBruch }; // prettier-ignore
+    // die Klassen des Szenen-Passes (stamm/dirigent-regler.js `_gpuKlassenTafel`, dieselbe Tafel wie /akt.leistung.bild_kosten.gpu.klassen)
+    let klassen = null;
+    try { klassen = w && typeof w._gpuScheibeStand === "function" ? (w._gpuScheibeStand() || {}).klassen || null : null; } catch (e) { klassen = { fehler: String((e && e.message) || e).slice(0, 120) }; } // prettier-ignore
+    return { leer, buch, klassen, verloren: st && st._deviceLost ? { grund: String(st._deviceLost), um: (buch && buch.verlorenUm) || null } : null, verlorenBruch }; // prettier-ignore
+};
+// die Tafel der Klassen als EINE Zeile (rein): Szene ms · benannt % · je Klasse ms (Anteil, Striche, Dreiecke), die drei Stoffe des Rests, der Preis des Bruchs
+const klassenZeile = (k) => {
+    if (!k) return "";
+    if (k.fehler) return ` · SZENE-KLASSEN ungelesen (${k.fehler})`;
+    const je = (k.je || []).map((z) => `${z.klasse} ${z.ms} ms (${Math.round(100 * z.anteil)} %, ${z.striche == null ? "?" : z.striche} Striche, ${z.dreiecke == null ? "?" : Math.round(z.dreiecke / 1000)} k Dr.)`).join(" · "); // prettier-ignore
+    const rest = (k.rest_stoffe || []).map((r) => (Array.isArray(r) ? `${r[0]} ${Math.round(r[1] / 1000)} k` : String(r))).join(", ");
+    return `\nSZENE-KLASSEN ${k.szene_ms} ms, benannt ${Math.round(100 * k.benannt)} % (Σ ${k.summe_ms} ms), Bruch ${k.bruch_ms == null ? "?" : k.bruch_ms} ms je Bild, ${k.laeufe_je_reihe} Läufe: ${je}${rest ? ` · Rest-Stoffe ${rest}` : ""}`; // prettier-ignore
 };
 // das Urteil (rein): die Zeile der Wirkung und das Rot — NUR was die Karte tötet: ein verlorenes Gerät, eine Meldung des Verlusts im
 // Akt, ein einzelner Auftrag, der die GPU `paketMs` (TdrDelay) und länger hielt (die Leine setzte Takte aus); ein Auftrag über
@@ -77,7 +88,7 @@ const gpuUrteil = (g, B = GPU_BAND) => {
     const viele = ` (TdrDelay gilt je Paket, das Maß ist die längste Arbeit je Auftrag)`;
     if (g.leer && g.leer.leer) z += ` · Schlange leer in ${g.leer.ms} ms${g.leer.ms >= B.paketMs ? viele : ""}`;
     else if (g.leer) z += ` · Schlange nach ${g.leer.ms} ms noch nicht leer${g.leer.fehler ? ` (${g.leer.fehler})` : ""}, Frist ${B.schlangeMs} ms${viele}`; // prettier-ignore
-    return { zeile: "GPU: " + z, rot };
+    return { zeile: "GPU: " + z + klassenZeile(g.klassen), rot };
 };
 // der Selbsttest (rein, ms): die gesunde GPU ist grün und nennt ihre längste Arbeit beim Namen, der Verlust (Gerät, Bruch-Buch) und
 // ein Auftrag, der die GPU über TdrDelay hielt, sind ROT, die Schlange über 2 s (leer oder an der Frist) ist eine Zeile ohne Rot, die

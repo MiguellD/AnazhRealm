@@ -410,7 +410,7 @@ class AnazhRealm_dirigent_regler {
         if (U.passe) U.passe.length = 0;
         else U.passe = [];
         const I = an && this.state.renderer ? this.state.renderer.inspector : null;
-        if (!I || I.__buchUhr === 4) return;
+        if (!I || I.__buchUhr === 5) return;
         const welt = this;
         // die Säume des Vendors (r184 InspectorBase, leer) — nie ein Haken über einem Haken, auch nach dem Tausch dieses Buchs
         const roh = Object.getPrototypeOf(I);
@@ -452,7 +452,307 @@ class AnazhRealm_dirigent_regler {
                     };
                 return kopie.call(this, textur, ctx, rechteck);
             };
-        I.__buchUhr = 4; // die Fassung des Saums: eine neue legt die alte ab (vom Saum des Vendors aus, nie darüber)
+        // DIE STRECKE DER KLASSE (A165): reihum je Bild bricht EINE Klasse des Szenen-Passes ihre Striche in eigene Pässe mit zwei
+        // Stempeln (loadOp load, der Bruch-Weg des Vendors in `copyFramebufferToTexture`); die Säume lesen das Gesetz je Lauf beim
+        // Namen (`_gpuStrecke*`), ein Rücktausch dieses Buchs lässt sie durchreichen. Die Vorlagen sind die des Vendors (Prototyp).
+        const rend = this.state.renderer;
+        const rp = Object.getPrototypeOf(rend);
+        const objekte = rp._renderObjects;
+        const durch = rp._renderTransparents;
+        const bep = be && Object.getPrototypeOf(be);
+        if (objekte && durch && bep && bep.beginRender) {
+            rend._renderObjects = function (liste, kamera, szene, licht, passId) {
+                const f = welt._gpuStreckeObjekte;
+                if (passId != null || !f || !welt._gpuStreckeHier(this, szene, kamera)) return objekte.apply(this, arguments); // prettier-ignore
+                return f.call(welt, this, objekte, liste, kamera, szene, licht);
+            };
+            rend._renderTransparents = function (liste, doppelt, kamera, szene) {
+                const f = welt._gpuStreckeDurch;
+                if (!f || !welt._gpuStreckeHier(this, szene, kamera)) return durch.apply(this, arguments);
+                return f.call(welt, this, durch, arguments, liste, doppelt);
+            };
+            be.beginRender = function (ctx) {
+                const r = bep.beginRender.call(this, ctx);
+                const f = welt._gpuStreckeBeginn;
+                if (f) f.call(welt, this, ctx);
+                return r;
+            };
+        }
+        // die Vor-Tiefe ist eine eigene Strecke: bild-kosten ruft sie durch `_gpuStreckeTiefe` (kein Feld auf der Welt-Instanz)
+        if (Object.prototype.hasOwnProperty.call(welt, "_tiefeZuerst")) delete welt._tiefeZuerst;
+        I.__buchUhr = 5; // die Fassung des Saums: eine neue legt die alte ab (vom Saum des Vendors aus, nie darüber)
+    }
+
+    // ---- DIE STRECKE DER KLASSE (A165; Schöpfer 16.12.: „der Szenen-Pass nennt seine Klassen, dauernd, passiv“) ----------------
+    // Wie Unreal `ProfileGPU` (je Draw-Gruppe ein Stempel-Paar) und PIX „GPU timing per event“, aber reihum: je Bild EINE Klasse (die
+    // Klassen des Haushalts, spec/profiband/haushalt.json — dieselbe Regel-Quelle wie `zerlegen`/band-urteil), dazu `durchsichtig`
+    // (die Liste in ihrer Reihenfolge), `vorTiefe` (bild-kosten `_tiefeZuerst`), `aufnahme` (Löschen + Bündel vor der Liste) und
+    // `-` (kein Bruch: das Bild, gegen das der Preis des Bruchs steht). WebGPU-Spezifikation 2024 (timestamp-query): je Pass ein
+    // Anfang- und ein End-Stempel; ein Bruch ist ein Pass-Ende + Neubeginn mit loadOp „load“ (Band: ≤ 0,3 ms je Bild für alle Brüche).
+    _gpuStreckeHier(rend, szene, kamera) {
+        const S = this._gpuStrecke;
+        const st = this.state;
+        return (
+            !!S &&
+            szene === st.scene &&
+            kamera === st.camera &&
+            rend._currentRenderBundle === null &&
+            !!st.scenePass &&
+            !!rend._currentRenderContext &&
+            rend._currentRenderContext.renderTarget === st.scenePass.renderTarget
+        );
+    }
+
+    // das Bild des Szenen-Passes beginnt (aus `_gpuPassMerken`): die Zählung des letzten Bilds wird das Gedächtnis, die Reihe dreht
+    _gpuStreckeNeu(uid) {
+        if (this._gpuHaushalt === undefined && typeof fetch === "function") {
+            this._gpuHaushalt = null; // die Regeln des Haushalts, einmal geholt (bis dahin heißt jede Klasse „?“, sichtbar)
+            fetch("spec/profiband/haushalt.json")
+                .then((a) => (a.ok ? a.json() : null))
+                .then((h) => (this._gpuHaushalt = h || null), () => {}); // prettier-ignore
+        }
+        const alt = this._gpuStrecke;
+        const S = alt || { stat: new Map(), rest: new Map(), A: [], ks: [], reihe: ["-"], i: 0, bilder: 0 };
+        if (alt && alt.stat.size && ++S.bilder % 30 === 1) this._gpuStreckeZaehlen(S);
+        S.stat.forEach((z) => {
+            z[0] = z[1] = z[2] = 0;
+        });
+        S.rest.clear();
+        S.f = uid.slice(uid.lastIndexOf(":f") + 2);
+        S.klasse = S.reihe[S.i++ % S.reihe.length];
+        S.lauf = 0;
+        S.offen = false;
+        S.ende = null;
+        S.durch = false;
+        const B = this._gpuBildKlasse || (this._gpuBildKlasse = new Map());
+        if (B.size > 512) B.clear();
+        B.set(S.f, S.klasse);
+        this._gpuStrecke = S;
+    }
+
+    // die Zählung eines Bilds → das Gedächtnis je Klasse (Striche · Dreiecke · Läufe) und die Reihe der Klassen, die es gibt
+    _gpuStreckeZaehlen(S) {
+        let striche = 0;
+        S.stat.forEach((z) => (striche += z[0]));
+        if (striche === 0) return; // das Bild lief nicht durch den Szenen-Pass der Welt: das Gedächtnis bleibt
+        const Z = {};
+        const reihe = ["-", "aufnahme", "vorTiefe"];
+        S.stat.forEach((z, k) => {
+            if (z[0] === 0) return;
+            Z[k] = { striche: z[0], dreiecke: Math.round(z[1]), laeufe: z[2] };
+            if (k !== "durchsichtig") reihe.push(k);
+        });
+        reihe.push("durchsichtig");
+        const rest = [...S.rest].sort((a, b) => b[1] - a[1]).slice(0, 3);
+        this._gpuKlasseZahl = { je: Z, rest: rest.map((e) => [e[0], Math.round(e[1])]) };
+        S.reihe = reihe;
+        if (this._gpuKlasseCache && S.bilder % 600 === 1) this._gpuKlasseCache = new WeakMap(); // ein Name kann wechseln (Stufe)
+    }
+
+    // die Klasse eines Leibs: der Täter-Name (`_taeterKlasse`, der Name des Zensus) → die Haushalt-Klasse nach den Regeln aus
+    // spec/profiband/haushalt.json (dieselbe Regel wie band-urteil `zuordnen`); ohne Regel `rest` (der Name bleibt als Stoff)
+    _gpuKlasseVon(obj) {
+        const C = this._gpuKlasseCache || (this._gpuKlasseCache = new WeakMap());
+        let e = C.get(obj);
+        if (e !== undefined) return e;
+        const n = this._taeterKlasse(obj);
+        const H = this._gpuHaushalt;
+        let k = null;
+        if (H && H.klassen && !/^UNBENANNT:/.test(n)) {
+            const fm = /^(f|fimp|fscatter|g):/.exec(n);
+            const am = /^(f|fimp|fscatter):([^:]+):/.exec(n);
+            const sm = /:L(\d)$/.exec(n);
+            const rz = this._foundry && this._foundry.recipes;
+            const ein = {
+                klasse: n,
+                familie: fm ? fm[1] : null,
+                stufe: sm ? Number(sm[1]) : null,
+                art: am && rz && rz[am[2]] ? rz[am[2]].kind || null : null,
+            };
+            k = AnazhRealm.haushaltKlasse(H, ein);
+        }
+        e = { k: k || (H ? "rest" : "?"), n };
+        if (H) C.set(obj, e);
+        return e;
+    }
+
+    // die Regel des Haushalts (spec/profiband/haushalt.json `klassen[].regeln`): rein, wie band-urteil `regelPasst`/`zuordnen`
+    static haushaltKlasse(H, e) {
+        for (const kl of H.klassen) {
+            const R = kl.regeln || [];
+            for (let i = 0; i < R.length; i++) {
+                const r = R[i];
+                if (r.muster && !(r._re || (r._re = new RegExp(r.muster))).test(e.klasse)) continue;
+                if (r.familie && !r.familie.includes(e.familie)) continue;
+                if (r.art && !r.art.includes(e.art)) continue;
+                if (r.stufe && !r.stufe.includes(e.stufe)) continue;
+                return kl.id;
+            }
+        }
+        return null;
+    }
+
+    static gpuDreiecke(it) {
+        const g = it.geometry;
+        if (!g) return 0;
+        let n = g.index ? g.index.count : g.attributes && g.attributes.position ? g.attributes.position.count : 0;
+        if (g.drawRange && g.drawRange.count < n) n = g.drawRange.count;
+        const o = it.object;
+        const m = o && o.isInstancedMesh ? o.count : g.instanceCount > 1 ? g.instanceCount : 1;
+        return (n / 3) * m;
+    }
+
+    // ein Bruch des Passes: Ende, derselbe Deskriptor mit loadOp „load“ und den neuen Stempeln, der Stand der Bindungen leer — wie
+    // r184 `copyFramebufferToTexture` (WebGPU-Backend)
+    _gpuBruch(be, ctx, tw) {
+        const d = be.get(ctx);
+        const D = d && d.descriptor;
+        if (!d.currentPass || !D || ctx.occlusionQueryCount > 0) return false;
+        d.currentPass.end();
+        for (const c of D.colorAttachments) c.loadOp = "load";
+        if (D.depthStencilAttachment) {
+            if (ctx.depth) D.depthStencilAttachment.depthLoadOp = "load";
+            if (ctx.stencil) D.depthStencilAttachment.stencilLoadOp = "load";
+        }
+        D.timestampWrites = tw;
+        d.currentPass = d.encoder.beginRenderPass(D);
+        d.currentSets = { attributes: {}, bindingGroups: [], pipeline: null, index: null };
+        if (ctx.viewport) be.updateViewport(ctx);
+        if (ctx.scissor) be.updateScissor(ctx);
+        return true;
+    }
+
+    // die Strecke öffnen: ein Stempel-Paar der Klasse (`k:<klasse>:<lauf>:f<bild>`, das Bild wie r184 es liest)
+    _gpuStreckeAuf(be, ctx, S) {
+        const pool = be.timestampQueryPool && be.timestampQueryPool.render;
+        const d = be.get(ctx);
+        const tw = d && d.descriptor && d.descriptor.timestampWrites;
+        if (S.offen || !pool || !d.currentPass || ctx.occlusionQueryCount > 0) return;
+        if (S.ende == null) {
+            if (!tw || tw.endOfPassWriteIndex === undefined) return;
+            S.qs = tw.querySet;
+            S.ende = tw.endOfPassWriteIndex;
+        }
+        const uid = "k:" + S.klasse + ":" + S.lauf + ":f" + S.f;
+        const t = pool.allocateQueriesForContext(uid);
+        if (t == null) return;
+        const M = this._gpuUidPass || (this._gpuUidPass = new Map());
+        M.set(uid, "klasse:" + S.klasse);
+        if (
+            this._gpuBruch(be, ctx, {
+                querySet: pool.querySet,
+                beginningOfPassWriteIndex: t,
+                endOfPassWriteIndex: t + 1,
+            })
+        ) {
+            S.lauf++;
+            S.offen = true;
+        }
+    }
+
+    // die Strecke schließen: der Pass geht weiter mit dem End-Stempel des Szenen-Passes (er überspannt alle Brüche)
+    _gpuStreckeZu(be, ctx, S) {
+        if (!S.offen) return;
+        S.offen = false;
+        this._gpuBruch(be, ctx, { querySet: S.qs, endOfPassWriteIndex: S.ende });
+    }
+
+    // der Anfang des Szenen-Passes (Löschen + Bündel bis zur Liste): `aufnahme`
+    _gpuStreckeBeginn(be, ctx) {
+        const S = this._gpuStrecke;
+        const r = this.state.renderer;
+        if (!S || S.klasse !== "aufnahme" || S.lauf > 0 || !this._gpuStreckeHier(r, this.state.scene, this.state.camera)) return; // prettier-ignore
+        if (r._currentRenderContext !== ctx) return;
+        this._gpuStreckeAuf(be, ctx, S);
+    }
+
+    // die undurchsichtige Liste: jeder Strich zählt bei seiner Klasse (Striche · Dreiecke · Läufe); die Klasse des Bilds läuft je Lauf
+    // in ihrer eigenen Strecke, die Reihenfolge der Liste bleibt
+    _gpuStreckeObjekte(rend, roh, liste, kamera, szene, licht) {
+        const S = this._gpuStrecke;
+        if (S.durch) return roh.call(rend, liste, kamera, szene, licht);
+        const be = rend.backend;
+        const ctx = rend._currentRenderContext;
+        this._gpuStreckeZu(be, ctx, S); // `aufnahme` endet an der Liste
+        const C = S.klasse;
+        const ks = S.ks;
+        ks.length = liste.length;
+        let vor = null;
+        let hat = false;
+        for (let i = 0; i < liste.length; i++) {
+            const it = liste[i];
+            const e = this._gpuKlasseVon(it.object);
+            const tri = AnazhRealm.gpuDreiecke(it);
+            let z = S.stat.get(e.k);
+            if (!z) S.stat.set(e.k, (z = [0, 0, 0]));
+            z[0]++;
+            z[1] += tri;
+            if (e.k !== vor) z[2]++;
+            vor = e.k;
+            if (e.k === "rest") S.rest.set(e.n, (S.rest.get(e.n) || 0) + tri);
+            ks[i] = e.k;
+            if (e.k === C) hat = true;
+        }
+        if (!hat) return roh.call(rend, liste, kamera, szene, licht);
+        const A = S.A;
+        A.length = 0;
+        let drin = false;
+        for (let i = 0; i < liste.length; i++) {
+            const ist = ks[i] === C;
+            if (ist !== drin) {
+                if (A.length) roh.call(rend, A, kamera, szene, licht);
+                A.length = 0;
+                if (ist) this._gpuStreckeAuf(be, ctx, S);
+                else this._gpuStreckeZu(be, ctx, S);
+                drin = ist;
+            }
+            A.push(liste[i]);
+        }
+        if (A.length) roh.call(rend, A, kamera, szene, licht);
+        A.length = 0;
+        this._gpuStreckeZu(be, ctx, S);
+    }
+
+    // die durchsichtige Liste: eine Klasse in ihrer Reihenfolge (Rück- und Vorderseite der doppelten mitgezählt)
+    _gpuStreckeDurch(rend, roh, args, liste, doppelt) {
+        const S = this._gpuStrecke;
+        this._gpuStreckeZu(rend.backend, rend._currentRenderContext, S); // `aufnahme` ohne undurchsichtige Liste
+        let z = S.stat.get("durchsichtig");
+        if (!z) S.stat.set("durchsichtig", (z = [0, 0, 0]));
+        for (let i = 0; i < liste.length; i++) z[1] += AnazhRealm.gpuDreiecke(liste[i]);
+        for (let i = 0; i < doppelt.length; i++) z[1] += AnazhRealm.gpuDreiecke(doppelt[i]);
+        z[0] += liste.length + doppelt.length;
+        z[2]++;
+        const be = rend.backend;
+        const ctx = rend._currentRenderContext;
+        const C = S.klasse === "durchsichtig";
+        if (C) this._gpuStreckeAuf(be, ctx, S);
+        S.durch = true;
+        try {
+            return roh.apply(rend, args);
+        } finally {
+            S.durch = false;
+            if (C) this._gpuStreckeZu(be, ctx, S);
+        }
+    }
+
+    // die Vor-Tiefe (bild-kosten `_tiefeZuerst`, am ersten Strich der Liste): ihre eigene Klasse; eine offene Strecke einer anderen
+    // Klasse schließt davor und öffnet danach neu (ihr nächster Lauf)
+    _gpuStreckeTiefe(rend, fn, args) {
+        const S = this._gpuStrecke;
+        if (!S || !this._gpuStreckeHier(rend, this.state.scene, this.state.camera)) return fn.apply(this, args);
+        const be = rend.backend;
+        const ctx = rend._currentRenderContext;
+        const war = S.offen;
+        const T = S.klasse === "vorTiefe";
+        if (war) this._gpuStreckeZu(be, ctx, S);
+        if (T) this._gpuStreckeAuf(be, ctx, S);
+        try {
+            return fn.apply(this, args);
+        } finally {
+            if (T) this._gpuStreckeZu(be, ctx, S);
+            if (war) this._gpuStreckeAuf(be, ctx, S);
+        }
     }
 
     // DIE GPU-ZEIT JE PASS (bild-diaet 1; Schöpfer 7.12.: „bringt der auflösungsregler überhaupt etwas … haben wir uns selbst
@@ -464,7 +764,9 @@ class AnazhRealm_dirigent_regler {
         if (typeof uid !== "string" || !r || !r.backend || r.backend.trackTimestamp !== true) return;
         const M = this._gpuUidPass || (this._gpuUidPass = new Map());
         if (M.size > AnazhRealm.GPU_PASS_MERKEN) M.clear(); // kein Auflösen mehr (Gerät verloren): nie ein Wachsen
-        M.set(uid, this._gpuPassName(szene, kamera));
+        const name = this._gpuPassName(szene, kamera);
+        M.set(uid, name);
+        if (name === "szene") this._gpuStreckeNeu(uid); // die Strecke der Klasse dieses Bilds (A165)
     }
 
     // der Name eines Render-Laufs: die Szene durch die Kamera des Spielers · eine Kaskade des Schattens (`schatten:k<i>`) · ein Quad
@@ -486,12 +788,14 @@ class AnazhRealm_dirigent_regler {
 
     // DIE FALTUNG JE PASS (aus dem Auflösen, vor dem Leeren der Stempel): je Pass die ms je Bild über alle Bilder des Auflösens, das
     // Bild ohne Einmal-Render je Bild (der Eingang der Skala, `_szeneSkalaMessen`), der Anteil der Zeit mit Namen
-    _gpuPassFalten(stempel) {
+    _gpuPassFalten(stempel, bilder) {
         const M = this._gpuUidPass;
         const sense = this.state.perfSense;
-        if (!sense || !stempel || stempel.size === 0) return;
+        if (!sense || !stempel || stempel.size === 0) return 0;
         const je = {};
         const bild = new Map(); // Bild-Nummer → ms ohne Einmal-Render
+        const kl = new Map(); // Klasse → Bild-Nummer → ms (die Läufe einer Strecke summiert; liegt IN der Szene, zählt nie doppelt)
+        const szeneJe = new Map(); // Bild-Nummer → ms des Szenen-Passes
         let summe = 0,
             benannt = 0;
         for (const [uid, ms] of stempel) {
@@ -499,6 +803,13 @@ class AnazhRealm_dirigent_regler {
             const f = uid.slice(uid.lastIndexOf(":f") + 2);
             const pass = (M && M.get(uid)) || "?";
             if (M) M.delete(uid); // nur die aufgelösten: ein Lauf, der während des Auflösens zeichnete, behält seinen Namen
+            if (pass.startsWith("klasse:")) {
+                const k = pass.slice(7);
+                const m = kl.get(k) || new Map();
+                kl.set(k, m.set(f, (m.get(f) || 0) + ms));
+                continue;
+            }
+            if (pass === "szene") szeneJe.set(f, (szeneJe.get(f) || 0) + ms);
             summe += ms;
             if (pass !== "?") benannt += ms;
             je[pass] = (je[pass] || 0) + ms;
@@ -514,6 +825,42 @@ class AnazhRealm_dirigent_regler {
         const P = this._gpuBilder || (this._gpuBilder = []);
         for (const ms of bild.values()) if (P.length < 256) P.push(ms);
         this._uhrGpuDeckt(bild); // das Ungenannte der Buch-Uhr, das diese Bilder decken
+        return this._gpuStreckeFalten(kl, szeneJe, bilder);
+    }
+
+    // die Strecken der Klassen je Bild → das Gedächtnis je Klasse (ms je Bild, gleitend über die Reihe) und der Preis des Bruchs:
+    // der Szenen-Pass der Bilder mit Bruch gegen die ohne (`-`). → die ms der Strecken im letzten Bild (r184 zählt sie in seine Summe)
+    _gpuStreckeFalten(kl, szeneJe, bilder) {
+        const K = this._gpuKlasseMs || (this._gpuKlasseMs = {});
+        const jetzt = performance.now();
+        kl.forEach((m, k) => {
+            let s = 0;
+            m.forEach((ms) => (s += ms));
+            const ms = s / m.size;
+            const a = K[k];
+            K[k] = { ms: a ? a.ms * 0.6 + ms * 0.4 : ms, um: jetzt };
+        });
+        const B = this._gpuBildKlasse;
+        if (B && szeneJe.size) {
+            let mit = 0,
+                nm = 0,
+                ohne = 0,
+                no = 0;
+            szeneJe.forEach((ms, f) => {
+                const k = B.get(f);
+                if (k === "-") ((ohne += ms), no++);
+                else if (k !== undefined) ((mit += ms), nm++);
+            });
+            const P = this._gpuBruchPreis || (this._gpuBruchPreis = { mit: null, ohne: null });
+            const gl = (alt, x) => (alt == null ? x : alt * 0.8 + x * 0.2);
+            if (nm) P.mit = gl(P.mit, mit / nm);
+            if (no) P.ohne = gl(P.ohne, ohne / no);
+            szeneJe.forEach((_ms, f) => B.delete(f));
+        }
+        const letzt = bilder && bilder.length ? String(bilder[bilder.length - 1]) : null;
+        let ab = 0;
+        if (letzt != null) kl.forEach((m) => (ab += m.get(letzt) || 0));
+        return ab;
     }
 
     // DIE GPU-SCHEIBE JE KLASSE (bild-diaet 3; Schöpfer 7.12.: „lass uns die zukunft zur gegenwart machen“): je Klasse ihre ms je
@@ -544,10 +891,18 @@ class AnazhRealm_dirigent_regler {
         zeile("schatten", je ? pass.schatten : null, "stempel");
         zeile("nach", je ? pass.nach : null, "stempel");
         const K = this._gpuKlasse || null;
+        const KS = this._gpuKlasseMs || null;
         const jetzt = performance.now();
         for (const k of G.szene) {
+            const s = KS && KS[k];
             const e = K && K[k];
-            zeile(k, e ? e.ms : null, e ? "zerlegen vor " + Math.round((jetzt - e.um) / 1000) + " s" : "ungemessen");
+            if (s) zeile(k, s.ms, "strecke vor " + Math.round((jetzt - s.um) / 1000) + " s");
+            else
+                zeile(
+                    k,
+                    e ? e.ms : null,
+                    e ? "zerlegen vor " + Math.round((jetzt - e.um) / 1000) + " s" : "ungemessen"
+                );
         }
         const reisst = zeilen
             .filter((z) => z[1] != null && z[1] > z[2])
@@ -559,6 +914,40 @@ class AnazhRealm_dirigent_regler {
             skala: typeof this._szeneSkalaWirk === "function" ? this._szeneSkalaWirk() : null,
             je: zeilen,
             reisst,
+            klassen: this._gpuKlassenTafel(je ? pass.szene : null),
+        };
+    }
+
+    // DIE TAFEL DES SZENEN-PASSES (A165): je Klasse ms · Anteil · Striche · Dreiecke · Läufe, größte zuerst; der benannte Anteil der
+    // Szenen-Zeit, der Rest mit seinen drei größten Stoffen (nach Dreiecken) und der Preis des Bruchs (Bild mit Strecke − ohne)
+    _gpuKlassenTafel(szene) {
+        const KS = this._gpuKlasseMs;
+        if (!KS || !szene) return null;
+        const Z = (this._gpuKlasseZahl && this._gpuKlasseZahl.je) || {};
+        const r2 = (x) => Math.round(x * 100) / 100;
+        const zeilen = [];
+        let summe = 0;
+        for (const k in KS) {
+            const z = Z[k] || {};
+            summe += KS[k].ms;
+            zeilen.push({ klasse: k, ms: r2(KS[k].ms), anteil: r2(KS[k].ms / szene), striche: z.striche == null ? null : z.striche, dreiecke: z.dreiecke == null ? null : z.dreiecke, laeufe: z.laeufe == null ? null : z.laeufe }); // prettier-ignore
+        }
+        const P = this._gpuBruchPreis;
+        // der Nenner ist die Szene OHNE Bruch (die Bilder „-“ der Reihe), sonst die gemessene Szene
+        const nenner = P && P.ohne > 0 ? P.ohne : szene;
+        for (const z of zeilen) z.anteil = r2(z.ms / nenner);
+        zeilen.sort((a, b) => b.ms - a.ms);
+        let laeufe = 0;
+        for (const k in Z) laeufe += Z[k].laeufe || 0;
+        return {
+            szene_ms: r2(nenner),
+            summe_ms: r2(summe),
+            benannt: r2(Math.min(1, summe / nenner)),
+            je: zeilen,
+            rest_stoffe: (this._gpuKlasseZahl && this._gpuKlasseZahl.rest) || [],
+            bruch_ms: P && P.mit != null && P.ohne != null ? r2(P.mit - P.ohne) : null,
+            laeufe_je_reihe: laeufe,
+            reihe: this._gpuStrecke ? this._gpuStrecke.reihe.length : 0,
         };
     }
 
@@ -1052,7 +1441,7 @@ class AnazhRealm_dirigent_regler {
                     this._gpuTsPending = false;
                     const pool = r.backend.timestampQueryPool && r.backend.timestampQueryPool.render;
                     if (pool && pool.timestamps) {
-                        this._gpuPassFalten(pool.timestamps); // je Pass, bevor die Karte fällt
+                        v -= this._gpuPassFalten(pool.timestamps, pool.frames); // je Pass, bevor die Karte fällt; ohne Strecken
                         pool.timestamps.clear();
                     }
                     if (Number.isFinite(v) && v >= 0) {
