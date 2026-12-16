@@ -704,7 +704,7 @@ class AnazhRealm_stoff_material {
     static _rauschMittel(form) {
         const M = AnazhRealm._rauschMittelMemo || (AnazhRealm._rauschMittelMemo = {});
         if (M[form] !== undefined) return M[form];
-        const F = { betrag: (n) => Math.abs(n), kavitaet: (n) => Math.pow(1 - n * n, 2.4) }[form];
+        const F = { roh: (n) => n, betrag: (n) => Math.abs(n), kavitaet: (n) => Math.pow(1 - n * n, 2.4) }[form];
         const R = globalThis.__gelaendeCore.rauschRaum;
         let s = 0;
         for (let i = 0; i < 4096; i++) s += F(R(i * 0.6180339887 + 0.13, i * 0.7548776662 + 0.29, i * 0.5698402910 + 0.41)); // prettier-ignore
@@ -3007,6 +3007,23 @@ class AnazhRealm_stoff_material {
         return f;
     }
 
+    // NERV DES LEEREN ZWEIGS (A163): ein Leser, den der Pixel überspringt (Gewicht 0 oder seine Welle unter dem Fußabdruck), steht
+    // auf 0 — das ist nur dann dasselbe Bild, wenn das Mittel des Rauschens 0 ist (Quílez 2013: die ungetragene Oktave ist ihr
+    // Mittel). O(1) je Bau auf dem Mittel, das der Stoff ohnehin misst (`_rauschMittel("roh")`); Schwelle |E[n]| ≤ 0,02 (bei der
+    // größten Spanne 0,24 der Fläche ≤ 0,5 % Albedo, unter ΔE00 1 — Sharma 2005); → Bruch-Text | null.
+    static zweigMittelHaelt(mittel) {
+        if (Number.isFinite(mittel) && Math.abs(mittel) <= 0.02) return null;
+        return `LEERER ZWEIG (stamm/stoff-material.js, A163): der übersprungene Leser steht auf 0, das Mittel des Rauschens ist es nicht — vorher 0 → jetzt ${mittel} · Schwelle |E[n]| ≤ 0,02 (Quílez 2013) · Täter stamm/stoff-material.js (_zweigTSL, das Rauschen des Atlas)`; // prettier-ignore
+    }
+    // der Selbsttest: Mittel 0 → still; ein verschobenes Rauschen (+0,1, Mutante „Mittel blind“) → feuert
+    static zweigMittelHaeltSelbsttest() {
+        const f = [];
+        if (AnazhRealm.zweigMittelHaelt(0.003)) f.push("Mittel 0,003 feuert");
+        if (!AnazhRealm.zweigMittelHaelt(0.1)) f.push("Mittel 0,1 blieb still");
+        if (!AnazhRealm.zweigMittelHaelt(NaN)) f.push("kein Mittel blieb still");
+        return f;
+    }
+
     // NERV DES MOOS-RELIEFS (B15a): das Polster `{ kipp, deckung, hoeheM }` (`_terrainGeologyAlbedo`) hat Höhe — ±2σ seiner
     // Oktaven-Summe liegt im Band des Federmooses (Tesky 1992, USDA FEIS: Pleurozium-Teppich 3–10 cm) und die Normale liest
     // seinen Kipp. Sonst ist die Decke wieder Stoff ohne Relief. O(1) auf den Zahlen des Baus; → Bruch-Text | null.
@@ -3861,7 +3878,15 @@ class AnazhRealm_stoff_material {
                 const quer = W("kornQuer", grainF * 2.6);
                 gPos = _T.vec3(pos.x.mul(quer), pos.y.mul(W("kornLaengs", grainF * 0.4)), pos.z.mul(quer));
             } else gPos = pos.mul(W("korn", grainF));
-            const broad = _ra.raum(pos.mul(f(0.85)));
+            // DIE FLÄCHE NACH IHREM FUSSABDRUCK (A163; Quílez 2013: eine Oktave unter dem Nyquist trägt nur ihr Mittel — das Rauschen
+            // ist mittelfrei, also 0): ihre 6 Ladungen laufen im Zweig, nur wo ihre Zelle (0,85/m) breiter als `FEIN_FUSS[1]` Pixel
+            // bleibt — der Fern-Ring (Zellen von Metern je Pixel) zahlt sie nicht, ohne `fineFade` (sie ist keine feine Oktave)
+            const _FFb = AnazhRealm.FEIN_FUSS;
+            const _bPos = pos.mul(f(0.85));
+            const wBroad = f(1.0).sub(_T.smoothstep(f(_FFb[0]), f(_FFb[1]), _T.fwidth(_bPos).length()));
+            const broad = AnazhRealm._zweigTSL(_T)(_T.vec3(_ra.raum(_bPos), f(0.0), f(0.0)), wBroad).x.mul(wBroad);
+            const _leerBruch = AnazhRealm.zweigMittelHaelt(AnazhRealm._rauschMittel("roh"));
+            if (_leerBruch && typeof this._bruchMelden === "function") this._bruchMelden(_leerBruch);
             // RINDE — die Risse FOLGEN der Faser (vertikale Furchen/Platten), kein isotroper Krater.
             const rPos = opts.faser
                 ? faserPos(60, 0.25)
@@ -3979,12 +4004,20 @@ class AnazhRealm_stoff_material {
             const lebTag = Math.max(0, Math.min(1, (Number(t.lebendig) || 0) / 3));
             const mossDrive = opts.mossDrive != null || opts.bark ? asNode(opts.mossDrive, 0.12) : W("moos", lebTag);
             const flatN = asNode(opts.flatness, 1.0);
-            const mossPatch = _ra
-                .raum(wp.mul(f(0.55)))
-                .mul(f(0.5))
-                .add(f(0.5));
-            const mossLow = objLocal ? f(1.0).sub(yLow) : f(1.0); // Terrain: Flachheit treibt, kein object-y
-            const mossW = mossDrive.mul(mossPatch).mul(mossLow).mul(flatN).clamp(0, 1);
+            // ein Treiber der Zahl 0 (der Boden: sein Moos ist Gesetz im Vertex, B15) trägt kein Gewicht — der Fleck wird nicht gelesen
+            const mossW =
+                opts.mossDrive === 0
+                    ? f(0.0)
+                    : mossDrive
+                          .mul(
+                              _ra
+                                  .raum(wp.mul(f(0.55)))
+                                  .mul(f(0.5))
+                                  .add(f(0.5))
+                          )
+                          .mul(objLocal ? f(1.0).sub(yLow) : f(1.0)) // Terrain: Flachheit treibt, kein object-y
+                          .mul(flatN)
+                          .clamp(0, 1);
             // Die EINE Moos-Farbe: das Moos des Bodens (TERRAIN_GEOLOGY.mossTint = der nasse Grund der Palette, linear)
             // für jeden Leser — Boden, Fels, Rinde, Werke. Bis 06.10. trug der Kern daneben ein Literal (0,26/0,38/0,18,
             // eine Absichts-Farbe roh als linear).
@@ -4544,7 +4577,8 @@ class AnazhRealm_stoff_material {
             // (gelaende-core `moosDeckung`: Feuchte, Klima, Schatten, Steile; fern das Mittel des Flecks). Der Shader legt kein
             // zweites: bis zur Naht-Messung trug die Ferne hier einen Zwilling aus Grün × Dunkel (`geoMoss` · `mossMax`), an 13 von
             // 29 Posen eine Naht des Mooses an der Grenze Chunk ↔ Ring.
-            const _mossDrive = _T.float(0);
+            // (A163) die Zahl 0, kein Knoten: der Kern liest dann kein Rauschen für ein Moos mit Gewicht 0 (6 Ladungen je Pixel)
+            const _mossDrive = 0;
             // Feuchte-Glanz: eine nasse, KAHLE Niederung (damp hoch, nicht grün) glänzt (niedrigere Rauheit);
             // Moos bleibt matt. Aus DEMSELBEN Feld, das das Moos treibt.
             // DIE ASCHE IST TROCKENES PULVER (w28-brand-bild, `roughOut.asche` aus `_wegeBodenFarbe`): dunkel und nicht grün las
@@ -4599,63 +4633,25 @@ class AnazhRealm_stoff_material {
                 // die Wiese liest auch auf 10-30 m als Wiese, nicht als Rauschen.
                 const _bX = wp.x.add(_wanderX.mul(_T.float(0.5)));
                 const _bZ = wp.z.add(_wanderZ.mul(_T.float(0.5)));
-                const _tuft = _T.smoothstep(
-                    _T.float(0.3),
-                    _T.float(0.62),
-                    _ra
-                        .ebene(_T.vec2(_bX.mul(_T.float(2.7)), _bZ.mul(_T.float(2.7))), 11, "y")
-                        .mul(0.5)
-                        .add(0.5)
-                );
+                const _tuftAus = () =>
+                    _T.smoothstep(
+                        _T.float(0.3),
+                        _T.float(0.62),
+                        _ra
+                            .ebene(_T.vec2(_bX.mul(_T.float(2.7)), _bZ.mul(_T.float(2.7))), 11, "y")
+                            .mul(0.5)
+                            .add(0.5)
+                    );
                 // Die acht Schichten stehen ausgeschrieben im Programm (der Knoten-Graph sieht jede Ladung, RAUSCH-GESETZ (B)),
                 // ihre Mischung rechnet die EINE reine Funktion des Atlas (`rauschEbene`, K17-3 Runde 2) — je Schicht nur die
                 // Lage und zwei Ladungen. Eine Schleife hiesse ein Fn-Rumpf: als Layout-Funktion las er die Bindung des Atlas
                 // (r184 baut sie EINMAL je Builder-Klasse, jedes weitere Programm erbte den Namen der Textur — die Prüf-Welt sagte
                 // die Pipeline ab), ohne Layout blieb er dem Graph verborgen.
-                let _traf = _T.float(0.0); // 0 = noch kein Halm getroffen (branchenlos)
-                let _trefH = _T.float(0.0); // Halm-Höhe des Treffers (0 = Wurzelgrund)
-                for (let _s = 0; _s < 8; _s++) {
-                    const _li = 1.0 - _s / 8.0; // Schicht von oben (1.0) nach unten (0.125)
-                    const _px = wp.x.add(_wanderX.mul(_T.float(_s / 8.0)));
-                    const _pz = wp.z.add(_wanderZ.mul(_T.float(_s / 8.0)));
-                    const _hN = _ra
-                        .ebene(_T.vec2(_px.mul(_f), _pz.mul(_f)), 11, "y")
-                        .mul(0.5)
-                        .add(0.5);
-                    // Remap an die echte Noise-Verteilung: unter 0.36 = Lücke (0), über
-                    // 0.64 = volle Halm-Höhe (1) — so TRAGEN alle 8 Schichten.
-                    const _h = _T.smoothstep(_T.float(0.36), _T.float(0.64), _hN).mul(_tuft);
-                    const _erst = _T.step(_T.float(_li), _h).mul(_T.float(1.0).sub(_traf));
-                    // Die Treffer-Höhe ist die HALM-Höhe (stetig), nie die Schicht: acht Schicht-Stufen lasen sich
-                    // auf Armlänge als Höhenlinien (Linse 05.10.).
-                    _trefH = _trefH.add(_erst.mul(_h));
-                    _traf = _traf.add(_erst);
-                }
-                // Der getroffene Halm trägt die Farbe SEINER Höhe — derselbe Verlauf Wurzel → Spitze wie das Nah-Gras —,
-                // tiefer liegende Treffer im Eigen-Schatten der Büschel (0,65 … 1); die Lücke zeigt den Wurzelgrund im
-                // Schatten (0,5 × Wurzel). Bis 05.10. war der Halm die Wurzelfarbe × 0,35 … 1,30: ein Oliv-Tarnmuster
-                // unter grellen Nah-Halmen.
-                // Wo die Nah-Wiese steht (Radius NAH_WIESE.radius), tragen IHRE Halme das Gras; der Boden darunter ist
-                // ihr ruhigerer Wurzelgrund (das Relief zu 40 % über dem Halm-Mittel im Schatten, × 0,7) — das volle
-                // Relief erst zu ihrem Rand hin (die acht Schichten lasen sich auf Armlänge als Höhenlinien, Linse 05.10.).
-                // w4-wiese-nah legte hier den Grund UNTER die Narbe (flach der Fuß-Ton, Sonne und Himmel × `halmNarbe`) im ganzen
-                // Band der Nah-Wiese um das Auge, auch wo sie keinen Büschel zeichnet: am Feuer der Prüfbühne stand kein Halm,
-                // und der Boden ohne Feuer fiel nachts auf Luma 6,1 (Soll ≥ 22), das Feuer auf ihm auf 25,4° (Soll 28–45°,
-                // gate:pruefbuehne-licht S0, Radeon) — heil-w4-wiese-nah: der Grund folgt dem Band, nie dem Bestand, darum fiel er.
+                // DER PIXEL LIEST NUR, WAS ER ZEIGT (A163; Andersson 2007, Frostbite-Gelände: eine Schicht mit Gewicht 0 wird
+                // übersprungen, nie gemischt): die acht Schichten und der Büschel (18 Ladungen) laufen nur, wo der Halm ein Gewicht
+                // trägt — jenseits von 90 m (`_nah` 0, der ganze Fern-Ring), auf Fels und unter dem Moos ist das Gewicht 0, das Bild
+                // dasselbe (Ladungen ohne Ableitung, im Zweig erlaubt)
                 const _nwR = AnazhRealm.NAH_WIESE.radius;
-                const _relief = _T
-                    .smoothstep(_T.float(_nwR * 0.5), _T.float(_nwR), _camD)
-                    .mul(0.6)
-                    .add(0.4);
-                const _halmCol = _T.mix(
-                    _krone.mul(_T.float(0.7)),
-                    _T.mix(
-                        _wurzel.mul(_T.float(0.5)),
-                        _T.mix(_wurzel, _spitze, _trefH).mul(_T.float(0.65).add(_trefH.mul(_T.float(0.35)))),
-                        _traf
-                    ),
-                    _relief
-                );
                 const _halmW = _wiese
                     .mul(_flat.mul(_T.float(1.0).sub(_rockW)))
                     .mul(_nah)
@@ -4663,16 +4659,89 @@ class AnazhRealm_stoff_material {
                     // Büschel-Fleckung; der Kontrast kommt aus _halmCol (Lücke ↔ Spitze), nie aus der Verdünnung.
                     .mul(_T.float(0.95))
                     .clamp(0.0, 1.0);
-                _out = _T.mix(_out, _halmCol, _halmW);
+                // der Zweig trägt nur den Halm, nie die Farbe davor: `_out` trägt den Weg (`ackerFurche`, eine WGSL-Funktion) —
+                // im Zweig gebaut deklarierte das Tiefen-Programm des Bodens sie zweimal (WGSL „redeclaration“, tiefe:boden stand)
+                const _halmZ = _T
+                    .Fn(() => {
+                        const _outHalm = _T.vec3(0.0).toVar();
+                        _T.If(_halmW.greaterThan(0.0), () => {
+                            const _tuft = _tuftAus().toVar();
+                            let _traf = _T.float(0.0); // 0 = noch kein Halm getroffen (branchenlos)
+                            let _trefH = _T.float(0.0); // Halm-Höhe des Treffers (0 = Wurzelgrund)
+                            for (let _s = 0; _s < 8; _s++) {
+                                const _li = 1.0 - _s / 8.0; // Schicht von oben (1.0) nach unten (0.125)
+                                const _px = wp.x.add(_wanderX.mul(_T.float(_s / 8.0)));
+                                const _pz = wp.z.add(_wanderZ.mul(_T.float(_s / 8.0)));
+                                const _hN = _ra
+                                    .ebene(_T.vec2(_px.mul(_f), _pz.mul(_f)), 11, "y")
+                                    .mul(0.5)
+                                    .add(0.5);
+                                // Remap an die echte Noise-Verteilung: unter 0.36 = Lücke (0), über
+                                // 0.64 = volle Halm-Höhe (1) — so TRAGEN alle 8 Schichten.
+                                const _h = _T.smoothstep(_T.float(0.36), _T.float(0.64), _hN).mul(_tuft);
+                                const _erst = _T.step(_T.float(_li), _h).mul(_T.float(1.0).sub(_traf));
+                                // Die Treffer-Höhe ist die HALM-Höhe (stetig), nie die Schicht: acht Schicht-Stufen lasen sich
+                                // auf Armlänge als Höhenlinien (Linse 05.10.).
+                                _trefH = _trefH.add(_erst.mul(_h));
+                                _traf = _traf.add(_erst);
+                            }
+                            // Der getroffene Halm trägt die Farbe SEINER Höhe — derselbe Verlauf Wurzel → Spitze wie das Nah-Gras —,
+                            // tiefer liegende Treffer im Eigen-Schatten der Büschel (0,65 … 1); die Lücke zeigt den Wurzelgrund im
+                            // Schatten (0,5 × Wurzel). Bis 05.10. war der Halm die Wurzelfarbe × 0,35 … 1,30: ein Oliv-Tarnmuster
+                            // unter grellen Nah-Halmen.
+                            // Wo die Nah-Wiese steht (Radius NAH_WIESE.radius), tragen IHRE Halme das Gras; der Boden darunter ist
+                            // ihr ruhigerer Wurzelgrund (das Relief zu 40 % über dem Halm-Mittel im Schatten, × 0,7) — das volle
+                            // Relief erst zu ihrem Rand hin (die acht Schichten lasen sich auf Armlänge als Höhenlinien, Linse 05.10.).
+                            // w4-wiese-nah legte hier den Grund UNTER die Narbe (flach der Fuß-Ton, Sonne und Himmel × `halmNarbe`) im ganzen
+                            // Band der Nah-Wiese um das Auge, auch wo sie keinen Büschel zeichnet: am Feuer der Prüfbühne stand kein Halm,
+                            // und der Boden ohne Feuer fiel nachts auf Luma 6,1 (Soll ≥ 22), das Feuer auf ihm auf 25,4° (Soll 28–45°,
+                            // gate:pruefbuehne-licht S0, Radeon) — heil-w4-wiese-nah: der Grund folgt dem Band, nie dem Bestand, darum fiel er.
+                            const _relief = _T
+                                .smoothstep(_T.float(_nwR * 0.5), _T.float(_nwR), _camD)
+                                .mul(0.6)
+                                .add(0.4);
+                            const _halmCol = _T.mix(
+                                _krone.mul(_T.float(0.7)),
+                                _T.mix(
+                                    _wurzel.mul(_T.float(0.5)),
+                                    _T
+                                        .mix(_wurzel, _spitze, _trefH)
+                                        .mul(_T.float(0.65).add(_trefH.mul(_T.float(0.35)))),
+                                    _traf
+                                ),
+                                _relief
+                            );
+                            _outHalm.assign(_halmCol);
+                        });
+                        return _outHalm;
+                    })()
+                    .toVar();
+                _out = _T.mix(_out, _halmZ, _halmW);
                 // DAS KORN DES MOOSES (B15): wo das Gesetz Moos legt (`aMoos`), trägt der Teppich statt des Halms sein Polster —
                 // Kissen ~25 cm (4/m) mit lichtlosen Fugen, Sprosse ~2,5 cm (40/m); Foto moos-deckung-feuchte/002 σL* 20 (Band 14–26).
                 // je Oktave EINE Probe mit Wert und Neigung (`ebeneNeigung`: x der Wert, y z die Neigung je Zelle)
-                const _moosProbe = (f, k) =>
-                    _ra.ebeneNeigung(_T.vec2(wp.x.mul(_T.float(f)), wp.z.mul(_T.float(f))), k, "y");
+                // (A163) die Probe läuft nur, wo das Moos ein Gewicht trägt (jede Nutzung unten steht unter `_deckeR`, `_moosK` oder
+                // dem Fußabdruck, ohne Moos 0), Wedel und Spross nur, wo ihr Korn (`_nah`) oder ihre Neigung (Fußabdruck über dem
+                // Nyquist, `FEIN_FUSS`) noch sichtbar sind — sonst das Mittel des Atlas, 0
+                const _moosProbe = (f, k, fuss = false) =>
+                    _T
+                        .Fn(() => {
+                            const e = _T.vec3(0).toVar();
+                            const sicht = fuss
+                                ? _nah.greaterThan(0.0).or(_pxM.mul(f).lessThan(AnazhRealm.FEIN_FUSS[1]))
+                                : _T.bool(true);
+                            _T.If(_moosW.greaterThan(0.0).and(sicht), () => {
+                                e.assign(
+                                    _ra.ebeneNeigung(_T.vec2(wp.x.mul(_T.float(f)), wp.z.mul(_T.float(f))), k, "y")
+                                );
+                            });
+                            return e;
+                        })()
+                        .toVar();
                 const _kissenN = _moosProbe(4.0, 23);
                 // die Wedel (~8 cm, 12/m) zwischen Kissen und Spross: das Korn, das im Ego-Blick auf 3–10 m noch auflöst
-                const _wedelN = _moosProbe(12.0, 31);
-                const _sprossN = _moosProbe(40.0, 29);
+                const _wedelN = _moosProbe(12.0, 31, true);
+                const _sprossN = _moosProbe(40.0, 29, true);
                 // DAS POLSTER HAT HÖHE (Kissen 3–10 cm): die Höhe ist die Summe der Oktaven, die Fuge liegt in ihrem Hohlschatten —
                 // tiefe Stellen zwischen Kissen UND Wedeln sehen nur einen Teil des Himmels (Hohlschatten 0,15 … 1 über der Höhe)
                 // dazu der Buckel (~80 cm, 1,25/m) über Wurzel und Stein, auf dem die Kissen sitzen: hell oben, dunkel in der Mulde
@@ -5595,3 +5664,4 @@ AnazhRealm._fnName = AnazhRealm._fnNameAus((globalThis.__stoffFnGeneration = (gl
 globalThis.__stoffFnVorher = globalThis.__stoffFnJetzt;
 globalThis.__stoffFnJetzt = AnazhRealm._fnName("felsFein");
 if (AnazhRealm.fnNameHaeltSelbsttest().length) console.error("NERV fnNameHaelt: Selbsttest fällt — " + AnazhRealm.fnNameHaeltSelbsttest().join(" · ")); // prettier-ignore
+if (AnazhRealm.zweigMittelHaeltSelbsttest().length) console.error("NERV zweigMittelHaelt: Selbsttest fällt — " + AnazhRealm.zweigMittelHaeltSelbsttest().join(" · ")); // prettier-ignore
