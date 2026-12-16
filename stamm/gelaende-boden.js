@@ -1463,13 +1463,18 @@ class AnazhRealm_gelaende_boden {
         const glieder =() => ` (Seiten ${Math.round(tS - t00)} [Zug ${Math.round(tZ - t00)} · Html ${Math.round(tH - tZ)} · Lage ${Math.round(tL - tZ)}] · Faden ${Math.round(tF - tS)} · Planet ${Math.round(tP - tF)} · Werker ${Math.round(tW - tP)} ms)`; // prettier-ignore
         const GK = globalThis.__gelaendeCore;
         if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
+        // EINE SEITE AM SELBEN SHA IST EIN GEDÄCHTNIS (A162, OMEN 16.12.: Form 9 821 ms, davon 8 684 ms hinter dem Zug, der nach einem
+        // Buch alle 23 Seiten der Reihe nach neu las): auf den Zug wartet nur der erste Leser; danach liest `_entwurfWeltSeiten` die
+        // Seiten selbst, und ein neuer sha ruft die Form ohnehin (`_entwurfSeitenRufen`)
+        const zug = this._entwurfWeltGed && this._entwurfWeltGed.size ? null : this._entwurfSeitenZug;
         return (
-            Promise.resolve(this._entwurfSeitenZug)
+            Promise.resolve(zug)
                 // der EINE Lader der Welt-Seiten (studio-bruecke _entwurfWeltSeiten, A161): Gedächtnis am sha, kein zweiter Import;
                 // der Anker des Orts wird je Samen einmal gelesen (`_ortBodenLesen`), an jedem Ort
                 .then(
                     () => (
                         (tZ = performance.now()),
+                        (this._formZugMs = Math.round(tZ - t00)), // der Zeuge der Reise (`reiseFormWarteBruch`, netz-portal.js)
                         Promise.all([
                             this._entwurfWeltSeiten("gelaendeform").then((x) => ((tH = performance.now()), x)),
                             this._ortBodenLesen().then((x) => ((tL = performance.now()), x)),

@@ -1438,8 +1438,8 @@ class AnazhRealm_feld_leben {
                             const k = r.krater;
                             if (!k) return append(["chat.befehl.krater.keiner"]);
                             const auftrag = { type: "planet-ort", samen, breite: k.randBreite, laenge: k.randLaenge };
-                            return this._planetAuftrag(
-                                Object.assign(auftrag, { zeitMa: l.zeitMa, gross: true }),
+                            return this._formPlanet(
+                                Object.assign(auftrag, { zeitMa: l.zeitMa, gross: true, vulkan: true }),
                                 "Satz"
                             )
                                 .then((o) => {
@@ -1755,8 +1755,10 @@ class AnazhRealm_feld_leben {
                     const samen = this._planetSamen();
                     return Promise.all([
                         this._planetAnker("Satz"),
+                        // WAS BEIM ZIELWÄHLEN BEKANNT IST, WIRD DORT BESTELLT (A162): dieselbe Frage wie die Form am Ziel (gelaende-boden
+                        // `_gelaendeFormRufen`, mit Vulkan) in ihr Gedächtnis `_formPlanet` — der Ort wird einmal gerechnet, nicht zweimal
                         this._fadenQuelle().then(() =>
-                            this._planetAuftrag(
+                            this._formPlanet(
                                 {
                                     type: "planet-ort",
                                     samen,
@@ -1764,6 +1766,7 @@ class AnazhRealm_feld_leben {
                                     laenge,
                                     zeitMa,
                                     gross: true,
+                                    vulkan: true,
                                 },
                                 "Satz"
                             )

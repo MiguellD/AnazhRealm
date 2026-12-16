@@ -871,6 +871,13 @@ class AnazhRealm_netz_portal {
         ];
         return t.length ? t.join(", ") : null;
     }
+    // (rein) DIE FORM WARTET AUF KEINEN ZUG DER SEITEN (A162): eine Seite am selben sha ist ein Gedächtnis — wartete die Form der Reise
+    // länger als 0,1 s auf den Zug, der alle Seiten neu liest (Nielsen 1993: 0,1 s gilt als sofort), las sie wieder je Reise → null | Text
+    static reiseFormWarteBruch(zugMs) {
+        return Number.isFinite(zugMs) && zugMs > 100
+            ? `die Form wartete ${zugMs} ms auf den Zug aller Seiten (Soll ≤ 100 ms: eine Seite am selben sha ist ein Gedächtnis)`
+            : null;
+    }
     // (rein) DER SELBSTTEST: provoziert (anderer worldId, verlorene Baupläne, kein Platz, ein Gedächtnis am alten Ort) feuert er,
     // gehalten schweigt er
     static _reiseOrtSelbsttest() {
@@ -894,6 +901,8 @@ class AnazhRealm_netz_portal {
             f.push("die Netze des alten Orts im Bild feuern nicht");
         if (AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { _bodenAltNetze: 0 }))
             f.push("ohne Netz des alten Orts feuert es");
+        if (!AnazhRealm.reiseFormWarteBruch(8684)) f.push("die Form hinter dem Zug der Seiten feuert nicht");
+        if (AnazhRealm.reiseFormWarteBruch(0)) f.push("die Form ohne Zug feuert");
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, worldId: "ort_x" }, true)) f.push("Welt-Wechsel feuert nicht");
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, blueprints: 0 }, true)) f.push("verlorene Baupläne feuern nicht");
         if (!AnazhRealm.reiseOrtBruch(a, a, false)) f.push("verlorene Geschichte feuert nicht");
@@ -989,6 +998,8 @@ class AnazhRealm_netz_portal {
                 // … und kein Netz des Bodens der verlassenen Adresse bleibt gezeichnet (`_bodenNeu`, studio-bruecke.js)
                 const ort = AnazhRealm.reiseOrtGedaechtnisBruch(ortK, { form: this._gelaendeFormOrt, querschnitt: this._linieOrt }, { _bodenAltNetze: this._bodenAltNetze | 0 }); // prettier-ignore
                 if (ort) this._bruchMelden(`REISE: ${ort} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
+                const zug = AnazhRealm.reiseFormWarteBruch(this._formZugMs);
+                if (zug) this._bruchMelden(`REISE: ${zug} an ${adresse} · Täter gelaende-boden.js _gelaendeFormRufen`);
             })
             .then(glied("Pflanzen", () => this._pflanzenNeu("reise")))
             .then(
