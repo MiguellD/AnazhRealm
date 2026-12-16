@@ -921,31 +921,48 @@ class AnazhRealm_gelaende_fern {
                     .div(fernKarte.N);
                 const t = TSL.texture(fernKarte.tex, uv).depth(TSL.int(1)).level(TSL.float(0));
                 const b = drin.and(t.x.greaterThan(0.5));
-                return { b, s: TSL.select(b, t.w.mul(25.5), TSL.float(0)) };
+                return { b, s: TSL.select(b, t.w.mul(25.5), TSL.float(0)), t };
             };
-            const N = {};
-            let w = TSL.float(0);
-            for (let dx = -1; dx <= 1; dx++)
-                for (let dz = -1; dz <= 1; dz++) {
-                    N[`${dx},${dz}`] = lies(dx, dz);
-                    w = TSL.max(w, N[`${dx},${dz}`].s);
-                }
-            const T00 = N["0,0"];
-            // je Achse das untere Band (bis 1½ s) und das obere (ab span − ½ s)
-            const untenX = lokal.x.lessThan(w.mul(1.5));
-            const untenZ = lokal.y.lessThan(w.mul(1.5));
-            const nahX = untenX.or(lokal.x.greaterThan(TSL.float(cfg.span).sub(w.mul(0.5))));
-            const nahZ = untenZ.or(lokal.y.greaterThan(TSL.float(cfg.span).sub(w.mul(0.5))));
-            const wahl = (a, b, c) => ({ b: TSL.select(a, b.b, c.b), s: TSL.select(a, b.s, c.s) });
-            const TX = wahl(untenX, N["-1,0"], N["1,0"]);
-            const TZ = wahl(untenZ, N["0,-1"], N["0,1"]);
-            const TXZ = wahl(untenX, wahl(untenZ, N["-1,-1"], N["-1,1"]), wahl(untenZ, N["1,-1"], N["1,1"]));
-            const traegt = (T) => T.b.and(T.s.equal(T00.s));
-            const sicher = T00.b
-                .and(nahX.not().or(traegt(TX)))
-                .and(nahZ.not().or(traegt(TZ)))
-                .and(nahX.and(nahZ).not().or(traegt(TXZ)));
-            const saum = sicher.not().and(T00.b.or(nahX.and(TX.b)).or(nahZ.and(TZ.b)).or(nahX.and(nahZ).and(TXZ.b)));
+            const T00 = lies(0, 0);
+            // DIE GLEICHE NACHBARSCHAFT LIEST NUR SICH (Andersson 2007: ein Leser, dessen Ergebnis der Bildpunkt nicht ändert, wird
+            // nicht gelesen): trägt der Texel im Grün `gleich` (seine 3 × 3 Zellen gleich gebaut, gleiche Kante — `_fernRingMaskeHoch`),
+            // ist das Band ohne Wirkung — sicher = gebaut, kein Saum. Nur am Rand des Gebauten liest der Zweig die acht Nachbarn
+            // (unbedingt 9 → 1 Abtastung im ganzen Ring). Vor dem Zweig stehen Zelle, Lage und die Mitte (die zweite Falle an `_zweigTSL`).
+            const gleich = T00.t.y.greaterThan(0.5);
+            const rand = AnazhRealm._zweig4TSL(TSL)(
+                (() => {
+                    const N = { "0,0": T00 };
+                    let w = T00.s;
+                    for (let dx = -1; dx <= 1; dx++)
+                        for (let dz = -1; dz <= 1; dz++) {
+                            if (dx === 0 && dz === 0) continue;
+                            N[`${dx},${dz}`] = lies(dx, dz);
+                            w = TSL.max(w, N[`${dx},${dz}`].s);
+                        }
+                    // je Achse das untere Band (bis 1½ s) und das obere (ab span − ½ s)
+                    const untenX = lokal.x.lessThan(w.mul(1.5));
+                    const untenZ = lokal.y.lessThan(w.mul(1.5));
+                    const nahX = untenX.or(lokal.x.greaterThan(TSL.float(cfg.span).sub(w.mul(0.5))));
+                    const nahZ = untenZ.or(lokal.y.greaterThan(TSL.float(cfg.span).sub(w.mul(0.5))));
+                    const wahl = (a, b, c) => ({ b: TSL.select(a, b.b, c.b), s: TSL.select(a, b.s, c.s) });
+                    const TX = wahl(untenX, N["-1,0"], N["1,0"]);
+                    const TZ = wahl(untenZ, N["0,-1"], N["0,1"]);
+                    const TXZ = wahl(untenX, wahl(untenZ, N["-1,-1"], N["-1,1"]), wahl(untenZ, N["1,-1"], N["1,1"]));
+                    const traegt = (T) => T.b.and(T.s.equal(T00.s));
+                    const sicherR = T00.b
+                        .and(nahX.not().or(traegt(TX)))
+                        .and(nahZ.not().or(traegt(TZ)))
+                        .and(nahX.and(nahZ).not().or(traegt(TXZ)));
+                    const saumR = sicherR
+                        .not()
+                        .and(T00.b.or(nahX.and(TX.b)).or(nahZ.and(TZ.b)).or(nahX.and(nahZ).and(TXZ.b)));
+                    return TSL.vec4(TSL.select(sicherR, 1, 0), TSL.select(saumR, 1, 0), 0, 1);
+                })(),
+                TSL.select(gleich, 0, 1),
+                TSL.vec4(zelle, lokal.x, T00.s)
+            ).toVar("nahtRand"); // EIN Wert für Maske und Tiefe: ohne Variable baute jede den Zweig neu (+8 Abtastungen im Zweig)
+            const sicher = TSL.select(gleich, T00.b, rand.x.greaterThan(0.5));
+            const saum = gleich.not().and(rand.y.greaterThan(0.5));
             stoffNaht.maskNode = formWeicht ? sicher.not().and(formWeicht.not()) : sicher.not();
             // die Weiche: der Strahl bis zur um H gesenkten Ring-Fläche (Normale n, Strahl d: Δt = H·|n_y| / |n·d|). H trägt
             // den Fehler der MASCHE (`_fernRingWeiche`, der CPU-Spiegel): ihre Ecken liegen auf dem Feld, dazwischen
@@ -1131,12 +1148,24 @@ class AnazhRealm_gelaende_fern {
         const k = this._fernKroneNahEnsure();
         const S = k.maske;
         S.fill(0);
+        // G = gleich: die 3 × 3 Zellen (jenseits der Maske ungebaut) sind gleich gebaut und tragen dieselbe Kante — dort liest der
+        // Naht-Stoff keinen Nachbarn (`_fernRingStoffe`, der Zweig `rand`); 255 und 0 überstehen die sRGB-Kodierung genau
+        const zelle = (a, b) => {
+            if (a < 0 || b < 0 || a >= M.n || b >= M.n) return -1;
+            const q = (b * M.n + a) * 4;
+            return M.daten[q] > 127 ? M.daten[q + 1] : -1;
+        };
         for (let b = 0; b < M.n; b++)
             for (let a = 0; a < M.n; a++) {
                 const q = (b * M.n + a) * 4;
                 const z = (b * k.N + a) * 4;
                 S[z] = M.daten[q];
                 S[z + 3] = M.daten[q + 1];
+                const mitte = zelle(a, b);
+                let gleich = true;
+                for (let db = -1; db <= 1 && gleich; db++)
+                    for (let da = -1; da <= 1 && gleich; da++) gleich = zelle(a + da, b + db) === mitte;
+                S[z + 1] = gleich ? 255 : 0;
             }
         k.tex.addLayerUpdate(1);
         k.tex.needsUpdate = true;
@@ -3182,42 +3211,51 @@ class AnazhRealm_gelaende_fern {
         const xz = _T.positionWorld.xz;
         const uv = xz.sub(k.U.mitte).div(k.U.groesse).add(0.5);
         const lies = (lage) => _T.texture(k.tex, uv).depth(_T.int(lage));
-        const s = lies(0);
-        const sLaub = lies(2);
-        const sKahl = lies(3);
-        const sHerbst = lies(5);
         const innen = _T.step(_T.max(uv.x.sub(0.5).abs(), uv.y.sub(0.5).abs()), _T.float(0.5));
         const ohneWald = this._fernKroneOhneWald(_T);
         const karte = innen.mul(k.U.bereit);
-        const krone = kroneVertex ? _T.mix(kroneVertex, s, karte) : s;
-        const laub = kroneVertex ? _T.mix(jahrVertex.laub, sLaub, karte) : sLaub;
-        const kahl = kroneVertex ? _T.mix(jahrVertex.kahl, sKahl.rgb, karte) : sKahl.rgb;
-        // DER HERBST JE ART (jahreslauf#2): das Laub in der Tönung des Herbsts seiner Art (Schicht 5 bzw. `aHerbst`), das Gewicht der
-        // Stütze `uHerbst` und die Tönung der Stütze (phyto-core `herbstStuetze`) — jede Art tönt wie nah (`herbstImJahr`)
-        const herbst = kroneVertex ? _T.mix(jahrVertex.herbst, sHerbst.rgb, karte) : sHerbst.rgb;
         if (!su.uHerbst) throw new Error("Fern-Krone (nah): der Herbst je Art braucht die Uniform uHerbst");
-        const J = globalThis.__phytoCore.kroneImJahr(
-            AnazhRealm._windTsl(_T),
-            su.uLaubPraesenz.x,
-            su.uSeasonMul,
-            krone.rgb,
-            laub.rgb,
-            laub.a,
-            kahl,
-            herbst,
-            su.uHerbst,
-            _T.vec3(...globalThis.__phytoCore.herbstStuetze(AnazhRealm._saisonGesetz()))
+        // das Dach aus Krone, Laub, Kahl und Herbst einer Quelle (Karte ODER Ecke): vec4(Farbe, Deckung im Blick ohne die Grenze)
+        const dach = (krone, laub, kahl, herbst) => {
+            // DER HERBST JE ART (jahreslauf#2): das Laub in der Tönung des Herbsts seiner Art (Schicht 5 bzw. `aHerbst`), das Gewicht
+            // der Stütze `uHerbst` und die Tönung der Stütze (phyto-core `herbstStuetze`) — jede Art tönt wie nah (`herbstImJahr`)
+            const J = globalThis.__phytoCore.kroneImJahr(
+                AnazhRealm._windTsl(_T),
+                su.uLaubPraesenz.x,
+                su.uSeasonMul,
+                krone.rgb,
+                laub.rgb,
+                laub.a,
+                kahl,
+                herbst,
+                su.uHerbst,
+                _T.vec3(...globalThis.__phytoCore.herbstStuetze(AnazhRealm._saisonGesetz()))
+            );
+            // DIE KRONE IM BLICK (B4, phyto-core `kroneImBlick`): die Deckung von oben auf dem Weg des Blicks durch das Dach am Hang —
+            // v·n zwischen Blick und Geometrie-Normale (Lehre 26), n_y die Neigung; bis hier malte die Ferne die Lücke von oben in
+            // jeden Blick. Die Deckung im Jahr liegt nach dem Gesetz bei ≥ holz (die kahle Krone ganz Laub werfender Arten).
+            const n = _T.normalize(_T.normalWorldGeometry);
+            const v = _T.normalize(_T.cameraPosition.sub(_T.positionWorld));
+            const d = globalThis.__phytoCore.kroneImBlick(
+                AnazhRealm._windTsl(_T),
+                krone.a.mul(J.deckung),
+                _T.dot(v, n),
+                n.y
+            );
+            return _T.vec4(J.farbe.div(J.deckung), d);
+        };
+        // DIE KARTE KOSTET NUR, WO SIE TRÄGT (A163; Andersson 2007, Frostbite: ein Leser mit Gewicht 0 wird nicht gelesen): vier
+        // Schichten liest der Bildpunkt nur innerhalb der Karte und jenseits der Grenze des echten Walds (`ohneWald` > 0) — unter
+        // dem echten Laub, wo der Boden des Spielers liegt, trägt das Dach 0. `karte` ist 0 oder 1 (Stufe × bereit): die Ecke
+        // jenseits der Karte gemischt nach dem Gesetz ist dieselbe Zahl wie das Gesetz über den gemischten Ecken.
+        const ausKarte = AnazhRealm._zweig4TSL(_T)(
+            dach(lies(0), lies(2), lies(3).rgb, lies(5).rgb),
+            karte.mul(ohneWald)
         );
-        // die Deckung im Jahr liegt nach dem Gesetz bei ≥ 1 − (1 − holz) = holz (die kahle Krone ganz Laub werfender Arten)
-        const farbe = J.farbe.div(J.deckung);
-        // DIE KRONE IM BLICK (B4, phyto-core `kroneImBlick`): die Deckung von oben auf dem Weg des Blicks durch das Dach am Hang —
-        // v·n zwischen Blick und Geometrie-Normale (Lehre 26), n_y die Neigung; bis hier malte die Ferne die Lücke von oben in jeden Blick
-        const n = _T.normalize(_T.normalWorldGeometry);
-        const v = _T.normalize(_T.cameraPosition.sub(_T.positionWorld));
-        const deckung = globalThis.__phytoCore
-            .kroneImBlick(AnazhRealm._windTsl(_T), krone.a.mul(J.deckung), _T.dot(v, n), n.y)
-            .mul(ohneWald);
-        return _T.mix(alb, farbe, kroneVertex ? deckung : deckung.mul(karte));
+        const d = kroneVertex
+            ? _T.mix(dach(kroneVertex, jahrVertex.laub, jahrVertex.kahl, jahrVertex.herbst), ausKarte, karte)
+            : ausKarte;
+        return _T.mix(alb, d.rgb, kroneVertex ? d.a.mul(ohneWald) : d.a.mul(ohneWald).mul(karte));
     }
 
     // DER HORIZONT AUS DEM FADEN (B2): der Ring bestellt seine Punkte in Scheiben (`FERN_RING.scheibe`) beim Fern-Faden
