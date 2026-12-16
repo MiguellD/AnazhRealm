@@ -5984,7 +5984,10 @@ class AnazhRealm_studio_bruecke {
     _entwurfEreignisF(R, cam, bau) {
         const el = this.state.renderer.domElement;
         const sd = this._sonnenRichtung();
-        const F = { THREE, tsl: THREE.TSL, ort: { x: R.x, y: R.y0, z: R.z }, auge: cam, pix: this._entwurfPix(cam), breite: el.width, hoehe: el.height, sonne: [sd.x, sd.y, sd.z], licht: this._atmoE0Bild / __weltLicht.e0(1), e0: __weltLicht.e0(1), szene: this.state.scene }; // prettier-ignore
+        // der Himmel der Stunde, des Wetters und des Orts (bild-himmel `_lichtDerKarte`: Himmel + Sonne minus Sonne), Anteil von E0
+        const [E, S, e0] = [this._belichtungE, this._belichtungSonne, __weltLicht.e0(1)];
+        const himmel = E && S ? E.map((x, c) => Math.max(x - S[c], 0) / e0) : null;
+        const F = { THREE, tsl: THREE.TSL, himmel, ort: { x: R.x, y: R.y0, z: R.z }, auge: cam, pix: this._entwurfPix(cam), breite: el.width, hoehe: el.height, sonne: [sd.x, sd.y, sd.z], licht: this._atmoE0Bild / __weltLicht.e0(1), e0: __weltLicht.e0(1), szene: this.state.scene }; // prettier-ignore
         if (!bau) return F;
         const TS = THREE.TSL;
         F.tiefe = this._szeneTiefe();

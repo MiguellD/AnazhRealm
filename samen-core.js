@@ -1450,7 +1450,7 @@
         }
         if (F.szene) F.szene.add(G);
         const bauMs = (globalThis.performance || Date).now() - t0;
-        return { G, T, Edat, texE, invP, invV, uWerk, uWerkInv, uE, ort: { x: o.x, y: o.y, z: o.z }, bauMs, bild: 0, teile: { n, m: G.children.length } }; // prettier-ignore
+        return { G, T, Edat, texE, invP, invV, uWerk, uWerkInv, uE, ort: { x: o.x, y: o.y, z: o.z }, bauMs, bild: 0, teile: { n, m: G.children.length, da: G.children.filter((m) => m.visible).map((m) => m.name), ohne: Z ? Z.filter((z) => !G.children.some((m) => m.name === z)) : [] } }; // prettier-ignore
     }
     // der Ort des Werks wandert (der Fuß ist eine Funktion des Bodens): eine Zeile, beide Matrizen im selben Bild
     function entwurfWerkOrt(werk, y) {
@@ -1471,7 +1471,11 @@
         m[12] -= werk.ort.x;
         m[13] -= werk.ort.y;
         m[14] -= werk.ort.z;
-        const welt = { sonne: F.sonne, auge: [m[12], m[13], m[14]], near: cam.near, kamera: m, pix: F.pix, breite: F.breite, hoehe: F.hoehe, bild: werk.bild++, schritte: 48, licht: F.licht }; // prettier-ignore
+        // DAS HIMMELSLICHT DER WELT (`himmel`, 16.12.): die Bestrahlung der waagrechten Fläche durch den Himmel je Kanal, als Anteil der
+        // Sonne vor der Luft (E0 = 1; mal W.LICHT: die Einheit der Seite) — null, bis die Welt ihn kennt. Bis hier reichte die Welt nur
+        // die Richtung der Sonne, und jede Seite erfand ihren Himmel: die Säule von Vulkan B leuchtete in der Dämmerung als Lampe. Bezug:
+        // 760 lx bei 0°, 3,01 lx bei −6° (USNO Circular 171, spec/farbe/tag-ref.json)
+        const welt = { sonne: F.sonne, himmel: F.himmel || null, auge: [m[12], m[13], m[14]], near: cam.near, kamera: m, pix: F.pix, breite: F.breite, hoehe: F.hoehe, bild: werk.bild++, schritte: 48, licht: F.licht }; // prettier-ignore
         if (W && typeof W.UMWELT === "function") W.UMWELT(werk.Edat, p, werk.G, welt);
         werk.texE.needsUpdate = true;
         werk.invP.value.copy(cam.projectionMatrixInverse);

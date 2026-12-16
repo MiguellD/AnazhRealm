@@ -1524,6 +1524,14 @@ const WELT = (() => {
     // (Strom, Schlot, Kammer: sie summieren das Volumen)
     if (v.aktiv >= 0.5) { const Ph = phasen(s, Object.assign({}, E, { rate: p.rate, dauer: p.dauer })); p.weltSaeuleRate = rateAm(Ph, p.t); p.weltSaeuleSpitze = Ph.rP; }
     else { p.weltSaeuleRate = p.rate; p.weltSaeuleSpitze = p.rate; }
+    // DER HOEHEPUNKT (der Vertrag: jedes Ereignis nennt ihn): die Mitte des naechsten Paroxysmus, dessen Ende nicht vor der Uhr liegt,
+    // im Tag der Prozesse wie weltBeginnTag; im laufenden Fenster keiner mehr: der erste des naechsten Fensters; erloschen: Infinity
+    p.weltHoehepunktTag = Infinity;
+    if (v.aktiv >= 0.5) {
+      const ph = (e) => phasen(s, Object.assign({}, e, { rate: clamp(E.Ve / (e.dauer * 86400), 0.01, 2e5), dauer: clamp(e.dauer, 0.02, 3650) }));
+      const P0 = ph(E), m0 = P0.mitte.find((m) => m + P0.dP / 2 >= E.t);
+      p.weltHoehepunktTag = (m0 != null ? E.beginn + m0 / 86400 : E.naechstes.beginn + ph(E.naechstes).mitte[0] / 86400) - v.jahr * JAHR_D;
+    }
     p.weltRuht = v.aktiv >= 0.5 ? 0 : 1;                                     // erloschen: WELT.KERN stellt den Ausbruch ganz still
     p.wind = clamp(v.windMs, 0, 30);
     p.windri = ((v.windri % 360) + 360) % 360;
@@ -1546,6 +1554,35 @@ const WELT = (() => {
   const ZEICHNET = ['strom', 'striche', 'schnitt', 'saeule'];
   // die Umwelt des Werks (dieselben Zeilen wie die Seite, umwelt()): die Welt reicht Sonne, Auge, Kamera, Pixel und Bild-Nummer
   // im Raum des Werks, die Zeilen des Werks (Erdschatten, Lichter, Glut, Blitz, Luft, Wolke) rechnet es hier selbst
+  // DIE SUMME DES SEITEN-HIMMELS (rein: Sonnenhoehe, luft): vkSky derselben Zeilen (LICHT_TIEF) mit dem Kosinus ueber die Halbkugel
+  // integriert, je Kanal in Einheiten der Seite (die Sonne = LICHT); 12 × 24 Mittelpunkte. Gedaechtnis mit beiden im Schluessel
+  const sst3 = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function himmelSeite(sy, luft) {
+    const sx = Math.sqrt(Math.max(0, 1 - sy * sy)), sunEl = Math.asin(Math.max(-1, Math.min(1, sy))) * 180 / Math.PI;
+    const lf = Math.min(luft / 0.65, 1.3), B = Math.pow(10, Math.max(-5, Math.min(2, (sunEl + 2.75) * 0.36))) * lf, Bd = Math.min(B, Math.pow(10, 0.99) * lf);
+    const st = Math.max(0.4, -sunEl * 0.85), tag = sst3(2, 12, sunEl), I = [0, 0, 0], NA = 12, NP = 24;
+    for (let i = 0; i < NA; i++) {
+      const al = (i + 0.5) / NA * Math.PI / 2, dy = Math.sin(al), ch = Math.cos(al), elD = al * 180 / Math.PI, e0 = elD;
+      const tz = Math.pow(Math.min(elD / 70, 1), 0.55), w = dy * ch * (Math.PI / 2 / NA) * (2 * Math.PI / NP);
+      const bs = sst3(st - 0.3, st + 1.5, elD), beltF = bs * Math.exp(-Math.max(elD - st, 0) / 7) * 0.9;
+      for (let j = 0; j < NP; j++) {
+        const ph = (j + 0.5) / NP * 2 * Math.PI, ca = Math.cos(ph), dx = ch * Math.cos(ph);
+        const gaz = Math.pow(Math.max(ca * 0.5 + 0.5, 0), 6), anti = Math.pow(Math.max(-ca * 0.5 + 0.5, 0), 2.5), esh = (1 - bs) * anti;
+        const g1 = gaz * Math.exp(-e0 / 3.2) * 3.2, g2 = gaz * Math.exp(-e0 / 10) * 0.9, g3 = Math.pow(Math.max(ca, 0), 2) * Math.exp(-e0 / 25) * 0.25;
+        const fw = Math.pow(Math.max(dx * sx + dy * sy, 0), 8) * 2;
+        const H = [0.46 + (0.22 - 0.46) * esh, 0.47 + (0.25 - 0.47) * esh, 0.62 + (0.42 - 0.62) * esh], Z = [0.13, 0.25, 0.78];
+        const BE = [0.95, 0.52, 0.62], G1 = [1, 0.36, 0.1], G2 = [1, 0.62, 0.34], G3 = [0.9, 0.7, 0.6], TL0 = [0.55, 0.65, 0.85], TL1 = [0.18, 0.34, 0.85], SN = [1, 0.9, 0.75];
+        for (let c = 0; c < 3; c++) {
+          const da = (H[c] + (Z[c] - H[c]) * tz + BE[c] * beltF * anti + G1[c] * g1 + G2[c] * g2 + G3[c] * g3) * Bd;
+          const tl = ((TL0[c] + (TL1[c] - TL0[c]) * tz) * 3 + SN[c] * fw) * B * 0.06;
+          I[c] += (da + (tl - da) * tag) * w;
+        }
+      }
+    }
+    return I;
+  }
+  const himmelGed = new Map();
+  const himmelSumme = (sy, luft) => { const k = sy + '|' + luft; let I = himmelGed.get(k); if (!I) { if (himmelGed.size > 256) himmelGed.clear(); I = himmelSeite(sy, luft); himmelGed.set(k, I); } return I; };
   function UMWELT(E, p, G, w) {
     const set = (i, a, b, c, d) => { E[i * 4] = a; E[i * 4 + 1] = b; E[i * 4 + 2] = c; E[i * 4 + 3] = d; };
     const s = w.sonne, el = Math.asin(Math.max(-1, Math.min(1, s[1]))), dEff = Math.max(-el / (Math.PI / 180) - 0.57, 0) * (Math.PI / 180);
@@ -1561,13 +1598,27 @@ const WELT = (() => {
     set(8, w.schritte, 1, w.bild % 997, 0);
     set(9, w.auge[0], w.auge[1], w.auge[2], w.near);
     const B = Math.pow(10, Math.max(-5, Math.min(2, (el * 180 / Math.PI + 2.75) * 0.36))), tag = Math.max(0, Math.min(1, (el * 180 / Math.PI - 2) / 10)), luft = p.luft ?? 0.5;
-    set(10, luft, wl * Math.max(Math.max(Math.min(B, DAEMMER_DECKEL), 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(luft / 0.65, 1.3) + 0.1 * LICHT * Math.max(Math.sin(el), 0)), 1e-3), 0, 0);
+    // der Himmel der Welt (w.himmel: Bestrahlung der waagrechten Flaeche je Kanal, E0 = 1; Wetter steckt darin, wl nicht nochmal):
+    // Zeile 2 bringt die Summe von vkSky auf ihn, Zeile 10.y (Umgebung des Bodens, alb · 10.y · 0,9 = alb · E/π) liest dieselbe Zahl.
+    // null (vor dem ersten Licht der Welt): der Himmel der Seite wie bisher
+    const hw = Array.isArray(w.himmel) && w.himmel.length === 3 && w.himmel.every(Number.isFinite) ? w.himmel : null;
+    if (hw) {
+      const I = himmelSumme(s[1], luft), k = [0, 1, 2].map((c) => (I[c] > 1e-12 ? hw[c] * LICHT / I[c] : 0));
+      set(2, k[0], k[1], k[2], 1);
+      const Ey = (0.2126 * hw[0] + 0.7152 * hw[1] + 0.0722 * hw[2]) * LICHT;
+      set(10, luft, Math.max(Ey / (0.9 * Math.PI), 1e-6), 0, 0);
+    } else {
+      set(2, 1, 1, 1, 0);
+      set(10, luft, wl * Math.max(Math.max(Math.min(B, DAEMMER_DECKEL), 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(luft / 0.65, 1.3) + 0.1 * LICHT * Math.max(Math.sin(el), 0)), 1e-3), 0, 0);
+    }
     set(11, 1000, 1650, 0.035, 0);
     // der Leser (Strom, Seite Z. 733: foot = dist · E12.x) erwartet den WINKEL je Bildpunkt (die Seite: pixWinkel()); die Welt reicht
     // Bildpunkte je rad (900–1700) — bis hier stand der Fussabdruck ~1e6-fach zu gross, die Zeichnung des Stroms verwischt
     set(12, w.pix > 1 ? 1 / w.pix : w.pix, w.breite, w.hoehe, p.t);
     const m = w.kamera; for (let i = 0; i < 4; i++) set(13 + i, m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]);
     const C = u.C; if (C && C.uRes) { C.uRes.value.set(w.breite, w.hoehe); C.uPx.value = w.pix; }
+    // die kleinste Gestalt (GESTALT_M am Schlot, Zeile U 0) in Pixeln am Auge waehlt den Teiler des Strahls
+    const Ud = u.Udat; if (C && Ud) { const d = Math.hypot(w.auge[0] - Ud[0], w.auge[1] - Ud[1], w.auge[2] - Ud[2]), pxR = w.pix > 1 ? w.pix : 1 / Math.max(w.pix, 1e-9); C.weltTeiler = GESTALT_M / Math.max(d, 1) * pxR >= 2 * TEILER_NAH ? TEILER_NAH : TEILER; }
   }
   // die Lehren der Bindung: [{ name, soll, quelle, ist, wahr }]
   function lehren(w) {
@@ -1817,12 +1868,19 @@ fn volF(`;
     ['let Ls = vkSonne(E, p.y) * phS * exp(-tauS) * 4.0;', 'let om = mix(vec3f(1.0), vkR(U, 22).xyz, clamp(dh.z / max(sig, 1e-9), 0.0, 1.0)); let Ls = vkSonne(E, p.y) * (phS * exp(-tauS) + vkMsAsche(om, vkR(U, 23).x) * exp(-vkR(U, 23).y * tauS));'],
     ['let Sx = (Ls + Lg + amb) * sig * 0.85 + emi;', 'let Sx = (Ls + Lg + amb) * om * sig + emi;'],
     // DAS HIMMELSLICHT IN DER HAUT DER WOLKE: diffuses Licht daempft mit kappa = sigma_t·sqrt(3(1−ω)(1−ωg)) (Diffusion, Jensen 2001), nicht mit sigma_t
-    ['let amb = (zen * 0.7 + hor * 0.3) * exp(-sig * 30.0) * 0.6;', 'let amb = (zen * 0.7 + hor * 0.3) * exp(-sig * 30.0 * sqrt(3.0 * (vec3f(1.0) - om) * (vec3f(1.0) - om * vkR(U, 23).x))) * 0.6;'],
+    // DAS HIMMELSLICHT HAT EINE RICHTUNG: in der Daemmerung steht kein Sonnenstrahl mehr unter dem Erdschatten, das hellste Licht ist
+    // der Daemmerungsbogen ueber dem Horizont der Sonne (Rozenberg 1966, Twilight Kap. 1; Lee & Hernandez-Andres 2005: dort 10-100x
+    // der Gegenseite) — es faellt seitlich ein und wird von der Saeule selbst beschattet (derselbe Lichtweg tauS); die Kuppel und der
+    // Venusguertel (hor, Gegenseite) bleiben ungerichtet. Vorher nahm der Strahl alles ungerichtet: die Saeule stand flach und hell
+    ['let zen = vkSky(E, vec3f(0.0, 1.0, 0.0)); let hor = vkSky(E, normalize(vec3f(-sd.x, 0.15, -sd.z)));', 'let zen = vkSky(E, vec3f(0.0, 1.0, 0.0)); let hor = vkSky(E, normalize(vec3f(-sd.x, 0.15, -sd.z))); let bog = vkSky(E, normalize(vec3f(sd.x, 0.12, sd.z))); let sonneDa = sd.y > -0.21;'],
+    ['let amb = (zen * 0.7 + hor * 0.3) * exp(-sig * 30.0) * 0.6;', 'let msD = exp(-sig * 30.0 * sqrt(3.0 * (vec3f(1.0) - om) * (vec3f(1.0) - om * vkR(U, 23).x))); let amb = ((zen * 0.6 + hor * 0.2) * msD + bog * 0.2 * exp(-tauS)) * 0.6;'],
     ['let jit = vkH12(suv * vec2f(1931.0, 1213.0) + vec2f(q.z * 0.61, q.z * 0.37));', 'let jit = vkIGN(floor(suv * vkR(E, 12).yz), q.z);'],
     // LEERE STRECKEN: das Rauschen der Saeule nur, wo ihre Huelle traegt (Huelle < 2e-3 -> Fehler <= 0,2 % der Spitzendichte)
     ['let nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct);', 'let hS = exp(-pow(rc / b, 2.0)) + exp(-pow((q.y - Hn) / (Hn * 0.12), 2.0)) * exp(-length(q.xz - wv * 300.0) / (Hn * 1.2)); var nz = 0.0; if (hS > 2e-3) { nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct); }'],
     // DAS LICHT LAENGS SONNE UND GLUT aus der Huelle ohne Rauschen (oct 0; Schneider 2015: die Licht-Proben mit weniger Oktaven)
-    ['for (var k = 1; k <= nl; k++) { tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 2).x * 25.0 * f32(2 * k - 1); }', `for (var k = 0; k < ${SONNE_WEG.length}; k++) { let sl = 2.0 * pow(3.0, f32(k)); tauS += vkDichte(U, p + sd * (sl - 1.0), 0).x * sl; }`],
+    ['for (var k = 1; k <= nl; k++) { tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 2).x * 25.0 * f32(2 * k - 1); }', `if (sonneDa) { for (var k = 0; k < ${SONNE_WEG.length}; k++) { let sl = 2.0 * pow(3.0, f32(k)); tauS += vkDichte(U, p + sd * (sl - 1.0), 0).x * sl; } }`],
+    // NACH DER NAUTISCHEN DAEMMERUNG (Sonne < -12°, Rozenberg 1966) steht jeder Punkt der Saeule im Erdschatten (Hoehe > 100 km) und
+    // der Daemmerungsbogen ist erloschen: der Weg zur Sonne traegt nichts mehr und wird nicht gegangen (die Nacht kostete wie der Tag)
     ['tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 2).x', 'tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 0).x'],
     // DER FEINE SCHRITT an der Haut der dicken Wolke (FEIN_TAU): zurueck um einen Schritt, dann fein bis T faellt
     ['let oct = select(3, 4, q.w > 0.5);', 'let oct = select(3, 4, q.w > 0.5); var tt = t0 + jit * ds; var dsv = ds; var fein = 0;'],
@@ -1846,7 +1904,9 @@ fn volF(`;
   // Horizont statt ueber den Tag zu wachsen (Brown 1952: die Daemmerung faellt monoton mit der Sonnenhoehe), die Sonne laeuft durch die
   // Luftmasse nach Kasten & Young 1989 (AM 0° = 38, 5° = 10,6, Skalenhoehe 8 434 m) statt mit einem Sprung × 0,25 bei 2,87°
   const LICHT_TIEF = [
-    ['  return mix((mix(hor, zen, tz) + belt + glow) * B, tagL * B * 0.06, tag);', '  return mix((mix(hor, zen, tz) + belt + glow) * min(B, pow(10.0, 0.99) * min(luft / 0.65, 1.3)), tagL * B * 0.06, tag);'],
+    ['  return mix((mix(hor, zen, tz) + belt + glow) * B, tagL * B * 0.06, tag);', '  return mix((mix(hor, zen, tz) + belt + glow) * min(B, pow(10.0, 0.99) * min(luft / 0.65, 1.3)), tagL * B * 0.06, tag) * select(vec3f(1.0), vkR(E, 2).xyz, vkR(E, 2).w > 0.5);'],
+    // DER HIMMEL DER WELT (Zeile 2, UMWELT): die Seite behaelt die Verteilung (Zenit, Guertel, Glut), ihre Summe ueber die Halbkugel
+    // ist je Kanal die Bestrahlung, die die Welt reicht (w.himmel × LICHT) — vorher 0° 6 730 lx, −5° 107 lx (USNO Circ. 171: 760, ~7,6)
     ['  let am = (38.0 * exp(-over / 2500.0) + 4.0) * select(1.0, 0.25, sd.y > 0.05) * vkR(E, 10).x / 0.65;', '  let elS = max(asin(clamp(sd.y, -1.0, 1.0)) * 57.2958, 0.0); let am = exp(-max(y, 0.0) / 8434.0) / (sin(elS * 0.0174533) + 0.50572 * pow(elS + 6.07995, -1.6364)) * vkR(E, 10).x / 0.65;'],
   ];
   const ersetze = (liste, wo) => (src) => liste.reduce((s, [a, b]) => {
@@ -1888,6 +1948,10 @@ fn volF(`;
   // Sichttiefe zur eigenen (Hillaire 2016, Physically Based Sky, Atmosphere and Cloud Rendering in Frostbite: Volumen in 1/2 bis 1/8
   // Aufloesung; Schneider 2015, The Real-time Volumetric Cloudscapes of Horizon Zero Dawn: 1/4 der Pixel je Bild) — Soll Fahne <= 4 ms
   const TEILER = 2;
+  // DER TEILER FOLGT DER KLEINSTEN GESTALT AM SCHIRM: das feinste Glied des Mediums ist der Stiel am Schlot (Rauschen der Saeule
+  // b·0,5 + 30 m mit b = 60 m -> 60 m); traegt es am Auge >= 2 Texel bei 1/4 (>= 8 Pixel), marschiert der Strahl in 1/4, sonst in 1/2
+  // (Hillaire 2016: 1/2 bis 1/8; Nyquist: 2 Proben je Wellenlaenge) — nah und formatfuellend lief 1/2 mit 25-35 ms
+  const GESTALT_M = 60, TEILER_NAH = 4;
   const WGSL_SICHT = `fn vkSicht(depth: f32, suv: vec2f, invP: mat4x4<f32>) -> f32 {
   let v = invP * vec4f(suv.x * 2.0 - 1.0, 1.0 - suv.y * 2.0, depth, 1.0); let z = length(v.xyz / v.w);
   return select(z, 1e7, !(z < 1e7));
@@ -1917,13 +1981,15 @@ fn volF(`;
     C.weltHalb = rtt(volH({ E: um.E, U: texture(C.texU), depth: tiefeH, suv: screenUV, invP: um.invP, invV: um.invV }), 2, 2, { type: THREE.HalfFloatType });
     C.weltHalbZ = rtt(sichtH({ depth: tiefeH, suv: screenUV, invP: um.invP }), 2, 2, { type: THREE.FloatType });
     for (const r of [C.weltHalb, C.weltHalbZ]) { r.value.minFilter = r.value.magFilter = THREE.NearestFilter; r.value.generateMipmaps = false; }
-    C.mVol.colorNode = hoch({ H: C.weltHalb, Z: C.weltHalbZ, depth: um.tiefe, suv: screenUV, fc: screenCoordinate, invP: um.invP, k: float(TEILER) });
+    const kU = T.tsl.uniform(TEILER);
+    C.mVol.colorNode = hoch({ H: C.weltHalb, Z: C.weltHalbZ, depth: um.tiefe, suv: screenUV, fc: screenCoordinate, invP: um.invP, k: kU });
     C.mVol.needsUpdate = true;
     const v2 = new THREE.Vector2();
     // die Groesse folgt dem Ziel, in das die Fahne zeichnet (ein Bild spaeter bei einem Wechsel der Leinwand)
     C.weltVor = (renderer) => {
       const z = renderer.getRenderTarget(); if (z) v2.set(z.width, z.height); else renderer.getDrawingBufferSize(v2);
-      const w = Math.ceil(v2.x / TEILER), h = Math.ceil(v2.y / TEILER);
+      const k = C.weltTeiler || TEILER; kU.value = k;
+      const w = Math.ceil(v2.x / k), h = Math.ceil(v2.y / k);
       if (C.weltHalb.width !== w || C.weltHalb.height !== h) { C.weltHalb.setSize(w, h); C.weltHalbZ.setSize(w, h); }
     };
   };
@@ -2237,7 +2303,10 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     return L;
   }
   const UEBERSCHRIEBEN = [
-    { name: 'derive', was: 'Saeule, Explosionen, Fontaene und Gas (Kern Z. 188-197) lesen die Rate der PHASE p.weltSaeuleRate statt des Mittels p.rate; build baut die Kiste fuer die Spitze der Phasen', grund: 'das Mittel ueber den Kalender (Ruhesatz 4 m³/s ueber 14 d) gab zwei, drei weisse Woelkchen statt einer Saeule: der Ausbruch foerdert in Paroxysmen von Stunden (Ruhesatz: 1 × 15 h mit 69 m³/s, dazwischen 1,0 m³/s)', quelle: 'Mastin et al. 2009; Naismith et al. 2019; Heliker & Mattox 2003', lehre: 'Phasen erhalten das Volumen · Saeule im Paroxysmus' },
+    { name: 'derive', was: 'Saeule, Explosionen, Fontaene und Gas (Kern Z. 188-197) lesen die Rate der PHASE p.weltSaeuleRate statt des Mittels p.rate; build baut die Kiste fuer die Spitze der Phasen', grund: 'das Mittel ueber den Kalender (Ruhesatz 4 m³/s ueber 14 d) gab zwei, drei weisse Woelkchen statt einer Saeule: der Ausbruch foerdert in Paroxysmen von Stunden (Ruhesatz: 1 × 6,9 h mit 152 m³/s, Saeule 6,9 km; dazwischen 0,91 m³/s)', quelle: 'Mastin et al. 2009; Naismith et al. 2019; Heliker & Mattox 2003', lehre: 'Phasen erhalten das Volumen · Saeule im Paroxysmus' },
+    { name: 'zeichne', was: 'Himmelslicht im Medium (volF) mit Richtung: Kuppel 0,6 + Venusguertel 0,2 ungerichtet, der Daemmerungsbogen ueber dem Horizont der Sonne 0,2 mit dem Lichtweg tauS beschattet', grund: 'Daemmerung, Naehe 0,1: die Saeule stand flach hell ohne Zeichnung (das ganze Licht unter dem Erdschatten war ungerichtet)', quelle: 'Rozenberg 1966 (Twilight); Lee & Hernandez-Andres 2005', lehre: 'Himmel der Daemmerung waechst nie ueber den Tag' },
+    { name: 'zeichne', was: 'Teiler des Strahls nach der kleinsten Gestalt am Schirm (60 m am Schlot >= 8 Pixel -> 1/4, sonst 1/2) und kein Weg zur Sonne nach der nautischen Daemmerung (Sonne < -12°)', grund: 'formatfuellend 20-40 ms GPU (Naehe 0,1-0,2, 1920 × 1080), Soll <= 8 ms', quelle: 'Hillaire 2016 (Frostbite: 1/2 bis 1/8); Nyquist; Rozenberg 1966', lehre: 'Glutstück deckt je Pixel' },
+    { name: 'UMWELT', was: 'Zeile 2: die Summe von vkSky ueber die Halbkugel (himmelSumme, rein aus Sonnenhoehe und luft, gemerkt) je Kanal auf w.himmel × LICHT; Zeile 10.y = Y(w.himmel) × LICHT / (0,9 π) ohne Deckel und Boden 0,35; bei w.himmel = null der Himmel der Seite wie bisher', grund: 'vkSky strahlte 0° 6 767 lx, −5° 107 lx, −12° 0,33 lx (USNO: 760 · ~7,6 · 0,05) — die Saeule leuchtete in der Daemmerung als Lampe', quelle: 'USNO Circular 171 (spec/farbe/tag-ref.json)', lehre: 'Himmel der Daemmerung waechst nie ueber den Tag' },
     { name: 'derive', was: 'Uebergang Schlackenkegel -> Strato (klein): 0,3-30 km³ -> 0,05-1 km³; daraus Profil, Hoehe, Radius, Krater, Strom neu', grund: 'an 679 Vulkanen der Welt Kegel-Lehren falsch (H/W ×38, Krater/Basis ×70) und „Kegel“ bis 1 km hoch', quelle: 'Wood 1980; Hasenaka & Carmichael 1985', lehre: 'Schlackenkegel ist klein · Reiner Schlackenkegel' },
     { name: 'derive', was: 'Caldera, Maar und Kammer aus dem praegenden Ausbruch (p.weltVerPraeg) statt aus rate · dauer', grund: 'rate · dauer ist in der Welt der laufende Ausbruch, der mit der Uhr wechselt — die Caldera sprang mit jeder Unruhe', quelle: 'Bacon 1983; Lorenz 1986; Lipman 1997', lehre: 'Caldera aus dem praegenden Ausbruch' },
     { name: 'derive', was: 'Schild-Caldera nur im Schildstadium: × (1 − sstep(0,6; 1,2 Ma; Alter))', grund: '243 von 249 Hotspots der Welt trugen eine Caldera > 2 km, auch nach 80 Ma', quelle: 'Clague & Dalrymple 1987; Rowland & Munro 1992', lehre: 'Schild-Caldera nur im Schildstadium' },

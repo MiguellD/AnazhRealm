@@ -133,9 +133,10 @@
     function ereignisUhr(w, uhr) {
         if (typeof w.weltTag !== "number") return;
         const q = zust.W.bindung(w),
-            [a, b] = [q.weltBeginnTag, q.weltEndeTag];
+            [a, b, h] = [q.weltBeginnTag, q.weltEndeTag, q.weltHoehepunktTag];
         if (!(Number.isFinite(a) && b > a)) return;
-        const tag = a + (b - a) / 3;
+        // das Werk nennt seinen Höhepunkt (`weltHoehepunktTag`): dorthin; ohne ihn ein Drittel der Dauer
+        const tag = h >= a && h <= b ? h : a + (b - a) / 3;
         const zurStunde = Math.floor(tag) + uhr;
         w.weltTag = zurStunde > a && zurStunde < b ? zurStunde : tag;
     }
@@ -342,7 +343,9 @@
         // Dämmerung und Nacht der Mond, und das Werk nahm ihn für die volle Sonne — die Fahne stand abends flächig weiß
         const tsl = zust.law.T || {}, s = buehne.B.welt.himmelUniformen.sunDir.value; // prettier-ignore
         const pix = BUEHNE_PX[1] / (2 * Math.tan((kam.fov * Math.PI) / 360));
-        return { THREE: buehne.T, tsl, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix, breite: BUEHNE_PX[0], hoehe: BUEHNE_PX[1], sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
+        // das Himmelslicht der Bühne (welt-licht `bestrahlung`, dieselbe Rechnung wie die Welt), Anteil der Sonne vor der Luft
+        const E = buehne.B.welt.bestrahlung, himmel = E ? E[0].map((x) => x / globalThis.__weltLicht.e0(1)) : null; // prettier-ignore
+        return { THREE: buehne.T, tsl, himmel, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix, breite: BUEHNE_PX[0], hoehe: BUEHNE_PX[1], sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
     }
     // je Bild der Bühne EINMAL je Auge setzen (bewege · UMWELT · Einheit), wie der Takt der Welt je Bild
     function werkBinden(werk, kern, p) {
@@ -433,6 +436,28 @@
         });
     }
     // das feste Auge: aus der Kiste der Hauptform, 65° neben der Sonne, 14° über dem Grund — die Reihe sieht mit DEMSELBEN Auge
+    // DAS AUGE AN EINEM TEIL (16.12.): die Achse Nähe sieht immer auf die Mitte des ganzen Werks — der Lavastrom des Vulkans stand
+    // seit dem ersten Tag im Bau und niemand hat ihn je von nahe gesehen. `stand.teil(name, stelle, abstand)` und die Wahl „Auge an“
+    // stellen einen Menschen (1,7 m über dem Feld) `abstand` m neben die Ecke an der Stelle 0–1 des Teils
+    function augeAnTeil(kam, form, p) {
+        const t = stand.teilAuge,
+            m = t && form.g.getObjectByName(t.name),
+            pos = m && m.geometry && m.geometry.attributes.position;
+        if (!pos || !pos.count) return false;
+        m.updateWorldMatrix(true, false);
+        const ziel = new buehne.T.Vector3().fromBufferAttribute(pos, Math.min(pos.count - 1, Math.floor(pos.count * t.stelle))).applyMatrix4(m.matrixWorld); // prettier-ignore
+        // quer zum Hang, ein wenig bergab: der Strom läuft durchs Bild, nie auf das Auge zu
+        const az = Math.atan2(ziel.x, ziel.z) + 1.1;
+        kam.position.set(ziel.x + Math.sin(az) * t.abstand, 0, ziel.z + Math.cos(az) * t.abstand);
+        const f = zust.K.feld ? S.feldRufer(zust.K)(p, zust.K.derive ? zust.K.derive(p) : null, [[kam.position.x, kam.position.z]], 1)[0][0] : 0; // prettier-ignore
+        kam.position.y = Math.max(f + 1.7, ziel.y + 1.7 * Math.min(1, 10 / t.abstand));
+        [kam.near, kam.far] = [0.1, 60000];
+        stand.auge = { teil: t.name, stelle: t.stelle, abstandM: t.abstand, hoeheM: Math.round(kam.position.y * 10) / 10 };
+        kam.lookAt(ziel);
+        kam.updateProjectionMatrix();
+        kam.updateMatrixWorld(true);
+        return true;
+    }
     function augeStellen(kam, st, p) {
         const s = buehne.B.welt.richtung,
             az = Math.atan2(s.x, s.z) + (65 * Math.PI) / 180,
@@ -475,7 +500,7 @@
         teller.add(form.g);
         B.wahl(form.wahl);
         const st = B.stelle(form.g);
-        if (auge) augeStellen(kam, st, auge);
+        if (auge && !augeAnTeil(kam, form, auge)) augeStellen(kam, st, auge);
         await B.werkSteht(kam);
         for (let i = 0; i < 40; i++) {
             // das erste Bild setzt die Lichter der Seite (bewege), aus ihnen folgt die Blende — geändert, zeichnet dasselbe Auge neu
@@ -557,6 +582,17 @@
         })();
         return zeichnetZug;
     }
+    // die Wahl „Auge an“: die Teile des stehenden Werks, dazu das ganze Werk (die Achse Nähe)
+    function teileWahl(form) {
+        const el = $("augeTeil"),
+            da = (form.teile && form.teile.da) || [],
+            soll = ["", ...da].join("|");
+        if (el.dataset.teile !== soll) {
+            el.dataset.teile = soll;
+            el.replaceChildren(...["", ...da].map((n) => new Option(n || "dem ganzen Werk (Nähe)", n)));
+        }
+        el.value = stand.teilAuge && da.includes(stand.teilAuge.name) ? stand.teilAuge.name : "";
+    }
     async function zeichnenEinmal() {
         const { K } = zust;
         if (!K) return;
@@ -576,11 +612,19 @@
         g.fillRect(0, 0, tafel.width, tafel.height);
         const kam = buehne.kam;
         kam.aspect = TAFEL.bild[0] / TAFEL.bild[1];
-        const form = await formBauen(p, TAFEL.bild[0]);
+        let form = await formBauen(p, TAFEL.bild[0]);
         const k = { derive: t1 - t0, weg: form.weg, grund: form.grund, bauMs: form.ms, form: !!form.weg, tris: 0, aufrufe: 0, zeit: null };
         if (form.weg) {
             window.__g = form.g; // das Werk der Seite für den Abzug des Studios (userData.werk)
+            const vor = kam.position.clone();
             await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], p);
+            // DER BAU GILT FÜR SEIN AUGE: er entstand vor dem Schritt des Auges — ist es gegangen, baut dasselbe Werk neu, wo es jetzt steht
+            if (form.teile && vor.distanceTo(kam.position) > 0.5) {
+                form = await formBauen(p, TAFEL.bild[0]);
+                window.__g = form.g;
+                await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], p);
+            }
+            teileWahl(form);
             Object.assign(k, zaehleForm(form.g), { zeit: await bildzeit(kam) });
         } else {
             g.fillStyle = "#ef9a9a";
@@ -592,8 +636,8 @@
         g.fillText(String(form.weg || "—").slice(0, 100), 8, TAFEL.bild[1] - 8);
         if (form.teile) {
             g.font = "14px monospace";
-            g.fillStyle = form.teile.n === form.teile.m ? "#a5d6a7" : "#ef9a9a";
-            g.fillText(`Teile im Bild ${form.teile.n} von ${form.teile.m} · Uhr ${stand.uhrSprung ? "+" + Math.round(stand.uhrSprung * 24) + " h" : "kalt"} · t ${Math.round(+p.t || 0)} s`, 8, TAFEL.bild[1] - 28); // prettier-ignore
+            g.fillStyle = form.teile.ohne.length ? "#ffe082" : "#a5d6a7";
+            g.fillText(`Teile ${form.teile.da.join(" · ")}${form.teile.ohne.length ? " · nicht gebaut: " + form.teile.ohne.join(" · ") : ""} · Uhr ${stand.uhrSprung ? "+" + Math.round(stand.uhrSprung * 24) + " h" : "kalt"} · t ${Math.round(+p.t || 0)} s`, 8, TAFEL.bild[1] - 28); // prettier-ignore
         }
         stand.form = { weg: form.weg, grund: form.grund, teile: form.teile, uhrSprung: stand.uhrSprung || 0, t: +p.t || 0, tris: k.tris, aufrufe: k.aufrufe, gpu: k.zeit, bauMs: Math.round(form.ms), px: BUEHNE_PX.slice() }; // prettier-ignore
         const achse = $("reiheAchse").value;
@@ -794,6 +838,8 @@
         // DIE KNÖPFE DES EREIGNISSES: Tausch (der Kern-Block der Seite neu aus ihrem sha, ohne Neu-Laden) · Sprung (die Welt-Uhr
         // springt eine Stunde) · kalt (zurück auf die Uhr der Achse) — `stand.tausch()` / `stand.sprung(h)` für die Werkbank
         stand.tausch = () => ((zust.hash = null), laden(zust.g || $("wahl").value.trim(), "Tausch"));
+        stand.teil = (name, stelle = 0.35, abstand = 30) => ((stand.teilAuge = name ? { name, stelle, abstand } : null), zeichnen());
+        $("augeTeil").addEventListener("change", (ev) => stand.teil(ev.target.value));
         stand.sprung = (h) => ((stand.uhrSprung = h ? (stand.uhrSprung || 0) + h / 24 : 0), zeichnen());
         for (const [wort, f] of [["Tausch", () => stand.tausch()], ["Sprung +1 h", () => stand.sprung(1)], ["Uhr kalt", () => stand.sprung(0)]]) { const b = document.createElement("button"); b.textContent = wort; b.onclick = f; $("sha").after(b); } // prettier-ignore
         H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), { THREE: buehne.T, kamera: buehne.kam, renderer: buehne.R, scene: buehne.szene }) }); // prettier-ignore
