@@ -3571,7 +3571,7 @@ class AnazhRealm_bild_himmel {
         const hier = Math.max(0, Math.min(1, this._weatherFieldFor().rain || 0));
         U.regenVersatz.value = hier - P.naturMisch(R, rk[0], rk[1], rk[2], rk[3], rk[4], gw) * gw[2];
         U.regenHier.value = hier;
-        U.wort.value = AnazhRealm.wortKuppel(st, t);
+        U.wort.value = AnazhRealm.wortKuppel(st, t, globalThis.__phytoCore.wortDauer());
         const bruchK = AnazhRealm.kuppelWortHaelt(st.wetterWort, U.wort.value, u.cloudCover.value);
         if (bruchK && bruchK !== this._kuppelBruch) this._bruchMelden(bruchK);
         this._kuppelBruch = bruchK;
@@ -3580,14 +3580,22 @@ class AnazhRealm_bild_himmel {
 
     // DAS GEWICHT DES WORTS ÜBER DER KUPPEL (A160, Satz 8: eine Funktion der Geschichte des Worts und der Uhr): 0 ohne Wort; es
     // wächst mit dem Übergang IN das Wort (`weatherTransition.progress`, sonst steht es — kalt geladen, nach einem Sprung) und läuft
-    // in der letzten Spanne eines Übergangs (`WETTER_UEBERGANG_S`) vor `wetterBis` in die Front aus, so kommt sie ohne Sprung wieder
-    static wortKuppel(st, t) {
+    // in der letzten Spanne eines Übergangs (`WETTER_UEBERGANG_S`) vor `wetterBis` in die Front aus, so kommt sie ohne Sprung wieder.
+    // Gleicht das Wort dem laufenden Wetter, läuft kein Übergang: dann wächst es über dieselbe Spanne ab seinem Anfang
+    // (`wetterBis − dauer`, die Tat-Uhr des Worts) — sonst sprang die ferne Kuppel im Bild der Tat von der Front ins Wort.
+    static wortKuppel(st, t, dauer) {
         if (!st.wetterWort || !Number.isFinite(st.wetterBis) || !(t < st.wetterBis)) return 0;
-        const wt = st.weatherTransition;
-        const ein = wt && wt.to === st.wetterWort ? Math.max(0, Math.min(1, wt.progress || 0)) : 1;
         const U = AnazhRealm.WETTER_UEBERGANG_S;
-        const r = Math.max(0, Math.min(1, (st.wetterBis - t) / U));
-        return ein * r * r * (3 - 2 * r);
+        const glatt = (x) => {
+            const r = Math.max(0, Math.min(1, x));
+            return r * r * (3 - 2 * r);
+        };
+        const wt = st.weatherTransition;
+        const ein =
+            wt && wt.to === st.wetterWort
+                ? Math.max(0, Math.min(1, wt.progress || 0))
+                : glatt((t - (st.wetterBis - dauer)) / U);
+        return ein * glatt((st.wetterBis - t) / U);
     }
 
     // DER NERV DER KUPPEL (A160, still bis zum Bruch, O(1) auf den Zahlen, die der Takt ohnehin setzt): steht „sunny“ über der Kuppel
@@ -3607,13 +3615,19 @@ class AnazhRealm_bild_himmel {
         if (!H("sunny", 1, 0.8)) v.push("dunkle Kuppel 0,8 unter sunny feuert nicht");
         if (H(null, 0, 0.9)) v.push("ohne Wort feuert");
         const U = AnazhRealm.WETTER_UEBERGANG_S;
+        const D = 1440;
         const st = { wetterWort: "sunny", wetterBis: 1000, weatherTransition: null };
-        if (AnazhRealm.wortKuppel(st, 500) !== 1) v.push("das stehende Wort trägt die Kuppel nicht ganz");
-        if (AnazhRealm.wortKuppel(st, 1000) !== 0) v.push("das abgelaufene Wort trägt die Kuppel");
-        const mitte = AnazhRealm.wortKuppel(st, 1000 - U / 2);
+        if (AnazhRealm.wortKuppel(st, 500, D) !== 1) v.push("das stehende Wort trägt die Kuppel nicht ganz");
+        if (AnazhRealm.wortKuppel(st, 1000, D) !== 0) v.push("das abgelaufene Wort trägt die Kuppel");
+        const mitte = AnazhRealm.wortKuppel(st, 1000 - U / 2, D);
         if (!(mitte > 0.4 && mitte < 0.6)) v.push(`das Gewicht läuft nicht weich aus (${mitte})`);
+        // das Wort gleicht dem laufenden Wetter (kein Übergang): im Bild der Tat 0, nach der halben Spanne die Hälfte
+        const ab = 1000 - D;
+        if (AnazhRealm.wortKuppel(st, ab, D) !== 0) v.push("gleiches Wort springt die ferne Kuppel im Bild der Tat um");
+        const halb = AnazhRealm.wortKuppel(st, ab + U / 2, D);
+        if (!(halb > 0.4 && halb < 0.6)) v.push(`gleiches Wort wächst nicht weich ein (${halb})`);
         st.weatherTransition = { to: "sunny", progress: 0.25 };
-        if (Math.abs(AnazhRealm.wortKuppel(st, 500) - 0.25) > 1e-9) v.push("das Gewicht folgt dem Übergang nicht");
+        if (Math.abs(AnazhRealm.wortKuppel(st, 500, D) - 0.25) > 1e-9) v.push("das Gewicht folgt dem Übergang nicht");
         return v;
     }
 
