@@ -7140,6 +7140,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const A = u.uebergabe;
         Object.assign(welt, A.welt);
         for (const [k, v] of A.weltTraegt) weltTraegt.set(k, v);
+        // DIE WELT STEHT AUCH NACH DER ÜBERGABE (Koordinator 16.12., :4496 13:17: sieben Dateien getauscht, der Rand lieferte jedem Abruf die
+        // Linie, die Entwurf-Seite blieb am alten sha, der Tausch meldete Erfolg): nur das Ende eines Ladens setzte `weltSteht`, eine
+        // übernommene Seite lädt nie. Die Seite selbst sagt es; lädt sie gerade, setzt es ihr `load` oben
+        weltSteht.ja = await page.evaluate(() => document.readyState === "complete").catch(() => false);
         tauschSeitLaden.splice(0, tauschSeitLaden.length, ...A.tauschSeitLaden);
         // EIN TAUSCH GEHÖRT DER WELT, NICHT DEM PROZESS DER TÜR (platz8, A134): die lebenden Texte der Wege reisen mit Autor und Baum
         if (A.wegeFremd && A.wegeFremd.length) console.log(`[tür] ${tuerWege().nimm(A.wegeFremd)}`);
