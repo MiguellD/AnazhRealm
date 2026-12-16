@@ -55,26 +55,95 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
         K.qt.value = r.getClearDepth();
         K.quad[tief].render(r);
     };
-    const schere = (THREE, r, weiter, sc, c, rt) => {
-        const g = K.g, cx = K.i % g, cy = Math.floor(K.i / g), W = rt.width, H = rt.height; // prettier-ignore
+    // die Kachel `i` im Gitter g×g eines Ziels — einer Fläche oder EINER Seite eines Würfels (seite, mip wie setRenderTarget)
+    const schere = (THREE, r, weiter, sc, c, rt, g, i, seite = 0, mip = 0) => {
+        const cx = i % g, cy = Math.floor(i / g), W = rt.width, H = rt.height; // prettier-ignore
         const x0 = Math.floor((W * cx) / g), x1 = Math.floor((W * (cx + 1)) / g), y0 = Math.floor((H * cy) / g), y1 = Math.floor((H * (cy + 1)) / g); // prettier-ignore
         // WebGPURenderer zählt die Schere von oben (setScissorRect; sein GL-Zweig kippt selbst), WebGLRenderer von unten (glScissor)
         const alt = { s: rt.scissor.clone(), st: rt.scissorTest, rst: r.getScissorTest(), ac: r.autoClear };
         rt.scissor.set(x0, r.isWebGPURenderer ? y0 : H - y1, x1 - x0, y1 - y0);
         rt.scissorTest = true;
         r.setScissorTest(true);
-        r.setRenderTarget(rt); // WebGLRenderer liest rt.scissor beim Setzen des Ziels
+        r.setRenderTarget(rt, seite, mip); // WebGLRenderer liest rt.scissor beim Setzen des Ziels
         try {
             if (r.isWebGPURenderer && alt.ac) (r.autoClear = false), leere(THREE, r, sc, rt); // prettier-ignore
-            (K.geschnitten = true), (K.schere = true); // prettier-ignore
             return weiter(sc, c);
         } finally {
             rt.scissor.copy(alt.s);
             rt.scissorTest = alt.st;
             r.setScissorTest(alt.rst);
             r.autoClear = alt.ac;
-            r.setRenderTarget(rt);
+            r.setRenderTarget(rt, seite, mip);
         }
+    };
+    // DIE UMGEBUNG IN KACHELN (Koordinator 16.12.: der Würfel der Seite hielt die Schlange 5332 ms an einem Stück — Windows setzt die
+    // Karte nach TdrDelay 2 s ohne Antwort zurück, Microsoft Learn): jede Seite des Würfels geht an ihrem Ort durch DIESELBE Schere,
+    // jede Kachel ein eigener render, also EIN Auftrag (queue.submit), die Karte frei zwischen zweien. Die Probenzahl bleibt (Stoff
+    // und Szene der Seite), nur die Stückelung ist des Halters; die Reihenfolge der Seite bleibt (der Würfel steht vor ihrer Umgebung).
+    // Die Aufträge stehen hintereinander in der Schlange: einer beginnt, wenn er eingereicht UND der vorige fertig ist —
+    // gemessen wird ab da (`onSubmittedWorkDone`, W3C WebGPU), nie die Wartezeit hinter dem Vorgänger. DER BAU GEHT VOR (OMEN 16.12.:
+    // an Ort und Stelle hielt die erste Kachel 4523 ms, die nächsten 0 ms — der Bau der Pipelines, nie das Zeichnen): die erste Seite
+    // eines Würfels startet `compileAsync` und zeichnet nicht, die Seiten warten in der Reihe und gehen nach dem Bau gezeichnet; die
+    // Umgebung (PMREM) der Seite entsteht danach neu (`pmremVersion`, three r17x), bis dahin aus dem leeren Würfel
+    const WUERFEL_G = 4;
+    const wuerfelSpaeter = (THREE, r, dev, weiter, sc, c, rt) => {
+        const j = { weiter, sc, c, rt, seite: r.getActiveCubeFace(), mip: r.getActiveMipmapLevel(), gm: rt.texture.generateMipmaps }; // prettier-ignore
+        if (K.wkomp) return void K.wq.push(j);
+        const tk = performance.now();
+        K.wq = [j];
+        K.wkomp = r.compileAsync(sc, c).then(() => dev.queue.onSubmittedWorkDone()).then(() => {
+            K.wbau = performance.now() - tk;
+            const alt = [r.getRenderTarget(), r.getActiveCubeFace(), r.getActiveMipmapLevel()], ziele = new Set(); // prettier-ignore
+            try {
+                for (const q of K.wq.splice(0)) r.setRenderTarget(q.rt, q.seite, q.mip), wuerfel(THREE, r, dev, q.weiter, q.sc, q.c, q.rt, q.gm), ziele.add(q.rt.texture); // prettier-ignore
+            } finally {
+                r.setRenderTarget(...alt);
+            }
+            K.wo = "die neue Umgebung (PMREM)";
+            for (const t of ziele) t.pmremVersion++;
+            // die neue Umgebung ändert die Knoten jedes Stoffs, der sie liest: der Bau geht dem nächsten Bild wieder voraus (OMEN 16.12.,
+            // Entwurf vulkan: das erste Bild danach hielt 613 ms in EINEM Auftrag)
+            (K.gebaut = {}), (K.wkomp = null);
+        }).catch((e) => (K.halt = K.halt || `die Umgebung (Würfel) nach dem Bau: ${e && e.message}`)); // prettier-ignore
+    };
+    const wuerfel = (THREE, r, dev, weiter, sc, c, rt, gm = rt.texture.generateMipmaps) => {
+        const seite = r.getActiveCubeFace(), mip = r.getActiveMipmapLevel(), tex = rt.texture, g = WUERFEL_G; // prettier-ignore
+        let out;
+        for (let i = 0; i < g * g; i++) {
+            // die Stufen (Mipmaps) baut erst die letzte Kachel einer Seite — CubeCamera.update gibt sie nur der sechsten frei
+            tex.generateMipmaps = i === g * g - 1 ? gm : false;
+            K.wo = `${g}×${g}#${i} Würfel-Seite ${seite}`;
+            try {
+                out = schere(THREE, r, weiter, sc, c, rt, g, i, seite, mip);
+            } finally {
+                tex.generateMipmaps = gm;
+            }
+            K.wn = (K.wn || 0) + 1;
+        }
+        K.wg = g;
+        return out;
+    };
+    // DER AUFTRAG IST EIN `queue.submit` (W3C WebGPU) — was die Karte am Stück hält, ob es ein render der Seite, ein Pass der Umgebung
+    // (PMREM), eine Kachel oder ein Rechnen ist (OMEN 16.12.: „304 ms 8×8#0 Leinwand“ waren die Pässe der neuen Umgebung UND die
+    // Kachel in einem render). Die Aufträge stehen hintereinander in der Schlange: einer beginnt, wenn er eingereicht UND der vorige
+    // fertig ist — gemessen wird ab da, nie die Wartezeit hinter dem Vorgänger; über AUFTRAG_HALT bricht der Halter beim Namen ab
+    const auftraege = (dev) => {
+        const q = dev.queue, s0 = q.submit;
+        K.wfrei = 0;
+        q.submit = function (puffer) {
+            const ein = performance.now(), iv = K.wo || "die Seite", n = (K.nauf = (K.nauf || 0) + 1); // prettier-ignore
+            const r = s0.call(this, puffer);
+            K.geraet = true;
+            K.fertig = q.onSubmittedWorkDone().then(() => {
+                const jetzt = performance.now(), d = jetzt - Math.max(ein, K.wfrei); // prettier-ignore
+                K.wfrei = jetzt;
+                K.auftrag = Math.max(K.auftrag || 0, d);
+                if (/Würfel/.test(iv)) K.wuerfel = Math.max(K.wuerfel || 0, d);
+                K.atop = (K.atop || []).concat([`${Math.round(d)} ms ${iv} (Auftrag ${n})`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); // prettier-ignore
+                if (d > AUFTRAG_HALT) K.halt = K.halt || `ein Auftrag hielt die Karte ${Math.round(d)} ms (${iv}, Auftrag ${n}) — über ${AUFTRAG_HALT} ms je Auftrag bricht das Studio ab, bevor ein Auftrag TdrDelay 2 s reißt`; // prettier-ignore
+            });
+            return r;
+        };
     };
     // DER AUFTRAG AM GERÄT, EIN Maß für beide Wege (Schere im Ziel, Kachel der Leinwand): jeder render ist EIN Auftrag (queue.submit),
     // seine Zeit misst `onSubmittedWorkDone` (W3C WebGPU); über AUFTRAG_HALT bricht der Halter beim Namen ab. DAS GITTER AUS DEM AUFTRAG:
@@ -82,23 +151,30 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
     // `max`); hielten die ersten acht Kacheln nach dem Werk je ≤ ein Viertel des Solls, halbiert sich das Gitter EINMAL
     const miss = (dev, iv, max) => {
         const t0 = performance.now();
-        K.geraet = true;
-        K.fertig = dev.queue.onSubmittedWorkDone().then(() => {
+        // das Gitter folgt der Summe der Aufträge EINES render (die Kachel bestimmt sie); den einzelnen Auftrag misst `auftraege`
+        dev.queue.onSubmittedWorkDone().then(() => {
             const d = performance.now() - t0;
-            if (!max) return void (K.wuerfel = Math.max(K.wuerfel || 0, d));
-            K.auftrag = Math.max(K.auftrag || 0, d);
-            K.atop = (K.atop || []).concat([`${Math.round(d)} ms ${iv}`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); // prettier-ignore
-            // nur ein Auftrag, den der Halter schneidet, richtet: der Würfel und der Bau davor tragen den Bau der Pipelines im Faden des
-            // Geräts mit (OMEN 16.12.: 5,2 s je Würfel-Seite, die Karte blieb) — `onSubmittedWorkDone` misst die Wand-Uhr, nie die Karte allein
-            if (max && d > AUFTRAG_HALT) K.halt = K.halt || `ein Auftrag hielt die Karte ${Math.round(d)} ms (${iv}) — über ${AUFTRAG_HALT} ms je Auftrag bricht das Studio ab, bevor ein Auftrag TdrDelay 2 s reißt`; // prettier-ignore
             K.rmax = Math.max(K.rmax || 0, d);
             const neu = (g) => ((K.g = g), (K.i = 0), (K.seit = 0), (K.rmax = 0), (K.gwahl = (K.gwahl || []).concat(`${g}×${g} nach ${Math.round(d)} ms`))); // prettier-ignore
             if (d > AUFTRAG_SOLL && K.g < max) neu(Math.min(max, Math.ceil(K.g * Math.sqrt(d / AUFTRAG_SOLL))));
             else if (max && K.warm && !K.halb && K.g >= 4 && K.seit >= 8 && K.rmax <= AUFTRAG_SOLL / 4) (K.halb = true), neu(K.g / 2); // prettier-ignore
         });
     };
-    const kachel = (THREE) =>        function (weiter, sc, c) {
+    // DER BAU DER PIPELINES OHNE AUFTRAG, EINMAL je Schicht der Kamera (OMEN 16.12., Entwurf vulkan: das Gedächtnis wechselte in jedem
+    // Bild seine Größe — 157 Bilder, keine Kachel): `compileAsync` (three r17x) baut, das Bild zeichnet nicht, `bild()` wartet auf den
+    // Bau; was danach noch baut, misst der Auftrag selbst
+    const baue = (r, sc, c, pc) => {
+        K.gebaut = K.gebaut || {};
+        if (K.gebaut[c.layers.mask]) return false;
+        (K.gebaut[c.layers.mask] = true), (K.neu = true), (K.wo = `der Bau Schicht ${c.layers.mask} (Bild ${K.n + 1})`);
+        const vor = pc.size, tk = performance.now(), m = c.layers.mask, n = K.n, p = r.compileAsync(sc, c); // prettier-ignore
+        K.ksync = Math.max(K.ksync || 0, performance.now() - tk); // der Bau der Knoten (TSL → WGSL) auf der CPU, im Faden der Seite
+        K.komp = p.then(() => { const d = performance.now() - tk; K.kompMs = Math.max(K.kompMs || 0, d); K.ktop = (K.ktop || []).concat([`${Math.round(d)} ms ${pc.size - vor} Pipelines Schicht ${m} (Bild ${n})`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); }); // prettier-ignore
+        return true;
+    };    const kachel = (THREE) =>        function (weiter, sc, c) {
             const ziel = this.getRenderTarget ? this.getRenderTarget() : null;
+            const dv0 = this.backend && this.backend.device;
+            if (dv0 && K.dv !== dv0) (K.dv = dv0), auftraege(dv0);
             if (!sc || !sc.isScene || !c || !c.isPerspectiveCamera) {
                 const r = weiter(sc, c);
                 // das fertige Bild einer geschnittenen Seite kommt als Quad auf die Leinwand: im selben Task in die Leinwand des Studios
@@ -110,16 +186,17 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
             }
             // die sechs Seiten einer Umgebung (CubeCamera in ein Würfel-Ziel) sind nie die Kamera des Fotos (OMEN 16.12., Entwurf vulkan: der
             // Haken griff die erste Würfel-Seite, 6 von 303 Kamera-Bildern gingen ins Ziel, 0 Kacheln)
-            // — ihr Auftrag zählt am Gerät wie jeder andere (der Würfel ist ganz, kein Gitter wählt ihn)
+            // — an einem Gerät zeichnet der Halter sie selbst, in Kacheln (`wuerfel` oben)
             if ((ziel && ziel.isCubeRenderTarget) || (c.parent && c.parent.isCubeCamera)) {
-                const r = weiter(sc, c), dv = this.backend && this.backend.device, g0 = K.g; // prettier-ignore
-                if (dv) miss(dv, `Würfel-Seite der Umgebung (Bild ${K.n})`, 0), (K.g = g0); // gemessen, nie gerichtet: der Halter teilt den Würfel nicht
-                return r;
+                const dv = this.backend && this.backend.device;
+                if (!dv || !ziel || !ziel.isCubeRenderTarget) return weiter(sc, c);
+                return wuerfelSpaeter(THREE, this, dv, weiter, sc, c, ziel);
             }
             K.kamera++;
             if (ziel) K.ziel++;
             if (K.cam && K.cam !== c) return weiter(sc, c); // die Kachel folgt EINER Kamera, der ersten der Seite
             K.cam = c;
+            K.wo = `${ziel ? "Ziel" : "Leinwand"} (Bild ${K.n + 1})`;
             // der erste Auftrag der Leinwand ist klein: an einem Gerät beginnt die Kachel bei 8×8, das Gitter folgt dem gemessenen Auftrag
             if (!ziel && !K.direkt) (K.direkt = true), (K.schere = false), (K.leinwand = null), this.backend && this.backend.device && ((K.g = 8), (K.i = 0), (K.seit = 0)); // prettier-ignore
             // der Rand eines Bilds: ein Task (rAF) zeichnet ein Bild — eine Seite mit Rendertargets zeichnet ihre Szene darin mehrmals (Szene, Volumen)
@@ -184,22 +261,18 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
                     if (!pc || typeof pc.size !== "number") return void (K.halt = K.halt || "three ohne Pipeline-Gedächtnis (renderer._pipelines.caches): der Halter trennt den Bau der Pipelines nicht vom Auftrag"); // prettier-ignore
                     // EINMAL je Schicht der Kamera (OMEN 16.12., Entwurf vulkan: das Gedächtnis wechselte in jedem Bild seine Größe — 157
                     // Bilder, keine Kachel): was danach noch baut, misst der Auftrag selbst
-                    K.gebaut = K.gebaut || {};
-                    if (!K.gebaut[c.layers.mask]) {
-                        (K.gebaut[c.layers.mask] = true), (K.neu = true);
-                        const vor = pc.size, tk = performance.now(), m = c.layers.mask, n = K.n, p = this.compileAsync(sc, c); // prettier-ignore
-                        K.ksync = Math.max(K.ksync || 0, performance.now() - tk); // der Bau der Knoten (TSL → WGSL) auf der CPU, im Faden der Seite
-                        K.komp = p.then(() => { const d = performance.now() - tk; K.kompMs = Math.max(K.kompMs || 0, d); K.ktop = (K.ktop || []).concat([`${Math.round(d)} ms ${pc.size - vor} Pipelines Schicht ${m} (Bild ${n})`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); }); // prettier-ignore
-                        return;
-                    }
+                    if (baue(this, sc, c, pc)) return;
                 }
                 const iv =`${K.g}×${K.g}#${K.i} Schicht ${c.layers.mask} (Bild ${K.n})`;
-                const z0 = this.info.render.drawCalls, r = K.direkt || K.g <= 1 ? weiter(sc, c) : schere(THREE, this, weiter, sc, c, ziel); // prettier-ignore
+                const z0 = this.info.render.drawCalls, r = K.direkt || K.g <= 1 ? weiter(sc, c) : ((K.geschnitten = true), (K.schere = true), schere(THREE, this, weiter, sc, c, ziel, K.g, K.i)); // prettier-ignore
                 // die Züge je Schicht der Kamera: zeichnet die Seite eine Schicht (das Volumen) mit 0 Zügen, steht es im Zustand des Fotos
                 ((K.zuege = K.zuege || {}), (K.zuege[c.layers.mask] = this.info.render.drawCalls - z0)); // prettier-ignore
                 if (dev && K.schere) miss(dev, iv, 32);
                 return r;
             }
+            // DER BAU GEHT AUCH AUF DER LEINWAND VOR (OMEN 16.12., Entwurf vulkan: ihr erster Auftrag hielt 1240 ms — die Pipelines der Szene)
+            const pl = this.backend && this.backend.device && this._pipelines && this._pipelines.caches;
+            if (pl && typeof pl.size === "number" && baue(this, sc, c, pl)) return;
             if (K.g <= 1) {
                 if (K.klein) this.setSize(K.W, K.H, false), (K.klein = false); // prettier-ignore
                 return weiter(sc, c);
@@ -251,7 +324,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
         // nach zwei Bildern stand sie, die Runde der Kacheln kam 0 von 16 in 42 s): der Halter weckt sie je Bild mit dem Ereignis, auf das jede
         // solche Seite hört — „wieder sichtbar“ (W3C Page Visibility) —, sie zeichnet mit IHREM ganzen Weg, Pässe und Schichten wie im Spiel
         // zwischen zwei Aufträgen gibt der Halter die Karte frei: das nächste Bild weckt er erst, wenn das Gerät den letzten Auftrag beendet hat
-        const bild = async () => (K.fertig && (await warte(K.fertig, "das Ende des letzten Auftrags am Gerät", 2500)), K.komp && (await warte(K.komp, "der Vorlauf oder der Bau der Pipelines der Seite", 10000)), (K.komp = null), K.halt && halte(), d.dispatchEvent(new Event("visibilitychange")), warte(new Promise((ja) => w.requestAnimationFrame((t) => { // prettier-ignore
+        const bild = async () => (K.wkomp && (await warte(K.wkomp, "der Bau und die Kacheln der Umgebung (Würfel)", 10000)), K.fertig && (await warte(K.fertig, "das Ende des letzten Auftrags am Gerät", 2500)), K.komp && (await warte(K.komp, "der Vorlauf oder der Bau der Pipelines der Seite", 10000)), (K.komp = null), K.halt && halte(), d.dispatchEvent(new Event("visibilitychange")), warte(new Promise((ja) => w.requestAnimationFrame((t) => { // prettier-ignore
             // gezählt wird ab dem dritten Bild der Kamera: die zwei davor zeichnet die Seite ganz, ihre Zeit wählt die Kacheln — eine Seite mit
             // Rendertargets ruft render vielmals je Bild, die Zahl der Rufe (`__azBilder`) ist dort kein Bild
             // sieht der Haken die Kamera, misst ER das Bild (von Bild zu Bild der Seite, ohne das Bau-Bild der Schere) — die Lücke des rAF
@@ -320,7 +393,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
                 }
                 if (!n) return ja({ fehler: "die Seite trägt keine sichtbare Leinwand" });
                 window.__studioGross = c.toDataURL(a.art, 0.9);
-                const zustand = `Kacheln ${K.g}×${K.g}${K.schere ? " Schere" : ""} (${K.geraet ? `der längste Auftrag am Gerät ${Math.round(K.auftrag || 0)} ms${K.atop ? ` (${K.atop.join(", ")})` : ""}${K.vorlauf ? `, Vorlauf der Seite ${Math.round(K.vorlauf)} ms` : ""}${K.wuerfel ? `, die Umgebung (Würfel, ungeteilt) ${Math.round(K.wuerfel)} ms` : ""}${K.gwahl ? `, Gitter ${K.gwahl.join(" → ")}` : ""}, das längste Bild` : "längste"} ${Math.round(K.ms)} ms${K.rundeMs ? `, die Runde ${(K.rundeMs / 1000).toFixed(1)} s` : ""}${K.erst ? `, erstes Bild ${((K.erst - K.ab) / 1000).toFixed(1)} s` : ""}) · Züge je Schicht ${K.zuege ? Object.entries(K.zuege).map(([m, n]) => `${m}:${n}`).join(" ") : "—"}${(w.__azFehler || []).length ? ` · Fehler „${w.__azFehler.join(" | ").slice(0, 240)}“` : ""} · Bilder ${w.__azBilder || 0} · Haken ${(w.__azHaken || []).length} · Neuzeichnen ${w.__azLetzt ? "ja" : "nein"} · Leinwände ${markiert.map((cv) => { const q = cv.getBoundingClientRect(); return `${cv.width}x${cv.height}@${Math.round(q.left)},${Math.round(q.top)}/${Math.round(q.width)}x${Math.round(q.height)}/${w.getComputedStyle(cv).visibility}`; }).join(",") || "ohne Marke"} · Ecke ${[...g.getImageData(1, 1, 1, 1).data].join(",")} (je Leinwand ${spur.join(">")}) · Streifen-Ecke ${markiert.filter((cv) => cv.height <= 30).map((cv) => { const x = cv.getContext("2d"); return x ? [...x.getImageData(1, 1, 1, 1).data].join(",") : "kein 2d"; }).join(";") || "—"}`; // prettier-ignore
+                const zustand = `Kacheln ${K.g}×${K.g}${K.schere ? " Schere" : ""} (${K.geraet ? `der längste Auftrag am Gerät ${Math.round(K.auftrag || 0)} ms${K.atop ? ` (${K.atop.join(", ")})` : ""}${K.vorlauf ? `, Vorlauf der Seite ${Math.round(K.vorlauf)} ms` : ""}${K.wn ? `, die Umgebung ${K.wn} Aufträge (je Seite ${K.wg}×${K.wg}), der längste ${Math.round(K.wuerfel || 0)} ms, ihr Bau davor ${Math.round(K.wbau || 0)} ms ohne Auftrag` : ""}${K.gwahl ? `, Gitter ${K.gwahl.join(" → ")}` : ""}, das längste Bild` : "längste"} ${Math.round(K.ms)} ms${K.rundeMs ? `, die Runde ${(K.rundeMs / 1000).toFixed(1)} s` : ""}${K.erst ? `, erstes Bild ${((K.erst - K.ab) / 1000).toFixed(1)} s` : ""}) · Züge je Schicht ${K.zuege ? Object.entries(K.zuege).map(([m, n]) => `${m}:${n}`).join(" ") : "—"}${(w.__azFehler || []).length ? ` · Fehler „${w.__azFehler.join(" | ").slice(0, 240)}“` : ""} · Bilder ${w.__azBilder || 0} · Haken ${(w.__azHaken || []).length} · Neuzeichnen ${w.__azLetzt ? "ja" : "nein"} · Leinwände ${markiert.map((cv) => { const q = cv.getBoundingClientRect(); return `${cv.width}x${cv.height}@${Math.round(q.left)},${Math.round(q.top)}/${Math.round(q.width)}x${Math.round(q.height)}/${w.getComputedStyle(cv).visibility}`; }).join(",") || "ohne Marke"} · Ecke ${[...g.getImageData(1, 1, 1, 1).data].join(",")} (je Leinwand ${spur.join(">")}) · Streifen-Ecke ${markiert.filter((cv) => cv.height <= 30).map((cv) => { const x = cv.getContext("2d"); return x ? [...x.getImageData(1, 1, 1, 1).data].join(",") : "kein 2d"; }).join(";") || "—"}`; // prettier-ignore
                 ja({ gross: window.__studioGross.length, leinwaende: n, seite: (w.__azFehler || []).slice(0, 3), zustand, karte: Math.round(lang) });
             } catch (e) {
                 nein(e);
