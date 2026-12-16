@@ -1397,7 +1397,18 @@ class AnazhRealm_vegetation_wiese {
         if (this._ackerGrund(x, z)) return 0;
         const tritt = this._pfadFeldAt(x, z, y);
         if (aus) aus.tritt = tritt;
-        return gruen * (1 - tritt * AnazhRealm.NAH_WIESE.pfadDuennt) * (1 - this._ascheAt(x, z));
+        // × der Bewuchs der Gelände-Form (A200, gelaende-core `formWuchs`: frische Tephra und Lava sind kahl; ohne Form 1, byte-gleich)
+        return (
+            gruen * (1 - tritt * AnazhRealm.NAH_WIESE.pfadDuennt) * (1 - this._ascheAt(x, z)) * this._formWuchsAt(x, z)
+        );
+    }
+
+    // DER BEWUCHS DER FORM an (x, z) ∈ [0, 1] (A200): das EINE Gesetz der Gelände-Form (gelaende-core `formWuchs`, dieselbe Zeile
+    // wie der Wald der Ferne, voxel-worker `fernFarbeTeile`) — frische Tephra und Lava tragen keine Pflanze, der Bewuchs der Form
+    // setzt allmählich ein (Primärsukzession, del Moral & Wood 1993 JVS: Mount St. Helens, die Laharen 11 Jahre danach 5,8 % Deckung);
+    // gelesen von der Wiese (`_wieseGrund`, als Faktor), den Kräutern der Nah-Streu und dem Strauch-Teppich (über ihre Ordnung)
+    _formWuchsAt(x, z) {
+        return globalThis.__gelaendeCore.formWuchs(this._gelaende(), x, z);
     }
 
     // DIE KACHEL DER FERNE BEGINNT ERST, WENN DA IST, WAS SIE LIEST (w25-ankunft-block-2, die Klasse „ein Bau fällt auf null“): die
@@ -2051,6 +2062,9 @@ class AnazhRealm_vegetation_wiese {
                         if (this._lavaDeckeAt(px, pz) > ordnung) continue;
                         // was brennt (die Kräuter, `ernte` kraut), wächst auf der Asche erst mit dem Busch der Sukzession
                         if (A.ernte === "kraut" && !this._streuNachBrand(px, pz, ordnung)) continue;
+                        // auf der kahlen Gelände-Form (frische Tephra und Lava, A200 `_formWuchsAt`) steht kein Kraut: ihr Bewuchs
+                        // dünnt über die Ordnung wie der Rand der Lava — Stein und Totholz liegen (ohne Form 1 − 1 = 0, byte-gleich)
+                        if (A.ernte === "kraut" && 1 - this._formWuchsAt(px, pz) > ordnung) continue;
                         const it = { art: a, id: `${gi}|${gj}|${a}|${i}`, x: px, y: py, z: pz, rot, s, same, ordnung };
                         // die EINE Natur-Wand: nie im Haus
                         this._naturSetzen(null, it, null, () => (items.push(it), A.zeile.brand && zahl.jung++));
