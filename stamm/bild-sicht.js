@@ -2651,10 +2651,42 @@ class AnazhRealm_bild_sicht {
             liste: TSL.texture(wm.liste),
             kapseln: TSL.texture(wm.kapseln),
         });
+        // DAS MEER IST EINE FLÄCHE (A154 platz7; Schlick 1994: F = F0 + (1 − F0)(1 − n·v)⁵, F0 = ((n − 1)/(n + 1))² = 0,020 bei
+        // n 1,333 — am Rand des Rings aus 1 700 m Auge 5 km fern 0,16, an der Kimm → 1): March und Panorama tragen das Meer mit
+        // DEMSELBEN Blick wie Fern-Wasser und Ring (`_fernWasserBlickNode` → `_wasserBlick`: Körper × (1 − F) + Himmel × F +
+        // Glanz), am Treffer des Strahls mit der Kugel des Meers (`meerKugelT`, dieselbe Kugel wie die Kimm des Bakes) — nie am
+        // Texel. Bis hier malten beide die Albedo des Körpers × das diffuse Licht ohne Fresnel: das ferne Meer stand dunkel neben
+        // dem hellen nahen, seine Farbe kam in Stufen aus den Zeilen des Bakes. Nass heißt: der Treffer des Felds liegt nicht über
+        // der Fläche (`MEER_FLAECHE.tolM`); jenseits des Felds trägt die Kugel den nassen Teil ihres äußersten Rings (`kimm.w`).
+        const meerT = (() => {
+            const hA = U.camPos.y.sub(U.kimm.y);
+            const R = U.kimm.x;
+            const Rh = R.add(hA);
+            const kK = hA.mul(R.mul(2.0).add(hA)).div(TSL.max(Rh.mul(Rh), 1e-6));
+            const D = dirN.y.mul(dirN.y).sub(kK);
+            const tK = Rh.mul(kK).div(TSL.max(TSL.sqrt(TSL.max(D, 0.0)).sub(dirN.y), 1e-6));
+            const tP = hA.div(TSL.max(dirN.y.negate(), 1e-6));
+            const gilt = hA
+                .greaterThan(0.0)
+                .and(dirN.y.lessThan(0.0))
+                .and(D.greaterThanEqual(0.0).or(R.lessThanEqual(0.0)));
+            return TSL.select(gilt, TSL.select(R.greaterThan(0.0), tK, tP), 0.0);
+        })();
+        const meerBlick = this._fernWasserBlickNode(TSL, { ort: punktKugel(meerT), viewDir: dirN.negate() });
+        const meerAuf = (rgb, t) => {
+            const ueber = punktKugel(t).y.sub(U.kimm.y);
+            const jenseits = TSL.step(U.kimm.z, dirN.xz.length().mul(t));
+            const nass = TSL.float(1.0)
+                .sub(TSL.smoothstep(0.0, AnazhRealm.MEER_FLAECHE.tolM, ueber))
+                .mul(TSL.mix(TSL.float(1.0), U.kimm.w, jenseits))
+                .mul(TSL.step(0.25, meerT))
+                .mul(TSL.step(0.25, t));
+            return TSL.vec4(TSL.mix(rgb, meerBlick, nass), TSL.mix(t, TSL.min(t, meerT), nass));
+        };
         // DAS LICHT DER WELT am Treffer (`_weltLicht`, die Normale des Felds, die Sonnen-Sicht am Treffer-Punkt), ohne Ton-Klemme:
         // die Belichtung macht die Ausgabe-Kette
         matMarch.outputNode = imDunst(
-            TSL.vec4(feldAlbedo(rufMarch).mul(WL.at(feldNormale(rufMarch), punktVon(rufMarch.a))), rufMarch.a)
+            meerAuf(feldAlbedo(rufMarch).mul(WL.at(feldNormale(rufMarch), punktVon(rufMarch.a))), rufMarch.a)
         );
         // Die March-Tiefe IST die Fragment-Tiefe (Feld ↔ Mesh komponieren): View-Z aus der Strahl-Länge.
         const vzStrahl = rufMarch.a.mul(TSL.max(TSL.dot(dirN, U.fwd), 1e-4));
@@ -2708,7 +2740,7 @@ class AnazhRealm_bild_sicht {
             panoAuge: U.panoAuge,
         });
         mat.outputNode = imDunst(
-            TSL.vec4(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktKugel(pano.a))), pano.a),
+            meerAuf(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktKugel(pano.a))), pano.a),
             punktKugel
         );
         const geo = new THREE.BufferGeometry();
@@ -3093,7 +3125,19 @@ class AnazhRealm_bild_sicht {
             );
             fp.panoElevBake = [uni[15], uni[8]]; // Band und Mitte gelten erst, wenn ihre Texel landen (`.then`)
             fp.U.kruemm.value = uni[13] > 0 ? 0.5 / uni[13] : 0;
-            fp.U.kimm.value.set(uni[13], uni[14], P.rMaxM, 0);
+            // der nasse Teil des äußersten Rings (A154): jenseits des Felds trägt die Kugel das Meer nur, soweit ihr Rand es trägt
+            const fd = fp.daten;
+            const iyR = P.rad - 1;
+            let nassR = 0;
+            for (let ix = 0; ix < P.az; ix++)
+                if (fd[(iyR * P.az + ix) * 4] <= uni[14] + AnazhRealm.MEER_FLAECHE.tolM) nassR++;
+            fp.U.kimm.value.set(uni[13], uni[14], P.rMaxM, nassR / P.az);
+            // DER NERV DER EINEN FLÄCHE (A154): der Strahl knapp unter der Kimm trifft das Meer auf der Kugel, nie auf einer Ebene
+            const rissM =
+                uni[13] > 0 && cy > uni[14]
+                    ? AnazhRealm.meerFlaecheRiss(cy - uni[14], Math.sin(uni[15] - 0.001), uni[13])
+                    : null;
+            if (rissM) this._bruchMelden(`MEER ZWEI FLÄCHEN (bild-sicht meerFlaecheRiss, platz7 A154): ${rissM}`);
             const uniBuf = neu({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
             device.queue.writeBuffer(uniBuf, 0, uni.buffer, 0, 64);
             const feldBuf = neu({
@@ -3687,6 +3731,36 @@ AnazhRealm.kimmHaelt = (eKugel, eHimmel, R, h) => {
     const g = (x) => ((x * 180) / Math.PI).toFixed(3);
     return `Kugel bis ${g(eKugel)}°, Himmel ab ${g(eHimmel)}°, die Kimm liegt bei ${g(kimm)}° (h ${Math.round(h)} m, Toleranz 0,1°)`;
 };
+// DAS MEER IST EINE FLÄCHE (A154 platz7): der Strahl vom Auge hA über dem Meer trifft die Kugel R im Abstand
+// t = (R+h)·k/(√(dir.y² − k) − dir.y), k = h(2R+h)/(R+h)² — dieselbe Rechnung wie `feldPanorama` und `meerT` des Feld-Passes; ohne
+// Körper (R 0) die Ebene. `tolM` ist der Abstand, unter dem ein Treffer des Felds nass heißt, und die Schwelle des Nervs: das
+// Fern-Wasser liegt 0,35 m (`FAR_WATER.drop`) unter dem Spiegel, eine zweite Höhe über 1 m ist ein eigener Horizont
+// (eine Ebene statt der Kugel liegt aus 1 700 m Auge an der Kimm ≈ 390 m daneben — die zwei Höhen des Meers vor A154)
+AnazhRealm.MEER_FLAECHE = Object.freeze({ tolM: 1 });
+AnazhRealm.meerKugelT = (hA, dirY, R) => {
+    if (!(hA > 0 && dirY < 0)) return 0;
+    if (!(R > 0)) return hA / -dirY;
+    const Rh = R + hA;
+    const kK = (hA * (2 * R + hA)) / (Rh * Rh);
+    const D = dirY * dirY - kK;
+    return D >= 0 ? (Rh * kK) / (Math.sqrt(D) - dirY) : 0;
+};
+// DER NERV DER EINEN FLÄCHE (die Ratsche, O(1) je Bake an seinem Auge): der Treffer liegt auf der Kugel, |Abstand − R| ≤ tolM —
+// reißt das, rechnet ein Schreiber das Meer als Ebene oder auf einer zweiten Kugel (Täter: wer `meerKugelT`, `meerT` im Feld-Pass
+// oder `feldPanorama` die Strecke anders rechnen lässt)
+AnazhRealm.meerFlaecheRiss = (hA, dirY, R, tVon = AnazhRealm.meerKugelT) => {
+    const t = tVon(hA, dirY, R);
+    if (!(R > 0 && hA > 0 && t > 0)) return null;
+    const ab = Math.hypot(Math.sqrt(1 - dirY * dirY) * t, R + hA + dirY * t) - R;
+    if (Math.abs(ab) <= AnazhRealm.MEER_FLAECHE.tolM) return null;
+    return `Treffer ${(t / 1000).toFixed(2)} km fern liegt ${ab.toFixed(1)} m neben der Kugel (h ${Math.round(hA)} m, Schwelle ${AnazhRealm.MEER_FLAECHE.tolM} m)`; // prettier-ignore
+};
+// der Selbsttest beim Laden: gereizt (das Meer als Ebene, die alte Fläche des Fern-Wassers) feuert er, an der Kugel schweigt er
+{
+    const R = 6371000, h = 1700, y = Math.sin(-Math.acos(R / (R + h)) - 0.001); // prettier-ignore
+    if (AnazhRealm.meerFlaecheRiss(h, y, R) || !AnazhRealm.meerFlaecheRiss(h, y, R, (hA, dirY) => hA / -dirY))
+        throw new Error("MEER-NERV taub oder laut (bild-sicht meerFlaecheRiss): der Selbsttest fiel");
+}
 // DIE TRACER DES FLIESSENDEN WASSERS (C76; Keane & Adrian 1992: N_I ≥ 5 Partikel je Auswerte-Fenster → ≈ 80 % gültige Vektoren,
 // ≥ 10 → 95 %; Fujita, Muste & Kruger 1998 LSPIV: Schaum und Späne tragen den Fluss im Bild): Schaumflocken sind die Gitterpunkte
 // eines Wert-Rauschens der Frequenz `frequenz` (1/m) über der Schwelle `schwelle` — je m² frequenz² · (1 − schwelle); das Fenster

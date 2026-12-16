@@ -2739,8 +2739,10 @@ class AnazhRealm_gelaende_fern {
 
     // Der Blick des Wassers für den Ring-Stoff: eine ruhige Fläche (Normale nach oben) über tiefem Wasser (T = 0), im Licht
     // der Welt (`_weltLicht`) und im Glanz des Wasser-Stoffs (`hydroSurfaceUniforms`), sein Eis an der Säule des
-    // Fern-Wassers (`FAR_WATER.depth`, `_eisDeckung`). Ohne Wasser-Stoff bricht er laut.
-    _fernWasserBlickNode(_T) {
+    // Fern-Wassers (`FAR_WATER.depth`, `_eisDeckung`). Ohne Wasser-Stoff bricht er laut. DAS MEER IST EINE FLÄCHE (A154): auch die
+    // Ferne jenseits des Rings (der Feld-Pass, `_feldPassEnsure`) liest diesen Blick am Treffer des Strahls mit der Kugel des Meers
+    // — `wo` gibt Ort, Höhe und Blick des Treffers; ohne `wo` der Punkt des Rings.
+    _fernWasserBlickNode(_T, wo) {
         const U = this._hydroUniformen();
         if (!U || !U.sunCol || !U.sunDir || !U.light || !U.eisNull || !U.eisVoll || !U.eisSchnee)
             throw new Error("Fern-Ring: der Blick des Wassers braucht den Wasser-Stoff (hydroSurfaceUniforms)");
@@ -2748,11 +2750,12 @@ class AnazhRealm_gelaende_fern {
             AnazhRealm.Gesetz("terrain:WASSER_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:WASSER_GESETZ");
         // die Sonnen-Sicht am Treffer des Rings (`shadowPositionWorld`, wie seine Kaskaden): das ferne Wasser unter der Wolke und
         // hinter dem Grat trägt weder direkte Sonne noch Glanz — derselbe Baustein wie der Wasser-Stoff (w28-wasser-sicht)
-        const sonne = this._sonnenSicht();
+        const ort = wo ? wo.ort : _T.positionWorld;
+        const sonne = this._sonnenSicht(wo ? ort : undefined);
         return this._wasserBlick(_T, WG, {
             n: _T.vec3(0.0, 1.0, 0.0),
-            ort: _T.positionWorld,
-            viewDir: _T.normalize(_T.cameraPosition.sub(_T.positionWorld)),
+            ort,
+            viewDir: wo ? wo.viewDir : _T.normalize(_T.cameraPosition.sub(ort)),
             T: _T.float(0.0),
             koerper: _T.vec3(...this._fernWasserKoerper()),
             irr: this._weltLicht().at(_T.vec3(0.0, 1.0, 0.0), null, sonne),
@@ -2760,8 +2763,8 @@ class AnazhRealm_gelaende_fern {
             sunCol: U.sunCol,
             sunDir: U.sunDir,
             light: U.light,
-            eis: this._eisDeckung(_T, U, _T.positionWorld.y, _T.float(AnazhRealm.FAR_WATER.depth)),
-            eisSchnee: this._eisSchneeDeckung(_T, U, _T.positionWorld.y),
+            eis: this._eisDeckung(_T, U, ort.y, _T.float(AnazhRealm.FAR_WATER.depth)),
+            eisSchnee: this._eisSchneeDeckung(_T, U, ort.y),
         }).eigen;
     }
     // Der Wasser-Körper R∞ des Gesetzes für die CPU-Leser der Ferne (`_wasserKoerper`, EINE Formel mit dem Wasser-Stoff): das
