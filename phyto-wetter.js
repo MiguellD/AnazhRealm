@@ -186,7 +186,9 @@
             Object.freeze([0.75, 0.4, 0]), // Rückseite: Cumulus, es klart auf
             Object.freeze([0.8, 0.3, 0]), // Hoch
         ]),
-        kante: 0.004,
+        // die halbe kürzeste Spanne der Folge (0,025): der Wechsel zweier Abschnitte läuft über ±660 m statt ±211 m (bis 16.12.
+        // 0,004 — die Kuppel trug eine gerade Kante, Sprung 0,617 zwischen zwei Richtungen 0,1° bei 5° Höhe)
+        kante: 0.0125,
         textur: Object.freeze([0.18, 0.04, 0.23]),
         druck: Object.freeze({ p0: 1013, hub: 12, tief: 0.62, trog: 3, trogBreite: 0.03, trogVersatz: 0.0125 }),
         drehGrad: 80,
@@ -435,17 +437,48 @@
         };
     }
     // DIE GEWICHTE DER STUFEN (die EINE Rechnung von `wetterNatur` und der Kuppel): klar ↔ nebel über der Feuchte, dann
-    // bewoelkt · regen · sturm über der Front-Stärke, je Schwelle ±`WETTER_ORT.kante` weich; `st` die Stufen des Orts
-    // { sturm, regen, nebel } (`wetterStufen`) → [n, s1, s2, s3]
+    // bewoelkt · regen · sturm über der Front-Stärke, je Schwelle ±`WETTER_ORT.kante` weich; die Decke (bewoelkt) wächst über
+    // 2 · `decke` und ist ab bewoelkt + kante zu wie zuvor (der Kern der Lage bleibt bedeckt, `nassHeimat`); `st` die Stufen
+    // des Orts { sturm, regen, nebel } (`wetterStufen`) → [n, s1, s2, s3]
     function stufenGewichte(M, front, feuchte, st) {
         var k = WETTER_ORT.kante,
             bw = WIND_FELD.front.stufen.bewoelkt;
         return [
             M.glatt(M.sub(st.nebel, k), M.add(st.nebel, k), feuchte),
-            M.glatt(bw - k, bw + k, front),
+            M.glatt(bw + k - 2 * WETTER_ORT.decke, bw + k, front),
             M.glatt(M.sub(st.regen, k), M.add(st.regen, k), front),
             M.glatt(M.sub(st.sturm, k), M.add(st.sturm, k), front),
         ];
+    }
+    // DER NERV DER KANTE (A160, O(1) auf den Deckungen `dk` [klar, nebel, bewoelkt, regen, sturm], die der Takt der Kuppel ohnehin
+    // setzt): die steilste Rampe der Deckung über der Front-Stärke — Sprung einer Stufe durch ihre Breite (2 · Halbbreite) — bleibt
+    // ≤ `KANTE_STEIL`. Steiler stand der Himmel mit geraden Kanten: Decke ±0,04 gab 7,8 je Einheit Front, die Kuppel sprang
+    // zwischen zwei Nachbar-Richtungen (0,1°) über 5° Höhe um 0,617; mit ±0,1 sind es 3,1 und 0,156, über 15° 0,026 (Zeuge
+    // meister-1612/wetter/platz5-kante.cjs, 20 Orte × Zeiten). → null | Meldung mit Wert, Schwelle, Täter
+    var KANTE_STEIL = 4;
+    function kuppelKanteHaelt(dk) {
+        var r = [
+            ["bewoelkt", Math.abs(dk[2] - dk[0]) / (2 * WETTER_ORT.decke)],
+            ["regen", Math.abs(dk[3] - dk[2]) / (2 * WETTER_ORT.kante)],
+            ["sturm", Math.abs(dk[4] - dk[3]) / (2 * WETTER_ORT.kante)],
+        ];
+        for (var i = 0; i < r.length; i++)
+            if (!(r[i][1] <= KANTE_STEIL))
+                return "KUPPEL-KANTE: Rampe " + r[i][0] + " " + r[i][1].toFixed(2) + " je Einheit Front > " + KANTE_STEIL +
+                    " (Deckungen " + dk.map(function (v) { return Number(v).toFixed(2); }).join("/") +
+                    ") — gerade Kante am Himmel · Täter phyto-wetter.js WETTER_ORT.decke/kante oder das Wetter-Gesetz der Welt"; // prettier-ignore
+        return null;
+    }
+    // der Selbsttest: die Deckungen der Erde (klar 0,12 · bewoelkt 0,744 · regen 0,9 · sturm 1) still; die Decke über ±kante
+    // (wie bis 16.12.) feuert; ein Gesetz, das bewoelkt klar und regen stürmisch spricht, feuert
+    function kuppelKanteSelbsttest() {
+        var v = [],
+            erde = [0.12, 0.471, 0.744, 0.9, 1];
+        if (kuppelKanteHaelt(erde)) v.push("die Deckungen der Erde feuern: " + kuppelKanteHaelt(erde));
+        var alt = (erde[2] - erde[0]) / (2 * WETTER_ORT.kante);
+        if (!(alt > KANTE_STEIL)) v.push("die alte Decke ±kante (" + alt.toFixed(2) + ") läge im Band");
+        if (!kuppelKanteHaelt([0.12, 0.471, 0.12, 1, 1])) v.push("klar → stürmisch über ±kante feuert nicht");
+        return v;
     }
     // ein Kanal der Natur aus seinen fünf Zeilen (klar, nebel, bewoelkt, regen, sturm) über die Gewichte `gw`
     function naturMisch(M, zk, zn, zb, zr, zs, gw) {
@@ -966,6 +999,9 @@
     // (`_wetterFeldAm`: Wind, Wolke, Rauch, Tracht, Plan) und gate:wetter-wache (O: gleiche Saat → gleiches Feld, Bilanz, Relief).
     var WETTER_ORT = Object.freeze({
         kante: 0.04,
+        // die Decke (bewoelkt) wächst über 0,2 Front-Stärke, nicht ±kante: der Rand eines Wolkenfelds ist eine Zone von
+        // Kilometern, keine Linie (Koren et al. 2007, GRL 34 L08805: die Übergangszone reicht zehn km, e-Faltung ≈ 10 km)
+        decke: 0.1,
         hierM: Object.freeze([3300, 6600]),
         leeM: 13200,
         relief: Object.freeze({ schrittM: 600, hub: 6, min: 0.4, max: 1.8 }),
@@ -1177,6 +1213,8 @@
         RECHNUNG_ZAHL,
         frontForm,
         stufenGewichte,
+        kuppelKanteHaelt,
+        kuppelKanteSelbsttest,
         naturMisch,
         frontTafel,
         wortDauer,

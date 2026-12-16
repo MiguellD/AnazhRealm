@@ -965,6 +965,8 @@
         RECHNUNG_ZAHL,
         frontForm,
         stufenGewichte,
+        kuppelKanteHaelt,
+        kuppelKanteSelbsttest,
         naturMisch,
         frontTafel,
         wortDauer,
@@ -2103,6 +2105,8 @@
         frontForm: frontForm, // die Wetter-Blase — DIE Form der Front (Zahlen: wetterAt; Knoten: die Kuppel, welt-licht frontRechnung)
         RECHNUNG_ZAHL: RECHNUNG_ZAHL, // die Grundrechenarten der Form mit Zahlen
         stufenGewichte: stufenGewichte, // die Gewichte der Stufen (klar · nebel · bewoelkt · regen · sturm) aus Front und Feuchte
+        kuppelKanteHaelt: kuppelKanteHaelt, // A160: der Nerv der Kante — die steilste Rampe der Deckung über der Front
+        kuppelKanteSelbsttest: kuppelKanteSelbsttest, // sein Selbsttest (gate:wetter-wache (NZ))
         naturMisch: naturMisch, // ein Kanal der Natur aus seinen fünf Zeilen über die Gewichte der Stufen
         frontTafel: frontTafel, // was die Kuppel am Spieler liest: Saat-Zahlen, Basis, Fenster der Lagen, Stufen, die Front
         wortDauer: wortDauer, // A160: die Dauer eines Wetter-Worts (Geschichte) = die gedeckte Spanne der Lage, danach die Funktion

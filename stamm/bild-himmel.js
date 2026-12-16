@@ -3559,6 +3559,9 @@ class AnazhRealm_bild_himmel {
         const dk = [D("klar"), D("nebel"), D("bewoelkt"), D("regen"), D("sturm")];
         U.decke.value.set(dk[0], dk[1], dk[2], dk[3]);
         U.deckeSturm.value = dk[4];
+        const bruchKante = P.kuppelKanteHaelt(dk);
+        if (bruchKante && bruchKante !== this._kanteBruch) this._bruchMelden(bruchKante);
+        this._kanteBruch = bruchKante;
         const R = P.RECHNUNG_ZAHL;
         const gw = P.stufenGewichte(R, ft.front.front, ft.front.feuchte, ft.stufen);
         U.versatz.value = u.cloudCover.value - P.naturMisch(R, dk[0], dk[1], dk[2], dk[3], dk[4], gw);
@@ -3582,7 +3585,9 @@ class AnazhRealm_bild_himmel {
     // wächst mit dem Übergang IN das Wort (`weatherTransition.progress`, sonst steht es — kalt geladen, nach einem Sprung) und läuft
     // in der letzten Spanne eines Übergangs (`WETTER_UEBERGANG_S`) vor `wetterBis` in die Front aus, so kommt sie ohne Sprung wieder.
     // Gleicht das Wort dem laufenden Wetter, läuft kein Übergang: dann wächst es über dieselbe Spanne ab seinem Anfang
-    // (`wetterBis − dauer`, die Tat-Uhr des Worts) — sonst sprang die ferne Kuppel im Bild der Tat von der Front ins Wort.
+    // (`wetterBis − dauer`, die Tat-Uhr des Worts) — sonst sprang die ferne Kuppel im Bild der Tat von der Front ins Wort. Die
+    // Spanne ist Geschichte des Worts (`wetterEin`): ein Sprung (Bühne, `requestWeatherTransition` mit Dauer 0) setzt sie 0, das
+    // Wort steht im ersten Bild wie kalt — bis 16.12. zeigte `bild --wetter sunny` den grauen Himmel der Front (Gewicht 0).
     static wortKuppel(st, t, dauer) {
         if (!st.wetterWort || !Number.isFinite(st.wetterBis) || !(t < st.wetterBis)) return 0;
         const U = AnazhRealm.WETTER_UEBERGANG_S;
@@ -3590,11 +3595,14 @@ class AnazhRealm_bild_himmel {
             const r = Math.max(0, Math.min(1, x));
             return r * r * (3 - 2 * r);
         };
+        const spanne = Number.isFinite(st.wetterEin) ? st.wetterEin : U;
         const wt = st.weatherTransition;
         const ein =
             wt && wt.to === st.wetterWort
                 ? Math.max(0, Math.min(1, wt.progress || 0))
-                : glatt((t - (st.wetterBis - dauer)) / U);
+                : spanne > 0
+                  ? glatt((t - (st.wetterBis - dauer)) / spanne)
+                  : 1;
         return ein * glatt((st.wetterBis - t) / U);
     }
 
@@ -3626,6 +3634,9 @@ class AnazhRealm_bild_himmel {
         if (AnazhRealm.wortKuppel(st, ab, D) !== 0) v.push("gleiches Wort springt die ferne Kuppel im Bild der Tat um");
         const halb = AnazhRealm.wortKuppel(st, ab + U / 2, D);
         if (!(halb > 0.4 && halb < 0.6)) v.push(`gleiches Wort wächst nicht weich ein (${halb})`);
+        // der Sprung der Bühne (`wetterEin` 0): das Wort trägt die Kuppel im ersten Bild ganz
+        if (AnazhRealm.wortKuppel({ ...st, wetterEin: 0 }, ab, D) !== 1)
+            v.push("das gesprungene Wort steht im ersten Bild nicht");
         st.weatherTransition = { to: "sunny", progress: 0.25 };
         if (Math.abs(AnazhRealm.wortKuppel(st, 500, D) - 0.25) > 1e-9) v.push("das Gewicht folgt dem Übergang nicht");
         return v;
@@ -6055,6 +6066,7 @@ class AnazhRealm_bild_himmel {
             const ab = akt && Number.isFinite(akt.w) ? akt.w : this.state.spielZeit;
             this.state.wetterWort = name;
             this.state.wetterBis = ab + globalThis.__phytoCore.wortDauer();
+            this.state.wetterEin = AnazhRealm.WETTER_UEBERGANG_S; // es wächst über die Kuppel ein (`wortKuppel`)
             this.state.wetterWuensche = [];
         }
         const oldWeather = this.state.weather;
@@ -6161,6 +6173,9 @@ class AnazhRealm_bild_himmel {
         // D5a (V18.128) — das Vokabular ist die WEATHER_INTENSITY-Tabelle
         // (sunny · rainy · stormy), nicht mehr das harte Binär-Paar.
         if (!(target in AnazhRealm.WEATHER_INTENSITY)) return false;
+        // die Dauer 0 ist ein SPRUNG (die Bühne: `__uebergangFaellt`, der Referenz-Bogen): das Wort steht wie kalt geladen, auch
+        // über der fernen Kuppel (`wetterEin` 0 → `wortKuppel` 1 ab dem ersten Bild)
+        if (dauerS === 0 && this.state.wetterWort === target) this.state.wetterEin = 0;
         let dur;
         if (typeof dauerS === "number" && Number.isFinite(dauerS)) {
             dur = Math.max(0.1, dauerS);
