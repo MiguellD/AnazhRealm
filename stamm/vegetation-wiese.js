@@ -246,7 +246,7 @@ class AnazhRealm_vegetation_wiese {
                 // Rest trägt die Höhe der Büschel (nv · min(1, p) / min(1, p · nv)). Der eigene Grund (1) Bit für Bit wie bis hier,
                 // der Klee-Rasen geschlossen und hoch, die abgeerntete Zelle licht
                 const nv = naehr(x, z);
-                const p0 = GC(L, m, rk, Infinity).grass * wg;
+                const p0 = this._wieseNarbe(GC, L, m, rk, wg);
                 const p = p0 * nv;
                 if (wurf >= p) continue;
                 // WO EIN POLSTER STEHT, WEICHT DAS GRAS (B15a, gelaende-core `moosPolsterAm`): der Fuß wurzelt nicht in einer Zelle der
@@ -282,6 +282,38 @@ class AnazhRealm_vegetation_wiese {
         }
         out.sort((a, b) => a.o - b.o);
         return out;
+    }
+    // DIE NARBE DER WIESE (das EINE Gesetz der Halme): der Anteil, den das Labor-Gesetz `terrain:groundCover` dem Licht der Kronen
+    // L, der Feuchte m und der Steile rk gibt, × der Grund wg — der Lauf der Kachel wirft seine Halme darunter, die Deckung am Ort
+    // (`_wieseDeckungAt`) liest dieselbe Zahl
+    _wieseNarbe(GC, L, m, rk, wg) {
+        return GC(L, m, rk, Infinity).grass * wg;
+    }
+    // DIE DECKUNG DER WIESE AN EINEM ORT (A161, Koordinator 16.12.: „unter dichter Wiese nimmt ihm das Gras das Licht“): derselbe
+    // Wert, der die Halme stellt (`_nahWieseKachelLauf`: Narbe × Nährstoff, gekappt bei 1) — 0, wo der Grund keinen Halm trägt
+    // (Pfad, Wasser, Asche, der Fuß eines Baus, den die Halme meiden: `erdbauGrund` und `_imGrundriss` im Kreis der Weite).
+    // → d ∈ [0, 1]; das Licht am Boden unter ihr ist 1 − d; NaN ohne gezeichneten Boden
+    _wieseDeckungAt(x, z) {
+        const y = this._bodenSichtAt(x, z);
+        if (y === null) return NaN;
+        const reich = this.state.nahWiese ? this.state.nahWiese.reich : 0;
+        const Gb = globalThis.__gelaendeCore;
+        if (reich > 0 && (Gb.erdbauGrund(this._erdbauLage(), x, z, reich) || this._imGrundriss(x, z, reich) === "bau"))
+            return 0;
+        const boden = (px, pz) => {
+            const v = this._bodenSichtAt(px, pz);
+            return v === null ? NaN : v;
+        };
+        const hang = this._slopeAt(x, z, boden, 1, {}, y);
+        const wg = this._wieseGrund(x, z, y, this._bodenGruenAt(x, y, z, hang), { tritt: 0 });
+        if (!(wg > 0)) return 0;
+        const GS = AnazhRealm.GRASS_SLOPE;
+        const GC =
+            AnazhRealm.Gesetz("terrain:groundCover", null) || AnazhRealm._kernPflichtBruch("terrain:groundCover");
+        const m = this._feuchteAt ? this._feuchteAt(x, z, y) : 0;
+        const rk = Math.max(0, Math.min(1, (hang - GS.lo) / (GS.hi - GS.lo)));
+        const p = this._wieseNarbe(GC, this._bodenLichtFeld(x, z, x, z)(x, z), m, rk, wg) * this._wieseNaehrAt(x, z);
+        return p < 1 ? p : 1;
     }
 
     // DER SCHRITT DES GITTERS der Wiese (Studio `understory.grassStep`): je Zelle ein Wurf (`_nahWieseKachelBueschel`), die
@@ -2399,26 +2431,11 @@ class AnazhRealm_vegetation_wiese {
             const k = i + "," + j;
             let m = MN.knoten.get(k);
             if (m !== undefined) return m;
-            const px = i * c,
-                pz = j * c;
-            const y = this._bodenSichtAt(px, pz);
-            const yx = this._bodenSichtAt(px + c, pz);
-            const yz = this._bodenSichtAt(px, pz + c);
-            m = 0;
+            m = this._moosPunkt(i * c, j * c, 0);
             // ein Knoten ohne gezeichneten Boden ist KEIN Wert: er bleibt aus dem Gedächtnis (sein Schlüssel trüge die Ankunft nicht)
-            if (y === null || yx === null || yz === null) {
+            if (m === null) {
                 MN.luecke = true;
                 return 0;
-            }
-            {
-                // die Normale aus den Nachbarn des Rasters: (−∂y/∂x, 1, −∂y/∂z) normiert
-                const gx = (yx - y) / c,
-                    gz = (yz - y) / c;
-                const l = Math.sqrt(1 + gx * gx + gz * gz);
-                const FS = AnazhRealm.FELS_STOFF;
-                const aus = {};
-                GK.felsStoffPunkt(this._gelaende(), FS.basis, FS.netz, px, y, pz, 1 / l, [0, 0, 0], (fx, fz, fy) => this._feuchteAt(fx, fz, fy), aus, -gz / l); // prettier-ignore
-                m = aus.moos > 0 ? aus.moos : 0;
             }
             MN.knoten.set(k, m);
             return m;
@@ -2432,6 +2449,58 @@ class AnazhRealm_vegetation_wiese {
         const a = knoten(i, j) + (knoten(i + 1, j) - knoten(i, j)) * fu;
         const b = knoten(i, j + 1) + (knoten(i + 1, j + 1) - knoten(i, j + 1)) * fu;
         return a + (b - a) * fv;
+    }
+    // das Moos-Gewicht AN EINEM PUNKT (der Knoten von `_moosGewichtAt` und der Ort einer Fläche): gelaende-core `felsStoffPunkt`
+    // aus.moos mit der Normale aus den Nachbarn im Raster `zelleAugeM` — `schatten` (0 … 1) ist der Nord-Anteil, den ein Körper
+    // im Süden dem Punkt gibt (`_koerperSchattenNord`); es gilt der größere von Hang und Körper. → m ∈ [0, 1], null ohne Boden
+    _moosPunkt(px, pz, schatten) {
+        const GK = globalThis.__gelaendeCore;
+        const c = GK.MOOS_TRIEB.zelleAugeM;
+        const y = this._bodenSichtAt(px, pz);
+        const yx = this._bodenSichtAt(px + c, pz);
+        const yz = this._bodenSichtAt(px, pz + c);
+        if (y === null || yx === null || yz === null) return null;
+        // die Normale aus den Nachbarn des Rasters: (−∂y/∂x, 1, −∂y/∂z) normiert
+        const gx = (yx - y) / c,
+            gz = (yz - y) / c;
+        const l = Math.sqrt(1 + gx * gx + gz * gz);
+        const FS = AnazhRealm.FELS_STOFF;
+        const aus = {};
+        const nz = schatten > gz / l ? -schatten : -gz / l;
+        GK.felsStoffPunkt(this._gelaende(), FS.basis, FS.netz, px, y, pz, 1 / l, [0, 0, 0], (fx, fz, fy) => this._feuchteAt(fx, fz, fy), aus, nz); // prettier-ignore
+        return aus.moos > 0 ? aus.moos : 0;
+    }
+    // DER SCHATTEN EINES KÖRPERS AM BODEN (A161, Koordinator 16.12.: „Nordseite von Steinen, Mauerfuss, Stubben“): ein Körper im
+    // Süden (+z) des Punkts — jede Box des Blocker-Netzes (`_blockerNetz`: Haus, Fels, Brunnen, Busch) über seiner x-Spanne —
+    // wirft den Mittagsschatten der Tag-und-Nacht-Gleiche bis d = h · cot α; α = 90° − φ, φ = 50° (die gemäßigte Breite, Iqbal
+    // 1983 „An Introduction to Solar Radiation“ §1: die Mittagshöhe zur Gleiche ist 90° − φ) → cot 40° = 1,19. Nord-Anteil
+    // 1 − d / (1,19 h), der größte je Box; im Körper selbst 0 (dort ist kein Boden). → s ∈ [0, 1]
+    _koerperSchattenNord(x, z, y) {
+        const ar = this.state.architectures;
+        if (!ar || !ar.length) return 0;
+        const N = this._blockerNetz();
+        const Z = AnazhRealm.BLOCKER_ZELLE;
+        const COT = 1.19;
+        const weit = 12;
+        const ix = Math.floor(x / Z);
+        let s = 0;
+        const frage = ++N.frage;
+        for (let c = -1, n = Math.floor((z + weit) / Z) - Math.floor(z / Z) + 1; c < n; c++) {
+            const zelle = N.zellen.get(c < 0 ? AnazhRealm.BLOCKER_RIESE : ix * 2097152 + Math.floor(z / Z) + c);
+            if (!zelle) continue;
+            for (const e of zelle) {
+                if (e._blockerFrage === frage) continue;
+                e._blockerFrage = frage;
+                if (!e.blockerAABBs || N.beweger.has(e)) continue;
+                for (const b of e.blockerAABBs) {
+                    if (x < b.minX || x > b.maxX || b.maxZ < z || b.topY <= y) continue;
+                    if (b.minZ <= z) return 0;
+                    const k = 1 - (b.minZ - z) / (COT * (b.topY - y));
+                    if (k > s) s = k;
+                }
+            }
+        }
+        return s;
     }
 
     // DIE DECKE AM AUGE (B15a, Schöpfer: „das Moos ist eine DECKE über den Steinen … trägt sein eigenes Relief“): die Polster des
@@ -2512,6 +2581,8 @@ class AnazhRealm_vegetation_wiese {
         for (const s of stellen) {
             // genug gemerkte Triebe für das Budget: keine fernere Stelle fragt mehr ihren Boden
             if (triebeGemerkt > MT.triebeNah) break;
+            // wo das Werk eines Entwurfs (Fläche moosDeckung) steht, fällt das alte Polster: EIN Moos je Ort (A161, Zwilling)
+            if (this._entwurfFlaecheTraegt(s.x, s.z)) continue;
             if (s.s.pol) triebeGemerkt += s.s.pol.length;
             // nach der Frist fragt eine Stelle ohne Polster ihren Boden nicht mehr (sie baut erst im nächsten Bild)
             else if (st2.length && performance.now() > frist) {

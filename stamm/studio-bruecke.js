@@ -6089,8 +6089,13 @@ class AnazhRealm_studio_bruecke {
     // das das VORKOMMEN nennt; WAS dort wächst, gibt der Entwurf — bindung aus Saat, Ort und Uhr der Welt, build im Werker (samen-core
     // entwurfWerkerQuelle), zeichne und bewege im Hauptfaden, kein Wort des Entwurfs im Stamm. Das Werk ist ein GEDÄCHTNIS am Schlüssel
     // g:sha:Stelle (Satz 8): gebaut, wenn das Auge eine neue Stelle sieht oder die Nähe eine Stufe springt, sonst nur bewege
+    // DER NAMENSRAUM DES ENTWURFS: die Seite zeichnet gegen `three/webgpu` (ihre Import-Map), die Tür der Welt (vendor/three-bootstrap)
+    // reicht nur eine Auswahl — MeshSSSNodeMaterial fehlte, zeichne warf im Hauptfaden still und der Takt bestellte 990 Bauten ohne
+    // ein Bild. Dasselbe Modul derselben Map: Mesh, Stoffe und TSL sind dieselben Klassen wie die des Renderers (OMEN, 16.12.)
     _entwurfFlaecheRufen() {
-        return this._entwurfWeltSeiten("flaeche").then((seiten) => {
+        const drei = this._entwurfDreiP || (this._entwurfDreiP = import("three/webgpu"));
+        return Promise.all([this._entwurfWeltSeiten("flaeche"), drei]).then(([seiten, D]) => {
+            this._entwurfDrei = D;
             const SC = globalThis.__samenCore;
             const N = this.state.entwurfNaht || (this.state.entwurfNaht = {});
             const F = this._entwurfFlaeche || (this._entwurfFlaeche = new Map());
@@ -6110,8 +6115,18 @@ class AnazhRealm_studio_bruecke {
     }
     // WO eine Fläche steht, liest der Rufer im Buch der Welt, das das VORKOMMEN nennt: die Tafel bildet den Namen des Gesetzes im
     // Kern (gelaende-core) auf seinen Leser im Stamm ab, (x, z) → Gewicht 0..1; ein Buch ohne Leser ist ein Bruch, nie ein Ersatz
+    // moosDeckung: das Gewicht des Hangs (`_moosGewichtAt`) und am Fuß eines Körpers sein Nord-Schatten (`_koerperSchattenNord`:
+    // Mauerfuß, Nordseite eines Steins, Stubben) als Nord-Anteil desselben Gesetzes (`_moosPunkt`) — der größere gilt
     _entwurfFlaecheWo(buch) {
-        const LESER = { moosDeckung: (x, z) => this._moosGewichtAt(x, z) };
+        const moos = (x, z) => {
+            const m = this._moosGewichtAt(x, z);
+            const y = this._bodenSichtAt(x, z);
+            const s = y === null ? 0 : this._koerperSchattenNord(x, z, y);
+            if (!(s > 0)) return m;
+            const p = this._moosPunkt(x, z, s);
+            return p !== null && p > m ? p : m;
+        };
+        const LESER = { moosDeckung: moos };
         for (const n in LESER) if (buch.includes(n)) return LESER[n];
         return null;
     }
@@ -6169,15 +6184,22 @@ class AnazhRealm_studio_bruecke {
         for (const R of F.values()) {
             if (R.tot) continue;
             if (!R.werker) {
-                R.wo = this._entwurfFlaecheWo(R.buch);
-                if (!R.wo) {
+                if (!this._entwurfFlaecheWo(R.buch)) {
                     R.tot = true;
                     this._bruchMelden(`FLAECHE ${R.g}: das Buch „${R.buch}“ hat keinen Leser in der Welt (studio-bruecke _entwurfFlaecheWo) — WO die Fläche steht, rechnet niemand · Täter das VORKOMMEN der Seite oder der Rufer`); // prettier-ignore
                     continue;
                 }
                 R.url = URL.createObjectURL(new Blob([SC.entwurfWerkerQuelle(R.block, R.namen)], { type: "text/javascript" })); // prettier-ignore
                 R.werker = new Worker(R.url, { type: "module" });
-                R.werker.onmessage = (ev) => this._entwurfFlaecheAntwort(R, ev.data);
+                // wirft das Zeichnen der Antwort, geht das Werk laut — nie still bestellen, bis die Uhr der Welt steht
+                R.werker.onmessage = (ev) => {
+                    try {
+                        this._entwurfFlaecheAntwort(R, ev.data);
+                    } catch (e) {
+                        R.tot = true;
+                        this._bruchMelden(`FLAECHE ${R.g}: zeichne warf (${(e && e.message) || e}) — das Werk geht · Täter die Seite (zeichne) oder der Namensraum _entwurfDrei`, e); // prettier-ignore
+                    }
+                };
                 R.werker.onerror = (ev) => ((R.tot = true), this._bruchMelden(`FLAECHE ${R.g}: der Werker brach (${ev.message}) · Täter samen-core entwurfWerkerQuelle oder die Seite`)); // prettier-ignore
                 const p = (R.W.bindung || R.K.bindung)(this._entwurfFlaecheW(0, 0, 0, 0));
                 const d = R.K.derive(p);
@@ -6220,8 +6242,14 @@ class AnazhRealm_studio_bruecke {
         }
     }
     // die Stelle: im Blickfeld bis zur Nähe 0,1 (das Werk füllt ein Zehntel des Schirms, die untere Stufe des Vorversuchs) das
-    // höchste Gewicht des Buchs, auf dem Raster der Werk-Breite (Schlüssel fest im Raum, nicht am Auge); ohne Boden kein Kandidat
+    // höchste Gewicht des Buchs, auf dem Raster der Werk-Breite (Schlüssel fest im Raum, nicht am Auge); ohne Boden kein Kandidat.
+    // DAS LICHT AM BODEN (A161) gilt für jede Fläche gleich: Gewicht × (1 − Deckung der Wiese, `_wieseDeckungAt`, dieselbe Zahl,
+    // die die Halme stellt); unter LICHT_MIN steht keine Fläche — van der Wal, Pearce & Brooker 2005 (Oecologia 142:159): unter
+    // dichter Grasnarbe fällt das Licht der Moosschicht auf ≈ ein Viertel, die Biomasse des Polsters um bis zu 76 % → 0,24
     _entwurfFlaecheStelle(R, cam) {
+        const LICHT_MIN = 0.24;
+        // der Leser des Buchs je Wahl, nie am Werker gehalten: ein Tausch des Stamms wechselt ihn im nächsten Schritt des Auges
+        const W = this._entwurfFlaecheWo(R.buch);
         const b = R.breite;
         const weit = (b / (2 * 0.1 * Math.tan(((cam.fov || 60) * Math.PI) / 360))) | 0;
         const v = cam.getWorldDirection(new THREE.Vector3());
@@ -6240,16 +6268,46 @@ class AnazhRealm_studio_bruecke {
                 const dz = z - cam.position.z;
                 const ab = Math.hypot(dx, dz);
                 if (ab < 0.5 || ab > weit || (dx * v.x + dz * v.z) / h < cosH * ab) continue;
-                const gw = R.wo(x, z);
-                if (!(gw > 0) || (best && gw < best.gw) || (best && gw === best.gw && ab >= best.ab)) continue;
+                const wo = W(x, z);
+                if (!(wo > 0) || (best && wo < best.gw)) continue;
+                const d = this._wieseDeckungAt(x, z);
+                const licht = 1 - d;
+                if (!(licht >= LICHT_MIN)) continue;
+                const gw = wo * licht;
+                if ((best && gw < best.gw) || (best && gw === best.gw && ab >= best.ab)) continue;
                 const y = this._bodenSichtAt(x, z);
                 if (y == null) continue;
-                best = { x, z, y, gw, ab, k: `${adr}@${ix0 + i}:${iz0 + j}` };
+                best = { x, z, y, gw, licht, ab, k: `${adr}@${ix0 + i}:${iz0 + j}` };
             }
         if (!best) return null;
+        this._flaecheLichtHaelt(R, best);
         const yz = this._bodenSichtAt(best.x, best.z + 0.5);
-        best.nord = yz == null ? 0 : Math.max(0, Math.min(1, (best.y - yz) / 0.5));
+        const hang = yz == null ? 0 : Math.max(0, Math.min(1, (best.y - yz) / 0.5));
+        const koerper = this._koerperSchattenNord(best.x, best.z, best.y);
+        best.nord = koerper > hang ? koerper : hang;
         return best;
+    }
+    // DER NERV DES LICHTS (A161, passiv, O(1) auf der gewählten Stelle): eine Fläche steht nie, wo das Licht am Boden unter
+    // LICHT_MIN liegt (van der Wal 2005, 0,24) — reißt es, stellt der Rufer ein Polster unter dichte Wiese
+    _flaecheLichtHaelt(R, S) {
+        if (S.licht >= 0.24) return true;
+        this._bruchMelden(
+            `FLAECHE ${R.g}: Polster unter dichter Wiese an ${S.x.toFixed(1)} ${S.z.toFixed(1)} — Licht am Boden ${S.licht.toFixed(2)} (Schwelle 0,24, van der Wal 2005) · Täter stamm/studio-bruecke.js _entwurfFlaecheStelle`
+        );
+        return false;
+    }
+    // trägt ein Werk einer Fläche den Ort (x, z)? — im Halbkreis seiner Breite um die Stelle; dort weicht das alte Polster
+    // (`_tickMoosNah`), EIN Werk je Ort
+    _entwurfFlaecheTraegt(x, z) {
+        if (!this._entwurfFlaeche) return false;
+        for (const R of this._entwurfFlaeche.values()) {
+            if (!R.G || !R.stelle) continue;
+            const r = R.breite / 2;
+            const dx = x - R.stelle.x;
+            const dz = z - R.stelle.z;
+            if (dx * dx + dz * dz < r * r) return true;
+        }
+        return false;
     }
     // die Antwort des Werkers: zeichne einmal (die Stoffe der vorigen Gruppe reisen mit, kein neues Übersetzen), dann das Alte weg
     _entwurfFlaecheAntwort(R, a) {
@@ -6266,7 +6324,8 @@ class AnazhRealm_studio_bruecke {
         const t0 = performance.now();
         const { S, naehe } = R.bestellt;
         const alt = R.G;
-        const G = R.K.zeichne(a.bau, { THREE, TSL: THREE.TSL }, alt);
+        const D = this._entwurfDrei;
+        const G = R.K.zeichne(a.bau, { THREE: D, TSL: D.TSL }, alt);
         const Z = Array.isArray(R.W.ZEICHNET) ? R.W.ZEICHNET : null;
         let tri = 0;
         G.traverse((m) => {
@@ -6290,6 +6349,8 @@ class AnazhRealm_studio_bruecke {
             msZeichne: performance.now() - t0,
             msWerker,
         });
+        // das alte Polster am Ort des Werks fällt: die Kacheln der Moos-Decke bauen neu und lassen die Stelle frei
+        if (this._moosNah) this._moosNah.schluessel = null;
         // DER NERV DER FLÄCHE (samen-core entwurfFlaecheHaelt): die Dreiecke ALLER Flächen-Werke im Bild gegen ein Viertel des
         // Profi-Bands — das Budget gilt dem ganzen Bild, nicht einem je Fläche (Koordinator 16.12.: ein Polster trägt bis 1,2 M)
         let summe = tri;
