@@ -3900,7 +3900,7 @@ class AnazhRealm_bild_himmel {
     // 20,55 h 1,85 EV, beide Male stand die Blende danach auf dem Gesetz der Stunde — welche Eingabe davor fremd war, sagte niemand.
     _blendeNerv(k, uhr, o) {
         const p = this.state.camera && this.state.camera.position;
-        const N = this._himmelBlendeStand || (this._himmelBlendeStand = { k: NaN, uhr: NaN, x: NaN, y: NaN, z: NaN, ein: null }); // prettier-ignore
+        const N = this._himmelBlendeStand || (this._himmelBlendeStand = { k: NaN, uhr: NaN, x: NaN, y: NaN, z: NaN, ein: null, tausch: this._tauschAnkunft || null }); // prettier-ignore
         const L = (o && o.himmel && o.himmel.licht) || {};
         const m = (o && o.himmel && o.himmel.bahn && o.himmel.bahn.mond) || {};
         const bahn = (o && o.himmel && o.himmel.bahn) || {};
@@ -3913,7 +3913,12 @@ class AnazhRealm_bild_himmel {
         // erklärte Sprung, der Sprung des Auges — und die ANKUNFT beim Laden, an der Eingabe selbst erkannt: die Tafel des Ankers weicht der
         // ersten des Mediums (OMEN 9.12. 3,67 EV, FUND cc7ff6524e), die Bahn der Bühne der des Planeten-Ankers (2,82 EV) — der Merker
         // `_himmelSprung` des Ankers kam ein Bild zu spät. Bis hier feuerte der Nerv in jedem kalten Laden und jedem Tausch eines Kerns
-        const sprung = this._blendeSprungBild === true;
+        // DER TAUSCH EINES BUCHS IST GESCHICHTE (A160 platz5 16.12., Satz 8 DENKWEISE: nach dem Tausch steht das erste Bild wie kalt
+        // geladen): die Marke `_tauschAnkunft` (studio-bruecke, je Tausch ein neues Stück) ist ein erklärter Sprung. Bis hier riss der
+        // Nerv beim Tausch von bild-himmel und welt-licht −1,318 EV (OMEN Akt 11749, „es sprang tafel“) — das neue Gesetz, kein Sprung ohne Uhr
+        const tauschNeu = !!this._tauschAnkunft && this._tauschAnkunft !== N.tausch;
+        if (tauschNeu) N.tausch = this._tauschAnkunft;
+        const sprung = this._blendeSprungBild === true || tauschNeu;
         this._blendeSprungBild = false;
         const wegM = p ? Math.hypot(p.x - N.x, p.y - N.y, p.z - N.z) : NaN;
         const vj = (e) => e && { tafel: e.tafel, bahnVorlaeufig: e.bahnVorlaeufig };
