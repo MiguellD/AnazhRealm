@@ -2719,6 +2719,14 @@
     function auenBreite(k, Am2, aue) {
         return k === 0 ? aue * 30 * Math.pow(Am2 / 1e6, 0.4) : k === 1 ? aue * 16 * Math.pow(Am2 / 1e5, 0.45) : 3;
     }
+    // DER TROCKENE KNOTEN — EINE Frage für Tal und Lauf: schluckt die frische Form das Wasser am WELT-Ort des Knotens
+    // (`knotenWelt`, A199)? Das Profil (`segmentNeu`) und der Lauf (`flussLaeufe`) fragen hier. Bis 16.12. fragte der Lauf am
+    // ungebogenen Netz-Ort: im Streifen dazwischen baute er ein Glied ohne Profil, und jedes Bild warf (`bahnPunkte`, :4496)
+    function knotenTrocken(N, kn) {
+        if (!N.form) return false;
+        knotenWelt(N, kn);
+        return formVersickert(N.form, kn.wx, kn.wz) >= FORM_TROCKEN;
+    }
     function segment(N, kn) {
         if (kn.seg !== undefined) return kn.seg;
         N.profilBau[kn.k]++;
@@ -2732,7 +2740,7 @@
         const bed = knotenSohle(N, kn);
         if (kn.k === 0 && !kn.fluss) return null;
         // die frische Form trägt kein Gerinne, also keine Kerbe (`formVersickert`, Jefferson et al. 2010): das Tal beginnt am Fuß
-        if (N.form && formVersickert(N.form, knotenWelt(N, kn).wx, kn.wz) >= FORM_TROCKEN) return null;
+        if (knotenTrocken(N, kn)) return null;
         const t = kn.fluss || kn.aus;
         const gf = knotenGf(N, kn);
         const P = N.P;
@@ -5476,7 +5484,7 @@
                         }
                         // die frische Form schluckt den Lauf (`formVersickert`): über ihr fließt nichts, unter ihr tritt er als
                         // Quelle aus; läuft er wieder auf sie, versiegt er dort
-                        if (formVersickert(N.form, c.x, c.z) >= FORM_TROCKEN) {
+                        if (knotenTrocken(N, c)) {
                             if (glieder.length) break;
                             quelle = true;
                             if (!f || !drin(f)) break;
