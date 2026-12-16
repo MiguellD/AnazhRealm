@@ -120,6 +120,15 @@ const state = {
 const BODEN_SOFORT = new Set(["boden-ein", "boden-aus", "boden-frei"]);
 const reihe = [];
 let reiheHaelt = false;
+// WAS DIE REIHE HÄLT (platz7 16.12., FADEN-QUITTUNG): der Grund und seit wann — `kern-neu` an einer haltenden Reihe nennt ihn dem
+// Wirt sofort (`haelt`), bevor er quittiert; bis hier stand die Wartezeit ohne Auftrag in keiner Zeile (`gelaufen` zählt Aufträge)
+let haeltGrund = null;
+let haeltSeit = 0;
+function reiheHalten(grund) {
+    reiheHaelt = true;
+    haeltGrund = grund;
+    haeltSeit = performance.now();
+}
 const reiheTakt = new MessageChannel();
 // DIE ZEIT DER REIHE (fluss 25): je gelaufener Auftrag sein Typ, seine Nummer und seine Dauer, die letzten 64 — `kern-neu` nennt
 // dem Wirt, was zwischen seiner Ankunft (die Nummer der Reihe, keine Uhr) und seinem Zug rechnete (der Halter einer späten
@@ -147,7 +156,11 @@ reiheTakt.port1.onmessage = reiheSchritt;
 const REGIONEN_STAND = new Set(["init", "state-set", "state-update", "hydro"]);
 self.onmessage = function (e) {
     if (!reiheHaelt && e.data && BODEN_SOFORT.has(e.data.type)) return void nachricht(e);
-    if (e.data && e.data.type === "kern-neu") e.data.an = reiheNr; // die Ankunft des Tauschs: die Nummer der Reihe (`gelaufen`)
+    if (e.data && e.data.type === "kern-neu") {
+        e.data.an = reiheNr; // die Ankunft des Tauschs: die Nummer der Reihe (`gelaufen`)
+        if (reiheHaelt && e.data.port)
+            e.data.port.postMessage({ haelt: haeltGrund || "?", seitMs: Math.round(performance.now() - haeltSeit), reihe: reihe.length }); // prettier-ignore
+    }
     if (e.data && e.data.type === "hydro-an") {
         let i = reihe.length;
         while (i > 0 && !REGIONEN_STAND.has(reihe[i - 1].data && reihe[i - 1].data.type)) i--;
@@ -292,7 +305,7 @@ function nachricht(e) {
             // während des IndexedDB-Wegs, und der Bau unter dem NEUEN Stand lag unter dem ALTEN Schlüssel (am Moos-Fleck −128/222
             // las der nächste Boot einen Bach ohne den Grund des Dorfs)
             if (msg.platte) {
-                reiheHaelt = true;
+                reiheHalten("platte");
                 plattePost(msg, reiheNr).then(() => {
                     reiheHaelt = false;
                     if (reihe.length) reiheTakt.port2.postMessage(0);
@@ -741,7 +754,7 @@ function nachricht(e) {
             const vorrat = gauPlatteVorrat(msg);
             const fertig = vorrat ? vorrat.then((v) => gauAntwort(msg, v)) : gauAntwort(msg, null);
             if (!fertig) return;
-            reiheHaelt = true;
+            reiheHalten("gau-platte");
             fertig
                 .catch(
                     (err) =>
@@ -3130,7 +3143,7 @@ const hydroDa = new Set(); // die Schlüssel, deren Region vor ihrer Bestellung 
 let hydroWartet = null;
 function hydroVom(port) {
     hydroPort = port;
-    reiheHaelt = true;
+    reiheHalten("die Regionen der Geburt (hydroVom)");
     let fertig = false;
     const los = () => {
         reiheHaelt = false;
@@ -3149,7 +3162,7 @@ function hydroVom(port) {
 function hydroErwarten(key) {
     if (hydroDa.delete(key)) return;
     hydroWartet = key;
-    reiheHaelt = true;
+    reiheHalten(`die Region ${key} vom Voxel-Faden (hydroErwarten)`);
 }
 // DER NERV „EINE RECHNUNG JE REGION“ (platz3 16.12.): ein Faden mit Port vom Voxel-Faden rechnet keine Region — rechnet er doch,
 // trägt jede Reise wieder je Faden 9 × 429 ms und 80 MB Abfall (node, Kasten 3 × 3 Kacheln an 20 km). O(1), still ohne Port.

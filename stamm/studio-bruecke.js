@@ -891,6 +891,7 @@ class AnazhRealm_studio_bruecke {
             alt: halter,
             frei,
             ...(faedenUrteil.wartet.length ? { wartet: faedenUrteil.wartet } : {}),
+            ...(faedenUrteil.geboren.length ? { geboren: faedenUrteil.geboren } : {}),
             urteil: urteilZeile,
             namensraum: an.n,
             ...(abgeleitet.length ? { abgeleitet } : {}),
@@ -4260,36 +4261,9 @@ class AnazhRealm_studio_bruecke {
             this._bodenEin(cx, cz, e, null);
             netze++;
         }
-        // KEIN LOCH AUS DEM ABSCHIED: die offenen Aufträge eines alten Fadens, der nach der Frist geht, bestellt jeder bei dem Faden
-        // von jetzt nach (`nach` am Auftrag: dieselbe Zusage, `_voxelFadenAuftrag` · `_nebenAuftrag` · `_planetAuftrag` · `_gauFrage`
-        // · die Hydro-Kachel · der Stand); nur ein Auftrag, dessen Puffer mit dem alten reisten, fällt an seinen Besteller (`tausch`
-        // am Fehler — das Tuch-Gitter, die Wahl des Orts und der Wald bestellen neu, das Wasser-Blatt baut der Haupt-Faden)
-        // → [nachbestellt, gefallen]
-        const fallen = (P2, ids, name) => {
-            const z = [0, 0];
-            for (const id of ids) {
-                const p = P2.get(id);
-                if (!p) continue;
-                P2.delete(id);
-                let neu = null;
-                try {
-                    neu = p.nach ? p.nach() : null;
-                } catch (e) {
-                    this._bruchMelden(`FADEN-TAUSCH ${datei}: ein Auftrag des alten ${name}-Fadens bestellt nicht nach — ${e && e.message}`, e); // prettier-ignore
-                }
-                if (neu && typeof neu.then === "function") {
-                    neu.then(p.resolve, p.reject);
-                    z[0]++;
-                    continue;
-                }
-                const fehler = Object.assign(new Error(`der alte ${name}-Faden ging nach dem Tausch`), {
-                    tausch: true,
-                });
-                if (typeof p.reject === "function") p.reject(fehler);
-                z[1]++;
-            }
-            return z;
-        };
+        // KEIN LOCH AUS DEM ABSCHIED: die offenen Aufträge eines alten Fadens, der nach der Frist geht, bestellen beim Faden von jetzt
+        // nach (`_fadenAuftraegeFallen`) → [nachbestellt, gefallen]
+        const fallen = (P2, ids, name) => this._fadenAuftraegeFallen(P2, ids, name, datei);
         // DER ABSCHIED DER ALTEN FÄDEN: jeder endet, wenn kein Auftrag mehr bei ihm offen ist; hält er nach 30 s noch einen, steht
         // er beim Namen (nie still); was ihn nach dem Ende erreicht, geht an den Faden von jetzt
         const abschied = (name, w, offenNoch, weiter, merke, ende) => {
@@ -4438,7 +4412,13 @@ class AnazhRealm_studio_bruecke {
             for (const [w, { faden, pending }] of je) {
                 const kanal = new MessageChannel();
                 const e = { w, faden, ns: nsJe[i], buch: datei(urls[i]), seit: performance.now(), vorN: pending ? pending.size : null }; // prettier-ignore
-                e.zeile = new Promise((ja) => (kanal.port1.onmessage = (ev) => ja(ev.data || {}))).then((a) => {
+                // eine haltende Reihe nennt ihren Grund sofort (`haelt`, voxel-worker `reiheHalten`) — die Quittung kommt danach
+                const hoer = (ja) => (ev) => {
+                    const d = ev.data || {};
+                    if (d.haelt != null) e.haelt = d;
+                    else ja(d);
+                };
+                e.zeile = new Promise((ja) => (kanal.port1.onmessage = hoer(ja))).then((a) => {
                     kanal.port1.close();
                     e.ms = Math.round(performance.now() - e.seit);
                     e.vor = Array.isArray(a.vor) ? a.vor : null;
@@ -4478,6 +4458,10 @@ class AnazhRealm_studio_bruecke {
             new Promise((ja) => (uhr = setTimeout(ja, AnazhRealm.FADEN_QUITT_MS))),
         ]);
         clearTimeout(uhr);
+        const geboren = this._fadenNeuGebaeren(
+            eintraege.filter((e) => Q.offen.has(e)),
+            Q
+        );
         const offen = eintraege.filter((e) => Q.offen.has(e));
         for (const e of offen) e.spaet = true;
         const alt = eintraege.filter((e) => !Q.offen.has(e) && e.alt).map((e) => e.alt);
@@ -4486,7 +4470,66 @@ class AnazhRealm_studio_bruecke {
         const zaehlt = (f) => !alt.some((z) => z.startsWith(`Faden ${f} `)) && !offen.some((e) => e.faden === f);
         const neu = [...bestaetigt].filter(zaehlt);
         const namen = [...je.values()].map((x) => x.faden);
-        return { n: je.size, neu, spaeter: namen.filter((f) => !neu.includes(f) && zaehlt(f)), alt, wartet };
+        return { n: je.size, neu, spaeter: namen.filter((f) => !neu.includes(f) && zaehlt(f)), alt, wartet, geboren };
+    }
+    // DER FADEN, DER NICHT DRAN KOMMT, WIRD NEU GEBOREN (platz7 16.12.; Band: Erlang/OTP code_loading — ein Prozess, der nach dem
+    // zweiten Laden noch alten Code fährt, wird beendet und neu gestartet; Kubernetes rollt einen Pod, der nicht bereit wird, statt
+    // ihn abzuwarten): rechnet ein Neben-, Planet-, Gau- oder Teilungs-Faden nach FADEN_QUITT_MS noch am ALTEN Gesetz (ein Ort-Plan,
+    // eine Region, auf die seine Reihe wartet — OMEN 16.12.: 35–150 s, jeder Akt danach fiel an der Tür), endet er jetzt, und jeder
+    // seiner offenen Aufträge geht am neuen Buch noch einmal hinein (`_fadenAuftraegeFallen`: `nach`, sonst `tausch` an seinen
+    // Besteller) — der Faden von jetzt liest die neue Adresse. Kein Auftrag geht still verloren; der Voxel- und der Boden-Faden
+    // tragen die Netze der Welt (ihr Tausch ist `_fadenTausch`) und warten weiter beim Namen. → [Zeile je neu geborenem Faden]
+    _fadenNeuGebaeren(offen, Q) {
+        const zeilen = [];
+        const jetzt = performance.now();
+        for (const w of new Set(offen.map((e) => e.w))) {
+            const ihre = offen.filter((e) => e.w === w);
+            const name = ihre[0].faden;
+            let f = null;
+            const stand = { planet: "_planetFadenStand", gau: "_gauFadenStand", teilung: "_teilungFadenStand" }[name];
+            if (stand && this[stand] && this[stand].worker === w) ((f = this[stand]), (this[stand] = null));
+            const nf = this._nebenFaeden && this._nebenFaeden.get(name);
+            if (!f && nf && nf.worker === w) ((f = nf), this._nebenFaeden.delete(name));
+            if (!f) continue; // Voxel, Boden: sie warten beim Namen (`wartet`)
+            w.terminate();
+            // die Geburt eines Neben-Fadens (Auftrag 1, noch nicht quittiert) bestellt der neue Faden selbst
+            const ids = [...f.pending.keys()].filter((id) => !(id === 1 && "quittiert" in f && f.quittiert == null));
+            const [nach, fiel] = this._fadenAuftraegeFallen(f.pending, ids, name, ihre[0].buch);
+            f.pending.clear();
+            if (nf === f) this._nebenFaden(name);
+            for (const e of ihre) Q.offen.delete(e);
+            const grund = AnazhRealm._fadenQuittZeile(ihre[0], jetzt);
+            zeilen.push(`${grund} — neu geboren am neuen Buch, ${nach} Aufträge nachbestellt, ${fiel} an ihre Besteller gefallen`); // prettier-ignore
+        }
+        if (zeilen.length) this.log(`FADEN-QUITTUNG: ${zeilen.join(" · ")}`, "WARN");
+        return zeilen;
+    }
+    // DIE AUFTRÄGE EINES GEHENDEN FADENS (`_fadenTausch` · `_fadenNeuGebaeren`): jeder bestellt beim Faden von jetzt nach (`nach`
+    // am Auftrag: dieselbe Zusage, `_voxelFadenAuftrag` · `_nebenAuftrag` · `_planetAuftrag` · `_gauFrage` · die Hydro-Kachel · der
+    // Stand); nur ein Auftrag, dessen Puffer mit dem alten reisten, fällt an seinen Besteller (`tausch` am Fehler — das Tuch-Gitter,
+    // die Wahl des Orts und der Wald bestellen neu, das Wasser-Blatt baut der Haupt-Faden) → [nachbestellt, gefallen]
+    _fadenAuftraegeFallen(P2, ids, name, datei) {
+        const z = [0, 0];
+        for (const id of ids) {
+            const p = P2.get(id);
+            if (!p) continue;
+            P2.delete(id);
+            let neu = null;
+            try {
+                neu = p.nach ? p.nach() : null;
+            } catch (e) {
+                this._bruchMelden(`FADEN-TAUSCH ${datei}: ein Auftrag des alten ${name}-Fadens bestellt nicht nach — ${e && e.message}`, e); // prettier-ignore
+            }
+            if (neu && typeof neu.then === "function") {
+                neu.then(p.resolve, p.reject);
+                z[0]++;
+                continue;
+            }
+            const fehler = Object.assign(new Error(`der alte ${name}-Faden ging nach dem Tausch`), { tausch: true });
+            if (typeof p.reject === "function") p.reject(fehler);
+            z[1]++;
+        }
+        return z;
     }
     // DIE LEBENDEN FÄDEN DES GESETZES (`_gesetzFaedenTausch`, `_fadenQuittAbwarten`): je Worker sein Name und die Karte seiner
     // offenen Aufträge (die Zahl vor einem `kern-neu` — was er rechnen muss, bevor er quittiert)
@@ -4512,20 +4555,37 @@ class AnazhRealm_studio_bruecke {
     // die Aufträge, die beim Tausch in seiner Reihe standen (`vorN`), nach der Quittung beim Namen mit ihrer Zeit (voxel-worker `vor`)
     static _fadenQuittZeile(e, jetzt) {
         const vor = Array.isArray(e.vor) && e.vor.length ? ` hinter ${e.vor.map((v) => `${v.typ}${v.n > 1 ? ` ×${v.n}` : ""} ${v.ms} ms`).join(", ")}` : e.vorN ? ` hinter ${e.vorN} Aufträgen seiner Reihe` : ""; // prettier-ignore
-        if (e.ms != null) return `Faden ${e.faden} trägt ${e.buch} nach ${e.ms} ms${vor}`;
-        return `Faden ${e.faden} (${e.ns}) quittiert ${e.buch}, sobald er dran ist — seit ${((jetzt - e.seit) / 1000).toFixed(1)} s${vor}`; // prettier-ignore
+        const h = e.haelt ? `, seine Reihe hält an ${e.haelt.haelt} seit ${(e.haelt.seitMs / 1000).toFixed(1)} s vor dem Tausch (${e.haelt.reihe} warten)` : ""; // prettier-ignore
+        if (e.ms != null) return `Faden ${e.faden} trägt ${e.buch} nach ${e.ms} ms${vor}${h}`;
+        return `Faden ${e.faden} (${e.ns}) quittiert ${e.buch}, sobald er dran ist — seit ${((jetzt - e.seit) / 1000).toFixed(1)} s${vor}${h}`; // prettier-ignore
     }
     // DER AKT WARTET AUF DAS NEUE BUCH (fluss 25, die Tür vor eval · bild · schirm · probe): jede offene Quittung eines lebenden
     // Fadens bis `frist` ms — ein Faden, der seit dem Tausch neu geboren wurde oder ging, liest die neue Adresse und fällt aus dem
     // Register. → null (keine offen) | { ms, je: [Zeile] }; nach der Frist WIRFT es mit dem Namen jedes Fadens und dem, was vor ihm
     // rechnet — nie misst ein Akt am alten Buch, nie still
+    // DER NERV „KEIN NEBEN-FADEN HÄLT DIE TÜR“ (platz7 16.12., `_fadenNeuGebaeren`; Schwelle: FADEN_QUITT_MS + 1 s, Erlang/OTP
+    // code_loading): eine offene Quittung eines Fadens, den der Tausch neu gebären kann (nie Voxel, nie Boden), älter als die
+    // Schwelle, ist der Bruch — der Tausch hätte ihn neu geboren. Rein, still ohne Bruch → null | die Zeile beim Namen
+    static _fadenQuittHaelt(offen, jetzt, quittMs) {
+        const e = offen.find((x) => x.faden !== "voxel" && x.faden !== "boden" && jetzt - x.seit > quittMs + 1000);
+        return e ? `FADEN-QUITTUNG: ${AnazhRealm._fadenQuittZeile(e, jetzt)} — ein Neben-Faden hält die Tür über ${quittMs + 1000} ms, der Tausch gebar ihn nicht neu (_fadenNeuGebaeren)` : null; // prettier-ignore
+    }
     async _fadenQuittAbwarten(frist = 30000) {
         const Q = this._fadenQuitt;
         if (!Q || !Q.offen.size) return null;
+        if (!AnazhRealm.__fadenQuittGeprueft) {
+            // der Selbsttest des Nervs (Mutante „der Tausch gebiert nicht neu“): ein Ort-Faden 7 s offen reißt bei 5 s Quittung,
+            // der Voxel-Faden und ein Ort-Faden 1 s offen schweigen
+            AnazhRealm.__fadenQuittGeprueft = true;
+            const H = AnazhRealm._fadenQuittHaelt, z = { faden: "ort", ns: "ort", buch: "t", seit: 0 }; // prettier-ignore
+            if (!H([z], 7000, 5000) || H([{ ...z, faden: "voxel" }], 7000, 5000) || H([z], 1000, 5000)) throw new Error("fadenQuittHaelt: der Selbsttest hält nicht"); // prettier-ignore
+        }
         const lebend = this._gesetzFaedenJe();
         for (const e of [...Q.offen]) if (!lebend.has(e.w)) Q.offen.delete(e);
         const offen = [...Q.offen];
         if (!offen.length) return null;
+        const nerv = AnazhRealm._fadenQuittHaelt(offen, performance.now(), AnazhRealm.FADEN_QUITT_MS);
+        if (nerv) this._bruchMelden(nerv);
         const t0 = performance.now();
         let uhr = null;
         await Promise.race([
