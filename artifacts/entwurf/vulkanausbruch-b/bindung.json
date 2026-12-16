@@ -244,7 +244,7 @@
       "vorschlag": "p.sio2, p.temp, p.gas, p.wuchs, p.wasser, p.g, p.luft, p.breite, p.buehne ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 195,
+        "zahl": 201,
         "traeger": [
           "sio2",
           "temp",
@@ -256,7 +256,7 @@
           "breite",
           "buehne"
         ],
-        "grund": "p.sio2 bewegt 33 Größen, 4 Kanäle · p.temp bewegt 31 Größen, 4 Kanäle · p.gas bewegt 30 Größen, 4 Kanäle · p.wuchs bewegt 20 Größen, 4 Kanäle · p.wasser bewegt 24 Größen, 4 Kanäle · p.g bewegt 18 Größen, 4 Kanäle · p.luft bewegt 11 Größen, 2 Kanäle · p.breite bewegt 1 Größen, 0 Kanäle · p.buehne bewegt 1 Größen, 0 Kanäle"
+        "grund": "p.sio2 bewegt 34 Größen, 4 Kanäle · p.temp bewegt 32 Größen, 4 Kanäle · p.gas bewegt 31 Größen, 4 Kanäle · p.wuchs bewegt 20 Größen, 4 Kanäle · p.wasser bewegt 26 Größen, 4 Kanäle · p.g bewegt 20 Größen, 3 Kanäle · p.luft bewegt 11 Größen, 2 Kanäle · p.breite bewegt 1 Größen, 0 Kanäle · p.buehne bewegt 1 Größen, 0 Kanäle"
       }
     },
     "Kultur": {
@@ -275,7 +275,7 @@
     "Standort": {
       "zustand": "trägt",
       "dwc": "habitat",
-      "welt": "planet-core.js:3157",
+      "welt": "planet-core.js:3224",
       "entwurf": [
         "wasser",
         "wind",
@@ -284,13 +284,13 @@
       "vorschlag": "p.wasser, p.wind, p.windri ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 30,
+        "zahl": 32,
         "traeger": [
           "wasser",
           "wind",
           "windri"
         ],
-        "grund": "p.wasser bewegt 24 Größen, 4 Kanäle · p.wind bewegt 1 Größen, 0 Kanäle · p.windri bewegt 1 Größen, 0 Kanäle"
+        "grund": "p.wasser bewegt 26 Größen, 4 Kanäle · p.wind bewegt 1 Größen, 0 Kanäle · p.windri bewegt 1 Größen, 0 Kanäle"
       }
     },
     "Epoche": {
@@ -344,7 +344,7 @@
     "Jahreszeit": {
       "zustand": "Lücke",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1992",
+      "welt": "stamm/bild-himmel.js:2386",
       "entwurf": [],
       "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
       "gemessen": {
@@ -387,7 +387,7 @@
     }
   },
   "matrix": {
-    "ms": 837,
+    "ms": 1247,
     "groessen": 55,
     "kanaele": 4,
     "heim": "gelaende-core.js",
@@ -402,7 +402,7 @@
     "ursachen": {
       "sio2": {
         "stand": "formt",
-        "groessen": 33,
+        "groessen": 34,
         "kanaele": [
           0,
           1,
@@ -412,7 +412,7 @@
       },
       "temp": {
         "stand": "formt",
-        "groessen": 31,
+        "groessen": 32,
         "kanaele": [
           0,
           1,
@@ -422,7 +422,7 @@
       },
       "gas": {
         "stand": "formt",
-        "groessen": 30,
+        "groessen": 31,
         "kanaele": [
           0,
           1,
@@ -470,7 +470,7 @@
       },
       "wasser": {
         "stand": "formt",
-        "groessen": 24,
+        "groessen": 26,
         "kanaele": [
           0,
           1,
@@ -480,11 +480,10 @@
       },
       "g": {
         "stand": "formt",
-        "groessen": 18,
+        "groessen": 20,
         "kanaele": [
           0,
           1,
-          2,
           3
         ]
       },
@@ -535,16 +534,33 @@
   },
   "kern": {
     "quelle": "WELT.KERN",
-    "sha": "e3645495bd99",
+    "sha": "25ab2ee9f300",
     "welt": true,
-    "ueberschrieben": 6,
+    "ueberschrieben": 23,
     "namen": [
       "derive",
       "derive",
       "derive",
       "derive",
       "derive",
-      "lehren"
+      "derive",
+      "lehren",
+      "zeichne",
+      "bewege",
+      "bewege",
+      "zeichne",
+      "zeichne",
+      "UMWELT",
+      "zeichne",
+      "zeichne",
+      "zeichne",
+      "zeichne",
+      "zeichne",
+      "bewege",
+      "bewege",
+      "zeichne",
+      "zeichne",
+      "UMWELT"
     ]
   },
   "pflichten": {
@@ -556,9 +572,9 @@
     },
     "Ort": {
       "zustand": "trägt",
-      "zahl": 195,
+      "zahl": 201,
       "aus": "Achse Ort",
-      "grund": "p.sio2 bewegt 33 Größen, 4 Kanäle · p.temp bewegt 31 Größen, 4 Kanäle · p.gas bewegt 30 Größen, 4 Kanäle · p.wuchs bewegt 20 Größen, 4 Kanäle · p.wasser bewegt 24 Größen, 4 Kanäle · p.g bewegt 18 Größen, 4 Kanäle · p.luft bewegt 11 Größen, 2 Kanäle · p.breite bewegt 1 Größen, 0 Kanäle · p.buehne bewegt 1 Größen, 0 Kanäle"
+      "grund": "p.sio2 bewegt 34 Größen, 4 Kanäle · p.temp bewegt 32 Größen, 4 Kanäle · p.gas bewegt 31 Größen, 4 Kanäle · p.wuchs bewegt 20 Größen, 4 Kanäle · p.wasser bewegt 26 Größen, 4 Kanäle · p.g bewegt 20 Größen, 3 Kanäle · p.luft bewegt 11 Größen, 2 Kanäle · p.breite bewegt 1 Größen, 0 Kanäle · p.buehne bewegt 1 Größen, 0 Kanäle"
     },
     "Welt-Uhr t": {
       "zustand": "trägt",
@@ -576,7 +592,7 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Stoffe Z.1057 `o = {}) => new THREE.MeshBasicNodeMaterial(o);` tragen Namen der STOFF-Tafel statt Farbwerten"
+      "grund": "die Stoffe Z.1094 `o = {}) => new THREE.MeshBasicNodeMaterial(o);` tragen Namen der STOFF-Tafel statt Farbwerten"
     },
     "spawn_studio-Tag": {
       "zustand": "offen",
@@ -588,13 +604,13 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sicht des Entwurfs Z.1713 `const camera = new THREE.PerspectiveCamera(35, RW / RH, 0.05, 2e6);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in d"
+      "grund": "die Sicht des Entwurfs Z.2263 `const camera = new THREE.PerspectiveCamera(35, RW / RH, 0.05, 2e6);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in d"
     },
     "Öffnung/Belichtung": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Belichtung Z.1127 `Ud = u.Udat, t = p.t, S = opt.belichtung ?? 1 / 48;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
+      "grund": "die Belichtung Z.1164 `Ud = u.Udat, t = p.t, S = opt.belichtung ?? 1 / 48;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
     },
     "Sonne": {
       "zustand": "offen",
