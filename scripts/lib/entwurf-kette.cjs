@@ -18,7 +18,7 @@ const GEDAECHTNIS = path.join(WURZEL, "artifacts", "werkbank", "entwurf-kette.js
 const GLIEDER = ["Aufnahme", "Ergänzt", "Eingewoben", "Gerufen", "Bild"];
 // der Rufer je Art (die Datei der Welt, die eine Art einer Entwurf-Seite ruft) — die Namen der Teile je Art stehen EINMAL in
 // samen-core.js `ENTWURF_RUFT`; der Nerv `ketteHaelt` reißt, wenn eine Art dort steht und hier keinen Rufer hat
-const RUFER = { gelaendeform: "stamm/gelaende-boden.js", ereignis: "stamm/studio-bruecke.js" };
+const RUFER = { gelaendeform: "stamm/gelaende-boden.js", ereignis: "stamm/studio-bruecke.js", linie: "stamm/wasser-hydro.js", flaeche: "stamm/studio-bruecke.js" }; // prettier-ignore
 // der Griff, der das Bild einer Art in der Welt nimmt (der Gelände-Zweig von `entwurf integriere` in scripts/werkbank.cjs)
 // — das Ereignis nimmt derselbe Zweig: sein Ort ist der Eintrag des Buchs der Gelände-Form, sein Tag das Fenster des Ausbruchs
 const BILD_GRIFF = { gelaendeform: "scripts/werkbank.cjs", ereignis: "scripts/werkbank.cjs" };

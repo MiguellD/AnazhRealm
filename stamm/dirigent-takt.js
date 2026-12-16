@@ -3939,6 +3939,15 @@ class AnazhRealm_dirigent_takt {
                 this._entwurfEreignisWeg();
                 this._bruchMelden(`EREIGNIS ${g}: der Takt warf (${(e && e.message) || e}) — das Werk geht · Täter stamm/studio-bruecke.js _entwurfEreignisTakt oder die Seite`, e); // prettier-ignore
             }
+        // die Naht der Fläche (studio-bruecke _entwurfFlaecheTakt, A161): ein Entwurf mit VORKOMMEN `flaeche` wächst, wo sein Buch es sagt
+        if (this._entwurfFlaeche && this._entwurfFlaeche.size)
+            try {
+                this._entwurfFlaecheTakt(this.state.camera);
+            } catch (e) {
+                const g = [...this._entwurfFlaeche.keys()].join(", ");
+                for (const k of [...this._entwurfFlaeche.keys()]) this._entwurfFlaecheWeg(k);
+                this._bruchMelden(`FLAECHE ${g}: der Takt warf (${(e && e.message) || e}) — das Werk geht · Täter stamm/studio-bruecke.js _entwurfFlaecheTakt oder die Seite`, e); // prettier-ignore
+            }
         // Nach GPU-Device-Verlust rendert kein Pfad mehr (jeder Versuch wirft createBuffer-Fehler, endlos):
         // EIN Chokepoint. Der Wächter hat Error + Gate schon gezeigt; die Simulation läuft weiter.
         if (this.state._deviceLost) return;

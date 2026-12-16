@@ -9457,6 +9457,10 @@
     // Leser: `felsFarbe` (das Moos am Sims), `felsStoff` (das Moos der Erde je Vertex) und `felsStoffPunkt` (am Punkt).
     const MOOS = Object.freeze({
         martonne: Object.freeze([20, 55]),
+        // die Kälte (Entwurf moos-b, fT des Kerns): unter −6 °C Jahresmittel wächst kein Polster, unter −15 °C ist es gefroren — dort
+        // steht Moos nur in Schmelzwasser-Nischen, Deckung ≪ 1 % (Trockentäler Antarktikas, Colesie et al. 2023); de Martonne ist für
+        // T + 10 ≤ 0 nicht definiert, sein geklemmter Nenner deckte die Polarwüste voll (248 von 360 Fels-Orten, Median −16,9 °C, 118 mm)
+        kaelte: Object.freeze([-15, -6]),
         schatten: 0.5,
         // die Nässe, ab der das Moos deckt, bis es voll deckt — geeicht an Bartels et al. (2018, Front. Plant Sci. 9:858, Tab. 1: Deckung
         // je Waldtyp entlang des Depth-to-Water-Gradienten, Nadel am nassen Ende 31,0 % · Misch 19,8 % · Laub am trockenen Ende 2,8 %,
@@ -9656,9 +9660,9 @@
     function moosKlima(L) {
         const O = ortDer(L);
         const K = O.klimaHeute;
-        const t = (K.sommer + K.winter) / 2 + 10;
-        const I = K.niederschlagMm / (t > 1 ? t : 1);
-        return glatt(MOOS.martonne[0], MOOS.martonne[1], I) * (O.wuchs ? O.wuchs.oase : 1);
+        const T = (K.sommer + K.winter) / 2;
+        const I = K.niederschlagMm / (T + 10 > 1 ? T + 10 : 1);
+        return glatt(MOOS.martonne[0], MOOS.martonne[1], I) * glatt(MOOS.kaelte[0], MOOS.kaelte[1], T) * (O.wuchs ? O.wuchs.oase : 1);
     }
     // DER TRIEB DES POLSTERS (B15b, der freie Entwurf moos 11.12.: die Gesetze 1–4 seines Rezepts als reine Funktionen, zahlengleich
     // am Abgleich `scripts/lib/entwurf-abgleich.cjs moos` an 100 Punkten): (1) der Trieb ist ein Körper — ein Stämmchen mit 31–37

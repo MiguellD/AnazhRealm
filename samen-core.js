@@ -1101,10 +1101,37 @@
         ereignis: ["bindung", "aktiv", "build", "zeichne", "bewege", "UMWELT"],
         // die Form quer zu einem Lauf (stamm/wasser-hydro.js `_linieRufen`): die Tafel über log A aus `bindung` → `derive`
         linie: ["bindung", "derive"],
+        // `stoffFern(p, d)`: der Stoff der Decke aus Mitte und Ferne (Farbe, Streuung, Rauigkeit je Typ) — nah baut `build`, sonst
+        // liest der Boden diese Funktion, keine zweite Moosfarbe in der Welt (Koordinator 16.12., Vertrag moos-b)
+        flaeche: ["bindung", "derive", "build", "zeichne", "bewege", "stoffFern"],
     };
+    // die Arten mit Rufer im Stamm sind die Schlüssel von ENTWURF_RUFT, EINE Quelle (gelaende-boden _gelaendeFormRufen ·
+    // studio-bruecke _entwurfEreignisRufen · wasser-hydro _linieRufen · studio-bruecke _entwurfFlaecheRufen): wer einen Rufer baut, trägt seine Zeile oben ein
+    // DER WERKER EINER FLÄCHE (A161): `build` eines Entwurfs kostet 57–203 ms (moos-b, Nähe 0,1–1, node 16.12.) — mehr als sechs
+    // Bilder; der Bau läuft darum in einem Modul-Werker neben dem Bild, der Hauptfaden ruft nur `zeichne` (RAIL 2015: Antwort
+    // ≤ 50 ms je Aufgabe). Der Werker trägt den Block ohne three (build ist rein, die Gestalt liest three erst in zeichne):
+    // Nachricht { id, w, naehe, auge } → { id, bau } oder { id, fehler }; bindung im Werker = bindung im Hauptfaden (rein)
+    function entwurfWerkerQuelle(block, namen) {
+        const T = namen.includes("T") ? "" : "\nconst T = { ...__TSL, THREE: __THREE };";
+        return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\nconst __E = (" + entwurfEinKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
+            "const __bindung = (__E.W && __E.W.bindung) || __E.K.bindung;\n" +
+            "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: __E.K.build(p, q.naehe, true, q.auge) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
+    }
+    // (rein) DER NERV DER FLÄCHE: die Dreiecke EINES gebauten Werks am Schirm gegen die Grenze, die ein Viertel des Profi-Bands trägt —
+    // Rezept moos-b §4: 7,8 M Dreiecke → 46 ms (5,9 ms je M, Radeon); ein Viertel von p95 33 ms = 8,25 ms → 1,4 M. O(1) auf der
+    // Zahl, die der Rufer beim Einbau ohnehin zählt → null (hält) oder der Satz des Bruchs
+    const FLAECHE_DREIECKE_MAX = (0.25 * 33) / (46 / 7.8);
+    function entwurfFlaecheHaelt(dreieckeM) {
+        if (!(dreieckeM >= 0)) return `das Werk zählt ${dreieckeM} Dreiecke (keine Zahl)`;
+        return dreieckeM <= FLAECHE_DREIECKE_MAX ? null : `das Werk trägt ${dreieckeM.toFixed(2)} M Dreiecke, Schwelle ${FLAECHE_DREIECKE_MAX.toFixed(2)} M (ein Viertel von p95 33 ms bei 5,9 ms je M, Rezept moos-b §4)`; // prettier-ignore
+    }
+    // Selbsttest (Laden, O(1)): 0,13 M (Nähe 0,1) schweigt, 2,0 M und ein Werk ohne Zahl feuern; die Fläche ist ein Rufer der Welt
+    if (entwurfFlaecheHaelt(0.13) || !entwurfFlaecheHaelt(2) || !entwurfFlaecheHaelt(NaN) || !ENTWURF_RUFT.flaeche)
+        throw new Error("samen-core.js: Selbsttest des Nervs der Fläche (entwurfFlaecheHaelt oder ENTWURF_RUFT.flaeche)");
     // (rein) DIE TIEFE DER NAHT: welche Teile des Vertrags der Entwurf trägt (m) und welche die Welt ruft (n) — gerufen ist ein
     // Teil, wenn eine Art seines VORKOMMENS ihn nennt UND die Welt für diese Art einen Rufer hat (`rufer` = Liste der Arten mit
-    // Rufer im Stamm); jeder getragene, nicht gerufene Teil steht beim Namen in `fehlt`
+    // Rufer im Stamm); jeder getragene, nicht gerufene Teil steht beim Namen in `fehlt`, jeder Teil, den eine Art der Seite verlangt
+    // und die Seite nicht trägt, in `ohne` (der Vertrag ist ein Soll an die Seite, nicht nur ein Angebot)
     function entwurfTeile(E, rufer) {
         const K = (E && E.K) || {};
         const W = (E && E.W) || {};
@@ -1113,8 +1140,10 @@
         for (const a in ENTWURF_RUFT) for (const n of ENTWURF_RUFT[a]) if (!alle.includes(n) && hat(n)) alle.push(n);
         const arten = entwurfVorkommen(W).map((v) => v.art);
         const gerufen = [];
-        for (const a of arten) if ((rufer || []).includes(a)) for (const n of ENTWURF_RUFT[a] || []) if (hat(n) && !gerufen.includes(n)) gerufen.push(n); // prettier-ignore
-        return { m: alle.length, n: gerufen.length, gerufen, fehlt: alle.filter((n) => !gerufen.includes(n)), arten };
+        for (const a of arten) if ((rufer || Object.keys(ENTWURF_RUFT)).includes(a)) for (const n of ENTWURF_RUFT[a] || []) if (hat(n) && !gerufen.includes(n)) gerufen.push(n); // prettier-ignore
+        const ohne = [];
+        for (const a of arten) for (const n of ENTWURF_RUFT[a] || []) if (!hat(n) && !ohne.includes(n)) ohne.push(n);
+        return { m: alle.length, n: gerufen.length, gerufen, fehlt: alle.filter((n) => !gerufen.includes(n)), ohne, arten };
     }
     // (rein) DER NERV DER UMWELT: die Welt reicht dem Werk eine Zeile je Größe (Licht, Auge, Uhr); eine nicht endliche Zahl in
     // ihr trägt das Werk als NaN durch jeden Strahl — das ganze Ereignis schwarz oder weiß (IEEE 754: NaN steckt jede Rechnung an).
@@ -1313,6 +1342,8 @@
         entwurfVorkommen: entwurfVorkommen,
         ENTWURF_RUFT: ENTWURF_RUFT,
         entwurfTeile: entwurfTeile,
+        entwurfWerkerQuelle: entwurfWerkerQuelle,
+        entwurfFlaecheHaelt: entwurfFlaecheHaelt,
         entwurfUmweltHaelt: entwurfUmweltHaelt,
         entwurfKernHash: entwurfKernHash,
         formSchichten: formSchichten,

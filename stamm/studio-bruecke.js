@@ -5742,14 +5742,18 @@ class AnazhRealm_studio_bruecke {
                               ) // prettier-ignore
                               .then(() => new Promise((r) => setTimeout(r, 0)))
                               .then(() => eine(i + 1));
-                return Promise.resolve(eine(0))
-                    .then(() =>
-                        this.log(
-                            `ENTWURF-SEITEN: ${M.size} von ${namen.size} Kern-Blöcken am Anschluss, ${[...M.values()].filter((S) => S.zeichnet).length} mit Zeichner, ${[...M.values()].filter((S) => S.law).length} geladen`,
-                            M.size < namen.size ? "ERROR" : "INFO"
-                        )
-                    ) // prettier-ignore
-                    .then(() => this.entwurfZaehler());
+                return (
+                    Promise.resolve(eine(0))
+                        .then(() =>
+                            this.log(
+                                `ENTWURF-SEITEN: ${M.size} von ${namen.size} Kern-Blöcken am Anschluss, ${[...M.values()].filter((S) => S.zeichnet).length} mit Zeichner, ${[...M.values()].filter((S) => S.law).length} geladen`,
+                                M.size < namen.size ? "ERROR" : "INFO"
+                            )
+                        ) // prettier-ignore
+                        .then(() => this.entwurfZaehler())
+                        // der Rufer der Fläche liest die Seiten derselben Lesung (A161), jedes neue Buch ruft ihn wieder
+                        .then(() => this._entwurfFlaecheRufen())
+                );
             })
             .catch((e) => this.log(`ENTWURF-SEITEN: ${e && e.message} — keine Seite gelesen`, "ERROR"))
             // jedes neue Buch liest die Seiten wieder (eine Landung der Seite zieht mit dem nächsten Buch ein); der Hash hält den Import
@@ -5823,7 +5827,7 @@ class AnazhRealm_studio_bruecke {
         const art = anker && SC.entwurfVorkommen(anker.W).some((v) => v.art === "ereignis");
         if (alt && (!art || alt.schluessel0 !== `${anker.g}:${anker.sha}:${anker.id}`)) this._entwurfEreignisWeg();
         // DIE NAHT ALS FELD (A159 liest es, ohne Rechnung je Bild): je Entwurf, welche Teile des Vertrags die Welt ruft und welche nicht
-        const T = anker ? SC.entwurfTeile({ K: anker.K, W: anker.W }, ["gelaendeform", "ereignis"]) : null;
+        const T = anker ? SC.entwurfTeile({ K: anker.K, W: anker.W }) : null;
         if (T)
             (this.state.entwurfNaht || (this.state.entwurfNaht = {}))[anker.g] = Object.assign({ sha: anker.sha }, T);
         if (!art) return "";
@@ -5980,6 +5984,236 @@ class AnazhRealm_studio_bruecke {
     static _entwurfNeubauRiss(msSeit, fensterVor, fenster) {
         if (msSeit == null || !(msSeit < 60000)) return null;
         return `Neubau ${(msSeit / 1000).toFixed(1)} s nach dem letzten Bau (Schwelle: 0 je Minute im laufenden Ausbruch, Satz 8) · Fenster ${fensterVor} → ${fenster} — Täter stamm/studio-bruecke.js _entwurfEreignisTakt (der Schlüssel des Fensters) oder aktiv() der Seite`; // prettier-ignore
+    }
+    // DER LADER DER WELT-SEITEN (A161): Kern-Block + Welt-Block jeder Seite am Anschluss, deren VORKOMMEN die Art nennt — ein
+    // GEDÄCHTNIS am sha (ein neuer sha ist ein neuer Import, derselbe kein Griff); gelaende-boden _gelaendeFormRufen und der Rufer
+    // der Fläche lesen ihn, kein zweiter Lader → [{ g, sha, K, W, V, block, namen }]
+    async _entwurfWeltSeiten(art) {
+        const SC = globalThis.__samenCore;
+        const M = this._entwurfWeltGed || (this._entwurfWeltGed = new Map());
+        const aus = [];
+        for (const g of [...(this._entwurfSeiten || new Map()).keys()].sort()) {
+            const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
+            if (!r.ok) continue;
+            const html = await r.text();
+            const welt = SC.entwurfWeltBlock(html);
+            if (welt == null || !welt.includes(art)) continue;
+            const block = SC.entwurfKernBlock(html) + "\n" + welt;
+            const sha = await SC.entwurfKernHash(block);
+            let S = M.get(g);
+            if (!S || S.sha !== sha) {
+                const namen = SC.entwurfBlockNamen(block);
+                const url = URL.createObjectURL(new Blob([SC.entwurfModulQuelle(block, namen)], { type: "text/javascript" })); // prettier-ignore
+                let law;
+                try {
+                    law = await import(/* @vite-ignore */ url);
+                } finally {
+                    URL.revokeObjectURL(url);
+                }
+                const E = SC.entwurfEinKern(law);
+                S = { g, sha, K: E.K, W: E.W, block, namen };
+                M.set(g, S);
+            }
+            const V = SC.entwurfVorkommen(S.W).find((v) => v.art === art);
+            if (V) aus.push(Object.assign({ V }, S));
+        }
+        return aus;
+    }
+    // DER RUFER DER ART FLÄCHE (A161, Vertrag artifacts/meister-1512/ergaenzer.md): WO die Art steht, rechnet die Welt in dem Buch,
+    // das das VORKOMMEN nennt; WAS dort wächst, gibt der Entwurf — bindung aus Saat, Ort und Uhr der Welt, build im Werker (samen-core
+    // entwurfWerkerQuelle), zeichne und bewege im Hauptfaden, kein Wort des Entwurfs im Stamm. Das Werk ist ein GEDÄCHTNIS am Schlüssel
+    // g:sha:Stelle (Satz 8): gebaut, wenn das Auge eine neue Stelle sieht oder die Nähe eine Stufe springt, sonst nur bewege
+    _entwurfFlaecheRufen() {
+        return this._entwurfWeltSeiten("flaeche").then((seiten) => {
+            const SC = globalThis.__samenCore;
+            const N = this.state.entwurfNaht || (this.state.entwurfNaht = {});
+            const F = this._entwurfFlaeche || (this._entwurfFlaeche = new Map());
+            for (const s of seiten) {
+                N[s.g] = Object.assign({ sha: s.sha }, SC.entwurfTeile({ K: s.K, W: s.W }));
+                const alt = F.get(s.g);
+                if (alt && alt.sha === s.sha) continue;
+                if (alt) this._entwurfFlaecheWeg(s.g);
+                F.set(s.g, { g: s.g, sha: s.sha, K: s.K, W: s.W, buch: String(s.V.buch), block: s.block, namen: s.namen, werker: null, G: null, stelle: null, naehe: 0, baut: 0, minute: NaN, id: 0 }); // prettier-ignore
+                this.log(`FLAECHE ${s.g}: Seite ${s.sha} am Rufer, die Welt ruft ${N[s.g].n} von ${N[s.g].m} Teilen${N[s.g].fehlt.length ? " (fehlt: " + N[s.g].fehlt.join(", ") + ")" : ""}${N[s.g].ohne.length ? " · die Seite trägt nicht: " + N[s.g].ohne.join(", ") : ""}`); // prettier-ignore
+            }
+            for (const g of [...F.keys()]) if (!seiten.some((s) => s.g === g)) this._entwurfFlaecheWeg(g);
+            // ohne freigegebene Seite ruft der Rufer nichts und sagt es laut — einmal je Wechsel, nie je Lesung
+            if (!seiten.length && !this._entwurfFlaecheLeer) this.log(`FLAECHE: keine freigegebene Seite trägt die Art flaeche im Welt-Block — der Rufer ruft nichts (${this._entwurfSeiten ? this._entwurfSeiten.size : 0} Seiten gelesen)`); // prettier-ignore
+            this._entwurfFlaecheLeer = !seiten.length;
+        });
+    }
+    // WO eine Fläche steht, liest der Rufer im Buch der Welt, das das VORKOMMEN nennt: die Tafel bildet den Namen des Gesetzes im
+    // Kern (gelaende-core) auf seinen Leser im Stamm ab, (x, z) → Gewicht 0..1; ein Buch ohne Leser ist ein Bruch, nie ein Ersatz
+    _entwurfFlaecheWo(buch) {
+        const LESER = { moosDeckung: (x, z) => this._moosGewichtAt(x, z) };
+        for (const n in LESER) if (buch.includes(n)) return LESER[n];
+        return null;
+    }
+    _entwurfFlaecheWeg(g) {
+        const R = this._entwurfFlaeche && this._entwurfFlaeche.get(g);
+        if (!R) return;
+        this._entwurfFlaeche.delete(g);
+        if (R.werker) (R.werker.terminate(), URL.revokeObjectURL(R.url));
+        if (!R.G) return;
+        this.state.scene.remove(R.G);
+        R.G.traverse(
+            (o) => (o.geometry && o.geometry.dispose(), o.material && o.material.dispose && o.material.dispose())
+        );
+    }
+    // die Bindung an einer Stelle: jede Größe aus dem Buch der Welt (das Ort-Gesetz gelaende-core `ortGesetz`, die Uhr, die Schwere,
+    // die Saat) — was die Welt nicht gibt, trägt der Entwurf als seinen Wert (GROESSEN.wert)
+    _entwurfFlaecheW(x, y, z, nord) {
+        const o = this._gelaende().ort;
+        const k = o.klimaHeute;
+        const saat = AnazhRealm._saatVon(this.state.worldMeta || {});
+        return {
+            ortSaat:
+                1 +
+                (((((saat | 0) * 73856093) ^ (Math.round(x) * 19349663) ^ (Math.round(z) * 83492791)) >>> 0) % 999983),
+            niederschlagMm: k.niederschlagMm,
+            tJahrC: (k.sommer + k.winter) / 2 - o.kuehlungKJeM * Math.max(0, y),
+            nebel: o.wetter ? o.wetter.nebelQuote : undefined,
+            wald: o.wuchs ? o.wuchs.wald : undefined,
+            nord,
+            hoeheM: y,
+            g: Math.max(0, -this.state.gravity),
+            saison: this.state.seasonPhase,
+            stunde: this.state.timeOfDay,
+            weltTag: this._weltTag(),
+        };
+    }
+    // je Bild (dirigent-takt _loopRender): die Stelle sucht nur, wenn das Auge seine Zelle wechselt (Zelle = die Breite des Werks,
+    // derive Rwerk); der Bau läuft im Werker, der Hauptfaden zeichnet die Antwort einmal und bewegt sie, wenn die Uhr eine Minute geht
+    _entwurfFlaecheTakt(cam) {
+        const F = this._entwurfFlaeche;
+        if (!F || !F.size || !cam) return;
+        const SC = globalThis.__samenCore;
+        const el = this.state.renderer.domElement;
+        for (const R of F.values()) {
+            if (R.tot) continue;
+            if (!R.werker) {
+                R.wo = this._entwurfFlaecheWo(R.buch);
+                if (!R.wo) {
+                    R.tot = true;
+                    this._bruchMelden(`FLAECHE ${R.g}: das Buch „${R.buch}“ hat keinen Leser in der Welt (studio-bruecke _entwurfFlaecheWo) — WO die Fläche steht, rechnet niemand · Täter das VORKOMMEN der Seite oder der Rufer`); // prettier-ignore
+                    continue;
+                }
+                R.url = URL.createObjectURL(new Blob([SC.entwurfWerkerQuelle(R.block, R.namen)], { type: "text/javascript" })); // prettier-ignore
+                R.werker = new Worker(R.url, { type: "module" });
+                R.werker.onmessage = (ev) => this._entwurfFlaecheAntwort(R, ev.data);
+                R.werker.onerror = (ev) => ((R.tot = true), this._bruchMelden(`FLAECHE ${R.g}: der Werker brach (${ev.message}) · Täter samen-core entwurfWerkerQuelle oder die Seite`)); // prettier-ignore
+                const p = (R.W.bindung || R.K.bindung)(this._entwurfFlaecheW(0, 0, 0, 0));
+                const d = R.K.derive(p);
+                R.breite = 2 * d.Rwerk;
+                if (!(R.breite > 0)) {
+                    R.tot = true;
+                    this._bruchMelden(`FLAECHE ${R.g}: derive gibt Rwerk ${d.Rwerk} — die Breite des Werks ist keine Länge · Täter die Seite (derive)`); // prettier-ignore
+                    continue;
+                }
+                // Mitte und Ferne: der Stoff der Decke aus der Seite (stoffFern), nah baut build; fehlt er, nennt die Tafel ihn (ohne)
+                R.fern = typeof R.K.stoffFern === "function" ? R.K.stoffFern(p, d) : null;
+            }
+            const zi = Math.round(cam.position.x / R.breite);
+            const zk = Math.round(cam.position.z / R.breite);
+            if (R.zelle !== zi + ":" + zk) {
+                R.zelle = zi + ":" + zk;
+                R.ziel = this._entwurfFlaecheStelle(R, cam);
+            }
+            const S = R.ziel;
+            if (!S) continue;
+            const ab = Math.hypot(S.x - cam.position.x, S.y - cam.position.y, S.z - cam.position.z);
+            const naehe = Math.min(1, AnazhRealm.entwurfNaehe(R.breite, ab, cam.fov, el.height) / el.height);
+            const neu = !R.stelle || R.stelle.k !== S.k || AnazhRealm.entwurfNaeheNeu(R.naehe, naehe);
+            if (neu && !R.baut) {
+                R.baut = performance.now();
+                R.w = this._entwurfFlaecheW(S.x, S.y, S.z, S.nord);
+                const auge = { pos: [cam.position.x - S.x, cam.position.y - S.y, cam.position.z - S.z], dir: cam.getWorldDirection(new THREE.Vector3()).toArray(), fov: cam.fov, px: el.height, aspekt: el.width / el.height, frei: true }; // prettier-ignore
+                R.werker.postMessage({ id: ++R.id, w: R.w, naehe, auge });
+                R.bestellt = { S, naehe };
+            }
+            if (!R.G) continue;
+            const minute = Math.floor((this.state.timeOfDay || 0) * 1440);
+            if (minute !== R.minute) {
+                R.minute = minute;
+                R.K.bewege(R.G, (R.W.bindung || R.K.bindung)(Object.assign({}, R.w, { stunde: this.state.timeOfDay, saison: this.state.seasonPhase }))); // prettier-ignore
+            }
+        }
+    }
+    // die Stelle: im Blickfeld bis zur Nähe 0,1 (das Werk füllt ein Zehntel des Schirms, die untere Stufe des Vorversuchs) das
+    // höchste Gewicht des Buchs, auf dem Raster der Werk-Breite (Schlüssel fest im Raum, nicht am Auge); ohne Boden kein Kandidat
+    _entwurfFlaecheStelle(R, cam) {
+        const b = R.breite;
+        const weit = (b / (2 * 0.1 * Math.tan(((cam.fov || 60) * Math.PI) / 360))) | 0;
+        const v = cam.getWorldDirection(new THREE.Vector3());
+        const h = Math.hypot(v.x, v.z) || 1;
+        const cosH = Math.cos(((cam.fov || 60) * Math.PI) / 360 + 0.2);
+        let best = null;
+        const n = Math.ceil(weit / b);
+        const ix0 = Math.round(cam.position.x / b);
+        const iz0 = Math.round(cam.position.z / b);
+        for (let i = -n; i <= n; i++)
+            for (let j = -n; j <= n; j++) {
+                const x = (ix0 + i) * b;
+                const z = (iz0 + j) * b;
+                const dx = x - cam.position.x;
+                const dz = z - cam.position.z;
+                const ab = Math.hypot(dx, dz);
+                if (ab < 0.5 || ab > weit || (dx * v.x + dz * v.z) / h < cosH * ab) continue;
+                const gw = R.wo(x, z);
+                if (!(gw > 0) || (best && gw < best.gw) || (best && gw === best.gw && ab >= best.ab)) continue;
+                const y = this._bodenSichtAt(x, z);
+                if (y == null) continue;
+                best = { x, z, y, gw, ab, k: `${ix0 + i}:${iz0 + j}` };
+            }
+        if (!best) return null;
+        const yz = this._bodenSichtAt(best.x, best.z + 0.5);
+        best.nord = yz == null ? 0 : Math.max(0, Math.min(1, (best.y - yz) / 0.5));
+        return best;
+    }
+    // die Antwort des Werkers: zeichne einmal (die Stoffe der vorigen Gruppe reisen mit, kein neues Übersetzen), dann das Alte weg
+    _entwurfFlaecheAntwort(R, a) {
+        if (!this._entwurfFlaeche || this._entwurfFlaeche.get(R.g) !== R || a.id !== R.id) return;
+        const msWerker = performance.now() - R.baut;
+        R.baut = 0;
+        if (a.fehler) {
+            R.tot = true;
+            this._bruchMelden(
+                `FLAECHE ${R.g}: build warf im Werker — ${a.fehler.split("\n")[0]} · Täter die Seite (build)`
+            );
+            return;
+        }
+        const t0 = performance.now();
+        const { S, naehe } = R.bestellt;
+        const alt = R.G;
+        const G = R.K.zeichne(a.bau, { THREE, TSL: THREE.TSL }, alt);
+        const Z = Array.isArray(R.W.ZEICHNET) ? R.W.ZEICHNET : null;
+        let tri = 0;
+        G.traverse((m) => {
+            if (!m.isMesh) return;
+            m.visible = !Z || Z.includes(m.name) || Z.includes(m.parent && m.parent.name);
+            const geo = m.geometry;
+            if (m.visible && geo) tri += ((geo.index ? geo.index.count : geo.attributes.position ? geo.attributes.position.count : 0) / 3) * (m.isInstancedMesh ? m.count : 1); // prettier-ignore
+        });
+        G.position.set(S.x, S.y, S.z);
+        this.state.scene.add(G);
+        if (alt && alt !== G) {
+            this.state.scene.remove(alt);
+            alt.traverse((o) => o.geometry && o.geometry.dispose());
+        }
+        Object.assign(R, {
+            G,
+            stelle: S,
+            naehe,
+            minute: NaN,
+            dreiecke: tri,
+            msZeichne: performance.now() - t0,
+            msWerker,
+        });
+        // DER NERV DER FLÄCHE (samen-core entwurfFlaecheHaelt): die Dreiecke des Werks gegen ein Viertel des Profi-Bands
+        const riss = globalThis.__samenCore.entwurfFlaecheHaelt(tri / 1e6);
+        if (riss && R.riss !== riss) this._bruchMelden(`FLAECHE ${R.g} an ${S.k} (Nähe ${naehe.toFixed(2)}): ${riss} · Täter die Seite (build, Budget der Nähe)`); // prettier-ignore
+        R.riss = riss;
+        this.log(`FLAECHE ${R.g}: gebaut an ${S.k} (Gewicht ${S.gw.toFixed(2)}, ${S.ab.toFixed(1)} m, Nähe ${naehe.toFixed(2)}) — Werker ${msWerker.toFixed(0)} ms, zeichne ${R.msZeichne.toFixed(1)} ms, ${(tri / 1e3).toFixed(0)} k Dreiecke`); // prettier-ignore
     }
     // (rein, A142) die Namen eines Kern-Blocks auf seiner äußersten Ebene (die kleinste Einrückung einer Erklärung) — das Modul
     // des Anschlusses reicht jeden hinaus, so liest ein Leser jedes Gesetz der Seite, nicht nur PARAMETER/derive/build/zeichne
