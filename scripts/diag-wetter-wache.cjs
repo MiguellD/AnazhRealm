@@ -261,7 +261,7 @@ function grundSelbsttest() {
 // Abdruck von gate:mp-sync (f) (Wort und Übergang), nach dem späten Akt: gleich. Vorher (CI 140255711447, Nachwache am main
 // 2a2e8a54, „A sunny von rule:human · B rainy von rule:emotion:sorrow“, am main 920fa974 hier wörtlich): der Zweig `gesetz` schrieb
 // `state.weather` neben dem Zug, der späte Wunsch zog den Zug auf B neu (`_wunschNimm` → `_wetterZugZiehen`) und überschrieb das
-// Gesetz nur dort. Dann (GZ Zug) gehen beide Seiten zwei Züge weiter unter dem Wort, der echte Takt `_loopWeatherAndGrowth`
+// Gesetz nur dort. Dann (GZ Zug) gehen beide Seiten zwei Züge weiter unter dem Wort, der echte Takt `_loopWeatherAndGrowth` → `_wetterUhrTakt`
 // (die Kreaturen ruhen): der Zug zählt die Welt-Uhr. Je Täter als Mutante am Text des Stamms ROT beim Namen. → { a, b, k, zug }
 const SCHREIBER_TAETER = {
     gesetz: [
@@ -273,7 +273,7 @@ const SCHREIBER_TAETER = {
     ],
     zug: [
         [
-            "_loopWeatherAndGrowth",
+            "_wetterUhrTakt",
             "if (zug === this._wetterZug && !lief) return;\n        this._wetterZug = zug;\n        if (!st.wetterWort && !this._messHalt()) this._wetterZugZiehen(zug, lief ? wort : undefined);",
             "if (st.wetterWort || (zug === this._wetterZug && !lief)) return;\n        this._wetterZug = zug;\n        if (!this._messHalt()) this._wetterZugZiehen(zug, lief ? wort : undefined);",
         ],
@@ -337,7 +337,7 @@ function zweiSchreiberSelbsttest() {
     if (kern(h.a) !== kern(h.b))
         rot.push(`(GZ) ZWEI SCHREIBER DES WETTERS: nach dem späten Akt A ${h.a} · B ${h.b} (Zug ${h.k}) — Täter stamm/bild-himmel.js _setWeather (das Gesetz schreibt neben dem Wort) ↔ _wunschNimm → _wetterZugZiehen`); // prettier-ignore
     if (!(h.wort[0] === "sunny" && h.zug.every((z) => z === h.k + 2)))
-        rot.push(`(GZ) DER ZUG UNTER DEM WORT steht: Wort ${h.wort.join(" · ")}, Zug ${h.zug.join(" · ")} statt ${h.k + 2} — Täter stamm/dirigent-takt.js _loopWeatherAndGrowth (das Wort hält den Zähler des Zugs)`); // prettier-ignore
+        rot.push(`(GZ) DER ZUG UNTER DEM WORT steht: Wort ${h.wort.join(" · ")}, Zug ${h.zug.join(" · ")} statt ${h.k + 2} — Täter stamm/dirigent-takt.js _wetterUhrTakt (das Wort hält den Zähler des Zugs)`); // prettier-ignore
     if (kern(mg.a) === kern(mg.b))
         rot.push(`(GZ) Selbsttest: der alte Zweig (das Gesetz schreibt neben dem Wort) fällt nicht rot (A ${mg.a} · B ${mg.b})`);
     if (mz.zug.every((z) => z === mz.k + 2))
