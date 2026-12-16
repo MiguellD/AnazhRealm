@@ -1516,6 +1516,19 @@
         }
         return { naehe, auge, lage: F.lage || null };
     }
+    // (rein) LEUCHTET EIN STOFF IN DER EINHEIT DER SEITE? Ein Stoff ohne Licht-Modell und der Grundstoff: three setzt auch am
+    // MeshBasicNodeMaterial `lights = true` (sein BasicLightingModel nimmt kein Licht der Szene an). A166 (16.12. 12:48) fragte nur
+    // `lights !== true` — kein Teil des Vulkans bekam die Einheit, die Säule strahlte 19,6-mal zu hell (E0 8,17 gegen 160)
+    function entwurfStoffLeuchtet(mat) {
+        return mat.lights !== true || mat.isMeshBasicNodeMaterial === true;
+    }
+    {
+        const S = [{ isMeshBasicNodeMaterial: true, lights: true }, { lights: false }, {}, { isMeshStandardNodeMaterial: true, lights: true }]; // prettier-ignore
+        const r = S.map((m) => +entwurfStoffLeuchtet(m)).join("");
+        // Mutante „nur lights“: die Frage von A166 — sie MUSS am Grundstoff fallen (0110), sonst misst der Satz nichts
+        const alt = S.map((m) => +(m.lights !== true)).join("");
+        if (r !== "1110" || alt !== "0110") throw new Error("samen-core.js: Selbsttest entwurfStoffLeuchtet (Grundstoff · ohne Modell · leer · belichtet): " + r + " statt 1110"); // prettier-ignore
+    }
     // DER EINBAU JEDER ART (Ereignis, Linie, …): F.bau ist der Bau aus dem Werker, sonst baut der Einbau selbst (entwurfWerkBauArgs);
     // F.vorBoden nennt die Kinder, die auf dem gezeichneten Boden liegen (die Tiefe-Stufe vor, Vertrag der Linie)
     function entwurfWerkBauen(K, W, p, F) {
@@ -1565,7 +1578,7 @@
         for (const mat of stoffe) {
             // die Einheit gilt dem Leuchten (ein Stoff ohne Licht strahlt in der Einheit der Seite); ein belichteter Stoff trägt
             // eine Albedo ohne Einheit, ihn trifft das Licht der Welt
-            if (mat.colorNode && mat.lights !== true && !mat.userData.einheitWelt) {
+            if (mat.colorNode && entwurfStoffLeuchtet(mat) && !mat.userData.einheitWelt) {
                 const cn = mat.colorNode;
                 mat.colorNode = TS.vec4(cn.rgb.mul(uE), cn.a);
                 mat.userData.einheitWelt = true;
