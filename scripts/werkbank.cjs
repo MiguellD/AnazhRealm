@@ -1358,6 +1358,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         o.entwurfLinie = t.entwurfLinie || [];
         const el = WERKBANK_NAMEN.entwurfLinieZeile(o.entwurfLinie, t.welt);
         if (el) console.error(el);
+        // (platz5, A207) DIE ZEIT-TAFEL der Welt als Text (stamm/dirigent-regler.js `zeitTafel`): wohin ein Bild seine Zeit gibt, je Spalte
+        const zt = await werkbankRuf(PORT, "/lesen", { code: "return typeof r._zeitTafel === 'function' ? r._zeitTafel() : null", name: "akt-zeit" }, AbortSignal.timeout(1500)).catch(() => null); // prettier-ignore
+        const T = zt && zt.ergebnis;
+        if (T && T.text) [console.log(T.text.join("\n")), (o.zeit = { n: T.n, grafik: T.grafik.benannt, prozessor: T.prozessor.benannt })]; // prettier-ignore
     } else if (cmd === "umstellen") {
         // die Stelle fällt schon am Rufer (wie `bild`): ohne `--ort` sind x und z Zahlen. „umstellen stadt-voll“ (das `--ort` vergessen)
         // setzte den Spieler an NaN NaN — die Seite hing 600 s („Messort NaN NaN: der Ring 4“) und stand danach nie (Meister 4.12., dreimal)
