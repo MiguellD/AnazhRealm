@@ -1339,6 +1339,10 @@ class AnazhRealm_dirigent_ankunft {
                     break;
                 }
             }
+            // KEIN LEIB DER VERLASSENEN ADRESSE (A167, `_ortLeiberFremd`, siedlung-wege.js): „steht“ erst, wenn Massen, Pflaster und
+            // Zaun am Ziel nur seine eigenen sind — bis hier meldete die Reise „steht“ über dem Pflaster der Heimat (OMEN 16.12.)
+            const fremd = satz ? 0 : this._ortLeiberFremd();
+            if (fremd) satz = `${fremd} Leiber der verlassenen Adresse gezeichnet`;
             const ms = Math.round(performance.now() - sicht.t0);
             if (!satz) {
                 sicht.G.sichtMs = ms;

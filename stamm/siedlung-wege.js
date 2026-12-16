@@ -2767,7 +2767,7 @@ class AnazhRealm_siedlung_wege {
         const wk = this._wegeKarteEnsure();
         if (!wk) return;
         const r = AnazhRealm._wegeFormRadius(form);
-        const box = { x0: x - r, z0: z - r, x1: x + r, z1: z + r, formen: [form] };
+        const box = { x0: x - r, z0: z - r, x1: x + r, z1: z + r, formen: [form], ort: this._reiseOrtSchluessel() };
         wk.siedlungen.push(box);
         wk.raeumen.push(box); // was schon um die Ausstattung wuchs, räumt der Takt (`_wegeRaeumen`)
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1); // die Natur-Wand kennt die neue Fläche (`_aufWeg`)
@@ -2937,7 +2937,7 @@ class AnazhRealm_siedlung_wege {
         this._einfriedungFaellt(key);
         const pose = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z);
         const im = pose.elements;
-        const e = { plan, schluessel: [], teile: [] };
+        const e = { plan, schluessel: [], teile: [], ort: this._reiseOrtSchluessel() }; // die Adresse des Stücks (A167, `_ortFremdeFallen`)
         for (const N of netze) {
             const n = N.pos.length / 3;
             const je = (array, itemSize) => ({ array, itemSize, count: n });
@@ -3799,7 +3799,7 @@ class AnazhRealm_siedlung_wege {
     _stadtFerneBauen(F, m, ox, oz, plan) {
         const A = AnazhRealm.STADT_FERNE;
         const n = m ? m.n : 0;
-        const e = { wand: null, dach: null, band: null, ox, oz, plan, strassen: null, box: null, los: !!plan, steht: false, anH: new Uint8Array(n), gebunden: new Uint8Array(n) }; // prettier-ignore
+        const e = { wand: null, dach: null, band: null, ox, oz, plan, strassen: null, box: null, los: !!plan, steht: false, anH: new Uint8Array(n), gebunden: new Uint8Array(n), ort: this._reiseOrtSchluessel() }; // prettier-ignore
         if (!n) return e;
         const [L, T] = [m.lage, m.ton];
         // DER GRUND JEDER MASSE (w28-orte-horizont): die gezeichnete Fläche ohne Dach an ihrer Mitte (`_fernFlaecheY`) samt den Ecken des Rings,
@@ -3946,7 +3946,7 @@ class AnazhRealm_siedlung_wege {
             this._setzerBucht(box, -1); // der Wurf trifft nur, was sich änderte (`_setzerWirft`)
             return;
         }
-        const box = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, formen: [], ferne: true };
+        const box = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, formen: [], ferne: true, ort: this._reiseOrtSchluessel() }; // prettier-ignore
         for (const s of e.strassen) {
             const belag = AnazhRealm.WEGE_KARTE.belag[s.belag];
             if (!belag)
@@ -4061,7 +4061,7 @@ class AnazhRealm_siedlung_wege {
         const w = e && e.wege;
         if (!w) return;
         e.wege = null;
-        this._stlWegeKeys.delete(w.mk);
+        if (this._stlWegeKeys) this._stlWegeKeys.delete(w.mk); // nach der Reise leer (WELT_GRENZE.gedaechtnis)
         const wk = this._wegeKarteEnsure();
         const box = w.box;
         const i = box ? wk.siedlungen.indexOf(box) : -1;
@@ -4071,6 +4071,50 @@ class AnazhRealm_siedlung_wege {
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe, null, null, box);
         this._setzerBucht(box, -1);
+    }
+    // DIE LEIBER EINER ADRESSE (A167, Satz 8: der Schlüssel trägt jede Eingabe): jede Masse der Ferne (`F.je`, Schlüssel nur die
+    // Zelle „cx,cz“), jede Siedlung der Wege-Karte (`wk.siedlungen`: Pflaster der Genesis, Gassen, „ferne:“/„netz:“-Wege) und jedes
+    // Stück der Einfriedung trägt die Adresse, an der es entstand (`ort`, `_reiseOrtSchluessel`). Die Reise (`_ortTausch`) lässt
+    // jedes fremde fallen, die Welt am Ziel legt ihre eigenen aus ihrem Gesetz. Bis hier lebten die drei Behälter je Seite: nach
+    // heim → fern stand das Pflaster der Heimat am Ziel, nach dem dritten Besuch ihre Häuser dazu, zwei davon schwebend (OMEN
+    // 16.12., −50,51/−98,29). → die Zahl der gefallenen
+    _ortFremdeFallen(ortK) {
+        let n = 0;
+        const F = this.state.stadtFerne;
+        for (const [k, e] of F ? [...F.je] : [])
+            if (e.ort !== ortK) {
+                this._stadtFerneLoesen(F, e);
+                if (e.los) this._stadtFerneLoseFallen(F, e);
+                this._ferneWegeFallen(F, e); // Gassen-Box, Band und Bänke
+                F.je.delete(k);
+                n++;
+            }
+        const wk = this.state.wegeKarte;
+        for (const box of wk ? wk.siedlungen.filter((b) => b.ort !== ortK) : []) {
+            wk.siedlungen.splice(wk.siedlungen.indexOf(box), 1);
+            if (wk.raeumen.includes(box)) wk.raeumen.splice(wk.raeumen.indexOf(box), 1);
+            if (box.x0 <= box.x1) {
+                this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
+                for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe, null, null, box);
+                this._setzerBucht(box, -1);
+            }
+            n++;
+        }
+        const E = this.state.einfriedung;
+        for (const [k, e] of E ? [...E] : []) if (e.ort !== ortK) (this._einfriedungFaellt(k), n++);
+        return n;
+    }
+    // der Nerv der Reise (`_weltbildLuecken`, Term „reise“): die gezeichneten Leiber, deren Adresse nicht `ortK` ist — er zählt die
+    // drei Behälter selbst (`AnazhRealm.reiseOrtFremde`), keine Liste von Hand
+    _ortLeiberFremd(ortK = this._reiseOrtSchluessel()) {
+        const [F, wk, E] = [this.state.stadtFerne, this.state.wegeKarte, this.state.einfriedung];
+        return AnazhRealm.reiseOrtFremde(ortK, F && F.je.values(), wk && wk.siedlungen, E && E.values());
+    }
+    // (rein) wie viele Einträge der Behälter eine andere Adresse tragen als `ortK` → Zahl
+    static reiseOrtFremde(ortK, ...behaelter) {
+        let n = 0;
+        for (const B of behaelter) for (const e of B || []) if (e && e.ort !== ortK) n++;
+        return n;
     }
     // Die Boden-Schichten EINES Settlement-Exports (Straßen · Feldwege · Platz · Äcker) in die Wege-Karte und die
     // Zäune in den Satz der Einfriedung — verankert am `origin`, je Form Wasser-bewacht (`_nassAt`; Fluss-Querungen
@@ -4099,7 +4143,7 @@ class AnazhRealm_siedlung_wege {
         const wk = this._wegeKarteEnsure();
         let n = 0;
         // Die Siedlung merkt ihre Formen samt Hülle (der Fenster-Umzug verwirft ferne Siedlungen in O(1)).
-        const box = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, formen: [], plan, ox: origin.x, oz: origin.z }; // prettier-ignore
+        const box = { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity, formen: [], plan, ox: origin.x, oz: origin.z, ort: this._reiseOrtSchluessel() }; // prettier-ignore
         wk.siedlungen.push(box); // von der ersten Form an im Register (leer fällt sie am Ende wieder heraus)
         const form = (f) => {
             box.formen.push(f);
@@ -4483,6 +4527,7 @@ class AnazhRealm_siedlung_wege {
             formen: [],
             mauerVon: plan,
             stuecke: [],
+            ort: this._reiseOrtSchluessel(),
         };
         const form = (f) => {
             box.formen.push(f);

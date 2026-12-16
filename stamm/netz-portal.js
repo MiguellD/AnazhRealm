@@ -958,6 +958,12 @@ class AnazhRealm_netz_portal {
             if (wirft(geboren)) f.push("ein Rand mit bei der Geburt gemerktem Plan wirft ohne Plan");
             if (!wirft(roh)) f.push("ein Rand ohne gesehenen Plan wirft nicht");
         }
+        // die Leiber der alten Adresse (A167, `reiseOrtFremde`, siedlung-wege.js): ein Haus der Heimat am Ziel zählt, das eigene nie
+        if (AnazhRealm.reiseOrtFremde("w@ort_b", [{ ort: "w@heim" }], [{ ort: "w@ort_b" }], null) !== 1)
+            f.push("ein Leib der alten Adresse zählt nicht");
+        if (AnazhRealm.reiseOrtFremde("w@ort_b", [{ ort: "w@ort_b" }], [], undefined)) f.push("eigene Leiber zählen");
+        if (!AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { leiberFremd: 3 }))
+            f.push("gezeichnete Leiber der alten Adresse feuern nicht");
         if (!AnazhRealm.reiseFormWarteBruch(8684)) f.push("die Form hinter dem Zug der Seiten feuert nicht");
         if (AnazhRealm.reiseFormWarteBruch(0)) f.push("die Form ohne Zug feuert");
         const ax = AnazhRealm.reiseAchse({ befehl: 0, wechsel: 1000, t0: 1100, ms: 900, sichtMs: 1400, glieder: [["Form", 400, "", 1100]] }, { t0: 2000, steht: 4, terme: { dorf: { s: 3, verlauf: [[0, 1]] } } }); // prettier-ignore
@@ -1017,8 +1023,10 @@ class AnazhRealm_netz_portal {
         const bruch = AnazhRealm.reiseOrtBruch(vor, zahl(this.buildStateSnapshot()), localStorage.getItem(this._ortPlatzKey(von))); // prettier-ignore
         if (bruch) this._bruchMelden(`REISE: ${bruch} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
         const ms = Math.round(performance.now() - t0);
-        this.log(`Reise: Adresse ${von} → ${adresse} an Ort und Stelle (${ms} ms, ${r.neu.edits} Edits, ${r.neu.bauten} Bauten, ${gesetzWeg} Werke des alten Gesetzes)`, "INFO"); // prettier-ignore
-        // der Himmel des Orts: die Sonne fragt an der Adresse neu; der Anker des Planeten bleibt (`_planetAnkerJe` je Samen gehört
+        this.log(
+            `Reise: Adresse ${von} → ${adresse} an Ort und Stelle (${ms} ms, ${r.neu.edits} Edits, ${r.neu.bauten} Bauten, ${gesetzWeg} Werke des alten Gesetzes)`,
+            "INFO"
+        ); // prettier-ignore        // der Himmel des Orts: die Sonne fragt an der Adresse neu; der Anker des Planeten bleibt (`_planetAnkerJe` je Samen gehört
         // dem Wirt, die Heimat des Universums steht an ihm — „reise <Anker>“ findet von jedem Ort heim)
         this._sonnenAnkerFrage = null;
         this._sonnenAnkerFragen();
@@ -1029,6 +1037,10 @@ class AnazhRealm_netz_portal {
         const ortK = this._reiseOrtSchluessel();
         this._gelaendeFormWelt = ortK;
         this._linieWelt = ortK;
+        // DIE LEIBER DER VERLASSENEN ADRESSE FALLEN (A167, `_ortFremdeFallen`, siedlung-wege.js): Massen der Ferne, Pflaster und Gassen
+        // der Wege-Karte, Zaun und Mauer tragen ihre Adresse — jeder fremde fällt hier, das Ziel legt seine aus seinem Gesetz
+        const leiberWeg = this._ortFremdeFallen(ortK);
+        this.log(`Reise: ${leiberWeg} Leiber der Adresse ${von} fielen (Ferne, Wege-Karte, Einfriedung)`, "INFO");
         // DAS NETZ DES VERLASSENEN ORTS FÄLLT MIT SEINEM SCHLÜSSEL (B21, gelaende-core `netzLassen`; A162): die Reise wechselt den
         // Ort, nicht die Welt — der Sprung-Erkenner `_stromSprung` misst nur Meter, und die Orte liegen in eigenen Rahmen nah
         // beieinander: so hielten die Fäden beide Netze (:4496 03:44, 317 092 Knoten > Decke 300 000 nach zwei Reisen)
@@ -1066,7 +1078,7 @@ class AnazhRealm_netz_portal {
                 if (!ankunft) this._spielerAufGrund(teil.spielerUeberGrund);
                 // der Nerv der Orts-Gedächtnisse: jeder Rufer, der vom Ort hält, lief an DIESER Adresse
                 // … und kein Netz des Bodens der verlassenen Adresse bleibt gezeichnet (`_bodenNeu`, studio-bruecke.js)
-                const ort = AnazhRealm.reiseOrtGedaechtnisBruch(ortK, { form: this._gelaendeFormOrt, querschnitt: this._linieOrt }, { _bodenAltNetze: this._bodenAltNetze | 0 }); // prettier-ignore
+                const ort = AnazhRealm.reiseOrtGedaechtnisBruch(ortK, { form: this._gelaendeFormOrt, querschnitt: this._linieOrt }, { _bodenAltNetze: this._bodenAltNetze | 0, leiberFremd: this._ortLeiberFremd(ortK) }); // prettier-ignore
                 if (ort) this._bruchMelden(`REISE: ${ort} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
                 const zug = AnazhRealm.reiseFormWarteBruch(this._formZugMs);
                 if (zug) this._bruchMelden(`REISE: ${zug} an ${adresse} · Täter gelaende-boden.js _gelaendeFormRufen`);
