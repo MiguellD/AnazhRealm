@@ -1463,6 +1463,7 @@ const WELT = (() => {
   const VORKOMMEN = [{ art: 'gelaendeform', buch: 'planet-core.js planetVulkane' }, { art: 'ereignis', buch: 'planet-core.js planetVulkane' }];
   // die Einheit des Lichts im Werk: die Sonne strahlt 160 (Zeile 1); die Welt rechnet das Bild des Werks mit E0/LICHT in ihre
   const LICHT = 160;
+  const DAEMMER_DECKEL = Math.pow(10, 0.36 * 2.75); // B des Himmels am Horizont (vkSky): die Daemmerung waechst nie darueber (Brown 1952)
   // was das Werk zeichnet, wenn die Welt Boden, Steine und Gras selbst traegt (der Vertrag: ZEICHNET)
   const ZEICHNET = ['strom', 'striche', 'schnitt', 'saeule'];
   // die Umwelt des Werks (dieselben Zeilen wie die Seite, umwelt()): die Welt reicht Sonne, Auge, Kamera, Pixel und Bild-Nummer
@@ -1482,7 +1483,7 @@ const WELT = (() => {
     set(8, w.schritte, 1, w.bild % 997, 0);
     set(9, w.auge[0], w.auge[1], w.auge[2], w.near);
     const B = Math.pow(10, Math.max(-5, Math.min(2, (el * 180 / Math.PI + 2.75) * 0.36))), tag = Math.max(0, Math.min(1, (el * 180 / Math.PI - 2) / 10)), luft = p.luft ?? 0.5;
-    set(10, luft, wl * Math.max(Math.max(B, 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(luft / 0.65, 1.3) + 0.1 * LICHT * Math.max(Math.sin(el), 0)), 1e-3), 0, 0);
+    set(10, luft, wl * Math.max(Math.max(Math.min(B, DAEMMER_DECKEL), 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(luft / 0.65, 1.3) + 0.1 * LICHT * Math.max(Math.sin(el), 0)), 1e-3), 0, 0);
     set(11, 1000, 1650, 0.035, 0);
     set(12, w.pix, w.breite, w.hoehe, p.t);
     const m = w.kamera; for (let i = 0; i < 4; i++) set(13 + i, m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]);
@@ -1708,12 +1709,19 @@ fn volF(`;
     ['let wpx = max(2.0 * a0.w * pxs / c1.w, 1.6);', 'let wpx = max(2.0 * a0.w * pxs / c1.w, 3.0);'],
     ['let diam = 2.0 * a0.w * pxs / max(c1.w, 0.1); let wpx = max(diam, 1.6);', 'let diam = 2.0 * a0.w * pxs / max(c1.w, 0.1); let wpx = max(diam, 3.0);'],
   ];
+  // DAS LICHT BEI TIEFER SONNE (WGSL_LIB, jeder Leser: Medium, Boden, Strom, Kulisse): der Himmel der Daemmerung haelt seinen Wert am
+  // Horizont statt ueber den Tag zu wachsen (Brown 1952: die Daemmerung faellt monoton mit der Sonnenhoehe), die Sonne laeuft durch die
+  // Luftmasse nach Kasten & Young 1989 (AM 0° = 38, 5° = 10,6, Skalenhoehe 8 434 m) statt mit einem Sprung × 0,25 bei 2,87°
+  const LICHT_TIEF = [
+    ['  return mix((mix(hor, zen, tz) + belt + glow) * B, tagL * B * 0.06, tag);', '  return mix((mix(hor, zen, tz) + belt + glow) * min(B, pow(10.0, 0.99) * min(luft / 0.65, 1.3)), tagL * B * 0.06, tag);'],
+    ['  let am = (38.0 * exp(-over / 2500.0) + 4.0) * select(1.0, 0.25, sd.y > 0.05) * vkR(E, 10).x / 0.65;', '  let elS = max(asin(clamp(sd.y, -1.0, 1.0)) * 57.2958, 0.0); let am = exp(-max(y, 0.0) / 8434.0) / (sin(elS * 0.0174533) + 0.50572 * pow(elS + 6.07995, -1.6364)) * vkR(E, 10).x / 0.65;'],
+  ];
   const ersetze = (liste, wo) => (src) => liste.reduce((s, [a, b]) => {
     const n = s.split(a).length - 1;
     if (n !== 1) throw new Error(`Welt-Block ${wo}: „${a}“ steht ${n}× im Shader des Kerns, erwartet 1×`);
     return s.replace(a, () => b);
   }, src);
-  const mediumAsche = ersetze(MEDIUM_ASCHE, 'ASCHE'), werkPixel = ersetze(WERK_PIXEL, 'STRICH');
+  const mediumAsche = ersetze(MEDIUM_ASCHE, 'ASCHE'), werkPixel = ersetze(WERK_PIXEL, 'STRICH'), lichtTief = ersetze(LICHT_TIEF, 'LICHT');
   // GLUT — die Glut strahlt absolut: Leuchtdichte des grauen Strahlers (Planck 1900 x CIE 1931 ybar nach Wyman, Sloan & Shirley 2013,
   // JCGT 2:2; Emissivitaet Basalt 0,95) in Einheiten der Seite (LICHT = 133,8 klx, Darula & Kittler 2005 -> 836 cd/m² je Einheit);
   // Lava 1100 °C 1,66e3 cd/m², 1200 °C 5,5e3 cd/m² — der Kern setzt KL·Planck(T)/Planck(610 nm, 1400 K) ~ 10x hoeher
@@ -1879,7 +1887,7 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
   KERN_WELT.zeichne = (bau, T) => {
     const C = (T.cache = T.cache || {}), neu = !C.lib;
     const tsl = Object.assign({}, T.tsl, {
-      wgsl: (src) => (src.includes('fn volF(') ? (C.weltM = T.tsl.wgsl(mediumAsche(src))) : T.tsl.wgsl(src.includes('fn strichV(') ? werkPixel(src) : src)),
+      wgsl: (src) => (src.includes('fn volF(') ? (C.weltM = T.tsl.wgsl(mediumAsche(src))) : T.tsl.wgsl(src.includes('fn strichV(') ? werkPixel(src) : src.includes('fn vkSky(') ? lichtTief(src) : src)),
       attribute: (name, typ) => (name === 'a0' || name === 'a1' || name === 'a2' ? pyroKnoten(C, T.tsl)[name] : T.tsl.attribute(name, typ)),
     });
     const G = KERN.zeichne(bau, Object.assign({}, T, { tsl }));
@@ -1911,6 +1919,8 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     }
     return r;
   };
+  KERN_WELT.lichtTief = lichtTief; // die Kulisse der Seite liest denselben Himmel wie die Welt
+  KERN_WELT.DAEMMER_DECKEL = DAEMMER_DECKEL;
   KERN_WELT.D = (p) => korrigiere(p);
   KERN_WELT.derive = (p) => { const d = Object.assign({}, korrigiere(p)); delete d._bett; return d; };
   KERN_WELT.lehren = (p) => {
@@ -2016,6 +2026,24 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
       add('Pyroklasten als Funktion der Zeit', 'Haupt-Faden je Bild ≤ 0,1 ms (die Ecke rechnet den Ort) · Grenzfall ohne Widerstand = Wurfparabel auf ≤ 1 cm', 'Sigurdsson et al. 2015 (Encyclopedia of Volcanoes, Kap. 26); Kern-Gesetz ballist',
         `Kern 3,3 ms → eine Uhr je Bild · Wurfparabel ${(fehl * 100).toFixed(2)} cm`, fehl <= 0.01);
     }
+    {
+      // das Licht bei tiefer Sonne (LICHT_TIEF): Spiegel von vkSky zum Zenit und vkSonne in 3 000 m, die Mutante ist der Kern
+      const lf = p.luft ?? 0.5, kl = Math.min(lf / 0.65, 1.3), Yz = 0.2126 * 0.13 + 0.7152 * 0.25 + 0.0722 * 0.78, Yt = 3 * (0.2126 * 0.18 + 0.7152 * 0.34 + 0.0722 * 0.85);
+      const sst = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const zenY = (el, deckel) => { const B = Math.pow(10, Math.max(-5, Math.min(2, (el + 2.75) * 0.36))) * kl, tg = sst(2, 12, el); return (1 - tg) * (deckel ? Math.min(B, DAEMMER_DECKEL * kl) : B) * Yz + tg * B * 0.06 * Yt; };
+      const buckel = (deckel) => { let m = 0; for (let el = -2; el <= 12; el += 0.25) m = Math.max(m, zenY(el, deckel) / zenY(12, deckel)); return m; };
+      const neu = buckel(true), alt = buckel(false);
+      add('Himmel der Daemmerung waechst nie ueber den Tag', 'Zenit-Leuchtdichte bei −2…12° ≤ die bei 12° (± 1 %); die Wolke im Schatten traegt 0,51 × Himmel -> zum Himmel des Tages ≤ 1', 'Brown 1952 (Daemmerung faellt monoton, 0,4 dex/°); Energieerhaltung (Wolke ohne Sonne ≤ Himmel, der sie beleuchtet)',
+        `Buckel ${neu.toFixed(2)} (Kern ${alt.toFixed(2)}) · Wolke im Schatten / Himmel des Tages ${(0.51 * neu).toFixed(2)} (Kern ${(0.51 * alt).toFixed(2)})`, neu <= 1.01 && 0.51 * neu <= 1);
+      const sonne = (el, kern) => {
+        const s = Math.sin((el * Math.PI) / 180), e = Math.max(el, 0), y = 3000;
+        const am = kern ? (38 * Math.exp(-(y + 1350) / 2500) + 4) * (s > 0.05 ? 0.25 : 1) * (lf / 0.65) : (Math.exp(-y / 8434) / (Math.sin((e * Math.PI) / 180) + 0.50572 * Math.pow(e + 6.07995, -1.6364))) * (lf / 0.65);
+        return [160, 160, 150].map((c, i) => c * Math.exp(-[0.055, 0.095, 0.2][i] * am));
+      };
+      const br = (v) => v[2] / v[0], sprung = (kern) => Math.abs(sonne(2.88, kern)[0] / sonne(2.86, kern)[0] - 1);
+      add('Tiefe Sonne ist orange, ohne Sprung', 'Blau/Rot der Sonne bei 5° in 3 000 m ≤ 0,5 (Luftmasse 10,6 auf Meereshoehe) · Sprung der Sonne bei 2,87° ≤ 2 %', 'Kasten & Young 1989 (Luftmasse, AM 0° = 38); Skalenhoehe 8 434 m',
+        `Blau/Rot ${br(sonne(5, false)).toFixed(2)} (Kern ${br(sonne(5, true)).toFixed(2)}) · Sprung ${(sprung(false) * 100).toFixed(1)} % (Kern ${(sprung(true) * 100).toFixed(0)} %)`, br(sonne(5, false)) <= 0.5 && sprung(false) <= 0.02);
+    }
     return L;
   }
   const UEBERSCHRIEBEN = [
@@ -2038,6 +2066,8 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     { name: 'zeichne', was: 'volF: das Himmelslicht der Haut daempft mit kappa = sigma·sqrt(3(1−ω)(1−ωg)) statt mit sigma', grund: 'mit dem dichten Kopf lag die Schattenseite schwarz: exp(−sigma·30) loescht diffuses Licht wie einen Strahl, die Asche streut aber 85–98 % weiter', quelle: 'Jensen et al. 2001 (Diffusionsnaeherung, kappa_eff = sqrt(3 sigma_a sigma_t\'))', lehre: 'Asche: die Schattenseite traegt Himmelslicht' },
     { name: 'bewege', was: 'Pyroklasten: je Stueck (v0, r, Geburt, Landealter) einmal geschrieben, wenn es geboren wird; den Ort zur Zeit t und die Abkuehlung rechnet die Ecke (pkBal, dasselbe geschlossene Gesetz ballist/kuehl); der Kern laesst seine Schleife aus', grund: 'die Schleife rechnete je Bild jedes Stueck neu im Haupt-Faden: 3,3 ms je Bild (Fund 801c887815)', quelle: 'Sigurdsson et al. 2015; Kern-Gesetz ballist (linearer Widerstand, geschlossen)', lehre: 'Pyroklasten als Funktion der Zeit' },
     { name: 'bewege', was: 'nennt der Welt das hellste Motiv: motivL = Leuchtdichte des Strahlers in cd/m², motivE = cd/m² je Einheit der Seite (die Lichter tragen L·A)', grund: 'die Blende der Welt kannte die Glut nicht, nachts stand das Auge auf dem Mond und die Glut kippte in der Tonkurve nach Lachs (Bild 12d: Schlot 255 160 109, Referenz 251 140 51)', quelle: 'welt-licht motivAdaption (Zone VIII); Khronos PBR Neutral 2024', lehre: 'Glut ist das hellste Motiv' },
+    { name: 'zeichne', was: 'WGSL_LIB (vkSky, vkSonne; jeder Leser): der Himmel der Daemmerung haelt B am Horizont (10^0,99) statt bis 100 zu wachsen; die Luftmasse der Sonne nach Kasten & Young mit Skalenhoehe statt 38·e^(−Δh/2 500) + 4 mit Sprung × 0,25 bei 2,87°', grund: 'Bild 19a (Uhr 0,76): der Kopf der Explosion eine weisse Kugel, heller als der Himmel daneben — der Himmel, der die Wolke beleuchtet, stand bei 3–5° 4,2× ueber dem des Tages und die Sonne war ab 2,87° weiss (137/123/92)', quelle: 'Brown 1952; Kasten & Young 1989', lehre: 'Himmel der Daemmerung waechst nie ueber den Tag · Tiefe Sonne ist orange, ohne Sprung' },
+    { name: 'UMWELT', was: 'E 10.y (Umgebungslicht von Boden und Strom): der Daemmerungs-Teil mit demselben Deckel DAEMMER_DECKEL', grund: 'das Umgebungslicht stand bei 3–5° bis 10× ueber dem Tag', quelle: 'Brown 1952', lehre: 'Himmel der Daemmerung waechst nie ueber den Tag' },
   ];
   return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
 })();
@@ -2113,7 +2143,7 @@ async function main() {
 
   const camera = new THREE.PerspectiveCamera(35, RW / RH, 0.05, 2e6);
   const scene = new THREE.Scene();
-  const LIB = wgsl(KERN_QUELLE.match(/const WGSL_LIB = \/\* wgsl \*\/`([\s\S]*?)`;/)[1]);
+  const LIB = wgsl(KERN.lichtTief(KERN_QUELLE.match(/const WGSL_LIB = \/\* wgsl \*\/`([\s\S]*?)`;/)[1]));
   // Himmel (Kulisse)
   const himmelF = wgslFn(`fn himmelF(E: texture_2d<f32>, p: vec3<f32>) -> vec4<f32> {
     let d = normalize(p);
@@ -2308,7 +2338,7 @@ async function main() {
   }
   // BELICHTUNG folgt dem Licht (wie ein Belichtungsmesser): Himmelshelligkeit B(Sonnenhoehe) aus demselben Gesetz wie der Himmel,
   // am Tag dazu die Sonne auf dem Boden; im Titel (Sonne -2,75°) ist der Schluessel 1; nachts haelt das Auge bei 0,35 (die Glut fuehrt)
-  function helle(so) { const el = so.el / DEG; const B = Math.pow(10, Math.max(-5, Math.min(2, (el + 2.75) * 0.36))); const tag = Math.max(0, Math.min(1, (el - 2) / 10)); return Math.max(Math.max(B, 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(P.luft / 0.65, 1.3) + 0.1 * 160 * Math.max(Math.sin(so.el), 0)), 1e-3); }
+  function helle(so) { const el = so.el / DEG; const B = Math.pow(10, Math.max(-5, Math.min(2, (el + 2.75) * 0.36))); const tag = Math.max(0, Math.min(1, (el - 2) / 10)); return Math.max(Math.max(Math.min(B, KERN.DAEMMER_DECKEL), 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(P.luft / 0.65, 1.3) + 0.1 * 160 * Math.max(Math.sin(so.el), 0)), 1e-3); }
   const evAuto = () => ev - Math.log2(helle(sonne()));
   let frameNo = 0, quali = { schritte: 48, licht: 1, fein: 0 };
   function umwelt() {
