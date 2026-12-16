@@ -3191,16 +3191,34 @@ class AnazhRealm_feld_leben {
     // Die jüngste Lava-Tat der Zelle mit dem Schlüssel `k` (`_lifeCellKey`) oder null — die EINE Wahl der Decke.
     _lavaJuengste(k) {
         const I = this._tatIndex();
-        if (!I.lava.length) return null;
+        const E = this._lavaGuesseDesEreignisses();
+        if (!I.lava.length && !E.length) return null;
         const je = I.je.get(k);
         let a = null;
         if (je) for (const t of je) if (t.tat === "lava" && !(a && a.h >= t.h)) a = t;
+        for (const t of E) if (this._lifeCellKey(t.x, t.z) === k && !(a && a.h >= t.h)) a = t;
         return a;
+    }
+    // DIE EINE QUELLE DER GÜSSE (A168, Schöpfer 16.12.: „einfach überschreiben statt synergetisieren“): die Taten der Hand
+    // (`_lavaGiessen`) ∪ die Güsse des laufenden Ereignisses (studio-bruecke `_ereignisGuesseSetzen`, das Werk nennt sie als Funktion
+    // der Welt-Uhr) — jeder Leser der Lava (Zungen, Decke, Licht, Motiv, Kontakt) liest nur sie. Ein Gedächtnis der beiden Listen.
+    _lavaGuesse() {
+        const T = this._tatIndex().lava;
+        const E = this._lavaGuesseDesEreignisses();
+        if (!E.length) return T;
+        const M = this._lavaGuesseMemo;
+        if (M && M.T === T && M.n === T.length && M.E === E) return M.liste;
+        this._lavaGuesseMemo = { T, n: T.length, E, liste: T.concat(E) };
+        return this._lavaGuesseMemo.liste;
+    }
+    _lavaGuesseDesEreignisses() {
+        const R = this._ereignisWerk;
+        return (R && R.guesse && R.guesse.liste) || (this._keinGuss ||= Object.freeze([]));
     }
     _lavaZustand(a, uhr) {
         const alterS = (this._weltStunde(uhr) - a.h) * AnazhRealm.WELT_GESETZ_ERDE.kalender.stundeS;
         const G = globalThis.__gelaendeCore;
-        const e = a.Q > 0 ? { Q: a.Q, tau: a.tau, hang: a.hang } : null;
+        const e = a.Q > 0 ? { Q: a.Q, tau: a.tau, hang: a.hang, b: a.b, d: a.d, L: a.L } : null; // Gestalt: ein Guss des Werks (A168)
         const z = G.lava(alterS, a.wasser === 1, this._temperaturAt(a.y, 0), { stein: this._stoff("stein") }, 0, e);
         if (e) {
             // DER NERV DES INFLATIONSRISSES (`lavaInflationsRissHaelt`, O(1) auf dem Zustand, den die Decke ohnehin rechnet)

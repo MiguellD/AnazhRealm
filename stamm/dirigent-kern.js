@@ -2750,7 +2750,7 @@ class AnazhRealm {
         // Glut (`_lavaZustand`). Bis hier stand sie als Herdfeuer-Punkt × `BRAND.licht` 1 m über ihrer Mitte: nachts brannte die
         // Kruste dort weiß-rosa aus, die Risse verloren ihr Orange, und der Schein reichte kaum über ihren Rand.
         const lavaLicht = this._flammenLicht(cs / 2, globalThis.__fachwerkCore.glutLeuchtdichte(this._lavaSpanne()[1]));
-        for (const a of this._tatIndex().lava) {
+        for (const a of this._lavaGuesse()) {
             if ((a.x - x) * (a.x - x) + (a.z - z) * (a.z - z) > R * R) continue;
             const g = this._lavaZustand(a).glut;
             if (!(g > 0)) continue;

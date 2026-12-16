@@ -4453,10 +4453,16 @@
         const P = lavaP();
         const th = Math.max(Math.atan(Math.max(0, Number(e.hang) || 0)), (LAVA_STROM.hangMinGrad * Math.PI) / 180);
         const [s, rg] = [Math.sin(th), P.rho * P.g];
-        const W = (2 * P.tau_y) / (rg * s * s);
+        const W0 = (2 * P.tau_y) / (rg * s * s);
         const hc = P.tau_y / (rg * s);
-        const d = Math.max(hc, Math.cbrt((3 * LAVA_STROM.mu * Q) / (rg * s * W)));
-        const Lgz = (Q * d) / (LAVA_STROM.gz * LAVA_STROM.kappa * W);
+        // DIE GESTALT DES WERKS (A168): trägt der Guss Breite b, Dicke d und Länge L am Ende der Dauer (m), gelten sie — Ströme
+        // dieser Raten enden nach 0,9–7,3 km (Walker 1973; Malin 1980; Calvari & Pinkerton 1998), die Rinne allein gäbe einem
+        // Andesit 64 km —; Front, Decke, Risse, Glut rechnet weiter dieses Buch. Ohne die drei gilt die Rinne, byte-gleich wie bisher
+        const g = [Number(e.b), Number(e.d), Number(e.L)];
+        const gestalt = g.every((v) => v > 0 && Number.isFinite(v));
+        const W = gestalt ? g[0] : W0;
+        const d = gestalt ? g[1] : Math.max(hc, Math.cbrt((3 * LAVA_STROM.mu * Q) / (rg * s * W)));
+        const Lgz = gestalt ? g[2] : (Q * d) / (LAVA_STROM.gz * LAVA_STROM.kappa * W);
         const t = Math.max(0, Number(alterS) || 0);
         const V = Q * Math.min(t, tau);
         const L = Math.min(Lgz, V / (W * d));
@@ -4473,6 +4479,14 @@
     function lavaStromHaelt(s) {
         const r = s.L / Math.max(1e-9, s.W);
         return r >= LAVA_STROM.laengeSoll ? null : "die Zunge trägt L/W " + r.toFixed(2) + " (Soll ≥ " + LAVA_STROM.laengeSoll + ")"; // prettier-ignore
+    }
+    // DER NERV DER GESTALT (rein, O(1), A168): trägt der Guss b, d, L, hält der Strom sie — Breite b, Dicke d, die Front nie über L
+    // (Walker 1973; Malin 1980; Calvari & Pinkerton 1998: Ströme dieser Raten enden nach 0,9–7,3 km) → null oder der Bruch als Satz.
+    function lavaStromGestaltHaelt(s, e) {
+        const g = e && [Number(e.b), Number(e.d), Number(e.L)];
+        if (!s || !g || !g.every((v) => v > 0 && Number.isFinite(v))) return null;
+        if (s.W === g[0] && s.d === g[1] && s.Lgz === g[2] && s.L <= g[2]) return null;
+        return "der Strom verlässt die Gestalt des Werks: W " + s.W.toFixed(1) + " / " + g[0] + " m, d " + s.d.toFixed(1) + " / " + g[1] + " m, Länge " + s.L.toFixed(0) + " (Grenze " + s.Lgz.toFixed(0) + ") / " + g[2] + " m"; // prettier-ignore
     }
     // DER NERV DES INFLATIONSRISSES (rein, O(1), auf dem Zustand `z` der Decke und ihrem Strom `s` beim Alter t): solange
     // darunter gefördert wird und der Riss weiter klafft als die Kruste dick ist, trägt er ≥ 10 % der Leuchtdichte des Ausbruchs
@@ -4694,6 +4708,11 @@
         if (!lavaStromHaelt({ ...s5, L: s5.W })) f.push("der Nerv der Zunge schweigt bei einer Zunge so lang wie breit");
         const [s01, s1] = [lavaStrom({ ...e, Q: 0.1 }, 1e5), lavaStrom(e, 1e5)];
         if (!(s1.Lgz > 5 * s01.Lgz)) f.push("die Länge folgt nicht der Rate (Walker 1973): " + s01.Lgz.toFixed(0) + " → " + s1.Lgz.toFixed(0) + " m"); // prettier-ignore
+        // die Gestalt des Werks (A168): ein Andesit Q 6,1 m³/s am Hang 0,37 mit b 16,5 · d 8 · L 6 000 m hält sie; Mutante „ohne
+        // Gestalt“ (die Rinne allein, Lgz zig km) muss den Nerv reißen
+        const eG = { Q: 6.1, tau: 36 * 3600, hang: 0.37, b: 16.5, d: 8, L: 6000 };
+        if (lavaStromGestaltHaelt(lavaStrom(eG, eG.tau), eG) !== null) f.push(lavaStromGestaltHaelt(lavaStrom(eG, eG.tau), eG));
+        if (!lavaStromGestaltHaelt(lavaStrom({ Q: eG.Q, tau: eG.tau, hang: eG.hang }, eG.tau), eG)) f.push("Mutante „ohne Gestalt“: der Nerv der Gestalt schweigt"); // prettier-ignore
         if (lavaStrom({ Q: 0, tau: 60 }, 10) !== null || lava(300, false, 20, st, 0, null).riss !== lava(300, false, 20, st).riss) f.push("ohne Rate ist der Guss nicht der Augenblicks-Guss"); // prettier-ignore
         // 70 min gefördert: die Decke hebt sich, der Riss klafft dm und zeigt die Basis; τ + 10 min ist er dunkel
         const [t70, tN] = [4200, e.tau + LAVA_STROM.dunkelS];
@@ -20225,6 +20244,7 @@
         lavaRinneHaelt: lavaRinneHaelt,
         lavaStromAnkunft: lavaStromAnkunft,
         lavaStromHaelt: lavaStromHaelt,
+        lavaStromGestaltHaelt: lavaStromGestaltHaelt,
         lavaInflationsRissHaelt: lavaInflationsRissHaelt,
         lavaStromHang: lavaStromHang,
         LAVA_ZUNGE: LAVA_ZUNGE,

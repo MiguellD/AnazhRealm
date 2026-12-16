@@ -552,8 +552,8 @@ class AnazhRealm_siedlung_wege {
         const cam = this.state.camera;
         // die Glut eines laufenden Ereignisses ist dasselbe Motiv (A155, studio-bruecke `_entwurfEreignisMotiv`)
         const e = cam ? this._entwurfEreignisMotiv(cam) : null;
-        const I = cam && this._tatIndex();
-        if (!I || !I.lava.length) return e;
+        const I = cam && this._lavaGuesse();
+        if (!I || !I.length) return e;
         const t0 = this._lavaSpanne()[1];
         if (!(this._lavaL0 && this._lavaL0[0] === t0))
             this._lavaL0 = [t0, globalThis.__fachwerkCore.glutLeuchtdichte(t0)];
@@ -563,7 +563,7 @@ class AnazhRealm_siedlung_wege {
         const halb = Math.atan(Math.tan(((cam.fov || 60) * Math.PI) / 360) * Math.hypot(1, cam.aspect || 1));
         const A = Math.PI * (AnazhRealm.LIFE_FIELD.cell / 2) ** 2;
         let [lMax, lOmega] = e ? [e.lMax, e.lOmega] : [0, 0];
-        for (const a of I.lava) {
+        for (const a of I) {
             const [dx, dy, dz] = [a.x - p.x, a.y - p.y, a.z - p.z];
             const d = Math.hypot(dx, dy, dz);
             if (!(d > 0) || (dx * v.x + dy * v.y + dz * v.z) / d < Math.cos(halb)) continue;
@@ -644,7 +644,7 @@ class AnazhRealm_siedlung_wege {
                         busch: this._temperaturAt(a.y, 0),
                         wald: a.wasser === 1 ? 1 : 0,
                         // der Guss mit Rate und Dauer (`_lavaGiessen`): sein Strom trägt den Inflationsriss (`_lavaFlaeche`)
-                        strom: L.strom ? { Q: a.Q, tau: a.tau, hang: a.hang } : null,
+                        strom: L.strom ? { Q: a.Q, tau: a.tau, hang: a.hang, b: a.b, d: a.d, L: a.L } : null,
                         front: L.strom ? zg.zunge.front : undefined,
                         // die Front ist eine Funktion der Welt: ihr Rand ist der Umriss, nie die Kante der Zelle (`_brandNarbeFn`)
                         umriss: !!L.strom,
@@ -666,7 +666,7 @@ class AnazhRealm_siedlung_wege {
         const [G, cs, Z] = [globalThis.__gelaendeCore, AnazhRealm.LIFE_FIELD.cell, new Map()];
         const [B, ZM] = [(this._lavaBahnen ||= new Map()), (this._lavaZungeMemo ||= new Map())];
         Z.orte = [];
-        for (const a of this._tatIndex().lava) {
+        for (const a of this._lavaGuesse()) {
             if (!(a.Q > 0)) continue;
             const L = this._lavaZustand(a);
             if (!L.strom) continue;
@@ -869,7 +869,7 @@ class AnazhRealm_siedlung_wege {
         stufe.kronen.glut.fill(0);
         stufe.kronen.riss.fill(0);
         const zelle = (this._lavaZelle = this._lavaJeZelle());
-        this._deckeStufeMalen(stufe, this._tatIndex().lava, (s, x0, z0, x1, z1) =>
+        this._deckeStufeMalen(stufe, this._lavaGuesse(), (s, x0, z0, x1, z1) =>
             this._lavaFlaeche(s, x0, z0, x1, z1, zelle)
         );
         // die Flächen der Zungen gehen in die Schlange (`_lavaSchlangeMalen`): EINE Stufe, in Scheiben der Frist
@@ -981,24 +981,28 @@ class AnazhRealm_siedlung_wege {
         this._lavaTaktT = jetzt;
         const wk = this.state.wegeKarte;
         const L = this.state.worldMeta && this.state.worldMeta.taten;
-        if (L !== this._lavaListe) {
+        // ein anderer Satz Güsse des Ereignisses (`_ereignisGuesseSetzen`: Fenster, Güsse, Erbgut) gilt wie eine andere Liste
+        const E = this._lavaGuesseDesEreignisses();
+        if (L !== this._lavaListe || E !== this._lavaEreignisListe) {
             // eine andere Welt: ihre Laven fallen, jede Decke der neuen malt ihre Zelle (und die Nah-Wiese darüber) neu
             this._lavaListe = L;
+            this._lavaEreignisListe = E;
             this._lavaGemalt = new WeakMap();
             if (this._lavaSchlange) this._lavaSchlange.clear();
             for (const stufe of wk ? wk.stufen : []) {
                 const kr = stufe.kronen;
                 kr.lava.fill(0);
                 kr.glut.fill(0);
+                if (kr.riss) kr.riss.fill(0); // der Inflationsriss eines gegangenen Stroms fällt mit seiner Decke
                 kr.schmutz = [0, kr.N - 1, 0, kr.N - 1];
             }
         }
         const gemalt = this._lavaGemalt;
-        const I = this._tatIndex();
-        if (!I.lava.length) return;
+        const I = this._lavaGuesse();
+        if (!I.length) return;
         const cs = AnazhRealm.LIFE_FIELD.cell;
         const [neu, zelle] = [new Set(), (this._lavaZelle = this._lavaJeZelle())];
-        for (const a of I.lava) {
+        for (const a of I) {
             // der Saum wächst mit der gestrahlten Wärme (`lavaStrahlung`, monoton im Alter): seine Stufe ist ein Viertel-Oktav des Alters
             const alterS = (this._weltStunde() - a.h) * AnazhRealm.WELT_GESETZ_ERDE.kalender.stundeS;
             const g =
@@ -1014,7 +1018,7 @@ class AnazhRealm_siedlung_wege {
         }
         // der Rand der heißen Decke zündet das Bett daneben — NACH dem Malen: er sucht sein Ende in den Bytes der Decke
         // (`_lavaZuendet`; davor lagen sie leer, die Eintritte standen 2 m in der Zelle der Lava: gate:stand-takt L2-DECKE)
-        for (const a of I.lava) this._lavaZuendet(a);
+        for (const a of I) this._lavaZuendet(a);
     }
 
     // Die EINE Ausdehnung einer Form um ihre Achse (Malen und Siedlungs-Hülle): ein gedrehter Kasten reicht bis zur

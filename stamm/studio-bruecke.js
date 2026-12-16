@@ -6037,6 +6037,7 @@ class AnazhRealm_studio_bruecke {
         if (!R || !cam) return;
         const p = this._ereignisP(R);
         const an = (R.an = R.K.aktiv(p, p.t) > 1e-6);
+        this._ereignisGuesseSetzen(R, p);
         const fenster = `${R.schluessel0}:${Math.round(p.weltBeginnTag * 1e3)}`;
         // DER LEBENSLAUF (samen-core entwurfLaufTat): die Eingaben des Werks sind Seite, sha, Anker und Fenster; ruht es, wartet er
         // und merkt nichts; ein neuer Schlüssel baut, und das alte Werk geht erst, wenn das neue steht
@@ -6141,6 +6142,58 @@ class AnazhRealm_studio_bruecke {
     }
     // (rein, A155) DER NERV DES FUSSES: der Schlot des Werks (y0 + feld0) gegen den Boden des Gesetzes am Schlot, sobald das Gesetz
     // die Form trägt — Schwelle 5 m (ein Stockwerk; Zeile A155); still sonst
+    // DIE GÜSSE DES EREIGNISSES (A168, Schöpfer 16.12.: „einfach überschreiben statt synergetisieren“): das Werk nennt seine Güsse
+    // als FUNKTION der Welt-Uhr (`W.guesse(p, t)` → [{ x, z m im Werk-Raum, Q m³/s, tau s, hang, h s vor t }]); die Welt legt sie an
+    // den Ort des Werks und gibt sie dem EINEN Lava-Buch (feld-leben `_lavaGuesse`: Zungen, Decke, Licht, Kontakt) — keine Tat wird
+    // geschrieben. Ein GEDÄCHTNIS: sein Schlüssel trägt Ort, Güsse und Erbgut; der Beginn steht als Welt-Stunde (das h der Tat), so
+    // steht der Strom nach einem Sprung der Uhr wie kalt gerechnet. Ohne `guesse` an der Seite zeichnet die Welt keinen Strom.
+    _ereignisGuesseSetzen(R, p) {
+        const f = R.W && R.W.guesse;
+        const roh = typeof f === "function" ? f.call(R.W, p, p.t) : null;
+        const L = Array.isArray(roh) ? roh : [];
+        const erbgut = this._gelaende().erbgut;
+        const k = `${R.x},${R.z}@` + L.map((g) => `${g.x},${g.z},${g.Q},${g.tau},${g.hang},${g.b},${g.d},${g.L}`).join("|"); // prettier-ignore
+        const M = R.guesse;
+        if (M && M.k === k && M.erbgut === erbgut) return;
+        const [G, sS, jetzt] = [
+            globalThis.__gelaendeCore,
+            AnazhRealm.WELT_GESETZ_ERDE.kalender.stundeS,
+            this._weltStunde(),
+        ];
+        const liste = [];
+        for (const g of L) {
+            // DER NERV DES GUSSES (`ereignisGussRiss`, O(1) je neuer Guss): ein Guss ohne Ort, Rate, Dauer oder Beginn bricht laut
+            const riss = AnazhRealm.ereignisGussRiss(g);
+            if (riss) {
+                this._bruchMelden(`EREIGNIS ${R.g}: ${riss} · Täter die Seite (W.guesse) oder stamm/studio-bruecke.js _ereignisGuesseSetzen`); // prettier-ignore
+                continue;
+            }
+            const [x, z] = [R.x + g.x, R.z + g.z];
+            const S = (dx, dz) => this._voxelSurfaceY(x + dx, z + dz);
+            // der Hang des Werks gilt; nennt es keinen, der Hang am Ort wie beim Guss der Hand (`_lavaGiessen`, `lavaStromHang`)
+            const hang = Number.isFinite(g.hang) ? g.hang : G.lavaStromHang(S(8, 0) - S(-8, 0), S(0, 8) - S(0, -8), 16);
+            const y = Math.round(S(0, 0) * 100) / 100;
+            const h = Math.round((jetzt - g.h / sS) * 1e4) / 1e4;
+            const a = { tat: "lava", quelle: `ereignis ${R.g}`, x, z, y, wasser: this._nassAt(x, z) ? 1 : 0, h, Q: g.Q, tau: g.tau, hang }; // prettier-ignore
+            // die Gestalt des Werks (Breite b, Dicke d, Länge L am Ende der Dauer, m, freiwillig): lavaStrom liest sie, ohne sie die Rinne
+            if (g.b > 0) Object.assign(a, { b: g.b, d: g.d, L: g.L });
+            const bruch = G.lavaStromGestaltHaelt(G.lavaStrom(a, a.tau), a); // der Nerv der Gestalt, O(1) je neuem Guss
+            if (bruch) this._bruchMelden(`EREIGNIS ${R.g}: ${bruch} · Täter gelaende-core.js lavaStrom`);
+            liste.push(a);
+        }
+        R.guesse = { k, erbgut, liste };
+        this._lavaTaktT = -Infinity; // der nächste Takt der Lava malt den neuen Satz (`_lavaTakt`)
+    }
+    // Ein Guss des Werks ist gültig mit endlichem Ort, Q > 0, tau > 0 und Beginn h ≥ 0 (s vor t) → null, sonst der Riss
+    static ereignisGussRiss(g) {
+        if (!g || !Number.isFinite(g.x) || !Number.isFinite(g.z)) return `Guss ohne Ort (x ${g && g.x}, z ${g && g.z})`;
+        if (!(g.Q > 0) || !(g.tau > 0)) return `Guss ohne Rate oder Dauer (Q ${g.Q} m³/s, tau ${g.tau} s)`;
+        if (!(g.h >= 0)) return `Guss ohne Beginn vor t (h ${g.h} s)`;
+        const gestalt = [g.b, g.d, g.L].filter((v) => v !== undefined);
+        if (gestalt.length && !(gestalt.length === 3 && gestalt.every((v) => v > 0 && Number.isFinite(v))))
+            return `Guss mit halber Gestalt (b ${g.b}, d ${g.d}, L ${g.L} m — alle drei > 0 oder keine)`;
+        return null;
+    }
     static ereignisFussBruch(y0, feld0, boden) {
         const d = y0 + feld0 - boden;
         return Math.abs(d) <= 5 ? null : `der Schlot des Werks steht ${d.toFixed(1)} m neben dem Boden am Schlot (Schwelle 5 m) — y0 ${y0.toFixed(1)} · feld0 ${feld0.toFixed(1)} · Boden ${boden.toFixed(1)} · Täter stamm/studio-bruecke.js ereignisFussY oder der Anker (gelaende-boden.js _gelaendeFormRufen)`; // prettier-ignore
