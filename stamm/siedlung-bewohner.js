@@ -5769,6 +5769,8 @@ class AnazhRealm_siedlung_bewohner {
         const KC = window.__koerperCore;
         if (typeof KC.spielFeldSchritte !== "function")
             return AnazhRealm._kernPflichtBruch("koerper:spielFeldSchritte");
+        // ein Weiler ohne Platz trägt kein Feld (Reise 0 116: `plan.platz` null, 1 359 Würfe, die Seite lud neu)
+        if (!S.plan.platz) return null;
         const F = KC.SPIEL_GESETZ.feld;
         const n = 2 * Math.round(F.reichM / F.zelleM) + 1;
         // (das Raster rechnet über Bilder, `_spielFeldRaster`: steht es nicht, wartet das Feld — `_spielTag` fragt erst, wenn es steht)

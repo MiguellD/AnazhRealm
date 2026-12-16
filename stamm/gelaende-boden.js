@@ -2291,6 +2291,9 @@ class AnazhRealm_gelaende_boden {
                 `ORT: der Rand des Orts ${key} fehlt — ` +
                     (!S ? "das Ort-Gesetz ist kalt (fachwerk SIEDLUNG)" : "sein Erdbau liegt ohne Plan v2")
             );
+        // OHNE HAUS KEIN ORT, OHNE ORT KEIN RAND (16.12.): liegt sein Grund ganz im Wasser, trägt der Plan 0 Häuser (Reise 0 116,
+        // 182/4342 im See: `rodungOrte` warf 730-mal, die Welt stand gesperrt)
+        if (!v2.slots.length) return void (this._ortRandVon && this._ortRandVon.delete(key));
         // DER RAND TRÄGT SEINE HÄUSER (w28-orte-horizont): nie enger als das fernste Haus des Plans von seiner Mitte — das Gesetz
         // schätzt die Reichweite aus der Zahl der Häuser, der große Plan streut weiter (-6,-6 an der Wiese: 45 von 124 Häusern
         // jenseits 275 m, bis 410 m, im Wald)

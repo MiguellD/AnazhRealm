@@ -3981,6 +3981,12 @@ class AnazhRealm_siedlung_ort {
             // sein Erdbau und seine Schichten gehen als Gang des Zugs (`_dorfErwachen`) vor dem ersten Haus
             const anchor = Object.assign({}, b.anker);
             const ort = AnazhRealm._ortSchluessel(b.plan, anchor);
+            // OHNE HAUS KEIN ORT (16.12.): nahm der Grund der Wahl jedes Haus (182/4342 im See), erwacht die Zelle nicht
+            const wahl = this._ortPlaene && this._ortPlaene.get(ort);
+            if (wahl && Array.isArray(wahl.slots) && !wahl.slots.length) {
+                this._autoSettlementRejected.add(key);
+                return null;
+            }
             const v2 = this._ortPlanSetzen(b.plan, anchor, false);
             // Die Reservierung IST das Gedächtnis des Orts {seed, nH, x, z, wx, wz, ort}: aus ihm kehrt er nach jedem Reload
             // wieder (`_tickAutoSettlement`) — Häuser, Erdbau (Schlüssel `ort`) und Schichten trägt der Stand nie (speicher.K3);
