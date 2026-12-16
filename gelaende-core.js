@@ -1,4 +1,4 @@
-﻿// AnazhRealm — gelaende-core.js: DAS GESETZBUCH DES GELÄNDES (K09a, 11.10.2026).
+// AnazhRealm — gelaende-core.js: DAS GESETZBUCH DES GELÄNDES (K09a, 11.10.2026).
 //
 // Die EINE Quelle der 2D-Höhe der Welt: der Term-Auswerter des Erbguts (`worldMeta.erbgut` in seiner Normalform —
 // Wildnis, Insel, Rampe, Bucht) und der Wildnis-Term = die LANDFORM (K16: Großform-Splines T1, Flussnetz T2 mit seinen
@@ -514,6 +514,16 @@
         const be = formPolarBil(S, S.bewuchs);
         return 1 - formRand(S, FORM_AB[2]) * (1 - be);
     }
+    // DIE VERSICKERUNG DER FRISCHEN FORM (A154): junge Lava, Schlacke und Asche ohne Boden schlucken den Niederschlag, das Wasser
+    // geht in den Grund und tritt am Fuß als Quelle aus; Gerinne wachsen erst, wo Verwitterung und Bewuchs die Fläche dichten
+    // (Jefferson, Grant, Lewis & Lancaster 2010, ESPL 35:803: holozäne Laven speisen Quellen > 0,85 m³/s, Netze erst ab ≈ 1 Ma).
+    // → 0..1 der Anteil, der versickert; ab FORM_TROCKEN trägt die Fläche kein Oberflächenwasser (kein Lauf, kein See).
+    const FORM_TROCKEN = 0.5;
+    function formVersickert(F, x, z) {
+        const S = F && F.stoff;
+        if (!S || !formPolarAB(S, x - F.x, z - F.z)) return 0;
+        return formRand(S, FORM_AB[2]) * (1 - formPolarBil(S, S.bewuchs));
+    }
     // die Form an (u, v) vom Schlot: bikubisch (Catmull-Rom wie der Groß-Term `grossCr`) über das polare Gitter, der Winkel läuft
     // um, die Reihe vor der Mitte ist die Reihe 1 gegenüber (C¹ durch den Schlot), außerhalb rMax null
     function formGitterAn(G, u, v) {
@@ -874,6 +884,7 @@
             tc: Math.tan((P.kliffWinkel * Math.PI) / 180),
             schicht: null, // die Schicht-Periode (`schichtMass`), einmal je Netz
             gross: GR, // der Groß-Term des Orts (`grossTerm`), null in der Heimat
+            form: t0 && t0.form && t0.form.gitter ? t0.form : null, // die Gelände-Form (A154): das Wasser sucht seinen Weg auf ihr
         };
         NETZE.set(schl, N);
         return N;
@@ -966,14 +977,17 @@
         if (!kn.gf) kn.gf = grossform(N, kn.x, kn.z);
         return kn.gf;
     }
-    // Die Höhe, auf der ein Knoten seinen Unterlieger sucht: Ebene 0 die Grundhöhe K, Ebene k die Fläche der Ebene k−1.
+    // Die Höhe, auf der ein Knoten seinen Unterlieger sucht: Ebene 0 die Grundhöhe K, Ebene k die Fläche der Ebene k−1 — dazu
+    // die Gelände-Form (A154), die `formY` auf die Höhe legt: das Wasser fließt auf DEMSELBEN Grund, den der Spieler sieht, vom
+    // Schlot strahlig hinab statt über den Kegel (`kn.f`; das Meer der Senke bleibt der Grund ohne Form, `knotenFluss`)
     function knotenHp(N, kn) {
         if (kn.hp === kn.hp) return kn.hp;
         const gf = knotenGf(N, kn);
-        if (kn.k === 0) kn.hp = gf.K;
+        kn.f = N.form ? formTerm(N.form, kn.x, kn.z) : 0;
+        if (kn.k === 0) kn.hp = gf.K + kn.f;
         else {
             const mess = { steil: 0, nah: 1, hang: 0, aue: false };
-            kn.hp = flaeche(N, kn.k - 1, kn.x, kn.z, gf, mess);
+            kn.hp = flaeche(N, kn.k - 1, kn.x, kn.z, gf, mess) + kn.f;
             kn.inAue = mess.aue;
         }
         return kn.hp;
@@ -1006,7 +1020,7 @@
             }
         kn.fluss = best;
         if (!best) {
-            if (kn.k === 0) kn.senke = h < N.wl ? 2 : 1;
+            if (kn.k === 0) kn.senke = h - kn.f < N.wl ? 2 : 1;
             else kn.aus = muendung(N, kn.k - 1, kn.x, kn.z);
         }
         return best;
@@ -1077,7 +1091,8 @@
         }
         for (let p = pfad.length - 1; p >= 0; p--) {
             const q = pfad[p];
-            const hp = knotenHp(N, q);
+            // die Sohle liegt im Rahmen OHNE Form: die Fläche schneidet sie, `formY` legt die Form darauf (A154)
+            const hp = knotenHp(N, q) - q.f;
             const f = q.fluss;
             if (q.k === 0 && (!f || hp < N.wl)) {
                 // Senke (benannter See: ihre Grundhöhe) oder Meer (die Bathymetrie der Grundhöhe, kein Fluss-Gesetz)
@@ -1093,7 +1108,7 @@
             const S = N.S[q.k];
             const lo = tb + 0.0004 * len;
             // Der Hang längs der Verbindung (Oberfläche zu Oberfläche; die Mündung: zur Sohle darüber).
-            const hang = Math.max(0, (hp - (f ? knotenHp(N, f) : tb)) / len);
+            const hang = Math.max(0, (hp - (f ? knotenHp(N, f) - f.f : tb)) / len);
             let b;
             if (q.k === 0) {
                 // EBENE 0 — die Höhe ENTSTEHT: die Sohle steigt von der Mündung (Meeresspiegel) oder dem See stromauf mit
@@ -2247,6 +2262,8 @@
         knotenFluss(N, kn);
         const bed = knotenSohle(N, kn);
         if (kn.k === 0 && !kn.fluss) return null;
+        // die frische Form trägt kein Gerinne, also keine Kerbe (`formVersickert`, Jefferson et al. 2010): das Tal beginnt am Fuß
+        if (N.form && formVersickert(N.form, kn.x, kn.z) >= FORM_TROCKEN) return null;
         const t = kn.fluss || kn.aus;
         const gf = knotenGf(N, kn);
         const P = N.P;
@@ -4829,11 +4846,21 @@
                     const glieder = [];
                     let ende = "rand";
                     let c = kn;
+                    let quelle = oben === 0;
                     for (let g = 0; g < 256; g++) {
                         const f = knotenFluss(N, c);
                         if (!f && c.k === 0) {
                             ende = c.senke === 2 ? "meer" : "see";
                             break;
+                        }
+                        // die frische Form schluckt den Lauf (`formVersickert`): über ihr fließt nichts, unter ihr tritt er als
+                        // Quelle aus; läuft er wieder auf sie, versiegt er dort
+                        if (formVersickert(N.form, c.x, c.z) >= FORM_TROCKEN) {
+                            if (glieder.length) break;
+                            quelle = true;
+                            if (!f || !drin(f)) break;
+                            c = f;
+                            continue;
                         }
                         glieder.push(glied(c));
                         if (!f) {
@@ -4844,7 +4871,7 @@
                         if (!drin(f)) break;
                         c = f;
                     }
-                    if (glieder.length) laeufe.push({ k, quelle: oben === 0, glieder, ende });
+                    if (glieder.length) laeufe.push({ k, quelle, glieder, ende });
                 }
         }
         return laeufe;
@@ -4871,7 +4898,7 @@
             for (let j = Math.floor(pz0 / S) - 1; j <= Math.floor(pz1 / S) + 1; j++)
                 for (let i = Math.floor(px0 / S) - 1; i <= Math.floor(px1 / S) + 1; i++) {
                     const kn = knoten(N, k, i, j);
-                    if (kn.x < px0 || kn.x >= px1 || kn.z < pz0 || kn.z >= pz1 || knotenHp(N, kn) < N.wl) continue;
+                    if (kn.x < px0 || kn.x >= px1 || kn.z < pz0 || kn.z >= pz1 || knotenHp(N, kn) - kn.f < N.wl) continue;
                     const f = knotenFluss(N, kn);
                     if (!f && (k === 0 || !(kn.aus && kn.aus.von))) continue; // die Senke ist kein Glied
                     nr.set(kn, alle.length);
@@ -14322,7 +14349,7 @@
         const ctx = hydroInit(L, H, origin);
         hydroMarkOcean(ctx);
         hydroPriorityFlood(ctx, H);
-        const lakes = hydroExtractLakes(ctx, H);
+        const lakes = hydroExtractLakes(ctx, H, L);
         seeBilanz(ctx, lakes, ortDer(L).wuchs.bilanz, H);
         const rivers = hydroNetzFluesse(ctx, L, H);
         // DIE LAG-KLASSE JEDES SEES (`pegelHub`): die des langsamsten Zuflusses an seiner Mündung — ohne Zufluss die seiner Fläche
@@ -14699,16 +14726,21 @@
             Object.assign(lk, { level, cells: bleibt, bbox: { minX, minZ, maxX, maxZ }, bettN: n - halten });
         }
     }
-    function hydroExtractLakes(ctx, H) {
-        const { dim, surf, filled, isOcean } = ctx;
+    function hydroExtractLakes(ctx, H, L) {
+        const { dim, surf, filled, isOcean, originX, originZ, cell } = ctx;
         const n = dim * dim;
         const TOL = 0.02;
         const lakeOf = new Int32Array(n).fill(-1);
         const lakes = [];
+        const T0 = L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
+        const form = T0 && T0.form;
         // ein See ist eine aufgefüllte Zelle (filled > surf), die NICHT
         // Ozean ist — ein abflussloses Becken, das das Priority-Flood füllte
-        // (auch eines unter Meereshöhe — wie das Tote Meer).
-        const isLakeCell = (idx) => !isOcean[idx] && filled[idx] > surf[idx] + TOL;
+        // (auch eines unter Meereshöhe — wie das Tote Meer); die frische Form hält keinen (der Krater versickert, `formVersickert`).
+        const isLakeCell = (idx) =>
+            !isOcean[idx] &&
+            filled[idx] > surf[idx] + TOL &&
+            formVersickert(form, originX + ((idx % dim) + 0.5) * cell, originZ + (Math.floor(idx / dim) + 0.5) * cell) < FORM_TROCKEN;
         const NB = [
             [-1, -1],
             [0, -1],
@@ -14806,6 +14838,8 @@
     function hydroNetzFluesse(ctx, L, H) {
         const { dim, cell, originX, originZ, size, filled, lakeOf, isOcean } = ctx;
         const laeufe = flussLaeufe(L, originX, originZ, originX + size, originZ + size, cell);
+        const T0 = L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
+        const form = T0 && T0.form && T0.form.gitter ? T0.form : null;
         const zelle = (x, z) => {
             const i = Math.floor((x - originX) / cell);
             const j = Math.floor((z - originZ) / cell);
@@ -14855,7 +14889,8 @@
                     points.push({
                         x,
                         z,
-                        y: gl.ba + (gl.bb - gl.ba) * t,
+                        // die Sohle des Netzes liegt ohne Form, der Spiegel auf ihr (`formY` legt die Form auf den Grund, A154)
+                        y: gl.ba + (gl.bb - gl.ba) * t + (form ? formTerm(form, x, z) : 0),
                         width: voll * quelle,
                         quelle,
                         flowX: B[m].fx,
