@@ -544,6 +544,19 @@ class AnazhRealm_gelaende_fern {
         // wechselt sie, baut es neu. Bis hier baute es nur am Anker: nach einem Regen stand es bis zum nächsten Sprung 0,2 m unter
         // dem Spiegel, den das nahe Wasser zeichnet (gate:fern-wasser „nasse Vertices bei Atlas-L−drop 0,0 %").
         // … und die Gezeit des Meers (planet.wasser.gezeiten, `_gezeitGilt`: der Träger wechselt mit der Stufe des Spiegels)
+        // DAS LOCH STEHT UM DAS AUGE, DAS ZEICHNET (A226): ein Blatt, dessen Loch die Nachbarn des Chunks des Auges nicht mehr
+        // umschließt, zeigt sich nicht, bis es am Auge neu steht — eine Funktion aus Auge und Anker, kein gehaltener Zustand. Bis
+        // hier blieb nach einem Sprung (das Bild einer Pose, eine Reise) das alte Blatt sichtbar, solange die Kacheln am neuen Ort
+        // bestellt waren oder der Frame drosselte: sein Loch lag am alten Anker, und vor dem Auge stand Fern-Wasser in 6,4 m.
+        // Beim Gehen baut es neu, sobald das Auge den Chunk wechselt — der Abstand bleibt 1, das Blatt sichtbar.
+        if (m && m.mesh) {
+            const dA = Math.max(
+                Math.abs(Math.floor(pm.x / span) - Math.floor(m.anchorX / span)),
+                Math.abs(Math.floor(pm.z / span) - Math.floor(m.anchorZ / span))
+            );
+            const traegt = dA + 1 <= m.builtRing;
+            if (m.mesh.visible !== traegt) m.mesh.visible = traegt;
+        }
         const pegel = this._pegelGilt();
         const gezeit = this._gezeitGilt();
         if (
@@ -596,14 +609,28 @@ class AnazhRealm_gelaende_fern {
         const aStreich = [];
         const aDepth = [];
         const indices = [];
+        const ausK = {};
+        let stehend = 0;
+        let bodenTraegt = 0;
         const outR2 = outR * outR;
+        // der Spiegel je Ecke (−Infinity = trocken), EINMAL je Ecke gefragt: die Frage nach dem Fall der Zelle und der Bau der Ecke
+        // lesen denselben Wert
+        const eckL = new Float64Array(NV * NV).fill(NaN);
+        const eckSpiegel = (ix, iz) => {
+            const vi = ix + iz * NV;
+            if (eckL[vi] === eckL[vi]) return eckL[vi];
+            const vx = ox + ix * step;
+            const vz = oz + iz * step;
+            const Lv = inRegion(vx, vz) ? this._atlasWaterLevelAt(vx, vz, -Infinity) : -Infinity;
+            return (eckL[vi] = Number.isFinite(Lv) ? Lv : -Infinity);
+        };
         const addVert = (ix, iz, cellL) => {
             const vi = ix + iz * NV;
             if (vmap[vi] >= 0) return vmap[vi];
             const vx = ox + ix * step;
             const vz = oz + iz * step;
-            const Lv = inRegion(vx, vz) ? this._atlasWaterLevelAt(vx, vz, -Infinity) : -Infinity;
-            const wet = Lv > -Infinity && Number.isFinite(Lv);
+            const Lv = eckSpiegel(ix, iz);
+            const wet = Lv > -Infinity;
             const L = wet ? Lv : cellL;
             const id = positions.length / 3;
             // Nass: knapp unter den Spiegel (unter der Nah-Sheet-Kräusel-Zone, kein Z-Fight
@@ -632,8 +659,33 @@ class AnazhRealm_gelaende_fern {
                 const ccz = Math.floor(cz / span);
                 if (Math.max(Math.abs(ccx - pcx), Math.abs(ccz - pcz)) <= ringR) continue;
                 if (!inRegion(cx, cz)) continue; // OOB → Mantel-Ozean-Kulisse deckt
-                const L = this._atlasWaterLevelAt(cx, cz, -Infinity);
+                const L = this._atlasWaterLevelAt(cx, cz, -Infinity, ausK);
                 if (!(L > -Infinity) || !Number.isFinite(L)) continue; // trocken
+                // EIN VIERECK TRÄGT NUR, WAS BREITER IST ALS DIE ZELLE UND FLACH LIEGT (A226): der Körper (Meer, See) immer; ein Lauf
+                // nur, wo er breiter ist als die Zelle und sein Spiegel über ihre Ecken höchstens so fällt wie ein Strom. Bis hier
+                // legte jede nasse Mitte ein Viereck von `step`: ein 2 m breiter Bach am Hang wurde 11 m breit, seine nassen Ecken
+                // lagen auf dem Spiegel des Laufs ober- und unterhalb — die Fläche stand als Wand vor dem Auge (reise 8 −148: Ecken
+                // von 48 bis 158 m, der Boden um 60 m). Den schmalen, steilen Lauf trägt in der Ferne der Boden selbst (der Fern-Ring
+                // senkt die Masche um den Anteil des Flusses auf seinen Spiegel, `flussC` · `flussSp` in `_fernRingY`).
+                // Band: Rosgen 1994 (Catena 22:169–199, Tab. 2) — C-, E- und F-Läufe, die breiten Ströme der Ebene, fallen < 0,02;
+                // A/B (0,02–0,10, Aa+ > 0,10) sind die schmalen, verschnittenen Bergläufe
+                if (!(ausK.koerper === L)) {
+                    const lauf = this._hydroRiverAt(cx, cz);
+                    if (!lauf || !(lauf.breite >= step)) {
+                        bodenTraegt++;
+                        continue;
+                    }
+                    let lo = L,
+                        hi = L;
+                    for (let e = 0; e < 4; e++) {
+                        const le = eckSpiegel(ci + (e & 1), ck + (e >> 1));
+                        if (le > -Infinity) (le < lo && (lo = le), le > hi && (hi = le));
+                    }
+                    if (hi - lo > F.stromFall * step * Math.SQRT2) {
+                        bodenTraegt++;
+                        continue;
+                    }
+                } else stehend++;
                 const v00 = addVert(ci, ck, L);
                 const v10 = addVert(ci + 1, ck, L);
                 const v01 = addVert(ci, ck + 1, L);
@@ -675,6 +727,8 @@ class AnazhRealm_gelaende_fern {
             pegel,
             gezeit,
             quads: indices.length / 6,
+            stehend, // die Vierecke der Körper (Meer, See)
+            bodenTraegt, // die nassen Zellen, deren schmalen oder steilen Lauf der Boden trägt
             builtMs: +(performance.now() - t0).toFixed(1),
         };
     }
@@ -3751,6 +3805,8 @@ AnazhRealm.FAR_WATER = Object.freeze({
     dip: 3.5,
     depth: 3.5,
     rebuildDelta: 80,
+    // das Gefälle, bis zu dem ein Lauf breiter als die Zelle ein Viereck trägt (Rosgen 1994, Catena 22, Tab. 2: C/E/F < 0,02)
+    stromFall: 0.02,
 });
 // DIE MASCHE DES FERN-RINGS (K16): je Schale so viele geometrische Reihen, dass eine Masche radial höchstens `seite`-mal so
 // tief ist wie breit (`_fernRingReihen`) — 16 Reihen je Schale gaben Schale 0 Maschen 10 : 1 (Reihen-Faktor 1,32 gegen
