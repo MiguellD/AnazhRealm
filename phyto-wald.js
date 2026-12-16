@@ -194,10 +194,35 @@
         F = new Float64Array(orte.length * 2);
         orte.forEach((o, i) => {
             const [aussen, r] = [rodungRing(o)[1], rodungRadius(o[2])];
-            [F[2 * i], F[2 * i + 1]] = [aussen - s * r, aussen + s * r];
+            [F[2 * i], F[2 * i + 1]] = [aussen - s * r, rodungReichweite(o)];
         });
         if (_rodungMemo) _rodungMemo.set(orte, F);
         return F;
+    }
+    // DIE REICHWEITE DES LANDS eines Orts [x, z, nH, rand]: wo seine Rodung auf 0 ausläuft (`aussen` + saum/2 · Radius) — jenseits
+    // trägt der Ort keinen Baum und keine Parzelle mehr (`rodungAnteil` 0)
+    function rodungReichweite(o) {
+        return rodungRing(o)[1] + (RODUNG_GESETZ.saum / 2) * rodungRadius(o[2]);
+    }
+    // DER FALL DES LANDS (A157, Fund Meister-Welt 16.12. 06:50, bach10): kam oder ging ein Ort, ändert sich der Wald im GANZEN Land
+    // seiner Rodung, nicht nur an Rand und Saum. Der Wirt warf bis hier je Rand den Kasten rand + saum; der Ring der Felder (bei
+    // 40 Häusern ≈ 1,1 km, Kaplan 2009 jeKopfM2) lag draußen — ein Wald, der VOR dem Ort plante, blieb über Dorf und Feldern
+    // geschlossen, und derselbe Ort trug je nach Reihenfolge des Ladens einen anderen Wald (Satz 8). `vorher`, `nachher` zwei
+    // Listen der Orte (`rodungOrte`); Rückgabe die Kästen [x0, x1, z0, z1] der Länder jedes Orts, der in genau einer steht.
+    function rodungFall(vorher, nachher) {
+        const [V, N] = [vorher || [], nachher || []];
+        const gleich = (o, p) => o[0] === p[0] && o[1] === p[1] && o[2] === p[2] && o[3] === p[3];
+        const kaesten = [];
+        for (const [A, B] of [
+            [V, N],
+            [N, V],
+        ])
+            for (const o of A)
+                if (!B.some((p) => gleich(o, p))) {
+                    const w = rodungReichweite(o);
+                    kaesten.push([o[0] - w, o[0] + w, o[1] - w, o[1] + w]);
+                }
+        return kaesten;
     }
     // DER GERODETE ANTEIL am Ort (x, z) vor dem Hang: die Vereinigung der Länder der Orte [[x, z, nH, rand] …] — der Ort und sein
     // Ring (`rodungRing`) gerodet, der Rand des Rings glatt (`rodungRadien`)
@@ -4231,6 +4256,8 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         rodungKoepfe,
         rodungRadius,
         rodungRing,
+        rodungReichweite,
+        rodungFall,
         rodungOrte,
         rodungAnteil,
         rodungLeute,

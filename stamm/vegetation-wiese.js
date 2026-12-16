@@ -4133,7 +4133,15 @@ class AnazhRealm_vegetation_wiese {
     // im Faden `waldGeboren`, der Stand der Kamm-Krone `kammStand` mit dem Fenster des Urteils) verliert nur seine Zellen — der
     // Faden mit dem Erdbau im selben Zustand (`waldFall`, voxel-worker `applyStateDelta`). → die Zell-Kästen [ga, gb, ha, hb] der
     // Zeilen (übereinander gleiche Spannen in einem), die der Faden fällt.
+    // DER FALL TRÄGT DAS LAND DES ORTS (A157, Fund Meister-Welt 16.12. 06:50, bach10 gegen bach9 an derselben Pose): der Plan liest
+    // die Rodung (`_rodungOrte`, ctx.orte), also fällt je Ort, der seit dem letzten Fall kam oder ging, das ganze Land seiner
+    // Rodung (phyto-core `rodungFall`) — der Wirt wirft je Rand nur rand + saum. Vorher blieb ein Wald, der vor dem Dorf plante,
+    // über Dorf und Feldern stehen: derselbe Ort trug je nach Reihenfolge des Ladens Wiese oder geschlossenen Wald.
     _forestDartsFallen(kaesten) {
+        const orte = this._rodungOrte();
+        const land = globalThis.__phytoCore.rodungFall(this._waldFallOrte, orte);
+        [this._waldFallVorher, this._waldFallOrte] = [this._waldFallOrte, orte]; // der Saum räumt im Land (`_saumRaeumen`)
+        if (land.length) kaesten = kaesten.concat(land);
         const C = AnazhRealm.FOREST.cell;
         const U = AnazhRealm.WALD_PLAN.urteil;
         const R = Math.max(globalThis.__gelaendeCore.ERDBAU.reichweiteM + 2, AnazhRealm.KRONE_MAX_M);

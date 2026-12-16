@@ -1182,10 +1182,20 @@ class AnazhRealm_vegetation_baum {
     // des Nachwuchses (`_waldNachwuchs`: er wartet auf den Plan, nimmt die Bäume ohne Dart, setzt die neuen). Liegt der Erdbau im
     // Vorlauf, bevor der Chunk pflanzt, pflanzt der Chunk selbst am neuen Plan; der Kasten trägt den Ort, der NACH der Pflanzung
     // kam (der Sprung, der Akt, der Reload am Ort). → die Zahl der Kästen
+    // DER SAUM IST DAS LAND (A157, Fund bach10 16.12.): der Plan wechselt im ganzen Land der Rodung des Orts (phyto-core
+    // `rodungReichweite`), also wächst der Wald dort nach — bis hier nur in rand + saum, und die Bäume über Dorf und Feldern blieben.
+    // Der Ort steht in der Liste des letzten Falls (er kam) oder der davor (er ging, `_forestDartsFallen`).
     _saumRaeumen(r) {
         const P = this.state.voxelPopulatedChunks;
         if (!P || !P.size) return 0;
-        const w = r[2] + globalThis.__phytoCore.FOREST_PACK.bestand.saum;
+        const o = [this._waldFallOrte, this._waldFallVorher]
+            .flatMap((l) => l || [])
+            .find((q) => q[0] === r[0] && q[1] === r[1] && q[3] === r[2]);
+        if (!o)
+            throw new Error(
+                `_saumRaeumen: der Rand ${r[0]}/${r[1]} steht in keiner Liste des Falls (_forestDartsFallen)`
+            );
+        const w = globalThis.__phytoCore.rodungReichweite(o);
         const { span } = this._voxelChunkConfig();
         let n = 0;
         for (const ck of P) {

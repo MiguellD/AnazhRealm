@@ -56,6 +56,7 @@ const tanne = () => ({
 });
 
 const { errs, check: ok, wandEnde } = pruefer();
+waldInJederReihe(); // (r) derselbe Ort, derselbe Wald in jeder Reihe des Ladens
 // Feine Signatur: Segment-/Blatt-Zahl + trunkR + Prüfsummen über alle Segment-Endpunkte und Blätter (zwei Bäume mit
 // gleicher Zahl aber verschiedener Form ⇒ verschiedene Summe).
 const sig = (res) =>
@@ -832,6 +833,44 @@ if (process.argv.includes("--silhouetten")) {
     console.log(`      STREU-DECKEL: ${d.length / W} Würfe, Cap 55 → Clark-Evans R ${R.toFixed(2)} · Z-Ausdehnung ${ausd.toFixed(2)} · Rang fällt ${faellt}× · Nerv auf Zeilen-Reihe ${feuert ? "feuert" : "still"}`); // prettier-ignore
     ok("Streu-Deckel: die Vorsilbe des Rangs liegt gleichmäßig (Clark-Evans R 0,9–1,6, Z-Ausdehnung ≥ 0,8)", R >= 0.9 && R <= 1.6 && ausd >= 0.8, `R ${R.toFixed(2)} · Z ${ausd.toFixed(2)}`); // prettier-ignore
     ok("Streu-Deckel: der Nerv schweigt auf der Reihe des Rangs und feuert auf der Zeilen-Reihe", faellt === 0 && feuert, `fällt ${faellt} · Zeilen ${feuert}`); // prettier-ignore
+}
+
+// (r) DERSELBE ORT, DERSELBE WALD, GLEICH IN WELCHER REIHE GELADEN (A157, Fund Meister-Welt 16.12.: Pose -915 53.5 -634 trug um
+// 05:25 und 06:42 Wiese, Birke, Dorf und Felder, nach LADUNG 9 um 06:50 geschlossenen Wald): der Plan einer Zelle liest die Rodung
+// (`rodungFaktor`), das Gedächtnis des Wirts hält ihn, bis ein Fall die Zelle wirft (vegetation-wiese `_forestDartsFallen`, Zellen
+// floor(x / cell) im Kasten). Reihe A: der Ort steht, dann plant der Wald. Reihe B: der Wald plant, dann kommt der Ort und der Fall
+// trägt `rodungFall`. Soll: 0 Zellen anders, auch wenn der Ort wieder geht. Mutante: der Kasten des Wirts bis 16.12., rand + saum.
+// Gerufen gleich nach dem Prüfer (reiner Kern, ≈ 0,1 s), vor den Blöcken, die die Welt booten.
+function waldInJederReihe() {
+    const C = mainCore;
+    const cell = C.FOREST_PACK.cell;
+    const O = Object.freeze([0, 0, 40, 60]); // ein Dorf aus 40 Häusern, Rand 60 m (Kaplan 2009: ≈ 190 Köpfe)
+    const W = Math.ceil(C.rodungReichweite(O) / cell) + 2;
+    const plan = (orte, gx, gz) => {
+        let s = "";
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s += C.rodungFaktor(orte, (gx + (i + 0.5) / 3) * cell, (gz + (j + 0.5) / 3) * cell, () => 0); // prettier-ignore
+        return s;
+    };
+    const lauf = (vorOrte, nachOrte, kaesten) => {
+        const memo = new Map();
+        for (let gx = -W; gx <= W; gx++) for (let gz = -W; gz <= W; gz++) memo.set(gx + "," + gz, plan(vorOrte, gx, gz));
+        for (const k of kaesten)
+            for (let gx = Math.floor(k[0] / cell); gx <= Math.floor(k[1] / cell); gx++)
+                for (let gz = Math.floor(k[2] / cell); gz <= Math.floor(k[3] / cell); gz++) memo.delete(gx + "," + gz);
+        let anders = 0;
+        for (let gx = -W; gx <= W; gx++)
+            for (let gz = -W; gz <= W; gz++) {
+                const k = gx + "," + gz;
+                if ((memo.get(k) ?? plan(nachOrte, gx, gz)) !== plan(nachOrte, gx, gz)) anders++;
+            }
+        return anders;
+    };
+    const saum = C.FOREST_PACK.bestand.saum;
+    const randKasten = [[-O[3] - saum, O[3] + saum, -O[3] - saum, O[3] + saum]];
+    const [kommt, geht, mutante] = [lauf([], [O], C.rodungFall([], [O])), lauf([O], [], C.rodungFall([O], [])), lauf([], [O], randKasten)]; // prettier-ignore
+    const n = (2 * W + 1) ** 2;
+    console.log(`      WALD IN JEDER REIHE: ${n} Zellen um ein Dorf aus 40 Häusern (Land ${C.rodungReichweite(O).toFixed(0)} m) · Wald zuerst, dann der Ort: ${kommt} anders · der Ort geht: ${geht} · Mutante rand + saum: ${mutante} anders`); // prettier-ignore
+    ok("Wald in jeder Reihe: derselbe Ort trägt denselben Wald, ob der Ort vor oder nach dem Plan kam (0 Zellen anders), die Mutante rand + saum fällt", kommt === 0 && geht === 0 && mutante > 0, `kommt ${kommt} · geht ${geht} · Mutante ${mutante}`); // prettier-ignore
 }
 
 wandEnde(errs, "PHYTO-KERN: der Wuchs trägt die Gesetze, Main + Worker aus EINER Quelle (Gesetz #0).");
