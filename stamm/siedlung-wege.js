@@ -3799,9 +3799,10 @@ class AnazhRealm_siedlung_wege {
     _stadtFerneBauen(F, m, ox, oz, plan) {
         const A = AnazhRealm.STADT_FERNE;
         const n = m ? m.n : 0;
-        const e = { wand: null, dach: null, band: null, ox, oz, plan, strassen: null, box: null, los: !!plan, steht: false, anH: new Uint8Array(n), gebunden: new Uint8Array(n), ort: this._reiseOrtSchluessel() }; // prettier-ignore
+        const e = { wand: null, dach: null, band: null, ox, oz, plan, strassen: null, box: null, los: !!plan, steht: false, anH: new Uint8Array(n), gebunden: new Uint8Array(n), ort: this._reiseOrtSchluessel(), form: AnazhRealm.fassung("form") }; // prettier-ignore
         if (!n) return e;
         const [L, T] = [m.lage, m.ton];
+        const [GK, GL] = [globalThis.__gelaendeCore, this._gelaende()];
         // DER GRUND JEDER MASSE (w28-orte-horizont): die gezeichnete Fläche ohne Dach an ihrer Mitte (`_fernFlaecheY`) samt den Ecken des Rings,
         // die sie trägt — bewegt der Ring eine von ihnen, steht die Masse neu (`_stadtMasseGrundFolgt`)
         e.ecken = new Int32Array(n * 3).fill(-1);
@@ -3814,6 +3815,7 @@ class AnazhRealm_siedlung_wege {
             if (!(W > 0)) continue;
             const y = this._fernFlaecheY(x, z, e.ecken.subarray(h * 3, h * 3 + 3));
             if (!Number.isFinite(y) || !this._landAt(x, z, 0.2)) continue;
+            if (!GK.formBauland(GL, x, z)) continue; // kein Haus auf der frischen Form (A201, USGS Zone 1)
             // DIE WÄNDE DES HAUSES (stadt-zehntausend-4): die Hülle steht, wo das Haus stünde — nie auf einer Fläche des Genesis-Orts
             // (`_genesisFlaeche`, die Bau-Wand jedes Slots, `_bauFrei`), nie im Wasser (die Wasser-Wand, auch an den Losen des Plans:
             // die Kachel urteilt das Wasser je Haus, `_autoSettlementFindSite`)
@@ -4079,16 +4081,7 @@ class AnazhRealm_siedlung_wege {
     // heim → fern stand das Pflaster der Heimat am Ziel, nach dem dritten Besuch ihre Häuser dazu, zwei davon schwebend (OMEN
     // 16.12., −50,51/−98,29). → die Zahl der gefallenen
     _ortFremdeFallen(ortK) {
-        let n = 0;
-        const F = this.state.stadtFerne;
-        for (const [k, e] of F ? [...F.je] : [])
-            if (e.ort !== ortK) {
-                this._stadtFerneLoesen(F, e);
-                if (e.los) this._stadtFerneLoseFallen(F, e);
-                this._ferneWegeFallen(F, e); // Gassen-Box, Band und Bänke
-                F.je.delete(k);
-                n++;
-            }
+        let n = this._stadtFerneFallen((e) => e.ort !== ortK);
         const wk = this.state.wegeKarte;
         for (const box of wk ? wk.siedlungen.filter((b) => b.ort !== ortK) : []) {
             wk.siedlungen.splice(wk.siedlungen.indexOf(box), 1);
@@ -4102,6 +4095,22 @@ class AnazhRealm_siedlung_wege {
         }
         const E = this.state.einfriedung;
         for (const [k, e] of E ? [...E] : []) if (e.ort !== ortK) (this._einfriedungFaellt(k), n++);
+        return n;
+    }
+    // die Massen der Ferne, die `weg(e)` nennt, fallen samt Losen, Gassen-Box, Band und Bänken; der Takt (`_stadtFerneTakt`) legt
+    // ihre Kacheln neu. Leser: die Reise (`_ortFremdeFallen`, die fremde Adresse) und die Form (A201, der Leser „ferneForm“: die Masse
+    // trägt die Fassung der Form, unter der sie stand — eine neue Form lässt die alten fallen). → die Zahl der gefallenen
+    _stadtFerneFallen(weg) {
+        let n = 0;
+        const F = this.state.stadtFerne;
+        for (const [k, e] of F ? [...F.je] : [])
+            if (weg(e)) {
+                this._stadtFerneLoesen(F, e);
+                if (e.los) this._stadtFerneLoseFallen(F, e);
+                this._ferneWegeFallen(F, e); // Gassen-Box, Band und Bänke
+                F.je.delete(k);
+                n++;
+            }
         return n;
     }
     // der Nerv der Reise (`_weltbildLuecken`, Term „reise“): die gezeichneten Leiber, deren Adresse nicht `ortK` ist — er zählt die

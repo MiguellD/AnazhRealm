@@ -528,6 +528,14 @@
         if (!S || !formPolarAB(S, x - F.x, z - F.z)) return 0;
         return formRand(S, FORM_AB[2]) * (1 - formPolarBil(S, S.bewuchs));
     }
+    // DAS BAULAND DER FORM (A201): wo die frische Form kein Wasser hält (`formVersickert` ≥ FORM_TROCKEN), steht kein Haus — die
+    // Schlote und Rifte sind Zone 1 (USGS HVO, Wright et al. 1992 MF-2193: > 25 % der Fläche seit 1800 von Lava gedeckt). Leser:
+    // die Stelle des Orts (`_autoSettlementSiteOk`) und die Massen der Ferne (`_stadtFerneBauen`). → 1 trägt · 0 verwehrt
+    function formBauland(L, x, z) {
+        const T = L && L.erbgut && L.erbgut.terme;
+        const F = T && T[0] && T[0].form;
+        return F && formVersickert(F, x, z) >= FORM_TROCKEN ? 0 : 1;
+    }
     // die Form an (u, v) vom Schlot: bikubisch (Catmull-Rom wie der Groß-Term `grossCr`) über das polare Gitter, der Winkel läuft
     // um, die Reihe vor der Mitte ist die Reihe 1 gegenüber (C¹ durch den Schlot), außerhalb rMax null
     function formGitterAn(G, u, v) {
@@ -640,6 +648,10 @@
         if (formStoffMisch({ erbgut: { terme: [{ form: FS }] } }, 10 + 500, -20, [1, 1, 1]) !== 0) v.push("der Stoff außerhalb deckt");
         if (formWuchs({ erbgut: { terme: [{ form: FS }] } }, 10, -20) !== 0) v.push("die kahle Lava trägt Wuchs");
         if (formWuchs({ erbgut: { terme: [{ form: FS }] } }, 10 + 500, -20) !== 1) v.push("der Wuchs außerhalb fällt");
+        // A201: die frische Lava verwehrt das Haus, außerhalb und ohne Form trägt der Boden — gleich, ob die Form vor oder nach dem Leser kam
+        if (formBauland({ erbgut: { terme: [{ form: FS }] } }, 10, -20) !== 0) v.push("die frische Lava trägt ein Haus");
+        if (formBauland({ erbgut: { terme: [{ form: FS }] } }, 10 + 500, -20) !== 1) v.push("das Bauland außerhalb fällt");
+        if (formBauland({ erbgut: { terme: [{}] } }, 10, -20) !== 1) v.push("ohne Form fällt das Bauland");
         // die Form quer zum Lauf (A157): W ∝ A^0,4 trägt zwischen den Stützen auf 0,1 %, die Ratsche still; ein schrumpfender Fluss feuert
         const pot = (k, b) => Array.from({ length: 5 }, (_, i) => k * Math.pow(Math.pow(10, 4 + i), b));
         const QM = linieNormal({ flussLaeufe: { quelle: "probe", a0: 4, da: 1, n: 5, w: pot(0.05, 0.4), h: pot(0.01, 0.3) } }, nein); // prettier-ignore
@@ -20608,6 +20620,7 @@
         zungeTafelAn,
         zungeTafelHaelt,
         formWuchs, // A154: der Bewuchs der Form, gelesen von voxel-worker `fernFarbeTeile` (Kronen-Deckung)
+        formBauland, // A201: kein Haus auf der frischen Form, gelesen vom Ort und von den Massen der Ferne
         formStoffMisch, // A154: der Stoff der Form, gelesen von voxel-worker `bodenFarbe` und Stamm `_bodenFarbeAt`
         formSelbsttest,
         FORM_NERV,
