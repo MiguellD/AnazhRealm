@@ -1937,8 +1937,12 @@ class AnazhRealm_wasser_hydro {
                     return 1;
                 },
             });
-        if (!wm || this._linieWelt === wm.worldId || this._linieLauf) return;
-        this._linieWelt = wm.worldId;
+        // der Schlüssel ist der ORT, nicht nur die Welt: die Reise tauscht seit A162 den Ort in DERSELBEN worldId (`_ortTausch`) —
+        // ohne ihn hielt die Tafel das Klima des alten Orts (platz4 A157)
+        const o = wm && AnazhRealm._weltGesetz(wm).ort;
+        const schluessel = wm && `${wm.worldId}@${o ? `${o.samen},${o.breite},${o.laenge}` : "-"}`;
+        if (!wm || this._linieWelt === schluessel || this._linieLauf) return;
+        this._linieWelt = schluessel;
         setTimeout(() => this._linieStart(), 0);
     }
 }

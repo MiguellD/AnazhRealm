@@ -16,11 +16,26 @@ const WURZEL = path.resolve(__dirname, "..", "..");
 const ORDNER = path.join(WURZEL, "artifacts", "entwurf");
 const GEDAECHTNIS = path.join(WURZEL, "artifacts", "werkbank", "entwurf-kette.json");
 const GLIEDER = ["Aufnahme", "Ergänzt", "Eingewoben", "Gerufen", "Bild"];
-// der Rufer je Art (die Datei der Welt, die eine Art einer Entwurf-Seite ruft) — die Namen der Teile je Art stehen EINMAL in
-// samen-core.js `ENTWURF_RUFT`; der Nerv `ketteHaelt` reißt, wenn eine Art dort steht und hier keinen Rufer hat
-const RUFER = { gelaendeform: "stamm/gelaende-boden.js", ereignis: "stamm/studio-bruecke.js", linie: "stamm/wasser-hydro.js", flaeche: "stamm/studio-bruecke.js" }; // prettier-ignore
-// der Griff, der das Bild einer Art in der Welt nimmt (der Gelände-Zweig von `entwurf integriere` in scripts/werkbank.cjs)
-// — das Ereignis nimmt derselbe Zweig: sein Ort ist der Eintrag des Buchs der Gelände-Form, sein Tag das Fenster des Ausbruchs
+// (platz4 A157) DER RUFER JE ART IST GELESEN, NIE GEFÜHRT: die Arten sind die Schlüssel von samen-core.js `ENTWURF_RUFT` (EINE Liste),
+// die Datei ist die des Stamms, die die Art beim Namen ruft (`_entwurfWeltSeiten("<art>")` oder `.art === "<art>"`) — eine neue Art
+// mit Rufer im Stamm steht hier ohne Zeile; der Nerv `ketteHaelt` reißt, wenn eine Art dort steht und kein Buch des Stamms sie ruft
+const RUF_NAME = (a) => new RegExp("(?:_entwurfWeltSeiten\\(|\\.art === )[\"']" + a + "[\"']");
+let _rufer = null;
+function rufer() {
+    if (_rufer) return _rufer;
+    const ST = path.join(WURZEL, "stamm");
+    const dateien = fs.readdirSync(ST).filter((f) => f.endsWith(".js")).sort().map((f) => ["stamm/" + f, fs.readFileSync(path.join(ST, f), "utf8")]); // prettier-ignore
+    _rufer = {};
+    for (const a of Object.keys(kern().ENTWURF_RUFT)) {
+        const d = dateien.find(([, s]) => RUF_NAME(a).test(s));
+        if (d) _rufer[a] = d[0];
+    }
+    return _rufer;
+}
+// der Griff, der das Bild einer Art in der Welt nimmt (`entwurf integriere` in scripts/werkbank.cjs): der Zweig der Gelände-Form —
+// das Ereignis nimmt denselben (sein Ort ist der Eintrag des Buchs der Gelände-Form, sein Tag das Fenster des Ausbruchs). Die Art linie
+// hat KEINEN Zweig: ihre Seite (fluss) baut ihr Tal im eigenen Rahmen und nimmt keine Bahn der Welt — ihr Bild-Griff steht erst, wenn
+// build/feld eine Bahn lesen (Fund an den Vertrag, artifacts/meister-1512/ergaenzer.md „Was die Welt ruft“); bis dahin sagt Bild es laut
 const BILD_GRIFF = { gelaendeform: "scripts/werkbank.cjs", ereignis: "scripts/werkbank.cjs" };
 
 const sha12 = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 12);
@@ -66,7 +81,7 @@ function gliedDateien(glied, g, arten) {
     const seite = "artifacts/entwurf/" + g + "/index.html";
     if (glied === "Aufnahme") return [seite, "scripts/lib/entwurf-saug.cjs"];
     if (glied === "Ergänzt") return [seite];
-    if (glied === "Eingewoben" || glied === "Gerufen") return [seite, "samen-core.js", ...arten.map((a) => RUFER[a]).filter(Boolean)];
+    if (glied === "Eingewoben" || glied === "Gerufen") return [seite, "samen-core.js", ...arten.map((a) => rufer()[a]).filter(Boolean)];
     return [seite, ...new Set(arten.map((a) => BILD_GRIFF[a] || "scripts/werkbank.cjs"))];
 }
 
@@ -85,7 +100,7 @@ function zeile(g, SC, S, G) {
     const kb = S.kernBlock(src);
     const L = seiteLaden(SC, S, src);
     if (L.E) {
-        const T = SC.entwurfTeile(L.E, Object.keys(RUFER));
+        const T = SC.entwurfTeile(L.E, Object.keys(rufer()));
         Object.assign(r, { gezaehlt: true, n: T.n, m: T.m, fehlt: T.fehlt, arten: T.arten, art: T.arten.join("+") || "—" });
     }
     if (b && b.matrix && b.matrix.ursachen) {
@@ -99,7 +114,7 @@ function zeile(g, SC, S, G) {
     if (!L.welt) return warte("Ergänzt", "kein Welt-Block");
     if (!r.arten.length) return warte("Ergänzt", "Welt-Block ohne VORKOMMEN.art");
     // EINGEWOBEN: jede Art hat ihren Rufer in der Welt
-    const ohne = r.arten.filter((a) => !RUFER[a] || !SC.ENTWURF_RUFT[a]);
+    const ohne = r.arten.filter((a) => !rufer()[a] || !SC.ENTWURF_RUFT[a]);
     if (ohne.length) return warte("Eingewoben", "Art ohne Rufer: " + ohne.join(", "));
     // GERUFEN: jedes Teil, das die Seite trägt, ruft die Welt
     if (!r.m) return warte("Gerufen", "die Seite trägt kein Teil, das ein Rufer kennt");
@@ -107,7 +122,7 @@ function zeile(g, SC, S, G) {
     // BILD: der Griff trug jeden Ort am sha DIESER Seite
     const kein = r.arten.filter((a) => !BILD_GRIFF[a]);
     if (kein.length) return warte("Bild", "kein Bild-Griff für Art " + kein.join(", "));
-    if (!r.arten.includes("gelaendeform")) return warte("Bild", "Ereignis ohne Ort im Buch (die Gelände-Form nennt ihn)");
+    if (r.arten.includes("ereignis") && !r.arten.includes("gelaendeform")) return warte("Bild", "Ereignis ohne Ort im Buch (die Gelände-Form nennt ihn)");
     const u = bildGlied(G.bild[g], r.seite, g);
     if (u.grund) return warte("Bild", u.grund);
     r.abnahme = u.abnahme;
@@ -131,11 +146,11 @@ function bildGlied(B, seite, g) {
 // Art in ENTWURF_RUFT ohne Rufer-Datei hier; still bis zum Bruch, Schwelle 0 (Little 1961: ein Glied ohne Durchsatz staut alles danach)
 function ketteHaelt(zeilen, ruft) {
     const riss = [];
-    for (const a of Object.keys(ruft || {})) if (!RUFER[a]) riss.push("Art " + a + " ohne Rufer-Datei");
+    for (const a of Object.keys(ruft || {})) if (!rufer()[a]) riss.push("Art " + a + " ohne Rufer-Datei");
     for (const r of zeilen) {
         const i = r.glied === "steht" ? GLIEDER.length : GLIEDER.indexOf(r.glied);
         if (i > GLIEDER.indexOf("Gerufen") && r.n < r.m) riss.push(r.g + " hinter Gerufen mit " + r.n + " von " + r.m);
-        if (i > GLIEDER.indexOf("Eingewoben") && r.arten.some((a) => !RUFER[a])) riss.push(r.g + " hinter Eingewoben ohne Rufer");
+        if (i > GLIEDER.indexOf("Eingewoben") && r.arten.some((a) => !rufer()[a])) riss.push(r.g + " hinter Eingewoben ohne Rufer");
     }
     return riss.length ? "NERV kette: " + riss.length + " Riss(e) — " + riss.slice(0, 3).join(" · ") + " · Schwelle 0 · Täter scripts/lib/entwurf-kette.cjs zeile" : null; // prettier-ignore
 }
@@ -231,7 +246,10 @@ function selbsttest() {
     p("Gerufen wartet an Seite, samen-core.js und Rufer", d.includes("samen-core.js") && d.includes("stamm/studio-bruecke.js") && d.includes("artifacts/entwurf/x/index.html"), d.join(","));
     // jede Art der Welt hat hier einen Rufer (die Rechnung der Welt lebt)
     const SC = kern();
-    p("jede Art in ENTWURF_RUFT hat ihren Rufer", Object.keys(SC.ENTWURF_RUFT).every((a) => RUFER[a]), Object.keys(SC.ENTWURF_RUFT).join(","));
+    p("jede Art in ENTWURF_RUFT hat ihren Rufer", Object.keys(SC.ENTWURF_RUFT).every((a) => rufer()[a]), Object.keys(SC.ENTWURF_RUFT).map((a) => a + "=" + rufer()[a]).join(",")); // prettier-ignore
+    // der Rufer ist gelesen: die Liste der Kette IST die Liste der Welt, der Name im Stamm trägt die Datei
+    p("die Arten der Kette sind die Schlüssel von ENTWURF_RUFT", Object.keys(rufer()).join(",") === Object.keys(SC.ENTWURF_RUFT).filter((a) => rufer()[a]).join(","), Object.keys(rufer()).join(",")); // prettier-ignore
+    p("der Name im Stamm trägt die Datei", RUF_NAME("linie").test('v.art === "linie"') && RUF_NAME("flaeche").test('_entwurfWeltSeiten("flaeche")') && !RUF_NAME("linie").test('v.art === "linien"'), ""); // prettier-ignore
     // das Bild-Glied: ein altes ΔBild-Urteil trägt nie, IM BILD wartet auf das Auge, erst die Abnahme mit Namen steht
     const alt = bildGlied({ seite: "s", trug: 3, orte: 3 }, "s", "x");
     p("ein TRÄGT aus ΔBild steht nicht mehr", /altes Urteil aus ΔBild/.test(alt.grund || ""), JSON.stringify(alt));
@@ -246,4 +264,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { GLIEDER, RUFER, BILD_GRIFF, tafel, zeile, bildGlied, abnahme, ketteHaelt, gliedDateien, bildMerken, weiter, gedaechtnis, selbsttest, GEDAECHTNIS }; // prettier-ignore
+module.exports = { GLIEDER, rufer, BILD_GRIFF, tafel, zeile, bildGlied, abnahme, ketteHaelt, gliedDateien, bildMerken, weiter, gedaechtnis, selbsttest, GEDAECHTNIS }; // prettier-ignore
