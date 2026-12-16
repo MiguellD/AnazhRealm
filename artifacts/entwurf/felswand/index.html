@@ -1486,13 +1486,20 @@ function lehrenKern(p) {
   // Die Welt-Stufe (nurWerk) zeichnet Fels, Scharniere, Schutt, Kies und die Haut — Meer, Gras, Himmel und Licht trägt die Welt.
   // Über BUDGET sinkt der Schirm-Anteil pxS der Zellen (Kosten ∝ pxS², Rk ∝ pxS) bis ≤ BUDGET; der Umriss (die Fläche) bleibt auf dem
   // Raster des vollen Schirms. Die Kosten hängen am Schirm, nie an der Weltgröße.
+  // Erst grob, dann EIN Bau: die Probe am Viertel-Schirm (pxS ¼) misst D¼; zwischen ¼ und ½ wachsen die Dreiecke höchstens linear
+  // (gemessen D ∝ pxS^0,2…0,8 bei 10–25 m — Zellen und Umriss bleiben am vollen Schirm), also trifft pxS = ¼·0,97·BUDGET/D¼ den Bau
+  // unter BUDGET — statt bis zu neun voller Baue (Felswand 25 m: drei, 3,9 s; 10 m: fünf, 14,4 s). Budget nach Miller 1968 / Nielsen
+  // 1993: erster Bau ≤ 1 s, fein ≤ 10 s (welt-pruef); liegt der Treffer doch über BUDGET, senkt die Regel darunter nach.
   function bauWelt(p, naehe, nurWerk) {
-    let s = 1, b = build(p, naehe, nurWerk, 1);
-    for (let i = 0; i < 8 && nurWerk && b.zahl.dreiecke > BUDGET; i++) {
+    const s0 = 0.25;
+    let s = nurWerk ? Math.min(1, (s0 * 0.97 * BUDGET) / Math.max(1, build(p, naehe, nurWerk, s0).zahl.dreiecke)) : 1;
+    let b = build(p, naehe, nurWerk, s), baue = nurWerk ? 2 : 1;
+    for (let i = 0; i < 8 && nurWerk && b.zahl.dreiecke > BUDGET; i++, baue++) {
       s *= Math.min(0.97, 0.97 * Math.sqrt(BUDGET / b.zahl.dreiecke));
       b = build(p, naehe, nurWerk, s);
     }
     b.zahl.pxS = s;
+    b.zahl.baue = baue;
     return b;
   }
   // der Umriss eines Baus am Schirm 1920 × 1080 (Blick des Kerns): je Spalte die oberste Zeile, die Fels trägt (Fläche, Scharniere,
@@ -1643,6 +1650,7 @@ function lehrenKern(p) {
     }
     // 3 das Budget der Welt-Stufe und 4 ihr Umriss gegen die volle Stufe
     pr("Dreiecke der Wand in der Welt-Stufe", "≤ " + BUDGET / 1e6 + " Mio", "Budget der Welt (Schirm, nicht Weltgröße)", b.zahl.dreiecke, b.zahl.dreiecke <= BUDGET);
+    pr("Baue je Welt-Stufe", "≤ 3", "Probe + Treffer + eine Nachsenkung: erster Bau ≤ 1 s, fein ≤ 10 s (Miller 1968, Nielsen 1993)", b.zahl.baue, b.zahl.baue <= 3);
     if (b.zahl.pxS < 1) {
       const u = umrissAbstand(umriss(build(p, p.naehe, true, 1)), umriss(b));
       pr("Umriss der Welt-Stufe gegen die volle Stufe: 95 % der Spalten", "≤ 2 px (Bildfehler am Schirm ≤ 1–2 px)", "Lindstrom et al. 1996; Luebke & Erikson 1997", u.p95, u.p95 <= 2 && u.n > 0);
