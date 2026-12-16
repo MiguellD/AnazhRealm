@@ -37,7 +37,9 @@ function rufer() {
 // hat KEINEN Zweig: ihre Seite (fluss) baut ihr Tal im eigenen Rahmen und nimmt keine Bahn der Welt — ihr Bild-Griff steht erst, wenn
 // build/feld eine Bahn lesen (Fund an den Vertrag, artifacts/meister-1512/ergaenzer.md „Was die Welt ruft“); bis dahin sagt Bild es laut
 // die Linie: dasselbe `bild` am Ort des Laufs (eine Reise-Welt, die Tafel braucht ort.breite; das Werk steht im Fenster ums Auge)
-const BILD_GRIFF = { gelaendeform: "scripts/werkbank.cjs", ereignis: "scripts/werkbank.cjs", linie: "scripts/werkbank.cjs" };
+// (platz8 A159, Koordinator 16.12.: „jede Art nennt ihren Ort“) Linie und Fläche: der Zweig der Art (entwurf-saug integriereArt) fragt
+// den Rufer der stehenden Welt nach seinem Ort (der Punkt der Bahn, die nächste tragende Zelle) — ohne Reise
+const BILD_GRIFF = { gelaendeform: "scripts/werkbank.cjs", ereignis: "scripts/werkbank.cjs", linie: "scripts/werkbank.cjs", flaeche: "scripts/werkbank.cjs" }; // prettier-ignore
 
 const sha12 = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 12);
 const lies = (rel) => (fs.existsSync(path.join(WURZEL, rel)) ? fs.readFileSync(path.join(WURZEL, rel), "utf8") : "");
