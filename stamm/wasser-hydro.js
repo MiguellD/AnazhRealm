@@ -325,7 +325,7 @@ class AnazhRealm_wasser_hydro {
     _regenMittel() {
         const wm = this.state.worldMeta || null;
         const c = this._regenKlima;
-        if (c && c.wm === wm) return c.mittel;
+        if (c && c.wm === wm && c.g === (wm && wm.gesetz)) return c.mittel; // der Schlüssel trägt das Gesetz: die Reise setzt es am selben wm (A162)
         let s = 0;
         const [N, Z] = [AnazhRealm.REGEN_KLIMA_ZUEGE, AnazhRealm.WETTER_ZUG_SEK];
         const S = [];
@@ -335,7 +335,7 @@ class AnazhRealm_wasser_hydro {
             S.push(k * Z, r, (k + 1) * Z, r);
         }
         const abfluss = globalThis.__gelaendeCore.pegelKlima(S, this._kalender().normS);
-        this._regenKlima = { wm, mittel: s / N, abfluss };
+        this._regenKlima = { wm, g: wm && wm.gesetz, mittel: s / N, abfluss };
         return s / N;
     }
 
@@ -1882,12 +1882,16 @@ class AnazhRealm_wasser_hydro {
     _linieRufen() {
         const wm = this.state.worldMeta;
         const q = wm ? AnazhRealm._weltGesetz(wm) : null;
-        if (!q || !q.ort || !q.gelaende) return Promise.resolve("keine Reise-Welt");
-        const weltId = wm.worldId;
+        if (!q || !q.ort || !q.gelaende) {
+            if (wm) this._linieOrt = this._reiseOrtSchluessel();
+            return Promise.resolve("keine Reise-Welt");
+        }
+        const ortK = this._reiseOrtSchluessel(); // die Adresse mit der worldId: die Reise behält die worldId (A162)
         const t00 = performance.now();
         return this._linieSeitenLesen().then(async (seiten) => {
             const wm2 = this.state.worldMeta;
-            if (!wm2 || wm2.worldId !== weltId) return "die Welt wechselte";
+            if (!wm2 || this._reiseOrtSchluessel() !== ortK) return "der Ort wechselte";
+            this._linieOrt = ortK;
             const S = this._linieSetzen();
             const ms = Math.round(performance.now() - t00);
             if (!S) return "keine Reise-Welt";
@@ -1937,8 +1941,10 @@ class AnazhRealm_wasser_hydro {
                     return 1;
                 },
             });
-        if (!wm || this._linieWelt === wm.worldId || this._linieLauf) return;
-        this._linieWelt = wm.worldId;
+        if (!wm || this._linieLauf) return;
+        const ortK = this._reiseOrtSchluessel(); // je Ort einmal, nicht je Welt (A162: die Reise behält die worldId)
+        if (this._linieWelt === ortK) return;
+        this._linieWelt = ortK;
         setTimeout(() => this._linieStart(), 0);
     }
 }

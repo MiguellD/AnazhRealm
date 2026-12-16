@@ -2891,6 +2891,13 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_stlWegeKeys",
         "_ortPlaene",
         "_bewohnerSiedlungen",
+        // die Vorräte, Lose und Züge je Zellen-Schlüssel (`_dorfBereiten`, `_ortGrundTakt`, `_dorfZugWartet`): der Schlüssel („start“,
+        // „cx,cz“) ist eine Adresse IM Ort — die Reise behält worldId und state, ohne Grenze nahm das Heim nach der Reise den Vorrat,
+        // das gezogene Los und den wartenden Zug des Ziels unter demselben Schlüssel (A162, reise heim: Häuser erst nach 100 s)
+        "_dorfVorraete",
+        "_ortGrundGezogen",
+        "_ortGrundStand",
+        "_dorfZugWartend",
         "_portalLeuchte",
         "_leuchtPool",
         // der Anker der Sonne gehört der Welt (`_sonnenAnkerFragen`): eine Reise-Welt steht an der Breite ihres Teils, eine andere

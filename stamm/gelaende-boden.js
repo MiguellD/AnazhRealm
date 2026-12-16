@@ -1352,12 +1352,20 @@ class AnazhRealm_gelaende_boden {
     // (`gross.kegel` → gelaende-core `grossNormal` `ohne`): EINE Form je Ort. Walker 1973 / Wood 1980: Kegel H/D ≈ 0,18, das Gitter
     // reicht bis 2 R (der Vorversuch: jenseits 1,5 R trägt das Feld nur noch sein Fernfeld, 7,5 m am Median-Eintrag).
     // `ohne`: derselbe Ruf ohne die Seiten — der Grund des Planeten mit seinem Kegel, das Vorher des Paars (`entwurf integriere`, Zweig Gelände-Form)
-    _gelaendeFormRufen(ohne = false) {
+    // `reise`: der Ruf der Reise (`_ortTausch`) — er setzt das Gesetz und baut keinen Boden; die Reise baut ihn EINMAL mit Lage und
+    // Form (bis hier baute die Form nach dem Bau der Reise ein zweites Mal, Fund 50e94e141e) und prüft dann `_gelaendeFormHaelt`
+    _gelaendeFormRufen(ohne = false, reise = false) {
         const wm = this.state.worldMeta;
         const q = wm ? AnazhRealm._weltGesetz(wm) : null;
-        if (!q || !q.ort || !q.gelaende) return Promise.resolve("keine Reise-Welt");
-        const weltId = wm.worldId;
-        const GK = globalThis.__gelaendeCore;
+        // ein Ort ohne Teil `ort` (die Heimat) trägt kein Ereignis: das des verlassenen Orts geht
+        if (!q || !q.ort || !q.gelaende) {
+            this._gelaendeFormPruef = null;
+            if (wm) this._gelaendeFormOrt = this._reiseOrtSchluessel();
+            return Promise.resolve("keine Reise-Welt" + this._entwurfEreignisRufen(null));
+        }
+        // DER SCHLÜSSEL TRÄGT DEN ORT (A162, Satz 8): die Reise behält die worldId — ein Rufer, der sich nur sie merkte, lief am
+        // neuen Ort nie (:4496 16.12. 02:55: am Ziel nur Meer, wo Kegel und Aschefahne standen)
+        const ortK = this._reiseOrtSchluessel();
         const t = q.ort;
         const t00 = performance.now();
         if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
@@ -1449,8 +1457,9 @@ class AnazhRealm_gelaende_boden {
                             }
                             const wm2 = this.state.worldMeta;
                             // der Anker der alten Welt trägt kein Ereignis der neuen: es geht, der Ruf der neuen Welt setzt ihr eigenes
-                            if (!wm2 || wm2.worldId !== weltId)
-                                return "die Welt wechselte" + this._entwurfEreignisRufen(null);
+                            if (!wm2 || this._reiseOrtSchluessel() !== ortK)
+                                return "der Ort wechselte" + this._entwurfEreignisRufen(null);
+                            this._gelaendeFormOrt = ortK; // der Nerv der Reise liest, an welcher Adresse die Form zuletzt lief
                             const vor = AnazhRealm._weltGesetz(wm2);
                             const w0 = vor.gelaende.terme[0];
                             const t2 = Object.assign({}, w0, o.gross ? { gross: o.gross } : {});
@@ -1460,31 +1469,16 @@ class AnazhRealm_gelaende_boden {
                             else delete t2.formPolar;
                             const gleich = w0.form === undefined && JSON.stringify(t2.gross) === JSON.stringify(w0.gross) && (t2.formPolar ? t2.formPolar.quelle : "") === (w0.formPolar ? w0.formPolar.quelle : ""); // prettier-ignore
                             const ms = Math.round(performance.now() - t00);
+                            this._gelaendeFormPruef = form ? { form, x: v.x, z: v.z, rand, feld0 } : null;
                             if (gleich) return (form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${ohne ? "ohne Seite gerufen" : S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`) + this._entwurfEreignisRufen(anker); // prettier-ignore
                             AnazhRealm._weltGesetzSetzen(wm2, "gelaende", Object.assign({}, vor.gelaende, { terme: [t2].concat(vor.gelaende.terme.slice(1)) })); // prettier-ignore
                             // DAS EREIGNIS STEHT MIT DEM ANKER (A155): eine Funktion von Ort und Uhr, gerufen, sobald das Gesetz die Form trägt
                             // (der Bau liest die Höhe aus dem Gesetz, `hoeheMitHerkunft`) — nie erst nach dem Boden-Bau: warf der, wurde er
                             // überholt oder wechselte die Welt, kam der Ausbruch nie, und niemand meldete es (:4496, 7584f0cc27, 3 von 3 Bildern)
                             const ereignis = this._entwurfEreignisRufen(anker);
+                            if (reise) return (form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}), ${ms} ms · Boden im Bau der Reise` : "Form fällt · Boden im Bau der Reise") + ereignis; // prettier-ignore
                             const boden = await this._bodenNeu("planet", null);
-                            // DIE RATSCHE (gelaende-core `formZwillingHaelt`, `formSchlotHaelt`): der Grund trägt EINE Form, und am Schlot die des Gesetzes
-                            const L0 = this._gelaende().erbgut.terme[0];
-                            const zwei = GK.formZwillingHaelt(L0);
-                            if (zwei) this._bruchMelden(`GELÄNDE-FORM: ${zwei.was} ${zwei.wert} (Schwelle ${zwei.schwelle}) — der Groß-Term trägt den Kegel des Planeten neben der Form ${form && form.quelle} · Täter stamm/gelaende-boden.js _gelaendeFormRufen`); // prettier-ignore
-                            if (form && !L0.form) this._bruchMelden(`GELÄNDE-FORM: der Grund der Welt trägt die Form ${form.quelle} nicht (der Term verlor sie) · Täter gelaende-core.js formNormal`); // prettier-ignore
-                            const schlot =
-                                form && L0.form
-                                    ? GK.formSchlotHaelt(GK.formTerm(L0.form, v.x, v.z), -rand, feld0)
-                                    : null;
-                            if (schlot) this._bruchMelden(`GELÄNDE-FORM: ${schlot.was} ${schlot.wert.toFixed(2)} (Schwelle ${schlot.schwelle}) — das Gedächtnis trägt das Feld des Gesetzes nicht · Täter gelaende-core.js formTerm`); // prettier-ignore
-                            // DIE RATSCHE DES KLIMAS (gelaende-core `formKlimaHaelt`): die Zunge des Schnees am Schlot hebt ihn um sv·Form, nie um die Form
-                            const LG = this._gelaende();
-                            if (form && L0.form) {
-                                const fT = GK.formTerm(L0.form, v.x, v.z);
-                                const dS = GK.schneeZunge(LG, v.x, v.z) - GK.schneeZunge(Object.assign({}, LG, { erbgut: null }), v.x, v.z) + fT; // prettier-ignore
-                                const kl = GK.formKlimaHaelt(dS, fT, Math.min(1, 0.0065 / LG.ort.kuehlungKJeM));
-                                if (kl) this._bruchMelden(`GELÄNDE-FORM: ${kl.was} ${kl.wert.toFixed(1)} (Schwelle ${kl.schwelle}) — der Schnee liest den Kegel in Erd-m · Täter gelaende-core.js schneeZunge`); // prettier-ignore
-                            }
+                            this._gelaendeFormHaelt();
                             return form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld${feldZeile}, ${ms} ms · ${boden}${ereignis}` : `Form fällt · ${boden}${ereignis}`; // prettier-ignore
                         })
                 )
@@ -1530,29 +1524,49 @@ class AnazhRealm_gelaende_boden {
     }
     // der Ruf beim ersten Lesen einer Welt und nach jedem Tausch eines Buchs, das die Form trägt — O(1) je Lesen der Lage. EIN Lauf
     // zur Zeit: ein Ruf, während einer läuft, ruft ihn nach ihm einmal neu (bis hier liefen zwei nebeneinander, und jeder baute)
-    _gelaendeFormStart() {
-        if (this._gelaendeFormLauf) {
+    // `reise` (der Ruf von `_ortTausch`): er reiht sich hinter einen laufenden Ruf (der läuft an seinem alten Ort leer) und gibt den
+    // Lauf zurück — die Reise baut den Boden, wenn er steht
+    _gelaendeFormStart(reise = false) {
+        if (this._gelaendeFormLauf && !reise) {
             this._gelaendeFormNochmal = true;
             return 0;
         }
-        const fertig = () => {
-            this._gelaendeFormLauf = null;
-            if (!this._gelaendeFormNochmal) return;
-            this._gelaendeFormNochmal = false;
-            this._gelaendeFormStart();
-        };
-        this._gelaendeFormLauf = this._gelaendeFormRufen().then(
-            (s) => {
-                this._gelaendeFormStand = s;
-                this.log(`GELÄNDE-FORM: ${s}`, "INFO");
-                fertig();
-            },
-            (e) => {
-                this._bruchMelden("GELÄNDE-FORM: der Rufer warf — " + (e && e.message), e);
-                fertig();
-            }
-        );
-        return 1;
+        const lauf = (this._gelaendeFormLauf = Promise.resolve(this._gelaendeFormLauf)
+            .then(() => this._gelaendeFormRufen(false, reise))
+            .then(
+                (s) => {
+                    this._gelaendeFormStand = s;
+                    this.log(`GELÄNDE-FORM: ${s}`, "INFO");
+                },
+                (e) => this._bruchMelden("GELÄNDE-FORM: der Rufer warf — " + (e && e.message), e)
+            )
+            .then(() => {
+                if (this._gelaendeFormLauf !== lauf) return;
+                this._gelaendeFormLauf = null;
+                if (!this._gelaendeFormNochmal) return;
+                this._gelaendeFormNochmal = false;
+                this._gelaendeFormStart();
+            }));
+        return reise ? lauf : 1;
+    }
+    // DIE RATSCHE DER FORM (gelaende-core `formZwillingHaelt`, `formSchlotHaelt`, `formKlimaHaelt`) nach dem Bau des Bodens: der Grund
+    // trägt EINE Form, am Schlot die des Gesetzes, und die Zunge des Schnees hebt ihn um sv·Form, nie um die Form
+    _gelaendeFormHaelt() {
+        const GK = globalThis.__gelaendeCore;
+        const P = this._gelaendeFormPruef;
+        const form = P && P.form;
+        const L0 = this._gelaende().erbgut.terme[0];
+        const zwei = GK.formZwillingHaelt(L0);
+        if (zwei) this._bruchMelden(`GELÄNDE-FORM: ${zwei.was} ${zwei.wert} (Schwelle ${zwei.schwelle}) — der Groß-Term trägt den Kegel des Planeten neben der Form ${form && form.quelle} · Täter stamm/gelaende-boden.js _gelaendeFormRufen`); // prettier-ignore
+        if (!form) return;
+        if (!L0.form) return this._bruchMelden(`GELÄNDE-FORM: der Grund der Welt trägt die Form ${form.quelle} nicht (der Term verlor sie) · Täter gelaende-core.js formNormal`); // prettier-ignore
+        const fT = GK.formTerm(L0.form, P.x, P.z);
+        const schlot = GK.formSchlotHaelt(fT, -P.rand, P.feld0);
+        if (schlot) this._bruchMelden(`GELÄNDE-FORM: ${schlot.was} ${schlot.wert.toFixed(2)} (Schwelle ${schlot.schwelle}) — das Gedächtnis trägt das Feld des Gesetzes nicht · Täter gelaende-core.js formTerm`); // prettier-ignore
+        const LG = this._gelaende();
+        const dS = GK.schneeZunge(LG, P.x, P.z) - GK.schneeZunge(Object.assign({}, LG, { erbgut: null }), P.x, P.z) + fT; // prettier-ignore
+        const kl = GK.formKlimaHaelt(dS, fT, Math.min(1, 0.0065 / LG.ort.kuehlungKJeM));
+        if (kl) this._bruchMelden(`GELÄNDE-FORM: ${kl.was} ${kl.wert.toFixed(1)} (Schwelle ${kl.schwelle}) — der Schnee liest den Kegel in Erd-m · Täter gelaende-core.js schneeZunge`); // prettier-ignore
     }
 
     // DIE GELÄNDE-LAGE: was das Gesetzbuch liest, unter den Namen des Worker-Zustands — eine LEBENDE Sicht auf
@@ -1615,9 +1629,11 @@ class AnazhRealm_gelaende_boden {
         const wmF = this.state && this.state.worldMeta;
         const tF = wmF && wmF.gesetz && wmF.gesetz.gelaende && wmF.gesetz.gelaende.terme;
         const formAlt = tF && tF[0] && tF[0].form && tF[0].form !== this._gelaendeFormAlt ? tF[0].form : null;
-        if (wmF && (this._gelaendeFormWelt !== wmF.worldId || formAlt) && !this._gelaendeFormLauf) {
+        // der Schlüssel ist die Adresse mit der worldId (A162): ein Ruf, der läuft, ruft nach sich einmal neu (`_gelaendeFormNochmal`)
+        const ortF = wmF && this._reiseOrtSchluessel();
+        if (wmF && (this._gelaendeFormWelt !== ortF || formAlt)) {
             if (formAlt) this._gelaendeFormAlt = formAlt;
-            this._gelaendeFormWelt = wmF.worldId;
+            this._gelaendeFormWelt = ortF;
             setTimeout(() => this._gelaendeFormStart(), 0);
         }
         if (this._gelaendeLage) return this._gelaendeLage;
