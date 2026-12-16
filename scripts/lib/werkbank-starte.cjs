@@ -2672,28 +2672,64 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         page
             .evaluate(async () => (typeof r.zugSchliessen === "function" ? r.zugSchliessen() : null))
             .catch((e) => ({ fehler: `der Schluss des Zugs warf — ${String((e && e.message) || e).slice(0, 200)}` }));
+    // (platz4) DER LAUFENDE TAUSCH GILT AM RAND (`tauschVorAn`): jeder Griff legt die Texte seiner Dateien VOR dem Abruf in `weltTraegt`
+    // (Rand und Server der Tür lesen sie), fällt er, steht der Stand davor wieder; danach beweist er sich (`tauschTraegtNicht`): trägt die
+    // Seite für eine seiner Dateien einen anderen Text als den gebrachten, ist der Griff ein Wurf beim Namen, nie „heiß getauscht“
+    const gliedDateien = (arg, texte) => {
+        if (arg.dateien) return arg.dateien;
+        if (arg.datei) return [arg.datei];
+        let M = [];
+        try {
+            M = JSON.parse((texte && texte["cores.manifest.json"]) || fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8"));
+        } catch {}
+        return ["cores.manifest.json", ...((M.find((c) => c && c.id === arg.kern) || {}).scripts || [])];
+    };
     const seitenTausch = async (arg, texte) => {
         const abschied = await tauschAbschied();
-        const o = await seitenGriff(arg, texte);
+        const eigen = texte ? gliedDateien(arg, texte) : [];
+        const getragen = await getragenFuer(arg, texte); // der Text VOR diesem Griff
+        const lauf = WERKBANK_NAMEN.tauschVorAn(weltTraegt, texte, eigen);
+        let o;
+        try {
+            o = await seitenGriff(arg, texte, getragen, eigen);
+        } catch (e) {
+            lauf.zurueck();
+            throw e;
+        }
+        const seite = o.seite;
+        delete o.seite;
+        const falsch = o.ok && !o.ok.neuLaden ? WERKBANK_NAMEN.tauschTraegtNicht(seite, texte, eigen) : [];
+        if (falsch.length) o = { fehler: WERKBANK_NAMEN.tauschTraegtNichtZeile(falsch, seite, texte), genommen: falsch };
+        if (!o.ok || o.ok.neuLaden) lauf.zurueck();
         return abschied ? Object.assign(o, { abschied }) : o;
     };
-    const seitenGriff = async (arg, texte) =>
+    const seitenGriff = async (arg, texte, getragen, eigen) =>
         page.evaluate(
-            async (id, datei, texte, getragen) => {
+            async (id, datei, texte, getragen, eigen) => {
                 const B = r._buchTexte || (r._buchTexte = new Map());
                 for (const [d, t] of Object.entries(getragen)) if (!B.has(d)) B.set(d, t);
                 const vorB = new Map(B); // (A134, `tauschNahm`) was die Seite vor dem Griff trug: ein Wurf danach nennt, was sie schon nahm
                 const echt = window.fetch;
                 const basis = decodeURIComponent(new URL(".", location.href).pathname);
+                // (platz4) der Text, den der Griff für jede seiner Dateien wirklich holte — auch vorbei an `texte`, wo der Pfad nicht passt
+                // (der Beweis des Tauschs, `tauschTraegtNicht`; f484a831: der Abruf kam vom Rand mit dem Text des vorigen Tauschs)
+                const seite = {};
+                const eigenAn = (voll) => (eigen || []).find((d) => voll === "/" + d || voll.endsWith("/" + d));
                 if (texte)
-                    window.fetch = (u, o) => {
-                        const p = decodeURIComponent(new URL(typeof u === "string" ? u : u.url, location.href).pathname).slice(basis.length);
-                        if (texte[p] === undefined) return echt(u, o);
-                        return Promise.resolve(new Response(texte[p], { status: 200, headers: { "Content-Type": "text/javascript" } }));
+                    window.fetch = async (u, o) => {
+                        const voll = decodeURIComponent(new URL(typeof u === "string" ? u : u.url, location.href).pathname);
+                        const p = voll.slice(basis.length), d = eigenAn(voll);
+                        if (texte[p] === undefined) {
+                            const a = await echt(u, o);
+                            if (d && a.ok) seite[d] = await a.clone().text();
+                            return a;
+                        }
+                        if (d) seite[d] = texte[p];
+                        return new Response(texte[p], { status: 200, headers: { "Content-Type": "text/javascript" } });
                     };
                 try {
-                    if (datei && datei === AnazhRealm.FADEN_QUELLE.faden) return { ok: await r.fadenTausch(datei) };
-                    return { ok: datei ? await r.stammTausch(datei) : await r.kernTausch(id) };
+                    if (datei && datei === AnazhRealm.FADEN_QUELLE.faden) return { ok: await r.fadenTausch(datei), seite };
+                    return { ok: datei ? await r.stammTausch(datei) : await r.kernTausch(id), seite };
                 } catch (e) {
                     // DER ORT DES WURFS (koordinator 12.12., Akt 6515/6517 an :4496: „vehicle: der heiße Weg warf — Cannot read properties
                     // of null (reading 'x')“ in drei Akten ohne Ort, vier Leser kamen in Frage): die erste Zeile des Stapels, die eine
@@ -2712,7 +2748,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             arg.kern || null,
             arg.datei || null,
             texte || null,
-            await getragenFuer(arg, texte)
+            getragen,
+            eigen || []
         );
     // DER TAUSCH IST EINE TRANSAKTION (werk23 7.12.; Wort des Schöpfers 17:0x „hotswaps in milisekunden, macher iterieren im studio, in der
     // gemeinsamenwelt nach vorn und wieder zurück tauschen bis zur abgabe … wie machen es die profis“; Koordinator 17:08, der Fall an der

@@ -133,6 +133,31 @@ const frachtRand = (fracht, linie, url, mutante = null, heiss = null) => {
     const d = [...fracht.keys(), ...(h ? h.keys() : [])].find((k) => p === `/${k}` || p.endsWith(`/${k}`));
     return d ? kaltFrachtWandle(fracht, linie, mutante, heiss)(d, null) : null;
 };
+// DER LAUFENDE TAUSCH GILT AM RAND (platz4, Koordinator 16.12.: f484a831 meldete an :4496 „stamm/wasser-hydro.js heiß getauscht
+// (41 ms)“, die Seite trug den Text von 62dddb32 — der zweite Tausch derselben Datei holte am Rand `weltTraegt`, und das trug noch den
+// ersten, gesetzt erst NACH dem Abruf). Band: HTTP/1.1 RFC 9111 §4 — ein Cache liefert nie eine Fassung, die der Ursprung gerade
+// ersetzt; die Werkbank ist hier Ursprung UND Cache, also setzt sie VOR dem Abruf. `tauschVorAn(traegt, texte, dateien)` legt die Texte
+// DIESES Griffs vor seinem Abruf in die EINE Quelle des Rands und gibt `{ zurueck, davor }`: `zurueck()` stellt den vorigen Stand her
+// (fällt der Griff), `davor` liest den Stand vor ihm (der geladene Text, `getragenFuer`). Mutante „nach dem Abruf“: nichts vorher
+function tauschVorAn(traegt, texte, dateien, mutante = null) {
+    const vor = new Map();
+    if (mutante !== "nach dem Abruf")
+        for (const d of dateien || []) {
+            const t = texte ? texte[d] : undefined;
+            if (typeof t !== "string" || traegt.get(d) === t) continue;
+            vor.set(d, traegt.has(d) ? traegt.get(d) : undefined);
+            traegt.set(d, t);
+        }
+    const davor = { has: (d) => (vor.has(d) ? vor.get(d) !== undefined : traegt.has(d)), get: (d) => (vor.has(d) ? vor.get(d) : traegt.get(d)) }; // prettier-ignore
+    return { zurueck: () => vor.forEach((t, d) => (t === undefined ? traegt.delete(d) : traegt.set(d, t))), davor };
+}
+// DER TAUSCH BEWEIST SICH SELBST: je Datei des Griffs, die die Seite in ihm holte (`seite`: der Abruf, wie er ankam — aus den Texten
+// des Akts oder vorbei an ihnen vom Rand), muss es der Text sein, den er brachte — sonst die Dateien beim Namen (ROT statt „heiß
+// getauscht“). Mutante „blind“: still
+const tauschTraegtNicht = (seite, texte, dateien, mutante = null) =>
+    mutante === "blind" || !seite || !texte ? [] : (dateien || []).filter((d) => typeof texte[d] === "string" && typeof seite[d] === "string" && seite[d] !== texte[d]); // prettier-ignore
+const tauschTraegtNichtZeile = (falsch, seite, texte) =>
+    `DER TAUSCH TRÄGT NICHT, WAS ER BRACHTE: ${falsch.map((d) => `${d} — die Seite trägt ${werkBlob(Buffer.from(seite[d], "utf8")).slice(0, 8)} (${seite[d].length} Zeichen), der Tausch brachte ${werkBlob(Buffer.from(texte[d], "utf8")).slice(0, 8)} (${texte[d].length} Zeichen)`).join(" · ")}`; // prettier-ignore
 // DER RÜCKTAUSCH JE DATEI (werk29; Akt 2153 an der 4496: `tausch phyto-wald.js --zurueck` nahm das ganze Buch phyto samt dem fremden
 // foundry-core.js von fell2 zurück): eine genannte Datei → nur sie (und ihre Mitreisenden); ein genannter Kern → nur seine Dateien, deren
 // letzter Tausch an der Welt DEINER ist (`traegtVon`) — jede andere Datei bleibt, wie die Welt sie trägt. `mutante` „je Buch“: der Kern
@@ -205,6 +230,19 @@ async function kaltTauschSelbsttest(mutante = null) {
         const rh = frachtRand(fracht, linie, "http://localhost:4312/index.html?v=3", mutante, () => heiss.an);
         if (!rh || rh.toString("utf8") !== HT) f.push("der Rand der ECHT-Seite liefert das heiß getauschte Modul nicht");
         if (!frachtRandMuster(fracht, heiss.an).some((m) => m.urlPattern === "*/index.html*")) f.push("das Muster des Rands fehlt dem heiß getauschten Modul");
+        // (platz4) ZWEIMAL DIESELBE DATEI: während des zweiten Tauschs liefert der Rand SEINEN Text, der Stand davor bleibt lesbar, fällt
+        // der Griff, liefert er wieder den ersten; trägt die Seite danach den ersten, steht der Tausch ROT beim Namen
+        const WH = "stamm/wasser-hydro.js", T1 = "/* erster Tausch */\n", T2 = "/* zweiter Tausch */\n";
+        const tr = new Map(), leer = new Map(), am = (u) => String(frachtRand(leer, () => null, `http://127.0.0.1:4396/${WH}?v=${u}`, null, () => tr) || ""); // prettier-ignore
+        tauschVorAn(tr, { [WH]: T1 }, [WH], mutante);
+        tr.set(WH, T1); // der erste Tausch stand (die Liste der Tausche setzt ihn nach der Wache)
+        const zw = tauschVorAn(tr, { [WH]: T2 }, [WH], mutante);
+        if (am(2) !== T2) f.push(`der zweite Tausch derselben Datei holt am Rand ${am(2) === T1 ? "den Text des ersten" : `„${am(2).trim()}“`}`); // prettier-ignore
+        if (zw.davor.get(WH) !== T1) f.push("der Stand vor dem zweiten Tausch ist nicht der erste Text");
+        if (tauschTraegtNicht({ [WH]: T1 }, { [WH]: T2 }, [WH], mutante).join() !== WH) f.push("die Seite trägt den ersten Text, der Tausch meldet trotzdem Erfolg"); // prettier-ignore
+        if (tauschTraegtNicht({ [WH]: T2 }, { [WH]: T2 }, [WH], mutante).length) f.push("der Beweis des Tauschs feuert, wo die Seite den neuen Text trägt");
+        zw.zurueck();
+        if (am(3) !== T1) f.push("fällt der zweite Griff, liefert der Rand nicht wieder den ersten Text");
         heiss.an = null;
         if (werkBlob(await hol("index.html")) !== werkBlob(w)) f.push("solange die Seite lädt, liefert der Server nicht den Baum");
         // (platz8, A134) der überdeckte Zug: platz4s kalte Fracht trägt gelaende-core.js aus platz5s Akt 10367 → platz5s ganzer Zug (auch
@@ -1119,5 +1157,5 @@ async function bildBeleg(o, pose = null) {
     console.log(`  ABNAHME-BUCH: ${Object.entries(traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} im laufenden Spiel, Bild ${datei}`);
 }
 
-Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugUeberdeckt, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, zugGlieder, zugGerissen, zugGerissenZeile, koerperText, frachtBlob, frachtBlobe, frachtBricht, frachtBrichtZeile, rueckZug, rueckFaellt, rueckLiegt, rueckLiegtZeile, tuerAbsage, zugHalbLebtNerv, platzEndeUm, platzEndeGrund,tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { tauschVorAn, tauschTraegtNicht, tauschTraegtNichtZeile, geschichteWahl, zugGanz, zugUeberdeckt, zugHalbNerv, kaltFrachtWandle, frachtRand, frachtRandMuster, zurueckDateien, zurueckImBaum, zugSperre, zugSperreZeile, zugFaelltZeile, zugWartet, sperrKreis, zugGlieder, zugGerissen, zugGerissenZeile, koerperText, frachtBlob, frachtBlobe, frachtBricht, frachtBrichtZeile, rueckZug, rueckFaellt, rueckLiegt, rueckLiegtZeile, tuerAbsage, zugHalbLebtNerv, platzEndeUm, platzEndeGrund,tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, wacheFrist, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rotBildAus, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
