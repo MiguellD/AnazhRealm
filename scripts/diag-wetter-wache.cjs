@@ -613,8 +613,16 @@ function ortMessung(P) {
     const huegel = (x, z) => 300 * Math.sin(x / 2100) * Math.cos(z / 2700); // BÜHNE: ein Relief der Kern-Ebene, kein Welt-Ort
     const [bilanz, saeule] = [[], []];
     let [hier, trocken, traegt, paar, rMin, rMax] = [0, 0, 0, 0, 1, 0];
+    // die Uhren: vier feste und die ersten vier, an denen das Lee regnet (seit A160 regnet das Feld selten und kräftig — 7 % der
+    // Orte und Zeiten statt 54 % —, an den festen Uhren trug das Lee in den meisten Stichproben nichts: Bilanz 0 ÷ 0)
+    const uhren = (saat, lx, lz) => {
+        const o = [0, 900, 1800, 2700];
+        for (let k = 0; k < 4000 && o.length < 8; k++)
+            if (P.wetterFeldAm(saat, 1000 + lx, -500 + lz, k * 120).rain > 0.05) o.push(k * 120);
+        return o;
+    };
     for (const saat of ["o1", "o2", "o3", "o4", "o5", "o6"])
-        for (const t of [0, 900, 1800, 2700]) {
+        for (const t of uhren(saat, P.windGrund(saat).x * W.leeM, P.windGrund(saat).z * W.leeM)) {
             const H = { x: 1000, z: -500, feld }; // BÜHNE: ein Punkt der Kern-Ebene (Saat o1–o6 ohne Welt), kein Welt-Ort
             const g = P.windGrund(saat);
             const [lx, lz] = [g.x * W.leeM, g.z * W.leeM];
@@ -642,7 +650,7 @@ function ortMessung(P) {
                         }
                     for (const v of [...m, ...mh]) [rMin, rMax] = [Math.min(rMin, v), Math.max(rMax, v)];
                 }
-            bilanz.push(mit / ohne);
+            if (ohne > 0) bilanz.push(mit / ohne); // nur wo das Lee trägt (sonst 0 ÷ 0)
             saeule.push(mitAlle / ohneAlle);
         }
     bilanz.sort(aufsteigend); // der EINE Vergleich und der EINE Rang der Boot-Lib (`aufsteigend`, `rang`: Node global)
@@ -968,7 +976,7 @@ function ortSelbsttest() {
 // Druck der Zeile (`wetterAt` … druck) über die 3 Takte vor dem Regen fällt und der Wind (`windRichtung`) über ±3 Takte ≥ 15°
 // rechts dreht (Bjerknes & Solberg 1922). Soll: 50 Passagen, an jeder ein Druck, ≥ 80 % stimmen, Drehung und Beginn streuen.
 // Am Kern von main 52937c92 (drei Sinus-Wellen, `windRichtung` blind für die Front): 0 % stimmen, Druck an 0 von 50, Drehung
-// ≥ 15° an 0 — ROT; an der Lage 94 %, Drehung 100 %, Druckfall 50 von 50; mit dem Stau der Front (X) 92 %, Drehung 98 %. Der Selbsttest pflanzt die drei Täter je in EINE Zeile des Kerns. Leser: `durchzugRot`.
+// ≥ 15° an 0 — ROT; an der Lage 94 %, Drehung 100 %, Druckfall 50 von 50; mit dem Stau der Front (X) 92 %, Drehung 98 %; mit den Regen-Kernen (A160, nass 7 % statt 54 %) 90 %, Drehung 98 %, Druckfall 100 %. Der Selbsttest pflanzt die drei Täter je in EINE Zeile des Kerns. Leser: `durchzugRot`.
 const DURCHZUG = { saaten: 50, takte: 400, stimmt: 80, dreh: 15 };
 function durchzugMessung(P) {
     const Z = 120;
@@ -1054,23 +1062,26 @@ function durchzugSelbsttest() {
 }
 
 // ── (X) STARKREGEN (planet.wetter.extreme#1, rein, im Selbsttest am echten Kern): die Lage kennt die stehende Front (phyto-core
-// `WETTER_LAGE.stau`, `lageStau`). Der Mess-Leib der Station (k2-planet FLUT_AN, ohne Pegel): je Adresse (Saat `wetter-s<k>` 20 ×
-// Jahr 30; das Jahr der Welt-Uhr 2 400 s = 20 Takte des Zugs) die stärkste nasse Strecke des Jahrs am Ort (0, 0), der Regen je
-// Takt `WX_GESETZ` rain × 10 mm je Stunde (1 h = 150 s). Soll: der Fächer trägt ≥ 100 mm, das gewöhnliche Jahr nicht (Median
-// < 100 mm), und über 200 Saaten × 100 Jahre trägt ein Jahr ≥ 100 mm mit 0,5–2 % (Wiederkehr 50–200 a; KOSTRA-DWD 2020: 100 a
-// zu 87–105 mm in 24 h). Am Kern von main 3008a66c (die Lage ohne Stau) trägt der Fächer 83,2 mm — ROT; mit dem Stau 117,8 mm an
-// 4 von 600 Adressen, 1,13 % von 20 000 Jahren. Der Selbsttest pflanzt die zwei Täter je in EINE Zeile des Kerns. Leser: `starkRot`.
-const STARK = { saaten: 20, jahre: 30, jeJahr: 20, mm: 100, weit: 200, weitJahre: 100, rate: [0.5, 2] };
+// `WETTER_LAGE.stau`, `lageStau`). Der Mess-Leib der Station (k2-planet FLUT_AN, ohne Pegel): je Adresse (Saat `stark-<k>` 10 ×
+// Jahr 100) die stärkste nasse Strecke des Jahrs am Ort (0, 0), der Regen je Takt die Stärke des Felds (`wetterAt` … regen, mm/h)
+// × 0,8 h (1 h = 150 s). Das Jahr ist das des Regens: 8 760 h = 10 950 Takte — die Regel des Felds hält Dauer × Stärke = das
+// Jahr (phyto-core NASSE_ZEIT); bis A160 maß die Wache ein Jahr von 20 Takten (das der Raffung, 2 400 s), in dem das alte Feld
+// rund 40 Jahre Regen trug. Soll: der Fächer trägt ≥ 100 mm, das gewöhnliche Jahr nicht (Median < 100 mm), und ein Jahr trägt
+// ≥ 100 mm mit 0,5–2 % (Wiederkehr 50–200 a; KOSTRA-DWD 2020: 100 a zu 87–105 mm in 24 h). Am Kern von main 3008a66c (die Lage
+// ohne Stau) trug der Fächer 83,2 mm — ROT; mit dem Stau 117,8 mm, 1,13 % von 20 000 Jahren zu 20 Takten; A160 (der Stau selten
+// und lang, das Jahr der Physik): 204,5 mm, Median 9,8 mm, 1,5 % von 1 000 Jahren. Der Selbsttest pflanzt die zwei Täter je in
+// EINE Zeile des Kerns. Leser: `starkRot`.
+const STARK = { saaten: 10, jahre: 100, jeJahr: 10950, mm: 100, rate: [0.5, 2] };
 function starkMessung(P) {
     const Z = 120,
-        mmJe = (z) => P.WX_GESETZ[z].rain * 10 * (Z / 150);
+        mmJe = (w) => w.regen * (Z / 150); // die Stärke des Felds (mm/h, `wetterAt` … regen) × die Stunden des Takts
     const jahrMax = (saat, jahre) => {
         const o = [];
         for (let y = 0; y < jahre; y++) {
             let lauf = 0,
                 m = 0;
             for (let i = y * STARK.jeJahr; i < (y + 1) * STARK.jeJahr; i++) {
-                const mm = mmJe(P.wetterAt(saat, 0, 0, i * Z).zeile);
+                const mm = mmJe(P.wetterAt(saat, 0, 0, i * Z));
                 lauf = mm > 0 ? lauf + mm : 0;
                 if (lauf > m) m = lauf;
             }
@@ -1079,14 +1090,9 @@ function starkMessung(P) {
         return o;
     };
     let F = [];
-    for (let k = 0; k < STARK.saaten; k++) F = F.concat(jahrMax("wetter-s" + k, STARK.jahre));
-    let n = 0,
-        ueber = 0;
-    for (let k = 0; k < STARK.weit; k++)
-        for (const m of jahrMax("stark-" + k, STARK.weitJahre)) {
-            n++;
-            if (m >= STARK.mm) ueber++;
-        }
+    for (let k = 0; k < STARK.saaten; k++) F = F.concat(jahrMax("stark-" + k, STARK.jahre));
+    const n = F.length,
+        ueber = F.filter((m) => m >= STARK.mm).length;
     const s = F.slice().sort((a, b) => a - b);
     return {
         maxMm: Math.round(10 * s[s.length - 1]) / 10,
@@ -1203,6 +1209,7 @@ const HITZE_TAETER = [
 ];
 function hitzeSelbsttest() {
     require("../samen-core.js"); // der Samen-Kern vor gelaende-core (samen `samenOrt` liest er schon beim Laden)
+    require("../planet-core.js"); // der Planet vor dem Gelände: Sonne, Stern und Schwere des Orts (gelaende-core `ortQuelle`)
     const G0 = kernGepflanzt("gelaende-core.js", "__gelaendeCore", null),
         P0 = kernGepflanzt("phyto-core.js", "__phytoCore", null);
     const H = hitzeMessung(P0, G0);
@@ -1728,7 +1735,9 @@ function uhrSelbsttest() {
 // frontForm). Ein anderer Wert ist kein Umbau, sondern Gameplay — dann gehört er in ein Feature mit Bild, und der Abdruck wird mit
 // Grund neu gesetzt (`--form-abdruck` druckt ihn). Selbsttest: ein Täter, der die Form um 1e-7 verschiebt, fällt rot.
 const FORM_TAFEL = Object.freeze({ saaten: Object.freeze(["o1", "form-a", "form-b"]), orte: 400 });
-const FORM_GOLD = "f62a5024be4bc552a0527f90fee9a8bc236def6341e6655ef1d8c01765e83d1e";
+// A160 (Gameplay, mit Bild): der Regen fällt selten und kräftig — Regen-Kerne im Frontdurchgang, Dauer × Stärke = Jahressumme
+// (Trenberth & Zhang 2018: Land 7,4 % der Stunden nass); alt f62a5024be4b, neu 7776f72c549d.
+const FORM_GOLD = "7776f72c549de5b2872df5f0e0bc146a679a62815f3c17b23d5b8773c2580076";
 function formAbdruck(P) {
     const h = require("crypto").createHash("sha256");
     let n = 0;
@@ -1823,7 +1832,7 @@ if (SELBSTTEST) {
     const sk = starkSelbsttest();
     v.push(...sk.v);
     console.log(
-        `  (X) Starkregen am Kern · Fächer max ${sk.X.maxMm} mm (${sk.X.stark} von ${sk.X.adressen} ≥ ${STARK.mm}) · Median ${sk.X.medianMm} mm · ${sk.X.rateProzent} % von ${STARK.weit * STARK.weitJahre} Jahren ≥ ${STARK.mm} mm`
+        `  (X) Starkregen am Kern · Fächer max ${sk.X.maxMm} mm (${sk.X.stark} von ${sk.X.adressen} ≥ ${STARK.mm}) · Median ${sk.X.medianMm} mm · ${sk.X.rateProzent} % von ${sk.X.adressen} Jahren ≥ ${STARK.mm} mm`
     );
     for (const t of sk.taeter) console.log(`      gepflanzt: ${t}`);
     const hz = hitzeSelbsttest();

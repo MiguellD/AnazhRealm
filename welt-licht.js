@@ -1793,6 +1793,49 @@ var __weltLicht = (function () {
         if (!(V > 0) || !(n >= 1)) throw new Error(`vorhangStuecke: Sichtweite ${V} m und ${n} Stücke`);
         return Array.from({ length: n }, (_, k) => [(V * k) / n, (V * (k + 1)) / n]);
     }
+    // DIE LUFT LIEST DIE FRONT STÜCKWEISE (A160; Koschmieder 1924: die Luft streut je Meter σ·e^(−σd), σ = 3,912 / Sichtweite, 20 km
+    // klar → 1/σ ≈ 5,1 km): das Stück [d0, d1] der Stücke des Vorhangs trägt am Weg der Länge L (bis zum Punkt, im Himmel bis zur
+    // Decke) den Anteil w = e^(−σ·min(d0, L)) − e^(−σ·min(d1, L)) der gestreuten Luft, gelesen in der Mitte seines Teils vor L. Bis
+    // A160 las die Luft die Front an EINEM Punkt, dem Schwerpunkt der Streuung (≈ 5 km): stand dort eine Decke, war die ganze Luft
+    // des Blicks grau, auch vor dem sonnigen Kegel. `M` rechnet (Zahlen: Math, Knoten: TSL) → [{ w, mitte }]
+    const LUFT_ZAHL = Object.freeze({
+        min: Math.min,
+        exp: Math.exp,
+        add: (a, b) => a + b,
+        sub: (a, b) => a - b,
+        mul: (a, b) => a * b,
+    });
+    function luftStueckGewichte(M, L, sigma, stuecke) {
+        return stuecke.map(([d0, d1]) => {
+            const a = M.min(L, d0);
+            const b = M.min(L, d1);
+            return { w: M.sub(M.exp(M.mul(M.mul(a, sigma), -1)), M.exp(M.mul(M.mul(b, sigma), -1))), mitte: M.mul(M.add(a, b), 0.5) };
+        });
+    }
+    // die Stücke des Wegs der Luft: dieselben wie die des Vorhangs (`WOLKEN_SCHICHT.regen.stueckM`, bis zur klaren Sichtweite)
+    function luftStuecke() {
+        const V = KERN.ATMO_GESETZ.luft.sichtKlarM;
+        return vorhangStuecke(V, Math.ceil(V / WOLKEN_SCHICHT.regen.stueckM));
+    }
+    // die Front der Luft (ein Knoten vec2(Deckung, Regen)) vom Auge längs `v` (Punkt − Auge) bis L (sonst |v|) bei σ (Knoten oder
+    // Zahl): das gewogene Mittel der Front über die Stücke; `lesen` (je Stück [{ w, mitte }, k] → vec2) liest die Front, sonst
+    // `amOrt` in der Mitte des Stücks. Leser: die Kuppel (`himmelSicht`, mit den Lesern des Vorhangs) und jeder Stoff, Feld und
+    // Panorama (bild-himmel `_luftEnsure`, `frontDerLuft`)
+    function luftFrontStueckweise(amOrt, auge, v, sigma, L, lesen) {
+        const T = globalThis.THREE.TSL;
+        const lang = T.length(v);
+        const bis = L || lang;
+        const richtung = v.xz.div(T.max(lang, 1e-3));
+        const M = { min: T.min, exp: T.exp, add: T.add, sub: T.sub, mul: T.mul };
+        const summe = T.vec2(0, 0).toVar();
+        const gewicht = T.float(0).toVar();
+        luftStueckGewichte(M, bis, sigma, luftStuecke()).forEach((g, k) => {
+            const fr = lesen ? lesen(g, k) : amOrt(auge.xz.add(richtung.mul(g.mitte)));
+            summe.addAssign(fr.mul(g.w));
+            gewicht.addAssign(g.w);
+        });
+        return summe.div(T.max(gewicht, 1e-9));
+    }
     // DER NERV DER LUFT (ferne2 8.12., die Ratsche der Luftperspektive): wo die Welt die Dichte β ihrer Luft und ihr Spektrum SETZT
     // (Stamm `_dayNightApplyLuft`), hält die Luft zwei Gesetze — sie ist nie klarer als die reine Luft (β ≥ β Rayleigh, Bucholtz
     // 1995: Sicht ≤ 3,912/β_R ≈ 337 km) und löscht Blau vor Grün vor Rot (Rayleigh λ⁻⁴, Ångström: die Ferne wird blau, nie rot).
@@ -1819,6 +1862,13 @@ var __weltLicht = (function () {
         const S = vorhangStuecke(L.sichtKlarM, Math.ceil(L.sichtKlarM / lang));
         if (S[0][0] !== 0 || S[S.length - 1][1] !== L.sichtKlarM || S.some((s, i) => i && s[0] !== S[i - 1][1])) f.push("Stücke mit Lücke");
         if (S.some(([a, b]) => b - a > lang)) f.push(`ein Stück länger als ${lang} m tastet die Front unter ihrer halben Welle`);
+        // die Gewichte der Luft: am Weg bis zur Sichtweite tragen sie 1 − e^(−σV) = 1 − e^(−3,912) (98 %), am Weg 0 nichts, nie
+        // negativ, die Mitte nie hinter dem Weg
+        const g = (L) => luftStueckGewichte(LUFT_ZAHL, L, klar, S);
+        const voll = g(L.sichtKlarM).reduce((s, x) => s + x.w, 0);
+        if (Math.abs(voll - (1 - Math.exp(-klar * L.sichtKlarM))) > 1e-9) f.push(`Gewichte der Luft ${voll} statt 1 − e^(−σV)`);
+        if (g(0).some((x) => x.w !== 0)) f.push("der Weg 0 trägt Luft");
+        if (g(3000).some((x) => x.w < 0 || x.mitte > 3000)) f.push("ein Gewicht negativ oder seine Mitte hinter dem Weg");
         return f;
     }
     // DER GLANZ, DER SPIEGELT (material.K4): ganz bis zur Rauheit [0], nicht mehr ab [1] — dieselbe Kurve wiegt den Spiegel-Pass der
@@ -2025,22 +2075,49 @@ var __weltLicht = (function () {
             // DAS BAND DER GALAXIE (stern-bild, `kosmosBandKnoten`): das ungelöste Sternlicht hinter der Luft — durch ihren Durchlass
             // in Blickrichtung, unter den Wolken (die Wolke mischt über ihm); die Bühne eines Studios trägt keine Galaxie (`H.band`)
             if (H.band) sicht.addAssign(kosmosBandKnoten(H.band, vDir).mul(A.durchlass(A.U.hKm.add(A.RG), vDir.y)));
-            // DIE LUFT VOR DEM HIMMEL GILT ÜBER UND UNTER `hor[0]` (ferne1 8.12.): sie streut das Licht am SCHWERPUNKT ihrer Streuung
-            // (`H.frontLuft`, bild-himmel `_luftOrt`: s = 1/σ − L/(e^{σL} − 1), Koschmieder 1924 — am Horizont ≈ 1/σ ≈ 5 km), nie am Ort
-            // der Wolke. Bis hier las sie das Licht unter der Decke der Front dort, wo der Strahl die Schicht quert (bis 53 km), und
+            // DIE LUFT VOR DEM HIMMEL GILT ÜBER UND UNTER `hor[0]` (ferne1 8.12.): sie streut das Licht der Front längs ihres Wegs
+            // (seit A160 stückweise, unten; davor am Schwerpunkt ihrer Streuung ≈ 5 km), nie am Ort der Wolke. Bis ferne1 las sie das Licht unter der Decke der Front dort, wo der Strahl die Schicht quert (bis 53 km), und
             // unter `hor[0]` gar nicht: über jedem Horizont stand ein dunkler Balken in den Streifen der fernen Fronten, darunter ein
-            // heller Saum klaren Himmels (Markt Daetert, Meister-Ansicht beider Türen 8.12.). Ohne `frontLuft` (die Bühne eines
+            // heller Saum klaren Himmels (Markt Daetert, Meister-Ansicht beider Türen 8.12.). Ohne `amOrt` (die Bühne eines
             // Studios) die Deckung des Himmels.
             const tSonne = wolkeSonne(A).toVar();
             const lichtWolke = wolkeLicht(A, tSonne);
             const boden = wolkeBoden(A);
             const unten = (t, cov) => wolkeUnten(boden, t, cov);
             const himmel = sicht.toVar();
-            const luftHier = H.frontLuft ? H.frontLuft.toVar() : TSL.vec2(H.cloudCover, 0);
-            const luftLicht = luftUnterDecke(A, HG, luftHier, himmel, lichtWolke, boden).toVar();
             const steil = max(vDir.y, HG.hor[0]);
             const luft = (y) => TSL.exp(vec3(...luftTiefe(y)).negate().div(steil));
             const hW = WOLKEN_SCHICHT.hoeheM;
+            // DIE STÜCKE DES WEGS (ferne2 8.12., `vorhangStuecke`): EIN Leser der Front je Stück fester Entfernung, für die Luft vor
+            // der Decke und den Vorhang (unten) zugleich — je Stück die Front in seiner Mitte, windab versetzt um den schrägen Fall.
+            const R = WOLKEN_SCHICHT.regen;
+            const Lf = KERN.ATMO_GESETZ.luft;
+            const zug = H.zug || TSL.vec2(0, 0);
+            const wind = zug.negate().div(max(TSL.length(zug), 1e-3)); // 1e-9 liegt unter der Auflösung von f16/denormal im Shader
+            const stuecke =
+                typeof H.amOrt === "function" && H.auge
+                    ? luftStuecke().map(([d0, d1]) => {
+                          const dm = (d0 + d1) / 2;
+                          const ym = TSL.min(steil.mul(dm), hW);
+                          const ort = H.auge.xz.add(vDir.xz.mul(dm));
+                          const fr = H.amOrt(ort.sub(wind.mul(float(hW).sub(ym).mul(R.schraeg)))).toVar();
+                          return { d0, d1, ym, fr };
+                      })
+                    : [];
+            // DIE LUFT VOR DER DECKE LIEST DIE FRONT STÜCKWEISE (A160, `luftFrontStueckweise`): bis zur Decke (L = hW / steil, unter
+            // `hor[0]` die ganze Sicht) mit den Lesern des Vorhangs, kein Ruf der Front mehr. Ohne die Stücke (die Bühne eines Studios)
+            // die Deckung des Himmels
+            const luftHier = stuecke.length
+                ? luftFrontStueckweise(
+                      H.amOrt,
+                      H.auge,
+                      vDir,
+                      betaBeiSicht(KERN.ATMO_GESETZ, Lf.sichtKlarM),
+                      float(hW).div(max(steil, 1e-4)),
+                      (g, k) => stuecke[k].fr
+                  ).toVar()
+                : TSL.vec2(H.cloudCover, 0);
+            const luftLicht = luftUnterDecke(A, HG, luftHier, himmel, lichtWolke, boden).toVar();
             // DAS AUGE ÜBER DER DECKE (horizont1 9.12., Karte 2 planet.geologie.platten#3): die Decke hängt `hoeheM` über dem Auge, solange
             // das Auge unter ihr steht, wo ihr Wurf sie hält (über dem Meer, `_wolkenKarteTakt`); steigt es durch sie (Dicke `dickeM`),
             // tragen Wolke, Vorhang und die Luft unter der Decke nichts mehr — darüber zeichnet die Atmosphäre allein, und ihr Horizont
@@ -2113,12 +2190,8 @@ var __weltLicht = (function () {
             // gemischt, jedes Stück durch seine Luft. Ohne die Deckung am Ort (die Bühne eines Studios) fällt kein Regen. Der Vorhang hängt
             // auch vor dem Blick unter `hor[0]` (ferne1 8.12., `steil` dort geklemmt wie an der Kante): bis hier fiel er an ihr weg (die
             // Luft davor ist dieselbe Luft, der Vorhang in ihr auch)
-            if (typeof H.amOrt === "function" && H.auge) {
-                const R = WOLKEN_SCHICHT.regen;
-                const Lf = KERN.ATMO_GESETZ.luft;
+            if (stuecke.length) {
                 const sigma = betaBeiSicht(KERN.ATMO_GESETZ, Lf.sichtSturmM);
-                const zug = H.zug || TSL.vec2(0, 0);
-                const wind = zug.negate().div(max(TSL.length(zug), 1e-3)); // 1e-9 liegt unter der Auflösung von f16/denormal im Shader
                 // DIE STÜCKE IN FESTER ENTFERNUNG (ferne2 8.12., `vorhangStuecke`): das Stück [d0, d1] des Wegs liest die Front in seiner
                 // Mitte — ein Ort je Azimut, gleich für jede Höhe des Blicks — und trägt Regen genau auf dem Teil, den der Strahl zwischen
                 // der Grenze des Regens (`reicht`) und der Decke (`hW`) durchläuft (Steigung `steig` je Meter Weg, unter `hor[0]` wie an
@@ -2129,11 +2202,7 @@ var __weltLicht = (function () {
                 const fern = sicht.toVar();
                 const farbe = vec3(0).toVar();
                 const durchR = float(1).toVar();
-                for (const [d0, d1] of vorhangStuecke(Lf.sichtKlarM, Math.ceil(Lf.sichtKlarM / R.stueckM))) {
-                    const dm = (d0 + d1) / 2;
-                    const ym = TSL.min(steig.mul(dm), hW);
-                    const ort = H.auge.xz.add(vDir.xz.mul(dm));
-                    const fr = H.amOrt(ort.sub(wind.mul(float(hW).sub(ym).mul(R.schraeg))));
+                for (const { d0, d1, ym, fr } of stuecke) {
                     const reicht = float(hW).mul(TSL.clamp(fr.y.mul(R.reichweite), 0, 1).oneMinus());
                     const weg = max(TSL.clamp(float(hW).div(steig), d0, d1).sub(TSL.clamp(reicht.div(steig), d0, d1)), 0);
                     const a = float(1).sub(TSL.exp(weg.mul(-sigma).mul(fr.y))).mul(unter);
@@ -5071,6 +5140,8 @@ var __weltLicht = (function () {
         wolkenMenge,
         himmelSicht,
         vorhangStuecke,
+        luftStueckGewichte,
+        luftFrontStueckweise,
         luftHaelt,
         luftHaeltProbe,
         luftUnterDecke,

@@ -9,7 +9,9 @@
     // klar.wind 0.06 is WX (die Atmosphaere ist foundry-core ATMO_GESETZ, D3).
     var WX_GESETZ = {
         klar: { fog: 0.15, sun: 1.0, grey: 0.0, wind: 0.06, rain: 0.0 },
-        bewoelkt: { fog: 0.4, sun: 0.32, grey: 0.74, wind: 0.3, rain: 0.12 },
+        // die Decke ohne Front regnet nicht (Altostratus, Warmsektor): bis A160 trug sie 1,2 mm/h — jede Decke regnete, das Feld
+        // an 53,9 % der Orte und Zeiten. Den Regen der Natur rechnet `nassRegen` (die Zeilen regen · sturm tragen ihn als Wort)
+        bewoelkt: { fog: 0.4, sun: 0.32, grey: 0.74, wind: 0.3, rain: 0.0 },
         nebel: { fog: 1.0, sun: 0.48, grey: 0.46, wind: 0.1, rain: 0.0 },
         sturm: { fog: 0.7, sun: 0.15, grey: 0.88, wind: 1.0, rain: 1.0 },
         // K2 (rein additiv): der Regen der Welt — die Welt liest klar · regen · sturm aus DIESER Tafel (WEATHER_FIELD)
@@ -33,31 +35,129 @@
     // regnet am Ort d windab nach d / zugMS. Die Front-Stärke (0…1) wählt die Zeile der Tafel WX_GESETZ — sturm · regen ·
     // bewoelkt über den `stufen`, darunter nebel, wo die Feuchte (eine Welle von `feuchteM`) über `stufen.nebel` steht, sonst
     // klar. Die Front-Stärke ist der Durchzug der Lage (`WETTER_LAGE`), die drei Wellen ihre Textur. Gerechnet über 300 Saaten
-    // × 40 Orte: klar 27 % · nebel 16 % · bewoelkt 19 % · regen 33 % · sturm 5 % (nass 37,8 % = die Quote der Heimat); an zwei
-    // Orten 3 km windab regnet es an A bei trockenem B in 8,6 % der Zeit (die Kante zieht 273 s; Regen dekorreliert über 50–110 km). zugMS: der Zug der Fronten im Höhenwind (850 hPa, 30–50 km/h). `sturmMS` ist der Wind am Ort in m/s bei U = 1
+    // × 40 Orte: nass 4,8 % in der Heimat (547,5 mm), 0,9 % in der Wüste (100 mm), das Feld trägt 1,0 der Jahressumme (A160;
+    // vorher 53,9 % überall, 40-fach); Regen dekorreliert über 50–110 km. zugMS: der Zug der Fronten im Höhenwind (850 hPa, 30–50 km/h). `sturmMS` ist der Wind am Ort in m/s bei U = 1
     // (der Wind-Kanal der Sturm-Zeile, Böe 1): Beaufort 9–10 (20,8–28,4 m/s). Leser: die Welt (`_windAt`, `_wetterAmOrt`,
     // der Wetter-Zug) und das Labor (worlds/terrain, das Wetterspiel).
     var WIND_FELD = Object.freeze({
         sturmMS: 24,
         front: Object.freeze({
             zugMS: 11,
-            wellen: Object.freeze([Object.freeze([6600, 1]), Object.freeze([4100, 0.45]), Object.freeze([2500, 0.25])]),
+            // die erste Welle trägt 8,61 je Lage (λ = 52,8 km), der goldene Rest: die Regen-Kerne wandern von Lage zu Lage
+            // (6 600 m = genau 8 hielt jeder Saat die Kerne an denselben Phasen, ihr Jahr am Ort 49 bis 1 196 mm)
+            wellen: Object.freeze([Object.freeze([6130, 1]), Object.freeze([4100, 0.45]), Object.freeze([2500, 0.25])]),
             biegeM: 600,
             querM: 21000,
             feuchteM: 31000,
-            stufen: Object.freeze({ sturm: 0.79, regen: 0.6, bewoelkt: 0.43, nebel: 0.72 }),
+            // regen und sturm sind die Stufen der Heimat aus der nassen Zeit (`nassHeimat`, das Quantil der Front), keine Zahl der Hand
+            stufen: Object.freeze({
+                get sturm() {
+                    return nassHeimat().sturm;
+                },
+                get regen() {
+                    return nassHeimat().regen;
+                },
+                bewoelkt: 0.43,
+                nebel: 0.72,
+            }),
         }),
     });
+    // DIE NASSE ZEIT (A160; Trenberth & Zhang 2018, BAMS 99: Niederschlag ≥ 0,1 mm je 3 h fällt über Land 7,4 %, über See
+    // 14,3 %, im Mittel der Erde 12,2 % der Zeit; Dai 2001, J. Climate 14: Schauer 5–20 % über See, < 10 % über Land). Der
+    // Anteil der nassen Zeit folgt aus der Jahresmenge N des Orts: p = N / (N + `mm`), `mm` so, dass das Mittel der Erde
+    // (≈ 990 mm, GPCP 2,7 mm/d) 12,2 % trägt — die Heimat (gelaende-core NIEDERSCHLAG, 547,5 mm) 7,1 %, die Wüste (100 mm)
+    // 1,4 %, der Regenwald (2 500 mm) 25,8 %. N liest das Δ des Planeten (`regenQuote` = N / (N + `quoteMm`), planet-core
+    // `ortRoh`, bis `quoteMax`). Die Stufe des Regens ist das Quantil 1 − p der Front (`frontVerteilung`): die Kerne der Front
+    // (Textur `textur[2]`) reichen über sie, seltener heißt kleinere und kürzere Kerne in derselben Lage. Die Kaltfront trägt
+    // `sturmTeil` der nassen Zeit (2 der 15 nassen Takte der `folge`). DIE STÄRKE (`nassRegen`): Dauer × Stärke über das Jahr =
+    // N — die mittlere Stärke der nassen Zeit μ = N / (8 760 h · p), verteilt nach Weibull mit der Form `form` 0,6 (Kaczmarska,
+    // Isham & Onof 2014, Hydrol. Sci. J. 59: die Stärke der nassen Stunden, Form ≈ 0,6 statt 1 der Exponential-Verteilung) über
+    // dem Rang der Front in ihrer nassen Zeit: der höchste Kern regnet am stärksten, der Rand nieselt. Bis A160 stand die
+    // Heimat auf 37,8 % (die Quote N / (N + 900) als Anteil der Zeit gelesen), die Decke regnete mit: das Feld regnete an 53,9 %
+    // der Orte und Zeiten, in der Wüste wie in der Heimat, und trug 40-mal die Jahresmenge des Orts.
+    var NASSE_ZEIT = Object.freeze({
+        mm: 7200,
+        quoteMm: 900,
+        heimatMm: 547.5,
+        quoteMax: 0.99,
+        sturmTeil: 2 / 15,
+        stundenJahr: 8760,
+        form: 0.6,
+        mmVoll: 10,
+    });
+    function nassMm(q) {
+        var Z = NASSE_ZEIT,
+            qq = Math.min(Z.quoteMax, Math.max(0, q));
+        return (Z.quoteMm * qq) / (1 - qq);
+    }
+    function nassAnteil(q) {
+        var N = nassMm(q);
+        return N / (N + NASSE_ZEIT.mm);
+    }
+    // Γ(1 + 1/form): das Mittel von (−ln u)^(1/form) über u ∈ (0, 1) (Mittelpunkte, einmal) — der Nenner, mit dem die
+    // Weibull-Stärke im Mittel μ trägt
+    var _nassGamma = 0;
+    function nassGamma() {
+        if (_nassGamma) return _nassGamma;
+        var n = 1 << 16,
+            s = 0,
+            e = 1 / NASSE_ZEIT.form;
+        for (var i = 0; i < n; i++) s += Math.pow(-Math.log((i + 0.5) / n), e);
+        return (_nassGamma = s / n);
+    }
+    // die Heimat: ihre Quote q, ihr Anteil p, ihre Stärke μ (mm/h) und die Stufen von Regen und Sturm (einmal). DER NERV: die
+    // Heimat der Tafel ist die von gelaende-core (die Quote des Orts ist ein Δ zu ihr), und jeder Kern-Abschnitt der `folge`
+    // trägt seine Decke geschlossen (g − textur ≥ bewoelkt + kante: der Regen fällt in Kernen UNTER dem Nimbostratus, Houze
+    // 2014, nie aus Löchern der Decke) — sonst bricht die Rechnung laut mit Ort, Wert und Schwelle
+    var _nassH = null;
+    function nassHeimat() {
+        if (_nassH) return _nassH;
+        var Z = NASSE_ZEIT,
+            G = root.__gelaendeCore,
+            L = WETTER_LAGE,
+            dicht = 0.43 + WETTER_ORT.kante;
+        if (G && G.NIEDERSCHLAG && root.__planetCore && Math.abs(G.NIEDERSCHLAG.heimatMm - Z.heimatMm) > 0.5)
+            throw new Error(
+                "nassHeimat: die Heimat der nassen Zeit (" + Z.heimatMm + " mm) ist nicht die von gelaende-core NIEDERSCHLAG (" +
+                    G.NIEDERSCHLAG.heimatMm + " mm) — die Quote des Orts zählte gegen einen anderen Anker"
+            ); // prettier-ignore
+        for (var i = 0; i < L.folge.length; i++)
+            if (L.folge[i][2] === 2 && !(L.folge[i][1] - L.textur[2] >= dicht - 1e-9))
+                throw new Error(
+                    "nassHeimat: der Kern-Abschnitt " + i + " der Lage öffnet seine Decke (Stärke " + L.folge[i][1] + " − Textur " +
+                        L.textur[2] + " < bewoelkt + kante " + dicht + ") — WETTER_LAGE.folge/textur"
+                ); // prettier-ignore
+        var V = frontVerteilung(),
+            q = Z.heimatMm / (Z.heimatMm + Z.quoteMm),
+            p = nassAnteil(q);
+        _nassH = {
+            q: q,
+            p: p,
+            mmH: Z.heimatMm / (Z.stundenJahr * p),
+            regen: frontQuantil(V, 1 - p),
+            sturm: frontQuantil(V, 1 - p * Z.sturmTeil),
+        };
+        return _nassH;
+    }
+    // DIE STÄRKE DES REGENS am Ort (mm/h): 0 unter der Stufe, darüber μ · (ln(p / a))^(1/form) / Γ(1 + 1/form) — a der Anteil
+    // der Zeit, in der die Front höher steht (`frontAnteil`): über der Stufe ist a gleichverteilt in (0, p), ln(p / a) also
+    // exponentiell, die Stärke Weibull mit Mittel μ. `S` die Stufen des Orts (`wetterStufen`: regen, nass, mmH)
+    function nassRegen(f, S) {
+        if (!(f >= S.regen)) return 0;
+        var V = frontVerteilung(),
+            a = Math.max(0.5 / V.length, Math.min(S.nass, frontAnteil(V, f)));
+        return (S.mmH * Math.pow(Math.log(S.nass / a), 1 / NASSE_ZEIT.form)) / nassGamma();
+    }
     // DIE LAGE (planet.wetter.lagen#2): das Wetter am Ort ist ein DURCHZUG — die Zyklonen-Familie der Polarfront (Bjerknes &
     // Solberg 1922) zieht mit `zugMS` längs der Grundrichtung, ein Zyklus dauert `zyklusS` (40 Takte des Zugs à 120 s = 1⅓ Spieltage;
     // die Großwetterlage hält ≥ 3 Tage, am häufigsten 3: Hess & Brezowsky 1952, Gerstengarbe & Werner 2010, PIK-Report 119 — in der
     // Raffung der Welt ein Durchzug je Lage). EINE Phase ζ ∈ [0, 1) des Durchzugs am Ort (in der Zeit-Folge am Ort) trägt alles:
     //   die Front-Stärke g(ζ) ist die `folge` der Abschnitte [Beginn ζ, Stärke, Textur]: Hoch (Schönwetter-Cumulus) · Aufzug —
     //     die Decke steigt aus dem Cirrus (klar) zum Altostratus (bewoelkt), Regen < 6 h nach dem Altostratus (PSU Meteo 3) · der
-    //     Landregen des Nimbostratus an der Warmfront (10 Takte) · Warmsektor (die Decke ohne Regen) · Kaltfront (sturm, dann
-    //     regen) · zwei Nebentröge (der Schauer der Rückseite) · die Rückseite klart auf → Hoch; die Kanten `kante` glatt.
-    //     Nass sind 15 von 40 Takten = 37,5 % — die Quote der Heimat (gelaende-core `NIEDERSCHLAG`: 547,5 / (547,5 + 900) =
-    //     37,8 %; `regenQuote` ist der Anteil der nassen Zeit, das Δ des Planeten verschiebt das Quantil dieser Verteilung);
+    //     Nimbostratus an der Warmfront mit kurzen Regen-Kernen (Textur 2, Houze 1976: Regenbänder im Frontband) · Warmsektor
+    //     (die Decke ohne Regen) · Kaltfront mit Kernen · zwei Nebentröge (der Schauer der Rückseite) · die Rückseite klart auf
+    //     → Hoch; die Kanten `kante` glatt. Nass ist das oberste Quantil p = N / (N + `NASSE_ZEIT.mm`) dieser Verteilung (A160,
+    //     Trenberth & Zhang 2018: Land 7,4 % der Stunden ≥ 0,1 mm; die Heimat 547,5 mm → 7,1 %, die Wüste 100 mm → 1,4 %);
     //   der Druck p(ζ) = `druck.p0` − `druck.hub` · cos 2π(ζ − `druck.tief`) − `druck.trog` je Nebentrog (hPa): er fällt durch
     //     Aufzug, Landregen und Warmsektor, das Tief liegt an der Kaltfront, dahinter steigt er, jeder Trog ist eine Senke (ein
     //     Durchzug 15–30 hPa; vor jeder Front und jedem Trog fällt er — Bjerknes & Solberg);
@@ -72,26 +172,28 @@
         zyklusS: 4800,
         folge: Object.freeze([
             Object.freeze([0, 0.3, 0]), // Hoch
-            Object.freeze([0.225, 0.52, 1]), // Aufzug: Altostratus
-            Object.freeze([0.3, 0.7, 1]), // Warmfront: Landregen
-            Object.freeze([0.55, 0.52, 1]), // Warmsektor
-            Object.freeze([0.575, 0.9, 1]), // Kaltfront: Sturm
-            Object.freeze([0.625, 0.7, 1]), // Kaltfront: Regen
+            Object.freeze([0.225, 0.36, 1]), // Aufzug: Cirrus, Cirrostratus (dünn, die Sonne scheint durch)
+            Object.freeze([0.4, 0.55, 1]), // Altostratus: die Decke schließt, Regen < 6 h danach
+            Object.freeze([0.45, 0.76, 2]), // Nimbostratus: Landregen (Kerne)
+            Object.freeze([0.5, 0.95, 1]), // Warmfront: das Band des Landregens
+            Object.freeze([0.525, 0.52, 1]), // Warmsektor
+            Object.freeze([0.575, 0.97, 1]), // Kaltfront: Sturm (das Band der Kaltfront)
+            Object.freeze([0.6, 0.7, 2]), // Kaltfront: Regen (Kerne)
             Object.freeze([0.65, 0.52, 1]), // Rückseite
-            Object.freeze([0.675, 0.7, 1]), // Nebentrog
+            Object.freeze([0.675, 0.7, 2]), // Nebentrog (Kerne)
             Object.freeze([0.7, 0.52, 1]), // Rückseite
-            Object.freeze([0.725, 0.7, 1]), // Nebentrog
+            Object.freeze([0.725, 0.7, 2]), // Nebentrog (Kerne)
             Object.freeze([0.75, 0.4, 0]), // Rückseite: Cumulus, es klart auf
             Object.freeze([0.8, 0.3, 0]), // Hoch
         ]),
         kante: 0.004,
-        textur: Object.freeze([0.18, 0.04]),
+        textur: Object.freeze([0.18, 0.04, 0.23]),
         druck: Object.freeze({ p0: 1013, hub: 12, tief: 0.62, trog: 3, trogBreite: 0.03, trogVersatz: 0.0125 }),
         drehGrad: 80,
         drehMitte: 0.4875,
         drehGlieder: 9,
         taktS: 120,
-        stau: Object.freeze({ abschnitt: 2, staerke: 0.9, mu: -5, beta: 3, bis: 16 }),
+        stau: Object.freeze({ abschnitt: 4, staerke: 1.2, mu: -20, beta: 3, bis: 16 }),
         block: Object.freeze({
             start: 0.05,
             halt: 0.6,
@@ -384,7 +486,8 @@
     // 0 ≤ E_n ≤ `bis` (das Hoch trägt 17 Takte), G_n = −ln(−ln u_n) gumbelverteilt, u_n aus der Saat und n (FNV-1a über saat +
     // "-stau", mit n · φ·2³² gemischt, der Avalanche von MurmurHash3): die Extremwert-Verteilung der Maxima (Gumbel 1958). Band:
     // KOSTRA-DWD 2020 (Dauerstufe 24 h, Wiederkehr 100 a: 87–105 mm in Mitteleuropa) — eine Strecke trägt ≥ 100 mm im Mittel
-    // einmal in rund 100 Jahren (1,1 % der Jahre, 200 Saaten × 100 Jahre), das gewöhnliche Jahr nicht (Median 44 mm). `o.ze` die
+    // einmal in rund 100 Jahren (A160: 1,6 % von 1 000 Jahren der Physik zu 8 760 h, max 192 mm), das gewöhnliche Jahr nicht
+    // (Median 9,8 mm); der Stau ist selten und lang (μ −20, β 3), sein Kern zieht g auf `stau.staerke`. `o.ze` die
     // gestaute Phase, `o.kern` das Gewicht des Kerns (glatt über ±`kante`). Die Drehung am Anker (`windRichtung`, `windWeg`
     // geschlossen) läuft an ihrer Uhr weiter und kennt den Stau nicht. Leser: `wetterAt` (Zeile, Front, Druck), `frontVerteilung`;
     // die Linse: gate:wetter-wache (X) STARKREGEN.
@@ -543,7 +646,7 @@
     // DIE VERTEILUNG DES WETTERS AM ORT (Reise, rein additiv — ohne `ort` bewegt sich kein Wert): `ort` ist das Δ des Planeten
     // zum Anker (gelaende-core `ortGesetz(teil).wetter`: `regenQuote` der Anteil der nassen Zeit, `sturmQuote` der des Sturms).
     // Die Stufe am Ort ist die Stufe der Heimat plus der Weg des Quantils der Front: Q(1 − Anteil − Δ) − Q(1 − Anteil), der Anteil
-    // aus derselben Verteilung gelesen (die Lage über 96 Phasen × die drei Wellen ihrer Textur, je 16 Phasen, einmal je Faden) — am Anker ist der
+    // aus derselben Verteilung gelesen (die Lage über 240 Phasen, sechs je Takt, × die drei Wellen ihrer Textur, je 12 Phasen, einmal je Faden) — am Anker ist der
     // Weg Q(x) − Q(x) = 0. Gemerkt je Δ-Objekt. Leser: `wetterAt`.
     var _frontV = null;
     function frontVerteilung() {
@@ -551,8 +654,8 @@
         // die Verteilung der Front-Stärke der Lage: Phase ζ (NZ Schritte) × die drei Wellen der Textur (je N Phasen) — dieselbe
         // Rechnung wie `wetterAt` (lageProfil + Textur)
         var W = WIND_FELD.front.wellen,
-            N = 16,
-            NZ = 96,
+            N = 12,
+            NZ = 240,
             sw = 0;
         for (var i = 0; i < W.length; i++) sw += W[i][1];
         var tex = new Float64Array(N * N * N),
@@ -663,30 +766,34 @@
     // (`wetterVersatz`) und — mit dem Jahr der Welt — die Fernwirkung des Meers auf den Regen (`meerQuote`: der Weg des Quantils
     // der Front um das Δ des Anteils, wie `wetterVersatz`). Ohne `jahr` (das Labor, die Wache ohne Welt-Uhr) steht kein Meer.
     function wetterStufen(saat, x, z, ort, jahr, o) {
-        var st = WIND_FELD.front.stufen;
-        o.sturm = st.sturm;
-        o.regen = st.regen;
-        o.nebel = st.nebel;
+        // der Regen: die Quote der Heimat + das Δ des Orts + das Meer → die nasse Zeit (`nassAnteil`) → ihr Quantil der Front
+        var H = nassHeimat(),
+            q = H.q;
+        o.sturm = H.sturm;
+        o.nebel = WIND_FELD.front.stufen.nebel;
         if (ort) {
             var vs = wetterVersatz(ort);
             o.sturm += vs.sturm;
-            o.regen += vs.regen;
             o.nebel += vs.nebel;
+            q += ort.regenQuote;
         }
-        if (jahr !== undefined) {
-            var d = meerQuote(saat, x, z, jahr),
-                V = frontVerteilung(),
-                a = frontAnteil(V, o.regen),
-                zq = Math.min(1, Math.max(0, a + d));
-            o.regen += frontQuantil(V, 1 - zq) - frontQuantil(V, 1 - a);
+        if (jahr !== undefined) q += meerQuote(saat, x, z, jahr);
+        if (q === H.q) {
+            o.regen = H.regen;
+            o.nass = H.p;
+            o.mmH = H.mmH;
+        } else {
+            o.nass = nassAnteil(q);
+            o.regen = frontQuantil(frontVerteilung(), 1 - o.nass);
+            o.mmH = o.nass > 0 ? nassMm(q) / (NASSE_ZEIT.stundenJahr * o.nass) : 0;
         }
         return o;
     }
-    var _stufenAt = { sturm: 0, regen: 0, nebel: 0 };
+    var _stufenAt = { sturm: 0, regen: 0, nebel: 0, nass: 0, mmH: 0 };
     // DER STURM DES KLIMAS: der Anteil der Zeit, in der die Front am Ort über der Sturm-Stufe steht (die Verteilung der Front,
     // `frontVerteilung`; mit dem Δ des Orts `ort`). Leser: das Riff (`riffReihe`: der Nenner des Sturms eines Jahrs).
     function wetterSturmKlima(ort) {
-        var st = WIND_FELD.front.stufen.sturm + (ort ? wetterVersatz(ort).sturm : 0);
+        var st = nassHeimat().sturm + (ort ? wetterVersatz(ort).sturm : 0);
         return frontAnteil(frontVerteilung(), st);
     }
     // DER STURM EINES JAHRS gegen das Klima: `n` Sturm-Worte unter `schritte` Wetter-Zügen des Jahrs, geteilt durch den Sturm des
@@ -722,8 +829,7 @@
         var aN = 0.5 - Math.asin(2 * st.nebel - 1) / Math.PI;
         var zN = Math.min(1, Math.max(0, aN + ort.nebelQuote));
         vs = {
-            regen: weg(st.regen, ort.regenQuote),
-            sturm: weg(st.sturm, ort.sturmQuote),
+            sturm: weg(nassHeimat().sturm, ort.sturmQuote),
             nebel: nebelStufe(zN) - nebelStufe(aN),
         };
         _wetterVersatzJe.set(ort, vs);
@@ -810,6 +916,7 @@
             druck: p + bl * (lageDruck(hoch[0]) - p),
             lage: ze,
             block: bl,
+            regen: nassRegen(f, S),
         };
     }
     var _lageAus = { g: 0, a: 0 },
@@ -881,6 +988,8 @@
             var c = WX_KANAELE[i];
             o[c] = naturMisch(RECHNUNG_ZAHL, Z.klar[c], Z.nebel[c], Z.bewoelkt[c], Z.regen[c], Z.sturm[c], gw);
         }
+        // der Regen der Natur ist die Stärke der nassen Zeit (`nassRegen`, mm/h; Kanal 1 = `mmVoll`), nie die Zeile des Worts
+        o.rain = Math.min(1, w.regen / NASSE_ZEIT.mmVoll);
         o.front = w.front;
         o.feuchte = w.feuchte;
         o.zeile = w.zeile;
