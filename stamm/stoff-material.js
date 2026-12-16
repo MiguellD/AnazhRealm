@@ -1349,11 +1349,9 @@ class AnazhRealm_stoff_material {
                         if (_weg.erde) _terrRough.erde = _weg.erde;
                         if (_weg.kruste) _terrRough.kruste = _weg.kruste;
                         if (_weg.acker) _ackerKipp = _weg.acker.kipp;
-                        // AM FERN-RING LIEGT DER SCHNEE ÜBER DER GEOLOGIE (A163): ihr Ort-Teil hängt nur am Ort, das Jahr kommt danach
-                        const _schneeDanach = !!opts.schneeVertex;
                         let _geo = this._terrainGeologyAlbedo(
                             _Ta,
-                            _schneeDanach ? _grundVc : _schneeUeberBelag(_grundVc),
+                            _schneeUeberBelag(_grundVc),
                             _Ta.positionWorld,
                             _terrRough,
                             opts.felsImVertex === true
@@ -1371,11 +1369,9 @@ class AnazhRealm_stoff_material {
                                 stein: S.korn > 0 ? S.deckung.mul(1 - S.korn) : S.deckung,
                             };
                             // der Stein unter dem Schnee: sein Belag trägt nur, was die Decke frei lässt
-                            const _steinGanz = _steinBelag.stein;
                             if (_schneeW) _steinBelag.stein = _steinBelag.stein.mul(_Ta.float(1).sub(_schneeW));
-                            _geo = _Ta.mix(_geo, S.farbe, _schneeDanach ? _steinGanz : _steinBelag.stein);
+                            _geo = _Ta.mix(_geo, S.farbe, _steinBelag.stein);
                         }
-                        if (_schneeDanach) _geo = _schneeUeberBelag(_geo);
                         {
                             // DAS KRONENDACH (0910-8, K16 — EINE Quelle): wo kein echter Wald zeichnet, trägt der Boden mit Wege-Karte
                             // das Kronendach im Jahr nach der Deckung (`_fernKroneNahMisch`) — der Chunk-Boden UND der Fern-Ring,
@@ -3890,13 +3886,9 @@ class AnazhRealm_stoff_material {
             // LOD-Fade: feines Korn verblasst mit der Distanz (Perf, kein Aliasing), Ton-/Moos-Zonen bleiben. Schwellen aus der
             // EINEN Quelle `TERRAIN_BUMP` (fineNear/fineFar).
             const _BD = AnazhRealm.TERRAIN_BUMP;
-            // DIE FERNE (A163, `opts.fern`: der Fern-Ring ab 172,8 m) liegt hinter `fineFar` (160 m): ihre feinen Oktaven stehen im
-            // Mittel, sie rechnet weder Probe noch Blende
-            const fineFade = opts.fern
-                ? f(0.0)
-                : f(1.0)
-                      .sub(_T.smoothstep(f(_BD.fineNear), f(_BD.fineFar), wp.sub(_T.cameraPosition).length()))
-                      .clamp(0, 1);
+            const fineFade = f(1.0)
+                .sub(_T.smoothstep(f(_BD.fineNear), f(_BD.fineFar), wp.sub(_T.cameraPosition).length()))
+                .clamp(0, 1);
             let albedo = baseAlbedo;
             // (1) KORN — Mehr-Oktav-Noise. Metall: anisotrop längs y (geschmiedeter Schliff);
             //     Rinde: Längs-Faser (bark); sonst körnig. `pos` trägt die Domänen-Skala.
@@ -3951,15 +3943,13 @@ class AnazhRealm_stoff_material {
                 f(1.0)
                     .sub(_T.smoothstep(f(FF[0]), f(FF[1]), _T.fwidth(q).length()))
                     .mul(fineFade);
-            const wKorn = opts.fern ? f(0.0) : fuss(gPos);
-            const wRiss = opts.fern ? f(0.0) : fuss(rPos);
-            const wGrat = gratPos ? (opts.fern ? f(0.0) : fuss(gratPos)) : null;
-            const fein = opts.fern
-                ? _T.vec3(0.0)
-                : AnazhRealm._zweigTSL(_T)(
-                      _T.vec3(_ra.raum(gPos), _ra.raum(rPos), gratPos ? _ra.raum(gratPos) : f(0.0)),
-                      wGrat ? wKorn.max(wRiss).max(wGrat) : wKorn.max(wRiss)
-                  );
+            const wKorn = fuss(gPos);
+            const wRiss = fuss(rPos);
+            const wGrat = gratPos ? fuss(gratPos) : null;
+            const fein = AnazhRealm._zweigTSL(_T)(
+                _T.vec3(_ra.raum(gPos), _ra.raum(rPos), gratPos ? _ra.raum(gratPos) : f(0.0)),
+                wGrat ? wKorn.max(wRiss).max(wGrat) : wKorn.max(wRiss)
+            );
             // das Korn trägt sein Gewicht (Mittel 0); Kavität und Grat gehen mit ihm in ihr Mittel (`_rauschMittel`), nie auf 0
             const mottle = fein.x.mul(wKorn);
             const crN = fein.y;
@@ -4655,8 +4645,8 @@ class AnazhRealm_stoff_material {
             // Gras als Oberflächen-Funktion: keine Halm-Geometrie — die Wiese lebt als hochfrequente Blatt-
             // Schattierung des Bodens, NAH eingeblendet (fern trägt der Meadow-Grund). ≈0 Kosten (Noise + Mix),
             // DIESELBEN Gras-Farben wie das Nah-Gras.
-            // NUR DER CHUNK TRÄGT HALM UND POLSTER (A163): der Fern-Ring beginnt hinter den Chunks (172,8 m), der Halm endet bei 90 m und
-            // die Ferne trägt kein Moos-Gewicht — beide Rechenwege standen dort als Zweige, die nie trugen, im Programm des Horizonts
+            // NUR DER CHUNK TRÄGT HALM UND POLSTER (A163): der Halm endet 90 m vor dem Auge, die Ferne trägt kein Moos-Gewicht;
+            // beide Rechenwege standen im Programm des Horizonts
             if (felsImVertex) {
                 // Die Wiese mit Tiefe: die Halme sind eine PARALLAX-FUNKTION — ein Halm-Noise-Höhenfeld, das der
                 // Blick in 8 Schichten durchsticht (Relief-March): hohe Halme fangen den Strahl früh (helle Spitze),
@@ -4941,7 +4931,6 @@ class AnazhRealm_stoff_material {
                 roughBase: G.roughBase,
                 wetDrive: _wetDrive,
                 hardDrive: _hardDrive,
-                fern: !felsImVertex,
             });
             // auf der Asche: die Rauheit ihrer Zeile im Stoff-Gesetz (schmiede `STOFF_GESETZ` asche) und ihre Albedo — Korn und
             // Kavität des Erdreichs bleiben zu `BRAND.ascheKorn` (das Pulver liegt auf dem Boden, es ist kein Geröll)
