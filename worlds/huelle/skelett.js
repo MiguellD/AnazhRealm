@@ -79,13 +79,8 @@
             }),
         }));
     }
-    function wertAm(x, u) {
-        if (x.min != null) {
-            const v = x.log ? Math.exp(Math.log(x.min) + u * (Math.log(x.max) - Math.log(x.min))) : x.min + u * (x.max - x.min);
-            return Number.isInteger(x.min) && Number.isInteger(x.max) && x.max - x.min >= 8 ? Math.round(v) : v;
-        }
-        return x.werte[Math.round(u * (x.werte.length - 1))];
-    }
+    // der Wert einer Größe an der Stelle u ∈ [0,1] — EINE Quelle im Kern (samen-core entwurfGroesseAm), der Spiegel zieht dieselbe
+    const wertAm = (x, u) => S.entwurfGroesseAm(x, u);
     // DIE NÄHE IST DAS AUGE (kette.md Glied 3: kniend, mittel, am Horizont — für jeden Entwurf): trägt die Seite keine Ursache an ihr,
     // stellt die Achse den Abstand des Auges in Vielfachen des ganzen Bilds — 0 kniend am Fuß (×0,15), 0,5 das ganze Werk, 1 am Horizont (×3)
     const naeheMal = (u) => (u < 0.5 ? Math.pow(0.15, 1 - 2 * u) : Math.pow(3, 2 * u - 1));
@@ -149,11 +144,7 @@
         w.weltTag = zurStunde > a && zurStunde < b && Math.abs(zurStunde - tag) <= halb ? zurStunde : tag;
     }
     // die Größen der Welt an ihrem Ruhewert (wert, sonst Mitte ihres Bereichs)
-    function weltW0(W) {
-        const w = {};
-        for (const x of W.GROESSEN) if (x && x.name) w[x.name] = x.wert != null ? x.wert : x.werte ? x.werte[0] : x.min != null ? (x.min + x.max) / 2 : undefined; // prettier-ignore
-        return w;
-    }
+    const weltW0 = (W) => S.entwurfGroessenRuhe(W.GROESSEN);
 
     // ── die Matrix (Morris 1991 über den EINEN Gang des Samen-Kerns) ──
     function matrixRechnen(K, p0) {
@@ -641,6 +632,74 @@
         }
         return L;
     }
+    // ── DER SPIEGEL (A170): je genanntes Puzzleteil Entwurf gegen Buch über DIESELBEN 64 Sätze wie `saug --matrix` (samen-core
+    // entwurfSpiegel, Median und 5–95 % nach Hyndman & Fan 1996), dazu beide Kurven entlang der zuletzt gezogenen Achse ──
+    const bandText = (b) => (b ? `${zahlText(b.med)} (${zahlText(b.q05)}–${zahlText(b.q95)})` : "—");
+    function spiegelKurve(r) {
+        const c = document.createElement("canvas");
+        (c.width = 120), (c.height = 26);
+        const g = c.getContext("2d");
+        const alle = r.entwurf.concat(r.buch).filter((v) => v != null);
+        if (!alle.length) return c;
+        const lo = Math.min(...alle), hi = Math.max(...alle), sp = hi - lo || 1; // prettier-ignore
+        for (const [a, farbe] of [[r.buch, "#80cbc4"], [r.entwurf, "#ffe082"]]) { // prettier-ignore
+            g.strokeStyle = farbe;
+            g.beginPath();
+            a.forEach((v, i) => v != null && g[i ? "lineTo" : "moveTo"]((i / Math.max(1, a.length - 1)) * 116 + 2, 23 - ((v - lo) / sp) * 20)); // prettier-ignore
+            g.stroke();
+        }
+        return c;
+    }
+    function spiegelZeigen(achse) {
+        const W = zust.Wb || {};
+        const E = { K: zust.K, W, ueberschrieben: zust.ueber || [] };
+        const B = S.entwurfBuecher(globalThis);
+        const sp = S.entwurfSpiegel(E, B, S.entwurfSpiegelSaetze(W.GROESSEN, { n: 64 }));
+        const kurven = achse ? S.entwurfSpiegel(E, B, S.entwurfSpiegelSaetze(W.GROESSEN, { achse, stufen: S.MORRIS.stufen }), { reihe: true }).teile : []; // prettier-ignore
+        const nerv = S.entwurfSpiegelHaelt(sp);
+        if (nerv) melde(nerv, true);
+        const kopf = sp.genannt
+            ? `${sp.gemessen} von ${sp.genannt} Teilen mit gemessenem Verhältnis über ${sp.saetze} Sätze · Kurven entlang ${achse || "—"} (gelb Entwurf, türkis Buch)`
+            : `0 Teile genannt · offen ${sp.offen.length}: ${sp.offen.map((o) => o.gesetz).join(" · ") || "—"}`;
+        $("spiegelKopf").textContent = kopf;
+        const t = $("spiegel");
+        t.innerHTML = sp.genannt ? "<tr><th>Teil · Buch</th><th>Entwurf</th><th>Buch</th><th>×</th><th>Kurve</th></tr>" : "<tr><th>offen</th><th>was der Entwurf überschreibt</th><th>Grund</th></tr>"; // prettier-ignore
+        for (const z of sp.teile) {
+            const tr = t.insertRow();
+            tr.insertCell().textContent = `${z.gesetz} · ${z.buch || "—"}${z.urteil ? " · " + z.urteil : ""}`;
+            if (z.stand !== "gemessen") {
+                const c = tr.insertCell();
+                c.colSpan = 4;
+                c.textContent = z.stand + " — " + (z.fehler || "");
+                c.className = "nein";
+                continue;
+            }
+            tr.insertCell().textContent = bandText(z.entwurf) + (z.einheit ? " " + z.einheit : "");
+            tr.insertCell().textContent = bandText(z.welt);
+            const v = tr.insertCell();
+            v.textContent = z.verhaeltnis ? "×" + bandText(z.verhaeltnis) : "Buch 0";
+            v.className = z.verhaeltnis && Math.abs(z.verhaeltnis.med - 1) <= 0.05 ? "ja" : "nein";
+            const k = kurven.find((x) => x.gesetz === z.gesetz);
+            tr.insertCell().appendChild(spiegelKurve((k && k.reihe) || { entwurf: [], buch: [] }));
+        }
+        for (const o of sp.offen) {
+            const tr = t.insertRow();
+            tr.insertCell().textContent = o.gesetz;
+            tr.insertCell().textContent = o.was;
+            const c = tr.insertCell();
+            c.textContent = o.grund;
+            c.className = "matt";
+        }
+        stand.spiegel = { genannt: sp.genannt, gemessen: sp.gemessen, saetze: sp.saetze, offen: sp.offen.length, achse, nerv };
+        return { sp, kopf };
+    }
+    // die zuletzt gezogene Achse: der Regler, dessen Wert sich seit dem letzten Bild bewegte, sonst die gewählte Achse der Reihe
+    function gezogeneAchse(ersatz) {
+        const vor = zust.werteVor || {};
+        for (const b of zust.bindung) if (vor[b.id] !== undefined && vor[b.id] !== zust.werte[b.id]) zust.gezogen = b.a.achse;
+        zust.werteVor = Object.assign({}, zust.werte);
+        return zust.gezogen || ersatz;
+    }
     const ms2 = (v) => (v == null ? "—" : v.toFixed(2).replace(".", ","));
     function kostenText(k) {
         if (!k.form) return `keine gebaute Form — ${k.grund} · derive ${ms2(k.derive)} ms · Matrix ${zust.M.ms} ms je sha`;
@@ -768,11 +827,12 @@
         stand.reihe = { achse, tris: reiheTris };
         $("reiheStand").textContent = bi && bi.u.length ? `${bi.u.length} Ursache(n) · ${S.MORRIS.stufen.length} Stufen aus einem Auge` : "trägt keine Ursache — fehlt"; // prettier-ignore
         const L = lehrenZeigen(K, p);
+        const sp = spiegelZeigen(gezogeneAchse(achse));
         kostenZeigen(k);
-        tafelText(g, L, k, achse);
+        tafelText(g, L, k, achse, sp);
     }
     // rechts neben dem Bild: der Kopf der Matrix, die Achsen mit ihren Ursachen, die Lehren, die Kosten — Text der Tafel
-    function tafelText(g, L, k, achse) {
+    function tafelText(g, L, k, achse, sp) {
         const x = TAFEL.bild[0] + 12;
         let y = 16;
         const zeile = (t, farbe) => {
@@ -790,6 +850,10 @@
         zeile(`LEHREN ${L.filter((l) => l.ok).length} von ${L.length} wahr`, "#ffffff");
         for (const l of L) zeile(`${l.ok ? "wahr  " : "falsch"} ${l.name || l.lehre || ""} · ist ${typeof l.ist === "number" ? zahlText(l.ist) : l.ist}`, l.ok ? "#a5d6a7" : "#ef9a9a"); // prettier-ignore
         y += 4;
+        zeile("SPIEGEL " + sp.kopf, "#ffffff");
+        for (const z of sp.sp.teile) zeile(`${z.stand === "gemessen" ? "×" + (z.verhaeltnis ? zahlText(z.verhaeltnis.med) : "—") : z.stand} ${z.gesetz} · ${z.buch}`, z.verhaeltnis && Math.abs(z.verhaeltnis.med - 1) <= 0.05 ? "#a5d6a7" : "#ef9a9a"); // prettier-ignore
+        for (const o of sp.sp.offen) zeile(`offen ${o.gesetz} · ${o.was}`, "#90a4ae");
+        y += 4;
         const kt = "KOSTEN " + kostenText(k);
         for (let i = 0; i < kt.length; i += 78) zeile(kt.slice(i, i + 78), k.form && k.zeit.form <= BILD_MS ? "#ffffff" : "#ef9a9a");
         zeile(`Matrix ${zust.M.ms} ms · Seitenwechsel ${stand.wechselMs == null ? "—" : stand.wechselMs + " ms"} · ${stand.fps} fps · Gerüst ${stand.geruest}`, "#ffffff"); // prettier-ignore
@@ -805,7 +869,7 @@
             const Wg = W && Array.isArray(W.GROESSEN) && typeof W.bindung === "function" ? W : null;
             const p0 = Object.assign(S.parameterP(K.PARAMETER, K), Wg ? Wg.bindung(weltW0(Wg)) : {});
             const { U, M } = matrixRechnen(K, p0);
-            Object.assign(zust, { g, hash: s.hash, K, law, kern, W: Wg, Wb: W || null, p0, U, M, bindung: bindungen(K, U, Wg) });
+            Object.assign(zust, { g, hash: s.hash, K, law, kern, W: Wg, Wb: W || null, ueber: ueberschrieben, gezogen: null, werteVor: null, p0, U, M, bindung: bindungen(K, U, Wg) }); // prettier-ignore
             Object.assign(stand, { kernQuelle, ueberschrieben: ueberschrieben.length, weltAchsen: Wg ? zust.bindung.filter((b) => b.u.length).length : null }); // prettier-ignore
             zust.ext = K.feld ? ausdehnung(K, p0) : 6000;
             Object.assign(stand, { g, hash: s.hash, matrixMs: M.ms });

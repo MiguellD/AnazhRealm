@@ -2984,7 +2984,30 @@ function bindungMessen(g) {
     b.kern = { quelle: KB.__kernQuelle || "Vertrag", sha: kb ? require("crypto").createHash("sha256").update(kb.text).digest("hex").slice(0, 12) : null, welt: !!KB.__welt, ueberschrieben: UE.length, namen: UE.map((x) => x && x.name) }; // prettier-ignore
     for (const a of A) b.vorkommen[a.achse].gemessen = Object.assign({ zustand: a.zustand, zahl: a.zahl, traeger: a.traeger }, a.grund ? { grund: a.grund } : {}, a.ort ? { ort: a.ort } : {}); // prettier-ignore
     b.pflichten = Object.fromEntries(Pf.map((x) => [x.pflicht, { zustand: x.zustand, zahl: x.zahl, aus: x.aus, grund: x.grund }]));
-    return { r, M, A, Pf, b, nerv: matrixHaelt(M, A, g) };
+    // A170 DER SPIEGEL: dieselbe reine Funktion wie das Skelett-Studio (samen-core entwurfSpiegel) über SPIEGEL_SAETZE Sätze aus der Saat
+    const sp = spiegelMessen({ K: KB, W: KB.__welt || null, ueberschrieben: UE });
+    b.spiegel = sp;
+    return { r, M, A, Pf, b, sp, nerv: [matrixHaelt(M, A, g), SAMEN.entwurfSpiegelHaelt(sp)].filter(Boolean).join("\n  ") || null };
+}
+// A170 die Sätze des Spiegels: 64 aus der Saat 1 über GROESSEN (Morris 1991 nennt r = 10–50 Bahnen genug für das Band der Effekte)
+const SPIEGEL_SAETZE = 64;
+// die Bücher, die die Teile nennen, im node geladen (samen-core ENTWURF_BUECHER: der Name des Kerns im Wirt) — nur, wenn ein Teil sie ruft
+function spiegelBuecher(W) {
+    for (const t of (W && Array.isArray(W.SPIEGEL) && W.SPIEGEL) || []) {
+        const datei = String((t && t.buch) || "").split(/\s+/)[0];
+        const ns = SAMEN.ENTWURF_BUECHER[datei];
+        if (ns && !globalThis[ns] && fs.existsSync(path.join(WURZEL, datei))) require(path.join(WURZEL, datei));
+    }
+    return SAMEN.entwurfBuecher(globalThis);
+}
+function spiegelMessen(E) {
+    return SAMEN.entwurfSpiegel(E, spiegelBuecher(E.W), SAMEN.entwurfSpiegelSaetze(E.W && E.W.GROESSEN, { n: SPIEGEL_SAETZE }));
+}
+// (rein) die Zeile des Spiegels in der Tafel: je Teil das Verhältnis Entwurf/Buch (Median, 5–95 %) oder der Grund beim Namen
+function spiegelZeile(sp) {
+    const f = (v) => (v == null ? "—" : String(+v.toPrecision(3)).replace(".", ","));
+    if (!sp.genannt) return "SPIEGEL 0 Teile genannt" + (sp.offen.length ? " · offen " + sp.offen.length + ": " + sp.offen.map((o) => o.gesetz).join(", ") : "");
+    return "SPIEGEL " + sp.gemessen + " von " + sp.genannt + " Teilen mit Verhältnis über " + sp.saetze + " Sätze · " + sp.teile.map((t) => t.gesetz + (t.verhaeltnis ? " ×" + f(t.verhaeltnis.med) + " (" + f(t.verhaeltnis.q05) + "–" + f(t.verhaeltnis.q95) + ")" : " " + t.stand + ": " + t.fehler)).join(" · "); // prettier-ignore
 }
 // DIE TAFEL der Matrizen: je Entwurf messen, im eigenen Baum die Bindung schreiben (ein fremder Ordner bleibt unberührt), die Summe am Fuß
 function matrixTafel(namen = entwuerfe(), o = {}) {
@@ -3023,7 +3046,7 @@ function matrixZeile(g, m) {
     const U = m.M.ursachen;
     const n = (s) => U.filter((z) => z.stand === s).length;
     const tr = m.A.filter((a) => a.zustand === "trägt");
-    return "MATRIX " + g.padEnd(22) + " Ursachen " + String(U.length).padStart(3) + " (formt " + n("formt") + " · tot " + n("tot") + " · wirft " + n("wirft") + " · ohne Bereich " + n("ohne Bereich") + " · nicht gemessen " + n("nicht gemessen") + ") · derive " + m.M.groessen + " Größen · feld " + m.M.kanaele + " Kanäle · Achsen trägt " + tr.length + " von " + m.A.length + " (" + tr.map((a) => a.achse + " " + a.zahl).join(", ") + ")" + (m.M.zwilling ? " · Zwilling " + m.M.zwilling.achse + " " + m.M.zwilling.ort : "") + " · Pflichten trägt " + m.Pf.filter((x) => x.zustand === "trägt").length + " von " + m.Pf.length + " · " + m.M.ms + " ms" + (m.M.fehler.length ? "\n  " + m.M.fehler.join(" · ") : "") + (m.nerv ? "\n  " + m.nerv : ""); // prettier-ignore
+    return "MATRIX " + g.padEnd(22) + " Ursachen " + String(U.length).padStart(3) + " (formt " + n("formt") + " · tot " + n("tot") + " · wirft " + n("wirft") + " · ohne Bereich " + n("ohne Bereich") + " · nicht gemessen " + n("nicht gemessen") + ") · derive " + m.M.groessen + " Größen · feld " + m.M.kanaele + " Kanäle · Achsen trägt " + tr.length + " von " + m.A.length + " (" + tr.map((a) => a.achse + " " + a.zahl).join(", ") + ")" + (m.M.zwilling ? " · Zwilling " + m.M.zwilling.achse + " " + m.M.zwilling.ort : "") + " · Pflichten trägt " + m.Pf.filter((x) => x.zustand === "trägt").length + " von " + m.Pf.length + " · " + m.M.ms + " ms" + (m.sp ? "\n  " + spiegelZeile(m.sp) : "") + (m.M.fehler.length ? "\n  " + m.M.fehler.join(" · ") : "") + (m.nerv ? "\n  " + m.nerv : ""); // prettier-ignore
 }
 
 function bericht(r) {
@@ -4965,6 +4988,35 @@ function selbsttest() {
     const bahn = [[6, 0], [8, 30], [10, 50], [12, 60], [14, 50]];
     const stH = [integriereStunde({ sonne: { hoehe: 31 } }, bahn).h, integriereStunde({ sonne: null, licht: null }, bahn).h, integriereStunde({ licht: { el: 70 } }, bahn).h]; // prettier-ignore
     pruef("Stunde: die Stunde folgt der Sonne des Fotos, ohne Sonne der Mittag", stH.join() === "8,12,12", stH.join());
+    // A170 DER SPIEGEL an einem Probe-Block (keine Seite eines Entwurfs): drei Teile gegen gelaende-core.js flussBreite (Dunne &
+    // Leopold 1978, W = 2 + 4,7·(A/km²)^0,37) — eines gleich (×1), eines verschieden (×1,5), eines ohne Buch; ohne SPIEGEL 0 Teile
+    const spWelt = [
+        "const KERN = { PARAMETER: [{ name: 'A', bereich: [1e5, 1e9], wert: 1e7 }], derive(p) { return { A: p.A }; } };",
+        "// KERN-ENDE",
+        "// WELT-ANFANG",
+        "const WELT = (() => { const dl = (A) => 2 + 4.7 * Math.pow(A / 1e6, 0.37);",
+        "  const GROESSEN = [{ name: 'A', achse: 'Größe', einheit: 'm²', min: 1e5, max: 1e9, log: true, wert: 1e7 }];",
+        "  const SPIEGEL = [",
+        "    { gesetz: 'Breite gleich', einheit: 'm', entwurf: (p) => dl(p.A), buch: 'gelaende-core.js flussBreite', welt: (B, p) => B['gelaende-core.js'].flussBreite(p.A), urteil: 'lesen' },",
+        "    { gesetz: 'Breite verschieden', einheit: 'm', entwurf: (p) => 1.5 * dl(p.A), buch: 'gelaende-core.js flussBreite', welt: (B, p) => B['gelaende-core.js'].flussBreite(p.A), urteil: 'heben' },",
+        "    { gesetz: 'ohne Buch', einheit: 'm', entwurf: (p) => dl(p.A), buch: 'gelaende-core.js gibtEsNicht', welt: (B, p) => B['gelaende-core.js'].gibtEsNicht(p.A), urteil: 'ergaenzen' },",
+        "  ];",
+        "  return { GROESSEN, bindung: (w) => ({ A: w.A }), SPIEGEL, UEBERSCHRIEBEN: [{ name: 'derive', was: 'Probe' }] }; })();",
+        "// WELT-ENDE",
+    ].join("\n");
+    const spK = (txt) => vm.runInContext(txt + VERTRAG_ENDE, blockGlobal(null), { filename: "spiegel-probe" });
+    const KS = spK(spWelt);
+    const SP = spiegelMessen({ K: KS, W: KS.__welt, ueberschrieben: KS.__welt.UEBERSCHRIEBEN });
+    const tS = (n) => SP.teile.find((t) => t.gesetz === n) || {};
+    const vm1 = tS("Breite gleich").verhaeltnis, vm2 = tS("Breite verschieden").verhaeltnis; // prettier-ignore
+    pruef("Spiegel: gleich ×1, verschieden ×1,5, ohne Buch beim Namen, 3 Teile über 64 Sätze", SP.genannt === 3 && SP.gemessen === 2 && SP.saetze === SPIEGEL_SAETZE && vm1 && Math.abs(vm1.med - 1) < 1e-9 && vm2 && Math.abs(vm2.med - 1.5) < 1e-9 && tS("ohne Buch").stand === "ohne Buch" && /gibtEsNicht fehlt in gelaende-core\.js/.test(tS("ohne Buch").fehler), spiegelZeile(SP)); // prettier-ignore
+    const KO = spK(spWelt.replace("SPIEGEL, UEBERSCHRIEBEN", "UEBERSCHRIEBEN"));
+    const SO = spiegelMessen({ K: KO, W: KO.__welt, ueberschrieben: KO.__welt.UEBERSCHRIEBEN });
+    pruef("Spiegel: ohne SPIEGEL 0 Teile genannt, UEBERSCHRIEBEN als offene Zeile", SO.genannt === 0 && SO.offen.length === 1 && SO.offen[0].gesetz === "derive", spiegelZeile(SO)); // prettier-ignore
+    const SR = SAMEN.entwurfSpiegelSaetze([{ name: "A", achse: "Größe", min: 1, max: 9, wert: 5 }, { name: "k", achse: "Art", werte: ["a", "b"] }], { achse: "Größe" }); // prettier-ignore
+    pruef("Spiegel: Sätze entlang einer Achse, die übrigen in Ruhe", SR.map((w) => w.A + w.k).join() === "1a,3a,5a,7a,9a", SR.map((w) => w.A + w.k).join()); // prettier-ignore
+    const nervStill = SAMEN.entwurfSpiegelHaelt(SP), nervRiss = SAMEN.entwurfSpiegelHaelt({ teile: [{ gesetz: "x", stand: "gemessen", n: 3, entwurf: { q05: 2, med: 1, q95: 3 } }, { gesetz: "y", stand: "wirft" }] }); // prettier-ignore
+    pruef("Spiegel: der Nerv schweigt am Probe-Block und feuert an ungeordnetem Band und Stand ohne Grund", !nervStill && /2 Riss/.test(nervRiss || ""), nervStill + " / " + nervRiss); // prettier-ignore
     return fall;
 }
 

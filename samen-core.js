@@ -1022,6 +1022,106 @@
         const welt = !!(W && W.KERN && typeof W.KERN === "object");
         return { K: welt ? W.KERN : roh, W, quelle: welt ? "WELT.KERN" : law && law.KERN ? "KERN" : "Modul", ueberschrieben: W && Array.isArray(W.UEBERSCHRIEBEN) ? W.UEBERSCHRIEBEN : [] }; // prettier-ignore
     }
+    // (rein) der Wert einer Größe des Welt-Blocks an der Stelle u ∈ [0, 1] ihres Bereichs (log, wo sie es nennt; ganze Zahlen ab 8
+    // Schritten gerundet) — EIN Rechner für die Regler des Skelett-Studios und die Sätze des Spiegels
+    function entwurfGroesseAm(x, u) {
+        if (x.min != null) {
+            const v = x.log ? Math.exp(Math.log(x.min) + u * (Math.log(x.max) - Math.log(x.min))) : x.min + u * (x.max - x.min);
+            return Number.isInteger(x.min) && Number.isInteger(x.max) && x.max - x.min >= 8 ? Math.round(v) : v;
+        }
+        return x.werte[Math.round(u * (x.werte.length - 1))];
+    }
+    // (rein) die Größen der Welt an ihrem Ruhewert (wert, sonst der erste Wert, sonst die Mitte ihres Bereichs)
+    function entwurfGroessenRuhe(G) {
+        const w = {};
+        for (const x of G || []) if (x && x.name) w[x.name] = x.wert != null ? x.wert : x.werte ? x.werte[0] : x.min != null ? (x.min + x.max) / 2 : undefined; // prettier-ignore
+        return w;
+    }
+    // A170 DIE BÜCHER DES SPIEGELS beim Dateinamen (der Teil `buch: "datei.js funktion"`): der Name des Kerns im Wirt — ein Buch, das
+    // hier fehlt oder im Wirt nicht geladen ist, steht im Spiegel „ohne Buch“ beim Namen, nie still
+    const ENTWURF_BUECHER = Object.freeze({ "samen-core.js": "__samenCore", "gelaende-core.js": "__gelaendeCore", "planet-core.js": "__planetCore" });
+    function entwurfBuecher(wirt) {
+        const B = {};
+        for (const [datei, ns] of Object.entries(ENTWURF_BUECHER)) if (wirt && wirt[ns]) B[datei] = wirt[ns];
+        return B;
+    }
+    // (rein) DIE URSACHEN-SÄTZE DES SPIEGELS aus GROESSEN des Welt-Blocks: ohne Achse n Sätze, jede Größe mit Bereich an einer Stelle
+    // aus der Saat (FNV-1a von Saat, Satz und Name — kein freier Zufall), die übrigen am Ruhewert; mit `achse` die Stufen `stufen`
+    // entlang der Größen DIESER Achse, alle übrigen in Ruhe (die Kurve, die das Studio zeigt)
+    function entwurfSpiegelSaetze(G, o = {}) {
+        const mitBereich = (G || []).filter((x) => x && x.name && (x.werte || x.min != null));
+        const ruhe = entwurfGroessenRuhe(G);
+        if (o.achse) {
+            const an = mitBereich.filter((x) => x.achse === o.achse);
+            return (o.stufen || [0, 0.25, 0.5, 0.75, 1]).map((u) => Object.assign({}, ruhe, Object.fromEntries(an.map((x) => [x.name, entwurfGroesseAm(x, u)])))); // prettier-ignore
+        }
+        const n = o.n || 64, saat = o.saat == null ? 1 : o.saat; // prettier-ignore
+        return Array.from({ length: n }, (_, i) => Object.assign({}, ruhe, Object.fromEntries(mitBereich.map((x) => [x.name, entwurfGroesseAm(x, samenHash(saat + ":" + i + ":" + x.name) / 4294967296)])))); // prettier-ignore
+    }
+    // (rein) das Quantil q einer sortierten Reihe, linear zwischen den Rängen (Hyndman & Fan 1996, Typ 7 — R und numpy im Vorgabe-Fall)
+    function quantilSortiert(a, q) {
+        if (!a.length) return null;
+        const h = (a.length - 1) * q, i = Math.floor(h); // prettier-ignore
+        return i + 1 < a.length ? a[i] + (h - i) * (a[i + 1] - a[i]) : a[i];
+    }
+    const spiegelBand = (a) => (a.sort((x, y) => x - y), { q05: quantilSortiert(a, 0.05), med: quantilSortiert(a, 0.5), q95: quantilSortiert(a, 0.95) });
+    // (rein) A170 DER SPIEGEL — Entwurf gegen Buch (Schöpfer 16.12.: „katalysatoren wirken doch wie puzzelteile“): der Welt-Block nennt
+    // seine Puzzleteile `WELT.SPIEGEL = [{ gesetz, einheit, entwurf(p, w), buch: "datei.js funktion", welt(B, p, w), urteil, grund }]`.
+    // Je Teil über DIESELBEN Sätze w (p = bindung(w) über der Tafel des Kerns): Median und 5–95 % von Entwurf und Buch und ihres
+    // Verhältnisses Entwurf/Buch (bis hier rechnete der Ergänzer des Vulkans es von Hand: Breite ×3,0, Dicke ×0,69, Länge ×0,23 über 642
+    // Sätze). Wirft eine Seite oder fehlt das Buch, steht es beim Namen in der Zeile; trägt der Block kein SPIEGEL, sind die Einträge
+    // aus UEBERSCHRIEBEN die offenen Zeilen. `o.reihe` hält je Teil die Werte in der Folge der Sätze (die Kurven des Studios)
+    function entwurfSpiegel(E, B, saetze, o = {}) {
+        const W = (E && E.W) || {}, K = (E && E.K) || {}; // prettier-ignore
+        const S = Array.isArray(W.SPIEGEL) ? W.SPIEGEL : [];
+        const offen = S.length ? [] : (E && E.ueberschrieben ? E.ueberschrieben : []).map((u) => ({ gesetz: (u && (u.name || u.gesetz)) || "?", was: String((u && u.was) || "").slice(0, 140), grund: "kein Teil im SPIEGEL genannt" })); // prettier-ignore
+        const p0 = parameterP(K.PARAMETER, K);
+        const sz = (saetze || []).map((w) => ({ w, p: Object.assign({}, p0, typeof W.bindung === "function" ? W.bindung(Object.assign({}, w)) : w) }));
+        const teile = S.map((t, i) => {
+            const z = { gesetz: String((t && t.gesetz) || "Teil " + (i + 1)), einheit: String((t && t.einheit) || ""), buch: String((t && t.buch) || ""), urteil: (t && t.urteil) || null, grund: (t && t.grund) || "", stand: "gemessen", n: 0, von: sz.length }; // prettier-ignore
+            const [datei, fn] = z.buch.split(/\s+/);
+            if (typeof (t && t.entwurf) !== "function") return Object.assign(z, { stand: "ohne Entwurf", fehler: "entwurf(p, w) fehlt im Teil" });
+            if (!datei || !fn) return Object.assign(z, { stand: "ohne Buch", fehler: "buch nennt nicht „datei.js funktion“" });
+            if (!B || !B[datei]) return Object.assign(z, { stand: "ohne Buch", fehler: datei + " ist nicht geladen" });
+            if (B[datei][fn] === undefined) return Object.assign(z, { stand: "ohne Buch", fehler: fn + " fehlt in " + datei });
+            if (typeof t.welt !== "function") return Object.assign(z, { stand: "ohne Buch", fehler: "welt(B, p, w) fehlt im Teil" });
+            const e = [], b = [], r = [], reihe = o.reihe ? { entwurf: [], buch: [] } : null; // prettier-ignore
+            for (const { w, p } of sz) {
+                let ve, vb;
+                try {
+                    ve = t.entwurf(p, w);
+                } catch (x) {
+                    return Object.assign(z, { stand: "wirft", seite: "entwurf", fehler: "entwurf wirft: " + String((x && x.message) || x).slice(0, 120) });
+                }
+                try {
+                    vb = t.welt(B, p, w);
+                } catch (x) {
+                    return Object.assign(z, { stand: "wirft", seite: "buch", fehler: z.buch + " wirft: " + String((x && x.message) || x).slice(0, 120) });
+                }
+                if (reihe) (reihe.entwurf.push(Number.isFinite(ve) ? ve : null), reihe.buch.push(Number.isFinite(vb) ? vb : null));
+                if (!Number.isFinite(ve) || !Number.isFinite(vb)) continue;
+                e.push(ve), b.push(vb), z.n++;
+                if (vb !== 0) r.push(ve / vb);
+            }
+            if (!z.n) return Object.assign(z, { stand: "ohne Zahl", fehler: "kein Satz gab beiden Seiten eine endliche Zahl" }, reihe ? { reihe } : {});
+            return Object.assign(z, { entwurf: spiegelBand(e), welt: spiegelBand(b), verhaeltnis: r.length ? spiegelBand(r) : null }, reihe ? { reihe } : {}); // prettier-ignore
+        });
+        return { genannt: S.length, gemessen: teile.filter((t) => t.stand === "gemessen" && t.verhaeltnis).length, saetze: sz.length, teile, offen };
+    }
+    // (rein) DER NERV DES SPIEGELS (Ratsche, O(Teile)): ein gemessenes Teil trägt n > 0 und ein geordnetes Band (5 % ≤ Median ≤ 95 %,
+    // Hyndman & Fan 1996: Quantile sind monoton in q), jedes andere einen Grund beim Namen — sonst ist die Zeile eine Lüge
+    function entwurfSpiegelHaelt(sp) {
+        const riss = [];
+        for (const t of (sp && sp.teile) || []) {
+            if (t.stand !== "gemessen") {
+                if (!t.fehler) riss.push(t.gesetz + " " + t.stand + " ohne Grund");
+                continue;
+            }
+            for (const k of ["entwurf", "welt", "verhaeltnis"]) if (t[k] && !(t[k].q05 <= t[k].med && t[k].med <= t[k].q95)) riss.push(t.gesetz + " " + k + " " + t[k].q05 + " ≤ " + t[k].med + " ≤ " + t[k].q95); // prettier-ignore
+            if (!(t.n > 0)) riss.push(t.gesetz + " gemessen mit n " + t.n);
+        }
+        return riss.length ? "NERV spiegel: " + riss.length + " Riss(e) — " + riss.slice(0, 3).join(" · ") + " · Schwelle 0 (Hyndman & Fan 1996) · Täter samen-core.js entwurfSpiegel" : null; // prettier-ignore
+    }
     // die Namen eines Kern-Blocks auf seiner äußersten Ebene — die Klammer-Tiefe 0 (Zeichenketten, Vorlagen mit ${…}, Kommentare und
     // reguläre Ausdrücke übersprungen), nie die Einrückung: Vulkan B schreibt den Rumpf von `const KERN = (() => {` bündig, die
     // kleinste Einrückung nannte `D` mit, der Import brach („Export 'D' is not defined“) — das Modul reicht jeden hinaus
@@ -1731,6 +1831,13 @@
         entwurfKernBlock: entwurfKernBlock,
         entwurfWeltBlock: entwurfWeltBlock,
         entwurfEinKern: entwurfEinKern,
+        entwurfGroesseAm: entwurfGroesseAm,
+        entwurfGroessenRuhe: entwurfGroessenRuhe,
+        ENTWURF_BUECHER: ENTWURF_BUECHER,
+        entwurfBuecher: entwurfBuecher,
+        entwurfSpiegelSaetze: entwurfSpiegelSaetze,
+        entwurfSpiegel: entwurfSpiegel,
+        entwurfSpiegelHaelt: entwurfSpiegelHaelt,
         entwurfBlockNamen: entwurfBlockNamen,
         entwurfTiefeHaelt: entwurfTiefeHaelt,
         entwurfModulQuelle: entwurfModulQuelle,
