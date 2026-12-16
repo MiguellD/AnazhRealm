@@ -97,7 +97,10 @@ class AnazhRealm_dirigent_takt {
         }
         this._kalenderZeit(); // der Regler der Tag-Länge gilt ab der Grenze des Takts (der Versatz legt sich vor dem Schritt)
         this._perfSenseLap("_kalenderZeit");
-        this.state.spielZeit += delta; // DIE WELT-UHR: nur Takte der Heimat-Welt zählen (das Portal friert sie ein)
+        // DIE WELT-UHR: nur Takte der Heimat-Welt zählen (das Portal friert sie ein). Die EINE Tür der Zeit (A174): fährt eine
+        // Fahrt, ist `spielZeit` die betrachtete Zeit aus ihrem Tag, das Jetzt (`_weltJetzt`) läuft derweil weiter
+        if (this._fahrt) this.state.spielZeit = this._fahrtUhr(delta);
+        else this.state.spielZeit += delta;
         // der Nerv der Welt-Uhr (A140): ihre drei Schreiber (dieser Takt, `_weltUhrNimm`, `_weltUhrNeu`) nehmen nur Endliches —
         // steht sie dennoch nicht endlich, schrieb ein Vierter an ihnen vorbei: still bis zum Bruch, O(1)
         if (!Number.isFinite(this.state.spielZeit))
@@ -2922,6 +2925,12 @@ class AnazhRealm_dirigent_takt {
     // seinen Tag aus der Uhr liest, stellt sich neu (`_weltUhrSprung`, die Bewohner in `_bewohnerTakt` — der Tag danach ist
     // f(Same, t), nie die Folge der Takte davor)
     _weltUhrNimm(t) {
+        // die Regel gilt dem JETZT (A174): fährt eine Fahrt, nimmt das Jetzt die spätere Uhr, die betrachtete Zeit bleibt der Fahrt
+        const F = this._fahrt;
+        if (F) {
+            if (Number.isFinite(t) && t > F.jetzt) F.jetzt = t;
+            return;
+        }
         if (!(Number.isFinite(t) && t > this.state.spielZeit)) return;
         if (t - this.state.spielZeit >= AnazhRealm.WELT_UHR_SPRUNG_S)
             this._weltUhrSprung = (this._weltUhrSprung | 0) + 1;

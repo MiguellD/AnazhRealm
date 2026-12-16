@@ -1895,6 +1895,27 @@ class AnazhRealm_feld_leben {
                 },
             },
             {
+                // DIE FAHRT (A174): ein Satz statt unmöglich — der Zeitraffer eines Ausbruchs in n Film-Sekunden, die Kamera im
+                // Viertelkreis um den Schlot, der Tag vom Beginn bis nach dem Ende (`fahrtUmOrt`, samen-core); rückwärts dieselbe
+                // Fahrt. Die betrachtete Zeit folgt ihr, das Jetzt läuft weiter; am Ende steht alles wie vorher (`_fahrtUhr`).
+                example: "fahrt ausbruch <n> [rückwärts] | fahrt halt",
+                reise: true, // eine Reise in der Zeit: sie ändert keinen Bestand, keine Datei, keine Welt
+                re: /^fahrt\s+(?:(halt)|(?:ausbruch|ereignis)\s+(\d{1,3})(\s+r(?:ü|ue)ckw(?:ä|ae)rts)?)$/i,
+                run: (m, append) => {
+                    if (m[1]) return void (this._fahrtHalt(), append(["chat.befehl.fahrt.halt"]));
+                    const R = this._ereignisWerk;
+                    const p = R ? this._ereignisP(R) : null;
+                    const [a, e] = p ? [p.weltBeginnTag, p.weltEndeTag] : [NaN, NaN];
+                    if (!(Number.isFinite(a) && Number.isFinite(e) && e > a))
+                        return void append(["chat.befehl.spule.nichts"]);
+                    const H = Math.max((R.K && R.K.derive(p).Hsaeule) || 0, 0);
+                    const dauer = Math.max(4, Number(m[2]));
+                    const F = AnazhRealm.fahrtUmOrt({ x: R.x, y: R.y0, z: R.z }, H, a, e + 0.15 * (e - a), dauer, 8);
+                    if (!this._fahrtLos(F, !!m[3])) return void append(["chat.befehl.spule.nichts"]);
+                    append(["chat.befehl.fahrt", { s: dauer, tage: this._reiseZahl(e - a, 2) }]);
+                },
+            },
+            {
                 // jede andere Form der Reise antwortet mit der Form — nie mit einem fremden Satz der Ähnlichkeit
                 example: "reise …",
                 re: /^reise\s+.+$/i,
@@ -2697,6 +2718,8 @@ class AnazhRealm_feld_leben {
     _feldAkt(akt, reist, sofort = true, fremd = false) {
         const st = this.state;
         const A = st.feldAkte || (st.feldAkte = []);
+        // ein eigener Akt geschieht im JETZT, nie in der betrachteten Zeit einer Fahrt (A174): Geschichte steht nur bis zum Jetzt
+        if (!fremd && this._fahrt) akt.w = this._fahrt.jetzt;
         akt.k = akt.k || JSON.stringify([akt.art, akt.key, akt.id, akt.x, akt.z, akt.a]);
         let i = A.length;
         while (i > 0 && (A[i - 1].w > akt.w || (A[i - 1].w === akt.w && A[i - 1].k > akt.k))) i--;

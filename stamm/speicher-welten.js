@@ -1361,7 +1361,8 @@ class AnazhRealm_speicher_welten {
             // alte Stand trug den 8-min-Tag und hielte ihn fest).
             // DIE WELT-UHR (feld.K2#2) reist: nach dem Reload laufen Front, Zug, Leben und Brand an ihr weiter (`_weltUhrNimm`).
             // … nur endlich (A140): eine nicht endliche Uhr reist nicht (`_weltUhrNimm` des Lesers nimmt null nie)
-            ["spielZeit", () => zahl(st().spielZeit, null), { augenblick: true }],
+            // … und es reist das JETZT, nie die betrachtete Zeit einer Fahrt (A174, `_weltJetzt`)
+            ["spielZeit", () => zahl(this._weltJetzt(), null), { augenblick: true }],
             ["timeOfDay", () => zahl(st().timeOfDay, 0.5), { augenblick: true }],
             // DAS JAHR DER WELT (speicher.K4): die Phase der Saison reist — ohne sie begann jede Wiederkehr am Sommer-Anfang
             // (0,375), und der Pegel des Jahrs (`_pegelTafel`: die Schmelze hebt See und Fluss) zeichnete Ufer, Wasser und den
