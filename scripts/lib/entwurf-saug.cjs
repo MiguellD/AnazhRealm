@@ -4214,6 +4214,8 @@ function uhrKommtAn(src, KERN, pBild, pGegen, uhrNamen = []) {
 // zielt auf die Mitte beider Winkel. Band: Augenhöhe a 1,55–1,7 m (DIN 33402: Augenhöhe stehend 1,50–1,70 m), Sichtfeld senkrecht 35°
 // wie die Seite, Bild 16:9
 const POSE_FUSS = Object.freeze({ auge: 1.55, fov: 35, seite: 16 / 9, fuellen: 0.9 });
+// die erste Pose `form` (Koordinator 16.12.): Abstand 2,5 R, Auge 0,4 H über dem eigenen Grund, Ziel auf halber Höhe, eine Richtung für beide Seiten
+const POSE_FORM = Object.freeze({ abstandR: 2.5, augeH: 0.4, zielH: 0.5, richtung: 0.35 });
 function fussPose(H, R, a = POSE_FUSS.auge) {
     const v = (POSE_FUSS.fov * Math.PI) / 180, voll = POSE_FUSS.fuellen * v; // prettier-ignore
     const quer = POSE_FUSS.fuellen * Math.atan(Math.tan(v / 2) * POSE_FUSS.seite); // der halbe Winkel der Breite
@@ -4230,26 +4232,47 @@ function seitePosen(K, p, d) {
     const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
     const boden = (x, z) => { try { const v = typeof K.gelaende === "function" ? K.gelaende(p, x, z) : null; const y = Array.isArray(v) ? v[0] : v; return Number.isFinite(y) ? y : 0; } catch (e) { return 0; } }; // prettier-ignore
     const H = Math.max(Number(d && d.H) || 0, 30), R = Math.max(Number(d && d.R) || 0, H); // prettier-ignore
-    const gipfel = boden(0, 0), yaw = 0.35, sy = Math.sin(yaw), cy = Math.cos(yaw); // prettier-ignore
-    const D = 2 * H, sx = sy * D, sz = cy * D; // prettier-ignore
-    const spieler = { ansicht: "ganzes", auge: [sx, Math.max(boden(sx, sz) + 1.7, gipfel - H / 2), sz].map(r3), ziel: [0, gipfel - 0.4 * H, 0].map(r3) }; // prettier-ignore
+    const yaw = POSE_FORM.richtung, sy = Math.sin(yaw), cy = Math.cos(yaw); // prettier-ignore
     // der Grund am Fuß trägt die Form; der Schlot steht H darüber oder am Gipfel, was höher liegt
-    const yFuss = boden(sy * R, cy * R), hoch = Math.max(gipfel, yFuss + H) - yFuss; // prettier-ignore
-    const fp = fussPose(hoch, R);
-    const fx = sy * fp.D, fz = cy * fp.D, ya = boden(fx, fz) + POSE_FUSS.auge; // prettier-ignore
+    const yFuss = boden(sy * R, cy * R), hoch = Math.max(boden(0, 0), yFuss + H) - yFuss; // prettier-ignore
+    const fp = fussPose(hoch, R), ya = boden(sy * fp.D, cy * fp.D) + POSE_FUSS.auge; // prettier-ignore
     // der Blick aus dem Grund, auf dem das Auge wirklich steht: die Mitte zwischen dem Winkel zum Schlot und dem zum nahen Fuß
     const blick = (Math.atan((yFuss + hoch - ya) / fp.D) + Math.atan((yFuss - ya) / (fp.D - R))) / 2;
-    const fuss = { ansicht: "ganzes", auge: [fx, ya, fz].map(r3), ziel: [0, ya + fp.D * Math.tan(blick), 0].map(r3) };
-    // DER VERTRAG DER POSE (Koordinator 16.12.: „Auge und Ziel im Rahmen des Werks“): das Auge trägt seine Höhe ÜBER DEM GRUND (`ueber`),
-    // die Welt stellt es über IHREN Grund; das Ziel hängt am Gipfel der Form (`gipfel` = Fuß + Höhe), nie am Grund der Achse — Lauf 13:
-    // der Grund der Seite an der Achse lag bei 0 m, die Welt hob das Auge um ihren Schlot 2061 m über den Boden (augeUeberBoden 2061 m)
-    spieler.ueber = r3(spieler.auge[1] - boden(sx, sz));
-    fuss.ueber = r3(ya - boden(fx, fz));
+    // DER EINE VERTRAG DER POSE (Koordinator 16.12.: „eine Pose = Abstand, Richtung, Höhe über dem EIGENEN Grund, Zielhöhe über dem Grund“):
+    // jede Seite stellt Auge und Ziel über IHREN Grund — die Welt als `+N` (die Tür löst es am Boden, blick-befehl hoeheWort), die Seite
+    // mit `K.gelaende`; das Ziel steht auf der Linie Achse → Auge im Abstand `zielAb` von der Achse (am Fuß R: dort ist der Grund der Fuß
+    // der Form, nicht ihr Gipfel). Lauf 6: die Welt rechnete die Höhe selbst um und stellte das Auge 2002–2074 m über ihren Boden
+    const vertrag = (D, ueber, zielUeber) => ({ ansicht: "ganzes", D: r3(D), richtung: yaw, ueber: r3(ueber), zielAb: r3(R), zielUeber: r3(Math.max(0.5, zielUeber)) }); // prettier-ignore
+    const posen = {
+        // `form` zeigt die ganze Form frei: 2,5 R vom Schlot, das Auge 0,4 H über dem eigenen Grund (über Gras und Bäumen), Ziel auf halber Höhe
+        form: vertrag(POSE_FORM.abstandR * R, POSE_FORM.augeH * hoch, POSE_FORM.zielH * hoch),
+        spieler: vertrag(Math.max(2 * hoch, 1.2 * R), 1.7, POSE_FORM.zielH * hoch),
+        fuss: vertrag(fp.D, POSE_FUSS.auge, ya + (fp.D - R) * Math.tan(blick) - yFuss),
+    };
+    for (const v of Object.values(posen)) Object.assign(v, poseAufGrund(v, boden));
     const teile = [];
     if (typeof p.typ === "string" && /^\w+$/.test(p.typ)) teile.push("typ=" + p.typ);
     for (const n of parameterNamen(K)) if (Number.isFinite(Number(p[n]))) teile.push(n + "=" + r3(p[n]));
-    return { adresse: teile.join("&"), posen: { spieler, fuss }, gipfel: r3(yFuss + hoch) };
+    return { adresse: teile.join("&"), posen, gipfel: r3(yFuss + hoch), form: { gipfel: r3(yFuss + hoch), fussY: r3(yFuss), R: r3(R) } };
 }
+// (rein) der Vertrag auf einem Grund: Auge und Ziel in den Koordinaten dessen, der `boden(x, z)` trägt, die Achse bei (ax, az)
+function poseAufGrund(v, boden, ax = 0, az = 0) {
+    const sy = Math.sin(v.richtung), cy = Math.cos(v.richtung), r3 = (x) => Math.round(Number(x) * 1000) / 1000; // prettier-ignore
+    const ex = ax + sy * v.D, ez = az + cy * v.D, zx = ax + sy * v.zielAb, zz = az + cy * v.zielAb; // prettier-ignore
+    return { auge: [ex, boden(ex, ez) + v.ueber, ez].map(r3), ziel: [zx, boden(zx, zz) + v.zielUeber, zz].map(r3) };
+}
+// (rein) DAS MOTIV IM BLICK der Seite: Gipfel und die beiden Fuß-Ränder quer zur Blickrichtung liegen im Rahmen (Sichtfeld fov senkrecht,
+// Seitenverhältnis 16:9) — Anteil der drei Punkte im Rahmen; 1 heißt die ganze Form im Blick
+function motivImBlick(pose, form, fov = POSE_FUSS.fov, seite = POSE_FUSS.seite) {
+    const [ex, ey, ez] = pose.auge, [tx, ty, tz] = pose.ziel; // prettier-ignore
+    const f = norm3([tx - ex, ty - ey, tz - ez]), r = norm3([f[2], 0, -f[0]]), u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]; // prettier-ignore
+    const tv = Math.tan((fov * Math.PI) / 360), th = tv * seite, cy = Math.cos(pose.richtung), sy = Math.sin(pose.richtung); // prettier-ignore
+    const punkte = [[0, form.gipfel, 0], [cy * form.R, form.fussY, -sy * form.R], [-cy * form.R, form.fussY, sy * form.R]];
+    const im = punkte.filter(([x, y, z]) => { const d = [x - ex, y - ey, z - ez], t = dot3(d, f); return t > 0 && Math.abs(dot3(d, r) / t) <= th && Math.abs(dot3(d, u) / t) <= tv; }); // prettier-ignore
+    return im.length / punkte.length;
+}
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }; // prettier-ignore
 
 function integriereGelaende(g, tagJetzt) {
     const seite = path.join(ORDNER, g, "index.html");
@@ -4471,7 +4494,12 @@ function selbsttest() {
     // DER VERTRAG DER POSE: auf einem Grund mit Kegel (Achse 0 m, Kegel bis R) trägt das Auge seine Höhe über dem Grund, das Ziel hängt am Gipfel
     const kegel = { PARAMETER: [], gelaende: (p, x, z) => 40 + Math.max(0, 2000 * (1 - Math.hypot(x, z) / 3600)) };
     const sp = seitePosen(kegel, {}, { H: 2000, R: 3600 });
-    pruef("Pose: Auge über dem Grund (Fuß 1,55 m, DIN 33402), Gipfel = Fuß + Höhe", sp.posen.fuss.ueber === 1.55 && sp.posen.spieler.ueber > 1.6 && Math.abs(sp.gipfel - 2040) < 1, JSON.stringify([sp.posen.fuss.ueber, sp.posen.spieler.ueber, sp.gipfel])); // prettier-ignore
+    const pf = sp.posen.form;
+    pruef("Pose form: 2,5 R, Auge 0,4 H über dem eigenen Grund, Ziel H/2 über dem Grund am Fuß, Fuß 1,55 m (DIN 33402)", pf.D === 9000 && pf.ueber === 800 && pf.zielUeber === 1000 && pf.auge[1] === 840 && pf.ziel[1] === 1040 && sp.posen.fuss.ueber === 1.55 && Math.abs(sp.gipfel - 2040) < 1, JSON.stringify([pf.D, pf.ueber, pf.auge, pf.ziel, sp.gipfel])); // prettier-ignore
+    pruef("Pose form: Gipfel und beide Fuß-Ränder im Blick (3 von 3)", motivImBlick(pf, sp.form) === 1, String(motivImBlick(pf, sp.form)));
+    // Mutante „Lauf 6“: das Auge 2 km über dem Grund, das Ziel am Grund (die Welt rechnete die Höhe selbst um: Wiese von oben) — der Gipfel fällt aus dem Blick
+    const lauf6 = { ...pf, ...poseAufGrund({ ...pf, ueber: 2040, zielUeber: 0.5 }, (x, z) => kegel.gelaende(null, x, z)) };
+    pruef("Pose: die Mutante „Auge 2 km über dem Grund“ verliert das Motiv", motivImBlick(lauf6, sp.form) < 1, String(motivImBlick(lauf6, sp.form))); // prettier-ignore
     {
         // DER VERTRAG DER UHR: Tage (vulkan weltTag), Bruchteil (fluss/moos stunde), Stunden; der Nerv still, wenn die Seite die Adresse
         // liest, und feuert beim Namen, wenn sie sie nicht liest oder die Größe keine lesbare Einheit trägt
@@ -4860,7 +4888,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, seitePosen, uhrEingang, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
