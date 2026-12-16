@@ -546,6 +546,11 @@ class AnazhRealm_dirigent_regler {
         const rest = [...S.rest].sort((a, b) => b[1] - a[1]).slice(0, 3);
         this._gpuKlasseZahl = { je: Z, rest: rest.map((e) => [e[0], Math.round(e[1])]) };
         S.reihe = reihe;
+        // DER STOFF HERAUS (A207): wer heraus ist und noch zeichnet, bleibt; die größten des Rests ab ZEIT_STOFF_MIN Dreiecken kommen dazu
+        const H = new Set();
+        for (const k in Z) if (k.startsWith("stoff:")) H.add(k.slice(6));
+        for (const [n, tri] of rest) if (H.size < AnazhRealm.ZEIT_STOFF_N && tri >= AnazhRealm.ZEIT_STOFF_MIN) H.add(n);
+        S.heraus = H;
         if (this._gpuKlasseCache && S.bilder % 600 === 1) this._gpuKlasseCache = new WeakMap(); // ein Name kann wechseln (Stufe)
     }
 
@@ -558,7 +563,12 @@ class AnazhRealm_dirigent_regler {
         const n = this._taeterKlasse(obj);
         const H = this._gpuHaushalt;
         let k = null;
-        if (H && H.klassen && !/^UNBENANNT:/.test(n)) {
+        // jedes Werk eines Entwurfs ist seine eigene Klasse beim Namen (A207: feld-dsl legt `userData.werk.kind` „entwurf“ an seine Gruppe)
+        let top = obj;
+        while (top.parent && top.parent !== this.state.scene) top = top.parent;
+        const w = top.userData && top.userData.werk;
+        if (H && w && w.kind === "entwurf") k = "werk:" + (w.preset || n);
+        else if (H && H.klassen && !/^UNBENANNT:/.test(n)) {
             const fm = /^(f|fimp|fscatter|g):/.exec(n);
             const am = /^(f|fimp|fscatter):([^:]+):/.exec(n);
             const sm = /:L(\d)$/.exec(n);
@@ -683,15 +693,16 @@ class AnazhRealm_dirigent_regler {
             const it = liste[i];
             const e = this._gpuKlasseVon(it.object);
             const tri = AnazhRealm.gpuDreiecke(it);
-            let z = S.stat.get(e.k);
-            if (!z) S.stat.set(e.k, (z = [0, 0, 0]));
+            const k = e.k === "rest" && S.heraus && S.heraus.has(e.n) ? "stoff:" + e.n : e.k; // der Stoff heraus (A207)
+            let z = S.stat.get(k);
+            if (!z) S.stat.set(k, (z = [0, 0, 0]));
             z[0]++;
             z[1] += tri;
-            if (e.k !== vor) z[2]++;
-            vor = e.k;
-            if (e.k === "rest") S.rest.set(e.n, (S.rest.get(e.n) || 0) + tri);
-            ks[i] = e.k;
-            if (e.k === C) hat = true;
+            if (k !== vor) z[2]++;
+            vor = k;
+            if (k === "rest") S.rest.set(e.n, (S.rest.get(e.n) || 0) + tri);
+            ks[i] = k;
+            if (k === C) hat = true;
         }
         if (!hat) return roh.call(rend, liste, kamera, szene, licht);
         const A = S.A;
@@ -949,6 +960,106 @@ class AnazhRealm_dirigent_regler {
             laeufe_je_reihe: laeufe,
             reihe: this._gpuStrecke ? this._gpuStrecke.reihe.length : 0,
         };
+    }
+
+    // DIE ZEIT-TAFEL (A207; Schöpfer 16.12.: „welche Prozesse wie lange dauern … begonnen aber nicht beendet“): wohin EIN Bild seine
+    // Zeit gibt, aus den Werten, die das Bild ohnehin faltet — keine Probe. Zwei Spalten, nie addiert: die Grafikkarte (die Pässe,
+    // der Szenen-Pass je Klasse, jedes Werk eines Entwurfs `werk:<name>`, jeder Stoff `stoff:<name>`) und der Prozessor (je Buch);
+    // jede mit ihrem eigenen Rest „unbenannt“, größte Zeile zuerst; daneben der Hintergrund (die Fäden, ms je Sekunde).
+    // Band: Unreal `stat unit` (Epic 2014): Frame ≈ das längste von Game · Draw · GPU — die Spalten laufen gleichzeitig; Soll benannt ≥ 90 %.
+    _zeitTafel() {
+        const s = this.state.perfSense;
+        if (!s) return null;
+        return AnazhRealm.zeitTafel({
+            bildMs: s.bildMs,
+            buch: s.buch,
+            gpuPass: s.gpuPass,
+            klassen: this._gpuKlasseMs,
+            zahl: this._gpuKlasseZahl,
+            faeden: s.faeden,
+            jetzt: performance.now(),
+        });
+    }
+
+    static zeitTafel(e) {
+        const r2 = (x) => Math.round(x * 100) / 100;
+        const UN = AnazhRealm.ZEIT_UNBENANNT;
+        const spalte = (roh, gesamt) => {
+            let un = 0;
+            let summe = 0;
+            const zeilen = [];
+            for (const z of roh) {
+                if (!(z.ms > 0)) continue;
+                summe += z.ms;
+                if (UN.test(z.name)) un += z.ms;
+                else zeilen.push(z);
+            }
+            const ms = Math.max(gesamt || 0, summe);
+            un += ms - summe;
+            if (un > 0) zeilen.push({ name: "unbenannt", ms: un });
+            for (const z of zeilen) [(z.anteil = ms > 0 ? r2(z.ms / ms) : 0), (z.ms = r2(z.ms))];
+            zeilen.sort((a, b) => b.ms - a.ms);
+            return { ms: r2(ms), benannt: ms > 0 ? r2(1 - un / ms) : 1, unbenannt_ms: r2(un), zeilen };
+        };
+        // die Grafikkarte: jeder Pass beim Namen, der Szenen-Pass je Klasse (frisch ≤ ZEIT_FRISCH_MS); was die Klassen nicht decken, ist unbenannt
+        const P = e.gpuPass || {};
+        const K = e.klassen || {};
+        const Z = (e.zahl && e.zahl.je) || {};
+        const g = [];
+        let szene = 0;
+        for (const k in P)
+            if (k === "szene") szene = P[k];
+            else g.push({ name: k, ms: P[k] });
+        const kl = [];
+        let ks = 0;
+        for (const k in K)
+            if (K[k] && K[k].ms > 0 && !(e.jetzt - K[k].um > AnazhRealm.ZEIT_FRISCH_MS))
+                [kl.push([k, K[k].ms]), (ks += K[k].ms)];
+        const f = ks > szene && ks > 0 ? szene / ks : 1; // die Klassen messen je ihr Bild: ihre Summe deckt die Szene, nie mehr
+        for (const [k, ms] of kl) {
+            const z = Z[k] || {};
+            g.push({ name: k === "rest" || k === "?" ? "szene:" + k : k, ms: ms * f, dreiecke: z.dreiecke == null ? null : z.dreiecke, aufrufe: z.striche == null ? null : z.striche }); // prettier-ignore
+        }
+        if (szene > ks * f) g.push({ name: "szene:?", ms: szene - ks * f });
+        let gpuMs = 0;
+        for (const k in P) gpuMs += P[k];
+        const gpu = spalte(g, gpuMs);
+        // der Prozessor: die Wanduhr des Bilds je Buch
+        const B = e.buch || {};
+        const c = [];
+        for (const k in B) c.push({ name: k, ms: B[k] });
+        const cpu = spalte(c, e.bildMs);
+        const hintergrund = [];
+        for (const k in e.faeden || {}) {
+            const x = e.faeden[k];
+            if (x && x.ms_s > 0) hintergrund.push({ name: k, buch: x.buch || null, ms_s: x.ms_s });
+        }
+        hintergrund.sort((a, b) => b.ms_s - a.ms_s);
+        const T = {
+            bild_ms: r2(e.bildMs || 0),
+            n: Math.min(gpu.benannt, cpu.benannt),
+            grafik: gpu,
+            prozessor: cpu,
+            hintergrund,
+        };
+        T.text = AnazhRealm.zeitTafelText(T, 8);
+        return T;
+    }
+
+    // die Tafel als Text (der Griff `akt`, der Titel der Kachel): je Spalte ihre größten Zeilen, der Rest „unbenannt“ immer
+    static zeitTafelText(T, n) {
+        const pc = (x) => Math.round(x * 100) + " %";
+        const zeile = (z) => `  ${z.name.padEnd(24)} ${z.ms.toFixed(2).padStart(6)} ms ${pc(z.anteil).padStart(5)}${z.dreiecke != null ? " · " + z.dreiecke + " Dreiecke" : ""}${z.aufrufe != null ? " · " + z.aufrufe + " Aufrufe" : ""}`; // prettier-ignore
+        const sp = (titel, S) => {
+            const top = S.zeilen.slice(0, n);
+            const un = S.zeilen.find((z) => z.name === "unbenannt");
+            if (un && !top.includes(un)) top.push(un);
+            return [`${titel} ${S.ms.toFixed(2)} ms · benannt ${pc(S.benannt)}`, ...top.map(zeile)];
+        };
+        const L = [`ZEIT-TAFEL Bild ${T.bild_ms.toFixed(2)} ms · benannt ${pc(T.n)} (die schwächere Spalte)`];
+        L.push(...sp("GRAFIKKARTE", T.grafik), ...sp("PROZESSOR", T.prozessor));
+        if (T.hintergrund.length) L.push("HINTERGRUND " + T.hintergrund.slice(0, 4).map((h) => `${h.name} ${h.ms_s} ms/s`).join(" · ")); // prettier-ignore
+        return L;
     }
 
     // die Scheibe des Szenen-Passes: das Bild weniger der Scheiben der eigenen Pässe (Schatten, Kette) — die Summe bleibt das Bild
@@ -3840,6 +3951,14 @@ AnazhRealm.PERF_GPU_TS_STALE_MS = 2000;
 AnazhRealm.PERF_GPU_TS_TAKT_MS = 250; // der Takt des Lesers (`_perfGpuResolveKick`): ein Achtel der Frische
 // die Namen je Stempel-Schlüssel bis zum nächsten Auflösen (`_gpuPassMerken`): der Pool fasst 1 024 Läufe (2 048 Abfragen)
 AnazhRealm.GPU_PASS_MERKEN = 4096;
+// DIE ZEIT-TAFEL (A207, `zeitTafel`): was keinen Namen trägt — der Rest der Uhr, der Browser ohne Namen, der Pass ohne Namen, der
+// Szenen-Rest ohne Klasse; eine Klasse gilt, solange ihre Strecke sie in ZEIT_FRISCH_MS maß (sonst ist sie gegangen)
+AnazhRealm.ZEIT_UNBENANNT = /^(rest|browser-ungenannt|\?|szene:\?|szene:rest)$/;
+AnazhRealm.ZEIT_FRISCH_MS = 5000;
+// DER STOFF HERAUS (A207, `_gpuStreckeZaehlen`): die größten Stoffe ohne Haushalt-Klasse ab dieser Zahl Dreiecke bekommen ihre eigene
+// Strecke (`stoff:<name>`), höchstens ZEIT_STOFF_N — der Rest der Szene trägt so seine Namen
+AnazhRealm.ZEIT_STOFF_MIN = 1000;
+AnazhRealm.ZEIT_STOFF_N = 3;
 // V18.293 — DER FLUGSCHREIBER (Blackbox): wie viele schlimmste Frames pro Sitzung behalten
 // (WORST_CAP), wie oft der Leck-Detektor im Leerlauf eine Probe nimmt (PROBE_MS) und ab welcher Frame-Zeit ein Frame
 // als „Stocker" gilt (FREEZE_MS ≈ unter 20 fps = spürbar).
