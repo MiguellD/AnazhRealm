@@ -254,7 +254,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     let tuerWiederkehr = []; // die Wiederkehren der Tür in den letzten 10 min (die Folge trägt sie in den Schein, `tuerWiederkehrFolge`)
     // DIE TREPPE DER RÜCKKEHR (fluss 43, `treppeSchritt`): die Uhr jeder Ladung, ihr Gedächtnis aus dem Schein des Vorgängers
     let treppe = treppeVomSchein(null, Date.now());
-    const treppeBild = () => ({ stufe: treppe.stufe, nachfolger: treppe.nachfolger || null, um: Date.now(), uhr: TREPPE_UHR, dauern: treppe.dauern, fristS: Math.round(treppe.frist / 1000), ab: treppe.ab, ruhtS: Math.round((treppe.ruhtMs || 0) / 1000), bis: treppe.ab ? treppe.ab + (treppe.ruhtMs || 0) + treppe.frist : null }); // prettier-ignore
+    const treppeBild = () => ({ stufe: treppe.stufe, nachfolger: treppe.nachfolger || null, um: Date.now(), uhr: TREPPE_UHR, dauern: treppe.dauern, fristS: Math.round(treppe.frist / 1000), ab: treppe.ab, ruhtS: Math.round((treppe.ruhtMs || 0) / 1000), bis: treppe.ab ? treppe.ab + (treppe.ruhtMs || 0) + treppe.frist : null, herkunft: treppe.herkunft ?? null, seite: treppe.seite ?? null, wechsel: !!treppe.wechsel, tuerLadung: !!treppe.tuerLadung, fremd: !!treppe.fremd, nav: treppe.nav !== false, tatAb: treppe.tatAb ?? null }); // prettier-ignore — (A157) die Herkunft der Seite reist mit, `treppeVomSchein`
     // DER SCHEIN DER TÜR AB IHREM ERSTEN AUGENBLICK (fluss 43; GTX 6.12. 23:11, 23:21, 23:23: der Schein nannte bis zum Lauschen — nach
     // dem Laden, an der 1050 Minuten — den TOTEN Vorgänger 7196; jede Folge las ihn als frischen Tod und startete neben der ladenden Tür
     // eine weitere, drei Browserfenster): ein Start ohne Übergabe schreibt ihn sofort mit SEINER Nummer, seinem Aufruf, seinem Chrome

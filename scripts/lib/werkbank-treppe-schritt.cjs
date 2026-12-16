@@ -190,7 +190,7 @@ function tuerAufrufErbe(eigen, vor) {
     return { aufruf: { datei: eigen.datei, argv: v }, anders };
 }
 // der Stand des Vorgängers (rein): Gedächtnis der Ankünfte (≤ merkMs) und die Stufe 2, die er eben nahm (≤ seine Frist + gnadeMs)
-function treppeVomSchein(v, jetzt) {
+function treppeVomSchein(v, jetzt, mutante = null) {
     const T = v && v.treppe;
     const t = { stufe: 0, ab: null, nav: true, frist: TREPPE.ohneMs, dauern: [], herkunft: null };
     if (!T || !Number.isFinite(T.um) || jetzt - T.um > TREPPE.merkMs) return t;
@@ -205,6 +205,17 @@ function treppeVomSchein(v, jetzt) {
     // DIE STUFE EINES OFFENEN FALLS REIST MIT (platz2): stand die Ladung des Vorgängers noch offen (`ab`), erbt der Nachfolger ihre Stufe —
     // eine Übergabe oder Wiederkehr ist kein neuer Fall (OMEN 9.12.: jede Wiederkehr fing bei 0 an und lud dieselbe hängende Welt neu)
     if (Number.isFinite(T.ab) && T.stufe >= 1 && T.stufe <= 3 && jetzt - T.um < TREPPE.merkMs) t.stufe = Math.max(t.stufe, T.stufe);
+    // DIE SEITE REIST MIT IHRER HERKUNFT (platz4, A157; Meister-Welt 16.12. 05:48: Akt 14263 übergab die Tür, die Seite von 05:46:31 stand
+    // „nach 22,5 s“ gebucht — der Nachfolger kannte ihre Herkunft nicht, öffnete eine fremde Ladung ab ihr, zählte ihr ALTER 145 s gegen
+    // die Frist und lud unter der Schau 14264 die stehende Welt neu): die Übergabe ist kein neuer Fall — der Nachfolger erbt die Herkunft
+    // der zuletzt gesehenen Seite und, stand ihre Ladung offen, deren Beginn, Ruhe und Art; eine NEUE Herkunft (Neu-Laden, Ortswechsel
+    // der Seite) öffnet ihre Ladung ab sich selbst, nie ab der alten. Band: Kubernetes progressDeadlineSeconds zählt ab dem Beginn des
+    // Rollouts (ein Neustart des Controllers setzt ihn nicht zurück, er steht im Status); Erlang/OTP takeover übergibt den Zustand.
+    // Mutante „Übergabe ohne Herkunft“: der Stand bis 16.12.
+    if (mutante !== "Übergabe ohne Herkunft" && Number.isFinite(T.herkunft)) {
+        t.herkunft = T.herkunft;
+        if (Number.isFinite(T.ab)) Object.assign(t, { ab: T.ab, ruhtMs: (Number(T.ruhtS) || 0) * 1000, seite: Number.isFinite(T.seite) ? T.seite : null, wechsel: !!T.wechsel, tuerLadung: !!T.tuerLadung, fremd: !!T.fremd, nav: T.nav !== false, tatAb: Number.isFinite(T.tatAb) ? T.tatAb : null }); // prettier-ignore
+    }
     return t;
 }
 // DER WÄCHTER DER TÜR LIEST IHRE FRIST (rein, die Folge): eine Tür, die lebt und nicht lauscht, hat ihre Treppe — vorbei ist sie

@@ -342,6 +342,29 @@ function treppeSelbsttest() {
     if (nM.dauern === nK.dauern) f.push(`(n) die Mutante „Wechsel als Ladung“ fuhr wie das Gesetz — der Fall misst nichts`);
     const mH = treppeHaelt(S({ lade: true, ankunft: { steht: null, stufen: { wald: null }, halter: { wald: { halter: "Plan 5 Zellen im Blick (vegetation-wiese _tickWaldPlan)" } }, offen: { foundry: "1 seit 5 s" } } })); // prettier-ignore
     if (!/Stufen offen: wald · es hält: Plan 5 Zellen .* · offen in der Seite: foundry 1 seit 5 s/.test(mH)) f.push(`(m) der Halter im Wort: ${mH}`);
+    // (o) DIE ÜBERGABE IST KEIN NEUER FALL (A157, Meister-Welt 16.12. 05:48): die Seite von vor 145 s stand gebucht, der Nachfolger erbt
+    // den Schein; die Schau 14264 stellt den Ladeschirm (Boden offen) 300 s lang — Soll 0 Heilungen. Mutante „Übergabe ohne Herkunft“
+    // (der Stand bis 16.12.): die fremde Ladung ab der Herkunft, ihr Alter 145 s gegen die Frist 120 s, Heilung im ersten Takt
+    const oSchau = (s0) => S({ herkunft: D - 145e3, lade: s0 < 300, ankunft: { steht: null, stufen: { boden: null } } });
+    const vorg = (o = {}) => ({ treppe: { stufe: 0, um: D - 2000, uhr: TREPPE_UHR, dauern: [23, 45, 60], ab: null, ruhtS: 0, herkunft: D - 145e3, ...o } }); // prettier-ignore
+    const oS = lauf(oSchau, treppeVomSchein(vorg(), D), true, 400);
+    const oM = lauf(oSchau,treppeVomSchein(vorg(), D, "Übergabe ohne Herkunft"), true, 0);
+    if (oS.tat.length) f.push(`(o) nach der Übergabe heilt die Treppe eine stehende Welt unter der Schau: ${oS.tat} (Soll keine Tat)`);
+    if (oM.tat.join() !== "heilen") f.push(`(o) die Mutante „Übergabe ohne Herkunft“ fuhr nicht wie 05:48 (Heilung im ersten Takt): ${oM.tat} an ${oM.s} s`); // prettier-ignore
+    // die WIRKLICH hängende Ankunft heilt nach derselben Frist wie ohne Übergabe: offen seit 100 s, 30 s davon Ruhe unter Akten → die
+    // Frist 120 s fällt bei 50 s, beim Vorgänger wie beim Nachfolger; die Mutante vergisst Beginn und Ruhe und heilt 30 s zu früh
+    const hang = () => S({ herkunft: D - 100e3, lade: true, ankunft: { steht: null, stufen: { boden: null } } });
+    const offen = { ab: D - 100e3, ruhtS: 30, herkunft: D - 100e3, seite: D - 100e3, nav: true };
+    const bis = (r) => (r.tat.join() === "heilen" ? (r.t.tatAb - D) / 1000 : null); // der Lauf endet vor der Frist der Stufe 1
+    const oV = lauf(hang, neu({ ...offen, ruhtMs: 30e3, dauern: [23, 45, 60], frist: treppeFrist([23, 45, 60]) }), true, 100);
+    const oH = lauf(hang, treppeVomSchein(vorg(offen), D), true, 100);
+    const oHM = lauf(hang, treppeVomSchein(vorg(offen), D, "Übergabe ohne Herkunft"), true, 100);
+    if (bis(oV) !== 50 || bis(oH) !== bis(oV)) f.push(`(o) die hängende Ankunft heilt nach der Übergabe an ${bis(oH)} s, ohne Übergabe an ${bis(oV)} s (Soll beide 50 s)`); // prettier-ignore
+    if (bis(oHM) === bis(oV)) f.push(`(o) die Mutante „Übergabe ohne Herkunft“ heilt die hängende Ankunft wie das Gesetz — der Fall misst nichts`); // prettier-ignore
+    // ein Neu-Laden oder Ortswechsel der Seite nach der Übergabe erbt die alte Herkunft nie: seine Ladung zählt ab der neuen (D), angekommen an 60 s
+    const oN = lauf((s0) => S({ herkunft: D, lade: s0 < 60, weltbild: s0 < 60 ? null : 55 }), treppeVomSchein(vorg(), D), true, 400);
+    if (oN.tat.length || oN.s !== 60 || oN.t.dauern.at(-1) !== 55) f.push(`(o) die neue Herkunft nach der Übergabe: ${oN.tat} an ${oN.s} s, Gedächtnis [${oN.t.dauern}] (Soll angekommen an 60 s, 55 s im Gedächtnis)`); // prettier-ignore
+    console.log(`  ÜBERGABE (Fall Meister-Welt 16.12. 05:48): stehende Seite 145 s alt unter 300 s Ladeschirm → ${oS.tat.length} Heilungen (Mutante „Übergabe ohne Herkunft“ → ${oM.tat.length}, im ersten Takt) · hängende Ankunft heilt an ${bis(oH)} s, ohne Übergabe an ${bis(oV)} s (Mutante ${bis(oHM)} s) · neue Herkunft angekommen an ${oN.s} s`); // prettier-ignore
     console.log(`  WECHSEL AM ORT UNTER DREI BLICKEN (Fall OMEN 18:15): angekommen an ${mW.s} s nach drei ruhenden Takten, Nerv ${mW.nerv ? "FEUERT" : "still"} · Mutante „Ruhe schiebt den Beginn“ → ${mA.tat} an ${mA.s} s, Nerv ${mA.nerv ? "feuert" : "STILL"}`); // prettier-ignore
     console.log(`  ANKUNFT HÄNGT (Fall OMEN 9.12.): erbende Tür → ${erbe.tat} nach ${erbe.s} s, an junger Seite nach ${erbeJung.s} s (bis platz2: Sperre nach 1 800 s, ohne Wort) · frischer Fall ${kurz(lf)} (Mutante „im Kreis“ ${kurz(lk)}) · Gift ${gift.treppe.dauern.length} Dauern → ${lG.dauern.length}, Frist 1 800 → ${lG.frist / 1000} s · Wort: ${lw ? lw.text.slice(0, 420) : "—"}`); // prettier-ignore
     console.log(`  TREPPE (gestellt): (a) stumm → Neustart nach ${a.s} s, Nachfolger steht nach ${a2.s} s · (b) Term → Sperre nach ${b.s} + ${b2.s} s · (c) keine Marke → Neustart nach ${c.s} s · (f) Wurf je Bild → ganze Seite nach ${fw.s} s (Mutante „ohne Wurf“ ${fm.s} s) · (k) halbe Welt nach dem kalten Kopf → ${kh} (Mutante „halb wie ganz“ ${halbLauf("halb wie ganz")}), treppeVon an ${kanten.length} Kanten, Nerv der Treppe feuert am provozierten Sprung · (l) Heilung 60 s hinter einem Akt → ${kl.z}, bis zur Ankunft keine Sperre (Mutante „Frist ab der alten Ladung“ ${klm.z}, Nerv der eilenden Treppe ${klm.eile ? "feuert" : "schweigt"})`); // prettier-ignore
