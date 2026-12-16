@@ -836,7 +836,7 @@ function build(p, naehe, nurWerk) {
   }
   const schichten = [];
   if (!nurWerk) {
-    schichten.push({ name: 'boden', stoff: 'auenboden', art: 'gitter', position: P, normal: N, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1] } });
+    schichten.push({ name: 'boden', stoff: 'auenboden', art: 'gitter', position: P, normal: N, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1], aAus: [new Float32Array(KA.length).fill(-1), 1] } });
   }
   // Wasser: dieselben Maschen, Spiegel als Höhe; Tiefe rechnet der Stoff aus Spiegel + Pegel − Bett
   const WP = new Float32Array(nv * 3);
@@ -1145,7 +1145,9 @@ function zeichnerVon(T) {
   });
   const grasStoff = Fn(([pw]) => {
     const n = mx_noise_float(pw.mul(0.4)).mul(0.5).add(mx_noise_float(pw.mul(3.1)).mul(0.25));
-    const gruen = mix(vec3(0.17, 0.26, 0.08), vec3(0.32, 0.36, 0.14), n.add(0.5));
+    // Kurzrasen 0,16–0,25 linear (Albedo-Tafeln der PBR-Praxis, DONTNOD/Lagarde 2014): Leuchtdichte 0,17..0,24, Mittel 0,21 —
+    // bisher 0,23..0,34, das Ufer stand als helles Oliv neben dem Gras der Welt (bach13.jpg)
+    const gruen = mix(vec3(0.12, 0.2, 0.06), vec3(0.2, 0.27, 0.09), n.add(0.5));
     const welk = vec3(0.45, 0.4, 0.24);
     return vec4(mix(gruen, welk, u.herbst.mul(0.6).add(u.kahl.mul(0.4))), n.mul(0.02));
   });
@@ -1194,6 +1196,12 @@ function zeichnerVon(T) {
     mBoden.roughnessNode = mix(mix(float(0.92), float(0.3), nassZone), float(0.6), smoothstep(0, 0.05, tiefe)).sub(w2.y.mul(0.0));
     mBoden.normalNode = beule(mischung.w, float(1.0));
     mBoden.metalnessNode = float(0);
+    // DER RAND ZUM GRAS DER WELT (bauLinie kern/band): jenseits des Kerns (aAus > 0 m) liegt der Boden der Welt mit Halm darunter —
+    // das Bett hält dort nur, was nicht Narbe ist; die Schwelle des Grases trägt je Ort ein Rauschen (Flecken 1–3 m und 0,3 m), am
+    // Kern hält es alles, nach außen weicht es: der Sand läuft in Zungen ins Gras, das Gras rückt in Buchten in den Sand
+    const aus = attribute('aAus', 'float');
+    const schwelle = float(0.5).add(mx_noise_float(pw.xz.mul(0.7)).mul(0.25)).add(mx_noise_float(pw.xz.mul(3.3)).mul(0.1)).add(smoothstep(0.4, 0.0, aus).mul(0.5));
+    mBoden.maskNode = aus.lessThanEqual(0).or(w2.x.lessThan(schwelle));
   }
   // ---------- Wasser: Spiegel mit Fließ-Karte (Vlachos 2010), Fresnel, Schaum; Durchsicht trägt der Boden
   const mWasser = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false });
@@ -1825,7 +1833,7 @@ function build(p, naehe, nurWerk) {
   }
   const schichten = [];
   if (!nurWerk) {
-    schichten.push({ name: 'boden', stoff: 'auenboden', art: 'gitter', position: P, normal: N, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1] } });
+    schichten.push({ name: 'boden', stoff: 'auenboden', art: 'gitter', position: P, normal: N, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1], aAus: [new Float32Array(KA.length).fill(-1), 1] } });
   }
   // Wasser: dieselben Maschen, Spiegel als Höhe; Tiefe rechnet der Stoff aus Spiegel + Pegel − Bett
   const WP = new Float32Array(nv * 3);
@@ -2201,7 +2209,9 @@ function zeichnerVon(T) {
   });
   const grasStoff = Fn(([pw]) => {
     const n = mx_noise_float(pw.mul(0.4)).mul(0.5).add(mx_noise_float(pw.mul(3.1)).mul(0.25));
-    const gruen = mix(vec3(0.17, 0.26, 0.08), vec3(0.32, 0.36, 0.14), n.add(0.5));
+    // Kurzrasen 0,16–0,25 linear (Albedo-Tafeln der PBR-Praxis, DONTNOD/Lagarde 2014): Leuchtdichte 0,17..0,24, Mittel 0,21 —
+    // bisher 0,23..0,34, das Ufer stand als helles Oliv neben dem Gras der Welt (bach13.jpg)
+    const gruen = mix(vec3(0.12, 0.2, 0.06), vec3(0.2, 0.27, 0.09), n.add(0.5));
     const welk = vec3(0.45, 0.4, 0.24);
     return vec4(mix(gruen, welk, u.herbst.mul(0.6).add(u.kahl.mul(0.4))), n.mul(0.02));
   });
@@ -2249,6 +2259,12 @@ function zeichnerVon(T) {
     mBoden.roughnessNode = mix(mix(float(0.92), float(0.3), nassZone), float(0.6), smoothstep(0, 0.05, tiefe)).sub(w2.y.mul(0.0));
     mBoden.normalNode = beule(mischung.w, float(1.0));
     mBoden.metalnessNode = float(0);
+    // DER RAND ZUM GRAS DER WELT (bauLinie kern/band): jenseits des Kerns (aAus > 0 m) liegt der Boden der Welt mit Halm darunter —
+    // das Bett hält dort nur, was nicht Narbe ist; die Schwelle des Grases trägt je Ort ein Rauschen (Flecken 1–3 m und 0,3 m), am
+    // Kern hält es alles, nach außen weicht es: der Sand läuft in Zungen ins Gras, das Gras rückt in Buchten in den Sand
+    const aus = attribute('aAus', 'float');
+    const schwelle = float(0.5).add(mx_noise_float(pw.xz.mul(0.7)).mul(0.25)).add(mx_noise_float(pw.xz.mul(3.3)).mul(0.1)).add(smoothstep(0.4, 0.0, aus).mul(0.5));
+    mBoden.maskNode = aus.lessThanEqual(0).or(w2.x.lessThan(schwelle));
   }
   // ---------- Wasser: Spiegel mit Fließ-Karte (Vlachos 2010), Fresnel, Schaum; Durchsicht trägt der Boden
   const mWasser = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false });
@@ -2758,7 +2774,13 @@ const WELT = (() => {
     const b0 = d.wAll, ds = pot2(b0 / 4, 0.25, 8), dn = pot2(b0 / 10, 0.125, 4);
     // das Bett: Gerinne, Bänke, Ufer bis zur Grasnarbe — und genau über das Loch der Welt (halbe Breite + 1 m, die Kante ±½ Texel
     // = 0,5 m: wasser-hydro.js _linieLochSetzen) hinaus; jenseits zeichnet die Welt ihre Narbe mit Halm, das Bett nicht darüber
-    const band = (b) => b / 2 + 1.75;
+    // DER RAND ZUM GRAS DER WELT: bis halbe Breite + 1,5 m (das Loch der Welt mit seiner Kante) trägt das Bett allein den Grund;
+    // jenseits liegt der Boden der Welt mit Halm darunter, und das Bett zeichnet dort nur, was nicht Gras ist — den Strand bis zur
+    // Krone (dieselbe Reichweite wie bordvoll: 0,35 b + 1 m jenseits des Wassers, Leopold & Maddock 1953), zerfranst: wo die
+    // Narbe beginnt, entscheidet je Ort ein Rauschen (aAus, mBoden.maskNode). Bis hier endete das Bett gerade bei halber Breite +
+    // 1,75 m mit seiner eigenen Gras-Farbe über dem Gras der Welt — die harte Kante (bach13.jpg)
+    const kern = (b) => b / 2 + 1.5;
+    const band = (b) => Math.max(b / 2 + 1.75, b / 2 + 0.35 * b + 1);
     const sLo = B.sLo, sHi = B.sHi;
     // das Auge (Werk-Meter): { pos: [x, y, z], dir, fov, px } wie die Welt es reicht (wasser-hydro.js _linieWerk), [x, y, z] oder
     // {x, y, z}; ohne Auge über der Mitte im Abstand der Nähe (augenAbstand des Kerns)
@@ -2819,9 +2841,9 @@ const WELT = (() => {
     let nv = 0;
     for (let k = k0; k <= k1; k++) { B.punkt(k * ds, PT); const J = Math.ceil(band(PT.b) / dn); reihen.push({ k, J, base: nv }); nv += 2 * J + 1; }
     const P3 = new Float32Array(nv * 3), NO = new Float32Array(nv * 3), W1 = new Float32Array(nv * 4), W2 = new Float32Array(nv * 4), WL = new Float32Array(nv), KA = new Float32Array(nv).fill(1);
-    const WP = new Float32Array(nv * 3), VE = new Float32Array(nv * 2), SC = new Float32Array(nv), BE = new Float32Array(nv), OK = new Uint8Array(nv);
+    const WP = new Float32Array(nv * 3), VE = new Float32Array(nv * 2), SC = new Float32Array(nv), BE = new Float32Array(nv), OK = new Uint8Array(nv), AU = new Float32Array(nv);
     for (const r of reihen) {
-      B.punkt(r.k * ds, PT); const bv = bordvoll(PT);
+      B.punkt(r.k * ds, PT); const bv = bordvoll(PT), nk = kern(PT.b);
       for (let j = -r.J; j <= r.J; j++) {
         const v = r.base + j + r.J, n = j * dn, x = PT.x - PT.tz * n, z = PT.z + PT.tx * n, h = Gr.h(x, z);
         // jenseits des Krümmungs-Mittelpunkts (Innenseite, n·c ≥ 0,9) faltete sich das Band über sich selbst: dort zeichnen die Nachbar-Reihen
@@ -2832,7 +2854,7 @@ const WELT = (() => {
         const l = Math.hypot(GD.gx, 1, GD.gz); NO[v * 3] = -GD.gx / l; NO[v * 3 + 1] = 1 / l; NO[v * 3 + 2] = -GD.gz / l;
         W1[v * 4] = m.kies; W1[v * 4 + 1] = m.sand; W1[v * 4 + 2] = m.schlamm; W1[v * 4 + 3] = m.fels;
         W2[v * 4] = m.gras; W2[v * 4 + 1] = 0; W2[v * 4 + 2] = cl(Math.log10(1 + 30 + 300 * smooth(0, 2 * m.hB, -m.tiefe)) / 4, 0, 1); W2[v * 4 + 3] = m.wand;
-        WL[v] = PT.spiegel; WP[v * 3] = x; WP[v * 3 + 1] = PT.spiegel; WP[v * 3 + 2] = z; BE[v] = h;
+        WL[v] = PT.spiegel; WP[v * 3] = x; WP[v * 3 + 1] = PT.spiegel; WP[v * 3 + 2] = z; BE[v] = h; AU[v] = Math.abs(n) - nk;
         if (m.tiefe > 0) {
           const U = uTiefe(d, m.tiefe, PT.gef) * Math.pow(Math.min(qRel, 2.5), 0.3) * smooth(0, 0.15 * m.hB, m.tiefe);
           VE[v * 2] = -U * PT.tx; VE[v * 2 + 1] = -U * PT.tz; // stromab = gegen die Richtung wachsender s
@@ -2853,15 +2875,17 @@ const WELT = (() => {
         // dem Stück, das die Nachbar-Reihen schon decken — es fällt, statt dem Himmel die Rückseite zu zeigen
         const auf = (i, j, k) => (P3[j * 3 + 2] - P3[i * 3 + 2]) * (P3[k * 3] - P3[i * 3]) - (P3[j * 3] - P3[i * 3]) * (P3[k * 3 + 2] - P3[i * 3 + 2]) > 0;
         const nass = (v) => WL[v] + cover > BE[v];
+        // jenseits des Kerns ganz Narbe (Gras ≥ 0,9 an allen drei Ecken): dort trägt der Boden der Welt, das Dreieck entfällt
+        const narbe = (v) => AU[v] > 0 && W2[v * 4] >= 0.9;
         for (const [i, j, k] of [[a, b, c], [b, e, c]]) {
-          if (!auf(i, j, k)) continue;
+          if (!auf(i, j, k) || (narbe(i) && narbe(j) && narbe(k))) continue;
           bIdx.push(i, j, k);
           if (nass(i) || nass(j) || nass(k)) wIdx.push(i, j, k);
         }
       }
     }
     const schichten = [];
-    schichten.push({ name: 'bett', stoff: 'auenboden', art: 'gitter', position: P3, normal: NO, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1] } });
+    schichten.push({ name: 'bett', stoff: 'auenboden', art: 'gitter', position: P3, normal: NO, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1], aAus: [AU, 1] } });
     schichten.push({ name: 'wasser', stoff: 'wasser', art: 'gitter', position: WP, index: Uint32Array.from(wIdx), attr: { aBett: [BE, 1], aKanal: [KA, 1], aVel: [VE, 2], aSchaum: [SC, 1] } });
     // ---- Scharen auf dem Gitter in (s, n): die Reihen nahe dem Auge als Intervalle von s (Fenster-unabhängig: nur s, n, Saat, Auge)
     const naheS = (R, breiteZu) => {
