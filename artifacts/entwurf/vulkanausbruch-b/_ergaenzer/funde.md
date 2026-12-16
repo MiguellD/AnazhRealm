@@ -131,3 +131,172 @@ Welt-Sonne) · `buehne` (Kulisse Fuego, die Welt baut `nurWerk`).
   `WELT.KERN` und sehen sie; `derive` + `bindung` 57 µs je Vulkan, `feld` 4,95 µs je Punkt, `build` Hotspot 124 ms (roh 130).
 - GEKLÄRT: `tot` umgestuft mit `build` gemessen — `wind`, `windri` bewegen die Säule in `build` (Drift); `t` trägt den Ausbruch (aktiv,
   Front, Explosionen); `stunde`, `breite` lesen nur die Studio-Sonne (Grund oben); `buehne` fest (Grund oben).
+
+## Lauf 5 — DER LAVASTROM (16.12., Ergänzer; nicht gelandet)
+
+Geschnitten (nur WELT-Block, Kern byte-gleich): `STROM_GLUT` ersetzt in `stromF` die Temperatur-Mischung des Kerns durch
+- Kruste als Halbraum mit Strahlungsrand, T_s = T_a + (T_k − T_a)/(1 + sqrt(τ/τ0)), τ0 = ρc·k/h_r² = 7,4 s (Carslaw & Jaeger §2.7),
+  τ = Weg / Oberflächengeschwindigkeit 1,5·ū·(1 − x²) (Jeffreys); an den Scherrändern (|x| 0,6–0,95) jung (τ × 0,04). Lehre
+  „Strom: Kruste kuehlt in Minuten“ wahr: 60 s 592 K (Band 500–700 K) · 600 s 413 K (Band 380–480 K).
+- Spalt-Anteil 5 % an der Quelle, fällt mit sqrt(1 + τ/600), + 8 % in den Scherrändern (Lipman & Banks 1987), + 15 % an der Front;
+- je Pixel das MITTEL DER STRAHLDICHTE nach Fußabdruck (Zeile 12.x): Deckung → Anteil, mix(Planck(T_kruste), Planck(T_kern), Deckung).
+  Lehre „Strom: Mittel der Strahldichte, nie der Temperatur“ wahr (5 % Spalt = 0,05 des Kerns; Temperatur gemittelt wäre ~1e-4).
+- Schollen-Relief 0,4 m (Front 1 m) als Normale aus dem Flächengradienten (Mikkelsen 2010), blendet bei Fußabdruck > 1,5 m aus.
+- Kern kühlt längs 5 K/km (FLOWGO 0,5–7 K/km), am Damm 150 K kühler.
+
+Gemessen (Studio, Uhr am Höhepunkt, Tageszeit-Regler 0,5 Tag · 0,765 Dämmerung · 0,95 Nacht): GPU Form 0,5–4,9 ms an allen
+Posen (≤ 8 ms), Dreiecke unverändert (Strom 7 936), welt-pruef-liste GRÜN (Kern 31/31), nerv 0 falsch, Sprung↔kalt 0, fest 0.
+Bilder 20–29 vorher (20–23 als Seiten-Ausschnitt), 30–39 nachher, Bogen `strom-vorher-nachher.jpg`.
+- Nacht 100 m und Rücken Nacht 60 m: das glühende Spaltnetz über dunkler Kruste steht (vorher grau bzw. strukturloses Band).
+
+OFFEN (beim Namen):
+- 23. Die große ORANGE Fläche bei Tag (Bilder 20–23, 30–33) ist NICHT der Strom: Probe Strom grün gefärbt → der Strom ist nur
+  die Linie am Horizont, die Fläche bleibt orange und wird nachts schwarz (beleuchteter Grund des Studios, Feld/Teller). Das ist die
+  „flache Platte“ des Koordinators — Studio/Auge (`teil('strom', …, 300)` stellt den Strom an den Horizont), nicht meine Seite.
+- 24. Kruste nachts grau-rosa (30 m, 300 m): Licht der Glut-Lichter (vkLicht Zeilen 4–6) bzw. Blende — nicht geschnitten.
+- 25. Nicht gebaut: Pahoehoe↔Aa aus Viskosität × Scherrate, Front-Geometrie (Höhe/Böschung/Blöcke), Dämme als Geometrie,
+  Silhouette aus Relief (nur Normale), Bodenbeleuchtung/Fahne nachts, abgekühlte Ströme früherer Phasen.
+- 26. Ruhe-Kruste: Nah 8/30 m bei Tag zeigt Schollen mit Licht und Schatten; das Fließen (Netz reist mit u·t) ist im Standbild nicht beweisbar.
+
+## Lauf 5 · Fortsetzung bis 13:05 (Zwischenstand 12:45, Seite sha e49d4149aaa4+50ac02e9d3cf)
+
+### 1 · Die Klasse „t oder u·t als f32 in Rauschen/sin/Versatz" (Kern-Zeilen, der Kern bleibt byte-gleich, die Ersetzung steht im WELT-Block)
+| Kern-Zeile | Stelle | Schnitt (WELT, U-Zeile in double von bewege) |
+|---|---|---|
+| 772 | bodenF Kraterglut `t` im Rauschen | PHASE_WERK: zwei Phasen, Zeile 25 (Periode 64 s) |
+| 789 | stromF `q = (st.x - u*1.5*min(t,D) …)/3` | Zeile 24: je Faser u_s(x) = 1,5 u (1-x²), Mitte schnell, Rand steht; Periode 4096 m / u_s,max (bei 0,26 m/s ≈ 2,9 h) |
+| 832 | grasV `- t * 2.2 +` | Zeile 25.w = 2,2 t mod 2π |
+| 903 | Fontaene `em` mit t | Zeile 25, zwei Phasen |
+| 943–944 | vkDichte Fahne `tq = p - w·t` | PHASE_MEDIUM: Zeile 26 (Periode 256 s) |
+| 952 | Explosion `a = t - e.x` | Zeilen 27–28: Alter t - te in double |
+| 1009 / MEDIUM_ASCHE ~1879 | Saeule `t*40` | Zeile 26, zwei Phasen |
+Pyro (pk.base) war schon relativ. Lehre „Phase der Uhr im f32 <= 1 mm": ist 0,488 mm (Uhren 0 … 3,2e9 s).
+Offen benannt: st.x selbst ist ein f32-Attribut; bei Strömen > 8 km (Hawaii bis 60 km) ist sein ulp 3,9 mm — statisch, kein Treppenlauf in der Zeit.
+
+### 2 · Nacht-Kruste heller als der Boden — der Summand
+Gefunden durch Nullsetzen: der Himmels-Boden in vkLicht `vec3f(0.004, 0.004, 0.005) * occ` (π·0,004 = 10,5 lx, ueber Vollmond 0,25 lx).
+Geschnitten auf 0,002 lx mondlos (Roach & Gordon 1973) in LICHT_TIEF. Dazu das Licht des Stroms (Kern Lichter[1], als waere die ganze
+Flaeche zu 0,35 offen): skaliert auf den offenen Anteil desselben Gesetzes wie stromF (0,7 · Mittel cw / 0,35).
+Die grossen orange Dreiecke auf der Kruste (Bild 30 m Nacht vorher) waren die Hoehen-Normale der Schollen (dpdx der Hoehe auf grobem
+Netz) — die Bump-Normale ist gestrichen (relief/reliefFront fallen), n = nIn.
+
+### 3 · Spaltfarbe
+Spalt = Kasten-Filter des Pixels quer zum Spalt (fwidth des Voronoi-Abstands, Quilez): Mitte Tk (Planck, gelb), Rand Tkr (dunkelrot);
+ist der Spalt schmaler als der Pixel, das Mittel der STRAHLDICHTE ueber das Profil (0,7). Die zwei Phasen ueberblenden Strahldichten,
+nie Abstaende (ein gemischter Abstand zerbrach das Netz in Striche — gesehen 12:38). Im Bild nah (8 m Nacht) heller Kern, dunkler Rand;
+ab 30 m Nacht saettigt die Tonkurve die Spalte zu einem hellen Orange — die Belichtung der Nacht steht auf der Glut, OFFEN.
+
+### 4 · FORM — nicht begonnen (OFFEN, beim Namen)
+Front als Geometrie (Hoehe, Boeschung, Bloecke) · Levees als Geometrie · Zehen/Platten nah als Hoehe: alle drei offen. Der Versuch
+„Platten als Hoehe" per Bump-Normale facettierte das grobe Strom-Netz (4 233 Ecken fuer 2,3 km) und fiel.
+
+### Gemessen
+welt-pruef-liste 12:44 GRUEN · Bindung 16/16 · Kern 32/32 · Budget Naehe 0,14–0,17 s. GPU im Studio je Bild: 0–8,65 ms, Ausreisser
+12,56 ms (300 m Nacht) und 18,13 ms (100 m Tag) einmal — das Budget 8 ms ist NICHT an jeder Pose belegt, OFFEN.
+Fluss: U-Zeile 24 aendert sich in 2 s um 2 s (2994,25 → 2996,25); im 100-m-Paar verschieben sich die Schollen der Mitte, der Rand
+steht (u_s = 0 bei |x| >= 1). Die 30-m-Pose blickt auf |x| > 0,5 (gemessen per Farbprobe) — dort sieht man kaum Fluss.
+
+### Das Blatt strom-vorher-nachher.jpg
+Neu, 12 Bilder je 788 × 434 (eine Kachel, nur das Bild). Die 960 px fehlen: das Zusammensetzen zweier Kacheln trug eine sichtbare
+Naht (Versatz nicht kalibriert) und fiel. Vorher-Bilder in gleicher Groesse fehlen (nur 20–29 klein). 8/30 m am sha 9d34e6df6ccf
+(vor dem fwidth-Schnitt), Rest 50ac02e9d3cf. Front Nacht und Ruecken je nur eine Kachel.
+Geologen-Frage, ehrlich: Ruecken 30 m Daemmerung und Hotspot 30 m Nacht lesen als Schollenkruste mit gluehenden Spalten; Tag und
+300 m/Front NEIN — die Kruste ist ein flaches dunkles Band ohne Form, die Front hat keine Stirn.
+
+## Lauf 6 · Strom an die Welt (bis 13:35)
+- Eigenbau zurückgenommen (gesichert in strom-eigenbau.patch): UHR_PHASE, PHASE_WERK und PHASE_MEDIUM, STROM_GLUT, vkRiss/vkSpaltL, fm-Licht, Kruste-Tk und die drei Lehren. Der Nacht-Boden von LICHT_TIEF (0,002 lx) bleibt.
+- ZEICHNET ohne 'strom'. WELT_ZEICHNET = [{ teil: 'strom', buch: 'gelaende-core.js lavaStrom', eingabe: 'guesse' }]. WELT.guesse(p, t) gibt je Guss { x, z (Bett[0]), Q (Qf), tau (Dsek), hang (tan 0,75·theta), h = t }.
+- Vergleich Entwurf/Welt bei gleichem Q, tau, Hang (scratchpad guss-vergleich.cjs, guss-art.cjs):
+  - Bogen (642 Sätze): W ×7,2 (Median), d ×4,1, u ×0,03. Die Welt rechnet mit μ 700 und τy aus Basalt, der Entwurf mit η aus SiO2 (bis 3e5).
+  - Hotspot: L 1851/799 m (×2,3), bei einem Rücken 3451/1325 m (×2,6). Die Welt-Rinne ist breiter (Hulme), und L ∝ d/W.
+
+## Lauf 7 (16.12., bis 13:45) — Schirm als Dichtestrom, Kiste, Säule
+- Versuch matte Fläche: R∞·E/π 227/217/187 gegen Medium 244 (84 % Clip) — kein Faktor in Einheit/Licht; Täter Weg zur Sonne 242 m (geheilt: 2 186 m) und ungeschatteter Zenit (geheilt: Zwei-Strom-Durchlass mit Asche-κ).
+- Schirm = schirmGesetz/vkSchirm: r_s = λNV/(2πU²), V aus der eigenen Säule (MTT, F aus H nach Sparks 1986). Lehre Kern 31/31: 5 km r_s 0,60/0,02 km · 12 km 8,1/0,32 km · 35 km 199/8,0 km (3/15 m/s).
+- Kiste aus Säule + Schirm in bewege (Zeilen 20/21), Gasfahne trägt während der Säule nur 1 − Anteil.
+- OFFEN: λ 0,5 und N 0,011 gesetzt, nicht an einer Quelle gelesen (Costa et al. 2013 / Millward 2023 als PDF nicht lesbar).
+- OFFEN: b0 = Kraterradius des Kerns (Zeile 14.w), die Düse nicht gelesen.
+- OFFEN: im Studio beginnt die Säule mit flacher Basis ~300 m über dem Gipfel der Welt — der Schlot des Kerns (d.H − 0,75 tiefK) liegt über dem Kegel der Welt (Einbau, nicht meine Seite).
+- OFFEN: Schattenseite der Säule rund schattieren (Mehrfachstreuung im Schatten nach Diffusion statt exp(−τ)) — nicht gebaut, weil der node-Spiegel (MS_TAU) mitgezogen werden muss.
+- OFFEN: Dämmerung 11,7 ms GPU (Grenze 8), Tag von der Seite 7,8 ms, vom Boden 6,8 ms.
+- OFFEN: Bild 61 (25-km-Säule) nicht gemacht: das Skelett-Studio hat keinen Regler für die Rate.
+- Lauf 7b (13:48): Biegung = Funktion: Versatz(z) = U/c · 3/4 · z^(4/3), c = w·Hn^(1/3) aus schirmGesetz (5 km Säule: c = 145,0 aus w 9,3 m/s · 3 750^(1/3), Versatz in Hn 3 750 m bei 6,4 m/s = 1 928 m; die frühere Zeile „c ≈ 67 / 4,2 km" war ein Rechenfehler im Bericht, der Code rechnete stets 145) — in vkDichte, vkSchirm, Schrittgrenze und Kiste.
+- Kopf: über Hn Kuppel bis Ht = Hn + (Hs − Hn)·clamp(b(Hn)/Versatz(Hn)); die gebogene schwache Säule trägt keinen Kopf.
+- Ballen: der Weg zur Sonne las oct 0 (Hülle ohne Rauschen) — die ersten 4 Stücke lesen jetzt 2 Oktaven. OFFEN: dunkle Punkte (Pfeffer) im Schatten der Säule.
+- Fuß: Säule ab 400 m unter dem Schlot des Kerns, die Tiefe der Welt deckt sie; Ursache (Schlot des Kerns über dem Krater der Welt) bleibt im Einbau.
+- OFFEN: GPU 2,9–15,2 ms (Tag Seite einmal 6,8, einmal 15,2 — Streuung nicht verstanden; Dämmerung 10,6).
+- OFFEN: Weiß-Zahl am Bild nicht gemessen; node-Spiegel nennt 1,04 × matte Fläche (MS_TAU 1, μ0 0,5).
+- OFFEN: Bild 61 (25-km-Säule), Blatt 60 neben bild.jpg.
+
+- Lauf 8 (16.12., 14:18–14:45), nach der Licht-Einheit des Grundstoffs (c152ad3550):
+  - Zurückgenommen gegen das falsche Weiß: `heiss += dS / 20` (die „cremefarbene Lampe") -> `heiss += dS` wie im Kern. Behalten mit Grund: MS_TAU 1 (Lehre „Wolke in Sonne nie heller als die matte Fläche" 1,04, ohne 1,28 > 1,2), ASCHE_KOPF/SAEULE_LAST 20 (tau aus Lidar 0,6 m²/g, nicht Helligkeit), SONNE_WEG 2 186 m und tDif (Schatten des Schirms, Geometrie).
+  - Neu sichtbar nach der Einheit: die Schattenseite stand marineblau (nur Himmel). Boden-Licht alb/π·(Sonne·sinh + Himmel), alb 0,15 GESETZT (keine Quelle gelesen; die Welt reicht keine Boden-Albedo).
+  - Das Korn: (1) das Zittern las jeden k-ten Pixel des vollen Bilds (vkIGN auf Pixel-Stride 4 ist kein Gradienten-Rauschen) -> Texel des Ziels (E 10.w = Teiler); (2) der grobe Schritt (48 über die Kiste) traf das Rauschen je Texel an anderer Phase -> im Medium (tau je grobem Schritt > 0,1) höchstens 2 Texel-Fußabdrücke, zurück um den zuletzt gegangenen Schritt; (3) Teiler-Maß 60 m -> 0,6 b0 + 30 m (das Rauschen der Säule). Probe: konstantes Zittern zeigte Höhenlinien statt Punkte (64c), Schritt 3 Texel ließ Punkte (64d).
+  - Bildzeit der Form (Studio, 1920×1080, mit−ohne je 8 Bilder, drei Runden, die Welt :4496 lief auf derselben GPU): 6 km Tag 0,97/1,34/2,84 · 6 km Dämmerung 3,51/5,15/8,20 · 11 km Tag 2,82/5,24/12,94 · 11 km Dämmerung 0,65/3,89/8,55 · 25 km Tag 9,91/13,01/13,04 · 25 km Dämmerung 1,71/6,05/11,37 ms. Die Streuung je Pose (0,65–24 ms) erlaubt kein Urteil ≤ 8 ms; 25 km Tag lag in allen drei Runden darüber.
+  - Spiegel als Daten: WELT.SPIEGEL mit Breite, Dicke, Länge des Stroms gegen gelaende-core lavaStrom; das Studio misst über 64 Sätze ×1,84 (0,26–4,99) · ×0,87 (0,45–2,16) · ×0,81 (0,09–3,42).
+  - Offen: senkrechte Streifen in der Säule bei 11 km (Bild 63b/64), Ursache nicht gefunden; der Fuß glüht in der Dämmerung lachsfarben (62); 5 km ist im Studio nicht erreichbar (Nähe 0 = 6,2 km), die Bilder sind aus 6,2 · 11,1 · 25,1 km.
+
+## Lauf 9 (16.12., 14:53–15:2x) — der Satz der Welt v21
+
+**0. Den Satz im Studio einstellen: geht nicht.** worlds/huelle/skelett.js pAus (Z. 110–123) baut p aus den Ruhewerten weltW0 und den Reglern,
+ereignisUhr (Z. 128 ff.) stellt nur die Uhr auf den Höhepunkt; ein w der Welt (x, z, weltTag, windMs, windri) hat keinen Eingang. Die Bühne
+zeichnet 1920×1080 bei voller Auflösung (BUEHNE_PX, Z. 267), die Welt bei pix 703,7 und skala 0,75. Den Satz rechnete ich darum in node mit
+dem Lader von welt-pruef nach (bindung → derive → build).
+
+**1. Die flache, kurze Säule — bewiesen, drei Täter, alle im Welt-Block:**
+- Der Kopf: bei v21 ist b(Hn) = 111,4 + 0,12 · 1 770 = 324 m, der Versatz in Hn U · versatz(Hn) = 3,09 · 301 = 930 m. Die Seite setzt
+  Ht = Hn + (Hs − Hn) · 0,35 = 1 975 m über dem Schlot: Die gebogene Säule endet in Hn mit einer Kuppel, nicht in Hs = 2 360 m. Das ist Gesetz.
+- Die Fahne war dünn: sv = Hn · max(0,12 · sqrt(R0/W); 0,04) = 212 → 71 m. Das ist ein Drittel bis ein Siebtel der Säule darunter.
+  Aus 5 km und flach gesehen stand sie als Strich: „oben flach abgeschnitten, keine Fahne“.
+  Neu ist sv ≥ b(Hn) · min(b(Hn)/R0; 1): Die schwache Fahne behält den Querschnitt der Säule, der Dichtestrom (R0 ≫ b) bleibt flach.
+- Die Hülle des Netzes: volF zeichnet nur, wo das Netz `saeule` liegt, also S.saeule des Kerns (Z. 541–546). In der Welt reicht sie
+  leewärts bis x −3 199; die Fahne reicht xmax = 1,5 Hn · ln(1/0,08) = 6 705 m. Am Netz endete sie mit gerader Schnittkante
+  (auch die 25-km-Kante der Bilder 65/66).
+  Neu rechnet EINE Funktion `kisteSaeule` die Kiste des Strahls (bewege, U 20/21) und die Hülle des Netzes (KERN_WELT.build).
+  Hülle v21 neu: x −11 139…3 078, z −8 074…3 199, y 1 482…5 980.
+- Nicht der Täter: die Schrittzahl und der Schritt von 2 Texeln. Die alte Kiste reichte bis y 4 762, also über die Spitze 4 362.
+  Die Achse der Säule verlässt sie nirgends (node, Rand 1,6 b).
+
+**4. Die Strähnen — Täter bewiesen.** Das Rauschen lief in p/skal mit skal = 0,6 b + 30. Weil b = b0 + 0,12 z, wächst die Höhe im
+Rauschen nur wie z/(a + 0,072 z) und läuft gegen 13,9 Einheiten: Oben war jede Flocke 2,5-fach senkrecht gestreckt.
+Neu läuft die Höhe im Integral ln(1 + 0,072 z/a)/0,072. Die Strähnen sind weg, und die Säule steht dicht statt durchsichtig
+(Bild 74 vorher, 77 nachher, Abend 13 km).
+Der Knick ist jetzt eine stetige Biegung, und die Fahne dünnt in Ballen aus (Bild 71, 75, 76).
+
+**3. Der Abend.** Die durchsichtige blaue Schattenseite war dieselbe Streckung (die gestreckten Flocken ließen den Himmel durch). Bild 76 zeigt
+die Säule dicht. Versucht und zurückgenommen: Das Gegenlicht hor mit eigenem Lichtweg tauH (drei Proben) gedämpft. Es änderte das Bild kaum
+(72 ↔ 73) und kostete am 13-km-Tag 26 → 44 ms (Median, laut).
+OFFEN: Die ausgebrannte Sonnenseite sehe ich im Studio nicht (Bild 76 trägt keine). Sie ist im Welt-Bild v21-5km-abend, und ohne den Satz
+der Welt im Studio bleibt das ungeprüft. Die Glut am Fuß steht im Studio-Abend orange (Bild 76), rosa habe ich nicht gesehen. Aus 6 km ist
+sie nicht geprüft.
+
+**2. Halbe Auflösung — OFFEN.** Die Bühne des Studios hat keinen Eingang für pix oder Bildgröße (BUEHNE_PX, skelett.js Z. 267). Die Seite
+liest Breite und Höhe aus E-Zeile 12 und das Raster des Zitterns aus floor(suv · E12.yz / Teiler). Nennt die Welt die volle Leinwand und
+zeichnet die halbe, liegt das Raster doppelt so fein wie die Pixel. Das heilt die Zeile der Welt.
+
+**5. Kosten — OFFEN.** form.gpu.form je drei Bilder, während die Welt :4496 auf derselben GPU läuft:
+- 28 km Tag: 16,95 / 3,44 / 27,80 ms
+- 13 km Tag: 26 / 12 / 33 ms
+- 13 km Abend: 3,99 / 11,72 / 11,99 ms
+
+Die Streuung (3–28 ms) trägt keinen Richter. Unter 8 ms ist nicht belegt; die dichte, runde Säule marschiert mehr Feinschritte als die gestreckte.
+
+**6. Lstrom.** Qf = rate · (1 − sstep(0,5; 0,95; X)) · (1 − phreato) = 0,131 · 0,076 = 0,0099 m³/s, unter der Schwelle 0,02 des Kerns.
+Bei X = 0,87 (Andesit, explosiv) geht 92 % der Förderung in die Säule. Die Zahl ist richtig, in diesem Augenblick fließt keine Lava.
+Ein Strom liegt bei rate > 0,26 m³/s, an diesem Schlot zum Beispiel:
+- Welt-Tag 2 715 (Fenster 2 714,5–2 749,5, rate 1,04, Lstrom 93 m)
+- Welt-Tag 4 960 (Fenster 4 957,0–4 974,3, rate 2,10, Lstrom 189 m)
+
+Gescannt in node über weltTag mit dem Satz v21; Qf nimmt p.rate, nicht weltSaeuleRate.
+
+Bilder Lauf 9 (_ergaenzer/bilder/):
+- 69: Fahne am alten Netz geschnitten (Zwischenstand)
+- 70: Fahne rund vor dem Netz
+- 71: 13 km Tag, Biegung und Fahne
+- 72/73: Abend vor und nach dem Gegenlicht
+- 74: Lupe der Strähnen
+- 75: 28 km Tag, Fahne dünnt aus
+- 76: Abend dicht
+- 77: Lupe ohne Strähnen
+- 78: 13 km Tag mit rundem Rauschen
+- 79: 28 km Tag, Stand der Seite

@@ -1492,10 +1492,13 @@ const WELT = (() => {
   }
   // die Rate der Saeule zur Uhr des Kerns t (s seit dem Beginn): Hochfahren und Abklingen je ein Viertel der Phase (C1, smoothstep),
   // die Flaeche des Plateaus samt Flanken ist dP — das Volumen bleibt (Lehre „Phasen erhalten das Volumen“)
-  function rateAm(Ph, t) {
+  function phaseB(Ph, t) {
     let b = 0; const r = Ph.dP / 4;
     for (const m of Ph.mitte) { const a = Math.abs(t - m); b += 1 - sstep(Ph.dP / 2 - r, Ph.dP / 2 + r, a); }
-    return Ph.rB + (Ph.rP - Ph.rB) * Math.min(b, 1);
+    return Math.min(b, 1);
+  }
+  function rateAm(Ph, t) {
+    return Ph.rB + (Ph.rP - Ph.rB) * phaseB(Ph, t);
   }
   // die Uhr des Kerns an ihrem Ende (3,2e9 s), die Sonne des Kerns (stunde + t/3600) auf der Stunde der Uhr des Kalenders
   const amEnde = (tau) => T_MAX - ((((T_MAX / 3600 - 24 * frac(tau)) % 24) + 24) % 24) * 3600;
@@ -1522,15 +1525,18 @@ const WELT = (() => {
     // die Rate der Saeule ist die der PHASE zur Uhr (WELT.KERN liest sie fuer Saeule, Explosionen, Fontaene, Gas); die Spitze traegt
     // die Kiste des Baus, damit der Paroxysmus nicht an einer im schwachen Teil gebauten Kiste endet. p.rate bleibt das Mittel
     // (Strom, Schlot, Kammer: sie summieren das Volumen)
-    if (v.aktiv >= 0.5) { const Ph = phasen(s, Object.assign({}, E, { rate: p.rate, dauer: p.dauer })); p.weltSaeuleRate = rateAm(Ph, p.t); p.weltSaeuleSpitze = Ph.rP; }
-    else { p.weltSaeuleRate = p.rate; p.weltSaeuleSpitze = p.rate; }
+    // p.weltPhaseB: der Anteil des Paroxysmus zur Uhr (0 dazwischen, 1 auf dem Plateau) — WELT.KERN stellt mit ihm die Saeule
+    if (v.aktiv >= 0.5) { const Ph = phasen(s, Object.assign({}, E, { rate: p.rate, dauer: p.dauer })); p.weltSaeuleRate = rateAm(Ph, p.t); p.weltSaeuleSpitze = Ph.rP; p.weltPhaseB = phaseB(Ph, p.t); }
+    else { p.weltSaeuleRate = p.rate; p.weltSaeuleSpitze = p.rate; p.weltPhaseB = 0; }
     // DER HOEHEPUNKT (der Vertrag: jedes Ereignis nennt ihn): die Mitte des naechsten Paroxysmus, dessen Ende nicht vor der Uhr liegt,
     // im Tag der Prozesse wie weltBeginnTag; im laufenden Fenster keiner mehr: der erste des naechsten Fensters; erloschen: Infinity
-    p.weltHoehepunktTag = Infinity;
+    // p.weltHoehepunktStd: die Dauer dieses Paroxysmus in Stunden (dP, Plateau samt Flanken) — die Uhr des Lesers bleibt in ihm
+    p.weltHoehepunktTag = Infinity; p.weltHoehepunktStd = 0;
     if (v.aktiv >= 0.5) {
       const ph = (e) => phasen(s, Object.assign({}, e, { rate: clamp(E.Ve / (e.dauer * 86400), 0.01, 2e5), dauer: clamp(e.dauer, 0.02, 3650) }));
-      const P0 = ph(E), m0 = P0.mitte.find((m) => m + P0.dP / 2 >= E.t);
-      p.weltHoehepunktTag = (m0 != null ? E.beginn + m0 / 86400 : E.naechstes.beginn + ph(E.naechstes).mitte[0] / 86400) - v.jahr * JAHR_D;
+      const P0 = ph(E), m0 = P0.mitte.find((m) => m + P0.dP / 2 >= E.t), P1 = m0 != null ? P0 : ph(E.naechstes);
+      p.weltHoehepunktTag = (m0 != null ? E.beginn + m0 / 86400 : E.naechstes.beginn + P1.mitte[0] / 86400) - v.jahr * JAHR_D;
+      p.weltHoehepunktStd = P1.dP / 3600;
     }
     p.weltRuht = v.aktiv >= 0.5 ? 0 : 1;                                     // erloschen: WELT.KERN stellt den Ausbruch ganz still
     p.wind = clamp(v.windMs, 0, 30);
@@ -1551,7 +1557,32 @@ const WELT = (() => {
   const LICHT = 160;
   const DAEMMER_DECKEL = Math.pow(10, 0.36 * 2.75); // B des Himmels am Horizont (vkSky): die Daemmerung waechst nie darueber (Brown 1952)
   // was das Werk zeichnet, wenn die Welt Boden, Steine und Gras selbst traegt (der Vertrag: ZEICHNET)
-  const ZEICHNET = ['strom', 'striche', 'schnitt', 'saeule'];
+  const ZEICHNET = ['striche', 'schnitt', 'saeule'];
+  // was die WELT zeichnet, mit ihrem Buch: der Strom ist ihr Lava-Gesetz (gelaende-core.js lavaStrom · lavaZunge · lavaRinneHaut ·
+  // lavaHaut · glutBild), die Seite reicht nur die Eingaben (guesse) — kein Zwilling von Kruste, Glut oder Platten auf der Seite
+  const WELT_ZEICHNET = [{ teil: 'strom', buch: 'gelaende-core.js lavaStrom', eingabe: 'guesse' }];
+  // DIE GUESSE des Ausbruchs zur Uhr t (s seit seinem Beginn, wie front(p, t) des Kerns): rein, je Guss { x, z } der Schlot-Ort des
+  // Betts im Raum des Werks (m), Q die Foerderung in den Strom (Kern Z. 199: Qf), tau die Dauer (Z. 176: Dsek), hang = tan des
+  // Gefaelles, mit dem der Kern Dicke und Geschwindigkeit rechnet (Z. 202: 0,75·theta in 1,5–30°), h der Beginn in s vor t.
+  // Leer, wenn der Ausbruch keinen Strom hat (Lstrom 0) oder noch nicht begann. EIN Guss je Ausbruch: die Foerderung des Kerns ist
+  // das Mittel p.rate, die Paroxysmen der Saeule (weltSaeuleRate) speisen keinen eigenen Strom.
+  function guesse(p, t = p.t) {
+    const d = korrigiere(p);
+    if (!(d.Lstrom > 0) || !(d.Qf > 0) || !(t > 0)) return [];
+    const B = KERN_WELT.bett(p);
+    if (!B.length) return [];
+    const hang = Math.tan(Math.min(Math.max(d.theta * 0.75, 1.5), 30) * Math.PI / 180);
+    // die GESTALT des Stroms kommt vom Entwurf (b Breite, d Dicke, L Laenge in m, korrigiert: Jeffreys mit η(SiO2), Breite >= 4 × Dicke,
+    // Graetz Gz 300): sie liegt naeher an den Messungen (Walker 1973; Malin 1980; Calvari & Pinkerton 1998: L ≈ c·Q^0,6 km, bei
+    // 6 m³/s 0,9–7,3 km; die Hulme-Rinne der Welt gab 64 km, spiegel.md) — Haut und Glut rechnet das Buch der Welt
+    return [{ x: B[0].x, z: B[0].z, Q: d.Qf, tau: d.Dsek, hang, h: t, b: d.wStrom, d: d.hStrom, L: d.Lstrom, mu: d.etaS, tauY: fliessgrenze(p.sio2) }];
+  }
+  // DIE FLIESSGRENZE der Schmelze (Pa) aus SiO2: log-linear vom Basalt des Buchs der Welt (gelaende-core lavaP tau_y 1 700 Pa,
+  // Hulme 1974; Moore 1987: Basaltloben 10²–10⁴ Pa) bis 10⁵ Pa bei 70 % SiO2 (Hulme 1974; Moore, Arthur & Schaber 1978: die
+  // Fliessgrenze steigt mit SiO2, silicische Stroeme 10⁵ Pa), im Band des Buchs [10², 10⁵] — Andesit 60 % ≈ 1,3·10⁴ Pa
+  function fliessgrenze(sio2) {
+    return Math.min(Math.max(1700 * Math.pow(10, (sio2 - 50) * Math.log10(1e5 / 1700) / 20), 100), 1e5);
+  }
   // die Umwelt des Werks (dieselben Zeilen wie die Seite, umwelt()): die Welt reicht Sonne, Auge, Kamera, Pixel und Bild-Nummer
   // im Raum des Werks, die Zeilen des Werks (Erdschatten, Lichter, Glut, Blitz, Luft, Wolke) rechnet es hier selbst
   // DIE SUMME DES SEITEN-HIMMELS (rein: Sonnenhoehe, luft): vkSky derselben Zeilen (LICHT_TIEF) mit dem Kosinus ueber die Halbkugel
@@ -1618,7 +1649,10 @@ const WELT = (() => {
     const m = w.kamera; for (let i = 0; i < 4; i++) set(13 + i, m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]);
     const C = u.C; if (C && C.uRes) { C.uRes.value.set(w.breite, w.hoehe); C.uPx.value = w.pix; }
     // die kleinste Gestalt (GESTALT_M am Schlot, Zeile U 0) in Pixeln am Auge waehlt den Teiler des Strahls
-    const Ud = u.Udat; if (C && Ud) { const d = Math.hypot(w.auge[0] - Ud[0], w.auge[1] - Ud[1], w.auge[2] - Ud[2]), pxR = w.pix > 1 ? w.pix : 1 / Math.max(w.pix, 1e-9); C.weltTeiler = GESTALT_M / Math.max(d, 1) * pxR >= 2 * TEILER_NAH ? TEILER_NAH : TEILER; }
+    const Ud = u.Udat; if (C && Ud) { const d = Math.hypot(w.auge[0] - Ud[0], w.auge[1] - Ud[1], w.auge[2] - Ud[2]), pxR = w.pix > 1 ? w.pix : 1 / Math.max(w.pix, 1e-9); C.weltTeiler = gestaltM(Ud) / Math.max(d, 1) * pxR >= 2 * TEILER_NAH ? TEILER_NAH : TEILER; }
+    // der Teiler, in dem volF marschiert (E 10.w; 1 ohne das Ziel in halber Aufloesung): das Zittern liest den TEXEL des Ziels, nicht
+    // den Bildpunkt des vollen Bilds — vkIGN auf jedem k-ten Pixel (k = 4) ist kein Gradienten-Rauschen mehr, es zerfiel in Bloecke
+    E[10 * 4 + 3] = C && C.weltHalb ? C.weltTeiler || TEILER : 1;
   }
   // die Lehren der Bindung: [{ name, soll, quelle, ist, wahr }]
   function lehren(w) {
@@ -1700,7 +1734,7 @@ const WELT = (() => {
     // nie unter den Fuss: liegt der Meeresboden der Welt flacher als das Absinken (ihr eigener Kegel steht dort, Fund 2), bleibt der Fuss
     return Math.max(0, H - ueber * (1 - Math.exp(-Math.max(0, p.weltAlterMa - 1) / 3)));
   }
-  const weltWerte = (p) => p.weltTiefeM + '|' + p.weltAlterMa + '|' + p.weltSinkM + '|' + p.weltVerPraeg + '|' + p.weltRuht + '|' + p.weltSaeuleRate;
+  const weltWerte = (p) => p.weltTiefeM + '|' + p.weltAlterMa + '|' + p.weltSinkM + '|' + p.weltVerPraeg + '|' + p.weltRuht + '|' + p.weltSaeuleRate + '|' + p.weltPhaseB;
   function korrigiere(p) {
     const d = KERN.D(p), wk = weltWerte(p);
     if (d._welt === wk) return d;
@@ -1770,7 +1804,11 @@ const WELT = (() => {
     const rS = p.weltSaeuleRate > 0 ? p.weltSaeuleRate : 0;
     if (rS > 0 && !r.vakuum) {
       n.Hsaeule = 2000 * Math.pow(rS, 0.241) * Math.sqrt(r.X) * Math.pow(p.luft / 0.65, 0.12);
-      n.saeuleStetig = sstep(100, 3000, rS) * r.X;
+      // IM PAROXYSMUS STEHT DIE SAEULE: er ist ein anhaltender Auswurf ueber Stunden (Fuego: Lyons et al. 2010; Naismith et al. 2019),
+      // Hsaeule ist Mastins Gesetz der STEHENDEN Saeule — ihr Anteil ist der der Phase (b aus rateAm, p.weltPhaseB) mal X; ausserhalb
+      // traegt die Rate allein (sstep 100–3 000 m³/s) und es bleiben die Einzelexplosionen. Bis hier trugen am Hoehepunkt 99 von 150
+      // Bogen-Vulkanen der Welt saeuleStetig < 0,1 (Rate am Hoehepunkt Median 408 m³/s): ein loser Puff ueber dem Kegel
+      n.saeuleStetig = Math.max(sstep(100, 3000, rS), clamp(p.weltPhaseB || 0, 0, 1)) * r.X;
       n.explRate = sstep(0.25, 0.6, r.X) * (1 / 260) * clamp(Math.pow(rS / 2, 0.35), 0.3, 8) * (1 - n.saeuleStetig);
       n.explMini = sstep(0.15, 0.5, r.X) * (1 - sstep(0.88, 1, r.X)) * (1 / 40) * (1 - n.saeuleStetig);
       n.fontaene = (1 - r.X) * sstep(1, 30, rS) * sstep(0.15, 0.6, p.gas);
@@ -1812,7 +1850,11 @@ const WELT = (() => {
   // DER WEG ZUR SONNE in der Wolke: Stuecke 2·3^k m (2, 6, 18, 54, 162 -> 242 m), je Stueck die Dichte in seiner Mitte; das erste
   // loest die Haut (tau 1 bei sigma 0,2/m in 5 m) — bis hier lag die erste Probe in 25 m, jede Stelle der Haut stand in voller Sonne,
   // der Kopf leuchtete flach ohne Ballen (Einfachstreuung der dicken Wolke: ω·E·p·mu0/(mu0+mu), Chandrasekhar 1960)
-  const SONNE_WEG = [0, 1, 2, 3, 4].map((k) => [2 * Math.pow(3, k) - 1, 2 * Math.pow(3, k)]);
+  // DER WEG REICHT DURCH DEN SCHIRM (Versuch 16.12.: die matte Flaeche R∞·E/π stand im selben Bild bei 227, das Medium des Kerns bei
+  // 244 — die Einheit traegt keinen Faktor; aber 242 m Weg endeten in der unteren Haelfte des 2–4 km dicken Schirms, seine Unterseite
+  // stand in voller Sonne neben den grauen Unterseiten der Wasserwolken): sieben Stuecke 2·3^k m bis 2 186 m (die sichtbare Dicke des
+  // Schirms ±0,12 Hn), die Unterseite liegt im Schatten des Schirms ueber ihr
+  const SONNE_WEG = [0, 1, 2, 3, 4, 5, 6].map((k) => [2 * Math.pow(3, k) - 1, 2 * Math.pow(3, k)]);
   // die Mehrfachstreuung speist sich aus dem direkten Strahl am Ort und daempft mit ihm (tau, nicht (1−g)·tau): die dicke Wolke bei
   // mu0 0,5 strahlt dann 1,04 × die matte Flaeche gleicher Albedo (Chandrasekhar, konservativ isotrop: R(1; 0,5) 0,98), vorher 1,28
   const MS_TAU = 1;
@@ -1821,6 +1863,67 @@ const WELT = (() => {
   // tau > FEIN_TAU, geht der Strahl einen Schritt zurueck und marschiert fein (tau je Schritt <= FEIN_TAU, hoechstens FEIN_MAX Stuecke;
   // Schneider 2015: zurueck und klein schreiten, wo Dichte ist; Hillaire 2015: S·(1−e^(−sigma·ds))/sigma gilt bei S fest im Schritt)
   const FEIN_TAU = 0.5, FEIN_MAX = 32;
+  // DAS KORN (Welt 16.12., v18-heil aus 5 km: die Saeule zerfiel in helle und dunkle Bloecke von 8–12 px): ein grober Schritt (48 ueber
+  // die ganze Kiste, 300–700 m) traf das Rauschen der Saeule (Mass 0,6 b + 30 ≈ 100–250 m) je Texel an anderer Phase — jedes Texel
+  // ein anderer Wert, das Hochrechnen machte daraus Bloecke. Im Medium (ein grober Schritt deckt tau > KORN_TAU) schreitet der
+  // Strahl hoechstens KORN_TEXEL Fussabdruecke eines Texels (Abstand · Winkel je Pixel · Teiler): laengs des Strahls so fein wie
+  // quer — das Zittern streut dann unter dem Mass, das das Bild aufloest, ein EINZELNES Bild steht glatt (Nyquist: 2 Proben je
+  // aufgeloester Wellenlaenge; Hillaire 2016: Schritt aus der Aufloesung des Ziels); duenner Dunst bleibt grob
+  const KORN_TEXEL = 2, KORN_TAU = 0.1;
+  // DAS LICHT VOM BODEN (16.12., nach der Licht-Einheit des Grundstoffs c152ad3550: die Schattenseite der Saeule stand marineblau —
+  // sie sah nur den Himmel): die untere Halbkugel strahlt alb/π · (Sonne · sin(Hoehe) + Himmel) zurueck; alb 0,15 fuer Asche und
+  // Basalt am Kegel ist GESETZT (keine Quelle gelesen), die Welt reicht der Seite keine Albedo ihres Bodens
+  const BODEN_ALB = 0.15;
+  // die Huelle der Saeule (× b) und der Rand des Schirms (SAEULE_GESTALT unten); NAHE DER SAEULE schreitet der Strahl hoechstens 0,4 der
+  // Huelle (ein Schritt ueber die ganze Kiste, bis 1 km, sprang ueber den 0,4 km breiten Fuss: die senkrechten Straehnen)
+  const SAEULE_HUELLE = 1.6, UMB_RAND = 0.08;
+  // DER SCHIRM IST EIN DICHTESTROM IN DER NEUTRALEN HOEHE (Woods & Kienle 1994: r ~ t^(2/3), gelesen in Pouget et al. 2016, Bull.
+  // Volcanol. 78:1, Tab. 1): seine Front laeuft u = sqrt(λ N V / (2π r)) — gegen den Wind kommt er nur, solange u > U, er staut sich
+  // luvwaerts bei r_s = λ N V / (2π U²); leewaerts zieht er als Fahne ab, die quer waechst wie dieselbe Front (dW/dt = sqrt(K/W),
+  // K = λ N V / 2π -> W^(3/2) = R0^(3/2) + 1,5 sqrt(K) x/U). V ist der Volumenstrom der EIGENEN Saeule in Hn = 0,75 H: b = b0 + 0,12 z,
+  // w nach Morton, Taylor & Turner 1956 (reine Fahne, α 0,1) mit dem Auftriebsfluss aus der Hoehe (Sparks 1986: H = 8,2 F^(1/4) N^(-3/4)).
+  // λ 0,5 und N 0,011/s sind gesetzt, nicht an einer Quelle gelesen (OFFEN). In Windstille begrenzt die Huelle des Kerns (1,2 Hn · ln(1/UMB_RAND))
+  const SCHIRM = { N: 0.011, lambda: 0.5, alpha: 0.1 };
+  const schirmGesetz = (Hs, b0, U) => {
+    const { N, lambda: L, alpha: a } = SCHIRM, Hn = 0.75 * Hs;
+    const F = Math.pow((Hs * Math.pow(N, 0.75)) / 8.2, 4), w = (5 / (6 * a)) * Math.cbrt((9 * a * F) / (10 * Math.PI)) * Math.pow(Math.max(Hn, 1), -1 / 3);
+    const b = b0 + 0.12 * Hn, V = Math.PI * b * b * w, K = (L * N * V) / (2 * Math.PI), rs = K / Math.pow(Math.max(U, 0.3), 2);
+    const R0 = Math.max(Math.min(rs, 1.2 * Hn * Math.log(1 / UMB_RAND)), b), Ld = 1.5 * Hn, xmax = Ld * Math.log(1 / UMB_RAND);
+    const Wmax = Math.pow(Math.pow(R0, 1.5) + (1.5 * Math.sqrt(K) * xmax) / Math.max(U, 0.5), 2 / 3);
+    const c = w * Math.cbrt(Math.max(Hn, 1)), versatz = (z) => (0.75 * Math.pow(Math.max(z, 0), 4 / 3)) / c;
+    return { Hn, w, b, V, K, rs, R0, Ld, xmax, Wmax, c, versatz };
+  };
+  // DIE KISTE DER SAEULE: Saeule + Schirm, die Ecken des Schirms im Wind-Rahmen (W der Windvektor, v der Schlot), dazu der Saum von
+  // vkRand (1,5 km) — EINE Rechnung fuer die Kiste des Strahls (bewege, U 20/21) und die Huelle des Netzes (build, S.saeule)
+  const kisteSaeule = (Hs, b0, W, v) => {
+    const sg = schirmGesetz(Hs, b0, Math.hypot(W[0], W[1])), wl = Math.hypot(W[0], W[1]), wd = wl > 0.01 ? [W[0] / wl, W[1] / wl] : [0, 1];
+    const c = [W[0] * sg.versatz(sg.Hn), W[1] * sg.versatz(sg.Hn)], pts = [[0, 0], [W[0] * sg.versatz(Hs), W[1] * sg.versatz(Hs)]];
+    for (const [x, y] of [[-sg.R0 * 1.05, sg.R0 * 1.05], [-sg.R0 * 1.05, -sg.R0 * 1.05], [sg.xmax, sg.Wmax * 1.05], [sg.xmax, -sg.Wmax * 1.05]])
+      pts.push([c[0] + wd[0] * x - wd[1] * y, c[1] + wd[1] * x + wd[0] * y]);
+    const rand = 1500 + SAEULE_HUELLE * 2.5 * (b0 + 0.12 * Hs);
+    return {
+      min: [v[0] + Math.min(...pts.map((e) => e[0])) - rand, v[1] - 520, v[2] + Math.min(...pts.map((e) => e[1])) - rand],
+      max: [v[0] + Math.max(...pts.map((e) => e[0])) + rand, v[1] + Hs * 1.05 + 1500, v[2] + Math.max(...pts.map((e) => e[1])) + rand],
+    };
+  };
+  const WGSL_SCHIRM = `// DIE BIEGUNG DER SAEULE: sie steigt mit w(z) = c·z^(-1/3) (MTT, c in Zeile 29.w aus schirmGesetz) und treibt mit dem Wind U —
+// Versatz(z) = ∫ U/w dz = U/c · 3/4 · z^(4/3); der Kern nahm feste 80 m/s (die schwache Saeule stand als Rohr, der Knick im rechten Winkel)
+fn vkVersatz(U: texture_2d<f32>, z: f32) -> f32 { return 0.75 * pow(max(z, 0.0), 4.0 / 3.0) / max(vkR(U, 29).w, 1.0); }
+// der Schirm (schirmGesetz): Zeile 29 = (R0, K, Ld, c); x leewaerts ab dem Kopf der Saeule, y quer; -> (Huelle, Dicke)
+fn vkSchirm(U: texture_2d<f32>, q: vec3f, Hn: f32, wv: vec2f) -> vec2f {
+  let sch = vkR(U, 29); let wl = length(wv); let wd = select(vec2f(0.0, 1.0), wv / max(wl, 1e-3), wl > 0.01);
+  let rel = q.xz - wv * vkVersatz(U, Hn);
+  let x = dot(rel, wd); let y = dot(rel, vec2f(-wd.y, wd.x)); let R0 = max(sch.x, 1.0);
+  let W = select(R0, pow(pow(R0, 1.5) + 1.5 * sqrt(sch.y) * x / max(wl, 0.5), 2.0 / 3.0), x > 0.0);
+  let s = select(length(vec2f(x, y)) / R0, abs(y) / W, x > 0.0);
+  // die Dicke: der Dichtestrom flacht sich ab (0,12 Hn · sqrt(R0/W)); die schwache, gebogene Fahne (R0 = b, kein Stau) behaelt ihren
+  // runden Querschnitt — sv = b(Hn): der Schirm deckt ab umb > UMB_RAND·1,25, also bis |dz| ≈ 1,5 sv ≈ die Huelle 1,6 b der Saeule; bis hier war sie 0,04–0,12 Hn
+  // duenn, ein Drittel bis ein Siebtel der Saeule unter ihr, und verschwand (Welt v21: die Saeule endete flach, keine Fahne)
+  let bH = max(max(vkR(U, 17).z, vkR(U, 14).w), 4.0) + 0.12 * Hn;
+  let sv = max(Hn * max(0.12 * sqrt(R0 / W), 0.04), bH * min(bH / R0, 1.0));
+  return vec2f(exp(-pow((q.y - Hn) / sv, 2.0)) * exp(-2.3 * s * s) * exp(-max(x, 0.0) / max(sch.z, 1.0)), sv);
+}
+`;
   // tau quer durch die Mitte des Kopfs (Huelle des Kerns, Ring 0,55 bh, Breite 0,62 bh, Rauschen oct 0 -> smoothstep(-0,35; 0,2; 0) = 0,73)
   const tauKopf = (m, zh, k) => {
     const bh = 22 + 0.16 * zh, pk = m * k * 0.07 * Math.pow(28 / bh, 1.15) * 0.7273;
@@ -1864,7 +1967,7 @@ fn volF(`;
     ['dens += st.x * 0.008', 'let dF = st.x * 0.008'],
     ['nz + 0.12);', 'nz + 0.12) * smoothstep(-2.0 * b, -b, along); dens += dF; asche += dF * clamp(vkR(U, 3).w, 0.0, 1.0);'],
     ['return vec2f(dens, heiss);', 'let rand = vkRand(U, p); return vec3f(dens, heiss, asche * vkR(U, 22).w) * rand;'],
-    ['fn volF(', WGSL_ASCHE],
+    ['fn volF(', WGSL_SCHIRM + WGSL_ASCHE],
     ['let Ls = vkSonne(E, p.y) * phS * exp(-tauS) * 4.0;', 'let om = mix(vec3f(1.0), vkR(U, 22).xyz, clamp(dh.z / max(sig, 1e-9), 0.0, 1.0)); let Ls = vkSonne(E, p.y) * (phS * exp(-tauS) + vkMsAsche(om, vkR(U, 23).x) * exp(-vkR(U, 23).y * tauS));'],
     ['let Sx = (Ls + Lg + amb) * sig * 0.85 + emi;', 'let Sx = (Ls + Lg + amb) * om * sig + emi;'],
     // DAS HIMMELSLICHT IN DER HAUT DER WOLKE: diffuses Licht daempft mit kappa = sigma_t·sqrt(3(1−ω)(1−ωg)) (Diffusion, Jensen 2001), nicht mit sigma_t
@@ -1873,25 +1976,34 @@ fn volF(`;
     // der Gegenseite) — es faellt seitlich ein und wird von der Saeule selbst beschattet (derselbe Lichtweg tauS); die Kuppel und der
     // Venusguertel (hor, Gegenseite) bleiben ungerichtet. Vorher nahm der Strahl alles ungerichtet: die Saeule stand flach und hell
     ['let zen = vkSky(E, vec3f(0.0, 1.0, 0.0)); let hor = vkSky(E, normalize(vec3f(-sd.x, 0.15, -sd.z)));', 'let zen = vkSky(E, vec3f(0.0, 1.0, 0.0)); let hor = vkSky(E, normalize(vec3f(-sd.x, 0.15, -sd.z))); let bog = vkSky(E, normalize(vec3f(sd.x, 0.12, sd.z))); let sonneDa = sd.y > -0.21;'],
-    ['let amb = (zen * 0.7 + hor * 0.3) * exp(-sig * 30.0) * 0.6;', 'let msD = exp(-sig * 30.0 * sqrt(3.0 * (vec3f(1.0) - om) * (vec3f(1.0) - om * vkR(U, 23).x))); let amb = ((zen * 0.6 + hor * 0.2) * msD + bog * 0.2 * exp(-tauS)) * 0.6;'],
-    ['let jit = vkH12(suv * vec2f(1931.0, 1213.0) + vec2f(q.z * 0.61, q.z * 0.37));', 'let jit = vkIGN(floor(suv * vkR(E, 12).yz), q.z);'],
+    ['let amb = (zen * 0.7 + hor * 0.3) * exp(-sig * 30.0) * 0.6;', `let kap = sqrt(3.0 * (vec3f(1.0) - om) * (vec3f(1.0) - om * vkR(U, 23).x)); let msD = exp(-sig * 30.0 * kap); let tDif = exp(-kap * tauS) / (1.0 + 0.75 * (1.0 - vkR(U, 23).x) * tauS); let gnd = ${BODEN_ALB.toFixed(2)} * (vkSonne(E, 0.0) * max(sd.y, 0.0) / 3.14159265 + 0.5 * (zen + hor)); let amb = ((zen * 0.6 * tDif + hor * 0.2 + gnd * 0.5) * msD + bog * 0.2 * exp(-tauS)) * 0.6;`],
+    // DER HIMMEL VON OBEN liegt hinter dem Schirm: das diffuse Licht des Zenits kommt durch die Wolke ueber dem Punkt (der Weg zur
+    // Sonne, bei hoher Sonne derselbe) mit dem Durchlass des Zwei-Strom-Gesetzes (Bohren 1987, gehoben aus welt-licht wolkeUnten:
+    // 1/(1 + 3/4(1 − g)τ)) und der Absorption der Asche (Diffusion, κ = sqrt(3(1−ω)(1−ωg))) — bis hier sah die Unterseite den vollen Zenit
+    ['let jit = vkH12(suv * vec2f(1931.0, 1213.0) + vec2f(q.z * 0.61, q.z * 0.37));', 'let jit = vkIGN(floor(suv * vkR(E, 12).yz / max(vkR(E, 10).w, 1.0)), q.z);'],
     // LEERE STRECKEN: das Rauschen der Saeule nur, wo ihre Huelle traegt (Huelle < 2e-3 -> Fehler <= 0,2 % der Spitzendichte)
     ['let nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct);', 'let hS = exp(-pow(rc / b, 2.0)) + exp(-pow((q.y - Hn) / (Hn * 0.12), 2.0)) * exp(-length(q.xz - wv * 300.0) / (Hn * 1.2)); var nz = 0.0; if (hS > 2e-3) { nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct); }'],
     // DAS LICHT LAENGS SONNE UND GLUT aus der Huelle ohne Rauschen (oct 0; Schneider 2015: die Licht-Proben mit weniger Oktaven)
-    ['for (var k = 1; k <= nl; k++) { tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 2).x * 25.0 * f32(2 * k - 1); }', `if (sonneDa) { for (var k = 0; k < ${SONNE_WEG.length}; k++) { let sl = 2.0 * pow(3.0, f32(k)); tauS += vkDichte(U, p + sd * (sl - 1.0), 0).x * sl; } }`],
+    ['for (var k = 1; k <= nl; k++) { tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 2).x * 25.0 * f32(2 * k - 1); }', `if (sonneDa) { for (var k = 0; k < ${SONNE_WEG.length}; k++) { let sl = 2.0 * pow(3.0, f32(k)); tauS += vkDichte(U, p + sd * (sl - 1.0), select(0, 2, k < 4)).x * sl; } }`],
+    // DIE BALLEN WERFEN SCHATTEN (Bild 58/59: die Saeule stand als glattes Rohr mit Laengsfalten): der Weg zur Sonne las die Huelle ohne
+    // Rauschen (oct 0) — jeder Ballen lag im Licht seiner glatten Huelle, das Rauschen zeigte sich nur am Umriss; die ersten vier
+    // Stuecke (bis 80 m) lesen jetzt zwei Oktaven
     // NACH DER NAUTISCHEN DAEMMERUNG (Sonne < -12°, Rozenberg 1966) steht jeder Punkt der Saeule im Erdschatten (Hoehe > 100 km) und
     // der Daemmerungsbogen ist erloschen: der Weg zur Sonne traegt nichts mehr und wird nicht gegangen (die Nacht kostete wie der Tag)
     ['tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 2).x', 'tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 0).x'],
     // DER FEINE SCHRITT an der Haut der dicken Wolke (FEIN_TAU): zurueck um einen Schritt, dann fein bis T faellt
-    ['let oct = select(3, 4, q.w > 0.5);', 'let oct = select(3, 4, q.w > 0.5); var tt = t0 + jit * ds; var dsv = ds; var fein = 0;'],
+    ['let oct = select(3, 4, q.w > 0.5);', 'let oct = select(3, 4, q.w > 0.5); var tt = t0 + jit * ds; var dsv = ds; var fein = 0; var dsi0 = jit * ds;'],
     ['if (i >= N || T < 0.01) { break; }\n    let tt = t0 + (f32(i) + jit) * ds;\n    let p = ro + rd * tt;\n    let dh = vkDichte(U, p, oct);\n    let sig = dh.x;',
       `if (tt >= t1 || T < 0.01) { break; }
     let p = ro + rd * tt;
     let dh = vkDichte(U, p, oct);
     let sig = dh.x;
-    if (fein <= 0 && sig * ds > ${FEIN_TAU.toFixed(2)}) { let nf = clamp(ceil(sig * ds / ${FEIN_TAU.toFixed(2)}), 2.0, ${FEIN_MAX.toFixed(1)}); dsv = ds / nf; tt = max(tt - select(0.0, ds, fein == 0), t0) + jit * dsv; fein = i32(nf) * 2; continue; }
-    let dsi = dsv; tt += dsv;
-    if (fein > 0) { fein -= 1; if (fein == 0) { dsv = ds; fein = -1; } } else if (fein < 0 && sig * ds <= ${FEIN_TAU.toFixed(2)}) { fein = 0; }`],
+    let lf = max(${KORN_TEXEL.toFixed(1)} * tt * vkR(E, 12).x * max(vkR(E, 10).w, 1.0), 4.0); let imM = sig * ds > ${KORN_TAU.toFixed(3)};
+    if (fein <= 0 && imM && (sig * ds > ${FEIN_TAU.toFixed(2)} || ds > 1.5 * lf)) { let nf = clamp(max(ceil(sig * ds / ${FEIN_TAU.toFixed(2)}), ceil(ds / lf)), 2.0, ${FEIN_MAX.toFixed(1)}); dsv = ds / nf; tt = max(tt - dsi0, t0) + jit * dsv; fein = i32(nf) * 2; continue; }
+    let qc = p - vkR(U, 0).xyz; let sc = vkR(U, 17); let bc = ${SAEULE_HUELLE.toFixed(2)} * (max(sc.z, 4.0) + 0.12 * max(qc.y, 0.0));
+    let rcol = length(qc.xz - vkR(U, 12).xy * vkVersatz(U, qc.y));
+    let dsi = select(dsv, min(dsv, max(rcol - 2.5 * bc, max(0.4 * bc, 6.0))), sc.x > 0.0 && qc.y > -ds && qc.y < sc.y); tt += dsi; dsi0 = dsi;
+    if (fein > 0) { if (imM) { fein = max(fein, 2); } fein -= 1; if (fein == 0) { dsv = ds; fein = -1; } } else if (fein < 0 && !imM) { fein = 0; }`],
     ['let a = exp(-sig * ds);', 'let a = exp(-sig * dsi);'],
   ];
   // der Strich der Glut deckt je Pixel: ein Stueck unter einem Pixel wird breiter und dunkler (die Energie haelt spread), nie ein
@@ -1904,6 +2016,10 @@ fn volF(`;
   // Horizont statt ueber den Tag zu wachsen (Brown 1952: die Daemmerung faellt monoton mit der Sonnenhoehe), die Sonne laeuft durch die
   // Luftmasse nach Kasten & Young 1989 (AM 0° = 38, 5° = 10,6, Skalenhoehe 8 434 m) statt mit einem Sprung × 0,25 bei 2,87°
   const LICHT_TIEF = [
+    // DER BODEN DER NACHT in vkLicht: der Kern legte π·0,004 Einheiten unter jedes Licht = 10,5 lx (836 lx je Einheit) — heller als
+    // der Vollmond (0,25 lx); die Kruste stand nachts blaugrau ueber dem schwarzen Grund. Der mondlose Himmel (Sterne, Airglow)
+    // gibt 0,002 lx (Schlyter, Radiometry and photometry in astronomy; Roach & Gordon 1973), in Einheiten der Seite 0,002/(π·836)
+    ['vec3f(0.004, 0.004, 0.005)) * occ;', `vec3f(${(0.002 / (Math.PI * 133800 / LICHT)).toExponential(3)}, ${(0.002 / (Math.PI * 133800 / LICHT)).toExponential(3)}, ${(0.0025 / (Math.PI * 133800 / LICHT)).toExponential(3)})) * occ;`],
     ['  return mix((mix(hor, zen, tz) + belt + glow) * B, tagL * B * 0.06, tag);', '  return mix((mix(hor, zen, tz) + belt + glow) * min(B, pow(10.0, 0.99) * min(luft / 0.65, 1.3)), tagL * B * 0.06, tag) * select(vec3f(1.0), vkR(E, 2).xyz, vkR(E, 2).w > 0.5);'],
     // DER HIMMEL DER WELT (Zeile 2, UMWELT): die Seite behaelt die Verteilung (Zenit, Guertel, Glut), ihre Summe ueber die Halbkugel
     // ist je Kanal die Bestrahlung, die die Welt reicht (w.himmel × LICHT) — vorher 0° 6 730 lx, −5° 107 lx (USNO Circ. 171: 760, ~7,6)
@@ -1914,7 +2030,72 @@ fn volF(`;
     if (n !== 1) throw new Error(`Welt-Block ${wo}: „${a}“ steht ${n}× im Shader des Kerns, erwartet 1×`);
     return s.replace(a, () => b);
   }, src);
-  const mediumAsche = ersetze(MEDIUM_ASCHE, 'ASCHE'), werkPixel = ersetze(WERK_PIXEL, 'STRICH'), lichtTief = ersetze(LICHT_TIEF, 'LICHT');
+  // DIE PHASE DER UHR IN DOUBLE (Klasse: jede Stelle, die t in Sekunden seit dem Ausbruch als f32 in ein Rauschen, einen sin oder
+  // einen Versatz gab — bei t = 3,2e6 s traegt f32 Schritte von 0,25 s, die Fahne mit 45 m/s Schritte von 11 m: das Rauschen stand
+  // in Treppen). Die CPU rechnet die Phase in double und reicht sie kurz umlaufend, zwei Phasen um eine halbe Periode versetzt und
+  // ueberblendet (Vlachos 2010, Water Flow in Portal 2, SIGGRAPH): Zeile 25 Glut im Krater und Fontaene (τa, τb, Gewicht, Phase des
+  // Grases 2,2·t mod 2π); Zeile 26 Fahne und Saeule; Zeilen 27–28 Alter der Explosionen. Den Strom zeichnet die Welt (WELT_ZEICHNET).
+  const UHR_PHASE = { kraterP: 64, mediumP: 256 };
+  const phaseZwei = (t, P) => {
+    const fa = t / P - Math.floor(t / P), fb = (fa + 0.5) % 1;
+    return [(fa - 0.5) * P, (fb - 0.5) * P, Math.min(Math.max((0.3 - Math.abs(fa - 0.5)) / 0.1, 0), 1)];
+  };
+  const PHASE_WERK = [
+    ['vkN2(P.xz / 3.0 + vec2f(vkR(U, 3).x * 0.05, 0.0))', 'mix(vkN2(P.xz / 3.0 + vec2f(vkR(U, 25).y * 0.05 + 11.0, 7.0)), vkN2(P.xz / 3.0 + vec2f(vkR(U, 25).x * 0.05, 0.0)), vkR(U, 25).z)'],
+    ['- t * 2.2 +', '- vkR(U, 25).w +'],
+    ['vkN2(vec2f(z, y - vkR(U, 3).x * 2.0) / 4.0)', 'mix(vkN2(vec2f(z + 13.0, y - vkR(U, 25).y * 2.0) / 4.0), vkN2(vec2f(z, y - vkR(U, 25).x * 2.0) / 4.0), vkR(U, 25).z)'],
+  ];
+  const PHASE_MEDIUM = [
+    ['      let tq = p - vec3f(wv.x, 1.5, wv.y) * t;\n      let nz = vkFbm3(tq / (b * 0.8 + 20.0), oct);',
+     '      let mt = vkR(U, 26); let vw = vec3f(wv.x, 1.5, wv.y); var nz = 0.0;\n      if (mt.z > 0.001) { nz = vkFbm3((p - vw * mt.x) / (b * 0.8 + 20.0), oct) * mt.z; }\n      if (mt.z < 0.999) { nz += vkFbm3((p - vw * mt.y + vec3f(37.0, 0.0, 11.0)) / (b * 0.8 + 20.0), oct) * (1.0 - mt.z); }'],
+    ['nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct); }',
+     'let mt2 = vkR(U, 26); if (mt2.z > 0.001) { nz = vkFbm3((p - vec3f(0.0, mt2.x * 40.0, 0.0)) / (b * 0.5 + 30.0), oct) * mt2.z; } if (mt2.z < 0.999) { nz += vkFbm3((p - vec3f(0.0, mt2.y * 40.0, 0.0) + vec3f(23.0, 0.0, 41.0)) / (b * 0.5 + 30.0), oct) * (1.0 - mt2.z); } }'],
+    ['    let a = t - e.x;', '    let a = vkR(U, 27 + (i - 4) / 4)[(i - 4) % 4];'],
+  ];
+  // DIE GESTALT DER STETIGEN SAEULE UND IHRES SCHIRMS (vkDichte, Kern ≈ Z. 1002–1015): der Kern legte eine glatte Glocke mit dem
+  // Rauschen der schmalen Saeule — der Schirm stand als flach weisse Linse. Die grossen Wirbel eines Strahls sind so gross wie seine
+  // Breite (Turner 1969, Annu. Rev. Fluid Mech. 1:29: die Ballen der Mischschicht wachsen mit ihr; Sparks et al. 1997, Volcanic Plumes),
+  // also folgt das Mass des Rauschens dem oertlichen Radius: in der Saeule b, im Schirm seine Dicke; die Huelle ist flach bis 0,8 und
+  // ihr Rand vom Rauschen erodiert wie beim Kopf der Explosion (Schneider 2015) — so quellen Ballen aus Saeule und Schirm.
+  // DER STOFF: die Saeule traegt dieselbe Aschelast wie der Kopf (ASCHE_KOPF): ein Paroxysmus von 400 m³/s DRE (10⁶ kg/s) bei
+  // 50–100 m/s in 100 m Radius fuehrt ~0,4 kg/m³, mit 0,6 m²/g (Flug-Lidar Eyjafjallajökull 2010) sigma ~ 250/m am Schlot; schon
+  // 1 000-fach verduennt deckt sie (sigma 0,25/m) — der Kern legte 0,05/m: der Himmel schien durch, die Wolke brannte weiss aus
+  const SAEULE_LAST = ASCHE_KOPF;
+  // DIE SAEULE IST EIN GESCHLOSSENER KOERPER (Bild 52: sie zerfiel in duenne senkrechte Straehnen): b = b0 + 0,12 z ist die Mitte
+  // (Morton, Taylor & Turner 1956, 6α/5 mit α ≈ 0,1), b0 der Schlot des Kerns (derive: schlotR aus der Rate der Saeule, Zeile 17.z);
+  // die sichtbare Huelle reicht SAEULE_HUELLE × b (der Gauss-Rand der Konzentration), das Rauschen erodiert nur ihren Rand
+  // (Gewicht 0 bis 0,35 der Huelle), nie die Mitte. DER SCHIRM endet, wo seine Huelle UMB_RAND unterschreitet — die Kiste folgt ihm
+  const SAEULE_GESTALT = [
+    ['let b = 60.0 + 0.12 * q.y;', 'let b = max(max(vkR(U, 17).z, vkR(U, 14).w), 4.0) + 0.12 * max(q.y, 0.0);'],
+    // das Rauschen nur in der Huelle: der Schirm traegt erst ab UMB_RAND (vorher rechnete die Scheibe bis 7,5 Hn das Rauschen)
+    // DAS RAUSCHEN STEHT IM MASS DER SAEULE, NICHT GEDEHNT: p/skal mit skal = 0,6 b + 30 m, b = b0 + 0,12 z, waechst in z nur noch wie
+    // z/(a + 0,072 z) -> 1/0,072 — oben streckte sich jede Flocke 2,5-fach senkrecht (die senkrechten Straehnen, Bild 61-65, 74); die Hoehe
+    // laeuft im Integral dz/skal = ln(1 + 0,072 z/a)/0,072, so ist ein Glied ueberall so hoch wie breit
+    // der Schirm ist die Funktion von Hoehe, Volumenstrom und Wind (vkSchirm, schirmGesetz); das Mass des Rauschens ist der oertliche
+    // Radius: in der Saeule b, im Schirm seine Dicke
+    ['let hS = exp(-pow(rc / b, 2.0)) + exp(-pow((q.y - Hn) / (Hn * 0.12), 2.0)) * exp(-length(q.xz - wv * 300.0) / (Hn * 1.2));',
+     `let schS = vkSchirm(U, q, Hn, wv); let umb = schS.x; let bHn = b + 0.12 * (Hn - max(q.y, 0.0)); let Ht = Hn + (ss.y - Hn) * clamp(bHn / max(vkVersatz(U, Hn) * length(wv), 1.0), 0.0, 1.0); let kopf = sqrt(max(1.0 - pow(max(q.y - Hn, 0.0) / max(Ht - Hn, 1.0), 2.0), 0.0)); let er = rc / (${SAEULE_HUELLE.toFixed(2)} * b * max(kopf, 1e-3)); let wU = smoothstep(0.85 * Hn - schS.y, Hn - 0.5 * schS.y, q.y); let skal = mix(b * 0.6 + 30.0, schS.y * 1.5 + 30.0, wU); let a0 = (b - 0.12 * max(q.y, 0.0)) * 0.6 + 30.0; let yS = mix(log(1.0 + 0.072 * max(q.y, 0.0) / a0) / 0.072, q.y / skal, wU); let hS = exp(-pow(er * 0.6, 2.0)) + ${(2e-3 / (UMB_RAND * 0.9)).toFixed(5)} * umb;`],
+    ['let umb = exp(-pow((q.y - Hn) / (Hn * 0.12), 2.0)) * exp(-length(q.xz - wv * 300.0) / (Hn * 1.2));', '// der Schirm: vkSchirm oben'],
+    ['nz = vkFbm3((p - vec3f(0.0, mt2.x * 40.0, 0.0)) / (b * 0.5 + 30.0), oct) * mt2.z;', 'nz = vkFbm3(vec3f(p.x / skal, yS - mt2.x * 40.0 / skal, p.z / skal), oct) * mt2.z;'],
+    ['nz += vkFbm3((p - vec3f(0.0, mt2.y * 40.0, 0.0) + vec3f(23.0, 0.0, 41.0)) / (b * 0.5 + 30.0), oct) * (1.0 - mt2.z);', 'nz += vkFbm3(vec3f((p.x + 23.0) / skal, yS - mt2.y * 40.0 / skal, (p.z + 41.0) / skal), oct) * (1.0 - mt2.z);'],
+    ['var dS = ss.x * 0.05 * exp(-pow(rc / b, 2.0)) * select(1.0, 0.0, q.y < 0.0 || q.y > ss.y) * smoothstep(-0.3, 0.2, nz);',
+     `var dS = ss.x * ${(0.05 * SAEULE_LAST).toFixed(2)} * pow(smoothstep(-0.2, 0.2, nz * smoothstep(0.35, 0.7, er) + 1.1 * (0.8 - er)), 3.0) * select(1.0, 0.0, q.y < -400.0 || kopf <= 0.0);`],
+    // DER FUSS steht im Schlot: die Saeule beginnt 400 m unter dem Schlot des Kerns (bei 1,5 km stand sie in der Daemmerung vor der
+    // Flanke), der Boden der Welt deckt sie mit der Tiefe des Bildes — der Schlot des Kerns (d.H − 0,75 tiefK) lag ueber dem Krater der Welt, der Fuss schwebte mit flacher Unterseite (Bild 59)
+    // DER KOPF: ueber Hn schrumpft der Radius zur Kuppel bis Ht (Sparks 1986: Ht ≈ 1,3 Hn = ss.y) — die gebogene schwache Saeule
+    // (Versatz in Hn groesser als ihr Radius) traegt keinen eigenen Kopf ueber der Fahne: Ht -> Hn mit b(Hn)/Versatz(Hn)
+    ['let ctr = wv * q.y / 80.0;', 'let ctr = wv * vkVersatz(U, q.y);'],
+    ['dS += ss.x * 0.02 * umb * smoothstep(-0.3, 0.3, nz);', `dS += ss.x * ${(0.02 * SAEULE_LAST).toFixed(2)} * smoothstep(${UMB_RAND.toFixed(2)}, ${(UMB_RAND * 2.5).toFixed(2)}, umb) * pow(smoothstep(-0.2, 0.2, nz * (1.0 - smoothstep(0.5, 0.8, umb)) + 1.1 * (umb - 0.35)), 3.0);`],
+    // DER RAND IST WEICH, ABER SCHMAL (Welt 13:28: Kloetze von 8–16 px; Bild 55: der breite Rand -0,45 glaettete die Ballen zur
+    // Linse): dieselbe Schwelle wie der Kopf (±0,2), die Dichte steigt in ihr mit s³ — bei s = 0,1 traegt sie 1e-3 der Mitte, die Haut
+    // deckt ueber einige Schritte statt in einem
+    // die Glut der Saeule: heiss je Masse wie im Kern (heiss/dichte bestimmt die Leuchte der dicken Saeule, Planck in der Haut) — die
+    // Teilung / 20 (gegen die „cremefarbene Lampe" im Schirm) ist zurueckgenommen: das Weiss war die fehlende Licht-Einheit des
+    // Grundstoffs (c152ad3550, 19,6-fach), nicht die Glut
+  ];
+  const phaseWerk = ersetze(PHASE_WERK, 'PHASE'), phaseMedium = ersetze(PHASE_MEDIUM, 'PHASE'), saeuleGestalt = ersetze(SAEULE_GESTALT, 'SAEULE');
+  const mediumAsche0 = ersetze(MEDIUM_ASCHE, 'ASCHE'), mediumAsche = (src) => saeuleGestalt(phaseMedium(mediumAsche0(src)));
+  const werkPixel0 = ersetze(WERK_PIXEL, 'STRICH'), werkPixel = (src) => phaseWerk(werkPixel0(src)), lichtTief = ersetze(LICHT_TIEF, 'LICHT');
   // GLUT — die Glut strahlt absolut: Leuchtdichte des grauen Strahlers (Planck 1900 x CIE 1931 ybar nach Wyman, Sloan & Shirley 2013,
   // JCGT 2:2; Emissivitaet Basalt 0,95) in Einheiten der Seite (LICHT = 133,8 klx, Darula & Kittler 2005 -> 836 cd/m² je Einheit);
   // Lava 1100 °C 1,66e3 cd/m², 1200 °C 5,5e3 cd/m² — der Kern setzt KL·Planck(T)/Planck(610 nm, 1400 K) ~ 10x hoeher
@@ -1941,7 +2122,16 @@ fn volF(`;
   // Phasen, sonst endete der Paroxysmus an einer im schwachen Teil gebauten Kiste (der Kern: S.saeule aus saeuleH(d) beim Bau)
   KERN_WELT.build = (p, ...a) => {
     const q = p.weltSaeuleSpitze > (p.weltSaeuleRate || 0) ? Object.assign({}, p, { weltSaeuleRate: p.weltSaeuleSpitze }) : p;
-    korrigiere(q); const bau = KERN.build(q, ...a); korrigiere(p); return bau;
+    const dq = korrigiere(q); const bau = KERN.build(q, ...a);
+    // DIE HUELLE DES NETZES TRAEGT DIE KISTE DES MEDIUMS: volF zeichnet nur, wo das Netz 'saeule' am Schirm liegt — der Kern baut es aus
+    // seiner Drift (min(2,5 H; 9 km) · U/10 + 0,45 H), die Fahne des Schirmgesetzes reicht weiter (xmax = 1,5 Hn · ln(1/UMB_RAND)) und
+    // endete an seiner Wand als gerade Schnittkante (Bild 65/66). Hier umschliesst das Netz die Kiste aus bewege in jeder Windrichtung
+    if (bau && bau.schichten && bau.schichten.saeule && dq.Hsaeule > 0) {
+      const b0 = Math.max(clamp(Math.sqrt(Math.max(q.weltSaeuleRate || 0, q.rate) / (Math.PI * 2)), 4, 120), dq.Rk);
+      const k = kisteSaeule(dq.Hsaeule, b0, [q.wind * Math.sin((q.windri * Math.PI) / 180), q.wind * Math.cos((q.windri * Math.PI) / 180)], [0, dq.H - 0.75 * dq.tiefK, 0]), s = bau.schichten.saeule;
+      bau.schichten.saeule = { min: k.min.map((x, i) => Math.min(x, s.min[i])), max: k.max.map((x, i) => Math.max(x, s.max[i])) };
+    }
+    korrigiere(p); return bau;
   };
   // DER STRAHL IN HALBER AUFLOESUNG: das Medium wird je 2x2 Pixel einmal marschiert (ein Ziel in halber Breite und Hoehe), das
   // volle Bild rechnet es tiefenrichtig hoch — je Pixel die vier naechsten Texel, gewichtet bilinear und nach der Naehe ihrer
@@ -1952,6 +2142,10 @@ fn volF(`;
   // b·0,5 + 30 m mit b = 60 m -> 60 m); traegt es am Auge >= 2 Texel bei 1/4 (>= 8 Pixel), marschiert der Strahl in 1/4, sonst in 1/2
   // (Hillaire 2016: 1/2 bis 1/8; Nyquist: 2 Proben je Wellenlaenge) — nah und formatfuellend lief 1/2 mit 25-35 ms
   const GESTALT_M = 60, TEILER_NAH = 4;
+  // steht die Saeule (U 17.x > 0), ist ihr feinstes Glied das Mass ihres Rauschens am Schlot, 0,6 b0 + 30 m mit b0 dem Fuss
+  // (U 17.z / 14.w, derselbe Ausdruck wie vkDichte) — die 60 m galten dem Stiel b = 60 m, den die Saeule nicht mehr traegt; mit ihnen
+  // marschierte die Saeule ab 8 km in 1/2 (11 km Daemmerung 14,7 ms)
+  const gestaltM = (Ud) => (Ud[17 * 4] > 0 ? 0.6 * Math.max(Ud[17 * 4 + 2], Ud[14 * 4 + 3], 4) + 30 : GESTALT_M);
   const WGSL_SICHT = `fn vkSicht(depth: f32, suv: vec2f, invP: mat4x4<f32>) -> f32 {
   let v = invP * vec4f(suv.x * 2.0 - 1.0, 1.0 - suv.y * 2.0, depth, 1.0); let z = length(v.xyz / v.w);
   return select(z, 1e7, !(z < 1e7));
@@ -2106,12 +2300,42 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     const st = G.children.find((m) => m.name === 'striche');
     if (st) st.name = 'striche*';
     let r;
+    // bewege liest p wie jedes Glied durch das korrigierte Gedaechtnis (der Schlot in Zeile 0 aus der korrigierten Hoehe: Bild 59 —
+    // der Fuss der Saeule schwebte ueber dem Krater der Welt)
+    korrigiere(p);
     try { r = KERN.bewege(G, p, opt); } finally { if (st) st.name = 'striche'; }
     if (st) pyroklasten(G, st, p);
     const u = G.userData, Ud = u && u.Udat;
     if (Ud) {
       const om = ascheOmega(p.sio2);
       Ud.set([om[0], om[1], om[2], ascheFA(p), ASCHE_G, MS_TAU, 0, 0], 22 * 4);
+      // der Fuss der Saeule ist der Schlot des Kerns bei der Rate der Saeule (derive: schlotR = sqrt(Q/2π), 4–120 m; Zeile 17.z, der Kern laesst sie 0)
+      // (Bild 58 vorher: die Saeule begann als spitzer Kegel ueber dem Krater) — sie verlaesst den Krater, der sie als Duese fasst: b0 ist
+      // der Kraterradius des Kerns (Zeile 14.w), wo er groesser ist als der Schlot (gesetzt, nicht an einer Quelle gelesen; der Shader liest dasselbe)
+      Ud[17 * 4 + 2] = Math.max(clamp(Math.sqrt(Math.max(p.weltSaeuleRate || 0, p.rate) / (Math.PI * 2)), 4, 120), Ud[14 * 4 + 3]);
+      // der Schirm aus Hoehe, Volumenstrom und Wind (Zeile 29); die Gasfahne ist waehrend der Saeule DIESELBE Wolke (ihr Gas steigt in
+      // der Saeule), sie traegt nur den Rest (1 − Anteil der Saeule) — vorher stand eine zweite, tiefe Fahne neben der Saeule
+      if (Ud[17 * 4 + 1] > 0) {
+        const Hs = Ud[17 * 4 + 1], b0 = Ud[17 * 4 + 2], sg = schirmGesetz(Hs, b0, p.wind);
+        Ud.set([sg.R0, sg.K, sg.Ld, sg.c], 29 * 4);
+        // DIE KISTE FOLGT DER GESTALT (Bild 52 und Welt 13:28: der Schirm links senkrecht abgeschnitten; der Kern legte 0,45 × H um den
+        // Schlot): Saeule + Schirm, die Ecken des Schirms im Wind-Rahmen (Wind aus Zeile 12, die der Kern eben setzte), dazu der Saum
+        // von vkRand (1,5 km) — die Kiste des Kerns liest nur noch die Gasfahne ohne Saeule
+        if (Ud[17 * 4] > 0) {
+          const k = kisteSaeule(Hs, b0, [Ud[12 * 4], Ud[12 * 4 + 1]], [Ud[0], Ud[1], Ud[2]]);
+          Ud.set([...k.min, 0], 20 * 4);
+          Ud.set([...k.max, 0], 21 * 4);
+        }
+      }
+      Ud[15 * 4] *= Math.max(0, 1 - clamp(Ud[17 * 4], 0, 1));
+      // DIE PHASE DER UHR in double (PHASE oben): Krater, Fontaene, Gras, Fahne, Saeule und das Alter der Explosionen
+      {
+        const t = p.t;
+        Ud.set([...phaseZwei(t, UHR_PHASE.kraterP), (2.2 * t) % (2 * Math.PI)], 25 * 4);
+        Ud.set([...phaseZwei(t, UHR_PHASE.mediumP), UHR_PHASE.mediumP], 26 * 4);
+        const ex = KERN_WELT.explosionen(p, t - 600, t).slice(-8);
+        for (let i = 0; i < 8; i++) { const e = ex[ex.length - 8 + i]; Ud[27 * 4 + i] = e ? t - e.te : 0; }
+      }
       // die Glut in absoluter Leuchtdichte: Zeile 18 (Strom, Krater, Striche, Volumen) und die Lichter der Glut, beide setzt bewege neu
       const Tk = (p.temp ?? 1100) + 273, f = glutFaktor(Tk, Ud[18 * 4] || 1);
       for (let i = 0; i < 4; i++) Ud[18 * 4 + i] *= f;
@@ -2157,6 +2381,22 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     const c4 = 2 * wsd(4e5).Rcal, c15 = 2 * wsd(1.5e6).Rcal;
     add('Schild-Caldera nur im Schildstadium', '0,4 Ma: 2–8 km (Mauna Loa 3×5, Fernandina 4×6) · 1,5 Ma: keine (Mauna Kea, Haleakala)', 'Clague & Dalrymple 1987; Rowland & Munro 1992',
       `${(c4 / 1000).toFixed(1)} km · ${(c15 / 1000).toFixed(1)} km`, c4 >= 2000 && c4 <= 8000 && c15 < 100);
+    // DER SCHIRM STAUT LUVWAERTS bei r_s = λ N V / (2π U²) (schirmGesetz): 5 / 12 / 35 km bei 3 und 15 m/s; die Luv-Reichweite der Wolke
+    // (vkSchirm: Huelle < UMB_RAND bei s = sqrt(ln(1/UMB_RAND)/2,3)) gegen r_s; schwache Saeule im starken Wind: kein Schirm (R0 = b)
+    const luv = (H, U) => { const s = schirmGesetz(H, 60, U); return { rs: s.rs, reich: s.R0 * Math.sqrt(Math.log(1 / UMB_RAND) / 2.3), R0: s.R0, b: s.b }; };
+    const tab = [5000, 12000, 35000].map((H) => [3, 15].map((U) => luv(H, U)));
+    const km = (x) => (x / 1000).toFixed(x < 1000 ? 2 : 1);
+    add('Schirm staut luvwaerts (r_s = λ N V / 2π U²)', 'r_s ∝ U⁻²; 5 km / 15 m/s: kein Schirm (r_s < b); 35 km / 3 m/s: Schirm bis zur Huelle', 'Woods & Kienle 1994 (r ~ t^2/3, Pouget et al. 2016 Tab. 1); Morton, Taylor & Turner 1956; Sparks 1986',
+      tab.map((r, i) => `${[5, 12, 35][i]} km: r_s ${km(r[0].rs)} / ${km(r[1].rs)} km, Luv ${km(r[0].reich)} / ${km(r[1].reich)} km`).join(' · '),
+      tab.every((r) => Math.abs(r[0].rs / r[1].rs - 25) < 1e-6) && tab[0][1].R0 === tab[0][1].b && tab[2][0].R0 < tab[2][0].rs && tab.every((r) => r.every((e) => e.reich >= Math.min(e.rs, e.R0) && e.reich <= 1.1 * e.R0)));
+    // DAS KORN: der Teiler 4 nur, wo das Rauschen der Saeule (0,6 b0 + 30 m, b0 der Fuss) >= 2 Texel traegt, und der Schritt im Medium
+    // (KORN_TEXEL Texel) nie laenger als dieses Mass — an 6, 11, 25 km bei 935 px je rad (1 080 px, 60° hoch)
+    {
+      const g = 0.6 * Math.max(d.schlotR || 4, d.Rk || 4, 4) + 30, pxR = 935;
+      const z = [6000, 11000, 25000].map((a) => { const k = (g / a) * pxR >= 2 * TEILER_NAH ? TEILER_NAH : TEILER, tex = (a / pxR) * k; return { a, k, jeTexel: g / tex, schritt: KORN_TEXEL * tex }; }); // prettier-ignore
+      add('Das Korn: Teiler und Schritt am Mass der Saeule', 'Teiler 4 nur bei >= 2 Texeln je Mass; im Teiler 4 der Schritt im Medium <= das Mass', 'Nyquist; Hillaire 2016 (Volumen in 1/2 bis 1/8)',
+        `Mass ${g.toFixed(0)} m · ` + z.map((e) => `${e.a / 1000} km: 1/${e.k}, ${e.jeTexel.toFixed(1)} Texel, Schritt ${e.schritt.toFixed(0)} m`).join(' · '), z.every((e) => e.k !== TEILER_NAH || (e.jeTexel >= 2 && e.schritt <= g)));
+    }
     // das Versinken der Hawaii-Kette (Bezug: Schild 8,5 km ueber einem Fuss in 4,5 km Tiefe)
     const gipfel = (t) => { const q = { weltTiefeM: 4500, weltAlterMa: t, weltSinkM: absinken(t) }, k = kappe(q, 8500); return Math.min(8500, k) - 4500; };
     const g5 = gipfel(5.1), g7 = gipfel(7.2), g10 = gipfel(10.3), g28 = gipfel(28), g80 = gipfel(80);
@@ -2214,6 +2454,15 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     add('Glut ist das hellste Motiv', 'Leuchtdichte, nach der die Welt die Blende stellt = die des Strahlers (± 2 %)', 'Adams 1948 (Zonensystem, Zone VIII); Planck 1900; Wyman, Sloan & Shirley 2013',
       `${p.temp ?? 1100} °C: Motiv ${motiv.toFixed(0)} cd/m² (Strahler ${glutReal(Math.round(Tk)).toFixed(0)})`, Math.abs(motiv / glutReal(Math.round(Tk)) - 1) <= 0.02);
     // die Fahne angestrahlt vom Schlot: Raumwinkel der Glut ~ 1/(r² + r0²), r0 30 m die Glutflaeche des Kraters (Kern: gd² + 900)
+    // DIE PHASE DER UHR: der groesste Versatz, den eine Phase ins f32 gibt, und seine Schrittweite (ulp) an jeder Uhr des Ausbruchs
+    const ulp = (x) => (x > 0 ? Math.pow(2, Math.floor(Math.log2(x)) - 23) : 0);
+    let phMax = 0;
+    for (const t of [0, 3.2e6, 8.4e6, 1e8, 3.2e9]) {
+      const m = Math.max(...phaseZwei(t, UHR_PHASE.mediumP).slice(0, 2).map(Math.abs)) * 45, k = Math.max(...phaseZwei(t, UHR_PHASE.kraterP).slice(0, 2).map(Math.abs)) * 2;
+      phMax = Math.max(phMax, ulp(m), ulp(k));
+    }
+    add('Phase der Uhr im f32 <= 1 mm', 'Schrittweite jedes Zeit-Versatzes (Fahne/Saeule bis 45 m/s, Fontaene) im f32 <= 1 mm zu jeder Uhr 0 … 3,2e9 s', 'IEEE 754 (24 bit Mantisse); Vlachos 2010 (Water Flow in Portal 2, SIGGRAPH)',
+      `${(phMax * 1000).toFixed(3)} mm`, phMax <= 1e-3);
     const r500 = (50 * 50 + 900) / (500 * 500 + 900);
     add('Fahne angestrahlt: Abfall mit dem Abstand', 'Leuchtdichte 500 m über dem Schlot zu der bei 50 m 0,005–0,02 (1/r², Quelle 30 m)', 'Lambert 1760 (Abstandsgesetz); Patrick et al. 2007 (Glut im Schlot Strombolis)',
       `${r500.toFixed(4)}`, r500 >= 0.005 && r500 <= 0.02);
@@ -2325,13 +2574,25 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     { name: 'zeichne', was: `vkDichte der Explosion: Masse von Kopf und Stiel × ${ASCHE_KOPF} (tau quer durch den Kopf 1,3 -> 26)`, grund: 'bei tiefer Sonne stand ueber dem Schlot eine weisse durchscheinende Kugel mit glattem Rand, ohne dunklen Kern (Glut, Lichtschritte und Luft aendern sie nicht, Sonne × 0,1 zeigte den Himmel durch den Kopf)', quelle: 'Vulcanian eruption 1e2–1e6 t (Wikipedia); Flug-Lidar Eyjafjallajökull 2010: 0,6–0,9 m²/g', lehre: 'Asche: der Kopf der Explosion deckt' },
     { name: 'zeichne', was: 'volF: das Himmelslicht der Haut daempft mit kappa = sigma·sqrt(3(1−ω)(1−ωg)) statt mit sigma', grund: 'mit dem dichten Kopf lag die Schattenseite schwarz: exp(−sigma·30) loescht diffuses Licht wie einen Strahl, die Asche streut aber 85–98 % weiter', quelle: 'Jensen et al. 2001 (Diffusionsnaeherung, kappa_eff = sqrt(3 sigma_a sigma_t\'))', lehre: 'Asche: die Schattenseite traegt Himmelslicht' },
     { name: 'zeichne', was: `volF: deckt ein Schritt des Strahls tau > ${FEIN_TAU}, geht er einen Schritt zurueck und marschiert fein (tau je Schritt <= ${FEIN_TAU}, hoechstens ${FEIN_MAX} Stuecke), dann wieder grob`, grund: 'der Kopf stand als Ring: heller Saum, blaugraue Mitte, am Tag zweifach; die Probe des groben Schritts lag tief hinter der Haut im eigenen Schatten (:4496, 16.12., 21c/21d)', quelle: 'Schneider 2015; Hillaire 2015', lehre: 'Wolke in Sonne: die Mitte der Kugel leuchtet' },
+    { name: 'zeichne', was: `volF: im Medium (ein grober Schritt deckt tau > ${KORN_TAU}) schreitet der Strahl hoechstens ${KORN_TEXEL} Fussabdruecke eines Texels, zurueck um den zuletzt gegangenen Schritt und fein, solange er im Medium ist; das Zittern liest den Texel des Ziels (E 10.w = Teiler) statt jedes k-ten Pixels; der Teiler folgt dem Rauschen der Saeule (0,6 b0 + 30 m) statt 60 m; die Schattenseite sieht den Boden (alb ${BODEN_ALB})`, grund: 'Welt 16.12. v18-heil aus 5 km: die Saeule zerfiel in helle und dunkle Bloecke von 8–12 px; nach der Licht-Einheit stand die Schattenseite marineblau', quelle: 'Hillaire 2016; Jimenez 2014 (IGN)', lehre: 'Das Korn: Teiler und Schritt am Mass der Saeule' },
     { name: 'bewege', was: 'Pyroklasten: je Stueck (v0, r, Geburt, Landealter) einmal geschrieben, wenn es geboren wird; den Ort zur Zeit t und die Abkuehlung rechnet die Ecke (pkBal, dasselbe geschlossene Gesetz ballist/kuehl); der Kern laesst seine Schleife aus', grund: 'die Schleife rechnete je Bild jedes Stueck neu im Haupt-Faden: 3,3 ms je Bild (Fund 801c887815)', quelle: 'Sigurdsson et al. 2015; Kern-Gesetz ballist (linearer Widerstand, geschlossen)', lehre: 'Pyroklasten als Funktion der Zeit' },
     { name: 'bewege', was: 'nennt der Welt das hellste Motiv: motivL = Leuchtdichte des Strahlers in cd/m², motivE = cd/m² je Einheit der Seite (die Lichter tragen L·A)', grund: 'die Blende der Welt kannte die Glut nicht, nachts stand das Auge auf dem Mond und die Glut kippte in der Tonkurve nach Lachs (Bild 12d: Schlot 255 160 109, Referenz 251 140 51)', quelle: 'welt-licht motivAdaption (Zone VIII); Khronos PBR Neutral 2024', lehre: 'Glut ist das hellste Motiv' },
     { name: 'zeichne', was: 'WGSL_LIB (vkSky, vkSonne; jeder Leser): der Himmel der Daemmerung haelt B am Horizont (10^0,99) statt bis 100 zu wachsen; die Luftmasse der Sonne nach Kasten & Young mit Skalenhoehe statt 38·e^(−Δh/2 500) + 4 mit Sprung × 0,25 bei 2,87°', grund: 'Bild 19a (Uhr 0,76): der Kopf der Explosion eine weisse Kugel, heller als der Himmel daneben — der Himmel, der die Wolke beleuchtet, stand bei 3–5° 4,2× ueber dem des Tages und die Sonne war ab 2,87° weiss (137/123/92)', quelle: 'Brown 1952; Kasten & Young 1989', lehre: 'Himmel der Daemmerung waechst nie ueber den Tag · Tiefe Sonne ist orange, ohne Sprung' },
     { name: 'zeichne', was: 'volF: der Weg zur Sonne in Stuecken 2·3^k m (5 Proben, 242 m, je Mitte) statt einer Probe in 25 m; die Mehrfachstreuung daempft mit tau (U 23.y = MS_TAU 1)', grund: 'Bild 20a und Tag an der OMEN: der Kopf eine ausgebrannte cremefarbene Flaeche ohne Ballen — die Haut stand in voller Sonne, die Wolke 2,87 × die matte Flaeche', quelle: 'Chandrasekhar 1960 (mu0/(mu0+mu), R(1; 0,5) konservativ 0,98); King & Harshvardhan 1986 (R∞)', lehre: 'Wolke in Sonne nie heller als die matte Flaeche' },
     { name: 'UMWELT', was: 'E 10.y (Umgebungslicht von Boden und Strom): der Daemmerungs-Teil mit demselben Deckel DAEMMER_DECKEL', grund: 'das Umgebungslicht stand bei 3–5° bis 10× ueber dem Tag', quelle: 'Brown 1952', lehre: 'Himmel der Daemmerung waechst nie ueber den Tag' },
   ];
-  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
+  // DER SPIEGEL (A170, samen-core entwurfSpiegel): die Puzzleteile des Stroms als Daten — die Gestalt, die der Entwurf der Welt in
+  // guesse reicht (b, d, L), gegen die Bingham-Rinne des Buchs bei gleichem Q, tau und Hang (gelaende-core lavaStrom ohne b/d/L:
+  // Hulme 1974 W = 2τy/(ρg·sin²θ), Jeffreys mit μ 700, Lgz bei Gz 300). Von Hand (spiegel.md, 642 Saetze): Breite ×3,0, Dicke ×0,69,
+  // Laenge ×0,23 — die Tafel des Studios misst es selbst. Ohne Strom (Lstrom 0) traegt der Satz keine Zahl (NaN, nie eine Null)
+  const stromSatz = (p) => { const d = KERN_WELT.derive(p); return d.Lstrom > 0 && d.Qf > 0 ? d : null; };
+  const stromBuch = (B, p) => { const d = stromSatz(p); return d && B['gelaende-core.js'].lavaStrom({ Q: d.Qf, tau: d.Dsek, hang: Math.tan(Math.min(Math.max(d.theta * 0.75, 1.5), 30) * Math.PI / 180) }, d.Dsek); };
+  const SPIEGEL = [
+    { gesetz: 'Breite des Stroms', einheit: 'm', buch: 'gelaende-core.js lavaStrom', entwurf: (p) => { const d = stromSatz(p); return d ? d.wStrom : NaN; }, welt: (B, p) => { const r = stromBuch(B, p); return r ? r.W : NaN; }, urteil: 'Entwurf', grund: 'die Hulme-Breite gilt dem Lappen ohne Rinne; am Kegel schmaler als jede Andesit-Rinne (spiegel.md) — eine gemessene Rinnenbreite mit Zahl ist offen' },
+    { gesetz: 'Dicke des Stroms', einheit: 'm', buch: 'gelaende-core.js lavaStrom', entwurf: (p) => { const d = stromSatz(p); return d ? d.hStrom : NaN; }, welt: (B, p) => { const r = stromBuch(B, p); return r ? r.d : NaN; }, urteil: 'Entwurf', grund: 'Jeffreys mit η(SiO2) des Gusses statt μ 700 des Basalts' },
+    { gesetz: 'Laenge des Stroms', einheit: 'm', buch: 'gelaende-core.js lavaStrom', entwurf: (p) => { const d = stromSatz(p); return d ? d.Lstrom : NaN; }, welt: (B, p) => { const r = stromBuch(B, p); return r ? r.Lgz : NaN; }, urteil: 'Entwurf', grund: 'Walker 1973; Malin 1980; Calvari & Pinkerton 1998: L ≈ c·Q^0,6 km, bei 6 m³/s 0,9–7,3 km — die Rinne gab 64 km' },
+  ];
+  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, WELT_ZEICHNET, guesse, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN, SPIEGEL };
 })();
 // WELT-ENDE
 </script>
