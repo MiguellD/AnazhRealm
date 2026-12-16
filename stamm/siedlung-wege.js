@@ -550,8 +550,10 @@ class AnazhRealm_siedlung_wege {
     // → { lMax, lOmega } oder null. Leser: die Blende der Stunde (`_belichtungAusLicht`).
     _lavaMotiv() {
         const cam = this.state.camera;
+        // die Glut eines laufenden Ereignisses ist dasselbe Motiv (A155, studio-bruecke `_entwurfEreignisMotiv`)
+        const e = cam ? this._entwurfEreignisMotiv(cam) : null;
         const I = cam && this._tatIndex();
-        if (!I || !I.lava.length) return null;
+        if (!I || !I.lava.length) return e;
         const t0 = this._lavaSpanne()[1];
         if (!(this._lavaL0 && this._lavaL0[0] === t0))
             this._lavaL0 = [t0, globalThis.__fachwerkCore.glutLeuchtdichte(t0)];
@@ -560,7 +562,7 @@ class AnazhRealm_siedlung_wege {
         const p = cam.position;
         const halb = Math.atan(Math.tan(((cam.fov || 60) * Math.PI) / 360) * Math.hypot(1, cam.aspect || 1));
         const A = Math.PI * (AnazhRealm.LIFE_FIELD.cell / 2) ** 2;
-        let [lMax, lOmega] = [0, 0];
+        let [lMax, lOmega] = e ? [e.lMax, e.lOmega] : [0, 0];
         for (const a of I.lava) {
             const [dx, dy, dz] = [a.x - p.x, a.y - p.y, a.z - p.z];
             const d = Math.hypot(dx, dy, dz);
