@@ -1415,6 +1415,7 @@
   const PK = {
     hA: 0, hB: 0, hS: 0, kont: 0, kruste: 0, scholle: -1, platte: -1, nachbar: -1, randArt: 0, randAbstandKm: 1e9, randRateCmA: 0,
     ozeanAlterMa: 0, orogenStaerke: 0, orogenAlterMa: 0, orogenAktiv: 0, vulkanArt: 0, vulkanAbstandKm: 1e9, vulkanAlterMa: 0, vulkanId: -1, vulkanAktiv: 0, fK: 0, fS: 0,
+    vulkanRestU: 0, vulkanRestV: 0,   // der Rest zur Mitte des nächsten Kegels in km, in den Koordinaten seines Gesetzes (gelesen von `vulkanMitte`)
     // G3.2 die Terme der Höhe (Summe = hA): Ozean-Boden · Profil (Hang, Schelf, Freibord, Becken) · Mantel · Schablone · Trapp ·
     // Gebirge (= max(Orogen, Gedächtnis)) · Kegel · Nachklang. Gelesen nur von der Linse zeit.stetig (_intern.terme), sie nennt den Täter.
     tBoden: 0, tProfil: 0, tMantel: 0, tSchablone: 0, tTrapp: 0, tOro: 0, tMem: 0, tGeb: 0, tKegel: 0, tNk: 0,
@@ -1509,7 +1510,17 @@
   // zweimal, +300 km: der Gürtel lag 450–750 km hinter dem Graben, c3 erde-04 ×1,13, erde-07 ×0,92)
   const ANDEN_LANDEIN_KM = 150;
   function andenBogenKm(S, A, p) { return p < S.nG ? A.schuerze[p] * S.R + ANDEN_LANDEIN_KM : 195; }
-  const RS = { invA: 0, hTpl: 0, hOro: 0, oroAlter: 0, randMin: 1e9, randArt: 0, randRate: 0, vAbst: 1e9, vArt: 0, vAlter: 0, vId: -1, vAktiv: 0, hKegel: 0 };
+  const RS = { invA: 0, hTpl: 0, hOro: 0, oroAlter: 0, randMin: 1e9, randArt: 0, randRate: 0, vAbst: 1e9, vArt: 0, vAlter: 0, vId: -1, vAktiv: 0, vRu: 0, vRv: 0, hKegel: 0 };
+  // der Rest zu einem Kegel, dessen Mitte eine Richtung c ist (Hotspot, Trapp): p auf zwei feste Achsen senkrecht zu c, in km — null
+  // genau an der Mitte (A154; Bogen und Rücken nennen ihren Rest längs und quer zum Rand selbst)
+  const VREST = { u: 0, v: 0 };
+  function restZurMitte(cx, cy, cz, px, py, pz, R) {
+    const e = Math.abs(cy) < 0.9;
+    let ax = e ? cz : 0, ay = e ? 0 : -cz, az = e ? -cx : cy;   // ŷ × c, nahe dem Pol x̂ × c
+    const la = Math.sqrt(ax * ax + ay * ay + az * az); ax /= la; ay /= la; az /= la;
+    const bx = cy * az - cz * ay, by = cz * ax - cx * az, bz = cx * ay - cy * ax;
+    VREST.u = R * (px * ax + py * ay + pz * az); VREST.v = R * (px * bx + py * by + pz * bz);
+  }
   const _xKm = new Float64Array(MAX_P), _pr = new Float64Array(3 * MAX_P);
   const GR = { k: NaN, r: NaN };   // das Kamm- und das Rücken-Rauschen hängen nur am Punkt: einmal je Punkt, jede Platte und jedes Paar liest es
   // DAS ALTER IM WAHREN ABSTAND (Karte 2 planet.geologie.inneres#2): der Boden eines öffnenden Rands ist so alt wie sein Abstand zu
@@ -1597,7 +1608,7 @@
   function raender(S, own, x, y, z, huelle) {
     const plan = S.plan, R = S.R, A = S.abschnitt, gS = plan.gS, k = plan.k, t = S.zeitMa, qx = W_.qx, qy = W_.qy, qz = W_.qz;
     let invA = 0, hTpl = 0, hOro = 0, oroAlter = 0, randMin = 1e9, randArt = RAND_ART.innen, randRate = 0;
-    let vAbst = 1e9, vArt = VULKAN_ART.keiner, vAlter = 0, vId = -1, vAktiv = 0, hKegel = 0;
+    let vAbst = 1e9, vArt = VULKAN_ART.keiner, vAlter = 0, vId = -1, vAktiv = 0, vRu = 0, vRv = 0, hKegel = 0;
     const ownKont = own < S.nG;
     const dCo = ownKont ? W_.dC[own] * R : 1e9;
     const wkI = ownKont ? 1 - glatt(500, 900, dCo) : 0;
@@ -1667,7 +1678,7 @@
               const du = LG.laengs - uc, dx = xKm - xc, d = Math.sqrt(du * du + dx * dx);
               // K5: die Höhe geht an jedem Tor (wBogen, s, konv/rate) stetig gegen 0 — kein Kegel springt in die Welt
               if (d < 26) { hKegel = Math.max(hKegel, (1.2 + 1.8 * h3) * Math.min(1, s) * wBogen * (1 - d / 26) * gS * glatt(0.3, 0.45, wBogen) * glatt(0.08, 0.12, s) * glatt(0.35, 0.45, konv / rate)); }
-              if (d < vAbst) { vAbst = d; vArt = VULKAN_ART.bogen; vAlter = 0; vId = pk * 100000 + (kk + 50000); vAktiv = s * wBogen > 0.12 ? 1 : 0; }
+              if (d < vAbst) { vAbst = d; vArt = VULKAN_ART.bogen; vAlter = 0; vId = pk * 100000 + (kk + 50000); vAktiv = s * wBogen > 0.12 ? 1 : 0; vRu = du; vRv = dx; }
             }
           }
         }
@@ -1688,7 +1699,7 @@
               if (h3 < 0.3) continue;
               const du = LG.laengs - (kk + 0.2 + 0.6 * h1) * 70, dx = xKm - (15 + 50 * h2), d = Math.sqrt(du * du + dx * dx);
               if (d < 20) hKegel = Math.max(hKegel, (0.8 + 1.6 * h3) * dv * wRift * (1 - d / 20) * gS * glatt(0.3, 0.45, wRift) * glatt(0.35, 0.45, offen / rate));
-              if (d < vAbst) { vAbst = d; vArt = VULKAN_ART.ruecken; vAlter = 0; vId = -(pk * 100000 + (kk + 50000)) - 2; vAktiv = dv * wRift > 0.15 ? 1 : 0; }
+              if (d < vAbst) { vAbst = d; vArt = VULKAN_ART.ruecken; vAlter = 0; vId = -(pk * 100000 + (kk + 50000)) - 2; vAktiv = dv * wRift > 0.15 ? 1 : 0; vRu = du; vRv = dx; }
             }
           }
         }
@@ -1697,7 +1708,7 @@
       if (tr > 0 && xa < 200) hTpl += (1 - wkI) * (-0.6 * tr * kexpS(-xa / 45)) * (1 - glatt(150, 200, xa));
     }
     RS.invA = invA; RS.hTpl = hTpl; RS.hOro = hOro; RS.oroAlter = oroAlter; RS.randMin = randMin; RS.randArt = randArt; RS.randRate = randRate;
-    RS.vAbst = vAbst; RS.vArt = vArt; RS.vAlter = vAlter; RS.vId = vId; RS.vAktiv = vAktiv; RS.hKegel = hKegel;
+    RS.vAbst = vAbst; RS.vArt = vArt; RS.vAlter = vAlter; RS.vId = vId; RS.vAktiv = vAktiv; RS.vRu = vRu; RS.vRv = vRv; RS.hKegel = hKegel;
   }
   // das grobe Becken-Feld (4 000 … 1 000 km) einer Scholle an einem Welt-Punkt — vorher eine Closure je Scholle und Punkt (G3.7: Müll)
   function beckenGrob(seedB, sm, o, R, px, py, pz) { const n = fbmKm(seedB, sm[o] * px + sm[o + 3] * py + sm[o + 6] * pz, sm[o + 1] * px + sm[o + 4] * py + sm[o + 7] * pz, sm[o + 2] * px + sm[o + 5] * py + sm[o + 8] * pz, R, 4000, 1000, BECKEN_GEWINN); return n >= 0 ? n : -BECKEN_TIEF * n * n; }
@@ -1724,7 +1735,7 @@
     for (let g = 0; g < S.nG; g++) { const f = KF.gV[g]; KC[g] = f > -1.2 ? (f - kq) * srM * R / glatt(-1.2, -1.0, f) : -Infinity; }
     for (let i = S.nG; i < S.nP; i++) KC[i] = -Infinity;
     let own = -1, omOwn = 0, nachbar = -1, sumW = 0, hTpl = 0, hOro = 0, alter = 0, hKegel = 0;
-    let oroAlter = 0, randMin = 1e9, randArt = RAND_ART.innen, randRate = 0, vAbst = 1e9, vArt = VULKAN_ART.keiner, vAlter = 0, vId = -1, vAktiv = 0;
+    let oroAlter = 0, randMin = 1e9, randArt = RAND_ART.innen, randRate = 0, vAbst = 1e9, vArt = VULKAN_ART.keiner, vAlter = 0, vId = -1, vAktiv = 0, vRu = 0, vRv = 0;
     // die Suche beginnt bei der Platte der Kruste (K1), sonst der Wertung; sie geht über jeden Nachbarn mit ξ < NAHT (nur er kann
     // Gewicht tragen: ξ(j, p) > −NAHT) — das Ergebnis hängt nicht vom Anfang ab
     _kand[0] = fK > kq && gK >= 0 ? gK : W_.best; _besucht[_kand[0]] = 1; XI.nK = 1; GR.k = NaN; GR.r = NaN;
@@ -1736,7 +1747,7 @@
       sumW += om; hTpl += om * RS.hTpl; hOro += om * RS.hOro; hKegel += om * RS.hKegel; alter += om * alterAusSumme(RS.invA, kap);
       if (om > omOwn) {   // der Name: die Platte mit dem größten Gewicht, ihr nächster Rand
         omOwn = om; own = p; nachbar = nah; oroAlter = RS.oroAlter; randMin = RS.randMin; randArt = RS.randArt; randRate = RS.randRate;
-        vAbst = RS.vAbst; vArt = RS.vArt; vAlter = RS.vAlter; vId = RS.vId; vAktiv = RS.vAktiv;
+        vAbst = RS.vAbst; vArt = RS.vArt; vAlter = RS.vAlter; vId = RS.vId; vAktiv = RS.vAktiv; vRu = RS.vRu; vRv = RS.vRv;
       }
     }
     for (let q = 0; q < XI.nK; q++) _besucht[_kand[q]] = 0;
@@ -1837,7 +1848,7 @@
             const d = acosF(KF.sLx[3 * s] * E[6 * e + 1] + KF.sLx[3 * s + 1] * E[6 * e + 2] + KF.sLx[3 * s + 2] * E[6 * e + 3]) * R;
             const wv = 1 - glatt(rad * 0.35, rad, d); if (wv <= 0) continue;
             trapp += wb * wv * st * kexpS(-a / 150) * gS * glatt(0, 1, a);   // K5: der Trapp baut sich über 1 Ma auf (gesetzt)
-            if (s === sB && a < 2 && d < vAbst) { vAbst = d; vArt = VULKAN_ART.trapp; vAlter = a; vId = 900000000 + e; vAktiv = 1; }
+            if (s === sB && a < 2 && d < vAbst) { vAbst = d; vArt = VULKAN_ART.trapp; vAlter = a; vId = 900000000 + e; vAktiv = 1; restZurMitte(E[6 * e + 1], E[6 * e + 2], E[6 * e + 3], KF.sLx[3 * s], KF.sLx[3 * s + 1], KF.sLx[3 * s + 2], R); vRu = VREST.u; vRv = VREST.v; }
           }
         }
         hTpl += S1 * trapp / beckenW;
@@ -1863,7 +1874,7 @@
           const hh = st * (4.2 * ozeanisch * KA[ia] + 0.6 * S1 * KA[ia + 1]) * gauss(d, sigK) * gS;
           if (hh > hKegel) hKegel = hh;
         }
-        if (d < vAbst) { vAbst = d; vArt = VULKAN_ART.hotspot; vAlter = tau; vId = 800000000 + h * 10000 + (S.kettenG0 - kk + 5000); vAktiv = tau < 3.5 && plan.hotspots[6 * h + 4] >= t ? 1 : 0; }
+        if (d < vAbst) { vAbst = d; vArt = VULKAN_ART.hotspot; vAlter = tau; vId = 800000000 + h * 10000 + (S.kettenG0 - kk + 5000); vAktiv = tau < 3.5 && plan.hotspots[6 * h + 4] >= t ? 1 : 0; restZurMitte(K[ii], K[ii + 1], K[ii + 2], x, y, z, R); vRu = VREST.u; vRv = VREST.v; }
       }
     }
     // G1.4 EINE Küste für alle Leser: kont ist stetig über die Schollen (max_s statt der nächsten Scholle) und sieht die Küste der
@@ -1896,7 +1907,7 @@
     PK.randArt = randArt; PK.randAbstandKm = randMin; PK.randRateCmA = randRate / 10;
     PK.ozeanAlterMa = alter; PK.orogenStaerke = Math.min(1, hGeb / 5); PK.orogenAlterMa = hMem > hOro ? memAlter : oroAlter;
     PK.orogenAktiv = hOro >= hMem && hOro > 0.2 ? 1 : 0;
-    PK.vulkanArt = vArt; PK.vulkanAbstandKm = vAbst; PK.vulkanAlterMa = vAlter; PK.vulkanId = vId; PK.vulkanAktiv = vAktiv;
+    PK.vulkanArt = vArt; PK.vulkanAbstandKm = vAbst; PK.vulkanAlterMa = vAlter; PK.vulkanId = vId; PK.vulkanAktiv = vAktiv; PK.vulkanRestU = vRu; PK.vulkanRestV = vRv;
     PK.kont = kont;
     return hA;
   }
@@ -2113,8 +2124,64 @@
       }
     }
     const ids = [...gesehen.keys()].sort((a, b) => a - b);
-    for (const id of ids) { const v = gesehen.get(id); liste.push({ id, breite: v.breite, laenge: v.laenge, art: v.art, hoeheKm: v.hoeheKm, alterMa: v.alterMa, aktiv: v.aktiv, foerderKm3Ma: v.aktiv ? (v.art === VULKAN_ART.hotspot ? 8 : 0.6) : 0 }); }
+    for (const id of ids) {
+      const v = gesehen.get(id), m = vulkanMitte(S, v.breite, v.laenge, id, P);   // der Ort ist die Mitte, die das Gesetz nennt, nicht die Probe
+      const grund = vulkanMitteHaelt(S, id, v.d, m);
+      if (grund) throw new Error('VULKAN NEBEN SEINER MITTE (planet-core vulkanMitte, platz7): ' + grund);
+      liste.push({ id, breite: m.breite, laenge: m.laenge, art: v.art, hoeheKm: m.hoeheKm, alterMa: v.alterMa, aktiv: v.aktiv, foerderKm3Ma: v.aktiv ? (v.art === VULKAN_ART.hotspot ? 8 : 0.6) : 0 });
+    }
     return liste.length;
+  }
+  // DIE MITTE EINES KEGELS (A154 platz7): das Gesetz, das den Kegel setzt, nennt am Punkt seinen Rest zur Mitte (PK.vulkanRestU/V in km,
+  // in seinen eigenen Koordinaten: längs und quer zum Rand bei Bogen und Rücken, zwei Achsen senkrecht zur Mitte bei Hotspot und Trapp),
+  // null genau am Gipfel. Newton auf diesem Rest, die Jacobi aus zwei Proben je hKm; das Feld des Bogens ist verzerrt (nach Osten
+  // 1,9 km je km und nicht symmetrisch), darum lag die Triangulation |q − c|² mit einem echten Abstand bis 224 km neben dem Gipfel.
+  // Ein Schritt gilt nur, wenn der Abstand sinkt (nie extrapolieren), sonst halbiert er sich → { breite, laenge, abstandKm, hoeheKm }
+  const VULKAN_MITTE = Object.freeze({ hKm: 0.5, restKm: 0.005, schritte: 16, halbe: 8, kompass: 96 });
+  const VULKAN_ACHT = Float64Array.from([1, 0, 0.7071, 0.7071, 0, 1, -0.7071, 0.7071, -1, 0, -0.7071, -0.7071, 0, -1, 0.7071, -0.7071]);   // Ost, Nord je Richtung
+  const _vm3 = new Float64Array(3);
+  function vulkanMitte(S, b, l, id, P) {
+    const R = S.R, G = VULKAN_MITTE;
+    const am = (bb, ll) => { planetRichtung(bb, ll, _vm3); planetPunktR(S, _vm3[0], _vm3[1], _vm3[2], 40, P); return P.vulkanId === id; };
+    if (!am(b, l)) throw new Error('vulkanMitte: der Kegel ' + id + ' steht nicht an seiner Probe (K10)');
+    let u = PK.vulkanRestU, v = PK.vulkanRestV, d = P.vulkanAbstandKm, h = P.hoeheKm;
+    for (let n = 0; n < G.schritte && d > G.restKm; n++) {
+      const cb = kcos(b);
+      if (!am(b, l + G.hKm / (R * cb))) break;
+      const uE = PK.vulkanRestU, vE = PK.vulkanRestV;
+      if (!am(b + G.hKm / R, l)) break;
+      const uN = PK.vulkanRestU, vN = PK.vulkanRestV;
+      const a = (uE - u) / G.hKm, c = (uN - u) / G.hKm, e = (vE - v) / G.hKm, f = (vN - v) / G.hKm, det = a * f - c * e;
+      if (!(Math.abs(det) > 1e-9)) break;
+      let sE = -(f * u - c * v) / det, sN = -(a * v - e * u) / det, weiter = false;   // km Ost, Nord: J·s = −Rest
+      for (let k = 0; k < G.halbe && !weiter; k++, sE *= 0.5, sN *= 0.5) {
+        const bb = b + sN / R, ll = l + sE / (R * cb);
+        if (am(bb, ll) && P.vulkanAbstandKm < d) { b = bb; l = ll; u = PK.vulkanRestU; v = PK.vulkanRestV; d = P.vulkanAbstandKm; h = P.hoeheKm; weiter = true; }
+      }
+      if (!weiter) break;
+    }
+    // liegt die Mitte jenseits des Tors des Kegels (oder ist das Feld dort nicht glatt), ist der Ort das Minimum des Felds: acht Richtungen,
+    // der beste Schritt, der den Abstand senkt, sonst die halbe Weite — nie über das Feld hinaus
+    for (let s = d * 0.5, n = 0; s > G.restKm && d > G.restKm && n < G.kompass; n++) {
+      const cb = kcos(b);
+      let bb = b, bl = l, bd = d, bh = h;
+      for (let k = 0; k < 8; k++) {
+        const nb = b + s * VULKAN_ACHT[2 * k + 1] / R, nl = l + s * VULKAN_ACHT[2 * k] / (R * cb);
+        if (am(nb, nl) && P.vulkanAbstandKm < bd) { bb = nb; bl = nl; bd = P.vulkanAbstandKm; bh = P.hoeheKm; }
+      }
+      if (bd < d) { b = bb; l = bl; d = bd; h = bh; } else s *= 0.5;
+    }
+    return { breite: b, laenge: l, abstandKm: d, hoeheKm: h };
+  }
+  // DER NERV DER MITTE: der genannte Ort trägt am Punkt denselben Kegel und liegt ihm im Maß seines Gesetzes nie ferner als die Probe,
+  // aus der er gefunden wurde (Newton und Abstieg senken den Abstand nur; die Triangulation |q − c|² setzte 9063650102 131 km daneben,
+  // auf den Abstand 23 km eines fremden Hangs) — eine Probe je Kegel, die das Bild ohnehin rechnet → null | der Grund
+  const _vmP = {};
+  function vulkanMitteHaelt(S, id, probeKm, m) {
+    planetRichtung(m.breite, m.laenge, _vm3); planetPunktR(S, _vm3[0], _vm3[1], _vm3[2], 40, _vmP);
+    if (_vmP.vulkanId !== id) return 'Kegel ' + id + ': an der genannten Mitte steht ' + _vmP.vulkanId;
+    if (_vmP.vulkanAbstandKm > probeKm + VULKAN_MITTE.restKm) return 'Kegel ' + id + ': die Mitte liegt ' + _vmP.vulkanAbstandKm.toFixed(2) + ' km vom Gipfel, die Probe ' + probeKm.toFixed(2) + ' km';
+    return null;
   }
 
   // ── Karte (equirektangulär, Nord oben) ─────────────────────────────────────────────────────────────────
@@ -3810,24 +3877,18 @@
     return { schrittM: GROSS.schrittKm * 1000, n: 2 * GROSS.halb + 1, h, kegel };
   }
   // DER VULKAN DES ORTS (A145, Satz 8 FUNKTION; Vorlage platz5 426e608312): der Kegel von `planetVulkane`, der dem Ort am nächsten
-  // steht (Fang 60 km), seine Mitte aus dem Abstandsfeld trianguliert (|q − c| an drei Proben 2 km auseinander, zweimal), x Ost /
-  // z Süd in m vom Ort wie `kraterDesOrts` — der Eintrag w des Rufers der Gelände-Form → null | { …Eintrag, x, z, abstandKm }
-  const VULKAN_ORT_GESETZ = Object.freeze({ fangKm: 60, probeKm: 2 });
+  // steht (Fang 60 km), seine Mitte die des Gesetzes (`vulkanMitte`, A154), x Ost / z Süd in m vom Ort wie `kraterDesOrts` — der
+  // Eintrag w des Rufers der Gelände-Form → null | { …Eintrag, x, z, abstandKm }. Die Proben reichen saatKm weiter als der Fang: im
+  // verzerrten Feld des Bogens liegt die Probe, aus der `vulkanMitte` die Mitte findet, bis 74 km neben ihr (gemessen über 679 Kegel)
+  const VULKAN_ORT_GESETZ = Object.freeze({ fangKm: 60, saatKm: 80 });
   function planetVulkanDesOrts(S, b0, l0) {
     pruefScheibe(S);
     const R = S.R, G = VULKAN_ORT_GESETZ, liste = [];
-    planetVulkane(S, b0, l0, G.fangKm, liste);
-    if (!liste.length) return null;
-    let v = null, dv = Infinity;
+    planetVulkane(S, b0, l0, G.fangKm + G.saatKm, liste);
+    let v = null, dv = G.fangKm;
     for (const w of liste) { const d = Math.hypot((w.breite - b0) * R, (w.laenge - l0) * R * kcos(b0)); if (d < dv) { dv = d; v = w; } }
-    const P = {}, r3 = new Float64Array(3);
-    const probe = (b, l) => { planetRichtung(b, l, r3); planetPunktR(S, r3[0], r3[1], r3[2], 40, P); return P.vulkanId === v.id ? P.vulkanAbstandKm : NaN; };
-    let b = v.breite, l = v.laenge;
-    for (let n = 0; n < 2; n++) {
-      const hk = G.probeKm, cb = kcos(b), d0 = probe(b, l), dE = probe(b, l + hk / (R * cb)), dN = probe(b + hk / R, l);
-      if (!(d0 >= 0 && dE >= 0 && dN >= 0)) break;
-      b += (d0 * d0 - dN * dN + hk * hk) / (2 * hk) / R; l += (d0 * d0 - dE * dE + hk * hk) / (2 * hk) / (R * cb);
-    }
+    if (!v) return null;
+    const b = v.breite, l = v.laenge;
     const x = R * 1000 * kcos(b0) * (l - l0), z = -R * 1000 * (b - b0);
     return Object.assign({}, v, { breite: b, laenge: l, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, abstandKm: Math.hypot(x, z) / 1000 });
   }
@@ -5518,7 +5579,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, vulkanMitteHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, planetVulkanDesOrts, VULKAN_ORT_GESETZ, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,

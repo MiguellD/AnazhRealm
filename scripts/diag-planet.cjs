@@ -2225,6 +2225,12 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     const tN = tVoll || { samen: 'nerv', version: P.VERSION, breite: 20, laenge: 10, zeitMa: 0 }, lN = P.kraterDesOrts(tN);
     const q1 = P.kraterOrtHaelt(tN, lN.concat([{ x: 0, z: 0, dM: 400 }])), q2 = lN.length ? P.kraterOrtHaelt(tN, lN.map((c, i) => (i ? c : Object.assign({}, c, { dM: c.dM * 1.1 })))) : 'leer', q0 = P.kraterOrtHaelt(tN);
     U.push({ name: 'B17 Nerv kraterOrtHaelt feuert provoziert (ein Krater zu viel, D +10 %), ohne Bruch still', urteil: q1 && q2 && !q0 ? 'GRÜN' : 'ROT', wert: (q1 || 'still') + ' · ' + (q2 || 'still') + ' · ' + (q0 || 'still') });
+    // A154 der Nerv der Mitte: die Mitte des Gesetzes still, dieselbe Mitte 131 km versetzt (die Weite der alten Triangulation) feuert
+    const SV = P.planetScheibe(P.planetPlan(globalThis.__samenCore.EINGANG, P.PLANET_ERDE), 0), LV = [], RV = Math.PI / 180;
+    P.planetVulkane(SV, -27.1 * RV, 91.78 * RV, 60, LV);
+    const v0 = LV[0], m1 = v0 && Object.assign({}, v0, { laenge: v0.laenge + 131 / (SV.R * Math.cos(v0.breite)) });
+    const w1 = v0 ? P.vulkanMitteHaelt(SV, v0.id, 1, m1) : 'leer', w0 = v0 ? P.vulkanMitteHaelt(SV, v0.id, 1, v0) : 'leer';
+    U.push({ name: 'A154 Nerv vulkanMitteHaelt feuert provoziert (Mitte 131 km versetzt), ohne Bruch still', urteil: w1 && !w0 ? 'GRÜN' : 'ROT', wert: (w1 || 'still') + ' · ' + (w0 || 'still') + ' · Kegel ' + LV.length });
     drucken('Krater · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--meereis') { // C83 das Meereis als Bestand: Fläche der Nordhalbkugel (Scholle ≥ 0,1 m) über 24 Saisons, NSIDC 1981–2010 März/Sept 2,46 ± 30 %
     const U = [], N = 12000, alt = [], neu = [], o = {}, K = {}, B = {}; let sprung = 0, still = 0, n = 0; const a = ns();
