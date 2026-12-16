@@ -1097,7 +1097,8 @@
     }
     // was die Welt je Art des Vorkommens vom Entwurf ruft (der Vertrag in ergaenzer.md, „Was die Welt ruft“)
     const ENTWURF_RUFT = {
-        gelaendeform: ["bindung", "derive", "feld"],
+        // build und zeichne ruft das Werk der Wand (gelaende-boden `_wandWerkTakt`, Buch wandKoerper, im Werker wie die Linie)
+        gelaendeform: ["bindung", "derive", "feld", "build", "zeichne"],
         ereignis: ["bindung", "aktiv", "build", "zeichne", "bewege", "UMWELT"],
         // die Form quer zu einem Lauf (stamm/wasser-hydro.js `_linieRufen`): die Tafel über log A aus `bindung` → `derive`; das
         // Werk längs der Bahn (`_linieWerkTakt`): `build(p, naehe, true, auge, lage)` im Werker, `zeichne` und `bewege` im Bild
