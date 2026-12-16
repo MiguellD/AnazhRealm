@@ -28,7 +28,7 @@ class AnazhRealm_speicher_laden {
             // nach der Welt (Saat, Erbgut, Gesetz) und vor den Bauten: ein Save eines alten Bodens zieht um
             const umzug = this._bodenUmzug(state);
             // DIE LAGE DES SPIELERS (A162): y = Gesetz(x, z) + seine Höhe über dem Boden — derselbe Griff für Laden, Reise, Heimkehr
-            if (state.playerPosition) this._spielerAufGrund(state.spielerUeberGrund);
+            if (state.playerPosition) this._spielerAufGrund(state.spielerUeberGrund, state.spielerHoehle);
             this._loadStateRestoreArchitectures(state, umzug);
             this._loadStateRestoreHotbarAndInventory(state);
             this._loadStateRestoreEmotionsAndDsl(state);

@@ -737,7 +737,8 @@ class AnazhRealm_gelaende_boden {
     // Laden, Reise und Heimkehr derselbe Griff. Bis hier reiste das gespeicherte y samt jedem Boden, auf dem es stand: :4496
     // 05:39 kam der Spieler nach der Reise bei 137,6 an, das Gesetz sagt dort 167,6 — 30 m im Berg. `ueber` die Höhe des Stands
     // (fehlt sie, die Fuß-Höhe) → Δy in m | null (ohne Leib oder Grund)
-    _spielerAufGrund(ueber) {
+    // `tat` die Tat der Höhle des Stands (`spielerHoehle`, A178): nur wer hineinging, steht wieder unter der Fläche
+    _spielerAufGrund(ueber, tat) {
         const pm = this.state.playerMesh;
         if (!pm) return null;
         const p = pm.position;
@@ -746,10 +747,13 @@ class AnazhRealm_gelaende_boden {
         const fuss = AnazhRealm.PLAYER_FOOT_OFFSET;
         const u = Number.isFinite(ueber) ? ueber : fuss;
         const fest = u < fuss - 0.05 && this._fieldSolid(p.x, g + u - fuss + 0.05, p.z);
-        const y = AnazhRealm.spielerLageY(g, ueber, fuss, fest);
+        const y = AnazhRealm.spielerLageY(g, ueber, fuss, fest, tat);
         const d = Math.round((y - p.y) * 100) / 100;
         p.y = y;
         this._spielerUeberSoll = y - g;
+        // die Tat gilt nur, solange er unter der Fläche steht; die Zelle der Bewegung misst am neuen Ort neu
+        this.state._spielerHoehle = y - g < fuss - 0.05 && tat ? tat : null;
+        this.state._hoehleZelle = this.state._hoehleFlaecheY = null;
         if (Math.abs(d) > 0.005) {
             if (this.state.playerVel) this.state.playerVel.setValue(0, 0, 0);
             this.state._fieldVy = 0;
@@ -757,11 +761,28 @@ class AnazhRealm_gelaende_boden {
         return d;
     }
     // (rein) DIE HÖHE DES SPIELERS über dem Gesetz `g`: seine Höhe über dem Boden `ueber` (ohne sie die Fuß-Höhe `fuss`); liegt sie
-    // unter den Füßen und dort ist Fels (`fest`: ein Spieler, der sank, solange der Boden fehlte), steht er auf ihm — eine Höhle
-    // (Luft unter der Fläche) trägt ihn, wo er war. → y
-    static spielerLageY(g, ueber, fuss, fest) {
+    // unter den Füßen, steht er auf der Fläche — außer er ging hinein (`tat`, die Tat der Höhle mit ihrer Zeit, A178) und dort ist
+    // noch Luft (`fest`: der Fels einer Höhle, die ein neues Gesetz schloss). :OMEN 14:35 −50,51/−98,29 hielt die Luft allein
+    // einen, der sank, solange der Boden fehlte, 26 m unter der Fläche im Schwarzen. → y
+    static spielerLageY(g, ueber, fuss, fest, tat) {
         const u = Number.isFinite(ueber) ? ueber : fuss;
-        return u < fuss - 0.05 && fest ? g + fuss : g + u;
+        return u < fuss - 0.05 && (fest || !tat) ? g + fuss : g + u;
+    }
+    // (rein) DIE TAT DER HÖHLE (A178, DENKWEISE Satz 8: GESCHICHTE, ein Ereignis mit Zeit): je Schritt, in dem der Spieler auf
+    // Gelände steht. `unter` er steht mehr als 1 m unter der Fläche · `flaecheY` die Fuß-Höhe, auf der er zuletzt auf der Fläche
+    // stand · `fussY` jetzt · `t` die Spielzeit. Die Tat entsteht nur, wenn er von der Fläche aus höchstens `fallM` tiefer kam —
+    // ging, stieg oder sprang (Band: der Sturz aus ≤ 3 m ist der niedrige, ACS TQIP / Unfallchirurgie „low-level fall“ < 3 m); wer
+    // tiefer fiel, sank durch fehlenden Boden. Zurück auf der Fläche endet sie. → tat | null
+    static spielerHoehleTat(tat, unter, flaecheY, fussY, t, fallM = 3) {
+        if (!unter) return null;
+        if (tat) return tat;
+        return Number.isFinite(flaecheY) && Number.isFinite(fussY) && flaecheY - fussY <= fallM ? { t } : null;
+    }
+    // (rein) DER NERV DER HÖHLE (A178, Ratsche): steht die Figur nach der Reise mehr als `tolM` unter der Fläche (`unterM`, das
+    // Maß, das die Reise ohnehin misst), trägt der Stand die Tat — sonst ist es die Figur im Schwarzen. → null | Satz
+    static spielerHoehleBruch(unterM, tat, tolM = 1) {
+        if (!Number.isFinite(unterM) || unterM <= tolM || tat) return null;
+        return `die Figur steht ${unterM.toFixed(1)} m unter der Fläche ohne Tat der Höhle (Band ${tolM} m)`;
     }
     // (rein) DER NERV DER FÜSSE (A162, Ratsche): nach „steht“ ist der Spieler in seiner Höhe über dem Gesetz — |y − (g + u)| ≤ 1 m
     // (Band: die Stufe des Leibs, `PLAYER_STEP_UP` ≈ 0,5 m, und der Rasterfehler der Fläche ±0,2 m, Lehre 22, mit Reserve); ein
@@ -804,6 +825,19 @@ class AnazhRealm_gelaende_boden {
         if (AnazhRealm.spielerFussBruch(137.6, NaN, 0.9)) f.push("ohne Grund feuert");
         if (AnazhRealm.spielerFussBruch(179.1, 167.6, 12.9)) f.push("der Fall aus der Lage in der Luft feuert");
         if (!AnazhRealm.spielerFussBruch(166.5, 167.6, 12.9)) f.push("unter dem Grund aus der Luft feuert nicht");
+        // A178, die Mutante der OMEN: −26 m ohne Tat steht auf der Fläche, mit Tat in der Höhle, in geschlossenem Fels auf der Fläche
+        const fu = AnazhRealm.PLAYER_FOOT_OFFSET;
+        if (AnazhRealm.spielerLageY(55.3, -26, fu, false, null) !== 55.3 + fu)
+            f.push("−26 ohne Tat bleibt in der Höhle");
+        if (AnazhRealm.spielerLageY(55.3, -26, fu, false, { t: 1 }) !== 55.3 - 26)
+            f.push("die Tat hält nicht in der Höhle");
+        if (AnazhRealm.spielerLageY(55.3, -26, fu, true, { t: 1 }) !== 55.3 + fu) f.push("geschlossener Fels hält");
+        if (!AnazhRealm.spielerHoehleBruch(26, null)) f.push("26 m unter der Fläche ohne Tat feuert nicht");
+        if (AnazhRealm.spielerHoehleBruch(26, { t: 1 })) f.push("die Tat feuert");
+        if (AnazhRealm.spielerHoehleBruch(0.4, null)) f.push("der Fuß auf der Fläche feuert");
+        if (!AnazhRealm.spielerHoehleTat(null, true, 55.3, 55.0, 7)) f.push("hineingehen schreibt keine Tat");
+        if (AnazhRealm.spielerHoehleTat(null, true, 55.3, 29.3, 7)) f.push("das Sinken schreibt eine Tat");
+        if (AnazhRealm.spielerHoehleTat({ t: 7 }, false, 55.3, 55.3, 9)) f.push("die Fläche endet die Tat nicht");
         if (!AnazhRealm.reiseSichtBruch(132.73, 30.81)) f.push("das Netz der Heimat über dem Ziel feuert nicht");
         if (AnazhRealm.reiseSichtBruch(30.95, 30.81)) f.push("der gezeichnete Boden auf dem Gesetz feuert");
         if (!AnazhRealm.reiseSichtBruch(null, 30.81)) f.push("ohne gezeichneten Boden feuert nicht");
@@ -812,7 +846,9 @@ class AnazhRealm_gelaende_boden {
             f.push("der Ring trägt nicht zehn Stellen bis 92 m");
         if (AnazhRealm.spielerLageY(100, undefined, 0.9, false) !== 100.9) f.push("ohne Höhe nicht die Fuß-Höhe");
         if (AnazhRealm.spielerLageY(100, -30, 0.9, true) !== 100.9) f.push("im Fels nicht auf dem Grund");
-        if (AnazhRealm.spielerLageY(100, -8, 0.9, false) !== 92) f.push("die Höhle trägt nicht");
+        if (AnazhRealm.spielerLageY(100, -8, 0.9, false, { t: 3 }) !== 92)
+            f.push("die Höhle trägt den nicht, der hineinging");
+        if (AnazhRealm.spielerLageY(100, -8, 0.9, false, null) !== 100.9) f.push("die Höhle hält einen ohne Tat");
         if (AnazhRealm.spielerLageY(100, 6, 0.9, false) !== 106) f.push("der Bau trägt nicht");
         return f;
     }

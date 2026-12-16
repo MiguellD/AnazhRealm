@@ -807,6 +807,7 @@ class AnazhRealm_netz_portal {
             "creatureEmotions",
             "playerPosition",
             "spielerUeberGrund",
+            "spielerHoehle",
             "playerPathBuckets",
             "tode",
         ]),
@@ -839,6 +840,7 @@ class AnazhRealm_netz_portal {
             creatureEmotions: [],
             playerPosition: null,
             spielerUeberGrund: null,
+            spielerHoehle: null,
             playerPathBuckets: null,
             tode: [],
         };
@@ -1075,7 +1077,7 @@ class AnazhRealm_netz_portal {
                 this._gelaendeFormHaelt();
                 // DER SPIELER AUF DEM GESETZ DES ZIELS (A162): Form und Boden stehen, sein y ist Gesetz(x, z) + seine Höhe über dem
                 // Boden (`_spielerAufGrund`, derselbe Griff wie das Laden) — nie das y, mit dem er den Ort einst verließ
-                if (!ankunft) this._spielerAufGrund(teil.spielerUeberGrund);
+                if (!ankunft) this._spielerAufGrund(teil.spielerUeberGrund, teil.spielerHoehle);
                 // der Nerv der Orts-Gedächtnisse: jeder Rufer, der vom Ort hält, lief an DIESER Adresse
                 // … und kein Netz des Bodens der verlassenen Adresse bleibt gezeichnet (`_bodenNeu`, studio-bruecke.js)
                 const ort = AnazhRealm.reiseOrtGedaechtnisBruch(ortK, { form: this._gelaendeFormOrt, querschnitt: this._linieOrt }, { _bodenAltNetze: this._bodenAltNetze | 0, leiberFremd: this._ortLeiberFremd(ortK) }); // prettier-ignore
@@ -1106,6 +1108,9 @@ class AnazhRealm_netz_portal {
                 const fussRiss = pm && AnazhRealm.spielerFussBruch(pm.position.y, gF, ankunft ? 1.2 : this._spielerUeberSoll); // prettier-ignore
                 if (fussRiss) this._bruchMelden(`REISE: ${fussRiss} (${von} → ${adresse}; Täter netz-portal.js _ortTausch / gelaende-boden.js _spielerAufGrund)`); // prettier-ignore
                 G.unterGrundM = pm && Number.isFinite(gF) ? Math.round(Math.max(0, gF - (pm.position.y - AnazhRealm.PLAYER_FOOT_OFFSET)) * 10) / 10 : null; // prettier-ignore
+                // DER NERV DER HÖHLE (A178): unter der Fläche steht nach der Reise nur, wer hineinging (die Tat des Stands)
+                const hoehleRiss = AnazhRealm.spielerHoehleBruch(G.unterGrundM, this.state._spielerHoehle);
+                if (hoehleRiss) this._bruchMelden(`REISE: ${hoehleRiss} (${von} → ${adresse}; Täter gelaende-boden.js spielerLageY / koerper-bewegung.js die Tat)`); // prettier-ignore
                 this.log(`REISE-GLIEDER ${adresse}: ${G.ms} ms — ${G.glieder.map(([n, m, x]) => `${n} ${m}${x ? ` (${x})` : ""}`).join(" · ")} · unter dem Boden ${G.unterGrundM} m`, "INFO"); // prettier-ignore
             });
         return { ok: true, adresse, ms };

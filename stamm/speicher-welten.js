@@ -1149,6 +1149,8 @@ class AnazhRealm_speicher_welten {
                     },
                 },
             ],
+            // DIE TAT DER HÖHLE (A178): wer unter die Fläche ging, trägt das Ereignis mit Zeit — ohne sie gilt beim Laden die Fläche
+            ["spielerHoehle", () => st()._spielerHoehle || null, { augenblick: true }],
             ["knowledgeBase", () => st().knowledgeBase.slice(-200), angehaengt(() => st().knowledgeBase)],
             ["version", () => st().currentVersion],
             ["selfAwareness", () => st().selfAwareness],

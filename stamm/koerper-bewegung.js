@@ -1471,6 +1471,21 @@ class AnazhRealm_koerper_bewegung {
             grounded = false;
         }
 
+        // 9b. DIE TAT DER HÖHLE (A178, `spielerHoehleTat`): steht er auf Gelände, misst die Zelle (1 m, je neue Zelle einmal die
+        //     Fläche `_voxelSurfaceY`), ob er unter der Fläche steht; hineingehen schreibt die Tat mit ihrer Zeit, die Fläche endet
+        //     sie. Der Stand trägt sie (`spielerHoehle`), ohne sie stellt Laden und Reise ihn auf die Fläche.
+        if (grounded && !geritten && !traegerStruktur) {
+            const zelle = Math.floor(nx) * 65536 + Math.floor(nz);
+            if (s._hoehleZelle !== zelle) {
+                s._hoehleZelle = zelle;
+                s._hoehleFlaeche = this._voxelSurfaceY(nx, nz);
+            }
+            const fussY = ny - footDrop;
+            const unter = Number.isFinite(s._hoehleFlaeche) && fussY < s._hoehleFlaeche - 1;
+            s._spielerHoehle = AnazhRealm.spielerHoehleTat(s._spielerHoehle, unter, s._hoehleFlaecheY, fussY, +s.spielZeit || 0); // prettier-ignore
+            if (!unter) s._hoehleFlaecheY = fussY;
+        }
+
         // 10. Ergebnis schreiben: Mesh-Position + die feld-eigene Velocity (vx/vy/vz) +
         //    vy in `_fieldVy`. Die Grounded-Wahrheit in den State (die EINEN Leser:
         //    isPlayerGrounded-Cache, Slope-Penalty, handleJump-Coyote). Kein Ammo-Body.
