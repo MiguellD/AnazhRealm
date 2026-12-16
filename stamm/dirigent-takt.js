@@ -1010,7 +1010,7 @@ class AnazhRealm_dirigent_takt {
         Object.defineProperty(Z, "still", { value: {}, enumerable: false });
         // `nach`: die Nachfüller (ANKUNFT_NACH) je Stufe und je Term — sie halten keine Stufe, `steht` wartet nicht auf sie; nicht
         // aufzählbar: ein Leser der Stufen (die Tür, ANKUNFT_OFFEN) sähe sonst ein offenes Feld
-        Object.defineProperty(Z, "nach", { value: { boden: 0, bauten: 0, wald: 0, leute: 0, wagen: 0, terme: {} }, enumerable: false }); // prettier-ignore
+        Object.defineProperty(Z, "nach", { value: { boden: 0, bauten: 0, wald: 0, leute: 0, wagen: 0, werke: 0, terme: {} }, enumerable: false }); // prettier-ignore
         const pm = st.playerMesh;
         if (!pm) return Z;
         const T = AnazhRealm.ANKUNFT_TERME;
@@ -1049,7 +1049,49 @@ class AnazhRealm_dirigent_takt {
         if (ohneLeib) zaehle("zeichnet", ohneLeib, `Gesehene ${ohneLeib}, deren Leib nicht zeichnet (_leibGezeichnet)`); // prettier-ignore
         const wagen = this._ankunftOhneVerkehr(pm.position);
         if (wagen) zaehle("verkehr", wagen, `${wagen} städtische Siedlungen ohne Verkehr (_ankunftOhneVerkehr)`);
+        // die Werke der freien Entwürfe im Blick (A204) je Art ein Term mit den Namen ihrer Entwürfe — Nachfüller: der Vorhang wartet
+        // nie auf sie, nur der Schuss (ausgabe-aufnahme `ankunft`, Stufe `werke`)
+        const W = this._entwurfWerkeOffen();
+        for (const art of AnazhRealm.ENTWURF_WERK_ARTEN)
+            if (W[art]) zaehle("entwurf." + art, W[art], W.halter[art].join(" · "));
         return Z;
+    }
+    // DIE WERKE DER FREIEN ENTWÜRFE IM BLICK (A204, Glied 5 der Kette: die Maschine liefert das Bild): je Art — Ereignis · Linie ·
+    // Fläche — die Zahl der offenen Werke, ihr Halter mit dem Namen des Entwurfs und je Entwurf seine Teile n von m (das Werk trägt
+    // `teile`, samen-core entwurfWerkBauen; die Fläche ihren Stand). Bis hier zählte nur `_weltOffen` das Ereignis: an OMEN (16.12.,
+    // 1532 48 -5340 --uhr 0.5) baute das Flusswerk 1,2 s im Werker, der Schuss ging nach 2 Takten mit dem einfachen Wasserband GRÜN.
+    // Offen ist: der Rufer im Flug · Linie: baut im Werker, Loch im Grund, Fenster mit Lage ohne Werk · Fläche: Suche nicht fertig,
+    // Güsse beim Werker. Ein toter Entwurf ist nie offen (er meldete seinen Bruch laut). Gelesen, nie geschrieben
+    _entwurfWerkeOffen() {
+        const O = { ereignis: 0, linie: 0, flaeche: 0, halter: { ereignis: [], linie: [], flaeche: [] }, je: [] };
+        const jetzt = performance.now();
+        const teile = (T) => (T && T.m > 0 ? `${T.n | 0} von ${T.m | 0}` : "0 von ?");
+        const offen = (art, n, wer, warum) => n > 0 && ((O[art] += n), O.halter[art].push(`${wer} ${warum}`));
+        const s = (t) => `${((jetzt - t) / 1000).toFixed(1)} s`;
+        const E = this._ereignisWerk;
+        if (this._gelaendeFormLauf) offen("ereignis", 1, "Form", "im Flug (gelaende-boden _gelaendeFormRufen)");
+        if (E && E.an) {
+            offen("ereignis", E.G ? 0 : 1, E.g, "läuft ohne Werk (studio-bruecke _entwurfEreignisTakt)");
+            O.je.push({ g: E.g, art: "ereignis", offen: !E.G, teile: teile(E.werk && E.werk.teile) });
+        }
+        if (this._linieLauf) offen("linie", 1, "Seiten der Linie", "im Flug (wasser-hydro _linieRufen)");
+        for (const R of this._linieWerk ? this._linieWerk.values() : []) {
+            if (R.tot) continue;
+            const n = O.linie;
+            if (R.baut) offen("linie", 1, R.g, `baut im Werker seit ${s(R.baut)}`);
+            if (R.luecke) offen("linie", 1, R.g, `wartet auf den Grund unter dem Fenster ${R.fenster}`);
+            if (R.lage && !R.werk && !R.baut) offen("linie", 1, R.g, `Fenster ${R.fenster} mit Lauf ohne Werk`);
+            if (R.werk || O.linie > n) O.je.push({ g: R.g, art: "linie", offen: O.linie > n, teile: teile(R.werk && R.werk.teile) }); // prettier-ignore
+        }
+        for (const R of this._entwurfFlaeche ? this._entwurfFlaeche.values() : []) {
+            if (R.tot) continue;
+            const n = O.flaeche;
+            if (!R.suche || !R.suche.fertig) offen("flaeche", 1, R.g, "sucht seine Zellen");
+            if (R.wartet && R.wartet.size) offen("flaeche", R.wartet.size, R.g, `${R.wartet.size} Güsse beim Werker`);
+            const T = R.stand && R.stand.teile && R.stand.teile.alle;
+            O.je.push({ g: R.g, art: "flaeche", offen: O.flaeche > n, teile: T || "0 von ?" });
+        }
+        return O;
     }
     // die städtischen Siedlungen im Nah-Ring, deren Verkehr noch nicht steht (er entsteht mit ihrer Liste, `_tickBewohner`)
     _ankunftOhneVerkehr(p) {
@@ -4382,7 +4424,13 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     blick: "leute",
     zeichnet: "leute",
     verkehr: "wagen",
+    // die Werke der freien Entwürfe im Blick (`_entwurfWerkeOffen`, A204): je Art ein Term der Stufe `werke`, die nur `nach` trägt
+    "entwurf.ereignis": "werke",
+    "entwurf.linie": "werke",
+    "entwurf.flaeche": "werke",
 });
+// die Arten der Werke freier Entwürfe (A204): auf jede wartet der Schuss (ausgabe-aufnahme Stufe `werke`), nie der Vorhang
+AnazhRealm.ENTWURF_WERK_ARTEN = Object.freeze(["ereignis", "linie", "flaeche"]);
 // DIE NACHFÜLLER DER ANKUNFT (ankunft2, A16b; rein): die Terme, die das erste Bild NIE halten — sie füllen nach, während das Spiel
 // läuft: die Streu ohne Asset, die Leute im Blick, die Gesehenen ohne Leib, der Verkehr. `_ankunftOffen` zählt sie in `nach`, nicht in
 // den Stufen; `steht`, der Vorhang und das erste Weltbild warten nur auf die tragenden Terme. Epic, Unreal World Partition 2021: nur
@@ -4395,6 +4443,10 @@ AnazhRealm.ANKUNFT_NACH = Object.freeze([
     "blick",
     "zeichnet",
     "verkehr",
+    // die Werke der freien Entwürfe (A204): sie bauen im Werker abseits des Takts — der Ladeschirm steht dadurch nie länger
+    "entwurf.ereignis",
+    "entwurf.linie",
+    "entwurf.flaeche",
 ]);
 AnazhRealm.ankunftHaelt = (term) => !AnazhRealm.ANKUNFT_NACH.includes(term);
 // DIE FERNE DER ANKUNFT (rein, A16b — Nähe vor Ferne, EIN Maß für Pflanzung und Karte): ein Halter, dessen nächster Rand `dRandM`
@@ -4414,7 +4466,9 @@ if (
     !AnazhRealm.ankunftFern(185, 150, 32) ||
     !AnazhRealm.ankunftFern(Infinity, 150, 32) ||
     AnazhRealm.ankunftHaelt("karten.fern") ||
-    !AnazhRealm.ankunftHaelt("karten")
+    !AnazhRealm.ankunftHaelt("karten") ||
+    // Mutante „das Werk hält den Vorhang“ (A204): ein Term der Entwürfe außer ANKUNFT_NACH oder ohne die Stufe `werke`
+    AnazhRealm.ENTWURF_WERK_ARTEN.some((a) => AnazhRealm.ankunftHaelt("entwurf." + a) || AnazhRealm.ANKUNFT_TERME["entwurf." + a] !== "werke") // prettier-ignore
 )
     // prettier-ignore
     throw new Error("ankunftFern: der Selbsttest der Ferne der Ankunft reisst (dirigent-takt.js)");

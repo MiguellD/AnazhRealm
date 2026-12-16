@@ -142,7 +142,8 @@ function abnahmeUrteil(m, S) {
     // und beim Schuss noch ankommt, nimmt ROT ab mit Stufe, Sekunden und Täter; was außer Blick offen ist (Wald, Leute, Zellen hinter
     // dem Rücken), bleibt Meldung. Grenze 10 s: Nielsen 1993, die Aufmerksamkeit hält 10 s, danach verlässt der Nutzer die Aufgabe
     const an = m && m.buehne && m.buehne.ankunft;
-    const IM_BLICK = ["boden", "bauten", "auge"];
+    // die Werke der freien Entwürfe im Blick (A204: Ereignis · Linie · Fläche, Täter mit dem Namen des Entwurfs) wie Boden und Bauten
+    const IM_BLICK = ["boden", "bauten", "auge", "werke"];
     if (an && an.offen) {
         const offen = IM_BLICK.filter((k) => (an.offen[k] | 0) > 0);
         if (offen.length)
@@ -150,6 +151,7 @@ function abnahmeUrteil(m, S) {
     }
     const t = [];
     if (an && an.s) t.push(`Ankunft ${Object.keys(an.s).filter((k) => an.s[k] > 0).map((k) => `${k} ${(+an.s[k]).toFixed(1)} s`).join(" · ") || "stand"} (${an.takte | 0} Takte${an.grund ? `, ${an.grund}` : ""})`); // prettier-ignore
+    if (an && an.werke && an.werke.length) t.push(`Entwürfe im Blick: ${an.werke.join(" · ")}`);
     if (a && "augeUeberBoden" in a) t.push(a.augeUeberBoden == null ? "Auge über dem Boden ungemessen" : `Auge ${a.augeUeberBoden} m über dem Boden${a.augeUeberBoden < 0 && a.imFels === false ? " (Höhle: Luft am Auge)" : ""}`); // prettier-ignore
     if (m?.sicht)
         t.push(
@@ -418,6 +420,13 @@ function ankunftImBlickSelbsttest() {
     if (rotAn(an({ boden: 0, bauten: 0, auge: 0, wald: 12, leute: 5 }, { wald: 6, leute: 6 })).length) v.push("nur außer Blick offen (Wald 12, Leute 5): fälschlich ROT"); // prettier-ignore
     if (rotAn(an({ boden: 0, bauten: 0, auge: 0 }, { bauten: 2.2 })).length) v.push("angekommen nach 2,2 s: fälschlich ROT");
     if (!/Ankunft bauten 2\.2 s/.test(abnahmeUrteil(an({ bauten: 0 }, { bauten: 2.2 }), S).zeile)) v.push("die Zeile nennt die Sekunden der Stufe nicht"); // prettier-ignore
+    // A204, der Fall OMEN 16.12.: das Flusswerk baut im Werker an der Frist — ROT mit dem Namen des Entwurfs; die Zeile nennt die Teile
+    const fluss = an({ werke: 1 }, { werke: 1.2 });
+    fluss.buehne.ankunft.taeter = { werke: "fluss baut im Werker seit 1.2 s" };
+    fluss.buehne.ankunft.werke = ["fluss linie Teile 0 von ? offen"];
+    const rf = rotAn(fluss);
+    if (!rf.length || !/werke 1 .*fluss/.test(rf[0].grund)) v.push("Fall OMEN (Flusswerk offen an der Frist): fälschlich GRÜN oder ohne den Namen „fluss“"); // prettier-ignore
+    if (!/Entwürfe im Blick: fluss linie Teile 0 von \?/.test(abnahmeUrteil(fluss, S).zeile)) v.push("die Zeile nennt die Teile der Entwürfe im Blick nicht"); // prettier-ignore
     const mut = { buehne: { uhr: 0.5 } };
     if (rotAn(mut).length) v.push("MUTANTE (Bühne ohne Ankunft) sieht den Fall — der Fall prüft die Ankunft nicht");
     return v;

@@ -386,10 +386,18 @@ async function weltStehtWarten(max) {
         const fr = r.state && r.state.fernRing;
         return fr && fr.cursor < fr.totalVerts ? fr.totalVerts - fr.cursor : 0;
     };
+    // DIE WERKE DER FREIEN ENTWÜRFE IM BLICK (A204, Glied 5 der Kette): Ereignis · Linie · Fläche bauen im Werker abseits des Takts —
+    // `_weltSteht` sah nur das Ereignis, an OMEN (16.12., 1532 48 -5340 --uhr 0.5) ging der Schuss nach 2 Takten, während das
+    // Flusswerk 1,2 s baute, und nahm das einfache Wasserband GRÜN ab. Die Welt RUHT für den Schuss erst, wenn auch kein Werk offen ist
+    const werke = () => {
+        const W = typeof r._entwurfWerkeOffen === "function" ? r._entwurfWerkeOffen() : null;
+        return W ? W.ereignis + W.linie + W.flaeche : 0;
+    };
+    const ruht = () => r._weltSteht() && !werke();
     const angekommen = () => {
-        if (r._weltSteht()) return true;
+        if (ruht()) return true;
         const [o, A] = [r._weltOffen(), r._ankunftOffen()];
-        return !A.boden && !A.bauten && !o.auge && !o.leute && !netz();
+        return !A.boden && !A.bauten && !o.auge && !o.leute && !netz() && !werke();
     };
     // DAS IM BILD (Hülle 22; Probe 1078, 7.12.: das Bild im getauschten Zustand schoss nach 0 Takten — die Frist war vom Regler und
     // der Pose verbraucht —, und 19 Körper der Foundry backten noch; das Bild zeigte das alte Dach, der Beweis fehlte): ein Werk im
@@ -401,7 +409,7 @@ async function weltStehtWarten(max) {
     // spannt jeder FORTSCHRITT im Blick (Boden · Bauten · Auge, `_ankunftOffen`/`_weltOffen`) die Ruhe-Frist neu (`__standRuheMs`); die
     // Grenze der Ankunft ist das Ereignis `__ankunftUm`. Je Stufe stehen die Sekunden, die sie offen war, und ihr Täter (der Term mit
     // den meisten Offenen, `ANKUNFT_TERME`) in `__standAnkunft` → `buehne.ankunft`: was im Blick offen bleibt, nimmt ROT ab
-    const STUFEN = ["boden", "bauten", "auge", "leute", "wald"];
+    const STUFEN = ["boden", "bauten", "auge", "leute", "wald", "werke"];
     let t0 = 0;
     const ank = { offen: {}, s: {}, taeter: {}, takte: 0, grund: null, grenzeMs: window.__ankunftMs || 0 };
     let imBlick = -1;
@@ -409,15 +417,16 @@ async function weltStehtWarten(max) {
     let [ohne, tFall] = [0, 0];
     const ankunft = () => {
         const [o, A] = [r._weltOffen(), r._ankunftOffen()];
-        const z = { boden: (A.boden | 0) + netz(), bauten: A.bauten | 0, auge: o.auge | 0, leute: o.leute | 0, wald: A.wald | 0 }; // prettier-ignore
+        // die Werke tragen ihre Terme als Nachfüller (`entwurf.<art>`, `A.nach.werke`): der Vorhang wartet nie auf sie, nur der Schuss
+        const z = { boden: (A.boden | 0) + netz(), bauten: A.bauten | 0, auge: o.auge | 0, leute: o.leute | 0, wald: A.wald | 0, werke: (A.nach && A.nach.werke) | 0 }; // prettier-ignore
         const s = (performance.now() - t0) / 1000;
         for (const k of STUFEN) if (z[k] > 0) ank.s[k] = +s.toFixed(2);
-        for (const [k, t] of Object.entries(A.terme || {})) {
+        for (const [k, t] of Object.entries(Object.assign({}, A.terme, A.nach && A.nach.terme))) {
             const stufe = AnazhRealm.ANKUNFT_TERME?.[k];
             if (stufe && z[stufe] > 0 && t.n >= (ank.taeter[stufe]?.n | 0)) ank.taeter[stufe] = { n: t.n, halter: String(t.halter || k).slice(0, 120) }; // prettier-ignore
         }
         ank.offen = z;
-        const summe = z.boden + z.bauten + z.auge;
+        const summe = z.boden + z.bauten + z.auge + z.werke;
         if (imBlick >= 0 && summe < imBlick) [ohne, tFall] = [0, performance.now()];
         else if (imBlick >= 0) ohne++;
         if (imBlick >= 0 && summe < imBlick && window.__standRuheMs > 0 && !window.__ankunftUm) {
@@ -428,7 +437,7 @@ async function weltStehtWarten(max) {
         imBlick = summe;
         return !summe && !z.leute;
     };
-    if (!r._weltSteht() && bis) {
+    if (!ruht() && bis) {
         t0 = performance.now();
         // DIE FRISTEN ZÄHLEN AB DER POSE (A16b; Nielsen 1993: die 10 s der Aufmerksamkeit beginnen, wenn der Blick am Ziel steht): die
         // Werkbank spannt Ruhe und Grenze vor Pose, Stunde und Blick-Wahl (werkbank-starte `__standUhr`/`__ankunftUhr`) — an OMEN
@@ -448,8 +457,8 @@ async function weltStehtWarten(max) {
         const steht = () => ohne >= ruheT && performance.now() - tFall >= window.__standRuheMs;
         const still = () => window.__standUm && ohne >= ruheT;
         const grenze = () => window.__ankunftUm && abPose >= grenzeT && (!grenzeT || steht() || performance.now() - t0 >= kappe);
-        while (!r._weltSteht() && !ankunft() && !still() && !grenze()) (await takt(), n++, abPose++);
-        ank.grund = r._weltSteht() || !(ank.offen.boden + ank.offen.bauten + ank.offen.auge + ank.offen.leute) ? null : grenze() ? "grenze" : "still"; // prettier-ignore
+        while (!ruht() && !ankunft() && !still() && !grenze()) (await takt(), n++, abPose++);
+        ank.grund = ruht() || !(ank.offen.boden + ank.offen.bauten + ank.offen.auge + ank.offen.leute + ank.offen.werke) ? null : grenze() ? "grenze" : "still"; // prettier-ignore
         ank.bilder = { ruhe: ruheT, grenze: grenzeT, ohne, abPose };
         // DER HALTER DES AUGES (A134): `_augeOffen` zählt ohne Namen, die Stufe trägt keinen Term — bleibt das Auge an der Frist offen,
         // fragt die Abnahme EINMAL mit `je` und nennt den ersten mit Art, Name und Abstand (Nielsen 1993: wer über 10 s wartet, braucht
@@ -465,9 +474,9 @@ async function weltStehtWarten(max) {
         while (imBild() && !window.__bildBisUm) (await takt(), n++);
         if (!angekommen() || imBild()) {
             const [o, A] = [r._weltOffen(), r._ankunftOffen()];
-            stroemte = `Boden ${A.boden} · Bauten ${A.bauten} im Blick · im Bild ${o.alter | 0} · Auge ${o.auge || 0} · Leute ${o.leute || 0} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
+            stroemte = `Boden ${A.boden} · Bauten ${A.bauten} im Blick · im Bild ${o.alter | 0} · Auge ${o.auge || 0} · Leute ${o.leute || 0} · Werke ${werke()} offen (nach ${n} Takten an der Frist — die Welt lebt)`; // prettier-ignore
         }
-    } else if (!r._weltSteht()) (t0 = performance.now()), (n += await __weltStehtNach(async () => (await takt(), ankunft()), max));
+    } else if (!ruht()) (t0 = performance.now()), (n += await __weltStehtNach(async () => (await takt(), ankunft()), max));
     if (st.timeOfDay !== uhr) r._uhrSetzen(uhr, "regler");
     // DER HIMMEL DES SCHUSSES (A9-n2): die Umgebung frisch aus der Stunde, die jetzt gilt (die Drift-Schwelle hielt sonst die
     // Malung des Boots: Belichtung Erst-Boot 0,9935, Zweit-Boot 0,9904), das Gemüt ruhig wie in der Bühne
@@ -478,7 +487,10 @@ async function weltStehtWarten(max) {
     const W = r._weltStand || {};
     // die Ankunft AM SCHUSS: was jetzt im Blick offen steht (die Stufen-Sekunden zählen bis hier), die stehende Welt hat nichts offen
     if (t0) ankunft();
-    if (r._weltSteht()) ank.offen = {};
+    if (ruht()) ank.offen = {};
+    // je Entwurf im Blick seine Teile n von m am Schuss (die Abnahmezeile nennt sie, das Werk trägt `teile`)
+    const WJ = typeof r._entwurfWerkeOffen === "function" ? r._entwurfWerkeOffen().je : [];
+    ank.werke = WJ.map((w) => `${w.g} ${w.art} Teile ${w.teile}${w.offen ? " offen" : ""}`);
     [ank.takte, ank.taeter] = [n, Object.fromEntries(Object.entries(ank.taeter).map(([k, x]) => [k, x.halter]))];
     window.__standAnkunft = ank;
     if (stroemte) window.__standStroemte = stroemte;
