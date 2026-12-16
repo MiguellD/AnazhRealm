@@ -2932,6 +2932,17 @@ class AnazhRealm_dirigent_takt {
         const st = this.state;
         const zug = Math.floor(st.spielZeit / AnazhRealm.WETTER_ZUG_SEK);
         if (!this._buehneSteht()) return;
+        // DIE LUFT DER SCHAU (A194): hält eine Fahrt die Sonne (`_schauUhr`), hält sie auch das Wetter — EIN Wort (`_schauLuft`), bis
+        // sie endet; dann trägt `_wetterZug` keinen Zug und der nächste Takt zieht die Front zur Uhr. Bis hier zog die Uhr der Fahrt
+        // in 30 s rund 25 Worte, die Tafeln der Atmosphäre kamen je ein Wort zu spät: die Blende sprang zwischen 0,44 und 19,7.
+        // Das Wort des Spielers steht darüber wie über jedem Zug
+        const luft = this._fahrt && this._fahrt.schau != null && !st.wetterWort ? this._fahrt.luft : null;
+        if (luft) {
+            if (this._wetterZug === "schau" && st.weather === luft) return;
+            this._wetterZug = "schau";
+            this._setWeather(luft, "auto-zug", { von: luft, beginn: zug * AnazhRealm.WETTER_ZUG_SEK });
+            return;
+        }
         // das Wort ist Geschichte (A160): läuft es aus, zieht der Takt sofort die Front am Ort, der Übergang geht AUS dem Wort
         const wort = st.wetterWort;
         const lief = this._wetterWortLaeuft();

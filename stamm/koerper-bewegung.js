@@ -2094,11 +2094,22 @@ class AnazhRealm_koerper_bewegung {
         return F ? F.jetzt : this.state.spielZeit;
     }
 
-    _fahrtLos(fahrt, rueck) {
+    // `stunde` (0..24, optional): die Stunde der Schau — zeigt die Fahrt mehr als `FAHRT_SCHAU.tageMax` Tage, steht die Sonne der
+    // Schau still (bild-himmel `_schauUhr`), ohne Wahl im Seitenlicht (`_schauSeitenlicht`); die Welt-Uhr läuft weiter, EINE Uhr
+    _fahrtLos(fahrt, rueck, stunde) {
         const st = this.state;
         const cam = st.camera;
         if (!cam || !fahrt || !(fahrt.stationen && fahrt.stationen.length >= 2)) return false;
         if (this._fahrt) this._fahrtHalt();
+        const S = fahrt.stationen;
+        const tage = Math.abs(S[S.length - 1].weltTag - S[0].weltTag);
+        const h = Number(stunde);
+        const schau =
+            tage > AnazhRealm.FAHRT_SCHAU.tageMax
+                ? Number.isFinite(h)
+                    ? (((h / 24) % 1) + 1) % 1
+                    : this._schauSeitenlicht()
+                : null;
         this._fahrt = {
             fahrt,
             rueck: !!rueck,
@@ -2107,6 +2118,9 @@ class AnazhRealm_koerper_bewegung {
             vorher: { pos: cam.position.clone(), quat: cam.quaternion.clone(), fov: cam.fov },
             pose: null,
             ende: false,
+            schau,
+            luft: schau == null ? null : this._schauLuft(),
+            bahn: schau == null ? null : this._sonnenBahn(),
         };
         this.kameraFuehren((camera) => this._fahrtAuge(camera));
         return true;
@@ -2145,7 +2159,23 @@ class AnazhRealm_koerper_bewegung {
         if (b) this._bruchMelden(`FAHRT: ${b} — koerper-bewegung.js _fahrtUhr`);
         F.pose = P;
         const wm = this.state.worldMeta;
-        return this._kalenderUhr((P.weltTag - ((wm && +wm.tagNull) || 0)) * this._kalender().normS);
+        const uhr = this._kalenderUhr((P.weltTag - ((wm && +wm.tagNull) || 0)) * this._kalender().normS);
+        // der Nerv der Schau: das letzte Bild las die Sonne der Schau, und die Welt-Uhr läuft (`schauBruch`)
+        const sonne = this.state._sonne;
+        const sb =
+            F.uhr === undefined
+                ? ""
+                : AnazhRealm.schauBruch(
+                      F.schau,
+                      sonne && sonne.t,
+                      F.uhr,
+                      uhr,
+                      this.state.wetterWort ? null : F.luft,
+                      this.state.weather
+                  );
+        if (sb) this._bruchMelden(`FAHRT-SCHAU: ${sb} — koerper-bewegung.js _fahrtUhr (A194, Schwelle 0)`);
+        F.uhr = uhr;
+        return uhr;
     }
 
     _fahrtAuge(camera) {
@@ -3801,6 +3831,56 @@ AnazhRealm.fahrtUmOrt = function (o, H, tagA, tagB, dauer, n) {
     }
     return { stationen: st, dauer: dauer };
 };
+// DIE SCHAU DER FAHRT (A194): zeigt eine Fahrt mehr als `tageMax` Tage, liefe die Sonne in 60 s Film 17-mal um die Welt — Tag und
+// Nacht wechselten alle 3,5 s, die Blende pumpte, Bilder brannten aus. Steht dann die SONNE der Schau, nie die Welt-Uhr: das
+// Ereignis läuft, Sonne, Himmel und Blende lesen EINE Stunde (bild-himmel `_schauUhr`). Ohne Wahl im Seitenlicht, an der oberen
+// Kante der goldenen Stunde (timeanddate/Wikipedia „Golden hour“: Sonnenhöhe 0–6°, erweitert bis 10° — lange Schatten zeigen das
+// Relief, der Kontrast ist klein, die Lichter brennen am wenigsten aus): `seitenGrad` 10, am Nachmittag
+AnazhRealm.FAHRT_SCHAU = { tageMax: 2, seitenGrad: 10, schritt: 1 / 288 };
+// die Stunde des Seitenlichts (0..1) aus `hoehe(t)` → Sonnenhöhe in Grad zur Uhr t: nach dem höchsten Stand des Tags die erste
+// Uhr, deren Sonne nicht höher als `seitenGrad` steht; erreicht die Sonne die Höhe nie (Polarwinter), ihr höchster Stand
+AnazhRealm.schauSeitenlicht = function (hoehe) {
+    const { seitenGrad, schritt } = AnazhRealm.FAHRT_SCHAU;
+    let [tMax, hMax] = [0.5, -Infinity];
+    for (let t = 0; t < 1; t += schritt) {
+        const h = hoehe(t);
+        if (h > hMax) [tMax, hMax] = [t, h];
+    }
+    if (!(hMax > seitenGrad)) return tMax;
+    for (let t = tMax; t < tMax + 1; t += schritt) if (hoehe(t % 1) <= seitenGrad) return t % 1;
+    return tMax;
+};
+// DER NERV DER SCHAU (O(1), auf der Uhr, die der Himmel ohnehin las): steht die Sonne der Schau, las der Himmel IHRE Stunde, und
+// die Welt-Uhr lief weiter — eine Sonne der Welt-Uhr im Bild der Schau (ein Leser vorbei an `_schauUhr`) oder eine Welt-Uhr,
+// die mit der Sonne stand, nennt er; sonst ''
+AnazhRealm.schauBruch = function (schau, uhrHimmel, spielVorher, spielJetzt, luft, wort) {
+    if (schau == null || !Number.isFinite(uhrHimmel)) return "";
+    if (Math.abs(uhrHimmel - schau) > 1e-9) return `der Himmel las Uhr ${uhrHimmel.toFixed(4)} statt der Schau ${schau.toFixed(4)}`; // prettier-ignore
+    if (luft && wort !== luft) return `das Wetter zog zu ${wort}, die Schau hält ${luft}`;
+    if (spielJetzt === spielVorher) return `die Welt-Uhr stand mit der Sonne (${spielVorher} → ${spielJetzt})`;
+    return "";
+};
+{
+    // Selbsttest der Schau: eine Sonne bis 60° hoch (Mittag 0,5) steht am Nachmittag auf 10° bei asin(10/60)·12/π h nach 18 Uhr
+    // zurück; eine Sonne bis 8° bleibt im Mittag; der Nerv schweigt auf der Schau und feuert auf der Welt-Uhr und auf ihrem Stand
+    const sonne = (max) => (t) => max * Math.sin(2 * Math.PI * (t - 0.25));
+    const soll = 0.75 - Math.asin(10 / 60) / (2 * Math.PI);
+    const t1 = AnazhRealm.schauSeitenlicht(sonne(60));
+    const riss = [];
+    if (!(Math.abs(t1 - soll) <= AnazhRealm.FAHRT_SCHAU.schritt)) riss.push(`Seitenlicht ${t1} statt ${soll}`);
+    if (Math.abs(AnazhRealm.schauSeitenlicht(sonne(8)) - 0.5) > AnazhRealm.FAHRT_SCHAU.schritt)
+        riss.push("Polarwinter");
+    if (AnazhRealm.schauBruch(0.7, 0.7, 10, 11) || AnazhRealm.schauBruch(null, 0.3, 10, 10))
+        riss.push("der Nerv feuert ohne Bruch");
+    if (
+        !AnazhRealm.schauBruch(0.7, 0.7, 10, 11, "sunny", "rainy") ||
+        AnazhRealm.schauBruch(0.7, 0.7, 10, 11, "sunny", "sunny")
+    )
+        riss.push("der Nerv der Luft");
+    if (!AnazhRealm.schauBruch(0.7, 0.31, 10, 11) || !AnazhRealm.schauBruch(0.7, 0.7, 10, 10))
+        riss.push("die Mutante schweigt");
+    if (riss.length) throw new Error("koerper-bewegung.js: Selbsttest der Schau — " + riss.join(" · "));
+}
 {
     // Selbsttest (Laden, O(1)): an der Station steht die Station, das Tempo ist an ihr stetig (beidseitige Ableitung gleich), der
     // Tag überschwingt nie zwischen zwei Stationen; die Mutante (ein Tag, der zurück springt) lässt den Nerv feuern
