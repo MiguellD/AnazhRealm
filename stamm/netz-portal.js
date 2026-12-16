@@ -799,7 +799,16 @@ class AnazhRealm_netz_portal {
             "seed", "variantSeed", "gesetz", "voxelEdits", "erdbau", "settlementCells", "genesisOrt", "feldStand", "tritt",
             "trassen", "trassenFest", "scatterPromoted", "nassTage", "currentRegionKey", "regionsActive", "bauSame",
         ]), // prettier-ignore
-        stand: Object.freeze(["architectures", "creatures", "creatureEmotions", "playerPosition", "playerPathBuckets"]),
+        // die Tode sind Geschichte am Ort (x, z): sie trugen nur die worldId, die die Reise behält — ohne Grenze lag am Ziel der
+        // Leib eines Tiers der Heimat an derselben Stelle (A162, die Klasse der Orts-Gedächtnisse am Schlüssel worldId)
+        stand: Object.freeze([
+            "architectures",
+            "creatures",
+            "creatureEmotions",
+            "playerPosition",
+            "playerPathBuckets",
+            "tode",
+        ]),
     });
 
     // DIE ADRESSE eines Orts: „heim“ ohne Teil `ort`, sonst eine Funktion von (Ort-Saat, VERSION des Planeten)
@@ -829,6 +838,7 @@ class AnazhRealm_netz_portal {
             creatureEmotions: [],
             playerPosition: null,
             playerPathBuckets: null,
+            tode: [],
         };
         const teil = { worldMeta: {} };
         for (const k of G.meta) teil.worldMeta[k] = wm[k] === undefined ? null : wm[k];
@@ -846,10 +856,21 @@ class AnazhRealm_netz_portal {
         if (!abgelegt) return "die Geschichte der verlassenen Adresse liegt nicht im Gedächtnis";
         return null;
     }
-    // (rein) DER SELBSTTEST: provoziert (anderer worldId, verlorene Baupläne, kein Platz) feuert er, gehalten schweigt er
+    // (rein) DIE GEDÄCHTNISSE DES ORTS nach der Reise: `je` {name: Schlüssel, unter dem der Rufer zuletzt lief} — jeder trägt `ortK`
+    // (worldId@Adresse), sonst nennt der Nerv ihn beim Namen (:4496 02:55: die Form trug die worldId und lief am Ziel nie) → null | Text
+    static reiseOrtGedaechtnisBruch(ortK, je) {
+        const alt = Object.keys(je).filter((k) => je[k] !== ortK);
+        return alt.length ? `${alt.map((k) => `${k} trägt ${je[k] || "nichts"}`).join(", ")}, nicht ${ortK}` : null;
+    }
+    // (rein) DER SELBSTTEST: provoziert (anderer worldId, verlorene Baupläne, kein Platz, ein Gedächtnis am alten Ort) feuert er,
+    // gehalten schweigt er
     static _reiseOrtSelbsttest() {
         const a = { worldId: "w", blueprints: 3, materials: 2, tools: 1 };
         const f = [];
+        if (!AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", { form: "w@heim", querschnitt: "w@ort_b" }))
+            f.push("ein Gedächtnis am alten Ort feuert nicht");
+        if (AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", { form: "w@ort_b", querschnitt: "w@ort_b" }))
+            f.push("gehaltene Gedächtnisse feuern");
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, worldId: "ort_x" }, true)) f.push("Welt-Wechsel feuert nicht");
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, blueprints: 0 }, true)) f.push("verlorene Baupläne feuern nicht");
         if (!AnazhRealm.reiseOrtBruch(a, a, false)) f.push("verlorene Geschichte feuert nicht");
@@ -898,7 +919,30 @@ class AnazhRealm_netz_portal {
         this._sonnenAnkerFrage = null;
         this._sonnenAnkerFragen();
         const ankunft = !teil.playerPosition;
-        this.erwacht = this._bodenNeu("reise", null)
+        // DER BODEN BAUT EINMAL (Fund 50e94e141e): Form (`_gelaendeFormRufen` am Vulkan des Orts, samt Ereignis) und Querschnitt
+        // (`_linieSetzen`) setzen erst ihr Gesetz an der neuen Adresse, dann baut EIN Bau Lage und Form — bis hier lief die Form am
+        // Ziel nie (Schlüssel worldId, :4496 02:55 nur Meer statt Kegel), und wo sie lief, baute sie den Boden ein zweites Mal
+        const ortK = this._reiseOrtSchluessel();
+        this._gelaendeFormWelt = ortK;
+        this._linieWelt = ortK;
+        const quer = () => {
+            if (!this._linieSetzen) return null;
+            return Promise.resolve(this._linieSeiten || this._linieSeitenLesen()).then(() => {
+                const Q = this._linieSetzen();
+                this._linieOrt = this._reiseOrtSchluessel();
+                if (Q) this._linieStand = `Querschnitt ${Q.neu ? "im Bau der Reise" : "gleich"} · ${Q.zeilen.join(" | ") || "keine Seite der Art linie"}`; // prettier-ignore
+            });
+        };
+        this.erwacht = this._gelaendeFormStart(true)
+            .then(quer)
+            .catch((e) => this._bruchMelden(`REISE: der Querschnitt an ${adresse} warf — ${e && e.message}`, e))
+            .then(() => this._bodenNeu("reise", null))
+            .then(() => {
+                this._gelaendeFormHaelt();
+                // der Nerv der Orts-Gedächtnisse: jeder Rufer, der vom Ort hält, lief an DIESER Adresse
+                const ort = AnazhRealm.reiseOrtGedaechtnisBruch(ortK, { form: this._gelaendeFormOrt, querschnitt: this._linieOrt }); // prettier-ignore
+                if (ort) this._bruchMelden(`REISE: ${ort} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
+            })
             .then(() => this._pflanzenNeu("reise"))
             .then(() => (ankunft ? this._genesisPlanBestellen().then(() => this._genesisAnkunft()) : null))
             .then(() => this.saveState());
@@ -914,7 +958,7 @@ class AnazhRealm_netz_portal {
         const wm = this.state.worldMeta;
         const q = wm ? AnazhRealm._weltGesetz(wm) : null;
         if (!q || !q.ort || !q.gelaende) return Promise.resolve("keine Reise-Welt");
-        const weltId = wm.worldId;
+        const ortK = this._reiseOrtSchluessel(); // die Adresse, nicht die worldId: die Reise behält sie (A162)
         const t = q.ort;
         const auftrag = {
             type: "planet-ort",
@@ -928,7 +972,7 @@ class AnazhRealm_netz_portal {
             .then(() => this._planetAuftrag(auftrag, "Lage"))
             .then((o) => {
                 const wm2 = this.state.worldMeta;
-                if (!wm2 || wm2.worldId !== weltId) return "die Welt wechselte";
+                if (!wm2 || this._reiseOrtSchluessel() !== ortK) return "der Ort wechselte";
                 const vor = AnazhRealm._weltGesetz(wm2);
                 const neuD = o.delta.wildnis;
                 const lagerAlt = vor.gelaende.terme[0].lager;
