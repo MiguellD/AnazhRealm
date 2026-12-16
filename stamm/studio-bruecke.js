@@ -1865,8 +1865,12 @@ class AnazhRealm_studio_bruecke {
                 : v instanceof Map || Array.isArray(v) || (v && Object.getPrototypeOf(v) === Object.prototype)
                   ? [...(v instanceof Map ? v.values() : Object.values(v))].filter(stoff).length
                   : 0;
+        // ein Feld LEEREN gießt nichts (`this._moosTriebSorten = null` in `_moosNeu`): wer nur `= null` schreibt, ist der Abräumer,
+        // nie der Gießer — sonst stand jeder Tausch dieses Buchs mit dem Moos-Stoff des Gelände-Buchs als „alt bleibt“ (16.12.)
         const geschrieben = new Set();
-        for (const m of text.matchAll(/\b(this|AnazhRealm)\.(_\w+)\s*(?:\|\||\?\?)?=(?!=)/g))
+        for (const m of text.matchAll(
+            /\b(this|AnazhRealm)\.(_\w+)\s*(?:\|\||\?\?)?=(?!=|\s*(?:null|undefined)\s*[;,)])/g
+        ))
             geschrieben.add(m[1] + "." + m[2]);
         await atme("faul");
         for (const f of geschrieben) {
@@ -5818,7 +5822,7 @@ class AnazhRealm_studio_bruecke {
     // Seite die Art `ereignis`, ruft die Welt build, zeichne und bewege des Entwurfs UNVERÄNDERT — sie reicht Auge, Uhr, Licht, Tiefe
     // und Umwelt im Raum des Werks (Ursprung = der Anker der Form), nie ein Wort des Entwurfs. Das Werk ist ein GEDÄCHTNIS seines
     // Fensters (Schlüssel g:sha:id:Beginn): gebaut, wenn aktiv(p, t) > 0 wird, weg, wenn es 0 wird; dazwischen nur bewege (Satz 8).
-    // `anker` = { g, sha, K, W, w, x, z, feld0, id } aus _gelaendeFormRufen (gelaende-boden.js), null = kein Ereignis am Ort → Stand-Zeile
+    // `anker` = { g, sha, K, W, w, x, z, feld0, rand, id } aus _gelaendeFormRufen (gelaende-boden.js), null = kein Ereignis am Ort → Stand-Zeile
     // Das Werk heißt `_ereignisWerk`: als `_entwurfEreignis` teilte es den Namen der Methode in feld-dsl.js (Brand der Sukzession) —
     // vor dem ersten Ruf nahm der Takt die Methode als Werk („undefined .bindung“), danach beschattete null die Methode
     _entwurfEreignisRufen(anker) {
@@ -5884,7 +5888,7 @@ class AnazhRealm_studio_bruecke {
             return a.load(TS.ivec2(uv.mul(TS.vec2(TS.textureSize(a))))).x;
         };
         const T = { THREE, tsl, umwelt: { E: TS.texture(texE), tiefe, tiefeBei, invP, invV }, cache: {} };
-        const y0 = this.hoeheMitHerkunft(R.x, R.z).y - R.feld0;
+        const y0 = AnazhRealm.ereignisFussY(this.hoeheMitHerkunft(R.x, R.z).y, this._ereignisFormT(R), R.rand);
         const auge = { cx: cam.position.x - R.x, cy: cam.position.y - y0, cz: cam.position.z - R.z, pix: this._entwurfPix(cam) }; // prettier-ignore
         const G = R.K.zeichne(R.K.build(p, auge, true), T);
         G.position.set(R.x, y0, R.z);
@@ -5921,6 +5925,12 @@ class AnazhRealm_studio_bruecke {
         this.state.scene.add(G);
         Object.assign(R, { G, T, Edat, texE, invP, invV, uWerkInv, uE, y0, bauMs: performance.now() - t0, bild: 0 });
     }
+    // der Form-Term des Gesetzes am Schlot des Werks (gelaende-core `formTerm`), 0 ohne Form im Grund
+    _ereignisFormT(R) {
+        const E = this._gelaende().erbgut;
+        const L0 = E && E.terme && E.terme[0];
+        return L0 && L0.form ? globalThis.__gelaendeCore.formTerm(L0.form, R.x, R.z) : 0;
+    }
     _entwurfPix(cam) {
         const el = this.state.renderer && this.state.renderer.domElement;
         const H = (el && el.height) || 1080;
@@ -5950,6 +5960,17 @@ class AnazhRealm_studio_bruecke {
             R.letzterBau = jetzt;
             if (R.bautenAb == null) R.bautenAb = jetzt;
             this.log(`EREIGNIS ${R.g}: gebaut in ${R.bauMs.toFixed(0)} ms (Fenster ${fenster}, Bau ${R.bauten})`);
+        }
+        // der Nerv des Fußes: einmal je Gesetz des Geländes (O(1) je Bild), sobald es am Schlot die Form trägt
+        const E = this._gelaende().erbgut;
+        if (R.fussL !== E) {
+            R.fussL = E;
+            // der Selbsttest des Nervs mit den Zahlen von :4496 (16.12.): y0 −2057,65 bei feld0 2069,11 reißt, +35,9 schweigt
+            const F = AnazhRealm.ereignisFussBruch;
+            if (!F(-2057.65, 2069.11, 2105) || F(35.9, 2069.11, 2105)) throw new Error("ereignisFussBruch: der Selbsttest hält nicht"); // prettier-ignore
+            const fT = this._ereignisFormT(R);
+            const riss = fT ? AnazhRealm.ereignisFussBruch(R.y0, R.feld0, this.hoeheMitHerkunft(R.x, R.z).y) : null;
+            if (riss) this._bruchMelden(`EREIGNIS ${R.g}: ${riss}`);
         }
         R.K.bewege(R.G, p, { belichtung: 1 / 48 });
         const el = this.state.renderer.domElement;
@@ -6009,10 +6030,23 @@ class AnazhRealm_studio_bruecke {
         const K = (a && a.K) || {};
         const fehlt = ["bindung", "UMWELT"].filter((n) => typeof W[n] !== "function").map((n) => "W." + n);
         for (const n of ["aktiv", "build", "zeichne", "bewege"]) if (typeof K[n] !== "function") fehlt.push("K." + n);
-        return fehlt.length ? `der Anker trägt ${fehlt.length} von 6 Teilen nicht (${fehlt.join(", ")})` : null;
+        for (const n of ["feld0", "rand"]) if (!Number.isFinite(a && a[n])) fehlt.push(n); // der Fuß des Werks (ereignisFussY)
+        return fehlt.length ? `der Anker trägt ${fehlt.length} von 8 Teilen nicht (${fehlt.join(", ")})` : null;
     }
     // (rein, A155) DER NERV DES GEDÄCHTNISSES: ein Ereignis ist EIN Werk je Fenster (Satz 8) — baut es sich im selben Fenster binnen
     // 60 s neu (Schwelle: 0 Neubauten je laufendem Ausbruch und Minute, Zeile A155), reißt er und nennt Abstand und Fenster; still sonst
+    // (rein, A155) DER FUSS DES WERKS ist eine Funktion des Gesetzes, nie des geladenen Bodens (Satz 8): der Grund ohne Form
+    // (Höhe − Form-Term am Schlot) minus das Fernfeld `rand` der Form — gleich, ob das Gesetz die Form beim Bau schon trug
+    // (vorher: y0 = Boden − feld0 nahm 11,5 m vor dem Kegel, das Werk stand 2093 m zu tief, :4496 16.12.)
+    static ereignisFussY(hoeheY, formT, rand) {
+        return hoeheY - (Number.isFinite(formT) ? formT : 0) - rand;
+    }
+    // (rein, A155) DER NERV DES FUSSES: der Schlot des Werks (y0 + feld0) gegen den Boden des Gesetzes am Schlot, sobald das Gesetz
+    // die Form trägt — Schwelle 5 m (ein Stockwerk; Zeile A155); still sonst
+    static ereignisFussBruch(y0, feld0, boden) {
+        const d = y0 + feld0 - boden;
+        return Math.abs(d) <= 5 ? null : `der Schlot des Werks steht ${d.toFixed(1)} m neben dem Boden am Schlot (Schwelle 5 m) — y0 ${y0.toFixed(1)} · feld0 ${feld0.toFixed(1)} · Boden ${boden.toFixed(1)} · Täter stamm/studio-bruecke.js ereignisFussY oder der Anker (gelaende-boden.js _gelaendeFormRufen)`; // prettier-ignore
+    }
     static _entwurfNeubauRiss(msSeit, fensterVor, fenster) {
         if (msSeit == null || !(msSeit < 60000)) return null;
         return `Neubau ${(msSeit / 1000).toFixed(1)} s nach dem letzten Bau (Schwelle: 0 je Minute im laufenden Ausbruch, Satz 8) · Fenster ${fensterVor} → ${fenster} — Täter stamm/studio-bruecke.js _entwurfEreignisTakt (der Schlüssel des Fensters) oder aktiv() der Seite`; // prettier-ignore
