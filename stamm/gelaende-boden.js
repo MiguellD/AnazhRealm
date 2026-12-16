@@ -1354,38 +1354,37 @@ class AnazhRealm_gelaende_boden {
     // `ohne`: derselbe Ruf ohne die Seiten — der Grund des Planeten mit seinem Kegel, das Vorher des Paars (`entwurf integriere`, Zweig Gelände-Form)
     // `reise`: der Ruf der Reise (`_ortTausch`) — er setzt das Gesetz und baut keinen Boden; die Reise baut ihn EINMAL mit Lage und
     // Form (bis hier baute die Form nach dem Bau der Reise ein zweites Mal, Fund 50e94e141e) und prüft dann `_gelaendeFormHaelt`
+    // JEDES BUCH DER ART (A164): der Rufer liest jede Seite der Art gelaendeform, daheim wie am Planeten (Ort und Gesetz des Bodens
+    // aus `_ortBodenHier`, wie `_linieRufen`); je Buch der Vertrag des Kerns (`FORM_BUECHER`): die Lage `formTafel` setzt eine Tafel
+    // je Gestein (`_formTafelSetzen`), die Lage `formPolar` das Gitter am Eintrag des Planeten (unten). Bis A164 stieg er ohne Teil
+    // `ort` aus und wählte nur die Seite am Buch planetVulkane — die Felswand des Entwurfs stand nie in der Welt, ihre Wand trug die
+    // zweite Formel im Kern
     _gelaendeFormRufen(ohne = false, reise = false) {
         const wm = this.state.worldMeta;
-        const q = wm ? AnazhRealm._weltGesetz(wm) : null;
-        // ein Ort ohne Teil `ort` (die Heimat) trägt kein Ereignis: das des verlassenen Orts geht
-        if (!q || !q.ort || !q.gelaende) {
-            this._gelaendeFormPruef = null;
-            if (wm) this._gelaendeFormOrt = this._reiseOrtSchluessel();
-            return Promise.resolve("keine Reise-Welt" + this._entwurfEreignisRufen(null));
-        }
+        if (!wm) return Promise.resolve("keine Welt" + this._entwurfEreignisRufen(null));
         // DER SCHLÜSSEL TRÄGT DEN ORT (A162, Satz 8): die Reise behält die worldId — ein Rufer, der sich nur sie merkte, lief am
         // neuen Ort nie (:4496 16.12. 02:55: am Ziel nur Meer, wo Kegel und Aschefahne standen)
         const ortK = this._reiseOrtSchluessel();
-        const t = q.ort;
         const t00 = performance.now();
+        const GK = globalThis.__gelaendeCore;
         if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
         return (
             Promise.resolve(this._entwurfSeitenZug)
-                // der EINE Lader der Welt-Seiten (studio-bruecke _entwurfWeltSeiten, A161): Gedächtnis am sha, kein zweiter Import
-                .then(() => this._entwurfWeltSeiten("gelaendeform"))
-                .then((alle) =>
-                    alle.map((s) => ({
-                        g: s.g,
-                        sha: s.sha,
-                        K: s.K,
-                        W: s.W,
-                        buch: String(s.V.buch),
-                        block: s.block,
-                        namen: s.namen,
-                    }))
-                ) // prettier-ignore
-                .then((seiten) =>
-                    this._fadenQuelle()
+                // der EINE Lader der Welt-Seiten (studio-bruecke _entwurfWeltSeiten, A161): Gedächtnis am sha, kein zweiter Import;
+                // der Anker des Orts wird je Samen einmal gelesen (`_ortBodenLesen`), an jedem Ort
+                .then(() => Promise.all([this._entwurfWeltSeiten("gelaendeform"), this._ortBodenLesen()]))
+                .then(([alle]) => {
+                    const je = this._formBuecherLesen(alle);
+                    if (!this.state.worldMeta || this._reiseOrtSchluessel() !== ortK)
+                        return "der Ort wechselte" + this._entwurfEreignisRufen(null);
+                    const Tf = this._formTafelSetzen(ohne ? {} : je);
+                    const q = AnazhRealm._weltGesetz(this.state.worldMeta);
+                    // ein Ort ohne Teil `ort` (die Heimat) trägt keinen Eintrag des Planeten und kein Ereignis: das des verlassenen Orts geht
+                    if (!q.ort || !q.gelaende) return this._formTafelBauen(Tf, reise, ortK, t00);
+                    const t = q.ort;
+                    // die Seite, deren Buch der Eintrag ist (Lage formPolar); zwei Seiten an einem Buch meldet `_formBuecherLesen`
+                    const S = ohne ? [] : Object.keys(je).filter((b) => GK.FORM_BUECHER[b].lage === "formPolar").map((b) => je[b]); // prettier-ignore
+                    return this._fadenQuelle()
                         .then(() =>
                             this._planetAuftrag(
                                 {
@@ -1401,9 +1400,6 @@ class AnazhRealm_gelaende_boden {
                             )
                         ) // prettier-ignore
                         .then(async (o) => {
-                            // die Seite, deren Buch der Eintrag ist (planetVulkane); zwei Seiten für dasselbe Buch sind ein Bruch, nie ein Los
-                            const S = ohne ? [] : seiten.filter((s) => /planetVulkane/.test(s.buch));
-                            if (S.length > 1) this._bruchMelden(`GELÄNDE-FORM: ${S.map((s) => s.g).join(" und ")} legen beide die Form des Buchs planetVulkane — die erste (${S[0].g}) gilt · Täter die Welt-Blöcke der Seiten`); // prettier-ignore
                             const v = o.vulkan;
                             let form = null;
                             let rand = 0;
@@ -1473,7 +1469,7 @@ class AnazhRealm_gelaende_boden {
                             const gleich = w0.form === undefined && JSON.stringify(t2.gross) === JSON.stringify(w0.gross) && (t2.formPolar ? t2.formPolar.quelle : "") === (w0.formPolar ? w0.formPolar.quelle : ""); // prettier-ignore
                             const ms = Math.round(performance.now() - t00);
                             this._gelaendeFormPruef = form ? { form, x: v.x, z: v.z, rand, feld0 } : null;
-                            if (gleich) return (form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${ohne ? "ohne Seite gerufen" : S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`) + this._entwurfEreignisRufen(anker); // prettier-ignore
+                            if (gleich && !Tf.neu) return (form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${ohne ? "ohne Seite gerufen" : S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`) + this._entwurfEreignisRufen(anker); // prettier-ignore
                             AnazhRealm._weltGesetzSetzen(wm2, "gelaende", Object.assign({}, vor.gelaende, { terme: [t2].concat(vor.gelaende.terme.slice(1)) })); // prettier-ignore
                             // DAS EREIGNIS STEHT MIT DEM ANKER (A155): eine Funktion von Ort und Uhr, gerufen, sobald das Gesetz die Form trägt
                             // (der Bau liest die Höhe aus dem Gesetz, `hoeheMitHerkunft`) — nie erst nach dem Boden-Bau: warf der, wurde er
@@ -1482,10 +1478,124 @@ class AnazhRealm_gelaende_boden {
                             if (reise) return (form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}), ${ms} ms · Boden im Bau der Reise` : "Form fällt · Boden im Bau der Reise") + ereignis; // prettier-ignore
                             const boden = await this._bodenNeu("planet", null);
                             this._gelaendeFormHaelt();
-                            return form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld${feldZeile}, ${ms} ms · ${boden}${ereignis}` : `Form fällt · ${boden}${ereignis}`; // prettier-ignore
-                        })
-                )
+                            this._formTafelHaelt(Tf);
+                            return (form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld${feldZeile}, ${ms} ms · ${boden}` : `Form fällt · ${boden}`) + Tf.zeile + ereignis; // prettier-ignore
+                        });
+                })
         );
+    }
+    // die Seiten je Buch: das Buch, das das VORKOMMEN einer Seite nennt, gegen den Vertrag des Kerns (`FORM_BUECHER`), nie hier;
+    // zwei Seiten an einem Buch sind ein Bruch, nie ein Los; eine Seite an einem Buch ohne Vertrag nennt die Zeile des Rufers.
+    // Die Naht jeder gerufenen Seite (Teile n von m) steht in `state.entwurfNaht`. → { buch: seite }
+    _formBuecherLesen(alle) {
+        const SC = globalThis.__samenCore;
+        const B = globalThis.__gelaendeCore.FORM_BUECHER;
+        const je = {};
+        this._formOhneVertrag = [];
+        for (const s of alle) {
+            const V = String(s.V.buch);
+            const buch = Object.keys(B).find((b) => new RegExp("\\b" + b + "\\b").test(V));
+            if (!buch) {
+                this._formOhneVertrag.push(s.g);
+                continue;
+            }
+            if (je[buch]) {
+                this._bruchMelden(`GELÄNDE-FORM: ${je[buch].g} und ${s.g} legen beide die Form des Buchs ${buch} — die erste (${je[buch].g}) gilt · Täter die Welt-Blöcke der Seiten`); // prettier-ignore
+                continue;
+            }
+            je[buch] = { g: s.g, sha: s.sha, K: s.K, W: s.W, buch: V, block: s.block, namen: s.namen };
+            (this.state.entwurfNaht || (this.state.entwurfNaht = {}))[s.g] = Object.assign({ sha: s.sha }, SC.entwurfTeile({ K: s.K, W: s.W }, Object.keys(SC.ENTWURF_RUFT))); // prettier-ignore
+        }
+        return je;
+    }
+    // DIE TAFEL IST EINE FUNKTION DER SEITE UND DES ORTS (synchron, n Ableitungen je Buch): je Buch der Lage `formTafel` eine Zeile
+    // je Stütze — die Größen der Welt (`welt`) binden die gleichnamigen GROESSEN der Seite, der Rest trägt ihren Wert; `bindung` →
+    // `derive`, je Spalte der Wert, den der Leser des Buchs liest (`x.y`: das Feld y der Funktion x des Kerns, `K.x(p, d)`).
+    // GEDÄCHTNIS am sha im Wildnis-Term (`formTafel`), gesetzt, nie gebaut: den Bau trägt, wer ruft. → { neu, zeilen, quelle, zeile }
+    _formTafelSetzen(je) {
+        const wm = this.state.worldMeta;
+        const OB = this._ortBodenHier();
+        if (!OB)
+            throw new Error(
+                `der Ort ${this._reiseOrtSchluessel()} trägt nach dem Lesen des Ankers keinen Ort des Bodens`
+            );
+        const GK = globalThis.__gelaendeCore;
+        const LG = this._gelaende();
+        const tafeln = {};
+        const zeilen = [];
+        for (const buch of Object.keys(je).sort()) {
+            const B = GK.FORM_BUECHER[buch];
+            if (B.lage !== "formTafel") continue;
+            const { K, W, g, sha } = je[buch];
+            const { g0, n } = B.stuetzen;
+            const namen = new Set((W.GROESSEN || []).map((x) => x && x.name));
+            const spalten = Object.keys(B.quer);
+            const tafel = { n };
+            for (const k of spalten) tafel[k] = new Array(n);
+            let gebunden = 0;
+            let aus = 0;
+            let pruef = 2166136261;
+            for (let i = 0; i < n; i++) {
+                const welt = B.welt(LG, g0 + i, OB.ort);
+                const w = {};
+                for (const k of Object.keys(welt)) if (namen.has(k)) w[k] = welt[k];
+                gebunden = Object.keys(w).length;
+                const p = W.bindung(w);
+                const d = K.derive(p);
+                const fn = {};
+                aus = Object.keys(d).length;
+                for (const k of spalten) {
+                    const [f, feld] = B.quer[k].aus.split(".");
+                    const v = feld ? (fn[f] || (fn[f] = K[f](p, d)))[feld] : d[f];
+                    tafel[k][i] = Math.round(v * 100) / 100;
+                    pruef = Math.imul(pruef ^ Math.round(tafel[k][i] * 100), 16777619) >>> 0;
+                }
+            }
+            tafel.quelle = `${g}:${sha.slice(0, 16)}:${pruef.toString(16)}`;
+            tafeln[buch] = tafel;
+            zeilen.push(`${buch} ← ${tafel.quelle} · Größen der Welt ${gebunden} von ${namen.size} · liest ${spalten.length} von ${aus} Werten der Ableitung · ${spalten.map((k) => k + " " + tafel[k].join("/")).join(" · ")}`); // prettier-ignore
+            // DIE RATSCHE des Buchs (gelaende-core `formTafelHaelt`), wo das Gesetz den Wert setzt
+            const r = B.haelt(tafel);
+            if (r) this._bruchMelden(`GELÄNDE-FORM: ${r.was} ${r.wert.toFixed(2)} (Schwelle ${r.schwelle}) — die Tafel ${tafel.quelle} am Buch ${buch} trägt ihr Gesetz nicht · Täter der Entwurf ${g} über stamm/gelaende-boden.js _formTafelSetzen`); // prettier-ignore
+        }
+        const quelle = (m) => Object.keys(m || {}).sort().map((b) => b + "=" + m[b].quelle).join(" "); // prettier-ignore
+        const naht = Object.keys(je).map((b) => { const N = this.state.entwurfNaht && this.state.entwurfNaht[je[b].g]; return `${je[b].g} Teile ${N ? N.n : 0} von ${N ? N.m : 0}`; }); // prettier-ignore
+        const ohne = (this._formOhneVertrag || []).length
+            ? ` · ohne Vertrag im Kern: ${this._formOhneVertrag.join(", ")}`
+            : "";
+        const zeile = ` · Tafel ${zeilen.length ? zeilen.join(" | ") : "keine"} · ${naht.join(", ") || "keine Seite"}${ohne}`;
+        const G0 = OB.gelaende;
+        const w0 = G0.terme[0];
+        if (quelle(w0.formTafel) === quelle(tafeln)) return { neu: false, zeilen, quelle: quelle(tafeln), zeile };
+        const t2 = Object.assign({}, w0);
+        if (zeilen.length) t2.formTafel = tafeln;
+        else delete t2.formTafel;
+        AnazhRealm._weltGesetzSetzen(wm, "gelaende", Object.assign({}, G0, { terme: [t2].concat(G0.terme.slice(1)) })); // prettier-ignore
+        return { neu: true, zeilen, quelle: quelle(tafeln), zeile };
+    }
+    // daheim (kein Eintrag des Planeten): nur die Tafel; nur wenn sie sich änderte, baut der Boden neu — nie über einen Bau, der
+    // noch läuft (wie `_linieRufen`); die Reise baut ihn selbst
+    async _formTafelBauen(Tf, reise, ortK, t00) {
+        this._gelaendeFormPruef = null;
+        this._gelaendeFormOrt = ortK;
+        const ereignis = this._entwurfEreignisRufen(null);
+        const ms = Math.round(performance.now() - t00);
+        if (!Tf.neu) return `Tafel gleich (${Tf.quelle || "keine"}, ${ms} ms)${Tf.zeile}${ereignis}`;
+        if (reise) return `Tafel neu, ${ms} ms · Boden im Bau der Reise${Tf.zeile}${ereignis}`;
+        const offen = () => { const s = this._bodenNeuStand ? this._bodenNeuStand() : null; return s && s.offen > 0 && s.s < 30; }; // prettier-ignore
+        while (offen()) await new Promise((r) => setTimeout(r, 250));
+        if (this._reiseOrtSchluessel() !== ortK) return "der Ort wechselte" + ereignis;
+        const boden = await this._bodenNeu("planet", null);
+        this._formTafelHaelt(Tf);
+        return `Tafel neu, ${ms} ms · ${boden}${Tf.zeile}${ereignis}`;
+    }
+    // der Grund trägt jede Tafel (gelaende-core `formTafelNormal` ließ sie stehen)
+    _formTafelHaelt(Tf) {
+        const L0 = this._gelaende().erbgut.terme[0];
+        for (const z of Tf.zeilen) {
+            const b = z.split(" ")[0];
+            if (!(L0.formTafel && L0.formTafel[b])) this._bruchMelden(`GELÄNDE-FORM: der Grund der Welt trägt die Tafel am Buch ${b} nicht (der Term verlor sie) · Täter gelaende-core.js formTafelNormal`); // prettier-ignore
+        }
     }
     // DER FORM-WERKER: EIN Modul-Werker je Block einer Seite (Schlüssel sha, `AnazhRealm.formWerkerQuelle`) rechnet das Gitter neben
     // dem Bild; eine neue Seite beendet den alten. Ein Werker, der beim Laden oder Rechnen wirft, verwirft jede offene Frage — der

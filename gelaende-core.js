@@ -114,6 +114,8 @@
                 if (t.formPolar !== undefined) w.form = formNormal(t.formPolar, nein);
                 // die Form quer zum Lauf (A157): GEDÄCHTNIS unter dem neuen Schlüssel `linieQuer` (`querNormal`)
                 if (t.linieQuer !== undefined) w.quer = linieNormal(t.linieQuer, nein);
+                // die Form je Gestein (A164, `FORM_BUECHER` mit Lage `formTafel`): GEDÄCHTNIS am sha, Leser `wandKoerper`
+                if (t.formTafel !== undefined) w.formTafel = formTafelNormal(t.formTafel, nein);
                 return w;
             }
             if (t.art === "insel")
@@ -4839,7 +4841,10 @@
                 h += amp * (n.noise2D(x * 0.0263 + 3.1, z * 0.0263 - 7.7) * 2.6 + n.noise2D(x * 0.059 - 1.3, z * 0.059 + 5.2) * 1.0);
         }
         // Der Körper der Wand (C14): Bank-Stufe, Kluft-Block und Halde des Gesteins am Ort, wo der Hang Fels trägt.
-        if (mitDetail && mess.hang > WAND_KOERPER.hang[0]) h += wandKoerper(N, felsGeologie(L), x, z, h, mess.hang, aus);
+        if (mitDetail && mess.hang > WAND_KOERPER.hang[0]) {
+            const G = felsGeologie(L);
+            h += wandKoerper(N, G, wandForm(L, G), x, z, h, mess.hang, aus);
+        }
         // Der Sicherheits-Deckel bei 255 (tanh-Asymptote < Voxel-Decke 282,6).
         if (h > 255) h = 255 + 12 * Math.tanh((h - 255) / 12);
         // Ozean-Tiefe in Schichten (Schelf unberührt, Kontinentalhang, Variation nach Tiefe) — keine Phantom-Inseln.
@@ -8552,27 +8557,118 @@
     // DER KÖRPER DER WAND (C14): die Bank ist eine STUFE mit Kante, die Kluft schneidet sie in Blöcke, am Fuß jeder Stufe liegt die
     // Halde mit Höhe — im Höhenfeld (`wildnisY`), so tragen Silhouette, Schatten, Kollision und Wasser dieselbe Stufe. Die Lage ist
     // die Bank-Fläche des Shaders (`felsBankY`: Einfallen und Falte je Gestein), die Stufe das mechanische Paket der Bank, das das
-    // Netz trägt (≥ stufeMin m, LOD0 1,8 m); Kliff `N.tc` (kliffWinkel), Halde `N.ts` (Statham 1976: Ruhewinkel 35–40°), dazwischen
-    // das Sims; die Klüfte stehen senkrecht im Abstand Paket / kluftIndex (Narr & Suppe 1991: Abstand ≈ Mächtigkeit / 1,3), jeder
+    // Netz trägt (≥ stufeMin m, LOD0 1,8 m); Kliff `F.tc` (Neigung der Seite), Halde `F.ts` (Statham 1976: Ruhewinkel 35–40°),
+    // dazwischen das Sims; die Klüfte stehen senkrecht im Abstand `F.kluft` der Seite (Gross 1993: 6,1·Bank / Kluftindex), jeder
     // Block springt um seinen Teil der Stufe. Ab Hang tan 20° (Strahler 1950: Fels-Hänge ≥ 20°), voll ab tan 30°. Die Stufe hält das
     // Mittel des Hangs (Masse und Wasser bleiben). `aus.schutt` trägt die Halde. → Δh (m)
+    // DIE FORM DER WAND KOMMT AUS DEM ENTWURF (A164): WO eine Wand steht und welches Gestein sie trägt, bleibt Buch der Welt (Hang,
+    // `felsGeologie`); WIE sie steht — Kluftabstand, Kliff, Halde — liest `wandKoerper` aus der Tafel `formTafel.wandKoerper`, die der
+    // Rufer der Gelände-Form (stamm/gelaende-boden.js) aus der Seite des Buchs je Gestein rechnet (`FORM_BUECHER`). Ohne Seite trägt
+    // die Wand keinen Körper: die zweite Formel (J = Paket / kluftIndex, Kliff aus dem Regler, Halde 35°) fiel mit A164.
     const WAND_KOERPER = Object.freeze({ stufeMin: 4.5, hang: [0.36, 0.58], sprung: 0.35, kluftNetz: [3, 6], ueberWasser: 1 }); // prettier-ignore
+    // DIE BÜCHER DER ART GELÄNDEFORM: je Buch der Vertrag mit JEDER Entwurf-Seite, deren VORKOMMEN die Art `gelaendeform` an ihm
+    // trägt — `lage` der Schlüssel im Wildnis-Term, unter dem das Gedächtnis liegt: `formPolar` (das polare Gitter um den Schlot,
+    // gerechnet im Form-Werker am Eintrag des Planeten) oder `formTafel` (eine Tafel je Gestein 1..n, `welt(LG, gestein, ort)` die
+    // Größen der Welt unter den Namen der GROESSEN der Seite, `quer` je Spalte der Wert der Ableitung — `gelaende.x` liest das Feld
+    // `x` von `KERN.gelaende(p, d)` — mit seinem Band). Der Rufer nennt kein Buch, keine Größe und keine Zahl einer Form.
+    const FORM_BUECHER = Object.freeze({
+        planetVulkane: Object.freeze({ lage: "formPolar" }),
+        wandKoerper: Object.freeze({
+            lage: "formTafel",
+            stuetzen: Object.freeze({ g0: 1, n: 7 }),
+            // Gross 1993: Hauptkluft-Abstand 6,1·Bank/Kluftindex · Selby 1980: der Hangwinkel folgt der Gesteinsmassenfestigkeit ·
+            // Statham 1976: Ruhewinkel der Halde 35–40°
+            quer: Object.freeze({
+                kluft: Object.freeze({ aus: "gelaende.sH", min: 0.05, max: 500 }),
+                kliff: Object.freeze({ aus: "neigung", min: 20, max: 90 }),
+                halde: Object.freeze({ aus: "schuttWinkel", min: 20, max: 50 }),
+            }),
+            haelt: formTafelHaelt,
+            welt(LG, gestein, ort) {
+                const kh = LG.ort.klimaHeute,
+                    P = landformRegler(LG);
+                return {
+                    gestein,
+                    breite: ort.breite,
+                    kliffWinkel: P.kliffWinkel,
+                    tSommer: kh.sommer,
+                    tWinter: kh.winter,
+                    regenMm: kh.niederschlagMm,
+                    zeitKa: Math.max(0, Math.min(22, -(ort.zeitMa || 0) * 1000)),
+                };
+            },
+        }),
+    });
+    // die Tafeln der Art gelaendeform je Buch (`formTafel` des Wildnis-Terms): ein Buch ohne Tafel-Lage trägt keine
+    function formTafelNormal(m, nein) {
+        if (!m || typeof m !== "object") return nein("wildnis.formTafel ist kein Objekt je Buch");
+        const aus = {};
+        for (const b of Object.keys(m)) {
+            const B = FORM_BUECHER[b];
+            if (!B || B.lage !== "formTafel") {
+                nein(`wildnis.formTafel.${b} ist kein Buch der Art gelaendeform mit Tafel`);
+                continue;
+            }
+            const q = m[b],
+                was = `wildnis.formTafel.${b}`;
+            if (!q || typeof q !== "object") {
+                nein(`${was} ist kein Objekt`);
+                continue;
+            }
+            if (typeof q.quelle !== "string" || !q.quelle || q.quelle.length > 160) nein(`${was}.quelle fehlt (sha · Prüfsumme)`);
+            if (q.n !== B.stuetzen.n || q.n !== FELSWAND.GESTEIN.length) nein(`${was}.n ${q.n} (eine Zeile je Gestein, ${FELSWAND.GESTEIN.length})`); // prettier-ignore
+            const t = { quelle: q.quelle, n: q.n };
+            for (const k of Object.keys(B.quer)) {
+                const a = q[k],
+                    S = B.quer[k];
+                if (!Array.isArray(a) || a.length !== q.n) nein(`${was}.${k} trägt nicht n = ${q.n} Werte`);
+                else for (const v of a) if (typeof v !== "number" || !(v >= S.min && v <= S.max)) nein(`${was}.${k} ${v} (${S.min}–${S.max})`); // prettier-ignore
+                t[k] = Float64Array.from(a || []);
+            }
+            aus[b] = Object.freeze(t);
+        }
+        return Object.freeze(aus);
+    }
+    // DIE RATSCHE DER WAND (A164), wo der Rufer die Tafel setzt: je Gestein trägt die Kluft einen Abstand, die Halde liegt im
+    // Ruhewinkel (Statham 1976: 35–40°, Band 30–42°) und die Wand steht als Fels-Hang (Strahler 1950: ≥ 20°) — sonst ist die Tafel
+    // nicht das Gesetz einer Wand. O(n). → null oder { was, wert, schwelle }
+    function formTafelHaelt(T) {
+        for (let i = 0; i < T.n; i++) {
+            if (!(T.kluft[i] > 0)) return { was: `Kluftabstand des Gesteins ${i + 1} (m)`, wert: T.kluft[i], schwelle: 0 };
+            if (!(T.halde[i] >= 30 && T.halde[i] <= 42)) return { was: `Halde des Gesteins ${i + 1} (°, Band 30–42)`, wert: T.halde[i], schwelle: 35 }; // prettier-ignore
+            if (!(T.kliff[i] >= 20)) return { was: `Wand des Gesteins ${i + 1} (°)`, wert: T.kliff[i], schwelle: 20 };
+        }
+        return null;
+    }
+    // die Zeile der Tafel am Gestein der Geologie G (die Falte ist der Turbidit, Zeile 0) — gemerkt je Tafel. → { kluft, tc, ts } oder null
+    const _wandFormMemo = new WeakMap();
+    function wandForm(L, G) {
+        const t0 = L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
+        const T = t0 && t0.formTafel && t0.formTafel.wandKoerper;
+        if (!T) return null;
+        let R = _wandFormMemo.get(T);
+        if (!R) {
+            R = [];
+            for (let i = 0; i < T.n; i++) R.push(Object.freeze({ kluft: T.kluft[i], tc: Math.tan((T.kliff[i] * Math.PI) / 180), ts: Math.tan((T.halde[i] * Math.PI) / 180) })); // prettier-ignore
+            _wandFormMemo.set(T, R);
+        }
+        return R[Math.max(0, Math.min(T.n - 1, ((G.gestein | 0) || 1) - 1))];
+    }
     let _wandKoerperBruch = false;
-    function wandKoerper(N, G, x, z, h, s, aus) {
+    function wandKoerper(N, G, F, x, z, h, s, aus) {
         const w = glatt(WAND_KOERPER.hang[0], WAND_KOERPER.hang[1], s);
-        if (!(w > 0) || !(h > N.wl + WAND_KOERPER.ueberWasser)) return 0;
-        if (!(G.kluft > 0)) throw new Error("wandKoerper: die Geologie trägt keinen Kluft-Index (felsGeologie, K10)");
+        if (!F || !(w > 0) || !(h > N.wl + WAND_KOERPER.ueberWasser)) return 0;
         const bank = G.bf * FELS_BANK_MEDIAN,
             T = bank * Math.ceil(WAND_KOERPER.stufeMin / bank),
-            J = T / G.kluft,
+            J = F.kluft,
             a = G.sand;
         const h1 = x * G.cs + z * G.sn;
         const jw = glatt(WAND_KOERPER.kluftNetz[0], WAND_KOERPER.kluftNetz[1], J);
         const sprung = jw > 0 ? jw * WAND_KOERPER.sprung * T * (fzO(ZAHL, Math.floor(h1 / J), Math.floor((z * G.cs - x * G.sn) / J), 89) - 0.5) : 0; // prettier-ignore
         const v = felsBankY(G, h, h1) + sprung;
         const r = v / T - Math.floor(v / T);
-        let pR = (a * s) / N.tc,
-            pS = ((1 - a) * s) / N.ts;
+        let pR = (a * s) / F.tc,
+            pS = ((1 - a) * s) / F.ts;
         if (pR + pS > 1) {
             const q = pR + pS;
             pR /= q;
@@ -8603,6 +8699,18 @@
         if (!wandKoerperHaelt(NaN, 5)) v.push("NaN feuert nicht");
         if (!wandKoerperHaelt(10, 5)) v.push("zwei Stufen feuern nicht");
         const N = { wl: -1e9, tc: Math.tan((74 * Math.PI) / 180), ts: Math.tan((35 * Math.PI) / 180) };
+        const F = { kluft: 5000, tc: N.tc, ts: N.ts };
+        // die Tafel der Wand: ein Gestein mit liegender Wand feuert, die Tafel der Seite im Band schweigt; ohne Tafel kein Körper
+        const zeile = (kliff) => ({ quelle: "probe", n: 7, kluft: Array(7).fill(3.4), kliff: Array(7).fill(74), halde: Array(7).fill(36), ...kliff }); // prettier-ignore
+        const nein = (s) => v.push("die Tafel der Wand: " + s);
+        const TW = formTafelNormal({ wandKoerper: zeile({}) }, nein).wandKoerper;
+        if (formTafelHaelt(TW)) v.push("die Tafel der Wand im Band feuert");
+        const liegend = zeile({ kliff: [74, 74, 12, 74, 74, 74, 74] }); // die liegende Wand
+        if (!formTafelHaelt(formTafelNormal({ wandKoerper: liegend }, () => 0).wandKoerper)) v.push("die liegende Wand feuert nicht");
+        const LW = { erbgut: { terme: [{ formTafel: { wandKoerper: TW } }] } };
+        if (Math.abs(wandForm(LW, { gestein: 3 }).tc - N.tc) > 1e-9) v.push("das Gestein 3 liest seine Zeile nicht");
+        if (wandForm({ erbgut: { terme: [{}] } }, { gestein: 3 }) !== null) v.push("ohne Tafel trägt die Wand eine Form");
+        if (wandKoerper(N, felsGeoGestein(2, 0, 0, 0), null, 3, 0, 50, 1.2, null) !== 0) v.push("ohne Tafel trägt die Wand Körper");
         for (let gi = 1; gi <= FELSWAND.GESTEIN.length; gi++) {
             const G = felsGeoGestein(gi, 0, 0, 0);
             const T = G.bf * FELS_BANK_MEDIAN * Math.ceil(WAND_KOERPER.stufeMin / (G.bf * FELS_BANK_MEDIAN));
@@ -8616,7 +8724,7 @@
                 for (let i = 0; i < n; i++) {
                     const x = i * dx,
                         h = s * x + 50;
-                    const dh = wandKoerper(N, { ...G, cs: 1, sn: 0, te: 0, amp: 0, k: 0, kluft: 1e-3 }, x, 0, h, s, null);
+                    const dh = wandKoerper(N, { ...G, cs: 1, sn: 0, te: 0, amp: 0, k: 0 }, F, x, 0, h, s, null);
                     if (wandKoerperHaelt(dh, T)) v.push(`Gestein ${gi} Hang ${s} feuert: ${wandKoerperHaelt(dh, T)}`);
                     summe += dh;
                     if (vor !== null) {
@@ -19173,6 +19281,10 @@
         ortGestein,
         GESTEIN_HEIMAT,
         WAND_KOERPER,
+        FORM_BUECHER,
+        formTafelNormal,
+        formTafelHaelt,
+        wandForm,
         wandKoerper,
         wandKoerperHaelt,
         wandKoerperHaeltSelbsttest,
