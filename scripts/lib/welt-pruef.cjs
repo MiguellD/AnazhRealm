@@ -3,7 +3,7 @@
 // (6) DAS PAAR (platz3 A196): GRÜN nur, wenn neben der Seite `paar/<sha>.jpg` liegt — sha wie das Skelett-Studio (entwurfKernHash des
 // Kern-Blocks + "+" + des Welt-Blocks) —, gelegt vom Griff Paar (`studio huelle.skelett reihe --query 'g=<ordner>&paar=1'`) aus dem
 // Vertrag EINSTELLUNG = { p, auge, ziel, fov, sonne } (samen-core entwurfEinstellung: Kern-Block, sonst WELT.EINSTELLUNG)
-// Prüft, was der Koordinator an B von Hand prüfte: (1) Kern-Block byte-gleich zur Sicherung, Rest der Seite gleich · (2) der Vertrag
+// Prüft, was der Koordinator an B von Hand prüfte: (1) EIN Kern je Seite (keine zweite Fassung im Welt-Block), Rest der Seite gleich · (2) der Vertrag
 // (GROESSEN, ACHSEN alle zehn, bindung vollständig, VORKOMMEN, lehren) · (3) jede Größe ALLEIN durch die Bindung: was bewegt sie ·
 // (4) die Lehren an der Vorgabe · (5) FEST: derselbe Satz gibt in jeder Ruf-Folge dasselbe, auch nach geleertem Gedächtnis.
 // Endet mit Exit 1 und der Zeile ROT, wenn eines davon bricht. Die Sätze der WELT (alle Einträge des Buchs von VORKOMMEN) fährt
@@ -25,18 +25,27 @@ if (sicherung) {
     const ohne = S.replace(welt, ""), norm = (s) => s.replace(/\s+/g, " ");
     // die Sicherung eines zweiten Laufs trägt selbst schon einen Welt-Block: verglichen wird der Rest beider Seiten
     const weltA = schnitt(A, "// WELT-ANFANG", "// WELT-ENDE"), ohneA = weltA ? A.replace(weltA, "") : A;
-    console.log(`Kern-Block ${kA.length} -> ${kern.length} Zeichen · sha ${sha(kA)} -> ${sha(kern)} · ${kA === kern ? "BYTE-GLEICH" : "UNGLEICH"} · Rest der Seite ${norm(ohne) === norm(ohneA) ? "gleich" : "WEICHT AB"}`);
-    if (kA !== kern) rot.push("der Kern-Block des Entwerfers ist geändert");
-    if (norm(ohne) !== norm(ohneA)) rot.push("die Seite ist außerhalb des Welt-Blocks geändert");
+    // EIN KERN JE SEITE (ergaenzer.md 16.12. 18:34): der Ergänzer heilt das Gesetz AN SEINER STELLE im Kern-Block — die Sicherung
+    // nennt die geänderten Zeilen, rot ist nur eine Änderung außerhalb von Kern- und Welt-Block
+    const zk = kern.split("\n"), zA = kA.split("\n"), anders = zk.filter((z, i) => z !== zA[i]).length + Math.max(0, zA.length - zk.length);
+    console.log(`Kern-Block ${kA.length} -> ${kern.length} Zeichen · sha ${sha(kA)} -> ${sha(kern)} · ${kA === kern ? "BYTE-GLEICH" : anders + " Zeilen an ihrer Stelle geheilt"} · Rest der Seite ${norm(ohne.replace(kern, "")) === norm(ohneA.replace(kA, "")) ? "gleich" : "WEICHT AB"}`); // prettier-ignore
+    if (norm(ohne.replace(kern, "")) !== norm(ohneA.replace(kA, ""))) rot.push("die Seite ist außerhalb von Kern- und Welt-Block geändert");
 } else console.log(`Kern-Block ${kern.length} Zeichen · sha ${sha(kern)} (ohne Sicherung kein Vergleich)`);
 const lade = () => new Function(kern + "\n" + welt + "\n; return { KERN, WELT, EINSTELLUNG: typeof EINSTELLUNG === 'undefined' ? undefined : EINSTELLUNG };")(); // prettier-ignore
 let M; try { M = lade(); } catch (e) { console.log("ROT: der Block lädt in node nicht — " + String(e.message).slice(0, 160)); process.exit(1); }
-const W = M.WELT, K = W.KERN || M.KERN;
+const W = M.WELT, K = M.KERN; // EIN Kern je Seite: der Kern-Block, nie eine Fassung im Welt-Block
 console.log(`Welt-Block ${welt.length} Zeichen, ${welt.split("\n").length} Zeilen · trägt ${Object.keys(W).join(", ")}${W.UEBERSCHRIEBEN ? " · überschrieben " + W.UEBERSCHRIEBEN.length : ""}`);
 for (const k of ["GROESSEN", "ACHSEN", "bindung", "VORKOMMEN", "lehren"]) if (!(k in W)) rot.push("WELT." + k + " fehlt");
 if (rot.length) { console.log("ROT: " + rot.join(" · ")); process.exit(1); }
-if (!!W.KERN !== !!W.UEBERSCHRIEBEN) rot.push("WELT.KERN und WELT.UEBERSCHRIEBEN gehören zusammen");
-for (const u of W.UEBERSCHRIEBEN || []) if (!u.quelle || !u.lehre) rot.push("Überschreibung ohne Quelle oder Lehre: " + u.name);
+// EIN KERN JE SEITE (ergaenzer.md 16.12. 18:34, ersetzt WELT.KERN + UEBERSCHRIEBEN): der Welt-Block trägt KEINE zweite Fassung von
+// build · zeichne · derive · feld · bewege — am Moos gab sie eine steile grobe Kuppe statt des Polsters, vier Läufe lang nachgebessert
+const GESETZ = ["build", "zeichne", "derive", "feld", "bewege"];
+const zweite = [
+    ...["KERN", "KERN_WELT", "UEBERSCHRIEBEN"].filter((k) => k in W).map((k) => "WELT." + k),
+    ...GESETZ.filter((k) => typeof W[k] === "function").map((k) => "WELT." + k),
+    ...[...welt.matchAll(new RegExp(`\\bfunction\\s+(${GESETZ.join("|")})\\s*\\(|\\b(KERN_WELT)\\b`, "g"))].map((m) => "Welt-Block definiert " + (m[1] || m[2])), // prettier-ignore
+];
+if (zweite.length) rot.push("zweite Fassung des Kerns im Welt-Block (EIN Kern je Seite, heilen an seiner Stelle im Kern-Block): " + [...new Set(zweite)].join(", ")); // prettier-ignore
 const ART = ["gegenstand", "gelaendeform", "linie", "flaeche", "himmel", "ereignis"];
 // VORKOMMEN ist EIN Vorkommen oder eine Liste (Vertrag ergaenzer.md: ein Vulkan ist Geländeform UND Ereignis)
 const VK = [].concat(W.VORKOMMEN);
@@ -80,7 +89,7 @@ console.log(`Lehren an der Vorgabe: Bindung ${L.filter(ok).length} von ${L.lengt
 if (falsch.length) rot.push(falsch.length + " Lehre(n) falsch an der Vorgabe");
 // FEST: 120 Sätze über die Bereiche (deterministisch gestreut), vorwärts · rückwärts · dieselbe Instanz zweimal
 const saetze = []; for (let i = 0; i < 120; i++) { const w = {}; W.GROESSEN.forEach((g, j) => { const u = ((i * 0.6180339887 + j * 0.3819660113) % 1 + 1) % 1; w[g.name] = g.werte ? g.werte[(i + j) % g.werte.length] : g.min + u * (g.max - g.min); }); saetze.push(w); }
-const lauf = (X, folge) => { const KK = X.WELT.KERN || X.KERN, r = []; for (const i of folge) { let s; try { const p = X.WELT.bindung(saetze[i]), z = zahlen(KK.derive(p)); s = Object.keys(z).sort().map((k) => k + "=" + z[k]).join(","); } catch (e) { s = "WIRFT " + e.message; } r[i] = s; } return r; };
+const lauf = (X, folge) => { const KK = X.KERN, r = []; for (const i of folge) { let s; try { const p = X.WELT.bindung(saetze[i]), z = zahlen(KK.derive(p)); s = Object.keys(z).sort().map((k) => k + "=" + z[k]).join(","); } catch (e) { s = "WIRFT " + e.message; } r[i] = s; } return r; };
 const vor = saetze.map((_, i) => i), rueck = vor.slice().reverse();
 const A = lauf(lade(), vor), B = lauf(lade(), rueck), X = lade(), C1 = lauf(X, vor), C2 = lauf(X, rueck);
 const un = (a, b) => a.filter((x, i) => x !== b[i]).length, wirft = A.filter((x) => String(x).startsWith("WIRFT")).length;

@@ -728,11 +728,15 @@ async function STUDIO_RUHE({ hoechstens, art, takt, schwarz, leer, frist = 21000
         const B = (P && alle.find((x) => x.renderer === P.renderer)) || alle[0];
         // eine Bühne zeichnet ihr Bild selbst (`B.bild`, im selben Schritt kopiert) — nur eine Seite ohne sie braucht den Bild-Takt des
         // Reiters (steht1 7.12.: der verdeckte Reiter gibt rAF ≈ 1 Hz, sechs Abzüge mit je einem Takt rissen die Frist von 25 s)
+        // DIE TAFEL DES STUDIOS (A206, das Paar des Skelett-Studios): reicht die Brücke ihr fertiges Bild (`panorama().tafel`, erst
+        // nachdem es steht), ist sie der Abzug — nie die Bühne dahinter, die ohne Tafel nur Himmel und Boden trug
+        const tafel = P && P.tafel && P.tafel.width > 0 ? P.tafel : null;
         lage.stufe = "Bild-Takt";
-        const ok = B && P && P.kamera ? true : await taktMessen(Math.min(takt, rest()));
+        const ok = tafel || (B && P && P.kamera) ? true : await taktMessen(Math.min(takt, rest()));
         if (!ok) throw keinBild("der Rahmen zeichnet nicht — kein Bild-Takt (requestAnimationFrame) binnen " + takt / 1000 + " s");
         let L = null;
-        if (B && P && P.kamera) {
+        if (tafel) L = tafel;
+        else if (B && P && P.kamera) {
             // DER VORBAU IST KEIN BILD-TAKT (platz2 A138): eine kalt geladene Seite baut ihr Werk in Raten (aufzug: 3 Vorbauten,
             // der dritte 3470 ms im Faden für 212 Objekte) — der Takt von 2 s fiel in den Bau und warf „kein Bild“. Der Abzug wartet
             // wie jeder Leser ohne Loop auf `B.werkSteht` (höchstens bis zur Frist), erst dann zählt der Takt
@@ -833,7 +837,8 @@ async function STUDIO_STEHT({ n, frist }) {
         const zeichnend = bs.filter((B) => typeof B.bild === "function");
         // ohne panorama() der Brücke (translated, die Übersicht: P null) zeichnet jede Bühne selbst (werk28, Fund 90fa6146a8)
         const eigene = P && zeichnend.find((B) => B.renderer && B.renderer === P.renderer);
-        const selbst = !K ? [] : eigene ? [eigene] : zeichnend;
+        // eine Tafel der Brücke (`panorama().tafel`) steht schon, wenn panorama() zurückkehrt — die Bühne zeichnet dann nichts nach
+        const selbst = !K || P.tafel ? [] : eigene ? [eigene] : zeichnend;
         for (const B of selbst) {
             for (let i = 0; i < n; i++) {
                 stufe = `B.bild ${i + 1} von ${n} (B.darf: Vorbau, Licht oder Leine)`;

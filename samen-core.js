@@ -1413,6 +1413,59 @@
         return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, mitte: [cx, cz], bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h } }; // prettier-ignore
         }
     }
+    // (rein) DIE LAGE DES PAARS (A206): eine Linie, deren Glieder die EINSTELLUNG der Seite trägt — Abfluss Q und Gefälle S aus
+    // EINSTELLUNG.p, das Einzugsgebiet A aus Q und der Spende des Klimas (gelaende-core `flussAbflussVoll` umgekehrt), Breite und
+    // Tiefe aus DEMSELBEN Rechner der Welt (`flussForm`, Parker et al. 2007: B = 4,63·Q̂^0,0667·Q^0,4/g^0,2) — im Rahmen des Kerns:
+    // die Bahn läuft längs x (die Achse der Linie im Kern) durch das Ziel der EINSTELLUNG, das Ufer unter dem Auge liegt auf der
+    // Null des Kerns, stromab fällt der Spiegel mit S; der Grund ist die Krone, die Rinne quer zum Lauf eine Parabel bis zur Sohle (Freibord f der
+    // Hydrosphäre). Dieselbe Form wie `entwurfLinieLage` { lauf, mitte, bahn, grund } + `fenster` (Mitte und halbe Seite des Blicks)
+    function entwurfPaarLage(GK, e, o) {
+        const p = (e && e.p) || {},
+            Q = +p.Q,
+            S = +p.S,
+            spende = Number.isFinite(+p.spendeMm) ? +p.spendeMm : +(o && o.spendeMm);
+        const fehlt = [!(Q > 0) && "p.Q", !(S > 0) && "p.S", !(spende > 0) && "die Spende des Klimas (p.spendeMm oder WELT.GROESSEN spendeMm)", !(e && e.auge && e.ziel) && "auge/ziel"].filter(Boolean); // prettier-ignore
+        if (fehlt.length) return { fehlt };
+        const F = GK.flussForm(Q, S),
+            f = GK.HYDRO_GESETZ.spiegelFreibord,
+            [zx, , zz] = e.ziel;
+        // A aus Q: flussAbflussVoll steigt in A streng — Halbierung über log10 A (1 m² … 10^7 km²)
+        let [lo, hi] = [0, 13];
+        for (let i = 0; i < 60; i++) {
+            const mid = (lo + hi) / 2;
+            if (GK.flussAbflussVoll(spende, Math.pow(10, mid)) < Q) lo = mid;
+            else hi = mid;
+        }
+        const A = Math.pow(10, (lo + hi) / 2);
+        const ab = Math.hypot(e.auge[0] - zx, e.auge[2] - zz);
+        const halb = Math.max(2 * ab, 8 * F.w, 64),
+            schritt = F.w / 4,
+            n = Math.floor((2 * halb) / schritt) + 1;
+        const bahn = { n };
+        for (const k of ["s", "x", "z", "sohle", "spiegel", "krone", "A", "breite"]) bahn[k] = new Float64Array(n);
+        // die Krone unter dem Auge liegt auf der Null des Kerns (die Höhe des Auges ist seine Höhe über dem Grund); stromab +x, s
+        // wächst stromauf (VE: stromab gegen wachsendes s)
+        const ax = e.auge[0],
+            spiegelAm = (x) => -f * F.h + S * (ax - x);
+        for (let k = 0; k < n; k++) {
+            const x = zx + halb - k * schritt,
+                sp = spiegelAm(x);
+            [bahn.s[k], bahn.x[k], bahn.z[k], bahn.spiegel[k]] = [k * schritt, x, zz, sp];
+            [bahn.sohle[k], bahn.krone[k], bahn.A[k], bahn.breite[k]] = [sp - (1 - f) * F.h, sp + f * F.h, A, F.w];
+        }
+        // der Grund: die Masche ≤ ein Zwölftel der Breite (Shannon 1949: die Rinne trägt ≥ 6 Knoten), höchstens 401 Knoten je Seite
+        const m = Math.max(F.w / 12, (2 * halb) / 400),
+            nx = Math.floor((2 * halb) / m) + 1,
+            h = new Float32Array(nx * nx);
+        for (let j = 0; j < nx; j++)
+            for (let i = 0; i < nx; i++) {
+                const x = zx - halb + i * m,
+                    q = (2 * (zz - halb + j * m - zz)) / F.w,
+                    kr = spiegelAm(x) + f * F.h;
+                h[i + j * nx] = Math.abs(q) < 1 ? kr - F.h * (1 - q * q) : kr;
+            }
+        return { lauf: { k: "paar", A, ende: null }, mitte: [0, 0], fenster: { x: zx, z: zz, halb }, form: { Q, S, A, spende, w: F.w, h: F.h }, bahn, grund: { x0: zx - halb, z0: zz - halb, m, nx, nz: nx, h } }; // prettier-ignore
+    }
     // (rein) DIE TIEFE AM LAUF: der kleinste Abstand Spiegel − Grund (bilinear) über die Zeilen der Bahn — > 0 heißt, das Werk
     // zeichnet an jeder Zeile Wasser im Bett; NaN ohne Zeile
     function entwurfLinieTiefe(lage) {
@@ -2087,6 +2140,7 @@
         entwurfTeile: entwurfTeile,
         entwurfWerkerQuelle: entwurfWerkerQuelle,
         entwurfLinieLage: entwurfLinieLage,
+        entwurfPaarLage: entwurfPaarLage,
         entwurfLinieNaht: entwurfLinieNaht,
         entwurfLinieHaelt: entwurfLinieHaelt,
         entwurfLinieTiefe: entwurfLinieTiefe,
