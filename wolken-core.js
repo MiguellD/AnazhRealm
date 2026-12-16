@@ -433,9 +433,15 @@
             if (!Number.isFinite(tau) || tau < 0) return `τ ${tau} in ${(d / 1000).toFixed(1)} km`;
             const gerade = bogen === 0 ? tau : luftTiefe(schichten, auge[1], p[1], d, y0);
             if (tau < gerade * (1 - 1e-6)) return `${(d / 1000).toFixed(1)} km: der Weg hebt sich, τ ${tau.toFixed(4)} < Gerade ${gerade.toFixed(4)}`; // prettier-ignore
-            if (vor && d > vor.d && p[1] <= vor.y + 1 && tau < vor.tau * (1 - 1e-6))
-                return `${(d / 1000).toFixed(1)} km trägt τ ${tau.toFixed(4)} < ${vor.tau.toFixed(4)} in ${(vor.d / 1000).toFixed(1)} km`; // prettier-ignore
-            if (!vor || d > vor.d) vor = { d, y: p[1], tau };
+            // der ferne Punkt darf bis 1 m höher liegen (die Treffer zweier Zeilen am selben Grat): verglichen wird er mit dem nahen,
+            // auf SEINE Höhe gehoben (Barometrie: τ einer Geraden fällt mit der Höhe des Endpunkts um ≈ Δy/2H, 1 m bei H 1 200 m
+            // 4·10⁻⁴) — bis hier mit dem nahen auf seiner eigenen Höhe: zwei Treffer 10,0 km fern, 0,8 m übereinander feuerten 1,1·10⁻⁴
+            if (vor && d > vor.d && p[1] <= vor.y + 1) {
+                const tauVor = p[1] > vor.y ? luftTiefe(schichten, auge[1], p[1], Math.hypot(vor.w, p[1] - auge[1]), y0, bogen, vor.w) : vor.tau; // prettier-ignore
+                if (tau < tauVor * (1 - 1e-6))
+                    return `${(d / 1000).toFixed(1)} km trägt τ ${tau.toFixed(4)} < ${tauVor.toFixed(4)} in ${(vor.d / 1000).toFixed(1)} km`; // prettier-ignore
+            }
+            if (!vor || d > vor.d) vor = { d, y: p[1], tau, w: Math.hypot(p[0] - auge[0], p[2] - auge[2]) };
         }
         return null;
     }
@@ -473,6 +479,11 @@
         // der steile Hang (q < 10⁻³, der Punkt 2,5 H über dem Auge in 2 und 3 km): still — das feste q/3 ließ hier den Bogen unter die Gerade
         const hang = [[-2000, 3000, 0], [-3000, 3000, 0]];
         if (ferneMonotonHaelt([[1e-4, 1200]], [0, 0, 0], hang, 0, bogen) !== null) f.push("steiler Hang mit kleinem q feuert");
+        // zwei Treffer am selben Grat (10 km, der ferne 5 cm weiter und 0,8 m höher, aus 1 700 m): still (bis hier 1,1·10⁻⁴ unter
+        // dem nahen: das falsche Rot an :4496); der Hang 120 m darüber vergleicht nicht. Der Riss feuert weiter (Anteil −1, Bogen −1/2R)
+        const grat = [[-10000, 0, 0], [-10000.05, 0.8, 0]];
+        if (ferneMonotonHaelt(lagen(a), [0, 1700, 0], grat, 0, bogen) !== null) f.push("Grat 0,8 m höher feuert");
+        if (ferneMonotonHaelt(lagen(a), [0, 1700, 0], [grat[0], [-10000.05, 120, 0]], 0, bogen) !== null) f.push("Grat 120 m höher feuert"); // prettier-ignore
         return f;
     }
     // DER ANTEIL DER LUFT UNTER DER DECKE (werkzeug2 12.12., B14e; Bohren 1987: unter der Decke streut die Luft das Licht ihrer
