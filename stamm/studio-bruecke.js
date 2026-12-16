@@ -5952,7 +5952,7 @@ class AnazhRealm_studio_bruecke {
         }
         if (!this._ereignisWerk) this._ereignisWerk = Object.assign({}, anker, { schluessel0: `${anker.g}:${anker.sha}:${anker.id}`, G: null, fenster: null }); // prettier-ignore
         const R = this._ereignisWerk;
-        const p = R.W.bindung(Object.assign({}, R.w, { weltTag: this._weltTag() }));
+        const p = this._ereignisP(R);
         const a = R.K.aktiv(p, p.t);
         R.an = a > 1e-6; // `_entwurfEreignisOffen` liest es: ein laufendes Ereignis ohne Werk hält „steht“
         const bis = p.weltBeginnTag - this._weltTag();
@@ -6031,7 +6031,41 @@ class AnazhRealm_studio_bruecke {
             }
         }
         this.state.scene.add(G);
-        Object.assign(R, { G, T, Edat, texE, invP, invV, uWerkInv, uE, y0, bauMs: performance.now() - t0, bild: 0 });
+        Object.assign(R, {
+            G,
+            T,
+            Edat,
+            texE,
+            invP,
+            invV,
+            uWerk,
+            uWerkInv,
+            uE,
+            y0,
+            bauMs: performance.now() - t0,
+            bild: 0,
+        });
+    }
+    // DER WIND DER WELT IM WERK (A155, der Vertrag `windMs`): wetterFeldAm(Schlot, Beginn).wind × WIND_FELD.sturmMS × windProfil(Hsaeule/2)
+    // — eine Funktion des Fensters, nie die Vorgabe der Seite (6,4 m/s fuhr in jeder Welt); das Gedächtnis trägt Tag, Ort und Kerne.
+    // Hellmann 1916 (α = 1/7, Bezug 10 m): in 1 300 m Säulen-Mitte trägt die Fahne das 2,0-fache des Bodenwinds.
+    _ereignisP(R) {
+        const tag = this._weltTag();
+        const w = Object.assign({}, R.w, { weltTag: tag });
+        const PC = globalThis.__phytoCore;
+        const p0 = R.W.bindung(w);
+        const b = p0.weltBeginnTag;
+        const M = R.wind;
+        if (!M || M.b !== b || M.kern !== PC || M.x !== R.x || M.z !== R.z) {
+            const z = this.state.spielZeit || 0;
+            const s = this._weltTag(z + 86400) - tag;
+            const uhr = Number.isFinite(b) && s > 0 ? z + ((b - tag) * 86400) / s : z;
+            const h = Math.max(R.K.derive(p0).Hsaeule || 0, 0) / 2;
+            const ms = this._wetterFeldAm(R.x, R.z, uhr, {}, false).wind * PC.WIND_FELD.sturmMS * PC.windProfil(h);
+            R.wind = { b, kern: PC, x: R.x, z: R.z, ms, h, uhr };
+        }
+        w.windMs = R.wind.ms;
+        return R.W.bindung(w);
     }
     // der Form-Term des Gesetzes am Schlot des Werks (gelaende-core `formTerm`), 0 ohne Form im Grund
     _ereignisFormT(R) {
@@ -6048,7 +6082,7 @@ class AnazhRealm_studio_bruecke {
     _entwurfEreignisTakt(cam) {
         const R = this._ereignisWerk;
         if (!R || !cam) return;
-        const p = R.W.bindung(Object.assign({}, R.w, { weltTag: this._weltTag() }));
+        const p = this._ereignisP(R);
         const an = (R.an = R.K.aktiv(p, p.t) > 1e-6);
         const fenster = `${R.schluessel0}:${Math.round(p.weltBeginnTag * 1e3)}`;
         if (R.G && (!an || R.fenster !== fenster)) {
@@ -6069,7 +6103,8 @@ class AnazhRealm_studio_bruecke {
             if (R.bautenAb == null) R.bautenAb = jetzt;
             this.log(`EREIGNIS ${R.g}: gebaut in ${R.bauMs.toFixed(0)} ms (Fenster ${fenster}, Bau ${R.bauten})`);
         }
-        // der Nerv des Fußes: einmal je Gesetz des Geländes (O(1) je Bild), sobald es am Schlot die Form trägt
+        // der Fuß ist eine FUNKTION des Gesetzes am Schlot, sein Schlüssel ist das Erbgut: trägt das Gelände nach dem Bau
+        // (Reise, Tausch, Form kommt nach) ein anderes, steht y0 im selben Bild neu, nie ein beim Bau gemerkter Boden (:4851 16.12.: 1967,6 m)
         const E = this._gelaende().erbgut;
         if (R.fussL !== E) {
             R.fussL = E;
@@ -6077,7 +6112,17 @@ class AnazhRealm_studio_bruecke {
             const F = AnazhRealm.ereignisFussBruch;
             if (!F(-2057.65, 2069.11, 2105) || F(35.9, 2069.11, 2105)) throw new Error("ereignisFussBruch: der Selbsttest hält nicht"); // prettier-ignore
             const fT = this._ereignisFormT(R);
-            const riss = fT ? AnazhRealm.ereignisFussBruch(R.y0, R.feld0, this.hoeheMitHerkunft(R.x, R.z).y) : null;
+            const Hy = this.hoeheMitHerkunft(R.x, R.z).y;
+            const y0 = AnazhRealm.ereignisFussY(Hy, fT, R.rand);
+            if (y0 !== R.y0) {
+                R.y0Vorher = R.y0;
+                R.y0 = y0;
+                R.G.position.y = y0;
+                R.G.updateMatrixWorld(true);
+                R.uWerk.value.copy(R.G.matrixWorld);
+                R.uWerkInv.value.copy(R.G.matrixWorld).invert();
+            }
+            const riss = fT ? AnazhRealm.ereignisFussBruch(R.y0, R.feld0, Hy) : null;
             if (riss) this._bruchMelden(`EREIGNIS ${R.g}: ${riss}`);
         }
         R.K.bewege(R.G, p, { belichtung: 1 / 48 });
