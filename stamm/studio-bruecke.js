@@ -5873,7 +5873,17 @@ class AnazhRealm_studio_bruecke {
         texE.generateMipmaps = false;
         texE.needsUpdate = true;
         const invP = TS.uniform(new THREE.Matrix4());
-        const T = { THREE, tsl, umwelt: { E: TS.texture(texE), tiefe: this._szeneTiefe(), invP }, cache: {} };
+        // die Sicht ins Werk (Blick-Raum → Werk-Raum) und die Tiefe an einer beliebigen Schirmstelle: ein Leser in halber
+        // Auflösung (ein eigenes Ziel) kennt weder die Kamera des Bildes noch dessen Pixel (A155, der Strahl der Fahne)
+        const invV = TS.uniform(new THREE.Matrix4());
+        const tiefe = this._szeneTiefe();
+        const tk = this._szeneTiefeKnoten;
+        const tiefeBei = (uv) => {
+            if (tk.isViewportDepthTextureNode) return TS.viewportDepthTexture(uv).x;
+            const a = TS.texture(tk.value);
+            return a.load(TS.ivec2(uv.mul(TS.vec2(TS.textureSize(a))))).x;
+        };
+        const T = { THREE, tsl, umwelt: { E: TS.texture(texE), tiefe, tiefeBei, invP, invV }, cache: {} };
         const y0 = this.hoeheMitHerkunft(R.x, R.z).y - R.feld0;
         const auge = { cx: cam.position.x - R.x, cy: cam.position.y - y0, cz: cam.position.z - R.z, pix: this._entwurfPix(cam) }; // prettier-ignore
         const G = R.K.zeichne(R.K.build(p, auge, true), T);
@@ -5909,7 +5919,7 @@ class AnazhRealm_studio_bruecke {
             }
         }
         this.state.scene.add(G);
-        Object.assign(R, { G, T, Edat, texE, invP, uE, y0, bauMs: performance.now() - t0, bild: 0 });
+        Object.assign(R, { G, T, Edat, texE, invP, invV, uWerkInv, uE, y0, bauMs: performance.now() - t0, bild: 0 });
     }
     _entwurfPix(cam) {
         const el = this.state.renderer && this.state.renderer.domElement;
@@ -5958,6 +5968,7 @@ class AnazhRealm_studio_bruecke {
         }
         R.texE.needsUpdate = true;
         R.invP.value.copy(cam.projectionMatrixInverse);
+        R.invV.value.multiplyMatrices(R.uWerkInv.value, cam.matrixWorld);
         // die Einheit des Lichts ist eine reine Umrechnung (E0 der heutigen Sonne über LICHT); Wetter, Aura und Epoche der Sonne trägt
         // welt.licht in die Sonnen- und Himmelszeilen der Umwelt — das Eigenlicht der Glut strahlt absolut und hängt nie an der Sonne (A155)
         R.uE.value = __weltLicht.e0(1) / (R.W.LICHT || 1);
