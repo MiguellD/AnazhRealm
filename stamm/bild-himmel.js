@@ -4695,7 +4695,13 @@ class AnazhRealm_bild_himmel {
         if (!EA) return null;
         const stufen = (h, q) => AnazhRealm._belichtungStufen(h, q);
         const himmel = { bahn: this._sonnenBahn(), licht: this._studioLicht() };
-        const o = { uhr: st.timeOfDay, himmel, hKm: this._atmoOrtKm(), tafel: T, anker: EA, glocke: this._atmoGlockeJetzt().rgb, stufen }; // prettier-ignore
+        // DER MESSER STEHT AM AUGE (A185 platz4 16.12., GLIED Licht/Auge): die Karte liegt dort, wo das Auge adaptiert — in der Höhe
+        // der Kamera (`_atmoAugeKm`), in der auch die Tafeln den Himmel der Karte rechnen (U.hKm). Bis hier stand ihre Sonne am Boden
+        // des Spielers (`_atmoOrtKm`): aus 2 400 m bei der Sonne 3,5° las der Messer 175 statt 2 010 lx der Sonne (welt-licht
+        // `lichtDerStunde`, der Durchlass der Luft unter dem Auge; Moon & Spencer 1945: das Auge adaptiert an das Feld, das es
+        // sieht, nicht an den Boden unter ihm) — Himmel, Land und Dunst brannten aus (58,9 % der Pixel ≥ 250). Das Richtlicht
+        // des beleuchteten Orts (`_atmoSonne`) bleibt am Boden; am Boden steht das Auge 1,7 m über ihm, der Tag bleibt bitgleich.
+        const o = { uhr: st.timeOfDay, himmel, hKm: this._atmoAugeKm(), tafel: T, anker: EA, glocke: this._atmoGlockeJetzt().rgb, stufen }; // prettier-ignore
         const r = __weltLicht.belichtungDerStunde(o);
         const [w, so] = [this._belichtungE || (this._belichtungE = [0, 0, 0]), this._belichtungSonne || (this._belichtungSonne = [0, 0, 0])]; // prettier-ignore
         for (let c = 0; c < 3; c++) [w[c], so[c]] = [r.E[c], r.sonneE[c]];
