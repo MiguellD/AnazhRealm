@@ -2573,18 +2573,23 @@ class AnazhRealm_bild_sicht {
                 "    let p10 = textureLoad(pano, vec2<i32>(x1, y0), 0);\n" +
                 "    let p01 = textureLoad(pano, vec2<i32>(x0, y1), 0);\n" +
                 "    let p11 = textureLoad(pano, vec2<i32>(x1, y1), 0);\n" +
-                "    let w00 = (1.0 - tx) * (1.0 - ty) * select(0.0, 1.0, p00.a > 0.0);\n" +
-                "    let w10 = tx * (1.0 - ty) * select(0.0, 1.0, p10.a > 0.0);\n" +
-                "    let w01 = (1.0 - tx) * ty * select(0.0, 1.0, p01.a > 0.0);\n" +
-                "    let w11 = tx * ty * select(0.0, 1.0, p11.a > 0.0);\n" +
+                "    let w00 = (1.0 - tx) * (1.0 - ty) * select(0.0, 1.0, p00.a != 0.0);\n" +
+                "    let w10 = tx * (1.0 - ty) * select(0.0, 1.0, p10.a != 0.0);\n" +
+                "    let w01 = (1.0 - tx) * ty * select(0.0, 1.0, p01.a != 0.0);\n" +
+                "    let w11 = tx * ty * select(0.0, 1.0, p11.a != 0.0);\n" +
                 "    let deck = w00 + w10 + w01 + w11;\n" +
                 "    if (deck < 0.5) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel); }\n" +
                 "    let pT = (p00 * w00 + p10 * w10 + p01 * w01 + p11 * w11) / deck;\n" +
+                "    // DAS MEER OHNE TEXEL (A154 platz7): ein nasser Texel (Strecke negativ) trägt die Strecke des Pixels zur Kugel des Meers\n" +
+                "    // (kT), nie die seiner Texel-Mitte — die bilineare Strecke der Mitten lag bis hier über oder unter der Fläche, `meerAuf`\n" +
+                "    // las je Azimut-Spalte und Elevations-Zeile nass oder trocken: die Treppe aus Blöcken hinter der Kante\n" +
+                "    let kM = kT > 0.0;\n" +
+                "    let tM = (select(abs(p00.a) * 1000.0, kT, kM && p00.a < 0.0) * w00 + select(abs(p10.a) * 1000.0, kT, kM && p10.a < 0.0) * w10\n" + // prettier-ignore
+                "        + select(abs(p01.a) * 1000.0, kT, kM && p01.a < 0.0) * w01 + select(abs(p11.a) * 1000.0, kT, kM && p11.a < 0.0) * w11) / deck;\n" + // prettier-ignore
                 "    // DER SCHNEE (schnee4, dasselbe Gesetz wie `_schneeAufFarbe`: glatt(Band, y + Zunge) × frei; die Zunge des Kerns am\n" +
                 "    // Treffer, schnee7 `_schneeZungeFn` — bis hier 0): der Teil, der ihn trägt, an denselben vier Texeln; der Treffer aus seiner Distanz\n" + // prettier-ignore
                 "    let fT = (textureLoad(panoSchnee, vec2<i32>(x0, y0), 0).r * w00 + textureLoad(panoSchnee, vec2<i32>(x1, y0), 0).r * w10\n" +
                 "        + textureLoad(panoSchnee, vec2<i32>(x0, y1), 0).r * w01 + textureLoad(panoSchnee, vec2<i32>(x1, y1), 0).r * w11) / deck;\n" +
-                "    let tM = pT.a * 1000.0; // der Texel trägt km (fp16 endet bei 65 504, die Kimm liegt bis 1 242 km fern)\n" +
                 "    let treffer = camPos + dir * tM;\n" +
                 "    let decke = smoothstep(band.x, band.y, treffer.y + schneeZunge(zungeTafel, treffer.xz)) * fT;\n" +
                 "    // die Rampen-Farbe ist Albedo (das Licht der Welt legt der Pass-Knoten auf, die Normale oben)\n" +
@@ -2673,20 +2678,24 @@ class AnazhRealm_bild_sicht {
             return TSL.select(gilt, TSL.select(R.greaterThan(0.0), tK, tP), 0.0);
         })();
         const meerBlick = this._fernWasserBlickNode(TSL, { ort: punktKugel(meerT), viewDir: dirN.negate() });
-        const meerAuf = (rgb, t) => {
-            const ueber = punktKugel(t).y.sub(U.kimm.y);
+        // `punktF` ist der Treffer in der Fläche des Rufers: der March geht durch das flache Feld (`punktVon`), das Panorama trägt
+        // die Kugel (`punktKugel`) — bis hier las auch der March die Kugel, sein flaches Meer stand ab √(2R·tolM) ≈ 3,6 km um
+        // d²/2R „über“ der Fläche und fiel trocken: nur das nahe Wasser trug den Blick des Meers, dahinter die Kante
+        const meerAuf = (rgb, t, punktF) => {
+            const ueber = punktF(t).y.sub(U.kimm.y);
             const jenseits = TSL.step(U.kimm.z, dirN.xz.length().mul(t));
             const nass = TSL.float(1.0)
                 .sub(TSL.smoothstep(0.0, AnazhRealm.MEER_FLAECHE.tolM, ueber))
                 .mul(TSL.mix(TSL.float(1.0), U.kimm.w, jenseits))
                 .mul(TSL.step(0.25, meerT))
                 .mul(TSL.step(0.25, t));
-            return TSL.vec4(TSL.mix(rgb, meerBlick, nass), TSL.mix(t, TSL.min(t, meerT), nass));
+            // die Luft des nassen Pixels liegt am Treffer der Kugel (`meerT`), im March wie im Panorama — eine Strecke an der Kante
+            return TSL.vec4(TSL.mix(rgb, meerBlick, nass), TSL.mix(t, meerT, nass));
         };
         // DAS LICHT DER WELT am Treffer (`_weltLicht`, die Normale des Felds, die Sonnen-Sicht am Treffer-Punkt), ohne Ton-Klemme:
         // die Belichtung macht die Ausgabe-Kette
         matMarch.outputNode = imDunst(
-            meerAuf(feldAlbedo(rufMarch).mul(WL.at(feldNormale(rufMarch), punktVon(rufMarch.a))), rufMarch.a)
+            meerAuf(feldAlbedo(rufMarch).mul(WL.at(feldNormale(rufMarch), punktVon(rufMarch.a))), rufMarch.a, punktVon)
         );
         // Die March-Tiefe IST die Fragment-Tiefe (Feld ↔ Mesh komponieren): View-Z aus der Strahl-Länge.
         const vzStrahl = rufMarch.a.mul(TSL.max(TSL.dot(dirN, U.fwd), 1e-4));
@@ -2740,7 +2749,7 @@ class AnazhRealm_bild_sicht {
             panoAuge: U.panoAuge,
         });
         mat.outputNode = imDunst(
-            meerAuf(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktKugel(pano.a))), pano.a),
+            meerAuf(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktKugel(pano.a))), pano.a, punktKugel),
             punktKugel
         );
         const geo = new THREE.BufferGeometry();
@@ -3036,7 +3045,12 @@ class AnazhRealm_bild_sicht {
             "                let hM = flaecheAn(relM, rM, pm, camPos, kruemm);\n" +
             "                if (pm.y <= hM.x) { bB = m; tFein = m; hF = hM; relF = relM; rF = rM; } else { aB = m; }\n" +
             "            }\n" +
-            "            pano[o] = hF.y; pano[o + 1u] = hF.z; pano[o + 2u] = hF.w; pano[o + 3u] = tFein; pano[o + 4u] = feldSchneeAn(relF, rF);\n" +
+            // NASS ODER LAND (A154 platz7): der Bake sagt je Texel nur, ob sein Treffer unter dem Meer liegt (Vorzeichen der Strecke,
+            // negativ = nass) — die Strecke des nassen Texels liest das Fragment nie, es trifft die Kugel des Meers je Pixel
+            "            let nass = feldAn(relF, rF).x <= S.meer + " +
+            AnazhRealm.MEER_FLAECHE.tolM.toFixed(3) +
+            ";\n" +
+            "            pano[o] = hF.y; pano[o + 1u] = hF.z; pano[o + 2u] = hF.w; pano[o + 3u] = select(tFein, -tFein, nass); pano[o + 4u] = feldSchneeAn(relF, rF);\n" +
             "            return;\n" +
             "        }\n" +
             "        tVor = t;\n" +
@@ -3065,8 +3079,9 @@ class AnazhRealm_bild_sicht {
             "        cK = cK + feldAn(relJ, rA).yzw;\n" +
             "        sK = sK + feldSchneeAn(relJ, rA);\n" +
             "    }\n" +
-            // jenseits des Feldrands rechnet das Fragment die Strecke je Pixel: der Texel trägt nur die Farbe (Distanz 0 = kein Feld)
-            "    pano[o] = cK.x * 0.125; pano[o + 1u] = cK.y * 0.125; pano[o + 2u] = cK.z * 0.125; pano[o + 3u] = select(tK, 0.0, tK > S.rMax); pano[o + 4u] = sK * 0.125;\n" +
+            // jenseits des Feldrands rechnet das Fragment die Strecke je Pixel: der Texel trägt nur die Farbe (Distanz 0 = kein Feld);
+            // diesseits ist er die Kugel des Meers, also nass (−tK)
+            "    pano[o] = cK.x * 0.125; pano[o + 1u] = cK.y * 0.125; pano[o + 2u] = cK.z * 0.125; pano[o + 3u] = select(-tK, 0.0, tK > S.rMax); pano[o + 4u] = sK * 0.125;\n" +
             "}\n"
         );
     }
@@ -3267,7 +3282,7 @@ class AnazhRealm_bild_sicht {
                     const punkte = [];
                     const bogen = fp.U.kruemm.value; // der Treffer auf der Kugel (`punktKugel`), der Weg hängt durch (bild-himmel `schicht`)
                     for (let z = 0, n = PS.length / nAz; z < n; z++) {
-                        const t = werte[z * nAz * 5 + 3];
+                        const t = Math.abs(werte[z * nAz * 5 + 3]); // negativ = nass (`_feldPanoWgsl`)
                         if (!(t > 0)) continue;
                         const e = AnazhRealm.feldPanoZeileE(z, fp.U.elevMitte.value, fp.U.elevMax.value);
                         const w = Math.cos(e) * t;
