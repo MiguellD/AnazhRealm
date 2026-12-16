@@ -119,8 +119,15 @@ function landeSelbsttest() {
             const pz = { pose: { kamera: [10, 20, 30], blick: [0, 0, 1] } };
             const lies = (a) => (a === "gut.json" ? pz : null);
             const je = [{ d: "stamm/c.js", blob: b3, art: "heiss", linie: b1 }, { d: "stamm/d.js", blob: b2, art: "heiss" }]; // prettier-ignore
-            const z = (o) => ({ art: "blick", tuer: 4851, bild: "x.jpg", abnahme: "gut.json", um: J - 1, traegt: { "stamm/c.js": b2 }, ...o }); // prettier-ignore
-            const sb = selbstBeleg(je, [z({})], lies);
+            const z = (o) => ({ art: "blick", tuer: 4851, geraet: "hier", bild: "x.jpg", abnahme: "gut.json", um: J - 1, traegt: { "stamm/c.js": b2 }, ...o }); // prettier-ignore
+            const sb = selbstBeleg(je, [z({})], lies, "hier");
+            // (platz7 A164, FUND 4a0001de84) ein Eintrag ohne Gerät gilt nie als hier, ein Eintrag der OMEN löst keine Probe an 127.0.0.1
+            // aus, und die Tür der Meister-Welt fährt `lande` nie — `fern` nennt das Gerät, das die Probe braucht
+            const fernO = [];
+            if (selbstBeleg(je, [z({ geraet: undefined })], lies, "hier")) f.push("Mutante „ein Eintrag ohne Gerät gilt als hier“ blieb grün — `lande` probt ein fremdes Bild an 127.0.0.1"); // prettier-ignore
+            if (selbstBeleg(je, [z({ geraet: "LAPTOP-4BN3RL0L" })], lies, "MiguellD", 4496, fernO) || !(fernO.length === 1 && fernO[0].geraet === "LAPTOP-4BN3RL0L" && fernO[0].tuer === 4851)) f.push(`selbstBeleg: ein Eintrag der OMEN fährt an der Radeon oder bleibt ungenannt (${JSON.stringify(fernO)})`); // prettier-ignore
+            const fernM = [];
+            if (selbstBeleg(je, [z({ geraet: "MiguellD", tuer: 4496 })], lies, "MiguellD", 4496, fernM) || !(fernM[0] && fernM[0].meister)) f.push("selbstBeleg fährt eine Probe an der Tür der Meister-Welt"); // prettier-ignore
             if (!(sb && sb.tuer === 4851 && sb.dateien.join() === "stamm/c.js,stamm/d.js" && sb.pose.join(" ") === "10 20 30 10 20 50")) f.push(`selbstBeleg (lebendes Bild mit Werk): ${JSON.stringify(sb)}`); // prettier-ignore
             if (selbstBeleg(je, [z({ lebt: false })], lies)) f.push("selbstBeleg nimmt ein Bild, das nicht lebte");
             if (selbstBeleg(je, [z({ traegt: { "stamm/c.js": b1 } })], lies)) f.push("selbstBeleg nimmt ein Bild, das nur die Linie trug");

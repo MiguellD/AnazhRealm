@@ -457,7 +457,14 @@ async function landeBefehl() {
         // DER BELEG GILT DEM WERK (platz5 A134, `selbstBeleg`): hält die Wand und trug ein lebendes Bild dieses Kopfs das Werk, fährt
         // `lande` die Probe der heißen Dateien selbst — EIN Zug von der Linie an seiner Pose, derselbe Griff `probe` — und liest das Buch neu
         // (platz7 A150) hält schon ein anderer Grund, fährt die Probe (bis 240 s) nicht — die Liste nennt die Wand, der nächste Ruf fährt sie
-        const sb = W.fehlt.length && !halte.length ? selbstBeleg(je, buchA) : null;
+        const sbFern = [];
+        const sb = W.fehlt.length && !halte.length ? selbstBeleg(je, buchA, undefined, undefined, undefined, sbFern) : null;
+        // (platz7 A164, FUND 4a0001de84) trug ein Bild das Werk, dessen Probe ein anderes Gerät braucht, nennt `lande` Gerät und Griff
+        if (!sb && sbFern.length) {
+            const f = sbFern[0], G = require("./wort.cjs").GERAETE; // prettier-ignore
+            const name = f.geraet ? G[f.geraet] || f.geraet : null;
+            console.log(`LANDE · DER BELEG BRAUCHT ${f.meister ? `die Meister-Welt :${f.tuer} — \`lande\` fährt dort nie (A39)` : name ? `das Gerät ${name} (Tür :${f.tuer})` : `ein Gerät, das der Eintrag nicht nennt (Tür :${f.tuer})`}: \`probe ${je.filter((x) => x.art === "heiss").map((x) => x.d).join(" ")}${name && !f.meister ? ` --geraet ${name.toLowerCase()}` : " --geraet omen"} -- bild ${f.pose.join(" ")}\``); // prettier-ignore
+        }
         // `--trocken` rührt die Welt nicht an: es nennt den Zug, den `lande` führe
         if (sb && hat("trocken")) console.log(`LANDE TROCKEN · DER BELEG GILT DEM WERK: das Bild ${path.basename(String(sb.von.abnahme))} (${sb.von.autor} ${sb.von.art} :${sb.tuer}) trug dein Werk — \`lande\` führe die Probe ${sb.dateien.join(", ")} als EINEN Zug an seiner Pose (${sb.pose.join(" ")})`); // prettier-ignore
         else if (sb) {

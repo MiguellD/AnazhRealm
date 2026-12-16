@@ -371,10 +371,15 @@ function eigeneZeilen(text) {
     for (const m of String(text || "").matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) for (let i = 0; i < (m[2] === undefined ? 1 : +m[2]); i++) s.add(+m[1] + i); // prettier-ignore
     return s;
 }
+// DER AKT AN EINER TÜR BUCHT DAS GERÄT DER TÜR (platz7 A164, FUND 4a0001de84; Koordinator 16.12.: eine Probe an der OMEN stand ohne
+// Gerät im Buch, `lande` las sie als „hier“ und fuhr sie an der Meister-Welt :4496 nach): jede Zeile mit `tuer` trägt den Rechner, an
+// den der Ruf ging (`fernHost`: `--geraet`, Heim) oder diesen — die EINE Wahl, die `werkbankRuf` fährt; ohne Wahl bleibt sie ohne Gerät
+const geraetDerTuer = () => { try { return require("./welt-boot.cjs").fernHost() || require("os").hostname(); } catch { return undefined; } }; // prettier-ignore
 function abnahmeBuchen(z) {
     try {
         ordnerFuer(ABNAHME_BUCH());
-        fs.appendFileSync(ABNAHME_BUCH(), JSON.stringify({ um: Date.now(), autor: autorName() || "unbenannt", ...z }) + "\n");
+        const g = z.tuer && !z.geraet ? geraetDerTuer() : undefined;
+        fs.appendFileSync(ABNAHME_BUCH(), JSON.stringify({ um: Date.now(), autor: autorName() || "unbenannt", ...(g ? { geraet: g } : {}), ...z }) + "\n"); // prettier-ignore
     } catch (e) {
         console.error(`ABNAHME-BUCH: die Zeile fiel (${e.message}) — \`lande\` sieht diesen Akt nicht`);
     }
@@ -606,16 +611,25 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
 // pose: [px py pz lx ly lz], von } | null. Band: Humble/Farley 2010 (Continuous Delivery, Kap. 5 „only build your binaries once“) —
 // dasselbe Werk wird durch die Stufen befördert, der Beweis hängt an der Änderung, nie am Artefakt einer Stufe
 const abnahmeLesen = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } }; // prettier-ignore
-function selbstBeleg(je, buch, lesen = abnahmeLesen, hier = require("os").hostname()) {
+// (platz7 A164, FUND 4a0001de84) die Tür der Meister-Welt, wenn DIESES Gerät die Meister-Welt hält, sonst null — an ihr fährt `lande` nie
+const meisterTuerHier = (hier) => { try { const H = require("./brief.cjs").HEIM; return require("./wort.cjs").GERAETE[hier] === H.meister ? H.geraete[H.meister] : null; } catch { return null; } }; // prettier-ignore
+// `fern` (Liste, optional) sammelt die Bilder, die das Werk trugen, deren Probe aber ein ANDERES Gerät braucht: { geraet, tuer, pose }
+function selbstBeleg(je, buch, lesen = abnahmeLesen, hier = require("os").hostname(), meisterTuer = meisterTuerHier(hier), fern = []) {
     const heiss = je.filter((x) => x.art === "heiss" && x.blob && x.blob !== ABNAHME_WEG);
     const werk = (z) => heiss.some((x) => z.traegt && z.traegt[x.d] && z.traegt[x.d] !== (x.linie || null));
     for (const z of heiss.length ? [...buch].sort((a, b) => b.um - a.um) : []) {
-        // nur ein Bild an einer Tür DIESES Geräts: die Probe geht an 127.0.0.1, ein Bild der Hand (`geraet`) gab ein anderes Gerät
-        if (!z.bild || z.lebt === false || !z.abnahme || !z.tuer || (z.geraet && z.geraet !== hier) || !werk(z)) continue;
+        if (!z.bild || z.lebt === false || !z.abnahme || !z.tuer || !werk(z)) continue;
         const p = (lesen(z.abnahme) || {}).pose || {};
         const k = p.kamera, b = p.blick; // prettier-ignore
         if (!Array.isArray(k) || !Array.isArray(b) || k.length !== 3 || b.length !== 3 || ![...k, ...b].every(Number.isFinite)) continue;
-        return { dateien: heiss.map((x) => x.d), tuer: z.tuer, pose: [...k, ...k.map((v, i) => v + 20 * b[i])].map((v) => String(+v.toFixed(2))), von: z }; // prettier-ignore
+        const pose = [...k, ...k.map((v, i) => v + 20 * b[i])].map((v) => String(+v.toFixed(2)));
+        // nur ein Bild an einer Tür DIESES Geräts, das sein Gerät nennt: die Probe geht an 127.0.0.1 — ein Eintrag ohne Gerät gilt nie
+        // als hier, und die Tür der Meister-Welt fährt `lande` nie (A39: dort nimmt der Koordinator ab)
+        if (z.geraet !== hier || +z.tuer === meisterTuer) {
+            fern.push({ geraet: z.geraet || null, tuer: z.tuer, pose, meister: +z.tuer === meisterTuer && z.geraet === hier });
+            continue;
+        }
+        return { dateien: heiss.map((x) => x.d), tuer: z.tuer, pose, von: z };
     }
     return null;
 }
