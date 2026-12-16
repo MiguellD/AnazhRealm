@@ -209,7 +209,11 @@ function seitenTeile(ref = "HEAD", text = null) {
     const q = text != null ? text : gitRuf("show", `${ref}:${TAUSCH_NAHT}`).stdout;
     const a = q.indexOf("static _seitenTeil(");
     const kopf = a < 0 ? "" : q.slice(a, q.indexOf("\n    }", a));
-    return [...kopf.matchAll(/\/(\^[^\n]+?\$)\/\.test\(/g)].map((m) => new RegExp(m[1]));
+    // (platz8, A159) … und die Seite eines Entwurfs, die der Tausch der Naht selbst erkennt (`/^artifacts\/entwurf\/…\/index\.html$/
+    // .exec(String(datei))` → `_entwurfSeiteTausch` → der EINE Eingang `_entwurfWeltLesen`): bis 16.12. hieß sie der Folge „fremd“ (die
+    // Welt-Seite nennt sie nie), die Welt zeichnete fluss am sha von 07:35 weiter, während die Linie eine neue Seite trug
+    const tausch = [...q.matchAll(/\/(\^[^\n]+?\$)\/\.exec\(String\(datei\)\)/g)].map((m) => new RegExp(m[1]));
+    return [...kopf.matchAll(/\/(\^[^\n]+?\$)\/\.test\(/g)].map((m) => new RegExp(m[1])).concat(tausch);
 }
 const KALT_WEG = "der kalte Weg mit deinen Blobs und deinem Wort: `tausch <datei> --aus <baum> --kalt` — die Welt lädt EINMAL mit genau ihnen (die kalte Fracht der Tür), die Antwort nennt „kalt: Grund“, das Abnahme-Buch trägt den Beleg, danach `bild`"; // prettier-ignore
 // die Absage ist eine Zeile und Exit 1, nie ein ABSTURZ mit Stapel: die Welt blieb unberührt

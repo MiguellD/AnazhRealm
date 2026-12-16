@@ -202,6 +202,35 @@ const gitText = (...arg) => {
     if (g.status !== 0) throw new Error(`git ${arg.join(" ")}: ${gitZeile(g)}`);
     return g.stdout.trim();
 };
+// (platz8, A159) DER SHA EINER WELT-SEITE AN EINEM KOPF DER LINIE — dieselbe Rechnung wie die Welt (`_entwurfWeltLesen`, studio-bruecke):
+// SHA-256 von Kern-Block + "\n" + Welt-Block, die ersten 6 Bytes hex; null, wo die Seite keinen Welt-Block trägt. Ein GEDÄCHTNIS, dessen
+// Schlüssel jede Eingabe trägt (Kopf + Seite, ein Kopf ist unveränderlich): je /akt kein git-Ruf, nur am neuen Kopf einer je Seite
+const ENTWURF_LINIE_SHA = new Map();
+function entwurfLinieSha(kopf, g) {
+    const k = `${kopf}:artifacts/entwurf/${g}/index.html`;
+    if (!ENTWURF_LINIE_SHA.has(k)) {
+        if (ENTWURF_LINIE_SHA.size > 400) ENTWURF_LINIE_SHA.clear();
+        if (!globalThis.__samenCore) require(path.join(root, "samen-core.js"));
+        const blob = gitKennung(k), SC = globalThis.__samenCore, buf = blob ? gitObjekte([blob]).get(blob) : null; // prettier-ignore
+        const html = buf ? buf.toString("utf8") : null, welt = html == null ? null : SC.entwurfWeltBlock(html); // prettier-ignore
+        ENTWURF_LINIE_SHA.set(k, welt == null ? null : require("crypto").createHash("sha256").update(SC.entwurfKernBlock(html) + "\n" + welt).digest("hex").slice(0, 12)); // prettier-ignore
+    }
+    return ENTWURF_LINIE_SHA.get(k);
+}
+// (rein) NERV entwurfLinie (platz8, A159; :4496 16.12. 08:45: die Welt an faccfecda8 zeichnete fluss am sha ffa9e8a4d589 von 07:35,
+// die Linie trug e28bf273e28d — die Folge nannte die Seite „fremd“ und tauschte sie nie): je Seite im Gedächtnis der Welt (`welt`
+// [[g, sha]], der Puls der Tür) der sha am Kopf der Linie, an dem die Welt steht (`soll(g)`) — jede Abweichung { seite, soll, ist }.
+// Mutante „Linie blind“: der Nerv vergleicht nicht und schweigt immer
+function entwurfLinieNerv(welt, soll, mutante = null) {
+    if (!Array.isArray(welt) || mutante === "Linie blind") return [];
+    const aus = [];
+    for (const [g, ist] of welt) {
+        const s = soll(g);
+        if (s && ist && s !== ist) aus.push({ seite: g, soll: s, ist });
+    }
+    return aus;
+}
+const entwurfLinieZeile = (n, kopf) => (n && n.length ? `NERV entwurfLinie: ${n.length} Welt-Seite${n.length > 1 ? "n" : ""} an altem sha gegen die Linie ${String(kopf || "").slice(0, 10)} — ${n.map((x) => (x.fehler ? x.fehler : `${x.seite} Soll ${x.soll} Ist ${x.ist}${x.von ? ` (zuletzt getauscht von ${x.von})` : ""}`)).join(" · ")} (Täter: die Folge, die die Seite nicht tauschte — werkbank-folge-stand folgePlan / seitenTeile)` : null); // prettier-ignore
 // DIE TAFEL DER LADUNG (takt 15; Wort des Schöpfers 6.12. ≈ 20:14: „die werkstatt startet noch zu oft neu, nicht mit hotswaps“): je
 // Datei eines Kopfs EIN Urteil — heiß (ein Kern, ein Buch des Stamms, der Wurzel, ein Faden, ein Teil der Seite) · unbeteiligt (die
 // Welt liest sie nie: Werkzeug, Referenz, Blätter, die Seiten der Reiter) · kalt mit Grund. Die Folge fährt nach ihr, `lande` nennt sie
@@ -570,10 +599,10 @@ const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state
 const M = R && R.info && R.info.memory, L = (st && st.logBuffer) || [], nav = performance.getEntriesByType("navigation")[0];
 if (!window.__pulsAbrufe) { window.__pulsAbrufe = { n: 0 }; try { new PerformanceObserver((l) => (window.__pulsAbrufe.n += l.getEntries().length)).observe({ type: "resource", buffered: true }); } catch (e) { window.__pulsAbrufe.n = -1; } }
 const ankunft = r && typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null;
-const roh = { herkunft, wechsel: anfang > 0, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null, wache: window.__stromWache && typeof window.__stromWache.stand === "function" ? window.__stromWache.stand() : null };
+const roh = { herkunft, wechsel: anfang > 0, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null, entwurf: r && r._entwurfWeltGed ? [...r._entwurfWeltGed].map(([g, S]) => [g, S && S.sha]) : null, wache: window.__stromWache && typeof window.__stromWache.stand === "function" ? window.__stromWache.stand() : null };
 if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
 return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0, wurfZuletzt: st._loopWurfZuletzt ? String(st._loopWurfZuletzt).slice(0, 200) : null, wurfWo: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([, e]) => String(e.wo).slice(0, 300)) : [], wurfWas: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 1).map(([t]) => String(t).slice(0, 400)) : [], weltbild: st._weltbildDa > 0 && st._weltbildDa >= anfang ? +((st._weltbildDa - anfang) / 1000).toFixed(1) : null }; })()`; // prettier-ignore
 
-Object.assign(WERKBANK_NAMEN, { manifestForm, manifestFormWechsel, seiteNennt, dienstVon, folgePlan, folgeLadeGrund, gitRuf, klonWert, GIT_OHNE_HOLEN, gitDa, tauschDiff, blobLegen, gitKennung, GL_FRAGE, EXISTENZ_FRAGE, EXISTENZ_SPERRE, existenzOhneSperre, EXISTENZ_DATEIEN, FRAGE_JE_PROZESS, frageJeProzess, gitZeile, gitBlob, gitObjekte, tauschGebuchtJe, gitText, ladeTafel, folgeGeaendert, blickKlassen, FOLGE_STAND, SCHWUND, folgeSchwund, SCHWUND_BLICK, blickWich, ankunftEnde, folgeSchwundUrteil, ABGLEICH, schwundFehlt, abgleichPlan, fehltZeile, ABGLEICH_SEITE, folgeStand, BILD_PULS, TUER_WERKZEUGE, werkzeugeFehlen, heilKreist, BILD_NACHWIRKUNG_MS, HEIL_PAUSE, heilPause, KARTE_SEITE, geraetGriff, KARTE_NACH_MS, KARTE_FRIST_MS, kachelGitter, karteBuch, karteBuchen, karteLesen, karteTaeter, bildGriff, BILD_PULS_SEITE }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { entwurfLinieSha, entwurfLinieNerv, entwurfLinieZeile, manifestForm,manifestFormWechsel, seiteNennt, dienstVon, folgePlan, folgeLadeGrund, gitRuf, klonWert, GIT_OHNE_HOLEN, gitDa, tauschDiff, blobLegen, gitKennung, GL_FRAGE, EXISTENZ_FRAGE, EXISTENZ_SPERRE, existenzOhneSperre, EXISTENZ_DATEIEN, FRAGE_JE_PROZESS, frageJeProzess, gitZeile, gitBlob, gitObjekte, tauschGebuchtJe, gitText, ladeTafel, folgeGeaendert, blickKlassen, FOLGE_STAND, SCHWUND, folgeSchwund, SCHWUND_BLICK, blickWich, ankunftEnde, folgeSchwundUrteil, ABGLEICH, schwundFehlt, abgleichPlan, fehltZeile, ABGLEICH_SEITE, folgeStand, BILD_PULS, TUER_WERKZEUGE, werkzeugeFehlen, heilKreist, BILD_NACHWIRKUNG_MS, HEIL_PAUSE, heilPause, KARTE_SEITE, geraetGriff, KARTE_NACH_MS, KARTE_FRIST_MS, kachelGitter, karteBuch, karteBuchen, karteLesen, karteTaeter, bildGriff, BILD_PULS_SEITE }); // prettier-ignore
 module.exports = { binden: () => { ({ ANKUNFT_FRIST_S, BRUCH_STAND_JS, FOLGE_BEREIT, FOLGE_OHNE_WELT, REITER_SEITE, STAMM_BUCH, STIMME_BLICK, STROM, TAUSCH_NAHT, ableitungZu, blobRoh, fadenBuch, folgeBereit, fs, gliederDerSeite, kaltBuecher, kernVon, leseRuf, path, root, seitenTeile, sleep, stammLib, stromSeite, weltStudioSeiten, wurzelBuecher } = WERKBANK_NAMEN); } }; // prettier-ignore

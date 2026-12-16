@@ -603,6 +603,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         };
         // der Tag der Prozesse der Welt (`_weltTag`): ab ihm sucht das Buch das Fenster eines Ereignisses (trocken: Tag 0)
         const jetzt = trocken ? { tag: 0 } : await evalW("return { tag: r._weltTag() };", "integriere-welttag");
+        // (platz8 A159) DER NERV DER SEITEN im Ergebnis: trägt die Welt diese (oder eine andere) Seite an einem anderen sha als ihre Linie, zeigt das
+        // Bild die alte Seite — das Ergebnis nennt Seite, Soll und Ist, bevor es ein Bild zeigt
+        const elA = trocken ? null : await rufe("/akt").catch(() => null);
+        const elZ = elA ? WERKBANK_NAMEN.entwurfLinieZeile(elA.entwurfLinie, elA.welt) : null;
+        if (elZ) console.log(`INTEGRIERE ${g} · ${elZ}`);
         if (jetzt.fehler) throw new Absage(`INTEGRIERE ${g} · BILD · der Tag der Welt: ${jetzt.fehler}`);
         // (platz5 A145) DER ZWEIG GELÄNDE-FORM: der Ort ist ein Eintrag des Buchs der Seite (`S.integriereGelaende`: je Art der kleinste
         // Vulkan an Land, mit Ereignis der früheste Ausbruch ab dem Tag der Welt). Der Griff reist dorthin (`reise B L`), der Rufer der Welt
@@ -1348,6 +1353,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // DIE HEILUNG DER TÜR (platz2, A5): Treppe, stehender Ladeschirm, die hängende Ankunft und das Gedächtnis des Falls — wer die Welt
         // jetzt heilt oder warum keiner, in derselben Antwort
         o.heilung = { treppe: t.treppe || null, ladeschirm: (t.ladeschirm && t.ladeschirm.jetzt) || null, heilt: t.heilt || null, tot: t.tot || null, ankunftHaengt: t.ankunftHaengt || null, fall: t.schwarzHeil || null }; // prettier-ignore
+        // (platz8, A159) DER NERV DER SEITEN: jede Entwurf-Seite im Gedächtnis der Welt an einem anderen sha als die Linie, an der sie steht —
+        // Seite, Soll, Ist; leer = jede Seite trägt die Linie
+        o.entwurfLinie = t.entwurfLinie || [];
+        const el = WERKBANK_NAMEN.entwurfLinieZeile(o.entwurfLinie, t.welt);
+        if (el) console.error(el);
     } else if (cmd === "umstellen") {
         // die Stelle fällt schon am Rufer (wie `bild`): ohne `--ort` sind x und z Zahlen. „umstellen stadt-voll“ (das `--ort` vergessen)
         // setzte den Spieler an NaN NaN — die Seite hing 600 s („Messort NaN NaN: der Ring 4“) und stand danach nie (Meister 4.12., dreimal)

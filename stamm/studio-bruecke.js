@@ -5821,6 +5821,7 @@ class AnazhRealm_studio_bruecke {
         const M = this._entwurfSeiten || (this._entwurfSeiten = new Map());
         for (const [g, S] of M) this._entwurfSeiteRezept(g, S);
         if (this._entwurfSeitenZug) return;
+        this._entwurfSeitenHalb = false;
         // von der WURZEL des Baums (platz5 A134): relativ las das Studio unter /worlds/<studio>/ ein 404 und sein Bild starb — Welt und
         // Studio lesen denselben Weg
         this._entwurfSeitenZug = fetch("/artifacts/entwurf/INDEX.txt", { cache: "no-store" })
@@ -5858,8 +5859,18 @@ class AnazhRealm_studio_bruecke {
                 );
             })
             .catch((e) => this.log(`ENTWURF-SEITEN: ${e && e.message} — keine Seite gelesen`, "ERROR"))
-            // jedes neue Buch liest die Seiten wieder (eine Landung der Seite zieht mit dem nächsten Buch ein); der Hash hält den Import
-            .finally(() => (this._entwurfSeitenZug = null));
+            // jedes neue Buch liest die Seiten wieder (eine Landung der Seite zieht mit dem nächsten Buch ein); der Hash hält den Import.
+            // Am Ende des Zugs EIN Stoß (platz8, A159; :4496 16.12.: die Form las zuerst, die Linie las darauf ohne Warten eine halbe
+            // Liste und hielt „keine Seite der Art linie“): ein neuer sha im Zug, oder eine neue Seite, nachdem ein Rufer die Liste
+            // halb las, ruft jede Art einmal; der Nerv schaut danach, ob jede Art so viele Seiten las, wie das Verzeichnis trägt
+            .finally(() => {
+                this._entwurfSeitenZug = null;
+                const halb = this._entwurfSeitenHalb !== false && M.size > this._entwurfSeitenHalb;
+                const stoss = this._entwurfRufenNachZug || halb;
+                this._entwurfRufenNachZug = this._entwurfSeitenHalb = false;
+                if (stoss) this._entwurfSeitenStoss();
+                this._entwurfRuferNervIn(3);
+            });
     }
     // DIE SEITE EINES ENTWURFS IST EIN TAUSCHBARES BUCH (platz7, A139; die Probe der Sukzession 15.12.: „kein tauschbares Buch der
     // Seite“, die Welt las die Seite der Linie, die Kopie im Kern einen anderen sha): der Tausch liest die Seite neu durch den EINEN
@@ -5907,6 +5918,9 @@ class AnazhRealm_studio_bruecke {
         if (!globalThis.__samenCore.entwurfTiefeHaelt(namen)) this._bruchMelden(`ENTWURF-TIEFE ${g} sha ${hash}: der Scanner endet bei Klammer-Tiefe ${namen.rest} (Soll 0) — die Namen der Tiefe 0 sind falsch gelesen · Täter samen-core.js entwurfBlockNamen`); // prettier-ignore
         const S = { hash, block, namen, law: null, laedt: null, zeichnet: namen.includes("zeichne") };
         this._entwurfSeiten.set(g, S);
+        // JEDER EINTRITT IN DAS VERZEICHNIS STÖSST (A159): eine neue Seite oder ein neuer Kern-Block ändert die Liste, die jeder Rufer
+        // liest (`_entwurfSeitenRoh`); eine NEUE Seite im Zug stößt nur, wenn ein Rufer die Liste vor ihr las (`_entwurfSeitenHalb`)
+        if (vor || !this._entwurfSeitenZug) this._entwurfSeitenStoss();
         if (S.zeichnet) await this._entwurfSeiteImport(g, S);
         this.log(`ENTWURF-SEITE ${g}: Kern-Block ${hash} gelesen, ${namen.length} Namen — ${S.zeichnet ? `das Rezept entwurf_${g} zeichnet die Seite` : "ein Gesetz ohne Zeichner, sein erster Leser lädt es am sha"}`, "INFO"); // prettier-ignore
     }
@@ -6222,7 +6236,9 @@ class AnazhRealm_studio_bruecke {
     // ein Lesen läuft, nimmt dessen Ergebnis — ein Gedächtnis nur für die Dauer des Lesens, danach fragt der nächste Ruf neu
     _entwurfSeitenRoh() {
         if (this._entwurfSeitenRohLauf) return this._entwurfSeitenRohLauf;
+        // wer liest, während der Zug noch Seiten einträgt, liest eine halbe Liste — der Zug stößt an seinem Ende (A159)
         const gs = [...(this._entwurfSeiten || new Map()).keys()].sort();
+        if (this._entwurfSeitenZug && this._entwurfSeitenHalb === false) this._entwurfSeitenHalb = gs.length;
         const lies = (g) =>
             fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" }).then(
                 (r) =>
@@ -6237,7 +6253,10 @@ class AnazhRealm_studio_bruecke {
     async _entwurfWeltSeiten(art) {
         const SC = globalThis.__samenCore;
         const aus = [];
-        for (const { g, html, riss } of await this._entwurfSeitenRoh()) {
+        const roh = await this._entwurfSeitenRoh();
+        // der Zeuge der halben Liste (A159): wie viele Seiten diese Art zuletzt las — der Nerv vergleicht mit dem Verzeichnis
+        (this._entwurfGelesen || (this._entwurfGelesen = {}))[art] = roh.length;
+        for (const { g, html, riss } of roh) {
             const S = await this._entwurfWeltLesen(g, art, html, riss);
             if (!S) continue;
             const Vs = SC.entwurfVorkommen(S.W).filter((v) => v.art === art);
@@ -6298,11 +6317,19 @@ class AnazhRealm_studio_bruecke {
     // Aufgabe, wie viele Seiten auch eintreten; jeder Rufer liest wieder über `_entwurfWeltSeiten`, derselbe sha ist kein Griff.
     // Danach prüft der Nerv `_entwurfRuferHaelt`, ob jeder gehaltene Stand den sha des Verzeichnisses trägt
     _entwurfSeitenRufen(g, vor, neu) {
-        this._entwurfSeitenN = (this._entwurfSeitenN || 0) + 1;
         this.log(`ENTWURF-SEITE ${g}: Welt-Seite sha ${vor || "keiner"} → ${neu} — Form, Ereignis, Linie und Fläche lesen neu`, "INFO"); // prettier-ignore
+        this._entwurfSeitenStoss();
+    }
+    // DER EINE STOSS (platz8, A159): ein neuer sha (`_entwurfSeitenRufen`) und jeder Eintritt in das Verzeichnis (`_entwurfSeiteLaden`)
+    // kommen hier an; `_entwurfSeitenN` zählt einmal je Stoß, den Form, Fläche, Linie (Schlüssel `_linieAnstoss`), Ereignis und Himmel
+    // (Schlüssel bild-himmel) lesen. Läuft der Zug der Seiten, sammelt er bis zu dessen Ende — wer kurz nacheinander gestoßen wird,
+    // liest einmal
+    _entwurfSeitenStoss() {
+        if (this._entwurfSeitenZug) return void (this._entwurfRufenNachZug = true);
         if (this._entwurfRufenZug) return;
         this._entwurfRufenZug = setTimeout(() => {
             this._entwurfRufenZug = null;
+            this._entwurfSeitenN = (this._entwurfSeitenN || 0) + 1;
             if (this._gelaendeFormStart) this._gelaendeFormStart();
             Promise.resolve(this._entwurfFlaecheRufen()).catch((e) => this._bruchMelden("FLAECHE: der Rufer warf nach dem neuen Stand — " + ((e && e.message) || e), e)); // prettier-ignore
             this._entwurfRuferNervIn(3);
@@ -6332,7 +6359,16 @@ class AnazhRealm_studio_bruecke {
         if (!AnazhRealm._entwurfRuferAbweichung(V, [{ art: "linie", g: "fluss", sha: "0f20af8c30da" }])) f.push("fluss 0f20 gegen 0dd9 feuert nicht"); // prettier-ignore
         if (AnazhRealm._entwurfRuferAbweichung(V, [{ art: "linie", g: "fluss", sha: "0dd9563bdaf7" }])) f.push("gleicher sha feuert"); // prettier-ignore
         if (AnazhRealm._entwurfRuferAbweichung(V, [{ art: "flaeche", g: "moos", sha: "a" }])) f.push("Seite ohne Eintrag feuert"); // prettier-ignore
+        // die halbe Liste (:4496 16.12.: die Linie las 9 von 23 Seiten und hielt „keine Seite der Art linie“)
+        if (!AnazhRealm._entwurfLesungHalb(23, { linie: 9, gelaendeform: 23 })) f.push("Linie 9 von 23 feuert nicht");
+        if (AnazhRealm._entwurfLesungHalb(23, { linie: 23, himmel: 23 })) f.push("volle Lesung feuert");
         return f;
+    }
+    // (rein, A159) DER NERV DER HALBEN LISTE: jede Art, die gelesen hat, las so viele Seiten, wie das Verzeichnis trägt — sonst der
+    // Riss mit Art und beiden Zahlen; Schwelle 0 fehlende Seiten (die Liste ist ein Gedächtnis des Verzeichnisses, Satz 8)
+    static _entwurfLesungHalb(n, gelesen) {
+        const f = Object.entries(gelesen || {}).filter(([, k]) => k < n);
+        return f.length ? `${f.map(([a, k]) => `${a} las ${k} von ${n} Seiten`).join(" · ")}` : null;
     }
     _entwurfRuferHaelt() {
         if (!AnazhRealm._entwurfRuferGeprueft) {
@@ -6349,7 +6385,9 @@ class AnazhRealm_studio_bruecke {
             rufer.push({ art: "flaeche", g: R.g, sha: R.sha });
         const riss = AnazhRealm._entwurfRuferAbweichung(verz, rufer);
         if (riss) this._bruchMelden(`ENTWURF-RUFER: ${riss} — er zeichnet mit dem alten Stand · Täter der Eingang (stamm/studio-bruecke.js _entwurfWeltLesen, _entwurfSeitenRufen) oder der Schlüssel des Rufers`); // prettier-ignore
-        return riss;
+        const halb = this._entwurfSeiten ? AnazhRealm._entwurfLesungHalb(this._entwurfSeiten.size, this._entwurfGelesen) : null; // prettier-ignore
+        if (halb) this._bruchMelden(`ENTWURF-RUFER: halbe Liste — ${halb} · Täter der Stoß (stamm/studio-bruecke.js _entwurfSeitenStoss, _entwurfSeitenRoh) oder der Schlüssel des Rufers`); // prettier-ignore
+        return riss || halb;
     }
     // DER RUFER DER ART FLÄCHE (A161, Vertrag artifacts/meister-1512/ergaenzer.md): WO die Art steht, rechnet die Welt in dem Buch,
     // das das VORKOMMEN nennt; WAS dort wächst, gibt der Entwurf — bindung aus Saat, Ort und Uhr der Welt, build im Werker (samen-core

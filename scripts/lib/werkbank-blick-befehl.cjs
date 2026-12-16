@@ -648,7 +648,9 @@ async function blickBefehl() {
     const e = B.e || {};
     const al = e.alter ? `Welt seit ${e.alter.seitLadenS} s geladen, Spielzeit ${e.alter.spielZeit} s` : "Alter unbekannt";
     const lv = tuer.linieVoraus;
-    const tz = `Tür: Welt ${tuer.welt || "?"}${lv && lv.spaet ? ` · LINIE VORAUS ${lv.hinter} Köpfe hinter ${lv.linie} seit ${Math.round(lv.alterS / 60)} min — das Bild zeigt die alte Welt` : ""}${tuer.halter ? ` · hielt Akt ${tuer.halter.nr} ${tuer.halter.autor} · ${tuer.halter.was}` : ""}${tuer.ungebucht.length ? ` · ungebucht ${tuer.ungebucht.join(", ")}` : " · kein ungebuchter Tausch"}`; // prettier-ignore
+    // (platz8, A159) der Nerv der Seiten: trägt das Gedächtnis der Welt eine Entwurf-Seite an einem anderen sha als die Linie, an der sie steht
+    const el = WERKBANK_NAMEN.entwurfLinieZeile ? WERKBANK_NAMEN.entwurfLinieZeile(akt.entwurfLinie, akt.welt) : null;
+    const tz = `Tür: Welt ${tuer.welt || "?"}${el ? ` · ${el}` : ""}${lv && lv.spaet ? ` · LINIE VORAUS ${lv.hinter} Köpfe hinter ${lv.linie} seit ${Math.round(lv.alterS / 60)} min — das Bild zeigt die alte Welt` : ""}${tuer.halter ? ` · hielt Akt ${tuer.halter.nr} ${tuer.halter.autor} · ${tuer.halter.was}` : ""}${tuer.ungebucht.length ? ` · ungebucht ${tuer.ungebucht.join(", ")}` : " · kein ungebuchter Tausch"}`; // prettier-ignore
     if (!B.bild) {
         console.log(`BLICK ${tuerOrt("/eval")} ${B.grund} · ${al} · ${tz} — erneut rufen, wenn die Welt steht`);
         process.exitCode = 2;

@@ -81,6 +81,16 @@ function studioSelbsttest() {
     if (p.geht.join() !== "koerper-core.js,stamm/bauen.js,welt-licht.js,gelaende-core.js,worlds/huelle/huelle.js,klang-motor.worklet.js") f.push(`studioWeltPlan geht: ${p.geht.join()}`); // prettier-ignore
     if (p.zuruf.map((x) => `${x.d}:${x.kalt}`).join() !== "stamm/dirigent-kern.js:true,welt.css:true") f.push(`studioWeltPlan zuruf: ${JSON.stringify(p.zuruf)}`); // prettier-ignore
     if (p.ohne.join() !== "worlds/portale/index.html,worlds/portale/x.js,scripts/x.cjs") f.push(`studioWeltPlan ohne: ${p.ohne.join()}`);
+    // (platz8, A159) die Seite eines Entwurfs tauscht heiß aus der Regel der Naht — ihr Bild, ihre Unterseite nicht
+    if (!K.teil.some((re) => re.test("artifacts/entwurf/fluss/index.html")) || K.teil.some((re) => re.test("artifacts/entwurf/fluss/bild.jpg") || re.test("artifacts/entwurf/fluss/akt1.html"))) f.push("seitenTeile: die Seite eines Entwurfs ist kein heißer Teil der Naht"); // prettier-ignore
+    // (platz8, A159) DER NERV DER SEITEN: provoziert (fluss Ist ≠ Soll) feuert er mit Seite, Soll, Ist; gleich schweigt er; die Mutante „Linie blind“ schweigt immer
+    {
+        const N = WERKBANK_NAMEN, welt = [["fluss", "ffa9e8a4d589"], ["moos", "aaaaaaaaaaaa"]], soll = (g) => ({ fluss: "e28bf273e28d", moos: "aaaaaaaaaaaa" })[g]; // prettier-ignore
+        const n = N.entwurfLinieNerv(welt, soll), z = N.entwurfLinieZeile(n, "ddf0243ad3ab"); // prettier-ignore
+        if (n.length !== 1 || !/fluss Soll e28bf273e28d Ist ffa9e8a4d589/.test(z || "")) f.push(`entwurfLinieNerv feuert nicht: ${z}`);
+        if (N.entwurfLinieNerv([["fluss", "e28bf273e28d"]], soll).length || N.entwurfLinieZeile([], "x") !== null) f.push("entwurfLinieNerv: gleiche Seite feuert");
+        if (N.entwurfLinieNerv(welt, soll, "Linie blind").length) f.push("entwurfLinieNerv: die Mutante blieb nicht still");
+    }
     if (studioWeltAkt("stimme") !== null || studioWeltAkt("eval return r._weltOffen()").last.code !== "return r._weltOffen()") f.push("studioWeltAkt stimme/eval");
     if (studioWeltAkt("bild 1 2 3 4 5 6", "w.png").last.lz !== 6 || studioWeltAkt("bild 1 2 3 4 5 6", "w.png").last.datei !== "w.png") f.push("studioWeltAkt bild");
     for (const w of ["bild 1 2 3", "eval", "schau", ""]) {

@@ -4372,7 +4372,9 @@ function integriereGelaende(g, tagJetzt) {
 // über den Lauf — die Ansicht „Ufer“ der Seite, Breite der Bahn am Punkt (sonst 5 m)
 const ART_POSE = Object.freeze({
     flaeche: Object.freeze({ ueber: 0.7, D: 1.2, zielUeber: 0.03, richtung: POSE_FORM.richtung }),
-    linie: Object.freeze({ ueber: 1.7, quer: 0.62, auf: 0.3, drueben: 0.6, ab: 0.9, zielUeber: 0, breite: 5, ansicht: "Ufer" }),
+    // (platz8 A159) das Auge des stehenden Menschen 1,7 m über dem SPIEGEL (Dreyfuss 1960 „The Measure of Man“: Augenhöhe 1,63 m im
+    // 50. Perzentil, mit Schuh ≈ 1,7 m), 0,3 w stromauf auf der Bahn; das Ziel 3 w stromab AM Spiegel — nie über dem Auge
+    linie: Object.freeze({ ueber: 1.7, auf: 0.3, ab: 3, zielUeber: 0, breite: 5, ansicht: "Ufer" }),
 });
 // (rein) die Arten einer Seite, die ihren Ort selbst nennen, mit Pose der Art und Uhr der Seite → null | { fehler } | { art, buch, … }
 function integriereArt(g, tagJetzt) {
@@ -4414,12 +4416,12 @@ function artPose(art, ort, y0 = 0) {
         const welt = { px: r3(ort.x + sy * P.D), py: "+" + P.ueber, pz: r3(ort.z + cy * P.D), lx: r3(ort.x), ly: "+" + P.zielUeber, lz: r3(ort.z) }; // prettier-ignore
         return { welt, seite: `${r3(sy * P.D)},${r3(y0 + P.ueber)},${r3(cy * P.D)}>0,${r3(y0 + P.zielUeber)},0`, D: P.D };
     }
-    // Linie: DIE POSE DER SEITE „Ufer“ (fluss/index.html Kamera `prallhang`): das Auge 0,62 w quer am Ufer und 0,3 w stromauf, 1,7 m
-    // über dem Grund; das Ziel 0,6 w am anderen Ufer und 0,9 w stromab am Spiegel — die Seite kennt ihren Rahmen nur innen, also
-    // spiegelt die Welt ihre Ansicht am Punkt der Bahn (t stromab, n quer)
+    // Linie (platz8 A159, Koordinator 16.12.: „das Auge 1,7 m über dem Wasser, der Blick folgt der Bahn stromab“): das Auge steht 0,3 w
+    // stromauf AUF der Bahn, 1,7 m über ihrem Spiegel (absolut — „+1,7“ über dem Grund lag 0,62 w quer im Ufer oder unter dem Spiegel,
+    // das Bild trug 0 Wasser); das Ziel 3 w stromab am Spiegel: der Blick neigt sich atan(1,7 / 3,3 w) nach unten, nie über das Auge
     const w = Math.max(Number(ort.breite) || P.breite, 1), tl = Math.hypot(ort.tx, ort.tz) || 1; // prettier-ignore
-    const tx = ort.tx / tl, tz = ort.tz / tl, nx = -tz, nz = tx; // prettier-ignore
-    const welt = { px: r3(ort.x - nx * P.quer * w - tx * P.auf * w), py: "+" + P.ueber, pz: r3(ort.z - nz * P.quer * w - tz * P.auf * w), lx: r3(ort.x + nx * P.drueben * w + tx * P.ab * w), ly: r3(ort.y + P.zielUeber), lz: r3(ort.z + nz * P.drueben * w + tz * P.ab * w) }; // prettier-ignore
+    const tx = ort.tx / tl, tz = ort.tz / tl; // prettier-ignore
+    const welt = { px: r3(ort.x - tx * P.auf * w), py: r3(ort.y + P.ueber), pz: r3(ort.z - tz * P.auf * w), lx: r3(ort.x + tx * P.ab * w), ly: r3(ort.y + P.zielUeber), lz: r3(ort.z + tz * P.ab * w) }; // prettier-ignore
     return { welt, seite: null, ansicht: P.ansicht, D: r3(Math.hypot(welt.px - welt.lx, welt.pz - welt.lz)) };
 }
 
@@ -4567,13 +4569,13 @@ function selbsttest() {
     const lauf6 = { ...pf, ...poseAufGrund({ ...pf, ueber: 2040, zielUeber: 0.5 }, (x, z) => kegel.gelaende(null, x, z)) };
     pruef("Pose: die Mutante „Auge 2 km über dem Grund“ verliert das Motiv", motivImBlick(lauf6, sp.form) < 1, String(motivImBlick(lauf6, sp.form))); // prettier-ignore
     {
-        // DIE POSE DER ART: Fläche aus 0,7 m auf die Zelle, Linie aus 1,7 m vom Ufer schräg STROMAUF (das Auge liegt stromab des Punkts)
+        // DIE POSE DER ART: Fläche aus 0,7 m auf die Zelle, Linie aus 1,7 m über dem Spiegel STROMAB die Bahn entlang
         const fl = artPose("flaeche", { x: 10, y: 5, z: -4 }), dF = Math.hypot(fl.welt.px - 10, fl.welt.pz + 4); // prettier-ignore
         pruef("Pose Fläche: Auge +0,7 m, Ziel die Zelle, Abstand 1,2 m", fl.welt.py === "+0.7" && fl.welt.lx === 10 && fl.welt.lz === -4 && Math.abs(dF - 1.2) < 0.01 && /^[-\d.]+,0\.7,[-\d.]+>0,0\.03,0$/.test(fl.seite), JSON.stringify(fl)); // prettier-ignore
         // der Blick der Seite „Ufer“: Auge 0,3 w stromauf, Ziel 0,9 w stromab — er geht MIT dem Strom (Bahn t = +x) über den Lauf
         const mitStrom = (W, t) => (W.lx - W.px) * t.tx + (W.lz - W.pz) * t.tz > 0;
         const oL = { x: 0, z: 0, y: 48, tx: 1, tz: 0, breite: 5 }, li = artPose("linie", oL); // prettier-ignore
-        pruef("Pose Linie: Auge +1,7 m 0,62 w am Ufer, Ziel 0,6 w drüben am Spiegel, mit dem Strom (die Ansicht Ufer)", li.welt.py === "+1.7" && li.welt.ly === 48 && li.welt.px === -1.5 && li.welt.pz === -3.1 && li.welt.lx === 4.5 && li.welt.lz === 3 && li.ansicht === "Ufer" && mitStrom(li.welt, oL), JSON.stringify(li)); // prettier-ignore
+        pruef("Pose Linie: Auge 1,7 m über dem Spiegel 0,3 w stromauf auf der Bahn, Ziel 3 w stromab am Spiegel, nie über dem Auge", li.welt.py === 49.7 && li.welt.ly === 48 && li.welt.ly < li.welt.py && li.welt.px === -1.5 && li.welt.pz === 0 && li.welt.lx === 15 && li.welt.lz === 0 && li.ansicht === "Ufer" && mitStrom(li.welt, oL), JSON.stringify(li)); // prettier-ignore
         const mut = artPose("linie", { ...oL, tx: -1 });
         pruef("Pose Linie: die Mutante „Bahn umgekehrt“ blickt gegen den Strom", !mitStrom(mut.welt, oL), JSON.stringify(mut.welt)); // prettier-ignore
     }
