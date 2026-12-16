@@ -414,12 +414,15 @@ function nahDeckungInSeite(o) {
         durchs(region, (ob, i) => legeDreiecke(ob, i, imFeld, sammle, region));
         const n = metas.length;
         const ft = new Float32Array(tris);
+        // nur die Zellen im Feld: gefragt wird nie weiter (`innen`). Ein Dreieck der Ferne ist Kilometer groß und füllte sonst
+        // seinen ganzen Kasten — am Vulkan 16,7 Mio Zellen, 11 s im Haupt-Faden, „Map maximum size exceeded“ (16.12.)
+        const zelleIn = (m) => Math.floor(m / ZELLE);
         const zellen = new Map();
         for (let t = 0; t < n; t++) {
             const b = t * 9;
             const [ix0, ix1, iz0, iz1] = [[0, Math.min], [0, Math.max], [2, Math.min], [2, Math.max]].map(([k, f]) => Math.floor(f(ft[b + k], ft[b + 3 + k], ft[b + 6 + k]) / ZELLE)); // prettier-ignore
-            for (let ix = ix0; ix <= ix1; ix++)
-                for (let iz = iz0; iz <= iz1; iz++) {
+            for (let ix = Math.max(ix0, zelleIn(cx - R)); ix <= Math.min(ix1, zelleIn(cx + R)); ix++)
+                for (let iz = Math.max(iz0, zelleIn(cz - R)); iz <= Math.min(iz1, zelleIn(cz + R)); iz++) {
                     const k = zk(ix, iz);
                     let l = zellen.get(k);
                     if (!l) zellen.set(k, (l = []));
