@@ -723,7 +723,15 @@ function nervHebt(u, nerv, mutante = null) {
     const zeile = `${String(u.zeile || "").replace(/^(URTEIL \S+: )STUFE/, "$1GRÜN").replace(" · ZU OFFEN (bucht nicht): ", " · BILD ALS BELEG (hält nie, E-27a): ").replace(" · MOTIV ohne Bild der Welt (GRÜN schließt nur, was das Bild zeigt): ", " · MOTIV als Beleg: ")} · ABNAHME DURCH NERV ${nerv.name} ${nerv.wert} (Soll ${nerv.soll}, Mutante „${nerv.mutante}“, ${nerv.datei})`; // prettier-ignore
     return { ...u, urteil: "GRÜN", zuOffen: [], motiv: undefined, bildBeleg: [...(u.zuOffen || []), ...(u.motiv ? [u.motiv] : [])], offen: (u.offen || []).filter((x) => !/^(ZU fehlt|Motiv): /.test(x)), zeile }; // prettier-ignore
 }
-function landungFehlt(je, buch, kopfText, jetzt, mutante = null, buecher = null, nerv = null) {
+// (rein, platz8 A159, Koordinator 16.12.: „Ein Kopf, der die Welt heilt, darf nicht am Bild der kranken Welt hängen“) aus den Zeilen der
+// Welt (`weltZeile`: Heim und Meister-Welt :4496) die erste, die TOT oder HEILT nennt, oder eine Meister-Welt ohne Antwort — sonst ""
+function weltKrank(zeilen) {
+    return (zeilen || []).map((z) => String(z || "")).find((z) => /^WELT (:\d+ )?(TOT|HEILT)\b|^WELT :4496: die Tür antwortet nicht/.test(z)) || ""; // prettier-ignore
+}
+// (platz8 A159) DAS BILD AN DER KRANKEN WELT IST GESCHULDET, NIE DER HALT: nennt `welt` (`weltKrank`) die Welt tot oder heilend, landet der
+// Kopf — jede Lücke der Wand wird eine Zeile `geschuldet` mit ihrem Nachholer (platz4/platz5 „NICHT GELANDET“, 4 Halte an der Welt ohne
+// Gerät). Mutante „Bild hält an kranker Welt“: der Stand bis hier
+function landungFehlt(je, buch, kopfText, jetzt, mutante = null, buecher = null, nerv = null, welt = "") {
     const kopf = String(kopfText || "").split("\n").find((z) => z.trim()) || "";
     const rotKopf = landeRotZuerst(kopfText);
     const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(kopf) || [])[1] || (rotKopf ? `Rot zuerst: ${rotKopf}` : undefined);
@@ -734,8 +742,11 @@ function landungFehlt(je, buch, kopfText, jetzt, mutante = null, buecher = null,
     const jeWelt = je.filter((x) => !landeSkript(x) && !landeOhneSeite(x) && !nurStudio.includes(x) && !ohneBild.includes(x) && !(ohneWelt && x.art === "werk" && !STUDIO_PFLICHT.test(x.d))); // prettier-ignore
     // (platz8 A134, E-27a) belegt der Nerv des Kopfs (`nervAbnahme`), hält kein fehlendes Bild: die Wand des Bilds ist die Wand des Nervs
     const nervBelegt = !!(nerv && nerv.ok) && mutante !== "Bild hält trotz Nerv";
-    const fehlt = nervBelegt ? [] : landeAbnahme(jeWelt, buch, jetzt, null, { ohne: ohneStudio || null, nur: nurStudio });
-    return { fehlt, nervBeleg: nervBelegt ? jeWelt : [], jeWelt, nurStudio, ohneBild, ohneStudio, ohneWelt: ohneWelt && ohneWelt.trim(), skript: je.filter(landeSkript), ohneSeite: je.filter(landeOhneSeite) }; // prettier-ignore
+    const wand = nervBelegt ? [] : landeAbnahme(jeWelt, buch, jetzt, null, { ohne: ohneStudio || null, nur: nurStudio });
+    const krank = mutante === "Bild hält an kranker Welt" ? "" : weltKrank([welt]);
+    const fehlt = krank && wand.length ? [] : wand;
+    const geschuldet = krank && wand.length ? wand.map((w) => `${w} — GESCHULDET, die Welt ist krank (${krank.slice(0, 120)}); Nachholer: \`werkbank probe ${jeWelt.map((x) => x.d).join(" ")} -- bild <px py pz lx ly lz>\` an der geheilten Welt`) : []; // prettier-ignore
+    return { fehlt, geschuldet, krank, nervBeleg: nervBelegt ? jeWelt : [], jeWelt, nurStudio, ohneBild, ohneStudio, ohneWelt: ohneWelt && ohneWelt.trim(), skript: je.filter(landeSkript), ohneSeite: je.filter(landeOhneSeite) }; // prettier-ignore
 }
 // (rein) die EINE Zeile vorn an der Antwort: "" ohne Lücke, sonst „zur Landung fehlt (n): <was — Griff> | …“ (gekappt, je Lücke ganz)
 function landungFehltZeile(r, max = 600) {
@@ -864,5 +875,5 @@ function bodenUrteil(b, still, deckel) {
     return { zeile, jeS, rot: `der Boden im Blick hat nach ${b.wartS} s noch ${b.offen} offene Kacheln (vorher ${b.offen0}, ${jeS} Kacheln/s; ${grund})` }; // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { ortRufer, rotBildAus, selbstBeleg, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeRestNachAnkunft, BODEN_STILL_MS, BODEN_DECKEL_MS, bodenWeiter, bodenUrteil, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, NERV_ZEILE, NERV_FORMAT, nervZeileFehlt, nervWegZeile, landeSchlussZeile, nervAbnahme, nervHebt, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { weltKrank, ortRufer, rotBildAus, selbstBeleg, studioBelegDateien, TAUSCH_ZIEL,tauschOhneZiel, probeZugWort, probeRestNachAnkunft, BODEN_STILL_MS, BODEN_DECKEL_MS, bodenWeiter, bodenUrteil, probeQuer, probeLinie, probeLinieWort, heimNachzug, landeZeilenZurueck, jsonBlaetter, landeJsonZurueck, landeBetreff, LANDE_TAKT_BRAUCHT, landeVoraussetzungen, LANDE_ABLAGE, landeAblegen, landungenFalte, landungenBild, LANDE_RENNEN, landeRennen, LANDE_ORT, landeRotSaetze, ROT_TAETER, rotTaeter, ROT_FEST, linieRote, rotTaeterSelbsttest, rotWunde, ABNAHME_BUCH, ABNAHME_FENSTER_MS, ABNAHME_WEG, abnahmePatch, baumAenderung, baumAenderungSelbsttest, abnahmeKennungen, LINIE_REF, abnahmeBasis, abnahmePatchGetauscht, landeHaupt, eigeneZeilen, abnahmeBuchen, studioGastIst, studioZugZeile, raumZugBuchung, raumZugBuchen, raumZugNerv, abnahmeBuchLesen, STUDIO_PFLICHT, TRAEGER_ARTEN, landeRotZuerst, landeAbnahme, OHNE_WELT_RE, landeSkript, landeOhneSeite, aenderungZeichnet, NERV_ZEILE, NERV_FORMAT, nervZeileFehlt, nervWegZeile, landeSchlussZeile, nervAbnahme, nervHebt, landungFehlt, landungFehltZeile, BUCH_GLIED, NAMEN_BUCH, BUCH_METHODE, KEIN_GLIED, buchGlieder }); // prettier-ignore
 module.exports = { binden: () => { ({ FOLGE_OHNE_WELT, REITER_SEITE, GL, LANDE, STUDIO_GAST, ablage, autorName, fetchZweig, fs, gitKennung, gitRuf, landeUmzug, nervGlied, ordnerFuer, path, root, werkBlob } = WERKBANK_NAMEN); } }; // prettier-ignore

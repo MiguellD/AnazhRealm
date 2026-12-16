@@ -167,6 +167,14 @@ function landeSelbsttest() {
             if (!(nervOhneMut && !nervOhneMut.ok && lfN(nervOhneMut).fehlt.length && NH(uS, nervOhneMut).urteil === "STUFE")) f.push("E-27c Nerv ohne Mutante hält nicht"); // prettier-ignore
             if (!(nervNurBetreff && !nervNurBetreff.ok && NA("netz x: Gleichstand 3 -> 0", () => "", []) === null && lfN(nervNurBetreff).fehlt.length)) f.push("E-27a Zahl nur im Betreff hält nicht"); // prettier-ignore
             if (!(lfN(nervJa, "Bild hält trotz Nerv").fehlt.length && NH(uS, nervJa, "Bild hält trotz Nerv").urteil === "STUFE")) f.push("Mutante „Bild hält trotz Nerv“ nimmt den Nerv trotzdem — der Fall misst nichts"); // prettier-ignore
+            // (platz8 A159) an der kranken Welt (tot, heilend, Meister-Welt :4496 stumm) ist das Bild geschuldet, nie der Halt — Mutante „Bild hält an kranker Welt“
+            const WK = WERKBANK_NAMEN.weltKrank;
+            const tot = "WELT :4496 TOT: das Gerät der GPU ist verloren (device lost)";
+            const lfW = (welt, mut = null) => landungFehlt(ZE, buch, nervZ, J, mut, null, null, welt);
+            const kr = lfW(tot);
+            if (!(kr.fehlt.length === 0 && kr.geschuldet.length === lfW("WELT STEHT").fehlt.length && /GESCHULDET.*Nachholer: `werkbank probe .+ -- bild/.test(kr.geschuldet[0] || ""))) f.push(`kranke Welt: das Bild hält statt geschuldet (${JSON.stringify({ fehlt: kr.fehlt, geschuldet: kr.geschuldet })})`); // prettier-ignore
+            if (!lfW(tot, "Bild hält an kranker Welt").fehlt.length || !lfW("WELT STEHT").fehlt.length) f.push("Mutante „Bild hält an kranker Welt“ oder die stehende Welt hält nicht — der Fall misst nichts"); // prettier-ignore
+            if (!(WK(["WELT HEILT seit 4 s: x"]) && WK(["WELT: still", "WELT :4496: die Tür antwortet nicht"]) && !WK(["WELT: ECONNREFUSED — die Welt des Heims steht still", "WELT :4496 STEHT"]))) f.push("weltKrank liest die Zeilen der Welt falsch"); // prettier-ignore
             if (NH({ ...uS, ohneSoll: ["Gleichstand"] }, nervJa).urteil !== "STUFE") f.push("E-27a der Nerv hebt eine Zeile, deren Soll ungemessen blieb"); // prettier-ignore
             // (platz8 A134, „Nerv gebaut, Wand hält“) der Wert in mehreren Wörtern trägt (platz3: „Tag 3 1,31, …“); jede `NERV `-Zeile, die das
             // Muster verfehlt, hält LAUT mit ihrem Glied — je Glied eine Mutante; die Halt-Zeile der Wand nennt den Nerv-Weg zuerst

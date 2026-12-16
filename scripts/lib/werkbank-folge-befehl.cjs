@@ -928,6 +928,15 @@ async function folgeBefehl() {
         urteil({ dreiecke: 600000 }, /500000 → 600000 Dreiecke/, "+20 % Dreiecke ROT beim Namen");
         urteil({ dc: 140, ms: 47 }, /Bildzeit springt: 30 → 47 ms/, "Bildzeit MIT der Arbeit ROT");
         urteil({ ms: 61 }, /Bildzeit springt: 30 → 61 ms/, "Bildzeit über dem Doppelten allein ROT");
+        // DER EINGESCHWUNGENE SPRUNG (platz5 16.12.: 8,1 → 109,1 ms blieb grün unter einem Bildrate-Band mit Ladezeiten bei 5 fps)
+        {
+            const R = { bildrate: [60, 20, 5, 120, 30] };
+            const gv = { regen: [["tropfen", 1]], wald: [["baum", 2]] }, gn = { regen: [["tropfen", 96]], wald: [["baum", 2.5]] }; // prettier-ignore
+            const u = folgeUrteil({ ms: 8.1, dc: 120, dreiecke: 500000, rausch: R, glieder: gv }, { ms: 109.1, dc: 120, dreiecke: 500000, haelften: { ms: [104, 109.1] }, glieder: gn }); // prettier-ignore
+            if (!u.rot.some((x) => /Bildzeit springt: 8\.1 → 109\.1 ms · eingeschwungen 109\.1 ms .*Täter-Buch regen \+95\.0 ms/.test(x))) f.push(`folgeUrteil eingeschwungen: [${u.rot.join(" | ")}] · ${u.tat}`); // prettier-ignore
+            const still = folgeUrteil({ ms: 8.1, dc: 120, dreiecke: 500000, rausch: R }, { ms: 109.1, dc: 120, dreiecke: 500000, haelften: { ms: [109.1, 9] } }); // prettier-ignore
+            if (still.rot.some((x) => /Bildzeit/.test(x))) f.push(`folgeUrteil Ausschlag vor dem Einschwingen: ${still.rot.join(" | ")}`);
+        }
         // WER STIEG: die Gruppe mit dem größten Anstieg der Dreiecke zuerst, eine neue beim Namen, eine gefallene nie; der Täter-Kopf vorn
         {
             const kv = { "f:eiche:L0": [10, 100000], "g:chunk": [40, 300000], "tier:reh": [2, 5000] };

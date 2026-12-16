@@ -66,6 +66,7 @@ async function landeBefehl() {
     let buchungZ = null; // (platz1, A1) die Zeile BUCHUNG mit der Sprosse der Plan-Zeile — sie geht in den Rumpf, nicht nur auf die Konsole
     let rotZuerstT = null; // (platz3) der Täter des Rot-Kopfs: sein eigener Weg durch das Urteil (`urteilDerTuer` o.rotZuerst)
     let fern = null; // (platz1 A134) die Spitzen der Ferne aus EINEM Blick (`linieHolen`) — Linie, main, Tafel
+    let weltK = ""; // (platz8 A159) die kranke Welt (`weltKrank`): Heim oder Meister-Welt :4496 tot oder heilend — das Bild ist dann geschuldet, kein Halt
     // DER NERV VOR DER LANDUNG (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, bevor der Zug sie berührt
     {
         const tuer = Number(klonWert("werkbank.welt")) || PORT;
@@ -111,7 +112,11 @@ async function landeBefehl() {
         if (plan && !require("./mappe.cjs").buchungTag([`SCHLANGE x\n${buchungZ}`]).planImK) console.log(`LANDE · NERV PLAN-SPROSSE: deine Plan-Zeile nennt ${plan}, dein K trägt sie nicht — die Landung bucht sie nicht (schritt K --blatt "${plan} <wort> | <Soll> | <vorher> | <nachher>")`); // prettier-ignore
         rufGlied("Buchung");
         console.log("NERV vor der Landung:");
-        nervDrucken(await nervLesen(tuer));
+        const nl = await nervLesen(tuer);
+        nervDrucken(nl);
+        const meister = tuer === 4496 ? null : await werkbankRuf(4496, "/akt", undefined, AbortSignal.timeout(2000)).catch(() => null);
+        weltK = WERKBANK_NAMEN.weltKrank([nl && nl.welt, tuer === 4496 ? "" : WERKBANK_NAMEN.weltZeile(meister).replace(/^WELT/, "WELT :4496")]); // prettier-ignore
+        if (weltK) console.log(`LANDE · DIE WELT IST KRANK: ${weltK.slice(0, 200)} — die Wand des Bilds hält nicht, jedes fehlende Bild steht als GESCHULDET mit seinem Nachholer`); // prettier-ignore
     }
     // (platz1 A134) DIE GLIEDER DER LANDUNG IN DER UHR DES GRIFFS (`rufGlied`): bis hier stand alles nach dem Laden als EIN Glied „Ende“ (82,8 s)
     rufGlied("Nerv");
@@ -215,7 +220,7 @@ async function landeBefehl() {
             try {
                 const { je } = landeJe(Lv, baumV);
                 const buchV = abnahmeBuchLesen(autor, Date.now(), null, je);
-                const WV = landungFehlt(je, buchV, `${betreffU}\n${rumpfM.join("\n")}\n${textF}`, Date.now(), null, je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null, nervK); // prettier-ignore
+                const WV = landungFehlt(je, buchV, `${betreffU}\n${rumpfM.join("\n")}\n${textF}`, Date.now(), null, je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null, nervK, weltK); // prettier-ignore
                 if (WV.fehlt.length && !selbstBeleg(je, buchV)) for (const [i, w] of WV.fehlt.entries()) halt(`DIE WAND DES BILDS (${i + 1} von ${WV.fehlt.length}, vorab am Index)`, i ? w : `${WERKBANK_NAMEN.nervWegZeile(nervK)} | ${w}`, (WV.fehlt.orte && WV.fehlt.orte[i]) || ortRufer(0)); // prettier-ignore
             } catch (e) {
                 console.log(`LANDE · VORAB: die Wand des Bilds am Index rechnet nicht (${String(e.message).split("\n")[0].slice(0, 120)}) — die Wand am Kopf nennt ihren Grund`); // prettier-ignore
@@ -444,7 +449,7 @@ async function landeBefehl() {
         const fremdBeleg = buchA.filter((z) => z.autor !== autor);
         if (fremdBeleg.length) console.log(`LANDE · Belege fremder Hand für die Blobs dieses Kopfs: ${[...new Set(fremdBeleg.map((z) => `${z.autor} ${z.art}${z.tuer ? ` :${z.tuer}` : ""}`))].slice(0, 6).join(" · ")}`); // prettier-ignore
         const buecherW = je.some((x) => /^worlds\//.test(x.d)) ? require("./mappe.cjs").baumBuecher(root) : null;
-        let W = landungFehlt(je, buchA, kopfText, Date.now(), null, buecherW, nervK);
+        let W = landungFehlt(je, buchA, kopfText, Date.now(), null, buecherW, nervK, weltK);
         if (W.nervBeleg.length) {
             abnahmeBuchen({ art: "nerv", nerv: nervK.name, wert: nervK.wert, soll: nervK.soll, mutante: nervK.mutante, datei: nervK.datei, dateien: W.nervBeleg.map((x) => x.d), blobs: W.nervBeleg.map((x) => x.blob) }); // prettier-ignore
             console.log(`LANDE · ABNAHME DURCH NERV ${nervK.name} ${nervK.wert} (Soll ${nervK.soll}, Mutante „${nervK.mutante}“) — ${W.nervBeleg.length} Buch/Bücher der Welt ohne Tausch und Bild, das Bild sieht die Meister-Welt nach der Landung (E-27a)`); // prettier-ignore
@@ -460,7 +465,11 @@ async function landeBefehl() {
             const zeilen = `${pr.stdout || ""}\n${pr.stderr || ""}`.split("\n").filter((z) => /^(PROBE|\s+(ABNAHME-BUCH|ROT|ANKUNFT|Bildzeit))|❌|ABSAGE/.test(z)); // prettier-ignore
             console.log(`LANDE · DER BELEG GILT DEM WERK: das Bild ${path.basename(String(sb.von.abnahme))} (${sb.von.autor} ${sb.von.art} :${sb.tuer}, vor ${Math.round((Date.now() - sb.von.um) / 60000)} min) trug dein Werk — \`lande\` fährt die Probe ${sb.dateien.length} heißer Datei(en) als EINEN Zug von der Linie an seiner Pose (${sb.pose.join(" ")}): ${pr.status === 0 ? "GRÜN" : `ROT (Ausgang ${pr.status}${pr.error ? `, ${pr.error.message}` : ""})`}${zeilen.length ? `\n  ${zeilen.slice(0, 6).map((z) => z.trim().slice(0, 300)).join("\n  ")}` : ""}`); // prettier-ignore
             buchA = abnahmeBuchLesen(autor, Date.now(), null, je);
-            W = landungFehlt(je, buchA, kopfText, Date.now(), null, buecherW, nervK);
+            W = landungFehlt(je, buchA, kopfText, Date.now(), null, buecherW, nervK, weltK);
+        }
+        if (W.geschuldet.length) {
+            abnahmeBuchen({ art: "geschuldet", grund: W.krank, dateien: W.jeWelt.map((x) => x.d), blobs: W.jeWelt.map((x) => x.blob) });
+            for (const [i, z] of W.geschuldet.entries()) console.log(`LANDE · BILD GESCHULDET (${i + 1} von ${W.geschuldet.length}): ${z}`);
         }
         const { ohneStudio, ohneWelt, jeWelt } = W;
         if (ohneStudio && je.some((x) => STUDIO_PFLICHT.test(x.d))) {

@@ -65,7 +65,13 @@ const FOLGE_OHNE_WELT = /^(scripts|spec|docs|spike|cloud-post|referenz|node_modu
 // Dreiecke je Bild (der Zähler des Renderers, gemittelt über dieselben 45 Takte; an der stehenden Welt 24 Takte lang ± 2 %).
 // ROT ist darum der Sprung der ARBEIT (`arbeit`); die Bildzeit urteilt nur noch MIT ihr oder über dem Doppelten (`allein`),
 // darunter steht sie als Zahl in der Zeile der Folge, beim Namen als Mitlast.
-const FOLGE_BILDZEIT = Object.freeze({ faktor: 1.25, ms: 3, allein: 2, arbeit: 1.1 }); // +25 % UND +3 ms (ein Takt Rauschen ist kein Sprung)
+const FOLGE_BILDZEIT = Object.freeze({ faktor: 1.25, ms: 3, allein: 2, arbeit: 1.1, budget: 33.3 }); // +25 % UND +3 ms (ein Takt Rauschen ist kein Sprung)
+// WELCHES BUCH STIEG (rein): das Buch, dessen Glieder (`perfSense.teil`, { buch: [[glied, ms], …] }) am meisten Zeit zulegten
+const buchSprung = (gv, gn) => {
+    const s = (G, b) => (G && Array.isArray(G[b]) ? G[b].reduce((a, e) => a + (e[1] || 0), 0) : 0);
+    const d = Object.keys(gn || {}).map((b) => [b, s(gn, b) - s(gv, b)]).sort((a, b) => b[1] - a[1])[0]; // prettier-ignore
+    return d && d[1] > 0 ? ` · Täter-Buch ${d[0]} +${d[1].toFixed(1)} ms` : " · kein Buch nennt den Zuwachs (die Glieder fehlen)";
+};
 // WER STIEG (rein, Koordinator 4.12. Kopf 11: „389 796 → 501 891 — ich musste raten, wer“): je Täter-Klasse des Stamms
 // (`_taeterKlasse`: `<familie>:<preset>:L<stufe>` · `tier:<seele>` · der Erzeuger, `blickKlassen`) ihre im Blick angelegten Dreiecke
 // und Objekte vorher ↔ nachher; die `n` größten Anstiege der Dreiecke (danach der Objekte)
@@ -147,10 +153,16 @@ function folgeUrteil(vor, nach, taeter = [], kann = null) {
     const bFps = R && rauschBand(R.bildrate, G.bildrate.abs, true);
     const msOben = bFps ? Math.max(1000 / Math.max(1, bFps.grenze), vor.ms + B.ms) : null;
     const uMs = msOben != null && nach.ms != null ? zeugeUeber(nach.ms, H.ms, msOben) : null;
-    const zeit = msOben != null ? uMs === "buch" : zeitFest;
-    const zeitRot = zeit && (arbeit ? !fremd : nach.ms > vor.ms * B.allein);
+    // DER EINGESCHWUNGENE SPRUNG (Koordinator 16.12.: platz5 8,1 → 109,1 ms blieb grün — die Bildrate der letzten Minuten trug Ladezeiten
+    // mit 5 fps, das Band hob die Decke auf 1000 ÷ 5 = 200 ms): die zweite Hälfte des Fensters (nach dem Einschwingen) gegen das Vorher,
+    // über dem Budget eines Bilds (Unity 2023, 33,33 ms bei 30 fps) UND um B.allein gestiegen, ist ein Rot, das kein Band leiser macht
+    const ms2 = Array.isArray(H.ms) && H.ms[1] != null ? H.ms[1] : nach.ms;
+    const eingeschwungen = nach.ms != null && vor.ms != null && ms2 > B.budget && ms2 > vor.ms * B.allein && nach.ms > vor.ms * B.allein;
+    const zeit = eingeschwungen || (msOben != null ? uMs === "buch" : zeitFest);
+    const zeitRot = zeit && (arbeit ? !fremd : nach.ms > vor.ms * B.allein); // Arbeit, die keine Zeile des Kopfs nennt, bleibt OFFEN
     const msSatz = bFps ? `Bildzeit-Band ≤ ${msOben.toFixed(1)} ms aus der Bildrate, ${bFps.satz}` : "";
-    if (zeitRot) rot.push(`die Bildzeit springt: ${vor.ms} → ${nach.ms} ms${bFps ? ` · Rot des Buchs (${msSatz}, in beiden Hälften)` : ""}`);
+    const fest = eingeschwungen ? ` · eingeschwungen ${ms2} ms über ${B.budget} ms Budget und × ${B.allein}${buchSprung(vor.glieder, nach.glieder)}` : "";
+    if (zeitRot) rot.push(`die Bildzeit springt: ${vor.ms} → ${nach.ms} ms${fest}${bFps && !eingeschwungen ? ` · Rot des Buchs (${msSatz}, in beiden Hälften)` : ""}`); // prettier-ignore
     else if (zeit && arbeit && fremd) offen.push(`die Bildzeit springt mit der Arbeit, die der Kopf nicht trägt: ${vor.ms} → ${nach.ms} ms`);
     const mitlast = zeit && !arbeit && !zeitRot ? " (bei gleicher Arbeit am Schirm: die Mitlast des Geräts, kein Befund)" : "";
     const g = gliedRiss(vor.glieder, nach.glieder, kann && kann.wort, taeter, R, nach.glieder0);
