@@ -464,6 +464,18 @@ class AnazhRealm_dirigent_takt {
             // DAS SEIL AM LEIB (physik.K4): als Letztes vor dem Bild — jede Haltung dieses Takts steht, der Anker folgt der Hand
             if (!ruht) this._seilTakt(delta);
             this._perfSenseLap("_seilTakt");
+            // die Naht der Fläche (studio-bruecke _entwurfFlaecheTakt, A161): ein Entwurf mit VORKOMMEN `flaeche` wächst, wo sein Buch
+            // es sagt — im Takt der Welt wie die Linie, vor der GPU-Leine: die Suche der Zellen ist Rechnung des Haupt-Fadens. In
+            // `_loopRender` stand sie mit der Grafik still (16.12. Radeon, Bilder bis 1,4 s: Zelle 176 von 1 225, 250 Takte ohne Ruf)
+            if (this.state.rendererReady && this._entwurfFlaeche && this._entwurfFlaeche.size)
+                try {
+                    this._entwurfFlaecheTakt(this.state.camera);
+                } catch (e) {
+                    const g = [...this._entwurfFlaeche.keys()].join(", ");
+                    for (const k of [...this._entwurfFlaeche.keys()]) this._entwurfFlaecheWeg(k);
+                    this._bruchMelden(`FLAECHE ${g}: der Takt warf (${(e && e.message) || e}) — das Werk geht · Täter stamm/studio-bruecke.js _entwurfFlaecheTakt oder die Seite`, e); // prettier-ignore
+                }
+            this._perfSenseLap("_entwurfFlaecheTakt");
 
             // ### Rendering ###
             // VOR dem Render: entscheiden, ob die Schatten-Map neu muss (im Stand gecacht). Eine erste Zeichnung baut
@@ -4002,15 +4014,6 @@ class AnazhRealm_dirigent_takt {
                 const g = this._ereignisWerk && this._ereignisWerk.g;
                 this._entwurfEreignisWeg();
                 this._bruchMelden(`EREIGNIS ${g}: der Takt warf (${(e && e.message) || e}) — das Werk geht · Täter stamm/studio-bruecke.js _entwurfEreignisTakt oder die Seite`, e); // prettier-ignore
-            }
-        // die Naht der Fläche (studio-bruecke _entwurfFlaecheTakt, A161): ein Entwurf mit VORKOMMEN `flaeche` wächst, wo sein Buch es sagt
-        if (this._entwurfFlaeche && this._entwurfFlaeche.size)
-            try {
-                this._entwurfFlaecheTakt(this.state.camera);
-            } catch (e) {
-                const g = [...this._entwurfFlaeche.keys()].join(", ");
-                for (const k of [...this._entwurfFlaeche.keys()]) this._entwurfFlaecheWeg(k);
-                this._bruchMelden(`FLAECHE ${g}: der Takt warf (${(e && e.message) || e}) — das Werk geht · Täter stamm/studio-bruecke.js _entwurfFlaecheTakt oder die Seite`, e); // prettier-ignore
             }
         // Nach GPU-Device-Verlust rendert kein Pfad mehr (jeder Versuch wirft createBuffer-Fehler, endlos):
         // EIN Chokepoint. Der Wächter hat Error + Gate schon gezeigt; die Simulation läuft weiter.
