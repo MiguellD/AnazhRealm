@@ -5821,7 +5821,7 @@ class AnazhRealm_studio_bruecke {
         const art = anker && SC.entwurfVorkommen(anker.W).some((v) => v.art === "ereignis");
         if (alt && (!art || alt.schluessel0 !== `${anker.g}:${anker.sha}:${anker.id}`)) this._entwurfEreignisWeg();
         // DIE NAHT ALS FELD (A159 liest es, ohne Rechnung je Bild): je Entwurf, welche Teile des Vertrags die Welt ruft und welche nicht
-        const T = anker ? SC.entwurfTeile({ K: anker.K, W: anker.W }, ["gelaendeform", "ereignis"]) : null;
+        const T = anker ? SC.entwurfTeile({ K: anker.K, W: anker.W }, Object.keys(SC.ENTWURF_RUFT)) : null;
         if (T)
             (this.state.entwurfNaht || (this.state.entwurfNaht = {}))[anker.g] = Object.assign({ sha: anker.sha }, T);
         if (!art) return "";
@@ -5917,9 +5917,15 @@ class AnazhRealm_studio_bruecke {
         }
         if (!an) return;
         if (!R.G) {
+            const jetzt = performance.now();
+            const riss = AnazhRealm._entwurfNeubauRiss(R.letzterBau == null ? null : jetzt - R.letzterBau, R.fenster0, fenster); // prettier-ignore
+            if (riss && !R.neubauGemeldet) ((R.neubauGemeldet = true), this._bruchMelden(`EREIGNIS ${R.g}: ${riss}`));
             this._entwurfEreignisBauen(R, p, cam);
-            R.fenster = fenster;
-            this.log(`EREIGNIS ${R.g}: gebaut in ${R.bauMs.toFixed(0)} ms (Fenster ${fenster})`);
+            R.fenster = R.fenster0 = fenster;
+            R.bauten = (R.bauten || 0) + 1;
+            R.letzterBau = jetzt;
+            if (R.bautenAb == null) R.bautenAb = jetzt;
+            this.log(`EREIGNIS ${R.g}: gebaut in ${R.bauMs.toFixed(0)} ms (Fenster ${fenster}, Bau ${R.bauten})`);
         }
         R.K.bewege(R.G, p, { belichtung: 1 / 48 });
         const el = this.state.renderer.domElement;
@@ -5938,7 +5944,15 @@ class AnazhRealm_studio_bruecke {
         }
         R.texE.needsUpdate = true;
         R.invP.value.copy(cam.projectionMatrixInverse);
-        R.uE.value = this._atmoE0(null) / (R.W.LICHT || 1);
+        // die Einheit des Lichts: dasselbe E0 wie der Himmel dieses Bilds, mit dem Licht des Wetters (A155: _atmoE0(null) ließ die
+        // Fahne unter grauem Himmel in voller Sonne stehen)
+        R.uE.value = this._atmoE0Bild / (R.W.LICHT || 1);
+    }
+    // (rein, A155) DER NERV DES GEDÄCHTNISSES: ein Ereignis ist EIN Werk je Fenster (Satz 8) — baut es sich im selben Fenster binnen
+    // 60 s neu (Schwelle: 0 Neubauten je laufendem Ausbruch und Minute, Zeile A155), reißt er und nennt Abstand und Fenster; still sonst
+    static _entwurfNeubauRiss(msSeit, fensterVor, fenster) {
+        if (msSeit == null || !(msSeit < 60000)) return null;
+        return `Neubau ${(msSeit / 1000).toFixed(1)} s nach dem letzten Bau (Schwelle: 0 je Minute im laufenden Ausbruch, Satz 8) · Fenster ${fensterVor} → ${fenster} — Täter stamm/studio-bruecke.js _entwurfEreignisTakt (der Schlüssel des Fensters) oder aktiv() der Seite`; // prettier-ignore
     }
     // (rein, A142) die Namen eines Kern-Blocks auf seiner äußersten Ebene (die kleinste Einrückung einer Erklärung) — das Modul
     // des Anschlusses reicht jeden hinaus, so liest ein Leser jedes Gesetz der Seite, nicht nur PARAMETER/derive/build/zeichne

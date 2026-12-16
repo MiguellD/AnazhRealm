@@ -3293,6 +3293,8 @@ class AnazhRealm_bild_himmel {
         U.sonne.value.copy(sunDir).normalize();
         U.mond.value.copy(moonDir).normalize();
         const E0 = this._atmoE0(tint);
+        // das Licht der Stunde MIT dem Wetter, wie es der Himmel dieses Bilds trägt — das Ereignis (studio-bruecke uE) liest es
+        this._atmoE0Bild = E0;
         const Mo = AnazhRealm.MOONLIGHT;
         // der Mond in seiner Phase (`__weltLicht.mondPhasenLicht`, dasselbe Gesetz wie sein Richtlicht)
         const mi = Mo.intensity * (tint ? tint.lightMul : 1) * __weltLicht.mondPhasenLicht(sunDir, moonDir);
