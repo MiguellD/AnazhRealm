@@ -1648,6 +1648,16 @@ const WELT = (() => {
   const msAsche = (om, g) => Math.max(((2 - g) * (rInf(om, g) / Math.PI - om / (8 * Math.PI))) / om, 0);
   const hgJ = (c, g) => (1 - g * g) / (4 * Math.PI * Math.pow(Math.max(1 + g * g - 2 * g * c, 1e-4), 1.5));
   const phJ = (c) => 0.7 * hgJ(c, 0.55) + 0.3 * hgJ(c, -0.2);
+  // DER KOPF DER EXPLOSION IST DICHT: eine vulkanianische Explosion wirft 1e2–1e6 t (Vulcanian eruption, Wikipedia), Asche loescht
+  // 0,6–0,9 m²/g (Flug-Lidar Eyjafjallajökull 2010, Univ. Hertfordshire uhra 4938) -> schon 100 t in 100 m Kopf: tau ~ 1e3; der Kern fuehrte tau 1,3 (Himmel schien durch)
+  const ASCHE_KOPF = 20;
+  // tau quer durch die Mitte des Kopfs (Huelle des Kerns, Ring 0,55 bh, Breite 0,62 bh, Rauschen oct 0 -> smoothstep(-0,35; 0,2; 0) = 0,73)
+  const tauKopf = (m, zh, k) => {
+    const bh = 22 + 0.16 * zh, pk = m * k * 0.07 * Math.pow(28 / bh, 1.15) * 0.7273;
+    let s = 0;
+    for (let x = -4 * bh; x <= 4 * bh; x += bh / 200) s += Math.exp(-Math.pow((Math.abs(x) - 0.55 * bh) / (0.62 * bh), 2)) * (bh / 200);
+    return pk * s;
+  };
   const WGSL_ASCHE = `// der Versatz des Strahls je Pixel: interleaved gradient noise auf ganzen Pixeln (Jimenez 2014, 52.9829189 · 0.06711056 · 0.00583715;
 // Bildversatz 5.588238) statt eines Hashes auf gestuften Koordinaten, der schraeg korreliert (die Streifen der Schrittweite)
 fn vkIGN(px: vec2f, bild: f32) -> f32 {
@@ -1675,6 +1685,7 @@ fn volF(`;
     ['fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec2f {', 'fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec3f {'],
     ['var dens = 0.0; var heiss = 0.0;', 'var dens = 0.0; var heiss = 0.0; var asche = 0.0;'],
     ['dens += headD + stem;', 'dens += headD + stem; asche += headD + stem;'],
+    ['let mass = e.y * vkR(U, 15).w;', `let mass = e.y * vkR(U, 15).w * ${ASCHE_KOPF.toFixed(1)};`],
     ['dens += 3.0e-6 * (schale + innen);', 'dens += 3.0e-6 * (schale + innen); asche += 3.0e-6 * (schale + innen);'],
     ['dens += dS;', 'dens += dS; asche += dS;'],
     ['exp(-r2 * 1.6)', 'max(exp(-r2 * 1.6) - exp(-6.4), 0.0)'],
@@ -1682,6 +1693,8 @@ fn volF(`;
     ['fn volF(', WGSL_ASCHE],
     ['let Ls = vkSonne(E, p.y) * phS * exp(-tauS) * 4.0;', 'let om = mix(vec3f(1.0), vkR(U, 22).xyz, clamp(dh.z / max(sig, 1e-9), 0.0, 1.0)); let Ls = vkSonne(E, p.y) * (phS * exp(-tauS) + vkMsAsche(om, vkR(U, 23).x) * exp(-vkR(U, 23).y * tauS));'],
     ['let Sx = (Ls + Lg + amb) * sig * 0.85 + emi;', 'let Sx = (Ls + Lg + amb) * om * sig + emi;'],
+    // DAS HIMMELSLICHT IN DER HAUT DER WOLKE: diffuses Licht daempft mit kappa = sigma_t·sqrt(3(1−ω)(1−ωg)) (Diffusion, Jensen 2001), nicht mit sigma_t
+    ['let amb = (zen * 0.7 + hor * 0.3) * exp(-sig * 30.0) * 0.6;', 'let amb = (zen * 0.7 + hor * 0.3) * exp(-sig * 30.0 * sqrt(3.0 * (vec3f(1.0) - om) * (vec3f(1.0) - om * vkR(U, 23).x))) * 0.6;'],
     ['let jit = vkH12(suv * vec2f(1931.0, 1213.0) + vec2f(q.z * 0.61, q.z * 0.37));', 'let jit = vkIGN(floor(suv * vkR(E, 12).yz), q.z);'],
     // LEERE STRECKEN: das Rauschen der Saeule nur, wo ihre Huelle traegt (Huelle < 2e-3 -> Fehler <= 0,2 % der Spitzendichte)
     ['let nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct);', 'let hS = exp(-pow(rc / b, 2.0)) + exp(-pow((q.y - Hn) / (Hn * 0.12), 2.0)) * exp(-length(q.xz - wv * 300.0) / (Hn * 1.2)); var nz = 0.0; if (hS > 2e-3) { nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct); }'],
@@ -1964,6 +1977,13 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     const dampf = saum([1, 1, 1]), fa = ascheFA(p), mix = om.map((w) => fa * w + 1 - fa);
     add('Dampf hell, Asche grau', 'Gasfahne (ω 1) heller als die Aschewolke, die Asche absorbiert Blau staerker (braun)', 'Ball et al. 2015; Rose & Durant 2009',
       `Dampf ${dampf.toFixed(1)} · Ausbruch ${saum(mix).toFixed(1)} (Asche ${(fa * 100).toFixed(0)} % der Extinktion) · ω Blau/Rot ${(om[2] / om[0]).toFixed(3)}`, dampf > saum(om) && om[2] <= om[0]);
+    // der Kopf der Explosion deckt: die kleinste grosse Explosion (m 0,55) bei 500 m Hoehe, die kleinste kleine (m 0,1) bei 200 m
+    const tG = tauKopf(0.55, 500, ASCHE_KOPF), tK = tauKopf(0.1, 200, ASCHE_KOPF);
+    add('Asche: der Kopf der Explosion deckt', 'tau quer durch den Kopf ≥ 10 (m 0,55, 500 m) und ≥ 3 (m 0,1, 200 m); die Natur: 100 t × 0,6 m²/g -> tau ~ 1e3', 'Vulcanian eruption 1e2–1e6 t (Wikipedia); Flug-Lidar Eyjafjallajökull 2010: 0,6–0,9 m²/g',
+      `tau ${tG.toFixed(1)} · klein ${tK.toFixed(1)} (Kern ${tauKopf(0.55, 500, 1).toFixed(2)} · ${tauKopf(0.1, 200, 1).toFixed(2)})`, tG >= 10 && tK >= 3);
+    const kap = (s) => { const w = ascheOmega(s)[1]; return Math.sqrt(3 * (1 - w) * (1 - w * ASCHE_G)); }, k55 = kap(55), k70 = kap(70);
+    add('Asche: die Schattenseite traegt Himmelslicht', 'diffuses Licht daempft in der Asche mit kappa/sigma_t = sqrt(3(1−ω)(1−ωg)) in 0,05–0,8 (ω 0,8–0,999), Dampf (ω 1) -> 0', 'Diffusionsnaeherung: Jensen et al. 2001, kappa_eff = sqrt(3 sigma_a sigma_t\')',
+      `kappa/sigma_t ${k55.toFixed(2)} (SiO2 55) · ${k70.toFixed(2)} (SiO2 70) · Haut des Kopfs (sigma 0,1/m, 30 m): Himmel ${(Math.exp(-3 * k55) * 100).toFixed(0)} % statt ${(Math.exp(-3) * 100).toFixed(0)} %`, k55 > 0.05 && k55 < 0.8 && k70 > 0.05 && k70 < 0.8);
     // der Rand des Mediums (vkRand, Glättung f²(3−2f)): am Rand der Kiste und am Rand der Röhre der Fahne (r² = 4) bleibt 0 Dichte stehen
     const glatt = (f) => f * f * (3 - 2 * f), roehre = Math.max(Math.exp(-4 * 1.6) - Math.exp(-6.4), 0);
     add('Rand der Fahne läuft auf 0', 'Anteil der Dichte, der an der Kiste und an der Röhre (r² = 4) endet: 0, stetig und flach', 'Hermite-Glättung (C1); Kern: Kiste U 20/21, exp(−1,6 r²)',
@@ -2014,6 +2034,8 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     { name: 'UMWELT', was: 'Sonne (E 1) und Himmel (E 10.y) × welt.licht (Wetter, Aura, Epoche der Sonne der Welt); die Einheit uE der Bruecke ist nur noch E0(1)/LICHT', grund: 'uE = _atmoE0Bild/LICHT skalierte auch das Eigenlicht der Glut mit der Sonne', quelle: 'welt-licht e0 (stamm/bild-himmel.js)', lehre: 'Glut: Leuchtdichte der Lava' },
     { name: 'zeichne', was: 'Leser des Mediums (volF): marschiert in halber Breite und Hoehe in ein eigenes Ziel, das Bild rechnet ihn tiefenrichtig hoch (2x2 Texel, bilinear x Naehe der Sichttiefe); Gesetz und Schritte des Kerns unveraendert', grund: 'die Fahne kostete an der OMEN 46-59 ms GPU je Bild bei 74 Aufrufen (A155: Bildzeit am Vulkan 71-84 ms)', quelle: 'Hillaire 2016/2020; Schneider 2015/2017', lehre: 'Fahne: ein Strahl je Pixel-Block' },
     { name: 'zeichne', was: 'vkDichte der Saeule: das Rauschen nur, wo die Huelle > 2e-3 traegt; Licht zur Sonne und zur Glut aus der Huelle ohne Rauschen (oct 0) statt mit zwei Oktaven', grund: 'jeder Schritt rechnete drei Rauschfelder, auch in der leeren Kiste und fuer jeden Schatten-Strahl', quelle: 'Schneider 2015 (Licht-Proben mit weniger Oktaven, leere Strecken ueberspringen)', lehre: 'Fahne: ein Strahl je Pixel-Block' },
+    { name: 'zeichne', was: `vkDichte der Explosion: Masse von Kopf und Stiel × ${ASCHE_KOPF} (tau quer durch den Kopf 1,3 -> 26)`, grund: 'bei tiefer Sonne stand ueber dem Schlot eine weisse durchscheinende Kugel mit glattem Rand, ohne dunklen Kern (Glut, Lichtschritte und Luft aendern sie nicht, Sonne × 0,1 zeigte den Himmel durch den Kopf)', quelle: 'Vulcanian eruption 1e2–1e6 t (Wikipedia); Flug-Lidar Eyjafjallajökull 2010: 0,6–0,9 m²/g', lehre: 'Asche: der Kopf der Explosion deckt' },
+    { name: 'zeichne', was: 'volF: das Himmelslicht der Haut daempft mit kappa = sigma·sqrt(3(1−ω)(1−ωg)) statt mit sigma', grund: 'mit dem dichten Kopf lag die Schattenseite schwarz: exp(−sigma·30) loescht diffuses Licht wie einen Strahl, die Asche streut aber 85–98 % weiter', quelle: 'Jensen et al. 2001 (Diffusionsnaeherung, kappa_eff = sqrt(3 sigma_a sigma_t\'))', lehre: 'Asche: die Schattenseite traegt Himmelslicht' },
     { name: 'bewege', was: 'Pyroklasten: je Stueck (v0, r, Geburt, Landealter) einmal geschrieben, wenn es geboren wird; den Ort zur Zeit t und die Abkuehlung rechnet die Ecke (pkBal, dasselbe geschlossene Gesetz ballist/kuehl); der Kern laesst seine Schleife aus', grund: 'die Schleife rechnete je Bild jedes Stueck neu im Haupt-Faden: 3,3 ms je Bild (Fund 801c887815)', quelle: 'Sigurdsson et al. 2015; Kern-Gesetz ballist (linearer Widerstand, geschlossen)', lehre: 'Pyroklasten als Funktion der Zeit' },
     { name: 'bewege', was: 'nennt der Welt das hellste Motiv: motivL = Leuchtdichte des Strahlers in cd/m², motivE = cd/m² je Einheit der Seite (die Lichter tragen L·A)', grund: 'die Blende der Welt kannte die Glut nicht, nachts stand das Auge auf dem Mond und die Glut kippte in der Tonkurve nach Lachs (Bild 12d: Schlot 255 160 109, Referenz 251 140 51)', quelle: 'welt-licht motivAdaption (Zone VIII); Khronos PBR Neutral 2024', lehre: 'Glut ist das hellste Motiv' },
   ];
