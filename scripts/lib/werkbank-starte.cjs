@@ -4725,6 +4725,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         // bis sie zurück ist — Boden, Horizont, Bauten und Leute stehen dort, wenn das Auge heimkehrt (bis hier baute
                         // er nach jeder Schau neu: zurück 11,6 + warten 17,9 s). Die Frist deckt beide Warten und das Innen-Glied
                         await page.evaluate((h, s) => r._stromHalten(h.x, h.z, s), heim, (2 * warteMs) / 1000 + 120);
+                        // das Glied vor dem Ort (A162, `reiseGlieder`): Heim lesen, Banner, den Ort halten — bis hier „ungenannt“
+                        aus.vorS = sek(t0);
                         const t1 = Date.now();
                         // DAS GLIED DER SCHAU IM SCHEIN (A83): jede Zeile des Logs schreibt den Totenschein — stirbt die Tür in der Schau,
                         // nennt seine letzte Zeile das Glied (hin · warten · Ding) mit Ziel und Ding
@@ -4883,10 +4885,12 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             aus.zurueck.ankunft = await warten(heimStufen, null);
                             aus.zurueck.wartS = aus.zurueck.ankunft.wartS;
                         }
+                        const t5 = Date.now();
                         await page.evaluate(() => r._stromLassen()).catch((e) => (aus.haltRot = String(e.message || e)));
                         // DAS HEIM NACH DER REISE (ankunft7): was der gehende Halt zuletzt hielt (`_stromHeimLetzt`, gehalten ↔ neu gebaut)
                         aus.heimHalt = await page.evaluate(() => r._stromHeimLetzt || { fehlt: "der Halt ging ohne Heim-Bild (stamm/gelaende-fern.js `_stromLassen`)" }).catch((e) => ({ fehlt: String(e.message || e) })); // prettier-ignore
                         await banner(null);
+                        aus.lassenS = sek(t5); // das Glied nach dem Heim (A162): den gehaltenen Ort lassen, sein Heim-Bild lesen
                     }
                     aus.schauS = sek(t0);
                     aus.glieder = schauGlieder(aus);
