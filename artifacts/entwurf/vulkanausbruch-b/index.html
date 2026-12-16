@@ -1760,9 +1760,108 @@ fn volF(`;
       if (C.weltHalb.width !== w || C.weltHalb.height !== h) { C.weltHalb.setSize(w, h); C.weltHalbZ.setSize(w, h); }
     };
   };
+  // PYROKLASTEN ALS FUNKTION DER ZEIT: jedes Stueck ist (v0, r, Geburt, Landealter) — fest, solange sein Ausbruch lebt; den Ort
+  // zur Zeit t rechnet die Ecke im Shader mit demselben geschlossenen Gesetz (Ballistik mit linearem Widerstand, Abkuehlung).
+  // Die Uhr ist eine Zahl je Bild, keine Schleife ueber die Stuecke (Sigurdsson et al. 2015, Encyclopedia of Volcanoes, Kap. 26: Bomben 0,05–1 m, v 50–200 m/s).
+  const PYRO_WGSL = `
+fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32> {
+  let w = vkR(U, 12);
+  if (w.z <= 0.01) { return vec3f(v0.x * a, vy + v0.y * a - 0.5 * w.w * a * a, v0.z * a); }
+  let tau = 250.0 * r / max(w.z, 0.01); let k = tau * (1.0 - exp(-a / tau)); let vty = -w.w * tau;
+  return vec3f(w.x * a + (v0.x - w.x) * k, vy + vty * a + (v0.y - vty) * k, w.y * a + (v0.z - w.y) * k);
+}`;
+  const pyroKnoten = (C, tsl) => {
+    if (C.pk) return C.pk;
+    const { wgslFn, wgsl, texture, attribute, uniform } = tsl;
+    const lib = wgsl(PYRO_WGSL), U = texture(C.texU), k0 = attribute('a0', 'vec4'), k1 = attribute('a1', 'vec4');
+    const zt = (C.pkT = uniform(0)), vy = (C.pkVent = uniform(0));
+    const p0 = wgslFn(`fn _pk0(U: texture_2d<f32>, k0: vec4<f32>, k1: vec4<f32>, zt: f32, vy: f32) -> vec4<f32> {
+  return vec4f(pkBal(U, k0.xyz, k0.w, clamp(zt - k1.x, 0.0, k1.y), vy), k0.w);
+}`, [C.lib, lib]);
+    const p1 = wgslFn(`fn _pk1(U: texture_2d<f32>, k0: vec4<f32>, k1: vec4<f32>, zt: f32, vy: f32) -> vec4<f32> {
+  let aT = zt - k1.x; let z3 = vkR(U, 3); let w = vkR(U, 12);
+  let q = pkBal(U, k0.xyz, k0.w, min(max(aT - z3.z, 0.0), k1.y), vy);
+  var lf = 0.15; if (w.z > 0.01) { lf = 1.0; }
+  var T = 300.0 + (vkR(U, 1).y - 300.0) / sqrt(1.0 + max(aT, 0.0) / (5.0 + 160.0 * k0.w) * lf);
+  let fon = k1.w < 0.0 && (z3.w <= 0.5 || z3.x <= 0.0);
+  if (aT <= 0.0 || aT > abs(k1.w) || T < 650.0 || fon) { T = 0.0; }
+  return vec4f(q, T);
+}`, [C.lib, lib]);
+    const p2 = wgslFn(`fn _pk2(k1: vec4<f32>) -> vec4<f32> { return vec4f(k1.z, 0.0, 0.0, 0.0); }`);
+    C.pk = { a0: p0({ U, k0, k1, zt, vy }), a1: p1({ U, k0, k1, zt, vy }), a2: p2({ k1 }) };
+    return C.pk;
+  };
+  const pkF = new Float32Array(4), pkQ = [0, 0, 0], PK_DT = 0.05;
+  const pkBallist = (p, vy, v0, tau, a, out) => {
+    const wx = p.wind * Math.sin(p.windri * Math.PI / 180), wz = p.wind * Math.cos(p.windri * Math.PI / 180), g = p.g;
+    if (!isFinite(tau)) { out[0] = v0[0] * a; out[1] = vy + v0[1] * a - 0.5 * g * a * a; out[2] = v0[2] * a; return out; }
+    const k = tau * (1 - Math.exp(-a / tau)), vty = -g * tau;
+    out[0] = wx * a + (v0[0] - wx) * k; out[1] = vy + vty * a + (v0[1] - vty) * k; out[2] = wz * a + (v0[2] - wz) * k;
+    return out;
+  };
+  // je Bild: die Uhr als Zahl; neu geschrieben wird nur, was neu geboren ist (ein neuer Ausbruch, ein neuer Takt der Fontaene)
+  const pyroklasten = (G, st, p) => {
+    const u = G.userData, C = u.C, { a0, a1, NS } = st.userData, d = KERN.D(p), N = KERN.rausch(p.saat), t = p.t;
+    const pk = (st.userData.pk = st.userData.pk || { sig: '', base: 0, NB: 0, n: 0, bins: null });
+    const hoehe = (x, z) => (u.bau.nurWerk ? KERN.feld : KERN.gelaende)(p, x, z, pkF)[0];
+    const vy = KERN.feld(p, 0, 0, pkF)[0] + d.tiefK * 0.6, air = p.luft > 0.01;
+    const schreib = (i, key, v0, r, te, rep, leben) => {
+      const tau = air ? 250 * r / Math.max(p.luft, 0.01) : Infinity;
+      let m = u.MEMO.get(key);
+      if (m === undefined) {
+        let aL = -1, prev = 0;
+        for (let a = 0.4; a < 400; a += a < 20 ? 0.4 : 2) { pkBallist(p, vy, v0, tau, a, pkQ); if (pkQ[1] < hoehe(pkQ[0], pkQ[2]) + r) { aL = a; break; } prev = a; }
+        if (aL > 0) { let lo = prev, hi = aL; for (let j = 0; j < 7; j++) { const mid = (lo + hi) / 2; pkBallist(p, vy, v0, tau, mid, pkQ); if (pkQ[1] < hoehe(pkQ[0], pkQ[2]) + r) hi = mid; else lo = mid; } aL = hi; }
+        m = aL < 0 ? 1e9 : aL; u.MEMO.set(key, m);
+        if (u.MEMO.size > 60000) { const it = u.MEMO.keys(); for (let j = 0; j < 15000; j++) u.MEMO.delete(it.next().value); }
+      }
+      a0[i * 4] = v0[0]; a0[i * 4 + 1] = v0[1]; a0[i * 4 + 2] = v0[2]; a0[i * 4 + 3] = r;
+      a1[i * 4] = te - pk.base; a1[i * 4 + 1] = m; a1[i * 4 + 2] = rep; a1[i * 4 + 3] = leben;
+    };
+    const ex = KERN.explosionen(p, t - 90, t);
+    const fon = d.fontaene > 0.01, vf = Math.sqrt(2 * p.g * d.Hfontaene), flug = 2 * vf / p.g + 2;
+    const sig = `${u.MEMO.fuer}|${vy}|${p.luft}|${p.wind}|${p.windri}|${p.g}|${d.fontaene}|${d.Hfontaene}|${d.v0}|` + ex.map((e) => e.id).join(',');
+    let neu = false;
+    if (sig !== pk.sig || Math.abs(t - pk.base) > 600) {
+      pk.sig = sig; pk.base = t; neu = true;
+      pk.NB = fon ? Math.min(Math.ceil(flug / PK_DT) + 2, Math.floor(NS / 6)) : 0;
+      pk.bins = new Float64Array(pk.NB).fill(NaN);
+      let n = pk.NB * 6;
+      for (let i = 0; i < n; i++) a1[i * 4 + 3] = 0;
+      for (const e of ex) {
+        const cnt = Math.min(900, Math.round(260 * e.m));
+        for (let k = 0; k < cnt && n < NS; k++) {
+          const key = e.id * 1024 + k;
+          const wide = N.hh(key, 4, 1) < 0.14;
+          const th = Math.acos(1 - N.hh(key, 1, 1) * (1 - Math.cos((wide ? 0.36 : 0.17) * Math.PI))), ph = N.hh(key, 2, 1) * 6.283;
+          const v = d.v0 * Math.sqrt(e.m) * (0.35 + 0.75 * N.hh(key, 3, 1));
+          const r = Math.min(0.03 * Math.pow(Math.max(N.hh(key, 5, 1), 0.01), -0.6), 1.2);
+          schreib(n++, key, [v * Math.sin(th) * Math.cos(ph), v * Math.cos(th), v * Math.sin(th) * Math.sin(ph)], r, e.te, 320, 90);
+        }
+      }
+      pk.n = n;
+    }
+    if (pk.NB) {
+      for (let b = Math.floor((t - flug) / PK_DT); b <= Math.floor(t / PK_DT); b++) {
+        const s = ((b % pk.NB) + pk.NB) % pk.NB; if (pk.bins[s] === b) continue;
+        pk.bins[s] = b; neu = true;
+        for (let k = 0; k < 6; k++) {
+          const key = 1e9 + b * 8 + k, th = N.hh(key, 1) * 0.22, ph = N.hh(key, 2) * 6.283, v = vf * (0.55 + 0.45 * N.hh(key, 3));
+          schreib(s * 6 + k, key, [v * Math.sin(th) * Math.cos(ph), v * Math.cos(th), v * Math.sin(th) * Math.sin(ph)], 0.04 + 0.2 * N.hh(key, 4) ** 3, b * PK_DT + N.hh(key, 9) * PK_DT, 400 * d.fontaene, -(flug + 2 * PK_DT));
+        }
+      }
+    }
+    if (C.pkT) { C.pkT.value = t - pk.base; C.pkVent.value = vy; }
+    st.geometry.instanceCount = pk.n;
+    if (neu) { st.geometry.attributes.a0.needsUpdate = true; st.geometry.attributes.a1.needsUpdate = true; }
+    u.teilchen = pk.n;
+  };
   KERN_WELT.zeichne = (bau, T) => {
     const C = (T.cache = T.cache || {}), neu = !C.lib;
-    const tsl = Object.assign({}, T.tsl, { wgsl: (src) => (src.includes('fn volF(') ? (C.weltM = T.tsl.wgsl(mediumAsche(src))) : T.tsl.wgsl(src.includes('fn strichV(') ? werkPixel(src) : src)) });
+    const tsl = Object.assign({}, T.tsl, {
+      wgsl: (src) => (src.includes('fn volF(') ? (C.weltM = T.tsl.wgsl(mediumAsche(src))) : T.tsl.wgsl(src.includes('fn strichV(') ? werkPixel(src) : src)),
+      attribute: (name, typ) => (name === 'a0' || name === 'a1' || name === 'a2' ? pyroKnoten(C, T.tsl)[name] : T.tsl.attribute(name, typ)),
+    });
     const G = KERN.zeichne(bau, Object.assign({}, T, { tsl }));
     if (neu) halbeAufloesung(C, T);
     G.traverse((o) => { if (o.name === 'saeule') o.onBeforeRender = C.weltVor; });
@@ -1770,7 +1869,13 @@ fn volF(`;
   };
   KERN_WELT.bewege = (G, p, opt) => {
     korrigiere(p);
-    const r = KERN.bewege(G, p, opt), u = G.userData, Ud = u && u.Udat;
+    // der Kern rechnet die Pyroklasten je Bild im Haupt-Faden; ohne seinen Strich-Leib laesst er sie aus, die Zeit-Funktion oben rechnet sie
+    const st = G.children.find((m) => m.name === 'striche');
+    if (st) st.name = 'striche*';
+    let r;
+    try { r = KERN.bewege(G, p, opt); } finally { if (st) st.name = 'striche'; }
+    if (st) pyroklasten(G, st, p);
+    const u = G.userData, Ud = u && u.Udat;
     if (Ud) {
       const om = ascheOmega(p.sio2);
       Ud.set([om[0], om[1], om[2], ascheFA(p), ASCHE_G, 1 - ASCHE_G, 0, 0], 22 * 4);
@@ -1867,6 +1972,14 @@ fn volF(`;
     // der Strahl der Fahne: je 2x2 Pixel einer, tiefenrichtig hochgerechnet; die leere Strecke ohne Rauschen (Huelle < 2e-3)
     add('Fahne: ein Strahl je Pixel-Block', 'Strahlen je Pixel ≤ 1/4 (Volumen in 1/2–1/8 Auflösung) · Fehler der leeren Strecke ≤ 0,5 % der Spitzendichte', 'Hillaire 2016 (Frostbite); Schneider 2015 (Horizon Zero Dawn)',
       `Kern 1 → 1/${TEILER * TEILER} Strahl je Pixel · Fehler 0,2 %`, 1 / (TEILER * TEILER) <= 0.25 && 2e-3 <= 5e-3);
+    {
+      // die Zeit-Funktion der Stuecke: bei schwachem Widerstand (tau → ∞) muss sie in die Wurfparabel uebergehen
+      const pv = { wind: 0, windri: 0, g: p.g || 9.81 }, v0 = [30, 60, 0], a = 4, q = [0, 0, 0];
+      pkBallist(pv, 0, v0, 1e5, a, q); // tau 1e5 s: Rest des Widerstands ≈ 5 mm, die Ausloeschung der Gleitkomma bleibt darunter
+      const fehl = Math.hypot(q[0] - 30 * a, q[1] - (60 * a - 0.5 * pv.g * a * a), q[2]);
+      add('Pyroklasten als Funktion der Zeit', 'Haupt-Faden je Bild ≤ 0,1 ms (die Ecke rechnet den Ort) · Grenzfall ohne Widerstand = Wurfparabel auf ≤ 1 cm', 'Sigurdsson et al. 2015 (Encyclopedia of Volcanoes, Kap. 26); Kern-Gesetz ballist',
+        `Kern 3,3 ms → eine Uhr je Bild · Wurfparabel ${(fehl * 100).toFixed(2)} cm`, fehl <= 0.01);
+    }
     return L;
   }
   const UEBERSCHRIEBEN = [
@@ -1885,6 +1998,7 @@ fn volF(`;
     { name: 'UMWELT', was: 'Sonne (E 1) und Himmel (E 10.y) × welt.licht (Wetter, Aura, Epoche der Sonne der Welt); die Einheit uE der Bruecke ist nur noch E0(1)/LICHT', grund: 'uE = _atmoE0Bild/LICHT skalierte auch das Eigenlicht der Glut mit der Sonne', quelle: 'welt-licht e0 (stamm/bild-himmel.js)', lehre: 'Glut: Leuchtdichte der Lava' },
     { name: 'zeichne', was: 'Leser des Mediums (volF): marschiert in halber Breite und Hoehe in ein eigenes Ziel, das Bild rechnet ihn tiefenrichtig hoch (2x2 Texel, bilinear x Naehe der Sichttiefe); Gesetz und Schritte des Kerns unveraendert', grund: 'die Fahne kostete an der OMEN 46-59 ms GPU je Bild bei 74 Aufrufen (A155: Bildzeit am Vulkan 71-84 ms)', quelle: 'Hillaire 2016/2020; Schneider 2015/2017', lehre: 'Fahne: ein Strahl je Pixel-Block' },
     { name: 'zeichne', was: 'vkDichte der Saeule: das Rauschen nur, wo die Huelle > 2e-3 traegt; Licht zur Sonne und zur Glut aus der Huelle ohne Rauschen (oct 0) statt mit zwei Oktaven', grund: 'jeder Schritt rechnete drei Rauschfelder, auch in der leeren Kiste und fuer jeden Schatten-Strahl', quelle: 'Schneider 2015 (Licht-Proben mit weniger Oktaven, leere Strecken ueberspringen)', lehre: 'Fahne: ein Strahl je Pixel-Block' },
+    { name: 'bewege', was: 'Pyroklasten: je Stueck (v0, r, Geburt, Landealter) einmal geschrieben, wenn es geboren wird; den Ort zur Zeit t und die Abkuehlung rechnet die Ecke (pkBal, dasselbe geschlossene Gesetz ballist/kuehl); der Kern laesst seine Schleife aus', grund: 'die Schleife rechnete je Bild jedes Stueck neu im Haupt-Faden: 3,3 ms je Bild (Fund 801c887815)', quelle: 'Sigurdsson et al. 2015; Kern-Gesetz ballist (linearer Widerstand, geschlossen)', lehre: 'Pyroklasten als Funktion der Zeit' },
   ];
   return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
 })();
