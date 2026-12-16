@@ -926,13 +926,17 @@ fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec2f {
     let c = vec3f(wv.x * a * bend, zh, wv.y * a * bend);
     let bh = 22.0 + 0.16 * zh;
     let rel = q - c;
-    let rr = length(rel.xz); let ring = vec2f(rr - 0.55 * bh, rel.y);
+    // DER KOPF ZERFLIESST ZUR FAHNE (Richardson 1926: sigma^2 = g eps a^3; g 0,10 +- 0,07 Ni & Xia 2013 .. 0,5 Ott & Mann 2000,
+    // eps ~ 2e-3 m^2/s^3 -> g eps 1e-3; nach 600 s sigma 465 m): quer sigma, hoch sigma/2, die Masse bleibt — er wird duenn, nie eine Kugel
+    let sg2 = 1e-3 * a * a * a;
+    let bq = sqrt(bh * bh + 4.0 * sg2); let bv = sqrt(bh * bh + sg2);
+    let rr = length(rel.xz); let ring = vec2f((rr - 0.55 * bh) / bq, rel.y / bv);
     let dt = length(ring);
     let w = select(W0, W0 * pow(70.0 / zh, 1.0 / 3.0), zh > 70.0);
     let roll = a * 0.9 * w / bh;
     let mass = e.y * vkR(U, 15).w;
     // erst die Huelle (billig), das Rauschen nur, wo Kopf oder Stiel Gewicht haben
-    let headW = mass * 0.07 * pow(28.0 / bh, 1.15) * exp(-pow(dt / (0.62 * bh), 2.0));
+    let headW = mass * 0.07 * pow(28.0 / bh, 1.15) * (bh / bq) * (bh / bq) * (bh / bv) * exp(-pow(dt / 0.62, 2.0));
     var stemW = 0.0;
     if (q.y > -10.0 && q.y < zh) {
       let fy = q.y / max(zh, 1.0);
@@ -942,7 +946,7 @@ fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec2f {
       stemW = mass * 0.05 * pow(28.0 / bs, 1.15) * exp(-pow(rs / (0.7 * bs), 2.0)) * exp(-a / (6.0 + 9.0 * e.y));
     }
     if (headW + stemW < 1e-6) { continue; }
-    let tq = vec3f(rel.x, rel.y + roll * bh * 0.3, rel.z) / (bh * 0.42) + vec3f(e.x * 0.37);
+    let tq = vec3f(rel.x, rel.y + roll * bh * 0.3, rel.z) / (bv * 0.42) + vec3f(e.x * 0.37);
     let nz = vkFbm3(tq, oct);
     let headD = headW * smoothstep(-0.35, 0.2, nz);
     let stem = stemW * smoothstep(-0.4, 0.15, nz);
