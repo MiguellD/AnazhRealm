@@ -342,7 +342,7 @@ class AnazhRealm_bild_himmel {
     // Rands und für das Wetter (`_wolkenSchatten`). r8: 0,34 MB mit Mips.
     _wolkenKarte() {
         const st = this.state;
-        if (st.wolkenKarte) return st.wolkenKarte;
+        if (st.wolkenKarte) return this._karteZiel(st.wolkenKarte);
         const T = THREE.TSL;
         const W = AnazhRealm.WOLKEN_SCHICHT;
         const HG =
@@ -375,7 +375,7 @@ class AnazhRealm_bild_himmel {
             "wolken-karte"
         );
         st.wolkenKarte = { rt, U, pass, mitte: null, zeit: NaN, deckung: NaN, malZahl: 0, stufen: Math.log2(n) };
-        return st.wolkenKarte;
+        return this._karteZiel(st.wolkenKarte);
     }
 
     // DAS GEWICHT DES WETTERS am Wurf (0 klar … 1 Regen) aus der Deckung (`cov`, ein TSL-Knoten): die Achse des Wetters selbst
@@ -4358,9 +4358,23 @@ class AnazhRealm_bild_himmel {
     // Selbsttest an Zahlen rechnet), gelesen in seiner Mitte. Bis A160 las jeder Stoff die Front an EINEM Punkt (dem Schwerpunkt der
     // Streuung, ≈ 5 km): stand dort eine Decke, war die ganze Luft des Blicks grau, stand der Regen davor, sah ihn keine Luft.
     // HalfFloat 64×32 = 16 KB; neu gemalt in `_luftKarteTakt`.
+    // DAS ZIEL VOR DEM LESER (A160, alle Schirm-Karten des Himmels): ein Stoff, der eine Karte liest, bevor sie je gemalt wurde,
+    // lässt three eine Abtast-Textur anlegen; das erste Malen legt sie als Ziel neu an und zerstört die alte, die Bindegruppen
+    // halten sie weiter — „Destroyed texture [luft-karte] used in a submit“, 137-mal in 2,5 s (:4496), jeder Submit verworfen.
+    // Darum steht jede Karte als Ziel, sobald das Gerät steht, vor dem ersten Bild, das sie liest (wie stoff-karte `initRenderTarget`).
+    _karteZiel(K) {
+        if (K.ziel) return K;
+        const st = this.state;
+        const rend = st.renderer;
+        if (!rend || rend._isHeadlessNull || !st.rendererReady || !rend.initRenderTarget) return K;
+        rend.initRenderTarget(K.rt);
+        K.ziel = true;
+        return K;
+    }
+
     _luftKarte() {
         const st = this.state;
-        if (st.luftKarte) return st.luftKarte;
+        if (st.luftKarte) return this._karteZiel(st.luftKarte);
         const T = THREE.TSL;
         const WL = __weltLicht;
         const { richtungen, wege } = WL.LUFT_KARTE;
@@ -4407,7 +4421,7 @@ class AnazhRealm_bild_himmel {
             "luft-karte"
         );
         st.luftKarte = { rt, U, pass, V, auge: null, sigma: NaN, zeit: NaN, deckung: NaN, malZahl: 0, bruch: false };
-        return st.luftKarte;
+        return this._karteZiel(st.luftKarte);
     }
 
     // DER TAKT DER KARTE DER LUFT (je Bild, vor dem Wurf der Wolke): neu gemalt, wenn das Auge 20 m weiter ist (die Karte tastet

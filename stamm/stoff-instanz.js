@@ -3145,11 +3145,35 @@ class AnazhRealm_stoff_instanz {
         const W = this._gpuWache || (this._gpuWache = { n: 0, meldungen: [] });
         W.n++;
         const kopf = msg.split("\n")[0].slice(0, 200);
+        // DER NERV (A160): bis hier stand die Validierung nur im Log — „Destroyed texture [luft-karte] used in a submit“ verwarf
+        // 137 Submits in 2,5 s (:4496, Dorf und Boden weg), Strömung und `lande` blieben grün. Jede neue Art bricht beim Namen,
+        // einmal je Art (Schwelle: 0 GPU-Fehler — W3C WebGPU 2024, `queue.submit`: ein ungültiger Befehlspuffer verwirft den ganzen Submit).
+        const riss = AnazhRealm.gpuWacheRiss(W.arten || (W.arten = new Set()), kopf, quelle, W.n);
+        if (riss && typeof this._bruchMelden === "function") this._bruchMelden(riss);
         if (W.meldungen.length < 12 && !W.meldungen.some((m) => m.kopf === kopf)) {
             W.meldungen.push({ quelle, kopf, n: W.n });
             this.log(`GPU-VALIDIERUNG (${quelle}, #${W.n}): ${msg.slice(0, 600)}`, "ERROR");
         } else if (Number.isInteger(Math.log10(W.n)))
             this.log(`GPU-VALIDIERUNG: ${W.n} Meldungen (zuletzt ${quelle}: ${kopf})`, "ERROR");
+    }
+    // (rein, A160) der Riss der GPU-Wache: eine NEUE Art (erste Zeile der Meldung) → die Zeile für `_bruchMelden`, jede Art einmal
+    // (höchstens 24 Arten), sonst null. `arten` ist das Gedächtnis der gemeldeten Arten.
+    static gpuWacheRiss(arten, kopf, quelle, n) {
+        if (arten.has(kopf) || arten.size >= 24) return null;
+        arten.add(kopf);
+        return `GPU-VALIDIERUNG (stoff-instanz _gpuWacheMeldung, ${quelle}, #${n}): ${kopf}`;
+    }
+    // Der Selbsttest (node): die Mutante „dieselbe Art zweimal“ bricht EINMAL, eine zweite Art bricht wieder, ohne Meldung still.
+    static gpuWacheProbe() {
+        const fehler = [];
+        const arten = new Set();
+        const a = 'Destroyed texture [Texture "luft-karte"] used in a submit.';
+        if (!AnazhRealm.gpuWacheRiss(arten, a, "welt", 1)) fehler.push("die erste Art bricht nicht");
+        if (AnazhRealm.gpuWacheRiss(arten, a, "welt", 2)) fehler.push("dieselbe Art zweimal bricht zweimal");
+        if (!AnazhRealm.gpuWacheRiss(arten, "[Invalid BindGroup] is invalid.", "welt", 3))
+            fehler.push("die zweite Art schweigt");
+        if (arten.size !== 2) fehler.push(`Arten ${arten.size} statt 2`);
+        return fehler;
     }
     // Die Handschrift einer Dawn-Validierung (Kontext-Zeile „ - While …", ein ungültiges Objekt, ein Bereich, der nicht passt).
     static get GPU_VALIDIERUNG_RE() {

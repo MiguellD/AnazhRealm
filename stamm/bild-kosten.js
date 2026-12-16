@@ -4249,6 +4249,7 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         const dl = st.directionalLight;
         const rend = st.renderer;
         if (!dl || !rend || rend._isHeadlessNull || !st.rendererReady) return K;
+        this._karteZiel(K); // das Ziel vor dem Leser (bild-himmel `_karteZiel`, A160)
         const H = AnazhRealm.HORIZONT_KARTE;
         this._horizontGitterTakt(K);
         const L = this._horizontLicht || (this._horizontLicht = new THREE.Vector3());
