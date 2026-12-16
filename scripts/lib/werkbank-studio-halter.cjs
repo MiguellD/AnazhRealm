@@ -19,6 +19,9 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
     f.style.cssText = `position:fixed;left:0;top:0;width:${a.breit}px;height:${a.hoch}px;border:0;margin:0;padding:0;pointer-events:none;z-index:2147483647;visibility:visible`;
     const ende = Date.now() + a.frist;
     const warte = (p, was) => Promise.race([p, new Promise((_, nein) => setTimeout(() => nein(new Error(`${was} kam nicht binnen ${Math.round(a.frist / 1000)} s`)), Math.max(0, ende - Date.now())))]); // prettier-ignore
+    // (platz8 A159) die Uhr der Karte lebt vor dem try: der Fang unten liest `lang` — im Block stand sie, die Weigerung der Karte kam als
+    // „ReferenceError: lang is not defined“ (entwurf integriere vulkanausbruch-b, OMEN 16.12.), ihr Grund ging verloren
+    let vor = 0, lang = 0, je = 0; // prettier-ignore
     try {
         const geladen = new Promise((ja) => (f.onload = ja));
         f.src = a.url;
@@ -28,7 +31,6 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a) {
         if (!d || !d.body) return { fehler: "der Rahmen trägt kein Dokument" };
         // DIE FRIST DER KARTE (A146): das längste Bild, nachdem die Seite zweimal zeichnete (Bau und Pipelines davor zählen nicht) — hält
         // eines die Karte länger als a.karteMs, weigert das Studio die Seite, bevor der Treiber fällt (Windows TdrDelay 2 s → DEVICE_HUNG)
-        let vor = 0, lang = 0, je = 0; // prettier-ignore
         d.addEventListener("visibilitychange", () => (vor = 0)); // ein verdecktes Fenster drosselt sein Bild — die Lücke ist nicht die Karte
         const bild = () => warte(new Promise((ja) => w.requestAnimationFrame((t) => {
             if (vor && !d.hidden && (Array.isArray(w.__azHaken) ? (w.__azBilder || 0) >= 2 : je >= 2)) lang = Math.max(lang, t - vor);

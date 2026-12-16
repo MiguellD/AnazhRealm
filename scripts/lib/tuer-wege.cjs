@@ -588,7 +588,11 @@ async function satz(T, b) {
 // Tausch, Sprung oder `paar auf` eines Machers öffnen die Pacht, jeder eigene Akt verlängert sie um die Gnade, `tausch --zurueck`,
 // `paar zu` oder die Frist schließen sie; ein fremder Akt wartet dahinter und liest Halter und Rest (`/akt` glied, die Wache).
 // Quelle: Gray & Cheriton 1989 (SOSP, Leases): ein Schreiber wartet höchstens die Frist der Pacht, kurze Fristen (10 s) nahezu optimal.
-const PAAR_BAND = Object.freeze({ gnadeS: 90, fristS: 240, wartenMittelS: 120, verlorenJeStunde: 0 });
+// (platz8 A159, Koordinator 16.12.: „/probe wartet auf das Paar von platz8 … Rest ≤ 89 s“, platz5 wartete 549 s) DAS PAAR IST KEINE
+// RESERVIERUNG AUF VERDACHT: die Gnade galt 90 s nach jedem Akt, auch wenn kein Prozess des Autors mehr lief — jetzt trägt sie nur den
+// Prozess, der seine Akte am Stück fährt (der nächste Ruf folgt in ms); wer in zwei Befehlen fährt, stellt sich zweimal an.
+// Soll leere Tür je Paar ≤ 1 s (Gray & Cheriton 1989: kurze Fristen kosten den Halter nur die Erneuerung, nie den Wartenden)
+const PAAR_BAND = Object.freeze({ gnadeS: 1, fristS: 240, wartenMittelS: 120, verlorenJeStunde: 0, leerS: 1, alt: Object.freeze({ gnadeS: 90, fristS: 240 }) }); // prettier-ignore
 const GLIED_MACHER = /^[a-z][a-z-]*\d+[a-z]?$/i; // platz6, werkzeug1, tuer11 — nie folge, uebergabe, werkbank, koordinator
 // dieselben wie TUER_IMMER_VORN: die Tür selbst und ihre Folge gehen nie hinter ein Paar — (A134 platz5, Koordinator 14.12. 21:28) der Kopf
 // der Linie ist die Voraussetzung jedes Griffs, kein Griff unter vielen: hinter einem Paar wartete die Folge bis zur Frist (240 s), die Tür
@@ -796,10 +800,10 @@ async function paar(k, b) {
 }
 // DER WERKTISCH (node, ms): die Reihe vom 11.12. 17:10–17:40 nachgespielt — drei Macher, Denkzeit zwischen ihren Akten; ohne Pacht
 // tritt ein fremder Tausch oder Sprung zwischen Tausch (Sprung) und Nachher, mit Pacht nie, und der Wartende wartet im Mittel ≤ 120 s
-function paarSpiel(macher, mitPacht, denkS = 20, wahlMutante = false) {
+function paarSpiel(macher, mitPacht, denkS = 20, wahlMutante = false, band = PAAR_BAND) {
     const wahl = (reihe, letzter) => { const i = letzter ? reihe.findIndex((a) => a.autor !== letzter) : 0; return i < 0 ? 0 : i; }; // prettier-ignore
     const lauf = [], reihe = [], weiter = macher.map((m) => ({ m, i: 0, kommt: m.abS })); // prettier-ignore
-    let t = 0, glied = null, letzter = null, nerv = 0; // prettier-ignore
+    let t = 0, glied = null, letzter = null, nerv = 0, leerMaxS = 0; // prettier-ignore
     for (let schritt = 0; schritt < 999; schritt++) {
         for (const w of weiter) if (w.kommt != null && w.kommt <= t) reihe.push({ autor: w.m.autor, weg: w.m.akte[w.i][0].split(" ")[0], was: w.m.akte[w.i][0].slice(1), s: w.m.akte[w.i][1], zurueck: w.m.akte[w.i][2] === "zurueck", ankunft: w.kommt, w }), (w.kommt = null); // prettier-ignore
         const jetzt = t * 1000;
@@ -807,6 +811,7 @@ function paarSpiel(macher, mitPacht, denkS = 20, wahlMutante = false) {
         if (i < 0) {
             const naechst = Math.min(...weiter.filter((w) => w.kommt != null).map((w) => w.kommt), gliedOffen(glied, jetzt) && reihe.length ? glied.bis / 1000 : Infinity); // prettier-ignore
             if (!isFinite(naechst)) break;
+            if (reihe.length) leerMaxS = Math.max(leerMaxS, naechst - t); // die Tür steht leer, ein Wartender steht vor ihr
             t = Math.max(t, naechst);
             continue;
         }
@@ -815,7 +820,7 @@ function paarSpiel(macher, mitPacht, denkS = 20, wahlMutante = false) {
         lauf.push({ autor: a.autor, weg: a.weg, was: a.was, von: t, bis: t + a.s, warten: t - a.ankunft });
         t += a.s;
         letzter = a.autor;
-        if (mitPacht) glied = gliedNach(glied, a, t * 1000);
+        if (mitPacht) glied = gliedNach(glied, a, t * 1000, band);
         a.w.i++;
         a.w.kommt = a.w.i < a.w.m.akte.length ? t + denkS : null;
     }
@@ -830,7 +835,7 @@ function paarSpiel(macher, mitPacht, denkS = 20, wahlMutante = false) {
         });
     }
     const paarWarten = macher.map((m) => lauf.filter((x) => x.autor === m.autor).reduce((s, x) => s + x.warten, 0));
-    return { verloren, nerv, wartenMittelS: paarWarten.reduce((s, x) => s + x, 0) / paarWarten.length, wartenMaxS: Math.max(...lauf.map((x) => x.warten)), lesenMaxS: Math.max(0, ...lauf.filter(gliedLiest).map((x) => x.warten)), dauerS: t }; // prettier-ignore
+    return { verloren, nerv, leerMaxS, wartenMittelS: paarWarten.reduce((s, x) => s + x, 0) / paarWarten.length, wartenMaxS: Math.max(...lauf.map((x) => x.warten)), lesenMaxS: Math.max(0, ...lauf.filter(gliedLiest).map((x) => x.warten)), dauerS: t }; // prettier-ignore
 }
 // 11.12. 17:10–17:40: werkzeug1 C76 (Tausch, Blick), platz9 B1d (Sprung, Bild), platz6 B17 (Tausch planet-core.js, Kaltaufbau, Bild);
 // der Blick steht, wie er an der Tür ankommt: `/eval blick-spieler`
@@ -842,10 +847,16 @@ const PAAR_REIHE_1112 = Object.freeze([
 function paarSelbsttest() {
     const f = [];
     const ohne = paarSpiel(PAAR_REIHE_1112, false);
-    const mit = paarSpiel(PAAR_REIHE_1112, true);
-    const mutante = paarSpiel(PAAR_REIHE_1112, true, 20, true);
+    // (A159) der Prozess, der seine Akte am Stück fährt (0,3 s zwischen den Rufen), hält das Paar; zwei Befehle mit Denkzeit nicht mehr
+    const mit = paarSpiel(PAAR_REIHE_1112, true, 0.3);
+    const mutante = paarSpiel(PAAR_REIHE_1112, true, 20, true, PAAR_BAND.alt);
+    const vorher = paarSpiel(PAAR_REIHE_1112, true, 20, false, PAAR_BAND.alt);
+    const nachher = paarSpiel(PAAR_REIHE_1112, true, 20);
+    console.log(`PAAR 16.12. (zwei Befehle, 20 s Denkzeit, die Reihe vom 11.12.): Sekunden leerer Tür je Paar ${vorher.leerMaxS} → ${nachher.leerMaxS} (Soll ≤ ${PAAR_BAND.leerS}) · verlorene Nachher am Stück ${mit.verloren}`); // prettier-ignore
+    if (vorher.leerMaxS <= PAAR_BAND.leerS) f.push(`die alte Gnade (${PAAR_BAND.alt.gnadeS} s) ließ die Tür nie leer — das Spiel zeigt den 16.12. nicht`); // prettier-ignore
+    if (nachher.leerMaxS > PAAR_BAND.leerS) f.push(`die Tür stand ${nachher.leerMaxS} s leer hinter einem Paar ohne angemeldeten Akt (Soll ≤ ${PAAR_BAND.leerS} s)`); // prettier-ignore
     if (ohne.verloren < 3) f.push(`ohne Pacht kein verlorenes Nachher (${ohne.verloren}) — die Reihe spielt den 11.12. nicht nach`);
-    if (mit.verloren !== PAAR_BAND.verlorenJeStunde) f.push(`mit Pacht ${mit.verloren} verlorene Nachher (Soll 0)`);
+    if (mit.verloren !== PAAR_BAND.verlorenJeStunde) f.push(`mit Pacht ${mit.verloren} verlorene Nachher am Stück (Soll 0)`);
     if (mit.wartenMittelS > PAAR_BAND.wartenMittelS) f.push(`Wartezeit eines Paars im Mittel ${mit.wartenMittelS} s > ${PAAR_BAND.wartenMittelS} s`); // prettier-ignore
     if (mit.nerv) f.push(`der Nerv gliedHaelt feuerte ohne Bruch (${mit.nerv})`);
     if (mit.lesenMaxS > REIHE_BAND.leserWartetS) f.push(`ein Leser wartete mit Pacht ${mit.lesenMaxS} s > ${REIHE_BAND.leserWartetS} s`);
@@ -854,24 +865,24 @@ function paarSelbsttest() {
     const g = gliedNach(null, { autor: "platz6", weg: "/tausch" }, 0);
     const reihe = [{ autor: "platz9", weg: "/reise" }];
     const w = (r) => (r.length ? 0 : -1);
-    if (gliedWahl(reihe, "platz6", g, 1000, w) !== -1) f.push("in offener Pacht trat der Fremde ein");
+    if (gliedWahl(reihe, "platz6", g, 500, w) !== -1) f.push("in offener Pacht trat der Fremde ein");
     if (gliedWahl(reihe, "platz6", g, PAAR_BAND.gnadeS * 1000 + 1, w) !== 0) f.push("nach der Gnade wartet der Fremde weiter");
     let h = g;
-    for (let s = 60; s <= 600; s += 60) h = gliedNach(h, { autor: "platz6", weg: "/bild" }, s * 1000) || h;
+    for (let s = 0.5; s <= 600; s += 0.5) h = gliedNach(h, { autor: "platz6", weg: "/bild" }, s * 1000) || h;
     if (h.bis > PAAR_BAND.fristS * 1000) f.push(`die Pacht wuchs über die Frist (${h.bis / 1000} s > ${PAAR_BAND.fristS} s)`);
     if (gliedNach(g, { autor: "platz6", weg: "/tausch", zurueck: true }, 5000) !== null) f.push("tausch --zurueck schloss die Pacht nicht");
     if (gliedNach(null, { autor: "folge", weg: "/tausch" }, 0)) f.push("die Folge öffnete eine Pacht");
     // (A134) die Folge fährt durch jede offene Pacht vor jeden Griff — Mutante ohne „folge“ in GLIED_IMMER: -1, sie wartete bis zur Frist (240 s)
     const fEval = { autor: "folge", weg: "/eval" }, fTausch = { autor: "folge", weg: "/tausch" };
-    if (gliedWahl([fTausch, { autor: "werkzeug1", weg: "/tausch" }], "x", g, 1000, w) !== 0 || gliedWahl([{ autor: "werkzeug1", weg: "/tausch" }, fEval], "x", g, 1000, w) !== 1) f.push(`die Folge wartete hinter der Pacht von ${g.autor} (bis zur Frist ${PAAR_BAND.fristS} s)`); // prettier-ignore
+    if (gliedWahl([fTausch, { autor: "werkzeug1", weg: "/tausch" }], "x", g, 500, w) !== 0 || gliedWahl([{ autor: "werkzeug1", weg: "/tausch" }, fEval], "x", g, 500, w) !== 1) f.push(`die Folge wartete hinter der Pacht von ${g.autor} (bis zur Frist ${PAAR_BAND.fristS} s)`); // prettier-ignore
     if (gliedHaelt(g, { ...fTausch, nr: 3 }, 1000)) f.push("gliedHaelt feuerte an der Folge");
     if (!gliedNach(null, { autor: "werkzeug1", weg: "/satz" }, 0)) f.push("die Reise per /satz (weltReisen) öffnete keine Pacht");
     // DIE REIHE DER LESER (A60): der Leser geht durch die Pacht und vor den Schreiber, der Schreiber und die Schau warten weiter
     const bild = { autor: "platz1", weg: "/bild", ankunft: 0 };
     const tausch = { autor: "werkzeug1", weg: "/tausch", ankunft: 0 };
-    if (gliedWahl([tausch, bild], "x", g, 1000, w) !== 1) f.push("der Leser wartete hinter der fremden Pacht");
-    if (gliedWahl([tausch], "x", g, 1000, w) !== -1) f.push("der fremde Schreiber trat in die offene Pacht");
-    if (gliedWahl([{ autor: "platz1", weg: "/schau" }], "x", g, 1000, w) !== -1) f.push("die Schau (ferne Reise) trat in die offene Pacht");
+    if (gliedWahl([tausch, bild], "x", g, 500, w) !== 1) f.push("der Leser wartete hinter der fremden Pacht");
+    if (gliedWahl([tausch], "x", g, 500, w) !== -1) f.push("der fremde Schreiber trat in die offene Pacht");
+    if (gliedWahl([{ autor: "platz1", weg: "/schau" }], "x", g, 500, w) !== -1) f.push("die Schau (ferne Reise) trat in die offene Pacht");
     if (gliedWahl([tausch, { autor: "platz2", weg: "/eval", art: "liest" }], "x", null, 1000, w) !== 1) f.push("das Lese-eval wartete hinter einem Tausch");
     // (A134) wer hinter einem lebenden Halter wartet, tritt nie ein — der Nächste geht vor; sein Buch nennt den Halter, nie die Tür
     const hinter = { autor: "platz4", weg: "/tausch", ankunft: 1, wartet: { grund: "platz7 hält stamm/vegetation-wiese.js (Akt 9660)", auf: ["platz7"] } }; // prettier-ignore
@@ -879,33 +890,36 @@ function paarSelbsttest() {
     // (platz8 A134) DAS GLIED FÄLLT MIT SEINEM MACHER — OMEN 14.12.: die Pacht von platz4 (/tausch) trugen seine Akte bis zur Frist
     // (240 s), sein Agent endete nach 53 s, platz5 wartete ab 20 s mit einem Tausch dahinter; die Tür fragt je pruefMs, die Mutante nie
     const endeSpiel = (mutante) => {
-        let gl = gliedNach(null, { autor: "platz4", weg: "/tausch" }, 0);
-        for (let s = 30; s <= 150; s += 30) gl = gliedNach(gl, { autor: "platz4", weg: "/bild" }, s * 1000);
-        for (let t = 20000; t <= 600000; t += GLIED_ENDE.pruefMs) {
-            const z = mutante ? null : gliedEndet(gl, t >= 53000 ? { um: 53000, grund: "der Agent endete vor 0 min" } : null, t);
-            if (z) gl = null;
-            if (gliedWahl([{ autor: "platz5", weg: "/tausch" }], "platz4", gl, t, w) === 0) return { haltS: t / 1000 - 53, z };
+        // (A159) seine Probe fährt die Akte am Stück (alle 0,5 s) bis 53 s, dann endet der Agent mitten im offenen Paar
+        // die Mutante trägt die alte Gnade (90 s): ohne Frage nach dem Urteil hält sie die Tür bis dahin
+        const band = mutante ? PAAR_BAND.alt : PAAR_BAND;
+        let gl = gliedNach(null, { autor: "platz4", weg: "/tausch" }, 0, band), zz = null; // prettier-ignore
+        for (let s = 500; s <= 53000; s += 500) gl = gliedNach(gl, { autor: "platz4", weg: "/bild" }, s, band);
+        for (let t = 53000; t <= 600000; t += 250) {
+            const z = mutante ? null : gliedEndet(gl, { um: 53000, grund: "der Agent endete vor 0 min" }, t);
+            if (z) (gl = null), (zz = z);
+            if (gliedWahl([{ autor: "platz5", weg: "/tausch" }], "platz4", gl, t, w) === 0) return { haltS: t / 1000 - 53, z: zz };
         }
         return { haltS: Infinity, z: null };
     };
     const e0 = endeSpiel(true), e1 = endeSpiel(false); // prettier-ignore
-    const wortG = gliedEndet(g, { um: 5000, grund: "der Platz von platz6 endet (schritt A)" }, 5000);
+    const wortG = gliedEndet(g, { um: 500, grund: "der Platz von platz6 endet (schritt A)" }, 500);
     console.log(`GLIED 14.12. (platz4 endete, seine Pacht trug bis zur Frist): Sekunden, die das Glied eines geendeten Machers die Tür hält ${e0.haltS} → ${e1.haltS} (Transkript, Soll ≤ ${GLIED_ENDE.sollS}) · ${wortG ? 0 : "?"} (Wort /schritt lande)`); // prettier-ignore
     if (!(e1.haltS <= GLIED_ENDE.sollS) || !/— der Agent endete vor 0 min$/.test(e1.z || "")) f.push(`das Glied eines geendeten Machers hielt die Tür ${e1.haltS} s (Soll ≤ ${GLIED_ENDE.sollS}, Grund „${e1.z}“)`); // prettier-ignore
     if (!/^GLIED FÄLLT: die Pacht von platz6 \(tausch.*— der Platz von platz6 endet \(schritt A\)$/.test(wortG || "")) f.push(`das Wort /schritt lande ließ die Pacht stehen: ${wortG}`); // prettier-ignore
     if (gliedEndet(g, null, 5000) || gliedEndet(g, { grund: "x" }, PAAR_BAND.fristS * 1000 + 1)) f.push("gliedEndet fällt eine Pacht ohne Ende oder eine geschlossene");
-    if (e0.haltS < 180) f.push(`Mutante (die Tür fragt das Urteil nie): ${e0.haltS} s (Soll 187 — der Fall misst nichts)`);
+    if (e0.haltS < 80) f.push(`Mutante (die Tür fragt das Urteil nie, alte Gnade 90 s): ${e0.haltS} s (Soll 90 — der Fall misst nichts)`);
     reiheBuchen([hinter], null, null, 780000);
     if (!/Halter platz7 hält stamm\/vegetation-wiese\.js \(Akt 9660\)$/.test(reiheZeile(780000, hinter.halterMs))) f.push(`die Reihe nennt den Halter des Wartenden nicht: ${reiheZeile(780000, hinter.halterMs)}`); // prettier-ignore
     // (A60) der Blick kommt als `/eval` mit `was` „eval blick-spieler“ (die Akt-Zeile der Tür): er geht durch die Pacht, ein anderes eval
     // (Werk-Empfang, Code) und ein Weg `/blick`, den es an der Tür nicht gibt, warten; sein Nerv sieht ihn
     const blick = { autor: "platz2", weg: "/eval", was: "eval blick-spieler", ankunft: 0 };
-    if (gliedWahl([tausch, blick], "x", g, 1000, w) !== 1) f.push("der Blick (eval blick-spieler) wartete hinter der fremden Pacht");
-    if (gliedWahl([tausch, { autor: "platz2", weg: "/eval", was: "eval werk-empfang" }], "x", g, 1000, w) !== -1) f.push("ein schreibendes eval ging durch die Pacht");
+    if (gliedWahl([tausch, blick], "x", g, 500, w) !== 1) f.push("der Blick (eval blick-spieler) wartete hinter der fremden Pacht");
+    if (gliedWahl([tausch, { autor: "platz2", weg: "/eval", was: "eval werk-empfang" }], "x", g, 500, w) !== -1) f.push("ein schreibendes eval ging durch die Pacht");
     if (gliedLiest({ autor: "platz2", weg: "/blick" })) f.push("ein Weg /blick, den es an der Tür nicht gibt, zählt als Leser");
     if (!reiheHaelt({ ...blick, halterMs: { "platz7 Paar": 553300 } })) f.push("die Mutante (Blick hinter der Pacht, 553,3 s) und reiheHaelt schweigt");
     if (gliedHaelt(g, { ...blick, nr: 2 }, 1000)) f.push("gliedHaelt feuerte am Blick");
-    if (gliedWahl([{ autor: "werkbank", weg: "/heilen" }, bild], "x", g, 1000, w) !== 0) f.push("der Leser trat vor die Tür selbst");
+    if (gliedWahl([{ autor: "werkbank", weg: "/heilen" }, bild], "x", g, 500, w) !== 0) f.push("der Leser trat vor die Tür selbst");
     if (gliedHaelt(g, { ...bild, nr: 1 }, 1000)) f.push("gliedHaelt feuerte am Leser");
     // das Buch: 30 s fremder Tausch, dann 60 s Paar — der Halter ist das Paar, die Zeile nennt es
     const wartend = [{ autor: "platz1", weg: "/tausch", ankunft: 0 }];
@@ -965,7 +979,7 @@ function paarSelbsttest() {
     // (A127) DIE LESE-SCHAU DES AUTO-ZIELS: „schau auto-ziel“ geht vor einem Tausch durch die fremde Pacht, jede andere Schau wartet;
     // ihr Nerv feuert, wenn das Heim nicht hielt (ein Bau fiel, der Rückweg brach), und schweigt am gehaltenen Heim und am Schreiber
     const lese = { autor: "platz5", weg: "/schau", was: "schau auto-ziel", nr: 9 };
-    if (gliedWahl([tausch, lese], "x", g, 1000, w) !== 1) f.push("die Schau des Auto-Ziels wartete hinter der fremden Pacht");
+    if (gliedWahl([tausch, lese], "x", g, 500, w) !== 1) f.push("die Schau des Auto-Ziels wartete hinter der fremden Pacht");
     if (gliedLiest({ ...lese, was: "schau wiese" }) || gliedHaelt(g, lese, 1000)) f.push("eine fremde Schau zählt als Leser, oder gliedHaelt feuerte an der Lese-Schau"); // prettier-ignore
     const heimGut = { heimHalt: { bauten: { vorher: 12, gehalten: 12, neu: 0, jetzt: 12 } } };
     if (!/Bauten des Heims 12 → gehalten 9/.test(leserSchauHaelt(lese, { heimHalt: { bauten: { vorher: 12, gehalten: 9, neu: 3, jetzt: 12 } } }) || "") || !leserSchauHaelt(lese, { ...heimGut, zurueckRot: "zurück an 1 2: x" })) f.push("die Mutante (das Heim fiel, der Rückweg brach) und leserSchauHaelt schweigt"); // prettier-ignore
