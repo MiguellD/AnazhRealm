@@ -512,10 +512,10 @@ const KARTE_NACH_MS = 30000;
 const KARTE_FRIST_MS = 300;
 // DAS GITTER DER KACHELN (platz8 A159): eine Seite, deren Bild die Karte länger hält als die Frist, zeichnet ihr Foto in g×g Kacheln, je
 // Bild eine; aus der gemessenen Zeit `ms` einer Kachel im Gitter `g` folgt das ganze Bild ≈ (ms − 16,7) · g² + 16,7 (die Fläche skaliert,
-// ein Bild-Takt bleibt) und das Gitter, dessen Kachel die halbe Frist hält — rein, im Reiter als Text gerufen; 1..8 (64 Bilder je Foto)
-function kachelGitter(ms, g, frist) {
+// ein Bild-Takt bleibt) und das Gitter, dessen Kachel die halbe Frist hält — rein, im Reiter als Text gerufen; 1..max (8: 64 Bilder je Foto; unter der Schere ruft der Halter 16)
+function kachelGitter(ms, g, frist, max = 8) {
     const ganz = Math.max(0, ms - 16.7) * g * g + 16.7;
-    return Math.min(8, Math.max(1, Math.ceil(Math.sqrt(ganz / (frist / 2)))));
+    return Math.min(max, Math.max(1, Math.ceil(Math.sqrt(ganz / (frist / 2)))));
 }
 const karteBuch = () => path.join(require("os").tmpdir(), "anazh-karte.jsonl");
 function karteBuchen(e) {

@@ -4244,7 +4244,23 @@ function integriereGelaende(g, tagJetzt) {
     }
     if (ereignis) orte.push(...jetzt.sort((a, b) => a.R - b.R).slice(0, GELAENDE_ORT.orteJetzt));
     const spaetNamen = Object.values(spaeter).filter((s) => !orte.some((o) => o.name === s.name));
-    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen };
+    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R };
+}
+
+// DER GRUND AM ORT (platz8 A159, Koordinator 16.12.: „heute fand ich beide von Hand mit fünf Rufen; ein Griff, der den Grund nennt,
+// spart sie“): aus dem, was der Ruf nach der Reise ohnehin zurückgibt (Stand, Form x/z in m vom Ort, Ort der Reise-Welt in Grad wie
+// werkbank-ort `ortTeil`), nennt EINE reine Funktion die zwei Gründe, an denen ein Ort fällt — die Welt ruft die Form nicht, oder das
+// Werk steht nicht am Buch. Schwelle: das Buch nennt den Ort auf 0,01° (1° = 111,2 km → 1,1 km je Achse), also max(1,5 km, R der Form)
+// → { grund: null | Text, km: Abstand Buch ↔ Schlot | null }
+function integriereGrund(o, nach, rKm) {
+    if (!nach || nach.fehler) return { grund: `die Welt ruft die Form am Ort nicht — ${nach ? String(nach.fehler).split("\n")[0] : "kein Ruf"}`, km: null }; // prettier-ignore
+    if (!Number.isFinite(nach.fx)) return { grund: `die Welt ruft die Form am Ort nicht — Stand „${String(nach.stand).split(" · ")[0]}“ (Täter der Rufer stamm/gelaende-boden.js _gelaendeFormRufen oder das Gesetz der Reise-Welt)`, km: null }; // prettier-ignore
+    if (!Array.isArray(nach.ort) || !(rKm > 0)) return { grund: null, km: null };
+    const RAD = Math.PI / 180, b0 = nach.ort[0], dl = ((((o.laenge - nach.ort[1]) % 360) + 540) % 360) - 180; // prettier-ignore
+    const xB = rKm * 1000 * Math.cos(b0 * RAD) * dl * RAD, zB = -rKm * 1000 * (o.breite - b0) * RAD; // prettier-ignore
+    const km = Math.round(Math.hypot(nach.fx - xB, nach.fz - zB) / 100) / 10, schwelle = Math.max(1.5, (Number(o.R) || 0) / 1000); // prettier-ignore
+    if (km <= schwelle) return { grund: null, km };
+    return { grund: `das Werk steht nicht am Buch — Abstand Buch ↔ Schlot ${km} km über ${schwelle} km (Buch ${o.breite} ${o.laenge}, Ort der Welt ${b0} ${nach.ort[1]}; Täter planet-core planetVulkanDesOrts oder die Reise)`, km }; // prettier-ignore
 }
 
 function selbsttest() {
@@ -4365,6 +4381,13 @@ function selbsttest() {
     // Mutante „Fuß bei 1,05 R“: das alte Auge am Fuß sieht den Schlot nicht mit dem Fuß zusammen
     const fussAlt = (H, R) => { const D = 1.05 * R, v = (35 * Math.PI) / 180; return { D, blick: Math.atan(H / D), schlot: Math.atan(H / D), fuss: -Math.atan(1.55 / (D - R)), rand: Math.atan(R / D), halb: v / 2, halbQuer: Math.atan(Math.tan(v / 2) * 16 / 9) }; }; // prettier-ignore
     pruef("Fuß-Pose: die Mutante „Fuß bei 1,05 R“ fällt", !formen.every(([H, R]) => imBild(fussAlt(H, R), H, R)), "");
+    {
+        // der Grund am Ort: kein Ruf · Stand ohne Form · Schlot 131 km neben dem Buch (16.12., -27.1 91.78) · Schlot am Buch (still)
+        const o = { breite: -27.1, laenge: 91.78, R: 900 }, rK = 6371, gr = (n) => integriereGrund(o, n, rK); // prettier-ignore
+        const G = [gr(null), gr({ stand: "keine Reise-Welt" }), gr({ stand: "x", fx: 131000, fz: 0, ort: [-27.1, 91.78] }), gr({ stand: "x", fx: 400, fz: -300, ort: [-27.1, 91.78] }), gr({ stand: "x", fx: 0, fz: 0, ort: [-27.1, -268.22] })]; // prettier-ignore
+        const ok = /ruft die Form am Ort nicht/.test(G[0].grund) && /ruft die Form am Ort nicht — Stand „keine Reise-Welt“/.test(G[1].grund) && /steht nicht am Buch — Abstand Buch ↔ Schlot 131 km/.test(G[2].grund) && G[3].grund === null && G[3].km === 0.5 && G[4].grund === null; // prettier-ignore
+        pruef("Grund am Ort: die Welt ruft die Form nicht · das Werk steht 131 km neben dem Buch · am Buch still (auch über die Datumsgrenze)", ok, G.map((x) => x.grund || x.km).join(" | ")); // prettier-ignore
+    }
     pruef("Sicht ohne Kamera: null, nie eine erfundene Pose", buehneSicht(gegen, "x") === null || (gegen.kamera && gegen.kamera.az === 0), JSON.stringify(gegen.kamera));
     const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "entwurf-"));
     fs.mkdirSync(path.join(tmp, "motorrad"));
@@ -4727,7 +4750,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, seitePosen, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, seitePosen, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

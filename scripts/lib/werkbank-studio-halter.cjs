@@ -18,7 +18,9 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
     f.id = "az-entwurf";
     f.style.cssText = `position:fixed;left:0;top:0;width:${a.breit}px;height:${a.hoch}px;border:0;margin:0;padding:0;pointer-events:none;z-index:2147483647;visibility:visible`;
     const ende = Date.now() + a.frist;
-    const warte = (p, was) => Promise.race([p, new Promise((_, nein) => setTimeout(() => nein(new Error(`${was} kam nicht binnen ${Math.round(a.frist / 1000)} s`)), Math.max(0, ende - Date.now())))]); // prettier-ignore
+    // (platz8 A159) `bis` begrenzt EIN Warten (der Auftrag am Gerät 2,5 s, der Bau 10 s): die Weigerung kommt mit ihren Zahlen, bevor die
+    // Tür ihre 60 s schneidet (OMEN 16.12.: „binnen 60 s kam kein Bild von der Tür“, ohne eine Zahl des Halters)
+    const warte = (p, was, bis = Infinity) => { const ms = Math.max(0, Math.min(bis, ende - Date.now())); return Promise.race([p, new Promise((_, nein) => setTimeout(() => nein(Object.assign(new Error(`${was} kam nicht binnen ${(ms / 1000).toFixed(1)} s`), { karte: bis < Infinity, zahlen: bis < Infinity })), ms))]); }; // prettier-ignore
     // (platz8 A159) die Uhr der Karte lebt vor dem try: der Fang unten liest `lang` — im Block stand sie, die Weigerung der Karte kam als
     // „ReferenceError: lang is not defined“ (entwurf integriere vulkanausbruch-b, OMEN 16.12.), ihr Grund ging verloren
     let vor = 0, lang = 0, je = 0; // prettier-ignore
@@ -26,26 +28,177 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
     // je Bild nur EINE Kachel ihrer Szene (`camera.setViewOffset` auf einer Leinwand von Kachel-Größe) und gibt die Karte dazwischen frei; das
     // Studio setzt die Kacheln zusammen. Die Zahl folgt aus der gemessenen Zeit der ersten Kachel: Bild ≈ (Kachel − 16,7 ms) × g² + 16,7 ms,
     // g = ⌈√(Bild / (karteMs / 2))⌉ ∈ 1..8 (Microsoft 2021, TdrDelay 2 s: ein Paket der GPU, das länger hält, setzt das Gerät zurück)
-    const K = { g: 4, i: 0, seit: 0, n: 0, t: 0, ms: 0, kamera: 0, ziel: 0, W: 0, H: 0, pr: 1, dom: null, klein: false, leinwand: null };
-    const kachel = (THREE) =>
-        function (weiter, sc, c) {
-            if (!sc || !sc.isScene || !c || !c.isPerspectiveCamera) return weiter(sc, c);
-            K.kamera++;
-            if (this.getRenderTarget && this.getRenderTarget()) return K.ziel++, weiter(sc, c); // prettier-ignore
-            if (K.cam && K.cam !== c) return weiter(sc, c); // die Kachel folgt EINER Kamera, der ersten auf der Leinwand
-            K.cam = c;
-            const jetzt = performance.now();
-            if (K.n >= 2 && K.t) {
-                const m = jetzt - K.t;
-                K.ms = Math.max(K.ms, m);
-                const g = kachelGitter(m, K.g, a.karteMs);
-                if (K.n === 2 ? g !== K.g : g > K.g) (K.g = g), (K.i = 0), (K.seit = 0); // prettier-ignore
+    const AUFTRAG_HALT = 250, AUFTRAG_SOLL = 100; // prettier-ignore
+    const K = { g: 4, i: 0, seit: 0, n: 0, t: 0, ms: 0, kamera: 0, ziel: 0, W: 0, H: 0, pr: 1, dom: null, klein: false, leinwand: null, offen: false, direkt: false, schere: false, geschnitten: false, quad: null }; // prettier-ignore
+    // DIE SCHERE IM RENDERTARGET (platz8 A159, Koordinator 16.12.: vulkanausbruch-b hielt die Karte 1000 ms, die Szene ging nur in Rendertargets):
+    // zeichnet eine Seite ihre Szene in ein Rendertarget und erst Mischen, Bloom und Film auf die Leinwand, schneidet die Schere je Bild EINE
+    // Kachel der Szene im Rendertarget (rt.scissor); die übrigen Kacheln bleiben aus den Bildern davor stehen, die billigen Pässe laufen ganz
+    // — ohne Naht im Bloom. Gelöscht wird nur die Kachel: WebGPU löscht mit loadOp „clear“ die ganze Fläche (W3C WebGPU, GPURenderPassDescriptor),
+    // darum löscht ein Quad mit der Farbe und Tiefe des Löschens nur die Kachel; glClear hält die Schere selbst (Khronos GL ES 3.0, 4.1.2)
+    // ein Ziel OHNE Tiefe (das Volumen) bekommt ein Quad ohne Tiefe: eine Pipeline mit Tiefen-Zustand an einem Pass ohne Tiefen-Anhang ist
+    // ein Validierungsfehler, und WebGPU verwirft dann den GANZEN Pass (W3C WebGPU, „render pass validation“) — so fehlte die Fahne
+    const leere = (THREE, r, sc, rt) => {
+        const T = THREE.TSL, tief = !!rt.depthBuffer; // prettier-ignore
+        if (!K.quad) {
+            if (!T || !THREE.QuadMesh || !THREE.NodeMaterial) throw new Error("die Schere einer WebGPU-Seite braucht THREE.TSL, THREE.QuadMesh und THREE.NodeMaterial am globalen THREE"); // prettier-ignore
+            (K.qf = T.uniform(new THREE.Vector4())), (K.qt = T.uniform(1)); // prettier-ignore
+            const mat = (d) => {
+                const m = new THREE.NodeMaterial();
+                (m.fragmentNode = K.qf), (m.depthTest = false), (m.depthWrite = d), (m.blending = THREE.NoBlending), (m.transparent = false); // prettier-ignore
+                if (d) m.depthNode = K.qt;
+                return new THREE.QuadMesh(m);
+            };
+            (K.quad = { true: mat(true), false: mat(false) }), (K.neu = true); // prettier-ignore
+        }
+        const bg = sc.background && sc.background.isColor ? sc.background : null, f = bg || r.getClearColor(new THREE.Color()), al = bg ? 1 : r.getClearAlpha(); // prettier-ignore
+        K.qf.value.set(f.r * al, f.g * al, f.b * al, al);
+        K.qt.value = r.getClearDepth();
+        K.quad[tief].render(r);
+    };
+    const schere = (THREE, r, weiter, sc, c, rt) => {
+        const g = K.g, cx = K.i % g, cy = Math.floor(K.i / g), W = rt.width, H = rt.height; // prettier-ignore
+        const x0 = Math.floor((W * cx) / g), x1 = Math.floor((W * (cx + 1)) / g), y0 = Math.floor((H * cy) / g), y1 = Math.floor((H * (cy + 1)) / g); // prettier-ignore
+        // WebGPURenderer zählt die Schere von oben (setScissorRect; sein GL-Zweig kippt selbst), WebGLRenderer von unten (glScissor)
+        const alt = { s: rt.scissor.clone(), st: rt.scissorTest, rst: r.getScissorTest(), ac: r.autoClear };
+        rt.scissor.set(x0, r.isWebGPURenderer ? y0 : H - y1, x1 - x0, y1 - y0);
+        rt.scissorTest = true;
+        r.setScissorTest(true);
+        r.setRenderTarget(rt); // WebGLRenderer liest rt.scissor beim Setzen des Ziels
+        try {
+            if (r.isWebGPURenderer && alt.ac) (r.autoClear = false), leere(THREE, r, sc, rt); // prettier-ignore
+            (K.geschnitten = true), (K.schere = true); // prettier-ignore
+            return weiter(sc, c);
+        } finally {
+            rt.scissor.copy(alt.s);
+            rt.scissorTest = alt.st;
+            r.setScissorTest(alt.rst);
+            r.autoClear = alt.ac;
+            r.setRenderTarget(rt);
+        }
+    };
+    // DER AUFTRAG AM GERÄT, EIN Maß für beide Wege (Schere im Ziel, Kachel der Leinwand): jeder render ist EIN Auftrag (queue.submit),
+    // seine Zeit misst `onSubmittedWorkDone` (W3C WebGPU); über AUFTRAG_HALT bricht der Halter beim Namen ab. DAS GITTER AUS DEM AUFTRAG:
+    // die Zeit wächst mit der Fläche der Kachel (1/g²) — über dem Soll wird sie so klein, dass er es hält (g · √(d/Soll), höchstens
+    // `max`); hielten die ersten acht Kacheln nach dem Werk je ≤ ein Viertel des Solls, halbiert sich das Gitter EINMAL
+    const miss = (dev, iv, max) => {
+        const t0 = performance.now();
+        K.geraet = true;
+        K.fertig = dev.queue.onSubmittedWorkDone().then(() => {
+            const d = performance.now() - t0;
+            if (!max) return void (K.wuerfel = Math.max(K.wuerfel || 0, d));
+            K.auftrag = Math.max(K.auftrag || 0, d);
+            K.atop = (K.atop || []).concat([`${Math.round(d)} ms ${iv}`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); // prettier-ignore
+            // nur ein Auftrag, den der Halter schneidet, richtet: der Würfel und der Bau davor tragen den Bau der Pipelines im Faden des
+            // Geräts mit (OMEN 16.12.: 5,2 s je Würfel-Seite, die Karte blieb) — `onSubmittedWorkDone` misst die Wand-Uhr, nie die Karte allein
+            if (max && d > AUFTRAG_HALT) K.halt = K.halt || `ein Auftrag hielt die Karte ${Math.round(d)} ms (${iv}) — über ${AUFTRAG_HALT} ms je Auftrag bricht das Studio ab, bevor ein Auftrag TdrDelay 2 s reißt`; // prettier-ignore
+            K.rmax = Math.max(K.rmax || 0, d);
+            const neu = (g) => ((K.g = g), (K.i = 0), (K.seit = 0), (K.rmax = 0), (K.gwahl = (K.gwahl || []).concat(`${g}×${g} nach ${Math.round(d)} ms`))); // prettier-ignore
+            if (d > AUFTRAG_SOLL && K.g < max) neu(Math.min(max, Math.ceil(K.g * Math.sqrt(d / AUFTRAG_SOLL))));
+            else if (max && K.warm && !K.halb && K.g >= 4 && K.seit >= 8 && K.rmax <= AUFTRAG_SOLL / 4) (K.halb = true), neu(K.g / 2); // prettier-ignore
+        });
+    };
+    const kachel = (THREE) =>        function (weiter, sc, c) {
+            const ziel = this.getRenderTarget ? this.getRenderTarget() : null;
+            if (!sc || !sc.isScene || !c || !c.isPerspectiveCamera) {
+                const r = weiter(sc, c);
+                // das fertige Bild einer geschnittenen Seite kommt als Quad auf die Leinwand: im selben Task in die Leinwand des Studios
+                if (K.schere && !ziel && K.dom && K.dom.width) {
+                    if (!K.leinwand) (K.leinwand = document.createElement("canvas")), (K.leinwand.width = K.dom.width), (K.leinwand.height = K.dom.height); // prettier-ignore
+                    K.leinwand.getContext("2d").drawImage(K.dom, 0, 0, K.leinwand.width, K.leinwand.height);
+                }
+                return r;
             }
-            K.t = jetzt;
-            K.n++;
-            if (!K.dom) {
-                const s = this.getSize(new THREE.Vector2());
-                (K.W = s.x), (K.H = s.y), (K.pr = this.getPixelRatio ? this.getPixelRatio() : 1), (K.dom = this.domElement); // prettier-ignore
+            // die sechs Seiten einer Umgebung (CubeCamera in ein Würfel-Ziel) sind nie die Kamera des Fotos (OMEN 16.12., Entwurf vulkan: der
+            // Haken griff die erste Würfel-Seite, 6 von 303 Kamera-Bildern gingen ins Ziel, 0 Kacheln)
+            // — ihr Auftrag zählt am Gerät wie jeder andere (der Würfel ist ganz, kein Gitter wählt ihn)
+            if ((ziel && ziel.isCubeRenderTarget) || (c.parent && c.parent.isCubeCamera)) {
+                const r = weiter(sc, c), dv = this.backend && this.backend.device, g0 = K.g; // prettier-ignore
+                if (dv) miss(dv, `Würfel-Seite der Umgebung (Bild ${K.n})`, 0), (K.g = g0); // gemessen, nie gerichtet: der Halter teilt den Würfel nicht
+                return r;
+            }
+            K.kamera++;
+            if (ziel) K.ziel++;
+            if (K.cam && K.cam !== c) return weiter(sc, c); // die Kachel folgt EINER Kamera, der ersten der Seite
+            K.cam = c;
+            // der erste Auftrag der Leinwand ist klein: an einem Gerät beginnt die Kachel bei 8×8, das Gitter folgt dem gemessenen Auftrag
+            if (!ziel && !K.direkt) (K.direkt = true), (K.schere = false), (K.leinwand = null), this.backend && this.backend.device && ((K.g = 8), (K.i = 0), (K.seit = 0)); // prettier-ignore
+            // der Rand eines Bilds: ein Task (rAF) zeichnet ein Bild — eine Seite mit Rendertargets zeichnet ihre Szene darin mehrmals (Szene, Volumen)
+            if (!K.offen) {
+                K.offen = true;
+                setTimeout(() => (K.offen = false), 0);
+                const jetzt = performance.now();
+                K.iv = K.geschnitten ? `${K.g}×${K.g}#${K.i}` : "ganz";
+                if (K.geschnitten) (K.geschnitten = false), (K.i = (K.i + 1) % (K.g * K.g)), K.seit++; // prettier-ignore
+                // das Bild, in dem die Schere ihr Lösch-Quad zum ersten Mal zeichnet, baut seine Pipelines auf der CPU (eine Sekunde an der OMEN,
+                // 16.12.: „1003 ms 4×4#1 (Bild 2)“, danach 102 ms) — es wählt weder das Gitter noch zählt es auf der Karte
+                if (K.neu) K.neu = false;
+                else if (K.n >= 2 && K.t) {
+                    const m = jetzt - K.t;
+                    // die drei längsten Bilder mit ihrer Kachel: ob die Karte an EINER Kachel (der Fahne) oder am ganzen Weg hängt
+                    (K.top = (K.top || []).concat([`${Math.round(m)} ms ${K.iv} (Bild ${K.n}${K.warm ? "" : ", die Seite baut"})`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3)); // prettier-ignore
+                    // VOR DEM WERK baut die Seite (Pipelines, Umwelt, das Werk selbst): an der OMEN 16.12. hielten Himmelskacheln #0/#1 dort
+                    // 600–1200 ms in JEDEM Gitter, nach dem Werk 102 ms — diese Bilder zählen nur gegen die harte Frist, nie für das Gitter
+                    if (!K.warm) (K.vorMs = Math.max(K.vorMs || 0, m)), K.bereit && m <= a.karteMs && ((K.warm = true), (K.kal = true), (K.ms = 0), (K.rmax = 0)); // prettier-ignore
+                    else if (!K.schere && !K.geraet) {
+                        // ohne Schere misst die Lücke von Bild zu Bild die Kachel; unter der Schere misst das Gerät selbst jeden Auftrag (unten)
+                        K.ms = Math.max(K.ms, m);
+                        const g = kachelGitter(m, K.g, a.karteMs);
+                        if (K.kal ? g !== K.g : g > K.g) (K.g = g), (K.i = 0), (K.seit = 0), (K.runde = jetzt), (K.ms = 0); // prettier-ignore
+                        K.kal = false;
+                    } else K.ms = Math.max(K.ms, m);
+                }
+                if (!K.n) K.erst = jetzt;
+                K.t = jetzt;
+                K.n++;
+                if (!K.dom) {
+                    const s = this.getSize(new THREE.Vector2());
+                    (K.W = s.x), (K.H = s.y), (K.pr = this.getPixelRatio ? this.getPixelRatio() : 1), (K.dom = this.domElement); // prettier-ignore
+                }
+            }
+            // DAS OHR AM GERÄT: ein Validierungsfehler der GPU wirft nie in die Seite (W3C WebGPU, „uncapturederror“) — der Pass fällt still
+            // weg (so fehlte die Fahne unter dem Lösch-Quad); er geht in dieselben Fehler der Seite, die jede Weigerung nennt
+            const dev = this.backend && this.backend.device, fw = this.domElement && this.domElement.ownerDocument.defaultView; // prettier-ignore
+            if (dev && fw && !K.ohr) (K.ohr = true), dev.addEventListener("uncapturederror", (e) => (fw.__azFehler = fw.__azFehler || []).push(`WebGPU: ${String(e.error && e.error.message).slice(0, 160)}`)); // prettier-ignore
+            if (ziel) {
+                // DER AUFTRAG AM GERÄT (platz8 A159, Koordinator 16.12.: die OMEN verlor ihre Karte unter dieser Seite — die Lücke von Bild zu
+                // Bild misst die CPU, nie den Auftrag): unter der Schere beginnt das Gitter bei der KLEINSTEN Kachel 16×16, jeder render ins
+                // Ziel ist EIN Auftrag (WebGPURenderer reicht ihn mit queue.submit ein), seine Zeit misst `onSubmittedWorkDone` (W3C WebGPU),
+                // Pipeline-Bau eingeschlossen; Soll ≤ 100 ms je Auftrag, über AUFTRAG_HALT bricht der Halter beim Namen ab — ein Achtel von
+                // TdrDelay 2 s (Microsoft Learn, „Timeout Detection and Recovery“): die Nachbar-Kachel der Fahne trägt nie das Achtfache
+                if (!K.direkt && !K.schere) (K.g = 16), (K.i = 0), (K.seit = 0); // prettier-ignore
+                // DER KOMPILIER-AUFTRAG GEHT VOR (OMEN 16.12., Entwurf vulkan: der erste Auftrag 16×16#0 der Schicht 1 hielt 4146 ms — die
+                // Pipelines des Volumens, gebaut im ersten render): vor jedem Bild ins Ziel baut `compileAsync` (three r17x) die Pipelines
+                // ohne Auftrag; das erste Bild jeder Schicht zeichnet nicht, `bild()` wartet auf den Bau, und der nächste
+                // Auftrag trägt nur noch Zeichnen — der Bau steht mit Zahl im Zustand des Fotos
+                if (dev && !K.direkt) {
+                    // DER VORLAUF DER SEITE: was sie vor ihrem ersten Bild einreichte (Rechnen, Texturen backen), endet vor dem ersten
+                    // Auftrag des Halters — `onSubmittedWorkDone` wartet auf ALLES Eingereichte, sonst trüge der erste Auftrag ihre Arbeit
+                    if (K.vorlauf == null) {
+                        const tv = performance.now();
+                        (K.vorlauf = 0), (K.neu = true); // das Bild des Vorlaufs und das des Baus zählen nicht als Bild der Karte
+                        K.komp = dev.queue.onSubmittedWorkDone().then(() => (K.vorlauf = performance.now() - tv));
+                        return;
+                    }
+                    const pc = this._pipelines && this._pipelines.caches;
+                    // die Map der Seite stammt aus IHREM Fenster: `instanceof Map` des Halters sagt dort nein (OMEN 16.12.)
+                    if (!pc || typeof pc.size !== "number") return void (K.halt = K.halt || "three ohne Pipeline-Gedächtnis (renderer._pipelines.caches): der Halter trennt den Bau der Pipelines nicht vom Auftrag"); // prettier-ignore
+                    // EINMAL je Schicht der Kamera (OMEN 16.12., Entwurf vulkan: das Gedächtnis wechselte in jedem Bild seine Größe — 157
+                    // Bilder, keine Kachel): was danach noch baut, misst der Auftrag selbst
+                    K.gebaut = K.gebaut || {};
+                    if (!K.gebaut[c.layers.mask]) {
+                        (K.gebaut[c.layers.mask] = true), (K.neu = true);
+                        const vor = pc.size, tk = performance.now(), m = c.layers.mask, n = K.n, p = this.compileAsync(sc, c); // prettier-ignore
+                        K.ksync = Math.max(K.ksync || 0, performance.now() - tk); // der Bau der Knoten (TSL → WGSL) auf der CPU, im Faden der Seite
+                        K.komp = p.then(() => { const d = performance.now() - tk; K.kompMs = Math.max(K.kompMs || 0, d); K.ktop = (K.ktop || []).concat([`${Math.round(d)} ms ${pc.size - vor} Pipelines Schicht ${m} (Bild ${n})`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); }); // prettier-ignore
+                        return;
+                    }
+                }
+                const iv =`${K.g}×${K.g}#${K.i} Schicht ${c.layers.mask} (Bild ${K.n})`;
+                const z0 = this.info.render.drawCalls, r = K.direkt || K.g <= 1 ? weiter(sc, c) : schere(THREE, this, weiter, sc, c, ziel); // prettier-ignore
+                // die Züge je Schicht der Kamera: zeichnet die Seite eine Schicht (das Volumen) mit 0 Zügen, steht es im Zustand des Fotos
+                ((K.zuege = K.zuege || {}), (K.zuege[c.layers.mask] = this.info.render.drawCalls - z0)); // prettier-ignore
+                if (dev && K.schere) miss(dev, iv, 32);
+                return r;
             }
             if (K.g <= 1) {
                 if (K.klein) this.setSize(K.W, K.H, false), (K.klein = false); // prettier-ignore
@@ -62,6 +215,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
                 K.leinwand.getContext("2d").drawImage(K.dom, Math.round(x * K.pr), Math.round(y * K.pr), K.dom.width, K.dom.height);
                 K.i = (K.i + 1) % (g * g);
                 K.seit++;
+                if (this.backend && this.backend.device) miss(this.backend.device, `${g}×${g}#${(K.i + g * g - 1) % (g * g)} Leinwand (Bild ${K.n})`, 8);
                 return r;
             } finally {
                 c.clearViewOffset();
@@ -71,27 +225,48 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
     const hakenFehlt = (w) =>
         !w || !Array.isArray(w.__azHaken) ? " — die Seite trägt ihre Kamera nicht am Haken: es fehlt `window.THREE = THREE` vor ihrem ersten render (der Fang greift nur ein globales THREE)"
         : !K.kamera ? " — der Haken sah kein render(szene, PerspectiveCamera): es fehlt die Zeile `renderer.render(scene, camera)` mit einer PerspectiveCamera"
-        : K.ziel && K.ziel >= K.kamera ? " — die Seite zeichnet ihre Szene nur in ein Rendertarget (Composer): es fehlt ein `renderer.render(scene, camera)` auf die Leinwand, die Kachel greift nur dort"
+        : K.schere || K.geraet || K.vorlauf != null ? ` · Vorlauf der Seite ${Math.round(K.vorlauf || 0)} ms · Bau der Pipelines ${Math.round(K.kompMs || 0)} ms (davon im Faden der Seite ${Math.round(K.ksync || 0)} ms)${K.ktop ? ` (${K.ktop.join(", ")})` : ""} · in Kacheln ${K.g}×${K.g} mit der Schere im Rendertarget, der längste Auftrag am Gerät ${Math.round(K.auftrag || 0)} ms${K.atop ? ` (${K.atop.join(", ")})` : ""}${K.gwahl ? `, Gitter ${K.gwahl.join(" → ")}` : ""}, das längste Bild ${Math.round(K.ms)} ms`
         : ` · in Kacheln ${K.g}×${K.g}, die längste Kachel ${Math.round(K.ms)} ms — der feste Teil des Bilds (Ecken, Rechnung) hält die Karte, nicht die Fläche`; // prettier-ignore
     try {
         const geladen = new Promise((ja) => (f.onload = ja));
+        K.ab = performance.now();
+        // DER HAKEN VOR DEM ERSTEN BILD: der Fang der Seite (ENTWURF_FANG) ruft ihn, bevor ihr Modul läuft — hing er erst nach `load`,
+        // zeichnete die Seite ihr erstes Bild GANZ, ohne Schere (vulkanausbruch-b: die Fahne ganz ≈ 25 s am Gerät, OMEN 16.12. Karte verloren)
+        window.__azFang = (fw) => (K.frueh = true) && fw.__azHaken.push(function (weiter, sc, c) {
+            return fw.THREE && fw.THREE.Vector2 ? (K.hk || (K.hk = kachel(fw.THREE))).call(this, weiter, sc, c) : weiter(sc, c);
+        }); // prettier-ignore
         f.src = a.url;
         document.body.appendChild(f);
         await warte(geladen, "das Laden der Seite");
         const w = f.contentWindow, d = f.contentDocument; // prettier-ignore
         if (!d || !d.body) return { fehler: "der Rahmen trägt kein Dokument" };
-        if (Array.isArray(w.__azHaken) && w.THREE && w.THREE.Vector2) w.__azHaken.push(kachel(w.THREE));
+        if (Array.isArray(w.__azHaken) && !K.frueh && w.THREE && w.THREE.Vector2) w.__azHaken.push(kachel(w.THREE)); // prettier-ignore
+        const halte = () => {
+            throw Object.assign(new Error(`${K.halt}${hakenFehlt(w)}`), { karte: true });
+        };
         // DIE FRIST DER KARTE (A146): das längste Bild, nachdem die Seite zweimal zeichnete (Bau und Pipelines davor zählen nicht) — hält
         // eines die Karte länger als a.karteMs, weigert das Studio die Seite, bevor der Treiber fällt (Windows TdrDelay 2 s → DEVICE_HUNG)
-        d.addEventListener("visibilitychange", () => (vor = 0)); // ein verdecktes Fenster drosselt sein Bild — die Lücke ist nicht die Karte
-        const bild = () => warte(new Promise((ja) => w.requestAnimationFrame((t) => {
-            if (vor && !d.hidden && (Array.isArray(w.__azHaken) ? (w.__azBilder || 0) >= 2 : je >= 2)) lang = Math.max(lang, t - vor);
+        d.addEventListener("visibilitychange", (e) => e.isTrusted && (vor = 0)); // ein verdecktes Fenster drosselt sein Bild — die Lücke ist nicht die Karte
+        // EINE SEITE, DIE NUR AUF ÄNDERUNG ZEICHNET (platz8 A159: vulkanausbruch-b „zeichnet nur, wenn sichtbar und etwas sich geändert hat“ —
+        // nach zwei Bildern stand sie, die Runde der Kacheln kam 0 von 16 in 42 s): der Halter weckt sie je Bild mit dem Ereignis, auf das jede
+        // solche Seite hört — „wieder sichtbar“ (W3C Page Visibility) —, sie zeichnet mit IHREM ganzen Weg, Pässe und Schichten wie im Spiel
+        // zwischen zwei Aufträgen gibt der Halter die Karte frei: das nächste Bild weckt er erst, wenn das Gerät den letzten Auftrag beendet hat
+        const bild = async () => (K.fertig && (await warte(K.fertig, "das Ende des letzten Auftrags am Gerät", 2500)), K.komp && (await warte(K.komp, "der Vorlauf oder der Bau der Pipelines der Seite", 10000)), (K.komp = null), K.halt && halte(), d.dispatchEvent(new Event("visibilitychange")), warte(new Promise((ja) => w.requestAnimationFrame((t) => { // prettier-ignore
+            // gezählt wird ab dem dritten Bild der Kamera: die zwei davor zeichnet die Seite ganz, ihre Zeit wählt die Kacheln — eine Seite mit
+            // Rendertargets ruft render vielmals je Bild, die Zahl der Rufe (`__azBilder`) ist dort kein Bild
+            // sieht der Haken die Kamera, misst ER das Bild (von Bild zu Bild der Seite, ohne das Bau-Bild der Schere) — die Lücke des rAF
+            // hier fiel um ein Bild versetzt und zählte den Bau mit
+            if (Array.isArray(w.__azHaken) && K.kamera) lang = K.warm ? K.ms : K.vorMs || 0;
+            else if (!K.geraet && vor && !d.hidden && (Array.isArray(w.__azHaken) ? (w.__azBilder || 0) >= 2 : je >= 2)) lang = Math.max(lang, t - vor); // prettier-ignore
             vor = t;
             je++;
             ja();
-        })), "ein gezeichnetes Bild").then(() => {
-            if (lang > a.karteMs) throw Object.assign(new Error(`die Seite hält die Karte ${Math.round(lang)} ms in einem Bild (Frist ${a.karteMs} ms) — das Studio weigert sie, bevor der Treiber fällt (TdrDelay 2 s)${hakenFehlt(w)}`), { karte: true }); // prettier-ignore
-        });
+        })), "ein gezeichnetes Bild", 20000).then(() => {
+            // unter der Schere richtet der Auftrag am Gerät (K.halt); die Lücke von Bild zu Bild hält dort und vor dem Werk nur die harte Frist
+            if (K.halt) halte();
+            const frist = !K.warm || K.schere || K.geraet ? 1500 : a.karteMs;
+            if (lang > frist) throw Object.assign(new Error(`die Seite hält die Karte ${Math.round(lang)} ms in einem Bild (Frist ${frist} ms) — das Studio weigert sie, bevor der Treiber fällt (TdrDelay 2 s)${K.top ? ` · die längsten: ${K.top.join(", ")}` : ""}${hakenFehlt(w)}`), { karte: true }); // prettier-ignore
+        }));
         await bild();
         await bild();
         // eine Seite mit Haken (ENTWURF_FANG) zeichnet nach `await renderer.init()` erst NACH ihrem load (WebGPU, platz5 A102): bis zu
@@ -104,11 +279,17 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
             const warf = (w.__azFehler || []).length ? ` — die Seite warf „${w.__azFehler.join(" | ").slice(0, 300)}“` : " — die Seite warf nichts, ihr Renderer wurde nie gebaut oder nie gerufen"; // prettier-ignore
             if (w.__azWerkSoll && !w.__azWerk && w.__azBilder) return { fehler: `die Seite erklärt ihr Werk (userData.werk), zeichnete binnen ${Math.round((a.frist - 3000) / 1000)} s aber keine Szene mit ihm (Bilder ${w.__azBilder}) — keine Maske ohne Werk${warf}` }; // prettier-ignore
             if (!w.__azBilder) return { fehler: `die Seite rief render ihres Renderers nicht binnen ${Math.round((a.frist - 3000) / 1000)} s nach dem Laden — kein gezeichnetes Bild, kein Foto, keine Maske${warf}` }; // prettier-ignore
-            await bild();
-            await bild();
+            // die Seite steht, sobald EIN Bild nach dem Werk die Karte hält (OMEN 16.12.: Bild 3–5 hielten 1688 · 1112 · 1030 ms an Kachel
+            // #0 in 11×11, 4×4 und 16×16 — der Preis fiel nicht mit der Kachel, er ist der Bau der Seite, nicht ihre Szene)
+            K.bereit = true;
+            while (!K.warm && !w.__sichtFehler && Date.now() < ende - 3000) await bild();
             // eine ganze Runde Kacheln nach dem Werk — erst dann trägt die Leinwand des Fotos jede Kachel aus der stehenden Szene
-            for (let s0 = K.seit; K.g > 1 && K.seit - s0 < K.g * K.g && !w.__sichtFehler && Date.now() < ende - 3000; ) await bild();
-            if (K.g > 1 && !K.leinwand) return { fehler: `die Seite zeichnete keine Kachel (Kacheln ${K.g}×${K.g}, Bilder ${w.__azBilder})${hakenFehlt(w)}` }; // prettier-ignore
+            const s0 = K.seit, g0 = K.g, r0 = performance.now(); // prettier-ignore
+            while (K.g > 1 && K.seit - (K.g === g0 ? s0 : 0) < K.g * K.g && !w.__sichtFehler && Date.now() < ende - 3000) await bild();
+            K.rundeMs = performance.now() - r0;
+            if (K.g > 1 && !K.leinwand) return { fehler: `die Seite zeichnete keine Kachel (Kacheln ${K.g}×${K.g}, Bilder ${w.__azBilder}, ins Ziel ${K.ziel || 0} von ${K.kamera || 0} Kamera-Bildern, unter der Schere ${K.schere ? "ja" : "nie"}, warm ${K.warm ? "ja" : "nie"}, Kacheln gezeichnet ${K.seit || 0})${hakenFehlt(w)}` }; // prettier-ignore
+            // nie ein Foto aus halben Kacheln (fail-soft wäre ein Flicken alter und neuer Szene): die Runde, die die Frist schnitt, nennt ihre Zahlen
+            if (K.g > 1 && K.seit - (K.g === g0 ? s0 : 0) < K.g * K.g && !w.__sichtFehler) return { fehler: `die Runde der Kacheln kam nicht binnen der Frist: ${K.seit - (K.g === g0 ? s0 : 0)} von ${K.g * K.g} Kacheln (${K.g}×${K.g}${K.schere ? ", Schere" : ""}) in ${(K.rundeMs / 1000).toFixed(1)} s, das längste Bild ${Math.round(K.ms)} ms · erstes Bild ${((K.erst - K.ab) / 1000).toFixed(1)} s nach dem Laden-Start · Bilder ${w.__azBilder}${warf}` }; // prettier-ignore
         }
         if (w.__sichtFehler) return { fehler: `die Sicht der Seite warf „${String(w.__sichtFehler).slice(0, 200)}“ — kein Bild in falscher Sicht` };
         return await warte(new Promise((ja, nein) => w.requestAnimationFrame(() => {
@@ -139,14 +320,15 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
                 }
                 if (!n) return ja({ fehler: "die Seite trägt keine sichtbare Leinwand" });
                 window.__studioGross = c.toDataURL(a.art, 0.9);
-                const zustand = `Kacheln ${K.g}×${K.g} (längste ${Math.round(K.ms)} ms) · Bilder ${w.__azBilder || 0} · Haken ${(w.__azHaken || []).length} · Neuzeichnen ${w.__azLetzt ? "ja" : "nein"} · Leinwände ${markiert.map((cv) => { const q = cv.getBoundingClientRect(); return `${cv.width}x${cv.height}@${Math.round(q.left)},${Math.round(q.top)}/${Math.round(q.width)}x${Math.round(q.height)}/${w.getComputedStyle(cv).visibility}`; }).join(",") || "ohne Marke"} · Ecke ${[...g.getImageData(1, 1, 1, 1).data].join(",")} (je Leinwand ${spur.join(">")}) · Streifen-Ecke ${markiert.filter((cv) => cv.height <= 30).map((cv) => { const x = cv.getContext("2d"); return x ? [...x.getImageData(1, 1, 1, 1).data].join(",") : "kein 2d"; }).join(";") || "—"}`; // prettier-ignore
+                const zustand = `Kacheln ${K.g}×${K.g}${K.schere ? " Schere" : ""} (${K.geraet ? `der längste Auftrag am Gerät ${Math.round(K.auftrag || 0)} ms${K.atop ? ` (${K.atop.join(", ")})` : ""}${K.vorlauf ? `, Vorlauf der Seite ${Math.round(K.vorlauf)} ms` : ""}${K.wuerfel ? `, die Umgebung (Würfel, ungeteilt) ${Math.round(K.wuerfel)} ms` : ""}${K.gwahl ? `, Gitter ${K.gwahl.join(" → ")}` : ""}, das längste Bild` : "längste"} ${Math.round(K.ms)} ms${K.rundeMs ? `, die Runde ${(K.rundeMs / 1000).toFixed(1)} s` : ""}${K.erst ? `, erstes Bild ${((K.erst - K.ab) / 1000).toFixed(1)} s` : ""}) · Züge je Schicht ${K.zuege ? Object.entries(K.zuege).map(([m, n]) => `${m}:${n}`).join(" ") : "—"}${(w.__azFehler || []).length ? ` · Fehler „${w.__azFehler.join(" | ").slice(0, 240)}“` : ""} · Bilder ${w.__azBilder || 0} · Haken ${(w.__azHaken || []).length} · Neuzeichnen ${w.__azLetzt ? "ja" : "nein"} · Leinwände ${markiert.map((cv) => { const q = cv.getBoundingClientRect(); return `${cv.width}x${cv.height}@${Math.round(q.left)},${Math.round(q.top)}/${Math.round(q.width)}x${Math.round(q.height)}/${w.getComputedStyle(cv).visibility}`; }).join(",") || "ohne Marke"} · Ecke ${[...g.getImageData(1, 1, 1, 1).data].join(",")} (je Leinwand ${spur.join(">")}) · Streifen-Ecke ${markiert.filter((cv) => cv.height <= 30).map((cv) => { const x = cv.getContext("2d"); return x ? [...x.getImageData(1, 1, 1, 1).data].join(",") : "kein 2d"; }).join(";") || "—"}`; // prettier-ignore
                 ja({ gross: window.__studioGross.length, leinwaende: n, seite: (w.__azFehler || []).slice(0, 3), zustand, karte: Math.round(lang) });
             } catch (e) {
                 nein(e);
             }
         })), "das Bild");
     } catch (e) {
-        if (e && e.karte) return { fehler: e.message, karte: Math.round(lang) };
+        // jede Absage nach dem ersten Kamera-Bild trägt die Zahlen des Halters (Vorlauf, Bau, längster Auftrag), nie nur ihren Satz
+        if (e && (e.karte || K.kamera)) return { fehler: K.kamera && f.contentWindow && !(e.karte && !e.zahlen) ? `${e.message}${hakenFehlt(f.contentWindow)}` : e.message, karte: e.karte ? Math.round(lang) : undefined }; // prettier-ignore
         throw e;
     } finally {
         f.remove();
