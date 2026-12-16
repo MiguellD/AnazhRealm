@@ -1816,7 +1816,7 @@ class AnazhRealm_vegetation_baum {
                 // Der Unterwuchs folgt derselben Platzierungs-Ökologie über den ':meadow'-Stand (λ~40 m Dickicht) →
                 // dicht in feuchten flachen Lücken, licht am Hang.
                 const meadowF = this._placementDensityFactor(sampleX, sampleZ, surfaceY, "meadow", saat);
-                const bushChance = BUSH_RATE * (0.4 + lebendig2 * 0.9) * meadowF;
+                const bushChance = BUSH_RATE * (0.4 + lebendig2 * 0.9) * meadowF * this._formWuchsAt(sampleX, sampleZ); // A200: kahle Form
                 if (bushProbe < bushChance) {
                     if (!land()) return 0;
                     // Spezies-Wahl: Feuchte > 0.55 → Farn; sonst lebendig >
