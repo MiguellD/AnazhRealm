@@ -1553,7 +1553,7 @@
         for (const k in Z) bahn[k] = Float64Array.from(Z[k]);
         return linieGrund(lauf, lA, bahn);
         function linieZeilen(lauf) {
-        const Z = { s: [], x: [], z: [], sohle: [], spiegel: [], krone: [], A: [], breite: [] };
+        const Z = { s: [], x: [], z: [], sohle: [], spiegel: [], krone: [], A: [], breite: [], hub: [] };
         let weg = lauf.quelle ? 0 : Infinity;
         lauf.glieder.forEach((gl, g) => {
             const B = gl.bahn;
@@ -1579,11 +1579,18 @@
                 const quelle = Math.min(1, (H.quellBett + H.quellWeitung * (weg + p.s)) / gl.breite);
                 const D = GK.flussTiefe(H, { quelle, hVoll });
                 const kr = gl.ba + (gl.bb - gl.ba) * p.t;
+                // EIN SPIEGEL JE FLUSS (A217, 16.12.): der Spiegel der Zeile IST der Spiegel der Hydrosphäre an diesem Ort und Tag
+                // (`flussAm().surfaceY` = Segment-Spiegel + Hub des Pegels, gelaende-core `pegelHub`) — bis hier legte das Werk sein
+                // Wasser auf den Ruhe-Spiegel des Netzes, die Hydrosphäre ihres bis 0,5 m darüber (:4496, Reise −4 140: 14,40 gegen
+                // 14,90; OMEN 0,50 m), zwei Wasser übereinander. Ohne Lauf der Hydrosphäre (Rand ihrer Kachel) zeichnet sie kein
+                // Wasser: dann trägt das Netz den Ruhe-Spiegel, Hub 0
+                const hub = rv && Number.isFinite(rv.hub) ? rv.hub : 0;
                 Z.s.push(wB + span * (1 - p.s / len));
                 Z.x.push(p.x - cx);
                 Z.z.push(p.z - cz);
                 Z.sohle.push(kr - D);
-                Z.spiegel.push(kr - f * D);
+                Z.spiegel.push(rv && Number.isFinite(rv.surfaceY) ? rv.surfaceY : kr - f * D);
+                Z.hub.push(hub);
                 Z.krone.push(kr);
                 Z.A.push(gl.A);
                 Z.breite.push(gl.breite * quelle);
@@ -1716,9 +1723,11 @@
         let spiegelBruch = 0;
         for (const l of [a, b]) {
             const B = l.bahn;
+            // die Form des Betts gilt am Ruhe-Spiegel (Spiegel − Hub des Pegels, A217): die Flut steht über der Krone, das Bett nie
+            const ruhe = (i) => B.spiegel[i] - (B.hub ? B.hub[i] : 0);
             for (let i = 0; i < B.n; i++) {
-                if (!(B.sohle[i] < B.spiegel[i] && B.spiegel[i] < B.krone[i])) spiegelBruch++;
-                if (i > 0 && B.s[i] < B.s[i - 1] && B.spiegel[i] > B.spiegel[i - 1] + 1e-9) spiegelBruch++;
+                if (!(B.sohle[i] < ruhe(i) && ruhe(i) < B.krone[i])) spiegelBruch++;
+                if (i > 0 && B.s[i] < B.s[i - 1] && ruhe(i) > ruhe(i - 1) + 1e-9) spiegelBruch++;
             }
         }
         return { naht: zeilen ? naht : NaN, zeilen, spiegelBruch };
@@ -1765,7 +1774,7 @@
         const GK = {
             flussLaeufe: () => [{ k: 1, ende: "meer", glieder: [glied(0, 100, 10, 8), glied(100, 200, 8, 6)] }],
             talWeg: (L, x) => ({ weg: 300 - x }),
-            flussAm: (L, x) => ({ depth: 2, surfaceY: 10.05 - x * 0.02, hub: 0.05, breite: 10 }),
+            flussAm: (L, x) => ({ depth: 2, surfaceY: 9.7 - x * 0.02, hub: 0.05, breite: 10 }),
             flussKanal: (L, x) => ({ P: 8 - x * 0.02, L: 11, k: 0.5 }),
             flussQuer: () => ({}),
             querWert: () => 2,
@@ -1792,7 +1801,7 @@
         const hoch = Object.assign(o(100), { hoehe: () => 20, fein: 1 });
         const r = entwurfLinieLage(GK, L, hoch);
         const tr = entwurfLinieTiefe(r);
-        if (r.grund.m !== 1 || r.grund.nx !== 121 || !(Math.abs(tr - 1.5) < 1e-3)) riss.push(`Rinne: Grund ${r.grund.m} m × ${r.grund.nx}, Tiefe ${tr} (Soll 1 m × 121, 1,5)`); // prettier-ignore
+        if (r.grund.m !== 1 || r.grund.nx !== 121 || !(Math.abs(tr - 1.7) < 1e-3)) riss.push(`Rinne: Grund ${r.grund.m} m × ${r.grund.nx}, Tiefe ${tr} (Soll 1 m × 121, Spiegel der Hydrosphäre 9,7 − Rinne 8)`); // prettier-ignore
         if (entwurfLinieHaelt(r, 100, 0, r, 100, 0)) riss.push("der Nerv feuert über der Rinne");
         const ohne = entwurfLinieLage(Object.assign({}, GK, { flussKanal: () => null }), L, hoch);
         if (!entwurfLinieHaelt(ohne, 100, 0, ohne, 100, 0)) riss.push("der Nerv schweigt beim Boden ohne Rinne");
@@ -1812,7 +1821,14 @@
         if (leer || w0.laeufe !== 2 || !(w0.aue > 20) || w0.aue !== w0.punkte) riss.push(`ohne Zeile: Lage ${!!leer}, warum ${JSON.stringify(w0)} (Soll null, 2 Läufe, alle Punkte Aue)`); // prettier-ignore
         // EIN NETZ (A181): trägt die Hydrosphäre am Lauf nichts (Rand ihrer Kachel), trägt das Netz die Zeilen — dieselben wie mit ihr
         const nul = entwurfLinieLage(Object.assign({}, GK, { flussAm: () => null }), L, o(100));
-        if (!nul || nul.bahn.n !== a.bahn.n || nul.bahn.spiegel.some((y, q) => y !== a.bahn.spiegel[q])) riss.push(`ein Netz: ohne Hydrosphäre ${nul && nul.bahn.n} Zeilen (Soll ${a.bahn.n}, derselbe Spiegel)`); // prettier-ignore
+        if (!nul || nul.bahn.n !== a.bahn.n || nul.bahn.sohle.some((y, q) => y !== a.bahn.sohle[q])) riss.push(`ein Netz: ohne Hydrosphäre ${nul && nul.bahn.n} Zeilen (Soll ${a.bahn.n}, dieselbe Sohle)`); // prettier-ignore
+        // EIN SPIEGEL (A217): die Zeile trägt Spiegel und Hub der Hydrosphäre (Hub 0,05 am Ort des Rufers), ohne sie keinen Hub;
+        // Mutante „der Hub über die Krone“ (die Flut) bricht das Bett nicht — der Nerv schweigt
+        if (a.bahn.hub.some((h) => h !== 0.05) || nul.bahn.hub.some((h) => h !== 0)) riss.push(`ein Spiegel: Hub ${a.bahn.hub[0]} / ohne Hydrosphäre ${nul.bahn.hub[0]} (Soll 0,05 / 0)`); // prettier-ignore
+        const sp = entwurfLinieLage(Object.assign({}, GK, { flussAm: () => ({ depth: 2, surfaceY: 7.7, hub: 0.05, breite: 10 }) }), L, o(100)); // prettier-ignore
+        if (!sp || sp.bahn.spiegel.some((y) => y !== 7.7)) riss.push(`ein Spiegel: die Zeile trägt ${sp && sp.bahn.spiegel[0]} (Soll 7,7 = Spiegel der Hydrosphäre)`); // prettier-ignore
+        const flut = entwurfLinieLage(Object.assign({}, GK, { flussAm: (L, x, z) => ((v) => v && Object.assign({}, v, { hub: v.hub + 1.2, surfaceY: v.surfaceY + 1.2 }))(GK.flussAm(L, x, z)) }), L, o(100)); // prettier-ignore
+        if (!flut || flut.bahn.spiegel.some((y, q) => !(y > flut.bahn.krone[q])) || entwurfLinieHaelt(flut, 100, 0, flut, 100, 0)) riss.push("die Flut: Spiegel über der Krone bricht den Nerv oder fehlt"); // prettier-ignore
         const seeL = entwurfLinieLage(Object.assign({}, GK, { flussAm: () => null, seeBecken: () => ({ w: 1 }) }), L, o(100));
         if (seeL) riss.push("ein Netz: der See trägt Zeilen des Laufs (Soll keine)");
         // der Fall: 0,02 fließt (0) · 0,3 stürzt (1) · 1,0 über 20 m fällt frei (2, Kante 0,715 y über der Sohle) · 0,5 über 5 m
