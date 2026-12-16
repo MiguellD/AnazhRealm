@@ -1845,7 +1845,12 @@ class AnazhRealm_gelaende_boden {
         }
         if (!(this.state && this.state.worldMeta)) return false;
         const unterwegs = this._gelaendeFormLauf || this._gelaendeFormZug || this._reiseLauf;
-        return AnazhRealm.rufFehlt(this._reiseOrtSchluessel(), this._gelaendeFormOrt, this._gelaendeFormFehl, unterwegs);
+        return AnazhRealm.rufFehlt(
+            this._reiseOrtSchluessel(),
+            this._gelaendeFormOrt,
+            this._gelaendeFormFehl,
+            unterwegs
+        );
     }
     // (rein, A193) DER RUF FEHLT, WENN SEIN ERGEBNIS FEHLT (Satz 8: der Schlüssel ist das Ergebnis, nie der Ruf): `soll` der Schlüssel
     // jetzt (Wert oder {Feld: Wert}), `ist` der, unter dem der Rufer zuletzt ein Ergebnis setzte, `fehl` der seines letzten Wurfs (laut
@@ -1853,7 +1858,8 @@ class AnazhRealm_gelaende_boden {
     // Merker, gesetzt VOR dem Ruf: er war ein Feld der Seite und überlebte den Weltwechsel (`_weltAbschied`), Lauf und Stand nicht —
     // nach LADUNG 28 rief an :4496 10 min niemand die Form, Vulkan und Felswand fehlten, ein Hand-Ruf (519 ms) stellte sie
     static rufFehlt(soll, ist, fehl, unterwegs) {
-        const gleich = (a, b) => a === b || (!!a && !!b && typeof a === "object" && Object.keys(a).every((k) => a[k] === b[k]));
+        const gleich = (a, b) =>
+            a === b || (!!a && !!b && typeof a === "object" && Object.keys(a).every((k) => a[k] === b[k]));
         return !unterwegs && soll != null && !gleich(soll, ist) && !gleich(soll, fehl);
     }
     // (rein, A193) DER LEBENSLAUF EINES RUFERS: `regel(W, soll)` entscheidet am Zustand W {merk, ist, fehl, lauf}, ob er ruft; ein Ruf
@@ -1886,7 +1892,8 @@ class AnazhRealm_gelaende_boden {
         if (m !== "100000000") f.push(`die Mutante (Merker vor dem Ruf) ruft ${m}, Soll 100000000`);
         const w = AnazhRealm.rufLebenslauf(neu, [["frage", "a"], ["wurf"], ["frage", "a"], ["frage", "b"]]).join("");
         if (w !== "1001") f.push(`nach dem Wurf ruft er ${w}, Soll 1001`);
-        if (!AnazhRealm.rufFehlt({ o: "a", n: 2 }, { o: "a", n: 1 }, null, null)) f.push("ein neuer Stand der Seiten ruft nicht");
+        if (!AnazhRealm.rufFehlt({ o: "a", n: 2 }, { o: "a", n: 1 }, null, null))
+            f.push("ein neuer Stand der Seiten ruft nicht");
         if (AnazhRealm.rufFehlt("a", null, null, {})) f.push("ein Lauf unterwegs ruft");
         return f;
     }
