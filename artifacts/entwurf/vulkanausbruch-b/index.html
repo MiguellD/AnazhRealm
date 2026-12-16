@@ -1652,6 +1652,13 @@ const WELT = (() => {
   // DER KOPF DER EXPLOSION IST DICHT: eine vulkanianische Explosion wirft 1e2–1e6 t (Vulcanian eruption, Wikipedia), Asche loescht
   // 0,6–0,9 m²/g (Flug-Lidar Eyjafjallajökull 2010, Univ. Hertfordshire uhra 4938) -> schon 100 t in 100 m Kopf: tau ~ 1e3; der Kern fuehrte tau 1,3 (Himmel schien durch)
   const ASCHE_KOPF = 20;
+  // DER WEG ZUR SONNE in der Wolke: Stuecke 2·3^k m (2, 6, 18, 54, 162 -> 242 m), je Stueck die Dichte in seiner Mitte; das erste
+  // loest die Haut (tau 1 bei sigma 0,2/m in 5 m) — bis hier lag die erste Probe in 25 m, jede Stelle der Haut stand in voller Sonne,
+  // der Kopf leuchtete flach ohne Ballen (Einfachstreuung der dicken Wolke: ω·E·p·mu0/(mu0+mu), Chandrasekhar 1960)
+  const SONNE_WEG = [0, 1, 2, 3, 4].map((k) => [2 * Math.pow(3, k) - 1, 2 * Math.pow(3, k)]);
+  // die Mehrfachstreuung speist sich aus dem direkten Strahl am Ort und daempft mit ihm (tau, nicht (1−g)·tau): die dicke Wolke bei
+  // mu0 0,5 strahlt dann 1,04 × die matte Flaeche gleicher Albedo (Chandrasekhar, konservativ isotrop: R(1; 0,5) 0,98), vorher 1,28
+  const MS_TAU = 1;
   // tau quer durch die Mitte des Kopfs (Huelle des Kerns, Ring 0,55 bh, Breite 0,62 bh, Rauschen oct 0 -> smoothstep(-0,35; 0,2; 0) = 0,73)
   const tauKopf = (m, zh, k) => {
     const bh = 22 + 0.16 * zh, pk = m * k * 0.07 * Math.pow(28 / bh, 1.15) * 0.7273;
@@ -1700,7 +1707,7 @@ fn volF(`;
     // LEERE STRECKEN: das Rauschen der Saeule nur, wo ihre Huelle traegt (Huelle < 2e-3 -> Fehler <= 0,2 % der Spitzendichte)
     ['let nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct);', 'let hS = exp(-pow(rc / b, 2.0)) + exp(-pow((q.y - Hn) / (Hn * 0.12), 2.0)) * exp(-length(q.xz - wv * 300.0) / (Hn * 1.2)); var nz = 0.0; if (hS > 2e-3) { nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct); }'],
     // DAS LICHT LAENGS SONNE UND GLUT aus der Huelle ohne Rauschen (oct 0; Schneider 2015: die Licht-Proben mit weniger Oktaven)
-    ['tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 2).x', 'tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 0).x'],
+    ['for (var k = 1; k <= nl; k++) { tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 2).x * 25.0 * f32(2 * k - 1); }', `for (var k = 0; k < ${SONNE_WEG.length}; k++) { let sl = 2.0 * pow(3.0, f32(k)); tauS += vkDichte(U, p + sd * (sl - 1.0), 0).x * sl; }`],
     ['tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 2).x', 'tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 0).x'],
   ];
   // der Strich der Glut deckt je Pixel: ein Stueck unter einem Pixel wird breiter und dunkler (die Energie haelt spread), nie ein
@@ -1906,7 +1913,7 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     const u = G.userData, Ud = u && u.Udat;
     if (Ud) {
       const om = ascheOmega(p.sio2);
-      Ud.set([om[0], om[1], om[2], ascheFA(p), ASCHE_G, 1 - ASCHE_G, 0, 0], 22 * 4);
+      Ud.set([om[0], om[1], om[2], ascheFA(p), ASCHE_G, MS_TAU, 0, 0], 22 * 4);
       // die Glut in absoluter Leuchtdichte: Zeile 18 (Strom, Krater, Striche, Volumen) und die Lichter der Glut, beide setzt bewege neu
       const Tk = (p.temp ?? 1100) + 273, f = glutFaktor(Tk, Ud[18 * 4] || 1);
       for (let i = 0; i < 4; i++) Ud[18 * 4 + i] *= f;
@@ -1920,6 +1927,7 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     return r;
   };
   KERN_WELT.lichtTief = lichtTief; // die Kulisse der Seite liest denselben Himmel wie die Welt
+  KERN_WELT.mediumAsche = mediumAsche; // der Guss des Mediums ist pruefbar ohne Geraet (jede Stelle genau einmal)
   KERN_WELT.DAEMMER_DECKEL = DAEMMER_DECKEL;
   KERN_WELT.D = (p) => korrigiere(p);
   KERN_WELT.derive = (p) => { const d = Object.assign({}, korrigiere(p)); delete d._bett; return d; };
@@ -1979,7 +1987,7 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     const Y = (v) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
     // Saum gegen die Sonne (c 0,9, frei beleuchtet, dick); Lichtseite mit der Sonne im Ruecken (c −0,71, Sonne 45°, Blick senkrecht auf die Wand)
     const saum = (om) => Y(om.map((w, i) => E[i] * w * (phJ(0.9) + msAsche(w, ASCHE_G)))) / Y(zen);
-    const licht = (om) => Y(om.map((w, i) => E[i] * w * ((phJ(-s45) * s45) / (s45 + 1) + (msAsche(w, ASCHE_G) * s45) / (s45 + 1 - ASCHE_G)))) / Y(zen);
+    const licht = (om) => Y(om.map((w, i) => E[i] * w * ((phJ(-s45) * s45) / (s45 + 1) + (msAsche(w, ASCHE_G) * s45) / (s45 + MS_TAU)))) / Y(zen);
     const kernSaum = Y(E.map((e) => e * 0.85 * 4 * phJ(0.9))) / Y(zen);
     const dunkel = omegaAus(ASCHE_K.map((k) => k[1]), 30), hell = omegaAus(ASCHE_K.map((k) => k[0]), 10), om = ascheOmega(p.sio2), lo = saum(dunkel), hi = saum(hell);
     add('Asche: Leuchtdichte zum Zenit', `Saum ${lo.toFixed(1)}–${hi.toFixed(1)} × Zenit (k und Korn aus dem Band der Quelle, d 30 -> 10 µm)`, 'Ball et al. 2015 (k 0,15–2,08e-3); van de Hulst 1957/1980; King & Harshvardhan 1986',
@@ -2044,6 +2052,27 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
       add('Tiefe Sonne ist orange, ohne Sprung', 'Blau/Rot der Sonne bei 5° in 3 000 m ≤ 0,5 (Luftmasse 10,6 auf Meereshoehe) · Sprung der Sonne bei 2,87° ≤ 2 %', 'Kasten & Young 1989 (Luftmasse, AM 0° = 38); Skalenhoehe 8 434 m',
         `Blau/Rot ${br(sonne(5, false)).toFixed(2)} (Kern ${br(sonne(5, true)).toFixed(2)}) · Sprung ${(sprung(false) * 100).toFixed(1)} % (Kern ${(sprung(true) * 100).toFixed(0)} %)`, br(sonne(5, false)) <= 0.5 && sprung(false) <= 0.02);
     }
+    {
+      // der Strahl des Mediums in eine dicke Wolke (Blick senkrecht, Sonne im Ruecken mit mu0), Sonnenweg nach dem Schema der Lichtschritte;
+      // die matte Flaeche gleicher Albedo (R∞) in derselben Sonne strahlt R∞·mu0/π — dicker kann die Wolke nie leuchten
+      const om = ascheOmega(p.sio2), Y = (v) => 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+      const leuchte = (schema, sig, mu0, msTau = MS_TAU) => Y(om.map((w) => {
+        let L = 0;
+        for (let s = 0.01 / sig; s < 14 / sig; s += 0.02 / sig) {
+          let tau = 0;
+          if (schema) { for (const [x, wk] of schema) if (s - x * mu0 > 0) tau += sig * wk; } else tau = (sig * s) / mu0;
+          L += Math.exp(-sig * s) * sig * w * (phJ(-mu0) * Math.exp(-tau) + msAsche(w, ASCHE_G) * Math.exp(-msTau * tau)) * (0.02 / sig);
+        }
+        return L;
+      })) / Y(om.map((w) => (rInf(w, ASCHE_G) * mu0) / Math.PI));
+      const KERN_SCHRITT = [[25, 25]], schritte = SONNE_WEG;
+      const sig = tauKopf(0.55, 500, ASCHE_KOPF) / (1.24 * (22 + 0.16 * 500));
+      const hell = Math.max(leuchte(schritte, sig, 1), leuchte(schritte, sig, 0.5), leuchte(schritte, sig * 0.2, 1)), hellK = leuchte(KERN_SCHRITT, sig, 0.5, 1 - ASCHE_G);
+      // die Ballen: zum Terminator (mu0 0,25) faellt die Wolke wie die Wahrheit (Sonnenweg sig·s/mu0), nicht flach
+      const fall = (sch) => leuchte(sch, sig, 0.25) * 0.25 / (leuchte(sch, sig, 1) * 1), fW = fall(null), fN = fall(schritte), fK = fall(KERN_SCHRITT);
+      add('Wolke in Sonne nie heller als die matte Flaeche', 'Leuchtdichte der dicken Wolke / matte Flaeche gleicher Albedo (R∞·E·mu0/π) ≤ 1,2 · Fall zum Terminator (mu0 0,25 / 1) innerhalb 25 % der Wahrheit', 'Chandrasekhar 1960 (Einfachstreuung: ω·E·p·mu0/(mu0+mu)); King & Harshvardhan 1986 (R∞)',
+        `Wolke/matt ${hell.toFixed(2)} (Wahrheit ${leuchte(null, sig, 0.5).toFixed(2)}, Kern ${hellK.toFixed(2)}) · Fall ${fN.toFixed(2)} (Wahrheit ${fW.toFixed(2)}, Kern ${fK.toFixed(2)}) · sigma ${sig.toFixed(3)}/m`, hell <= 1.2 && Math.abs(fN / fW - 1) <= 0.25);
+    }
     return L;
   }
   const UEBERSCHRIEBEN = [
@@ -2067,6 +2096,7 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     { name: 'bewege', was: 'Pyroklasten: je Stueck (v0, r, Geburt, Landealter) einmal geschrieben, wenn es geboren wird; den Ort zur Zeit t und die Abkuehlung rechnet die Ecke (pkBal, dasselbe geschlossene Gesetz ballist/kuehl); der Kern laesst seine Schleife aus', grund: 'die Schleife rechnete je Bild jedes Stueck neu im Haupt-Faden: 3,3 ms je Bild (Fund 801c887815)', quelle: 'Sigurdsson et al. 2015; Kern-Gesetz ballist (linearer Widerstand, geschlossen)', lehre: 'Pyroklasten als Funktion der Zeit' },
     { name: 'bewege', was: 'nennt der Welt das hellste Motiv: motivL = Leuchtdichte des Strahlers in cd/m², motivE = cd/m² je Einheit der Seite (die Lichter tragen L·A)', grund: 'die Blende der Welt kannte die Glut nicht, nachts stand das Auge auf dem Mond und die Glut kippte in der Tonkurve nach Lachs (Bild 12d: Schlot 255 160 109, Referenz 251 140 51)', quelle: 'welt-licht motivAdaption (Zone VIII); Khronos PBR Neutral 2024', lehre: 'Glut ist das hellste Motiv' },
     { name: 'zeichne', was: 'WGSL_LIB (vkSky, vkSonne; jeder Leser): der Himmel der Daemmerung haelt B am Horizont (10^0,99) statt bis 100 zu wachsen; die Luftmasse der Sonne nach Kasten & Young mit Skalenhoehe statt 38·e^(−Δh/2 500) + 4 mit Sprung × 0,25 bei 2,87°', grund: 'Bild 19a (Uhr 0,76): der Kopf der Explosion eine weisse Kugel, heller als der Himmel daneben — der Himmel, der die Wolke beleuchtet, stand bei 3–5° 4,2× ueber dem des Tages und die Sonne war ab 2,87° weiss (137/123/92)', quelle: 'Brown 1952; Kasten & Young 1989', lehre: 'Himmel der Daemmerung waechst nie ueber den Tag · Tiefe Sonne ist orange, ohne Sprung' },
+    { name: 'zeichne', was: 'volF: der Weg zur Sonne in Stuecken 2·3^k m (5 Proben, 242 m, je Mitte) statt einer Probe in 25 m; die Mehrfachstreuung daempft mit tau (U 23.y = MS_TAU 1)', grund: 'Bild 20a und Tag an der OMEN: der Kopf eine ausgebrannte cremefarbene Flaeche ohne Ballen — die Haut stand in voller Sonne, die Wolke 2,87 × die matte Flaeche', quelle: 'Chandrasekhar 1960 (mu0/(mu0+mu), R(1; 0,5) konservativ 0,98); King & Harshvardhan 1986 (R∞)', lehre: 'Wolke in Sonne nie heller als die matte Flaeche' },
     { name: 'UMWELT', was: 'E 10.y (Umgebungslicht von Boden und Strom): der Daemmerungs-Teil mit demselben Deckel DAEMMER_DECKEL', grund: 'das Umgebungslicht stand bei 3–5° bis 10× ueber dem Tag', quelle: 'Brown 1952', lehre: 'Himmel der Daemmerung waechst nie ueber den Tag' },
   ];
   return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
