@@ -2289,7 +2289,7 @@
     // DER ABFLUSS DES LAUFS (Q/Q̄) an seiner Stelle `rv` (`flussAm`): Manning umgekehrt aus dem Pegel, (1 + Hub/T)^(1/0,6)
     // (`pegelBett`) — eine Größe des Laufs, nicht der Stelle: das Rad am trockenen Ufer liest ihn wie das im Strom (`_muehleTrieb`)
     function laufAbfluss(L, rv) {
-        return rv.hub ? Math.pow(Math.max(0, 1 + rv.hub / pegelBett(L)[0]), 1 / 0.6) : 1;
+        return rv.hub ? Math.pow(Math.max(0, 1 + rv.hub / (pegelBett(L)[0] * (rv.depth > 0 ? pegelMass(L, rv.depth) : 1))), 1 / 0.6) : 1;
     }
     // DER LAUF TRÄGT, WO SEIN SPIEGEL ÜBER DEM BETT STEHT (w28-ufer-trocken): die Krone des Laufs (`flussAm`) reicht bis zur
     // Bankvoll-Breite samt Bank — dort, wo der Spiegel unter dem Bett liegt (`boden`, ohne ihn der Kanal des Gesetzes
@@ -4218,7 +4218,8 @@
     // der allein den Hub k · `stufe` trägt): die Tafel wechselt nur, wenn ein Hub wechselt; null, wo kein Wasser steigt oder fällt.
     // Die Lage trägt sie (`L.pegel`: der Wirt zieht sie je Tag der Welt und je Stufe des Laufs nach, der Faden bekommt sie im
     // Stand). `pegelHub(L, y, j)` liest sie (die Reihe der Klasse j, einmal je Faden gebaut), linear zwischen den Metern: der
-    // Spiegel jedes Sees (`koerperY`) und jedes Flusses (`flussAm`, `spiegelQuer`, `flussRand`) — nie das Bett (`flussKanal`). Der
+    // Spiegel jedes Sees (`koerperY`) und jedes Flusses (`flussAm`, `spiegelQuer`, `flussRand`; der Fluss an der Tiefe SEINES
+    // Segments, `pegelMass` — A224) — nie das Bett (`flussKanal`). Der
     // Hub hängt am Spiegel und am Lauf: ein ebener Abschnitt hebt sich eben, und stromab steigt kein Spiegel durch die Schmelze —
     // der Hub fällt mit der Höhe höchstens 0,2 m je Meter (die Linie der Schmelze rampt über 0,09 K, 0,8 m Höhe). Ohne Stempel
     // (`pegelLauf` null) ist die Tafel die der Schmelze allein, Hub für Hub.
@@ -4565,16 +4566,31 @@
         return hub;
     }
     // `kn` (optional): der Knoten des Netzes, dessen Glied das Segment trägt (`KANAL_FELDER` Feld 11) — sein Brand (`T.brand`)
-    function pegelHub(L, y, j, kn) {
+    // `D` (optional): die Tiefe des Segments (`KANAL_FELDER` Feld 6/7) — der Hub des Laufs an SEINEM Bett (`pegelMass`); ohne
+    // sie der Hub des Bezugsbetts (der See, die Marken der Tafel)
+    function pegelHub(L, y, j, kn, D) {
         const P = L.pegel;
         if (!P || !Number.isFinite(y)) return 0;
         const hub = pegelReihe(P, j, kn);
         const n = hub.length;
         const u = (y - P.y0) / P.dy;
-        if (u <= 0) return hub[0];
-        if (u >= n - 1) return hub[n - 1];
-        const i = Math.floor(u);
-        return hub[i] + (hub[i + 1] - hub[i]) * (u - i);
+        let h;
+        if (u <= 0) h = hub[0];
+        else if (u >= n - 1) h = hub[n - 1];
+        else {
+            const i = Math.floor(u);
+            h = hub[i] + (hub[i + 1] - hub[i]) * (u - i);
+        }
+        return D > 0 ? h * pegelMass(L, D) : h;
+    }
+    // DER PEGEL JE SEGMENT (A224): die Tafel rechnet am Bezugsbett (tf = (1 − spiegelFreibord)·kanalTiefe, Krone
+    // spiegelFreibord·kanalTiefe); ein Segment der Tiefe D trägt das Bett 0,75·D und die Krone 0,25·D (`flussKanal`), und Manning
+    // h = tf·((1+q/s)^0,6 − 1) ist linear in tf — sein Hub ist der Bezugshub × D/kanalTiefe. Leopold, Wolman & Miller 1964: der
+    // Fluss steht bei mittlerem Abfluss IM Bett, bankvoll alle 1–2 Jahre; bis A224 trug jedes flache Segment den Hub des 0,8-m-Bezugs
+    // (D 0,138 m: Hub 0,05 über der Krone 0,035 — der Spiegel lag 40 m breit über der Aue).
+    function pegelMass(L, D) {
+        const H = L.hydroGesetz;
+        return H && H.kanalTiefe > 0 ? Math.min(1, D / H.kanalTiefe) : 1;
     }
 
     // DIE LAVA (stoffe.K3-2): geschmolzener Stein, der über die glut-Achse zu Stein erstarrt — ihr Zustand nach `alterS`
@@ -16488,6 +16504,7 @@
         let spiegel = 0;
         let j = 0;
         let kn = NaN;
+        let tief = 0;
         for (let q = ab[kb]; q < ab[kb + 1]; q++) {
             const o = idx[q] * KANAL_FELDER;
             const ax = seg[o];
@@ -16507,10 +16524,10 @@
             if (dist < bestD) {
                 bestD = dist;
                 spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
-                [j, kn] = [seg[o + 10], seg[o + 11]];
+                [j, kn, tief] = [seg[o + 10], seg[o + 11], seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t];
             }
         }
-        return w > 0 ? { w, spiegel: spiegel + pegelHub(L, spiegel, j, kn) } : null;
+        return w > 0 ? { w, spiegel: spiegel + pegelHub(L, spiegel, j, kn, tief) } : null;
     }
 
     // DAS SEE-BECKEN an (x, z) → { bedY, w } oder null: bedY die flache, dichte Bett-Höhe, w ∈ [0, 1] die Zugehörigkeit (rampt
@@ -17604,13 +17621,17 @@
         const o = best;
         const t = bestT;
         const spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
-        const hub = pegelHub(L, spiegel, seg[o + 10], seg[o + 11]);
-        if (!(hub > T.krone)) return null;
+        // die Aue flutet, wo der Hub des Segments an SEINEM Bett (`pegelMass`) über SEINEN Damm steigt — die Krone, die der Kanal
+        // schneidet (`flussKanal`: Spiegel + max(Freibord · Tiefe, dammFreibord)); `T.flut` (Bezugshub über `T.krone`) ist die
+        // Obermenge, das Band der Kandidaten
+        const D = seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t;
+        const hub = pegelHub(L, spiegel, seg[o + 10], seg[o + 11], D);
+        if (!(hub > Math.max(H.spiegelFreibord * D, H.dammFreibord))) return null;
         const len = Math.hypot(seg[o + 2] - seg[o], seg[o + 3] - seg[o + 1]) || 1;
         return {
             flowX: (seg[o + 2] - seg[o]) / len,
             flowZ: (seg[o + 3] - seg[o + 1]) / len,
-            depth: seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t,
+            depth: D,
             surfaceY: spiegel + hub,
             centerness: 0,
             ufer: 0,
@@ -17637,6 +17658,7 @@
         let bestHalfW = 1;
         let gSumme = 0;
         let sSumme = 0;
+        let dSumme = 0;
         let ufer = 0;
         // der Abfluss des Laufs der Segmente (die Klassen der Tafel `L.pegel`): eine Reihe für alle, wo er gleich ist
         const Pq = L.pegel ? L.pegel.q : null;
@@ -17661,6 +17683,7 @@
             const g = (1 - dist / krone) * (1 - dist / krone) + 1e-6;
             gSumme += g;
             sSumme += g * (seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t);
+            dSumme += g * D;
             if (jEins < 0) [jEins, knEins] = [seg[o + 10], seg[o + 11]];
             else if (Pq && (Pq[seg[o + 10]] !== Pq[jEins] || (L.pegel.brand && !Object.is(seg[o + 11], knEins)))) gleich = false;
             const u = dist <= halfW ? 0 : (dist - halfW) / (krone - halfW);
@@ -17678,7 +17701,8 @@
         if (bestD === Infinity) return auenFlut(L, h, x, z);
         const spiegel = sSumme / gSumme;
         let hub = 0;
-        if (gleich) hub = pegelHub(L, spiegel, jEins, knEins);
+        // der Hub je Segment an SEINER Tiefe (`pegelMass`), gemittelt wie der Spiegel — stetig über die Fuge zweier Tiefen
+        if (gleich) hub = pegelHub(L, spiegel, jEins, knEins, dSumme / gSumme);
         else
             for (let q = ab[kb]; q < ab[kb + 1]; q++) {
                 const o = idx[q] * KANAL_FELDER;
@@ -17687,8 +17711,10 @@
                 let t = ((x - seg[o]) * ex + (z - seg[o + 1]) * ez) / (ex * ex + ez * ez || 1);
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
                 const dist = Math.hypot(x - (seg[o] + ex * t), z - (seg[o + 1] + ez * t));
-                const krone = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t + (seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t) / sN;
-                if (dist <= krone) hub += ((1 - dist / krone) * (1 - dist / krone) + 1e-6) * pegelHub(L, spiegel, seg[o + 10], seg[o + 11]);
+                const D = seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t;
+                const krone = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t + D / sN;
+                if (dist <= krone)
+                    hub += ((1 - dist / krone) * (1 - dist / krone) + 1e-6) * pegelHub(L, spiegel, seg[o + 10], seg[o + 11], D);
             }
         if (!gleich) hub /= gSumme;
         return {
@@ -17713,6 +17739,7 @@
         let spiegel = -Infinity;
         let j = 0;
         let kn = NaN;
+        let tief = 0;
         for (let q = ab[kb]; q < ab[kb + 1]; q++) {
             const o = idx[q] * KANAL_FELDER;
             const ax = seg[o];
@@ -17727,10 +17754,10 @@
             if (dist < bestD) {
                 bestD = dist;
                 spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
-                [j, kn] = [seg[o + 10], seg[o + 11]];
+                [j, kn, tief] = [seg[o + 10], seg[o + 11], seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t];
             }
         }
-        return spiegel + pegelHub(L, spiegel, j, kn);
+        return spiegel + pegelHub(L, spiegel, j, kn, tief);
     }
     // DER NÄCHSTE RAND eines Flusses an (x, z) über die 3×3-Buckets (die Feuchte reicht ~26 m, weiter als die Bank) → { dist,
     // halfW, spiegel }: der nächste RAND (Abstand minus die Halbbreite), nie die nächste Mittellinie — zwischen zwei Segmenten
@@ -17749,6 +17776,7 @@
         let bestSp = NaN;
         let bestJ = 0;
         let bestKn = NaN;
+        let bestTief = 0;
         for (let dj = -1; dj <= 1; dj++) {
             for (let di = -1; di <= 1; di++) {
                 const bi = bi0 + di;
@@ -17773,12 +17801,12 @@
                         best = dist;
                         bestHw = hw;
                         bestSp = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
-                        [bestJ, bestKn] = [seg[o + 10], seg[o + 11]];
+                        [bestJ, bestKn, bestTief] = [seg[o + 10], seg[o + 11], seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t];
                     }
                 }
             }
         }
-        return { dist: best, halfW: bestHw, spiegel: bestSp + pegelHub(L, bestSp, bestJ, bestKn) };
+        return { dist: best, halfW: bestHw, spiegel: bestSp + pegelHub(L, bestSp, bestJ, bestKn, bestTief) };
     }
     // DER SPIEGEL AM SCHNITT (F3): der Fluss-Spiegel quer (`spiegelQuer`) über einer Spalte, die ein Schnitt der Edit-Karte k
     // berührt (sein Radius + eine halbe Zell-Diagonale der Kante `step`), sonst −Infinity. Leser: das Wasser-Sheet am Graben.
