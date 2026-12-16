@@ -2979,6 +2979,7 @@ class AnazhRealm_bild_sicht {
             "    camZ: f32, rMin: f32, rMax: f32, hMax: f32,\n" +
             "    elevMax: f32, feldAz: f32, feldRad: f32, panoAz: f32,\n" +
             "    panoElev: f32, rPlanet: f32, meer: f32, elevMitte: f32,\n" +
+            "    form: array<vec4<f32>, 4>,\n" +
             "};\n" +
             "@group(0) @binding(0) var<uniform> S: PS;\n" +
             "@group(0) @binding(1) var<storage, read> feld: array<f32>;\n" +
@@ -3025,6 +3026,15 @@ class AnazhRealm_bild_sicht {
             "    let b = mix(feldTexel(ix0, iy1), feldTexel(ix1, iy1), tx);\n" +
             "    return mix(a, b, ty);\n" +
             "}\n" +
+            // DIE FORM HAT EINE QUELLE (A-Treppe platz1): wo eine Form-Schale des Rings zeichnet (Schlot xy, Rand z, w = 1), trägt
+            // das Panorama keine Form — der Strahl zieht dort durch, sein Umriss überspringt die Scheibe
+            "fn inForm(xz: vec2<f32>) -> bool {\n" +
+            "    for (var i: i32 = 0; i < 4; i = i + 1) {\n" +
+            "        let f = S.form[i];\n" +
+            "        if (f.w > 0.5 && length(xz - f.xy) < f.z) { return true; }\n" +
+            "    }\n" +
+            "    return false;\n" +
+            "}\n" +
             "fn flaecheAn(rel: vec2<f32>, r: f32, p: vec3<f32>, cam: vec3<f32>, kruemm: f32) -> vec4<f32> {\n" +
             "    var h = feldAn(rel, r);\n" +
             "    let d = length(p.xz - cam.xz);\n" +
@@ -3038,7 +3048,7 @@ class AnazhRealm_bild_sicht {
             "fn umrissE(hd: vec2<f32>, d: f32, cam: vec3<f32>, kruemm: f32) -> f32 {\n" +
             "    let rel = cam.xz + hd * d - vec2<f32>(S.ankerX, S.ankerZ);\n" +
             "    let r = length(rel);\n" +
-            "    if (d < S.rMin * 0.75 || r < S.rMin || r > S.rMax) { return -9.0; }\n" +
+            "    if (d < S.rMin * 0.75 || r < S.rMin || r > S.rMax || inForm(cam.xz + hd * d)) { return -9.0; }\n" +
             "    var h = feldAn(rel, r).x;\n" +
             "    if (cam.y > S.meer) { h = max(h, S.meer); }\n" +
             "    return atan2(h - d * d * kruemm - cam.y, d);\n" +
@@ -3109,6 +3119,7 @@ class AnazhRealm_bild_sicht {
             "        let r = length(rel);\n" +
             "        if (r < S.rMin) { tVor = t; continue; }\n" +
             "        if (r > S.rMax) { break; }\n" +
+            "        if (inForm(pos.xz)) { tVor = t; continue; }\n" +
             "        let h = flaecheAn(rel, r, pos, camPos, kruemm);\n" +
             "        if (pos.y <= h.x) {\n" +
             "            var aB = tVor;\n" +
@@ -3123,7 +3134,7 @@ class AnazhRealm_bild_sicht {
             "                let relM = pm.xz - vec2<f32>(S.ankerX, S.ankerZ);\n" +
             "                let rM = length(relM);\n" +
             "                let hM = flaecheAn(relM, rM, pm, camPos, kruemm);\n" +
-            "                if (pm.y <= hM.x) { bB = m; tFein = m; hF = hM; relF = relM; rF = rM; } else { aB = m; }\n" +
+            "                if (pm.y <= hM.x && !inForm(pm.xz)) { bB = m; tFein = m; hF = hM; relF = relM; rF = rM; } else { aB = m; }\n" +
             "            }\n" +
             // NASS ODER LAND (A154 platz7): der Bake sagt je Texel nur, ob sein Treffer unter dem Meer liegt (Vorzeichen der Strecke,
             // negativ = nass) — die Strecke des nassen Texels liest das Fragment nie, es trifft die Kugel des Meers je Pixel
@@ -3233,8 +3244,14 @@ class AnazhRealm_bild_sicht {
                     ? AnazhRealm.meerFlaecheRiss(cy - uni[14], Math.sin(uni[15] - 0.001), uni[13])
                     : null;
             if (rissM) this._bruchMelden(`MEER ZWEI FLÄCHEN (bild-sicht meerFlaecheRiss, platz7 A154): ${rissM}`);
-            const uniBuf = neu({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-            device.queue.writeBuffer(uniBuf, 0, uni.buffer, 0, 64);
+            // die Form-Schalen des Rings (Schlot, Rand): dort zeichnet die Geometrie die Form, das Panorama nicht (`inForm`)
+            const formen = ((this.state.fernRing && this.state.fernRing.schalen) || []).filter((s) => s.form);
+            const uniF = new Float32Array(32);
+            uniF.set(uni);
+            formen.slice(0, 4).forEach((s, i) => uniF.set([s.ax, s.az, s.aussen, 1], 16 + i * 4));
+            fp.panoFormen = formen.length;
+            const uniBuf = neu({ size: 128, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+            device.queue.writeBuffer(uniBuf, 0, uniF.buffer, 0, 128);
             const feldBuf = neu({
                 size: fp.daten.byteLength,
                 usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
@@ -3726,14 +3743,29 @@ class AnazhRealm_bild_sicht {
         this._fernKroneNahTakt();
         // DIE KAMM-KRONE (ferne.K3): der Wald trägt den Umriss der Ferne — je Anker bestellt beim Feld-Faden.
         this._kammKroneTakt(fr);
-        // Kamera-Klippe: camera.far muss Schalen-Rand + Marge umfassen, sonst clippt der Horizont. Der Ring
-        // besitzt diese Voraussetzung (EIN Ort, idempotent über _fernRingCamFar); der Dispose stellt das
-        // alte far wieder her.
-        const aussen = F.schalen[F.schalen.length - 1].aussen;
-        if (fr.ready && st.camera && st.camera.far < aussen + 500) {
-            if (!Number.isFinite(this._fernRingCamFarAlt)) this._fernRingCamFarAlt = st.camera.far;
-            st.camera.far = aussen + 500;
-            st.camera.updateProjectionMatrix();
+        // DIE WEITE DER KAMERA (A-Treppe platz1): die Klippe reicht bis zur fernsten Ecke, die der Ring zeichnet — seine Schalen
+        // um den Anker, jede Form-Schale um ihren Schlot (`kameraWeite`), gemessen vom Auge. Bis 16.12. stand sie auf dem Rand
+        // der Schalen (8,5 km vom Auge): der Vulkan aus 11 km fiel GANZ aus dem Bild, an seinen Flanken stand das Panorama als
+        // Treppe. Der Ring besitzt diese Voraussetzung (EIN Ort); der Dispose stellt das alte far wieder her.
+        if (fr.ready && st.camera) {
+            const cam = st.camera;
+            const riss = AnazhRealm.kameraWeiteRiss(cam.far, fr.kameraWeite);
+            if (riss) this._bruchMelden(`KAMERA KÜRZER ALS DER RING (bild-sicht kameraWeiteRiss, platz1): ${riss}`);
+            if (!Number.isFinite(this._fernRingCamFarAlt)) this._fernRingCamFarAlt = cam.far;
+            const weit = AnazhRealm.kameraWeite(
+                cam.position.x,
+                cam.position.z,
+                fr.anchorX,
+                fr.anchorZ,
+                fr.schalen,
+                500
+            );
+            const soll = Math.max(this._fernRingCamFarAlt, weit);
+            if (Math.abs(cam.far - soll) > 50) {
+                cam.far = Math.ceil(soll);
+                cam.updateProjectionMatrix();
+            }
+            fr.kameraWeite = cam.far;
         }
     }
 
@@ -3954,6 +3986,37 @@ AnazhRealm.panoUmrissRiss = (oben, umriss, elevMitte, elevMax) => {
     const laut = Float32Array.from(oben, (ie) => eZ(ie + 20, M, X));
     if (AnazhRealm.panoUmrissRiss(oben, still, M, X) || !AnazhRealm.panoUmrissRiss(oben, laut, M, X))
         throw new Error("UMRISS-NERV taub oder laut (bild-sicht panoUmrissRiss): der Selbsttest fiel");
+}
+// DIE WEITE DER KAMERA als reine Frage (A-Treppe platz1): die fernste Ecke, die der Ring zeichnet, vom Auge (cx, cz) aus —
+// jede Schale des Rings um den Anker, jede Form-Schale um ihren Schlot — plus Marge (m). Ein Berg steht über der Kimm bis
+// √(2Rh_Auge) + √(2Rh_Gipfel) (Bowditch, American Practical Navigator: d ≈ 3,57 km·√h[m]; Auge 1 400 m, Gipfel 2 600 m: 316 km)
+// — jede gezeichnete Ecke diesseits davon gehört ins Bild, die Klippe schneidet nie, was die Luft noch zeigt.
+AnazhRealm.kameraWeite = (cx, cz, ankerX, ankerZ, schalen, marge) => {
+    let w = 0;
+    for (const s of schalen) {
+        const d = s.form ? Math.hypot(cx - s.ax, cz - s.az) : Math.hypot(cx - ankerX, cz - ankerZ);
+        w = Math.max(w, d + s.aussen);
+    }
+    return w + marge;
+};
+// DER NERV DER WEITE: "" oder der Grund, warum die Klippe der Kamera kürzer steht, als der Ring sie zuletzt setzte — eine
+// fremde Hand kürzte `camera.far` zwischen zwei Takten, die Ferne jenseits fiele still aus dem Bild
+AnazhRealm.kameraWeiteRiss = (far, gesetzt) =>
+    Number.isFinite(gesetzt) && far < gesetzt - 1
+        ? `far ${Math.round(gesetzt)} m → ${Math.round(far)} m (Schwelle: die fernste Ecke des Rings, kameraWeite)`
+        : "";
+// der Selbsttest: der Vulkan B aus 11 km (Schlot 10 km vom Auge, rMax 7 949 m) braucht 18 449 m; gekürzt feuert der Nerv
+{
+    const w = AnazhRealm.kameraWeite(
+        0,
+        0,
+        0,
+        0,
+        [{ aussen: 8000 }, { form: true, ax: -10000, az: 0, aussen: 7949 }],
+        500
+    );
+    if (w !== 18449 || AnazhRealm.kameraWeiteRiss(w, w) || !AnazhRealm.kameraWeiteRiss(8500, w))
+        throw new Error("WEITE-NERV taub oder laut (bild-sicht kameraWeiteRiss): der Selbsttest fiel");
 }
 // der Selbsttest des Nervs beim Laden: gereizt (die Kugel 0,5° über der Kimm) feuert er, an der exakten Kimm schweigt er
 {
