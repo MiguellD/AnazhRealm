@@ -263,7 +263,7 @@ function naesseSprungSelbsttest() {
     const nass = (u) => r._weatherFieldFor(r._wetterAmOrt(1, 3, u)).rain > A.NAESSE.regenAb;
     let k = 1000;
     while (k < 40000 && !(nass(k * Z) && !nass((k + 1) * Z))) k++;
-    const rot = A.naesseUhrHaeltSelbsttest().map((s) => `(NZ) Selbsttest des Nervs: ${s}`);
+    const rot = [...A.naesseUhrHaeltSelbsttest(), ...A.regenSchliereHaeltSelbsttest()].map((s) => `(NZ) Selbsttest des Nervs: ${s}`);
     if (k >= 40000) return { rot: [...rot, "(NZ) kein Regen-Zug am Ort in 40 000 Zügen — der Wirt trägt kein Wetter"], zahl: {} };
     const t = (k + 1) * Z + 60;
     st.wetterWort = undefined;
