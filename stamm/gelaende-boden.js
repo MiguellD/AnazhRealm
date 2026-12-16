@@ -765,11 +765,24 @@ class AnazhRealm_gelaende_boden {
     }
     // (rein) DER NERV DER FÜSSE (A162, Ratsche): nach „steht“ ist der Spieler in seiner Höhe über dem Gesetz — |y − (g + u)| ≤ 1 m
     // (Band: die Stufe des Leibs, `PLAYER_STEP_UP` ≈ 0,5 m, und der Rasterfehler der Fläche ±0,2 m, Lehre 22, mit Reserve); ein
-    // altes y aus dem Speicher ist die Mutante (30 m). → null | Satz
+    // altes y aus dem Speicher ist die Mutante (30 m). Liegt die Lage in der Luft (uSoll über der Fuß-Höhe), fällt er nach dem
+    // Bau nach dem Gesetz der Schwere: das Band reicht nach unten bis auf den Grund (ort_5d8cf662: 12,9 m Lage, 1,4 m gefallen,
+    // der Zeuge meldete den Fall statt eines Spielers im Berg). → null | Satz
     static spielerFussBruch(y, g, uSoll, tolM = 1) {
         if (!Number.isFinite(y) || !Number.isFinite(g) || !Number.isFinite(uSoll)) return null;
         const d = y - g - uSoll;
-        return Math.abs(d) <= tolM ? null : `der Spieler steht ${Math.abs(d).toFixed(1)} m ${d < 0 ? "unter" : "über"} seiner Lage über dem Gesetz (${(g + uSoll).toFixed(1)}, Band ${tolM} m)`; // prettier-ignore
+        const unten = Math.max(tolM, uSoll - AnazhRealm.PLAYER_FOOT_OFFSET + tolM);
+        return d <= tolM && d >= -unten ? null : `der Spieler steht ${Math.abs(d).toFixed(1)} m ${d < 0 ? "unter" : "über"} seiner Lage über dem Gesetz (${(g + uSoll).toFixed(1)}, Band ${tolM} m)`; // prettier-ignore
+    }
+    // (rein) DER GEZEICHNETE BODEN UNTER DEN FÜSSEN (A162): „steht“ heißt, die Fläche, die das Auge sieht (`_bodenSichtAt`), liegt am
+    // Spieler auf dem Gesetz des Ziels (`_voxelSurfaceY`), |Δ| ≤ 1 m (Band wie die Füße: Rasterfehler der Fläche ±0,2 m, Lehre 22,
+    // mit Reserve) — :4496 −1168 −652 hing das Netz der Heimat 102 m über dem Gesetz (132,7 gegen 30,8). Ohne Fläche ist noch nichts
+    // gezeichnet. → null | Satz
+    static reiseSichtBruch(sicht, gesetz, tolM = 1) {
+        if (!Number.isFinite(gesetz)) return null;
+        if (!Number.isFinite(sicht)) return "unter den Füßen ist noch kein Boden gezeichnet";
+        const d = sicht - gesetz;
+        return Math.abs(d) <= tolM ? null : `der gezeichnete Boden liegt ${Math.abs(d).toFixed(1)} m ${d < 0 ? "unter" : "über"} dem Gesetz des Ziels (${sicht.toFixed(1)} gegen ${gesetz.toFixed(1)}, Band ${tolM} m)`; // prettier-ignore
     }
     // (rein) DER SELBSTTEST: das alte y (137,6 statt 167,6) feuert, der Griff schweigt, ohne Grund schweigt er; die Lage ohne Höhe
     // ist die Fuß-Höhe, im Fels die Fuß-Höhe, in der Höhle die Höhe des Stands. → [] | Fehler
@@ -778,6 +791,11 @@ class AnazhRealm_gelaende_boden {
         if (!AnazhRealm.spielerFussBruch(137.6, 167.6, 0.9)) f.push("30 m im Berg feuert nicht");
         if (AnazhRealm.spielerFussBruch(168.6, 167.6, 0.9)) f.push("der Griff feuert");
         if (AnazhRealm.spielerFussBruch(137.6, NaN, 0.9)) f.push("ohne Grund feuert");
+        if (AnazhRealm.spielerFussBruch(179.1, 167.6, 12.9)) f.push("der Fall aus der Lage in der Luft feuert");
+        if (!AnazhRealm.spielerFussBruch(166.5, 167.6, 12.9)) f.push("unter dem Grund aus der Luft feuert nicht");
+        if (!AnazhRealm.reiseSichtBruch(132.73, 30.81)) f.push("das Netz der Heimat über dem Ziel feuert nicht");
+        if (AnazhRealm.reiseSichtBruch(30.95, 30.81)) f.push("der gezeichnete Boden auf dem Gesetz feuert");
+        if (!AnazhRealm.reiseSichtBruch(null, 30.81)) f.push("ohne gezeichneten Boden feuert nicht");
         if (AnazhRealm.spielerLageY(100, undefined, 0.9, false) !== 100.9) f.push("ohne Höhe nicht die Fuß-Höhe");
         if (AnazhRealm.spielerLageY(100, -30, 0.9, true) !== 100.9) f.push("im Fels nicht auf dem Grund");
         if (AnazhRealm.spielerLageY(100, -8, 0.9, false) !== 92) f.push("die Höhle trägt nicht");
@@ -1412,6 +1430,22 @@ class AnazhRealm_gelaende_boden {
     // je Gestein (`_formTafelSetzen`), die Lage `formPolar` das Gitter am Eintrag des Planeten (unten). Bis A164 stieg er ohne Teil
     // `ort` aus und wählte nur die Seite am Buch planetVulkane — die Felswand des Entwurfs stand nie in der Welt, ihre Wand trug die
     // zweite Formel im Kern
+    // DAS GEDÄCHTNIS DES PLANETEN AM ORT (A162, Satz 8): der Eintrag `planet-ort` ist eine reine Funktion seiner Frage (Samen, Breite,
+    // Länge, Zeit-Achse) und des Planet-Fadens, der ihn rechnet — der Schlüssel trägt beide; die Reise an einen schon besuchten Ort
+    // rechnete ihn neu (OMEN 16.12.: Planet 982 … 3 388 ms im Glied Form), wechselt der Faden, fällt das ganze Gedächtnis
+    _formPlanet(frage, leser) {
+        const k = JSON.stringify(frage);
+        let G = this._formPlanetGed;
+        if (!G || G.f !== this._planetFadenStand) G = this._formPlanetGed = { f: this._planetFadenStand, m: new Map() };
+        const da = G.m.get(k);
+        if (da) return da;
+        const p = this._planetAuftrag(frage, leser);
+        G.f = this._planetFadenStand;
+        G.m.set(k, p);
+        p.catch(() => G.m.get(k) === p && G.m.delete(k));
+        if (G.m.size > 16) G.m.delete(G.m.keys().next().value);
+        return p;
+    }
     _gelaendeFormRufen(ohne = false, reise = false) {
         const wm = this.state.worldMeta;
         if (!wm) return Promise.resolve("keine Welt" + this._entwurfEreignisRufen(null));
@@ -1419,17 +1453,33 @@ class AnazhRealm_gelaende_boden {
         // neuen Ort nie (:4496 16.12. 02:55: am Ziel nur Meer, wo Kegel und Aschefahne standen)
         const ortK = this._reiseOrtSchluessel();
         const t00 = performance.now();
+        // die Glieder des Rufs (A162): Seiten · Faden · Planet · Werker in ms, die Zeile nennt sie beim Namen
+        let tS = t00, tF = t00, tP = t00, tW = t00, tZ = t00, tH = t00, tL = t00; // prettier-ignore
+        this._formRufGlieder = "";
+        // die Reise wartet auf keinen Lauf davor (`_gelaendeFormStart`): ein alter Lauf, der seinen Ort verlor, nimmt das Ereignis nur
+        // weg, solange kein neuerer lief — sonst nähme er das des neuen Orts
+        const nr = (this._formLaufNr = (this._formLaufNr | 0) + 1);
+        const wechselte = () => "der Ort wechselte" + (nr === this._formLaufNr ? this._entwurfEreignisRufen(null) : "");
+        const glieder =() => ` (Seiten ${Math.round(tS - t00)} [Zug ${Math.round(tZ - t00)} · Html ${Math.round(tH - tZ)} · Lage ${Math.round(tL - tZ)}] · Faden ${Math.round(tF - tS)} · Planet ${Math.round(tP - tF)} · Werker ${Math.round(tW - tP)} ms)`; // prettier-ignore
         const GK = globalThis.__gelaendeCore;
         if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
         return (
             Promise.resolve(this._entwurfSeitenZug)
                 // der EINE Lader der Welt-Seiten (studio-bruecke _entwurfWeltSeiten, A161): Gedächtnis am sha, kein zweiter Import;
                 // der Anker des Orts wird je Samen einmal gelesen (`_ortBodenLesen`), an jedem Ort
-                .then(() => Promise.all([this._entwurfWeltSeiten("gelaendeform"), this._ortBodenLesen()]))
+                .then(
+                    () => (
+                        (tZ = performance.now()),
+                        Promise.all([
+                            this._entwurfWeltSeiten("gelaendeform").then((x) => ((tH = performance.now()), x)),
+                            this._ortBodenLesen().then((x) => ((tL = performance.now()), x)),
+                        ])
+                    )
+                ) // prettier-ignore
                 .then(([alle]) => {
+                    tS = tF = tP = tW = performance.now();
                     const je = this._formBuecherLesen(alle);
-                    if (!this.state.worldMeta || this._reiseOrtSchluessel() !== ortK)
-                        return "der Ort wechselte" + this._entwurfEreignisRufen(null);
+                    if (!this.state.worldMeta || this._reiseOrtSchluessel() !== ortK) return wechselte();
                     const Tf = this._formTafelSetzen(ohne ? {} : je);
                     const q = AnazhRealm._weltGesetz(this.state.worldMeta);
                     // ein Ort ohne Teil `ort` (die Heimat) trägt keinen Eintrag des Planeten und kein Ereignis: das des verlassenen Orts geht
@@ -1438,8 +1488,9 @@ class AnazhRealm_gelaende_boden {
                     // die Seite, deren Buch der Eintrag ist (Lage formPolar); zwei Seiten an einem Buch meldet `_formBuecherLesen`
                     const S = ohne ? [] : Object.keys(je).filter((b) => GK.FORM_BUECHER[b].lage === "formPolar").map((b) => je[b]); // prettier-ignore
                     return this._fadenQuelle()
+                        .then(() => (tF = tP = tW = performance.now()))
                         .then(() =>
-                            this._planetAuftrag(
+                            this._formPlanet(
                                 {
                                     type: "planet-ort",
                                     samen: t.samen,
@@ -1453,6 +1504,7 @@ class AnazhRealm_gelaende_boden {
                             )
                         ) // prettier-ignore
                         .then(async (o) => {
+                            tP = tW = performance.now();
                             const v = o.vulkan;
                             let form = null;
                             let rand = 0;
@@ -1476,6 +1528,7 @@ class AnazhRealm_gelaende_boden {
                                 // EIN polares Gitter um den Schlot (`AnazhRealm.formGitter`) im Form-Werker neben dem Bild — der
                                 // Hauptfaden wartet nur auf die Antwort und rundet (RAIL 2015: ≤ 50 ms je Aufgabe)
                                 const a = await this._gelaendeFormWerker(sha, block, blockNamen, w);
+                                tW = performance.now();
                                 const { WA, N, r0, rMax } = a;
                                 const stoff = { w: WA / 2, n: (N + 1) / 2, r0, rMax, frisch: Array.from(a.frisch), lava: Array.from(a.lava), bewuchs: Array.from(a.bewuchs) }; // prettier-ignore
                                 // der passive Zeuge des Felds: welche der 8 Ausgänge je einen Wert trugen (der Grund liest 0..3)
@@ -1509,8 +1562,7 @@ class AnazhRealm_gelaende_boden {
                             }
                             const wm2 = this.state.worldMeta;
                             // der Anker der alten Welt trägt kein Ereignis der neuen: es geht, der Ruf der neuen Welt setzt ihr eigenes
-                            if (!wm2 || this._reiseOrtSchluessel() !== ortK)
-                                return "der Ort wechselte" + this._entwurfEreignisRufen(null);
+                            if (!wm2 || this._reiseOrtSchluessel() !== ortK) return wechselte();
                             this._gelaendeFormOrt = ortK; // der Nerv der Reise liest, an welcher Adresse die Form zuletzt lief
                             const vor = AnazhRealm._weltGesetz(wm2);
                             const w0 = vor.gelaende.terme[0];
@@ -1521,6 +1573,7 @@ class AnazhRealm_gelaende_boden {
                             else delete t2.formPolar;
                             const gleich = w0.form === undefined && JSON.stringify(t2.gross) === JSON.stringify(w0.gross) && (t2.formPolar ? t2.formPolar.quelle : "") === (w0.formPolar ? w0.formPolar.quelle : ""); // prettier-ignore
                             const ms = Math.round(performance.now() - t00);
+                            this._formRufGlieder = glieder();
                             this._gelaendeFormPruef = form ? { form, x: v.x, z: v.z, rand, feld0 } : null;
                             if (gleich && !Tf.neu) return (form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${ohne ? "ohne Seite gerufen" : S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`) + this._entwurfEreignisRufen(anker); // prettier-ignore
                             AnazhRealm._weltGesetzSetzen(wm2, "gelaende", Object.assign({}, vor.gelaende, { terme: [t2].concat(vor.gelaende.terme.slice(1)) })); // prettier-ignore
@@ -1690,19 +1743,27 @@ class AnazhRealm_gelaende_boden {
     }
     // der Ruf beim ersten Lesen einer Welt und nach jedem Tausch eines Buchs, das die Form trägt — O(1) je Lesen der Lage. EIN Lauf
     // zur Zeit: ein Ruf, während einer läuft, ruft ihn nach ihm einmal neu (bis hier liefen zwei nebeneinander, und jeder baute)
-    // `reise` (der Ruf von `_ortTausch`): er reiht sich hinter einen laufenden Ruf (der läuft an seinem alten Ort leer) und gibt den
-    // Lauf zurück — die Reise baut den Boden, wenn er steht
+    // `reise` (der Ruf von `_ortTausch`): er wartet NIE auf einen laufenden Ruf — der rechnet den alten Ort, sein Ergebnis wirft
+    // `_gelaendeFormRufen` am Ortsschlüssel weg (gemessen A162: die Reise wartete 8 866 ms hinter einem Lauf, der „der Ort wechselte“
+    // endete); er gibt den Lauf zurück — die Reise baut den Boden, wenn er steht
     _gelaendeFormStart(reise = false) {
         if (this._gelaendeFormLauf && !reise) {
             this._gelaendeFormNochmal = true;
             return 0;
         }
-        const lauf = (this._gelaendeFormLauf = Promise.resolve(this._gelaendeFormLauf)
-            .then(() => this._gelaendeFormRufen(false, reise))
+        // die Sekunden des Glieds Form der Reise (A162): das Warten vor dem Ruf und der Ruf selbst, beim Namen
+        const t0 = performance.now();
+        let warte = 0;
+        const lauf = (this._gelaendeFormLauf = Promise.resolve(reise ? null : this._gelaendeFormLauf)
+            .then(() => {
+                warte = Math.round(performance.now() - t0);
+                return this._gelaendeFormRufen(false, reise);
+            })
             .then(
                 (s) => {
                     this._gelaendeFormStand = s;
                     this.log(`GELÄNDE-FORM: ${s}`, "INFO");
+                    if (reise) this._gelaendeFormGlied = `Warten ${warte} ms · Ruf ${Math.round(performance.now() - t0) - warte} ms${this._formRufGlieder || ""}`; // prettier-ignore
                 },
                 (e) => this._bruchMelden("GELÄNDE-FORM: der Rufer warf — " + (e && e.message), e)
             )
@@ -1713,7 +1774,7 @@ class AnazhRealm_gelaende_boden {
                 this._gelaendeFormNochmal = false;
                 this._gelaendeFormStart();
             }));
-        return reise ? lauf : 1;
+        return reise ? lauf.then(() => this._gelaendeFormGlied) : 1;
     }
     // DER SCHLÜSSEL JEDES GEDÄCHTNISSES, DAS VOM ORT HÄLT (A162, Satz 8: der Schlüssel trägt jede Eingabe): worldId UND Adresse — die
     // Reise behält die worldId, ein Merker „je Welt einmal“ (Form, Querschnitt, Lage) lief am neuen Ort nie. Er wohnt beim Boden, dem

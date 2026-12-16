@@ -157,17 +157,22 @@ function weltErbeSelbsttest(urteil = weltErbeUrteil) {
 function ladeOrt(stand, start, nav = null) {
     if (nav) return null;
     if (stand && ladeOrtPaar(stand.ort) && !(stand.ort[0] === 0 && stand.ort[1] === 0))
-        return { ort: [stand.ort[0], stand.ort[1]], blick: ladeOrtPaar(stand.blick) ? [stand.blick[0], stand.blick[1]] : null, quelle: "stand", dorfZug: true }; // prettier-ignore
+        return { ort: [stand.ort[0], stand.ort[1]], blick: ladeOrtPaar(stand.blick) ? [stand.blick[0], stand.blick[1]] : null, quelle: "stand", dorfZug: true, adresse: stand.adresse || null }; // prettier-ignore
     if (start && ladeOrtPaar([start.x, start.z])) return { ort: [start.x, start.z], blick: null, quelle: `start --ort ${start.id}`, dorfZug: start.dorfZug !== false }; // prettier-ignore
     return null;
 }
 // nach der Ladung (die Seite steht, `einrichten` lief): `lies` → [x, z] des Spielers | null, `stellen(vor)` stellt ihn an den Ort,
 // `blicke([gier, nick])` gibt ihm den Blick → die Zeile des Buchs { vor, quelle, kam, nach, gestellt } | null; steht er danach nicht
 // am Ort, wirft das Glied beim Namen (nie still am Ursprung)
-async function ortNachLaden(vor, { lies, stellen, blicke }) {
+// DER STAND IST (ADRESSE, x, z) (A162, :4496 16.12. 05:55: „vor -1168 -652 (stand) → kam 9 -7 → nach -1168 -652 (gestellt)“ — die
+// Welt stand am Vulkan, die Tür hatte x/z der Heimat ohne Adresse gemerkt, stellte den Spieler darauf, und das Verlassen speicherte
+// ihn): trägt die Seite nach dem Laden eine andere Adresse als der Stand, gilt, wo sie ankam — kein Stellen, kein Blick
+async function ortNachLaden(vor, { lies, stellen, blicke, adresse = null }) {
     if (!vor) return null;
     const weit = (p) => !ladeOrtPaar(p) || Math.hypot(p[0] - vor.ort[0], p[1] - vor.ort[1]) > LADE_ORT_M;
     const kam = await lies();
+    const da = vor.adresse && adresse ? await adresse() : null;
+    if (da && da !== vor.adresse) return { vor: vor.ort, quelle: vor.quelle, kam: ladeOrtPaar(kam) ? kam : null, nach: kam, gestellt: false, fremd: `${vor.adresse} → ${da}` }; // prettier-ignore
     const gestellt = weit(kam);
     if (gestellt) await stellen(vor);
     if (vor.blick) await blicke(vor.blick);
@@ -182,11 +187,11 @@ async function ortNachLaden(vor, { lies, stellen, blicke }) {
 async function ladeOrtSelbsttest(glied = ladeOrt) {
     const f = [];
     const DORF = { id: "dorf", x: -1168, z: -652, dorfZug: true };
-    const weg = async (klasse, stand, start, ankunft, { nav = null, folgt = true } = {}) => {
+    const weg = async (klasse, stand, start, ankunft, { nav = null, folgt = true, da = null } = {}) => {
         let p = ankunft;
         let b = null;
         const vor = glied(stand, start, nav, klasse);
-        const z = await ortNachLaden(vor, { lies: async () => p, stellen: async (v) => void (folgt && (p = [...v.ort])), blicke: async (x) => void (b = x) }); // prettier-ignore
+        const z = await ortNachLaden(vor, { lies: async () => p, stellen: async (v) => void (folgt && (p = [...v.ort])), blicke: async (x) => void (b = x), adresse: da && (async () => da) }); // prettier-ignore
         return { z, p, b };
     };
     const fall = async (name, soll, ...a) => {
@@ -205,7 +210,10 @@ async function ladeOrtSelbsttest(glied = ladeOrt) {
     await fall("Heilung behält den Ort", ({ p }) => (!am(p, STAND.ort) ? `der Spieler steht bei ${p}` : null), "Heilung", STAND, null, [0, 0]); // prettier-ignore
     await fall("der Ursprung ist kein Stand — der Start-Ort der Tür gilt", ({ z, p }) => (!am(p, [DORF.x, DORF.z]) ? `der Spieler steht bei ${p}` : z.quelle !== "start --ort dorf" ? `Quelle ${z.quelle}` : null), "kalt: Buch ohne heißen Weg", { ort: [0, 0], blick: null }, DORF, [0, 0]); // prettier-ignore
     await fall("die Seite kam am Ort an — keine Stellung", ({ z }) => (!z || z.gestellt ? "die Tür stellte ohne Not" : null), "von Hand", STAND, DORF, [-1289, -1306]); // prettier-ignore
-    await fall("die Welt des Orts (nav) fragt nie", ({ z, p }) => (z !== null || p[0] !== 5 ? "die Tür griff in den Wechsel ein" : null), "die Welt des Orts", STAND, DORF, [5, 5], { nav: Promise.resolve() }); // prettier-ignore
+    const HEIM = { ort: [-1168, -652], blick: [0.3, 0], adresse: "w@heim" };
+    await fall("der Stand einer anderen Adresse stellt nicht", ({ z, p }) => (!am(p, [9, -7]) ? `der Spieler steht bei ${p}` : !z || z.gestellt || !z.fremd ? "das Buch nennt die fremde Adresse nicht" : null), "Heilung", HEIM, DORF, [9, -7], { da: "w@ort_76daf61a" }); // prettier-ignore
+    await fall("der Stand derselben Adresse stellt", ({ p }) => (!am(p, HEIM.ort) ? `der Spieler steht bei ${p}` : null), "Heilung", HEIM, DORF, [9, -7], { da: "w@heim" }); // prettier-ignore
+    await fall("die Welt des Orts (nav) fragt nie",({ z, p }) => (z !== null || p[0] !== 5 ? "die Tür griff in den Wechsel ein" : null), "die Welt des Orts", STAND, DORF, [5, 5], { nav: Promise.resolve() }); // prettier-ignore
     let laut = null;
     try {
         await weg("von Hand", STAND, DORF, [0, 0], { folgt: false });
@@ -219,12 +227,13 @@ const ladeOrtMutanten = async () => {
     const M = [
         ["nur die Heilung stellt den Ort zurück (vor werk9)", (s, st, nav, klasse) => (klasse === "Heilung" ? ladeOrt(s, st, nav) : null), /kalter Weg der Folge behält den Ort.*Weg von Hand behält den Ort/s], // prettier-ignore
         ["der Ursprung gilt als Stand", (s, st, nav) => (nav ? null : s && ladeOrtPaar(s.ort) ? { ort: s.ort, blick: s.blick, quelle: "stand" } : ladeOrt(s, st, nav)), /der Ursprung ist kein Stand/], // prettier-ignore
+        ["der Stand ohne Adresse (vor A162)", (s, st, nav) => { const v = ladeOrt(s, st, nav); if (v) v.adresse = null; return v; }, /der Stand einer anderen Adresse stellt nicht/], // prettier-ignore
     ];
     const f = [];
     for (const [name, glied, rot] of M) {
         const r = await ladeOrtSelbsttest(glied);
         if (!rot.test(r.join(" | "))) f.push(`die Mutante „${name}“ steht nicht ROT am Fall (${r.join(" | ") || "grün"})`);
-        else console.log(`  ORT (Mutante „${name}“): ROT an ${r.length} von 7 Prüfungen — ${r.map((x) => x.split(":")[0]).join(" · ")}`);
+        else console.log(`  ORT (Mutante „${name}“): ROT an ${r.length} von 9 Prüfungen — ${r.map((x) => x.split(":")[0]).join(" · ")}`);
     }
     // das Erbe der Welt (A83): grün an 7 von 7, die Mutante „nur der Ort zählt“ (der Stand vor A83: die Wiederkehr am Dorf in
     // still-weiher war still) steht ROT

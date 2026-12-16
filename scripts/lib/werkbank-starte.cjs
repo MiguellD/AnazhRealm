@@ -702,9 +702,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             const lies = () => page.evaluate(() => { const p = window.st && st.playerMesh && st.playerMesh.position; return p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null; }); // prettier-ignore
             const stellen = (v) => umstellen(v.ort[0], v.ort[1], { ort: `${v.ort[0]} ${v.ort[1]}`, dorfZug: v.dorfZug });
             const blicke = (b) => page.evaluate(([g, n]) => void ((st.yaw = g), (st.pitch = n)), b);
-            z.ort = await ortNachLaden(vor, { lies, stellen, blicke });
-            [heil.ort, heil.blick] = [z.ort.nach, vor.blick];
-            console.log(`[tür] LADUNG ${boot.ladeBuch.n} am Ort: vor ${z.ort.vor.join(" ")} (${z.ort.quelle}) → kam ${z.ort.kam ? z.ort.kam.join(" ") : "ohne Spieler"} → nach ${z.ort.nach.join(" ")}${z.ort.gestellt ? " (gestellt)" : ""}`); // prettier-ignore
+            const adresse = () => page.evaluate(() => (window.r && typeof r._reiseOrtSchluessel === "function" ? r._reiseOrtSchluessel() : null)); // prettier-ignore
+            z.ort = await ortNachLaden(vor, { lies, stellen, blicke, adresse });
+            [heil.ort, heil.blick, heil.adresse] = [z.ort.nach, z.ort.fremd ? null : vor.blick, z.ort.fremd ? null : heil.adresse];
+            console.log(`[tür] LADUNG ${boot.ladeBuch.n} am Ort: vor ${z.ort.vor.join(" ")} (${z.ort.quelle}) → kam ${z.ort.kam ? z.ort.kam.join(" ") : "ohne Spieler"} → nach ${z.ort.nach.join(" ")}${z.ort.gestellt ? " (gestellt)" : ""}${z.ort.fremd ? ` (der Stand gehört ${z.ort.fremd.split(" → ")[0]}, die Seite steht an ${z.ort.fremd.split(" → ")[1]}: sie bleibt, wo sie ankam)` : ""}`); // prettier-ignore
         }
         // DIE GESCHICHTE KOMMT WIEDER (werk23, Teil 3 der Transaktion): nach Einrichten und Ort die fremden Blobs, die vor dem Laden lebten
         if (geschichte.length)
@@ -3394,13 +3395,14 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 const t = steht && typeof r._gelaende === "function" && r._gelaende().ort ? r._gelaende().ort.teil : null;
                 const m = steht && r.state && r.state.worldMeta;
                 const welt = m ? { reise: t && Number.isFinite(t.breite) ? `reise ${t.breite} ${t.laenge}` : null, welt: m.worldId != null ? String(m.worldId) : null, saat: m.seed != null ? m.seed : null } : null; // prettier-ignore
-                return { ort: steht && p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null, blick: steht && Number.isFinite(st.yaw) && Number.isFinite(st.pitch) ? [st.yaw, st.pitch] : null, grenze: performance.memory ? performance.memory.jsHeapSizeLimit : null, rot, welt }; // prettier-ignore
+                return { adresse: steht && typeof r._reiseOrtSchluessel === "function" ? r._reiseOrtSchluessel() : null, ort: steht && p && Number.isFinite(p.x) ? [Math.round(p.x), Math.round(p.z)] : null, blick:steht && Number.isFinite(st.yaw) && Number.isFinite(st.pitch) ? [st.yaw, st.pitch] : null, grenze: performance.memory ? performance.memory.jsHeapSizeLimit : null, rot, welt }; // prettier-ignore
             })),
         ]);
         if (!kopf) return null;
         const H = await heapLesen(kopf);
         const faeden = H.faeden;
-        if (w && w.ort) [heil.ort, heil.blick, heil.welt] = [w.ort, w.blick, w.welt || heil.welt];
+        // der Stand ist (Adresse, x, z) (A162): gemerkt nur, wo die Seite steht, mit der Adresse, an der sie stand
+        if (w && w.ort) [heil.ort, heil.blick, heil.welt, heil.adresse] = [w.ort, w.blick, w.welt || heil.welt, w.adresse || null];
         if (w) for (const id of w.rot) sprossenRot.set(id, Date.now());
         const grenze = Math.min(SPEICHER.kaefigMb, w && w.grenze ? w.grenze / 1048576 : SPEICHER.kaefigMb);
         return { mb: H.mb, seite: H.seite, faeden: faeden.length, still: faeden.filter((h) => !h).length, grenze, isolate: H.isolate }; // prettier-ignore
@@ -6971,7 +6973,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     if (ohne) return console.log(`[tür] ÜBERGABE ABGEWIESEN: ${ohne} — die Tür bleibt`), send({ fehler: `/uebergabe: ${ohne}` });
                     // (platz7, A151) der Stand steht, BEVOR die Tür sich abgibt: wirft sein Bau, bleibt sie ganz die alte (:4496 20:17 warf
                     // zwischen `heil.abgegeben = b.pid` und `send` die Reise der Wartenden, die Tür hing 40 min in „übergibt sich“)
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt, linie: welt.linie || null }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: tuer.reihe.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null, wegeFremd: WERKBANK_NAMEN.TUER_WEGE ? WERKBANK_NAMEN.TUER_WEGE.buch() : [] }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt, linie: welt.linie || null }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, adresse: heil.adresse || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: tuer.reihe.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null, wegeFremd: WERKBANK_NAMEN.TUER_WEGE ? WERKBANK_NAMEN.TUER_WEGE.buch() : [] }; // prettier-ignore
                     heil.ende = true; // die Heilung gehört jetzt dem neuen Prozess
                     heil.abgegeben = b.pid;
                     abgabeWacheStellen(b.pid);
@@ -7138,7 +7140,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         tuerWiederkehr = (G.wiederkehr || []).filter((t) => Date.now() - t < 600e3);
         heil.n = A.heilN;
         // der Ort des Spielers reist mit (werk9): die erste Ladung nach der Übergabe stellt ihn dorthin, nie an den Ursprung
-        if (ladeOrtPaar(A.ort)) [heil.ort, heil.blick] = [A.ort, ladeOrtPaar(A.blick) ? A.blick : null];
+        if (ladeOrtPaar(A.ort)) [heil.ort, heil.blick, heil.adresse] = [A.ort, ladeOrtPaar(A.blick) ? A.blick : null, A.adresse || null];
         heil.bereit = true; // erst jetzt hält kein Akt der alten Tür mehr die Seite
         [boot.ladungen, boot.serieNeu] = [A.ladungen, A.serieNeu];
         // DIE TÜR BEHÄLT IHR FENSTER (netz1; Radeon 8.12. 06:47: die Wiederkehr startete die Meister-Welt „mit ihrem Aufruf (start --port 4496)“

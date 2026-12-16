@@ -995,6 +995,8 @@ class AnazhRealm_netz_portal {
             .finally(() => {
                 if (this._reiseLauf === G) this._reiseLauf = null;
                 G.ms = Math.round(performance.now() - G.t0);
+                // „steht“ erst auf dem gezeichneten Boden des Ziels (`reiseSichtBruch`, der Term „reise“ in `_weltbildLuecken`)
+                if (this._reiseGlieder === G) this._reiseSicht = { adresse, t0: performance.now(), G };
                 // DER NERV DER FÜSSE (A162): steht der Spieler, ist er in seiner Höhe über dem Gesetz des Ziels (≤ 1 m)
                 if (!AnazhRealm._spielerGrundGeprueft) {
                     AnazhRealm._spielerGrundGeprueft = true;

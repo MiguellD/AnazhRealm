@@ -6118,20 +6118,29 @@ class AnazhRealm_studio_bruecke {
     // NICHT LESBAR IST NICHT „KEINE SEITE“ (A157, :4496 16.12.: die Folge stellte den Baum um, die Seite fehlte einen Augenblick, der
     // Rufer der Linie las „keine Seite der Art linie“ und der ganze Fluss fiel ohne Wort): antwortet die Seite nicht, gilt ihr zuletzt
     // gelesener sha weiter, der Bruch wird laut, und der nächste Ruf fragt sie wieder
+    // EIN LESEN FÜR ALLE RUFER (A162, OMEN 16.12.: das Glied Form der Reise las 23 Seiten nacheinander, 6 370 ms, und Querschnitt
+    // und Fläche lasen dieselben 2,2 MB gleich danach noch einmal): die Seiten gehen nebeneinander, ein Rufer, der kommt, während
+    // ein Lesen läuft, nimmt dessen Ergebnis — ein Gedächtnis nur für die Dauer des Lesens, danach fragt der nächste Ruf neu
+    _entwurfSeitenRoh() {
+        if (this._entwurfSeitenRohLauf) return this._entwurfSeitenRohLauf;
+        const gs = [...(this._entwurfSeiten || new Map()).keys()].sort();
+        const lies = (g) =>
+            fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" }).then(
+                (r) =>
+                    r.ok ? r.text().then((html) => ({ g, html })) : { g, html: null, riss: "antwortet " + r.status },
+                (e) => ({ g, html: null, riss: "liest nicht — " + ((e && e.message) || e) })
+            );
+        const lauf = (this._entwurfSeitenRohLauf = Promise.all(gs.map(lies)).finally(() => {
+            if (this._entwurfSeitenRohLauf === lauf) this._entwurfSeitenRohLauf = null;
+        }));
+        return lauf;
+    }
     async _entwurfWeltSeiten(art) {
         const SC = globalThis.__samenCore;
         const M = this._entwurfWeltGed || (this._entwurfWeltGed = new Map());
+        const H = this._entwurfWeltHtml || (this._entwurfWeltHtml = new Map());
         const aus = [];
-        for (const g of [...(this._entwurfSeiten || new Map()).keys()].sort()) {
-            let html = null;
-            let riss = null;
-            try {
-                const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
-                if (r.ok) html = await r.text();
-                else riss = "antwortet " + r.status;
-            } catch (e) {
-                riss = "liest nicht — " + ((e && e.message) || e);
-            }
+        for (const { g, html, riss } of await this._entwurfSeitenRoh()) {
             let S = M.get(g);
             if (html == null) {
                 const V = S ? SC.entwurfVorkommen(S.W).filter((v) => v.art === art) : [];
@@ -6139,10 +6148,12 @@ class AnazhRealm_studio_bruecke {
                 if (V.length) aus.push(Object.assign({ V: V[0], Vs: V }, S));
                 continue;
             }
-            const welt = SC.entwurfWeltBlock(html);
-            if (welt == null || !welt.includes(art)) continue;
-            const block = SC.entwurfKernBlock(html) + "\n" + welt;
-            const sha = await SC.entwurfKernHash(block);
+            // dieselben Zeichen sind derselbe sha: kein Schnitt und kein Hash (das Gedächtnis trägt die Seite als Eingabe, Satz 8)
+            const gleich = S && H.get(g) === html;
+            const welt = gleich ? null : SC.entwurfWeltBlock(html);
+            if (!gleich && (welt == null || !welt.includes(art))) continue;
+            const block = gleich ? S.block : SC.entwurfKernBlock(html) + "\n" + welt;
+            const sha = gleich ? S.sha : await SC.entwurfKernHash(block);
             if (!S || S.sha !== sha) {
                 const namen = SC.entwurfBlockNamen(block);
                 const url = URL.createObjectURL(new Blob([SC.entwurfModulQuelle(block, namen)], { type: "text/javascript" })); // prettier-ignore
@@ -6156,6 +6167,7 @@ class AnazhRealm_studio_bruecke {
                 S = { g, sha, K: E.K, W: E.W, block, namen };
                 M.set(g, S);
             }
+            H.set(g, html);
             const Vs = SC.entwurfVorkommen(S.W).filter((v) => v.art === art);
             if (Vs.length) aus.push(Object.assign({ V: Vs[0], Vs }, S));
         }

@@ -1323,6 +1323,25 @@ class AnazhRealm_dirigent_ankunft {
             const g = reise.glieder.length ? reise.glieder[reise.glieder.length - 1][0] : "Anfang";
             luecke("reise", ["ankunft.welt"], true, 1, reise.adresse, `der Bau der Reise nach ${reise.adresse} läuft, zuletzt ${g} (_ortTausch, netz-portal.js)`); // prettier-ignore
         }
+        // DER GEZEICHNETE BODEN UNTER DEN FÜSSEN (A162): nach dem Bau hält der Term, bis die Fläche, die das Auge sieht, am Spieler
+        // auf dem Gesetz des Ziels liegt (`reiseSichtBruch`, ≤ 1 m) — bis hier meldete „steht“ den Spieler über dem Netz der
+        // Heimat (:4496 −1168 −652: gezeichnet 132,7 m, Gesetz 30,8 m). Hält er über 10 s, bricht er beim Namen (Zeuge, nie Tor)
+        const sicht = !reise && this._reiseSicht;
+        if (sicht) {
+            const p = pm.position;
+            const satz = AnazhRealm.reiseSichtBruch(this._bodenSichtAt(p.x, p.z), this._voxelSurfaceY(p.x, p.z));
+            const ms = Math.round(performance.now() - sicht.t0);
+            if (!satz) {
+                sicht.G.sichtMs = ms;
+                this._reiseSicht = null;
+            } else {
+                luecke("reise", ["ankunft.welt"], true, 1, sicht.adresse, `${satz} (_ortTausch, netz-portal.js)`);
+                if (ms > 10000 && !sicht.gemeldet) {
+                    sicht.gemeldet = true;
+                    this._bruchMelden(`REISE: ${satz} seit ${ms} ms an ${Math.round(p.x)} ${Math.round(p.z)} (${sicht.adresse}; Täter gelaende-boden.js _bodenNeu)`); // prettier-ignore
+                }
+            }
+        }
         // DER HORIZONT (K60): der Fern-Ring zeigt seine Schalen erst ganz (`fr.ready`), das Feld-Panorama die Ferne erst
         // gemalt (`panoLaeufe`). Seit K60 zeichnet unter dem Ladeschirm die Scheibe den Ring allein (`_tickFernRing`) —
         // ohne diesen Term stand das Bild ohne Horizont (Prüfung K60-1: in 1 von 4 Kalt-Läufen am Kopf).
