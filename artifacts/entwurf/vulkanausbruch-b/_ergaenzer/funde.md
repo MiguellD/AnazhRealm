@@ -331,3 +331,37 @@ Bilder Lauf 9 (_ergaenzer/bilder/):
 - Neu: Steht die Säule (U 17.x > 0), folgen Kopf und Stiel der Achse der Säule (vkVersatz). Der Deckel steigt auf max(Deckel, Hn), dort geht der Kopf in die Fahne und zerfließt (Richardson).
 - GESETZT, nicht an einer Quelle gelesen (in der Seite so benannt).
 - Studio: fehler 0, Bild 80 zeigt keinen Ballen unter der Fahne. Vorher (Bild 79) zeigte das Studio auch keinen, der Beweis ist also nur die node-Rechnung. Der Blick in der Welt steht offen.
+
+## Lauf 11 (16.12., 17:31–17:45) — das Punktraster, der Alarm KOPF
+
+**1. Punktraster.**
+- Bewiesen:
+  - q.z läuft. samen-core.js 1806 setzt `bild: werk.bild++` je Bild, für Welt und Studio derselbe Rufer.
+  - Die Seite zeichnet die Säule in 1/k (k = 2 oder 4) und rechnet sie nur bilinear über 2×2 Texel hoch. Eine eigene Geschichte gibt es nicht.
+  - Das Skelett-Studio zeigt das Raster am selben Werk im einzelnen Bild (Bild 81, 13 km Tag).
+- Nicht im Bild gemessen, sondern hergeleitet:
+  - Die Geschichte der Welt (TRAA, bild-kosten.js 2575 ff.) kann es nicht mitteln. Ihr Rauschen ist k Pixel groß, ihre Kappung liest 3×3 Pixel innerhalb eines Texels und klemmt die Geschichte auf das Jetzt.
+- Geheilt an der Seite:
+  - `hoch` rechnet die 3×3-Box der Texel, bilinear verschoben (je Achse 1 − f, 1, 1, f; 16 statt 4 Lesungen je Pixel), mit derselben Tiefen-Nähe.
+  - IGN deckt jede 3×3-Nachbarschaft gleich (Jimenez 2014, aus dem Gedächtnis zitiert, in diesem Lauf nicht gelesen).
+  - Bild 82: das Raster ist weg.
+  - Kein Schritt mehr je Strahl, volF unverändert.
+- Preis, form.gpu.form im Studio, 13 km Tag, während die Welt :4496 dieselbe GPU belegt:
+  - vorher 21,64 / 12,49 / 12,56 / 18,86 / 12,15 / 12,15 ms
+  - nachher 25,34 / 26,66 / 11,91 / 5,24 / 13,27 / 28,89 ms
+  - Die Streuung trägt kein Urteil. Mehr Kosten kommen strukturell nur aus 24 Lesungen mehr je Pixel im Hochrechnen.
+  - OFFEN: ein ruhiger Vergleich an freier GPU.
+
+**2. KOPF bei Alter 0 s.**
+- Der Kern prüft den Versatz (bend ≥ 0,9, also z ≥ 806 m) an der Höhe von JETZT. Jeder Kopf mit m ≥ 1 reißt bei seiner Geburt, obwohl der Satz den Deckel nennt.
+- Kern Z. 380–383, byte-gleich gelassen.
+- KERN_WELT.bewege fragt bei einem solchen Riss dasselbe Gesetz (KERN.kopfHaelt ohne Kiste) am Deckel zmax aus U 4+i. Die Kiste prüft weiter die Höhe von jetzt.
+- Node:
+  - junger Kopf (Deckel 1 300 m): schweigt
+  - Deckel 500 m: reißt weiter
+  - Satz v21, 2 h: Kern 1 von 360, Seite 0 von 360
+
+**Rosa Decke bei x 777:** NICHT bewiesen.
+- Das Wolkenmeer der Seite ist in der Welt aus (UMWELT setzt E 11.w = 0).
+- volF fügt in leerer Kiste nichts hinzu (L 0, Alpha 0).
+- Ist die Decke Medium der Seite, dann nur die dünne Gasfahne (U 15) an der Hülle des Netzes. Prüfbar in der Welt mit U 15.x = 0.
