@@ -2057,9 +2057,10 @@ class AnazhRealm_bild_himmel {
             my: U.mond.value.y,
             m: A.mediumBeta,
             h: U.hKm.value,
-            // die Version der Himmels-Sicht (w28-tafel-ganz): zeichnet sie neu (Ψ_ms kam nach), zeichnet die Umgebung mit —
-            // ohne Drossel, die Umgebung aus einer leeren Vorgängerin gilt nie weiter
-            v: A.himmelVersion,
+            // der Grund der Himmels-Sicht (w28-tafel-ganz): zeichnet sie aus neuem Grund (Ψ_ms kam nach, Medium, Höhe), zeichnet die
+            // Umgebung mit — ohne Drossel, die Umgebung aus einer leeren Vorgängerin gilt nie weiter. Der Schritt der Sonne um einen
+            // Spalten-Teil der Sicht (0,12°) zog bis hier über `himmelVersion` je 1,2 Welt-s ein PMREM an Drossel und halbem Grad vorbei
+            v: A.himmelGrund,
         };
         const last = st._skyEnvLast;
         // die Welt-Uhr, nie die Wanduhr: das Medium des Wetters zieht in Welt-Sekunden, die Umgebung folgt ihm auf jedem Gerät
@@ -3737,6 +3738,9 @@ class AnazhRealm_bild_himmel {
         // (Meister-Welt, Markt Daetert, 6.12.) 261 Neuzeichnungen in 13,7 s ohne eine Änderung, `_applyDayNightToScene` 134 ms je s
         if (A.himmelSchluessel !== schluessel || !this._atmoSichtGilt()) {
             if (!this._atmoZeichne(A.qSV, A.rtSV)) return offen();
+            // der GRUND der Sicht (Höhe, Medium, Glocke, frische Tafeln) zieht die Umgebung an der Drossel vorbei, der Schritt von
+            // Sonne und Mond nie: 0,12° je Spalten-Teil sind 1/24 Texel der Umgebung (128 Spalten, 2,8°), sie folgt ihm am halben Grad
+            if (A.himmelSchluessel !== schluessel) A.himmelGrund = (A.himmelGrund || 0) + 1;
             A.himmelSchluessel = schluessel;
             A.himmelLage = { sonne: U.sonne.value.clone(), mond: U.mond.value.clone() };
             A.himmelVersion++;
@@ -5874,13 +5878,60 @@ class AnazhRealm_bild_himmel {
     // Welt-Uhr um die Saat der Wolken voraus (`_wolkenSaat`): ihr Wind zu tW ist der der Welt-Uhr tW − Saat. Bis wetter-am-ort zog
     // sie starr längs der Grundrichtung der Saat, und gegen das Gras stand der Mäander (bis ±41°). Leser: der Zug der Kuppel,
     // des Spiegels und des Wurfs (`_dayNightApplySkybox` → `zug`).
+    // DER WEG AN STÜTZEN (A160, die Scheibe des Himmels): `windWeg` (Jacobi–Anger, 7·5·9 Glieder) kostete 0,18–0,30 ms in JEDEM Bild —
+    // 62 % des ganzen Tags (`_applyDayNightToScene` 0,48 ms, OMEN 16.12.) für einen Weg, der sich je Bild um Zentimeter ändert. Der
+    // Weg ist additiv: exakt an der Stütze tq = ⌊t/S⌋·S (Gedächtnis, sein Schlüssel trägt Saat, Wolken-Saat, Kern und tq), von dort
+    // das Trapez der Richtung bis t — eine Funktion von Saat und Uhr wie zuvor (zwei Seiten einer Uhr: derselbe Weg).
     _wolkenWind(tW) {
         const P = globalThis.__phytoCore;
         const saat = AnazhRealm._saatJe(this);
         const [s0, v] = [this._wolkenSaat(), P.WIND_FELD.front.zugMS];
-        const d = P.windRichtung(saat, tW - s0);
-        const w = P.windWeg(saat, -s0, tW - s0);
-        return { ms: [d.x * v, d.z * v], weg: [w.x * v, w.z * v] };
+        const t = tW - s0;
+        const d = P.windRichtung(saat, t);
+        const S = AnazhRealm.WOLKEN_WEG_STUETZE_S,
+            tq = Math.floor(t / S) * S;
+        let M = this._wolkenWegStuetze;
+        if (!M || M.P !== P || M.saat !== saat || M.s0 !== s0 || M.tq !== tq) {
+            const w = P.windWeg(saat, -s0, tq),
+                dq = P.windRichtung(saat, tq);
+            // DER NERV DES TRAPEZES (O(1) an der Stütze, die ohnehin fällt): die Folge-Stütze exakt gegen das Trapez der alten
+            const riss =
+                M && M.P === P && M.saat === saat && M.s0 === s0 && M.tq + S === tq
+                    ? AnazhRealm.wolkenWegHaelt(Math.hypot(M.w.x + ((M.d.x + dq.x) / 2) * S - w.x, M.w.z + ((M.d.z + dq.z) / 2) * S - w.z) * v, AnazhRealm.WOLKEN_SCHICHT.hoeheM) // prettier-ignore
+                    : null;
+            if (riss && riss !== this._wolkenWegRiss) this._bruchMelden(riss);
+            this._wolkenWegRiss = riss;
+            M = this._wolkenWegStuetze = { P, saat, s0, tq, w, d: dq };
+        }
+        const h = (t - tq) / 2;
+        const wx = M.w.x + (M.d.x + d.x) * h,
+            wz = M.w.z + (M.d.z + d.z) * h;
+        return { ms: [d.x * v, d.z * v], weg: [wx * v, wz * v] };
+    }
+    // DIE SEHSCHWELLE DES ZUGS (Snellen 1862, NCBI NBK564307: das Auge trennt 1 Bogenminute): der Sprung des Wegs an einer Stütze bleibt
+    // unter dem, was 1′ in der Höhe der Schicht misst (hoeheM · tan 1′) — mit S = 4 s und dem Mäander (|φ″| ≲ 3·10⁻⁴ s⁻², 11 m/s) ≈ 2 cm.
+    // → null | die Meldung mit Wert, Schwelle, Täter
+    static wolkenWegHaelt(sprungM, hoeheM) {
+        const schwelle = hoeheM * Math.tan(Math.PI / 10800);
+        if (!(sprungM > schwelle)) return null;
+        return `WOLKEN-WEG: Sprung ${sprungM.toFixed(3)} m an der Stütze (Soll ≤ ${schwelle.toFixed(3)} m, 1′ in ${hoeheM} m) · Täter stamm/bild-himmel.js _wolkenWind (Stütze ${AnazhRealm.WOLKEN_WEG_STUETZE_S} s)`;
+    }
+    // DER SELBSTTEST: das Trapez über eine Stütze gegen den exakten Weg am echten Kern (still) · ein Sprung über der Schwelle feuert
+    static wolkenWegHaeltSelbsttest(P) {
+        const v = [];
+        const S = AnazhRealm.WOLKEN_WEG_STUETZE_S,
+            h = AnazhRealm.WOLKEN_SCHICHT.hoeheM,
+            vz = P.WIND_FELD.front.zugMS;
+        for (const t of [0, 1234.5, 86400 * 3 + 17, 15445]) {
+            const a = P.windRichtung(7, t),
+                b = P.windRichtung(7, t + S);
+            const w = P.windWeg(7, t, t + S);
+            const fehl = Math.hypot(((a.x + b.x) / 2) * S - w.x, ((a.z + b.z) / 2) * S - w.z) * vz;
+            if (AnazhRealm.wolkenWegHaelt(fehl, h)) v.push(`Trapez bei t ${t}: ${fehl.toFixed(4)} m über der Schwelle`);
+        }
+        // Mutante „Sprung = hoeheM“: eine ganze Schicht-Höhe Sprung an der Stütze muss feuern
+        if (!AnazhRealm.wolkenWegHaelt(h, h)) v.push("ein Sprung von hoeheM feuert nicht");
+        return v;
     }
 
     // D5a (V18.128) — die wet-Frage: regnet es hier (rainy UND stormy)?
@@ -6297,7 +6348,8 @@ class AnazhRealm_bild_himmel {
         U.naesseWeg.value = this._naesseWeg;
         this._dachTakt();
         this._schattenTakt(q1);
-        this._pegelTakt(); // der Regen des Felds speist See und Fluss (wetter.K3) — neu nur an einem neuen Stempel (`pegelRegen`)
+        // der Regen des Felds speist See und Fluss (wetter.K3) über die EINE Uhr des Pegels (`_pegelUhr`, je Welt-Sekunde): bis
+        // hier fragte die Nässe ihn zusätzlich je Bild — 0,055 ms je Bild, solange der Schatten der Häuser trocknet (≈ 30 Welt-min)
         return st.naesse;
     }
 
@@ -7013,6 +7065,8 @@ AnazhRealm.WOLKEN_SCHICHT = __weltLicht.WOLKEN_SCHICHT;
 // DER RUFER DER ART HIMMEL (`_entwurfHimmelRufen`): ein Bau je Minute und 500-m-Zelle (der Vertrag, ergaenzer.md), die Kuppel
 // 512² in acht Zeilen-Phasen, ihr Licht gedeckelt bei 6·10⁴ (Halbfloat trägt bis 65 504)
 AnazhRealm.HIMMEL_ENTWURF = Object.freeze({ zelleM: 500, minuteS: 60, kuppel: 512, zeilen: 8, deckelLicht: 6e4 });
+// die Stütze des Wolken-Wegs (`_wolkenWind`): exakt je 4 s der Wolken-Uhr, dazwischen das Trapez (Sprung ≈ 2 cm ≪ 1′ der Schicht)
+AnazhRealm.WOLKEN_WEG_STUETZE_S = 4;
 // DAS SCHIRM-DREIECK (welt-licht.js `schirmDreieck`): EIN Dreieck über den ganzen Schirm in der Form von r184 `QuadMesh`, sein
 // Fragment aus `fn()` — die Pässe der Atmosphäre und das Ausgabe-Dreieck jeder Bühne (`_buehneRender`) teilen Geometrie und Kamera;
 // die Bühne der Studios zeichnet ihre Tafeln mit demselben.
