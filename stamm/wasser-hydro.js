@@ -1408,10 +1408,13 @@ class AnazhRealm_wasser_hydro {
     // Maschen — der Schnitt quer zum Bach an −904 −628 (b 1,08 m, D 0,17 m) fand ihn in der ungünstigen Lage 0,000 m tief. Wo die
     // Hydrosphäre ein Bett fräst (gelaende-core `flussKanal` P, dieselbe Fräse wie der Boden), gilt die tiefere der beiden Höhen —
     // für die Linie (`entwurfLinieLage`) und für jeden Leser von `_nassAt` mit gezeichnetem Boden; null bleibt null
+    // NUR DER GRUND SINKT IN DIE RINNE (A217, 16.12.): eine Höhe über der Krone des Damms (L) ist kein gezeichneter Boden, sie
+    // ist Luft — das Auge, ein Fahrzeug. Bis hier sank auch das Auge 3 m über dem Fluss auf die Sohle: `kameraUnterWasser`
+    // (bild-himmel) urteilte „unter Wasser", Trübung ohne Höhe, das graue Bild (:4496, Reise −4 140: spiegelY 17,32 = Auge)
     _rinneUnter(x, z, boden) {
         if (boden === null || boden === undefined) return boden;
         const R = this._hydrosphereCarveAt(x, z);
-        return R && R.P < boden ? R.P : boden;
+        return R && R.P < boden && !(boden > Math.max(R.P, R.L) + 0.1) ? R.P : boden;
     }
 
     // DER ANLEGER (Karte 2 planet.kopplung.siedlungslage#1, fahrzeug-gattung): am Ufer eines Orts der Steg (fachwerk `stegfeld`,
@@ -2031,7 +2034,13 @@ class AnazhRealm_wasser_hydro {
             if (R.tot) continue;
             const fenster = `${fx}:${fz}`;
             const jetzt = performance.now();
-            if ((R.fenster !== fenster || R.ort !== ort || R.luecke) && !(R.luecke && jetzt - R.luecke < 1000)) {
+            // die Tafel des Pegels ist Eingabe der Lage (A217: der Spiegel der Zeile trägt ihren Hub) — wechselt ihre Stufe, rechnet die
+            // Lage neu wie beim Wechsel des Fensters, sonst stünde das Werk auf dem Spiegel von gestern
+            const pegel = this._pegelGilt();
+            if (
+                (R.fenster !== fenster || R.ort !== ort || R.pegel !== pegel || R.luecke) &&
+                !(R.luecke && jetzt - R.luecke < 1000)
+            ) {
                 // der Boden der Welt unter dem Fenster muss stehen: ein Loch im Grund ließe Steine schweben — dann je Sekunde neu
                 const warum = {};
                 const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
@@ -2041,6 +2050,7 @@ class AnazhRealm_wasser_hydro {
                 R.leerAm = !lage && warum.laeufe > 0 ? fenster : null;
                 R.fenster = fenster;
                 R.ort = ort;
+                R.pegel = pegel;
                 R.luecke = lage && lage.grund.h.some(Number.isNaN) ? jetzt : 0;
                 R.lage = R.luecke ? null : lage;
                 R.lageAt = { x: fx, z: fz };
