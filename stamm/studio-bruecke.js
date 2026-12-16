@@ -5980,6 +5980,27 @@ class AnazhRealm_studio_bruecke {
         const R = this._ereignisWerk;
         return (this._gelaendeFormLauf ? 1 : 0) + (R && R.an && !R.G ? 1 : 0);
     }
+    // DIE GLUT DES EREIGNISSES IST EIN MOTIV (A155, welt-licht `motivAdaption`, Zone VIII): die Lichter, die der Kern je Bild setzt
+    // (`u.lichter`: Ort im Werk, I in cd über `u.motivE`), im Blickkegel wie die Lava einer Tat — L·A·cos θ / d² am Auge, die
+    // Leuchtdichte der Lava absolut aus der Seite (`u.motivL`, Planck × CIE ȳ). Bis hier sah der Messer der Nacht nur den Mond:
+    // der Schlot stand weit über der Schulter der Tonkurve, die Fahne kippte nach Weiss (lachs statt glutrot, Vulkan B 12d)
+    _entwurfEreignisMotiv(cam) {
+        const R = this._ereignisWerk;
+        const u = R && R.an && R.G && R.G.userData;
+        if (!u || !(u.motivL > 0) || !(u.motivE > 0) || !u.lichter || !u.lichter.length) return null;
+        const v = cam.getWorldDirection(this._ereignisMotivBlick || (this._ereignisMotivBlick = cam.position.clone()));
+        const p = cam.position;
+        const cosH = Math.cos(Math.atan(Math.tan(((cam.fov || 60) * Math.PI) / 360) * Math.hypot(1, cam.aspect || 1)));
+        let [lMax, lOmega] = [0, 0];
+        for (const l of u.lichter) {
+            const [dx, dy, dz] = [l.pos[0] + R.x - p.x, l.pos[1] + R.y0 - p.y, l.pos[2] + R.z - p.z];
+            const d = Math.hypot(dx, dy, dz);
+            if (!(d > 0) || !(l.I > 0) || (dx * v.x + dy * v.y + dz * v.z) / d < cosH) continue;
+            lMax = u.motivL;
+            lOmega += (l.I * u.motivE * Math.max(Math.abs(dy) / d, 0.1)) / (d * d);
+        }
+        return lMax > 0 ? { lMax, lOmega } : null;
+    }
     // (rein, A155) DER NERV DES ANKERS: jeder Teil, den der Takt je Bild ruft (Vertrag ergaenzer.md, samen-core ENTWURF_RUFT.ereignis:
     // bindung und UMWELT am Welt-Block, aktiv · build · zeichne · bewege am Kern), ist eine Funktion — sonst der Riss mit den Namen,
     // still sonst (Meyer 1992, Design by Contract: die Vorbedingung prüft der Setzer, 0 Würfe im Rufer)

@@ -1880,9 +1880,13 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
       const om = ascheOmega(p.sio2);
       Ud.set([om[0], om[1], om[2], ascheFA(p), ASCHE_G, 1 - ASCHE_G, 0, 0], 22 * 4);
       // die Glut in absoluter Leuchtdichte: Zeile 18 (Strom, Krater, Striche, Volumen) und die Lichter der Glut, beide setzt bewege neu
-      const f = glutFaktor((p.temp ?? 1100) + 273, Ud[18 * 4] || 1);
+      const Tk = (p.temp ?? 1100) + 273, f = glutFaktor(Tk, Ud[18 * 4] || 1);
       for (let i = 0; i < 4; i++) Ud[18 * 4 + i] *= f;
       for (const l of u.lichter || []) l.I *= f;
+      // das hellste Motiv fuer die Blende der Welt (welt-licht motivAdaption, Zone VIII): die Leuchtdichte der Lava in cd/m², die
+      // Lichter tragen I · 133800/LICHT in cd — ohne sie stand das Auge der Nacht auf dem Mond und die Glut kippte in der Tonkurve nach Weiss
+      u.motivL = glutFaktor(Tk, 1) * glutLumP(Math.round(Tk)) * (133800 / LICHT);
+      u.motivE = 133800 / LICHT;
       if (u.texU) u.texU.needsUpdate = true;
     }
     return r;
