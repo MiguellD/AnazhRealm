@@ -1393,6 +1393,121 @@
         for (let i = 0; i < Edat.length; i++) if (!Number.isFinite(Edat[i])) return i;
         return -1;
     }
+    // DER EINE EINBAU EINES WERKS (A159, 16.12.: die Welt rief build/zeichne/bewege mit Auge, Lage, Umwelt des Blocks und Tiefe,
+    // das Skelett-Studio rief `zeichne(build(p, naehe))` ohne all das — ein Entwurf bestand beim Ergänzer und brach in der Welt,
+    // 21 Änderungen an drei Seiten folgten). Beide sind nur FÜTTERER: F = { THREE, tsl, tiefe, tiefeBei, ort: {x,y,z}, auge: Kamera,
+    // pix, breite, hoehe, sonne: [x,y,z], licht (E0 des Bilds / E0 heute), e0 (E0 heute), szene } — kein Wort aus Stamm oder Studio.
+    // Der Vertrag (artifacts/meister-1512/ergaenzer.md „Was die Welt reicht“): T = { THREE, tsl, umwelt: { E, tiefe, tiefeBei, invP,
+    // invV }, cache }, das Werk im Raum seines Ankers (positionWorld und Blick relativ zum Ort), ZEICHNET wählt die Körper.
+    function entwurfWerkBauen(K, W, p, F) {
+        const t0 = (globalThis.performance || Date).now();
+        const TH = F.THREE, TS = F.tsl; // prettier-ignore
+        const uWerk = TS.uniform(new TH.Matrix4());
+        const uWerkInv = TS.uniform(new TH.Matrix4());
+        const tsl = Object.assign({}, TS, {
+            positionWorld: uWerkInv.mul(TS.vec4(TS.positionWorld, 1)).xyz,
+            cameraViewMatrix: TS.cameraViewMatrix.mul(uWerk),
+        });
+        const Edat = new Float32Array(32 * 4);
+        const texE = new TH.DataTexture(Edat, 32, 1, TH.RGBAFormat, TH.FloatType);
+        texE.minFilter = texE.magFilter = TH.NearestFilter;
+        texE.generateMipmaps = false;
+        texE.needsUpdate = true;
+        const invP = TS.uniform(new TH.Matrix4());
+        const invV = TS.uniform(new TH.Matrix4());
+        const T = { THREE: TH, tsl, umwelt: { E: TS.texture(texE), tiefe: F.tiefe, tiefeBei: F.tiefeBei, invP, invV }, cache: {} }; // prettier-ignore
+        const o = F.ort, c = F.auge.position; // prettier-ignore
+        const G = K.zeichne(K.build(p, { cx: c.x - o.x, cy: c.y - o.y, cz: c.z - o.z, pix: F.pix }, true), T);
+        if (!G || !G.isObject3D) throw new Error("zeichne(build) der Seite gibt kein Werk");
+        G.position.set(o.x, o.y, o.z);
+        G.updateMatrixWorld(true);
+        uWerk.value.copy(G.matrixWorld);
+        uWerkInv.value.copy(G.matrixWorld).invert();
+        // die Einheit des Lichts: das Werk strahlt in seiner (die Sonne = W.LICHT), die Welt in E0 der heutigen Sonne
+        const uE = TS.uniform(1);
+        const Z = W && Array.isArray(W.ZEICHNET) ? W.ZEICHNET : null;
+        let n = 0;
+        for (const m of G.children) {
+            m.visible = !Z || Z.includes(m.name);
+            if (!m.visible) continue;
+            n++;
+            m.layers.enable(0);
+            const mat = m.material;
+            if (mat && mat.colorNode && !mat.userData.einheitWelt) {
+                const cn = mat.colorNode;
+                mat.colorNode = TS.vec4(cn.rgb.mul(uE), cn.a);
+                mat.userData.einheitWelt = true;
+            }
+            // DIE FERN-EBENE SCHNEIDET KEINEN STOFF OHNE TIEFE (A155): ein Medium ohne Tiefen-Test (BackSide) klemmt sein Clip-z in
+            // die Fern-Ebene (WebGPU-Clip 0 ≤ z ≤ w; umgekehrte Tiefe: die Fern-Ebene ist z = 0), xy/w bleibt
+            if (mat && mat.depthTest === false && !mat.vertexNode) {
+                mat.vertexNode = TS.Fn((builder) => {
+                    const v = TS.cameraProjectionMatrix.mul(TS.modelViewMatrix.mul(TS.vec4(TS.positionLocal, 1)));
+                    const z = builder.renderer.reversedDepthBuffer === true ? TS.max(v.z, v.w.mul(1e-6)) : TS.min(v.z, v.w.mul(1 - 1e-6)); // prettier-ignore
+                    return TS.vec4(v.x, v.y, z, v.w);
+                })();
+            }
+        }
+        if (F.szene) F.szene.add(G);
+        const bauMs = (globalThis.performance || Date).now() - t0;
+        return { G, T, Edat, texE, invP, invV, uWerk, uWerkInv, uE, ort: { x: o.x, y: o.y, z: o.z }, bauMs, bild: 0, teile: { n, m: G.children.length } }; // prettier-ignore
+    }
+    // der Ort des Werks wandert (der Fuß ist eine Funktion des Bodens): eine Zeile, beide Matrizen im selben Bild
+    function entwurfWerkOrt(werk, y) {
+        if (werk.ort.y === y) return false;
+        werk.ort.y = y;
+        werk.G.position.y = y;
+        werk.G.updateMatrixWorld(true);
+        werk.uWerk.value.copy(werk.G.matrixWorld);
+        werk.uWerkInv.value.copy(werk.G.matrixWorld).invert();
+        return true;
+    }
+    // JE BILD: bewege, die Umwelt des Blocks (UMWELT) im Raum des Werks, die Einheit des Lichts → null oder der Satz eines Risses
+    // (die Umwelt trägt eine nicht endliche Zahl · das Werk legt userData.riss)
+    function entwurfWerkSetzen(werk, K, W, p, F) {
+        const cam = F.auge;
+        K.bewege(werk.G, p, { belichtung: 1 / 48 });
+        const m = cam.matrixWorld.elements.slice();
+        m[12] -= werk.ort.x;
+        m[13] -= werk.ort.y;
+        m[14] -= werk.ort.z;
+        const welt = { sonne: F.sonne, auge: [m[12], m[13], m[14]], near: cam.near, kamera: m, pix: F.pix, breite: F.breite, hoehe: F.hoehe, bild: werk.bild++, schritte: 48, licht: F.licht }; // prettier-ignore
+        if (W && typeof W.UMWELT === "function") W.UMWELT(werk.Edat, p, werk.G, welt);
+        werk.texE.needsUpdate = true;
+        werk.invP.value.copy(cam.projectionMatrixInverse);
+        werk.invV.value.multiplyMatrices(werk.uWerkInv.value, cam.matrixWorld);
+        werk.uE.value = F.e0 / ((W && W.LICHT) || 1);
+        const nan = entwurfUmweltHaelt(werk.Edat);
+        if (nan >= 0) return `die Umwelt trägt in Zeile ${nan >> 2} (Feld ${nan & 3}) ${werk.Edat[nan]} statt einer endlichen Zahl (Schwelle: endlich, IEEE 754) · Täter der Welt-Block UMWELT der Seite`; // prettier-ignore
+        return werk.G.userData.riss || null;
+    }
+    function entwurfWerkWeg(werk, szene) {
+        if (!werk || !werk.G) return;
+        if (szene) szene.remove(werk.G);
+        werk.G.traverse((o) => o.geometry && o.geometry.dispose());
+        for (const k in werk.T.cache) if (werk.T.cache[k] && werk.T.cache[k].isMaterial) werk.T.cache[k].dispose();
+        werk.texE.dispose();
+    }
+    // (rein) DER LEBENSLAUF EINES VORKOMMENS: der Schlüssel aus ALLEN Eingaben (`ein`: Zahlen und Wörter), die Tat aus Stand L und
+    // Eingabe E — wartet (eine Eingabe fehlt; nie gemerkt) · steht (das Werk trägt den Schlüssel) · baue (ein neuer Schlüssel; der
+    // alte Bau steht, bis der neue steht). Satz 8: ein Gedächtnis trägt jede Eingabe in seinem Schlüssel, es ist wegwerfbar, nie falsch
+    function entwurfLaufSchluessel(ein) {
+        return Object.keys(ein || {})
+            .sort()
+            .map((k) => k + "=" + ein[k])
+            .join("|");
+    }
+    function entwurfLaufTat(L, E) {
+        if (!E || E.wartet || !E.ein) return "wartet";
+        return L && L.werk && L.werk.schluessel === entwurfLaufSchluessel(E.ein) ? "steht" : "baue";
+    }
+    // Selbsttest (Laden, O(1)): die Folge der Felder ändert den Schlüssel nicht, eine fehlende Eingabe wartet, ein neuer sha oder
+    // ein neues Fenster baut, derselbe Schlüssel steht
+    {
+        const E = { ein: { sha: "a", fenster: 1 } }, k = entwurfLaufSchluessel(E.ein); // prettier-ignore
+        if (k !== entwurfLaufSchluessel({ fenster: 1, sha: "a" }) || entwurfLaufTat({}, { wartet: "ruht" }) !== "wartet" || entwurfLaufTat({}, E) !== "baue" || entwurfLaufTat({ werk: { schluessel: k } }, E) !== "steht" || entwurfLaufTat({ werk: { schluessel: k } }, { ein: { sha: "b", fenster: 1 } }) !== "baue") // prettier-ignore
+            throw new Error("samen-core.js: Selbsttest des Lebenslaufs (entwurfLaufSchluessel oder entwurfLaufTat)");
+    }
     // der sha eines Kern-Blocks: SHA-256 seines Texts, die ersten 6 Bytes hex (der Schlüssel des Gedächtnisses der Welt) → Promise
     function entwurfKernHash(block) {
         return globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(block)).then((b) => Array.from(new Uint8Array(b).slice(0, 6), (x) => x.toString(16).padStart(2, "0")).join("")); // prettier-ignore
@@ -1590,6 +1705,12 @@
         ENTWURF_LAESST: ENTWURF_LAESST,
         entwurfFlaecheHaelt: entwurfFlaecheHaelt,
         entwurfUmweltHaelt: entwurfUmweltHaelt,
+        entwurfWerkBauen: entwurfWerkBauen,
+        entwurfWerkOrt: entwurfWerkOrt,
+        entwurfWerkSetzen: entwurfWerkSetzen,
+        entwurfWerkWeg: entwurfWerkWeg,
+        entwurfLaufSchluessel: entwurfLaufSchluessel,
+        entwurfLaufTat: entwurfLaufTat,
         entwurfKernHash: entwurfKernHash,
         formSchichten: formSchichten,
         parameterWert: parameterWert,

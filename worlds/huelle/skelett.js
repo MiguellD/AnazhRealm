@@ -305,45 +305,26 @@
         fort.forEach((x) => x.removeFromParent());
         return o;
     }
-    // DIE UMWELT DES WERKS (Vertrag `zeichne(bau, T)`, vulkanausbruch-b Z. 1029: T = { THREE, tsl, umwelt: { E, tiefe, invP }, cache }):
-    // die Seite reicht ihrem Werk eine 32 × 1 Float-Textur E (Sonne, Lichter, Glut, Güte, Kamera) — hier füllt sie die Bühne der Hülle
-    // aus IHRER Sonne und dem Auge, das gerade zeichnet (je Mesh `onBeforeRender`, eine Zeile Floats je Bild)
-    function umweltT(p) {
-        const T = buehne.T, tsl = zust.law.T || {}, U = (buehne.umw = buehne.umw || {}); // prettier-ignore
-        if (!U.tex) {
-            U.dat = new Float32Array(32 * 4);
-            U.tex = new T.DataTexture(U.dat, 32, 1, T.RGBAFormat, T.FloatType);
-            U.tex.minFilter = U.tex.magFilter = T.NearestFilter;
-            U.tex.generateMipmaps = false;
-            U.E = tsl.texture(U.tex);
-            U.invP = tsl.uniform(new T.Matrix4());
-            U.tiefe = tsl.float(1);
-        }
-        const d = U.dat, s = buehne.B.welt.richtung, setE = (i, a, b, c, e) => d.set([a, b, c, e], i * 4); // prettier-ignore
-        // Planck bei der Temperatur des Magmas (die Seite Z. 1553), 1200 °C, wo der Entwurf keine nennt
-        const Tk = (+p.temp || 1200) + 273, pl = [610e-9, 550e-9, 465e-9].map((l) => Math.pow(610e-9 / l, 5) / (Math.exp(Math.min(0.014388 / (l * Tk), 80)) - 1)), nrm = 0.3 * pl[0] + 0.6 * pl[1] + 0.1 * pl[2]; // prettier-ignore
-        U.setzen = (kam) => {
-            setE(0, s.x, s.y, s.z, -1e6);
-            setE(1, 160, 160, 150, 120);
-            setE(6, pl[0] / nrm, pl[1] / nrm, pl[2] / nrm, 0);
-            setE(8, 48, 1, 0, 0);
-            setE(9, kam.position.x, kam.position.y, kam.position.z, kam.near);
-            setE(10, +p.luft || 0.5, 1, 0, 0);
-            setE(11, 1000, 1650, 0.035, 0);
-            setE(12, (kam.fov * Math.PI) / 180 / BUEHNE_PX[1], BUEHNE_PX[0], BUEHNE_PX[1], +p.t || 0);
-            const m = kam.matrixWorld.elements;
-            for (let i = 0; i < 4; i++) setE(13 + i, m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]);
-            U.invP.value.copy(kam.projectionMatrixInverse);
-            U.tex.needsUpdate = true;
-        };
-        return { THREE: T, tsl, umwelt: { E: U.E, tiefe: U.tiefe, invP: U.invP }, cache: null };
+    // DER FÜTTERER DES STUDIOS (A159): der Einbau ist samen-core entwurfWerkBauen/Setzen, DERSELBE wie in der Welt (Auge, Lage im
+    // Raum des Werks, UMWELT des Blocks, ZEICHNET, Einheit des Lichts) — das Studio reicht nur seine Felder: der Teller als Ort, die
+    // Kamera der Bühne als Auge, ihre Sonne, die heutige Sonne als Licht, eine Tiefe ohne Boden (der Teller trägt keinen)
+    function futter(kam) {
+        const tsl = zust.law.T || {}, s = buehne.B.welt.richtung; // prettier-ignore
+        const pix = BUEHNE_PX[1] / (2 * Math.tan((kam.fov * Math.PI) / 360));
+        return { THREE: buehne.T, tsl, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix, breite: BUEHNE_PX[0], hoehe: BUEHNE_PX[1], sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
     }
-    function umweltBinden(werk) {
-        const U = buehne.umw, C = werk.userData.C; // prettier-ignore
-        werk.traverse((o) => {
+    // je Bild der Bühne EINMAL je Auge setzen (bewege · UMWELT · Einheit), wie der Takt der Welt je Bild
+    function werkBinden(werk, kern, p) {
+        const C = werk.G.userData.C;
+        werk.G.userData.einbau = werk;
+        werk.G.traverse((o) => {
             if (o.isMesh || o.isPoints)
                 o.onBeforeRender = (r, sz, kam) => {
-                    U.setzen(kam);
+                    const f = r.info && r.info.render ? r.info.render.frame : -1;
+                    if (werk.zuletzt === f && werk.kamZ === kam) return;
+                    [werk.zuletzt, werk.kamZ] = [f, kam];
+                    const riss = S.entwurfWerkSetzen(werk, kern, zust.Wb, p, futter(kam));
+                    if (riss && !werk.rissGemeldet) ((werk.rissGemeldet = true), melde(zust.g + ": " + riss, true));
                     if (C && C.uRes) (C.uRes.value.set(BUEHNE_PX[0], BUEHNE_PX[1]), (C.uPx.value = BUEHNE_PX[1] / (2 * Math.tan((kam.fov * Math.PI) / 360)))); // prettier-ignore
                 };
         });
@@ -358,16 +339,12 @@
             wahl = null;
         const t0 = performance.now();
         try {
-            if (typeof kern.zeichne === "function" && typeof kern.build === "function") {
-                const w = kern.zeichne(kern.build(p, naehe, true), umweltT(p));
-                const werk = w && (w.isObject3D ? w : w.werk);
-                if (werk && werk.isObject3D) {
-                    if (typeof kern.bewege === "function") kern.bewege(werk, p, { belichtung: 1 });
-                    umweltBinden(werk);
-                    g.add(nurKoerper(werk));
-                    weg = "zeichne(build) der Seite";
-                }
-                else grund = "zeichne(build) gibt kein Werk";
+            if (typeof kern.zeichne === "function" && typeof kern.build === "function" && typeof kern.bewege === "function") {
+                const werk = S.entwurfWerkBauen(kern, zust.Wb, p, futter(buehne.kam));
+                werkBinden(werk, kern, p);
+                g.add(nurKoerper(werk.G));
+                const U = zust.Wb && typeof zust.Wb.UMWELT === "function";
+                weg = `der Einbau der Welt (samen-core entwurfWerkBauen) · ${werk.teile.n} von ${werk.teile.m} Teilen im Bild${U ? "" : " · der Block trägt kein UMWELT"}`; // prettier-ignore
             }
             const m = weg ? null : await einbauVon(zust.g);
             if (m && typeof m.bauer === "function") {
@@ -411,6 +388,7 @@
     }
     function wegwerfen(o) {
         o.traverse((m) => {
+            if (m.userData.einbau) m.userData.einbau.texE.dispose();
             if (m.geometry) m.geometry.dispose();
             for (const s of [].concat(m.material || [])) s.dispose();
         });
@@ -613,7 +591,7 @@
             const Wg = W && Array.isArray(W.GROESSEN) && typeof W.bindung === "function" ? W : null;
             const p0 = Object.assign(S.parameterP(K.PARAMETER, K), Wg ? Wg.bindung(weltW0(Wg)) : {});
             const { U, M } = matrixRechnen(K, p0);
-            Object.assign(zust, { g, hash: s.hash, K, law, kern, W: Wg, p0, U, M, bindung: bindungen(K, U, Wg) });
+            Object.assign(zust, { g, hash: s.hash, K, law, kern, W: Wg, Wb: W || null, p0, U, M, bindung: bindungen(K, U, Wg) });
             Object.assign(stand, { kernQuelle, ueberschrieben: ueberschrieben.length, weltAchsen: Wg ? zust.bindung.filter((b) => b.u.length).length : null }); // prettier-ignore
             zust.ext = K.feld ? ausdehnung(K, p0) : 6000;
             Object.assign(stand, { g, hash: s.hash, matrixMs: M.ms });

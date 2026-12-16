@@ -5976,89 +5976,25 @@ class AnazhRealm_studio_bruecke {
     _entwurfEreignisWeg() {
         const R = this._ereignisWerk;
         this._ereignisWerk = null;
-        if (!R || !R.G) return;
-        this.state.scene.remove(R.G);
-        R.G.traverse((o) => o.geometry && o.geometry.dispose());
-        for (const k in R.T.cache) if (R.T.cache[k] && R.T.cache[k].isMaterial) R.T.cache[k].dispose();
-        R.texE.dispose();
+        if (R && R.werk) globalThis.__samenCore.entwurfWerkWeg(R.werk, this.state.scene);
     }
-    // das Werk eines Fensters: T im Raum des Werks (positionWorld und Blick der Kamera relativ zum Anker), Zeile 13–16 der Umwelt
-    // die Kamera im Werk; der Boden, die Steine und das Gras trägt die Welt selbst (der Vertrag: ZEICHNET nennt, was das Werk zeigt)
-    _entwurfEreignisBauen(R, p, cam) {
-        const t0 = performance.now();
+    // DER FÜTTERER DER WELT (A159): Ort, Auge, Licht und beim Bau die Tiefe — den Einbau selbst (T im Raum des Werks, ZEICHNET, die
+    // Einheit des Lichts, die Fern-Ebene, bewege, UMWELT) hält samen-core entwurfWerkBauen/Setzen, derselbe wie im Skelett-Studio.
+    // Die Tiefe an einer beliebigen Schirmstelle: ein Leser in halber Auflösung kennt weder die Kamera des Bildes noch dessen Pixel
+    _entwurfEreignisF(R, cam, bau) {
+        const el = this.state.renderer.domElement;
+        const sd = this._sonnenRichtung();
+        const F = { THREE, tsl: THREE.TSL, ort: { x: R.x, y: R.y0, z: R.z }, auge: cam, pix: this._entwurfPix(cam), breite: el.width, hoehe: el.height, sonne: [sd.x, sd.y, sd.z], licht: this._atmoE0Bild / __weltLicht.e0(1), e0: __weltLicht.e0(1), szene: this.state.scene }; // prettier-ignore
+        if (!bau) return F;
         const TS = THREE.TSL;
-        const uWerk = TS.uniform(new THREE.Matrix4());
-        const uWerkInv = TS.uniform(new THREE.Matrix4());
-        const tsl = Object.assign({}, TS, {
-            positionWorld: uWerkInv.mul(TS.vec4(TS.positionWorld, 1)).xyz,
-            cameraViewMatrix: TS.cameraViewMatrix.mul(uWerk),
-        });
-        const Edat = new Float32Array(32 * 4);
-        const texE = new THREE.DataTexture(Edat, 32, 1, THREE.RGBAFormat, THREE.FloatType);
-        texE.minFilter = texE.magFilter = THREE.NearestFilter;
-        texE.generateMipmaps = false;
-        texE.needsUpdate = true;
-        const invP = TS.uniform(new THREE.Matrix4());
-        // die Sicht ins Werk (Blick-Raum → Werk-Raum) und die Tiefe an einer beliebigen Schirmstelle: ein Leser in halber
-        // Auflösung (ein eigenes Ziel) kennt weder die Kamera des Bildes noch dessen Pixel (A155, der Strahl der Fahne)
-        const invV = TS.uniform(new THREE.Matrix4());
-        const tiefe = this._szeneTiefe();
+        F.tiefe = this._szeneTiefe();
         const tk = this._szeneTiefeKnoten;
-        const tiefeBei = (uv) => {
+        F.tiefeBei = (uv) => {
             if (tk.isViewportDepthTextureNode) return TS.viewportDepthTexture(uv).x;
             const a = TS.texture(tk.value);
             return a.load(TS.ivec2(uv.mul(TS.vec2(TS.textureSize(a))))).x;
         };
-        const T = { THREE, tsl, umwelt: { E: TS.texture(texE), tiefe, tiefeBei, invP, invV }, cache: {} };
-        const y0 = AnazhRealm.ereignisFussY(this.hoeheMitHerkunft(R.x, R.z).y, this._ereignisFormT(R), R.rand);
-        const auge = { cx: cam.position.x - R.x, cy: cam.position.y - y0, cz: cam.position.z - R.z, pix: this._entwurfPix(cam) }; // prettier-ignore
-        const G = R.K.zeichne(R.K.build(p, auge, true), T);
-        G.position.set(R.x, y0, R.z);
-        G.updateMatrixWorld(true);
-        uWerk.value.copy(G.matrixWorld);
-        uWerkInv.value.copy(G.matrixWorld).invert();
-        // die Einheit des Lichts: das Werk strahlt in seiner (die Sonne = W.LICHT), die Welt in E0 der heutigen Sonne (welt-licht e0(1))
-        const uE = TS.uniform(1);
-        const Z = Array.isArray(R.W.ZEICHNET) ? R.W.ZEICHNET : null;
-        for (const m of G.children) {
-            m.visible = !Z || Z.includes(m.name);
-            if (!m.visible) continue;
-            m.layers.enable(0);
-            const mat = m.material;
-            if (mat && mat.colorNode && !mat.userData.einheitWelt) {
-                const c = mat.colorNode;
-                mat.colorNode = TS.vec4(c.rgb.mul(uE), c.a);
-                mat.userData.einheitWelt = true;
-            }
-            // DIE FERN-EBENE SCHNEIDET KEINEN STOFF OHNE TIEFE (A155): ein Medium, das ohne Tiefen-Test von innen gezeichnet wird
-            // (BackSide), verlor jenseits von cam.far seine Hülle (das Dreieck aus 8 km); seine Tiefe trägt nichts, also klemmt
-            // die Ecke ihr Clip-z in die Ebene (WebGPU-Clip 0 ≤ z ≤ w; umgekehrte Tiefe: die Fern-Ebene ist z = 0), xy/w bleibt.
-            if (mat && mat.depthTest === false && !mat.vertexNode) {
-                mat.vertexNode = TS.Fn((builder) => {
-                    const c = TS.cameraProjectionMatrix.mul(TS.modelViewMatrix.mul(TS.vec4(TS.positionLocal, 1)));
-                    const z =
-                        builder.renderer.reversedDepthBuffer === true
-                            ? TS.max(c.z, c.w.mul(1e-6))
-                            : TS.min(c.z, c.w.mul(1 - 1e-6));
-                    return TS.vec4(c.x, c.y, z, c.w);
-                })();
-            }
-        }
-        this.state.scene.add(G);
-        Object.assign(R, {
-            G,
-            T,
-            Edat,
-            texE,
-            invP,
-            invV,
-            uWerk,
-            uWerkInv,
-            uE,
-            y0,
-            bauMs: performance.now() - t0,
-            bild: 0,
-        });
+        return F;
     }
     // DER WIND DER WELT IM WERK (A155, der Vertrag `windMs`): wetterFeldAm(Schlot, Beginn).wind × WIND_FELD.sturmMS × windProfil(Hsaeule/2)
     // — eine Funktion des Fensters, nie die Vorgabe der Seite (6,4 m/s fuhr in jeder Welt); das Gedächtnis trägt Tag, Ort und Kerne.
@@ -6099,18 +6035,27 @@ class AnazhRealm_studio_bruecke {
         const p = this._ereignisP(R);
         const an = (R.an = R.K.aktiv(p, p.t) > 1e-6);
         const fenster = `${R.schluessel0}:${Math.round(p.weltBeginnTag * 1e3)}`;
-        if (R.G && (!an || R.fenster !== fenster)) {
-            const A = R;
-            this._entwurfEreignisWeg();
-            this._ereignisWerk = Object.assign({}, A, { G: null, fenster: null });
+        // DER LEBENSLAUF (samen-core entwurfLaufTat): die Eingaben des Werks sind Seite, sha, Anker und Fenster; ruht es, wartet er
+        // und merkt nichts; ein neuer Schlüssel baut, und das alte Werk geht erst, wenn das neue steht
+        const SC = globalThis.__samenCore;
+        const E = an ? { ein: { g: R.g, sha: R.sha, id: R.id, fenster } } : { wartet: "ruht" };
+        const tat = SC.entwurfLaufTat(R, E);
+        if (tat === "wartet") {
+            if (R.werk) (SC.entwurfWerkWeg(R.werk, this.state.scene), (R.werk = R.G = null), (R.fenster = null));
             return;
         }
-        if (!an) return;
-        if (!R.G) {
+        if (tat === "baue") {
             const jetzt = performance.now();
             const riss = AnazhRealm._entwurfNeubauRiss(R.letzterBau == null ? null : jetzt - R.letzterBau, R.fenster0, fenster); // prettier-ignore
             if (riss && !R.neubauGemeldet) ((R.neubauGemeldet = true), this._bruchMelden(`EREIGNIS ${R.g}: ${riss}`));
-            this._entwurfEreignisBauen(R, p, cam);
+            R.y0 = AnazhRealm.ereignisFussY(this.hoeheMitHerkunft(R.x, R.z).y, this._ereignisFormT(R), R.rand);
+            R.fussL = null;
+            const alt = R.werk;
+            R.werk = SC.entwurfWerkBauen(R.K, R.W, p, this._entwurfEreignisF(R, cam, true));
+            R.werk.schluessel = SC.entwurfLaufSchluessel(E.ein);
+            if (alt) SC.entwurfWerkWeg(alt, this.state.scene);
+            R.G = R.werk.G;
+            R.bauMs = R.werk.bauMs;
             R.fenster = R.fenster0 = fenster;
             R.bauten = (R.bauten || 0) + 1;
             R.letzterBau = jetzt;
@@ -6119,53 +6064,30 @@ class AnazhRealm_studio_bruecke {
         }
         // der Fuß ist eine FUNKTION des Gesetzes am Schlot, sein Schlüssel ist das Erbgut: trägt das Gelände nach dem Bau
         // (Reise, Tausch, Form kommt nach) ein anderes, steht y0 im selben Bild neu, nie ein beim Bau gemerkter Boden (:4851 16.12.: 1967,6 m)
-        const E = this._gelaende().erbgut;
-        if (R.fussL !== E) {
-            R.fussL = E;
+        const erbgut = this._gelaende().erbgut;
+        if (R.fussL !== erbgut) {
+            R.fussL = erbgut;
             // der Selbsttest des Nervs mit den Zahlen von :4496 (16.12.): y0 −2057,65 bei feld0 2069,11 reißt, +35,9 schweigt
             const F = AnazhRealm.ereignisFussBruch;
             if (!F(-2057.65, 2069.11, 2105) || F(35.9, 2069.11, 2105)) throw new Error("ereignisFussBruch: der Selbsttest hält nicht"); // prettier-ignore
             const fT = this._ereignisFormT(R);
             const Hy = this.hoeheMitHerkunft(R.x, R.z).y;
             const y0 = AnazhRealm.ereignisFussY(Hy, fT, R.rand);
-            if (y0 !== R.y0) {
-                R.y0Vorher = R.y0;
-                R.y0 = y0;
-                R.G.position.y = y0;
-                R.G.updateMatrixWorld(true);
-                R.uWerk.value.copy(R.G.matrixWorld);
-                R.uWerkInv.value.copy(R.G.matrixWorld).invert();
-            }
+            if (y0 !== R.y0) ((R.y0Vorher = R.y0), (R.y0 = y0));
+            SC.entwurfWerkOrt(R.werk, y0);
             const riss = fT ? AnazhRealm.ereignisFussBruch(R.y0, R.feld0, Hy) : null;
             if (riss) this._bruchMelden(`EREIGNIS ${R.g}: ${riss}`);
         }
-        R.K.bewege(R.G, p, { belichtung: 1 / 48 });
-        // DER NERV DES WERKS: ein Teil, das in bewege eine Invariante seines Gesetzes prüft, legt die Zeile des Risses auf userData.riss
-        const werkRiss = R.G.userData.riss;
+        // bewege, UMWELT und die Einheit des Lichts (samen-core entwurfWerkSetzen); Wetter, Aura und Epoche der Sonne trägt welt.licht
+        // in die Sonnen- und Himmelszeilen, das Eigenlicht der Glut strahlt absolut (A155). DER NERV DES WERKS: eine nicht endliche
+        // Zahl der Umwelt oder userData.riss eines Teils, das in bewege eine Invariante seines Gesetzes prüft
+        const werkRiss = SC.entwurfWerkSetzen(R.werk, R.K, R.W, p, this._entwurfEreignisF(R, cam, false));
         if (werkRiss && !R.rissGemeldet) {
             R.rissGemeldet = true;
-            this._bruchMelden(`EREIGNIS ${R.g}: ${werkRiss}`);
+            this._bruchMelden(
+                `EREIGNIS ${R.g}: ${werkRiss} · Täter die Seite oder stamm/studio-bruecke.js _entwurfEreignisTakt`
+            );
         }
-        const el = this.state.renderer.domElement;
-        const m = cam.matrixWorld.elements.slice();
-        m[12] -= R.x;
-        m[13] -= R.y0;
-        m[14] -= R.z;
-        const sd = this._sonnenRichtung();
-        const welt = { sonne: [sd.x, sd.y, sd.z], auge: [m[12], m[13], m[14]], near: cam.near, kamera: m, pix: this._entwurfPix(cam), breite: el.width, hoehe: el.height, bild: R.bild++, schritte: 48, licht: this._atmoE0Bild / __weltLicht.e0(1) }; // prettier-ignore
-        R.W.UMWELT(R.Edat, p, R.G, welt);
-        // DER NERV DER UMWELT (samen-core entwurfUmweltHaelt): eine nicht endliche Zahl trägt das Werk als NaN durch jeden Strahl
-        const nan = globalThis.__samenCore.entwurfUmweltHaelt(R.Edat);
-        if (nan >= 0 && !R.nanGemeldet) {
-            R.nanGemeldet = true;
-            this._bruchMelden(`EREIGNIS ${R.g}: die Umwelt trägt in Zeile ${nan >> 2} (Feld ${nan & 3}) ${R.Edat[nan]} statt einer endlichen Zahl (Schwelle: endlich, IEEE 754) · Täter der Welt-Block UMWELT der Seite oder stamm/studio-bruecke.js _entwurfEreignisTakt`); // prettier-ignore
-        }
-        R.texE.needsUpdate = true;
-        R.invP.value.copy(cam.projectionMatrixInverse);
-        R.invV.value.multiplyMatrices(R.uWerkInv.value, cam.matrixWorld);
-        // die Einheit des Lichts ist eine reine Umrechnung (E0 der heutigen Sonne über LICHT); Wetter, Aura und Epoche der Sonne trägt
-        // welt.licht in die Sonnen- und Himmelszeilen der Umwelt — das Eigenlicht der Glut strahlt absolut und hängt nie an der Sonne (A155)
-        R.uE.value = __weltLicht.e0(1) / (R.W.LICHT || 1);
     }
     // DAS EREIGNIS AM ORT IST OFFEN (A155, `_weltOffen` Feld `ereignis`): eine Reise steht erst, wenn der Rufer der Form zurück ist
     // und ein laufendes Ereignis sein Werk trägt — bis hier meldete `reise` „steht“, und drei Bilder über zwei Minuten zeigten keine
