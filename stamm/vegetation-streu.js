@@ -2772,7 +2772,30 @@ class AnazhRealm_vegetation_streu {
         const d =
             Number.isFinite(visHeight) && visHeight > 0 ? this._lodPerceptionDistance(distance, visHeight) : distance;
         const cur = Number.isFinite(currentLOD) ? Math.max(0, Math.min(2, currentLOD | 0)) : undefined;
-        return AnazhRealm._stufeNachGrenzen(d, cur, this._baumGrenzen, 1);
+        const s = AnazhRealm._stufeNachGrenzen(d, cur, this._baumGrenzen, 1);
+        // die Ferne der Ankunft vergröbert die Gestalt, nie die Karte unter ihr Pixel (`_karteUnterPixel`, Jeschke 2002)
+        return s === 2 && d !== distance && distance < this._karteMindestM(visHeight) ? 1 : s;
+    }
+
+    // DER MINDESTABSTAND DER KARTE (roh, m): unter ihm misst ihr Fehler > 1 px (`_karteUnterPixel`) — thresh12 − Hysterese über den
+    // Höhenfaktor der Wahrnehmung, OHNE die Ferne der Ankunft. Ohne Sichthöhe der nominale Baum (lodRef)
+    _karteMindestM(visHeight) {
+        const D = AnazhRealm.LOD_DISTANCES;
+        if (!D) return 0;
+        this._stufenSchirm();
+        const hf = this._lodPerceptionDistance(1, visHeight > 0 ? visHeight : undefined) / this._ankunftsFerne();
+        return (D.thresh12 - D.hysteresis) / Math.max(hf, 1e-6);
+    }
+    // steht dieser Baum diesseits seines Mindestabstands vom Auge der Maske (das Gesetz `_karteUnterPixel` auf der Distanz ohne Ferne)?
+    _karteUnterPixelAm(entry) {
+        const p = this._lodAuge();
+        const D = AnazhRealm.LOD_DISTANCES;
+        if (!p || !D || !entry || !entry.position) return false;
+        this._stufenSchirm();
+        const d = this._stufeAbstand(Math.hypot(entry.position.x - p.x, entry.position.z - p.z));
+        const visH = this._lodTreeVisHeight(entry);
+        const dn0 = this._lodPerceptionDistance(d, visH > 0 ? visH : undefined) / this._ankunftsFerne();
+        return AnazhRealm._karteUnterPixel(dn0, D);
     }
 
     // Die EINE Varianten-Wahl (ohne Geometrie-Bau): regionSeed → eine von VARIANTS_PER_SPECIES

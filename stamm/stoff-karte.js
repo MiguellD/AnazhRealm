@@ -1188,6 +1188,19 @@ class AnazhRealm_stoff_karte {
             if (at.ablageNach || (e === 0 && at.ablage && at.ablage.z === z)) break;
             // null: die L1 reist, ein Bürger der Bühne wartet auf seine Pipeline oder die Bühne trägt eine halbe Karte;
             // 0: ein Ring steht — im Budget backt derselbe Takt den nächsten
+            // DIE KARTE, DIE LIEGT (`karteLiegt`): wartet sie über zwei Fristen des Werks ohne Fortschritt, endet sie beim Namen
+            const jetzt = performance.now();
+            if (e === null && z._liegtSeit == null) z._liegtSeit = jetzt;
+            else if (e !== null) z._liegtSeit = null;
+            const liegt = AnazhRealm.karteLiegt(z._liegtSeit, jetzt, z._l1Fehl, z._wartGrund);
+            if (liegt) {
+                q.splice(i, 1);
+                if (!z.gebacken) this._karteEndet(z, false); // eine gebackene behält ihre Schicht, nur ihr Neubau fällt
+                z._liegtSeit = null;
+                z._l1Fehl = 0;
+                this._bruchMelden(`KARTE LIEGT: ${z.key} — ${liegt}; sie endet, ${q.length} warten dahinter · Täter: stamm/stoff-karte.js _karteWeltBacken`); // prettier-ignore
+                continue;
+            }
             if (e === null || e === 0) {
                 if (e === null) i++;
                 if (performance.now() >= bis) break;
@@ -1644,7 +1657,7 @@ class AnazhRealm_stoff_karte {
         if (z._abzug) z._platte = null;
         if (bc && z._platte !== null) {
             this._kartePlatteFragen(z, jahr); // fragte sie ihr Leser nicht, fragt sie der Bake
-            if (z._platte === false) return (this._karteL1Vorziehen(at, z), null);
+            if (z._platte === false) return (this._karteL1Vorziehen(at, z), (z._wartGrund = "die Platte reist"), null);
             const k = z._platte;
             // die Lage der Bytes ist ein Gedächtnis ihres Plans: Maß, Ringe, Ansichten und das Karten-Gesetz im Schlüssel (karte2)
             const lage = this._gpuGedaechtnis(at, "lage", this._kartePlanSchluessel(at), () => this._karteRechenPlan(at, true)); // prettier-ignore
@@ -1669,14 +1682,21 @@ class AnazhRealm_stoff_karte {
                 return true;
             }
         }
-        if (bc && !this._karteRechner()) return null; // die Programme der GPU-Ablage kompilieren noch
+        if (bc && !this._karteRechner()) return (z._wartGrund = "die Programme der Ablage kompilieren"), null;
         // die Quelle der Karte: die Höhen-Stufe ihrer Art (`_karteStufe`)
         const lod = this._karteStufe(z.preset);
         const key = this._foundryKoerperKey(z.preset, z.variant, lod, z.ov);
         const g = this._foundryCacheGet(key);
         if (g === undefined) {
             const wo = Number.isFinite(z._bedarfD2) ? z._bedarfD2 : undefined;
-            this._foundryZug(key, z.preset, z.variant, lod, z.ov || undefined, wo, null);
+            const zug = this._foundryZug(key, z.preset, z.variant, lod, z.ov || undefined, wo, null);
+            // jede Antwort ohne Körper zählt (`karteLiegt`): der Zug cacht nie null, ohne Zählung fragte die Zelle ohne Ende neu
+            if (zug && zug !== z._l1Zug) {
+                z._l1Zug = zug;
+                const fehl = () => (z._l1Fehl = (z._l1Fehl | 0) + 1);
+                zug.then((ok) => ok === false && fehl(), fehl);
+            }
+            z._wartGrund = `die L1 ${key} reist`;
             return null;
         }
         if (!g || !g.children || !g.children.length) {
@@ -1691,9 +1711,12 @@ class AnazhRealm_stoff_karte {
         if (at.fmt === "bc" && !B.ziele) this._karteZweitesZiel(B);
         // die Pässe der Bühne beim Namen im Buch der GPU-Zeit (`_gpuPassName`: einmal:karte-ansicht · karte-sonne · karte-leere)
         [B.kamera.name, B.licht.name, B.leere.szene.name] = ["karte-ansicht", "karte-sonne", "karte-leere"];
+        z._wartGrund = "die Bühne trägt eine andere Karte";
         if (at.offen && at.offen.z !== z) return null; // die Bühne trägt die halbe Karte einer anderen Zelle
         // … oder zwei Karten warten auf ihre Scheiben: die eine geht, die nächste liegt gezeichnet im anderen Ziel (`_karteAblageTakt`)
+        z._wartGrund = "ihre Ablage geht in Scheiben";
         if (at.ablageNach || (at.ablage && at.ablage.z === z)) return null; // die eigene Karte geht schon in Scheiben
+        z._wartGrund = "ein Bürger der Bühne wartet auf seine Pipeline";
         // fiel die Bühne zwischen zwei Ringen (Ruhe, ein anderer Renderer), beginnt die Karte beim ersten
         if (at.offen && (at.offen.B !== B || !B.bereit)) at.offen = null;
         // DIE ZWEI ZIELE IM WECHSEL (Akenine-Möller/Haines/Hoffman 2018, Real-Time Rendering 4. Aufl. §2.1: der Durchsatz einer
@@ -4560,10 +4583,35 @@ AnazhRealm._karteGedaechtnisSelbsttest = function () {
         f.push("karteArtenTragen: der Nerv der Arten schweigt nicht bei gleichen oder feuert nicht bei anderen");
     f.push(...AnazhRealm._karteDeckeSelbsttest());
     f.push(...AnazhRealm._karteDriftSelbsttest());
+    f.push(...AnazhRealm._karteLiegtSelbsttest());
     return f;
 };
 // Die Bühne gibt ihren Speicher frei, wenn die Schlange so lange leer ist (ms; `_karteBuehneRuhe`).
 AnazhRealm.KARTE_BUEHNE_RUHE_MS = 3000;
+// DIE KARTE, DIE LIEGT (Meister-Welt 16.12. 07:12, HEILUNG 6: EINE Karte hielt die Ankunft 140 s, „Karten 1 im Blick“, die Welt lud
+// sich neu): eine Zelle, die der Takt versucht und die ohne Fortschritt wartet (`_karteWeltBacken` → null), wartet auf eine Antwort
+// des Werks — die Frist des Werks ist 45 s (`_kartePlatteFragen`, FOUNDRY TIMEOUT); nach zwei Fristen ohne Fortschritt oder nach
+// zwei Antworten ihrer L1 ohne Körper (`_foundryZug` cacht nie null: der Leser fragte ohne Ende neu) endet sie beim Namen — die
+// Schlange leert sich, die Fernstufe der Art bleibt leer und meldet sich, nie lädt die Welt neu
+AnazhRealm.KARTE_LIEGT_MS = 90000;
+AnazhRealm.KARTE_L1_FEHL = 2;
+// → der Grund, warum die Zelle endet, oder null (sie wartet weiter); `seit`: seit wann sie ohne Fortschritt wartet (ms, null: sie
+// schritt eben), `fehl`: Antworten ihrer L1 ohne Körper, `grund`: woran sie wartet
+AnazhRealm.karteLiegt = function (seit, jetzt, fehl, grund) {
+    if ((fehl | 0) >= AnazhRealm.KARTE_L1_FEHL) return `ihre L1 kam ${fehl | 0}-mal ohne Körper`;
+    if (seit != null && jetzt - seit > AnazhRealm.KARTE_LIEGT_MS)
+        return `${((jetzt - seit) / 1000).toFixed(0)} s ohne Fortschritt (${grund || "wartet"})`;
+    return null;
+};
+AnazhRealm._karteLiegtSelbsttest = function () {
+    const f = [];
+    const L = AnazhRealm.karteLiegt;
+    if (L(null, 1e6, 0) !== null || L(0, AnazhRealm.KARTE_LIEGT_MS - 1, 1, "x") !== null)
+        f.push("karteLiegt feuert bei einer Zelle, die schritt oder noch in ihrer Frist wartet");
+    if (!L(0, AnazhRealm.KARTE_LIEGT_MS + 1, 0, "die L1 reist") || !L(null, 0, AnazhRealm.KARTE_L1_FEHL))
+        f.push("karteLiegt schweigt bei einer Zelle über zwei Fristen oder mit zwei Antworten ohne Körper");
+    return f;
+};
 // DIE SONNEN-SICHT DER KRONE (A7-Term, `_karteBuehne`): die Richtungen, aus denen die Bühne die Sicht misst, als (Höhe,
 // Azimut) in Grad — der Zenit, der 45°-Kranz und versetzt der Kranz der tiefen Sonne (15°), acht Azimute im Ganzen; über sie
 // fittet die Bühne das lineare Feld v(d) = c0 + c·d (w14-nadel-licht). `spanne` je Beiwert (c0, cx, cy, cz) das Intervall,

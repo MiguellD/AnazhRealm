@@ -276,6 +276,9 @@ class AnazhRealm_siedlung_instanz {
     // Partner fehlt (`_lodHalt`, K36). Der Band-Partner hält nie: er steht nur neben seiner Primär-Stufe (die 3D-Stufe
     // neben einer verdeckten Karte zeichnete sonst voll mit ihr doppelt) — nur eine Karte im Band trägt Verdeckung und Brücke.
     _lodSlotVoll(entry, band, bandLod = entry._lodBandLevel) {
+        // die Karte unter ihrem Pixel (`_karteUnterPixel`, das Urteil setzt `_karteUnter`) hält nie voll: lieber fehlt der Baum
+        // ein Bild lang, als dass er geschmolzen steht
+        if (entry._karteUnter === true && (band ? bandLod === 2 : entry._lodLevel >= 2)) return false;
         const karte = entry._occluded === true || entry._bruecke === true;
         if (band) return karte && bandLod === 2;
         return karte || entry._lodHalt === true;
@@ -1132,13 +1135,19 @@ class AnazhRealm_siedlung_instanz {
             // die um Größen schneller ist (gemessen, die frühere Feld-Linse der Bauten Erst-Boot: die Karte einer Birke in 5 m ging vor elf
             // nahen Körpern in den Worker und hielt ihn 387 Takte; die Eichen-L0 brauchte 5). Den Rang einer Karte setzt,
             // wer sie als GESTALT braucht (die Fernstufe, `_foundryBuildImpostorFlat`); die Stufe eines Werks bestellt der Wille (oben).
-            if (grob !== null && this._foundryStufeBereit(entry, fPreset, grob)) {
-                const bruecke = this._foundryFlattenFor(entry, fPreset, grob);
+            // DIE BRÜCKE UNTER DEM PIXEL (`_karteUnterPixel`, Jeschke 2002): diesseits ihres Mindestabstands ist die Karte keine Brücke
+            // — sie stand dort VOLL und geschmolzen, bis die Wunsch-Stufe kam (moos5-nah, wand1-sandstein-nah); dort trägt die
+            // gedockte L1, sonst fehlt der Baum, bis seine Stufe steht
+            let brueckeStufe = grob;
+            if (grob === 2 && this._foundryPresetIsTree(fPreset) && this._karteUnterPixelAm(entry))
+                brueckeStufe = entry._lodLevel === 0 ? 1 : null;
+            if (brueckeStufe !== null && this._foundryStufeBereit(entry, fPreset, brueckeStufe)) {
+                const bruecke = this._foundryFlattenFor(entry, fPreset, brueckeStufe);
                 if (bruecke && bruecke.instanceable) {
                     const wunsch = entry._lodLevel;
                     entry._bruecke = true;
                     entry._brueckeT = performance.now(); // seit wann die Brücke nah trägt (die Nah-Linse nennt die Dauer)
-                    entry._lodLevel = grob;
+                    entry._lodLevel = brueckeStufe;
                     entry._lodAmAbstand = false;
                     this._archInstanceAdd(entry, bruecke);
                     if (!this._foundryPresetIsTree(fPreset) && this._willeLebt(entry))
