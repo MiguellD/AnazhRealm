@@ -2447,6 +2447,9 @@ class AnazhRealm_bild_himmel {
         const cam = st.camera;
         if (cam) sys.mesh.position.copy(cam.position);
         sys.mesh.material.opacity = Math.min(RG.deckung, wf.rain * RG.deckung);
+        const bruchR = AnazhRealm.regenSchliereHaelt(RG.fall * RG.belichtung, sys.mesh.material.opacity);
+        if (bruchR && bruchR !== this._regenBruch) this._bruchMelden(bruchR);
+        this._regenBruch = bruchR;
         // das Licht der Schliere: die letzte Lesung des Lichtmessers (ohne Lesung hält sie ihr Licht, vor der ersten ist sie dunkel)
         const E = this._belichtungGelesen ? this._belichtungE : null;
         if (E) sys.uLicht.value.set(E[0], E[1], E[2]);
@@ -5895,6 +5898,26 @@ class AnazhRealm_bild_himmel {
             return `NÄSSE NACH DEM SPRUNG: ${Math.round(b.seitRegen)} s nach dem Regen ${n.toFixed(3)} > ${oben.toFixed(3)} (Penman 1948, Rate ${rateMin.toExponential(2)}/s) · Täter stamm/bild-himmel.js _naesseAusUhr`;
         return null;
     }
+    // DER NERV DER SCHLIERE (A160, still bis zum Bruch, O(1) auf den Zahlen, die der Regen ohnehin setzt): die Schliere ist der Weg
+    // eines Tropfens in der Belichtung — Länge im Band der Tropfen 1–5 mm (Gunn & Kinzer 1949: 4,03–9,09 m/s × 1/60 s = 6,7–15,2 cm),
+    // Deckung je Pixel höchstens tau/T (Garg & Nayar 2004: 1,18 ms von 16,7 ms = 0,07). → null | die Meldung mit Wert, Band und Täter
+    static regenSchliereHaelt(laenge, deckung) {
+        if (!(laenge >= 0.067 && laenge <= 0.152))
+            return `SCHLIERE DES REGENS: Länge ${Number(laenge).toFixed(3)} m außer 0,067–0,152 m (Gunn & Kinzer 1949) · Täter foundry-core.js REGEN_GESETZ fall × belichtung`;
+        if (!(deckung <= 0.07 + 1e-9))
+            return `SCHLIERE DES REGENS: Deckung ${Number(deckung).toFixed(3)} > 0,07 (Garg & Nayar 2004, tau/T) · Täter foundry-core.js REGEN_GESETZ deckung`;
+        return null;
+    }
+    // DER SELBSTTEST der Schliere: das Gesetz still, die alte Deckung 0,72 und ein Fall von 20 m/s feuern. → [] | Verstöße
+    static regenSchliereHaeltSelbsttest() {
+        const v = [];
+        const H = AnazhRealm.regenSchliereHaelt;
+        if (H(6.5 / 60, 0.07)) v.push("das Gesetz feuert");
+        if (!H(6.5 / 60, 0.72)) v.push("deckende Schliere 0,72 feuert nicht");
+        if (!H(20 / 60, 0.05)) v.push("Schliere aus 20 m/s feuert nicht");
+        return v;
+    }
+
     // DER SELBSTTEST: im Regen trocken feuert, nass still; trocken lange nach dem Regen nass feuert, trocken still. → [] | Verstöße
     static naesseUhrHaeltSelbsttest() {
         const v = [];

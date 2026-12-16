@@ -228,11 +228,11 @@ var WASSER_GESETZ = {
 var REGEN_GESETZ = {
     anzahl: 7200,              // Schlieren im Kasten — Tropfen x Schlieren-Laenge deckt wie vor der Belichtung (1600 x 0,8 m)
     raum: [54, 30, 54],        // m — Breite x Hoehe x Tiefe des Kastens; das Auge in seiner Mitte
-    belichtung: 1 / 60,        // s — die Belichtung des Auges: die Schliere ist fall x belichtung lang (9 m/s: 15 cm)
-    fall: 9,                   // m/s — die Endgeschwindigkeit des Regentropfens (Gunn & Kinzer 1949: 5 mm 9,1 m/s; wetter.K2 ≤ 9,2)
+    belichtung: 1 / 60,        // s — die Belichtung des Auges: die Schliere ist fall x belichtung lang (6,5 m/s: 11 cm)
+    fall: 6.5,                 // m/s — der Median-Tropfen 2 mm (Marshall & Palmer 1948) faellt 6,49 m/s (Gunn & Kinzer 1949; 5 mm 9,1, wetter.K2 ≤ 9,2)
     drift: 7,                  // m/s je Wind-Einheit (der Wind mindestens 0,1)
     farbe: 0xbcd2e2,           // sRGB
-    deckung: 0.72,             // hoechste Deckung = Regen-Staerke * deckung
+    deckung: 0.07,             // hoechste Deckung = Regen-Staerke * deckung: ein Tropfen deckt ein Pixel tau ≤ 1,18 ms von T = 16,7 ms (Garg & Nayar 2004: tau/T ≤ 0,07, fast durchsichtig); vorher 0,72
     breite: 0.012,             // m — Breite einer Schliere (Welt)
     minPixel: 1.25,            // px — schmaler zeichnet die Welt keine Schliere; sie deckt dann anteilig (breite / Pixel-Breite)
 };
