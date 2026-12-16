@@ -1362,7 +1362,8 @@ class AnazhRealm_gelaende_boden {
         const t = q.ort;
         const t00 = performance.now();
         if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
-        const scheibe = () => new Promise((r) => setTimeout(r, 0));
+        // das Modul einer Seite ist ein Gedächtnis ihres Blocks (Schlüssel sha): eine gelesene Seite lädt nie zweimal
+        const modul = this._gelaendeFormModul || (this._gelaendeFormModul = new Map());
         return Promise.resolve(this._entwurfSeitenZug)
             .then(async () => {
                 const seiten = [];
@@ -1374,16 +1375,19 @@ class AnazhRealm_gelaende_boden {
                     if (welt == null || !/gelaendeform/.test(welt)) continue;
                     const block = SC.entwurfKernBlock(html) + "\n" + welt;
                     const sha = await SC.entwurfKernHash(block);
-                    const url = URL.createObjectURL(new Blob([SC.entwurfModulQuelle(block, SC.entwurfBlockNamen(block))], { type: "text/javascript" })); // prettier-ignore
-                    let law;
-                    try {
-                        law = await import(/* @vite-ignore */ url);
-                    } finally {
-                        URL.revokeObjectURL(url);
+                    const namen = SC.entwurfBlockNamen(block);
+                    let E = modul.get(sha);
+                    if (!E) {
+                        const url = URL.createObjectURL(new Blob([SC.entwurfModulQuelle(block, namen)], { type: "text/javascript" })); // prettier-ignore
+                        try {
+                            E = SC.entwurfEinKern(await import(/* @vite-ignore */ url));
+                        } finally {
+                            URL.revokeObjectURL(url);
+                        }
+                        modul.set(sha, E);
                     }
-                    const E = SC.entwurfEinKern(law);
                     const V = SC.entwurfVorkommen(E.W).find((v) => v.art === "gelaendeform");
-                    if (V) seiten.push({ g, sha, K: E.K, W: E.W, buch: String(V.buch) });
+                    if (V) seiten.push({ g, sha, K: E.K, W: E.W, buch: String(V.buch), block, namen });
                 }
                 return seiten;
             })
@@ -1414,7 +1418,7 @@ class AnazhRealm_gelaende_boden {
                         let feldZeile = "";
                         let anker = null;
                         if (S.length && v) {
-                            const { K, W, g, sha } = S[0];
+                            const { K, W, g, sha, block, namen: blockNamen } = S[0];
                             const w = Object.assign({}, v, {
                                 g: -o.schwere,
                                 regenMm: o.regen.mm,
@@ -1424,51 +1428,30 @@ class AnazhRealm_gelaende_boden {
                             if (Number.isFinite(wx) && Number.isFinite(wz) && (wx || wz)) w.windri = (((Math.atan2(wx, wz) * 180) / Math.PI) + 360) % 360; // prettier-ignore
                             const jahr = this._trasseJahr([v.x, v.z, v.x, v.z]);
                             if (Number.isFinite(jahr)) w.jahr = jahr;
-                            const p = W.bindung(w);
-                            const d = K.derive(p);
-                            const aus = new Float32Array(8);
-                            // EIN polares Gitter um den Schlot in Scheiben (je 8 Reihen ≈ 5 ms, React Scheduler frameYieldMs 5): 256
-                            // Winkel × 129 Reihen, r = r0·(e^(j·k) − 1) bis 2 R, r0 = max(4 m, R/200) — dicht am Krater, weit an der
-                            // Flanke (A154: Fehler der Form an der Flanke 11,8 m RMS mit grob 129² + fein 65² → 1,7–2,4 m, koord form-polar.cjs).
-                            // Der STOFF (out[1..3]: frische Tephra, Lava, Bewuchs) fällt an jedem zweiten Knoten mit ab (128 × 65, in
-                            // Hundertsteln, dieselben r0 und rMax) — der Grund der Welt liest ihn (gelaende-core `formStoffMisch`)
-                            const WA = 256, N = 129, r0 = Math.max(4, d.R / 200), rMax = 2 * d.R; // prettier-ignore
-                            const ws = WA / 2, ns = (N + 1) / 2; // prettier-ignore
-                            const kf = Math.log(rMax / r0 + 1) / (N - 1);
-                            const stoff = { w: ws, n: ns, r0, rMax, frisch: new Array(ws * ns), lava: new Array(ws * ns), bewuchs: new Array(ws * ns) }; // prettier-ignore
-                            const q = (v) => Math.max(0, Math.min(100, Math.round(v * 100)));
+                            // EIN polares Gitter um den Schlot (`AnazhRealm.formGitter`) im Form-Werker neben dem Bild — der
+                            // Hauptfaden wartet nur auf die Antwort und rundet (RAIL 2015: ≤ 50 ms je Aufgabe)
+                            const a = await this._gelaendeFormWerker(sha, block, blockNamen, w);
+                            const { WA, N, r0, rMax } = a;
+                            const stoff = { w: WA / 2, n: (N + 1) / 2, r0, rMax, frisch: Array.from(a.frisch), lava: Array.from(a.lava), bewuchs: Array.from(a.bewuchs) }; // prettier-ignore
                             // der passive Zeuge des Felds: welche der 8 Ausgänge je einen Wert trugen (der Grund liest 0..3)
-                            const spur = new Uint8Array(8);
-                            const h = new Array(WA * N);
-                            const cs = Float64Array.from({ length: WA }, (_, i) => Math.cos((2 * Math.PI * i) / WA));
-                            const sn = Float64Array.from({ length: WA }, (_, i) => Math.sin((2 * Math.PI * i) / WA));
-                            for (let j = 0; j < N; j++) {
-                                const r = j === N - 1 ? rMax : r0 * (Math.exp(j * kf) - 1);
-                                for (let i = 0; i < WA; i++) {
-                                    const o2 = K.feld(p, r * cs[i], r * sn[i], aus);
-                                    h[j * WA + i] = o2[0];
-                                    if (!(i & 1) && !(j & 1)) {
-                                        const k = (j >> 1) * ws + (i >> 1);
-                                        stoff.frisch[k] = q(o2[1]);
-                                        stoff.lava[k] = q(o2[2]);
-                                        stoff.bewuchs[k] = q(o2[3]);
-                                        for (let c = 0; c < 8; c++) if (o2[c]) spur[c] = 1;
-                                    }
-                                }
-                                if (j % 8 === 7) await scheibe();
-                            }
+                            const spur = a.spur;
                             // das Fernfeld (der Mittelwert des äußersten Rings) ist der Grund, nicht die Form
                             let su = 0;
-                            for (let i = 0; i < WA; i++) su += h[(N - 1) * WA + i];
+                            for (let i = 0; i < WA; i++) su += a.h[(N - 1) * WA + i];
                             rand = su / WA;
+                            const h = new Array(a.h.length);
                             let pruef = 2166136261;
+                            let nichtEndlich = 0;
                             for (let i = 0; i < h.length; i++) {
-                                h[i] = Math.round((h[i] - rand) * 10) / 10;
+                                if (!Number.isFinite(a.h[i])) nichtEndlich++;
+                                h[i] = Math.round((a.h[i] - rand) * 10) / 10;
                                 pruef = Math.imul(pruef ^ Math.round(h[i] * 10), 16777619) >>> 0;
                             }
+                            const loch = AnazhRealm.formGitterHaelt(h.length, WA * N, nichtEndlich);
+                            if (loch) this._bruchMelden(`GELÄNDE-FORM: ${loch} · Täter stamm/gelaende-boden.js formGitter (Seite ${g})`); // prettier-ignore
                             for (const A of [stoff.frisch, stoff.lava, stoff.bewuchs])
                                 for (const v2 of A) pruef = Math.imul(pruef ^ v2, 16777619) >>> 0;
-                            feld0 = K.feld(p, 0, 0, aus)[0];
+                            feld0 = a.feld0;
                             const gitter = { w: WA, n: N, r0, rMax, h };
                             // der Schlüssel trägt die Gestalt (polar): ein Gedächtnis der Gestalt davor ist nie „gleich“
                             form = { quelle: `${g}:${sha}:${v.id}:${Math.floor(w.weltTag)}:polar:${pruef.toString(16)}`, x: v.x, z: v.z, gitter, stoff }; // prettier-ignore
@@ -1511,17 +1494,66 @@ class AnazhRealm_gelaende_boden {
                     })
             );
     }
-    // der Ruf beim ersten Lesen einer Welt und nach jedem Tausch eines Buchs, das die Form trägt — O(1) je Lesen der Lage
+    // DER FORM-WERKER: EIN Modul-Werker je Block einer Seite (Schlüssel sha, `AnazhRealm.formWerkerQuelle`) rechnet das Gitter neben
+    // dem Bild; eine neue Seite beendet den alten. Ein Werker, der beim Laden oder Rechnen wirft, verwirft jede offene Frage — der
+    // Rufer meldet es als Bruch, nie ein stilles Gitter aus dem Hauptfaden
+    _gelaendeFormWerker(sha, block, namen, w) {
+        let F = this._formWerker;
+        if (!F || F.sha !== sha) {
+            if (F) {
+                F.w.terminate();
+                URL.revokeObjectURL(F.url);
+                for (const f of F.offen.values()) f.nein(new Error("die Seite der Form wechselte"));
+            }
+            const url = URL.createObjectURL(new Blob([AnazhRealm.formWerkerQuelle(block, namen, globalThis.__samenCore.entwurfEinKern)], { type: "text/javascript" })); // prettier-ignore
+            const G =
+                (F =
+                this._formWerker =
+                    { sha, url, w: new Worker(url, { type: "module" }), n: 0, offen: new Map() });
+            G.w.onmessage = (ev) => {
+                const f = G.offen.get(ev.data.id);
+                if (!f) return;
+                G.offen.delete(ev.data.id);
+                if (ev.data.fehler) f.nein(new Error("der Form-Werker warf — " + ev.data.fehler));
+                else f.ja(ev.data);
+            };
+            G.w.onerror = (ev) => {
+                const e = new Error("der Form-Werker warf beim Laden — " + ((ev && ev.message) || "ohne Satz"));
+                for (const f of G.offen.values()) f.nein(e);
+                G.offen.clear();
+                G.w.terminate();
+                URL.revokeObjectURL(G.url);
+                if (this._formWerker === G) this._formWerker = null;
+            };
+        }
+        const id = ++F.n;
+        return new Promise((ja, nein) => {
+            F.offen.set(id, { ja, nein });
+            F.w.postMessage({ id, w });
+        });
+    }
+    // der Ruf beim ersten Lesen einer Welt und nach jedem Tausch eines Buchs, das die Form trägt — O(1) je Lesen der Lage. EIN Lauf
+    // zur Zeit: ein Ruf, während einer läuft, ruft ihn nach ihm einmal neu (bis hier liefen zwei nebeneinander, und jeder baute)
     _gelaendeFormStart() {
+        if (this._gelaendeFormLauf) {
+            this._gelaendeFormNochmal = true;
+            return 0;
+        }
+        const fertig = () => {
+            this._gelaendeFormLauf = null;
+            if (!this._gelaendeFormNochmal) return;
+            this._gelaendeFormNochmal = false;
+            this._gelaendeFormStart();
+        };
         this._gelaendeFormLauf = this._gelaendeFormRufen().then(
             (s) => {
-                this._gelaendeFormLauf = null;
                 this._gelaendeFormStand = s;
                 this.log(`GELÄNDE-FORM: ${s}`, "INFO");
+                fertig();
             },
             (e) => {
-                this._gelaendeFormLauf = null;
                 this._bruchMelden("GELÄNDE-FORM: der Rufer warf — " + (e && e.message), e);
+                fertig();
             }
         );
         return 1;
@@ -1576,7 +1608,10 @@ class AnazhRealm_gelaende_boden {
             this._abgeleitetMelden("gelaendeForm", {
                 buecher: ["planet", "gelaende", "boden"],
                 zaehle: () => ({ alt: 0, neu: this._gelaendeFormStand ? 1 : 0, offen: this._gelaendeFormLauf ? 1 : 0 }),
-                erneuere: () => this._gelaendeFormStart(),
+                // die Form ist ein Gedächtnis der Seite (sha) und von planet-ort (Buch planet) — nie des Buchs gelaende: dessen Tausch
+                // baut den Boden EINMAL mit der stehenden Form (Leser `_bodenNeu`, KERN_TAUSCH.gelaende, dienst.js); bis hier rief er
+                // die Form dazu, und ihr eigener Bau verwarf die Aufträge im Flug (platz4, Fund f2bd70f6a0: zwei Bauten je Tausch)
+                erneuere: (buch) => (buch === "gelaende" ? 0 : this._gelaendeFormStart()),
             });
         }
         // eine Form der Gestalt davor (`form`, grob/fein, von einem Rufer vor dem Tausch dieses Buchs) ruft den Rufer wie eine neue
@@ -4883,6 +4918,64 @@ _stammZonen(AnazhRealm, [AnazhRealm_gelaende_boden]);
 // ===== ATLAS · Gelaende/boden — Außen-Konstanten =====
 // Die leere Edit-Liste eines Chunks ohne Edits (`_voxelEditsNah`, `_voxelEditsImKasten`): eingefroren, nie beschrieben.
 AnazhRealm.KEINE_EDITS = Object.freeze([]);
+// (rein) DAS POLARE GITTER EINER FORM (`_gelaendeFormRufen`): 256 Winkel × 129 Reihen um den Schlot, r = r0·(e^(j·k) − 1) bis 2 R,
+// r0 = max(4 m, R/200) — dicht am Krater, weit an der Flanke (A154: Fehler der Form an der Flanke 11,8 m RMS mit grob 129² + fein
+// 65² → 1,7–2,4 m, koord form-polar.cjs). Der STOFF (out[1..3]: frische Tephra, Lava, Bewuchs) fällt an jedem zweiten Knoten mit ab
+// (128 × 65, in Hundertsteln) — der Grund liest ihn (gelaende-core `formStoffMisch`). Ohne Namen von außen: der Form-Werker trägt
+// sie als Text (`formWerkerQuelle`). K das Gesetz der Seite, p seine Parameter, d `K.derive(p)` → { WA, N, r0, rMax, h, frisch,
+// lava, bewuchs, spur, feld0 } (spur: welche der 8 Ausgänge des Felds je einen Wert trugen, der passive Zeuge)
+AnazhRealm.formGitter = function formGitter(K, p, d) {
+    const WA = 256, N = 129, r0 = Math.max(4, d.R / 200), rMax = 2 * d.R; // prettier-ignore
+    const ws = WA / 2, ns = (N + 1) / 2; // prettier-ignore
+    const kf = Math.log(rMax / r0 + 1) / (N - 1);
+    const q = (v) => Math.max(0, Math.min(100, Math.round(v * 100)));
+    const aus = new Float32Array(8);
+    const h = new Float64Array(WA * N);
+    const frisch = new Uint8Array(ws * ns), lava = new Uint8Array(ws * ns), bewuchs = new Uint8Array(ws * ns); // prettier-ignore
+    const spur = new Uint8Array(8);
+    const cs = Float64Array.from({ length: WA }, (_, i) => Math.cos((2 * Math.PI * i) / WA));
+    const sn = Float64Array.from({ length: WA }, (_, i) => Math.sin((2 * Math.PI * i) / WA));
+    for (let j = 0; j < N; j++) {
+        const r = j === N - 1 ? rMax : r0 * (Math.exp(j * kf) - 1);
+        for (let i = 0; i < WA; i++) {
+            const o2 = K.feld(p, r * cs[i], r * sn[i], aus);
+            h[j * WA + i] = o2[0];
+            if (!(i & 1) && !(j & 1)) {
+                const k = (j >> 1) * ws + (i >> 1);
+                frisch[k] = q(o2[1]);
+                lava[k] = q(o2[2]);
+                bewuchs[k] = q(o2[3]);
+                for (let c = 0; c < 8; c++) if (o2[c]) spur[c] = 1;
+            }
+        }
+    }
+    return { WA, N, r0, rMax, h, frisch, lava, bewuchs, spur, feld0: K.feld(p, 0, 0, aus)[0] };
+};
+// (rein) DIE QUELLE DES FORM-WERKERS: der Block der Seite ohne three (das Feld ist rein, die Gestalt liest three nie), ihr EINER
+// Kern (`einKern` = samen-core `entwurfEinKern`) und das Gitter; Nachricht { id, w } → { id, WA, N, r0, rMax, h, … } oder
+// { id, fehler } — bindung und derive im Werker wie bis hier im Hauptfaden. Bis hier hielt das Gitter den Hauptfaden am Bogen-Ort
+// 1,8 s am Stück (platz8, Fund 9b14dc7a30: 33 024 Knoten zu ≈ 0,9 ms in Scheiben je 8 Reihen); Band: web.dev RAIL (Google 2015) —
+// eine Aufgabe des Hauptfadens ≤ 50 ms
+AnazhRealm.formWerkerQuelle = (block, namen, einKern) => {
+    const T = namen.includes("T") ? "" : "\nconst T = { ...__TSL, THREE: __THREE };";
+    return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\nconst __E = (" + einKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
+        "const __gitter = " + AnazhRealm.formGitter.toString() + ";\n" + // prettier-ignore
+        "self.onmessage = (ev) => { const q = ev.data; try { const p = __E.W && __E.W.bindung ? __E.W.bindung(q.w) : q.w; const a = __gitter(__E.K, p, __E.K.derive(p)); a.id = q.id; self.postMessage(a, [a.h.buffer, a.frisch.buffer, a.lava.buffer, a.bewuchs.buffer]); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
+};
+// DER NERV DES GITTERS (Ratsche, O(1)): die Antwort des Werkers trägt an JEDEM der WA·N Knoten eine endliche Höhe — eine Lücke der
+// Übergabe (ein Puffer, der nicht ankam, ein Feld, das NaN gab) setzte ein Loch in den Grund. `nichtEndlich` zählt der Leser beim
+// Runden ohnehin; Schwelle 0 (die Form ist eine Funktion: jeder Knoten hat einen Wert). → null (still) oder der Satz des Bruchs
+AnazhRealm.formGitterHaelt = (n, soll, nichtEndlich) =>
+    n === soll && nichtEndlich === 0
+        ? null
+        : `das Gitter der Form trägt ${n} von ${soll} Knoten, ${nichtEndlich} ohne endliche Höhe (Schwelle 0)`;
+if (
+    AnazhRealm.formGitterHaelt(33024, 33024, 0) ||
+    !AnazhRealm.formGitterHaelt(33024, 33024, 1) ||
+    !AnazhRealm.formGitterHaelt(0, 33024, 0)
+)
+    // prettier-ignore
+    throw new Error("gelaende-boden.js: Selbsttest des Nervs des Gitters (formGitterHaelt)");
 // DER NERV DES ERDBAU-STANDS (A16b-stillstand, `_erdbauWirkt`): ein Erdbau hebt den Stand der feinsten Stufe höchstens in den
 // Chunks, die sein Kasten samt Reichweite [u0, u1] × [v0, v1] im Gitter der Spanne `span` überdeckt (Guttman 1984, R-Tree: eine
 // Kasten-Anfrage trifft genau die Zellen ihres umschreibenden Rechtecks) — hebt er mehr (ein Nachbar-Ring, ein Umkreis), fällt
