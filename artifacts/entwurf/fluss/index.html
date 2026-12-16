@@ -1485,11 +1485,40 @@ const GESETZ_WELT = (() => {
     if (S.mass) for (const [k, m] of S.mass) if (k <= S.k) out.push(m);
     return out;
   }
-  // getragen aus dem Kern-Block (lege.cjs · getragen.cjs): derive · hydro · simSchluessel · simSchritt · simLauf · zustand · kontext · feld · schicht · build · ansicht · lehren · bewege — geändert ist je Gesetz EINE Zeile:
+  // DIE ALBEDO DER STOFFE — lineare Reflexion im Sichtbaren, trocken, je Gestein und Boden; der Zeichner (getragen) liest nur diese
+  // Tafel. Bänder: Bowker, Davis, Myrick, Stacy & Jones 1985 (NASA RP-1139, Spectral reflectances of natural targets) · Kokaly et
+  // al. 2017 (USGS Spectral Library v7): Kalkstein 0,30–0,45 · Granit 0,20–0,32 · Ton-/Tonschiefer 0,08–0,14 · Quarzit 0,35–0,55 ·
+  // Rotsandstein 0,15–0,28 · trockener Quarzsand 0,30–0,45 · Schluff/Schlamm trocken 0,18–0,30 · Auenboden 0,10–0,20 · Auelehm
+  // 0,15–0,28 · verwittertes Holz 0,25–0,40. Nass: Lekner & Dorf 1988 (Appl. Opt. 27, 1278), r_e 0,066 · r_i = 1 − (1 − r_e)/n² = 0,474
+  const ALBEDO = {
+    stein: { kalk: [0.4, 0.37, 0.32], granit: [0.3, 0.26, 0.24], schiefer: [0.11, 0.115, 0.12], quarz: [0.47, 0.45, 0.42], rot: [0.27, 0.16, 0.1] },
+    band: { kalk: [0.3, 0.45], granit: [0.2, 0.32], schiefer: [0.08, 0.14], quarz: [0.35, 0.55], rot: [0.15, 0.28], sand: [0.3, 0.45], schlamm: [0.18, 0.3], fels: [0.15, 0.35], erde: [0.1, 0.2], lehm: [0.15, 0.28], holz: [0.25, 0.4] },
+    kiesMittel: [0.29, 0.27, 0.24], sand: [0.4, 0.35, 0.27], sandRot: [0.36, 0.22, 0.13], schlamm: [0.28, 0.25, 0.2], schlammNass: [0.16, 0.14, 0.11],
+    fels: [0.25, 0.24, 0.23], erde: [0.18, 0.15, 0.11], erdeRot: [0.28, 0.16, 0.1], lehm: [0.24, 0.19, 0.14], holz: [0.33, 0.29, 0.24],
+    nass: { re: 0.066, ri: 0.474, k: (1 - 0.066) * (1 - 0.474) },
+  };
+  // getragen aus dem Kern-Block (lege.cjs · getragen.cjs): derive · hydro · simSchluessel · simSchritt · simLauf · zustand · kontext · feld · schicht · build · ansicht · lehren · bewege · zeichnerVon · zeichne — geändert ist je Gesetz EINE Zeile:
   //   derive: Fließwiderstand im flachen Kiesbach (h/D84 < 10)
   //   simSchluessel: das Gedächtnis der Geschichte trägt die Windung nach Schumm (die Schlute liest sie)
   //   simSchritt: Abschnürung: Hals bei Uferberührung, Schlute nach der Windung des Laufs
   //   simSchritt: die Geschichte merkt sich alle 100 a die Maße ihres Fensters (Windung, λ/w, r_c/w) — Gedächtnis, Schlüssel = Schritt
+  //   zeichnerVon: Albedo je Gestein im Band der Spektral-Bibliotheken (ALBEDO.stein)
+  //   zeichnerVon: die Streuung je Korn ±15 % (das Band je Gestein bleibt)
+  //   zeichnerVon: das ferne Kies-Mosaik trägt das Mittel der Gesteine
+  //   zeichnerVon: Sand trocken im Band
+  //   zeichnerVon: Schlamm im Band
+  //   zeichnerVon: Fels im Band
+  //   zeichnerVon: Erde der Aue im Band
+  //   zeichnerVon: die Uferkante (Auelehm) im Band
+  //   zeichnerVon: Totholz (verwittert) im Band
+  //   zeichnerVon: nass dunkler nach Lekner & Dorf (Funktion der Albedo, nicht ein Faktor)
+  //   hydro: Basisabfluss = Mittel/Bordvoll der Welt
+  //   hydro: der Niedrigwasser-Boden folgt dem Mittel (Q95 ≈ 0,1–0,3 Mittel, Smakhtin 2001), nicht 0,08 Q_bf
+  //   zeichnerVon: K_d/c je Farbkanal als Uniform (bewege setzt sie)
+  //   zeichnerVon: hinab K_d, hinauf c
+  //   bewege: K_d/c = (a + 0,25 b)/c je Farbkanal
+  //   zeichnerVon: das Bett nass nach Lekner & Dorf
+  //   zeichnerVon: der Kiesel nass nach Lekner & Dorf
   const DER = new Map(), SIM = new Map(), ZUS = new Map(), KTX = new Map();
 function derive(p) {
   const key = ['Q', 'S', 'D50', 'M', 'veg', 'zufuhr', 'btal', 'cs', 'doc', 'fe', 'meer', 'g', 'rhof', 'rhos'].map((k) => p[k]).join('|');
@@ -1569,7 +1598,7 @@ function hydro(p, t) {
   const schnee = smooth(35, 55, Math.abs(p.breite)) * 0.6 + d.St * 0.4; // Schneeschmelz-Regime
   const peak = nord > 0 ? 0.39 + 0.06 * schnee : 0.89 + 0.06 * schnee;
   const ph = Math.cos(2 * Math.PI * (doy - peak));
-  let q = 0.16 + 0.22 * (0.5 + 0.5 * ph) * (0.6 + schnee);
+  let q = (0.16 + 0.22 * (0.5 + 0.5 * ph) * (0.6 + schnee)) * (p.qM > 0 ? p.qM / (0.16 + 0.11 * (0.6 + schnee)) : 1);
   const tau = (0.6 + 0.9 * Math.pow(Math.max(p.Q, 0.1), 0.15)) * TAG; // Rückgang in Tagen, größer bei großen Flüssen
   for (let y = yi - 1; y <= yi; y++) {
     const n = 2 + Math.floor(hsh(y, p.saat, 77) * 3);
@@ -1581,7 +1610,7 @@ function hydro(p, t) {
       if (dt > -0.6 * TAG && dt < 12 * tau) q += m * (dt < 0 ? Math.exp(dt / (0.25 * TAG)) : Math.exp(-dt / tau));
     }
   }
-  return clamp(q, 0.08, 4);
+  return clamp(q, p.qM > 0 ? 0.2 * p.qM : 0.08, 4);
 }
 function simSchluessel(p, d) {
   return [p.saat, d.b.toFixed(3), d.B.toFixed(3), Math.min(d.Btw, 999).toFixed(2), d.alphaW.toFixed(3), d.Nch, d.kmig.toFixed(4), d.Wdw.toFixed(1), d.St.toFixed(3), d.sinT.toFixed(3)].join('|');
@@ -2076,6 +2105,7 @@ function bewege(gruppe, p, tBau) {
   const a = [0.45 + 0.01 * p.doc, 0.07 + 0.038 * p.doc, 0.02 + 0.2 * p.doc];
   const ext = [0, 1, 2].map((i) => a[i] + cs * (1.05 - 0.25 * sed[i]) + 0.001 * (3 - i));
   u.ext.value.set(ext[0], ext[1], ext[2]);
+  if (u.kd) u.kd.value.set(...[0, 1, 2].map((i) => 0.25 + (0.75 * a[i]) / ext[i]));
   const bw = [0.0007, 0.0019, 0.005];
   u.streu.value.set(...[0, 1, 2].map((i) => clamp(((cs * sed[i] + bw[i]) / ext[i]) * 0.42, 0, 0.8)));
   u.klar.value = Math.exp(-cs * 0.6);
@@ -2090,7 +2120,296 @@ function bewege(gruppe, p, tBau) {
   u.wind.value = 0.4 + 0.4 * (0.5 + 0.5 * Math.sin(p.t / 37));
   return u;
 }
-  return { derive, hydro, zustand, kontext, feld, schicht, build, ansicht, lehren, bewege, flachWiderstand, schlute, geschichte };
+function zeichnerVon(T) {
+  let Zr = ZEICHNER.get(T); if (Zr) return Zr;
+  const { THREE, TSL } = T;
+  const { Fn, uniform, attribute, float, vec2, vec3, vec4, mix, smoothstep, clamp: cl, max, min, abs, exp, pow, sin, cos, dot, cross, normalize, length, fract, floor, sqrt,
+    positionWorld, positionLocal, positionView, normalView, cameraPosition, mx_noise_float, mx_noise_vec3, mx_worley_noise_vec2, mx_worley_noise_float, mx_cell_noise_float, If, Discard, transformNormalToView, dFdx, dFdy, fwidth, select } = TSL;
+  const V3 = (a, b, c2) => new THREE.Vector3(a, b, c2);
+  const u = {
+    zeit: uniform(0), delta: uniform(0), nassOben: uniform(0.3), qRel: uniform(0.5), saison: uniform(0.5), herbst: uniform(0), kahl: uniform(0), tropen: uniform(0),
+    ext: uniform(V3(0.45, 0.07, 0.02)), streu: uniform(V3(0, 0, 0)), klar: uniform(1), schnitt: uniform(new THREE.Vector4(0, 0, 1, 1e9)), schnittAn: uniform(0),
+    kd: uniform(V3(1, 1, 1)), d50: uniform(0.03), fe: uniform(0.1), wind: uniform(0.6), hbf: uniform(1.5), mars: uniform(0), sedFarbe: uniform(V3(0.6, 0.55, 0.45)), wellen: uniform(1), strata: uniform(4),
+  };
+  // --- Gesetz: der Schnitt (was vor der Ebene liegt, fällt weg)
+  const schnittMaske = Fn(() => { If(u.schnittAn.greaterThan(0.5).and(dot(positionWorld, u.schnitt.xyz).add(u.schnitt.w).greaterThan(0)), () => { Discard(); }); });
+  // --- Gesetz: Licht unter Wasser — Beer-Lambert je Farbkanal, Einfachstreuung am Schwebstoff
+  const unterWasser = Fn(([albedo, tiefe]) => {
+    const vd = normalize(cameraPosition.sub(positionWorld));
+    const weg = u.kd.add(float(1).div(max(vd.y, 0.18))).mul(tiefe);
+    const T3 = exp(u.ext.mul(weg).negate());
+    const inn = u.streu.mul(float(1).sub(T3));
+    return albedo.mul(T3).add(inn);
+  });
+  const nassAlb = Fn(([a, nz]) => mix(a, a.mul(ALBEDO.nass.k).div(float(1).sub(a.mul(ALBEDO.nass.ri))), nz));
+  // --- Gesetz: Kaustik — Brennlinien der Wellen auf dem flachen Bett (Voronoi-Kanten, mit der Strömung)
+  const kaustik = Fn(([pw, tiefe]) => {
+    const t = u.zeit;
+    // ebene Worley-Zellen (9 statt 27 Nachbarn), zwei Lagen gegeneinander verschoben = das Flimmern
+    const q1 = vec2(pw.x.mul(1.7).sub(t.mul(0.35)), pw.z.mul(1.7).add(t.mul(0.12)));
+    const q2 = vec2(pw.x.mul(2.3).add(5.1).sub(t.mul(0.5)), pw.z.mul(2.3).add(1.3).sub(t.mul(0.17)));
+    const f1 = mx_worley_noise_vec2(q1), f2 = mx_worley_noise_vec2(q2);
+    const e1 = pow(cl(float(1).sub(f1.y.sub(f1.x).mul(3.2)), 0, 1), 6), e2 = pow(cl(float(1).sub(f2.y.sub(f2.x).mul(3.2)), 0, 1), 6);
+    const fwq = fwidth(pw.x);
+    const fade = smoothstep(0.25, 0.04, fwq).mul(smoothstep(0.0, 0.04, tiefe)).mul(exp(max(tiefe, 0).mul(-1.6))).mul(u.klar); // max(): 55 m über dem Spiegel wäre exp(+88) = ∞ und 0·∞ = NaN (die schwarzen Hänge)
+    return e1.add(e2).mul(fade).mul(1.4);
+  });
+  // --- Gesetz: Kiesel-Mosaik (Körner unter Pixelgröße als Stoff; die größeren sind Körper der Schar)
+  const kornFarbe = Fn(([id]) => {
+    const a = fract(id.mul(7.13)), b = fract(id.mul(3.71).add(0.3));
+    const kalk = vec3(...ALBEDO.stein.kalk), granit = vec3(...ALBEDO.stein.granit), schiefer = vec3(...ALBEDO.stein.schiefer), quarz = vec3(...ALBEDO.stein.quarz), rot = vec3(...ALBEDO.stein.rot);
+    const c1 = mix(mix(kalk, granit, smoothstep(0.3, 0.6, a)), mix(schiefer, quarz, smoothstep(0.75, 0.95, a)), smoothstep(0.55, 0.85, b));
+    return mix(c1, rot, u.fe.mul(0.7).mul(b)).mul(float(0.85).add(fract(id.mul(13.7)).mul(0.3)));
+  });
+  const kiesStoff = Fn(([pw]) => {
+    const fq = float(1).div(max(u.d50, 0.002));
+    const q = vec2(pw.x.mul(fq), pw.z.mul(fq));
+    const f = mx_worley_noise_vec2(q);
+    const id = mx_cell_noise_float(floor(vec3(q.x, 0, q.y)));
+    const fwq = fwidth(q.x);
+    const auf = smoothstep(0.9, 0.25, fwq);
+    const kante = smoothstep(0.0, 0.18, f.y.sub(f.x));
+    const farbe = mix(vec3(...ALBEDO.kiesMittel), kornFarbe(id.add(f.x.mul(0.0))).mul(kante.mul(0.55).add(0.45)), auf);
+    const hgt = sqrt(cl(float(1).sub(f.x.mul(f.x).mul(1.6)), 0, 1)).mul(auf).mul(u.d50).mul(0.5);
+    return vec4(farbe, hgt);
+  });
+  const sandStoff = Fn(([pw]) => {
+    // Rippel quer zur Strömung (λ ≈ 0,15 m, Yalin): Höhe aus Säge + Rauschen
+    // Kämme sind gewunden und enden (Verzweigungen): die Phase trägt zwei Rausch-Oktaven, die Höhe ein Hüll-Rauschen
+    const ph = pw.x.mul(6.6).add(mx_noise_float(vec3(pw.x.mul(0.8), 0, pw.z.mul(1.6))).mul(2.5)).add(mx_noise_float(vec3(pw.x.mul(3.1), 1.7, pw.z.mul(4.3))).mul(0.6));
+    const saw = fract(ph);
+    const huell = smoothstep(-0.4, 0.3, mx_noise_float(vec3(pw.x.mul(0.45), 3.3, pw.z.mul(0.45))));
+    const hr = saw.mul(smoothstep(1.0, 0.75, saw)).mul(0.006).mul(huell);
+    const korn = mx_noise_float(pw.mul(60)).mul(0.03);
+    const farbe = mix(vec3(...ALBEDO.sand), vec3(...ALBEDO.sandRot), u.fe).mul(float(0.92).add(korn.mul(2)));
+    return vec4(farbe, hr.mul(smoothstep(0.06, 0.01, fwidth(pw.x))));
+  });
+  const schlammStoff = Fn(([pw, trocken]) => {
+    const f = mx_worley_noise_vec2(pw.xz.mul(3.2));
+    const riss = smoothstep(0.08, 0.0, f.y.sub(f.x)).mul(trocken);
+    const farbe = mix(vec3(...ALBEDO.schlammNass), vec3(...ALBEDO.schlamm), trocken).mul(float(1).sub(riss.mul(0.6)));
+    return vec4(farbe, riss.mul(-0.01));
+  });
+  const felsStoff = Fn(([pw]) => {
+    const band = fract(pw.y.div(u.strata).add(mx_noise_float(pw.mul(0.03)).mul(0.6)));
+    const b2 = mx_noise_float(vec3(0, pw.y.mul(0.9), 0)).mul(0.5).add(0.5);
+    const grau = vec3(...ALBEDO.fels), rot = vec3(...ALBEDO.stein.rot), hell = vec3(...ALBEDO.stein.kalk);
+    const c1 = mix(mix(grau, hell, b2), rot, u.fe.mul(smoothstep(0.2, 0.8, band)));
+    const fwf = fwidth(pw.x).add(fwidth(pw.y)).add(fwidth(pw.z));
+    const kl = mx_noise_float(pw.mul(1.7)).mul(0.5).mul(smoothstep(1.2, 0.2, fwf)).add(mx_noise_float(pw.mul(7)).mul(0.25).mul(smoothstep(0.3, 0.05, fwf)));
+    return vec4(c1.mul(float(0.85).add(kl.mul(0.3))), kl.mul(0.15));
+  });
+  const grasStoff = Fn(([pw]) => {
+    const n = mx_noise_float(pw.mul(0.4)).mul(0.5).add(mx_noise_float(pw.mul(3.1)).mul(0.25));
+    const gruen = mix(vec3(0.17, 0.26, 0.08), vec3(0.32, 0.36, 0.14), n.add(0.5));
+    const welk = vec3(0.45, 0.4, 0.24);
+    return vec4(mix(gruen, welk, u.herbst.mul(0.6).add(u.kahl.mul(0.4))), n.mul(0.02));
+  });
+  const kronenFern = Fn(([pw]) => {
+    const f = mx_worley_noise_vec2(pw.xz.mul(0.16));
+    const kr = smoothstep(0.9, 0.1, f.x);
+    const laub = mix(vec3(0.07, 0.13, 0.04), vec3(0.15, 0.2, 0.07), kr);
+    const herbst = mix(laub, vec3(0.42, 0.3, 0.06), u.herbst), kahl = mix(herbst, vec3(0.22, 0.19, 0.16), u.kahl);
+    return vec4(kahl, kr.mul(2.0));
+  });
+  const beule = Fn(([hgt, staerke]) => {
+    const sx = dFdx(positionView), sy = dFdy(positionView), nrm = normalView;
+    const r1 = cross(sy, nrm), r2 = cross(nrm, sx), det = dot(sx, r1);
+    const dh = vec2(dFdx(hgt), dFdy(hgt)).mul(staerke);
+    const grad = det.sign().mul(r1.mul(dh.x).add(r2.mul(dh.y)));
+    // Rauschen unter Pixelgröße erzeugt riesige Gradienten: die Störung wird auf ≤ 60° um die Flächennormale begrenzt
+    const nb = det.abs().mul(nrm).sub(grad);
+    const nbN = nb.div(max(length(nb), 1e-12));
+    const k = cl(dot(nbN, nrm).sub(0.5).mul(2.0), 0, 1);
+    return normalize(mix(nrm, nbN, k));
+  });
+  // ---------- Boden der Aue
+  const mBoden = new THREE.MeshStandardNodeMaterial();
+  {
+    const w1 = attribute('aW1', 'vec4'), w2 = attribute('aW2', 'vec4'), wl = attribute('aWl', 'float'), ka = attribute('aKanal', 'float');
+    const pw = positionWorld;
+    const spiegel = wl.add(u.delta.mul(ka));
+    const tiefe = spiegel.sub(pw.y);
+    const ueber = pw.y.sub(spiegel);
+    const nassZone = smoothstep(u.nassOben.add(0.03), float(0), ueber).max(smoothstep(0.0, -0.02, ueber));
+    const k = kiesStoff(pw), s = sandStoff(pw), sl = schlammStoff(pw, smoothstep(0.1, 0.6, ueber)), f = felsStoff(pw), g = grasStoff(pw), wa = kronenFern(pw);
+    const erde = vec4(mix(vec3(...ALBEDO.erde), vec3(...ALBEDO.erdeRot), u.fe), 0);
+    const rest = cl(float(1).sub(w1.x).sub(w1.y).sub(w1.z).sub(w1.w).sub(w2.x).sub(w2.y), 0, 1);
+    const mischung0 = k.mul(w1.x).add(s.mul(w1.y)).add(sl.mul(w1.z)).add(f.mul(w1.w)).add(g.mul(w2.x)).add(wa.mul(w2.y)).add(erde.mul(rest));
+    // Gesetz: über dem Schüttwinkel (≈ 35°, tan 0,7) hält kein Lockerstoff und keine Grasnarbe — die Wand zeigt Gestein
+    // bzw. am Prallhang die nackte Uferkante (Auelehm); der Übergang trägt Rauschen, damit die Kante nicht eine Linie ist
+    const ny = TSL.normalWorld.y;
+    const steil = smoothstep(0.86, 0.7, ny.add(mx_noise_float(pw.mul(0.35)).mul(0.08)));
+    const kante = vec4(mix(vec3(...ALBEDO.lehm), vec3(...ALBEDO.erdeRot), u.fe).mul(float(0.85).add(mx_noise_float(vec3(pw.x.mul(0.5), pw.y.mul(9), pw.z.mul(0.5))).mul(0.25))), 0.03);
+    const wandStoff = mix(kante, f, smoothstep(0.55, 0.35, ny));
+    const mischung = mix(mischung0, wandStoff, steil.mul(float(1).sub(smoothstep(0.0, 0.1, tiefe))));
+    const alb = unterWasser(nassAlb(mischung.xyz, nassZone), max(tiefe, 0));
+    const kau = kaustik(pw, tiefe);
+    mBoden.colorNode = Fn(() => { schnittMaske(); return alb.mul(float(1).add(kau)); })();
+    mBoden.roughnessNode = mix(mix(float(0.92), float(0.3), nassZone), float(0.6), smoothstep(0, 0.05, tiefe)).sub(w2.y.mul(0.0));
+    mBoden.normalNode = beule(mischung.w, float(1.0));
+    mBoden.metalnessNode = float(0);
+  }
+  // ---------- Wasser: Spiegel mit Fließ-Karte (Vlachos 2010), Fresnel, Schaum; Durchsicht trägt der Boden
+  const mWasser = new THREE.MeshPhysicalNodeMaterial({ transparent: true, depthWrite: false });
+  {
+    mWasser.ior = 1.333;
+    mWasser.blending = THREE.CustomBlending;
+    mWasser.blendSrc = THREE.OneFactor; mWasser.blendDst = THREE.OneMinusSrcAlphaFactor;
+    mWasser.blendSrcAlpha = THREE.OneFactor; mWasser.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+    const bett = attribute('aBett', 'float'), ka = attribute('aKanal', 'float'), vel = attribute('aVel', 'vec2'), sch = attribute('aSchaum', 'float');
+    mWasser.positionNode = positionLocal.add(vec3(0, u.delta.mul(ka), 0));
+    const pw = positionWorld;
+    const tiefe = pw.y.sub(bett);
+    const Tp = float(1.5);
+    const ph1 = fract(u.zeit.div(Tp)), ph2 = fract(u.zeit.div(Tp).add(0.5));
+    const g1 = float(1).sub(abs(ph1.mul(2).sub(1)));
+    const vv = vel.mul(u.wellen);
+    const p1 = pw.xz.sub(vv.mul(ph1.mul(Tp))), p2 = pw.xz.sub(vv.mul(ph2.mul(Tp))).add(vec2(17.3, 9.1));
+    const sp = length(vel);
+    const fwq = fwidth(pw.x);
+    const welle = Fn(([q, skala, zt]) => mx_noise_vec3(vec3(q.mul(skala), zt)));
+    const turb = cl(sp.mul(0.45).add(0.06), 0.05, 1.2);
+    const lagen = (q, z0) => {
+      const a = welle(q, float(0.55), u.zeit.mul(0.25).add(z0)).mul(0.5).mul(smoothstep(4.0, 0.6, fwq));
+      const b = welle(q, float(2.4), u.zeit.mul(0.6).add(z0)).mul(0.32).mul(smoothstep(1.0, 0.15, fwq));
+      const c2 = welle(q, float(8.5), u.zeit.mul(1.2).add(z0)).mul(0.18).mul(smoothstep(0.3, 0.04, fwq));
+      return a.add(b).add(c2);
+    };
+    const n1 = lagen(p1, float(0)), n2 = lagen(p2, float(11));
+    // Walzen und Wirbel (Boils, Meterskala): langsam genug für EINE Lage, die mit der mittleren Strömung zieht
+    const e2 = welle(pw.xz.sub(vv.mul(u.zeit.mul(0.6))), float(0.12), u.zeit.mul(0.08)).mul(0.35).mul(smoothstep(30.0, 3.0, fwq));
+    const nn = n1.mul(g1).add(n2.mul(float(1).sub(g1))).add(e2);
+    const wind = u.wind.mul(0.25);
+    const gx = nn.x.mul(turb.add(wind)), gz = nn.y.mul(turb.add(wind));
+    const nWorld = normalize(vec3(gx.negate(), 1, gz.negate()));
+    mWasser.normalNode = transformNormalToView(nWorld);
+    // Schaum: Streifen entlang der Strömung, mitgeführt
+    const dirn = normalize(vel.add(vec2(1e-4, 0)));
+    const quer = vec2(dirn.y.negate(), dirn.x);
+    const s1 = mx_noise_float(vec3(dot(p1, dirn).mul(0.9), dot(p1, quer).mul(3.2), u.zeit.mul(0.3)));
+    const s2 = mx_noise_float(vec3(dot(p2, dirn).mul(0.9), dot(p2, quer).mul(3.2), u.zeit.mul(0.3).add(4)));
+    const sm = s1.mul(g1).add(s2.mul(float(1).sub(g1))).mul(0.5).add(0.5);
+    const rand = smoothstep(0.12, 0.0, tiefe).mul(0.45);
+    const schaumA = cl(smoothstep(float(0.95).sub(sch.mul(0.75)), float(1.05).sub(sch.mul(0.6)), sm.add(sch.mul(0.35))).mul(sch.add(rand).min(1)), 0, 0.95);
+    const vd = normalize(cameraPosition.sub(pw));
+    const nv = cl(dot(nWorld, vd), 0, 1);
+    const F = float(0.02).add(float(0.98).mul(pow(float(1).sub(nv), 5)));
+    mWasser.colorNode = Fn(() => {
+      schnittMaske();
+      If(tiefe.lessThan(0.0), () => { Discard(); });
+      return vec3(0.82, 0.84, 0.82).mul(schaumA).add(u.streu.mul(0.0));
+    })();
+    mWasser.opacityNode = cl(F.mul(float(1).sub(schaumA)).add(schaumA).mul(smoothstep(0.0, 0.015, tiefe)), 0, 1);
+    mWasser.roughnessNode = float(0.035).add(schaumA.mul(0.6));
+    mWasser.metalnessNode = float(0);
+    if (T.spiegel) { mWasser.emissiveNode = T.spiegel(nWorld).mul(F).mul(float(1).sub(schaumA)); mWasser.envNode = vec3(0, 0, 0); }
+  }
+  // ---------- Kiesel als Körper
+  const mKiesel = new THREE.MeshStandardNodeMaterial();
+  {
+    const wl = attribute('aiWl', 'float'), ton = attribute('aiTon', 'vec3');
+    const pw = positionWorld;
+    const tiefe = wl.add(u.delta).sub(pw.y);
+    const ueber = pw.y.sub(wl.add(u.delta));
+    const nassZone = smoothstep(u.nassOben.add(0.03), float(0), ueber).max(smoothstep(0.0, -0.01, ueber));
+    const id = ton.x.mul(0.917).add(ton.y.mul(0.31));
+    const korn = mx_noise_float(positionLocal.mul(9)).mul(0.08).add(mx_noise_float(positionLocal.mul(23)).mul(0.06));
+    // Quarzader: dünn, nur an jedem achten Stein, mit dem Abstand verblassend
+    const ader = smoothstep(0.018, 0.0, abs(mx_noise_float(positionLocal.mul(vec3(2.3, 6.0, 2.3)).add(ton.mul(10))))).mul(smoothstep(0.86, 0.95, ton.z)).mul(0.22).mul(smoothstep(0.05, 0.005, fwidth(pw.x)));
+    const alb = nassAlb(kornFarbe(id).mul(float(0.92).add(korn)).add(ader), nassZone);
+    mKiesel.colorNode = Fn(() => { schnittMaske(); return unterWasser(alb, max(tiefe, 0)).mul(float(1).add(kaustik(pw, tiefe))); })();
+    mKiesel.roughnessNode = mix(float(0.75), float(0.22), nassZone);
+    mKiesel.metalnessNode = float(0);
+  }
+  // ---------- Bäume: Rinde + Laub (Jahreszeit, Durchlicht, Lücken), Wind
+  const baum = (nadel) => {
+    const m = new THREE.MeshStandardNodeMaterial(); // Vorderseite genügt: durch die Lücken sieht man den Baum dahinter, nicht das Innere (halbiert die Überzeichnung)
+    const teil = attribute('aTeil', 'float'), ton = attribute('aiTon', 'vec3');
+    const busch = ton.z;
+    const pl = positionLocal;
+    const sway = sin(u.zeit.mul(1.3).add(ton.x.mul(40)).add(pl.y.mul(2))).mul(0.012).mul(pl.y.mul(pl.y)).mul(u.wind).mul(teil);
+    m.positionNode = pl.add(vec3(sway, busch.mul(-0.33), sway.mul(0.6)));
+    const pw = positionWorld;
+    // Laub in Büscheln: grobe Wolken (Äste) × feine Blatt-Zellen; die Lücken sitzen am Rand der Ballen
+    const ast = mx_noise_float(pw.mul(nadel ? 0.9 : 0.55)).mul(0.5).add(0.5);
+    // Blatt-Zellen: EIN Gradientenrauschen hoher Frequenz statt Worley (27 Zellen je Pixel kosteten 4/5 der Bildzeit)
+    const bl = mx_noise_float(pw.mul(nadel ? 7.0 : 4.5)).mul(0.5).add(0.5);
+    const blatt = vec2(bl, bl);
+    const luecke = smoothstep(0.2, 0.7, bl).mul(0.45).add(ast.mul(0.75)).mul(teil);
+    const sommer = nadel ? vec3(0.06, 0.12, 0.06) : mix(vec3(0.12, 0.2, 0.05), vec3(0.22, 0.28, 0.1), ton.x);
+    const weide = vec3(0.3, 0.36, 0.22);
+    const herbstF = mix(vec3(0.62, 0.48, 0.08), vec3(0.55, 0.25, 0.05), ton.x);
+    const laubF = mix(mix(sommer, weide, busch), nadel ? sommer : herbstF, u.herbst.mul(nadel ? 0 : 1));
+    const innen = ast.mul(0.5).add(0.6);
+    const rinde = mix(vec3(0.14, 0.12, 0.1), vec3(0.3, 0.28, 0.25), ton.x).mul(mx_noise_float(pw.mul(vec3(6, 1, 6))).mul(0.2).add(0.9));
+    const vdir = normalize(cameraPosition.sub(pw));
+    const rand = float(1).sub(abs(dot(normalize(TSL.normalWorld), vdir)));
+    m.colorNode = Fn(() => {
+      schnittMaske();
+      If(teil.greaterThan(0.5).and(luecke.lessThan(float(0.3).add(rand.mul(0.55)).add(u.kahl.mul(nadel ? 0 : 0.6)))), () => { Discard(); });
+      // das Auge steckt nie im Laub: unter 2–5 m Abstand löst sich die Krone gerastert auf (wie das Wegbiegen eines Zweigs)
+      const nahAbst = length(cameraPosition.sub(pw));
+      If(teil.greaterThan(0.5).and(smoothstep(3.0, 10.0, nahAbst).lessThan(bl)), () => { Discard(); });
+      return mix(rinde, laubF.mul(innen).mul(blatt.x.mul(0.6).add(0.7)), teil);
+    })();
+    m.roughnessNode = float(0.85);
+    m.emissiveNode = laubF.mul(teil).mul(0.04);
+    return m;
+  };
+  const mLaub = baum(false), mNadel = baum(true);
+  const mHolz = new THREE.MeshStandardNodeMaterial();
+  {
+    const pw = positionWorld;
+    const fas = mx_noise_float(vec3(pw.x.mul(0.6), pw.y.mul(14), pw.z.mul(14))).mul(0.15);
+    mHolz.colorNode = Fn(() => { schnittMaske(); return vec3(...ALBEDO.holz).mul(float(0.85).add(fas)); })();
+    mHolz.roughnessNode = float(0.9);
+  }
+  Zr = { u, stoffe: { auenboden: mBoden, wasser: mWasser, kiesel: mKiesel, laub: mLaub, nadel: mNadel, holz: mHolz } };
+  ZEICHNER.set(T, Zr);
+  return Zr;
+}
+function zeichne(bau, T) {
+  const { THREE } = T;
+  const Zr = zeichnerVon(T);
+  const gruppe = new THREE.Group();
+  gruppe.userData.werk = true;
+  gruppe.userData.u = Zr.u;
+  const geo = (g) => {
+    const G = new THREE.BufferGeometry();
+    G.setAttribute('position', new THREE.BufferAttribute(g.position, 3));
+    if (g.normal) G.setAttribute('normal', new THREE.BufferAttribute(g.normal, 3));
+    if (g.aTeil) G.setAttribute('aTeil', new THREE.BufferAttribute(g.aTeil, 1));
+    G.setIndex(new THREE.BufferAttribute(g.index, 1));
+    return G;
+  };
+  for (const s of bau.schichten) {
+    let mesh;
+    if (s.art === 'gitter') {
+      const G = geo(s);
+      if (!s.normal) G.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(s.position.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+      for (const [k, [arr, n]] of Object.entries(s.attr)) G.setAttribute(k, new THREE.BufferAttribute(arr, n));
+      G.computeBoundingSphere();
+      mesh = new THREE.Mesh(G, Zr.stoffe[s.stoff]);
+      mesh.receiveShadow = true;
+      mesh.castShadow = s.stoff !== 'wasser';
+      if (s.stoff === 'wasser') mesh.renderOrder = 2;
+    } else {
+      const G = geo(bau.formen[s.form]);
+      for (const [k, [arr, n]] of Object.entries(s.attr)) G.setAttribute(k, new THREE.InstancedBufferAttribute(arr, n));
+      if (!G.getAttribute('aTeil')) G.setAttribute('aTeil', new THREE.BufferAttribute(new Float32Array(G.getAttribute('position').count).fill(0), 1));
+      mesh = new THREE.InstancedMesh(G, Zr.stoffe[s.stoff], s.anzahl);
+      mesh.instanceMatrix.array.set(s.matrix);
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      mesh.castShadow = s.name !== 'kiesel-fern'; mesh.receiveShadow = true;
+    }
+    mesh.name = s.name;
+    gruppe.add(mesh);
+  }
+  return gruppe;
+}
+  return { derive, hydro, zustand, kontext, feld, schicht, build, ansicht, lehren, bewege, zeichne, flachWiderstand, schlute, geschichte, ALBEDO };
 })();
 const WELT = (() => {
   const derive = GESETZ_WELT.derive; // die Bindung rechnet mit dem Widerstand der Welt
@@ -2207,6 +2526,9 @@ const WELT = (() => {
     // die Strecke unter dem Meer: wo die Sohle der Welt unter dem Spiegel liegt, der Anteil des Werks darunter (Galloway 1975)
     const y = num(w.sohleUeberMeerM, 40);
     p.meer = y < 0 ? cl(-y / Math.max(1e-6, S * d0.L) + 0.1, 0, 0.6) : 0;
+    // DAS MITTEL IM VERHÄLTNIS ZU BORDVOLL (Dunne & Leopold 1978: Q_bf = 2–40 × Mittel): der Basisabfluss des Kerns (hydro) lief
+    // überall bei 0,16–0,38 Q_bf — mit C ∝ q^1,8 trübte das jeden Lauf das ganze Jahr. hydro (getragen) liest qM = Mittel/Bordvoll
+    p.qM = Qmittel > 0 ? cl(Qmittel / p.Q, 0.005, 0.6) : 0;
     return { w, p, Qmittel, Qroh, eis, m, N, T, alterA, d0: derive(p), Dwelt, gestellt };
   }
   function bindung(w) { return rechne(w).p; }
@@ -2221,6 +2543,10 @@ const WELT = (() => {
     add('Rodung: weniger Ufer-Wald, mehr Schwebstoff', 'veg ↓ · cs ↑', R.m, R.m < 0.05 || p.veg <= rechne(Object.assign({}, w0, { landnutzung: 0 })).p.veg, 'Walling 1999; Wohl 2015');
     add('Unter dem Meer nur an der Mündung', 'meer > 0 ⇔ Sohle < 0', p.meer, (p.meer > 0) === (R.w.sohleUeberMeerM < 0), 'Galloway 1975');
     add('Alter: die Mäander-Geschichte läuft mit der Uhr', R.alterA, p.t / JAHR, Math.abs(p.t / JAHR - R.alterA) < 1 + p.jahr / 365.25, 'Satz 8 (Funktion der Welt-Uhr)');
+    if (p.qM > 0) {
+      const yl = p.jahr * TAG, t0 = Math.floor(p.t / yl) * yl; let sq = 0; for (let k = 0; k < 365; k++) sq += G.hydro(p, t0 + ((k + 0.5) / 365) * yl);
+      add('Mittel des Jahres (hydro) trägt Mittel/Bordvoll der Welt', '0,85–1,5 × qM (die Hochwasser legen auf)', sq / 365 / p.qM, sq / 365 / p.qM >= 0.85 && sq / 365 / p.qM <= 1.5, 'Dunne & Leopold 1978 (Q_bf = 2–40 × Mittel)');
+    }
     // der Vertrag des Felds: WELT.KERN.feld schreibt Höhe, Spiegel, Tiefe, Kies in o[0..3] — dieselbe Rechnung wie feld(p, x, z)
     const o = new Float32Array(4), f = KERN_WELT.feld(p, 0.1 * R.d0.L, 0.05 * R.d0.L, o);
     add('Feld-Vertrag: o trägt Höhe, Spiegel, Tiefe, Kies', [f.hoehe, f.wasser, f.tiefe, f.kies].map((v) => +v.toFixed(3)).join(' · '), [...o].map((v) => +v.toFixed(3)).join(' · '), Math.abs(o[0] - f.hoehe) < 1e-3 * (1 + Math.abs(f.hoehe)) && Math.abs(o[3] - f.kies) < 1e-6, 'Vertrag des Felds der Welt (welt-pruef.cjs, feld(p, x, z, o))');
@@ -2248,20 +2574,31 @@ const WELT = (() => {
     // Fenster seine eigenen Uniformen trägt (zeichnerVon merkt die Stoffe je T — zwei Läufe mit EINEM T teilten d50, Trübe, Pegel)
     zeichne(bau, T) {
       const T2 = Object.assign({}, T, { TSL: T.TSL || T.tsl });
-      const g = KERN.zeichne(bau, T2);
+      const g = G.zeichne(bau, T2); // der getragene Zeichner: Albedo der Stoffe (ALBEDO), nass nach Lekner & Dorf
       g.userData.linie = !!bau.linie;
       return g;
     },
     // bewege(G, p, tBau) wie der Kern ODER bewege(G, p, { tWelt, belichtung, tBau }) wie der Vertrag: Wellen, Schaum und Wind sind
     // Funktionen der Welt-Uhr tWelt (s); den Spiegel der Linie trägt die Bahn der Welt — der Pegel-Hub des Kerns (delta) bleibt 0
+    // Saison und Stunde (0..1, die Welt reicht sie HIER, nicht in den Bau): die Uhr des Kerns p.t wird auf denselben Tag des Jahres
+    // und dieselbe Stunde gestellt wie in der Bindung — Laub (herbst, kahl), Abfluss (qRel), Trübe und Wellen folgen; der Bau bleibt
     bewege(gruppe, p, arg) {
       const o = arg && typeof arg === 'object' ? arg : { tBau: arg };
-      const u = G.bewege(gruppe, p, o.tBau);
+      let pT = p;
+      if (Number.isFinite(o.saison) || Number.isFinite(o.stunde)) {
+        const yl = p.jahr * TAG, dl = p.tag * 3600, s0 = ((p.t % yl) + yl) % yl, h0 = ((p.t % dl) + dl) % dl;
+        let t = Math.floor(p.t / yl) * yl + (Number.isFinite(o.saison) ? cl(o.saison, 0, 0.999999) * yl : s0);
+        t = t - (((t % dl) + dl) % dl) + (Number.isFinite(o.stunde) ? cl(o.stunde, 0, 0.999999) * dl : h0);
+        pT = Object.assign({}, p, { t });
+      }
+      const u = G.bewege(gruppe, pT, gruppe.userData.linie ? p.t : o.tBau);
       if (Number.isFinite(o.tWelt)) {
         u.zeit.value = ((o.tWelt % 3600) + 3600) % 3600;
         u.wind.value = 0.4 + 0.4 * (0.5 + 0.5 * Math.sin(o.tWelt / 37));
       }
-      if (gruppe.userData.linie) u.delta.value = 0;
+      // an der Linie: den Spiegel trägt die Bahn (delta 0); der Bau rechnet die Strömung beim Mittel (qRel 1), die Wellen folgen dem
+      // Abfluss der Stunde wie im Kern (U ∝ Q^0,3, Leopold & Maddock 1953)
+      if (gruppe.userData.linie) { u.delta.value = 0; u.wellen.value = Math.pow(Math.max(G.hydro(pT, pT.t), 0.05), 0.3); }
       return u;
     },
     // die Lehren des Kerns, zwei mit dem Geltungsbereich ihrer Quelle: Shields 1,2–2 τ*c (Parker 1978) und die Wanderrate 0,01–0,05 w/a
@@ -2394,10 +2731,13 @@ const WELT = (() => {
   }
   function bauLinie(p, naehe, auge, lage) {
     const d = derive(p), B = bahnLesen(lage.bahn), Gr = grundLesen(lage.grund), sd = p.saat;
-    const qRel = G.hydro(p, p.t);
+    // der Bau rechnet die Strömung beim mittleren Abfluss (qRel 1): Saison und Stunde trägt bewege (Wellen ∝ Q^0,3), nie der Bau
+    const qRel = 1;
     const grob = smooth(0.0015, 0.006, d.D);
     const b0 = d.wAll, ds = pot2(b0 / 4, 0.25, 8), dn = pot2(b0 / 10, 0.125, 4);
-    const band = (b) => b / 2 + Math.max(2, 0.6 * b); // das Bett: Gerinne, Bänke, Ufer bis zur Aue
+    // das Bett: Gerinne, Bänke, Ufer bis zur Grasnarbe — und genau über das Loch der Welt (halbe Breite + 1 m, die Kante ±½ Texel
+    // = 0,5 m: wasser-hydro.js _linieLochSetzen) hinaus; jenseits zeichnet die Welt ihre Narbe mit Halm, das Bett nicht darüber
+    const band = (b) => b / 2 + 1.75;
     const sLo = B.sLo, sHi = B.sHi;
     // das Auge (Werk-Meter): [x, y, z] oder {x, y, z}; ohne Auge über der Mitte im Abstand der Nähe (augenAbstand des Kerns)
     const PT = {};
@@ -2408,20 +2748,28 @@ const WELT = (() => {
     // Material an (s, n) mit Grund h — dieselbe Lesart wie feldInto des Kerns, nur aus der Welt: Tiefe = Spiegel − h, Bank = unter Bordvoll
     const GD = {}, M = {};
     const bordvoll = (P) => Math.min(Gr.h(P.x - P.tz * P.b * 0.5, P.z + P.tx * P.b * 0.5), Gr.h(P.x + P.tz * P.b * 0.5, P.z - P.tx * P.b * 0.5));
+    // DAS KORN QUER ZUM LAUF (Koordinator 16.12.: „die Steine stehen als Schnur im Talweg“): das Bett trägt eine Verteilung von Ufer
+    // zu Ufer. Das Korn folgt der Schubspannung, τ ∝ ρ g h S: grob im Talweg, fein zum Rand (die laterale Sortierung, Parker &
+    // Andrews 1985; Dietrich & Smith 1984: im Bogen wandert das Grobe nach aussen, die Gleithang-Bank verfeinert sich zum Innenufer und
+    // nach oben, Bridge & Jarvis 1982). D_ort / D50 = (0,3 + 0,95 r)·(1 − 0,35 innen⁺ (1 − r)), r = Tiefe bei Bordvoll / Bordvoll-Tiefe.
+    // DIE NARBE: Gras schliesst erst über der Linie, die das Wasser oft genug überspült (Auble, Friedman & Scott 1994: die Grenze der
+    // Krautschicht folgt der Dauer der Überflutung; Williams 1978: die Vegetationslinie liegt nahe Bordvoll) — am Prallhang bei 60 %
+    // zwischen Spiegel und Bordvoll, auf der Gleithang-Bank bei Bordvoll (die Bank bleibt kahl, sie wird jedes Jahr umgelagert)
     function stoff(P, n, x, z, h, bv) {
       const tiefe = P.spiegel - h, hB = Math.max(0.05, bv - P.sohle);
       Gr.grad(x, z, GD); const steil = Math.hypot(GD.gx, GD.gz);
-      const innen = cl(Math.sign(n) * P.c * P.b * 2, -1, 1);
-      const nu = band(P.b), an = Math.abs(n);
-      const bar = tiefe > 0 ? 1 : smooth(nu, P.b / 2, an) * smooth(bv + 0.15 * hB, bv - 0.25 * hB, h) * (0.35 + 0.65 * smooth(-0.2, 0.5, innen));
+      const innen = cl(Math.sign(n) * P.c * P.b * 2, -1, 1), inP = Math.max(0, innen);
+      const r = cl((bv - h) / hB, 0, 1);
+      const Dl = d.D * (0.3 + 0.95 * r) * (1 - 0.35 * inP * (1 - r));
+      const narbe = P.spiegel + (0.6 + 0.4 * inP) * Math.max(0, bv - P.spiegel);
       const wand = smooth(0.45, 1.1, steil);
       let fels = smooth(0.9, 1.6, steil) * (1 - grob * 0.3);
-      fels = Math.max(fels, (tiefe > 0 ? 1 : 0) * smooth(0.5, 0.15, p.zufuhr) * (1 - grob * 0.3));
-      const kies = bar * grob * (1 - fels), sand = bar * (1 - grob) * (1 - fels);
-      const schlamm = (1 - grob) * smooth(8, 40, p.M) * bar * 0.6 * (tiefe < 0.3 ? 1 : 0.4);
-      const gras = p.veg * (1 - fels) * (1 - Math.max(kies, sand)) * smooth(0.05, 0.3 * hB + 0.1, -tiefe);
-      const sum = kies + sand + schlamm + fels + gras, nrm = sum > 1 ? 1 / sum : 1;
-      M.tiefe = tiefe; M.kies = kies * nrm; M.sand = sand * nrm; M.schlamm = schlamm * nrm; M.fels = fels * nrm; M.gras = gras * nrm; M.wand = wand; M.steil = steil; M.hB = hB; M.innen = innen;
+      fels = Math.max(fels, (tiefe > 0 ? 1 : 0) * smooth(0.5, 0.15, p.zufuhr) * (1 - grob * 0.3) * smooth(0.25, 0.6, r));
+      const gras = p.veg * (1 - fels) * smooth(narbe, narbe + 0.08 + 0.1 * hB, h);
+      const sed = (1 - fels) * (1 - gras), kiesA = smooth(0.0015, 0.006, Dl);
+      const schlamm = sed * (1 - kiesA) * smooth(8, 40, p.M) * 0.6 * (1 - r);
+      const kies = sed * kiesA, sand = Math.max(0, sed * (1 - kiesA) - schlamm);
+      M.tiefe = tiefe; M.kies = kies; M.sand = sand; M.schlamm = schlamm; M.fels = fels; M.gras = gras; M.wand = wand; M.steil = steil; M.hB = hB; M.innen = innen; M.Dl = Dl; M.sed = sed; M.r = r;
       return M;
     }
     // ---- das Bett und das Wasser: Reihen s = k·ds, Spalten n = j·dn bis band(b(s)) — gemeinsame Ecken, zwei Stoffe
@@ -2458,9 +2806,17 @@ const WELT = (() => {
       for (let j = -J; j < J; j++) {
         const a = A.base + j + A.J, b = a + 1, c = C.base + j + C.J, e = c + 1;
         if (!(OK[a] && OK[b] && OK[c] && OK[e])) continue;
-        bIdx.push(a, c, b, b, c, e);
+        // die Wicklung: (b − a) × (c − a) zeigt nach oben (gegen den Uhrzeigersinn von oben, die Vorderseite der Karte) — a, c, b zeigte
+        // dem Himmel die Rückseite: 206 064 von 206 064 Dreiecken von Bett und Wasser verwarf die Welt, man sah durch ihr Loch ins Dunkel
+        // in der engen Innenkurve kreuzen sich Nachbar-Reihen (die Falte vor n·c = 0,9): ein Dreieck, das dort kippt, liegt über
+        // dem Stück, das die Nachbar-Reihen schon decken — es fällt, statt dem Himmel die Rückseite zu zeigen
+        const auf = (i, j, k) => (P3[j * 3 + 2] - P3[i * 3 + 2]) * (P3[k * 3] - P3[i * 3]) - (P3[j * 3] - P3[i * 3]) * (P3[k * 3 + 2] - P3[i * 3 + 2]) > 0;
         const nass = (v) => WL[v] + cover > BE[v];
-        if (nass(a) || nass(b) || nass(c) || nass(e)) wIdx.push(a, c, b, b, c, e);
+        for (const [i, j, k] of [[a, b, c], [b, e, c]]) {
+          if (!auf(i, j, k)) continue;
+          bIdx.push(i, j, k);
+          if (nass(i) || nass(j) || nass(k)) wIdx.push(i, j, k);
+        }
       }
     }
     const schichten = [];
@@ -2519,7 +2875,10 @@ const WELT = (() => {
               const x = PT.x - PT.tz * n, z = PT.z + PT.tx * n, h = Gr.h(x, z); if (!Number.isFinite(h)) continue;
               const rr = Math.hypot(x - ex, z - ez, h - ey); if (rr > rmax) continue;
               const m = stoff(PT, n, x, z, h, bv);
-              const acc = (m.kies + m.fels * 0.5) * (ki === 3 ? 0.35 + d.St : 1);
+              // die Klasse D liegt, wo die Verteilung am Ort sie trägt: log-normal um D_ort (σ_ln 0,6 — Kiesbetten σ_φ ≈ 0,8–1,2,
+              // Bunte & Abt 2001), auf dem ganzen Bett unter der Narbe; der Fels trägt Blöcke
+              const lk = Math.log(D / Math.max(m.Dl, 1e-4)), wk = Math.exp(-(lk * lk) / (2 * 0.36));
+              const acc = (m.sed * wk + m.fels * 0.5) * (ki === 3 ? 0.35 + d.St : 1);
               if (hsh(i * 7, j * 3, sd + ki * 11) > acc * 0.9) continue;
               const Ds = D * (0.75 + 0.5 * hsh(i, j * 5, 13)), flat = 0.42 + 0.22 * hsh(i, j, 17);
               const yaw = Math.atan2(PT.tz, -PT.tx) * 1 + (hsh(j, i, 19) - 0.5) * 0.9 + Math.PI / 2; // Längsachse quer zur Strömung (stromab = −t)
@@ -2621,6 +2980,12 @@ const WELT = (() => {
   const ZEICHNET = ['wasser', 'bett', 'kiesel', 'kiesel-fern', 'laubbaum', 'laubbaum-fern', 'nadelbaum', 'totholz'];
   const UEBERSCHRIEBEN = [
     { name: 'build (lage)', was: 'build(p, naehe, nurWerk, auge, lage): mit lage = { bahn, grund } baut bauLinie Bett, Wasser, Kiesel, Ufer-Saum und Totholz längs der Bahn der Welt auf ihrem Grund, als Funktion von s, n und Saat — ersetzt für die Linie Z. 763–973 des Kerns (Clipmap des eigenen Tals) und die Geschichte (simLauf), die das Tal trägt', grund: 'die Welt hat den Lauf schon (gelaende-core flussLaeufe) und der Boden trägt den Querschnitt — ein zweites Tal mit eigener Windung im eigenen Rahmen ist ein Zwilling, die Welt rief deshalb nur bindung und derive', quelle: 'artifacts/meister-1512/ergaenzer.md „Was die Welt der Linie reicht“ (16.12.)', lehre: 'Fenster-Naht ≤ 1 mm · kein Werk schwebt oder steckt (≤ 2 cm) · Spiegel zwischen Sohle und Bordvoll, fällt stromab (nerv-linie.cjs)' },
+    { name: 'zeichnerVon (Albedo)', was: 'die Farben der Stoffe (kornFarbe, kiesStoff, sandStoff, schlammStoff, felsStoff, Erde, Uferkante, Holz) aus der Tafel ALBEDO — Z. 1102–1187, 1310 des Kerns; getragen mit je einer gesetzten Zeile (getragen.cjs)', grund: 'der Kern gab trockenen Steinen lineare Albedo bis 0,94 (Quarz 0,78 × 1,2): in der Welt kreideweiss (fluss6-4m.jpg)', quelle: 'Bowker et al. 1985 (NASA RP-1139); Kokaly et al. 2017 (USGS splib07)', lehre: 'Albedo je Gestein im Band · Mittel des Kies-Mosaiks 0,15–0,35 (nerv-linie.cjs)' },
+    { name: 'zeichnerVon (nass)', was: 'nass dunkler als Funktion der Albedo: A_nass = (1 − r_e)(1 − r_i)·A / (1 − r_i·A) an Bett und Kiesel — ersetzt ×0,55 (Z. 1190) und ×0,5 (Z. 1265)', grund: 'ein fester Faktor macht helle und dunkle Steine gleich viel dunkler; gemessen dunkeln helle schwächer, dunkle stärker', quelle: 'Lekner & Dorf 1988 (Appl. Opt. 27, 1278); Twomey, Bohren & Mergenthaler 1986', lehre: 'nass/trocken bei A 0,3 = 0,57 (Lekner & Dorf: 0,5–0,6 für Sand)' },
+    { name: 'build (lage): Korn quer, Narbe, Wicklung', was: 'bauLinie: das Korn am Ort D_ort aus der Tiefe bei Bordvoll (grob im Talweg, fein zum Rand und auf der Gleithang-Bank), die Kiesel je Klasse log-normal um D_ort auf dem ganzen Bett unter der Narbe; die Narbe über 60 % (Prallhang) bis 100 % (Bank) zwischen Spiegel und Bordvoll; das Bett endet b/2 + 1,75 m (das Loch der Welt); Dreiecke gegen den Uhrzeigersinn von oben', grund: 'Steine nur, wo stoff() Kies nannte: eine Schnur im Talweg (fluss6-4m.jpg); Gras ab 5 cm über dem Spiegel und das Bett bis b/2 + 3 m: ein glattes olives Feld (fluss6-9m.jpg); die Wicklung a, c, b zeigte jedem Dreieck von Bett und Wasser dem Himmel die Rückseite (206 064 von 206 064): die Welt verwarf beide, man sah durch ihr Loch ins Dunkel', quelle: 'Parker & Andrews 1985; Dietrich & Smith 1984; Bridge & Jarvis 1982; Bunte & Abt 2001; Auble et al. 1994; Williams 1978', lehre: 'Wicklung 0 Rückseiten · Kiesel quer von Ufer zu Ufer, grob im Talweg (nerv-linie.cjs)' },
+    { name: 'bewege (Saison, Stunde)', was: 'bewege(G, p, { tWelt, saison, stunde }): die Uhr des Kerns auf Tag des Jahres und Stunde der Welt — Laub, Abfluss, Trübe, Wellen; der Bau rechnet beim mittleren Abfluss', grund: 'Saison und Stunde lagen in p.t des Baus: jeder Tag ein neuer Bau', quelle: 'Koordinator 16.12. („nach bewege, nicht in den Bau“); Leopold & Maddock 1953 (U ∝ Q^0,3)', lehre: 'Uhr: Sprung ↔ kalt gleich' },
+    { name: 'zeichnerVon (Durchsicht K_d)', was: 'unterWasser schwächt das Licht hinab mit K_d ≈ a + 0,25 b je Farbkanal (Uniform kd, bewege setzt 0,25 + 0,75 a/c), hinauf mit c — nicht zweimal c', grund: 'das Licht zum Grund ist diffus, nicht der Strahl: mit c auf beiden Wegen sah man bei 0,3 m den Grund zu 8 %', quelle: 'Kirk 1994 (Light and Photosynthesis in Aquatic Ecosystems, K_d ≈ a + 0,25 b); Davies-Colley & Smith 2001 (Sichtweite 4,8/c)', lehre: 'Durchsicht (nerv-linie.cjs)' },
+    { name: 'hydro (Basisabfluss)', was: 'das Mittel des Jahres trägt Mittel/Bordvoll der Welt (p.qM aus der Spende), der Niedrigwasser-Boden 0,2 Mittel; Hochwasser bleiben in Bordvoll-Einheiten', grund: 'der Kern lief überall bei 0,16–0,38 Q_bf (Boden 0,08) — mit C = cs·q^1,8 trübte das jeden Lauf das ganze Jahr', quelle: 'Dunne & Leopold 1978 (Q_bf = 2–40 × Mittel); Smakhtin 2001 (Q95 ≈ 0,1–0,3 Mittel)', lehre: 'Mittel des Jahres (hydro) trägt Mittel/Bordvoll der Welt' },
     { name: 'zeichne', was: 'T.tsl der Welt wird T.TSL des Kerns; je Ruf ein eigenes T (eigene Uniformen je Fenster); die Gruppe merkt, ob sie eine Linie trägt', grund: 'der Kern liest T.TSL (Z. 1070), die Welt reicht T.tsl — der Zeichner warf; zeichnerVon merkt Stoffe je T, zwei Läufe mit einem T teilten d50, Trübe und Pegel', quelle: 'ergaenzer.md (T = { THREE, tsl, umwelt, cache })', lehre: 'Fenster-Naht ≤ 1 mm' },
     { name: 'bewege', was: 'bewege(G, p, { tWelt, belichtung, tBau }): Wellen-Phase und Wind aus der Welt-Uhr tWelt; an der Linie trägt die Bahn den Spiegel, der Pegel-Hub des Kerns (delta) bleibt 0; die Zahl tBau wie bisher', grund: 'der Kern nimmt tBau als Zahl (Z. 1358) und hebt das Wasser um seinen eigenen Pegel — an der Linie stünde der Spiegel doppelt', quelle: 'ergaenzer.md „Was die Welt der Linie reicht“ (bewege mit tWelt)', lehre: 'Uhr: Sprung ↔ kalt gleich (nerv-linie.cjs)' },
     { name: 'build', was: 'die Pixel-Zahl der Welt (> 1) wird zur Nähe 0..1 des Kerns; 0..1 unverändert, der Bau ist build des Kerns (getragen: er liest kontext der Welt)', grund: '120 px der Welt → 9 840 Maschen je Seite, RangeError „Invalid array length“ im Bau', quelle: 'stamm/feld-dsl.js entwurfNaehe (Z. 2497) · Studio naeheVon (Seite Z. 1855)', lehre: 'Nähe der Welt (px) baut im Band des Studios' },
