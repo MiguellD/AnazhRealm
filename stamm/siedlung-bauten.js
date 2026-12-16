@@ -391,8 +391,8 @@ class AnazhRealm_siedlung_bauten {
     // es zeigt, und als Karte (Stufe ≥ 2) auf sie wartet, darf das höchstens `fristS` Sekunden — sonst der Riss als Satz.
     // Schwellen aus der Zeile A46b (Nahfeld 10 m, die Karten im Schirm ≤ 10 s); die Werte rechnet das Urteil ohnehin.
     _karteNahRiss(d, gezeigt, wunsch, seitS, jetztS, nahM = 10, fristS = 10) {
-        if (!(d <= nahM) || !(gezeigt >= 2) || !(wunsch < gezeigt) || !(jetztS - seitS > fristS)) return null;
-        return `DIE NAHE KARTE HÄLT: Stufe ${gezeigt} statt ${wunsch} in ${d.toFixed(1)} m seit ${(jetztS - seitS).toFixed(1)} s (Schwelle ${fristS} s, A46b) · Täter werkzeug2 (siedlung-bauten.js _stufenWache)`;
+        if (!(d < nahM) || !(gezeigt >= 2) || !(wunsch < gezeigt) || !(jetztS - seitS > fristS)) return null;
+        return `DIE NAHE KARTE HÄLT: Stufe ${gezeigt} statt ${wunsch} in ${d.toFixed(1)} m unter ihrem Mindestabstand ${nahM.toFixed(1)} m seit ${(jetztS - seitS).toFixed(1)} s (Schwelle ${fristS} s, A46b; Jeschke 2002 ≤ 1 px) · Täter stamm/siedlung-bauten.js _archStufeUrteil (die wartende Stufe)`;
     }
 
     // EIN GEWECKTER BEGINNT DIE RUNDE NEU (w18-stand-treue): wer in die Wache tritt (Eimer, Nachlese, Weckruf), gehört in die
@@ -492,8 +492,11 @@ class AnazhRealm_siedlung_bauten {
     // Der Zähler eines Gangs der Stufen-Wahl (Wechsel · Regung · Offene) samt dem Stand der Bahn, je Gang genullt — EIN Objekt,
     // keine Last je Bild.
     _archStufeZaehler() {
-        const z = this._archStufeZ || (this._archStufeZ = { switches: 0, regung: 0, offen: 0, bahn: null });
-        z.switches = z.regung = z.offen = 0;
+        // `stempel` die Neustempelungen der Karte unter ihrem Pixel, `wartetL1` die Karten, die dort auf ihre L1 warten (je Gang)
+        const z =
+            this._archStufeZ ||
+            (this._archStufeZ = { switches: 0, regung: 0, offen: 0, stempel: 0, wartetL1: 0, bahn: null });
+        z.switches = z.regung = z.offen = z.stempel = z.wartetL1 = 0;
         z.bahn = this._bedarfBahn(); // der Stand der Bahn EINMAL je Gang (`_bedarfAbstand`)
         return z;
     }
@@ -536,6 +539,14 @@ class AnazhRealm_siedlung_bauten {
             return -1; // die Höhen-Stufe lädt: der Baum hält Stufe und Band
         }
         const z0 = z.switches + z.regung + z.offen;
+        // DIE KARTE UNTER IHREM PIXEL (`_karteUnterPixel`, Jeschke 2002: unter thresh12 − Hysterese misst ihr Fehler > 1 px): sie
+        // hält nie VOLL (`_lodSlotVoll` — die Maske blendet sie dort aus) und keine Verdeckung demotet auf sie. Bis hier hielt die
+        // wartende Stufe die Karte der Ankunft VOLL, bis die L1 kam: der geschmolzene Baum im ersten Bild (moos5-nah, kiefer 20 m)
+        const unter = treeLike && Math.min(dist, distAuge) < this._karteMindestM(visH);
+        if ((entry._karteUnter === true) !== unter) {
+            entry._karteUnter = unter;
+            if (entry._lodLevel >= 2 || entry._lodBandLevel === 2) (this._lodSlotOcclusionRefresh(entry), z.stempel++);
+        }
         // Die BRÜCKE trägt keinen Hysterese-Zustand: ihre Stufe 2 ist die gedockte Karte, nicht die Wahl. Mit ihr als
         // Zustand blieb die Wahl im Band [thresh12 − hyst, thresh12] (22,6–26 m) auf 2, die Brücke löste sich als
         // „Karte" auf und blendete nach Distanz aus — ohne L1-Partner, der Baum stand halb ausgedithert.
@@ -568,14 +579,14 @@ class AnazhRealm_siedlung_bauten {
             st.foundryCrossfade === true &&
             entry.instFoundry === true &&
             this._lodPerceptionDistance(distAuge, visH) >
-                AnazhRealm.LOD_DISTANCES.thresh12 - AnazhRealm.LOD_DISTANCES.fade &&
+                (AnazhRealm.LOD_DISTANCES.thresh12 - AnazhRealm.LOD_DISTANCES.fade) * Math.max(1, ferne) &&
             this._foundryPresetIsTree(this._foundryPresetForEntry(entry))
         )
             newLOD = 1;
         const wahl = newLOD; // die Wahl am Abstand, vor der Verdeckung
         // Occlusion-Demotion: ein ferner 3D-Baum (LOD0/1) hinter dichter Kronen-Masse fällt auf LOD2.
         // `entry._occluded` trägt die Hysterese — transient, NICHT im Snapshot.
-        if (occlOn && newLOD < 2 && dist > AnazhRealm.OCCLUSION.occDist) {
+        if (occlOn && newLOD < 2 && dist > AnazhRealm.OCCLUSION.occDist && !unter) {
             const occ = this._occlusionOccludes(
                 pm.x,
                 pm.z,
@@ -651,15 +662,42 @@ class AnazhRealm_siedlung_bauten {
         else if (entry._lodLevel !== vorher)
             z.regung++; // nur die Distanz-Autorität gestempelt (Stufen-Klammer)
         else if (entry._lodLevel !== newLOD) {
+            // DIE KARTE WARTET AUF DIE L1 (`_karteNahStufe`): steht diesseits des Mindestabstands die Karte, während die L0 lädt,
+            // tritt die gedockte L1 im ersten Bild an ihre Stelle — sonst wartet die Karte VOLL (`_lodSlotVoll`) und zählt
+            if (unter && entry._lodLevel >= 2 && newLOD < 2) {
+                const fP = newLOD === 0 ? this._foundryPresetForEntry(entry) : null;
+                const nah = AnazhRealm._karteNahStufe(true, !!fP && this._foundryStufeBereit(entry, fP, 1));
+                if (nah === 1 && this._switchArchitectureLOD(entry, 1, distAuge)) {
+                    z.switches++;
+                    entry._nahKarteSeit = undefined;
+                    return -1;
+                }
+                // DER NERV: die L1 hieß bereit, und doch steht die Karte unter ihrem Pixel
+                if (nah === 1 && !entry._karteStattL1)
+                    ((entry._karteStattL1 = true),
+                        this._bruchMelden(
+                            `KARTE STATT L1: ${entry._lodSpecies || "baum"} ${dist.toFixed(1)} m — L1 bereit, Wechsel verweigert (siedlung-bauten, platz1)`
+                        ));
+                z.wartetL1++;
+            }
             // die Stufe lädt (oder bäckt): der Eintrag wartet — und seine stehende Stufe hält VOLL, wo ihr Partner
             // fehlt (die L1 jenseits des Bands vor der ungebackenen Karte war sonst ganz verworfen: ein Loch)
             z.offen++;
             if (st.foundryCrossfade === true && this._updateFoundryLodBand(entry, distAuge)) z.regung++;
             // die Ratsche der nahen Karte: still, bis ein Werk im Nahfeld länger als die Frist als Karte wartet
             const t = st.spielZeit || 0;
-            if (!(dist <= 10 && entry._lodLevel >= 2)) entry._nahKarteSeit = undefined;
+            // (das Nahfeld ist der Mindestabstand der Karte, `_karteUnterPixel` — bis hier 10 m: die kiefer in 20 m schwieg)
+            if (!(unter && entry._lodLevel >= 2)) entry._nahKarteSeit = undefined;
             else if (entry._nahKarteSeit === undefined) entry._nahKarteSeit = t;
-            const riss = this._karteNahRiss(dist, entry._lodLevel, newLOD, entry._nahKarteSeit, t);
+            const minM = this._karteMindestM(visH);
+            const riss = this._karteNahRiss(
+                Math.min(dist, distAuge),
+                entry._lodLevel,
+                newLOD,
+                entry._nahKarteSeit,
+                t,
+                minM
+            );
             if (riss && !entry._nahKarteGemeldet) ((entry._nahKarteGemeldet = true), this._bruchMelden(riss));
             return -1;
         }
@@ -946,9 +984,11 @@ class AnazhRealm_siedlung_bauten {
         if (!cfg) return null;
         this._stufenSchirm();
         const M = cfg.hysteresis;
+        // das Band L1/L2 wächst mit der Ferne der Ankunft wie die Maske (`_lodBandSpiegeln`): seine Kante bleibt am rohen Abstand
+        const fk = Math.max(1, this._ankunftsFerne());
         const D0 = cfg.thresh01,
-            D1 = cfg.thresh12,
-            FADE = cfg.fade,
+            D1 = cfg.thresh12 * fk,
+            FADE = cfg.fade * fk,
             FADE0 = cfg.fade0;
         const dn = visH > 0 ? this._lodPerceptionDistance(dist, visH) : dist;
         cur = Math.max(0, Math.min(2, cur | 0));

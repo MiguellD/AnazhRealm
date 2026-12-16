@@ -3579,9 +3579,12 @@ class AnazhRealm_vegetation_baum {
             R
         );
         const c = AnazhRealm._lodBandRuhe(D, h.g, this._lodRuheCfg || (this._lodRuheCfg = {}), h.g0);
+        // die Kante der Karte steht am ROHEN Abstand (`_karteUnterPixel`): die Maske misst `dist·uLodPerf`, also wächst das Band
+        // L1/L2 mit der Ferne der Ankunft — sonst zeigte die Maske die Karte aus 2 m, wo die Wahl die Gestalt hält
+        const fk = Math.max(1, perf);
         lu.uLodD0.value = c.d0;
-        lu.uLodD1.value = c.d1;
-        lu.uLodFade.value = c.fade;
+        lu.uLodD1.value = c.d1 * fk;
+        lu.uLodFade.value = c.fade * fk;
         lu.uLodFade0.value = c.fade0;
         // DER NERV: das Gesetz deckt jedes Band der Zahlen von jetzt (nur, wenn sie wechselten — O(1) im Stand)
         const k = c.d0 + "|" + c.d1 + "|" + c.fade + "|" + c.fade0;
@@ -3717,6 +3720,48 @@ AnazhRealm._ueberblendungSelbsttest = function (f) {
         v.push("der Mutant hängt bei 0,1 und die Prüfung schweigt");
     // die Hülle der Blende (platz1, B11): beim Kreisen im Gehen ist jedes Band die Strecke in s, nach Ruhe und Sprung zu
     if (!f) v.push(...AnazhRealm._ueberblendungHuelleSelbsttest());
+    if (!f) v.push(...AnazhRealm._karteUnterPixelSelbsttest());
+    return v;
+};
+
+// DIE KARTE UNTER IHREM PIXEL (rein; Jeschke, Wimmer & Purgathofer 2002: ein Impostor gilt, solange seine Abtastung die Auflösung der
+// Ausgabe hält — `_karteZelle` legt ≥ 1 Texel je px genau an thresh12 − hysteresis): unter dieser Wahrnehmungs-Distanz OHNE die Ferne
+// der Ankunft misst der Fehler der Karte mehr als 1 px (der geschmolzene Baum, moos5-nah: kiefer 20 m als Karte). Die Ferne vergröbert
+// die Gestalt, nie die Karte unter ihr Pixel. `dn0` die Distanz ohne Ferne, `D` die Schwellen → true, wenn die Karte dort lügt
+AnazhRealm._karteUnterPixel = function (dn0, D) {
+    return !!D && Number.isFinite(dn0) && dn0 < D.thresh12 - D.hysteresis;
+};
+// DER SELBSTTEST (rein, mit Mutant: das alte Gesetz misst mit der Ferne): an thresh12 26 m / Hysterese 3,4 m liegt die Grenze bei 22,6 m
+AnazhRealm._karteUnterPixelSelbsttest = function (mutante) {
+    const v = [];
+    const D = { thresh12: 26, hysteresis: 3.4 };
+    const K = mutante || ((d) => AnazhRealm._karteUnterPixel(d, D));
+    if (!K(2.3)) v.push("die Karte in 2,3 m gilt (Soll: unter ihrem Pixel)");
+    if (!K(22.5)) v.push("die Karte knapp unter der Grenze gilt");
+    if (K(22.6) || K(40)) v.push("die Karte an und jenseits der Grenze heißt unter ihrem Pixel");
+    if (K(NaN) || AnazhRealm._karteUnterPixel(1, null)) v.push("ohne Zahl feuert das Gesetz");
+    if (!mutante && !AnazhRealm._karteUnterPixelSelbsttest((d) => AnazhRealm._karteUnterPixel(d * 4, D)).length)
+        v.push("der Mutant (Ferne ×4 im Maß) misst 2,3 m als Karte und die Prüfung schweigt");
+    if (!mutante) v.push(...AnazhRealm._karteNahStufeSelbsttest());
+    return v;
+};
+// WAS DIESSEITS DES MINDESTABSTANDS STEHT (rein; die Schwelle ist `_karteUnterPixel`, Jeschke 2002): ist die L1 gedockt, steht sie,
+// nie die Karte; fehlt sie, bleibt die Karte sichtbar und VOLL — sie „wartet auf L1“ — und geht im ersten Bild, in dem die L1 da ist.
+// Bis hier stand dort NICHTS (`_lodSlotVoll` hielt die Karte nie voll, die Brücke trug nur die L1): die Lücke, bis die Stufe kam.
+// `unter` die Karte lügt dort, `l1Bereit` die L1 ist gedockt → 1 (die L1 steht) · 2 (die Karte wartet) · −1 (jenseits: die Wahl gilt)
+AnazhRealm._karteNahStufe = function (unter, l1Bereit) {
+    return unter !== true ? -1 : l1Bereit === true ? 1 : 2;
+};
+// DER SELBSTTEST (rein, beide Fälle × Abstand, mit Mutant: das alte Gesetz ließ die Lücke — fehlt die L1, steht nichts)
+AnazhRealm._karteNahStufeSelbsttest = function (mutante) {
+    const v = [];
+    const S = mutante || AnazhRealm._karteNahStufe;
+    if (S(true, true) !== 1) v.push("unter dem Mindestabstand mit bereiter L1 steht nicht die L1");
+    if (S(true, false) !== 2) v.push("unter dem Mindestabstand ohne L1 steht nicht die wartende Karte (Lücke)");
+    if (S(false, true) !== -1 || S(false, false) !== -1)
+        v.push("jenseits des Mindestabstands greift das Gesetz in die Wahl");
+    if (!mutante && !AnazhRealm._karteNahStufeSelbsttest((u, b) => (u !== true ? -1 : b === true ? 1 : null)).length)
+        v.push("der Mutant (ohne L1 steht nichts) lässt die Lücke und die Prüfung schweigt");
     return v;
 };
 

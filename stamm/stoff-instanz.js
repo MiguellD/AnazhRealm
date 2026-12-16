@@ -3438,8 +3438,9 @@ class AnazhRealm_stoff_instanz {
                 Number.isFinite(entry.scale) && entry.scale > 0 ? entry.scale : 1
             );
         const visH = this._lodTreeVisHeight(entry);
-        // ein Baum ohne bekannte Höhe hat in der Ankunft kein Urteil der Nähe: er steht als Karte (sie bestellt die Höhe)
-        if (visH === null && this._ankunftsFerne() > 1) return 2;
+        // ein Baum ohne bekannte Höhe hat in der Ankunft kein Urteil der Nähe: er steht als Karte (sie bestellt die Höhe) — doch nie
+        // unter ihrem Pixel am nominalen Baum (`_karteMindestM`, Jeschke 2002): dort die L1
+        if (visH === null && this._ankunftsFerne() > 1) return d < this._karteMindestM(undefined) ? 1 : 2;
         return this._chooseLODForDistance(d, undefined, visH);
     }
 }
