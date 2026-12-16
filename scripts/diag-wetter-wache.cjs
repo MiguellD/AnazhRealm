@@ -253,6 +253,31 @@ function grundSelbsttest() {
         rot.push(`(GW) der Täter „der Stand trägt das rohe Wort“ fällt nicht rot beim Wetter (${JSON.stringify(mw)})`);
     return { rot, zahl: { grund: b.kalGrund, nach: b.kal, mutante: mk.kal, wetter: b.wetter, mutanteWetter: mw.anders.join(" ") } };
 }
+// (NZ) DIE NÄSSE NACH DEM SPRUNG (A160, am Wirt im vm, `grundWirt`): die Nässe ist die Faltung des Wetters am Ort über die Züge der
+// Vergangenheit (`_naesseAusUhr`) — eine Minute nach dem letzten Regen-Zug steht sie nass, obwohl das Wort jetzt trocken ist; der alte
+// Weg (das Wort von jetzt über den ganzen Sprung) stand 0. Dazu der Nerv `naesseUhrHaelt` still auf dem Wert und sein Selbsttest.
+function naesseSprungSelbsttest() {
+    const R = require("path").join(__dirname, "..");
+    const { r, A, st } = require("./lib/stamm.cjs").grundWirt(R, null);
+    const Z = A.WETTER_ZUG_SEK;
+    const nass = (u) => r._weatherFieldFor(r._wetterAmOrt(1, 3, u)).rain > A.NAESSE.regenAb;
+    let k = 1000;
+    while (k < 40000 && !(nass(k * Z) && !nass((k + 1) * Z))) k++;
+    const rot = A.naesseUhrHaeltSelbsttest().map((s) => `(NZ) Selbsttest des Nervs: ${s}`);
+    if (k >= 40000) return { rot: [...rot, "(NZ) kein Regen-Zug am Ort in 40 000 Zügen — der Wirt trägt kein Wetter"], zahl: {} };
+    const t = (k + 1) * Z + 60;
+    st.wetterWort = undefined;
+    st.spielZeit = t;
+    st.weather = r._wetterAmOrt(1, 3, (k + 1) * Z);
+    const b = {};
+    const n = r._naesseAusUhr(t, b);
+    const alt = A._naesseKurve(0, r._weatherFieldFor(st.weather), t - 1000 * Z);
+    const nerv = A.naesseUhrHaelt(n, b, b.rateMin);
+    if (!(n > 0.05)) rot.push(`(NZ) eine Minute nach dem Regen-Zug ${k} steht die Nässe ${n.toFixed(3)} — stamm/bild-himmel.js _naesseAusUhr`);
+    if (nerv) rot.push(`(NZ) ${nerv}`);
+    if (A.naesseUhrHaelt(1, { ...b, seitRegen: 1e5 }, b.rateMin) === null) rot.push("(NZ) der Nerv schweigt bei voller Nässe lange nach dem Regen");
+    return { rot, zahl: { zug: k, regenS: b.regenS, n: n.toFixed(3), alt: alt.toFixed(3) } };
+}
 // (GZ) DER EINE SCHREIBER DES WETTERS (wetter-ein-schreiber, am Wirt im vm: zwei Seiten EINER Welt, `grundWirt`, die echten Wege):
 // A spricht das Gesetz des Spielers (`GESETZ_VORLAGEN[0]` „wann immer es regnet, dann setze wetter sunny", der Chat-Weg `dslRun` als
 // human), B trägt es über den Draht (`_p2pMsgDsl`). Der Zug k, dessen Front am Ort regnet, zieht auf beiden Seiten — A mit dem
@@ -261,7 +286,7 @@ function grundSelbsttest() {
 // Abdruck von gate:mp-sync (f) (Wort und Übergang), nach dem späten Akt: gleich. Vorher (CI 140255711447, Nachwache am main
 // 2a2e8a54, „A sunny von rule:human · B rainy von rule:emotion:sorrow“, am main 920fa974 hier wörtlich): der Zweig `gesetz` schrieb
 // `state.weather` neben dem Zug, der späte Wunsch zog den Zug auf B neu (`_wunschNimm` → `_wetterZugZiehen`) und überschrieb das
-// Gesetz nur dort. Dann (GZ Zug) gehen beide Seiten zwei Züge weiter unter dem Wort, der echte Takt `_loopWeatherAndGrowth`
+// Gesetz nur dort. Dann (GZ Zug) gehen beide Seiten zwei Züge weiter unter dem Wort, der echte Takt `_loopWeatherAndGrowth` → `_wetterUhrTakt`
 // (die Kreaturen ruhen): der Zug zählt die Welt-Uhr. Je Täter als Mutante am Text des Stamms ROT beim Namen. → { a, b, k, zug }
 const SCHREIBER_TAETER = {
     gesetz: [
@@ -273,7 +298,7 @@ const SCHREIBER_TAETER = {
     ],
     zug: [
         [
-            "_loopWeatherAndGrowth",
+            "_wetterUhrTakt",
             "if (zug === this._wetterZug && !lief) return;\n        this._wetterZug = zug;\n        if (!st.wetterWort && !this._messHalt()) this._wetterZugZiehen(zug, lief ? wort : undefined);",
             "if (st.wetterWort || (zug === this._wetterZug && !lief)) return;\n        this._wetterZug = zug;\n        if (!this._messHalt()) this._wetterZugZiehen(zug, lief ? wort : undefined);",
         ],
@@ -337,7 +362,7 @@ function zweiSchreiberSelbsttest() {
     if (kern(h.a) !== kern(h.b))
         rot.push(`(GZ) ZWEI SCHREIBER DES WETTERS: nach dem späten Akt A ${h.a} · B ${h.b} (Zug ${h.k}) — Täter stamm/bild-himmel.js _setWeather (das Gesetz schreibt neben dem Wort) ↔ _wunschNimm → _wetterZugZiehen`); // prettier-ignore
     if (!(h.wort[0] === "sunny" && h.zug.every((z) => z === h.k + 2)))
-        rot.push(`(GZ) DER ZUG UNTER DEM WORT steht: Wort ${h.wort.join(" · ")}, Zug ${h.zug.join(" · ")} statt ${h.k + 2} — Täter stamm/dirigent-takt.js _loopWeatherAndGrowth (das Wort hält den Zähler des Zugs)`); // prettier-ignore
+        rot.push(`(GZ) DER ZUG UNTER DEM WORT steht: Wort ${h.wort.join(" · ")}, Zug ${h.zug.join(" · ")} statt ${h.k + 2} — Täter stamm/dirigent-takt.js _wetterUhrTakt (das Wort hält den Zähler des Zugs)`); // prettier-ignore
     if (kern(mg.a) === kern(mg.b))
         rot.push(`(GZ) Selbsttest: der alte Zweig (das Gesetz schreibt neben dem Wort) fällt nicht rot (A ${mg.a} · B ${mg.b})`);
     if (mz.zug.every((z) => z === mz.k + 2))
@@ -1865,6 +1890,11 @@ if (SELBSTTEST) {
     const Gz = grund.zahl;
     console.log(
         `  (G) Grundstellung am Wirt · Kalender ${Gz.grund} → ${Gz.nach} (gepflanzt Tag-Länge nach der Kette: ${Gz.mutante}) · Wetter ohne Wort reist als ${Gz.wetter} (gepflanzt rohes Wort: ${Gz.mutanteWetter})`
+    );
+    const nz = naesseSprungSelbsttest();
+    v.push(...nz.rot);
+    console.log(
+        `  (NZ) Nässe nach dem Sprung am Wirt · eine Minute nach Regen-Zug ${nz.zahl.zug} (Regen ${nz.zahl.regenS} s): ${nz.zahl.n} (der alte Weg, das Wort von jetzt über den Sprung: ${nz.zahl.alt}) · Nerv naesseUhrHaelt still`
     );
     const zs = zweiSchreiberSelbsttest();
     v.push(...zs.rot);

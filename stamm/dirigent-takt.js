@@ -221,13 +221,14 @@ class AnazhRealm_dirigent_takt {
 
                 // ### Tag-Nacht-Zyklus ###
                 // timeOfDay läuft jedes Bild an der Welt-Uhr (`spielZeit`, sein Anker `_uhrSpielZeit`); Lights + Skybox folgen.
-                if (!zwischen) this.tickDayNight(spielZeit);
-                this._perfSenseLap("tickDayNight");
-
-                // ### Wetter-Übergang (Welle 6.G3.b) ###
-                // Cross-Fade über 45 s. No-op wenn kein Übergang aktiv.
+                // Das Wetter zuerst (A160): der Zug der Welt-Uhr und sein Übergang stehen, bevor der Tag Licht und Himmel anwendet —
+                // das erste Bild nach einem Sprung der Uhr trägt das Wort und den Grad des Übergangs dieser Uhr.
+                // ### Wetter-Übergang (Welle 6.G3.b) ### Cross-Fade über 45 s. No-op wenn kein Übergang aktiv.
+                if (!zwischen) this._wetterUhrTakt();
                 this.tickWeatherTransition(spielZeit);
                 this._perfSenseLap("tickWeatherTransition");
+                if (!zwischen) this.tickDayNight(spielZeit);
+                this._perfSenseLap("tickDayNight");
 
                 // ### Fauna-Lifecycle (Ökologie K2) ###
                 // je Takt der Spiel-Zeit die Bilanz des Bestands: Geburt unter, Hunger über der Kapazität aus Nahrung × Lebensraum.
@@ -2861,9 +2862,17 @@ class AnazhRealm_dirigent_takt {
         // zieht nicht (danach steht das Wetter bis zum nächsten): der Zug bleibt eine Funktion der Welt-Uhr, auch unter dem Wort,
         // das jetzt auch sein Gesetz schreibt (wetter-ein-schreiber; vorher stand er unter dem Wort, und zwei Seiten mit Wort
         // trugen denselben alten Zug, gleich welche Uhr galt — gate:mp-sync (e)(f) Selbsttest). Er wartet auf die Bühne.
-        const st = this.state;
         this._pegelUhr(); // der Pegel folgt der Welt-Uhr: der Regen fließt über die Lag-Zeit seines Laufs ab, die Dürre senkt ihn
         this._hangTakt(); // der Hang unter dem Regen: der Boden sättigt, ohne Wurzeln geht er ab (gelaende-core `HANG`)
+        this._wetterUhrTakt(); // im Bild zog er schon vor dem Tag (dann hier still); wer den Takt allein treibt, zieht ihn hier
+    }
+
+    // DAS WETTER VOR DEM HIMMEL (A160, Satz 8): der Zug der Welt-Uhr zieht im Takt VOR dem Tag (`tickDayNight`), damit Abdruck,
+    // Tafeln und Wolke des ersten Bilds nach einem Sprung der Uhr das Wort tragen, das die Front zu dieser Uhr spricht. Bis hier zog
+    // er nach dem Himmel (`_loopWeatherAndGrowth`): das Bild des Sprungs malte Medium und Himmels-Sicht des alten Worts, die Leine
+    // hielt sie (Koordinator 16.12., Markt +3,6884 T: Sonnenschatten unter grauem Himmel; die Wache „Himmel-Abdruck kommt nach").
+    _wetterUhrTakt() {
+        const st = this.state;
         const zug = Math.floor(st.spielZeit / AnazhRealm.WETTER_ZUG_SEK);
         if (!this._buehneSteht()) return;
         // das Wort ist Geschichte (A160): läuft es aus, zieht der Takt sofort die Front am Ort, der Übergang geht AUS dem Wort
