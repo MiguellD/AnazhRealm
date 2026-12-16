@@ -1099,6 +1099,8 @@
     const ENTWURF_RUFT = {
         gelaendeform: ["bindung", "derive", "feld"],
         ereignis: ["bindung", "aktiv", "build", "zeichne", "bewege", "UMWELT"],
+        // die Form quer zu einem Lauf (stamm/wasser-hydro.js `_linieRufen`): die Tafel über log A aus `bindung` → `derive`
+        linie: ["bindung", "derive"],
     };
     // (rein) DIE TIEFE DER NAHT: welche Teile des Vertrags der Entwurf trägt (m) und welche die Welt ruft (n) — gerufen ist ein
     // Teil, wenn eine Art seines VORKOMMENS ihn nennt UND die Welt für diese Art einen Rufer hat (`rufer` = Liste der Arten mit
