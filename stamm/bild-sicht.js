@@ -2106,6 +2106,16 @@ class AnazhRealm_bild_sicht {
         panoSchneeTex.minFilter = THREE.NearestFilter;
         panoSchneeTex.magFilter = THREE.NearestFilter;
         panoSchneeTex.needsUpdate = true;
+        // DER UMRISS JE SPALTE (A-Treppe platz1; Max 1988, Horizon Mapping: der Horizont einer Richtung ist das Maximum des
+        // Höhenwinkels ihres Profils): je Azimut-Spalte die Elevation, über der kein Strahl mehr Boden trifft, relativ zur Mitte
+        // des Bands — das Fragment legt die Grenze Feld/Himmel linear zwischen die Spalten; bis hier schnitt die Deckung der
+        // Zeilen (≥ ½) sie je Spalte (0,47° ≈ 10 px) als Stufe
+        const umrissDaten = new globalThis.Float16Array(PN.az);
+        const umrissTex = new THREE.DataTexture(umrissDaten, PN.az, 1, THREE.RedFormat, THREE.HalfFloatType);
+        umrissTex.name = "feld-pass-panorama-umriss";
+        umrissTex.minFilter = THREE.NearestFilter;
+        umrissTex.magFilter = THREE.NearestFilter;
+        umrissTex.needsUpdate = true;
         const U = {
             camPos: TSL.uniform(new THREE.Vector3()),
             // Blick-Projektion (ohne TRAA-Versatz, je Takt aus der Kamera) und ihre Inverse: die Stellvertreter
@@ -2529,7 +2539,7 @@ class AnazhRealm_bild_sicht {
             [this._schneeZungeFn(TSL)]
         );
         const panorama = TSL.wgslFn(
-            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, elevMitte: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>, kimm: vec4<f32>, kugel: vec4<f32>, panoAuge: vec4<f32>) -> vec4<f32> {\n" +
+            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, elevMitte: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, umriss: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>, kimm: vec4<f32>, kugel: vec4<f32>, panoAuge: vec4<f32>) -> vec4<f32> {\n" +
                 "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, 1.0, 1.0);\n" +
                 "    let fernP = fern4.xyz / fern4.w;\n" +
                 "    let dir = normalize(fernP - camPos);\n" +
@@ -2558,9 +2568,10 @@ class AnazhRealm_bild_sicht {
                 "    var sV = sqrt(abs(e) / max(elevMax, 1e-6));\n" +
                 "    if (e < 0.0) { sV = -sV; }\n" +
                 "    let v = clamp(sV * 0.5 + 0.5, 0.0, 0.9999);\n" +
-                "    // DIE SILHOUETTE BILINEAR (K16): vier Texel um den Strahl (Texel-Mitten, der Azimut umlaufend), nur die\n" +
-                "    // Treffer tragen Farbe und Distanz; der Himmel beginnt, wo ihre Deckung unter die Hälfte fällt — die\n" +
-                "    // nächste Texel-Lesung zeigte jenseits 8 km Zinnen (je Texel 0,47° ≈ 6,7 px bei 1080p/75°).\n" +
+                "    // DIE GRENZE IST DER UMRISS (A-Treppe platz1; Max 1988 Horizon Mapping): je Azimut-Spalte die Elevation, über der kein\n" +
+                "    // Strahl Boden trifft, linear zwischen den Spalten-Mitten — darüber Himmel, darunter Feld. Die Farbe tragen die\n" +
+                "    // Treffer unter den vier Texeln (K16, bilinear); bis hier zog die Deckung der Zeilen (≥ ½) die Grenze, je Spalte\n" +
+                "    // (0,47° ≈ 10 px bei 1280/35°) eine Stufe von bis zu 6 px an jeder Flanke ferner Berge\n" +
                 "    let W = i32(dim.x);\n" +
                 "    let H = i32(dim.y);\n" +
                 "    let fx = u * f32(dim.x) - 0.5;\n" +
@@ -2569,18 +2580,37 @@ class AnazhRealm_bild_sicht {
                 "    let ty = fy - floor(fy);\n" +
                 "    let x0 = ((i32(floor(fx)) % W) + W) % W;\n" +
                 "    let x1 = (x0 + 1) % W;\n" +
-                "    let y0 = clamp(i32(floor(fy)), 0, H - 1);\n" +
-                "    let y1 = clamp(i32(floor(fy)) + 1, 0, H - 1);\n" +
-                "    let p00 = textureLoad(pano, vec2<i32>(x0, y0), 0);\n" +
-                "    let p10 = textureLoad(pano, vec2<i32>(x1, y0), 0);\n" +
-                "    let p01 = textureLoad(pano, vec2<i32>(x0, y1), 0);\n" +
-                "    let p11 = textureLoad(pano, vec2<i32>(x1, y1), 0);\n" +
-                "    let w00 = (1.0 - tx) * (1.0 - ty) * select(0.0, 1.0, p00.a != 0.0);\n" +
-                "    let w10 = tx * (1.0 - ty) * select(0.0, 1.0, p10.a != 0.0);\n" +
-                "    let w01 = (1.0 - tx) * ty * select(0.0, 1.0, p01.a != 0.0);\n" +
-                "    let w11 = tx * ty * select(0.0, 1.0, p11.a != 0.0);\n" +
-                "    let deck = w00 + w10 + w01 + w11;\n" +
-                "    if (deck < 0.5) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel); }\n" +
+                "    let hor = mix(textureLoad(umriss, vec2<i32>(x0, 0), 0).r, textureLoad(umriss, vec2<i32>(x1, 0), 0).r, tx);\n" +
+                "    if (e > hor) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel); }\n" +
+                "    // unter dem Umriss, die Zeilen darüber schon Himmel: die Farbe aus der nächsten Zeile darunter (höchstens drei)\n" +
+                "    let txW = clamp(tx, 0.001, 0.999);\n" +
+                "    let tyW = clamp(ty, 0.001, 0.999);\n" +
+                "    var y0 = 0;\n" +
+                "    var y1 = 0;\n" +
+                "    var p00 = vec4<f32>(0.0);\n" +
+                "    var p10 = vec4<f32>(0.0);\n" +
+                "    var p01 = vec4<f32>(0.0);\n" +
+                "    var p11 = vec4<f32>(0.0);\n" +
+                "    var w00 = 0.0;\n" +
+                "    var w10 = 0.0;\n" +
+                "    var w01 = 0.0;\n" +
+                "    var w11 = 0.0;\n" +
+                "    var deck = 0.0;\n" +
+                "    for (var s: i32 = 0; s < 4; s = s + 1) {\n" +
+                "        y0 = clamp(i32(floor(fy)) - s, 0, H - 1);\n" +
+                "        y1 = clamp(i32(floor(fy)) + 1 - s, 0, H - 1);\n" +
+                "        p00 = textureLoad(pano, vec2<i32>(x0, y0), 0);\n" +
+                "        p10 = textureLoad(pano, vec2<i32>(x1, y0), 0);\n" +
+                "        p01 = textureLoad(pano, vec2<i32>(x0, y1), 0);\n" +
+                "        p11 = textureLoad(pano, vec2<i32>(x1, y1), 0);\n" +
+                "        w00 = (1.0 - txW) * (1.0 - tyW) * select(0.0, 1.0, p00.a != 0.0);\n" +
+                "        w10 = txW * (1.0 - tyW) * select(0.0, 1.0, p10.a != 0.0);\n" +
+                "        w01 = (1.0 - txW) * tyW * select(0.0, 1.0, p01.a != 0.0);\n" +
+                "        w11 = txW * tyW * select(0.0, 1.0, p11.a != 0.0);\n" +
+                "        deck = w00 + w10 + w01 + w11;\n" +
+                "        if (deck > 1e-4) { break; }\n" +
+                "    }\n" +
+                "    if (deck <= 1e-4) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel); }\n" +
                 "    let pT = (p00 * w00 + p10 * w10 + p01 * w01 + p11 * w11) / deck;\n" +
                 "    // DAS MEER OHNE TEXEL (A154 platz7): ein nasser Texel (Strecke negativ) trägt die Strecke des Pixels zur Kugel des Meers\n" +
                 "    // (kT), nie die seiner Texel-Mitte — die bilineare Strecke der Mitten lag bis hier über oder unter der Fläche, `meerAuf`\n" +
@@ -2743,6 +2773,7 @@ class AnazhRealm_bild_sicht {
             elevMitte: U.elevMitte,
             pano: TSL.texture(panoTex),
             panoSchnee: TSL.texture(panoSchneeTex),
+            umriss: TSL.texture(umrissTex),
             band: HU.eisSchnee,
             schnee: TSL.vec3(...AnazhRealm.BODEN_FARBE.schnee),
             zungeTafel: TSL.texture(this._schneeZungeTafel()),
@@ -2781,6 +2812,8 @@ class AnazhRealm_bild_sicht {
             datenSchnee,
             panoSchneeTex,
             panoSchnee,
+            umrissTex,
+            umrissDaten,
             U,
             anchorX: null,
             anchorZ: null,
@@ -2998,12 +3031,57 @@ class AnazhRealm_bild_sicht {
             "    h.x = h.x - d * d * kruemm;\n" +
             "    return h;\n" +
             "}\n" +
+            // DER UMRISS JE SPALTE (A-Treppe platz1; Max 1988 Horizon Mapping, Sloan & Cohen 2000): ein Strahl der Elevation e
+            // trifft Boden, sobald er an EINER Weite d unter dem Profil liegt, also genau für e ≤ max_d atan((h(d) − y)/d) — dieselbe
+            // Fläche wie der Marsch (Feld jenseits rMin bis rMax, die Kugel als d²/2R, das Meer als Boden); 256 Weiten quadratisch,
+            // die beste 16-mal im goldenen Schnitt verfeinert (≈ 10⁻⁵ rad statt der Zeile von bis zu 0,25°)
+            "fn umrissE(hd: vec2<f32>, d: f32, cam: vec3<f32>, kruemm: f32) -> f32 {\n" +
+            "    let rel = cam.xz + hd * d - vec2<f32>(S.ankerX, S.ankerZ);\n" +
+            "    let r = length(rel);\n" +
+            "    if (d < S.rMin * 0.75 || r < S.rMin || r > S.rMax) { return -9.0; }\n" +
+            "    var h = feldAn(rel, r).x;\n" +
+            "    if (cam.y > S.meer) { h = max(h, S.meer); }\n" +
+            "    return atan2(h - d * d * kruemm - cam.y, d);\n" +
+            "}\n" +
+            "fn umrissSpalte(ia: u32) -> f32 {\n" +
+            "    let PI = 3.14159265358979;\n" +
+            "    let a = ((f32(ia) + 0.5) / S.panoAz) * 2.0 * PI - PI;\n" +
+            "    let hd = vec2<f32>(cos(a), sin(a));\n" +
+            "    let cam = vec3<f32>(S.camX, S.camY, S.camZ);\n" +
+            "    let kruemm = select(0.0, 0.5 / S.rPlanet, S.rPlanet > 0.0);\n" +
+            "    let dMax = S.rMax + length(cam.xz - vec2<f32>(S.ankerX, S.ankerZ));\n" +
+            "    var eB = -9.0;\n" +
+            "    var iB = -1;\n" +
+            "    for (var i: i32 = 1; i <= 256; i = i + 1) {\n" +
+            "        let q = f32(i) / 256.0;\n" +
+            "        let eI = umrissE(hd, dMax * q * q, cam, kruemm);\n" +
+            "        if (eI > eB) { eB = eI; iB = i; }\n" +
+            "    }\n" +
+            "    if (iB < 0) { return -9.0; }\n" +
+            "    let qL = f32(iB - 1) / 256.0;\n" +
+            "    let qH = f32(min(iB + 1, 256)) / 256.0;\n" +
+            "    var lo = dMax * qL * qL;\n" +
+            "    var hi = dMax * qH * qH;\n" +
+            "    for (var k: i32 = 0; k < 16; k = k + 1) {\n" +
+            "        let m1 = lo + (hi - lo) * 0.381966;\n" +
+            "        let m2 = hi - (hi - lo) * 0.381966;\n" +
+            "        let e1 = umrissE(hd, m1, cam, kruemm);\n" +
+            "        let e2 = umrissE(hd, m2, cam, kruemm);\n" +
+            "        eB = max(eB, max(e1, e2));\n" +
+            "        if (e1 < e2) { lo = m1; } else { hi = m2; }\n" +
+            "    }\n" +
+            "    return eB;\n" +
+            "}\n" +
             "@compute @workgroup_size(64)\n" +
             "fn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n" +
             "    let idx = gid.x;\n" +
             "    let nAz = u32(S.panoAz);\n" +
             "    let nEl = u32(S.panoElev);\n" +
-            "    if (idx >= nAz * nEl) { return; }\n" +
+            "    if (idx >= nAz * nEl) {\n" +
+            "        let ia = idx - nAz * nEl;\n" +
+            "        if (ia < nAz) { pano[nAz * nEl * 5u + ia] = umrissSpalte(ia); }\n" +
+            "        return;\n" +
+            "    }\n" +
             "    let ia = idx % nAz;\n" +
             "    let ie = idx / nAz;\n" +
             "    let PI = 3.14159265358979;\n" +
@@ -3175,11 +3253,11 @@ class AnazhRealm_bild_sicht {
             );
             // je Texel fünf Werte: Farbe, Distanz und der Teil, der den Schnee trägt (schnee4)
             const outBuf = neu({
-                size: n * 20,
+                size: n * 20 + PN.az * 4,
                 usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
             });
             const staging = neu({
-                size: n * 20,
+                size: n * 20 + PN.az * 4,
                 usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
             });
             const bind = device.createBindGroup({
@@ -3197,9 +3275,9 @@ class AnazhRealm_bild_sicht {
             const pass = enc.beginComputePass();
             pass.setPipeline(pipe);
             pass.setBindGroup(0, bind);
-            pass.dispatchWorkgroups(Math.ceil(n / 64));
+            pass.dispatchWorkgroups(Math.ceil((n + PN.az) / 64)); // je Texel ein Strahl, je Spalte ihr Umriss
             pass.end();
-            enc.copyBufferToBuffer(outBuf, 0, staging, 0, n * 20);
+            enc.copyBufferToBuffer(outBuf, 0, staging, 0, n * 20 + PN.az * 4);
             device.queue.submit([enc.finish()]);
             await staging.mapAsync(GPUMapMode.READ);
             const werte = new Float32Array(staging.getMappedRange().slice(0));
@@ -3238,8 +3316,10 @@ class AnazhRealm_bild_sicht {
                 // höchste Kugel-Zeile unter freiem Himmel der Zeuge der Kimm (`kimmHaelt`)
                 const nAz = AnazhRealm.FELD_PANO.az;
                 let kr = 0, kg = 0, kb = 0, ks = 0, kn = 0, ieKimm = -1; // prettier-ignore
+                const oben = new Int16Array(nAz).fill(-1); // je Spalte die oberste Treffer-Zeile (der Zeuge des Umrisses)
                 for (let k = 0, n = PS.length; k < n; k++) {
                     const o = k * 5;
+                    if (werte[o + 3] !== 0) oben[k % nAz] = Math.floor(k / nAz);
                     PD[k * 4] = werte[o];
                     PD[k * 4 + 1] = werte[o + 1];
                     PD[k * 4 + 2] = werte[o + 2];
@@ -3268,6 +3348,14 @@ class AnazhRealm_bild_sicht {
                     );
                     if (riss) this._bruchMelden(`KIMM OHNE KUGEL (bild-sicht kimmHaelt, platz7 C3): ${riss}`);
                 }
+                // der Umriss je Spalte (`umrissSpalte`) hinter den Texeln, relativ zur Mitte des Bands wie `e` im Fragment
+                const UD = fp.umrissDaten;
+                const umriss = werte.subarray(PS.length * 5, PS.length * 5 + nAz);
+                for (let ia = 0; ia < nAz; ia++) UD[ia] = umriss[ia] - fp.U.elevMitte.value;
+                const rissU = AnazhRealm.panoUmrissRiss(oben, umriss, fp.U.elevMitte.value, fp.U.elevMax.value);
+                if (rissU)
+                    this._bruchMelden(`UMRISS NEBEN SEINEN ZEILEN (bild-sicht panoUmrissRiss, platz1): ${rissU}`);
+                fp.umrissTex.needsUpdate = true;
                 fp.panoTex.needsUpdate = true;
                 fp.panoSchneeTex.needsUpdate = true;
                 fp.panoCamX = cx;
@@ -3549,6 +3637,7 @@ class AnazhRealm_bild_sicht {
         if (fp.tex && typeof fp.tex.dispose === "function") fp.tex.dispose();
         if (fp.panoTex && typeof fp.panoTex.dispose === "function") fp.panoTex.dispose();
         if (fp.panoSchneeTex && typeof fp.panoSchneeTex.dispose === "function") fp.panoSchneeTex.dispose();
+        if (fp.umrissTex && typeof fp.umrissTex.dispose === "function") fp.umrissTex.dispose();
         this.state.feldPass = null;
     }
 
@@ -3835,6 +3924,37 @@ if (
     !AnazhRealm.wasserGlanzRiss({ ...AnazhRealm.WASSER_GLANZ, fetchM: 5000, windMS: 12 })
 )
     throw new Error("NERV wasser-glanz: der Selbsttest hält nicht (stamm/bild-sicht.js wasserGlanzRiss)");
+// DER NERV DES UMRISSES (A-Treppe platz1; Max 1988: der Horizont je Azimut ist das Maximum des Höhenwinkels seines Profils —
+// dieselbe Fläche, die der Marsch je Texel trifft): die oberste Treffer-Zeile einer Spalte liegt unter ihrem Umriss, die Zeile
+// darüber über ihm — eine Zeile oder 0,1° (¼ Spalte) daneben ist der Schritt des Marschs; liegt mehr als jede zwanzigste Spalte
+// weiter daneben, rechnen Umriss und Zeilen zwei Flächen (Täter: wer `umrissE` oder den Marsch in `_feldPanoWgsl` allein ändert)
+AnazhRealm.PANO_UMRISS = Object.freeze({ tolRad: 0.00175, anteil: 0.05 });
+AnazhRealm.panoUmrissRiss = (oben, umriss, elevMitte, elevMax) => {
+    const eZ = AnazhRealm.feldPanoZeileE;
+    const T = AnazhRealm.PANO_UMRISS;
+    let n = 0, schief = 0, erst = -1, eO = 0, eU = 0; // prettier-ignore
+    for (let ia = 0; ia < oben.length; ia++) {
+        const ie = oben[ia];
+        const h = umriss[ia];
+        if (ie < 0 || !(h > -5)) continue;
+        n++;
+        const lo = eZ(Math.max(ie - 1, 0), elevMitte, elevMax) - T.tolRad;
+        const hi = eZ(ie + 2, elevMitte, elevMax) + T.tolRad;
+        if (h >= lo && h <= hi) continue;
+        if (schief++ === 0) ((erst = ia), (eO = eZ(ie, elevMitte, elevMax)), (eU = h));
+    }
+    if (!(n > 0) || schief / n <= T.anteil) return null;
+    const g = (x) => ((x * 180) / Math.PI).toFixed(3);
+    return `${schief} von ${n} Spalten tragen den Umriss neben ihren Zeilen (Schwelle ${T.anteil * 100} %), erste Spalte ${erst}: Zeile ${g(eO)}°, Umriss ${g(eU)}°`;
+};
+// der Selbsttest: gereizt (der Umriss zwanzig Zeilen über der obersten Treffer-Zeile) feuert er, am Gesetz schweigt er
+{
+    const M = -0.02, X = 0.35, eZ = AnazhRealm.feldPanoZeileE, oben = new Int16Array(16).fill(100); // prettier-ignore
+    const still = Float32Array.from(oben, (ie) => (eZ(ie, M, X) + eZ(ie + 1, M, X)) / 2);
+    const laut = Float32Array.from(oben, (ie) => eZ(ie + 20, M, X));
+    if (AnazhRealm.panoUmrissRiss(oben, still, M, X) || !AnazhRealm.panoUmrissRiss(oben, laut, M, X))
+        throw new Error("UMRISS-NERV taub oder laut (bild-sicht panoUmrissRiss): der Selbsttest fiel");
+}
 // der Selbsttest des Nervs beim Laden: gereizt (die Kugel 0,5° über der Kimm) feuert er, an der exakten Kimm schweigt er
 {
     const R = 6371000, h = 10000, k = -Math.acos(R / (R + h)), d = 0.0004; // prettier-ignore
