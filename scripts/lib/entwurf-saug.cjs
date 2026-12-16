@@ -3070,10 +3070,15 @@ function einbauKern(src) {
     const kern = src.slice(src.indexOf("\n", a) + 1, e).replace(/\r/g, "").split("\n").filter((z) => !EINBAU_EXPORT.test(z)).join("\n").replace(/\s+$/, ""); // prettier-ignore
     // JEDER Deklarator der obersten Ebene ist ein Name des Kerns (eis: `const LAT = …, LON = …, TZ = -9, D2R = …` — bis 14.12. trug nur
     // der erste, die Bühne warf „D2R is not defined“); let/var bleiben im Kern (ein Abbild eines Zustands wäre alt), Entpacktes ebenso
-    const erste = [...kern.matchAll(EINBAU_NAME)].map((m) => m[1] || m[2]);
-    const jede = oberDeklarationen(ohneText(nurCode(kern))).filter((d) => !d.entpackt && /^(function|const|class)$/.test(d.art)).map((d) => d.name); // prettier-ignore
+    // DIE OBERSTE EBENE NACH DEM BAU, NIE NACH DER SPALTE (platz7 16.12., felswand: `zeichne(bau, T)` trägt seinen Rumpf ab Spalte 0 —
+    // `const sonneV = …` stand als Name des Kerns im Namensraum, „sonneV is not defined“, der Einbau zog nie ein): ein Treffer der
+    // Spalten-Regel gilt nur, wenn die Klammer-Tiefe ihn oben findet (ECMA-262 §16.1 ScriptBody: nur die Aussagen des Skripts selbst)
+    const ober = oberDeklarationen(ohneText(nurCode(kern)));
+    const oben = new Set(ober.map((d) => d.name));
+    const erste = [...kern.matchAll(EINBAU_NAME)].map((m) => m[1] || m[2]).filter((n) => oben.has(n));
+    const jede = ober.filter((d) => !d.entpackt && /^(function|const|class)$/.test(d.art)).map((d) => d.name); // prettier-ignore
     // DER ZUSTAND: die let/var der obersten Ebene, die die Bühne als Bezeichner nennt — sie reisen als Leser und Setzer (zustandLesen)
-    const lv = oberDeklarationen(ohneText(nurCode(kern))).filter((d) => !d.entpackt && /^(let|var)$/.test(d.art)).map((d) => d.name); // prettier-ignore
+    const lv = ober.filter((d) => !d.entpackt && /^(let|var)$/.test(d.art)).map((d) => d.name); // prettier-ignore
     return { kern, namen: [...erste, ...jede].filter((n, i, a) => a.indexOf(n) === i), zustand: lv.length ? buehnenNamen(lv, codeMaske(buehnenRumpf(src))) : [] }; // prettier-ignore
 }
 // (rein) DIE BÜHNE DES ENTWURFS als Modul des Studios (A102): der Text nach KERN-ENDE bis </script> WORTGLEICH in einer Funktion
@@ -4658,6 +4663,9 @@ function selbsttest() {
     const EA = einbauLauf(kernBlock(ein).text, "({ " + EK.namen.join(", ") + " })", fe);
     const V0 = einbauVergleich(EA, einbauLauf(namensraumAus(L0.text, "PROBE").text, "PROBE", fe), EK.namen, "0.05", fe);
     pruef("Einbau: 5 Namen ohne module.exports, neu vor Object.assign, 8 von 8 Differenz 0, zweiter Lauf steht gleich", EK.namen.join() === "K,PARAMETER,derive,build,lehren" && L0.art === "neu" && L0.text.indexOf("PROBE-ENDE") < L0.text.indexOf("Object.assign(N") && V0.gleich === 8 && V0.von === 8 && einbauLegen(L0.text, "PROBE", einbauBlock("PROBE", "probe", EK.kern, EK.namen, null, "0123456789ab")).art === "gleich", EK.namen.join() + " · " + L0.art + " · " + V0.gleich + "/" + V0.von); // prettier-ignore
+    // die Mutante „der Rumpf ab Spalte 0“ (felswand 16.12.): `const innen` in einer Funktion ist kein Name des Kerns
+    const EZ = einbauKern("<script>\n// KERN-ANFANG\nfunction zeichne(b) {\nconst innen = b + 1;\n  return { innen };\n}\nconst K = 2;\n// KERN-ENDE\n</script>"); // prettier-ignore
+    pruef("Einbau: der Rumpf ab Spalte 0 trägt keinen Namen des Kerns (zeichne, K — nie innen)", EZ.namen.join() === "zeichne,K", EZ.namen.join()); // prettier-ignore
     const spalte0 = (L0.text.match(/^(const|let|var|function|async function|class) [A-Za-z_$]/gm) || []).length;
     const vorl = einruecken("const a = `x\n  y`;\n/* b\nc */ const d = '`';\nconst e = 1;");
     pruef("Einbau: der Block trägt keine Bindung an Spalte 0 (die Hülle läse den Kern als klassisches Buch, der heiße Tausch fiele kalt), die Vorlage bleibt wortgleich", spalte0 === 0 && /^(const|function) /m.test(EK.kern) && vorl === "        const a = `x\n  y`;\n        /* b\n        c */ const d = '`';\n        const e = 1;", "Spalte 0 im Wirt: " + spalte0 + " · " + JSON.stringify(vorl).slice(0, 120)); // prettier-ignore
