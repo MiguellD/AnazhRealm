@@ -1448,7 +1448,8 @@
     }
     // was die Welt je Art des Vorkommens vom Entwurf ruft (der Vertrag in ergaenzer.md, „Was die Welt ruft“)
     const ENTWURF_RUFT = {
-        gelaendeform: ["bindung", "derive", "feld"],
+        // das Werk an der Wand des Orts (gelaende-boden `_wandWerkTakt`, A215): `build` im Werker, `zeichne` im Einbau der Linie
+        gelaendeform: ["bindung", "derive", "feld", "build", "zeichne"],
         ereignis: ["bindung", "aktiv", "build", "zeichne", "bewege", "UMWELT"],
         // die Form quer zu einem Lauf (stamm/wasser-hydro.js `_linieRufen`): die Tafel über log A aus `bindung` → `derive`; das
         // Werk längs der Bahn (`_linieWerkTakt`): `build(p, naehe, true, auge, lage)` im Werker, `zeichne` und `bewege` im Bild
@@ -2075,12 +2076,23 @@
         texE.needsUpdate = true;
         const invP = TS.uniform(new TH.Matrix4());
         const invV = TS.uniform(new TH.Matrix4());
-        const T = { THREE: TH, tsl, umwelt: { E: TS.texture(texE), tiefe: F.tiefe, tiefeBei: F.tiefeBei, invP, invV }, cache: {} }; // prettier-ignore
+        // die TSL liegt auch flach in T (wie belagZeichne `TSL`): eine Seite, die `{ Fn, vec3, … } = T` liest, bekommt dieselben
+        // Knoten im Raum des Werks
+        const T = Object.assign({}, tsl, { THREE: TH, tsl, umwelt: { E: TS.texture(texE), tiefe: F.tiefe, tiefeBei: F.tiefeBei, invP, invV }, cache: {} }); // prettier-ignore
         const o = F.ort;
         const A = F.bau ? null : entwurfWerkBauArgs(F);
-        const G = K.zeichne(F.bau || K.build(p, A.naehe, !F.schnitt, A.auge, A.lage), T);
+        let G = K.zeichne(F.bau || K.build(p, A.naehe, !F.schnitt, A.auge, A.lage), T);
+        // gibt zeichne `{ gruppe, werk }` (die Bühne des Studios um das Werk), legt die Welt nur `werk`; die Bühne geht
+        if (G && !G.isObject3D && G.werk && G.werk.isObject3D) {
+            const { gruppe, werk } = G;
+            werk.removeFromParent();
+            if (gruppe && gruppe.isObject3D) gruppe.traverse((m) => m.geometry && m.geometry.dispose());
+            G = werk;
+        }
         if (!G || !G.isObject3D) throw new Error("zeichne(build) der Seite gibt kein Werk");
         G.position.set(o.x, o.y, o.z);
+        // F.dreh: die Drehung um y, mit der die Welt das Werk an sein Vorkommen legt (die Wand: lokal +z das Gefälle hinauf)
+        G.rotation.y = F.dreh || 0;
         G.updateMatrixWorld(true);
         uWerk.value.copy(G.matrixWorld);
         uWerkInv.value.copy(G.matrixWorld).invert();
@@ -2142,7 +2154,8 @@
         const opt = { belichtung: 1 / 48 };
         if (Number.isFinite(F.tWelt)) opt.tWelt = F.tWelt;
         if (F.schnitt) opt.schnitt = F.schnitt;
-        K.bewege(werk.G, p, opt);
+        // bewege ruft nur eine Art, die es nennt (ENTWURF_RUFT): die Gelände-Form steht still
+        if (typeof K.bewege === "function") K.bewege(werk.G, p, opt);
         const m = cam.matrixWorld.elements.slice();
         m[12] -= werk.ort.x;
         m[13] -= werk.ort.y;

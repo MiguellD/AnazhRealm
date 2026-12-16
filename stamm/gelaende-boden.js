@@ -1087,6 +1087,7 @@ class AnazhRealm_gelaende_boden {
     // (`_loopWeatherAndGrowth`) und die Frage nach der Rutschung (`_rutschung`).
     _hangTakt(budget) {
         const st = this.state;
+        if ((this._wandSeiten && this._wandSeiten.length) || (this._wandWerk && this._wandWerk.size)) this._wandWerkTakt(st.camera); // prettier-ignore
         const G = globalThis.__gelaendeCore;
         if (!st.worldMeta || !st.playerMesh || !G || !G.HANG) return false;
         const H = G.HANG;
@@ -1536,6 +1537,8 @@ class AnazhRealm_gelaende_boden {
                     const je = this._formBuecherLesen(alle);
                     if (!this.state.worldMeta || this._reiseOrtSchluessel() !== ortK) return wechselte();
                     const Tf = this._formTafelSetzen(ohne ? {} : je);
+                    // die Seiten, deren Buch die Form auf der Tafel legt (`lage: formTafel`), bauen ihr Werk an der Wand des Orts
+                    this._wandSeiten = ohne ? [] : Object.keys(je).filter((b) => globalThis.__gelaendeCore.FORM_BUECHER[b].lage === "formTafel").map((b) => je[b]); // prettier-ignore
                     const q = AnazhRealm._weltGesetz(this.state.worldMeta);
                     // ein Ort ohne Teil `ort` (die Heimat) trägt keinen Eintrag des Planeten und kein Ereignis: das des verlassenen Orts geht
                     if (!q.ort || !q.gelaende) return this._formTafelBauen(Tf, reise, ortK, t00);
@@ -1644,6 +1647,165 @@ class AnazhRealm_gelaende_boden {
                         });
                 })
         );
+    }
+    // DAS WERK DER WAND (A215; Selby 1993: die Wandhöhe ist die der zusammenhängenden Steilstufe, Kalk 10–150 m): eine Seite, deren
+    // Buch die Form auf der Tafel legt, baut ihr Werk (`build` im Werker, `zeichne` im Einbau) auf DEMSELBEN Lebenslauf wie Linie und
+    // Ereignis (samen-core entwurfLaufTat · entwurfWerkBauen · entwurfWerkSetzen · entwurfWerkWeg). Ihr Vorkommen nennt nur Ort,
+    // Richtung, Höhe und Länge, alle aus dem Gesetz des Bodens: gelaende-core `wandOrtLinie` je Bild EINE Linie (22 um die Mitte des
+    // Rasters), `wandOrtRichtung` (lokal +z das Gefälle hinauf), die Höhe über `derive` (`wandHoehe`), längs so weit die Stufe im Boden
+    // steht. Jenseits von FERN oder unter WAND_ORT.werkMin wartet der Lauf; der Nerv `wandWerkHaelt`: Kopf des Werks gegen Kopf des Bodens.
+    _wandWerkTakt(cam) {
+        const st = this.state;
+        const SC = globalThis.__samenCore;
+        const GK = globalThis.__gelaendeCore;
+        const S = this._wandSeiten || [];
+        const M = this._wandWerk || (this._wandWerk = new Map());
+        for (const R of [...M.values()]) if (!st.worldMeta || !S.some((s) => s.g === R.g && s.sha === R.sha)) this._wandWerkWeg(R, false); // prettier-ignore
+        const OB = this._ortBodenHier();
+        if (!cam || !st.worldMeta || !st.renderer || !OB || !SC || !GK || typeof SC.entwurfLaufTat !== "function") return; // prettier-ignore
+        const RASTER = 200;
+        const FERN = 600;
+        const LG = this._gelaende();
+        const h = (x, z) => GK.hoeheHerkunft(LG, x, z, null).y;
+        const mx = Math.round(cam.position.x / RASTER) * RASTER;
+        const mz = Math.round(cam.position.z / RASTER) * RASTER;
+        const ort = `${OB.ort.samen},${OB.ort.breite},${OB.ort.laenge}`;
+        for (const s of S) {
+            let R = M.get(s.g);
+            if (!R) {
+                R = { g: s.g, sha: s.sha, K: s.K, W: s.W, id: 0 };
+                R.url = URL.createObjectURL(new Blob([SC.entwurfWerkerQuelle(s.block, SC.entwurfBlockNamen(s.block))], { type: "text/javascript" })); // prettier-ignore
+                R.werker = new Worker(R.url, { type: "module" });
+                R.werker.onmessage = (ev) => this._wandWerkAntwort(R, ev.data);
+                R.werker.onerror = (ev) => ((R.tot = true), this._bruchMelden(`WAND-WERK ${R.g}: der Werker brach (${ev.message}) · Täter samen-core entwurfWerkerQuelle oder die Seite`)); // prettier-ignore
+                M.set(s.g, R);
+            }
+            if (R.tot) continue;
+            const mitte = `${mx}:${mz}`;
+            if (R.mitte !== mitte || R.ort !== ort) Object.assign(R, { mitte, ort, linie: 0, wand: { hoehe: 0 }, laengs: null });
+            // eine Linie je Bild: die Wand steht, wenn alle gelesen sind; bis dahin steht das alte Werk
+            if (R.linie < GK.wandOrtLinien()) {
+                GK.wandOrtLinie(h, R.linie++, mx, mz, R.wand);
+                if (R.linie < GK.wandOrtLinien()) {
+                    if (R.werk) this._wandWerkSetzen(R, cam);
+                    continue;
+                }
+                GK.wandOrtRichtung(h, R.wand);
+            }
+            const b = R.wand;
+            if (b.hoehe >= GK.WAND_ORT.werkMin && !R.laengs) {
+                // längs der Wand (lokal +x = (cos θ, −sin θ)): so weit die Stufe mindestens die Hälfte ihrer Höhe im Boden trägt
+                const tx = Math.cos(b.richtung);
+                const tz = -Math.sin(b.richtung);
+                const weit = (v) => {
+                    let w = 0;
+                    while (w < FERN / 4 && h(b.xK + v * (w + 4) * tx, b.zK + v * (w + 4) * tz) - h(b.xF + v * (w + 4) * tx, b.zF + v * (w + 4) * tz) >= 0.5 * b.hoehe) w += 4; // prettier-ignore
+                    return w;
+                };
+                R.laengs = [-weit(-1) - 2, weit(1) + 2];
+            }
+            const ab = Math.hypot(b.xF - cam.position.x, b.zF - cam.position.z);
+            const naehe = Math.max(8, Math.min(400, ab));
+            // die Stufe der Nähe (Faktor 1,25): eine Eingabe des Schlüssels wie Seite, sha, Ort, Mitte und die Wand selbst
+            const stufe = Math.round(Math.log(naehe) / Math.log(1.25));
+            const E = !(b.hoehe >= GK.WAND_ORT.werkMin) ? { wartet: "keine Wand ab WAND_ORT.werkMin" } : ab > FERN ? { wartet: "jenseits von FERN" } : { ein: { g: R.g, sha: R.sha, ort, mitte, fuss: `${b.xF.toFixed(1)}:${b.zF.toFixed(1)}`, hoehe: b.hoehe.toFixed(2), naehe: stufe } }; // prettier-ignore
+            const tat = SC.entwurfLaufTat(R, E);
+            if (tat === "wartet" && R.werk) this._wandWerkWeg(R, true);
+            if (tat === "baue" && !R.baut) {
+                // die Größen der Welt binden die gleichnamigen GROESSEN der Seite; die Wandhöhe der Seite folgt der Stufe des Bodens
+                const L0 = LG.erbgut.terme[0];
+                const gestein = L0 && L0.gestein >= 1 ? L0.gestein : GK.GESTEIN_HEIMAT;
+                const welt = GK.FORM_BUECHER.wandKoerper.welt(LG, gestein, OB.ort);
+                const namen = new Set((R.W.GROESSEN || []).map((x) => x && x.name));
+                const w = {};
+                for (const k of Object.keys(welt)) if (namen.has(k)) w[k] = welt[k];
+                const bind = R.W.bindung || R.K.bindung;
+                w.wandHoehe = b.hoehe;
+                for (let i = 0; i < 3; i++) w.wandHoehe *= b.hoehe / R.K.derive(bind(w)).hoehe;
+                R.baut = performance.now();
+                R.bestellt = { ein: E.ein, w, wand: Object.assign({}, b), laengs: R.laengs, naehe };
+                R.werker.postMessage({ id: ++R.id, w, naehe, auge: null, lage: null });
+            }
+            if (R.werk) this._wandWerkSetzen(R, cam);
+        }
+    }
+    // je Bild der Einbau des Kerns (samen-core entwurfWerkSetzen): Licht und Blick der Welt im Raum des Werks
+    _wandWerkSetzen(R, cam) {
+        const O = R.werk.ort;
+        const F = Object.assign(this._entwurfEreignisF({ x: O.x, y0: O.y, z: O.z }, cam, false), { tWelt: this.state.spielZeit || 0 }); // prettier-ignore
+        const riss = globalThis.__samenCore.entwurfWerkSetzen(R.werk, R.K, R.W, R.p, F);
+        if (riss && R.rissSetzen !== riss) this._bruchMelden(`WAND-WERK ${R.g}: ${riss}`);
+        R.rissSetzen = riss;
+    }
+    // längs: die Körper, deren Mitte lokal x ∈ [x0, x1] liegt, rücken nach vorn (Matrix und jedes Attribut je Körper), count folgt
+    _wandWerkLaengs(m, [x0, x1]) {
+        const A16 = m.instanceMatrix.array;
+        const je = [m.instanceColor, ...Object.values(m.geometry.attributes).filter((A) => A.isInstancedBufferAttribute)]; // prettier-ignore
+        let n = 0;
+        for (let i = 0; i < m.count; i++) {
+            const x = A16[i * 16 + 12];
+            if (x < x0 || x > x1) continue;
+            if (n !== i) {
+                A16.copyWithin(n * 16, i * 16, i * 16 + 16);
+                for (const A of je) if (A) A.array.copyWithin(n * A.itemSize, i * A.itemSize, (i + 1) * A.itemSize);
+            }
+            n++;
+        }
+        m.count = n;
+        m.instanceMatrix.needsUpdate = true;
+        for (const A of je) if (A) A.needsUpdate = true;
+    }
+    // das Werk geht (Seite gewechselt, keine Wand, jenseits von FERN): der Kern räumt weg (samen-core entwurfWerkWeg); `bleibt` hält den Werker
+    _wandWerkWeg(R, bleibt) {
+        if (R.werk) {
+            globalThis.__samenCore.entwurfWerkWeg(R.werk, this.state.scene);
+            R.werk = R.G = null;
+        }
+        if (bleibt) return;
+        if (R.werker) R.werker.terminate();
+        if (R.url) URL.revokeObjectURL(R.url);
+        this._wandWerk.delete(R.g);
+    }
+    // die Antwort des Werkers: der Einbau des Kerns (samen-core entwurfWerkBauen), gedreht an die Wand; die Haut der Seite (`decke`,
+    // ihr eigener Boden) trägt die Welt, längs bleibt, was in der Stufe steht; das Alte geht, wenn das Neue steht
+    _wandWerkAntwort(R, a) {
+        if (!this._wandWerk || this._wandWerk.get(R.g) !== R || a.id !== R.id) return;
+        const msWerker = performance.now() - R.baut;
+        R.baut = 0;
+        if (a.fehler) {
+            R.tot = true;
+            this._bruchMelden(`WAND-WERK ${R.g}: build warf im Werker — ${a.fehler.split("\n")[0]} · Täter die Seite (build)`); // prettier-ignore
+            return;
+        }
+        const SC = globalThis.__samenCore;
+        const { ein, w, wand: b, laengs, naehe } = R.bestellt;
+        const cam = this.state.camera;
+        const d = a.bau.d;
+        R.p = (R.W.bindung || R.K.bindung)(w);
+        const kx = R.K.gelaende(a.bau.p, d).kueste(0);
+        const alt = R.werk;
+        // lokal (0, yFuss, kueste(0)) liegt auf dem Fuß der Welt, lokal +z zeigt das Gefälle hinauf
+        const sn = Math.sin(b.richtung);
+        const cs = Math.cos(b.richtung);
+        const F = Object.assign(this._entwurfEreignisF({ x: b.xF - kx * sn, y0: b.yF - d.yFuss, z: b.zF - kx * cs }, cam, true), { bau: a.bau, dreh: b.richtung }); // prettier-ignore
+        R.werk = SC.entwurfWerkBauen(R.K, R.W, R.p, F);
+        R.werk.schluessel = SC.entwurfLaufSchluessel(ein);
+        let tri = 0;
+        for (const m of R.werk.G.children.slice()) {
+            const geo = m.geometry;
+            if (!geo || (geo.attributes.decke && (R.werk.G.remove(m), geo.dispose(), true))) continue;
+            if (m.isInstancedMesh) this._wandWerkLaengs(m, laengs);
+            tri += ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) * (m.isInstancedMesh ? m.count : 1); // prettier-ignore
+        }
+        if (alt) SC.entwurfWerkWeg(alt, this.state.scene);
+        R.G = R.werk.G;
+        const riss = globalThis.__gelaendeCore.wandWerkHaelt(b.yF + d.hoehe, b.yK, b.hoehe);
+        if (riss && R.riss !== riss) this._bruchMelden(`WAND-WERK ${R.g} bei ${b.xF.toFixed(0)}:${b.zF.toFixed(0)}: ${riss} · Täter stamm/gelaende-boden.js _wandWerkTakt (wandHoehe über derive)`); // prettier-ignore
+        R.riss = riss;
+        Object.assign(R, { dreiecke: tri, msWerker });
+        this._wandWerkSetzen(R, cam);
+        const T = R.werk.teile;
+        this.log(`WAND-WERK ${R.g}: ${R.werk.schluessel} · Wand ${b.hoehe.toFixed(1)} m (Werk ${d.hoehe.toFixed(1)} m) · längs ${laengs[0]}…${laengs[1]} m · Nähe ${naehe.toFixed(0)} m · Teile ${T.n} von ${T.m} · ${Math.round(tri)} Dreiecke · Werker ${msWerker.toFixed(0)} ms`, "INFO"); // prettier-ignore
     }
     // die Seiten je Buch: das Buch, das das VORKOMMEN einer Seite nennt, gegen den Vertrag des Kerns (`FORM_BUECHER`), nie hier;
     // zwei Seiten an einem Buch sind ein Bruch, nie ein Los; eine Seite an einem Buch ohne Vertrag nennt die Zeile des Rufers.
