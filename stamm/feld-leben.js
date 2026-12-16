@@ -1872,6 +1872,29 @@ class AnazhRealm_feld_leben {
                 },
             },
             {
+                // DAS SPULEN (PLAN A153, Schöpfer 16.12.: „den planeten auf den augenblick spulen, wo ereignisse passieren“): die
+                // Welt-Uhr springt vorwärts durch ihre EINE Tür (`_weltUhrNimm`: sie geht nie zurück) — um Stunden oder Tage, oder auf
+                // den Höhepunkt des Ereignisses am Ort, den sein Entwurf selbst nennt (`weltHoehepunktTag` der Bindung)
+                example: "spule <n h | n d | ausbruch>",
+                reise: true, // eine Reise in der Zeit, nur vorwärts: sie ändert keinen Bestand, keine Datei, keine Welt
+                re: /^spule\s+(?:(\d{1,5}(?:[.,]\d+)?)\s*(h|d)|(ausbruch|ereignis))$/i,
+                run: (m, append) => {
+                    const tag = this._weltTag();
+                    const R = this._ereignisWerk;
+                    const ziel = m[3]
+                        ? R
+                            ? this._ereignisP(R).weltHoehepunktTag
+                            : NaN
+                        : tag + Number(m[1].replace(",", ".")) / (/h/i.test(m[2]) ? 24 : 1);
+                    if (!Number.isFinite(ziel)) return void append(["chat.befehl.spule.nichts"]);
+                    this._weltUhrNimm(this.state.spielZeit + Math.max(0, ziel - tag) * this._kalender().tagS);
+                    append([
+                        "chat.befehl.spule",
+                        { tage: this._reiseZahl(ziel - tag, 2), tag: this._reiseZahl(ziel, 1) },
+                    ]);
+                },
+            },
+            {
                 // jede andere Form der Reise antwortet mit der Form — nie mit einem fremden Satz der Ähnlichkeit
                 example: "reise …",
                 re: /^reise\s+.+$/i,

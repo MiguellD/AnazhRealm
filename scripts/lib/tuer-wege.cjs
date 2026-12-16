@@ -591,12 +591,13 @@ const SATZ_LAUF = async ([satz, laufMs]) => {
         await Promise.race([w.lauf.catch(() => null), new Promise((ja) => setTimeout(() => ja((frist = true)), laufMs))]);
     return { satz: w.satz, zeilen: zeilen.slice(0, 24), vorher, nachher: lage(), laufS: +((performance.now() - t0) / 1000).toFixed(1), frist };
 };
-// das Bleiben, das das Spiel selbst nennt (der Spieler steht schon am Ziel · ist daheim · das Ziel ist Meer): kein Rot, die Zeile sagt es
-const SATZ_BLEIBT = /^chat\.befehl\.reise\.(schon|daheim|meer)$/;
+// das Bleiben, das das Spiel selbst nennt (der Spieler steht schon am Ziel · ist daheim · das Ziel ist Meer · „spule“: eine Reise in der
+// Zeit, die Zeile nennt ihre Tage): kein Rot, die Zeile sagt es
+const SATZ_BLEIBT = /^chat\.befehl\.(reise\.(schon|daheim|meer)|spule)$/;
 // (platz6 A134) DIE ABSAGE DES SPIELS ist jede Zeile, mit der ein Satz nicht geht (feld-leben „reise heim“: heim-fehlt · welt.wechsel-verweigert,
 // „reise B L“: reise.nicht · reise.form) — bis hier las der Griff nur ohne-ort|fehler: `satz 'reise heim'` an der Meister-Welt (15.12. 02:20)
 // hieß „reist nicht (Weg 0.0 m, keine Absage)“, während das Spiel den Grund schrieb; die Antwort nennt ihn jetzt mit seinem Text
-const SATZ_ABSAGE = /ohne-ort|fehler|-fehlt$|verweigert|^chat\.befehl\.reise\.(nicht|form)$/;
+const SATZ_ABSAGE = /ohne-ort|fehler|-fehlt$|verweigert|^chat\.befehl\.(reise\.(nicht|form)|spule\.nichts)$/;
 // der Zeuge der Reise: ein Satz mit `reise: true`, der ohne Absage und ohne genanntes Bleiben antwortet und den Spieler doch nicht bewegt, reist nicht
 function satzReisteNicht(e) {
     const absage = (e.zeilen || []).some((z) => SATZ_ABSAGE.test(z.k || "") || SATZ_BLEIBT.test(z.k || ""));
@@ -1222,6 +1223,7 @@ async function satzSelbsttest(welt) {
     if (satzStandZeile(3, { deckel: false, offen: {} }) !== "steht nach 3 s") f.push("der stehende Satz heißt nicht steht");
     const still = await satz(stub({ satz: "krater", zeilen: [], vorher: [5, 0, 5], nachher: [5, 0, 5], laufS: 1, frist: false }), { satz: "krater" }); // prettier-ignore
     if (!/reist nicht/.test(still.fehler || "")) f.push(`der Zeuge schwieg: ${JSON.stringify(still).slice(0, 120)}`);
+    for (const k of ["chat.befehl.spule", "chat.befehl.spule.nichts"]) if (satzReisteNicht({ satz: "spule 12 h", vorher: [0, 0, 0], nachher: [0, 0, 0], zeilen: [{ k }] })) f.push(`die Reise in der Zeit heißt rot (${k})`); // prettier-ignore
     // am Ziel schon (11.12. an der OMEN: „krater“ zum zweiten Mal, 0 km fort) — das Spiel nennt das Bleiben, der Zeuge bleibt still
     const da = await satz(stub({ satz: "krater", zeilen: [{ k: "chat.befehl.reise.schon", t: "schon hier" }, { k: "chat.befehl.krater.weg", t: "0 km" }], vorher: [5, 0, 5, 1, 2], nachher: [5, 0, 5, 1, 2], laufS: 1, frist: false }), { satz: "krater" }); // prettier-ignore
     if (da.fehler || da.satz.bleibt !== "schon hier") f.push(`das genannte Bleiben las sich rot: ${JSON.stringify(da).slice(0, 120)}`);
