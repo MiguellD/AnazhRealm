@@ -1329,7 +1329,16 @@ class AnazhRealm_dirigent_ankunft {
         const sicht = !reise && this._reiseSicht;
         if (sicht) {
             const p = pm.position;
-            const satz = AnazhRealm.reiseSichtBruch(this._bodenSichtAt(p.x, p.z), this._voxelSurfaceY(p.x, p.z));
+            // ZEHN PUNKTE UM DAS AUGE (Koordinator 16.12.: an −110/60 lag der gezeichnete Boden 30 m neben den Füßen bei 32,9 m,
+            // das Gesetz sagte 52,1 m, und „steht“ fiel doch): der Term hält, bis jede Stelle des Rings auf dem Gesetz liegt
+            let satz = null;
+            for (const [x, z] of AnazhRealm.reiseSichtRing(p.x, p.z)) {
+                satz = AnazhRealm.reiseSichtBruch(this._bodenSichtAt(x, z), this._voxelSurfaceY(x, z));
+                if (satz) {
+                    satz = `${satz} bei ${Math.round(x)} ${Math.round(z)}`;
+                    break;
+                }
+            }
             const ms = Math.round(performance.now() - sicht.t0);
             if (!satz) {
                 sicht.G.sichtMs = ms;

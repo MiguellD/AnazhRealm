@@ -1272,6 +1272,15 @@ class AnazhRealm_gelaende_chunks {
                     const nerv = AnazhRealm.kachelVerworfenNerv(n, expectedStateGen, jetzt);
                     if (nerv) this._bruchMelden(`STAND-FILTER: Kachel ${cacheKey} ${nerv}`);
                     folge.set(cacheKey, n);
+                    // OHNE DAS GESETZ VON JETZT KEIN EINTRITT (A162, Koordinator 16.12.: an −110/60 lag der gezeichnete Boden nach
+                    // „steht“ bei 32,9 m, das Gesetz sagte 52,1 m): ein Bau aus einem anderen Welt-Sync (die Form des Ziels kam nach
+                    // der Bestellung, `_bodenNeu` → `_voxelWorkerSyncWorldgenState`) ist kein alter Stand, sondern ein anderes
+                    // Gesetz — er fällt wie ein Bau des verlassenen Orts, die Kachel bestellt im nächsten Takt neu
+                    if (AnazhRealm.kachelGesetzAlt(expectedStateGen, jetzt)) {
+                        this.state.voxelMeshGenAtRequest.delete(cacheKey);
+                        this._bodenFrei(meshData);
+                        return;
+                    }
                     spaet.add(`${cx},${cz}`);
                 } else {
                     spaet.delete(`${cx},${cz}`);
@@ -4029,8 +4038,13 @@ AnazhRealm.kachelVerworfenNerv = (n, vorher, jetzt) => {
               : "der Pegel (_pegelMarke, wasser-hydro _pegelTakt)";
     return `kam ${n}× in Folge zu spät, Stand ${vorher} → ${jetzt} (Schwelle ${AnazhRealm.KACHEL_VERWORFEN_FOLGE}, Kung & Robinson 1981) · Heber: ${heber} · jeder Bau trat ein, die Kachel baut hinten nach`;
 };
+// (rein) trägt ein Bau ein anderes Gesetz als die Welt von jetzt? Der Teil vor „|“ ist der Welt-Sync (`_voxelStand`): ein Bau aus
+// einem anderen Sync ist eine andere Welt (die Form des Ziels, ein neues Erbgut) — nie ein Stand, der nur einen Edit alt ist
+AnazhRealm.kachelGesetzAlt = (vorher, jetzt) => String(vorher).split("|")[0] !== String(jetzt).split("|")[0];
 // Selbsttest des Nervs: provoziert feuert er, ohne Bruch schweigt er
 if (
+    !AnazhRealm.kachelGesetzAlt("2|1", "3|1") ||
+    AnazhRealm.kachelGesetzAlt("2|6110", "2|6113") ||
     AnazhRealm.kachelVerworfenNerv(3, "2|6110", "2|6113") === null ||
     AnazhRealm.kachelVerworfenNerv(2, "2|6110", "2|6113") !== null ||
     !/Welt-Sync/.test(AnazhRealm.kachelVerworfenNerv(3, "2|1", "3|1"))

@@ -784,6 +784,17 @@ class AnazhRealm_gelaende_boden {
         const d = sicht - gesetz;
         return Math.abs(d) <= tolM ? null : `der gezeichnete Boden liegt ${Math.abs(d).toFixed(1)} m ${d < 0 ? "unter" : "über"} dem Gesetz des Ziels (${sicht.toFixed(1)} gegen ${gesetz.toFixed(1)}, Band ${tolM} m)`; // prettier-ignore
     }
+    // (rein) DER RING UM DAS AUGE (A162): zehn Stellen, je 36° gedreht, 12 bis 92 m vom Spieler — die Nähe, die ein Mensch beim
+    // Ankommen zuerst sieht (Sehschärfe 1′: eine Stufe von 1 m ist bis ≈ 3 km sichtbar, die Nähe zuerst); `reiseSichtBruch` je Stelle
+    static reiseSichtRing(x, z) {
+        const r = [];
+        for (let i = 0; i < 10; i++) {
+            const a = (i * Math.PI) / 5;
+            const d = 12 + (i % 5) * 20;
+            r.push([x + Math.cos(a) * d, z + Math.sin(a) * d]);
+        }
+        return r;
+    }
     // (rein) DER SELBSTTEST: das alte y (137,6 statt 167,6) feuert, der Griff schweigt, ohne Grund schweigt er; die Lage ohne Höhe
     // ist die Fuß-Höhe, im Fels die Fuß-Höhe, in der Höhle die Höhe des Stands. → [] | Fehler
     static _spielerGrundSelbsttest() {
@@ -796,6 +807,9 @@ class AnazhRealm_gelaende_boden {
         if (!AnazhRealm.reiseSichtBruch(132.73, 30.81)) f.push("das Netz der Heimat über dem Ziel feuert nicht");
         if (AnazhRealm.reiseSichtBruch(30.95, 30.81)) f.push("der gezeichnete Boden auf dem Gesetz feuert");
         if (!AnazhRealm.reiseSichtBruch(null, 30.81)) f.push("ohne gezeichneten Boden feuert nicht");
+        const ring = AnazhRealm.reiseSichtRing(-110, 60);
+        if (ring.length !== 10 || Math.round(Math.hypot(ring[4][0] + 110, ring[4][1] - 60)) !== 92)
+            f.push("der Ring trägt nicht zehn Stellen bis 92 m");
         if (AnazhRealm.spielerLageY(100, undefined, 0.9, false) !== 100.9) f.push("ohne Höhe nicht die Fuß-Höhe");
         if (AnazhRealm.spielerLageY(100, -30, 0.9, true) !== 100.9) f.push("im Fels nicht auf dem Grund");
         if (AnazhRealm.spielerLageY(100, -8, 0.9, false) !== 92) f.push("die Höhle trägt nicht");
@@ -1463,13 +1477,18 @@ class AnazhRealm_gelaende_boden {
         const glieder =() => ` (Seiten ${Math.round(tS - t00)} [Zug ${Math.round(tZ - t00)} · Html ${Math.round(tH - tZ)} · Lage ${Math.round(tL - tZ)}] · Faden ${Math.round(tF - tS)} · Planet ${Math.round(tP - tF)} · Werker ${Math.round(tW - tP)} ms)`; // prettier-ignore
         const GK = globalThis.__gelaendeCore;
         if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
+        // EINE SEITE AM SELBEN SHA IST EIN GEDÄCHTNIS (A162, OMEN 16.12.: Form 9 821 ms, davon 8 684 ms hinter dem Zug, der nach einem
+        // Buch alle 23 Seiten der Reihe nach neu las): auf den Zug wartet nur der erste Leser; danach liest `_entwurfWeltSeiten` die
+        // Seiten selbst, und ein neuer sha ruft die Form ohnehin (`_entwurfSeitenRufen`)
+        const zug = this._entwurfWeltGed && this._entwurfWeltGed.size ? null : this._entwurfSeitenZug;
         return (
-            Promise.resolve(this._entwurfSeitenZug)
+            Promise.resolve(zug)
                 // der EINE Lader der Welt-Seiten (studio-bruecke _entwurfWeltSeiten, A161): Gedächtnis am sha, kein zweiter Import;
                 // der Anker des Orts wird je Samen einmal gelesen (`_ortBodenLesen`), an jedem Ort
                 .then(
                     () => (
                         (tZ = performance.now()),
+                        (this._formZugMs = Math.round(tZ - t00)), // der Zeuge der Reise (`reiseFormWarteBruch`, netz-portal.js)
                         Promise.all([
                             this._entwurfWeltSeiten("gelaendeform").then((x) => ((tH = performance.now()), x)),
                             this._ortBodenLesen().then((x) => ((tL = performance.now()), x)),

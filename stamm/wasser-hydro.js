@@ -1792,7 +1792,9 @@ class AnazhRealm_wasser_hydro {
         if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
         // der EINE Lader der Welt-Seiten (studio-bruecke `_entwurfWeltSeiten`): Gedächtnis am sha, und eine Seite, die einen Augenblick
         // nicht antwortet, behält ihren letzten Stand laut — vorher hieß ein Lesefehler hier still „es gibt keinen Fluss“ (A157)
-        return Promise.resolve(this._entwurfSeitenZug).then(async () => {
+        // … und auf den Zug aller Seiten wartet nur der erste Leser (A162, wie die Form in gelaende-boden `_gelaendeFormRufen`)
+        const zug = this._entwurfWeltGed && this._entwurfWeltGed.size ? null : this._entwurfSeitenZug;
+        return Promise.resolve(zug).then(async () => {
             const seiten = [];
             for (const { g, sha, K, W, Vs: linien, block } of await this._entwurfWeltSeiten("linie")) {
                 const T = SC.entwurfTeile({ K, W }, Object.keys(SC.ENTWURF_RUFT));
