@@ -223,6 +223,14 @@ require("module").enableCompileCache?.();
     }
 }
 require("./lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs öffnet eine Konsole (Schöpfer 4.12.: „du basht 100 fenster“)
+// EIN NAME, EINE SCHREIBWEISE (platz6, A161): git quotet Pfade mit Umlaut („Gew\303\244chshaus.jpg“) — jedes git-Kind der Werkbank
+// (Griffe, Wand des Bilds, Haken) erbt hier core.quotePath=false und liest den Namen, wie er auf der Platte steht
+if (!Object.keys(process.env).some((k) => /^GIT_CONFIG_KEY_\d+$/.test(k) && process.env[k] === "core.quotePath")) {
+    const n = Number(process.env.GIT_CONFIG_COUNT) || 0;
+    process.env.GIT_CONFIG_COUNT = String(n + 1);
+    process.env[`GIT_CONFIG_KEY_${n}`] = "core.quotePath";
+    process.env[`GIT_CONFIG_VALUE_${n}`] = "false";
+}
 const path = require("path");
 // KEIN GRIFF SCHREIBT RELATIV ZUM CWD (platz7, A139; Koordinator 15.12.: zwei Streu-Zeilen im Heim-Baum aus einem relativen Pfad): ein
 // relativer Pfad jedes Griffs (`--datei`, `--ordner`, `-F`, jede Ablage) meint den Baum DIESER Werkbank, nie das Verzeichnis der Hand
@@ -534,7 +542,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (!alt.split(/\r?\n/).some((z) => z.split(" · ")[0].trim() === g)) fs.writeFileSync(ix, alt.replace(/\s*$/, "\n") + e.zeile + "\n");
         execFileSync("git", ["-C", root, "add", "--", `${B.ENTWURF.ordner}/${g}`, `${B.ENTWURF.ordner}/${B.ENTWURF.index}`]);
         // der Kopf trägt NUR den Ordner und seine Zeile: nichts Neues → schon auf der Linie; fremd Vorgemerktes → erst landen, was es ist
-        const im = execFileSync("git", ["-C", root, "diff", "--cached", "--name-only"], { encoding: "utf8" }).split("\n").filter(Boolean);
+        // (platz6, A161) `-z` und quotePath aus: git schreibt „Gewächshaus.jpg“ sonst als "…Gew\303\244chshaus.jpg" in Anführung — der
+        // eigene Ordner (moos-b/_blick, 4 Bilder mit Umlaut) galt so als fremd und hielt den Griff
+        const im = execFileSync("git", ["-C", root, "-c", "core.quotePath=false", "diff", "--cached", "--name-only", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean); // prettier-ignore
         if (!im.length) throw new Absage(`entwurf hebe ${g}: Ordner und INDEX-Zeile stehen schon so in diesem Baum (${B.ENTWURF.ordner}/${g}) — nichts zu heben`); // prettier-ignore
         const fremd = im.filter((d) => !d.startsWith(`${B.ENTWURF.ordner}/${g}/`) && d !== `${B.ENTWURF.ordner}/${B.ENTWURF.index}`);
         if (fremd.length) throw new Absage(`entwurf hebe ${g}: im Index liegt schon ${fremd.slice(0, 4).join(", ")} — der Kopf des Entwurfs trägt nur seinen Ordner und seine Zeile`); // prettier-ignore

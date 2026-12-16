@@ -1,0 +1,41 @@
+// DAS KORN DER FERNE (fünfter Gang; das Gesetz steht bei kornFern im Welt-Block): dieselben Triebe aus derselben Saat wie build —
+      // derselbe Hash h01 in ganzen Zahlen (u32, Überlauf wie Math.imul), Raster U.kornS im Raum des Werks, der höchste Trieb der
+      // Nachbarschaft führt; sein Rang u = F(v) wählt die Schicht der Decke (vier Viertel aus deckeSchichten), seine Kuppel neigt die Normale.
+      const kornU = (x) => L.uint(x);
+      const kornH = (a, b, c) => {
+        let h = kornU(a).mul(kornU(0x27d4eb2d)).bitXor(kornU(b).add(kornU(0x632be5ab)).mul(kornU(0x165667b1))).bitXor(kornU(c).add(kornU(0x5bd1e995)).mul(kornU(0x9e3779b1)));
+        h = h.bitXor(h.shiftRight(kornU(15))).mul(kornU(0x85ebca6b)); h = h.bitXor(h.shiftRight(kornU(13))).mul(kornU(0xc2b2ae35)); h = h.bitXor(h.shiftRight(kornU(16)));
+        return L.float(h).div(4294967296.0);
+      };
+      const kSaat = L.int(U.kornSaat.add(0.5).floor());
+      const kg = positionGeometry.xz.div(U.kornS), kc = floor(kg);
+      // schräg: die Krone längs des Blicks um kk = 1 + tan θ_v gestreckt (≤ 2,5), dieselbe Streckung wie F(v) in kornFern
+      const kAuge = cameraPosition.sub(positionWorld), kCos = normalize(kAuge).y.max(0.05);
+      const kk = clamp(float(1).add(sqrt(oneMinus(kCos.mul(kCos))).div(kCos)), 1.0, 2.5);
+      const kVd = normalize(kAuge.xz.add(vec2(1e-6, 0))), kVq = vec2(kVd.y.negate(), kVd.x);
+      let kornV = float(-1e9), kornRel = vec2(0, 0), kornZelle = vec2(0, 0);
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
+        const cx = kc.x.add(a), cz = kc.y.add(b), ix = L.int(cx), iz = L.int(cz);
+        const rel = kg.sub(vec2(cx.add(kornH(ix, iz, kSaat.mul(3).add(1))), cz.add(kornH(ix, iz, kSaat.mul(3).add(2)))));
+        const rl = dot(rel, kVd).div(kk), rq = dot(rel, kVq);
+        const v = kornH(ix, iz, kSaat.add(101)).sub(0.5).mul(0.5).sub(rl.mul(rl).add(rq.mul(rq)).mul(1.5));
+        const besser = v.greaterThan(kornV); kornRel = select(besser, rel, kornRel); kornZelle = select(besser, vec2(cx, cz), kornZelle); kornV = max(v, kornV);
+      }
+      const kw = clamp(kk.sub(1.0).div(0.75), 0.0, 2.0);   // 0 bei k = 1, 1 bei 1,75, 2 bei 2,5
+      const kv = [0, 1, 2, 3, 4].map((i) => mix(mix(U['kornV0' + i], U['kornV1' + i], clamp(kw, 0.0, 1.0)), U['kornV2' + i], clamp(kw.sub(1.0), 0.0, 1.0)));
+      let kornRang = float(0); for (let k = 0; k < 4; k++) kornRang = kornRang.add(clamp(kornV.sub(kv[k]).div(max(kv[k + 1].sub(kv[k]), 1e-6)), 0.0, 1.0).mul(0.25));
+      const kt = clamp(kornRang.sub(0.125).div(0.75), 0.0, 1.0).mul(3.0);
+      const kC = [0, 1, 2, 3].map((k) => vec3(U['kornC' + k + 'R'], U['kornC' + k + 'G'], U['kornC' + k + 'B']));
+      const kornFarbe = mix(mix(mix(kC[3], kC[2], clamp(kt, 0.0, 1.0)), kC[1], clamp(kt.sub(1.0), 0.0, 1.0)), kC[0], clamp(kt.sub(2.0), 0.0, 1.0));
+      // Filterung über die Pixelgröße: ein Trieb unter ≈ ½ Pixel (kurze Achse) trägt kein Korn mehr (das Mittel der vier Viertel ist stoffFern)
+      const kornPix = min(length(L.dFdx(positionGeometry)), length(L.dFdy(positionGeometry))).max(1e-9);   // die kurze Achse des Pixels auf der Decke: quer zum Blick bleibt das Korn auflösbar, längs mittelt es der Bildschirm
+      // sechster Gang: steht der führende Trieb? Dieselbe Wahl wie build — Saat u = h01(13·i + 5, 7·k + 3, saat + 77), er steht, wenn
+      // Abstand·(½ + glatt⁻¹(u)) ≤ kMax. Wo er fehlt, ist der Körper die Decke (stoffFern mit Korn), wo er steht, der Grund darunter.
+      const kUz = kornH(L.int(kornZelle.x).mul(13).add(5), L.int(kornZelle.y).mul(7).add(3), kSaat.add(77));
+      const kUK = oneMinus(sin(L.asin(oneMinus(kUz.mul(2.0))).div(3.0)));
+      const kSteht = length(kAuge).mul(kUK).lessThanEqual(U.kornKMax);
+      const kY = select(kSteht.and(clamp(aA.y, 0.0, 1.0).lessThan(0.999)), float(0), float(1));
+      const kornK = smoothstep(0.5, 1.5, U.kornS.div(max(kornPix, 1e-7))).mul(kY);
+      const obenF = mix(oben, mix(vec3(U.fernR, U.fernG, U.fernB), kornFarbe, kornK), kY);   // stoffFern jenseits der Triebe, mit Korn
+      const kornNormal = transformNormalToView(normalize(normalGeometry.add(vec3(kornRel.x, 0.0, kornRel.y).mul(kornK.mul(0.6)))));
+      const oberflaeche = select(aA.w.greaterThan(1e-5), obenF, proto);
