@@ -727,8 +727,7 @@ class AnazhRealm_netz_portal {
     _reiseBetreten(o) {
         const hier = this.state.worldMeta || {};
         const hierGesetz = AnazhRealm._weltGesetz(hier);
-        const heimId = hierGesetz.ort ? hier.heimTor && hier.heimTor.weltId : hier.worldId;
-        const heimLabel = hierGesetz.ort ? (hier.heimTor && hier.heimTor.label) || "" : hier.slug || "";
+        const heimId = hierGesetz.ort && hier.heimTor ? hier.heimTor.weltId : hier.worldId;
         if (typeof heimId !== "string" || !heimId) return { ok: false, reason: "die Welt kennt ihre Heimat nicht" };
         const ort = {
             samen: o.samen,
@@ -742,21 +741,28 @@ class AnazhRealm_netz_portal {
             delta: o.delta,
         };
         globalThis.__gelaendeCore.ortGesetz(ort); // die Tafel prüft den Teil, ehe eine Welt entsteht
+        // das Gesetz der Heimat: am Heim-Platz dieses Universums (die Reise an Ort und Stelle, A162), sonst — eine ältere Reise-Welt
+        // mit Heimtor — im Platz der Heimat-Welt
         let heim = hierGesetz;
-        if (hierGesetz.ort) {
+        const heimPlatz = hierGesetz.ort && !hier.heimTor ? this._ortPlatz("heim") : null;
+        if (heimPlatz) heim = AnazhRealm._weltGesetz(heimPlatz.worldMeta);
+        else if (hierGesetz.ort) {
             const roh = localStorage.getItem(this.worldStorageKey(heimId));
             if (!roh) return { ok: false, reason: `die Heimat ${heimId.slice(0, 8)}… liegt nicht im Speicher` };
             heim = AnazhRealm._weltGesetz(JSON.parse(roh).worldMeta);
         }
         if (!o.gross) return { ok: false, reason: "der Planet-Faden trägt das Feld des Groß-Terms nicht (gross)" };
         const saat = this._reiseSaat(ort, heim.gelaende, o.gross); // die Reihe der Ort-Saaten: die erste mit Grund an der Ankunft (K5)
+        const adresse = this._ortAdresse(saat, o.version);
+        if (adresse === this._ortAdresseHier()) return { ok: false, reason: "der Spieler steht schon an diesem Ort" };
+        // DER ORT IST EINE ADRESSE IM EINEN UNIVERSUM (A162): sein Platz kehrt aus dem Gedächtnis des Universums zurück; ein
+        // älterer Platz der Reise-Welt `ort_…` (bis A162 eine eigene Welt je Ort) wird beim ersten Betreten gelesen, nie verloren
         const worldId = `ort_${this._fastHash(saat + "|" + o.version)}${this._fastHash(heimId)}`;
-        if (worldId === hier.worldId) return { ok: false, reason: "der Spieler steht schon an diesem Ort" };
-        if (localStorage.getItem(this.worldStorageKey(worldId))) {
-            this.saveState();
-            this.log(`Reise: zurück an den Ort ${saat}`, "INFO");
-            this._weltWechsel(worldId);
-            return { ok: true, worldId, geboren: false, ort };
+        const da = this._ortPlatz(adresse);
+        const altRoh = da || worldId === hier.worldId ? null : localStorage.getItem(this.worldStorageKey(worldId));
+        if (da || altRoh) {
+            this.log(`Reise: zurück an den Ort ${saat}${da ? "" : ` (aus der Reise-Welt ${worldId})`}`, "INFO");
+            return { ...this._ortTausch(adresse, da || JSON.parse(altRoh), { ort: saat }), worldId: hier.worldId, geboren: false, ort }; // prettier-ignore
         }
         const K = globalThis.__gelaendeCore;
         const kurz = (x, p, n) => `${Math.round(Math.abs(x) * 100)}${x < 0 ? n : p}`;
@@ -780,17 +786,123 @@ class AnazhRealm_netz_portal {
             ort,
         };
         AnazhRealm._weltGesetz(snap.worldMeta);
-        snap.worldMeta.heimTor = { weltId: heimId, label: heimLabel };
-        this.log(`Reise: der Ort ${saat} wird geboren (${worldId})`, "INFO");
-        const ab = this._weltBetreten(snap, null, {
-            zeugnisA: {
-                key: `reise:${worldId}`,
-                type: "portal",
-                schluessel: "chat.befehl.reise.zeugnis",
-                werte: { ort: saat },
-            },
-        });
-        return { ...ab, geboren: true, ort };
+        this.log(`Reise: der Ort ${saat} wird geboren (Adresse ${adresse} im Universum ${hier.worldId})`, "INFO");
+        return { ...this._ortTausch(adresse, snap, { ort: saat }), worldId: hier.worldId, geboren: true, ort };
+    }
+
+    // DIE GRENZE DES ORTS (A162, A153 EIN UNIVERSUM): was eine Adresse (Breite, Länge, Zeit) trägt — ihr Gesetz und ihre Saat,
+    // ihre GESCHICHTE (was der Spieler dort baute und änderte: Edits, Erdbau, Bauten, Tritt, Trassen) und das Gedächtnis ihres
+    // Felds. Alles andere ist das Universum und reist nie: worldId, die Person, Werkstatt, Werkzeuge, Stoffe, Baupläne, Kalender.
+    // Leser: `_ortTeil` (der Platz einer Adresse), `_ortTausch` (die Reise)
+    static ORT_GRENZE = Object.freeze({
+        meta: Object.freeze([
+            "seed", "variantSeed", "gesetz", "voxelEdits", "erdbau", "settlementCells", "genesisOrt", "feldStand", "tritt",
+            "trassen", "trassenFest", "scatterPromoted", "nassTage", "currentRegionKey", "regionsActive", "bauSame",
+        ]), // prettier-ignore
+        stand: Object.freeze(["architectures", "creatures", "creatureEmotions", "playerPosition", "playerPathBuckets"]),
+    });
+
+    // DIE ADRESSE eines Orts: „heim“ ohne Teil `ort`, sonst eine Funktion von (Ort-Saat, VERSION des Planeten)
+    _ortAdresse(saat, version) {
+        return `ort_${this._fastHash(saat + "|" + version)}`;
+    }
+    _ortAdresseHier() {
+        const wm = this.state.worldMeta || {};
+        const g = AnazhRealm._weltGesetz(wm);
+        return g.ort ? this._ortAdresse(AnazhRealm._saatVon(wm), g.ort.version) : "heim";
+    }
+    _ortPlatzKey(adresse) {
+        return `anazhRealmOrt_${(this.state.worldMeta || {}).worldId}@${adresse}`;
+    }
+    // der Platz einer Adresse im Gedächtnis des Universums (localStorage) → Stand-Teil {worldMeta, …} | null
+    _ortPlatz(adresse) {
+        const roh = localStorage.getItem(this._ortPlatzKey(adresse));
+        return roh ? JSON.parse(roh) : null;
+    }
+    // der Teil eines Stands, den die Grenze des Orts nennt — jedes Feld ausdrücklich (ein fehlendes ist leer, nie das des Universums)
+    static _ortTeil(stand) {
+        const G = AnazhRealm.ORT_GRENZE;
+        const wm = (stand && stand.worldMeta) || {};
+        const leer = {
+            architectures: [],
+            creatures: [],
+            creatureEmotions: [],
+            playerPosition: null,
+            playerPathBuckets: null,
+        };
+        const teil = { worldMeta: {} };
+        for (const k of G.meta) teil.worldMeta[k] = wm[k] === undefined ? null : wm[k];
+        for (const k of G.stand) teil[k] = stand && stand[k] !== undefined ? stand[k] : leer[k];
+        return teil;
+    }
+
+    // DER NERV DER REISE (A162): eine Reise tauscht den Ort, nie die Welt — Floating Origin (Thorne 2005: der Ursprung wandert mit
+    // dem Betrachter, die Identität der Welt bleibt; 0 Wechsel der Welt je Reise). `vor`/`nach` {worldId, blueprints, materials,
+    // tools} (die Zahl der Einträge des Universums), dazu der Platz der verlassenen Adresse im Gedächtnis. → null | Bruch-Text
+    static reiseOrtBruch(vor, nach, abgelegt) {
+        if (vor.worldId !== nach.worldId) return `die Welt wechselte (${vor.worldId} → ${nach.worldId})`;
+        for (const k of ["blueprints", "materials", "tools"])
+            if (vor[k] !== nach[k]) return `das Universum verlor ${k} (${vor[k]} → ${nach[k]})`;
+        if (!abgelegt) return "die Geschichte der verlassenen Adresse liegt nicht im Gedächtnis";
+        return null;
+    }
+    // (rein) DER SELBSTTEST: provoziert (anderer worldId, verlorene Baupläne, kein Platz) feuert er, gehalten schweigt er
+    static _reiseOrtSelbsttest() {
+        const a = { worldId: "w", blueprints: 3, materials: 2, tools: 1 };
+        const f = [];
+        if (!AnazhRealm.reiseOrtBruch(a, { ...a, worldId: "ort_x" }, true)) f.push("Welt-Wechsel feuert nicht");
+        if (!AnazhRealm.reiseOrtBruch(a, { ...a, blueprints: 0 }, true)) f.push("verlorene Baupläne feuern nicht");
+        if (!AnazhRealm.reiseOrtBruch(a, a, false)) f.push("verlorene Geschichte feuert nicht");
+        if (AnazhRealm.reiseOrtBruch(a, { ...a }, true)) f.push("gehaltene Reise feuert");
+        return f;
+    }
+
+    // DIE REISE TAUSCHT DEN ORT, NICHT DIE WELT (A162): der Platz der verlassenen Adresse geht ins Gedächtnis des Universums, der
+    // Platz der Ziel-Adresse (`ziel`, ein Stand; nur sein Teil `_ortTeil` zählt) kommt an Ort und Stelle zurück
+    // (`_standRueckspielen`: dieselbe worldId, das Universum bleibt), dann leiten Boden, Pflanzen und Himmel aus dem neuen Gesetz
+    // neu ab — das alte Bild steht, bis das neue trägt; kein Ladeschirm, kein `_weltWechsel`. Ohne Lage im Platz (ein neuer Ort)
+    // landet der Spieler an der Ankunft des Fadens (`_genesisPlanBestellen` → `_genesisAnkunft`). `zeugnis` {ort} → {ok, reason?}
+    _ortTausch(adresse, ziel, zeugnis) {
+        const t0 = performance.now();
+        // das Zeugnis ist eine Zeile der Tafel im Tagebuch des Universums (es reist nie, `worldJournal`)
+        if (zeugnis && zeugnis.ort)
+            this.journalAppendOnce(`reise:${adresse}`, "portal", ["chat.befehl.reise.zeugnis", { ort: zeugnis.ort }]);
+        const jetzt = this.buildStateSnapshot();
+        const zahl = (s) => ({ worldId: s.worldMeta.worldId, blueprints: (s.blueprints || []).length, materials: (s.materials || []).length, tools: (s.tools || []).length }); // prettier-ignore
+        const vor = zahl(jetzt);
+        const von = this._ortAdresseHier();
+        localStorage.setItem(this._ortPlatzKey(von), JSON.stringify(AnazhRealm._ortTeil(jetzt)));
+        const teil = AnazhRealm._ortTeil(ziel);
+        const meta = { ...jetzt.worldMeta, ...teil.worldMeta };
+        for (const k of Object.keys(teil.worldMeta)) if (meta[k] === null) delete meta[k];
+        const S = { ...jetzt, ...teil, worldMeta: meta };
+        const r = this._standRueckspielen(S);
+        if (!r.ok) {
+            this._bruchMelden(`REISE: die Adresse ${adresse} kam nicht an Ort und Stelle — ${r.grund}`);
+            return { ok: false, reason: r.grund };
+        }
+        // die Werke des Gesetzes am alten Ort (Orte, Ring der Genesis — `_ausGesetz` ohne `feldWurf`) sind Gedächtnis seiner Saat: sie
+        // fallen still, der Strom wirft die des neuen Orts aus dessen Saat (die Würfe des Felds tauscht `_pflanzenNeu`)
+        let gesetzWeg = 0;
+        for (const e of this.state.architectures.slice())
+            if (e && e._ausGesetz === true && e.feldWurf !== true) {
+                this.removeArchitecture(e, { still: true });
+                gesetzWeg++;
+            }
+        const bruch = AnazhRealm.reiseOrtBruch(vor, zahl(this.buildStateSnapshot()), localStorage.getItem(this._ortPlatzKey(von))); // prettier-ignore
+        if (bruch) this._bruchMelden(`REISE: ${bruch} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
+        const ms = Math.round(performance.now() - t0);
+        this.log(`Reise: Adresse ${von} → ${adresse} an Ort und Stelle (${ms} ms, ${r.neu.edits} Edits, ${r.neu.bauten} Bauten, ${gesetzWeg} Werke des alten Gesetzes)`, "INFO"); // prettier-ignore
+        // der Himmel des Orts: die Sonne fragt an der Adresse neu; der Anker des Planeten bleibt (`_planetAnkerJe` je Samen gehört
+        // dem Wirt, die Heimat des Universums steht an ihm — „reise <Anker>“ findet von jedem Ort heim)
+        this._sonnenAnkerFrage = null;
+        this._sonnenAnkerFragen();
+        const ankunft = !teil.playerPosition;
+        this.erwacht = this._bodenNeu("reise", null)
+            .then(() => this._pflanzenNeu("reise"))
+            .then(() => (ankunft ? this._genesisPlanBestellen().then(() => this._genesisAnkunft()) : null))
+            .then(() => this.saveState());
+        return { ok: true, adresse, ms };
     }
 
     // DIE LAGE EINES REISE-ORTS IST GEDÄCHTNIS (Schlange B20, DENKWEISE Satz 8): das Δ des Orts (`ort.delta`, darin die Lagerstätte

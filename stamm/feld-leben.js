@@ -1707,6 +1707,14 @@ class AnazhRealm_feld_leben {
                 run: (m, append) => {
                     const wm = this.state.worldMeta || {};
                     const ht = wm.heimTor;
+                    // A162: die Heimat ist die Adresse „heim“ desselben Universums — der Tausch des Orts an Ort und Stelle
+                    const heim = this._gelaende().ort.teil && !ht ? this._ortPlatz("heim") : null;
+                    if (heim) {
+                        append(["chat.befehl.reise.heim", { welt: String(wm.slug || wm.worldId.slice(0, 8)) }]);
+                        const r = this._ortTausch("heim", heim, null);
+                        if (!r.ok) return void append(["chat.befehl.welt.wechsel-verweigert"]);
+                        return this.erwacht;
+                    }
                     if (!this._gelaende().ort.teil || !ht || typeof ht.weltId !== "string") {
                         append(["chat.befehl.reise.daheim"]);
                         return;
@@ -1766,7 +1774,10 @@ class AnazhRealm_feld_leben {
                             const zwei = (rad) => Math.round((rad * 180 * 100) / Math.PI) / 100;
                             if (zeitMa === 0 && zwei(a.breite) === breite && zwei(a.laenge) === laenge) {
                                 const wm = this.state.worldMeta || {};
+                                const heim = this._gelaende().ort.teil && !wm.heimTor ? this._ortPlatz("heim") : null; // A162
                                 if (!this._gelaende().ort.teil) append(["chat.befehl.reise.daheim"]);
+                                else if (heim && this._ortTausch("heim", heim, null).ok)
+                                    append(["chat.befehl.reise.heim", { welt: String(wm.slug || "") }]);
                                 else if (wm.heimTor && this.switchToWorld(wm.heimTor.weltId, { reload: true }))
                                     append(["chat.befehl.reise.heim", { welt: String(wm.heimTor.label || "") }]);
                                 return;
