@@ -3182,42 +3182,51 @@ class AnazhRealm_gelaende_fern {
         const xz = _T.positionWorld.xz;
         const uv = xz.sub(k.U.mitte).div(k.U.groesse).add(0.5);
         const lies = (lage) => _T.texture(k.tex, uv).depth(_T.int(lage));
-        const s = lies(0);
-        const sLaub = lies(2);
-        const sKahl = lies(3);
-        const sHerbst = lies(5);
         const innen = _T.step(_T.max(uv.x.sub(0.5).abs(), uv.y.sub(0.5).abs()), _T.float(0.5));
         const ohneWald = this._fernKroneOhneWald(_T);
         const karte = innen.mul(k.U.bereit);
-        const krone = kroneVertex ? _T.mix(kroneVertex, s, karte) : s;
-        const laub = kroneVertex ? _T.mix(jahrVertex.laub, sLaub, karte) : sLaub;
-        const kahl = kroneVertex ? _T.mix(jahrVertex.kahl, sKahl.rgb, karte) : sKahl.rgb;
-        // DER HERBST JE ART (jahreslauf#2): das Laub in der Tönung des Herbsts seiner Art (Schicht 5 bzw. `aHerbst`), das Gewicht der
-        // Stütze `uHerbst` und die Tönung der Stütze (phyto-core `herbstStuetze`) — jede Art tönt wie nah (`herbstImJahr`)
-        const herbst = kroneVertex ? _T.mix(jahrVertex.herbst, sHerbst.rgb, karte) : sHerbst.rgb;
         if (!su.uHerbst) throw new Error("Fern-Krone (nah): der Herbst je Art braucht die Uniform uHerbst");
-        const J = globalThis.__phytoCore.kroneImJahr(
-            AnazhRealm._windTsl(_T),
-            su.uLaubPraesenz.x,
-            su.uSeasonMul,
-            krone.rgb,
-            laub.rgb,
-            laub.a,
-            kahl,
-            herbst,
-            su.uHerbst,
-            _T.vec3(...globalThis.__phytoCore.herbstStuetze(AnazhRealm._saisonGesetz()))
+        // das Dach aus Krone, Laub, Kahl und Herbst einer Quelle (Karte ODER Ecke): vec4(Farbe, Deckung im Blick ohne die Grenze)
+        const dach = (krone, laub, kahl, herbst) => {
+            // DER HERBST JE ART (jahreslauf#2): das Laub in der Tönung des Herbsts seiner Art (Schicht 5 bzw. `aHerbst`), das Gewicht
+            // der Stütze `uHerbst` und die Tönung der Stütze (phyto-core `herbstStuetze`) — jede Art tönt wie nah (`herbstImJahr`)
+            const J = globalThis.__phytoCore.kroneImJahr(
+                AnazhRealm._windTsl(_T),
+                su.uLaubPraesenz.x,
+                su.uSeasonMul,
+                krone.rgb,
+                laub.rgb,
+                laub.a,
+                kahl,
+                herbst,
+                su.uHerbst,
+                _T.vec3(...globalThis.__phytoCore.herbstStuetze(AnazhRealm._saisonGesetz()))
+            );
+            // DIE KRONE IM BLICK (B4, phyto-core `kroneImBlick`): die Deckung von oben auf dem Weg des Blicks durch das Dach am Hang —
+            // v·n zwischen Blick und Geometrie-Normale (Lehre 26), n_y die Neigung; bis hier malte die Ferne die Lücke von oben in
+            // jeden Blick. Die Deckung im Jahr liegt nach dem Gesetz bei ≥ holz (die kahle Krone ganz Laub werfender Arten).
+            const n = _T.normalize(_T.normalWorldGeometry);
+            const v = _T.normalize(_T.cameraPosition.sub(_T.positionWorld));
+            const d = globalThis.__phytoCore.kroneImBlick(
+                AnazhRealm._windTsl(_T),
+                krone.a.mul(J.deckung),
+                _T.dot(v, n),
+                n.y
+            );
+            return _T.vec4(J.farbe.div(J.deckung), d);
+        };
+        // DIE KARTE KOSTET NUR, WO SIE TRÄGT (A163; Andersson 2007, Frostbite: ein Leser mit Gewicht 0 wird nicht gelesen): vier
+        // Schichten liest der Bildpunkt nur innerhalb der Karte und jenseits der Grenze des echten Walds (`ohneWald` > 0) — unter
+        // dem echten Laub, wo der Boden des Spielers liegt, trägt das Dach 0. `karte` ist 0 oder 1 (Stufe × bereit): die Ecke
+        // jenseits der Karte gemischt nach dem Gesetz ist dieselbe Zahl wie das Gesetz über den gemischten Ecken.
+        const ausKarte = AnazhRealm._zweig4TSL(_T)(
+            dach(lies(0), lies(2), lies(3).rgb, lies(5).rgb),
+            karte.mul(ohneWald)
         );
-        // die Deckung im Jahr liegt nach dem Gesetz bei ≥ 1 − (1 − holz) = holz (die kahle Krone ganz Laub werfender Arten)
-        const farbe = J.farbe.div(J.deckung);
-        // DIE KRONE IM BLICK (B4, phyto-core `kroneImBlick`): die Deckung von oben auf dem Weg des Blicks durch das Dach am Hang —
-        // v·n zwischen Blick und Geometrie-Normale (Lehre 26), n_y die Neigung; bis hier malte die Ferne die Lücke von oben in jeden Blick
-        const n = _T.normalize(_T.normalWorldGeometry);
-        const v = _T.normalize(_T.cameraPosition.sub(_T.positionWorld));
-        const deckung = globalThis.__phytoCore
-            .kroneImBlick(AnazhRealm._windTsl(_T), krone.a.mul(J.deckung), _T.dot(v, n), n.y)
-            .mul(ohneWald);
-        return _T.mix(alb, farbe, kroneVertex ? deckung : deckung.mul(karte));
+        const d = kroneVertex
+            ? _T.mix(dach(kroneVertex, jahrVertex.laub, jahrVertex.kahl, jahrVertex.herbst), ausKarte, karte)
+            : ausKarte;
+        return _T.mix(alb, d.rgb, kroneVertex ? d.a.mul(ohneWald) : d.a.mul(ohneWald).mul(karte));
     }
 
     // DER HORIZONT AUS DEM FADEN (B2): der Ring bestellt seine Punkte in Scheiben (`FERN_RING.scheibe`) beim Fern-Faden

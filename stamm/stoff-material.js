@@ -684,6 +684,13 @@ class AnazhRealm_stoff_material {
     // Shader-Kosten-Linse (`stoffGraph`) kennt diesen Rumpf (`zweig`); jeder andere Fn ohne Layout bleibt `verborgen` (bis
     // K17-2 trug der Fels-Term seinen Inhalt im Rumpf: RAUSCH-GESETZ (B) 1 verborgener Rumpf). EIN Zweig je TSL-Modul.
     // zweig(inhalt: vec3, gewicht: float) → inhalt, wo gewicht > 1e-3, sonst vec3(1).
+    // DIE FALLE (A163, 16.12.): eine WGSL-Funktion mit Layout (`ackerFurche`, `felsZufall_g1`), die ein Argument im Zweig UND
+    // ein Term außerhalb rufen, wird im Tiefen-Programm (`tiefe:boden`) zweimal deklariert („redeclaration of …“), der Boden
+    // zeichnet nicht. Darum trägt der Zweig nur seinen eigenen Wert, gemischt wird außen; was im Zweig rechnet, liest
+    // außerhalb niemand. Ableitungen (fwidth) rechnen VOR dem Zweig und reisen als Argument hinein (uniformer Fluss).
+    // DIE ZWEITE FALLE (dieselbe Wurzel, Lehre 26): ein geteilter Knoten (TempNode, mehr als ein Leser) wird dort zugewiesen,
+    // wo er ZUERST gebaut wird — im Zweig, und außen läse ihn dann eine nie zugewiesene Variable (0), wo das Gewicht 0 ist.
+    // Was der Zweig liest und außen auch jemand, reist darum als `vor` (`_zweig4TSL`, drittes Argument an): es rechnet vor dem Zweig.
     static _zweigTSL(T) {
         if (AnazhRealm._zweigMemo && AnazhRealm._zweigMemo.T === T) return AnazhRealm._zweigMemo.fn;
         const fn = T.Fn(([inhalt, gewicht]) => {
@@ -713,16 +720,15 @@ class AnazhRealm_stoff_material {
 
     // DER ZWEIG MIT VIER WERTEN (`_mikroGestalt`: Neigung und Höhe des Reliefs) — dieselbe Regel wie `_zweigTSL`, ohne Gewicht vec4(0)
     static _zweig4TSL(T) {
-        if (AnazhRealm._zweig4Memo && AnazhRealm._zweig4Memo.T === T) return AnazhRealm._zweig4Memo.fn;
-        const fn = T.Fn(([inhalt, gewicht]) => {
+        // ohne Gedächtnis auf der Seite: der Leib hat kein Layout und wird je Ruf eingelegt, ein Tausch baut ihn neu
+        return T.Fn(([inhalt, gewicht, vor]) => {
+            if (vor) T.vec4(0, 0, 0, 0).toVar("zweigVor").assign(vor); // die geteilten Knoten rechnen VOR dem Zweig
             const v = T.vec4(0, 0, 0, 0).toVar("zweig4");
             T.If(gewicht.greaterThan(1e-3), () => {
                 v.assign(inhalt);
             });
             return v;
         });
-        AnazhRealm._zweig4Memo = { T, fn };
-        return fn;
     }
 
     // DIE KÜRZESTE ZAHL DESSELBEN f32: eine Konstante des Shaders trägt die wenigsten Stellen, die zum selben f32 runden — das
@@ -1736,6 +1742,17 @@ class AnazhRealm_stoff_material {
                                                 if (i < _RL.gaenge)
                                                     [wVor, w] = [w, _tiefeAn(_ring, a, u, v, _reliefStufe)];
                                             }
+                                            // DAS RELIEF KOSTET NUR IM GITTER (A163; Brucks 2018: der Versatz der fernen Karte liegt unter dem
+                                            // Bildpunkt): wo `_morph` 0 ist, liest kein Gang die Tiefe — 2 Ringe × 2 Ansichten × `gaenge`
+                                            // Lesungen fallen aus dem unbedingten Fluss; gemischt wird außen, die geteilten Knoten rechnen vor.
+                                            if (_RL.gaenge > 0) {
+                                                const rel = AnazhRealm._zweig4TSL(_Ta)(
+                                                    _Ta.vec4(u, v, w, wVor),
+                                                    _morphF,
+                                                    _Ta.vec4(a, delta, _vC, _augeD)
+                                                );
+                                                [u, v, w, wVor] = [rel.x, rel.y, rel.z, rel.w];
+                                            }
                                             u = _Ta.mix(_uv.x, u, _morphF);
                                             v = _Ta.mix(_vC, v, _morphF);
                                             // außerhalb des Bilds ihrer Ansicht ist die Karte leer — und dort, wo der Festpunkt nicht steht (der letzte
@@ -2452,7 +2469,8 @@ class AnazhRealm_stoff_material {
                             _begrabene++;
                             return kipp.mul(_gk.reliefUnterDecke(_AT, _schneeDecke, tiefeM, _hDecke));
                         };
-                        const _mk = this._mikroRelief(_Tn, _wp);
+                        // der Pixel des Schirms VOR dem Zweig (die Ableitung im gleichförmigen Fluss), das Relief rechnet im Zweig
+                        const _pxMk = _Tn.fwidth(_wp).length().mul(this._ensureAtmoUniforms().schirmJeSzene);
                         // DER BELAG AUS STEIN (w28-stein-kamm, `_steinBelag`): unter ihm trägt der Boden vom Mikro-Relief nur, was das
                         // Korn seiner Zeile lässt, und die Kante seiner Steine kippt die Normale (der EINE Kamm, `_steinStoff`)
                         // DIE ASCHE IST PULVER (w28-brand-bild): sie füllt Klumpen und Kiesel, ihr Korn trägt die Albedo (`BRAND.ascheKorn`),
@@ -2467,6 +2485,15 @@ class AnazhRealm_stoff_material {
                         // DAS POLSTER BEGRÄBT DIE ERDE (B15a): unter geschlossenem Moos trägt der Boden kein Korn und keinen Kiesel —
                         // die Normale kippt die Höhe der Kissen (`polster.kipp`, Federmoos 3–10 cm), nicht die Krume darunter
                         const _mkK = _moosPolster ? _mkA.mul(_Tn.float(1.0).sub(_moosPolster.deckung)) : _mkA;
+                        // DAS RELIEF KOSTET NUR, WO ES TRÄGT (A163; Andersson 2007, Frostbite: das Detail des Bodens endet mit
+                        // seiner Blende): jenseits von `lodFar` (95 m), unter Krume, Stein, Asche und Moos ist `_mkK` 0 — Neigung
+                        // und Höhe des Reliefs sind dort 0, gelesen wird nichts (8 Ladungen des Atlas je Bildpunkt)
+                        const _mkR = this._mikroRelief(_Tn, _wp, undefined, _pxMk);
+                        const _mkZ = AnazhRealm._zweig4TSL(_Tn)(
+                            _Tn.vec4(_mkR.neigung, _mkR.hoehe),
+                            _mkK.mul(_Tn.step(0.0, _pxMk))
+                        );
+                        const _mk = { neigung: _mkZ.xyz, hoehe: _mkZ.w };
                         _baseN = _baseN.add(_begrabe(_mk.neigung.mul(_mkK), _B.strength / (2 * Math.PI * _B.freq)));
                         if (_moosPolster) {
                             _baseN = _baseN.add(_begrabe(_moosPolster.kipp, AnazhRealm.MOOS_POLSTER.hoehe));
@@ -3193,6 +3220,15 @@ class AnazhRealm_stoff_material {
             .add(0.5)
             .clamp(rand, 1 - rand);
         const band = (k) => Te.texture(LK.gitter, Te.vec2(uv.x, uv.y.add(k).div(3)));
+        // DER SAUM (licht6): über die letzten `saumM` vor dem Rand des Gitters läuft die Karte weich aus — ein Fleck, den der Rand
+        // schneidet, bricht nie an einer Linie ab
+        const ab = pw.xz.sub(LK.mitte).abs();
+        const saum = Te.float((K.texel * K.zelleM) / 2 - K.zelleM)
+            .sub(ab.x.max(ab.y))
+            .div(K.saumM)
+            .clamp();
+        // DIE KARTE KOSTET NUR IM GITTER (A163; Andersson 2007, Frostbite: ein Leser mit Gewicht 0 wird nicht gelesen): jenseits
+        // des Saums (128 m um die Mitte) trägt sie 0, die drei Bänder liest nur der Bildpunkt im Gitter — Boden, Ferne und Krone
         const a = band(0);
         const b = band(1);
         const c = band(2).rgb;
@@ -3201,24 +3237,21 @@ class AnazhRealm_stoff_material {
             .sub(K.lagenM[0])
             .div(K.lagenM[1] - K.lagenM[0])
             .clamp();
-        const D = Te.cameraViewMatrix.mul(Te.vec4(Te.mix(a.xyz, b.xyz, t), 0)).xyz;
-        // DER SAUM (licht6): über die letzten `saumM` vor dem Rand des Gitters läuft die Karte weich aus — ein Fleck, den der Rand
-        // schneidet, bricht nie an einer Linie ab
-        const ab = pw.xz.sub(LK.mitte).abs();
-        const saum = Te.float((K.texel * K.zelleM) / 2 - K.zelleM)
-            .sub(ab.x.max(ab.y))
-            .div(K.saumM)
-            .clamp();
+        // die Zweige tragen nur, was die Karte liest (Richtung und Farbe): die Normale des Stoffs ruft den Fels (`felsFein_g…`)
+        // — im Zweig gebaut, deklarierte der Horizont ihn zweimal (die erste Falle an `_zweigTSL`)
+        const zweig = AnazhRealm._zweig4TSL(Te);
+        const Dw = zweig(Te.vec4(Te.mix(a.xyz, b.xyz, t), 0), saum).xyz;
+        const C = zweig(Te.vec4(c, 0), saum).xyz;
+        const D = Te.cameraViewMatrix.mul(Te.vec4(Dw, 0)).xyz;
         const E = Te.normalView
             .dot(D)
             .max(0)
-            .mul(saum)
             .mul(1 / K.skala);
-        return c
-            .mul(E)
+        return C.mul(E)
             .mul(Te.diffuseColor.rgb)
             .mul(Te.metalness.oneMinus())
-            .mul(1 / Math.PI);
+            .mul(1 / Math.PI)
+            .mul(saum);
     }
 
     // DAS GITTER DER LICHT-KARTE (`LICHT_KARTE`): Halb-Float RGBA, n × 3n — die Bänder d0 (Zeilen 0…n−1), d1, c —, linear gefiltert,
@@ -4461,9 +4494,10 @@ class AnazhRealm_stoff_material {
                     _geo.bf,
                     _geo.sand,
                     _pxM
-                ),
+                    // der Ausbiss der Lager liest den Raum nur, wo der Fels trägt: er rechnet im Zweig (A163)
+                ).mul(_T.float(1).sub(_lagerFrei)),
                 _gate
-            ).mul(_T.float(1).sub(_lagerFrei));
+            );
             const _feinV = _feinV4.xyz.add(1);
             // DER KÖRPER DER WAND reist als HÖHE (m) an die Normale des Bodens (`_baseN`): mit dem Gewicht des Felsens und der
             // Blende der Bänke (`fern`); die Spanne des Gesetzes an der Lage des Orts hält der Nerv `felsReliefHaelt`
