@@ -1022,6 +1022,48 @@
         const welt = !!(W && W.KERN && typeof W.KERN === "object");
         return { K: welt ? W.KERN : roh, W, quelle: welt ? "WELT.KERN" : law && law.KERN ? "KERN" : "Modul", ueberschrieben: W && Array.isArray(W.UEBERSCHRIEBEN) ? W.UEBERSCHRIEBEN : [] }; // prettier-ignore
     }
+    // (rein) DIE EINSTELLUNG DES ENTWURFS (A196; Vertrag artifacts/meister-0812/freier-entwurf.md: `EINSTELLUNG = { p, auge, ziel, fov,
+    // sonne }` im Kern-Block — Auge und Ziel in Metern im Raum des Werks, fov senkrecht in Grad, sonne die Richtung zur Sonne): zuerst
+    // die des Kerns, nur ohne sie `WELT.EINSTELLUNG` — EIN Vertrag. Fehlt er oder ein Feld, nennt die Antwort es beim Namen, nie ein
+    // Ersatz-Auge. Das Auge darf jede Nähe ab 0,05 m (Moos: 0,21 m mit 15°, 20 Bildpunkte je mm) → { e, quelle, fehlt, abstand }
+    function entwurfEinstellung(law) {
+        const K = law && law.KERN && typeof law.KERN === "object" ? law.KERN : null;
+        const W = law && law.WELT && typeof law.WELT === "object" ? law.WELT : null;
+        const [e, quelle] = law && law.EINSTELLUNG ? [law.EINSTELLUNG, "Kern-Block EINSTELLUNG"] : K && K.EINSTELLUNG ? [K.EINSTELLUNG, "KERN.EINSTELLUNG"] : W && W.EINSTELLUNG ? [W.EINSTELLUNG, "WELT.EINSTELLUNG"] : [null, null]; // prettier-ignore
+        if (!e) return { e: null, quelle: null, fehlt: ["EINSTELLUNG (weder im Kern-Block noch WELT.EINSTELLUNG)"], abstand: null };
+        const v3 = (a) => Array.isArray(a) && a.length === 3 && a.every((x) => Number.isFinite(+x));
+        const fehlt = [];
+        if (!e.p || typeof e.p !== "object") fehlt.push("p");
+        if (!v3(e.auge)) fehlt.push("auge [x, y, z] in m");
+        if (!v3(e.ziel)) fehlt.push("ziel [x, y, z] in m");
+        if (!(e.fov > 0 && e.fov < 180)) fehlt.push("fov (Grad, senkrecht)");
+        if (!v3(e.sonne) || Math.hypot(...e.sonne) === 0) fehlt.push("sonne (Richtung zur Sonne)");
+        const abstand = v3(e.auge) && v3(e.ziel) ? Math.hypot(e.auge[0] - e.ziel[0], e.auge[1] - e.ziel[1], e.auge[2] - e.ziel[2]) : null; // prettier-ignore
+        if (abstand != null && !(abstand > 0)) fehlt.push("auge = ziel");
+        return { e: fehlt.length ? null : e, quelle, fehlt, abstand };
+    }
+    // (rein) DAS BILD DES ENTWURFS IM BILD DER BÜHNE: die Bühne zeichnet im Seitenverhältnis r, bild.jpg hat a. Die Öffnung ist
+    // senkrecht (fov); ist das Bild breiter als die Bühne, öffnet die Bühne senkrecht weiter, bis seine Breite hineinpasst — dann
+    // schneidet der Ausschnitt (Bruchteile der Bühne) genau das Feld des Bilds heraus, ohne Verzerrung → { fov, sx, sy, sw, sh }
+    function entwurfPaarRahmen(fov, a, r) {
+        if (!(fov > 0 && fov < 180 && a > 0 && r > 0)) throw new Error(`samen-core entwurfPaarRahmen: fov ${fov}, Bild ${a}, Bühne ${r}`);
+        const t = Math.tan((fov * Math.PI) / 360);
+        if (a <= r) return { fov, sx: (1 - a / r) / 2, sy: 0, sw: a / r, sh: 1 };
+        const tB = (t * a) / r; // die senkrechte Öffnung der Bühne, deren Breite die des Bilds ist
+        return { fov: (360 / Math.PI) * Math.atan(tB), sx: 0, sy: (1 - t / tB) / 2, sw: 1, sh: t / tB };
+    }
+    {
+        // provoziert: Kern vor Welt, Welt ohne Kern, ein fehlendes Feld beim Namen, nichts → fehlt; der Rahmen eines breiten Bilds
+        const E = { p: { t: 1 }, auge: [0.089, 0.034, -0.022], ziel: [0.067, 0.024, -0.226], fov: 15, sonne: [0.3, 0.8, 0.2] }; // prettier-ignore
+        const f = [];
+        if (entwurfEinstellung({ EINSTELLUNG: E, WELT: { EINSTELLUNG: null } }).quelle !== "Kern-Block EINSTELLUNG") f.push("Kern zuerst");
+        if (entwurfEinstellung({ KERN: {}, WELT: { EINSTELLUNG: E } }).quelle !== "WELT.EINSTELLUNG") f.push("Welt danach");
+        if (entwurfEinstellung({ EINSTELLUNG: Object.assign({}, E, { sonne: undefined }) }).fehlt.join() !== "sonne (Richtung zur Sonne)") f.push("Feld beim Namen"); // prettier-ignore
+        if (entwurfEinstellung({}).e !== null || Math.abs(entwurfEinstellung({ EINSTELLUNG: E }).abstand - 0.2054) > 1e-3) f.push("leer oder Abstand"); // prettier-ignore
+        const R = entwurfPaarRahmen(15, 3, 16 / 9);
+        if (Math.abs(Math.tan((R.fov * Math.PI) / 360) * R.sh - Math.tan((15 * Math.PI) / 360)) > 1e-12 || entwurfPaarRahmen(15, 1.5, 16 / 9).sw !== 1.5 / (16 / 9)) f.push("Rahmen"); // prettier-ignore
+        if (f.length) throw new Error("samen-core.js: Selbsttest der Einstellung — " + f.join(" · "));
+    }
     // (rein) der Wert einer Größe des Welt-Blocks an der Stelle u ∈ [0, 1] ihres Bereichs (log, wo sie es nennt; ganze Zahlen ab 8
     // Schritten gerundet) — EIN Rechner für die Regler des Skelett-Studios und die Sätze des Spiegels
     function entwurfGroesseAm(x, u) {
@@ -2023,6 +2065,8 @@
         entwurfKernBlock: entwurfKernBlock,
         entwurfWeltBlock: entwurfWeltBlock,
         entwurfEinKern: entwurfEinKern,
+        entwurfEinstellung: entwurfEinstellung,
+        entwurfPaarRahmen: entwurfPaarRahmen,
         entwurfGroesseAm: entwurfGroesseAm,
         entwurfGroessenRuhe: entwurfGroessenRuhe,
         ENTWURF_BUECHER: ENTWURF_BUECHER,

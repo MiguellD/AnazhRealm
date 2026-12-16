@@ -875,6 +875,112 @@
 
     // ── das Zeichnen nach jedem Zug: die Heimat, das Bild, die Reihe, die Lehren, die Kosten ──
     // ein Zug zur Zeit: die Bühne ist EINE, ein Regler-Zug während des Bilds rechnet danach einmal neu
+    // DAS PAAR (A196, `?paar=1` oder der Knopf „Paar“): links das Bild des Entwurfs (`bild.jpg`), rechts EIN Werk aus DENSELBEN
+    // Ursachen im Einbau der Welt, aus DEMSELBEN Auge, mit derselben Brennweite und Sonne — der Vertrag EINSTELLUNG = { p, auge,
+    // ziel, fov, sonne } im Kern-Block, sonst WELT.EINSTELLUNG (samen-core entwurfEinstellung). Das Auge nimmt jeden Abstand ab
+    // 0,05 m und jedes fov, an der Achse Nähe vorbei; Nähe, Budget und Pixelmaß lesen DIESES Auge (belagNaehe · belagAuge ·
+    // belagBudget), das Werk steht im Nullpunkt seines Raums, kein Belag. Die Tafel nennt das Budget, das die Welt ihm gab
+    async function paarZeichnen() {
+        const tafel = $("bild"),
+            g2 = tafel.getContext("2d");
+        g2.fillStyle = "#101418";
+        if (tafel.width < BUEHNE_PX[0]) [tafel.width, tafel.height] = [BUEHNE_PX[0], BUEHNE_PX[1] + 120];
+        g2.fillRect(0, 0, tafel.width, tafel.height);
+        g2.font = "18px monospace";
+        const E = S.entwurfEinstellung(zust.law);
+        if (!E.e) {
+            stand.paar = { fehlt: E.fehlt };
+            const satz = `${zust.g}: kein Paar — der Seite fehlt ${E.fehlt.join(" · ")}`;
+            g2.fillStyle = "#ff6b6b";
+            g2.fillText(satz, 16, 28);
+            return melde(satz, true);
+        }
+        const { p: pE, auge, ziel, fov, sonne } = E.e;
+        await buehneAuf();
+        const { T, B, R, teller } = buehne;
+        const img = new Image();
+        img.src = ORDNER + zust.g + "/bild.jpg";
+        await img.decode().catch(() => {
+            throw new Error("das Paar trägt kein bild.jpg der Seite (" + img.src + ")");
+        });
+        const w = tafel.width / 2 - 12,
+            h = Math.round((w * img.naturalHeight) / img.naturalWidth),
+            y = 34;
+        g2.drawImage(img, 8, y, w, h);
+        // rechts: dasselbe Seitenverhältnis wie das Bild (entwurfPaarRahmen schneidet aus dem Bild der Bühne, das fov bleibt senkrecht)
+        const P0 = ZEICHNET(fov),
+            F = S.entwurfPaarRahmen(fov, img.naturalWidth / img.naturalHeight, P0.breite / P0.hoehe);
+        const kam = new T.PerspectiveCamera(F.fov, P0.breite / P0.hoehe, Math.max(0.0005, E.abstand / 1000), 1000);
+        kam.position.set(auge[0], auge[1], auge[2]);
+        kam.lookAt(ziel[0], ziel[1], ziel[2]);
+        kam.updateMatrixWorld();
+        const p = Object.assign({}, pE),
+            kern = zust.kern,
+            P = ZEICHNET(kam.fov),
+            A = S.belagAuge(kam.fov, P.breite, P.hoehe),
+            D = Math.max(0.05, E.abstand),
+            t0 = performance.now();
+        let G, naehe, budget, bau, weg;
+        buehne.auge = stand.paarKam = kam; // Pixelmaß, Futter des Werks und die Brücke (panorama) gehören dem Auge des Paars
+        if (istFlaeche()) {
+            const m = S.belagMass(kern, zust.Wb, p, null);
+            if (!m) throw new Error("derive gibt kein Maß des Werks (Hwerk, Rwerk) — das Paar trägt keine Länge");
+            naehe = S.belagNaehe(D, m.H);
+            budget = S.belagBudget(zust.Wb, naehe, D, m.R, A.pxProRad, A.schirmPx);
+            const d = ziel.map((z, i) => z - auge[i]),
+                n = Math.hypot(...d);
+            bau = kern.build(p, naehe, true, { pos: auge.slice(), dir: d.map((x) => x / n), fov: A.fov, px: A.px, frei: true, budget }); // prettier-ignore
+            G = new T.Group();
+            const boden = new T.Mesh(new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE).rotateX(-Math.PI / 2), new T.MeshStandardNodeMaterial({ color: 0x4a3b2a, roughness: 0.95, metalness: 0 })); // prettier-ignore
+            boden.name = "boden";
+            G.add(boden);
+            const Gs = { key: "paar", kl: m.kl, H: m.H, R: m.R, k: 0, bau };
+            G.add(S.belagZeichne(kern, Gs, [{ x: 0, y: 0, z: 0, H: m.H, R: m.R, dreh: 0 }], 0, 0, 0, buehne.D, buehne.D.TSL, { licht: 1, sonne }, null)); // prettier-ignore
+            weg = `EIN Werk der Fläche (build mit dem Auge des Paars · belagZeichne), H ${m.H.toFixed(4)} m R ${m.R.toFixed(4)} m`;
+        } else {
+            naehe = P.hoehe;
+            const form = await formBauen(p, naehe);
+            if (!form.weg) throw new Error("das Paar baut kein Werk — " + form.grund);
+            G = form.g;
+            weg = form.weg;
+        }
+        const msBau = performance.now() - t0;
+        G.userData.werk = { kind: "entwurf", preset: zust.g };
+        window.__g = G; // das Werk des Paars für den Abzug des Studios
+        for (const c of [...teller.children]) (teller.remove(c), wegwerfen(c));
+        teller.add(G);
+        B.wahl(null);
+        B.stelle(G);
+        // DIE SONNE DES ENTWURFS: die Richtung der Bühne (B.welt.richtung) und ihr Ziel über dem Blickpunkt
+        const sn = new T.Vector3(sonne[0], sonne[1], sonne[2]).normalize();
+        B.welt.richtung.copy(sn);
+        B.sonneUeber(ziel[0], ziel[1], ziel[2]);
+        await B.werkSteht(kam);
+        // im selben Schritt wie `B.bild` kopiert: ohne preserveDrawingBuffer ist der Puffer nach dem Zusammensetzen leer (Khronos WebGL 1.0 §2.2)
+        const Rw = R.domElement.width,
+            Rh = R.domElement.height;
+        let bilder = 0;
+        for (let i = 0; i < 40 && bilder < 2; i++) {
+            if (B.bild(kam)) (bilder++, g2.drawImage(R.domElement, F.sx * Rw, F.sy * Rh, F.sw * Rw, F.sh * Rh, tafel.width / 2 + 4, y, w, h)); // prettier-ignore
+            await new Promise((ok) => requestAnimationFrame(ok));
+        }
+        if (!bilder) throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
+        const sonneHielt = (Math.acos(Math.min(1, B.welt.richtung.dot(sn))) * 180) / Math.PI;
+        const z = zaehleForm(G);
+        stand.paar = { sha: zust.hash, quelle: E.quelle, abstand: +E.abstand.toFixed(4), fov, fovBuehne: +kam.fov.toFixed(3), naehe: +naehe.toFixed(4), budget: budget || null, dreiecke: (bau && bau.dreiecke) || z.tris, pxProRad: +A.pxProRad.toFixed(1), msBau: Math.round(msBau), sonneAbweichung: +sonneHielt.toFixed(2), weg }; // prettier-ignore
+        g2.fillStyle = "#ffffff";
+        g2.fillText(`DAS PAAR · ${zust.g} · sha ${zust.hash} · Einstellung aus ${E.quelle}`, 8, 20);
+        g2.fillText("links: bild.jpg des Entwurfs", 8, y + h + 18);
+        g2.fillText("rechts: der Einbau der Welt, dieselben Ursachen, dasselbe Auge", tafel.width / 2 + 4, y + h + 18);
+        const zeilen = [
+            `Auge ${auge.map((v) => v.toFixed(3)).join(" ")} → Ziel ${ziel.map((v) => v.toFixed(3)).join(" ")} · Abstand ${E.abstand.toFixed(3)} m · fov ${fov}° (Bühne ${kam.fov.toFixed(2)}°) · ${P.breite} × ${P.hoehe} px · ${A.pxProRad.toFixed(0)} px/rad`, // prettier-ignore
+            `Nähe ${naehe.toFixed(4)} (belagNaehe am Abstand ${D.toFixed(3)} m) · Budget der Welt (belagBudget): ${budget ? JSON.stringify(budget) : "keines (der Block trägt kein budgetBei)"}`, // prettier-ignore
+            `gebaut: ${stand.paar.dreiecke} Dreiecke · ${z.tris} im Bild · ${Math.round(msBau)} ms · ${weg}`,
+            `Sonne des Entwurfs ${sonne.map((v) => (+v).toFixed(3)).join(" ")} · im Bild ${sonneHielt.toFixed(2)}° daneben · der Himmel der Bühne steht auf der Uhr ${B.uhrIst ? B.uhrIst() : "?"}`, // prettier-ignore
+        ];
+        zeilen.forEach((s, i) => g2.fillText(s, 8, y + h + 42 + 18 * i));
+        melde(`Paar ${zust.g} · ${stand.paar.dreiecke} Dreiecke · Nähe ${naehe.toFixed(4)} · Sonne ${sonneHielt.toFixed(2)}° daneben`, false); // prettier-ignore
+    }
     let zeichnetZug = null,
         nochmal = false;
     function zeichnen() {
@@ -883,7 +989,7 @@
             try {
                 do {
                     nochmal = false;
-                    await zeichnenEinmal();
+                    await (stand.paarAn ? paarZeichnen() : zeichnenEinmal());
                 } while (nochmal);
             } catch (e) {
                 stand.riss = "zeichnen riss — " + ((e && e.message) || e);
@@ -1037,6 +1143,7 @@
             if (warum) stand.wechselMs = ms;
             stand.ladenMs = ms;
             const g2 = $("bild").getContext("2d");
+            if (stand.paarAn) return;
             g2.font = "12px monospace";
             g2.fillStyle = "#ffffff";
             g2.fillText(`${warum || "geladen"}: Seite → Gesetz → Matrix → Regler → Bild ${ms} ms (ohne Neu-Laden; der Puls sieht einen neuen sha binnen 2 s)`, TAFEL.bild[0] + 12, TAFEL.bild[1] - 8); // prettier-ignore
@@ -1160,8 +1267,12 @@
         // DER SCHNITT: das Werk längs x offen, das Auge steht davor (`augeStellen`)
         stand.schneide = (an = !stand.schnitt) => ((stand.schnitt = an ? 1 : 0), zeichnen());
         stand.sprung = (h) => ((stand.uhrSprung = h ? (stand.uhrSprung || 0) + h / 24 : 0), zeichnen());
-        for (const [wort, f] of [["Schnitt", () => stand.schneide()], ["Tausch", () => stand.tausch()], ["Sprung +1 h", () => stand.sprung(1)], ["Uhr kalt", () => stand.sprung(0)]]) { const b = document.createElement("button"); b.textContent = wort; b.onclick = f; $("sha").after(b); } // prettier-ignore
-        H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), { THREE: buehne.T, kamera: buehne.kam, renderer: buehne.R, scene: buehne.szene }) }); // prettier-ignore
+        stand.paarAn = frage.get("paar") === "1";
+        stand.zeigePaar = (an = !stand.paarAn) => ((stand.paarAn = !!an), zeichnen());
+        for (const [wort, f] of [["Paar", () => stand.zeigePaar()], ["Schnitt", () => stand.schneide()], ["Tausch", () => stand.tausch()], ["Sprung +1 h", () => stand.sprung(1)], ["Uhr kalt", () => stand.sprung(0)]]) { const b = document.createElement("button"); b.textContent = wort; b.onclick = f; $("sha").after(b); } // prettier-ignore
+        H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), stand.paarAn && zeichnetZug && (await zeichnetZug), { THREE: buehne.T, kamera: stand.paarAn ? stand.paarKam || null : buehne.kam, renderer: buehne.R, scene: buehne.szene }) }); // prettier-ignore
+        // im Paar ist die Tafel das Bild (der Abzug liest die größte Leinwand): breiter als die Bühne, links Entwurf, rechts Einbau
+        if (stand.paarAn) [$("bild").width, $("bild").height] = [BUEHNE_PX[0], BUEHNE_PX[1] + 120];
         // der Zustand der Sitzung nennt den Entwurf (vom ersten Bild an den gewollten) und seinen Kern-Block: die Werkbank liest daraus, was die Seite zeigt
         zust.sitz = H.sitzung({ werte: zust.werte, anwenden: () => zeichnen(), zustand: () => ({ entwurf: zust.g || $("wahl").value.trim(), kern: zust.hash || "" }) }); // prettier-ignore
         zust.sitz.leiste($("sitzung"), { seed: false });
