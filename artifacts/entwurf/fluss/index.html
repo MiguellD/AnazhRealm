@@ -2770,7 +2770,21 @@ const WELT = (() => {
     const hAuge = Gr.h(ex, ez), ueberGrund = Math.max(1.7, ey - (Number.isFinite(hAuge) ? hAuge : ey - 1.7));
     // Material an (s, n) mit Grund h — dieselbe Lesart wie feldInto des Kerns, nur aus der Welt: Tiefe = Spiegel − h, Bank = unter Bordvoll
     const GD = {}, M = {};
-    const bordvoll = (P) => Math.min(Gr.h(P.x - P.tz * P.b * 0.5, P.z + P.tx * P.b * 0.5), Gr.h(P.x + P.tz * P.b * 0.5, P.z - P.tx * P.b * 0.5));
+    // BORDVOLL ist die Kante des Ufers, nicht der Rand des Wassers: b ist die Breite beim mittleren Abfluss, das Ufer der Welt steigt
+    // jenseits davon (am Bach gemessen: Spiegel ±0 bei b/2 + 1 m, Krone +0,3 m bei b/2 + 2 m). Beim mittleren Abfluss füllt das Wasser
+    // w_m / w_bv = (Q_m / Q_bv)^0,26 ≈ 0,15^0,26 ≈ 0,6 der Bordvoll-Breite (Leopold & Maddock 1953, at-a-station b 0,26) — die Krone
+    // liegt also bis 0,35 b jenseits des Wassers. Hier las bordvoll den Grund AN der Wasserlinie (Krone − Spiegel ≈ 0): die Narbe
+    // schloss 5 cm über dem Wasser, das trockene Ufer trug 0 % Kies (Bach 8,8 m, 370 Ecken 5–30 cm über dem Spiegel: Gras 0,90).
+    // Je Seite die höchste Probe bis 0,35 b + 1 m über die Wasserlinie hinaus, die niedrigere Seite gilt (dort ufert der Fluss aus)
+    const bordvoll = (P) => {
+      let lo = Infinity;
+      for (const sg of [-1, 1]) {
+        let hi = -Infinity;
+        for (let q = 0; q <= 3; q++) { const n = sg * (P.b * 0.5 + (q / 3) * (0.35 * P.b + 1)), hq = Gr.h(P.x - P.tz * n, P.z + P.tx * n); if (Number.isFinite(hq)) hi = Math.max(hi, hq); }
+        if (hi > -Infinity) lo = Math.min(lo, hi);
+      }
+      return Number.isFinite(lo) ? Math.max(lo, P.spiegel) : P.spiegel;
+    };
     // DAS KORN QUER ZUM LAUF (Koordinator 16.12.: „die Steine stehen als Schnur im Talweg“): das Bett trägt eine Verteilung von Ufer
     // zu Ufer. Das Korn folgt der Schubspannung, τ ∝ ρ g h S: grob im Talweg, fein zum Rand (die laterale Sortierung, Parker &
     // Andrews 1985; Dietrich & Smith 1984: im Bogen wandert das Grobe nach aussen, die Gleithang-Bank verfeinert sich zum Innenufer und
@@ -2783,8 +2797,12 @@ const WELT = (() => {
       Gr.grad(x, z, GD); const steil = Math.hypot(GD.gx, GD.gz);
       const innen = cl(Math.sign(n) * P.c * P.b * 2, -1, 1), inP = Math.max(0, innen);
       const r = cl((bv - h) / hB, 0, 1);
-      const Dl = d.D * (0.3 + 0.95 * r) * (1 - 0.35 * inP * (1 - r));
       const narbe = P.spiegel + (0.6 + 0.4 * inP) * Math.max(0, bv - P.spiegel);
+      // DAS PFLASTER DES STRANDS: über dem Spiegel wäscht der fallende Pegel und der Wellenschlag das Feine aus, die Oberfläche trägt
+      // das Grobe — D50 der Deckschicht / D50 darunter ≈ 2 (Parker & Klingeman 1982: 2–3 in Kiesflüssen). Voll an der Wasserlinie,
+      // zur Narbe hin 1 (dort liegt der Sand, den das Hochwasser absetzt): Kies → Sand → Gras quer zum Ufer
+      const strand = h > P.spiegel && narbe > P.spiegel + 0.01 ? smooth(narbe, P.spiegel, h) : 0;
+      const Dl = d.D * (0.3 + 0.95 * r) * (1 - 0.35 * inP * (1 - r)) * (1 + strand);
       const wand = smooth(0.45, 1.1, steil);
       let fels = smooth(0.9, 1.6, steil) * (1 - grob * 0.3);
       fels = Math.max(fels, (tiefe > 0 ? 1 : 0) * smooth(0.5, 0.15, p.zufuhr) * (1 - grob * 0.3) * smooth(0.25, 0.6, r));
