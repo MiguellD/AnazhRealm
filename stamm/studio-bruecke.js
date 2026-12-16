@@ -5881,7 +5881,7 @@ class AnazhRealm_studio_bruecke {
         G.updateMatrixWorld(true);
         uWerk.value.copy(G.matrixWorld);
         uWerkInv.value.copy(G.matrixWorld).invert();
-        // die Einheit des Lichts: das Werk strahlt in seiner (die Sonne = W.LICHT), die Welt in E0 ihrer Sonne (bild-himmel _atmoE0)
+        // die Einheit des Lichts: das Werk strahlt in seiner (die Sonne = W.LICHT), die Welt in E0 der heutigen Sonne (welt-licht e0(1))
         const uE = TS.uniform(1);
         const Z = Array.isArray(R.W.ZEICHNET) ? R.W.ZEICHNET : null;
         for (const m of G.children) {
@@ -5948,7 +5948,7 @@ class AnazhRealm_studio_bruecke {
         m[13] -= R.y0;
         m[14] -= R.z;
         const sd = this._sonnenRichtung();
-        const welt = { sonne: [sd.x, sd.y, sd.z], auge: [m[12], m[13], m[14]], near: cam.near, kamera: m, pix: this._entwurfPix(cam), breite: el.width, hoehe: el.height, bild: R.bild++, schritte: 48 }; // prettier-ignore
+        const welt = { sonne: [sd.x, sd.y, sd.z], auge: [m[12], m[13], m[14]], near: cam.near, kamera: m, pix: this._entwurfPix(cam), breite: el.width, hoehe: el.height, bild: R.bild++, schritte: 48, licht: this._atmoE0Bild / __weltLicht.e0(1) }; // prettier-ignore
         R.W.UMWELT(R.Edat, p, R.G, welt);
         // DER NERV DER UMWELT (samen-core entwurfUmweltHaelt): eine nicht endliche Zahl trägt das Werk als NaN durch jeden Strahl
         const nan = globalThis.__samenCore.entwurfUmweltHaelt(R.Edat);
@@ -5958,9 +5958,9 @@ class AnazhRealm_studio_bruecke {
         }
         R.texE.needsUpdate = true;
         R.invP.value.copy(cam.projectionMatrixInverse);
-        // die Einheit des Lichts: dasselbe E0 wie der Himmel dieses Bilds, mit dem Licht des Wetters (A155: _atmoE0(null) ließ die
-        // Fahne unter grauem Himmel in voller Sonne stehen)
-        R.uE.value = this._atmoE0Bild / (R.W.LICHT || 1);
+        // die Einheit des Lichts ist eine reine Umrechnung (E0 der heutigen Sonne über LICHT); Wetter, Aura und Epoche der Sonne trägt
+        // welt.licht in die Sonnen- und Himmelszeilen der Umwelt — das Eigenlicht der Glut strahlt absolut und hängt nie an der Sonne (A155)
+        R.uE.value = __weltLicht.e0(1) / (R.W.LICHT || 1);
     }
     // DAS EREIGNIS AM ORT IST OFFEN (A155, `_weltOffen` Feld `ereignis`): eine Reise steht erst, wenn der Rufer der Form zurück ist
     // und ein laufendes Ereignis sein Werk trägt — bis hier meldete `reise` „steht“, und drei Bilder über zwei Minuten zeigten keine

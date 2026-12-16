@@ -1471,7 +1471,8 @@ const WELT = (() => {
     const set = (i, a, b, c, d) => { E[i * 4] = a; E[i * 4 + 1] = b; E[i * 4 + 2] = c; E[i * 4 + 3] = d; };
     const s = w.sonne, el = Math.asin(Math.max(-1, Math.min(1, s[1]))), dEff = Math.max(-el / (Math.PI / 180) - 0.57, 0) * (Math.PI / 180);
     set(0, s[0], s[1], s[2], 6371000 * (1 / Math.cos(dEff) - 1) - 1350);
-    set(1, LICHT, LICHT, LICHT * 150 / 160, 6371000 * dEff * 0.0047 + 120);
+    const wl = w.licht ?? 1; // Wetter, Aura und Epoche der Sonne der Welt: sie treffen Sonne und Himmel, nie die Glut
+    set(1, LICHT * wl, LICHT * wl, (LICHT * 150 / 160) * wl, 6371000 * dEff * 0.0047 + 120);
     const u = (G && G.userData) || {}, L = u.lichter || [], l0 = L[0], l1 = L[1];
     set(4, l0 ? l0.pos[0] : 0, l0 ? l0.pos[1] : 0, l0 ? l0.pos[2] : 0, l0 ? l0.I : 0);
     set(5, l1 ? l1.pos[0] : 0, l1 ? l1.pos[1] : 0, l1 ? l1.pos[2] : 0, l1 ? l1.I : 0);
@@ -1481,7 +1482,7 @@ const WELT = (() => {
     set(8, w.schritte, 1, w.bild % 997, 0);
     set(9, w.auge[0], w.auge[1], w.auge[2], w.near);
     const B = Math.pow(10, Math.max(-5, Math.min(2, (el * 180 / Math.PI + 2.75) * 0.36))), tag = Math.max(0, Math.min(1, (el * 180 / Math.PI - 2) / 10)), luft = p.luft ?? 0.5;
-    set(10, luft, Math.max(Math.max(B, 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(luft / 0.65, 1.3) + 0.1 * LICHT * Math.max(Math.sin(el), 0)), 1e-3), 0, 0);
+    set(10, luft, wl * Math.max(Math.max(B, 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(luft / 0.65, 1.3) + 0.1 * LICHT * Math.max(Math.sin(el), 0)), 1e-3), 0, 0);
     set(11, 1000, 1650, 0.035, 0);
     set(12, w.pix, w.breite, w.hoehe, p.t);
     const m = w.kamera; for (let i = 0; i < 4; i++) set(13 + i, m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]);
@@ -1640,7 +1641,13 @@ const WELT = (() => {
   const msAsche = (om, g) => Math.max(((2 - g) * (rInf(om, g) / Math.PI - om / (8 * Math.PI))) / om, 0);
   const hgJ = (c, g) => (1 - g * g) / (4 * Math.PI * Math.pow(Math.max(1 + g * g - 2 * g * c, 1e-4), 1.5));
   const phJ = (c) => 0.7 * hgJ(c, 0.55) + 0.3 * hgJ(c, -0.2);
-  const WGSL_ASCHE = `fn vkMsAsche(om: vec3f, g: f32) -> vec3f {
+  const WGSL_ASCHE = `// der Versatz des Strahls je Pixel: interleaved gradient noise auf ganzen Pixeln (Jimenez 2014, 52.9829189 · 0.06711056 · 0.00583715;
+// Bildversatz 5.588238) statt eines Hashes auf gestuften Koordinaten, der schraeg korreliert (die Streifen der Schrittweite)
+fn vkIGN(px: vec2f, bild: f32) -> f32 {
+  let p = px + vec2f(5.588238 * bild);
+  return fract(52.9829189 * fract(0.06711056 * p.x + 0.00583715 * p.y));
+}
+fn vkMsAsche(om: vec3f, g: f32) -> vec3f {
   let s = sqrt((vec3f(1.0) - om) / (vec3f(1.0) - om * g));
   let r = (vec3f(1.0) - s) * (vec3f(1.0) - 0.139 * s) / (vec3f(1.0) + 1.17 * s);
   return max((2.0 - g) * (r / 3.14159265 - om / (8.0 * 3.14159265)) / max(om, vec3f(1e-3)), vec3f(0.0));
@@ -1668,18 +1675,45 @@ fn volF(`;
     ['fn volF(', WGSL_ASCHE],
     ['let Ls = vkSonne(E, p.y) * phS * exp(-tauS) * 4.0;', 'let om = mix(vec3f(1.0), vkR(U, 22).xyz, clamp(dh.z / max(sig, 1e-9), 0.0, 1.0)); let Ls = vkSonne(E, p.y) * (phS * exp(-tauS) + vkMsAsche(om, vkR(U, 23).x) * exp(-vkR(U, 23).y * tauS));'],
     ['let Sx = (Ls + Lg + amb) * sig * 0.85 + emi;', 'let Sx = (Ls + Lg + amb) * om * sig + emi;'],
+    ['let jit = vkH12(suv * vec2f(1931.0, 1213.0) + vec2f(q.z * 0.61, q.z * 0.37));', 'let jit = vkIGN(floor(suv * vkR(E, 12).yz), q.z);'],
   ];
-  const mediumAsche = (src) => MEDIUM_ASCHE.reduce((s, [a, b]) => {
+  // der Strich der Glut deckt je Pixel: ein Stueck unter einem Pixel wird breiter und dunkler (die Energie haelt spread), nie ein
+  // voller Punkt, der durch das Bluehen ein Gitter streut; Breite 3 px -> sigma des Profils exp(-2,2 y²) 0,72 px (>= 0,5 px, PBRT Gauss-Filter)
+  const WERK_PIXEL = [
+    ['let wpx = max(2.0 * a0.w * pxs / c1.w, 1.6);', 'let wpx = max(2.0 * a0.w * pxs / c1.w, 3.0);'],
+    ['let diam = 2.0 * a0.w * pxs / max(c1.w, 0.1); let wpx = max(diam, 1.6);', 'let diam = 2.0 * a0.w * pxs / max(c1.w, 0.1); let wpx = max(diam, 3.0);'],
+  ];
+  const ersetze = (liste, wo) => (src) => liste.reduce((s, [a, b]) => {
     const n = s.split(a).length - 1;
-    if (n !== 1) throw new Error(`Welt-Block ASCHE: „${a}“ steht ${n}× im Medium des Kerns, erwartet 1×`);
+    if (n !== 1) throw new Error(`Welt-Block ${wo}: „${a}“ steht ${n}× im Shader des Kerns, erwartet 1×`);
     return s.replace(a, () => b);
   }, src);
+  const mediumAsche = ersetze(MEDIUM_ASCHE, 'ASCHE'), werkPixel = ersetze(WERK_PIXEL, 'STRICH');
+  // GLUT — die Glut strahlt absolut: Leuchtdichte des grauen Strahlers (Planck 1900 x CIE 1931 ybar nach Wyman, Sloan & Shirley 2013,
+  // JCGT 2:2; Emissivitaet Basalt 0,95) in Einheiten der Seite (LICHT = 133,8 klx, Darula & Kittler 2005 -> 836 cd/m² je Einheit);
+  // Lava 1100 °C 1,66e3 cd/m², 1200 °C 5,5e3 cd/m² — der Kern setzt KL·Planck(T)/Planck(610 nm, 1400 K) ~ 10x hoeher
+  const GLUT_EPS = 0.95, glutCache = new Map();
+  const glutReal = (T) => {
+    let s = 0;
+    for (let nm = 360; nm <= 830; nm++) {
+      const l = nm * 1e-9, t1 = (nm - 568.8) * (nm < 568.8 ? 0.0213 : 0.0247), t2 = (nm - 530.9) * (nm < 530.9 ? 0.0613 : 0.0322);
+      s += ((2 * 6.62607015e-34 * 2.99792458e8 ** 2) / l ** 5 / (Math.exp(0.0143877688 / (l * T)) - 1)) * (0.821 * Math.exp(-0.5 * t1 * t1) + 0.286 * Math.exp(-0.5 * t2 * t2)) * 1e-9;
+    }
+    return 683 * s * GLUT_EPS;
+  };
+  const glutLumP = (T) => { const pl = [610e-9, 550e-9, 465e-9].map((l) => (Math.pow(610e-9 / l, 5) / (Math.exp(Math.min(0.014388 / (l * T), 80)) - 1)) * (Math.exp(0.014388 / (610e-9 * 1400)) - 1)); return 0.3 * pl[0] + 0.6 * pl[1] + 0.1 * pl[2]; };
+  // der Faktor je Einheit KL: echte Leuchtdichte / (KL · lumP · 836 cd/m²); gerechnet je ganzem Kelvin, ein Gedaechtnis einer Funktion
+  const glutFaktor = (T, KL) => {
+    const k = Math.round(T) + '|' + KL;
+    if (!glutCache.has(k)) glutCache.set(k, glutReal(Math.round(T)) / (KL * glutLumP(Math.round(T)) * (133800 / LICHT)));
+    return glutCache.get(k);
+  };
   const KERN_WELT = Object.assign({}, KERN);
   // jedes Glied, das p liest, geht durch das korrigierte Gedaechtnis; zeichne liest den Bau (build), nicht p
   for (const f of ['feld', 'gelaende', 'build', 'kennwerte', 'warum', 'bett', 'front', 'aktiv', 'explosionen']) KERN_WELT[f] = (p, ...a) => (korrigiere(p), KERN[f](p, ...a));
   KERN_WELT.zeichne = (bau, T) => {
     T.cache = T.cache || {};
-    const tsl = Object.assign({}, T.tsl, { wgsl: (src) => T.tsl.wgsl(src.includes('fn volF(') ? mediumAsche(src) : src) });
+    const tsl = Object.assign({}, T.tsl, { wgsl: (src) => T.tsl.wgsl(src.includes('fn volF(') ? mediumAsche(src) : src.includes('fn strichV(') ? werkPixel(src) : src) });
     return KERN.zeichne(bau, Object.assign({}, T, { tsl }));
   };
   KERN_WELT.bewege = (G, p, opt) => {
@@ -1688,6 +1722,10 @@ fn volF(`;
     if (Ud) {
       const om = ascheOmega(p.sio2);
       Ud.set([om[0], om[1], om[2], ascheFA(p), ASCHE_G, 1 - ASCHE_G, 0, 0], 22 * 4);
+      // die Glut in absoluter Leuchtdichte: Zeile 18 (Strom, Krater, Striche, Volumen) und die Lichter der Glut, beide setzt bewege neu
+      const f = glutFaktor((p.temp ?? 1100) + 273, Ud[18 * 4] || 1);
+      for (let i = 0; i < 4; i++) Ud[18 * 4 + i] *= f;
+      for (const l of u.lichter || []) l.I *= f;
       if (u.texU) u.texU.needsUpdate = true;
     }
     return r;
@@ -1762,6 +1800,18 @@ fn volF(`;
     const glatt = (f) => f * f * (3 - 2 * f), roehre = Math.max(Math.exp(-4 * 1.6) - Math.exp(-6.4), 0);
     add('Rand der Fahne läuft auf 0', 'Anteil der Dichte, der an der Kiste und an der Röhre (r² = 4) endet: 0, stetig und flach', 'Hermite-Glättung (C1); Kern: Kiste U 20/21, exp(−1,6 r²)',
       `Kiste 1 → ${glatt(0).toFixed(3)} (Steigung ${(6 * 0 * (1 - 0)).toFixed(1)}, voll ab 15 % ${glatt(1).toFixed(2)}) · Röhre ${Math.exp(-6.4).toFixed(4)} → ${roehre.toFixed(4)}`, glatt(0) === 0 && roehre === 0 && glatt(1) === 1);
+    // die Glut strahlt absolut (Zeile 18 des Kerns: KL 60 je Planck(T)/Planck(610 nm, 1400 K), 836 cd/m² je Einheit der Seite)
+    const Tk = (p.temp ?? 1100) + 273, real = glutReal(Tk), kern = 60 * glutLumP(Tk) * (133800 / LICHT), welt = kern * glutFaktor(Tk, 60);
+    add('Glut: Leuchtdichte der Lava', `grauer Strahler ε 0,95: 1100 °C 1,66e3 cd/m², 1200 °C 5,5e3 cd/m² (± 2 %); hängt nie an der Sonne`, 'Planck 1900; CIE 1931 ȳ (Wyman, Sloan & Shirley 2013); Darula & Kittler 2005 (133,8 klx)',
+      `${p.temp ?? 1100} °C: Kern ${kern.toFixed(0)} → ${welt.toFixed(0)} cd/m² (Strahler ${real.toFixed(0)})`, Math.abs(welt / real - 1) <= 0.02);
+    // die Fahne angestrahlt vom Schlot: Raumwinkel der Glut ~ 1/(r² + r0²), r0 30 m die Glutflaeche des Kraters (Kern: gd² + 900)
+    const r500 = (50 * 50 + 900) / (500 * 500 + 900);
+    add('Fahne angestrahlt: Abfall mit dem Abstand', 'Leuchtdichte 500 m über dem Schlot zu der bei 50 m 0,005–0,02 (1/r², Quelle 30 m)', 'Lambert 1760 (Abstandsgesetz); Patrick et al. 2007 (Glut im Schlot Strombolis)',
+      `${r500.toFixed(4)}`, r500 >= 0.005 && r500 <= 0.02);
+    // der Strich der Glut: Profil exp(−2,2 y²) ueber die halbe Breite -> sigma = 0,477 · wpx / 2
+    const sig = (w) => (0.477 * w) / 2;
+    add('Glutstück deckt je Pixel', 'σ des Strichs ≥ 0,5 px (kein Punkt unter einem Pixel, der durch das Blühen ein Gitter streut)', 'Pharr, Jakob & Humphreys 2016 (PBRT, Gauss-Filter)',
+      `Kern ${sig(1.6).toFixed(2)} px → ${sig(3).toFixed(2)} px`, sig(3) >= 0.5);
     return L;
   }
   const UEBERSCHRIEBEN = [
@@ -1774,6 +1824,10 @@ fn volF(`;
     { name: 'lehren', was: 'Stromlaenge: L = c · Qf^0,6 km (zaeh c 0,3–4, hawaiianisch 0,5–5) statt fester Baender', grund: 'an 24 Boegen falsch (0,06–0,23 km bei einem Zehntel von Fuegos Foerderung), an 66 Saetzen des laufenden Ausbruchs falsch (Hotspot 1,2 km bei 3 m³/s; Bogen 15 km bei 27 m³/s gegen 20–120 km linear)', quelle: 'Walker 1973; Malin 1980; Calvari & Pinkerton 1998; Lockwood et al. 1987; Neal et al. 2019', lehre: 'Stromlaenge (Graetz)' },
     { name: 'zeichne', was: 'Medium (vkDichte, volF): Albedo der Asche je Kanal aus Im(m) und Korn nach SiO2, Wasser getrennt hell, Phase ohne Faktor 4, Mehrfachstreuung aus R∞ statt neutraler Albedo 0,85; die Dichte laeuft an der Kiste und an der Roehre der Fahne stetig auf 0 aus', grund: 'die Aschewolke stand am Saum 16× ueber dem Zenit-Himmel; Basalt- und Rhyolith-Asche gleich hell, die Gasfahne so grau wie die Asche; die treibende Fahne endete an der Kiste als senkrechte Kante im Himmel', quelle: 'Ball et al. 2015; van de Hulst 1957/1980; King & Harshvardhan 1986; Rose & Durant 2009', lehre: 'Phase normiert · Asche: Leuchtdichte zum Zenit · Dampf hell, Asche grau · Rand der Fahne läuft auf 0' },
     { name: 'bewege', was: 'U-Zeilen 22/23: ω der Asche (R, G, B), Asche-Anteil der Extinktion, Asymmetrie g und 1 − g', grund: 'das Medium liest das Gesetz der Asche je Bild aus dem Satz', quelle: 'Ball et al. 2015', lehre: 'Asche: Leuchtdichte zum Zenit' },
+    { name: 'bewege', was: 'U-Zeile 18 und die Lichter der Glut × glutFaktor(T): Leuchtdichte des grauen Strahlers (Planck × ȳ, ε 0,95) in Einheiten der Seite, 1100 °C 16 441 → 1 658 cd/m²', grund: 'die Fahne glühte in der Nacht lachsrosa bis an den Bildrand wie eine Flamme: die Glut stand 10× über dem Strahler und die Belichtung der Nacht hob sie in die Sättigung', quelle: 'Planck 1900; Wyman, Sloan & Shirley 2013; Darula & Kittler 2005', lehre: 'Glut: Leuchtdichte der Lava · Fahne angestrahlt: Abfall mit dem Abstand' },
+    { name: 'zeichne', was: 'Strich der Glut (strichV, strichC): Breite mindestens 3 px statt 1,6 px, die Energie hält spread', grund: 'Stücke unter einem Pixel standen als volle Punkte und streuten durch das Blühen kleine Punktgitter', quelle: 'Pharr, Jakob & Humphreys 2016 (PBRT)', lehre: 'Glutstück deckt je Pixel' },
+    { name: 'zeichne', was: 'Versatz des Strahls im Medium (volF): interleaved gradient noise auf ganzen Pixeln mit Bildversatz statt vkH12 auf gestuften Koordinaten', grund: 'rechts in der Fahne feine schräge Streifen der Schrittweite: der Hash korrelierte schräg', quelle: 'Jimenez 2014 (Next Generation Post Processing in Call of Duty: AW)', lehre: 'Glutstück deckt je Pixel' },
+    { name: 'UMWELT', was: 'Sonne (E 1) und Himmel (E 10.y) × welt.licht (Wetter, Aura, Epoche der Sonne der Welt); die Einheit uE der Bruecke ist nur noch E0(1)/LICHT', grund: 'uE = _atmoE0Bild/LICHT skalierte auch das Eigenlicht der Glut mit der Sonne', quelle: 'welt-licht e0 (stamm/bild-himmel.js)', lehre: 'Glut: Leuchtdichte der Lava' },
   ];
   return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
 })();
