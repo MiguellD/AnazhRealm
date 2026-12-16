@@ -2104,6 +2104,10 @@ class AnazhRealm_gelaende_boden {
         const M = this._ortRandVon || (this._ortRandVon = new Map());
         const alt = M.get(key);
         if (!(alt && alt[0] === v2.ort.x && alt[1] === v2.ort.z && alt[2] === rand)) M.set(key, Object.freeze([v2.ort.x, v2.ort.z, rand])); // prettier-ignore
+        // RAND UND PLAN TRETEN ZUSAMMEN EIN (A162): der Eintrag merkt seine Häuser im Augenblick seiner Geburt (phyto-core
+        // `rodungOrte` merkt sie je Eintrag, danach darf der Plan fallen) — bis hier merkte er sie erst beim ersten Leser der Rodung,
+        // und fiel der Plan davor (siedlung-ort `_ortPlaene.delete`, der Wechsel des Orts), warf jedes Bild (:4851 08:23, 2 980 Würfe)
+        if (v2.slots.length) globalThis.__phytoCore.rodungOrte([], new Map([[key, M.get(key)]]), new Map([[key, v2]])); // prettier-ignore
     }
     // DER RAND DES GEMELDETEN ORTS (w28-orte-horizont): ein Ort, dessen Plan v2 steht (`_ortMelden`: Plan und Namen, kein Grund),
     // legt seinen Rand wie ein erwachter (`_ortRandSetzen`, derselbe Eintrag) — EINE Quelle für „hier ist Ort, kein Wald“ in jedem

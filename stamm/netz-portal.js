@@ -941,6 +941,23 @@ class AnazhRealm_netz_portal {
         // die Ränder der alten Adresse am Ziel (A162 08:23: ihr Plan fiel, ihr Rand blieb, die Rodung warf in jedem Takt)
         if (!AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { _ortRandVon: 2 }))
             f.push("ein Rand der alten Adresse am Ziel feuert nicht");
+        // Rand und Plan treten zusammen ein (gelaende-boden `_ortRandSetzen` merkt die Häuser bei der Geburt, phyto-core
+        // `rodungOrte`): danach trägt der Rand sie ohne Plan; ein Rand, dessen Plan nie gesehen ist, bleibt ein Wurf beim Namen
+        const PC = globalThis.__phytoCore;
+        if (PC && PC.rodungOrte) {
+            const geboren = Object.freeze([0, 0, 90]);
+            const roh = Object.freeze([1, 1, 90]);
+            PC.rodungOrte([], new Map([["ort:t", geboren]]), new Map([["ort:t", { slots: [{}, {}] }]]));
+            const wirft = (e) => {
+                try {
+                    return void PC.rodungOrte([e], new Map(), new Map());
+                } catch (x) {
+                    return true;
+                }
+            };
+            if (wirft(geboren)) f.push("ein Rand mit bei der Geburt gemerktem Plan wirft ohne Plan");
+            if (!wirft(roh)) f.push("ein Rand ohne gesehenen Plan wirft nicht");
+        }
         if (!AnazhRealm.reiseFormWarteBruch(8684)) f.push("die Form hinter dem Zug der Seiten feuert nicht");
         if (AnazhRealm.reiseFormWarteBruch(0)) f.push("die Form ohne Zug feuert");
         const ax = AnazhRealm.reiseAchse({ befehl: 0, wechsel: 1000, t0: 1100, ms: 900, sichtMs: 1400, glieder: [["Form", 400, "", 1100]] }, { t0: 2000, steht: 4, terme: { dorf: { s: 3, verlauf: [[0, 1]] } } }); // prettier-ignore
