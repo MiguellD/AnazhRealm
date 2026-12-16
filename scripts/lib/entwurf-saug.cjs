@@ -2987,7 +2987,10 @@ function bindungMessen(g) {
     // A170 DER SPIEGEL: dieselbe reine Funktion wie das Skelett-Studio (samen-core entwurfSpiegel) über SPIEGEL_SAETZE Sätze aus der Saat
     const sp = spiegelMessen({ K: KB, W: KB.__welt || null, ueberschrieben: UE });
     b.spiegel = sp;
-    return { r, M, A, Pf, b, sp, nerv: [matrixHaelt(M, A, g), SAMEN.entwurfSpiegelHaelt(sp)].filter(Boolean).join("\n  ") || null };
+    // A216 DER ORT DER URSACHEN: die drei Orte des Planeten, an denen dieselben Ursachen gelten wie im Bild der Seite (ohne `ms`: Inhalt)
+    const ort = ursachenOrt(g);
+    if (ort) b.ort = { fein: ort.fein, soll: ort.soll, nirgends: ort.nirgends, orte: ort.orte };
+    return { r, M, A, Pf, b, sp, ort, nerv: [matrixHaelt(M, A, g), SAMEN.entwurfSpiegelHaelt(sp), ursachenOrtHaelt(ort)].filter(Boolean).join("\n  ") || null }; // prettier-ignore
 }
 // A170 die Sätze des Spiegels: 64 aus der Saat 1 über GROESSEN (Morris 1991 nennt r = 10–50 Bahnen genug für das Band der Effekte)
 const SPIEGEL_SAETZE = 64;
@@ -3037,6 +3040,7 @@ function matrixTafel(namen = entwuerfe(), o = {}) {
         if (U.length && !m.M.fehler.some((f) => /Block läuft nicht|derive\(p\)/.test(f))) gem++;
         if (m.M.ms > MATRIX.soll) langsam++;
         z.push(matrixZeile(g, m));
+        if (m.ort) z.push(ursachenZeile(m.ort));
     }
     z.push("MATRIX-TAFEL · Entwürfe mit gemessener Matrix " + gem + " von " + namen.length + " · Ursachen mit gemessenem Stand " + mitStand + " von " + ursachen + " · über " + MATRIX.soll + " ms: " + langsam + " · " + (ORDNER_FREMD || o.schreiben === false ? "nur gelesen (" + ORDNER + ")" : "bindung.json geschrieben " + geschrieben + " von " + namen.length + " (nur geänderter Inhalt)") + " · " + (Date.now() - t0) + " ms"); // prettier-ignore
     return z.join("\n");
@@ -4304,22 +4308,172 @@ function motivImBlick(pose, form, fov = POSE_FUSS.fov, seite = POSE_FUSS.seite) 
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }; // prettier-ignore
 
-function integriereGelaende(g, tagJetzt) {
+// die Seite als Gesetz: KERN + WELT geladen, der EINE Kern (samen-core entwurfEinKern) und die Arten über den EINEN Leser des
+// Vertrags (samen-core entwurfVorkommen: Objekt oder Liste, a4a505c2f4) — null ohne Seite, `fehler` ohne Kern, Welt-Block oder Lauf
+function seiteGesetz(g) {
     const seite = path.join(ORDNER, g, "index.html");
     if (!fs.existsSync(seite)) return null;
     const src = fs.readFileSync(seite, "utf8");
     const welt = weltText(src), k = kernBlock(src); // prettier-ignore
-    if (!k || !/gelaendeform/.test(welt)) return null;
+    if (!k) return { g, src, welt, fehler: "die Seite trägt keinen KERN-Block" };
+    if (!welt) return { g, src, welt, fehler: "die Seite trägt keinen Welt-Block (WELT-ANFANG): keine Größe nennt eine Ursache der Welt" };
     let law;
     try {
         law = new Function(k.text + welt + "\n;return { KERN: typeof KERN === 'undefined' ? null : KERN, WELT: typeof WELT === 'undefined' ? null : WELT };")(); // prettier-ignore
     } catch (e) {
-        return { g, fehler: `die Seite ${g} lädt nicht: ${String(e.message).split("\n")[0]}` };
+        return { g, src, welt, fehler: `die Seite ${g} lädt nicht: ${String(e.message).split("\n")[0]}` };
     }
     require(path.join(WURZEL, "samen-core.js"));
     const E = globalThis.__samenCore.entwurfEinKern(law);
-    // die Arten über den EINEN Leser des Vertrags (samen-core entwurfVorkommen: Objekt oder Liste, a4a505c2f4)
-    const VV = globalThis.__samenCore.entwurfVorkommen(E.W), V = VV.find((v) => v.art === "gelaendeform"); // prettier-ignore
+    return { g, src, welt, law, E, VV: globalThis.__samenCore.entwurfVorkommen(E.W) };
+}
+
+// (platz5 A216) DER ORT DER URSACHEN — EINE Suche für jede Art (Koordinator 16.12.: der Fluss, 54 m breit, wurde Tage an einem 2-m-Bach
+// der Wüste gerichtet): die Größen der Seite mit Achse Ort/Standort sind die Ursachen ihres Bilds (`wert`); je Größe liest das Buch,
+// das sie SELBST nennt (planetKlima-Feld, planetVulkane-Eintrag, flussLaeufe-Glied, die Breite des Orts) → grob der Planet im Gitter
+// an Land, fein das Buch der Art am Ort (der Eintrag der Vulkane, das Glied der Läufe in der Reise-Welt) → die drei nächsten Orte mit
+// Satz `reise B L`, x, z und dem Abstand je Größe; was der Planet nirgends trägt, steht beim Namen. Abstand je Größe im Band der Seite
+// (min–max), über mehr als 20× logarithmisch. Band des Laufs: Parker et al. 2007 (JGR 112 F04005, 72 Kiesbett-Flüsse) B ∝ Q^0,4 —
+// 54 m Breite verlangen ≈ 10³-mal den Abfluss eines 2-m-Bachs, das trägt kein Ort mit 2 mm Spende, nur ein Glied mit Einzug und Regen
+const URSACHEN_ORT = Object.freeze({ raster: 4, polBis: 72, fein: 3, feinHalb: 2400, feinSchritt: 24, orte: 3, dekaden: 20 }); // prettier-ignore
+const KLIMA_ALIAS = Object.freeze({ regenMm: "niederschlagMm", spendeMm: "abflussMm", hoeheM: "hoeheKm" });
+const RAD_ORT = Math.PI / 180;
+const gradVon = (x) => +((x * 180) / Math.PI).toFixed(2);
+// (rein) der Leser einer Größe aus dem Buch, das sie nennt: {art: planet|vulkan|linie|ort|klima, lies(c)} oder null (kein Buch des Planeten)
+function ursachenLeser(gr, Kl) {
+    const n = gr.name, b = String(gr.buch || ""); // prettier-ignore
+    const inGrad = /°/.test(String(gr.einheit || "")), breite = (rad) => (inGrad ? rad / RAD_ORT : rad); // prettier-ignore
+    if (n === "g") return { art: "planet", lies: (c) => c.g };
+    if (/planetVulkane/.test(b)) return { art: "vulkan", lies: (c) => (!c.v ? undefined : n === "breite" ? breite(c.v.breite) : c.v[n]) };
+    if (/flussLaeufe|glied\./.test(b)) return { art: "linie", lies: (c) => (c.glied ? c.glied[n] : undefined) };
+    if (n === "breite" || /planetAnker/.test(b)) return { art: "ort", lies: (c) => breite(c.b * RAD_ORT) };
+    const m = /planetKlima\b\s*\.?\s*(\w+)?/.exec(b);
+    const f = m && m[1] && m[1] in Kl ? m[1] : KLIMA_ALIAS[n] in Kl ? KLIMA_ALIAS[n] : n in Kl ? n : null;
+    if (!f) return null;
+    const skala = /×\s*1000/.test(b) || n === "hoeheM" ? 1000 : 1;
+    return { art: "klima", lies: (c) => c.Kl[f] * skala };
+}
+// (rein) der Abstand einer Größe im Band der Seite: 0 am Soll, 1 über das ganze Band; über Dekaden in ln
+function ursachenAbstand(gr, ist) {
+    if (!Number.isFinite(ist)) return null;
+    const a = gr.wert, lo = gr.min, hi = gr.max; // prettier-ignore
+    if (lo > 0 && a > 0 && hi / lo > URSACHEN_ORT.dekaden) return Math.abs(Math.log(Math.max(ist, lo) / a)) / Math.log(hi / lo);
+    return Math.abs(ist - a) / (hi - lo || 1);
+}
+// die Vulkane des Planeten an Land (Band GELAENDE_ORT): die EINE Kandidaten-Liste der Gelände-Form, für Ursachen-Ort und Integration
+function vulkanKandidaten(P, plan, Sch, og) {
+    const A = P.planetAnker(plan, 0, og);
+    const liste = [];
+    P.planetVulkane(Sch, A.breite, A.laenge, GELAENDE_ORT.radiusKm, liste);
+    return { liste, land: liste.filter((v) => v.hoeheKm > GELAENDE_ORT.landMinKm && v.hoeheKm < GELAENDE_ORT.landMaxKm) };
+}
+let _ursachenGitter = null;
+// das Gitter des Planeten an Land mit dem Klima je Punkt — einmal je Prozess (eine Funktion des Plans, wegwerfbar)
+function ursachenGitter(k, plan, S) {
+    if (_ursachenGitter) return _ursachenGitter;
+    const { P } = k, R = URSACHEN_ORT.raster, z = []; // prettier-ignore
+    for (let b = -URSACHEN_ORT.polBis; b <= URSACHEN_ORT.polBis; b += R)
+        for (let l = -180; l < 180; l += R) {
+            if (!(P.planetPunkt(S, b * RAD_ORT, l * RAD_ORT, 16) > 0)) continue;
+            const Kl = {};
+            P.planetKlima(S, b, l, -1, Kl);
+            z.push({ b, l, Kl, g: plan.koerper.g });
+        }
+    return (_ursachenGitter = z);
+}
+function ursachenOrt(g, o = {}) {
+    const t0 = Date.now();
+    const s = o.seite || seiteGesetz(g);
+    if (!s) return null;
+    if (s.fehler) return { g, arten: [], fein: "ohne Welt", soll: [], nirgends: [s.fehler], orte: [], ms: Date.now() - t0 };
+    const ORT = require("./werkbank-ort.cjs");
+    const k = ORT.kerne(WURZEL), { P, G } = k; // prettier-ignore
+    const plan = P.planetPlan(k.EINGANG, P.PLANET_ERDE), S = P.planetScheibe(plan, 0), og = G.ortGesetz(); // prettier-ignore
+    const Kl0 = {}, A0 = P.planetAnker(plan, 0, og); // prettier-ignore
+    P.planetKlima(S, gradVon(A0.breite), gradVon(A0.laenge), -1, Kl0);
+    const GR = ((s.E.W && s.E.W.GROESSEN) || []).filter((x) => x && /^(Ort|Standort)$/.test(x.achse));
+    const soll = [], nirgends = []; // prettier-ignore
+    for (const gr of GR) {
+        const l = Number.isFinite(gr.wert) && Number.isFinite(gr.min) && Number.isFinite(gr.max) && !gr.fund ? ursachenLeser(gr, Kl0) : null;
+        if (l) soll.push(Object.assign({ gr }, l));
+        else nirgends.push(gr.name + " (" + (gr.fund ? "Fund der Seite" : String(gr.buch || "ohne Buch").split(/[\s(]/).slice(0, 2).join(" ")) + ")");
+    }
+    const arten = s.VV.map((v) => v.art);
+    if (!soll.length) return { g, arten, soll: [], nirgends: nirgends.length ? nirgends : ["keine Größe mit Achse Ort/Standort"], orte: [], ms: Date.now() - t0 };
+    const mass = (c) => {
+        let q = 0, n = 0; // prettier-ignore
+        const je = {};
+        for (const x of soll) {
+            const ist = x.lies(c), d = ursachenAbstand(x.gr, ist); // prettier-ignore
+            if (d == null) continue;
+            je[x.gr.name] = { soll: x.gr.wert, ist: +ist.toPrecision(3), d: +d.toFixed(3) };
+            (q += d * d), n++;
+        }
+        return { d: n ? Math.sqrt(q / n) : Infinity, je, n };
+    };
+    const hat = (a) => soll.some((x) => x.art === a);
+    let fein = "klima", kand; // prettier-ignore
+    if (hat("vulkan")) {
+        // fein die Gelände-Form: der Eintrag des Buchs (planetVulkane) an Land, die Art der Seite, mit dem Klima an seinem Ort
+        const artW = ((s.E.W.GROESSEN || []).find((x) => x && x.name === "art") || {}).wert, art = GELAENDE_ORT.arten[artW]; // prettier-ignore
+        fein = "vulkan";
+        kand = vulkanKandidaten(P, plan, S, og)
+            .land.filter((v) => !art || v.art === art)
+            .map((v) => { const Kl = {}; P.planetKlima(S, gradVon(v.breite), gradVon(v.laenge), -1, Kl); return { b: gradVon(v.breite), l: gradVon(v.laenge), v, Kl, g: plan.koerper.g }; }); // prettier-ignore
+    } else {
+        kand = ursachenGitter(k, plan, S);
+        if (hat("linie")) {
+            // fein der Lauf: die Reise-Welt an den nächsten Zellen des Klimas, ihre Läufe um die Landung, je Glied über dem Spiegel
+            // Einzug (glied.A), Gefälle (ba − bb)/Bahn, Sohle über dem Meer (bb − waterLevel) — dieselben Zahlen, die das Buch der Seite nennt
+            fein = "linie";
+            const grob = kand.map((c) => [c, mass(c).d]).sort((p, q) => p[1] - q[1]).slice(0, URSACHEN_ORT.fein); // prettier-ignore
+            const h = URSACHEN_ORT.feinHalb, aus = []; // prettier-ignore
+            for (const [c] of grob) {
+                const W = ORT.reiseWelt(k, plan, S, og, c.b, c.l, 0);
+                const L = W.lage, lp = W.landung; // prettier-ignore
+                let best = null;
+                for (const lf of G.flussLaeufe(L, lp.x - h, lp.z - h, lp.x + h, lp.z + h, URSACHEN_ORT.feinSchritt))
+                    for (const gl of lf.glieder) {
+                        if (!(gl.bb > L.waterLevel) || !gl.bahn.length) continue;
+                        const len = gl.bahn[gl.bahn.length - 1].s || Math.hypot(gl.bx - gl.ax, gl.bz - gl.az) || 1;
+                        const mitte = gl.bahn[gl.bahn.length >> 1];
+                        const e = Object.assign({}, c, { glied: { einzugKm2: gl.A / 1e6, gefaelle: (gl.ba - gl.bb) / len, sohleUeberMeerM: gl.bb - L.waterLevel, breiteM: gl.breite }, x: Math.round(mitte.x), z: Math.round(mitte.z) }); // prettier-ignore
+                        const m = mass(e);
+                        if (!best || m.d < best[1].d) best = [e, m];
+                    }
+                if (best) aus.push(best[0]);
+                else nirgends.push(`kein Lauf über dem Spiegel um die Landung bei ${c.b}/${c.l}`);
+            }
+            kand = aus;
+        }
+    }
+    const orte = kand
+        .map((c) => [c, mass(c)])
+        .sort((p, q) => p[1].d - q[1].d)
+        .slice(0, URSACHEN_ORT.orte)
+        .map(([c, m]) => Object.assign({ reise: `reise ${c.b} ${c.l}`, breite: c.b, laenge: c.l, x: c.x == null ? null : c.x, z: c.z == null ? null : c.z, abstand: +m.d.toFixed(3), je: m.je }, c.glied ? { breiteM: +c.glied.breiteM.toFixed(1) } : {}, c.v ? { vulkan: c.v.id } : {})); // prettier-ignore
+    // x, z eines Orts ohne Glied: die Landung der Reise-Welt, dieselbe wie `reise B L`
+    for (const e of orte) if (e.x == null) { const W = ORT.reiseWelt(k, plan, S, og, e.breite, e.laenge, 0); (e.x = Math.round(W.landung.x)), (e.z = Math.round(W.landung.z)); } // prettier-ignore
+    return { g, arten, fein, kandidaten: kand.length, soll: soll.map((x) => x.gr.name), nirgends, orte, ms: Date.now() - t0 };
+}
+// NERV ursachenOrt: trägt die Seite Ursachen, die das Buch liest, und findet die Suche keinen Ort, ist die Kette gerissen (Schwelle 1 Ort)
+function ursachenOrtHaelt(r) {
+    if (!r || !r.soll.length || r.orte.length) return null;
+    return `NERV ursachenOrt: ${r.g} — ${r.soll.length} Ursachen (${r.soll.join(", ")}) lesbar, 0 Orte (${r.nirgends.slice(-1)[0] || "—"}) · Schwelle 1 · Täter scripts/lib/entwurf-saug.cjs ursachenOrt`; // prettier-ignore
+}
+// (rein) die Zeile des Orts in der Tafel: die drei Orte mit Satz und Abstand, was der Planet nirgends trägt
+function ursachenZeile(r) {
+    if (!r) return "";
+    const je = (e) => Object.entries(e.je).map(([n, v]) => n + " " + v.ist + "/" + v.soll).join(" ");
+    return "ORT " + r.g.padEnd(22) + " " + (r.orte.length ? r.orte.map((e, i) => (i + 1) + ". " + e.reise + " x/z " + e.x + "/" + e.z + " Abstand " + e.abstand + " (" + je(e) + ")").join(" · ") : "kein Ort") + (r.nirgends.length ? " · nirgends: " + r.nirgends.join(", ") : "") + " · " + r.fein + " · " + r.ms + " ms"; // prettier-ignore
+}
+
+function integriereGelaende(g, tagJetzt) {
+    const s = seiteGesetz(g);
+    if (!s || !/gelaendeform/.test(s.welt || "")) return null;
+    if (s.fehler) return { g, fehler: s.fehler };
+    const { src, law, E, VV } = s;
+    const V = VV.find((v) => v.art === "gelaendeform");
     if (!V) return null;
     const ereignis = VV.some((v) => v.art === "ereignis") && E.K && typeof E.K.aktiv === "function";
     tagJetzt = Number(tagJetzt) || 0;
@@ -4327,10 +4481,8 @@ function integriereGelaende(g, tagJetzt) {
     const P = require(path.join(WURZEL, "planet-core.js"));
     require(path.join(WURZEL, "gelaende-core.js"));
     const plan = P.planetPlan(globalThis.__samenCore.EINGANG, P.PLANET_ERDE), Sch = P.planetScheibe(plan, 0); // prettier-ignore
-    const A = P.planetAnker(plan, 0, globalThis.__gelaendeCore.ortGesetz());
-    const liste = [];
-    P.planetVulkane(Sch, A.breite, A.laenge, GELAENDE_ORT.radiusKm, liste);
-    const Kl = {}, grad = (x) => +((x * 180) / Math.PI).toFixed(2); // prettier-ignore
+    const { liste } = vulkanKandidaten(P, plan, Sch, globalThis.__gelaendeCore.ortGesetz());
+    const Kl = {}, grad = gradVon; // prettier-ignore
     let gebunden = 0;
     const orte = [], jetzt = [], spaeter = {}; // prettier-ignore
     for (const [name, art] of Object.entries(GELAENDE_ORT.arten)) {
@@ -4384,7 +4536,7 @@ function integriereGelaende(g, tagJetzt) {
     }
     if (ereignis) orte.push(...jetzt.sort((a, b) => a.R - b.R).slice(0, GELAENDE_ORT.orteJetzt));
     const spaetNamen = Object.values(spaeter).filter((s) => !orte.some((o) => o.name === s.name));
-    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R };
+    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R, ursachen: ursachenOrt(g, { seite: s }) }; // prettier-ignore
 }
 
 // (platz8 A159, Koordinator 16.12.: „jede Art nennt ihren Ort — kein Sonderfall je Entwurf: der Rufer einer Art kennt seine Orte“)
@@ -4401,20 +4553,11 @@ const ART_POSE = Object.freeze({
 });
 // (rein) die Arten einer Seite, die ihren Ort selbst nennen, mit Pose der Art und Uhr der Seite → null | { fehler } | { art, buch, … }
 function integriereArt(g, tagJetzt) {
-    const seite = path.join(ORDNER, g, "index.html");
-    if (!fs.existsSync(seite)) return null;
-    const src = fs.readFileSync(seite, "utf8");
-    const welt = weltText(src), k = kernBlock(src); // prettier-ignore
-    if (!k || !welt) return null;
-    let law;
-    try {
-        law = new Function(k.text + welt + "\n;return { KERN: typeof KERN === 'undefined' ? null : KERN, WELT: typeof WELT === 'undefined' ? null : WELT };")(); // prettier-ignore
-    } catch (e) {
-        return { g, fehler: `die Seite ${g} lädt nicht: ${String(e.message).split("\n")[0]}` };
-    }
-    require(path.join(WURZEL, "samen-core.js"));
-    const E = globalThis.__samenCore.entwurfEinKern(law);
-    const V = globalThis.__samenCore.entwurfVorkommen(E.W).find((v) => ART_POSE[v.art]);
+    const s = seiteGesetz(g);
+    if (!s || !s.welt || /KERN-Block/.test(s.fehler || "")) return null;
+    if (s.fehler) return { g, fehler: s.fehler };
+    const { src, law, E } = s;
+    const V = s.VV.find((v) => ART_POSE[v.art]);
     if (!V) return null;
     // die Uhr der Seite zur Stunde des Bilds: welche Zahl des Kerns trägt sie, liest die Seite sie aus ihrer Adresse
     const uhr = uhrEingang(E.W.GROESSEN, Number(tagJetzt) || 0, GELAENDE_ORT.stunde);
@@ -4426,7 +4569,7 @@ function integriereArt(g, tagJetzt) {
     }
     const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
     const adresse = Object.entries(uhr.w).map(([n, v]) => n + "=" + r3(v)).join("&"); // prettier-ignore
-    return { g, art: V.art, buch: String(V.buch || ""), pose: ART_POSE[V.art], adresse, sonne: sonneNamen(E.W.GROESSEN), uhr: { stunde: GELAENDE_ORT.stunde, eingang: uhr.w, traeger: an.traeger, nicht: an.nicht.concat(uhr.fehlt), keine: !uhr.namen.length } }; // prettier-ignore
+    return { g, art: V.art, buch: String(V.buch || ""), pose: ART_POSE[V.art], adresse, sonne: sonneNamen(E.W.GROESSEN), uhr: { stunde: GELAENDE_ORT.stunde, eingang: uhr.w, traeger: an.traeger, nicht: an.nicht.concat(uhr.fehlt), keine: !uhr.namen.length }, ursachen: ursachenOrt(g, { seite: s }) }; // prettier-ignore
 }
 // (rein) DIE POSE DER ART AM ORT DES RUFERS: aus dem Ort, den die Welt nennt, Auge und Ziel der Welt (Höhen als `+N` über ihrem Grund,
 // die Tür löst es am Boden) und die Kamera der Seite (ihr Werk steht im Ursprung, Höhen über ihrem Grund `y0`)
@@ -4614,6 +4757,16 @@ function selbsttest() {
         // die Namen in beiden Formen der Seiten: Liste (vulkanausbruch-b) und Objekt (moos-b); ohne Namen, der der Stunde folgt, feuert der Nerv
         const Ko = { PARAMETER: { t: { min: 0 }, feucht: { min: 0 } } }, a1 = uhrKommtAn("", Kp, { t: 36000, stunde: 0 }, { t: 79200, stunde: 0 }, ["t"]), a2 = uhrKommtAn("", Ko, { t: 36000 }, { t: 79200 }, ["t"]), a3 = uhrKommtAn("", { PARAMETER: { feucht: {} } }, { t: 36000 }, { t: 79200 }, ["t"]); // prettier-ignore
         pruef("Uhr-Nerv: still, wo ein Name aus PARAMETER (Liste oder Objekt) der Stunde folgt · feuert beim Namen, wo keiner folgt", a1.traeger.join() === "t" && !a1.nicht.length && a2.traeger.join() === "t" && !a2.nicht.length && /^t /.test(a3.nicht[0] || "") && parameterNamen(Ko).join() === "t,feucht", JSON.stringify([a1, a2, a3])); // prettier-ignore
+    }
+    {
+        // A216 der Ort der Ursachen: jede Größe liest das Buch, das sie nennt (Feld des Klimas, Alias, Glied, Vulkan, Breite), der Abstand
+        // ist 0 am Soll und über Dekaden in ln; der Nerv feuert, wo Ursachen lesbar sind und kein Ort steht, und schweigt mit Ort
+        const Kl = { abflussMm: 300, niederschlagMm: 600, hoeheKm: 0.4 }, c = { Kl, b: 48, g: 9.81, glied: { einzugKm2: 2 }, v: { breite: 0.25, hoeheKm: 1.2 } }; // prettier-ignore
+        const L = (gr) => { const l = ursachenLeser(gr, Kl); return l && [l.art, l.lies(c)]; }; // prettier-ignore
+        const r = [L({ name: "spendeMm", buch: "planetKlima abflussMm" }), L({ name: "regenMm", buch: "planet-core.js planetKlima" }), L({ name: "hoeheM", buch: "planetKlima .hoeheKm × 1000" }), L({ name: "einzugKm2", buch: "flussLaeufe glied.A" }), L({ name: "hoeheKm", buch: "planet-core.js planetVulkane" }), L({ name: "breite", einheit: "°", buch: "planetAnker" }), L({ name: "tC", buch: "wolken-core.js wolkeAm" })]; // prettier-ignore
+        const d0 = ursachenAbstand({ wert: 1.12, min: 0.05, max: 7e6 }, 1.12), d1 = ursachenAbstand({ wert: 1.12, min: 0.05, max: 7e6 }, 11.2), d2 = ursachenAbstand({ wert: 7, min: -25, max: 30 }, 18); // prettier-ignore
+        const still = ursachenOrtHaelt({ g: "p", soll: ["a"], nirgends: [], orte: [{}] }), feuert = ursachenOrtHaelt({ g: "p", soll: ["a"], nirgends: ["kein Lauf"], orte: [] }); // prettier-ignore
+        pruef("Ursachen-Ort: Leser je Buch (Klima · Alias · ×1000 · Glied · Vulkan · Breite · kein Leser) · Abstand 0 am Soll, ln über Dekaden · Nerv still mit Ort, feuert ohne", JSON.stringify(r) === JSON.stringify([["klima", 300], ["klima", 600], ["klima", 400], ["linie", 2], ["vulkan", 1.2], ["ort", 48], null]) && d0 === 0 && Math.abs(d1 - Math.log(10) / Math.log(1.4e8)) < 1e-9 && Math.abs(d2 - 0.2) < 1e-9 && still === null && /NERV ursachenOrt: p/.test(feuert || ""), JSON.stringify([r, d0, d1, d2, feuert])); // prettier-ignore
     }
     {
         // der Grund am Ort: kein Ruf · Stand ohne Form · Schlot 131 km neben dem Buch (16.12., -27.1 91.78) · Schlot am Buch (still)
@@ -5022,7 +5175,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, artPose, ART_POSE, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT,artPose, ART_POSE, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

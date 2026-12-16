@@ -624,6 +624,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const STUNDE = S.GELAENDE_ORT.stunde, B = 1280, H = 720, FOV = AR.art === "linie" ? 55 : 35; // die Linie nimmt das Sichtfeld der Ansicht „Ufer“ der Seite (fov 55) // prettier-ignore
             const U = AR.uhr, uhrWort = `Stunde ${STUNDE} (Seite ${Object.entries(U.eingang || {}).map(([n, v]) => n + " " + Math.round(v * 1000) / 1000).join(", ") || "ohne Uhr"} → ${U.traeger.join(", ") || "keine Zahl"}${U.nicht.length ? " FEHLT " + U.nicht.join("/") : ""})`; // prettier-ignore
             console.log(`ART ${g} · ${AR.art} · Buch ${AR.buch || "ohne"} · Pose ${JSON.stringify(AR.pose)} · ${uhrWort}`);
+            if (AR.ursachen) console.log(S.ursachenZeile(AR.ursachen)); // A216 die Orte der Ursachen des Bilds (entwurf-saug ursachenOrt)
             if (trocken) return console.log(`INTEGRIERE ${g} · BILD · trocken · ohne Tür · ${sek(t0)}`);
             const vertrag = JSON.stringify([AR.adresse, U.eingang, AR.pose]);
             const vor = (KE.gedaechtnis().bild || {})[g], seiteJetzt = KE.seiteSha(g); // prettier-ignore
@@ -715,6 +716,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         for (const s of GF.spaeter || []) console.log(`  RUHT ${s.name} ${s.id} bei ${s.breite} ${s.laenge}: bricht erst am Tag ${s.tag} aus (+${s.in}) — gerufen werden nur Orte, die am Tag der Welt ausbrechen`); // prettier-ignore
         const orteWort = GF.orte.map((o) => `${o.name} ${o.id} bei ${o.breite} ${o.laenge} (R ${o.R} m, H ${o.H} m${o.in != null ? `, Ausbruch am Tag ${o.tag} in ${o.in} Tagen` : ""}${o.uhr ? `, Uhr ${JSON.stringify(o.uhr.eingang)} → ${o.uhr.traeger.join("/") || "keine Zahl"}${o.uhr.nicht.length ? " FEHLT " + o.uhr.nicht.join("/") : ""}` : ""})`).join(" · "); // prettier-ignore
         console.log(`GELÄNDE-FORM ${g} · Buch ${GF.buch}: ${GF.eintraege} Einträge, ${GF.gebunden} an Land gebunden${GF.ereignis ? ` · Ereignis: Fenster ab Tag ${Math.round(jetzt.tag * 10) / 10}` : ""} · Orte ${orteWort || "keiner"}`); // prettier-ignore
+        if (GF.ursachen) console.log(S.ursachenZeile(GF.ursachen)); // A216 die Orte der Ursachen des Bilds (entwurf-saug ursachenOrt)
         if (trocken || !GF.orte.length) {
             if (!GF.orte.length) process.exitCode = 2;
             return console.log(`INTEGRIERE ${g} · BILD · ${trocken ? "trocken · ohne Tür" : GF.ereignis ? "kein Ausbruch an Land in " + 900 + " Tagen" : "kein Ort an Land"} · ${sek(t0)}`); // prettier-ignore

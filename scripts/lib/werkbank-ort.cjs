@@ -1178,4 +1178,4 @@ function ortBefehl(argv, { selbsttestEnde }) {
     for (const nerv of [sucheHaelt(wo, r.ms), r.tafel && !r.tafelZeilen ? kachelHaelt(wo, r.wert) : null]) if (nerv) console.log(nerv);
 }
 
-module.exports = { GEGENSTAND, gegenstandAntwort, ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, sichtWiderspruch, buchtHub };
+module.exports = { GEGENSTAND, gegenstandAntwort, ortFinde, ortBefehl, steilMass, ortHaelt, sichtVerdeckt, poseFrei, sichtHaelt, sichtWiderspruch, buchtHub, kerne, reiseWelt };
