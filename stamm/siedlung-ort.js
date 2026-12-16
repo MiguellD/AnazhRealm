@@ -3473,8 +3473,10 @@ class AnazhRealm_siedlung_ort {
     // — bis tiere.K1#2 lebte die Frage im Wegenetz allein.
     // `warten` (optional): nimmt das Versprechen des Wassers einer offenen Stelle auf — der Frager wartet auf SEINEN Kasten (B1d)
     _zellOrt(k, warten) {
-        const ws = AnazhRealm._saatJe(this);
-        if (!this._zellOrtMemo || this._zellOrtMemo.ws !== ws) this._zellOrtMemo = { ws, M: new Map() };
+        // der Schlüssel trägt die Fassung der Form (A201): die Stelle liest ihr Bauland (`formBauland`) — eine neue Form, ein neues Gedächtnis
+        const [ws, form] = [AnazhRealm._saatJe(this), AnazhRealm.fassung("form")];
+        const Z = this._zellOrtMemo;
+        if (!Z || Z.ws !== ws || Z.form !== form) this._zellOrtMemo = { ws, form, M: new Map() };
         const M = this._zellOrtMemo.M;
         if (M.has(k)) return M.get(k);
         if (
@@ -3609,6 +3611,7 @@ class AnazhRealm_siedlung_ort {
         const saat = (px, pz) => this._terrainSaatY(px, pz);
         if (!SG || this._slopeAt(x, z, saat) > globalThis.__gelaendeCore.ERDBAU.boeschung) return false;
         if (!globalThis.__gelaendeCore.kraterBauland(this._gelaende(), x, z)) return false; // Napf und Decke (B17, Melosh 1989)
+        if (!globalThis.__gelaendeCore.formBauland(this._gelaende(), x, z)) return false; // die frische Form (A201, USGS Zone 1)
         return this._ortNaehrt(x, z, SG, mehrM);
     }
     // DER HOF-BAUM WÄCHST, WO DAS KLIMA DES ORTS IHN TRÄGT (Reise, w28-reise-ort: gelaende-core `ortBaum`, die Heimat 1): sein Rang

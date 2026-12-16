@@ -1851,7 +1851,73 @@ class AnazhRealm_gelaende_boden {
             AnazhRealm._fassungTafel().set("form", AnazhRealm._fassungHash([k]));
             return 0;
         }
-        if (!(this._abgeleitete && this._abgeleitete.has("pflanzenForm")))
+        this._formLeserMelden();
+        this.log(`FORM-FASSUNG ${k}: ${this._fassungTausch("form", [k])}`, "INFO");
+        return 1;
+    }
+    // DIE LESER DER FORM (A201) im EINEN Verzeichnis (`_abgeleitetMelden`, Buch „form“): jeder zählt, was er unter einer anderen
+    // Fassung trägt (`alt`), und legt es neu (`erneuere`) — der Tausch der Form (`_fassungTausch`) ruft sie alle, kein Leser sieht
+    // selbst nach. Die Pflanzen (A200), die Orte und ihre Stelle (`_zellOrt` trägt die Fassung im Schlüssel, `formBauland`), die
+    // Massen der Ferne (`_stadtFerneBauen` stempelt die Fassung), der Belag der Entwürfe (seine Adresse trägt sie). Boden, Ferne
+    // (Farbe, Höhe) und Läufe baut noch der Rufer vor der Meldung (`_bodenNeu` in `_gelaendeFormRufen`), in dieser Folge: erst der
+    // Grund, dann die Leser auf ihm. Band: salsa/Bazel (die Revision je Eingabe, s. Verzeichnis)
+    _formLeserMelden() {
+        const M = this._abgeleitete;
+        const f = () => AnazhRealm.fassung("form");
+        const GK = globalThis.__gelaendeCore;
+        // ein gemeldeter Ort ohne Erdbau, dessen Stelle die Form verwehrt — er fällt aus dem Register, der Takt der Ferne meldet
+        // seine Zelle neu (`_zellOrt` unter der neuen Fassung: eine andere Stelle oder keine)
+        const orteAufForm = () => {
+            const [B, E, L] = [this._bewohnerSiedlungen, (this.state.worldMeta || {}).erdbau || {}, this._gelaende()];
+            const aus = [];
+            for (const S of B ? B.values() : [])
+                if (S.gemeldet && S.plan && S.plan.ort && !Array.isArray(E[AnazhRealm._ortSchluessel(S.plan, { x: S.ox, z: S.oz })]) && !GK.formBauland(L, S.ox, S.oz)) aus.push(S); // prettier-ignore
+            return aus;
+        };
+        if (!(M && M.has("orteForm")))
+            this._abgeleitetMelden("orteForm", {
+                buecher: ["form"],
+                zaehle: () => ({ alt: orteAufForm().length + (this._zellOrtMemo && this._zellOrtMemo.form !== f() ? 1 : 0), neu: 0, offen: 0 }), // prettier-ignore
+                erneuere: () => {
+                    const aus = orteAufForm();
+                    for (const S of aus) this._bewohnerSiedlungen.delete(S.key);
+                    this._zellOrtMemo = null;
+                    return aus.length + this._flurOrteNeu(null);
+                },
+            });
+        if (!(M && M.has("ferneForm")))
+            this._abgeleitetMelden("ferneForm", {
+                buecher: ["form"],
+                zaehle: () => {
+                    const F = this.state.stadtFerne;
+                    let [alt, neu] = [0, 0];
+                    for (const e of F ? F.je.values() : []) e.form === f() ? neu++ : alt++;
+                    return { alt, neu, offen: F ? F.flug.size : 0 };
+                },
+                erneuere: () => {
+                    const F = this.state.stadtFerne;
+                    if (F) F.ohneOrt.clear(); // das Urteil „kein Ort“ fiel unter der alten Stelle (`_zellOrt`)
+                    return this._stadtFerneFallen((e) => e.form !== f());
+                },
+            });
+        if (!(M && M.has("belagForm")))
+            this._abgeleitetMelden("belagForm", {
+                buecher: ["form"],
+                zaehle: () => {
+                    let [alt, neu] = [0, 0];
+                    const adr = this._entwurfFlaecheAdresse();
+                    for (const R of (this._entwurfFlaeche || new Map()).values())
+                        if (!R.tot && R.gussAdr) R.gussAdr === adr ? neu++ : alt++;
+                    return { alt, neu, offen: 0 };
+                },
+                // die Adresse trägt die Fassung: das nächste Bild findet sie neu und legt Zellen und Güsse neu (`_entwurfFlaecheTakt`)
+                erneuere: () => {
+                    let n = 0;
+                    for (const R of (this._entwurfFlaeche || new Map()).values()) if (!R.tot && R.gussAdr) ((R.gussAdr = null), n++); // prettier-ignore
+                    return n;
+                },
+            });
+        if (!(M && M.has("pflanzenForm")))
             this._abgeleitetMelden("pflanzenForm", {
                 buecher: ["form"],
                 zaehle: () => ({ alt: 0, neu: this._pflanzenNeuLauf && this._pflanzenNeuLauf.kern === "form" ? 1 : 0, offen: this._saatOffen ? this._saatOffen.size : 0 }), // prettier-ignore
@@ -1860,8 +1926,7 @@ class AnazhRealm_gelaende_boden {
                     return 1;
                 },
             });
-        this.log(`FORM-FASSUNG ${k}: ${this._fassungTausch("form", [k])}`, "INFO");
-        return 1;
+        return this._abgeleitete.size;
     }
     // FEHLT DER RUF DER FORM? (A193) das Ergebnis am Schlüssel des Orts, unterwegs sind Lauf, Zug und Reise; der Nerv prüft beim
     // ersten Fragen den Lebenslauf (`_rufLebenslaufSelbsttest`), sonst schweigt er

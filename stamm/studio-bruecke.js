@@ -6436,13 +6436,15 @@ class AnazhRealm_studio_bruecke {
     // die Saat) — was die Welt nicht gibt, trägt der Entwurf als seinen Wert (GROESSEN.wert)
     // die Adresse des Orts: die Saat der Welt und die Marke ihres Ort-Gesetzes (gelaende-core ortGesetz .marke, ein Gedächtnis je Teil)
     // — ein Gedächtnis auf (worldMeta, ort): je Bild zwei Vergleiche, gerechnet nur, wenn eine Reise eines von beiden tauscht
+    // — und die Fassung der Form (A201): der Grund jeder Zelle liegt auf ihr, eine neue Form legt den Belag neu (`_formLeserMelden`)
     _entwurfFlaecheAdresse() {
         const m = this.state.worldMeta || null;
         const o = this._gelaende().ort;
+        const f = AnazhRealm.fassung("form");
         const A = this._entwurfFlaecheAdr;
-        if (A && A.m === m && A.o === o) return A.s;
-        const s = AnazhRealm._saatVon(m || {}) + "|" + (o.marke || "");
-        this._entwurfFlaecheAdr = { m, o, s };
+        if (A && A.m === m && A.o === o && A.f === f) return A.s;
+        const s = AnazhRealm._saatVon(m || {}) + "|" + (o.marke || "") + "|" + f;
+        this._entwurfFlaecheAdr = { m, o, f, s };
         return s;
     }
     _entwurfFlaecheW(x, y, z, nord) {
@@ -6539,7 +6541,8 @@ class AnazhRealm_studio_bruecke {
                 R.zelleGuss.clear();
                 R.suche = null;
                 R.saat = 0;
-                for (const c of adr) R.saat = Math.imul(R.saat ^ c.charCodeAt(0), 16777619);
+                for (const c of adr.slice(0, adr.lastIndexOf("|")))
+                    R.saat = Math.imul(R.saat ^ c.charCodeAt(0), 16777619); // die Saat ohne die Form (A201) // prettier-ignore
             }
             // das Auge der Welt: Öffnung und gezeichnete Pixel des Bilds (samen-core belagAuge, dasselbe im Skelett-Studio), an
             // denen die Sprosse ihre Nähe und ihren Preis misst
