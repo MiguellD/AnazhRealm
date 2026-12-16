@@ -1659,6 +1659,11 @@ const WELT = (() => {
   // die Mehrfachstreuung speist sich aus dem direkten Strahl am Ort und daempft mit ihm (tau, nicht (1−g)·tau): die dicke Wolke bei
   // mu0 0,5 strahlt dann 1,04 × die matte Flaeche gleicher Albedo (Chandrasekhar, konservativ isotrop: R(1; 0,5) 0,98), vorher 1,28
   const MS_TAU = 1;
+  // DER BLICK IN DIE DICKE WOLKE: ein Schritt des Strahls (48 ueber die Kiste, 100–300 m) liegt im dichten Kopf (sigma 0,05–0,5/m) tief
+  // hinter der Haut, sein Licht kommt aus dem Schatten — der Kopf stand als Ring (heller Saum, blaugraue Mitte); deckt ein Schritt
+  // tau > FEIN_TAU, geht der Strahl einen Schritt zurueck und marschiert fein (tau je Schritt <= FEIN_TAU, hoechstens FEIN_MAX Stuecke;
+  // Schneider 2015: zurueck und klein schreiten, wo Dichte ist; Hillaire 2015: S·(1−e^(−sigma·ds))/sigma gilt bei S fest im Schritt)
+  const FEIN_TAU = 0.5, FEIN_MAX = 32;
   // tau quer durch die Mitte des Kopfs (Huelle des Kerns, Ring 0,55 bh, Breite 0,62 bh, Rauschen oct 0 -> smoothstep(-0,35; 0,2; 0) = 0,73)
   const tauKopf = (m, zh, k) => {
     const bh = 22 + 0.16 * zh, pk = m * k * 0.07 * Math.pow(28 / bh, 1.15) * 0.7273;
@@ -1709,6 +1714,17 @@ fn volF(`;
     // DAS LICHT LAENGS SONNE UND GLUT aus der Huelle ohne Rauschen (oct 0; Schneider 2015: die Licht-Proben mit weniger Oktaven)
     ['for (var k = 1; k <= nl; k++) { tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 2).x * 25.0 * f32(2 * k - 1); }', `for (var k = 0; k < ${SONNE_WEG.length}; k++) { let sl = 2.0 * pow(3.0, f32(k)); tauS += vkDichte(U, p + sd * (sl - 1.0), 0).x * sl; }`],
     ['tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 2).x', 'tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 0).x'],
+    // DER FEINE SCHRITT an der Haut der dicken Wolke (FEIN_TAU): zurueck um einen Schritt, dann fein bis T faellt
+    ['let oct = select(3, 4, q.w > 0.5);', 'let oct = select(3, 4, q.w > 0.5); var tt = t0 + jit * ds; var dsv = ds; var fein = 0;'],
+    ['if (i >= N || T < 0.01) { break; }\n    let tt = t0 + (f32(i) + jit) * ds;\n    let p = ro + rd * tt;\n    let dh = vkDichte(U, p, oct);\n    let sig = dh.x;',
+      `if (tt >= t1 || T < 0.01) { break; }
+    let p = ro + rd * tt;
+    let dh = vkDichte(U, p, oct);
+    let sig = dh.x;
+    if (fein <= 0 && sig * ds > ${FEIN_TAU.toFixed(2)}) { let nf = clamp(ceil(sig * ds / ${FEIN_TAU.toFixed(2)}), 2.0, ${FEIN_MAX.toFixed(1)}); dsv = ds / nf; tt = max(tt - select(0.0, ds, fein == 0), t0) + jit * dsv; fein = i32(nf) * 2; continue; }
+    let dsi = dsv; tt += dsv;
+    if (fein > 0) { fein -= 1; if (fein == 0) { dsv = ds; fein = -1; } } else if (fein < 0 && sig * ds <= ${FEIN_TAU.toFixed(2)}) { fein = 0; }`],
+    ['let a = exp(-sig * ds);', 'let a = exp(-sig * dsi);'],
   ];
   // der Strich der Glut deckt je Pixel: ein Stueck unter einem Pixel wird breiter und dunkler (die Energie haelt spread), nie ein
   // voller Punkt, der durch das Bluehen ein Gitter streut; Breite 3 px -> sigma des Profils exp(-2,2 y²) 0,72 px (>= 0,5 px, PBRT Gauss-Filter)
@@ -2073,6 +2089,32 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
       add('Wolke in Sonne nie heller als die matte Flaeche', 'Leuchtdichte der dicken Wolke / matte Flaeche gleicher Albedo (R∞·E·mu0/π) ≤ 1,2 · Fall zum Terminator (mu0 0,25 / 1) innerhalb 25 % der Wahrheit', 'Chandrasekhar 1960 (Einfachstreuung: ω·E·p·mu0/(mu0+mu)); King & Harshvardhan 1986 (R∞)',
         `Wolke/matt ${hell.toFixed(2)} (Wahrheit ${leuchte(null, sig, 0.5).toFixed(2)}, Kern ${hellK.toFixed(2)}) · Fall ${fN.toFixed(2)} (Wahrheit ${fW.toFixed(2)}, Kern ${fK.toFixed(2)}) · sigma ${sig.toFixed(3)}/m`, hell <= 1.2 && Math.abs(fN / fW - 1) <= 0.25);
     }
+    {
+      // die Kugel gleicher Dichte (r 300 m, sigma 0,05/m), Auge und Sonne auf derselben Seite: der Strahl des Mediums (Schritt 150 m,
+      // fuenf Versaetze gemittelt) wie im Shader; die matte Kugel ist in der Mitte am hellsten, die Wolke dort nie dunkler als am Rand
+      const w = ascheOmega(p.sio2)[1], R = 300, s0 = 0.05, sd = [0, 0, 1];
+      const d = (x, y, z) => (x * x + y * y + z * z < R * R ? s0 : 0);
+      const blick = (f, ds, fein) => {
+        let summe = 0;
+        for (const jit of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+          const x = f * R, t1 = 4 * R; let tt = jit * ds, dsv = ds, fz = 0, T = 1, L = 0;
+          for (let i = 0; i < 400 && tt < t1 && T >= 0.01; i++) {
+            const z = 2 * R - tt, sig = d(x, 0, z);
+            if (fein && fz <= 0 && sig * ds > FEIN_TAU) { const nf = Math.min(Math.max(Math.ceil(sig * ds / FEIN_TAU), 2), FEIN_MAX); dsv = ds / nf; tt = Math.max(tt - (fz === 0 ? ds : 0), 0) + jit * dsv; fz = nf * 2; continue; }
+            const dsi = dsv; tt += dsv;
+            if (fz > 0) { fz--; if (fz === 0) { dsv = ds; fz = -1; } } else if (fz < 0 && sig * ds <= FEIN_TAU) fz = 0;
+            if (sig <= 1e-6) continue;
+            let tau = 0; for (const [xs, wk] of SONNE_WEG) tau += d(x + sd[0] * xs, sd[1] * xs, z + sd[2] * xs) * wk;
+            const a = Math.exp(-sig * dsi); L += T * (phJ(-1) * Math.exp(-tau) + msAsche(w, ASCHE_G) * Math.exp(-MS_TAU * tau)) * w * (1 - a); T *= a;
+          }
+          summe += L / 5;
+        }
+        return summe;
+      };
+      const wahr = blick(0, 2, false), mitte = blick(0, 150, true), rand = blick(0.75, 150, true), mK = blick(0, 150, false), rK = blick(0.75, 150, false);
+      add('Wolke in Sonne: die Mitte der Kugel leuchtet', 'Kugel gleicher Dichte, Sonne im Ruecken: Mitte/Rand >= 0,9 · Mitte innerhalb 25 % des feinen Strahls (Schritt 2 m)', 'Lambert 1760 (matte Kugel: Mitte am hellsten); Hillaire 2015 (S fest im Schritt); Schneider 2015 (zurueck und fein)',
+        `Mitte/Rand ${(mitte / rand).toFixed(2)} (grob ${(mK / rK).toFixed(2)}) · Mitte/fein ${(mitte / wahr).toFixed(2)} (grob ${(mK / wahr).toFixed(2)})`, mitte / rand >= 0.9 && Math.abs(mitte / wahr - 1) <= 0.25);
+    }
     return L;
   }
   const UEBERSCHRIEBEN = [
@@ -2093,6 +2135,7 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     { name: 'zeichne', was: 'vkDichte der Saeule: das Rauschen nur, wo die Huelle > 2e-3 traegt; Licht zur Sonne und zur Glut aus der Huelle ohne Rauschen (oct 0) statt mit zwei Oktaven', grund: 'jeder Schritt rechnete drei Rauschfelder, auch in der leeren Kiste und fuer jeden Schatten-Strahl', quelle: 'Schneider 2015 (Licht-Proben mit weniger Oktaven, leere Strecken ueberspringen)', lehre: 'Fahne: ein Strahl je Pixel-Block' },
     { name: 'zeichne', was: `vkDichte der Explosion: Masse von Kopf und Stiel × ${ASCHE_KOPF} (tau quer durch den Kopf 1,3 -> 26)`, grund: 'bei tiefer Sonne stand ueber dem Schlot eine weisse durchscheinende Kugel mit glattem Rand, ohne dunklen Kern (Glut, Lichtschritte und Luft aendern sie nicht, Sonne × 0,1 zeigte den Himmel durch den Kopf)', quelle: 'Vulcanian eruption 1e2–1e6 t (Wikipedia); Flug-Lidar Eyjafjallajökull 2010: 0,6–0,9 m²/g', lehre: 'Asche: der Kopf der Explosion deckt' },
     { name: 'zeichne', was: 'volF: das Himmelslicht der Haut daempft mit kappa = sigma·sqrt(3(1−ω)(1−ωg)) statt mit sigma', grund: 'mit dem dichten Kopf lag die Schattenseite schwarz: exp(−sigma·30) loescht diffuses Licht wie einen Strahl, die Asche streut aber 85–98 % weiter', quelle: 'Jensen et al. 2001 (Diffusionsnaeherung, kappa_eff = sqrt(3 sigma_a sigma_t\'))', lehre: 'Asche: die Schattenseite traegt Himmelslicht' },
+    { name: 'zeichne', was: `volF: deckt ein Schritt des Strahls tau > ${FEIN_TAU}, geht er einen Schritt zurueck und marschiert fein (tau je Schritt <= ${FEIN_TAU}, hoechstens ${FEIN_MAX} Stuecke), dann wieder grob`, grund: 'der Kopf stand als Ring: heller Saum, blaugraue Mitte, am Tag zweifach; die Probe des groben Schritts lag tief hinter der Haut im eigenen Schatten (:4496, 16.12., 21c/21d)', quelle: 'Schneider 2015; Hillaire 2015', lehre: 'Wolke in Sonne: die Mitte der Kugel leuchtet' },
     { name: 'bewege', was: 'Pyroklasten: je Stueck (v0, r, Geburt, Landealter) einmal geschrieben, wenn es geboren wird; den Ort zur Zeit t und die Abkuehlung rechnet die Ecke (pkBal, dasselbe geschlossene Gesetz ballist/kuehl); der Kern laesst seine Schleife aus', grund: 'die Schleife rechnete je Bild jedes Stueck neu im Haupt-Faden: 3,3 ms je Bild (Fund 801c887815)', quelle: 'Sigurdsson et al. 2015; Kern-Gesetz ballist (linearer Widerstand, geschlossen)', lehre: 'Pyroklasten als Funktion der Zeit' },
     { name: 'bewege', was: 'nennt der Welt das hellste Motiv: motivL = Leuchtdichte des Strahlers in cd/m², motivE = cd/m² je Einheit der Seite (die Lichter tragen L·A)', grund: 'die Blende der Welt kannte die Glut nicht, nachts stand das Auge auf dem Mond und die Glut kippte in der Tonkurve nach Lachs (Bild 12d: Schlot 255 160 109, Referenz 251 140 51)', quelle: 'welt-licht motivAdaption (Zone VIII); Khronos PBR Neutral 2024', lehre: 'Glut ist das hellste Motiv' },
     { name: 'zeichne', was: 'WGSL_LIB (vkSky, vkSonne; jeder Leser): der Himmel der Daemmerung haelt B am Horizont (10^0,99) statt bis 100 zu wachsen; die Luftmasse der Sonne nach Kasten & Young mit Skalenhoehe statt 38·e^(−Δh/2 500) + 4 mit Sprung × 0,25 bei 2,87°', grund: 'Bild 19a (Uhr 0,76): der Kopf der Explosion eine weisse Kugel, heller als der Himmel daneben — der Himmel, der die Wolke beleuchtet, stand bei 3–5° 4,2× ueber dem des Tages und die Sonne war ab 2,87° weiss (137/123/92)', quelle: 'Brown 1952; Kasten & Young 1989', lehre: 'Himmel der Daemmerung waechst nie ueber den Tag · Tiefe Sonne ist orange, ohne Sprung' },
