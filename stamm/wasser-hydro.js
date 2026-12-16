@@ -1790,34 +1790,11 @@ class AnazhRealm_wasser_hydro {
         const SC = globalThis.__samenCore;
         const GK = globalThis.__gelaendeCore;
         if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
+        // der EINE Lader der Welt-Seiten (studio-bruecke `_entwurfWeltSeiten`): Gedächtnis am sha, und eine Seite, die einen Augenblick
+        // nicht antwortet, behält ihren letzten Stand laut — vorher hieß ein Lesefehler hier still „es gibt keinen Fluss“ (A157)
         return Promise.resolve(this._entwurfSeitenZug).then(async () => {
-            const alt = this._linieSeiten || [];
             const seiten = [];
-            for (const g of [...(this._entwurfSeiten || new Map()).keys()].sort()) {
-                const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
-                if (!r.ok) continue;
-                const html = await r.text();
-                const welt = SC.entwurfWeltBlock(html);
-                if (welt == null || !/['"]linie['"]/.test(welt)) continue;
-                const block = SC.entwurfKernBlock(html) + "\n" + welt;
-                const sha = await SC.entwurfKernHash(block);
-                const da = alt.find((s) => s.g === g && s.sha === sha);
-                let K = da && da.K;
-                let W = da && da.W;
-                if (!da) {
-                    const url = URL.createObjectURL(new Blob([SC.entwurfModulQuelle(block, SC.entwurfBlockNamen(block))], { type: "text/javascript" })); // prettier-ignore
-                    let law;
-                    try {
-                        law = await import(/* @vite-ignore */ url);
-                    } finally {
-                        URL.revokeObjectURL(url);
-                    }
-                    const E = SC.entwurfEinKern(law);
-                    K = E.K;
-                    W = E.W;
-                }
-                const linien = SC.entwurfVorkommen(W).filter((v) => v.art === "linie");
-                if (!linien.length) continue;
+            for (const { g, sha, K, W, Vs: linien, block } of await this._entwurfWeltSeiten("linie")) {
                 const T = SC.entwurfTeile({ K, W }, Object.keys(SC.ENTWURF_RUFT));
                 (this.state.entwurfNaht || (this.state.entwurfNaht = {}))[g] = Object.assign({ sha }, T);
                 for (const V of linien) {

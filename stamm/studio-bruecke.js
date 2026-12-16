@@ -6053,20 +6053,36 @@ class AnazhRealm_studio_bruecke {
     }
     // DER LADER DER WELT-SEITEN (A161): Kern-Block + Welt-Block jeder Seite am Anschluss, deren VORKOMMEN die Art nennt — ein
     // GEDÄCHTNIS am sha (ein neuer sha ist ein neuer Import, derselbe kein Griff); gelaende-boden _gelaendeFormRufen und der Rufer
-    // der Fläche lesen ihn, kein zweiter Lader → [{ g, sha, K, W, V, block, namen }]
+    // der Fläche und der Rufer der Linie (wasser-hydro _linieSeitenLesen) lesen ihn, kein zweiter Lader → [{ g, sha, K, W, V, Vs,
+    // block, namen }] (V das erste, Vs jedes Vorkommen der Art)
+    // NICHT LESBAR IST NICHT „KEINE SEITE“ (A157, :4496 16.12.: die Folge stellte den Baum um, die Seite fehlte einen Augenblick, der
+    // Rufer der Linie las „keine Seite der Art linie“ und der ganze Fluss fiel ohne Wort): antwortet die Seite nicht, gilt ihr zuletzt
+    // gelesener sha weiter, der Bruch wird laut, und der nächste Ruf fragt sie wieder
     async _entwurfWeltSeiten(art) {
         const SC = globalThis.__samenCore;
         const M = this._entwurfWeltGed || (this._entwurfWeltGed = new Map());
         const aus = [];
         for (const g of [...(this._entwurfSeiten || new Map()).keys()].sort()) {
-            const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
-            if (!r.ok) continue;
-            const html = await r.text();
+            let html = null;
+            let riss = null;
+            try {
+                const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
+                if (r.ok) html = await r.text();
+                else riss = "antwortet " + r.status;
+            } catch (e) {
+                riss = "liest nicht — " + ((e && e.message) || e);
+            }
+            let S = M.get(g);
+            if (html == null) {
+                const V = S ? SC.entwurfVorkommen(S.W).filter((v) => v.art === art) : [];
+                this._bruchMelden(`ENTWURF-SEITE ${g}: ${riss} — ${S ? `der zuletzt gelesene Stand sha ${S.sha} gilt weiter` : "noch kein Stand gelesen"}, der nächste Ruf der Art ${art} fragt sie wieder · Täter der Anschluss (/artifacts/entwurf/${g}/index.html) oder die Folge, die den Baum umstellt`); // prettier-ignore
+                if (V.length) aus.push(Object.assign({ V: V[0], Vs: V }, S));
+                continue;
+            }
             const welt = SC.entwurfWeltBlock(html);
             if (welt == null || !welt.includes(art)) continue;
             const block = SC.entwurfKernBlock(html) + "\n" + welt;
             const sha = await SC.entwurfKernHash(block);
-            let S = M.get(g);
             if (!S || S.sha !== sha) {
                 const namen = SC.entwurfBlockNamen(block);
                 const url = URL.createObjectURL(new Blob([SC.entwurfModulQuelle(block, namen)], { type: "text/javascript" })); // prettier-ignore
@@ -6080,8 +6096,8 @@ class AnazhRealm_studio_bruecke {
                 S = { g, sha, K: E.K, W: E.W, block, namen };
                 M.set(g, S);
             }
-            const V = SC.entwurfVorkommen(S.W).find((v) => v.art === art);
-            if (V) aus.push(Object.assign({ V }, S));
+            const Vs = SC.entwurfVorkommen(S.W).filter((v) => v.art === art);
+            if (Vs.length) aus.push(Object.assign({ V: Vs[0], Vs }, S));
         }
         return aus;
     }
