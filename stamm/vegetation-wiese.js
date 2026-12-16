@@ -2522,7 +2522,11 @@ class AnazhRealm_vegetation_wiese {
         const dir = cam.getWorldDirection(this._moosNahDir || (this._moosNahDir = new THREE.Vector3()));
         const c = MT.zelleAugeM;
         const sek = Math.PI / 8;
-        const schluessel = Math.floor(p.x / c) + "," + Math.floor(p.z / c) + "," + Math.floor((p.y / c) | 0) + "," + Math.round(Math.atan2(dir.x, dir.z) / sek) + "," + Math.round(Math.asin(Math.max(-1, Math.min(1, dir.y))) / sek); // prettier-ignore
+        let schluessel = Math.floor(p.x / c) + "," + Math.floor(p.z / c) + "," + Math.floor((p.y / c) | 0) + "," + Math.round(Math.atan2(dir.x, dir.z) / sek) + "," + Math.round(Math.asin(Math.max(-1, Math.min(1, dir.y))) / sek); // prettier-ignore
+        // liegt der Belag eines Entwurfs (Fläche moosDeckung), rechnet die Welt die Größe des Mooses nur im Gesetz der Seite: die
+        // Decke stellt keine Polster mehr (EIN Rechner der Größe, A161) — der Wechsel trägt den Schlüssel
+        const traegt = this._entwurfFlaecheTraegt();
+        schluessel += traegt ? ",E" : "";
         const t0 = performance.now();
         // trug der letzte Bau Lücken (Boden noch nicht gezeichnet), baut er nach 250 ms erneut — höchstens 8 Mal je Schlüssel
         // (2 s Ankunft), so zahlt ein Loch ohne Boden (Wasser, Haus) den Neubau nie im Dauertakt
@@ -2574,15 +2578,15 @@ class AnazhRealm_vegetation_wiese {
             kachelNeu++;
             return neu;
         };
-        const stellen = GK.moosNahStellen(p.x, p.z, kachel, sieht, MT.stellenNah, siehtKachel);
+        const stellen = traegt
+            ? Object.assign([], { offen: 0 })
+            : GK.moosNahStellen(p.x, p.z, kachel, sieht, MT.stellenNah, siehtKachel);
         const st2 = [];
         let triebeGemerkt = 0;
         let polOffen = 0;
         for (const s of stellen) {
             // genug gemerkte Triebe für das Budget: keine fernere Stelle fragt mehr ihren Boden
             if (triebeGemerkt > MT.triebeNah) break;
-            // wo das Werk eines Entwurfs (Fläche moosDeckung) steht, fällt das alte Polster: EIN Moos je Ort (A161, Zwilling)
-            if (this._entwurfFlaecheTraegt(s.x, s.z)) continue;
             if (s.s.pol) triebeGemerkt += s.s.pol.length;
             // nach der Frist fragt eine Stelle ohne Polster ihren Boden nicht mehr (sie baut erst im nächsten Bild)
             else if (st2.length && performance.now() > frist) {
@@ -2613,7 +2617,7 @@ class AnazhRealm_vegetation_wiese {
         if (bruch) this._bruchMelden(bruch);
         MN.offen = stellen.offen + stand.offen + polOffen;
         MN.lueckeBis = MN.luecke && MN.versuche < 8 ? t0 + 250 : 0;
-        MN.stand = Object.assign({ stellen: st2.length, kachelNeu, kacheln: MN.kacheln.size, offen: MN.offen, msBau: +msBau.toFixed(1), ms: +ms.toFixed(1), x: +p.x.toFixed(1), z: +p.z.toFixed(1) }, stand); // prettier-ignore
+        MN.stand = Object.assign({ stellen: st2.length, belag: traegt, kachelNeu, kacheln: MN.kacheln.size, offen: MN.offen, msBau: +msBau.toFixed(1), ms: +ms.toFixed(1), x: +p.x.toFixed(1), z: +p.z.toFixed(1) }, stand); // prettier-ignore
         MN.msMax = Math.max(MN.msMax || 0, MN.stand.ms);
         // der Stand der letzten Decken mit Trieben (der Leser nach einem Bild an fremder Pose: die Kamera kehrt danach heim)
         if (MN.stand.triebe > 0) (MN.spur || (MN.spur = [])).push(MN.stand) > 8 && MN.spur.shift();
