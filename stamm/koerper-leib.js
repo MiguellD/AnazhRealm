@@ -2792,6 +2792,8 @@ class AnazhRealm_koerper_leib {
         // ohne Bild steht es vor der Welt (`_weltbildSteht` im Boot des Null-Renderers): der Vorrat wartet auf das Erwachen (die
         // Heimat aus dem Faden, die Kreaturen des Boots) — sonst rennt er gegen ihren Guss, und jeder Boot bestellt andere Gattungen
         if (this.erwacht) await this.erwacht;
+        // der Vorrat gehört der Welt, deren Schwere er gießt: ging sie, bevor er stand, steht er nicht für die nächste (A157)
+        const welt = this.state;
         const auftraege = [];
         const map = AnazhRealm.TETRAPODA_SOUL_MAP;
         const gesehen = new Set();
@@ -2820,7 +2822,7 @@ class AnazhRealm_koerper_leib {
                 .map((s) => this._gliederBestellen(s))
         );
         this._ofenVorratBruch = null;
-        this._ofenVorratSteht = true;
+        if (welt === this.state) this._ofenVorratSteht = true;
     }
     // DIE EINE BESTELLUNG EINER TIER-VORLAGE (w28-tiere-nach-bild): der Guss kommt aus dem Werk der Foundry (Platte zuerst), die
     // Antwort wird Vorlage im Memo (`_ofenVorlage`). Je Schlüssel EIN Auftrag im Flug — der Vorrat der Gattungen und der Vorrat

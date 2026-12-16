@@ -2872,8 +2872,13 @@ class AnazhRealm_kreatur_leben {
     // GEORDNET: jede Gattung, die das Gesetz liest (der Lebensraum, Beute und Jäger des Gaus), ist gemessen oder trägt beide
     // Stufen ihrer Vorlage im Memo — sonst ist sie im Werk bestellt (`_ofenVorlageBestellen`: derselbe Auftrag, an den der
     // Vorrat sich hängt, mit dessen Rang) und der Takt des Gesetzes ruht. Ohne Foundry gibt es kein Werk, auf das er wartet.
+    // DIE FRAGE, NIE DAS WORT (A157, OMEN 16.12. 02:11 an :4851: nach einer Reise mit Welt-Wechsel „ANKUNFT HÄNGT seit 352 s,
+    // jedes Bild wirft (421 Würfe): KERN-PFLICHT … wolf ohne Volumen oder Hüfte“): bis hier ließ das gehaltene Wort
+    // `_ofenVorratSteht` jeden Leser durch — es reiste mit dem Wirt, während das Gedächtnis der Gestalt (`_gattungLeibMemo`) mit
+    // der Welt fiel und ihre Schwere einen anderen Schlüssel der Vorlage münzte; `_gattungLeib` goss ohne Vorlage. Jetzt fragt
+    // der Leser in JEDEM Takt das Memo selbst; was fehlt, ist bestellt (ein Auftrag einer gegangenen Welt zählt nicht als im Flug).
     _gesetzGestaltSteht() {
-        if (this._ofenVorratSteht || !this._foundryEnabled()) return true;
+        if (!this._foundryEnabled()) return true;
         const f = this._foundry;
         if (!f || !f.ready) return false;
         const [map, L, G] = [AnazhRealm.TETRAPODA_SOUL_MAP, AnazhRealm._lebensraumGesetz().L, AnazhRealm.GAU];
@@ -2890,7 +2895,8 @@ class AnazhRealm_kreatur_leben {
                 const key = this._ofenKreaturKey(g, d.dials, lod);
                 if (memo && memo.has(key)) continue;
                 steht = false;
-                if (!(flug && flug.has(key)))
+                const a = flug && flug.get(key);
+                if (!(a && a.welt === this.state))
                     this._ofenVorlageBestellen(g, d, lod, undefined, true).catch((e) =>
                         this._stoffBruch("die Gestalt der Gattung " + g, e)
                     );
@@ -2904,6 +2910,11 @@ class AnazhRealm_kreatur_leben {
     _gattungLeib(g) {
         const M = this._gattungLeibMemo || (this._gattungLeibMemo = {});
         if (M[g]) return M[g];
+        const d = this._foundryEnabled() && this._ofenKreaturDials(g, null);
+        const memo = AnazhRealm._tierOfenMemo;
+        const da = [0, 1].map((lod) => !!(d && memo && memo.has(this._ofenKreaturKey(g, d.dials, lod))));
+        const nerv = d && AnazhRealm.gestaltOhneVorlageNerv(g, da);
+        if (nerv) this._bruchMelden(nerv);
         const soul = AnazhRealm.CREATURE_SOUL_NAMES.find((n) => AnazhRealm.TETRAPODA_SOUL_MAP[n] === g);
         const leib = soul && this._buildCreatureGroup(soul);
         const tb = leib && leib.userData._tierBaum;
@@ -3527,7 +3538,7 @@ class AnazhRealm_kreatur_leben {
         const bereit = this._kreaturenBereit();
         const wu = this._weltUhrSprung | 0; // der Sprung der Welt-Uhr (`_weltUhrNimm`) nimmt die Leiber (`_bestandSprung`)
         if (bereit && (this._faunaUhrSprung ?? wu) !== (this._faunaUhrSprung = wu)) this._bestandSprung();
-        if (!bereit && !this._gesetzGestaltSteht()) return;
+        if (!this._gesetzGestaltSteht()) return; // auch bei stehendem Vorrat: die Gestalt ist eine Frage an das Memo
         this._gauTakt(); // der Leser des Gaus bestellt das Bild der Gattungen des Gesetzes (Leben C2b)
         this._feldTakt();
         if (!bereit) return;
@@ -4794,6 +4805,22 @@ AnazhRealm._kampfGroesseGesetz = function () {
     AnazhRealm._kampfGroesseMemo = Object.freeze({ refKg: K.refKg, biss: K.biss, haut: K.haut, leben: K.leben });
     return AnazhRealm._kampfGroesseMemo;
 };
+// DER NERV DER GESTALT (A157): misst die Gestalt einer Gattung (`_gattungLeib`), liegen beide Stufen ihrer Vorlage im Memo — sonst
+// kam ein Leser am Tor vorbei (`_gesetzGestaltSteht`, `_kreaturenBereit`). Schwelle 0 fehlende Vorlagen: eine Ladung endet in genau
+// zwei Zuständen, geliefert oder gebrochen, nie gelesen vor dem Ende (Unity Addressables, „Async operation handling“, 2 Zustände).
+AnazhRealm.gestaltOhneVorlageNerv = (g, da) =>
+    da.every(Boolean)
+        ? null
+        : `GESTALT OHNE VORLAGE ${g}: Stufe ${da
+              .map((x, i) => (x ? "" : i))
+              .filter((x) => x !== "")
+              .join(" und ")} fehlt im Memo — ein Leser kam am Tor vorbei (stamm/kreatur-leben.js _gesetzGestaltSteht)`;
+if (
+    AnazhRealm.gestaltOhneVorlageNerv("wolf", [true, false]) !==
+        "GESTALT OHNE VORLAGE wolf: Stufe 1 fehlt im Memo — ein Leser kam am Tor vorbei (stamm/kreatur-leben.js _gesetzGestaltSteht)" ||
+    AnazhRealm.gestaltOhneVorlageNerv("wolf", [true, true]) !== null
+)
+    throw new Error("gestaltOhneVorlageNerv: Selbsttest bricht");
 
 AnazhRealm.CREATURE_ARCHETYPE_NAMES = Object.freeze(Object.keys(AnazhRealm.CREATURE_ARCHETYPES));
 // Die EINE Skelett-g-Quelle der studio-gedockten Seelen: dieselben Werte, die CREATURE_SOULS beim

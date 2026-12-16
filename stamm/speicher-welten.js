@@ -2863,7 +2863,7 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_torProfile",
         "_karteBuehneSatz",
         "_karteRechnerSatz",
-        "_ofenVorratSteht",
+        // (`_ofenVorratSteht` reist nicht: die Schwere der Ziel-Welt münzt andere Schlüssel der Vorlagen, ihr Vorrat steht neu, A157)
         "_ofenBestellt",
         "_gliederAuftraege",
         "_gliedKapseln",
