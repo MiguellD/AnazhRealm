@@ -28,7 +28,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
     // je Bild nur EINE Kachel ihrer Szene (`camera.setViewOffset` auf einer Leinwand von Kachel-Größe) und gibt die Karte dazwischen frei; das
     // Studio setzt die Kacheln zusammen. Die Zahl folgt aus der gemessenen Zeit der ersten Kachel: Bild ≈ (Kachel − 16,7 ms) × g² + 16,7 ms,
     // g = ⌈√(Bild / (karteMs / 2))⌉ ∈ 1..8 (Microsoft 2021, TdrDelay 2 s: ein Paket der GPU, das länger hält, setzt das Gerät zurück)
-    const AUFTRAG_HALT = 250, AUFTRAG_SOLL = 100; // prettier-ignore
+    const AUFTRAG_HALT = 250, AUFTRAG_SOLL = 100, VORLAUF_HALT = 1000; // prettier-ignore
     const K = { g: 4, i: 0, seit: 0, n: 0, t: 0, ms: 0, kamera: 0, ziel: 0, W: 0, H: 0, pr: 1, dom: null, klein: false, leinwand: null, offen: false, direkt: false, schere: false, geschnitten: false, quad: null }; // prettier-ignore
     // DIE SCHERE IM RENDERTARGET (platz8 A159, Koordinator 16.12.: vulkanausbruch-b hielt die Karte 1000 ms, die Szene ging nur in Rendertargets):
     // zeichnet eine Seite ihre Szene in ein Rendertarget und erst Mischen, Bloom und Film auf die Leinwand, schneidet die Schere je Bild EINE
@@ -131,7 +131,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
         const q = dev.queue, s0 = q.submit;
         K.wfrei = 0;
         q.submit = function (puffer) {
-            const ein = performance.now(), iv = K.wo || "die Seite", n = (K.nauf = (K.nauf || 0) + 1); // prettier-ignore
+            const ein = performance.now(), iv = K.wo || "die Seite", n = (K.nauf = (K.nauf || 0) + 1), vor = !K.wo && !(K.vorlauf > 0); // prettier-ignore
             const r = s0.call(this, puffer);
             K.geraet = true;
             K.fertig = q.onSubmittedWorkDone().then(() => {
@@ -140,7 +140,11 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
                 K.auftrag = Math.max(K.auftrag || 0, d);
                 if (/Würfel/.test(iv)) K.wuerfel = Math.max(K.wuerfel || 0, d);
                 K.atop = (K.atop || []).concat([`${Math.round(d)} ms ${iv} (Auftrag ${n})`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); // prettier-ignore
-                if (d > AUFTRAG_HALT) K.halt = K.halt || `ein Auftrag hielt die Karte ${Math.round(d)} ms (${iv}, Auftrag ${n}) — über ${AUFTRAG_HALT} ms je Auftrag bricht das Studio ab, bevor ein Auftrag TdrDelay 2 s reißt`; // prettier-ignore
+                // DER VORLAUF DER SEITE IST NICHT TEILBAR (platz8 A159, OMEN 16.12.: moos-b reichte vor dem ersten Bild des Halters EINEN Auftrag
+                // von 327 ms ein, der Halt kam, als er schon gelaufen war, und verweigerte jedes Foto): was die Seite vor dem ersten Auftrag des
+                // Halters einreicht, kann keine Kachel kleiner machen — er hält erst über der Hälfte von TdrDelay 2 s (Microsoft Learn, TDR)
+                const grenze = vor || K.fest ? VORLAUF_HALT : AUFTRAG_HALT;
+                if (d > grenze && !K.halt) (K.haltMs = d), (K.halt = `ein Auftrag hielt die Karte ${Math.round(d)} ms (${iv}${vor ? " im Vorlauf" : ""}, Auftrag ${n}) — über ${grenze} ms je Auftrag bricht das Studio ab, bevor ein Auftrag TdrDelay 2 s reißt`); // prettier-ignore
             });
             return r;
         };
@@ -156,7 +160,16 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
             const d = performance.now() - t0;
             K.rmax = Math.max(K.rmax || 0, d);
             const neu = (g) => ((K.g = g), (K.i = 0), (K.seit = 0), (K.rmax = 0), (K.gwahl = (K.gwahl || []).concat(`${g}×${g} nach ${Math.round(d)} ms`))); // prettier-ignore
-            if (d > AUFTRAG_SOLL && K.g < max) neu(Math.min(max, Math.ceil(K.g * Math.sqrt(d / AUFTRAG_SOLL))));
+            // DIE ZEIT IST FEST + FLÄCHE, d = F + A/g² (platz8 A159, OMEN 16.12., moos-b: 16×16 → 31×31 hielt 356 → 355 ms, 1×1 aber
+            // 3579 ms — die Polster zahlen ihre Ecken in jeder Kachel, die Schere schneidet nur die Fläche): fiel sie nach dem Wachsen des
+            // Gitters nicht um die Hälfte des Fallens der Fläche (fluss 16.12.: 22 → 29, 174 → 174 ms), ist F ≈ d und jede Kachel zahlt es ganz — dann wird das Gitter gröber, solange der nächste
+            // Schritt unter 0,8·VORLAUF_HALT bleibt; der feste Auftrag hält bis VORLAUF_HALT wie der Vorlauf. DER DECKEL (Koordinator 16.12.:
+            // „die Dauer EINER Kachel vor dem ersten großen Auftrag kennen“; moos-b: F + 4·(d − F) sagte 355 ms für 1×1, gemessen 3579 ms und
+            // die Tür :4851 fiel): der nächste Schritt rechnet ohne festen Teil, Fläche ×4 → 4·d, gemessen an DIESER Kachel — nie größer
+            const grob = 4 * d <= 0.8 * VORLAUF_HALT;
+            if (K.gvor && K.g > K.gvor && d > K.dvor * (1 - 0.5 * (1 - (K.gvor / K.g) ** 2)) && !K.fest) (K.fest = Math.round(d)), (K.gvor = 0), K.haltMs <= VORLAUF_HALT && (K.halt = null), neu(Math.max(1, Math.floor(K.g / 2))); // prettier-ignore
+            else if (K.fest && K.g > 1 && K.seit >= 1 && grob) neu(Math.max(1, Math.floor(K.g / 2)));
+            else if (d > AUFTRAG_SOLL && K.g < max && !K.fest) (K.gvor = K.g), (K.dvor = d), neu(Math.min(max, Math.ceil(K.g * Math.sqrt(d / AUFTRAG_SOLL)))); // prettier-ignore
             else if (max && K.warm && !K.halb && K.g >= 4 && K.seit >= 8 && K.rmax <= AUFTRAG_SOLL / 4) (K.halb = true), neu(K.g / 2); // prettier-ignore
         });
     };
@@ -324,7 +337,8 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
         // nach zwei Bildern stand sie, die Runde der Kacheln kam 0 von 16 in 42 s): der Halter weckt sie je Bild mit dem Ereignis, auf das jede
         // solche Seite hört — „wieder sichtbar“ (W3C Page Visibility) —, sie zeichnet mit IHREM ganzen Weg, Pässe und Schichten wie im Spiel
         // zwischen zwei Aufträgen gibt der Halter die Karte frei: das nächste Bild weckt er erst, wenn das Gerät den letzten Auftrag beendet hat
-        const bild = async () => (K.wkomp && (await warte(K.wkomp, "der Bau und die Kacheln der Umgebung (Würfel)", 10000)), K.fertig && (await warte(K.fertig, "das Ende des letzten Auftrags am Gerät", 2500)), K.komp && (await warte(K.komp, "der Vorlauf oder der Bau der Pipelines der Seite", 10000)), (K.komp = null), K.halt && halte(), d.dispatchEvent(new Event("visibilitychange")), warte(new Promise((ja) => w.requestAnimationFrame((t) => { // prettier-ignore
+        // (platz8 A159) ist die Zeit fest (K.fest), trägt die Schlange bis zwei Aufträge je VORLAUF_HALT (OMEN 16.12., moos-b: 775 + 1096 ms)
+        const bild = async () => (K.wkomp && (await warte(K.wkomp, "der Bau und die Kacheln der Umgebung (Würfel)", 10000)), K.fertig && (await warte(K.fertig, "das Ende des letzten Auftrags am Gerät", 2500 + (K.fest ? 2 * VORLAUF_HALT : 0))), K.komp && (await warte(K.komp, "der Vorlauf oder der Bau der Pipelines der Seite", 10000)), (K.komp = null), K.halt && halte(), d.dispatchEvent(new Event("visibilitychange")), warte(new Promise((ja) => w.requestAnimationFrame((t) => { // prettier-ignore
             // gezählt wird ab dem dritten Bild der Kamera: die zwei davor zeichnet die Seite ganz, ihre Zeit wählt die Kacheln — eine Seite mit
             // Rendertargets ruft render vielmals je Bild, die Zahl der Rufe (`__azBilder`) ist dort kein Bild
             // sieht der Haken die Kamera, misst ER das Bild (von Bild zu Bild der Seite, ohne das Bau-Bild der Schere) — die Lücke des rAF
