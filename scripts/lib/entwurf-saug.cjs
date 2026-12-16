@@ -2857,6 +2857,9 @@ function matrixMessen(blk, o = {}) {
     const G = SAMEN.morrisGang(U, p0, rechne, { feld: !!K.feld, um: () => Date.now() > t0 + MATRIX.rechnen, wurf: wurfText, fristGrund: "Frist " + MATRIX.rechnen + " ms des Rechnens verbraucht" }); // prettier-ignore
     Object.assign(M, { ursachen: G.ursachen, groessen: G.groessen, kanaele: G.kanaele, rauschen: G.rauschen });
     M.fehler.push(...G.fehler);
+    // der Nerv der Höhe (A219): ein Objekt aus feld ohne `hoehe`/`h`/`y` hat keinen Kanal 0, der Höhe heißt
+    const ohneHoehe = K.feld ? vm.runInContext("__feldRuf.ohneHoehe", ctx) : null;
+    if (ohneHoehe) M.fehler.push(`feld gibt ein Objekt ohne hoehe/h/y (${Array.from(ohneHoehe).join(", ")}) — Kanal 0 ist keine Höhe`);
     // der Bau: kleinste Nähe, Grund-Zeichen; dann die toten Ursachen bei min und max, und die Nähe von der kleinsten zur größten Stufe
     if (K.build && Date.now() < frist) {
         const leiter = naeheLeiter(blk.text);
