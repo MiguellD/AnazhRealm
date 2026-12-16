@@ -167,13 +167,16 @@ async function folgeSchritt(von, w = {}) {
     if (gefallen && gefallen.kopf === kopf && !fiel) console.log(`FOLGE · das Vorher änderte sich seit dem Rückzug an ${kopf.slice(0, 8)} (${gefallen.vorher} → ${vorherKennung}) — die Folge versucht den Kopf einmal erneut`); // prettier-ignore
     // der unbekannte Kopf (`unbekannt`): getauscht wird, was der letzte Tausch je Datei anders trägt als der Baum
     const fremd = wst.fall === "unbekannt" ? [...new Map((akt.tausch || []).map((t) => [t.datei, t.blob || null])).entries()].filter(([d, b]) => b && b !== gitKennung(`${kopf}:${d}`)).map(([d]) => d) : []; // prettier-ignore
+    // (platz8, A159) DIE VERPASSTEN SEITEN (`entwurfVerpasst`): der Plan liest den STAND DER WELT gegen die Linie, nie nur zwei Köpfe
+    const verpasst = WERKBANK_NAMEN.entwurfVerpasst(akt.entwurfLinie, (d, k) => gitKennung(`${k}:${d}`), kopf);
+    if (verpasst.length) console.log(`FOLGE · ${verpasst.length} Seite(n) an altem sha gegen die Linie — die Folge holt sie nach: ${verpasst.join(", ")}`); // prettier-ignore
     // trägt die Welt am unbekannten Kopf schon jede Datei des Baums, nennt die Folge ihr nur den Kopf
-    if (baumDa && wst.fall === "unbekannt" && !fremd.length && !fiel) {
+    if (baumDa && wst.fall === "unbekannt" && !fremd.length && !verpasst.length && !fiel) {
         const r = await rufe("/weltkopf", { kopf }).catch(() => null);
         console.log(`FOLGE · ${wst.zeile} — keine Datei anders, der Kopf ${r && r.welt ? "gesetzt" : "NICHT gesetzt"}`);
         return null;
     }
-    const schweigt = baumDa && ((welt === kopf && !fremd.length) || fiel);
+    const schweigt = baumDa && ((welt === kopf && !fremd.length && !verpasst.length) || fiel);
     // DER NERV (`weltNebenSchweigt`): ein Schweigen an einer Welt neben der Linie oder an einem unbekannten Kopf mit fremdem Stoff reißt
     const riss = weltNebenSchweigt(wst, schweigt, fiel);
     if (riss) console.log(`NERV weltNebenSchweigt · ${riss} · Täter scripts/lib/werkbank-folge-schritt.cjs folgeSchritt`);
@@ -185,7 +188,7 @@ async function folgeSchritt(von, w = {}) {
     const o = { ziel, landungen, koepfe, tat: [], rot: [], haelt: null };
     if (wst.zeile) o.tat.push(wst.zeile);
     else if (welt !== kopf) o.tat.push(`die Welt wst an ${welt.slice(0, 8)}, der Baum an ${kopf.slice(0, 8)} — sie holt ${gitText("rev-list", "--count", `${welt}..${kopf}`)} Köpfe nach`); // prettier-ignore
-    const dateien = [...new Set([...folgeGeaendert(basis, ziel), ...(welt !== kopf ? folgeGeaendert(welt, kopf) : []), ...fremd.filter((d) => !FOLGE_OHNE_WELT.test(d))])]; // prettier-ignore
+    const dateien = [...new Set([...folgeGeaendert(basis, ziel), ...(welt !== kopf ? folgeGeaendert(welt, kopf) : []), ...fremd.filter((d) => !FOLGE_OHNE_WELT.test(d)), ...verpasst])]; // prettier-ignore
     o.dateien = dateien;
     // DIE UNGEBUCHTE ARBEIT DES BAUMS (`folgeWip`): ihr Autor ist der letzte Tausch der Welt an der Datei; ein echter Konflikt hält,
     // VOR jedem Griff, und steht beim Autor (Bruch-Buch `an <autor>:`, `werkbank karte`)

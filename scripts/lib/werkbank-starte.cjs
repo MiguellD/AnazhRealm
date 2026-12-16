@@ -3600,7 +3600,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const kopf = welt.kopf || welt.ladeKopf;
         if (!kopf || !Array.isArray(puls.entwurf)) return null;
         try {
-            return WERKBANK_NAMEN.entwurfLinieNerv(puls.entwurf, (g) => WERKBANK_NAMEN.entwurfLinieSha(kopf, g)).map((x) => ({ ...x, kopf: String(kopf).slice(0, 10), von: ([...tauschSeitLaden].reverse().find((t) => t.datei === `artifacts/entwurf/${x.seite}/index.html`) || {}).autor || null })); // prettier-ignore
+            return WERKBANK_NAMEN.entwurfLinieNerv(puls.entwurf, (g) => WERKBANK_NAMEN.entwurfLinieSha(kopf, g)).map((x) => { const t = [...tauschSeitLaden].reverse().find((t) => t.datei === `artifacts/entwurf/${x.seite}/index.html`) || {}; return { ...x, kopf: String(kopf).slice(0, 10), von: t.autor || null, vonKopf: t.kopf || null }; }); // prettier-ignore
         } catch (e) {
             return [{ seite: "?", fehler: `der sha der Linie liest nicht: ${String((e && e.message) || e).slice(0, 160)}` }];
         }

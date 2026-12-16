@@ -90,6 +90,14 @@ function studioSelbsttest() {
         if (n.length !== 1 || !/fluss Soll e28bf273e28d Ist ffa9e8a4d589/.test(z || "")) f.push(`entwurfLinieNerv feuert nicht: ${z}`);
         if (N.entwurfLinieNerv([["fluss", "e28bf273e28d"]], soll).length || N.entwurfLinieZeile([], "x") !== null) f.push("entwurfLinieNerv: gleiche Seite feuert");
         if (N.entwurfLinieNerv(welt, soll, "Linie blind").length) f.push("entwurfLinieNerv: die Mutante blieb nicht still");
+        // die verpassten Seiten (:4496 16.12.: vulkanausbruch-b bda7fe1bec74 gegen 57e85ba7ddef, der Unterschied der Köpfe leer): die
+        // Folge holt sie nach; ein Macher-Tausch hält, solange die Linie die Seite seit seinem Kopf nicht änderte
+        const kenn = (d, k) => ({ alt: "b1", neu: "b2", ziel: "b2" })[k];
+        const vb = [{ seite: "vulkanausbruch-b", soll: "57e85ba7ddef", ist: "bda7fe1bec74", von: "laden" }];
+        if (N.entwurfVerpasst(vb, kenn, "ziel").join() !== "artifacts/entwurf/vulkanausbruch-b/index.html") f.push("entwurfVerpasst: die verpasste Seite fehlt im Plan"); // prettier-ignore
+        if (N.entwurfVerpasst([{ ...vb[0], von: "platz2", vonKopf: "neu" }], kenn, "ziel").length) f.push("entwurfVerpasst: der Tausch eines Machers am Stand der Linie wird überschrieben"); // prettier-ignore
+        if (N.entwurfVerpasst([{ ...vb[0], von: "platz2", vonKopf: "alt" }], kenn, "ziel").length !== 1) f.push("entwurfVerpasst: ein Macher-Tausch hält eine neuere Linie auf"); // prettier-ignore
+        if (N.entwurfVerpasst([{ seite: "?", fehler: "x" }], kenn, "ziel").length) f.push("entwurfVerpasst: eine Fehlzeile tauscht");
     }
     if (studioWeltAkt("stimme") !== null || studioWeltAkt("eval return r._weltOffen()").last.code !== "return r._weltOffen()") f.push("studioWeltAkt stimme/eval");
     if (studioWeltAkt("bild 1 2 3 4 5 6", "w.png").last.lz !== 6 || studioWeltAkt("bild 1 2 3 4 5 6", "w.png").last.datei !== "w.png") f.push("studioWeltAkt bild");
