@@ -1190,6 +1190,38 @@
     }
     // (rein) DIE ARTEN DES VORKOMMENS EINES ENTWURFS: der Vertrag (artifacts/meister-1512/ergaenzer.md) nennt VORKOMMEN als ein
     // Objekt {art, buch} oder als Liste davon — ein Entwurf kommt als Form UND als Ereignis vor; jeder Leser liest diese Liste
+    // (rein) DIE AUFLÖSUNG, IN DER DIE WELT ZEICHNET (A182): der Szenen-Pass rendert in Ausgabe × Skala (bild-kosten
+    // `_szeneSkalaWirk`; three PassNode: floor(w · s) × floor(h · s)), die zeitliche Auflösung skaliert erst danach auf die
+    // Ausgabe. Das Maß, das die Seite liest — `pix` (Bildpunkte je Bogenmaß), `breite`, `hoehe` —, ist das GEZEICHNETE: mit
+    // dem der Ausgabe hält sie ihre Texel für 1/s-mal so klein und wählt ihre Stufe um log2(1/s) zu grob.
+    // OpenGL (Programming Guide 8. Aufl. 2013; EXT_texture_lod_bias): λ = log2 ρ — Faktor 2 im Maß ist genau eine Mip-Stufe.
+    // (breite, hoehe der Ausgabe in Pixeln, fov in Grad, skala ∈ (0, 1]) → { pix, breite, hoehe, skala }
+    function entwurfPixel(breite, hoehe, fovGrad, skala) {
+        if (!(skala > 0 && skala <= 1)) throw new Error(`samen-core entwurfPixel: Skala ${skala} außerhalb (0, 1]`);
+        if (!(breite > 0 && hoehe > 0 && fovGrad > 0 && fovGrad < 180)) throw new Error(`samen-core entwurfPixel: Bild ${breite} × ${hoehe}, fov ${fovGrad}`); // prettier-ignore
+        const b = Math.max(1, Math.floor(breite * skala)), h = Math.max(1, Math.floor(hoehe * skala)); // prettier-ignore
+        return { pix: h / (2 * Math.tan((fovGrad * Math.PI) / 360)), breite: b, hoehe: h, skala };
+    }
+    // (rein) DER NERV DER AUFLÖSUNG (die Ratsche, wo die Welt das Maß SETZT): genannte Pixel je Bogenmaß der Seite (F.pix) geteilt
+    // durch die gezeichneten (die Höhe des Szenen-Ziels, das der Pass ohnehin trägt) — Soll 1 ± 1 % (Δλ = log2 1,01 = 0,014
+    // Stufen); O(1) → null oder der Satz des Bruchs
+    function entwurfPixelHaelt(F, hGezeichnet) {
+        const fov = F && F.auge && F.auge.fov > 0 ? F.auge.fov : 60;
+        const q = (F.pix * 2 * Math.tan((fov * Math.PI) / 360)) / hGezeichnet;
+        if (!(Math.abs(q - 1) <= 0.01)) return `das Maß der Seite nennt ${q.toFixed(3)}-mal die gezeichneten Pixel je Winkel (pix ${F.pix.toFixed(1)}, Ziel ${hGezeichnet} Zeilen, Soll 1 ± 0,01 — log2 ${q.toFixed(2)} = ${Math.log2(q).toFixed(2)} Mip-Stufen daneben)`; // prettier-ignore
+        return null;
+    }
+    // Selbsttest (Laden, O(1)): 1920 × 1080 bei fov 60 und Skala 0,5 → 960 × 540, pix 467,7; der Nerv still am Ziel 540, und
+    // die Mutante „Skala vergessen“ (das Maß der Ausgabe, 1080 Zeilen) nennt 2,000 — er feuert
+    {
+        const P = entwurfPixel(1920, 1080, 60, 0.5);
+        const riss = [];
+        if (P.breite !== 960 || P.hoehe !== 540 || Math.abs(P.pix - 540 / (2 * Math.tan(Math.PI / 6))) > 1e-9) riss.push(`Maß ${P.breite} × ${P.hoehe}, pix ${P.pix} (Soll 960 × 540, 467,65)`); // prettier-ignore
+        if (entwurfPixelHaelt(Object.assign({ auge: { fov: 60 } }, P), 540)) riss.push("der Nerv feuert am gezeichneten Maß");
+        const vergessen = Object.assign({ auge: { fov: 60 } }, entwurfPixel(1920, 1080, 60, 1));
+        if (!entwurfPixelHaelt(vergessen, 540)) riss.push("der Nerv schweigt, wenn die Skala vergessen ist (Faktor 2)");
+        if (riss.length) throw new Error("samen-core.js: Selbsttest der Auflösung des Entwurfs — " + riss.join(" · "));
+    }
     function entwurfVorkommen(W) {
         const V = W && W.VORKOMMEN;
         if (!V) return [];
@@ -1854,6 +1886,8 @@
         entwurfBlockNamen: entwurfBlockNamen,
         entwurfTiefeHaelt: entwurfTiefeHaelt,
         entwurfModulQuelle: entwurfModulQuelle,
+        entwurfPixel: entwurfPixel,
+        entwurfPixelHaelt: entwurfPixelHaelt,
         entwurfVorkommen: entwurfVorkommen,
         ENTWURF_RUFT: ENTWURF_RUFT,
         entwurfTeile: entwurfTeile,
