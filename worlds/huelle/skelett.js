@@ -704,11 +704,16 @@
             ziel.setFromMatrixPosition(M).applyMatrix4(m.matrixWorld);
         } else ziel.fromBufferAttribute(pos, Math.min(pos.count - 1, Math.floor(pos.count * t.stelle))).applyMatrix4(m.matrixWorld); // prettier-ignore
         // quer zum Hang, ein wenig bergab: der Strom läuft durchs Bild, nie auf das Auge zu
-        const az = Math.atan2(ziel.x, ziel.z) + 1.1;
-        kam.position.set(ziel.x + Math.sin(az) * t.abstand, 0, ziel.z + Math.cos(az) * t.abstand);
+        // aus der Nähe steht das Auge VOR dem Teil, nie auf dem Fels darüber (A219): von acht Richtungen die erste, deren Boden am
+        // wenigsten über dem Ziel liegt — an einer Wand ist das die offene Seite, auf flachem Feld bleibt es die erste
         const Li = zust.linie && linieLage();
+        const az0 = Math.atan2(ziel.x, ziel.z) + 1.1,
+            orte = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [ziel.x + Math.sin(az0 + (k * Math.PI) / 4) * t.abstand, ziel.z + Math.cos(az0 + (k * Math.PI) / 4) * t.abstand]); // prettier-ignore
+        const boeden = zust.K.feld && !Li ? S.feldRufer(zust.K)(p, zust.K.derive ? zust.K.derive(p) : null, orte, 1).map((r) => r[0]) : null; // prettier-ignore
+        const k = boeden ? boeden.reduce((b, h, i) => (Math.max(0, h - ziel.y) < Math.max(0, boeden[b] - ziel.y) - 0.5 ? i : b), 0) : 0; // prettier-ignore
+        kam.position.set(orte[k][0], 0, orte[k][1]);
         const fL = Li && Li.lage ? linieGrundBei(Li.lage.grund, kam.position.x, kam.position.z) : NaN;
-        const f = zust.K.feld && !Li ? S.feldRufer(zust.K)(p, zust.K.derive ? zust.K.derive(p) : null, [[kam.position.x, kam.position.z]], 1)[0][0] : !Li ? 0 : Number.isFinite(fL) ? fL : ziel.y; // prettier-ignore
+        const f = boeden ? boeden[k] : !Li ? 0 : Number.isFinite(fL) ? fL : ziel.y;
         kam.position.y = Math.max(f + 1.7, ziel.y + 1.7 * Math.min(1, 10 / t.abstand));
         [kam.near, kam.far] = [0.1, 60000];
         stand.auge = { teil: t.name, stelle: t.stelle, abstandM: t.abstand, hoeheM: Math.round(kam.position.y * 10) / 10 };
