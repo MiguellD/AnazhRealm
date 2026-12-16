@@ -163,8 +163,10 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
             // DIE ZEIT IST FEST + FLÄCHE, d = F + A/g² (platz8 A159, OMEN 16.12., moos-b: 16×16 → 31×31 hielt 356 → 355 ms, 1×1 aber
             // 3579 ms — die Polster zahlen ihre Ecken in jeder Kachel, die Schere schneidet nur die Fläche): fiel sie nach dem Wachsen des
             // Gitters nicht um die Hälfte des Fallens der Fläche (fluss 16.12.: 22 → 29, 174 → 174 ms), ist F ≈ d und jede Kachel zahlt es ganz — dann wird das Gitter gröber, solange der nächste
-            // Schritt (Fläche ×4: F + 4·(d − F)) unter 0,8·VORLAUF_HALT bleibt; der feste Auftrag hält bis VORLAUF_HALT wie der Vorlauf
-            const grob = (K.fest || 0) + 4 * (d - (K.fest || 0)) <= 0.8 * VORLAUF_HALT;
+            // Schritt unter 0,8·VORLAUF_HALT bleibt; der feste Auftrag hält bis VORLAUF_HALT wie der Vorlauf. DER DECKEL (Koordinator 16.12.:
+            // „die Dauer EINER Kachel vor dem ersten großen Auftrag kennen“; moos-b: F + 4·(d − F) sagte 355 ms für 1×1, gemessen 3579 ms und
+            // die Tür :4851 fiel): der nächste Schritt rechnet ohne festen Teil, Fläche ×4 → 4·d, gemessen an DIESER Kachel — nie größer
+            const grob = 4 * d <= 0.8 * VORLAUF_HALT;
             if (K.gvor && K.g > K.gvor && d > K.dvor * (1 - 0.5 * (1 - (K.gvor / K.g) ** 2)) && !K.fest) (K.fest = Math.round(d)), (K.gvor = 0), K.haltMs <= VORLAUF_HALT && (K.halt = null), neu(Math.max(1, Math.floor(K.g / 2))); // prettier-ignore
             else if (K.fest && K.g > 1 && K.seit >= 1 && grob) neu(Math.max(1, Math.floor(K.g / 2)));
             else if (d > AUFTRAG_SOLL && K.g < max && !K.fest) (K.gvor = K.g), (K.dvor = d), neu(Math.min(max, Math.ceil(K.g * Math.sqrt(d / AUFTRAG_SOLL)))); // prettier-ignore

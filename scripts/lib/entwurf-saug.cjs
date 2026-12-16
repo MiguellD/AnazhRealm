@@ -4187,6 +4187,13 @@ function uhrEingang(GROESSEN, tag, stunde) {
     }
     return { w, fehlt, namen: Object.keys(w) };
 }
+// DIE SONNE DER SEITE ALS URSACHE (platz8 A159, Koordinator 16.12.: „die Sonne der Seite bekommt den Sonnenstand der Welt — Welt 41,6°
+// gegen Seite 21° ist kein Vergleich“): die Größen mit der Achse `Sonne` in Grad (Höhe über dem Horizont) — der Griff setzt sie auf die
+// Höhe der Welt-Sonne zur Stunde des Bilds; trägt keine Größe sie, rechnet die Seite ihre Sonne selbst (Breite, Tag, Stunde) und das ist
+// ein Fund an ihren Ergänzer. Rein → [Name, …]
+function sonneNamen(GROESSEN) {
+    return (GROESSEN || []).filter((q) => q && /^sonne/i.test(String(q.achse || "")) && /°|grad/i.test(String(q.einheit || "")) && /^\w+$/.test(String(q.name))).map((q) => String(q.name)); // prettier-ignore
+}
 // DER NERV DER UHR: welche Zahlen des Kerns trägt die Uhr (bindung zur Stunde der Welt ↔ zwölf Stunden später: was sich ändert), und
 // liest die Seite jede davon aus ihrer Adresse (die Schleife über KERN.PARAMETER mit `Q.has(q.name)` oder ein `Q.get('<name>')`)? Kommt
 // eine nicht an, bricht das Paar beim Namen, statt ein Bild zu anderer Stunde neben die Welt zu legen
@@ -4394,7 +4401,7 @@ function integriereArt(g, tagJetzt) {
     }
     const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
     const adresse = Object.entries(uhr.w).map(([n, v]) => n + "=" + r3(v)).join("&"); // prettier-ignore
-    return { g, art: V.art, buch: String(V.buch || ""), pose: ART_POSE[V.art], adresse, uhr: { stunde: GELAENDE_ORT.stunde, eingang: uhr.w, traeger: an.traeger, nicht: an.nicht.concat(uhr.fehlt), keine: !uhr.namen.length } }; // prettier-ignore
+    return { g, art: V.art, buch: String(V.buch || ""), pose: ART_POSE[V.art], adresse, sonne: sonneNamen(E.W.GROESSEN), uhr: { stunde: GELAENDE_ORT.stunde, eingang: uhr.w, traeger: an.traeger, nicht: an.nicht.concat(uhr.fehlt), keine: !uhr.namen.length } }; // prettier-ignore
 }
 // (rein) DIE POSE DER ART AM ORT DES RUFERS: aus dem Ort, den die Welt nennt, Auge und Ziel der Welt (Höhen als `+N` über ihrem Grund,
 // die Tür löst es am Boden) und die Kamera der Seite (ihr Werk steht im Ursprung, Höhen über ihrem Grund `y0`)
@@ -4576,6 +4583,9 @@ function selbsttest() {
         const Gr = [{ name: "weltTag", achse: "Tageszeit", einheit: "d" }, { name: "stunde", achse: "Tageszeit", einheit: "0..1 Tag" }, { name: "h", achse: "Tageszeit", einheit: "h" }, { name: "x", achse: "Tageszeit", einheit: "?" }]; // prettier-ignore
         const u = uhrEingang(Gr, 3.7, 10), Kp = { PARAMETER: [{ name: "t" }, { name: "stunde" }] }; // prettier-ignore
         pruef("Uhr: Tag 3,7 um 10 Uhr → weltTag 3,4167 · stunde 0,4167 · h 10 · x beim Namen", Math.abs(u.w.weltTag - 3.41667) < 1e-4 && Math.abs(u.w.stunde - 10 / 24) < 1e-9 && u.w.h === 10 && /^x /.test(u.fehlt[0] || ""), JSON.stringify(u)); // prettier-ignore
+        // die Sonne als Ursache: nur die Größe mit Achse Sonne in Grad, nie der Sonnenabstand in AE (fluss `sonne`) oder die Tageszeit
+        const sN = sonneNamen([{ name: "sonneH", achse: "Sonne", einheit: "°" }, { name: "sonne", achse: "Himmelskörper", einheit: "AE" }, { name: "stunde", achse: "Tageszeit", einheit: "0..1 Tag" }]); // prettier-ignore
+        pruef("Sonne der Seite: die Größe mit Achse Sonne in Grad (sonneH), nie der Abstand in AE oder die Stunde", sN.join() === "sonneH" && !sonneNamen(null).length, JSON.stringify(sN)); // prettier-ignore
         // die Namen in beiden Formen der Seiten: Liste (vulkanausbruch-b) und Objekt (moos-b); ohne Namen, der der Stunde folgt, feuert der Nerv
         const Ko = { PARAMETER: { t: { min: 0 }, feucht: { min: 0 } } }, a1 = uhrKommtAn("", Kp, { t: 36000, stunde: 0 }, { t: 79200, stunde: 0 }, ["t"]), a2 = uhrKommtAn("", Ko, { t: 36000 }, { t: 79200 }, ["t"]), a3 = uhrKommtAn("", { PARAMETER: { feucht: {} } }, { t: 36000 }, { t: 79200 }, ["t"]); // prettier-ignore
         pruef("Uhr-Nerv: still, wo ein Name aus PARAMETER (Liste oder Objekt) der Stunde folgt · feuert beim Namen, wo keiner folgt", a1.traeger.join() === "t" && !a1.nicht.length && a2.traeger.join() === "t" && !a2.nicht.length && /^t /.test(a3.nicht[0] || "") && parameterNamen(Ko).join() === "t,feucht", JSON.stringify([a1, a2, a3])); // prettier-ignore
@@ -4958,7 +4968,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, artPose, ART_POSE, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, artPose, ART_POSE, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

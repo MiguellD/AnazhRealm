@@ -291,8 +291,8 @@
           "D50",
           "meer"
         ],
-        "grund": "das Heim rechnet flussAm schon (gelaende-core.js:15970) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle",
-        "ort": "gelaende-core.js:15970"
+        "grund": "das Heim rechnet flussAm schon (gelaende-core.js:16873) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle",
+        "ort": "gelaende-core.js:16873"
       }
     },
     "Kultur": {
@@ -311,7 +311,7 @@
     "Standort": {
       "zustand": "trägt",
       "dwc": "habitat",
-      "welt": "planet-core.js:3157",
+      "welt": "planet-core.js:3224",
       "entwurf": [
         "Q",
         "M",
@@ -324,14 +324,14 @@
       "vorschlag": "p.Q, p.M, p.veg, p.zufuhr, p.cs, p.doc, p.dunst ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 92,
+        "zahl": 91,
         "traeger": [
           "Q",
           "M",
           "veg",
           "zufuhr"
         ],
-        "grund": "p.Q bewegt 27 Größen, 3 Kanäle · p.M bewegt 20 Größen, 3 Kanäle · p.veg bewegt 16 Größen, 3 Kanäle · p.zufuhr bewegt 16 Größen, 4 Kanäle"
+        "grund": "p.Q bewegt 27 Größen, 3 Kanäle · p.M bewegt 20 Größen, 3 Kanäle · p.veg bewegt 16 Größen, 3 Kanäle · p.zufuhr bewegt 16 Größen, 3 Kanäle"
       }
     },
     "Epoche": {
@@ -346,7 +346,7 @@
         "zustand": "offen",
         "zahl": 0,
         "traeger": [],
-        "grund": "p.jahr tot"
+        "grund": "p.jahr nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
       }
     },
     "Alter": {
@@ -377,7 +377,7 @@
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1992",
+      "welt": "stamm/bild-himmel.js:2005",
       "entwurf": [
         "tag"
       ],
@@ -386,7 +386,7 @@
         "zustand": "offen",
         "zahl": 0,
         "traeger": [],
-        "grund": "p.tag tot"
+        "grund": "p.tag nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
       }
     },
     "Tageszeit": {
@@ -398,12 +398,10 @@
       ],
       "vorschlag": "p.t ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)",
       "gemessen": {
-        "zustand": "trägt",
-        "zahl": 3,
-        "traeger": [
-          "t"
-        ],
-        "grund": "p.t bewegt 0 Größen, 3 Kanäle"
+        "zustand": "offen",
+        "zahl": 0,
+        "traeger": [],
+        "grund": "p.t nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
       }
     },
     "Nähe": {
@@ -421,13 +419,13 @@
     }
   },
   "matrix": {
-    "ms": 1954,
+    "ms": 1957,
     "groessen": 50,
     "kanaele": 4,
     "heim": "gelaende-core.js",
     "zwilling": {
       "name": "flussAm",
-      "ort": "gelaende-core.js:15970",
+      "ort": "gelaende-core.js:16873",
       "achse": "Ort"
     },
     "naehe": null,
@@ -436,7 +434,9 @@
       "von": 0
     },
     "rauschen": [],
-    "fehler": [],
+    "fehler": [
+      "build(p) build(p, 0.05) riss die Zeitgrenze 231 ms — rechnete am meisten an unbekannter Zeile (Ruf ohne Profiler)"
+    ],
     "ursachen": {
       "Q": {
         "stand": "formt",
@@ -490,7 +490,6 @@
         "kanaele": [
           0,
           1,
-          2,
           3
         ]
       },
@@ -554,48 +553,52 @@
         ]
       },
       "druck": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
       },
       "dunst": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
       },
       "sonne": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
       },
       "tag": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
       },
       "jahr": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
       },
       "achse": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
       },
       "breite": {
-        "stand": "tot",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": []
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
       },
       "t": {
-        "stand": "formt",
+        "stand": "nicht gemessen",
         "groessen": 0,
-        "kanaele": [
-          0,
-          1,
-          3
-        ]
+        "kanaele": [],
+        "grund": "Frist 1650 ms des Rechnens verbraucht"
       },
       "saat": {
         "stand": "nicht gemessen",
@@ -618,11 +621,26 @@
     }
   },
   "kern": {
-    "quelle": "Vertrag",
-    "sha": "db3f5df1ebf6",
-    "welt": false,
-    "ueberschrieben": 0,
-    "namen": []
+    "quelle": "WELT.KERN",
+    "sha": "b91d8726508b",
+    "welt": true,
+    "ueberschrieben": 14,
+    "namen": [
+      "build (lage)",
+      "zeichnerVon (Albedo)",
+      "zeichnerVon (nass)",
+      "build (lage): Korn quer, Narbe, Wicklung",
+      "bewege (Saison, Stunde)",
+      "zeichnerVon (Durchsicht K_d)",
+      "hydro (Basisabfluss)",
+      "zeichne",
+      "bewege",
+      "build",
+      "derive",
+      "simSchritt",
+      "lehren",
+      "feld"
+    ]
   },
   "pflichten": {
     "Saat": {
@@ -635,13 +653,13 @@
       "zustand": "Zwilling",
       "zahl": 96,
       "aus": "Achse Ort",
-      "grund": "das Heim rechnet flussAm schon (gelaende-core.js:15970) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle"
+      "grund": "das Heim rechnet flussAm schon (gelaende-core.js:16873) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle"
     },
     "Welt-Uhr t": {
-      "zustand": "trägt",
-      "zahl": 3,
+      "zustand": "offen",
+      "zahl": 0,
       "aus": "Achse Tageszeit",
-      "grund": "p.t bewegt 0 Größen, 3 Kanäle"
+      "grund": "p.t nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
     },
     "Nähe": {
       "zustand": "offen",
@@ -653,7 +671,7 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Stoffe Z.1171 `Boden = new THREE.MeshStandardNodeMaterial();` tragen Namen der STOFF-Tafel statt Farbwerten"
+      "grund": "die Stoffe Z.1173 `Boden = new THREE.MeshStandardNodeMaterial();` tragen Namen der STOFF-Tafel statt Farbwerten"
     },
     "spawn_studio-Tag": {
       "zustand": "offen",
@@ -665,19 +683,19 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sicht des Entwurfs Z.1458 `const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.03, 4e6);` → die Sicht des Studios nimmt fov und Pose "
+      "grund": "die Sicht des Entwurfs Z.3086 `const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.03, 4e6);` → die Sicht des Studios nimmt fov und Pose "
     },
     "Öffnung/Belichtung": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Belichtung Z.1452 `renderer.toneMappingExposure = 1;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
+      "grund": "die Belichtung Z.3080 `renderer.toneMappingExposure = 1;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
     },
     "Sonne": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sonne Z.1547 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
+      "grund": "die Sonne Z.3175 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
     },
     "Boden": {
       "zustand": "offen",
