@@ -1982,7 +1982,9 @@ class AnazhRealm_bild_sicht {
 
         // Dünnes Wand-Bluten pro Pixel cullen: optischer Weg < uMinDepth (m) → Alpha 0, das Fragment fällt per
         // mat.alphaTest weg. Bei uMinDepth = 0 unverändert; tiefes Wasser bleibt.
-        const alphaCulled = cond(wegM.lessThan(uMinDepth), float(0.0), alpha);
+        // DAS WASSER WEICHT DER LINIE (A157): wo das Werk der Linie steht (`_linieLoch`, dasselbe Band wie der Boden in
+        // wasser-zellen), trägt sein eigenes Wasser den Lauf — bis hier lag die Hydrosphäre darunter als Rechteck mit harter Kante.
+        const alphaCulled = cond(wegM.lessThan(uMinDepth).or(this._linieLoch(THREE.TSL, vWorldPos)), float(0.0), alpha);
 
         const mat = new THREE.MeshBasicNodeMaterial();
         mat.name = "wasser"; // die Art (A143b): der EINE Stoff aller Wasser-Sätze

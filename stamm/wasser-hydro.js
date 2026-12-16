@@ -2014,7 +2014,12 @@ class AnazhRealm_wasser_hydro {
             const jetzt = performance.now();
             if ((R.fenster !== fenster || R.ort !== ort || R.luecke) && !(R.luecke && jetzt - R.luecke < 1000)) {
                 // der Boden der Welt unter dem Fenster muss stehen: ein Loch im Grund ließe Steine schweben — dann je Sekunde neu
-                const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
+                const warum = {};
+                const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
+                // DER NERV DES LEEREN FENSTERS (linie-leeres-fenster): das Netz der Täler führt Läufe durchs Fenster, die Hydrosphäre trägt an keinem ihrer
+                // Punkte einen Lauf — die Welt zeigt dort ihr Wasser ohne Werk (fluss6-9m, 16.12.: der 5-m-Lauf ohne einen Stein)
+                if (!lage && warum.laeufe > 0 && R.leerAm !== fenster) this._bruchMelden(`LINIE-WERK ${R.g} am Fenster ${fenster}: ${warum.laeufe} Läufe des Netzes mit ${warum.punkte} Punkten, keine Zeile (ohne Lauf der Hydrosphäre ${warum.nul}, Aue ${warum.aue}, ohne Tiefe ${warum.flach}) · Täter gelaende-core flussAm gegen flussLaeufe`); // prettier-ignore
+                R.leerAm = !lage && warum.laeufe > 0 ? fenster : null;
                 R.fenster = fenster;
                 R.ort = ort;
                 R.luecke = lage && lage.grund.h.some(Number.isNaN) ? jetzt : 0;

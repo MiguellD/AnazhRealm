@@ -1142,15 +1142,35 @@
         if (!H || !(H.spiegelFreibord > 0) || !(H.kanalTiefe > 0))
             throw new Error("samen-core entwurfLinieLage: der Ort trägt kein Gesetz der Hydrosphäre (L.hydroGesetz.spiegelFreibord, kanalTiefe)"); // prettier-ignore
         const drin = (x, z) => Math.abs(x - cx) <= halb && Math.abs(z - cz) <= halb;
-        let lauf = null;
-        let lA = 0;
+        // DER LAUF, DER ZEILEN TRÄGT (A157, 16.12.): die Läufe im Fenster nach Einzugsgebiet, der erste mit einer Zeile gilt — bis
+        // hier galt der größte, auch wenn die Hydrosphäre an keinem seiner Punkte einen Lauf trug (See, Aue, außerhalb der Fräse):
+        // das Werk baute ohne Zeile, der Lauf daneben stand ohne Werk. `o.warum` trägt die Zählung des Fensters (Punkte im
+        // Fenster, ohne Lauf der Hydrosphäre, in der Aue, ohne Tiefe) — der Nerv des Rufers liest sie, wenn keiner Zeilen trägt
+        const kand = [];
         for (const lf of GK.flussLaeufe(L, cx - halb, cz - halb, cx + halb, cz + halb, o.schritt)) {
             let a = 0;
             for (const gl of lf.glieder) if (gl.A > a && gl.bahn.some((p) => drin(p.x, p.z))) a = gl.A;
-            if (a > lA) [lauf, lA] = [lf, a];
+            if (a > 0) kand.push([lf, a]);
         }
-        if (!lauf) return null;
+        kand.sort((p, q) => q[1] - p[1]);
+        const warum = { laeufe: kand.length, punkte: 0, nul: 0, aue: 0, flach: 0 };
         const f = H.spiegelFreibord;
+        let lauf = null;
+        let lA = 0;
+        let Z = null;
+        for (const [lf, a] of kand) {
+            Z = linieZeilen(lf);
+            if (Z.s.length) {
+                [lauf, lA] = [lf, a];
+                break;
+            }
+        }
+        if (o.warum) Object.assign(o.warum, warum);
+        if (!lauf) return null;
+        const bahn = { n: Z.s.length };
+        for (const k in Z) bahn[k] = Float64Array.from(Z[k]);
+        return linieGrund(lauf, lA, bahn);
+        function linieZeilen(lauf) {
         const Z = { s: [], x: [], z: [], sohle: [], spiegel: [], krone: [], A: [], breite: [] };
         lauf.glieder.forEach((gl, g) => {
             const B = gl.bahn;
@@ -1161,11 +1181,15 @@
             for (let k = g > 0 ? 1 : 0; k < B.length; k++) {
                 const p = B[k];
                 if (!drin(p.x, p.z)) continue;
+                warum.punkte++;
                 // Spiegel, Tiefe und Breite rechnet EIN Rechner: die Hydrosphäre (`flussAm` über `hydroRiverSpiegel`), aus
                 // der auch die Fräse des Bodens schneidet — der Ruhe-Spiegel ohne Pegel, die Sohle (1 − Freibord) · D darunter,
                 // wie `flussKanal` das Bett setzt; wo sie keinen Lauf trägt (See, Aue), trägt die Bahn keine Zeile
                 const rv = GK.flussAm(L, p.x, p.z);
-                if (!rv || rv.aue || !(rv.depth > 0)) continue;
+                if (!rv || rv.aue || !(rv.depth > 0)) {
+                    warum[!rv ? "nul" : rv.aue ? "aue" : "flach"]++;
+                    continue;
+                }
                 const sp = rv.surfaceY - rv.hub;
                 Z.s.push(wB + span * (1 - p.s / len));
                 Z.x.push(p.x - cx);
@@ -1177,8 +1201,9 @@
                 Z.breite.push(rv.breite);
             }
         });
-        const bahn = { n: Z.s.length };
-        for (const k in Z) bahn[k] = Float64Array.from(Z[k]);
+        return Z;
+        }
+        function linieGrund(lauf, lA, bahn) {
         const nx = Math.round((2 * halb) / masche) + 1;
         const g = new Float32Array(nx * nx);
         for (let j = 0; j < nx; j++)
@@ -1208,6 +1233,7 @@
                 h[i + j * nf] = y;
             }
         return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h } };
+        }
     }
     // (rein) DIE TIEFE AM LAUF: der kleinste Abstand Spiegel − Grund (bilinear) über die Zeilen der Bahn — > 0 heißt, das Werk
     // zeichnet an jeder Zeile Wasser im Bett; NaN ohne Zeile
@@ -1309,6 +1335,20 @@
         if (entwurfLinieHaelt(r, 100, 0, r, 100, 0)) riss.push("der Nerv feuert über der Rinne");
         const ohne = entwurfLinieLage(Object.assign({}, GK, { flussKanal: () => null }), L, hoch);
         if (!entwurfLinieHaelt(ohne, 100, 0, ohne, 100, 0)) riss.push("der Nerv schweigt beim Boden ohne Rinne");
+        // der Lauf, der Zeilen trägt: ein größerer Lauf (A 9 km²), an dem die Hydrosphäre nur Aue trägt, lässt dem kleineren
+        // das Werk; trägt keiner eine Zeile, ist die Lage null und `warum` zählt die Aue
+        const gross = Object.assign(glied(0, 200, 10, 6), { A: 9e6 });
+        for (const p of gross.bahn) p.z += 40;
+        const zwei = Object.assign({}, GK, {
+            flussLaeufe: () => [{ k: 2, ende: "meer", glieder: [gross] }, GK.flussLaeufe()[0]],
+            flussAm: (L, x, z) => (z > 30 ? { aue: true, depth: 0 } : GK.flussAm(L, x, z)),
+        });
+        const w = {};
+        const kl = entwurfLinieLage(zwei, L, Object.assign(o(100), { warum: w }));
+        if (!kl || kl.lauf.k !== 1 || !(kl.bahn.n > 10)) riss.push(`Wahl: Lauf ${kl && kl.lauf.k} mit ${kl && kl.bahn.n} Zeilen (Soll Lauf 1, der Zeilen trägt)`); // prettier-ignore
+        const w0 = {};
+        const leer = entwurfLinieLage(Object.assign({}, zwei, { flussAm: () => ({ aue: true }) }), L, Object.assign(o(100), { warum: w0 })); // prettier-ignore
+        if (leer || w0.laeufe !== 2 || !(w0.aue > 20) || w0.aue !== w0.punkte) riss.push(`ohne Zeile: Lage ${!!leer}, warum ${JSON.stringify(w0)} (Soll null, 2 Läufe, alle Punkte Aue)`); // prettier-ignore
         if (riss.length) throw new Error("samen-core.js: Selbsttest der Lage einer Linie — " + riss.join(" · "));
     }
     // (rein) DER NERV DER FLÄCHE: die Dreiecke ALLER Flächen-Werke am Schirm (das Budget des Bilds) gegen ein Viertel des Profi-Bands —
