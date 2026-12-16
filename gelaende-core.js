@@ -1062,7 +1062,8 @@
         if (kn.k > 0 && kn.inAue) {
             kn.fluss = null;
             kn.aus = muendung(N, kn.k - 1, kn.x, kn.z);
-            return null;
+            sehneMuendet(N, kn, h);
+            return kn.fluss;
         }
         let best = null;
         // DAS STEILSTE GEFÄLLE (D8, O'Callaghan & Mark 1984): das Wasser nimmt den Nachbarn mit dem größten Fall je Meter, nie
@@ -1084,7 +1085,104 @@
             if (kn.k === 0) kn.senke = h - kn.f < N.wl ? 2 : 1;
             else kn.aus = muendung(N, kn.k - 1, kn.x, kn.z);
         }
-        return best;
+        if (kn.k > 0) sehneMuendet(N, kn, h);
+        return kn.fluss;
+    }
+    // DER ZUFLUSS MÜNDET, WO ER DEN HAUPTLAUF TRIFFT (A191; Horton 1945 / Strahler 1957: ein Flussnetz ist ein BAUM — zwei Läufe
+    // treffen sich genau einmal, an der Mündung, und kreuzen sich nie; gemessen an :4496 kreuzten sich 335 von 720 Gliedern): die
+    // Sehne eines Knotens der Ebene k ≥ 1 zu seinem Ziel (Unterlieger oder Mündung) endet am ERSTEN Schnitt mit einem Glied der
+    // Ebene k−1 (die Mündung auf dessen Bahn, die Sohle des Hauptlaufs dort) oder mit der Sehne eines TIEFEREN Nachbarn seiner
+    // Ebene (der Höhere mündet in den Tieferen: dessen Lauf fällt streng und erreicht den Höheren nie — kein Kreis). Eine reine
+    // Funktion des Knotens; kein Nachlauf über fertige Läufe.
+    function sehneMuendet(N, kn, h) {
+        const t = kn.fluss || kn.aus;
+        if (!t) return;
+        const ex = t.x - kn.x;
+        const ez = t.z - kn.z;
+        let bu = 1 - 1e-9;
+        let aus = null;
+        const grund = h - (kn.f || 0);
+        let hoch = null; // der früheste Schnitt, dessen Sohle über dem Grund am Kopf liegt: dort kann das Wasser nicht münden
+        // (rein) der Anteil u ∈ (0, 1) der Sehne kn → t am Schnitt mit der Strecke a → a + e und der Anteil v darauf, sonst null
+        const schnitt = (ax, az, sx, sz) => {
+            const d = ex * sz - ez * sx;
+            if (Math.abs(d) < 1e-9) return null;
+            const qx = ax - kn.x;
+            const qz = az - kn.z;
+            const u = (qx * sz - qz * sx) / d;
+            const v = (qx * ez - qz * ex) / d;
+            return u > 1e-6 && u < bu && v > 1e-6 && v < 1 - 1e-6 ? [u, v] : null;
+        };
+        // die Glieder der Ebene darüber in den Zellen, die die Sehne berührt (die Zelle trägt jedes Segment, das sie berührt)
+        const k1 = kn.k - 1;
+        const S1 = N.S[k1];
+        const ci0 = Math.floor(kn.x / S1);
+        const cj0 = Math.floor(kn.z / S1);
+        const ci1 = Math.floor(t.x / S1);
+        const cj1 = Math.floor(t.z / S1);
+        const gesehen = new Set();
+        for (let cj = Math.min(cj0, cj1); cj <= Math.max(cj0, cj1); cj++)
+            for (let ci = Math.min(ci0, ci1); ci <= Math.max(ci0, ci1); ci++) {
+                const segs = zelle(N, k1, ci, cj).alle;
+                for (let q = 0; q < segs.length; q++) {
+                    const s = segs[q];
+                    if (gesehen.has(s)) continue;
+                    gesehen.add(s);
+                    if (t === kn.aus && kn.aus.von === s.von) continue; // die Mündung selbst
+                    const r = schnitt(s.ax, s.az, s.ex, s.ez);
+                    if (!r) continue;
+                    const bed = s.ba + (s.bb - s.ba) * r[1];
+                    if (bed > grund) {
+                        hoch = bed;
+                        continue;
+                    }
+                    bu = r[0];
+                    const y = s.mo ? bahnVersatz(s, r[1]) : 0;
+                    const len = Math.sqrt(s.len2);
+                    aus = {
+                        x: s.ax + s.ex * r[1] - (s.ez / len) * y,
+                        z: s.az + s.ez * r[1] + (s.ex / len) * y,
+                        bed,
+                        von: s.von,
+                    };
+                }
+            }
+        // die tieferen Nachbarn derselben Ebene (zwei Zellen weit: eine Sehne reicht eine Zelle, die Mündung weiter): ihre Sehne
+        // (zum Unterlieger oder zur Mündung) nimmt den Höheren
+        for (let dj = -2; dj <= 2; dj++)
+            for (let di = -2; di <= 2; di++) {
+                if (!di && !dj) continue;
+                const m = knoten(N, kn.k, kn.i + di, kn.j + dj);
+                if (m === t || !(knotenHp(N, m) < h)) continue;
+                const f = knotenFluss(N, m);
+                const mt = f || m.aus;
+                if (!mt || mt === kn) continue;
+                const r = schnitt(m.x, m.z, mt.x - m.x, mt.z - m.z);
+                if (!r) continue;
+                const mb = knotenSohle(N, m);
+                const bed = mb + ((f ? knotenSohle(N, f) : mt.bed) - mb) * r[1];
+                if (bed > grund) {
+                    hoch = bed;
+                    continue;
+                }
+                bu = r[0];
+                aus = { x: m.x + (mt.x - m.x) * r[1], z: m.z + (mt.z - m.z) * r[1], bed, von: m };
+            }
+        if (aus) (kn.fluss = null), (kn.aus = aus);
+        // der Zeuge: ein Schnitt blieb ohne Mündung (seine Sohle über dem Grund am Kopf) — dort kreuzt der Lauf noch
+        const v = aus || hoch === null ? null : muendungHaelt(grund, hoch, kn.k, kn.i, kn.j);
+        if (v) (N.muendungBruch = (N.muendungBruch || 0) + 1), (N.muendungBruchText = v);
+    }
+    // DER NERV DER MÜNDUNG (A191): das Wasser fällt in den Hauptlauf — die Sohle am Schnitt liegt nicht über dem Grund am Kopf
+    // des Zuflusses (sonst stiege er zu seiner Mündung hinauf und kreuzte ihn) → null · der Verstoß
+    function muendungHaelt(grund, bed, k, i, j) {
+        return bed <= grund ? null : `Mündung der Ebene ${k} am Knoten ${i}/${j}: Sohle ${bed.toFixed(1)} m über dem Grund am Kopf ${grund.toFixed(1)} m`; // prettier-ignore
+    }
+    // (rein) der Selbsttest des Nervs: ein Kopf auf 120 m, der Hauptlauf am Schnitt auf 80 m hält → [] · die Mutante „hoch“ (die
+    // Sohle des Hauptlaufs am Kopf statt am Schnitt, 140 m) feuert → [Verstoß]
+    function muendungSelbsttest(mutante) {
+        const v = muendungHaelt(120, mutante === "hoch" ? 140 : 80, 1, 0, 0);
+        return v ? [v] : [];
     }
     // Die Oberlieger-Zahl (Einzugsgebiet in Knoten-Zellen): 1 + die Summe der Nachbarn, die hierher fließen.
     function knotenA(N, kn) {
@@ -4982,10 +5080,11 @@
     // die Zeile jeder Reise): je Ebene die Knoten über alle Netze des Fadens, die Zellen-Listen und die Talgründe, die Zahl der Netze —
     // die Zahl, an der die Obergrenze des Netzes (`NETZ_DECKEL`) gemessen wird. Reine Lesung, ohne Lage.
     function netzGedaechtnis() {
-        const aus = { netze: 0, knoten: [0, 0, 0], zellen: 0, tal: 0, erneuert: 0, nachbarBruch: 0, nachbarBruchText: null };
+        const aus = { netze: 0, knoten: [0, 0, 0], zellen: 0, tal: 0, erneuert: 0, nachbarBruch: 0, nachbarBruchText: null, muendungBruch: 0, muendungBruchText: null }; // prettier-ignore
         for (const N of NETZE.values()) {
             aus.netze++;
             if (N.nachbarBruch) (aus.nachbarBruch += N.nachbarBruch), (aus.nachbarBruchText = N.nachbarBruchText);
+            if (N.muendungBruch) (aus.muendungBruch += N.muendungBruch), (aus.muendungBruchText = N.muendungBruchText);
             for (let k = 0; k < 3; k++) aus.knoten[k] += N.knoten[k].size;
             for (const M of N.zellen) aus.zellen += M.size;
             aus.tal += N.tal.M.size;
@@ -20311,6 +20410,8 @@
         luftKaelteHaeltSelbsttest,
         netzNachbarHaelt, // A164: der Nerv der Netz-Zelle (Segment samt Reichweite in der gesammelten Nachbarschaft)
         netzNachbarSelbsttest,
+        muendungHaelt, // A191: der Nerv der Mündung (der Zufluss fällt in den Hauptlauf, nie hinauf)
+        muendungSelbsttest,
         formTerm, // A145: die Gelände-Form eines Entwurfs (der Rufer stamm/feld-dsl.js `_gelaendeFormRufen`)
         formZwillingHaelt,
         formSchlotHaelt,
