@@ -588,9 +588,8 @@ function buehne(o) {
     const st = r.state;
     // DIE ZEIT DES ORTS (messort-zeit): steht die Welt an einem Ort mit Zeit, hält die Bühne ohne Wort der Zelle, was die Welt dort
     // nahm (`__ortZeit`: Uhr, Wetter, Saison nach den Worten des Spielers — ihr EINER Leser ist `werkbank umstellen --ort`); ohne
-    // Ort mit Zeit Mittag, Sonne und Sommer
+    // Ort mit Zeit Mittag, die Front am Ort und Sommer
     const z = window.__ortZeit || null;
-    const w = o?.wetter || z?.wetter || "sunny";
     // DIE UHR DER BÜHNE (w4-himmel-uhr): das Wort der Zelle (`o.uhr` 0..1 — werkbank `bild --uhr`, `licht --uhr`, die Zellen am
     // Spawn), ohne Wort die Uhr des Orts, sonst Mittag. Bis dahin hielt die Bühne nur Mittag: die Licht-Bilanz (`__lichtBilanz`) maß
     // um 0,3 und 0 den Mittag, der Schuss setzte seine Stunde erst danach. Die fehlende Uhr prüft `== null` zuerst
@@ -614,8 +613,12 @@ function buehne(o) {
         for (let i = 0, P; i < 3; i++)
             if ((r._leuchtTakt(), (P = r._leuchtPool)))
                 P.halter.forEach((h, j) => (P.blende[j] = h && P.wahl.some((w) => w.id === h.id) ? 1 : 0));
-    // Wetter und Saison: das Wort des Spielers (`o`, werkbank `bild --wetter --saison`), sonst Sonne und Sommer — über den
-    // EINEN Schreiber, dann eingefroren (`__wetterSetzen`), der Regen zur Bild-Uhr; ein falsches Wort bricht laut
+    // Wetter und Saison: das Wort des Spielers (`o`, werkbank `bild --wetter --saison`), sonst Front und Sommer — über den
+    // EINEN Schreiber, dann eingefroren (`__wetterSetzen`), der Regen zur Bild-Uhr; ein falsches Wort bricht laut.
+    // Ohne Wort die FUNKTION (A160, Satz 8): die Front am Ort des Spielers zur Welt-Uhr (`_wetterAmOrt`) — bis hier „sunny“, und jedes
+    // Bild ohne `--wetter` zeigte blauen Himmel mitten in der Front (T 16703 am Ort -1168 -652: Front, Bild sunny)
+    const pm = st.playerMesh?.position;
+    const w = o?.wetter || z?.wetter || r._wetterAmOrt(pm ? pm.x : 0, pm ? pm.z : 0);
     if (!s || window.__wetterSetzen(w) !== w) throw new Error(`DIE BÜHNE: das Wort gilt nicht ${JSON.stringify(o)}`);
     window.__uhrHalten();
     // DER GANG DES TAGS STEHT (die Uhr der Zelle, Lehre 17): die Tag-Länge des Halts, mit der `werkbank sicht --tag steht` den Tag
@@ -698,24 +701,29 @@ function wetterZurueck(vor) {
     const r = window.anazhRealm, st = r.state; // prettier-ignore
     const W = vor.wetter;
     if (!W) return null;
-    if (W.wort) {
+    // A160: ein Wort ist Geschichte mit Ende — nur ein Wort, dessen Ende noch nicht kam, gilt wieder, mit SEINEM Ende (`bis`);
+    // ein abgelaufenes oder eines ohne Ende fällt, und die Front am Ort gilt (vorher setzte jede Bühne ein hängendes Wort neu)
+    if (W.wort && W.bis > st.spielZeit) {
         if (st.weather !== W.wort || st.wetterWort !== W.wort) r._setWeather(W.wort, "human");
-    } else if (st.wetterWort || st.weather !== W.weather) {
+        st.wetterBis = W.bis;
+    } else if (st.wetterWort || st.weather !== W.weather || W.wort) {
         // das Wort gab die Bühne als "human" — derselbe Schreiber gibt es frei (bild-himmel.js `_wetterFreigeben`); ohne Quelle sagt er nein
         if (st.wetterWort) r._wetterFreigeben("human");
         const zug = Math.floor(st.spielZeit / AnazhRealm.WETTER_ZUG_SEK);
         r._wetterZug = zug;
         r._wetterZugZiehen(zug);
     }
-    const bruch = window.__wetterHeimHaelt(W, { wort: st.wetterWort || null, weather: st.weather });
+    const bruch = window.__wetterHeimHaelt(W, { wort: st.wetterWort || null, bis: st.wetterBis, t: st.spielZeit });
     if (bruch) r._bruchMelden(`WETTER: ${bruch} · Täter scripts/lib/ausgabe-aufnahme.cjs buehneAus (A130)`);
     return bruch;
 }
 // der NERV (rein, O(1), auf dem Wort, das die Bühne ohnehin liest): nach der Bühne trägt die Welt das Wort von vorher — ein fremdes
-// Wort ist der gehaltene Himmel, der den Zug sperrt; null heißt daheim
+// Wort ist der gehaltene Himmel, der den Zug sperrt; ein Wort ohne Ende (A160, Satz 8: ein Wort ist Geschichte) ebenso; null heißt daheim
 function wetterHeimHaelt(vor, nach) {
     if (!vor || !nach) return null;
-    if ((vor.wort || null) !== (nach.wort || null)) return `das Wort des Wetters stand vorher ${vor.wort || "frei"}, jetzt ${nach.wort || "frei"} (Schwelle: dasselbe Wort)`; // prettier-ignore
+    if (nach.wort && !(nach.bis > nach.t)) return `das Wort ${nach.wort} steht ohne Ende (bis ${nach.bis}, Uhr ${Math.round(nach.t)}; Schwelle: bis > Uhr)`; // prettier-ignore
+    const soll = vor.wort && vor.bis > nach.t ? vor.wort : null;
+    if (soll !== (nach.wort || null)) return `das Wort des Wetters stand vorher ${soll || "frei"}, jetzt ${nach.wort || "frei"} (Schwelle: dasselbe Wort)`; // prettier-ignore
     return null;
 }
 // DIE UHR ALS FUNKTION IHRER GESCHICHTE (werk22, der EINE Weg jedes Akts, der die Uhr stellt — Bühne, `--uhr`): `uhrVor` liest die
@@ -730,7 +738,7 @@ function uhrVor() {
     const r = window.anazhRealm, st = r.state; // prettier-ignore
     const A = r._saisonAnker;
     const jahr = { auto: st.autoSeason !== false, phase: st.seasonPhase, anker: A ? { anker: A.anker, k: A.k, phase: A.phase } : null }; // prettier-ignore
-    const wetter = { wort: st.wetterWort || null, weather: st.weather }; // A130: das Wort des Spielers vor dem Akt (`wetterZurueck`)
+    const wetter = { wort: st.wetterWort || null, bis: st.wetterBis, weather: st.weather }; // A130: das Wort des Spielers vor dem Akt (`wetterZurueck`)
     return { tod: st.timeOfDay, spielZeit: st.spielZeit, tag: st.worldMeta ? st.worldMeta.tag || 0 : null, jahr, wetter };
 }
 function uhrZurueck(vor) {
@@ -784,6 +792,7 @@ function buehneSelbsttest() {
         _uhrSetzen: (t) => ((uhr0 = t), true),
         setTimeOfDay: (t) => ((uhr0 = t), true),
         getTerrainHeightAt: () => 0,
+        _wetterAmOrt: (x, z) => (x === 5 && z === 7 ? "cloudy" : "falscher Ort"),
         _landAt: (x) => x > 5,
         spawnCreatureAt: (x, y, z) => tiere[tiere.push({ position: { x, z }, userData: {} }) - 1],
     };
@@ -796,6 +805,7 @@ function buehneSelbsttest() {
         if (tiere.length !== 50 || ring.length !== 50 || r.state.weather !== "stormy")
             v.push(`Sturm + 50 Tiere: ${tiere.length} gestellt, ${ring.length} im Ring auf Land, Wetter ${r.state.weather}`);
         if (buehne({ tiere: 50 }).tiere !== 50 || tiere.length !== 50) v.push(`der zweite Ruf stellt ${tiere.length - 50} dazu`);
+        if (r.state.weather !== "cloudy") v.push(`ohne Wort zeigt die Bühne ${r.state.weather}, nicht die Front am Ort (cloudy)`);
         r._landAt = () => false;
         let laut = "still";
         try {
@@ -886,28 +896,44 @@ function buehneSelbsttest() {
         // steht nach der Bühne wieder; MUTANTE: ohne Rückgabe bleibt sunny als Wort stehen; der Nerv feuert auf fremdem Wort, still auf eigenem
         global.AnazhRealm.WETTER_ZUG_SEK = 120;
         const bruch = [];
+        // A160: das Wort trägt sein Ende (`wetterBis`); ein Wort ohne Ende (der alte Stand) fällt nach der Bühne in die Front
+        const wortSetzen = (w) => Object.assign(r.state, { wetterWort: w, wetterBis: r.state.spielZeit + 1440 });
         Object.assign(r, {
-            _setWeather: (w, q) => ((r.state.weather = w), q === "human" && (r.state.wetterWort = w)),
-            _wetterFreigeben: (q) => q === "human" && !(r.state.wetterWort = null),
+            _setWeather: (w, q) => {
+                r.state.weather = w;
+                if (q !== "human") return false;
+                wortSetzen(w);
+                return w;
+            },
+            _wetterFreigeben: (q) => {
+                if (q !== "human") return false;
+                Object.assign(r.state, { wetterWort: null, wetterBis: null });
+                return true;
+            },
             _wetterZugZiehen: () => (r.state.weather = "cloudy"),
             _bruchMelden: (s) => bruch.push(s),
         });
         Object.assign(window, { __wetterSetzen: (w) => r._setWeather(w, "human"), __wetterHeimHaelt: wetterHeimHaelt });
-        const wetter = (wort, mutante) => {
-            Object.assign(r.state, { weather: wort || "cloudy", wetterWort: wort });
+        const wetter = (wort, mutante, ohneEnde) => {
+            const bis = wort && !ohneEnde ? r.state.spielZeit + 1000 : null;
+            Object.assign(r.state, { weather: wort || "cloudy", wetterWort: wort, wetterBis: bis });
             window.__buehneVor = null;
             window.__wetterZurueck = mutante ? null : wetterZurueck;
             bruch.length = 0;
             buehne({ wetter: "sunny" });
             Object.defineProperty(r, "_bildZeit", { configurable: true, get: Object.assign(() => 12.5, { __buehne: true }), set() {} });
             buehneAus();
-            return [r.state.weather, r.state.wetterWort || "frei", bruch.length].join(" ");
+            return [r.state.weather, r.state.wetterWort || "frei", r.state.wetterBis || "-", bruch.length].join(" ");
         };
-        const WZ = [wetter(null), wetter("rainy")].join(" · ");
-        if (WZ !== "cloudy frei 0 · rainy rainy 0") v.push(`die Bühne gibt das Wetter zurück: ${WZ}, Soll cloudy frei 0 · rainy rainy 0`);
-        if (wetter(null, true) === "cloudy frei 0") v.push("MUTANTE ohne Rückgabe des Wetters steht auf cloudy frei — der Fall prüft die Rückgabe nicht"); // prettier-ignore
-        if (!wetterHeimHaelt({ wort: null }, { wort: "sunny" }) || wetterHeimHaelt({ wort: "rainy" }, { wort: "rainy" }) !== null)
+        const WZ = [wetter(null), wetter("rainy"), wetter("sunny", false, true)].join(" · ");
+        const WS = `cloudy frei - 0 · rainy rainy ${r.state.spielZeit + 1000} 0 · cloudy frei - 0`;
+        if (WZ !== WS) v.push(`die Bühne gibt das Wetter zurück: ${WZ}, Soll ${WS}`);
+        if (wetter(null, true) === "cloudy frei - 0") v.push("MUTANTE ohne Rückgabe des Wetters steht auf cloudy frei — der Fall prüft die Rückgabe nicht"); // prettier-ignore
+        const N = (w, b) => ({ wort: w, bis: b, t: 9000 });
+        if (!wetterHeimHaelt(N(null), N("sunny", 9500)) || wetterHeimHaelt(N("rainy", 9500), N("rainy", 9500)) !== null)
             v.push("der Nerv wetterHeimHaelt: feuert nicht auf fremdem Wort oder nicht still auf eigenem");
+        if (!wetterHeimHaelt(N("sunny"), N("sunny")) || wetterHeimHaelt(N("sunny", 8000), N(null)) !== null)
+            v.push("der Nerv wetterHeimHaelt: feuert nicht auf einem Wort ohne Ende oder nicht still, wenn ein abgelaufenes Wort fiel");
         global.AnazhRealm = A0;
     } finally {
         global.window = w0;

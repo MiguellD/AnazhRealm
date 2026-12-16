@@ -347,10 +347,13 @@ class AnazhRealm_speicher_laden {
         this.state.terrainSteepness = state.terrainSteepness || 1.0;
         this.state.terrainBaseHeight = state.terrainBaseHeight || 0.0;
         this.state.weather = AnazhRealm._wetterGilt(state.weather); // das Wort, das die Welt zeigt — wie der Stand es trägt
+        // ein Wort ist Geschichte mit Ende (A160): ein alter Stand ohne `wetterBis` trägt ein Wort ohne Ende — es gilt als abgelaufen
+        const wortBis = Number.isFinite(state.wetterBis) ? state.wetterBis : null;
         this.state.wetterWort =
-            typeof state.wetterWort === "string" && state.wetterWort in AnazhRealm.WEATHER_INTENSITY
+            wortBis != null && typeof state.wetterWort === "string" && state.wetterWort in AnazhRealm.WEATHER_INTENSITY
                 ? state.wetterWort
                 : null;
+        this.state.wetterBis = this.state.wetterWort ? wortBis : null;
         // die Wünsche der Welt reisen (feld.K2#2): der Zug, den der Stand mitten in seinem Fenster lädt, zieht denselben Wunsch
         this.state.wetterWuensche = (Array.isArray(state.wetterWuensche) ? state.wetterWuensche : [])
             .filter((x) => x && x.wort in AnazhRealm.WEATHER_INTENSITY && Number.isFinite(x.w))

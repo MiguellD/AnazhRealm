@@ -2865,9 +2865,13 @@ class AnazhRealm_dirigent_takt {
         this._pegelUhr(); // der Pegel folgt der Welt-Uhr: der Regen fließt über die Lag-Zeit seines Laufs ab, die Dürre senkt ihn
         this._hangTakt(); // der Hang unter dem Regen: der Boden sättigt, ohne Wurzeln geht er ab (gelaende-core `HANG`)
         const zug = Math.floor(st.spielZeit / AnazhRealm.WETTER_ZUG_SEK);
-        if (zug === this._wetterZug || !this._buehneSteht()) return;
+        if (!this._buehneSteht()) return;
+        // das Wort ist Geschichte (A160): läuft es aus, zieht der Takt sofort die Front am Ort, der Übergang geht AUS dem Wort
+        const wort = st.wetterWort;
+        const lief = this._wetterWortLaeuft();
+        if (zug === this._wetterZug && !lief) return;
         this._wetterZug = zug;
-        if (!st.wetterWort && !this._messHalt()) this._wetterZugZiehen(zug);
+        if (!st.wetterWort && !this._messHalt()) this._wetterZugZiehen(zug, lief ? wort : undefined);
     }
 
     // DER ZUG `zug` ZIEHT: das Wort des Wunschs der Welt aus dem Fenster des Zugs davor (`_wunschDesZugs` — Nexus, seine Gesetze,
@@ -2878,14 +2882,14 @@ class AnazhRealm_dirigent_takt {
     // spät kam (`_wunschNimm` zieht neu), stehen im selben Übergang. Bis feld.K2#2 zählte jede Seite ihre Sitzung
     // (`weatherEffectTime`) und ihre Wanduhr, danach zog sie den Wunsch ihres eigenen Nexus, und ein Zug ohne neues Wort ließ den
     // Übergang des vorigen stehen.
-    _wetterZugZiehen(zug) {
+    _wetterZugZiehen(zug, ausWort) {
         const st = this.state;
         const Z = AnazhRealm.WETTER_ZUG_SEK;
         const wunsch = this._wunschDesZugs(zug);
         const pm = st.playerMesh;
         const [x, z] = pm ? [pm.position.x, pm.position.z] : [0, 0];
         const next = wunsch ? wunsch.wort : this._wetterAmOrt(x, z, zug * Z);
-        const von = this._wetterAmOrt(x, z, (zug - 1) * Z);
+        const von = ausWort || this._wetterAmOrt(x, z, (zug - 1) * Z);
         this._pegelVergangenheit(x, z); // eine Welt ohne Gedächtnis des Pegels tritt mit ihrer Vergangenheit in die Front
         if (next !== st.weather)
             this.log(`Das Wetter zieht zu ${next}${wunsch ? ` (Wunsch: ${wunsch.quelle})` : ""}`, "INFO");

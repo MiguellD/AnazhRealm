@@ -1656,7 +1656,8 @@ async function checkBandWeltUhr({ page, check }) {
             return { spiel: st.spielZeit, bild: r._bildZeit, wolke: r._wolkenZeit - st.spielZeit - r._wolkenSaat(), kuppel: U?.value - r._wolkenZeit, windZeit: W?.uWindTime.value, windDir: [d?.x, d?.y], windOrt: [w.x, w.z, w.staerke], boe: w.boe, boeDrift: r._weatherWob, welle: H?.value, sim: st._fixedSimTime }; // prettier-ignore
         };
         const zwei = () => [start(performance.now() + 1e6), start(5)];
-        st.wetterWort = wort || st.weather || "sunny";
+        const bis = st.wetterBis;
+        [st.wetterWort, st.wetterBis] = [wort || st.weather || "sunny", S0 + 3600]; // A160: das Wort der Probe mit Ende, über ihre Uhr
         try {
             const echt = zwei();
             let stempel = 0;
@@ -1665,7 +1666,7 @@ async function checkBandWeltUhr({ page, check }) {
             return { echt, mutante: zwei() };
         } finally {
             delete r._bildZeit;
-            [r._gameLoopTick, st.wetterWort] = [takt, wort];
+            [r._gameLoopTick, st.wetterWort, st.wetterBis] = [takt, wort, bis];
         }
     });
     const gleich = (a, b) =>

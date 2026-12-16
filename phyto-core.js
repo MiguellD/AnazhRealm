@@ -965,6 +965,7 @@
         stufenGewichte,
         naturMisch,
         frontTafel,
+        wortDauer,
         LAGE_FENSTER,
         WETTER_ORT,
         wetterFeldAm,
@@ -2100,6 +2101,7 @@
         stufenGewichte: stufenGewichte, // die Gewichte der Stufen (klar · nebel · bewoelkt · regen · sturm) aus Front und Feuchte
         naturMisch: naturMisch, // ein Kanal der Natur aus seinen fünf Zeilen über die Gewichte der Stufen
         frontTafel: frontTafel, // was die Kuppel am Spieler liest: Saat-Zahlen, Basis, Fenster der Lagen, Stufen, die Front
+        wortDauer: wortDauer, // A160: die Dauer eines Wetter-Worts (Geschichte) = die gedeckte Spanne der Lage, danach die Funktion
         LAGE_FENSTER: LAGE_FENSTER, // die Lagen vor und hinter dem Spieler, die die Kuppel trägt
         MEER_FERNE: MEER_FERNE, // planet.wetter.extreme#4 — die Fernwirkung des Meers auf den Regen (Walker-Welle, Quote je K)
         wetterMeerIndexK: meerIndexK,
