@@ -593,7 +593,7 @@ const SATZ_LAUF = async ([satz, laufMs]) => {
 };
 // das Bleiben, das das Spiel selbst nennt (der Spieler steht schon am Ziel · ist daheim · das Ziel ist Meer · „spule“: eine Reise in der
 // Zeit, die Zeile nennt ihre Tage): kein Rot, die Zeile sagt es
-const SATZ_BLEIBT = /^chat\.befehl\.(reise\.(schon|daheim|meer)|spule)$/;
+const SATZ_BLEIBT = /^chat\.befehl\.(reise\.(schon|daheim|meer)|spule|fahrt(\.halt)?)$/; // die Fahrt (A174): eine Reise in der Zeit, das Auge kehrt zurück
 // (platz6 A134) DIE ABSAGE DES SPIELS ist jede Zeile, mit der ein Satz nicht geht (feld-leben „reise heim“: heim-fehlt · welt.wechsel-verweigert,
 // „reise B L“: reise.nicht · reise.form) — bis hier las der Griff nur ohne-ort|fehler: `satz 'reise heim'` an der Meister-Welt (15.12. 02:20)
 // hieß „reist nicht (Weg 0.0 m, keine Absage)“, während das Spiel den Grund schrieb; die Antwort nennt ihn jetzt mit seinem Text
@@ -1209,7 +1209,8 @@ async function satzSelbsttest(welt) {
     if (offenSys.length) f.push(`System-Akte über den Griff: ${offenSys.join(" · ")}`);
     const ohneTor = SYSTEM.filter((t) => !welt._chatSatzWahl(welt._chatSatzNorm(t), tafel));
     if (ohneTor.length > 3) f.push(`${ohneTor.length} System-Sätze treffen das Tor gar nicht (die Probe misst nichts): ${ohneTor.join(" · ")}`);
-    if (tafel.filter((p) => p.reise === true).length !== 4) f.push(`Muster mit Marke ${tafel.filter((p) => p.reise === true).length} ≠ 4 (krater · reise heim · reise B L, A53 · spule, A153)`); // prettier-ignore
+    if (tafel.filter((p) => p.reise === true).length !== 5) f.push(`Muster mit Marke ${tafel.filter((p) => p.reise === true).length} ≠ 5 (krater · reise heim · reise B L, A53 · spule, A153 · fahrt, A174)`); // prettier-ignore
+    for (const k of ["chat.befehl.fahrt", "chat.befehl.fahrt.halt"]) if (satzReisteNicht({ satz: "fahrt ausbruch 60", vorher: [0, 0, 0], nachher: [0, 0, 0], zeilen: [{ k }] })) f.push(`die Fahrt heißt rot (${k})`); // prettier-ignore
     const mutante = tafel.map((p) => Object.assign({}, p, { reise: true }));
     if (!SYSTEM.some((t) => reist(t, mutante))) f.push("die Mutante „jeder Satz reist“ blieb still");
     for (const m of [42, "", "  ", "krater\nspeichere zustand", "x".repeat(SATZ_BAND.zeichen + 1)]) if (!satzPruefen(m)) f.push(`die Mutante ${JSON.stringify(m).slice(0, 30)} fiel nicht`); // prettier-ignore

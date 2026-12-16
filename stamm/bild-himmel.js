@@ -5528,10 +5528,11 @@ class AnazhRealm_bild_himmel {
             return;
         }
         const cycleSeconds = this._kalender().tagS; // der Tag des Kalenders (zeit-ein-kalender)
-        const dz = Math.max(0, st.spielZeit - anker);
+        // die betrachtete Zeit geht vor UND zurück (A174, die Fahrt): der Himmel ist f(Uhr), er folgt beiden Richtungen
+        const dz = st.spielZeit - anker;
         // ein Schritt über eine Sekunde Spielzeit kam nie aus dem Takt des Loops (er trägt höchstens `TAKT_DECKEL_S` je Takt): die
         // Uhr sprang — der Himmel malt neu, der Licht-Pool wählt zur neuen Stunde (wie bei jedem Schreiber außer dem Gang)
-        if (dz > 1) {
+        if (Math.abs(dz) > 1) {
             this._himmelSprung = true;
             if (this._leuchtPool) this._leuchtPool.t = -Infinity;
         }
@@ -5604,7 +5605,7 @@ class AnazhRealm_bild_himmel {
         if (!Number.isFinite(v)) return false;
         // der Gang reicht die Uhr UNGEFALTET (`tickDayNight`: Stunde + vergangene Tag-Bruchteile, ein Sprung der Welt-Uhr auch über
         // ganze Tage): die ganzen Tage zählt hier der Tag der Welt, die Uhr trägt den Rest
-        const ganz = quelle === "uhr" && v >= 1 ? Math.floor(v) : 0;
+        const ganz = quelle === "uhr" && (v >= 1 || v < 0) ? Math.floor(v) : 0; // zurück zählt der Tag rückwärts (A174)
         v -= ganz;
         if (this._himmelSchreiber(quelle, "uhr") === "welt") {
             this.log(

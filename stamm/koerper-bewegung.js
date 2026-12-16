@@ -2068,6 +2068,86 @@ class AnazhRealm_koerper_bewegung {
         if (lu && lu.uKamNah) lu.uKamNah.value.set(nl, nr, nb);
     }
 
+    // DIE FAHRT (A174): eine Liste von Stationen {auge, blick, fov, weltTag, s} — Daten, ihre Zeit eine Achse. Die EINE reine
+    // Funktion `fahrtBei` (samen-core) gibt je Film-Sekunde Auge, Blick, Sichtfeld und Tag der Welt; der Fortschritt läuft auf
+    // der Film-Uhr (Wand), nie auf der beschleunigten. Die betrachtete Zeit (`spielZeit`, was jeder im Bild liest) folgt dem
+    // Tag der Fahrt vor und zurück; das JETZT (`_weltJetzt`, die späteste Zeit, bis zu der Geschichte steht — gespeichert, an
+    // Mitspieler gereicht, nie zurück) läuft derweil weiter wie die Wand. Am Ende steht die Uhr auf dem Jetzt, die Kamera,
+    // wo sie vorher stand.
+    _weltJetzt() {
+        const F = this._fahrt;
+        return F ? F.jetzt : this.state.spielZeit;
+    }
+
+    _fahrtLos(fahrt, rueck) {
+        const st = this.state;
+        const cam = st.camera;
+        if (!cam || !fahrt || !(fahrt.stationen && fahrt.stationen.length >= 2)) return false;
+        if (this._fahrt) this._fahrtHalt();
+        this._fahrt = {
+            fahrt,
+            rueck: !!rueck,
+            t0: null,
+            jetzt: st.spielZeit,
+            vorher: { pos: cam.position.clone(), quat: cam.quaternion.clone(), fov: cam.fov },
+            pose: null,
+            ende: false,
+        };
+        this.kameraFuehren((camera) => this._fahrtAuge(camera));
+        return true;
+    }
+
+    _fahrtHalt() {
+        if (this._fahrt) this._fahrt.ende = true; // der nächste Takt stellt Uhr und Kamera zurück (`_fahrtUhr`)
+    }
+
+    // die Tür der Uhr im Takt (dirigent-takt): gibt die betrachtete Zeit dieses Takts
+    _fahrtUhr(delta) {
+        const F = this._fahrt;
+        F.jetzt += delta;
+        if (F.ende) {
+            const cam = this.state.camera;
+            if (cam) {
+                cam.position.copy(F.vorher.pos);
+                cam.quaternion.copy(F.vorher.quat);
+                cam.fov = F.vorher.fov;
+                cam.updateProjectionMatrix();
+                cam.updateMatrixWorld(true);
+            }
+            this.kameraFuehren(null);
+            this._fahrt = null;
+            this._weltUhrSprung = (this._weltUhrSprung | 0) + 1; // wer seinen Tag aus der Uhr liest, stellt sich neu
+            return F.jetzt;
+        }
+        const wand = performance.now() / 1000;
+        if (F.t0 === null) F.t0 = wand;
+        const dauer = F.fahrt.dauer;
+        let s = wand - F.t0;
+        if (s >= dauer) [s, F.ende] = [dauer, true];
+        const P = AnazhRealm.fahrtBei(F.fahrt, F.rueck ? dauer - s : s);
+        // der Nerv der Fahrt: der Tag zwischen zwei Stationen bleibt zwischen ihren Tagen (Fritsch-Carlson, monoton)
+        const b = AnazhRealm.fahrtBruch(F.fahrt, P);
+        if (b) this._bruchMelden(`FAHRT: ${b} — koerper-bewegung.js _fahrtUhr`);
+        F.pose = P;
+        const wm = this.state.worldMeta;
+        return this._kalenderUhr((P.weltTag - ((wm && +wm.tagNull) || 0)) * this._kalender().normS);
+    }
+
+    _fahrtAuge(camera) {
+        const P = this._fahrt && this._fahrt.pose;
+        if (!P) return;
+        camera.position.set(P.auge[0], P.auge[1], P.auge[2]);
+        camera.lookAt(P.blick[0], P.blick[1], P.blick[2]);
+        if (camera.fov !== P.fov) {
+            camera.fov = P.fov;
+            camera.updateProjectionMatrix();
+        }
+        camera.updateMatrixWorld(true);
+        const KD = AnazhRealm.KAMERA_DURCHSICHT;
+        this._kamZielSetzen(camera.position.x, camera.position.y, camera.position.z, 0, KD.ichM, -KD.saumM, KD.ichM);
+        this._lodAugeGesetzt(); // die Kamera IST das Auge der Stufen, wie in der freien Sicht
+    }
+
     _loopCamera(currentTime) {
         // ### Kamera ###
         // V9.44-f — player/camera kamen vorher aus der Bewegungs-Sektion
@@ -3639,3 +3719,96 @@ AnazhRealm.PAD_KNOPF_NAMEN = Object.freeze([
     "taste.pad-rechts",
     "taste.pad-home",
 ]);
+
+// DIE FAHRT (A174, Schöpfer 16.12.: „kamerafahrt … zeitraffer des vulkanausbruch aus guter perspektive“): Daten, nie ein Ablauf —
+// eine Liste von Stationen { s, auge: [x,y,z], blick: [x,y,z], fov, weltTag } (s = Sekunde der Film-Uhr, aufsteigend). `fahrtBei`
+// gibt zu jeder Film-Sekunde Auge, Blick (der Punkt, auf den das Auge sieht), Öffnung und Welt-Tag: je Größe EINE kubische
+// Hermite-Kurve, stetig in Ort und Tempo (C1: kein Ruck an der Station), Anfang und Ende aus der Ruhe, zwischen zwei Stationen ohne
+// Überschwingen — der Tag läuft zwischen zwei Stationen nie gegen ihre Richtung, das Auge taucht nie unter beide.
+// Fritsch & Carlson 1980 (SIAM J. Numer. Anal. 17:238): liegen α = m_i/δ und β = m_{i+1}/δ im Quadrat 0…3, ist die Kurve monoton.
+AnazhRealm.FAHRT_FC = 3;
+AnazhRealm._fahrtSteigung = function (st, g, i) {
+    const n = st.length;
+    if (i <= 0 || i >= n - 1) return 0; // aus der Ruhe, in die Ruhe
+    const [h0, h1] = [st[i].s - st[i - 1].s, st[i + 1].s - st[i].s];
+    const [d0, d1] = [(g(st[i]) - g(st[i - 1])) / h0, (g(st[i + 1]) - g(st[i])) / h1];
+    if (!(d0 * d1 > 0)) return 0; // die Station ist ein Wendepunkt der Größe: dort steht sie
+    const m = (h1 * d0 + h0 * d1) / (h0 + h1);
+    const k = AnazhRealm.FAHRT_FC * Math.min(Math.abs(d0), Math.abs(d1));
+    return Math.abs(m) > k ? Math.sign(m) * k : m;
+};
+AnazhRealm.FAHRT_GROESSEN = Object.freeze([
+    ["auge", 0], ["auge", 1], ["auge", 2], ["blick", 0], ["blick", 1], ["blick", 2], ["fov", -1], ["weltTag", -1],
+]); // prettier-ignore
+AnazhRealm.fahrtBei = function (fahrt, s) {
+    const st = (fahrt && fahrt.stationen) || fahrt;
+    const n = (st && st.length) | 0;
+    if (!n) return null;
+    const dauer = st[n - 1].s;
+    const t = Math.max(st[0].s, Math.min(dauer, +s || 0));
+    let i = 0;
+    while (i < n - 2 && st[i + 1].s <= t) i++;
+    const P = { s: t, auge: [0, 0, 0], blick: [0, 0, 0], fov: 0, weltTag: 0, i: i };
+    const [a, b] = [st[i], st[Math.min(i + 1, n - 1)]];
+    const h = b.s - a.s;
+    const u = h > 0 ? (t - a.s) / h : 0;
+    const [u2, u3] = [u * u, u * u * u];
+    const [h00, h10, h01, h11] = [2 * u3 - 3 * u2 + 1, u3 - 2 * u2 + u, -2 * u3 + 3 * u2, u3 - u2];
+    for (const [k, j] of AnazhRealm.FAHRT_GROESSEN) {
+        const g = j < 0 ? (p) => +p[k] : (p) => +p[k][j];
+        const w = h > 0 ? h00 * g(a) + h10 * h * AnazhRealm._fahrtSteigung(st, g, i) + h01 * g(b) + h11 * h * AnazhRealm._fahrtSteigung(st, g, i + 1) : g(a); // prettier-ignore
+        if (j < 0) P[k] = w;
+        else P[k][j] = w;
+    }
+    return P;
+};
+// DER NERV DER FAHRT (O(1), auf dem Wert, den das Bild ohnehin rechnet): der Welt-Tag einer Pose liegt zwischen den Tagen ihrer
+// beiden Stationen (Fritsch-Carlson: kein Überschwingen) — reißt das, nennt er beide Tage und den Wert; sonst ''
+AnazhRealm.fahrtBruch = function (fahrt, P) {
+    const st = (fahrt && fahrt.stationen) || fahrt;
+    if (!P || !st || !st.length) return "";
+    const [a, b] = [st[P.i], st[Math.min(P.i + 1, st.length - 1)]];
+    const [lo, hi] = [Math.min(a.weltTag, b.weltTag), Math.max(a.weltTag, b.weltTag)];
+    const e = 1e-9 * Math.max(1, Math.abs(hi));
+    return Number.isFinite(P.weltTag) && P.weltTag >= lo - e && P.weltTag <= hi + e ? "" : `Welt-Tag ${P.weltTag} außerhalb der Stationen ${a.weltTag}…${b.weltTag} (Station ${P.i}, s ${P.s})`; // prettier-ignore
+};
+// DIE FAHRT UM EIN EREIGNIS (der Satz `fahrt ausbruch <n>`): `n` Stationen auf einem Viertelkreis um den Ort `o` {x, y, z} in
+// Abstand und Höhe aus der Höhe `H` (m) seiner Säule — das Auge sieht auf ihre halbe Höhe —, der Welt-Tag von `tagA` bis `tagB`
+// in gleichen Schritten, die Film-Sekunden von 0 bis `dauer`
+AnazhRealm.fahrtUmOrt = function (o, H, tagA, tagB, dauer, n) {
+    n = Math.max(2, n | 0 || 8);
+    const D = Math.max(900, Math.min(9000, 2.4 * (H > 0 ? H : 1500)));
+    const st = [];
+    for (let k = 0; k < n; k++) {
+        const q = k / (n - 1);
+        const w = Math.PI * (0.25 + 0.5 * q); // ein Viertelkreis: der Ort wandert durch das Bild, die Säule bleibt in ihm
+        st.push({ s: dauer * q, auge: [o.x + D * Math.cos(w), o.y + 0.32 * D, o.z + D * Math.sin(w)], blick: [o.x, o.y + 0.5 * (H > 0 ? H : 1500), o.z], fov: 50, weltTag: tagA + (tagB - tagA) * q }); // prettier-ignore
+    }
+    return { stationen: st, dauer: dauer };
+};
+{
+    // Selbsttest (Laden, O(1)): an der Station steht die Station, das Tempo ist an ihr stetig (beidseitige Ableitung gleich), der
+    // Tag überschwingt nie zwischen zwei Stationen; die Mutante (ein Tag, der zurück springt) lässt den Nerv feuern
+    const riss = [];
+    const F = AnazhRealm.fahrtUmOrt({ x: 100, y: 50, z: -20 }, 2000, 10, 12, 60, 8);
+    const st = F.stationen;
+    st[3].weltTag = 11.6; // ein Sprung im Tag: die Kurve darf zwischen 2 und 3 und 3 und 4 nicht über ihn hinaus
+    if (
+        Math.abs(AnazhRealm.fahrtBei(F, st[2].s).auge[0] - st[2].auge[0]) > 1e-9 ||
+        AnazhRealm.fahrtBei(F, st[5].s).weltTag !== st[5].weltTag
+    )
+        riss.push("die Station");
+    const e = 1e-4;
+    for (const k of [2, 4]) {
+        const s = st[k].s;
+        const [l, r] = [(AnazhRealm.fahrtBei(F, s).auge[0] - AnazhRealm.fahrtBei(F, s - e).auge[0]) / e, (AnazhRealm.fahrtBei(F, s + e).auge[0] - AnazhRealm.fahrtBei(F, s).auge[0]) / e]; // prettier-ignore
+        if (Math.abs(l - r) > 1e-2 * Math.max(1, Math.abs(l))) riss.push(`Ruck an Station ${k}: ${l} gegen ${r}`);
+    }
+    for (let s = 0; s <= 60; s += 0.25)
+        if (AnazhRealm.fahrtBruch(F, AnazhRealm.fahrtBei(F, s))) riss.push("Überschwingen bei s " + s);
+    if (AnazhRealm.fahrtBei(F, 0).weltTag !== 10 || AnazhRealm.fahrtBei(F, 99).weltTag !== 12)
+        riss.push("Anfang oder Ende");
+    if (!AnazhRealm.fahrtBruch(F, Object.assign(AnazhRealm.fahrtBei(F, 20), { weltTag: 13 })))
+        riss.push("die Mutante schweigt");
+    if (riss.length) throw new Error("koerper-bewegung.js: Selbsttest der Fahrt — " + riss.join(" · "));
+}

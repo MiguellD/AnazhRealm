@@ -2688,7 +2688,7 @@ class AnazhRealm_netz_p2p {
                 y: playerMesh.position.y,
                 z: playerMesh.position.z,
                 yaw: this.state.yaw || 0,
-                w: this.state.spielZeit,
+                w: this._weltJetzt(), // das Jetzt reist, nie die betrachtete Zeit einer Fahrt (A174)
             });
         }
         // Ring 11 V3 — Aura-Sync, ~1 Hz (die Aura pulsiert langsam, kein
