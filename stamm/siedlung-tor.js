@@ -52,6 +52,10 @@ class AnazhRealm_siedlung_tor {
     _membranMaterialFor(tor, ziel, dreh) {
         const T = THREE;
         const MG = tor.gesetz;
+        // DIE WERTE VOR DEM GRAPHEN: erst `_membranWerte` legt die Zeile in den Bogen-Atlas (`_torProfilZeile` schafft `_torProfile`
+        // und seine Textur), der Graph bindet genau diese Textur (`_membranGraph`, A.tex) — umgekehrt warf die erste Membran eines
+        // Gesetzes „reading 'tex'“ (A159, 16.12.: drachentor an beiden Geräten, seit A143b den Stoff je Gesetz teilt)
+        const werte = this._membranWerte(tor, ziel, dreh, null);
         const S = this._membranStoffe || (this._membranStoffe = new WeakMap());
         let mat = S.get(MG);
         if (!mat) {
@@ -66,7 +70,6 @@ class AnazhRealm_siedlung_tor {
             mat.userData.portalMembran = true; // Linsen-Marker
             S.set(MG, mat);
         }
-        const werte = this._membranWerte(tor, ziel, dreh, null);
         return { mat, u: werte.u, werte };
     }
 

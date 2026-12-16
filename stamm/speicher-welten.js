@@ -2846,6 +2846,7 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_ghostMatCache",
         "_stlWegeMatMemo",
         "_membranGraphen",
+        "_membranStoffe", // der Stoff je Gesetz bindet die Textur des Bogen-Atlas (`_torProfile`) — er fällt mit ihr (A159)
         "_kaskadenS",
         "_blendeK",
         "_blendeRasterU",
