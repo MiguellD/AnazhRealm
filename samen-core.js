@@ -2039,10 +2039,103 @@
         if (!(fov > 0 && breite > 0 && hoehe > 0)) throw new Error("samen-core belagAuge: fov " + fov + " · Bild " + breite + " × " + hoehe); // prettier-ignore
         return { fov, px: hoehe, pxProRad: hoehe / ((fov * Math.PI) / 180), schirmPx: breite * hoehe };
     }
+    // ── DIE PUFFER EINER SCHICHT (A211): W3C WebGPU (GPUSupportedLimits, 2024) erlaubt je Pipeline maxVertexBuffers 8 und
+    // maxVertexAttributes 16 — darüber weist das Gerät die Pipeline ab, die Schicht fehlt (16.12. :4496: das Bett des Flusses trug
+    // 9 Puffer, im Boden stand ein Loch). Liegt ein Netz über 8, faltet der Einbau seine ruhenden Float-Attribute (gleiche Zahl,
+    // gleiche Rate) in EINEN verschränkten Puffer; `position` bleibt eigen (die Tiefe-Stufe und die Leser des Stamms lesen sie
+    // dicht), ein Attribut, das die Seite je Bild schreibt (Usage ≠ Static), und jedes nicht-Float bleiben eigen. Unter der Grenze
+    // bleibt jedes Netz Byte für Byte, wie die Seite es baute: die Seiten schreiben ihre Arrays roh (vulkanausbruch-b `a0`) ──
+    const PUFFER_MAX = 8, ATTRIBUTE_MAX = 16; // prettier-ignore
+    // (rein) der Plan: A = [{ name, n, puffer, faltbar, je, zahl }] (je: 0 je Ecke, sonst Instanzen je Wert), extra = was das Netz
+    // selbst trägt (instanceMatrix 1 Puffer / 4 Attribute, instanceColor 1 / 1) → { vorher, nachher, gruppen: [[name…]], riss }
+    function entwurfPufferPlan(A, extra) {
+        const xp = (extra && extra.puffer) || 0, xa = (extra && extra.attribute) || 0; // prettier-ignore
+        const vorher = new Set(A.map((a) => a.puffer)).size + xp;
+        const attribute = A.length + xa;
+        const gruppen = [];
+        let nachher = vorher;
+        if (vorher > PUFFER_MAX) {
+            const nach = new Map();
+            for (const a of A) {
+                if (!a.faltbar) continue;
+                const k = a.je + ":" + a.zahl;
+                if (!nach.has(k)) nach.set(k, []);
+                nach.get(k).push(a.name);
+            }
+            for (const g of nach.values()) if (g.length > 1) (gruppen.push(g), (nachher -= g.length - 1)); // prettier-ignore
+        }
+        const riss = nachher > PUFFER_MAX || attribute > ATTRIBUTE_MAX ? `trägt ${nachher} Ecken-Puffer (vorher ${vorher}) und ${attribute} Attribute — Schwelle ${PUFFER_MAX} / ${ATTRIBUTE_MAX} (W3C WebGPU maxVertexBuffers / maxVertexAttributes), das Gerät weist die Pipeline ab · Täter die Seite` : null; // prettier-ignore
+        return { vorher, nachher, gruppen, riss };
+    }
+    // das Falten an einem Werk: jede Geometrie EINMAL (geteilte Geometrien mehrerer Netze), die Werte unverändert Float →
+    // { liste: [[Schicht, vorher, nachher]], riss } — der Riss geht an werk.G.userData.riss (entwurfWerkSetzen meldet ihn)
+    function entwurfPufferFalten(G, TH) {
+        const gesehen = new Set(), liste = [], risse = []; // prettier-ignore
+        G.traverse((m) => {
+            const geo = m.geometry;
+            if (!geo || !geo.attributes || gesehen.has(geo)) return;
+            gesehen.add(geo);
+            const A = [];
+            for (const name in geo.attributes) {
+                const a = geo.attributes[name];
+                const eigen = !a.isInterleavedBufferAttribute && a.array instanceof Float32Array && !a.normalized && a.usage === TH.StaticDrawUsage; // prettier-ignore
+                A.push({ name, n: a.itemSize, puffer: a.isInterleavedBufferAttribute ? a.data : a, faltbar: eigen && name !== "position" && a.itemSize <= 4, je: a.isInstancedBufferAttribute ? a.meshPerAttribute || 1 : 0, zahl: a.count }); // prettier-ignore
+            }
+            const ic = m.isInstancedMesh && m.instanceColor ? 1 : 0;
+            const P = entwurfPufferPlan(A, m.isInstancedMesh ? { puffer: 1 + ic, attribute: 4 + ic } : null);
+            for (const g of P.gruppen) {
+                const at = g.map((k) => geo.attributes[k]);
+                const stride = at.reduce((s, a) => s + a.itemSize, 0), zahl = at[0].count, je = at[0].isInstancedBufferAttribute ? at[0].meshPerAttribute || 1 : 0; // prettier-ignore
+                const arr = new Float32Array(zahl * stride);
+                let off = 0;
+                const lage = at.map((a) => {
+                    for (let i = 0; i < zahl; i++) for (let c = 0; c < a.itemSize; c++) arr[i * stride + off + c] = a.array[i * a.itemSize + c]; // prettier-ignore
+                    return (off += a.itemSize) - a.itemSize;
+                });
+                const ib = je ? new TH.InstancedInterleavedBuffer(arr, stride, je) : new TH.InterleavedBuffer(arr, stride);
+                g.forEach((k, i) => geo.setAttribute(k, new TH.InterleavedBufferAttribute(ib, at[i].itemSize, lage[i])));
+            }
+            if (P.vorher > PUFFER_MAX || P.riss) liste.push([m.name, P.vorher, P.nachher]);
+            if (P.riss) risse.push(`die Schicht ${m.name || "(ohne Namen)"} ${P.riss}`);
+        });
+        return { liste, riss: risse.length ? "PUFFER: " + risse.join(" · ") : null };
+    }
+    {
+        // provoziert: das Bett des Flusses (9 Puffer → 2), ein Netz an der Grenze (8, bleibt Byte für Byte), ein je Bild
+        // geschriebenes Attribut (bleibt eigen), 17 Attribute (Riss); die Werte stehen nach dem Falten an ihrem Platz
+        const f = [];
+        class IB { constructor(a, s) { Object.assign(this, { array: a, stride: s }); } } // prettier-ignore
+        class IIB extends IB { constructor(a, s, m) { super(a, s); this.meshPerAttribute = m; } } // prettier-ignore
+        class IBA { constructor(d, n, o) { Object.assign(this, { data: d, itemSize: n, offset: o, isInterleavedBufferAttribute: true, count: d.array.length / d.stride }); } } // prettier-ignore
+        const TH = { StaticDrawUsage: 35044, InterleavedBuffer: IB, InstancedInterleavedBuffer: IIB, InterleavedBufferAttribute: IBA }; // prettier-ignore
+        const attr = (n, v, usage) => ({ itemSize: n, array: Float32Array.from({ length: 3 * n }, (_, i) => v + i), count: 3, usage: usage || 35044 }); // prettier-ignore
+        const netz = (name, namen, dyn) => {
+            const geo = { attributes: {}, setAttribute(k, a) { this.attributes[k] = a; } }; // prettier-ignore
+            namen.forEach((k, i) => (geo.attributes[k] = attr(k === "position" || k === "normal" ? 3 : 1 + (i % 4), 100 * i, k === dyn ? 35048 : 0)));
+            return { name, geometry: geo, traverse(fn) { fn(this); } }; // prettier-ignore
+        };
+        const bett = netz("bett", ["position", "normal", "aW1", "aW2", "aWl", "aKanal", "aAus", "aFluss", "aNarbe"]);
+        const r = entwurfPufferFalten(bett, TH), b = bett.geometry.attributes; // prettier-ignore
+        if (r.liste.join() !== "bett,9,2" || r.riss) f.push("Bett " + r.liste.join() + " " + r.riss);
+        if (!b.aNarbe.isInterleavedBufferAttribute || b.aNarbe.data.array[2 * b.aNarbe.data.stride + b.aNarbe.offset] !== 802 || b.position.isInterleavedBufferAttribute) f.push("Werte des Betts"); // prettier-ignore
+        const acht = netz("acht", ["position", "normal", "a", "b", "c", "d", "e", "g"]);
+        const vor = acht.geometry.attributes.a;
+        if (entwurfPufferFalten(acht, TH).liste.length || acht.geometry.attributes.a !== vor) f.push("an der Grenze gefaltet");
+        const dyn = netz("dyn", ["position", "normal", "a", "b", "c", "d", "e", "g", "h"], "h");
+        entwurfPufferFalten(dyn, TH);
+        if (dyn.geometry.attributes.h.isInterleavedBufferAttribute || !dyn.geometry.attributes.g.isInterleavedBufferAttribute) f.push("das je Bild geschriebene Attribut");
+        const voll = entwurfPufferPlan(Array.from({ length: 17 }, (_, i) => ({ name: "a" + i, puffer: i, faltbar: i > 0, je: 0, zahl: 3 })), null); // prettier-ignore
+        if (voll.nachher !== 2 || !voll.riss) f.push("17 Attribute schweigen");
+        if (f.length) throw new Error("samen-core.js: Selbsttest der Puffer einer Schicht — " + f.join(" · "));
+    }
     // DER EINE VERTRAG VON zeichne FÜR DEN BELAG (A189): jede Art bekommt { THREE, tsl, umwelt } wie das Ereignis
-    // (entwurfWerkBauen), die Fläche dazu `TSL`, bis beide Seiten neu stehen — Welt und Skelett-Studio rufen nur das
+    // (entwurfWerkBauen), die Fläche dazu `TSL`, bis beide Seiten neu stehen — Welt und Skelett-Studio rufen nur das;
+    // die Puffer jedes Gusses faltet entwurfPufferFalten wie beim Ereignis
     function belagZeichne(K, G, plaetze, ax, ay, az, TH, TS, umwelt, vorher) {
-        return K.zeichne(belagGuss(G.bau, plaetze, ax, ay, az, G), { THREE: TH, tsl: TS, TSL: TS, umwelt, cache: {} }, vorher || null); // prettier-ignore
+        const g = K.zeichne(belagGuss(G.bau, plaetze, ax, ay, az, G), { THREE: TH, tsl: TS, TSL: TS, umwelt, cache: {} }, vorher || null); // prettier-ignore
+        const P = entwurfPufferFalten(g, TH);
+        if (P.riss && !g.userData.riss) g.userData.riss = P.riss;
+        return g;
     }
     {
         // provoziert: Sprossen am Rand, ein Dreieck an zwei Plätzen, ein Budget, das nur die fernere Sprosse trägt
@@ -2080,6 +2173,8 @@
         const A = F.bau ? null : entwurfWerkBauArgs(F);
         const G = K.zeichne(F.bau || K.build(p, A.naehe, !F.schnitt, A.auge, A.lage), T);
         if (!G || !G.isObject3D) throw new Error("zeichne(build) der Seite gibt kein Werk");
+        const puffer = entwurfPufferFalten(G, TH);
+        if (puffer.riss && !G.userData.riss) G.userData.riss = puffer.riss;
         G.position.set(o.x, o.y, o.z);
         G.updateMatrixWorld(true);
         uWerk.value.copy(G.matrixWorld);
@@ -2122,7 +2217,7 @@
         }
         if (F.szene) F.szene.add(G);
         const bauMs = (globalThis.performance || Date).now() - t0;
-        return { G, T, Edat, texE, invP, invV, uWerk, uWerkInv, uE, ort: { x: o.x, y: o.y, z: o.z }, bauMs, bild: 0, dreiecke, teile: { n, m: G.children.length, da: G.children.filter((m) => m.visible).map((m) => m.name), ohne: Z ? Z.filter((z) => !G.children.some((m) => m.name === z)) : [] } }; // prettier-ignore
+        return { G, T, Edat, texE, invP, invV, uWerk, uWerkInv, uE, ort: { x: o.x, y: o.y, z: o.z }, bauMs, bild: 0, dreiecke, puffer: puffer.liste, teile: { n, m: G.children.length, da: G.children.filter((m) => m.visible).map((m) => m.name), ohne: Z ? Z.filter((z) => !G.children.some((m) => m.name === z)) : [] } }; // prettier-ignore
     }
     // der Ort des Werks wandert (der Fuß ist eine Funktion des Bodens): eine Zeile, beide Matrizen im selben Bild
     function entwurfWerkOrt(werk, y) {
@@ -2404,6 +2499,8 @@
         entwurfUmweltHaelt: entwurfUmweltHaelt,
         entwurfWerkBauen: entwurfWerkBauen,
         entwurfWerkBauArgs: entwurfWerkBauArgs,
+        entwurfPufferPlan: entwurfPufferPlan,
+        entwurfPufferFalten: entwurfPufferFalten,
         belagSprosse: belagSprosse,
         belagNaehe: belagNaehe,
         belagBudget: belagBudget,

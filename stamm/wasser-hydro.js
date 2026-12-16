@@ -2169,23 +2169,51 @@ class AnazhRealm_wasser_hydro {
         const B = lage.bahn;
         const G = lage.grund;
         const m = (G.nx - 1) / (N - 1);
-        for (let j = 1; j < N - 1; j++)
-            for (let i = 1; i < N - 1; i++) {
-                const x = G.x0 + i * m * G.m;
-                const z = G.z0 + j * m * G.m;
-                let best = Infinity;
-                let halb = 0;
-                for (let k = 1; k < B.n; k++) {
-                    const ax = B.x[k - 1];
-                    const az = B.z[k - 1];
-                    const dx = B.x[k] - ax;
-                    const dz = B.z[k] - az;
-                    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+        const s = m * G.m;
+        // DAS LOCH IST EIN ABSTAND (A212): der Texel trägt 0,5 + (halbe Breite + 1 m − Abstand zur Bahn) / 4 m, geklemmt — linear
+        // in ±2 m um den Rand, die lineare Filterung legt die Kante dann auf die Kurve der Bahn statt auf den Meter-Takt des Gitters
+        // (Green 2007, Valve SIGGRAPH: ein Abstandsfeld von 64² Texeln in 8 bit trägt bilinear am Wert 0,5 die Kante eines Bilds von 4096²).
+        // Jedes Glied schreibt nur in sein Rechteck um (größte halbe Breite + 1 m + 2 m): weiter weg ist der Wert 0 für jedes Glied.
+        const saum = 2;
+        let rand = 0;
+        for (let k = 1; k < B.n; k++) rand = Math.max(rand, B.breite[k] / 2 + 1);
+        rand += saum;
+        const best = U.best || (U.best = new Float32Array(N * N));
+        const halbA = U.halb || (U.halb = new Float32Array(N * N));
+        best.fill(Infinity);
+        const fx = (x) => Math.round((x - G.x0) / s);
+        for (let k = 1; k < B.n; k++) {
+            const ax = B.x[k - 1];
+            const az = B.z[k - 1];
+            const dx = B.x[k] - ax;
+            const dz = B.z[k] - az;
+            const ll = dx * dx + dz * dz || 1;
+            const halb = B.breite[k] / 2 + 1;
+            const i0 = Math.max(1, fx(Math.min(ax, B.x[k]) - rand) - 1);
+            const i1 = Math.min(N - 2, fx(Math.max(ax, B.x[k]) + rand) + 1);
+            const j0 = Math.max(1, Math.round((Math.min(az, B.z[k]) - rand - G.z0) / s) - 1);
+            const j1 = Math.min(N - 2, Math.round((Math.max(az, B.z[k]) + rand - G.z0) / s) + 1);
+            for (let j = j0; j <= j1; j++)
+                for (let i = i0; i <= i1; i++) {
+                    const x = G.x0 + i * s;
+                    const z = G.z0 + j * s;
+                    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / ll));
                     const e = Math.hypot(x - ax - t * dx, z - az - t * dz);
-                    if (e < best) ((best = e), (halb = B.breite[k] / 2 + 1));
+                    const q = j * N + i;
+                    if (e < best[q]) ((best[q] = e), (halbA[q] = halb));
                 }
-                if (best <= halb) d[(j * N + i) * 4] = 255;
-            }
+        }
+        for (let q = 0; q < N * N; q++) {
+            const v = 0.5 + (halbA[q] - best[q]) / (2 * saum);
+            if (v > 0) d[q * 4] = Math.round(Math.min(1, v) * 255);
+        }
+        // DER NERV DES LOCHS: der Knoten am mittleren Punkt der Bahn liegt höchstens eine halbe Masche-Diagonale (0,71 m) von ihr, die
+        // halbe Breite + 1 m ist größer — sein Wert steht über 0,5, sonst trägt die Textur nicht den Abstand (Täter: dieses Setzen)
+        const km = B.n >> 1;
+        const im = Math.round((B.x[km] - G.x0) / s);
+        const jm = Math.round((B.z[km] - G.z0) / s);
+        const qm = jm * N + im;
+        if (B.n > 1 && im > 0 && jm > 0 && im < N - 1 && jm < N - 1 && d[qm * 4] < 128) this._bruchMelden(`LINIE-LOCH: der Knoten am Punkt ${km} der Bahn trägt ${d[qm * 4]} von 255, Soll über 127 (Abstand ${best[qm].toFixed(2)} m, Rand ${halbA[qm].toFixed(2)} m) · Täter wasser-hydro.js _linieLochSetzen`); // prettier-ignore
         // die Mitte des Texels i liegt auf dem Knoten i des Gitters: die Ecke eine halbe Masche davor
         U.ecke.value.set(O.x + G.x0 - (m * G.m) / 2, O.z + G.z0 - (m * G.m) / 2);
         U.groesse.value = N * m * G.m;

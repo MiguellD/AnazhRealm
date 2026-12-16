@@ -835,7 +835,7 @@ function buildSchau(p, naehe, nurWerk) {
   }
   const schichten = [];
   if (!nurWerk) {
-    schichten.push({ name: 'boden', stoff: 'auenboden', art: 'gitter', position: P, normal: N, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1], aAus: [new Float32Array(KA.length).fill(-1), 1] } });
+    schichten.push({ name: 'boden', stoff: 'auenboden', art: 'gitter', position: P, normal: N, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1], aAus: [new Float32Array(KA.length).fill(-1), 1], aFluss: [VE, 2], aNarbe: [new Float32Array(KA.length).fill(-4), 1] } });
   }
   // Wasser: dieselben Maschen, Spiegel als Höhe; Tiefe rechnet der Stoff aus Spiegel + Pegel − Bett
   const WP = new Float32Array(nv * 3);
@@ -871,7 +871,10 @@ function buildSchau(p, naehe, nurWerk) {
   };
   const pxK = 1080 / (2 * Math.tan((55 * Math.PI) / 360));
   if (d.D > 0.004) {
-    const klassen = [d.D * 0.55, d.D * 1.05, d.D * 2.0, d.D84 * 1.9];
+    // die Klassen sind die Sieblinie des Gesetzes (D16 · D50 · D84) und ihr grober Schwanz (≈ D95); je Stein streut die Größe in der
+    // Klasse log-normal (×0,64–1,57), die Lage im Feld je Stein auch längs des Laufs — gleich große Steine im gleichen Abstand
+    // lasen sich aus 2–8 m als Pflaster (Koordinator 16.12.)
+    const klassen = [d.D16, d.D, d.D84, d.D84 * 1.9];
     const near = [], far = [];
     const wlN = [], wlF = [], tiN = [], tiF = [];
     let budget = 70000;
@@ -890,7 +893,7 @@ function buildSchau(p, naehe, nurWerk) {
         const pr = probe(x, z); if (!pr) continue;
         const acc = (pr.kies + pr.fels * 0.5) * (ki === 3 ? 0.35 + d.St : 1) * (sp / (D * 1.55)) ** 0;
         if (hsh(i * 7, j * 3, p.saat + ki * 11) > acc * 0.9) continue;
-        const Ds = D * (0.75 + 0.5 * hsh(i, j * 5, 13));
+        const Ds = D * Math.exp(0.45 * (hsh(i, j * 5, 13) + hsh(i * 3, j, 47) - 1));
         const flat = 0.42 + 0.22 * hsh(i, j, 17);
         const yaw = Math.atan2(-pr.nz, pr.nx) * 0 + (hsh(j, i, 19) - 0.5) * 0.9; // Längsachse quer zur Strömung (x)
         const tilt = -0.35 - 0.2 * hsh(i, j, 23); // stromauf geneigt (Dachziegel)
@@ -1120,18 +1123,40 @@ function zeichnerVon(T) {
     const o3 = mx_worley_noise_float(vec3(pw.x.div(l.mul(0.1)), 0, pw.z.div(l.mul(0.1)))).sub(0.5).mul(0.8).mul(smoothstep(l.mul(0.05), l.mul(0.008), fw));
     return o1.add(o2).add(o3);
   });
-  const kiesStoff = Fn(([pw]) => {
-    const fq = float(1).div(max(u.d50, 0.002));
-    const q = vec2(pw.x.mul(fq), pw.z.mul(fq));
-    const f = mx_worley_noise_vec2(q);
-    const id = mx_cell_noise_float(floor(vec3(q.x, 0, q.y)));
-    const fwq = fwidth(q.x);
-    const auf = smoothstep(0.9, 0.25, fwq);
-    const kante = smoothstep(0.0, 0.18, f.y.sub(f.x));
-    // das Gefüge der Fläche über 16 D: Flecken heller und dunkler Gesteine ±18 %, wo das Korn selbst nicht mehr auflöst
-    const fern = vec3(...ALBEDO.kiesMittel).mul(float(1).add(gefuege(pw, u.d50.mul(16)).mul(0.18)));
-    const farbe = mix(fern, kornFarbe(id.add(f.x.mul(0.0))).mul(kante.mul(0.55).add(0.45)), auf);
-    const hgt = sqrt(cl(float(1).sub(f.x.mul(f.x).mul(1.6)), 0, 1)).mul(auf).mul(u.d50).mul(0.5);
+  // DAS KORN NACH DER SIEBLINIE DES GESETZES (derive: D16 = D50/2,1 · D84 = 2,1·D50, σ_g ≈ 2,1 der Kiesbetten, Bunte & Abt 2001):
+  // drei Lagen übereinander — das Grobe (D84) liegt oben und deckt nur einen Teil (≈ 30 %), in seinen Lücken das Mittlere (D50,
+  // ≈ 55 %), darunter das Feine (D16, ≈ 75 %), zuunterst die Matrix aus Grus und Sand (Church, McLean & Wolcott 1987: offenes
+  // Gerüst, die Lücken gefüllt). Jedes Korn ist eine Ellipse, die lange Achse QUER zur Strömung, flach (b/a ≈ 0,7), und liegt
+  // dachziegelartig: es fällt stromauf ein, sein stromab liegendes Ende ist gehoben (Imbrikation, Laronne & Carson 1976; Brayshaw
+  // 1985). Bis 16.12. trug das Bett EIN Worley-Muster der Zelle D50 mit dunklen Fugen — gleich große, gleich weit entfernte Steine,
+  // aus 2–8 m ein Pflaster. Löst eine Lage nicht mehr auf (Korn < 1,5–4 Bildpunkte), gilt ihr Mittel.
+  const kornLage = (pw2, dir, D, dek, seed) => {
+    const c = D.div(0.7), a = dot(pw2, dir), b = dot(pw2, vec2(dir.y.negate(), dir.x));
+    const q = vec2(b.div(c).add(seed * 0.37), a.div(c).add(seed * 0.71)), ci = floor(q), f = q.sub(ci);
+    const h1 = mx_cell_noise_float(vec3(ci.x, seed, ci.y)), h2 = mx_cell_noise_float(vec3(ci.x, seed + 1, ci.y));
+    const h3 = mx_cell_noise_float(vec3(ci.x, seed + 2, ci.y)), h4 = mx_cell_noise_float(vec3(ci.x, seed + 3, ci.y));
+    const r = h2.mul(0.2).add(0.25), frei = float(1).sub(r.mul(2));
+    const ex = f.x.sub(r.add(h3.mul(frei))).div(r), ey = f.y.sub(r.mul(0.7).add(h4.mul(float(1).sub(r.mul(1.4))))).div(r.mul(0.7));
+    const e2 = ex.mul(ex).add(ey.mul(ey));
+    const da = smoothstep(1.0, 0.92, e2).mul(select(h1.lessThan(dek), float(1), float(0)));
+    const dom = sqrt(cl(float(1).sub(e2), 0, 1));
+    const hgt = dom.mul(float(0.75).add(ey.mul(0.25))).mul(r).mul(c).mul(0.6).mul(da); // stromab gehoben (ey > 0 stromab)
+    return { da, hgt, id: h1.mul(7.31).add(h2), rand: dom };
+  };
+  const kiesStoff = Fn(([pw, fl]) => {
+    const dir = normalize(fl.add(vec2(1e-5, 0)));
+    const pw2 = pw.xz, fw = fwidth(pw.x).add(fwidth(pw.z)).mul(0.5).add(1e-6);
+    const d50 = max(u.d50, 0.002), d84 = d50.mul(2.1), d16 = d50.div(2.1);
+    const fern = vec3(...ALBEDO.kiesMittel).mul(float(1).add(gefuege(pw, d50.mul(16)).mul(0.18)));
+    const g16 = kornLage(pw2, dir, d16, 0.75, 3), g50 = kornLage(pw2, dir, d50, 0.55, 11), g84 = kornLage(pw2, dir, d84, 0.3, 19);
+    const auf16 = smoothstep(1.5, 4, d16.div(fw)), auf50 = smoothstep(1.5, 4, d50.div(fw)), auf84 = smoothstep(1.5, 4, d84.div(fw));
+    // die Matrix: Grus und Sand in den Lücken, etwas dunkler (Schatten der Körner, nasser)
+    let farbe = fern.mul(0.82), hgt = float(0);
+    for (const [g, auf] of [[g16, auf16], [g50, auf50], [g84, auf84]]) {
+      const korn = kornFarbe(g.id).mul(g.rand.mul(0.35).add(0.65));
+      farbe = mix(farbe, mix(fern, korn, auf), g.da.mul(auf.mul(0.85).add(0.15)));
+      hgt = max(hgt, g.hgt.mul(auf));
+    }
     return vec4(farbe, hgt);
   });
   const sandStoff = Fn(([pw]) => {
@@ -1200,7 +1225,7 @@ function zeichnerVon(T) {
     const tiefe = spiegel.sub(pw.y);
     const ueber = pw.y.sub(spiegel);
     const nassZone = smoothstep(u.nassOben.add(0.03), float(0), ueber).max(smoothstep(0.0, -0.02, ueber));
-    const k = kiesStoff(pn), s = sandStoff(pn), sl = schlammStoff(pn, smoothstep(0.1, 0.6, ueber)), f = felsStoff(pn), g = grasStoff(pn), wa = kronenFern(pn);
+    const k = kiesStoff(pn, attribute('aFluss', 'vec2')), s = sandStoff(pn), sl = schlammStoff(pn, smoothstep(0.1, 0.6, ueber)), f = felsStoff(pn), g = grasStoff(pn), wa = kronenFern(pn);
     const erde = vec4(mix(vec3(...ALBEDO.erde), vec3(...ALBEDO.erdeRot), u.fe), 0);
     const rest = cl(float(1).sub(w1.x).sub(w1.y).sub(w1.z).sub(w1.w).sub(w2.x).sub(w2.y), 0, 1);
     const mischung0 = k.mul(w1.x).add(s.mul(w1.y)).add(sl.mul(w1.z)).add(f.mul(w1.w)).add(g.mul(w2.x)).add(wa.mul(w2.y)).add(erde.mul(rest));
@@ -1221,8 +1246,15 @@ function zeichnerVon(T) {
     // das Bett hält dort nur, was nicht Narbe ist; die Schwelle des Grases trägt je Ort ein Rauschen (Flecken 1–3 m und 0,3 m), am
     // Kern hält es alles, nach außen weicht es: der Sand läuft in Zungen ins Gras, das Gras rückt in Buchten in den Sand
     const aus = attribute('aAus', 'float');
-    const schwelle = float(0.5).add(mx_noise_float(pn.xz.mul(0.7)).mul(0.25)).add(mx_noise_float(pn.xz.mul(3.3)).mul(0.1)).add(smoothstep(0.4, 0.0, aus).mul(0.5));
-    mBoden.maskNode = aus.lessThanEqual(0).or(w2.x.lessThan(schwelle));
+    // DIE UFERLINIE IST STETIG (Koordinator 16.12.: „der Rand des Betts ist ab 20 m gezackt“): die Grenze ist die Höhenlinie der
+    // Narbe, gelesen aus aNarbe = (h − Narbe)/Band — einer Größe, die über das Dreieck linear läuft. Bis hier schnitt die Maske das
+    // Gewicht des Grases (w2.x), das an der Narbe in einer Masche von 0 auf 1 springt: linear über Dreiecke gelegt lief seine
+    // Höhenlinie die Diagonalen der Maschen entlang, eine Säge. Das Rauschen trägt Zungen und Buchten (1,4 m), das feine (0,3 m)
+    // nur, solange es zwei Bildpunkte überspannt; wo kaum Gras wächst (w2.x < 0,2), bleibt das Bett. 0,62: dieselbe mittlere Lage
+    // wie die Schwelle 0,5 des Grases zuvor (an 2804/−4521: 692 ↔ 692 Ecken im Bett, keine fällt weg)
+    const nb = attribute('aNarbe', 'float'), fwn = fwidth(pn.x).add(fwidth(pn.z));
+    const schwelle = float(0.62).add(mx_noise_float(pn.xz.mul(0.7)).mul(0.6)).add(mx_noise_float(pn.xz.mul(3.3)).mul(0.2).mul(smoothstep(0.15, 0.04, fwn))).add(smoothstep(0.4, 0.0, aus).mul(1.5));
+    mBoden.maskNode = aus.lessThanEqual(0).or(nb.lessThan(schwelle)).or(w2.x.lessThan(0.2));
   }
   // ---------- Wasser: Spiegel mit Fließ-Karte (Vlachos 2010), Fresnel, Schaum; Durchsicht trägt der Boden
   // das Wasser schreibt seine Tiefe wie das Wasser der Welt (three: depthWrite an): der Spiegel-Pass der Welt erkennt es an ihr
@@ -1863,7 +1895,7 @@ function bauLinie(p, naehe, auge, lage) {
     const sed = (1 - fels) * (1 - gras), kiesA = smooth(0.0015, 0.006, Dl);
     const schlamm = sed * (1 - kiesA) * smooth(8, 40, p.M) * 0.6 * (1 - r);
     const kies = sed * kiesA, sand = Math.max(0, sed * (1 - kiesA) - schlamm);
-    M.tiefe = tiefe; M.kies = kies; M.sand = sand; M.schlamm = schlamm; M.fels = fels; M.gras = gras; M.wand = wand; M.steil = steil; M.hB = hB; M.innen = innen; M.Dl = Dl; M.sed = sed; M.r = r;
+    M.narbeT = cl((h - narbe) / (0.08 + 0.1 * hB), -4, 4); M.tiefe = tiefe; M.kies = kies; M.sand = sand; M.schlamm = schlamm; M.fels = fels; M.gras = gras; M.wand = wand; M.steil = steil; M.hB = hB; M.innen = innen; M.Dl = Dl; M.sed = sed; M.r = r;
     return M;
   }
   // ---- das Bett und das Wasser: Reihen s = k·ds, Spalten n = j·dn bis band(b(s)) — gemeinsame Ecken, zwei Stoffe
@@ -1889,7 +1921,7 @@ function bauLinie(p, naehe, auge, lage) {
   let nv = 0;
   for (let k = k0; k <= k1; k++) { B.punkt(k * ds, PT); const J = Math.ceil(band(PT.b) / dn); reihen.push({ k, J, base: nv, fall: PT.fall, f: fallAn(k * ds), wl: 0 }); nv += 2 * J + 1; }
   const P3 = new Float32Array(nv * 3), NO = new Float32Array(nv * 3), W1 = new Float32Array(nv * 4), W2 = new Float32Array(nv * 4), WL = new Float32Array(nv), KA = new Float32Array(nv).fill(1);
-  const WP = new Float32Array(nv * 3), VE = new Float32Array(nv * 2), SC = new Float32Array(nv), BE = new Float32Array(nv), OK = new Uint8Array(nv), AU = new Float32Array(nv), BT = new Float32Array(nv);
+  const WP = new Float32Array(nv * 3), VE = new Float32Array(nv * 2), SC = new Float32Array(nv), BE = new Float32Array(nv), OK = new Uint8Array(nv), AU = new Float32Array(nv), BT = new Float32Array(nv), FL = new Float32Array(nv * 2), NA = new Float32Array(nv).fill(-4);
   // der mittlere Abfluss der Seite (Bordvoll × Mittel/Bordvoll der Welt, ohne Spende das Mittel von hydro ≈ 0,27; Dunne & Leopold 1978)
   const Qmit = p.Q * (p.qM > 0 ? p.qM : 0.27);
   // der Aufprall je Fall (für den Schaum des Kolks): Wurfweite v₀ t_F stromab vom Rand
@@ -1919,7 +1951,7 @@ function bauLinie(p, naehe, auge, lage) {
       const l = Math.hypot(GD.gx, 1, GD.gz); NO[v * 3] = -GD.gx / l; NO[v * 3 + 1] = 1 / l; NO[v * 3 + 2] = -GD.gz / l;
       W1[v * 4] = m.kies; W1[v * 4 + 1] = m.sand; W1[v * 4 + 2] = m.schlamm; W1[v * 4 + 3] = m.fels;
       W2[v * 4] = m.gras; W2[v * 4 + 1] = 0; W2[v * 4 + 2] = cl(Math.log10(1 + 30 + 300 * smooth(0, 2 * m.hB, -m.tiefe)) / 4, 0, 1); W2[v * 4 + 3] = m.wand;
-      WL[v] = PT.spiegel; WP[v * 3] = x; WP[v * 3 + 1] = PT.spiegel; WP[v * 3 + 2] = z; BE[v] = h; AU[v] = Math.abs(n) - nk;
+      WL[v] = PT.spiegel; WP[v * 3] = x; WP[v * 3 + 1] = PT.spiegel; WP[v * 3 + 2] = z; BE[v] = h; AU[v] = Math.abs(n) - nk; NA[v] = m.narbeT; FL[v * 2] = -PT.tx; FL[v * 2 + 1] = -PT.tz; // stromab: die Lage der Körner
       if (m.tiefe > 0) {
         VE[v * 2] = uTiefe(d, m.tiefe, PT.gef) * Math.pow(Math.min(qRel, 2.5), 0.3) * smooth(0, 0.15 * m.hB, m.tiefe); // U nach Manning, skaliert unten
         BT[v] = m.tiefe;
@@ -1969,7 +2001,7 @@ function bauLinie(p, naehe, auge, lage) {
     }
   }
   const schichten = [];
-  schichten.push({ name: 'bett', stoff: 'auenboden', art: 'gitter', position: P3, normal: NO, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1], aAus: [AU, 1] } });
+  schichten.push({ name: 'bett', stoff: 'auenboden', art: 'gitter', position: P3, normal: NO, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1], aAus: [AU, 1], aFluss: [FL, 2], aNarbe: [NA, 1] } });
   schichten.push({ name: 'wasser', stoff: 'wasser', art: 'gitter', position: WP, index: Uint32Array.from(wIdx), attr: { aBett: [BE, 1], aKanal: [KA, 1], aVel: [VE, 2], aSchaum: [SC, 1] } });
   // ---- DER VORHANG (Art 2): ein dünnes Blatt auf der Wurfbahn vom Rand bis zum Aufprall, VOR der Wand (die Wurfweite v₀ t trägt
   // es hinaus); zerrissen: der Strahl zerfällt in Stränge, ganz nach der Zerfall-Länge L_b ≈ 6 q^0,32 (Horeni 1956, bei Castillo
@@ -2036,7 +2068,10 @@ function bauLinie(p, naehe, auge, lage) {
   const pxK = 1080 / (2 * Math.tan((55 * Math.PI) / 360));
   const kN = { M: [], wl: [], ti: [] }, kF = { M: [], wl: [], ti: [] };
   if (d.D > 0.004) {
-    const klassen = [d.D * 0.55, d.D * 1.05, d.D * 2.0, d.D84 * 1.9];
+    // die Klassen sind die Sieblinie des Gesetzes (D16 · D50 · D84) und ihr grober Schwanz (≈ D95); je Stein streut die Größe in der
+    // Klasse log-normal (×0,64–1,57), die Lage im Feld je Stein auch längs des Laufs — gleich große Steine im gleichen Abstand
+    // lasen sich aus 2–8 m als Pflaster (Koordinator 16.12.)
+    const klassen = [d.D16, d.D, d.D84, d.D84 * 1.9];
     const budget = [9000, 9000, 6000, 3000];
     for (let ki = 0; ki < klassen.length; ki++) {
       const D = klassen[ki], rmax = Math.min((D * pxK) / 7, 400);
@@ -2055,7 +2090,8 @@ function bauLinie(p, naehe, auge, lage) {
           const bv = bordvoll(PT);
           for (const [ja, jb] of jBereich(PT, nu, rmax, sp)) for (let j = ja; j <= jb; j++) {
             const n = (j + hsh(j, i, sd * 37 + ki)) * sp; if (Math.abs(n) > nu || n * PT.c >= 0.9) continue;
-            const x = PT.x - PT.tz * n, z = PT.z + PT.tx * n, h = Gr.h(x, z); if (!Number.isFinite(h)) continue;
+            const la = (hsh(i, j, sd * 41 + ki) - 0.5) * sp * 0.9;
+            const x = PT.x - PT.tz * n + PT.tx * la, z = PT.z + PT.tx * n + PT.tz * la, h = Gr.h(x, z); if (!Number.isFinite(h)) continue;
             const rr = Math.hypot(x - ex, z - ez, h - ey); if (rr > rmax) continue;
             const m = stoff(PT, n, x, z, h, bv);
             // die Klasse D liegt, wo die Verteilung am Ort sie trägt: log-normal um D_ort (σ_ln 0,6 — Kiesbetten σ_φ ≈ 0,8–1,2,
@@ -2063,7 +2099,7 @@ function bauLinie(p, naehe, auge, lage) {
             const lk = Math.log(D / Math.max(m.Dl, 1e-4)), wk = Math.exp(-(lk * lk) / (2 * 0.36));
             const acc = (m.sed * wk + m.fels * 0.5) * (ki === 3 ? 0.35 + d.St : 1);
             if (hsh(i * 7, j * 3, sd + ki * 11) > acc * 0.9) continue;
-            const Ds = D * (0.75 + 0.5 * hsh(i, j * 5, 13)), flat = 0.42 + 0.22 * hsh(i, j, 17);
+            const Ds = D * Math.exp(0.45 * (hsh(i, j * 5, 13) + hsh(i * 3, j, 47) - 1)), flat = 0.42 + 0.22 * hsh(i, j, 17);
             const yaw = Math.atan2(PT.tz, -PT.tx) * 1 + (hsh(j, i, 19) - 0.5) * 0.9 + Math.PI / 2; // Längsachse quer zur Strömung (stromab = −t)
             const tilt = (-0.35 - 0.2 * hsh(i, j, 23)) * (h < PT.spiegel ? 1 : 0.6);
             const isNear = rr < rmax * 0.4 || D > d.D84;
