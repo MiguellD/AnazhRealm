@@ -1021,6 +1021,8 @@
             j,
             x: (i + 0.15 + 0.7 * zufall(N.sh, i, j, 2 * k)) * S,
             z: (j + 0.15 + 0.7 * zufall(N.sh, i, j, 2 * k + 1)) * S,
+            wx: NaN, // der Welt-Ort (`knotenWelt`): x, z liegen im gebogenen Raum des Netzes
+            wz: NaN,
             gf: null,
             hp: NaN,
             fluss: undefined, // der Unterlieger-Knoten, null = Mündung/Senke
@@ -1034,8 +1036,103 @@
         netzZahl++;
         return kn;
     }
+    // DER GEBOGENE RAUM DES NETZES (A199; Leopold, Wolman & Miller 1964: kein Talzug ist ein Lineal, Sinuosität gestreckter
+    // Täler 1,05–1,5): Knoten, Sehnen, Profile und Mündungen leben im Raum (u, v) = (x, z) + D(x, z), D eine stetige
+    // Verbiegung aus der Saat in einer Oktave (λ 1600 m ± 122 m; eine zweite, λ 500 m ± 6 m, hob die Steigung an 13523/24713
+    // auf 0,517), Steigung |∂D| < 0,5 (`netzBiegungHaelt`),
+    // also umkehrbar (`netzWeltOrt`, Newton). Die Fläche fragt am verbogenen Ort, die Läufe kehren in die Welt zurück: Haupttal,
+    // Seitental und Mündung biegen sich gemeinsam, und zwei Läufe, die sich im Netz nicht kreuzen, kreuzen sich nie.
+    const NETZ_BIEGUNG = Object.freeze([
+        Object.freeze({ f: 1 / 1600, a: 122, ox: 7.31, oz: -3.17 }),
+    ]);
+    const NETZ_BIEGUNG_STEIL = 0.5;
+    // (rein) der verbogene Ort des Welt-Orts (x, z) → o { u, v }
+    function netzOrt(N, x, z, o) {
+        const n = N.noise;
+        let u = x;
+        let v = z;
+        for (let q = 0; q < NETZ_BIEGUNG.length; q++) {
+            const b = NETZ_BIEGUNG[q];
+            const X = x * b.f;
+            const Z = z * b.f;
+            u += b.a * n.noise2D(X + b.ox, Z + b.oz);
+            v += b.a * n.noise2D(X + b.oz + 31.7, Z + b.ox - 17.3);
+        }
+        o.u = u;
+        o.v = v;
+        return o;
+    }
+    // (rein) die Umkehrung: der Welt-Ort, dessen verbogener Ort (u, v) ist — Newton mit der Jacobi-Matrix aus Differenzen über
+    // 1 m (|∂D| < 0,5: die Matrix ist umkehrbar, die Bahn konvergiert in 2–4 Schritten auf 1 mm)
+    const NETZ_BIEGUNG_WEIT = NETZ_BIEGUNG.reduce((s, o) => s + o.a, 0); // der größte Versatz (|noise2D| ≤ 1)
+    const NETZ_JACOBI = { a: 1, b: 0, c: 0, d: 1 };
+    const NETZ_UMKEHR = [
+        { u: 0, v: 0 },
+        { u: 0, v: 0 },
+        { u: 0, v: 0 },
+    ];
+    // (dx, dz: der Versatz des Vorgängers als Start; mit `alt` trägt die Jacobi-Matrix des Vorgängers die ersten Schritte — eine
+    // Bahn in Metern ändert sie kaum, ein Schritt kostet dann eine Auswertung statt drei)
+    function netzWeltOrt(N, u, v, o, dx = 0, dz = 0, alt = false) {
+        const [p, px, pz] = NETZ_UMKEHR;
+        const J = NETZ_JACOBI;
+        let x = u + dx;
+        let z = v + dz;
+        for (let q = 0; q < 24; q++) {
+            netzOrt(N, x, z, p);
+            const du = u - p.u;
+            const dv = v - p.v;
+            if (du * du + dv * dv < 1e-4) {
+                o.x = x;
+                o.z = z;
+                return o;
+            }
+            if (!alt || q >= 4) {
+                netzOrt(N, x + 1, z, px);
+                netzOrt(N, x, z + 1, pz);
+                J.a = px.u - p.u;
+                J.c = px.v - p.v;
+                J.b = pz.u - p.u;
+                J.d = pz.v - p.v;
+                alt = true;
+            }
+            const det = J.a * J.d - J.b * J.c;
+            x += (J.d * du - J.b * dv) / det;
+            z += (J.a * dv - J.c * du) / det;
+        }
+        throw new Error(`gelaende-core netzWeltOrt: die Verbiegung kehrt an ${u}/${v} nicht um (Steigung ≥ 1)`);
+    }
+    // DER NERV DER BIEGUNG: die größte Steigung der Verbiegung an (x, z) (Differenzen über 2 m) bleibt unter 0,5 → null · der Verstoß
+    function netzBiegungSteil(N, x, z) {
+        const a = netzOrt(N, x - 1, z, {});
+        const b = netzOrt(N, x + 1, z, {});
+        const c = netzOrt(N, x, z - 1, {});
+        const d = netzOrt(N, x, z + 1, {});
+        return Math.max(Math.abs((b.u - a.u) / 2 - 1), Math.abs((b.v - a.v) / 2), Math.abs((d.u - c.u) / 2), Math.abs((d.v - c.v) / 2 - 1)); // prettier-ignore
+    }
+    function netzBiegungHaelt(N, x, z, grenze = NETZ_BIEGUNG_STEIL) {
+        const j = netzBiegungSteil(N, x, z);
+        return j < grenze ? null : `Biegung des Netzes an ${Math.round(x)}/${Math.round(z)}: Steigung ${j.toFixed(3)} ≥ ${grenze}`; // prettier-ignore
+    }
+    // (rein) der Selbsttest des Nervs: ein Feld wie das Rauschen (Steigung ≤ 1 je Einheit) hält an 0,5 → [] · die Mutante
+    // „steil“ (Grenze 0,001) feuert → [Verstoß]
+    function netzBiegungSelbsttest(mutante) {
+        const N = { noise: { noise2D: (x, z) => Math.sin(x) * Math.cos(z) } };
+        const v = netzBiegungHaelt(N, 333, -777, mutante === "steil" ? 0.001 : NETZ_BIEGUNG_STEIL);
+        return v ? [v] : [];
+    }
+    // der Welt-Ort eines Knotens (einmal je Knoten): an ihm stehen Großform und Gelände-Form; der Nerv der Biegung zählt am Knoten
+    function knotenWelt(N, kn) {
+        if (kn.wx === kn.wx) return kn;
+        netzWeltOrt(N, kn.x, kn.z, kn.w || (kn.w = { x: 0, z: 0 }));
+        kn.wx = kn.w.x;
+        kn.wz = kn.w.z;
+        const v = netzBiegungHaelt(N, kn.wx, kn.wz);
+        if (v) (N.biegungBruch = (N.biegungBruch || 0) + 1), (N.biegungBruchText = v);
+        return kn;
+    }
     function knotenGf(N, kn) {
-        if (!kn.gf) kn.gf = grossform(N, kn.x, kn.z);
+        if (!kn.gf) knotenWelt(N, kn), (kn.gf = grossform(N, kn.wx, kn.wz));
         return kn.gf;
     }
     // Die Höhe, auf der ein Knoten seinen Unterlieger sucht: Ebene 0 die Grundhöhe K, Ebene k die Fläche der Ebene k−1 — dazu
@@ -1045,11 +1142,11 @@
     function knotenHp(N, kn) {
         if (kn.hp === kn.hp) return kn.hp;
         const gf = knotenGf(N, kn);
-        kn.f = N.form ? formTerm(N.form, kn.x, kn.z) : 0;
+        kn.f = N.form ? formTerm(N.form, kn.wx, kn.wz) : 0;
         if (kn.k === 0) kn.hp = gf.K + kn.f;
         else {
             const mess = { steil: 0, nah: 1, hang: 0, aue: false, form: 0 };
-            kn.hp = flaeche(N, kn.k - 1, kn.x, kn.z, gf, mess);
+            kn.hp = flaeche(N, kn.k - 1, kn.wx, kn.wz, gf, mess);
             kn.inAue = mess.aue;
         }
         return kn.hp;
@@ -1218,9 +1315,11 @@
         const N = netzFuer(L);
         const S2 = N.S[2];
         const je = new Map();
+        const o = { u: 0, v: 0 };
         for (const [x, z, a] of flaechen) {
             if (!(a > 0 && Number.isFinite(x + z))) continue;
-            const kn = knoten(N, 2, Math.floor(x / S2), Math.floor(z / S2));
+            netzOrt(N, x, z, o);
+            const kn = knoten(N, 2, Math.floor(o.u / S2), Math.floor(o.v / S2));
             je.set(kn, (je.get(kn) || 0) + a);
         }
         const A = new Map();
@@ -1517,6 +1616,10 @@
     // Bahn, auf die die Hydrosphäre den Kanal legt) das Bett, in dem der Ort am tiefsten liegt; quer der Abstand zur BAHN des
     // Mäanders (der Versatz quer zur Sehne, `bahnVersatz`), an den Knoten zur Sehne.
     function laufBahn(N, x, z) {
+        // der Welt-Ort (x, z) fragt im gebogenen Raum des Netzes (A199)
+        const o = netzOrt(N, x, z, N.ort || (N.ort = { u: 0, v: 0 }));
+        x = o.u;
+        z = o.v;
         let best = null;
         for (let k = 0; k <= 1; k++) {
             const S = N.S[k];
@@ -2543,6 +2646,30 @@
         return P;
     }
 
+    // Die Bahn in der Welt (A199): jeder Punkt aus dem gebogenen Raum zurück (`netzWeltOrt`, ab dem Versatz des Vorgängers),
+    // Bogenlänge und Richtung aus den Welt-Punkten; t bleibt der Ort auf der Sehne des Netzes.
+    function bahnWelt(N, P) {
+        const w = { x: 0, z: 0 };
+        for (let q = 0, dx = 0, dz = 0; q < P.length; q++) {
+            const p = P[q];
+            netzWeltOrt(N, p.x, p.z, w, dx, dz, q > 0);
+            dx = w.x - p.x;
+            dz = w.z - p.z;
+            p.x = w.x;
+            p.z = w.z;
+        }
+        let s = 0;
+        for (let q = 0; q < P.length; q++) {
+            const a = P[q > 0 ? q - 1 : 0];
+            const b = P[q + 1 < P.length ? q + 1 : q];
+            if (q > 0) s += Math.hypot(P[q].x - a.x, P[q].z - a.z);
+            P[q].s = s;
+            const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+            P[q].fx = (b.x - a.x) / l;
+            P[q].fz = (b.z - a.z) / l;
+        }
+        return P;
+    }
     // Das Talprofil eines Segments (Ebene, Auen-Breite F, Flanken-Breite W, Form b, Stil) — die Segmente einer Knoten-Zelle
     // sind die, deren Reichweite (F + W, im Tafelland die Schicht-Treppe) die Zelle berührt. Die Ebenen 0 und 1 tragen ihren
     // Mäander (Stufe mo, Wellen mn, Wellenlänge ml, Seite mv; mo 0: die Sehne).
@@ -2570,7 +2697,7 @@
         const bed = knotenSohle(N, kn);
         if (kn.k === 0 && !kn.fluss) return null;
         // die frische Form trägt kein Gerinne, also keine Kerbe (`formVersickert`, Jefferson et al. 2010): das Tal beginnt am Fuß
-        if (N.form && formVersickert(N.form, kn.x, kn.z) >= FORM_TROCKEN) return null;
+        if (N.form && formVersickert(N.form, knotenWelt(N, kn).wx, kn.wz) >= FORM_TROCKEN) return null;
         const t = kn.fluss || kn.aus;
         const gf = knotenGf(N, kn);
         const P = N.P;
@@ -2654,8 +2781,9 @@
     // Zelle berührt — sonst kennt die eine Zelle ein Tal, die nächste nicht, und an der Zellkante steht ein senkrechter Sprung (16.12.:
     // an −20/−60 bis 28 m auf z = 0). Die Mündung eines Zuflusses ins Netz darüber (`muendung`) liegt weiter als ein Nachbar: gemessen
     // an zwei Orten der Saat reichen Segmente der Ebene 1 bis 4, der Ebene 2 bis 6 Zellen (vorher 2 · 3 · 3: 1,0 % der Ebene 2
-    // darüber); der Nerv `netzNachbarHaelt` zählt jedes Segment, das weiter reicht
-    const NETZ_NACHBARN = Object.freeze([2, 5, 8]);
+    // darüber); der Nerv `netzNachbarHaelt` zählt jedes Segment, das weiter reicht — im gebogenen Raum (A199) reicht am Kegel
+    // ein Segment der Ebene 2 9 Zellen (der Nerv feuerte bei 8)
+    const NETZ_NACHBARN = Object.freeze([2, 5, 9]);
     // (rein) wie viele Zellen reicht das Segment `s` eines Knotens der Zelle (i, j) samt Reichweite über sie hinaus (Kante S)
     function netzSegmentZellen(s, S, i, j) {
         const ei = Math.floor((s.ax + s.ex) / S) - i;
@@ -2830,6 +2958,10 @@
     function flaeche(N, kmax, x, z, gf, aus) {
         const fo = N.form ? formTerm(N.form, x, z) : 0;
         if (aus) aus.form = fo;
+        // ab hier der gebogene Raum des Netzes (A199): Talgrund, Zellen, Sehnen und Profile fragen am verbogenen Ort
+        const o = netzOrt(N, x, z, N.ort || (N.ort = { u: 0, v: 0 }));
+        x = o.u;
+        z = o.v;
         let H = talgrund(N, x, z) + gf.rel + fo;
         let steil = 0;
         let nah = 1;
@@ -5099,9 +5231,10 @@
     // die Zeile jeder Reise): je Ebene die Knoten über alle Netze des Fadens, die Zellen-Listen und die Talgründe, die Zahl der Netze —
     // die Zahl, an der die Obergrenze des Netzes (`NETZ_DECKEL`) gemessen wird. Reine Lesung, ohne Lage.
     function netzGedaechtnis() {
-        const aus = { netze: 0, knoten: [0, 0, 0], zellen: 0, tal: 0, erneuert: 0, nachbarBruch: 0, nachbarBruchText: null, muendungBruch: 0, muendungBruchText: null }; // prettier-ignore
+        const aus = { netze: 0, knoten: [0, 0, 0], zellen: 0, tal: 0, erneuert: 0, nachbarBruch: 0, nachbarBruchText: null, muendungBruch: 0, muendungBruchText: null, biegungBruch: 0, biegungBruchText: null }; // prettier-ignore
         for (const N of NETZE.values()) {
             aus.netze++;
+            if (N.biegungBruch) (aus.biegungBruch += N.biegungBruch), (aus.biegungBruchText = N.biegungBruchText);
             if (N.nachbarBruch) (aus.nachbarBruch += N.nachbarBruch), (aus.nachbarBruchText = N.nachbarBruchText);
             if (N.muendungBruch) (aus.muendungBruch += N.muendungBruch), (aus.muendungBruchText = N.muendungBruchText);
             for (let k = 0; k < 3; k++) aus.knoten[k] += N.knoten[k].size;
@@ -5143,7 +5276,7 @@
                 const kn = knoten(N, 0, i, j);
                 knotenFluss(N, kn);
                 if (kn.senke === 1) {
-                    const k = idx(kn.x, kn.z);
+                    const k = idx(knotenWelt(N, kn).wx, kn.wz);
                     if (k >= 0) out.push(k);
                 }
             }
@@ -5159,6 +5292,9 @@
     function talWeg(L, x, z) {
         const N = netzFuer(L);
         const S = N.S[0];
+        const o = netzOrt(N, x, z, {});
+        x = o.u;
+        z = o.v;
         const ci = Math.floor(x / S);
         const cj = Math.floor(z / S);
         let kn = null;
@@ -5184,12 +5320,12 @@
             const glied = Object.freeze({
                 i: g.i,
                 j: g.j,
-                x: g.x,
-                z: g.z,
+                x: knotenWelt(N, g).wx,
+                z: g.wz,
                 unter,
                 tiefe: unter ? unter.tiefe + 1 : 0,
                 senke,
-                weg: unter ? unter.weg + Math.hypot(unter.x - g.x, unter.z - g.z) : 0,
+                weg: unter ? unter.weg + Math.hypot(unter.x - g.wx, unter.z - g.wz) : 0,
             });
             W.set(g, glied);
             unter = glied;
@@ -5250,7 +5386,8 @@
         }
         const N = netzFuer(L);
         const drin = (kn) => {
-            const S = 2 * N.S[kn.k];
+            // das Fenster ist Welt, der Knoten Netz: der Rand trägt den größten Versatz der Verbiegung (A199)
+            const S = 2 * N.S[kn.k] + NETZ_BIEGUNG_WEIT;
             return kn.x >= x0 - S && kn.x < x1 + S && kn.z >= z0 - S && kn.z < z1 + S;
         };
         // je Glied die Bankvoll-Breite (der eine Rechner `flussBreite`, mit der Form quer zum Lauf des Entwurfs, A157)
@@ -5258,16 +5395,19 @@
             const f = knotenFluss(N, kn);
             const t = f || kn.aus;
             const A = knotenA(N, kn) * N.S[kn.k] * N.S[kn.k];
+            // die Enden und die Bahn aus dem gebogenen Raum des Netzes zurück in die Welt (A199)
+            knotenWelt(N, kn);
+            const b = f ? knotenWelt(N, f) && { x: f.wx, z: f.wz } : netzWeltOrt(N, t.x, t.z, {});
             return {
-                ax: kn.x,
-                az: kn.z,
-                bx: t.x,
-                bz: t.z,
+                ax: kn.wx,
+                az: kn.wz,
+                bx: b.x,
+                bz: b.z,
                 ba: knotenSohle(N, kn),
                 bb: f ? knotenSohle(N, f) : t.bed,
                 A,
                 breite: flussBreite(A, N.quer),
-                bahn: bahnPunkte(segment(N, kn), schritt),
+                bahn: bahnWelt(N, bahnPunkte(segment(N, kn), schritt)),
                 kn: knotenId(kn),
             };
         };
@@ -5549,8 +5689,10 @@
                 const len = Math.sqrt(sg.len2);
                 const off = sg.F + 140 + 3 * per;
                 for (const seite of [1, -1]) {
-                    const x = sg.ax + sg.ex * 0.5 - (seite * sg.ez * off) / len;
-                    const z = sg.az + sg.ez * 0.5 + (seite * sg.ex * off) / len;
+                    // der Ort im gebogenen Raum des Netzes, zurück in die Welt (A199)
+                    const wo = netzWeltOrt(N, sg.ax + sg.ex * 0.5 - (seite * sg.ez * off) / len, sg.az + sg.ez * 0.5 + (seite * sg.ex * off) / len, {}); // prettier-ignore
+                    const x = wo.x;
+                    const z = wo.z;
                     if (x < x0 || x > x1 || z < z0 || z > z1) continue;
                     const gf = grossform(N, x, z);
                     const w = sg.stil * gf.stil * Math.min(gf.rel, 120);
@@ -20427,6 +20569,9 @@
         luftKaelteHaeltSelbsttest,
         netzNachbarHaelt, // A164: der Nerv der Netz-Zelle (Segment samt Reichweite in der gesammelten Nachbarschaft)
         netzNachbarSelbsttest,
+        netzBiegungHaelt, // A199: der Nerv der Biegung (die Verbiegung des Netzes bleibt umkehrbar, Steigung < 0,5)
+        netzBiegungSelbsttest,
+        netzBiegungSteil: (L, x, z) => netzBiegungSteil(netzFuer(L), x, z),
         muendungHaelt, // A191: der Nerv der Mündung (der Zufluss fällt in den Hauptlauf, nie hinauf)
         muendungSelbsttest,
         formTerm, // A145: die Gelände-Form eines Entwurfs (der Rufer stamm/feld-dsl.js `_gelaendeFormRufen`)
