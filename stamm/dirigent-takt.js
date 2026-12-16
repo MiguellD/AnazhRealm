@@ -4334,6 +4334,8 @@ AnazhRealm.ANKUNFT_STUFEN = Object.freeze(["boden", "bauten", "wald", "leute", "
 AnazhRealm.ANKUNFT_TERME = Object.freeze({
     boden: "boden",
     horizont: "boden",
+    // der Bau der Reise am Ziel (`_reiseLauf`, A162): Form, Querschnitt, Boden — er hält das erste Bild wie der Boden selbst
+    reise: "boden",
     buch: "bauten",
     bauten: "bauten",
     dorf: "bauten",

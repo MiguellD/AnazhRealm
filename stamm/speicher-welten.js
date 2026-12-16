@@ -2898,6 +2898,13 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_ortGrundGezogen",
         "_ortGrundStand",
         "_dorfZugWartend",
+        // die Flüge des Dorfs (Export, Wiederkehr, Wachstum): ein Flug der Heimat, der nach der Reise landet, fällt mit seiner Welt
+        // (`_dorfWeltGing` fragt worldMeta) — ohne Grenze wartete das Ziel auf ihn und nahm keinen eigenen Ort (A162)
+        "_stlWegePending",
+        "_autoSettlementPendingKey",
+        "_autoSettlementPendingOrt",
+        "_ortWachsFlug",
+        "_ortWachsHaeuser",
         "_portalLeuchte",
         "_leuchtPool",
         // der Anker der Sonne gehört der Welt (`_sonnenAnkerFragen`): eine Reise-Welt steht an der Breite ihres Teils, eine andere

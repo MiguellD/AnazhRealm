@@ -3784,6 +3784,13 @@ class AnazhRealm_siedlung_bewohner {
                 [N.x, N.y, N.z, N.t, b.bildWie] = [g.position.x, g.position.y, g.position.z, jetzt, "nah"];
                 lap("_animateHuman");
             }
+            // DER NERV DER REICHWEITE (A162): kein Leib draußen geht schneller als der Mensch läuft (`wegVLeibMax`) — sonst trägt
+            // ein Sprung die Reichweite der Freigabe, und jede Freigabe geht über Kilometer Raster
+            const wegRiss = S.wegVBruch ? null : AnazhRealm.wegReichweiteBruch(vDraussen, BW.wegVLeibMax, S.wegV1);
+            if (wegRiss) {
+                S.wegVBruch = true;
+                this._bruchMelden(`REICHWEITE DER FREIGABE: ${wegRiss} · Täter siedlung-bewohner.js _bewohnerGehen (ein Sprung als Tempo)`); // prettier-ignore
+            }
             [S.wegVmax, S.wegV1] = [Math.max(S.wegV1 ?? vDraussen, vDraussen), vDraussen];
             lap("_bewohnerStandTakt");
             // DER RING GIBT ZURÜCK (w28-leib-im-ring): wer seinen Leib trägt, ohne dass das Auge ihn als Leib sieht, hält ihn bis
@@ -6640,6 +6647,29 @@ class AnazhRealm_siedlung_bewohner {
     // (`_bewohnerStandZahl` alle), jeder Bewohner liest die Zeile seiner Uhr (`_bewohnerStandLage`). Bis hier buk der Satz je Namen
     // EINE Zeile zur Uhr 0 (joy vier Phasen hinten an, je Leib fest aus seinem Samen) — und vor w28-steh-haltung EINEN Stand ohne
     // Haltung: an der Nah-Grenze sprang die Schulter beim Akt besuch um 8,2°.
+    // (rein, A162) DAS TEMPO DES FERNEN: sein Sprung (jx, jz) in dt ist keine Bewegung (er steht, wo seine Kette ihn zur Stunde
+    // sieht) — sein Tempo ist höchstens das seines Gangs mit dem Aufholen (vGang), die Richtung die des Sprungs → [vx, vz]
+    static fernTempo(jx, jz, dt, vGang) {
+        const jd = Math.hypot(jx, jz);
+        const k = dt > 0 && jd > 0 ? Math.min(jd / dt, vGang) / jd : 0;
+        return [jx * k, jz * k];
+    }
+    // (rein, A162) DER NERV DER REICHWEITE: das schnellste Tempo draußen (vDraussen) über der Grenze des Laufs (Weyand et al. 2010:
+    // 17,9 m/s) trägt einen Sprung in die Reichweite der Freigabe (`_bewohnerWegFrei`) → null | Text
+    static wegReichweiteBruch(v, grenze, vor) {
+        return v > grenze ? `ein Leib draußen ging ${v.toFixed(1)} m/s > ${grenze} m/s (vorher ${(vor ?? 0).toFixed(1)})` : null; // prettier-ignore
+    }
+    // (rein) DER SELBSTTEST: die Mutante „Aufhol-Sprung 60 m je Takt als Tempo, 600 m/s“ feuert, der Gang schweigt → [Fehler]
+    static _wegReichweiteSelbsttest() {
+        const f = [];
+        const G = AnazhRealm.BEWOHNER.wegVLeibMax;
+        if (!AnazhRealm.wegReichweiteBruch(60 / 0.1, G, 1.4))
+            f.push("Aufhol-Sprung 60 m je Takt als Tempo, 600 m/s feuert nicht");
+        const [vx, vz] = AnazhRealm.fernTempo(60, 0, 0.1, 2.8);
+        if (AnazhRealm.wegReichweiteBruch(Math.hypot(vx, vz), G, 1.4)) f.push("der Ferne mit Gang-Tempo feuert");
+        if (Math.abs(vx - 2.8) > 1e-9 || vz !== 0) f.push("der Ferne trägt nicht das Tempo seines Gangs");
+        return f;
+    }
     static _bewohnerStaende() {
         if (AnazhRealm._bewohnerStaendeListe) return AnazhRealm._bewohnerStaendeListe;
         const KC = window.__koerperCore;
@@ -7614,7 +7644,12 @@ class AnazhRealm_siedlung_bewohner {
             this._leuteLap("_bewohnerGehen");
             b.versatzWer = "fern";
             if (rueck > 0) this._bewohnerSchritt(b, rueck / b.tempo);
-            [b.vx, b.vz] = dt > 0 ? [(g.position.x - x0) / dt, (g.position.z - z0) / dt] : [0, 0];
+            // SEIN SPRUNG IST KEIN TEMPO (A162, Entfalten: der Ferne steht, wo seine Kette ihn zur Stunde sieht — eine Geschichte,
+            // keine Bewegung): sein Tempo ist das seines Gangs mit dem Aufholen, die Richtung die des Sprungs. Bis hier zählte der
+            // Sprung je Takt-Sekunde als Tempo: nach der Reise nahm `S.wegVmax` ihn auf, die Reichweite der Freigabe (`wegFrei`,
+            // r + vMax · T) wuchs auf Kilometer, und je Freigabe gingen Millionen Zellen des Rasters (OMEN 16.12. 03:54
+            // `_bewohnerWegFrei` 785 ms je Bild, p95 3033 ms)
+            [b.vx, b.vz] = AnazhRealm.fernTempo(g.position.x - x0, g.position.z - z0, dt, b.tempo * (1 + BW.aufholen));
             if (weg0 && (b.weg === weg0 || !b.weg)) b.gegangen = (b.gegangen || 0) + rest0 - (b.wegRest || 0);
             b.tempoJetzt = b.weg ? Math.min(Math.hypot(b.vx, b.vz), b.tempo * (1 + BW.aufholen)) : 0;
             [b.tempoTag, b.rueck, b.rho] = [b.tempo, 0, 0]; // (sein nächstes Stück geht im Tempo der Kette, `_bewohnerWegAn`)
@@ -10402,6 +10437,8 @@ AnazhRealm.BEWOHNER = Object.freeze({
     },
     kopfM: 1.8,
     rasterM: 5,
+    // (die Grenze des Laufs: Weyand et al. 2010, J Appl Physiol — die Muskelfaser trägt bis 17,9 m/s; gemessen Bolt 2009 12,42 m/s)
+    wegVLeibMax: 17.9,
     ausweichS: 2.5,
     ausweichRichtungen: 12,
     ausweichWahl: 6,

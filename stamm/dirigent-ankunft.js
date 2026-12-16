@@ -1316,6 +1316,13 @@ class AnazhRealm_dirigent_ankunft {
                     ? `${neu} Kacheln im Neubau (_tickDirtyVoxelChunks, gelaende-chunks.js; _bodenNeu, studio-bruecke.js)`
                     : undefined
             );
+        // DIE REISE IM BAU (A162): bis Form, Querschnitt, Boden, Pflanzen und Genesis am Ziel liefen, kennt die Welt weder Kacheln
+        // im Neubau noch ein Dorf — ohne diesen Term meldete „steht“ die leere Lücke vor dem ersten Bau (`_ortTausch`, netz-portal.js)
+        const reise = this._reiseLauf;
+        if (reise) {
+            const g = reise.glieder.length ? reise.glieder[reise.glieder.length - 1][0] : "Anfang";
+            luecke("reise", ["ankunft.welt"], true, 1, reise.adresse, `der Bau der Reise nach ${reise.adresse} läuft, zuletzt ${g} (_ortTausch, netz-portal.js)`); // prettier-ignore
+        }
         // DER HORIZONT (K60): der Fern-Ring zeigt seine Schalen erst ganz (`fr.ready`), das Feld-Panorama die Ferne erst
         // gemalt (`panoLaeufe`). Seit K60 zeichnet unter dem Ladeschirm die Scheibe den Ring allein (`_tickFernRing`) —
         // ohne diesen Term stand das Bild ohne Horizont (Prüfung K60-1: in 1 von 4 Kalt-Läufen am Kopf).

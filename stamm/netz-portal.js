@@ -857,10 +857,17 @@ class AnazhRealm_netz_portal {
         return null;
     }
     // (rein) DIE GEDÄCHTNISSE DES ORTS nach der Reise: `je` {name: Schlüssel, unter dem der Rufer zuletzt lief} — jeder trägt `ortK`
-    // (worldId@Adresse), sonst nennt der Nerv ihn beim Namen (:4496 02:55: die Form trug die worldId und lief am Ziel nie) → null | Text
-    static reiseOrtGedaechtnisBruch(ortK, je) {
+    // (worldId@Adresse), sonst nennt der Nerv ihn beim Namen (:4496 02:55: die Form trug die worldId und lief am Ziel nie); `flug`
+    // {name: Feld} die Flüge des Dorfs direkt nach dem Tausch (Export, Wiederkehr, Wachstum) — einer, der noch steht, gehört der
+    // verlassenen Adresse und schriebe ihr Dorf ans Ziel (Koordinator 16.12.) → null | Text
+    static reiseOrtGedaechtnisBruch(ortK, je, flug = {}) {
         const alt = Object.keys(je).filter((k) => je[k] !== ortK);
-        return alt.length ? `${alt.map((k) => `${k} trägt ${je[k] || "nichts"}`).join(", ")}, nicht ${ortK}` : null;
+        const fl = Object.keys(flug).filter((k) => flug[k]);
+        const t = [
+            ...alt.map((k) => `${k} trägt ${je[k] || "nichts"}, nicht ${ortK}`),
+            ...fl.map((k) => `der Flug ${k} der alten Adresse steht am Ziel ${ortK}`),
+        ];
+        return t.length ? t.join(", ") : null;
     }
     // (rein) DER SELBSTTEST: provoziert (anderer worldId, verlorene Baupläne, kein Platz, ein Gedächtnis am alten Ort) feuert er,
     // gehalten schweigt er
@@ -871,6 +878,16 @@ class AnazhRealm_netz_portal {
             f.push("ein Gedächtnis am alten Ort feuert nicht");
         if (AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", { form: "w@ort_b", querschnitt: "w@ort_b" }))
             f.push("gehaltene Gedächtnisse feuern");
+        if (
+            !AnazhRealm.reiseOrtGedaechtnisBruch(
+                "w@ort_b",
+                {},
+                { _stlWegePending: { k: "start" }, _ortWachsFlug: null }
+            )
+        )
+            f.push("ein Flug der alten Adresse feuert nicht");
+        if (AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { _stlWegePending: false, _ortWachsFlug: null }))
+            f.push("leere Flüge feuern");
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, worldId: "ort_x" }, true)) f.push("Welt-Wechsel feuert nicht");
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, blueprints: 0 }, true)) f.push("verlorene Baupläne feuern nicht");
         if (!AnazhRealm.reiseOrtBruch(a, a, false)) f.push("verlorene Geschichte feuert nicht");
@@ -902,6 +919,11 @@ class AnazhRealm_netz_portal {
             this._bruchMelden(`REISE: die Adresse ${adresse} kam nicht an Ort und Stelle — ${r.grund}`);
             return { ok: false, reason: r.grund };
         }
+        // die Flüge des Dorfs gehören der verlassenen Adresse (WELT_GRENZE.gedaechtnis leert sie, `_dorfWeltGing` lässt jeden, der
+        // später landet, fallen): steht einer noch, schriebe er das Dorf der Heimat ans Ziel
+        const flug = AnazhRealm.reiseOrtGedaechtnisBruch(adresse, {}, { _stlWegePending: this._stlWegePending, _autoSettlementPendingKey: this._autoSettlementPendingKey, _autoSettlementPendingOrt: this._autoSettlementPendingOrt, _ortWachsFlug: this._ortWachsFlug, _ortWachsHaeuser: this._ortWachsHaeuser && this._ortWachsHaeuser.size }); // prettier-ignore
+        if (flug)
+            this._bruchMelden(`REISE: ${flug} (${von} → ${adresse}; Täter speicher-welten.js WELT_GRENZE.gedaechtnis)`);
         // die Werke des Gesetzes am alten Ort (Orte, Ring der Genesis — `_ausGesetz` ohne `feldWurf`) sind Gedächtnis seiner Saat: sie
         // fallen still, der Strom wirft die des neuen Orts aus dessen Saat (die Würfe des Felds tauscht `_pflanzenNeu`)
         let gesetzWeg = 0;
@@ -925,6 +947,11 @@ class AnazhRealm_netz_portal {
         const ortK = this._reiseOrtSchluessel();
         this._gelaendeFormWelt = ortK;
         this._linieWelt = ortK;
+        // DAS NETZ DES VERLASSENEN ORTS FÄLLT MIT SEINEM SCHLÜSSEL (B21, gelaende-core `netzLassen`; A162): die Reise wechselt den
+        // Ort, nicht die Welt — der Sprung-Erkenner `_stromSprung` misst nur Meter, und die Orte liegen in eigenen Rahmen nah
+        // beieinander: so hielten die Fäden beide Netze (:4496 03:44, 317 092 Knoten > Decke 300 000 nach zwei Reisen)
+        globalThis.__gelaendeCore.netzLassen();
+        this._voxelZustandPost({ type: "netz-sprung" });
         const quer = () => {
             if (!this._linieSetzen) return null;
             return Promise.resolve(this._linieSeiten || this._linieSeitenLesen()).then(() => {
@@ -933,19 +960,38 @@ class AnazhRealm_netz_portal {
                 if (Q) this._linieStand = `Querschnitt ${Q.neu ? "im Bau der Reise" : "gleich"} · ${Q.zeilen.join(" | ") || "keine Seite der Art linie"}`; // prettier-ignore
             });
         };
-        this.erwacht = this._gelaendeFormStart(true)
-            .then(quer)
+        // DIE GLIEDER DER REISE (A162, die Tür 24 s → 8 s): jedes Glied des Baus mit seinen Sekunden in `_reiseGlieder` und im Log —
+        // das längste steht beim Namen, nie geraten. Solange der Bau läuft, hält `_reiseLauf` die Ankunft (Term „reise“, Stufe
+        // boden): „steht“ meldet erst die Welt am Ziel, nie die Lücke vor ihrem ersten Bau
+        const G = (this._reiseGlieder = { adresse, t0: performance.now(), glieder: [] });
+        const glied = (name, f) => () => {
+            const t = performance.now();
+            return Promise.resolve(f()).then((x) => (G.glieder.push([name, Math.round(performance.now() - t), typeof x === "string" ? x : ""]), x)); // prettier-ignore
+        };
+        this._reiseLauf = G;
+        this.erwacht = Promise.resolve()
+            .then(glied("Form", () => this._gelaendeFormStart(true)))
+            .then(glied("Querschnitt", quer))
             .catch((e) => this._bruchMelden(`REISE: der Querschnitt an ${adresse} warf — ${e && e.message}`, e))
-            .then(() => this._bodenNeu("reise", null))
+            .then(glied("Boden", () => this._bodenNeu("reise", null)))
             .then(() => {
                 this._gelaendeFormHaelt();
                 // der Nerv der Orts-Gedächtnisse: jeder Rufer, der vom Ort hält, lief an DIESER Adresse
                 const ort = AnazhRealm.reiseOrtGedaechtnisBruch(ortK, { form: this._gelaendeFormOrt, querschnitt: this._linieOrt }); // prettier-ignore
                 if (ort) this._bruchMelden(`REISE: ${ort} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
             })
-            .then(() => this._pflanzenNeu("reise"))
-            .then(() => (ankunft ? this._genesisPlanBestellen().then(() => this._genesisAnkunft()) : null))
-            .then(() => this.saveState());
+            .then(glied("Pflanzen", () => this._pflanzenNeu("reise")))
+            .then(
+                glied("Genesis", () =>
+                    ankunft ? this._genesisPlanBestellen().then(() => this._genesisAnkunft()) : null
+                )
+            )
+            .then(glied("Speichern", () => this.saveState()))
+            .finally(() => {
+                if (this._reiseLauf === G) this._reiseLauf = null;
+                G.ms = Math.round(performance.now() - G.t0);
+                this.log(`REISE-GLIEDER ${adresse}: ${G.ms} ms — ${G.glieder.map(([n, m, x]) => `${n} ${m}${x ? ` (${x})` : ""}`).join(" · ")}`, "INFO"); // prettier-ignore
+            });
         return { ok: true, adresse, ms };
     }
 

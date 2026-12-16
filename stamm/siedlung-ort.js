@@ -1680,7 +1680,7 @@ class AnazhRealm_siedlung_ort {
     // hob der Akt alle Slots in EINER Aufgabe (nH 120: 123 Häuser, 410 ms bis zum ersten Bild). Rückgabe: Promise der Bilanz.
     async _spawnSettlementFromExport(plan, origin) {
         if (!plan || !Array.isArray(plan.slots) || !origin) return { placed: 0, skipped: 0, mitte: null };
-        const welt = this.state; // der Zug baut nur in der Welt seines Akts (`_dorfWeltGing`)
+        const welt = this._dorfWelt(); // der Zug baut nur in der Welt seines Akts (`_dorfWeltGing`)
         plan = this._ortPlanSetzen(plan, origin); // der Ort auf dem Gelände (K10): jeder Slot trägt seinen Boden
         // DIE EINE REIHE (`_dorfZug`): der Schirm zuerst, darin das nächste — bis siedlung-k5-nah hob der Akt in der Slot-Folge
         const q = Object.assign(this._dorfZug(plan, origin, null), { so: {} });
@@ -1725,7 +1725,7 @@ class AnazhRealm_siedlung_ort {
                 break;
             }
             await new Promise((weiter) => requestAnimationFrame(weiter)); // der nächste Schritt nach dem Bild, das ihn zeigt
-            if (this.state !== welt) break;
+            if (this._dorfWeltGing(welt, "Zug")) break;
         }
         // die Mitte der gesetzten Häuser — dorthin schaut, wer das Dorf verlangt hat (`_nachDorfOrientieren`)
         const mitte = placed ? { x: mx / placed, z: mz / placed } : null;
@@ -2147,9 +2147,9 @@ class AnazhRealm_siedlung_ort {
     // Der Zähler gehört der Welt des Akts: ein Akt, dessen Welt ging (`_dorfAkt`), zählt in der nächsten nichts herunter.
     spawnSettlement(opts) {
         this._dorfImFlug = (this._dorfImFlug | 0) + 1;
-        const welt = this.state;
+        const welt = this._dorfWelt();
         const ende = () => {
-            if (this.state === welt) this._dorfImFlug--;
+            if (this.state === welt.st) this._dorfImFlug--;
         };
         const akt = this._dorfAkt(opts);
         akt.then(ende, ende);
@@ -2269,14 +2269,18 @@ class AnazhRealm_siedlung_ort {
     // (`_weltAbschied`: `this.state` ist danach die Ziel-Welt) — ein Akt, der über ihn hinweg wartet (Buch, Export, Ort-Wahl,
     // der Zug über die Bilder), schrieb sein Gedächtnis (`settlementCells`) und seine Häuser in die NÄCHSTE Welt (gate:pruefbuehne
     // 04.11.: die Zelle eines Wildnis-Dorfs „d:…" lag auf der Bühne, Zensus dorfZellen 1). Nach jedem Warten fragt er seine Welt;
-    // ging sie, fällt er mit ihr.
+    // ging sie, fällt er mit ihr. Die Welt ist ihr Ort (`_dorfWelt`: state UND worldMeta): die Reise tauscht seit A162 den Ort in
+    // demselben state (`_ortTausch` → loadState legt ein neues worldMeta) — ein Flug der Heimat schrieb sonst ihr Dorf ans Ziel
+    _dorfWelt() {
+        return { st: this.state, wm: this.state.worldMeta };
+    }
     _dorfWeltGing(welt, wo) {
-        if (this.state === welt) return false;
+        if (this.state === welt.st && (!welt.wm || this.state.worldMeta === welt.wm)) return false;
         this.log(`SIEDLUNG: die Welt des Akts ging (${wo}) — das Dorf fällt mit ihr, nie in die nächste.`, "INFO");
         return true;
     }
     async _dorfAkt(opts) {
-        const welt = this.state;
+        const welt = this._dorfWelt();
         const o = opts && typeof opts === "object" ? opts : {};
         let seed = Number.isFinite(o.seed) ? Number(o.seed) : NaN;
         if (!Number.isFinite(seed)) seed = this._bauSame("stadt");
@@ -3937,10 +3941,10 @@ class AnazhRealm_siedlung_ort {
     // Eine Dorf-Zelle heben (Gate/Test und Tick teilen den Pfad): reserviert bei Export-ANKUNFT
     // (`worldMeta.settlementCells[key]`), Slots in die budgetierte Queue. Kein Export → nichts markiert.
     _autoSettlementSpawnCell(cx, cz, info) {
-        const st = this.state;
         const i2 = info || this._autoSettlementCellInfo(cx, cz);
         if (!i2) return Promise.resolve(null);
         const wm = this._weltMetaDa();
+        const st = this._dorfWelt(); // der Ort des Exports: landet er nach einer Reise, fällt er (`_dorfWeltGing`)
         if (!wm.settlementCells || typeof wm.settlementCells !== "object") wm.settlementCells = {};
         const key = i2.key || cx + "," + cz; // Zell-Infos tragen cx,cz — das Start-Dorf trägt "start"
         const q = this._autoSettlementQueue;
@@ -5174,11 +5178,15 @@ class AnazhRealm_siedlung_ort {
             const [k, c] = wk;
             // Instanz-Feld (die _editSaveTimer-Klasse): der Ort, der unterwegs ist, und seit wann — der Term „dorf“ der Ankunft
             // hält nur für ihn, wenn er im Blick liegt (`_weltbildLuecken`, B1d)
-            this._stlWegePending = { k, x: c.x, z: c.z, nH: c.nH, seit: performance.now() };
-            const anker = { x: c.x, z: c.z };
+            const flug = { k, x: c.x, z: c.z, nH: c.nH, seit: performance.now() };
+            this._stlWegePending = flug;
+            const [anker, welt] = [{ x: c.x, z: c.z }, this._dorfWelt()];
+            // die Wiederkehr gehört ihrem Ort: landet sie nach einer Reise, fällt sie (`_dorfWeltGing`), nie das Dorf der Heimat am Ziel
             const wieder = (plan2) =>
                 plan2 &&
+                !this._dorfWeltGing(welt, "Wiederkehr " + k) &&
                 this._ortWahl(plan2, { x: c.x, z: c.z }, false, null, true).then((v2) => {
+                    if (this._dorfWeltGing(welt, "Wiederkehr " + k)) return;
                     const E = this.state.worldMeta.erdbau || {};
                     const ort =
                         c.ort ||
@@ -5203,7 +5211,7 @@ class AnazhRealm_siedlung_ort {
             this._foundryRequestSettlement(this._ortDp(k, c), k === "start")
                 .then(wieder)
                 .catch(this._ortWahlWartet(k))
-                .then(() => (this._stlWegePending = false));
+                .then(() => this._stlWegePending === flug && (this._stlWegePending = false));
             return; // EIN Dorf-Akt pro Tick
         }
         if (this._ortWachstumTakt(playerPos)) return; // EIN Dorf-Akt pro Tick
@@ -5726,9 +5734,10 @@ class AnazhRealm_siedlung_ort {
             );
             c.wachs = { jahr: Z.jahr, kraft: Z.kraft, uhr: Z.uhr };
             if (Z.jahr === alt.jahr + alt.spanne) continue;
-            this._ortWachsFlug = this._ortWaechst(k, c, alt)
+            const zug = this._ortWaechst(k, c, alt)
                 .catch((e) => this._stoffBruch(`das Wachstum von „${alt.name || k}"`, e))
-                .finally(() => (this._ortWachsFlug = null));
+                .finally(() => this._ortWachsFlug === zug && (this._ortWachsFlug = null));
+            this._ortWachsFlug = zug;
             return true;
         }
         this._ortWachsTakt = takt; // Instanz-Feld (die _editSaveTimer-Klasse): jeder nahe Ort rechnete diesen Takt
@@ -5741,8 +5750,9 @@ class AnazhRealm_siedlung_ort {
     // wechselt (der Ring des Schnitts wächst, nach MAUER_BIS fällt er), und der Zug hebt die neuen Häuser und die Ausstattung
     // (`_dorfZugOffen`, `_dorfErlebnis`: was steht, bleibt); ist er durch, stellen sich die Bewohner neu auf (`_tickAutoSettlement`).
     async _ortWaechst(k, c, alt, grund) {
+        const welt = this._dorfWelt(); // der Ort des Wachstums: nach einer Reise fällt der Flug (`_dorfWeltGing`), nie ans Ziel
         const plan = await this._foundryRequestSettlement(this._ortDp(k, c));
-        if (!plan) return false;
+        if (!plan || this._dorfWeltGing(welt, "Wachstum " + k)) return false;
         const mauer = JSON.stringify([alt.mauer || null, alt.denkmal || null]); // die Wehr und was von ihr steht (`denkmal`)
         // DIE HÖHE GEHÖRT ZUM LOS (Fresnid nach dem Akt: 3 Türen am Kreisrand ohne Weg): der neue Erdbau setzt den Boden eines
         // stehenden Hauses neu (`slot.y`) — blieb es in seiner alten Höhe, stand es 3,6 m über oder 1,3 m unter dem Boden, und
@@ -5760,7 +5770,8 @@ class AnazhRealm_siedlung_ort {
             this._ortAusstattungFaellt(a, weg, neu);
         };
         const vorher = grund ? [] : alt.slots.map((s) => s.obb).filter(Boolean);
-        if (!(await this._ortNeuPlanen(c.ort, plan, vorTausch))) return false;
+        if (!(await this._ortNeuPlanen(c.ort, plan, vorTausch)) || this._dorfWeltGing(welt, "Wachstum " + k))
+            return false;
         if (vorher.length) this._ortUeberdeckung(k, c, vorher, alt);
         if (JSON.stringify([alt.mauer || null, alt.denkmal || null]) !== mauer) this._stlMauerNeu(alt);
         const so = { key: k };
