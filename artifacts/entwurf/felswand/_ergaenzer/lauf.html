@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>lauf</title></head><body style="margin:0;background:#111;color:#ccc;font:12px monospace">
+<div id="s">…</div><iframe id="f" style="width:1920px;height:1080px;border:0"></iframe>
+<script type="module">
+// fährt die Sätze der Reihe (reihe/reihe.md) durch die ergänzte Seite (?speichern=) und legt danach die Tafel reihe-nachher.jpg (5 × 3)
+const R = [['01-saat','saat=7'],['02-kalk-plattenwand','gestein=1'],['03-granit-pfeiler','gestein=2'],['04-basalt-saeulen','gestein=3'],['05-gneis-gefaltet','gestein=4'],
+  ['06-sandstein-tafel','gestein=5'],['07-schiefer-schutthalde','gestein=6'],['08-abtrag-alt','abtrag=0.85'],['09-eiszeit-21ka','epoche=21'],['10-winter','tagImJahr=20'],
+  ['11-sturm','wetter=0.9'],['12-abend','stunde=20.2'],['13-mars','planet=1'],['14-nah','naehe=1.5'],['15-fern','naehe=800']];
+const nur = new URLSearchParams(location.search).get('nur'), s = document.getElementById('s'), f = document.getElementById('f');
+const da = async (n) => (await fetch('reihe-nachher/' + n + '.jpg', { method: 'HEAD' })).ok;
+for (const [n, q] of R) {
+  if (nur === 'tafel') break;
+  if (await da(n)) continue;
+  s.textContent = 'zeichne ' + n; const t0 = Date.now();
+  f.src = '../index.html?' + q + '&speichern=' + n + '.jpg';
+  while (!(await da(n)) && Date.now() - t0 < 600000) await new Promise((r) => setTimeout(r, 2000));
+}
+s.textContent = 'Tafel';
+const W = 384, H = 216, c = Object.assign(document.createElement('canvas'), { width: 5 * W, height: 3 * H }), g = c.getContext('2d');
+g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); g.font = '14px monospace';
+for (let i = 0; i < R.length; i++) {
+  const im = new Image(); im.src = 'reihe-nachher/' + R[i][0] + '.jpg?' + Date.now(); await im.decode().catch(() => {});
+  const x = (i % 5) * W, y = Math.floor(i / 5) * H; if (im.width) g.drawImage(im, x, y, W, H);
+  g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(x, y, W, 20); g.fillStyle = '#fff'; g.fillText(R[i][0] + ' · nachher', x + 6, y + 15);
+}
+const blob = await new Promise((z) => c.toBlob(z, 'image/jpeg', 0.9));
+await fetch('/__save?name=reihe-nachher.jpg', { method: 'POST', body: blob });
+s.textContent = 'fertig'; document.title = 'fertig';
+</script></body></html>
