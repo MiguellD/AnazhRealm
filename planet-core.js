@@ -3782,7 +3782,7 @@
     const G = planetKlimaGlobal(plan, S.zeitMa);
     // das Meer der Jahre: der Anstieg der Treibhaus-Drift (G.meerTreibhausM) in derselben Summe; `versatzErdM` ist das Meer der Zeit über
     // dem der Scheibe in Erd-Metern — die Küste der Zeit liest es (planetKuesteDerZeit)
-    const versatz = G.meerGlazialM + G.meerTreibhausM;
+    const versatz = planetMeerVersatz(plan, S.zeitMa);
     o.meer = { waterLevelM: -og.meerUnterBasisM + sv * (S.meerKm - S0.meerKm) * 1000 + sv * versatz, versatzErdM: versatz };
     // der Jahres-Gang am Meer: die Luft zum Sonnen-Hoch und zum Sonnen-Tief der Halbkugel. „Sommer“ ist die WÄRMERE der beiden und
     // trägt ihre Phase — wo die Winter-Advektion die Spanne dreht (Tropen, roh bis −0,39 K), liegt der Sommer des Orts im Sonnen-Tief
@@ -4319,6 +4319,72 @@
     if (!Number.isFinite(hoeheM) || !Number.isFinite(kuesteKm) || !Number.isFinite(versatzErdM)) throw new Error('planetKuesteDerZeit: Höhe, Küste oder Versatz fehlt (K10)');
     const h = hoeheM - versatzErdM;
     return { land: h > 0, kuesteKm: hoeheM !== 0 ? kuesteKm * h / hoeheM : kuesteKm };
+  }
+  // das Meer der Zeit über dem der Scheibe (Erd-Meter): Eis der Bahn + Treibhaus — EINE Summe für planetOrt und die Kugel
+  function planetMeerVersatz(plan, zeitMa) { const G = planetKlimaGlobal(plan, zeitMa); return G.meerGlazialM + G.meerTreibhausM; }
+
+  // ── DIE KUGEL ALS BILD (A172, Schöpfer 16.12.: „universum, weltzoom“) ─────────────────────────────────────────────────────────────
+  // Je Richtung (x, y, z) der Kugel das, was `planet-ort` (voxel-worker planetOrtAuftrag) am selben Punkt liest: die Höhe am Fuß
+  // 16 km (planetPunktR), Land nach der Küste der Zeit (planetKuesteDerZeit, Versatz planetMeerVersatz), das Klima (planetKlimaR) und
+  // sein Biom (planetBiom) — als Farbe: Meer nach Tiefe und Meereis, Wuchs (biomFarbe: Deckung, Wald, Tundra, Schnee), Gestein über
+  // 1,5 … 3,4 km (die Rampe des Reliefs), Gletscher (Köppen EF). Keine zweite Karte, kein Bild von außen: dieselben Gesetze je Richtung.
+  // Band: Blue Marble (Stöckli u. a. 2005, NASA Earth Observatory) — Land 29 % der Erdoberfläche; die Kugel nennt ihren Anteil.
+  const KUGEL = Object.freeze({ fussKm: 16, gesteinKm: [1.5, 3.4] });
+  const _kgP = {}, _kgK = {}, _kgB = {}, _kgF = new Float64Array(3), _kgR = new Float64Array(3);
+  function kugelMisch(f, c, t) { f[0] += (c[0] - f[0]) * t; f[1] += (c[1] - f[1]) * t; f[2] += (c[2] - f[2]) * t; }
+  // DER NERV DER KUGEL: O(1) auf Werten, die der Punkt ohnehin rechnet — Land heißt Höhe über dem Meer der Zeit (planetKuesteDerZeit),
+  // jeder Anteil liegt in [0, 1], jede Farbe ist endlich → null | der Grund
+  function kugelHaelt(o) {
+    if (o.land !== o.hoeheM > 0) return 'Land ' + o.land + ' bei Höhe ' + o.hoeheM + ' m über dem Meer der Zeit';
+    for (const k of ['eis', 'wuchs', 'wald', 'gestein']) if (!(o[k] >= 0 && o[k] <= 1)) return k + ' ' + o[k] + ' liegt neben [0, 1]';
+    if (!(Number.isFinite(o.r) && Number.isFinite(o.g) && Number.isFinite(o.b))) return 'Farbe ' + [o.r, o.g, o.b] + ' ist nicht endlich';
+    return null;
+  }
+  function planetKugelPunkt(S, x, y, z, versatzErdM, saison, aus) {
+    const o = aus || {};
+    planetPunktR(S, x, y, z, KUGEL.fussKm, _kgP);
+    const land = planetKuesteDerZeit(_kgP.hoeheM, _kgP.kont, versatzErdM).land, hz = _kgP.hoeheM - versatzErdM, hk = hz / 1000;
+    planetKlimaR(S, x, y, z, saison >= 0 && saison <= 1 ? saison : -1, _kgK, _kgP);
+    planetBiom(_kgK, hz, _kgB);
+    let eis = 0, wuchs = 0, wald = 0, gestein = 0;
+    if (land) {
+      biomFarbe(_kgK.tJahrC, _kgK.tSommerC, _kgK.niederschlagMm, _kgF);
+      wuchs = _pd.decke; wald = _pd.wald;
+      eis = _kgB.eis === 1 ? 1 : glatt(3, -3, _kgK.tSommerC);
+      gestein = glatt(KUGEL.gesteinKm[0], KUGEL.gesteinKm[1], hk) * (1 - eis);
+      farbeRampe(LAND, hk, _kgR, 0); kugelMisch(_kgF, _kgR, gestein);
+      if (_kgB.eis === 1) kugelMisch(_kgF, F_SCHNEE, 1);
+    } else {
+      const tief = glatt(-0.2, -4.5, hk); _kgF[0] = 34 + (8 - 34) * tief; _kgF[1] = 78 + (22 - 78) * tief; _kgF[2] = 118 + (58 - 118) * tief;
+      eis = glatt(0.5 * MEEREIS.schollM, 3 * MEEREIS.schollM, _kgB.eisDickeM); kugelMisch(_kgF, [232, 238, 244], eis);
+    }
+    o.land = land; o.hoeheM = hz; o.eis = eis; o.wuchs = wuchs; o.wald = wald; o.gestein = gestein; o.biom = _kgB.biom;
+    o.r = _kgF[0]; o.g = _kgF[1]; o.b = _kgF[2];
+    const bruch = kugelHaelt(o);
+    if (bruch) throw new Error('kugelHaelt: ' + bruch + ' (Täter planet-core planetKugelPunkt, platz4 A172)');
+    return o;
+  }
+  // die Kugel als Bild: equirektangulär (Spalte i → Länge −180° … 180°, Zeile r → Breite 90° … −90°, dieselbe Lage wie planetKarte),
+  // RGBA für eine Textur (Alpha deckend: ein Alpha 0 im Meer ließ die Bühne es als Löcher zittern); Zeilen r0 … r1 (ohne: alle) — der
+  // Leser färbt in Streifen; `landZiel` (Uint8Array W·H, frei) trägt das Urteil Land 1 / Meer 0 je Pixel.
+  // → { rgba, land, W, H, landAnteil (flächentreu, nur ganze Bilder) }
+  function planetKugelBild(plan, zeitMa, breitePx, ziel, saison, r0, r1, landZiel) {
+    const S = planetScheibe(plan, zeitMa), versatz = planetMeerVersatz(plan, zeitMa);
+    const W = breitePx | 0, H = W >> 1; if (W < 8) throw new Error('planetKugelBild: breitePx zu klein (K10)');
+    const a = r0 >= 0 ? r0 | 0 : 0, e = r1 > a ? Math.min(H, r1 | 0) : H;
+    const out = ziel || new Uint8Array(W * H * 4), p = {};
+    let landF = 0, alleF = 0;
+    for (let r = a; r < e; r++) {
+      const phi = HALBPI - PI * (r + 0.5) / H, cp = kcos(phi), sp = ksin(phi);
+      for (let i = 0; i < W; i++) {
+        const lam = -PI + TAU * (i + 0.5) / W;
+        planetKugelPunkt(S, cp * kcos(lam), sp, cp * ksin(lam), versatz, saison, p);
+        const q = 4 * (r * W + i);
+        out[q] = p.r < 0 ? 0 : (p.r > 255 ? 255 : p.r + 0.5 | 0); out[q + 1] = p.g < 0 ? 0 : (p.g > 255 ? 255 : p.g + 0.5 | 0); out[q + 2] = p.b < 0 ? 0 : (p.b > 255 ? 255 : p.b + 0.5 | 0); out[q + 3] = 255; if (landZiel) landZiel[r * W + i] = p.land ? 1 : 0;
+        alleF += cp; if (p.land) landF += cp;
+      }
+    }
+    return { rgba: out, land: landZiel || null, W, H, landAnteil: alleF > 0 ? landF / alleF : 0 };
   }
 
   // ── DIE WÄRME DER SEE IN JAHREN (für den Regen der Fernwirkung `wetterAt` und die Bleiche der Riffe) ───────────────────────────────
@@ -5580,7 +5646,7 @@
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, vulkanMitteHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
-    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, planetVulkanDesOrts, VULKAN_ORT_GESETZ, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
+    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetMeerVersatz, KUGEL, kugelHaelt, planetKugelPunkt, planetKugelBild, planetGrossFeld, GROSS, planetVulkanDesOrts, VULKAN_ORT_GESETZ, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),
