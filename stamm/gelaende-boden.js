@@ -1682,7 +1682,8 @@ class AnazhRealm_gelaende_boden {
             }
             if (R.tot) continue;
             const mitte = `${mx}:${mz}`;
-            if (R.mitte !== mitte || R.ort !== ort) Object.assign(R, { mitte, ort, linie: 0, wand: { hoehe: 0 }, laengs: null });
+            if (R.mitte !== mitte || R.ort !== ort)
+                Object.assign(R, { mitte, ort, linie: 0, wand: { hoehe: 0 }, laengs: null });
             // eine Linie je Bild: die Wand steht, wenn alle gelesen sind; bis dahin steht das alte Werk
             if (R.linie < GK.wandOrtLinien()) {
                 GK.wandOrtLinie(h, R.linie++, mx, mz, R.wand);
