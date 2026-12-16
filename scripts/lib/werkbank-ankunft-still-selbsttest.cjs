@@ -432,10 +432,15 @@ function umzugEndeSelbsttest() {
 // jeder Ladung (`lade`, die Seite lud selbst) bis `treppeSchritt` sie ankommen sieht. Band: Kubernetes readinessProbe (ein Pod ohne Ready
 // bekommt keinen Verkehr, die Absage kostet 0 s statt der Frist des Rufers) · HTTP 503 mit Retry-After (RFC 9110 §10.2.3: die Absage nennt
 // die Restzeit). Rein: z = { laden: { autor, ankunft } | null, schirm: Text | null, ankunft: puls.ankunft, treppe: { ab, ruhtMs, frist },
-// zurLinie, ohneWelt, erst: Text | null, jetzt } → null | { grund, restS }. Der Weg ZUR Linie geht durch eine offene Ankunft (ankunft2, A23),
+// zurLinie, ohneWelt, erst, jetzt } → null | { grund, restS }. Der Weg ZUR Linie geht durch eine offene Ankunft (ankunft2, A23),
 // die offene Ankunft eines TAUSCHS hält nie (4496 13:22). Mutante „alt“: die Regel bis A137 (ohne die Treppe)
+// EIN KERN WARTET NIE AUF DEN RECHEN-FADEN (platz3, A184; 4496 16.12.: fünf gelandete Köpfe 35 min nicht in der Welt, jeder Tausch fiel an
+// „Arbeiter noch beim ersten Laden: gau (5 Aufträge offen) · 5192 s“): der offene Auftrag eines Fadens hält keinen Tausch — der Tausch
+// gebiert den Faden, der sein Buch nach FADEN_QUITT_MS nicht quittiert, am neuen Buch neu und bestellt seine Aufträge nach
+// (stamm/studio-bruecke.js `_fadenNeuGebaeren`); `erst` hält nichts mehr. Mutante „faden“: die Regel bis A184 (der erste Auftrag hält)
 function tauschAbsage(z, mutante = null) {
-    const { laden, schirm, ankunft: A, treppe: T, zurLinie, ohneWelt, erst, jetzt } = z || {};
+    const { laden, schirm, ankunft: A, treppe: T, zurLinie, ohneWelt, jetzt } = z || {};
+    const erst = mutante === "faden" ? z && z.erst : null;
     const restS = T && T.ab != null ? Math.max(0, Math.round((T.ab + (T.ruhtMs || 0) + (T.frist || 0) - jetzt) / 1000)) : null;
     const seitS = T && T.ab != null ? Math.round((jetzt - T.ab) / 1000) : null;
     const ladung = mutante !== "alt" && !ohneWelt && !zurLinie && restS != null ? `welt lädt (die Ladung kam seit ${seitS} s nicht an${A && A.steht == null && A.grund ? `, es hält ${String(A.grund).slice(0, 80)}` : ""})` : null; // prettier-ignore
@@ -443,12 +448,16 @@ function tauschAbsage(z, mutante = null) {
     const grund = laden ? `Tür lädt (${laden.autor}, seit ${Math.round((jetzt - laden.ankunft) / 1000)} s)` : schirm ? `Tür: welt lädt (${schirm})` : ladung ? `Tür: ${ladung}` : offen ? `Tür: ${offen}` : erst ? `Tür: ${erst}` : null; // prettier-ignore
     return grund ? { grund: restS != null ? `${grund}, die Frist der Ankunft noch ${restS} s` : grund, restS } : null;
 }
-// NUR DIE SEITE EINES ENTWURFS (rein): der Zug trägt nichts als artifacts/entwurf/<g>/index.html — kein Faden des Gesetzes liest sie, also
-// hält ihn der erste Auftrag eines Arbeiters nie (4496 16.12. 13:55: der Gau-Faden rechnete nach dem Laden über 460 s, sechs Tausche der
-// Vulkan-Seite fielen an ihm; am selben Faden standen früher 4 676 s)
-function tauschNurEntwurf(b) {
-    const d = b ? [b.datei, ...(Array.isArray(b.mit) ? b.mit.map((m) => (m && m.datei) || m) : [])].filter(Boolean) : [];
-    return d.length > 0 && !b.zug && !b.dateien && d.every((x) => /^artifacts\/entwurf\/[^/]+\/index\.html$/.test(String(x)));
+// DER NERV KERN-TAUSCH WARTET (platz3, A184; still bis zum Bruch, O(1) am Eintritt eines Akts, `tuerWeiter`): ein Tausch oder eine Probe,
+// die länger als KERN_WARTE_MS vor der Tür stand, nennt ihren Halter rot — der Posten der Reihe (`reiheBuchen` → `halterMs`), der am
+// längsten hielt. Schwelle 60 s: nginx proxy_read_timeout, Vorgabe 60 s (nginx.org ngx_http_proxy_module) — wer länger auf die Antwort
+// seines Gegenübers wartet, gilt als gescheitert. Rein: a = { nr, autor, was, weg, ankunft, halterMs }, jetzt → null | Text
+const KERN_WARTE_MS = 60e3;
+function kernTauschWartet(a, jetzt) {
+    if (!a || !/^\/(tausch|probe)\b/.test(a.weg || "") || a.autor === "folge" || a.ankunft == null || !(jetzt - a.ankunft > KERN_WARTE_MS)) return null; // prettier-ignore
+    const h = Object.entries(a.halterMs || {}).sort((x, y) => y[1] - x[1])[0];
+    const wer = h ? `${h[0]} (${(h[1] / 1000).toFixed(1)} s)` : "kein Posten der Reihe — die Tür selbst";
+    return `NERV KERN-TAUSCH WARTET (platz3, A184): Akt ${a.nr || "?"} (${a.autor} · ${a.was}) wartete ${Math.round((jetzt - a.ankunft) / 1000)} s vor der Tür — Schwelle ${KERN_WARTE_MS / 1000} s (nginx proxy_read_timeout); es hielt ${wer} · Täter scripts/lib/werkbank-starte.cjs tuerWeiter`; // prettier-ignore
 }
 // DER NERV TAUSCH IN DIE LADUNG (A137, still bis zum Bruch, O(1) an `zugFrisch`): ein Tausch, der an seiner Frist frisch lädt, begann, als
 // die Ladung davor noch nicht ankam (`treppe.ab` < `a.seit`) — die Abweisung ließ ihn durch. Rein → null | Text
@@ -465,18 +474,22 @@ function tauschAbsageSelbsttest() {
     const gtx = { laden: null, schirm: null, ankunft: { steht: 12, art: "tausch" }, treppe: { ab: D - 30e3, ruhtMs: 0, frist: 240e3 }, zurLinie: false, ohneWelt: false, erst: null, jetzt: D }; // prettier-ignore
     const k = (z, m) => { const r = tauschAbsage(z, m); return r ? `ab${r.restS == null ? "" : r.restS}` : "an"; }; // prettier-ignore
     const steht = { ...gtx, treppe: { ab: null, ruhtMs: 0, frist: 240e3 } };
-    const reihe = [k(gtx), k(steht), k({ ...steht, ankunft: { steht: null, art: "leute", grund: "leute offen" } }), k({ ...gtx, zurLinie: true }), k({ ...gtx, zurLinie: true, schirm: "Gau 3/9" }), k({ ...gtx, ohneWelt: true }), k({ ...steht, laden: { autor: "platz1", ankunft: D - 5e3 } }), k({ ...steht, erst: "der Arbeiter lädt" })].join(" "); // prettier-ignore
-    if (reihe !== "ab210 an an an ab210 an ab ab") f.push(`TAUSCH NUR ANGEKOMMEN: GTX-Ladung · steht · Ankunft eines Tauschs · zur Linie · zur Linie im Ladeschirm · ohne Welt · Akt /reload · erstes Laden → ${reihe} (Soll ab210 an an an ab210 an ab ab)`); // prettier-ignore
+    const reihe = [k(gtx), k(steht), k({ ...steht, ankunft: { steht: null, art: "leute", grund: "leute offen" } }), k({ ...gtx, zurLinie: true }), k({ ...gtx, zurLinie: true, schirm: "Gau 3/9" }), k({ ...gtx, ohneWelt: true }), k({ ...steht, laden: { autor: "platz1", ankunft: D - 5e3 } })].join(" "); // prettier-ignore
+    if (reihe !== "ab210 an an an ab210 an ab") f.push(`TAUSCH NUR ANGEKOMMEN: GTX-Ladung · steht · Ankunft eines Tauschs · zur Linie · zur Linie im Ladeschirm · ohne Welt · Akt /reload → ${reihe} (Soll ab210 an an an ab210 an ab)`); // prettier-ignore
     if (!/kam seit 30 s nicht an\), die Frist der Ankunft noch 210 s/.test((tauschAbsage(gtx) || {}).grund || "")) f.push(`TAUSCH NUR ANGEKOMMEN: der Grund nennt Alter und Rest nicht — ${(tauschAbsage(gtx) || {}).grund}`);
     if (k(gtx, "alt") !== "an") f.push("TAUSCH NUR ANGEKOMMEN: Mutante „alt“ wies die GTX-Ladung ab — der Fall 11:08 misst nichts");
-    const E = "artifacts/entwurf/vulkan/index.html";
-    const nur = [{ datei: E }, { datei: E, mit: [E] }, { datei: E, mit: ["samen-core.js"] }, { kern: "samen" }, {}, null].map((b) => +tauschNurEntwurf(b)).join("");
-    if (nur !== "110000") f.push(`TAUSCH NUR ENTWURF: Seite · zwei Seiten · Seite mit Kern · Kern · leer · null → ${nur} (Soll 110000)`);
+    // (A184) der Fall 4496 16.12.: der Gau-Faden hält seinen ersten Auftrag 5192 s — der Tausch geht an; die Regel bis A184 wies ihn ab
+    const gau = { ...steht, erst: "Arbeiter noch beim ersten Laden: gau (5 Aufträge offen) · 5192 s nach dem Laden der Seite" };
+    if (k(gau) !== "an" || k(gau, "faden") !== "ab") f.push(`KERN WARTET NIE AUF DEN FADEN: Gau 5192 s → ${k(gau)}, Mutante „faden“ → ${k(gau, "faden")} (Soll an · ab)`); // prettier-ignore
+    // der Nerv: 61 s hinter dem Tausch von platz2 → rot mit dem Halter; 59 s, die Folge und ein Blick schweigen
+    const wart = { nr: 9, autor: "platz3", was: "tausch gelaende", weg: "/tausch", ankunft: D - 61e3, halterMs: { "platz2 tausch": 50e3, "platz4 probe": 11e3 } }; // prettier-ignore
+    if (!/NERV KERN-TAUSCH WARTET .*Akt 9 .*wartete 61 s .*es hielt platz2 tausch \(50\.0 s\)/.test(kernTauschWartet(wart, D) || "")) f.push(`NERV KERN-TAUSCH WARTET blieb still nach 61 s: ${kernTauschWartet(wart, D)}`); // prettier-ignore
+    if (kernTauschWartet({ ...wart, ankunft: D - 59e3 }, D) || kernTauschWartet({ ...wart, autor: "folge" }, D) || kernTauschWartet({ ...wart, weg: "/blick" }, D)) f.push("NERV KERN-TAUSCH WARTET feuerte ohne Bruch (59 s · Folge · Blick)"); // prettier-ignore
     const akt = { nr: 156, autor: "platz3", was: "tausch", weg: "/tausch", seit: D - 20e3 };
     if (!/NERV TAUSCH IN DIE LADUNG .*Akt 156 .*begann 10 s nach/.test(tauschLadungNerv(akt, D - 30e3) || "")) f.push(`NERV TAUSCH IN DIE LADUNG blieb still am Akt 156: ${tauschLadungNerv(akt, D - 30e3)}`); // prettier-ignore
     if (tauschLadungNerv(akt, null) !== null || tauschLadungNerv(akt, D - 10e3) !== null || tauschLadungNerv({ ...akt, autor: "folge" }, D - 30e3) !== null) f.push("NERV TAUSCH IN DIE LADUNG feuerte an angekommener Welt, an einer Ladung nach dem Akt oder an der Folge"); // prettier-ignore
     return f;
 }
 
-Object.assign(WERKBANK_NAMEN, { pulsSeite, tauschNurEntwurf, bildUrteil, WELT_HEIL, weltHeilen, HEIL_VORN, heilUrteilt, heilWartet, tuerRuht,ANKUNFT_STILL, ankunftStill, ankunftHeilNerv, VORHANG_STILL, vorhangStill, vorhangStillSelbsttest, ankunftStillSelbsttest, umzugEnde, zugOhneRufer, zugFrischNerv, umzugEndeSelbsttest, tauschAbsage, tauschLadungNerv, tauschAbsageSelbsttest }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { pulsSeite, KERN_WARTE_MS, kernTauschWartet, bildUrteil, WELT_HEIL, weltHeilen, HEIL_VORN, heilUrteilt, heilWartet, tuerRuht,ANKUNFT_STILL, ankunftStill, ankunftHeilNerv, VORHANG_STILL, vorhangStill, vorhangStillSelbsttest, ankunftStillSelbsttest, umzugEnde, zugOhneRufer, zugFrischNerv, umzugEndeSelbsttest, tauschAbsage, tauschLadungNerv, tauschAbsageSelbsttest }); // prettier-ignore
 module.exports = { binden: () => { ({ BILD_PULS, TREPPE, schwarzUrteil } = WERKBANK_NAMEN); } }; // prettier-ignore

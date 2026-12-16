@@ -3109,7 +3109,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         a.seit = Date.now();
         (tuer.autoren || (tuer.autoren = new Map())).set(a.autor, a.seit); // wer an der Tür wirkte (`blobHaltUrteil`)
         a.reihe = P.reiheZeile(a.seit - a.ankunft, a.halterMs);
-        for (const nerv of [P.gliedHaelt(tuer.glied, a, a.seit), P.reiheHaelt(a)]) if (nerv) (tod(nerv), void page.evaluate((t) => r._bruchMelden(t), nerv).catch(() => {})); // prettier-ignore
+        // (platz3, A184) NERV KERN-TAUSCH WARTET: ein Tausch oder eine Probe über 60 s vor der Tür nennt den Halter der Reihe rot
+        for (const nerv of [P.gliedHaelt(tuer.glied, a, a.seit), P.reiheHaelt(a), WERKBANK_NAMEN.kernTauschWartet(a, a.seit)]) if (nerv) (tod(nerv), void page.evaluate((t) => r._bruchMelden(t), nerv).catch(() => {})); // prettier-ignore
         a.los(true);
         // die Folge ist frei, nur ihr TAUSCH und ihr STAND nicht (koordinator 4.12.: ein Tausch der Folge hielt die Tür 484 s, ihr Stand
         // wartete auf eine lebende Welt) — fällt der Tausch, lädt sie neu; fällt der Stand, steht er beim Namen
@@ -4237,11 +4238,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 const zurLinie = String(req.headers["x-autor"] || "") === "folge" || !!b.zurueck;
                 // (A137, `tauschAbsage`) die Treppe hält die Wahrheit „angekommen“ (`treppe.ab` ab jeder Ladung bis zur Ankunft) — die
                 // Ankunft der Seite kann vom Bild davor stehen, während `zugFrisch` lädt (GTX 14.12. 11:08: drei Akte hielten je 210 s)
-                const lage = { laden, schirm: boot.schirmBuch && boot.schirmBuch.jetzt ? schirmKurz(boot.schirmBuch.jetzt) : null, ankunft: A, treppe, zurLinie, ohneWelt: OHNE_WELT, erst: null, jetzt: Date.now() }; // prettier-ignore
-                let ab = tauschAbsage(lage);
-                // eine Seite, die ein Akt hält, antwortet später: dann entscheidet die Quittung
-                // (Koordinator 16.12. 14:01) die Seite eines Entwurfs liest kein Faden des Gesetzes: sie wartet nie hinter seinem ersten Auftrag
-                if (!ab && !OHNE_WELT && !WERKBANK_NAMEN.tauschNurEntwurf(b)) ab = tauschAbsage({ ...lage, erst: await Promise.race([erstesLaden(), sleep(1000).then(() => null)]), jetzt: Date.now() }); // prettier-ignore
+                const lage = { laden, schirm: boot.schirmBuch && boot.schirmBuch.jetzt ? schirmKurz(boot.schirmBuch.jetzt) : null, ankunft: A, treppe, zurLinie, ohneWelt: OHNE_WELT, jetzt: Date.now() }; // prettier-ignore
+                // (platz3, A184) kein Auftrag eines Fadens hält den Tausch: wer das Buch nicht quittiert, gebiert der Tausch neu (`_fadenNeuGebaeren`)
+                const ab = tauschAbsage(lage);
                 if (ab) {
                     console.log(`[tür] Tausch von ${req.headers["x-autor"] || "unbenannt"} abgewiesen: ${ab.grund}`);
                     return send({ fehler: `${ab.grund}, die Welt steht nicht — tausch nach steht (\`/akt\` → ankunft.steht)`, laedt: true, restS: ab.restS }); // prettier-ignore
