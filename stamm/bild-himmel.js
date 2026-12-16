@@ -580,14 +580,7 @@ class AnazhRealm_bild_himmel {
     }
     // ein Bau kommt an: der erste zeichnet den Graphen, jeder weitere bewegt ihn → null | der Riss des Nervs
     static himmelBauNehmen(H, bau) {
-        if (!H.Z) {
-            H.Z = H.K.zeichne(bau, H.T);
-            H.graphen = (H.graphen || 0) + 1;
-        } else {
-            H.K.bewege(H.Z, bau);
-            H.bewegt = (H.bewegt || 0) + 1;
-        }
-        return AnazhRealm.himmelRuferHaelt(H.graphen, H.sha);
+        return AnazhRealm.himmelRuferHaelt(globalThis.__samenCore.entwurfHimmelNimm(H, bau), H.sha);
     }
     // DER NERV DES RUFERS (A160, still bis zum Bruch, O(1) auf dem Zähler, den der Rufer ohnehin führt): je sha EIN Graph — jeder
     // weitere ist ein Neubau der Pipeline (WGSL, Rauschen ≈ 2 s) im laufenden Bild. → null | die Meldung mit Wert, Band, Täter
@@ -733,40 +726,18 @@ class AnazhRealm_bild_himmel {
         const TS = D.TSL;
         const A = this._atmoLutBau();
         const um = { auge: TS.uniform(new D.Vector3(0, 2, 0)), dt: TS.uniform(0) };
-        const H = {
-            sha: s.sha,
-            g: s.g,
-            seite: s.K,
-            seiteW: s.W,
-            Z: null,
-            graphen: 0,
-            bewegt: 0,
-            id: 0,
-            warte: null,
-            schluessel: null,
-            phase: 0,
-            gemalt: 0,
-            faden: false,
-            um,
-            T: {
-                THREE: D,
-                tsl: TS,
-                cache: {},
-                umwelt: {
-                    auge: um.auge,
-                    tWelt: um.dt,
-                    deckung: (xz) => this._frontDeckung(xz),
-                    himmel: (dir) => A.himmelFarbe(dir).div(A.U.licht.mul(A.U.sonneE)),
-                },
-            },
-        };
-        const zeichne = s.W && typeof s.W.zeichne === "function" ? s.W : s.K;
-        H.K = {
-            build: null,
-            zeichne: (b, T) => zeichne.zeichne(b, T),
-            bewege: (Z, b) => (s.W && s.W.bewege ? s.W : s.K).bewege(Z, b),
-        };
-        H.url = URL.createObjectURL(new Blob([SC.entwurfWerkerQuelle(s.block, s.namen)], { type: "text/javascript" }));
+        // der Rufer ohne Welt ist EINER (samen-core `entwurfHimmelRufer`, das Skelett-Studio ruft denselben); die Welt reicht nur
+        // ihre Umwelt: das Luftlicht der Atmosphäre und die Deckung der Front
+        const H = Object.assign(
+            SC.entwurfHimmelRufer(s, D, {
+                auge: um.auge,
+                tWelt: um.dt,
+                deckung: (xz) => this._frontDeckung(xz),
+                himmel: (dir) => A.himmelFarbe(dir).div(A.U.licht.mul(A.U.sonneE)),
+            }),
+            { phase: 0, gemalt: 0, faden: false, um }
+        );
+        H.url = URL.createObjectURL(new Blob([H.quelle], { type: "text/javascript" }));
         H.werker = new Worker(H.url, { type: "module" });
         H.werker.onmessage = (ev) => {
             try {

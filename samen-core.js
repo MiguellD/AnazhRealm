@@ -1491,6 +1491,41 @@
             "const __bindung = (__E.W && __E.W.bindung) || __E.K.bindung;\n" +
             "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: __E.K.build(p, q.naehe, true, q.auge, q.lage) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
     }
+    // DER RUFER EINES HIMMELS (A225): was ein Rufer der Art himmel ohne Welt braucht, EINMAL — die Welt (stamm/bild-himmel.js
+    // `_entwurfHimmelNeu`) und das Skelett-Studio (worlds/huelle/skelett.js) rufen es: die Quelle des Werkers, das Objekt T
+    // { THREE, tsl, cache, umwelt }, `zeichne` und `bewege` aus dem Welt-Block, sonst dem Kern. `umwelt` { auge, tWelt, deckung,
+    // himmel } reicht der Rufer (die Welt aus Atmosphäre und Front, das Studio aus seiner Bühne). → H
+    function entwurfHimmelRufer(s, D, umwelt) {
+        const z = s.W && typeof s.W.zeichne === "function" ? s.W : s.K;
+        const b = s.W && typeof s.W.bewege === "function" ? s.W : s.K;
+        return {
+            sha: s.sha,
+            g: s.g,
+            seite: s.K,
+            seiteW: s.W,
+            Z: null,
+            graphen: 0,
+            bewegt: 0,
+            id: 0,
+            warte: null,
+            schluessel: null,
+            T: { THREE: D, tsl: D && D.TSL, cache: {}, umwelt },
+            K: { build: null, zeichne: (bau, T) => z.zeichne(bau, T), bewege: (Z, bau) => b.bewege(Z, bau) },
+            quelle: entwurfWerkerQuelle(s.block, s.namen),
+        };
+    }
+    // ein Bau kommt an: der erste zeichnet den Graphen (EINMAL je sha), jeder weitere bewegt ihn → die Zahl der Graphen (der Nerv
+    // des Rufers liest sie: Soll 1)
+    function entwurfHimmelNimm(H, bau) {
+        if (!H.Z) {
+            H.Z = H.K.zeichne(bau, H.T);
+            H.graphen = (H.graphen || 0) + 1;
+        } else {
+            H.K.bewege(H.Z, bau);
+            H.bewegt = (H.bewegt || 0) + 1;
+        }
+        return H.graphen;
+    }
     // (rein) DIE LAGE EINER LINIE (A157, der Vertrag „Was die Welt der Linie reicht“, meister-1512/ergaenzer.md): je Fenster um das
     // Auge die BAHN des Laufs der Welt und ihr GRUND — die Bahn gehört der Welt, das Werk längs der Bahn dem Entwurf. Der Lauf ist
     // der mit dem größten Einzugsgebiet im Fenster (gelaende-core `flussLaeufe`, dasselbe Netz, das die Täler schneidet). `s` ist
@@ -2515,6 +2550,8 @@
         ENTWURF_RUFT: ENTWURF_RUFT,
         entwurfTeile: entwurfTeile,
         entwurfWerkerQuelle: entwurfWerkerQuelle,
+        entwurfHimmelRufer: entwurfHimmelRufer,
+        entwurfHimmelNimm: entwurfHimmelNimm,
         entwurfLinieLage: entwurfLinieLage,
         entwurfPaarLage: entwurfPaarLage,
         entwurfLinieNaht: entwurfLinieNaht,
