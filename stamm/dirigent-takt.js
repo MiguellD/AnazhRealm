@@ -717,6 +717,7 @@ class AnazhRealm_dirigent_takt {
         if (k === "haeuser") return this._haeuserZeuge();
         if (k === "zeichnung") return this._zeichnungZeuge();
         if (k === "wesen") return this._ofenVorratWartet();
+        if (k === "ereignis") return this._gelaendeFormLauf ? "der Rufer der Form (gelaende-boden.js _gelaendeFormRufen)" : `das Werk von ${this._ereignisWerk && this._ereignisWerk.g} (studio-bruecke.js _entwurfEreignisTakt)`; // prettier-ignore
         // der erste Leib, den die Welt schuldet (dieselbe Frage wie das Feld `leiber`, `_leibSchuldet`), mit Siedlung, Rolle, Abstand
         // und seinem Stand im Takt — WORAN er hängt: Kreis, Nah-Wahl, Blick, Ruhe, Ankunft (ankunft6: der Halter nennt den Auftrag)
         if (k === "leiber" && this._bewohnerSiedlungen) {
@@ -1175,6 +1176,7 @@ class AnazhRealm_dirigent_takt {
                 tore: 0,
                 alter: 0,
                 wesen: 0,
+                ereignis: 0,
             }); // je Takt, ohne Müll
         o.foundry = f
             ? (f.pending ? f.pending.size : 0) +
@@ -1296,6 +1298,7 @@ class AnazhRealm_dirigent_takt {
         o.alter = this._werkeImSchirm(); // ein alterndes Werk im Schirm, dessen Körper noch kommt (der Rest altert im Blick)
         o.alter += this._entwurfOffen(); // ein Entwurf im Schirm, dessen Nähe noch kommt (A136, feld-dsl.js)
         o.alter += this._leichnamOffen(); // ein Leichnam im Schirm, dessen Leib noch kommt (C294, kreatur-leben.js)
+        o.ereignis = this._entwurfEreignisOffen(); // der Rufer der Form im Flug, ein laufendes Ereignis ohne Werk (A155, studio-bruecke.js)
         // (der Fahrer am Steuer ist nicht offen: sein Leib gehört dem Wagen, kein Feld trägt ihn (`_verkehrEinsteigen`) — bis hier
         // zählte er für immer, die Welt einer Stadt mit Verkehr stand nie: z78, GTX, Messort stadt „offen leiber 4–6")
         // OFFEN IST, WER DRAUSSEN NOCH NICHT ZEICHNET (menge-steht): die EINE Antwort, ob ein Leib zeichnet (`_leibGezeichnet`
@@ -3928,11 +3931,11 @@ class AnazhRealm_dirigent_takt {
         // rendererReady.
         if (!this.state.rendererReady) return;
         // die Naht des Ereignisses (studio-bruecke _entwurfEreignisTakt): ein Entwurf mit VORKOMMEN `ereignis` lebt je Bild
-        if (this._entwurfEreignis)
+        if (this._ereignisWerk)
             try {
                 this._entwurfEreignisTakt(this.state.camera);
             } catch (e) {
-                const g = this._entwurfEreignis && this._entwurfEreignis.g;
+                const g = this._ereignisWerk && this._ereignisWerk.g;
                 this._entwurfEreignisWeg();
                 this._bruchMelden(`EREIGNIS ${g}: der Takt warf (${(e && e.message) || e}) — das Werk geht · Täter stamm/studio-bruecke.js _entwurfEreignisTakt oder die Seite`, e); // prettier-ignore
             }

@@ -5815,9 +5815,11 @@ class AnazhRealm_studio_bruecke {
     // und Umwelt im Raum des Werks (Ursprung = der Anker der Form), nie ein Wort des Entwurfs. Das Werk ist ein GEDÄCHTNIS seines
     // Fensters (Schlüssel g:sha:id:Beginn): gebaut, wenn aktiv(p, t) > 0 wird, weg, wenn es 0 wird; dazwischen nur bewege (Satz 8).
     // `anker` = { g, sha, K, W, w, x, z, feld0, id } aus _gelaendeFormRufen (gelaende-boden.js), null = kein Ereignis am Ort → Stand-Zeile
+    // Das Werk heißt `_ereignisWerk`: als `_entwurfEreignis` teilte es den Namen der Methode in feld-dsl.js (Brand der Sukzession) —
+    // vor dem ersten Ruf nahm der Takt die Methode als Werk („undefined .bindung“), danach beschattete null die Methode
     _entwurfEreignisRufen(anker) {
         const SC = globalThis.__samenCore;
-        const alt = this._entwurfEreignis;
+        const alt = this._ereignisWerk;
         const art = anker && SC.entwurfVorkommen(anker.W).some((v) => v.art === "ereignis");
         if (alt && (!art || alt.schluessel0 !== `${anker.g}:${anker.sha}:${anker.id}`)) this._entwurfEreignisWeg();
         // DIE NAHT ALS FELD (A159 liest es, ohne Rechnung je Bild): je Entwurf, welche Teile des Vertrags die Welt ruft und welche nicht
@@ -5825,17 +5827,25 @@ class AnazhRealm_studio_bruecke {
         if (T)
             (this.state.entwurfNaht || (this.state.entwurfNaht = {}))[anker.g] = Object.assign({ sha: anker.sha }, T);
         if (!art) return "";
-        if (!this._entwurfEreignis) this._entwurfEreignis = Object.assign({}, anker, { schluessel0: `${anker.g}:${anker.sha}:${anker.id}`, G: null, fenster: null }); // prettier-ignore
-        const R = this._entwurfEreignis;
+        // DER NERV DER NAHT (`_entwurfAnkerRiss`): ein Anker ohne jeden Teil, den der Takt je Bild ruft, wird nie gesetzt — der Takt
+        // wirft nie namenlos, ein unvollständiger Anker bricht laut am Setzer
+        const riss = !this._ereignisWerk && AnazhRealm._entwurfAnkerRiss(anker);
+        if (riss) {
+            this._bruchMelden(`EREIGNIS ${anker.g}: ${riss} — die Welt setzt das Werk nicht · Täter der Welt-Block der Seite oder stamm/gelaende-boden.js _gelaendeFormRufen (der Anker)`); // prettier-ignore
+            return ` · EREIGNIS ${anker.g}: bricht (${riss})`;
+        }
+        if (!this._ereignisWerk) this._ereignisWerk = Object.assign({}, anker, { schluessel0: `${anker.g}:${anker.sha}:${anker.id}`, G: null, fenster: null }); // prettier-ignore
+        const R = this._ereignisWerk;
         const p = R.W.bindung(Object.assign({}, R.w, { weltTag: this._weltTag() }));
         const a = R.K.aktiv(p, p.t);
+        R.an = a > 1e-6; // `_entwurfEreignisOffen` liest es: ein laufendes Ereignis ohne Werk hält „steht“
         const bis = p.weltBeginnTag - this._weltTag();
         const wann = a > 1e-6 ? `läuft (t ${Math.round(p.t / 3600)} h)` : Number.isFinite(bis) && bis > 0 ? `ruht, nächstes Fenster in ${bis.toFixed(1)} Tagen` : "ruht"; // prettier-ignore
         return ` · EREIGNIS ${anker.g}: ${wann} · die Welt ruft ${T.n} von ${T.m} Teilen${T.fehlt.length ? " (fehlt: " + T.fehlt.join(", ") + ")" : ""}`; // prettier-ignore
     }
     _entwurfEreignisWeg() {
-        const R = this._entwurfEreignis;
-        this._entwurfEreignis = null;
+        const R = this._ereignisWerk;
+        this._ereignisWerk = null;
         if (!R || !R.G) return;
         this.state.scene.remove(R.G);
         R.G.traverse((o) => o.geometry && o.geometry.dispose());
@@ -5904,15 +5914,15 @@ class AnazhRealm_studio_bruecke {
     }
     // je Bild (dirigent-takt _loopRender): p aus der Uhr der Welt, aktiv entscheidet Bauen · Bewegen · Gehen, die Umwelt im Werk-Raum
     _entwurfEreignisTakt(cam) {
-        const R = this._entwurfEreignis;
+        const R = this._ereignisWerk;
         if (!R || !cam) return;
         const p = R.W.bindung(Object.assign({}, R.w, { weltTag: this._weltTag() }));
-        const an = R.K.aktiv(p, p.t) > 1e-6;
+        const an = (R.an = R.K.aktiv(p, p.t) > 1e-6);
         const fenster = `${R.schluessel0}:${Math.round(p.weltBeginnTag * 1e3)}`;
         if (R.G && (!an || R.fenster !== fenster)) {
             const A = R;
             this._entwurfEreignisWeg();
-            this._entwurfEreignis = Object.assign({}, A, { G: null, fenster: null });
+            this._ereignisWerk = Object.assign({}, A, { G: null, fenster: null });
             return;
         }
         if (!an) return;
@@ -5947,6 +5957,23 @@ class AnazhRealm_studio_bruecke {
         // die Einheit des Lichts: dasselbe E0 wie der Himmel dieses Bilds, mit dem Licht des Wetters (A155: _atmoE0(null) ließ die
         // Fahne unter grauem Himmel in voller Sonne stehen)
         R.uE.value = this._atmoE0Bild / (R.W.LICHT || 1);
+    }
+    // DAS EREIGNIS AM ORT IST OFFEN (A155, `_weltOffen` Feld `ereignis`): eine Reise steht erst, wenn der Rufer der Form zurück ist
+    // und ein laufendes Ereignis sein Werk trägt — bis hier meldete `reise` „steht“, und drei Bilder über zwei Minuten zeigten keine
+    // Fahne (Vulkan B, :4496 an 7584f0cc27); O(1) auf den Werten, die Rufer und Takt ohnehin setzen
+    _entwurfEreignisOffen() {
+        const R = this._ereignisWerk;
+        return (this._gelaendeFormLauf ? 1 : 0) + (R && R.an && !R.G ? 1 : 0);
+    }
+    // (rein, A155) DER NERV DES ANKERS: jeder Teil, den der Takt je Bild ruft (Vertrag ergaenzer.md, samen-core ENTWURF_RUFT.ereignis:
+    // bindung und UMWELT am Welt-Block, aktiv · build · zeichne · bewege am Kern), ist eine Funktion — sonst der Riss mit den Namen,
+    // still sonst (Meyer 1992, Design by Contract: die Vorbedingung prüft der Setzer, 0 Würfe im Rufer)
+    static _entwurfAnkerRiss(a) {
+        const W = (a && a.W) || {};
+        const K = (a && a.K) || {};
+        const fehlt = ["bindung", "UMWELT"].filter((n) => typeof W[n] !== "function").map((n) => "W." + n);
+        for (const n of ["aktiv", "build", "zeichne", "bewege"]) if (typeof K[n] !== "function") fehlt.push("K." + n);
+        return fehlt.length ? `der Anker trägt ${fehlt.length} von 6 Teilen nicht (${fehlt.join(", ")})` : null;
     }
     // (rein, A155) DER NERV DES GEDÄCHTNISSES: ein Ereignis ist EIN Werk je Fenster (Satz 8) — baut es sich im selben Fenster binnen
     // 60 s neu (Schwelle: 0 Neubauten je laufendem Ausbruch und Minute, Zeile A155), reißt er und nennt Abstand und Fenster; still sonst

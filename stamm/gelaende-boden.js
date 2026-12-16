@@ -1461,7 +1461,9 @@ class AnazhRealm_gelaende_boden {
                             feldZeile = ` · liest ${namen.length} von ${namen.length + tot.length} Werten des Felds (${namen.join(", ")})${tot.length ? ", ungelesen: " + tot.join(", ") : ""}`; // prettier-ignore
                         }
                         const wm2 = this.state.worldMeta;
-                        if (!wm2 || wm2.worldId !== weltId) return "die Welt wechselte";
+                        // der Anker der alten Welt trägt kein Ereignis der neuen: es geht, der Ruf der neuen Welt setzt ihr eigenes
+                        if (!wm2 || wm2.worldId !== weltId)
+                            return "die Welt wechselte" + this._entwurfEreignisRufen(null);
                         const vor = AnazhRealm._weltGesetz(wm2);
                         const w0 = vor.gelaende.terme[0];
                         const t2 = Object.assign({}, w0, o.gross ? { gross: o.gross } : {});
@@ -1473,6 +1475,10 @@ class AnazhRealm_gelaende_boden {
                         const ms = Math.round(performance.now() - t00);
                         if (gleich) return (form ? `Form gleich (${form.quelle}, ${ms} ms)` : `keine Form (${ohne ? "ohne Seite gerufen" : S.length ? "kein Vulkan am Ort" : "keine Seite"}, ${ms} ms)`) + this._entwurfEreignisRufen(anker); // prettier-ignore
                         AnazhRealm._weltGesetzSetzen(wm2, "gelaende", Object.assign({}, vor.gelaende, { terme: [t2].concat(vor.gelaende.terme.slice(1)) })); // prettier-ignore
+                        // DAS EREIGNIS STEHT MIT DEM ANKER (A155): eine Funktion von Ort und Uhr, gerufen, sobald das Gesetz die Form trägt
+                        // (der Bau liest die Höhe aus dem Gesetz, `hoeheMitHerkunft`) — nie erst nach dem Boden-Bau: warf der, wurde er
+                        // überholt oder wechselte die Welt, kam der Ausbruch nie, und niemand meldete es (:4496, 7584f0cc27, 3 von 3 Bildern)
+                        const ereignis = this._entwurfEreignisRufen(anker);
                         const boden = await this._bodenNeu("planet", null);
                         // DIE RATSCHE (gelaende-core `formZwillingHaelt`, `formSchlotHaelt`): der Grund trägt EINE Form, und am Schlot die des Gesetzes
                         const L0 = this._gelaende().erbgut.terme[0];
@@ -1490,7 +1496,7 @@ class AnazhRealm_gelaende_boden {
                             const kl = GK.formKlimaHaelt(dS, fT, Math.min(1, 0.0065 / LG.ort.kuehlungKJeM));
                             if (kl) this._bruchMelden(`GELÄNDE-FORM: ${kl.was} ${kl.wert.toFixed(1)} (Schwelle ${kl.schwelle}) — der Schnee liest den Kegel in Erd-m · Täter gelaende-core.js schneeZunge`); // prettier-ignore
                         }
-                        return form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld${feldZeile}, ${ms} ms · ${boden}${this._entwurfEreignisRufen(anker)}` : `Form fällt · ${boden}${this._entwurfEreignisRufen(null)}`; // prettier-ignore
+                        return form ? `Form ${form.quelle}: Vulkan ${v.id} (Art ${v.art}) ${(v.abstandKm || 0).toFixed(1)} km, Schlot ${(feld0 - rand).toFixed(0)} m über dem Fernfeld${feldZeile}, ${ms} ms · ${boden}${ereignis}` : `Form fällt · ${boden}${ereignis}`; // prettier-ignore
                     })
             );
     }
