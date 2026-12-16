@@ -196,7 +196,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
             if (ziel) K.ziel++;
             if (K.cam && K.cam !== c) return weiter(sc, c); // die Kachel folgt EINER Kamera, der ersten der Seite
             K.cam = c;
-            K.wo = `${ziel ? "Ziel" : "Leinwand"} (Bild ${K.n + 1})`;
+            K.wo = `${ziel ? "Ziel" : "Leinwand"} ${K.g}×${K.g}#${K.i} Schicht ${c.layers.mask} (Bild ${K.n + 1})`;
             // der erste Auftrag der Leinwand ist klein: an einem Gerät beginnt die Kachel bei 8×8, das Gitter folgt dem gemessenen Auftrag
             if (!ziel && !K.direkt) (K.direkt = true), (K.schere = false), (K.leinwand = null), this.backend && this.backend.device && ((K.g = 8), (K.i = 0), (K.seit = 0)); // prettier-ignore
             // der Rand eines Bilds: ein Task (rAF) zeichnet ein Bild — eine Seite mit Rendertargets zeichnet ihre Szene darin mehrmals (Szene, Volumen)
