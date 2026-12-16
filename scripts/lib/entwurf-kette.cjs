@@ -108,11 +108,23 @@ function zeile(g, SC, S, G) {
     const kein = r.arten.filter((a) => !BILD_GRIFF[a]);
     if (kein.length) return warte("Bild", "kein Bild-Griff für Art " + kein.join(", "));
     if (!r.arten.includes("gelaendeform")) return warte("Bild", "Ereignis ohne Ort im Buch (die Gelände-Form nennt ihn)");
-    const B = G.bild[g];
-    if (!B || B.seite !== r.seite) return warte("Bild", B ? "Bild an altem sha " + B.seite : "kein Bild");
-    if (B.trug < B.orte) return warte("Bild", B.trug + " von " + B.orte + " Orten tragen");
+    const u = bildGlied(G.bild[g], r.seite, g);
+    if (u.grund) return warte("Bild", u.grund);
+    r.abnahme = u.abnahme;
     r.glied = "steht";
     return r;
+}
+
+// (platz8 A159, Koordinator 16.12.: „ΔBild misst, dass sich etwas geändert hat, nie ob es der Entwurf ist“) der Griff urteilt nicht
+// über das Bild: er legt je Ort das Paar Seite | Welt (IM BILD), abgenommen wird mit dem Wort dessen, der es sah (`entwurf abnahme`)
+function bildGlied(B, seite, g) {
+    if (!B || B.seite !== seite) return { grund: B ? "Bild an altem sha " + B.seite : "kein Bild" };
+    if (B.imBild == null) return { grund: "altes Urteil aus ΔBild — `entwurf integriere " + g + "` legt die Paare neu" };
+    if (B.imBild < B.orte) return { grund: B.imBild + " von " + B.orte + " Orten im Bild" };
+    const paare = (B.paare || []).reduce((n, p) => n + (p.paare || []).length, 0);
+    if (!B.abnahme) return { grund: "IM BILD, wartet auf das Auge (" + paare + " Paare Seite | Welt) — `entwurf abnahme " + g + ' --name <wer> --grund "…"`' };
+    const A = B.abnahme;
+    return { abnahme: A.wer + " sah " + paare + " Paare am " + new Date(A.um).toISOString().slice(0, 16).replace("T", " ") + ": " + A.grund };
 }
 
 // (rein) DER NERV DER KETTE: eine Zeile, die über ein Glied hinaus steht, das sie nicht trägt — Bild ohne Rufer, gerufen n < m, eine
@@ -153,7 +165,7 @@ function tafel(namen) {
     const z = [];
     z.push("KETTE · DIE LÜCKE ÜBER ALLE (" + zeilen.length + " Entwürfe):");
     for (const [k, v] of oben.slice(0, 8)) z.push("  " + String(v.length).padStart(3) + " × " + k + " — " + v.slice(0, 6).join(", ") + (v.length > 6 ? " …" : ""));
-    for (const r of zeilen) z.push("KETTE " + r.g.padEnd(22) + " " + r.art.padEnd(13) + " " + (r.glied === "steht" ? "steht ganz" : "wartet an " + r.glied + " (" + r.grund + ")") + " · Teile " + r.n + " von " + r.m + (r.fehlt.length ? " (fehlt " + r.fehlt.join(", ") + ")" : "") + (r.ursachen ? " · Ursachen formt " + r.ursachen.formt + " von " + r.ursachen.von + (r.ursachen.nicht.length ? " (" + r.ursachen.nicht.slice(0, 4).join(", ") + ")" : "") : "")); // prettier-ignore
+    for (const r of zeilen) z.push("KETTE " + r.g.padEnd(22) + " " + r.art.padEnd(13) + " " + (r.glied === "steht" ? "steht ganz, abgenommen von " + r.abnahme : "wartet an " + r.glied + " (" + r.grund + ")") + " · Teile " + r.n + " von " + r.m + (r.fehlt.length ? " (fehlt " + r.fehlt.join(", ") + ")" : "") + (r.ursachen ? " · Ursachen formt " + r.ursachen.formt + " von " + r.ursachen.von + (r.ursachen.nicht.length ? " (" + r.ursachen.nicht.slice(0, 4).join(", ") + ")" : "") : "")); // prettier-ignore
     const nerv = ketteHaelt(zeilen, SC.ENTWURF_RUFT);
     if (nerv) z.push(nerv);
     const steht = zeilen.filter((r) => r.glied === "steht").length;
@@ -162,10 +174,24 @@ function tafel(namen) {
 }
 
 // das Bild ist GESCHICHTE: der Lauf des Griffs am sha der Seite, mit Zeit
-function bildMerken(g, trug, orte, bilder) {
+// paare = [{ort, paare: [Pfad je Pose]}]; ein neuer Lauf löscht die Abnahme (das Auge sah das alte Paar)
+function bildMerken(g, imBild, orte, paare) {
     const G = gedaechtnis();
-    G.bild[g] = { seite: sha12(lies("artifacts/entwurf/" + g + "/index.html")), trug, orte, bilder, um: Date.now() };
+    G.bild[g] = { seite: sha12(lies("artifacts/entwurf/" + g + "/index.html")), imBild, orte, paare, um: Date.now() };
     gedaechtnisSchreiben(G);
+}
+
+// die Abnahme ist GESCHICHTE: wer die Paare dieser Seite sah, wann, warum — nur an der Seite und dem Lauf, den die Tafel zeigt
+function abnahme(g, wer, grund) {
+    if (!wer || !grund) return { fehler: "die Abnahme verlangt --name <wer> und --grund \"…\" (wer sah die Paare, was trägt)" };
+    const G = gedaechtnis();
+    const B = G.bild[g];
+    const seite = sha12(lies("artifacts/entwurf/" + g + "/index.html"));
+    const u = bildGlied(B ? Object.assign({}, B, { abnahme: null }) : B, seite, g);
+    if (!/^IM BILD/.test(u.grund || "")) return { fehler: "nicht abnehmbar: " + u.grund };
+    B.abnahme = { wer, grund, um: Date.now() };
+    gedaechtnisSchreiben(G);
+    return { text: "ABNAHME " + g + " · " + bildGlied(B, seite, g).abnahme + " · Seite " + seite };
 }
 
 // WER WARTET, LÄUFT WEITER (aufgerufen von `lande` nach dem Schub): jede gemerkte Zeile, deren Schlüssel sich unter den Dateien der
@@ -206,7 +232,18 @@ function selbsttest() {
     // jede Art der Welt hat hier einen Rufer (die Rechnung der Welt lebt)
     const SC = kern();
     p("jede Art in ENTWURF_RUFT hat ihren Rufer", Object.keys(SC.ENTWURF_RUFT).every((a) => RUFER[a]), Object.keys(SC.ENTWURF_RUFT).join(","));
+    // das Bild-Glied: ein altes ΔBild-Urteil trägt nie, IM BILD wartet auf das Auge, erst die Abnahme mit Namen steht
+    const alt = bildGlied({ seite: "s", trug: 3, orte: 3 }, "s", "x");
+    p("ein TRÄGT aus ΔBild steht nicht mehr", /altes Urteil aus ΔBild/.test(alt.grund || ""), JSON.stringify(alt));
+    const im = bildGlied({ seite: "s", imBild: 3, orte: 3, paare: [{ paare: ["a", "b"] }] }, "s", "x");
+    p("IM BILD wartet auf das Auge", /^IM BILD, wartet auf das Auge \(2 Paare/.test(im.grund || ""), JSON.stringify(im));
+    const halb = bildGlied({ seite: "s", imBild: 2, orte: 3 }, "s", "x");
+    p("ein Ort im HALT hält das Glied", /2 von 3 Orten im Bild/.test(halb.grund || ""), JSON.stringify(halb));
+    const ab = bildGlied({ seite: "s", imBild: 3, orte: 3, paare: [], abnahme: { wer: "koordinator", grund: "Kegel", um: 0 } }, "s", "x");
+    p("die Abnahme nennt wer und warum", /^koordinator sah 0 Paare am 1970-01-01 00:00: Kegel$/.test(ab.abnahme || ""), JSON.stringify(ab));
+    p("eine Abnahme an altem sha steht nicht", /altem sha/.test(bildGlied({ seite: "t", imBild: 3, orte: 3, abnahme: {} }, "s", "x").grund || ""), "");
+    p("die Abnahme ohne Grund wird verweigert", /verlangt --name/.test(abnahme("x", "platz8", "").fehler || ""), "");
     return f;
 }
 
-module.exports = { GLIEDER, RUFER, BILD_GRIFF, tafel, zeile, ketteHaelt, gliedDateien, bildMerken, weiter, gedaechtnis, selbsttest, GEDAECHTNIS };
+module.exports = { GLIEDER, RUFER, BILD_GRIFF, tafel, zeile, bildGlied, abnahme, ketteHaelt, gliedDateien, bildMerken, weiter, gedaechtnis, selbsttest, GEDAECHTNIS }; // prettier-ignore

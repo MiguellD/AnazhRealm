@@ -598,52 +598,73 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (!GF.orte.length) process.exitCode = 2;
             return console.log(`INTEGRIERE ${g} · BILD · ${trocken ? "trocken · ohne Tür" : GF.ereignis ? "kein Ausbruch an Land in " + 900 + " Tagen" : "kein Ort an Land"} · ${sek(t0)}`); // prettier-ignore
         }
-        const STUNDE = 10, B = 1280, H = 720; // eine Stunde für beide Bilder des Paars: Morgenlicht, das Relief wirft Schatten
+        // (platz8 A159, Koordinator 16.12.: „ein falsches Ja ist schlimmer als ein Halt … ΔBild misst, dass sich etwas geändert hat, nie ob
+        // es der Entwurf ist“) der Griff urteilt nicht über das Bild: je Ort EIN Paar je Pose — links die Seite, rechts die Welt, gleiche
+        // Pose (die der Seite, `S.seitePosen`: ein Spieler im Abstand 2 H auf halber Höhe, einer am Fuß; DIN 33402 Augenhöhe 1,50–1,70 m),
+        // gleiche Saat und gleicher Tag (die Parameter des Buchs am Tag des Bilds), Sichtfeld 35° wie die Seite. Er endet bei „IM BILD,
+        // wartet auf das Auge“; abgenommen wird mit `entwurf abnahme <g> --name … --grund …` (entwurf-kette.cjs abnahme)
+        const STUNDE = 10, B = 1280, H = 720, FOV = 35; // eine Stunde für beide Seiten des Paars: Morgenlicht, das Relief wirft Schatten // prettier-ignore
+        const { pngLesen } = require("./lib/abnahme-urteil.cjs"), { streifen } = require("./lib/fahrt.cjs"); // prettier-ignore
+        const relKB = (d) => `${path.relative(root, d).replace(/\\/g, "/")} (${Math.round(fs.statSync(d).size / 1024)} kB)`;
+        const pngVon = (d) => { try { return d && fs.existsSync(d) ? pngLesen(fs.readFileSync(d)) : null; } catch (e) { return null; } }; // prettier-ignore
         const zeilen = [], paare = []; // prettier-ignore
         for (const o of GF.orte) {
             const ts = Date.now();
+            if (!o.posen) { zeilen.push(`HALT ${o.name} ${o.id} · die Seite trägt keine Pose (KERN.gelaende fehlt, entwurf-saug.cjs seitePosen)`); continue; } // prettier-ignore
             const hin = await rufe("/satz", { satz: `reise ${o.breite} ${o.laenge}` }).catch((e) => ({ fehler: e.message }));
             if (hin && hin.fehler) { zeilen.push(`HALT ${o.name} ${o.id} · die Reise: ${String(hin.fehler).split("\n")[0]}`); continue; } // prettier-ignore
-            // der Rufer lief bei der Ankunft (`_gelaendeFormStart`); erst sein Ende, dann die Pose aus der Form, die er legte. Den Radius
-            // fragt der Griff das Gesetz (der Eintrag des Buchs, R aus der Ableitung des Kerns), nie das Gedächtnis der Form
-            const nach = await evalW(`return Promise.resolve(r._gelaendeFormLauf).then(() => r._gelaendeFormRufen()).then((s) => { const L = r._gelaende(), f = L.erbgut.terme[0].form, GK = globalThis.__gelaendeCore; if (!f) return { stand: s }; const R = ${Number(o.R) || 0}, P = r.state.playerMesh && r.state.playerMesh.position; let ax = P ? P.x - f.x : 0, az = P ? P.z - f.z : 1; const n = Math.hypot(ax, az); if (n < 50) (ax = 0.6), (az = 0.8); else (ax /= n), (az /= n); const D = Math.min(12000, Math.max(1500, 2.4 * R)), hs = GK.hoehe(L, f.x, f.z), cx = f.x + ax * D, cz = f.z + az * D, hc = GK.hoehe(L, cx, cz); return { stand: s, quelle: f.quelle, R: Math.round(R), D: Math.round(D), schlot: Math.round(hs), kamera: [cx, Math.max(hc + 0.2 * D, hs + 0.3 * D), cz], ziel: [f.x, hs, f.z] }; });`, "integriere-gelaende-nachher"); // prettier-ignore
-            if (nach.fehler || !nach.kamera) { zeilen.push(`HALT ${o.name} ${o.id} · der Rufer legte keine Form: ${nach.fehler || nach.stand}`); await rufe("/satz", { satz: "reise heim" }).catch(() => null); continue; } // prettier-ignore
-            if (!String(nach.quelle).includes(`:${o.id}:`)) zeilen.push(`ROT ${o.name}: die Welt legte ${nach.quelle}, das Buch nannte ${o.id} — der Fang des Orts (planet-core VULKAN_ORT_GESETZ) traf einen anderen Eintrag`); // prettier-ignore
-            // das Ereignis: beide Bilder am Tag des Ausbruchs (der Akt springt die Welt-Uhr um `tage` und stellt sie zurück, werkbank-starte uhrHin)
-            const Q = Object.assign({ px: nach.kamera[0], py: nach.kamera[1], pz: nach.kamera[2], lx: nach.ziel[0], ly: nach.ziel[1], lz: nach.ziel[2], fov: 50, uhr: STUNDE / 24, stunde: STUNDE, w: B, h: H, wahl: 0, fuss: "false" }, o.in > 0 ? { tage: o.in } : {}); // prettier-ignore
-            const dN = ablage(`integriere-${g}-${o.name}-${o.id}-nachher.png`), dV = ablage(`integriere-${g}-${o.name}-${o.id}-vorher.png`); // je Ort ein Paar: mit Ereignis rufen mehrere Orte einer Art // prettier-ignore
-            const bN = await rufe("/bild", Object.assign({ datei: dN }, Q)).catch((e) => ({ fehler: e.message }));
-            const ohne = await evalW(`return r._gelaendeFormRufen(true).then((s) => ({ stand: s, form: !!r._gelaende().erbgut.terme[0].form, schlot: Math.round(globalThis.__gelaendeCore.hoehe(r._gelaende(), ${nach.ziel[0]}, ${nach.ziel[2]})) }));`, "integriere-gelaende-vorher"); // prettier-ignore
-            const bV = ohne.fehler || ohne.form ? { fehler: ohne.fehler || "der Ruf ohne Seite ließ die Form liegen" } : await rufe("/bild", Object.assign({ datei: dV }, Q)).catch((e) => ({ fehler: e.message })); // prettier-ignore
-            // die Form zurück, dann heim: die Reise-Welt steht, wie der Rufer sie legt (Funktion), bis der Spieler geht
-            await evalW("return r._gelaendeFormRufen();", "integriere-gelaende-zurueck");
+            // der Ruf nach der Reise wartet, bis der Welt-Wechsel steht (stamm/gelaende-boden.js _gelaendeFormRufen liest das Gesetz der
+            // Reise-Welt aus state.worldMeta — vor dem Ende des Wechsels hält er mit „keine Reise-Welt“): die Seite selbst wartet, ≤ 30 s
+            const P = JSON.stringify(o.posen);
+            const nach = await evalW(`const fertig = () => { const W = r.constructor._weltGesetz && r.constructor._weltGesetz(r.state.worldMeta); return !r._weltWechselSperre && !r._weltWechselWartet && !r._weltTausch && W && W.ort && W.gelaende; }; const t0 = Date.now(); return new Promise((ok) => { const sieh = () => (fertig() ? ok(true) : Date.now() - t0 > 30000 ? ok(false) : setTimeout(sieh, 250)); sieh(); }).then((steht) => { if (!steht) return { stand: "die Reise-Welt stand nach " + (Date.now() - t0) + " ms nicht (" + ((r._weltWechselWartet && r._weltWechselWartet.was) || (r._weltWechselSperre ? "Sperre" : r._weltTausch ? "Tausch" : "kein Gesetz mit Ort")) + ")" }; const w = Date.now() - t0; return Promise.resolve(r._gelaendeFormLauf).then(() => r._gelaendeFormRufen()).then((s) => { const L = r._gelaende(), f = L.erbgut.terme[0].form, GK = globalThis.__gelaendeCore; if (!f) return { stand: s, wartete: w }; const hs = GK.hoehe(L, f.x, f.z), base = hs - ${Number(o.gipfel) || 0}, posen = {}; for (const [k, p] of Object.entries(${P})) { const x = f.x + p.auge[0], z = f.z + p.auge[2]; posen[k] = { kamera: [x, Math.max(base + p.auge[1], GK.hoehe(L, x, z) + 1.5), z], ziel: [f.x + p.ziel[0], base + p.ziel[1], f.z + p.ziel[2]] }; } return { stand: s, wartete: w, quelle: f.quelle, schlot: Math.round(hs), base: Math.round(base), posen }; }); });`, "integriere-gelaende"); // prettier-ignore
+            if (nach.fehler || !nach.posen) { zeilen.push(`HALT ${o.name} ${o.id} · der Rufer legte keine Form: ${nach.fehler || nach.stand}`); await rufe("/satz", { satz: "reise heim" }).catch(() => null); continue; } // prettier-ignore
+            const formDa = String(nach.quelle).includes(`:${o.id}:`);
+            if (!formDa) zeilen.push(`ROT ${o.name}: die Welt legte ${nach.quelle}, das Buch nannte ${o.id} — der Fang des Orts (planet-core VULKAN_ORT_GESETZ) traf einen anderen Eintrag`); // prettier-ignore
+            // das Ereignis: die Welt am Tag des Ausbruchs (der Akt springt die Welt-Uhr um `tage` und stellt sie zurück, werkbank-starte uhrHin)
+            const welt = {};
+            for (const [k, ps] of Object.entries(nach.posen)) {
+                const Q = Object.assign({ px: ps.kamera[0], py: ps.kamera[1], pz: ps.kamera[2], lx: ps.ziel[0], ly: ps.ziel[1], lz: ps.ziel[2], fov: FOV, uhr: STUNDE / 24, stunde: STUNDE, w: B, h: H, wahl: 0, fuss: "false" }, o.in > 0 ? { tage: o.in } : {}); // prettier-ignore
+                const d = ablage(`integriere-${g}-${o.name}-${o.id}-${k}-welt.png`);
+                const b = await rufe("/bild", Object.assign({ datei: d }, Q)).catch((e) => ({ fehler: e.message }));
+                // über den Raum kommt das Bild als eigene Datei hier an (welt-boot `fernDatei`): ihr Pfad steht in der Antwort
+                const p = [(b && !b.fehler && b.datei) || d, d.replace(/\.png$/i, "-rot.png")].find((x) => fs.existsSync(x));
+                welt[k] = p || { fehler: (b && b.fehler) || "kein Bild" };
+            }
             const heim = await rufe("/satz", { satz: "reise heim" }).catch((e) => ({ fehler: e.message }));
-            const da = (d) => (fs.existsSync(d) ? d : fs.existsSync(d.replace(/\.png$/i, "-rot.png")) ? d.replace(/\.png$/i, "-rot.png") : null); // prettier-ignore
-            // über den Raum kommt das Bild als eigene Datei hier an (welt-boot `fernDatei`): ihr Pfad steht in der Antwort
-            const pN = da((bN && !bN.fehler && bN.datei) || dN), pV = da((bV && !bV.fehler && bV.datei) || dV);
-            const lese = (d) => { try { const b = require("./lib/referenz-pose.cjs").bildLesen(fs.readFileSync(d)); return b && !b.fehlt ? b : null; } catch (e) { return null; } }; // prettier-ignore
-            const relKB = (d) => `${path.relative(root, d).replace(/\\/g, "/")} (${Math.round(fs.statSync(d).size / 1024)} kB)`;
-            const iN = pN && lese(pN), iV = pV && lese(pV);
-            // ΔBild: die mittlere Abweichung der Helligkeit zwischen Vorher und Nachher (0–255) — die Form steht im Bild, wenn sie über dem Rauschen liegt
-            let dB = null;
-            if (iN && iV && iN.w === iV.w && iN.h === iV.h && iN.rgb && iV.rgb) { let s = 0; for (let i = 0; i < iN.rgb.length; i++) s += Math.abs(iN.rgb[i] - iV.rgb[i]); dB = s / iN.rgb.length; } // prettier-ignore
-            // TRÄGT heißt die eigenen Teile im Bild (A159, 16.12.): die Form des genannten Eintrags gezeichnet (die Welt legte `:id:`), das
-            // Ereignis aktiv am Tag des Bilds (die Naht nennt „EREIGNIS g: läuft“, stamm/studio-bruecke.js _entwurfEreignisRufen) und das Paar
-            // über dem Rauschen — Bauten sind kein Maß eines Vulkans
-            const formDa = String(nach.quelle).includes(`:${o.id}:`), laeuft = !GF.ereignis || /EREIGNIS [^·]*: läuft/.test(String(nach.stand)); // prettier-ignore
-            if (!laeuft) zeilen.push(`ROT ${o.name}: das Ereignis läuft am Tag ${o.tag} nicht in der Welt — ${String(nach.stand).split(" · EREIGNIS")[1] || "die Naht schweigt"}`); // prettier-ignore
-            const traegt = !!(pN && pV) && dB != null && dB > 2 && formDa && laeuft;
-            paare.push({ name: o.name, id: o.id, tag: o.tag, vorher: pV && relKB(pV), nachher: pN && relKB(pN), dB, traegt });
-            zeilen.push(`${traegt ? "TRÄGT" : "HALT"} ${o.name} ${o.id} · ${nach.stand} · Schlot ${nach.schlot} m mit Form, ${ohne.schlot} m mit Kegel · Pose D ${nach.D} m (R ${nach.R} m), Stunde ${STUNDE}${o.in > 0 ? `, Tag ${o.tag} (+${o.in})` : ""} · Paar ${pV ? relKB(pV) : "vorher fehlt (" + ((bV && bV.fehler) || "kein Bild") + ")"} · ${pN ? relKB(pN) : "nachher fehlt (" + ((bN && bN.fehler) || "kein Bild") + ")"} · ΔBild ${dB == null ? "–" : dB.toFixed(1)} · heim ${heim && heim.fehler ? "HALT " + String(heim.fehler).split("\n")[0] : "ja"} · ${sek(ts)}`); // prettier-ignore
+            // die Seite in DERSELBEN Pose, mit den Parametern des Buchs am Tag des Bilds (Adresse der Seite), als PNG am Werktisch
+            const paar = [], fehlt = [];
+            for (const [k, ps] of Object.entries(o.posen)) {
+                const dS = ablage(`integriere-${g}-${o.name}-${o.id}-${k}-seite.png`);
+                const s = await WERKBANK_NAMEN.entwurfBild(g, { adresse: `${o.adresse ? o.adresse + "&" : ""}ansicht=${ps.ansicht}&cam=${[...ps.auge, ...ps.ziel].join(",")}`, nurFoto: true, datei: dS, breit: B, hoch: H }).catch((e) => "HALT " + String(e.message).split("\n")[0]); // prettier-ignore
+                const iS = pngVon(dS), iW = typeof welt[k] === "string" ? pngVon(welt[k]) : null; // prettier-ignore
+                if (!iS || !iW) { fehlt.push(`${k}: ${!iS ? "Seite " + String(s).slice(0, 160) : "Welt " + ((welt[k] && welt[k].fehler) || "unlesbar")}`); continue; } // prettier-ignore
+                const dP = ablage(`integriere-${g}-${o.name}-${o.id}-${k}.png`);
+                fs.writeFileSync(dP, streifen([iS, iW], new Set(), 540));
+                paar.push(path.relative(root, dP).replace(/\\/g, "/"));
+            }
+            // IM BILD heißt: die Form des genannten Eintrags gelegt (`:id:`), das Ereignis läuft am Tag des Bilds (die Naht nennt „EREIGNIS g:
+            // läuft“), die Welt ruft jedes Teil der Seite (n von m in der Naht) und jedes Paar liegt — ob es der Entwurf IST, sagt das Auge
+            const stand = String(nach.stand), naht = stand.match(/die Welt ruft (\d+) von (\d+) Teilen/); // prettier-ignore
+            const laeuft = !GF.ereignis || /EREIGNIS [^·]*: läuft/.test(stand), teile = naht ? +naht[1] === +naht[2] : !GF.ereignis; // prettier-ignore
+            if (!laeuft) zeilen.push(`ROT ${o.name}: das Ereignis läuft am Tag ${o.tag} nicht in der Welt — ${stand.split(" · EREIGNIS")[1] || "die Naht schweigt"}`); // prettier-ignore
+            const imBild = formDa && laeuft && teile && !fehlt.length && paar.length === Object.keys(o.posen).length;
+            paare.push({ ort: `${o.name} ${o.id}`, tag: o.tag, imBild, paare: paar });
+            zeilen.push(`${imBild ? "IM BILD" : "HALT"} ${o.name} ${o.id} · ${stand} · die Reise-Welt stand nach ${nach.wartete} ms · Schlot ${nach.schlot} m (Fuß der Seite ${nach.base} m) · Teile ${naht ? naht[1] + " von " + naht[2] : "ohne Naht"} · Posen ${Object.keys(o.posen).join(", ")}, Sichtfeld ${FOV}°, Stunde ${STUNDE}${o.in > 0 ? `, Tag ${o.tag} (+${o.in})` : ""} · Paare Seite | Welt ${paar.map((d) => relKB(path.join(root, d))).join(" · ") || "keins"}${fehlt.length ? " · fehlt " + fehlt.join(" · ") : ""} · heim ${heim && heim.fehler ? "HALT " + String(heim.fehler).split("\n")[0] : "ja"} · ${sek(ts)}`); // prettier-ignore
         }
         for (const z of zeilen) console.log("  " + z);
-        const n = paare.filter((p) => p.traegt).length;
+        const n = paare.filter((p) => p.imBild).length, np = paare.reduce((s, p) => s + p.paare.length, 0); // prettier-ignore
         // das Bild ist GESCHICHTE am sha der Seite (artifacts/werkbank/entwurf-kette.json) — die Tafel liest es, kein zweites Gedächtnis
         KE.bildMerken(g, n, GF.orte.length, paare);
         console.log(zeigen(KE.tafel([g]).zeilen[0]));
-        console.log(`INTEGRIERE ${g} · BILD · ${n} von ${GF.orte.length} Orten tragen die Form im Grund · ${sek(t0)}`);
+        console.log(`INTEGRIERE ${g} · BILD · ${n} von ${GF.orte.length} Orten IM BILD, ${np} Paare Seite | Welt — wartet auf das Auge: \`entwurf abnahme ${g} --name <wer> --grund "…"\` · ${sek(t0)}`); // prettier-ignore
         if (n < GF.orte.length) process.exitCode = 2;
         return;
+    }
+    if (cmd === "entwurf" && a[0] === "abnahme") {
+        if (!a[1] || !require("fs").existsSync(path.join(root, "artifacts", "entwurf", a[1], "index.html"))) throw new Absage(`entwurf abnahme <gegenstand> --name <wer> --grund "…" — keine Seite artifacts/entwurf/${a[1]}/index.html`); // prettier-ignore
+        const r = require("./lib/entwurf-kette.cjs").abnahme(a[1], opt("--name", ""), opt("--grund", ""));
+        if (r.fehler) throw new Absage(`entwurf abnahme ${a[1] || "<gegenstand>"} --name <wer> --grund "…" · ${r.fehler}`);
+        return console.log(r.text);
     }
     if (cmd === "entwurf" && SELBST) return selbsttestEnde(WERKBANK_NAMEN.entwurfSelbsttest(),"die Sicht läuft nach dem Laden im Namensraum der Seite vor </body>, jede Seite zeigt die Leinwand allein, jede three-Seite trägt den Rahmen (rahmenAbstand) vor ihrem ersten Skript, ein </script> in der Sicht hält an"); // prettier-ignore
     // (platz2, A71) `entwurf blaetter [<gegenstand>]`: je Ordner, ob Foto, Maske und Bühne aus EINER Kamera stammen, oder der Bruch beim
@@ -664,8 +685,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // `entwurf bild --alle` (A78 → A78b): am Werktisch dieses Baums oder am Gerät des Studios — entwurfAlle, werkbank-werk-baum.cjs
     if (cmd === "entwurf" && a[0] === "bild" && hat("alle")) return console.log(await WERKBANK_NAMEN.entwurfAlle({ port: hat("port") ? PORT : null })); // prettier-ignore
     if (cmd === "entwurf") {
-        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>] · entwurf bild --alle');
-        return console.log(await WERKBANK_NAMEN.entwurfBild(a[1], { sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), datei: opt("--datei", ""), ohneBoden: hat("ohne-boden"), neuKiste: hat("neu-kiste"), kamera: opt("--kamera", ""), port: hat("port") ? PORT : null })); // prettier-ignore
+        if (a[0] !== "bild") throw new Absage('entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>] [--adresse "typ=…&ansicht=…&cam=…" --nur-foto] · entwurf bild --alle · entwurf abnahme <gegenstand> --name <wer> --grund "…"'); // prettier-ignore
+        return console.log(await WERKBANK_NAMEN.entwurfBild(a[1], { adresse: opt("--adresse", ""), nurFoto: hat("nur-foto"), sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), datei: opt("--datei", ""), ohneBoden: hat("ohne-boden"), neuKiste: hat("neu-kiste"), kamera: opt("--kamera", ""), port: hat("port") ? PORT : null })); // prettier-ignore
     }
     if (cmd === "schritt" || cmd === "schritte") {
         rufGlied("Wunden-Kopf");
@@ -1021,7 +1042,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "paar" && SELBST) {
         const P = require("./lib/tuer-wege.cjs").paarSelbsttest();
         console.log(`PAAR 11.12. 17:10–17:40 nachgespielt: verlorene Nachher ohne Pacht ${P.ohne.verloren} → mit Pacht ${P.mit.verloren} · Wartezeit eines Paars im Mittel ${P.ohne.wartenMittelS.toFixed(1)} → ${P.mit.wartenMittelS.toFixed(1)} s (längster Akt ${P.ohne.wartenMaxS} → ${P.mit.wartenMaxS} s, längster Leser mit Pacht ${P.mit.lesenMaxS} s) · NERV gliedHaelt: Mutante ${P.mutante.nerv}, mit Pacht ${P.mit.nerv}`); // prettier-ignore
-        return selbsttestEnde(P.fehler, "die Pacht der Tür (A48): ohne Pacht verliert die Reihe vom 11.12. ihr Nachher, mit Pacht nie; ein Paar wartet im Mittel ≤ 120 s; die Gnade lässt den Fremden nach 90 s ein, die Frist hält ≤ 240 s; tausch --zurueck schließt; die Folge öffnet nie; die MUTANTE (die Wahl übergeht die Pacht) weckt den Nerv gliedHaelt; (A60) der Leser (bild, schirm, Lese-eval und der Blick, wie er an der Tür ankommt: eval blick-spieler; ein schreibendes eval und ein Weg /blick, den es nicht gibt, warten) geht durch die fremde Pacht und vor den Tausch, Schreiber und Schau warten, die Tür selbst bleibt vorn; das Buch nennt „Reihe X s · Halter <Macher> <Akt>“, der Nerv reiheHaelt feuert am Leser hinter der Pacht; (A60) die Schussfrist des Bilds gilt an jeder Welt und endet vor der Frist des Halters (Rest − 12 s), der Nerv bildFristHaelt feuert am Bild über Frist + Reserve; (B3d) die Schau stellt nur (ihr Plateau ist die Ankunft), ihr getragener Schuss wartet keine zweite Ruhe, der Nerv schauHaelt feuert an der Schau über 10 s mit dem längsten Glied; (A127) die Schau des Auto-Ziels („schau auto-ziel“) liest und geht durch die fremde Pacht, jede andere Schau wartet, der Nerv leserSchauHaelt feuert am Heim, das fiel"); // prettier-ignore
+        return selbsttestEnde(P.fehler, "die Pacht der Tür (A48): ohne Pacht verliert die Reihe vom 11.12. ihr Nachher, mit Pacht nie; ein Paar wartet im Mittel ≤ 120 s; die Gnade lässt den Fremden nach 1 s ein (16.12.: das Paar lebt nur, solange ein Prozess seine Akte am Stück fährt; leere Tür je Paar 90 → 1 s), die Frist hält ≤ 240 s; tausch --zurueck schließt; die Folge öffnet nie; die MUTANTE (die Wahl übergeht die Pacht) weckt den Nerv gliedHaelt; (A60) der Leser (bild, schirm, Lese-eval und der Blick, wie er an der Tür ankommt: eval blick-spieler; ein schreibendes eval und ein Weg /blick, den es nicht gibt, warten) geht durch die fremde Pacht und vor den Tausch, Schreiber und Schau warten, die Tür selbst bleibt vorn; das Buch nennt „Reihe X s · Halter <Macher> <Akt>“, der Nerv reiheHaelt feuert am Leser hinter der Pacht; (A60) die Schussfrist des Bilds gilt an jeder Welt und endet vor der Frist des Halters (Rest − 12 s), der Nerv bildFristHaelt feuert am Bild über Frist + Reserve; (B3d) die Schau stellt nur (ihr Plateau ist die Ankunft), ihr getragener Schuss wartet keine zweite Ruhe, der Nerv schauHaelt feuert an der Schau über 10 s mit dem längsten Glied; (A127) die Schau des Auto-Ziels („schau auto-ziel“) liest und geht durch die fremde Pacht, jede andere Schau wartet, der Nerv leserSchauHaelt feuert am Heim, das fiel"); // prettier-ignore
     }
     if (cmd === "paar") {
         const o = await rufe("/paar", { zu: argv[1] === "zu" });

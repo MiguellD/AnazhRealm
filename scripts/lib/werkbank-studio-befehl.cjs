@@ -462,8 +462,15 @@ function maskeFrachtSelbsttest() {
     return f;
 }
 async function studioEntwurfHier(g) {
-    const text = await WERKBANK_NAMEN.entwurfBild(g, { port: STUDIO_TUER, sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), ohneBoden: hat("ohne-boden"), kamera: opt("--kamera", "") }); // prettier-ignore
     const ord = path.join(root, "artifacts", "entwurf", String(g));
+    // (platz8 A159) nur das Foto (`entwurf integriere`, die linke Hälfte des Paars): es reist als BILD (verlustfrei, ohne die Grenze der Beilagen)
+    if (hat("nur-foto")) {
+        const foto = path.join(ord, "_nur-foto.png");
+        const t = await WERKBANK_NAMEN.entwurfBild(g, { port: STUDIO_TUER, breit: opt("--breit", 0), hoch: opt("--hoch", 0), adresse: opt("--adresse", ""), nurFoto: true, datei: foto }); // prettier-ignore
+        fs.writeSync(1, `BILD ${foto.replace(/\\/g, "/")}\n${t}\n`);
+        return;
+    }
+    const text = await WERKBANK_NAMEN.entwurfBild(g, { port: STUDIO_TUER, sicht: opt("--sicht", ""), breit: opt("--breit", 0), hoch: opt("--hoch", 0), ohneBoden: hat("ohne-boden"), kamera: opt("--kamera", "") }); // prettier-ignore
     // was dieser Zug legte, steht im Ordner (ein Foto, das Byte für Byte stand, behält seine Zeit — es zählt, was da ist, nicht wann)
     const frisch = (f) => fs.existsSync(path.join(ord, f));
     const welt = path.join(ord, "bild-welt.png");
@@ -511,8 +518,8 @@ async function entwurfFern(host, g, wahl = {}, absage = null) {
         return `ENTWURF BILD --alle · zweites Foto ${z.filter((x) => x.welt).length} von ${z.length} · am Gerät des Studios (${WL().GERAETE[host] || host}), nie an der Tür der Welt\n${z.map((x) => x.zeile).join("\n")}`; // prettier-ignore
     }
     const name = wahl.studio || ENTWURF_STUDIO;
-    const pass = [["--sicht", wahl.sicht], ["--breit", wahl.breit], ["--hoch", wahl.hoch], ["--kamera", wahl.kamera]].filter(([, v]) => v).flat().map(String); // prettier-ignore
-    const argv = ["studio", name, "entwurf", g, ...pass, ...(wahl.ohneBoden ? ["--ohne-boden"] : []), ...(wahl.halten ? ["--halten"] : [])];
+    const pass = [["--sicht", wahl.sicht], ["--breit", wahl.breit], ["--hoch", wahl.hoch], ["--kamera", wahl.kamera], ["--adresse", wahl.adresse]].filter(([, v]) => v).flat().map(String); // prettier-ignore
+    const argv = ["studio", name, "entwurf", g, ...pass, ...(wahl.ohneBoden ? ["--ohne-boden"] : []), ...(wahl.halten ? ["--halten"] : []), ...(wahl.nurFoto ? ["--nur-foto"] : [])]; // prettier-ignore
     const tmp = ablage(`entwurf-fern-${g}.png`);
     const zug = () => studioFern(host, [name, "entwurf"], { argv, auch: `artifacts/entwurf/${g}/`, bild: tmp, still: true });
     let r = await zug().catch((e) => e);
@@ -523,6 +530,13 @@ async function entwurfFern(host, g, wahl = {}, absage = null) {
     // der Grund ist die ABSAGE dort, nie der Schwanz der Hilfe dahinter (`--alle` nannte 13 von 14 Mal „mit Datei:Zeile, Bedienung“)
     const dortGrund = (s) => ((String(s).match(/^ABSAGE: (?:entwurf bild [\w-]+: )?(.+)$/m) || [])[1] || String(s).trim().split("\n").slice(-3).join(" · ")).slice(0, 400); // prettier-ignore
     if (r.code) throw new Absage(`entwurf bild ${g} am Gerät des Studios (${r.ort}): Ausgang ${r.code} — ${dortGrund(`${r.err || ""}\n${r.text || ""}`)}`); // prettier-ignore
+    // (platz8 A159) nur das Foto: es kam als BILD des Rufs (tmp) und liegt dann an --datei — ohne Bild ist es eine Absage beim Grund
+    if (wahl.nurFoto) {
+        if (!r.da || !fs.existsSync(tmp)) throw new Absage(`entwurf bild ${g} --nur-foto am Gerät des Studios (${r.ort}): kein Foto zurück — ${dortGrund(`${r.err || ""}\n${r.text || ""}`)}`); // prettier-ignore
+        const ziel = path.resolve(wahl.datei || path.join(ord, g, "_nur-foto.png"));
+        fs.mkdirSync(path.dirname(ziel), { recursive: true }), fs.renameSync(tmp, ziel);
+        return `${String(r.text).split("\n").filter((z) => !/^BILD /.test(z)).join("\n").trim()} · am Gerät ${r.ort} ${Number(r.s || 0).toFixed(1)} s`;
+    }
     // die Beilagen an ihren Ort: ohne --datei in den Ordner des Entwurfs, mit --datei neben sie (das Foto heißt wie die Datei)
     const datei = wahl.datei ? path.resolve(wahl.datei) : null;
     const zielVon = (rel) => (datei ? (/\/bild\.jpg$/.test(rel) ? datei : path.join(path.dirname(datei), path.basename(rel))) : path.join(root, rel)); // prettier-ignore

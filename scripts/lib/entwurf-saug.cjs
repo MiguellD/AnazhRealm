@@ -4129,6 +4129,33 @@ function sonneBahnSeite() {
 // Band: Land 0,3–4 km über dem Meer (Siebert, Simkin & Kimberly 2010, Volcanoes of the World: Gipfel der Bogen- und Hotspot-Vulkane)
 const GELAENDE_ORT = Object.freeze({ landMinKm: 0.3, landMaxKm: 4, arten: Object.freeze({ bogen: 1, hotspot: 2 }), radiusKm: 20100, fensterTage: 900, fensterRaster: 4, aktiv: 0.9, orteJetzt: 3 }); // prettier-ignore
 // `tagJetzt`: der Tag der Prozesse der Welt (`_weltTag`), ab dem das Fenster eines Ereignisses gesucht wird (trocken 0)
+// (platz8 A159, rein) DIE POSEN DES PAARS an der Seite, in IHREN Metern (Schlot bei 0,0): die Adresse trägt den Zustand der Welt am Tag des
+// Bilds (typ und jeder Name aus KERN.PARAMETER — die Seite liest sie aus `location.search`), die Posen sind die eines Spielers, nie
+// 10 km weit und 4,8 km hoch (Koordinator 16.12.): „spieler“ im Abstand 2 H vom Schlot, Auge auf halber Höhe der Form, Blick zur Achse;
+// „fuss“ ist die Titel-Pose der Seite (KERN.LAGER, Auge 1,55 m über dem Boden, Blick wie die Seite), wo sie eine trägt, sonst am Fuß
+// (1,05 R) mit Blick zum Gipfel. Band: Augenhöhe 1,55–1,7 m (DIN 33402: Augenhöhe stehend 1,50–1,70 m), Sichtfeld 35° wie die Seite
+function seitePosen(K, p, d) {
+    if (!K || !p) return { adresse: "", posen: null, gipfel: null };
+    const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
+    const boden = (x, z) => { try { const v = typeof K.gelaende === "function" ? K.gelaende(p, x, z) : null; const y = Array.isArray(v) ? v[0] : v; return Number.isFinite(y) ? y : 0; } catch (e) { return 0; } }; // prettier-ignore
+    const H = Math.max(Number(d && d.H) || 0, 30), R = Math.max(Number(d && d.R) || 0, H); // prettier-ignore
+    const gipfel = boden(0, 0), yaw = 0.35, sy = Math.sin(yaw), cy = Math.cos(yaw); // prettier-ignore
+    const D = 2 * H, sx = sy * D, sz = cy * D; // prettier-ignore
+    const spieler = { ansicht: "ganzes", auge: [sx, Math.max(boden(sx, sz) + 1.7, gipfel - H / 2), sz].map(r3), ziel: [0, gipfel - 0.4 * H, 0].map(r3) }; // prettier-ignore
+    let fuss;
+    if (Array.isArray(K.LAGER) && K.LAGER.length >= 2) {
+        const [lx, lz] = K.LAGER, hT = typeof K.D === "function" ? Number(K.D(p).H) : H; // prettier-ignore
+        fuss = { ansicht: "titel", auge: [lx, boden(lx, lz) + 1.55, lz].map(r3), ziel: [140, (Number.isFinite(hT) ? hT : H) - 210, 0].map(r3) }; // prettier-ignore
+    } else {
+        const fx = sy * 1.05 * R, fz = cy * 1.05 * R; // prettier-ignore
+        fuss = { ansicht: "ganzes", auge: [fx, boden(fx, fz) + 1.55, fz].map(r3), ziel: [0, gipfel, 0].map(r3) };
+    }
+    const teile = [];
+    if (typeof p.typ === "string" && /^\w+$/.test(p.typ)) teile.push("typ=" + p.typ);
+    for (const q of K.PARAMETER || []) if (q && /^\w+$/.test(String(q.name)) && Number.isFinite(Number(p[q.name]))) teile.push(q.name + "=" + r3(p[q.name])); // prettier-ignore
+    return { adresse: teile.join("&"), posen: { spieler, fuss }, gipfel: r3(gipfel) };
+}
+
 function integriereGelaende(g, tagJetzt) {
     const seite = path.join(ORDNER, g, "index.html");
     if (!fs.existsSync(seite)) return null;
@@ -4163,9 +4190,9 @@ function integriereGelaende(g, tagJetzt) {
         for (const v of liste) {
             if (v.art !== art || !(v.hoeheKm > GELAENDE_ORT.landMinKm && v.hoeheKm < GELAENDE_ORT.landMaxKm)) continue;
             P.planetKlima(Sch, grad(v.breite), grad(v.laenge), -1, Kl);
-            let d;
+            let d, pTag;
             try {
-                d = E.K.derive(E.W.bindung(Object.assign({}, v, { g: plan.koerper.g, regenMm: Kl.niederschlagMm })));
+                d = E.K.derive((pTag = E.W.bindung(Object.assign({}, v, { g: plan.koerper.g, regenMm: Kl.niederschlagMm }))));
             } catch (e) {
                 continue;
             }
@@ -4180,7 +4207,7 @@ function integriereGelaende(g, tagJetzt) {
                     let p;
                     try {
                         p = E.W.bindung(Object.assign({}, v, { g: plan.koerper.g, regenMm: Kl.niederschlagMm, weltTag: tagJetzt + t }));
-                        if (E.K.aktiv(p, p.t) >= GELAENDE_ORT.aktiv) tag = t;
+                        if (E.K.aktiv(p, p.t) >= GELAENDE_ORT.aktiv) (tag = t), (pTag = p);
                     } catch (e) {
                         break;
                     }
@@ -4188,6 +4215,7 @@ function integriereGelaende(g, tagJetzt) {
                 if (tag == null) continue;
             }
             const e = { name, art, id: v.id, breite: grad(v.breite), laenge: grad(v.laenge), R: Math.round(d.R), H: Math.round(d.H || 0), in: tag, tag: tag == null ? null : Math.round((tagJetzt + tag) * 10) / 10 }; // prettier-ignore
+            Object.assign(e, seitePosen(law.KERN, pTag, d));
             // DER BEWEIS EINES EREIGNISSES IST SEIN TAG (A159, 16.12.; Koordinator: „Form gezeichnet und Ereignis aktiv, an Ort und Tag, wo es
             // läuft“): mit Ereignis zählen die Orte, die am Tag der Welt ausbrechen (je Art beliebig viele, zusammen die `orteJetzt` kleinsten
             // Kegel); wer erst später ausbricht, ruht und wird beim Namen genannt, nie gerufen. Ohne Ereignis je Art der kleinste Kegel
@@ -4678,7 +4706,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, seitePosen, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);

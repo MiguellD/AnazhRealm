@@ -599,8 +599,16 @@ function entwurfBuehneAusUniform(d) {
 // `einheit` (Meter je Einheit der Seite, entwurf-saug `einheitDerSeite`): die Schwellen der Maske (Boden > 40 m, Platte > 2 m) gelten
 // in Metern — eine Seite in cm trüge ihr Moospolster (30 cm = 30 Einheiten, flach) sonst als Boden aus der Maske
 // Jede Seite trägt die LEINWAND; nach --kamera/--ohne-boden trägt jede three-Seite den RAHMEN (Foto und Maske dieselbe Kamera), dann die Maske
-function entwurfSeite(html, sicht = "", ohneBoden = false, kamera = "", maske = false, einheit = 1, welt = false) {
+function entwurfSeite(html, sicht = "", ohneBoden = false, kamera = "", maske = false, einheit = 1, welt = false, adresse = "") {
     const art = entwurfArt(html);
+    // (platz8 A159) DIE ADRESSE der Seite (`typ=…&<PARAMETER>=…&ansicht=…&cam=…`): ein Modul liest `location.search` beim Laden, die Sicht
+    // käme danach — ein klassisches Skript VOR dem ersten Skript schreibt sie in die Adresse, die Seite steht in Zustand und Pose der Welt
+    if (!/^[\w=&.,%+-]*$/.test(String(adresse || ""))) throw new Absage(`entwurf bild --adresse: nur Name=Zahl, mit & getrennt — nicht ${String(adresse).slice(0, 80)}`); // prettier-ignore
+    if (adresse) {
+        const vor = `<script>history.replaceState(null,"",location.pathname+"?${adresse}"+(location.search?"&"+location.search.slice(1):""))</script>`;
+        const a0 = String(html).search(/<script/i);
+        html = a0 < 0 ? `${vor}${html}` : `${String(html).slice(0, a0)}${vor}${String(html).slice(a0)}`;
+    }
     // der Rahmen greift, wo die Seite ihr THREE beim Laden trägt (global, Modul); WebGPU (erde) zeichnet ohne ihn — sein Renderer hängt
     // am Modul-Haken erst nach dem Laden, der Fehler der Sicht nähme ihm das Foto
     const drei = art === "global" || art === "modul";
@@ -777,7 +785,7 @@ async function entwurfTuer(port) {
     throw new Absage(port ? entwurfTuerHaelt(Number(port), akte[0], baum, T) : `entwurf bild: kein Werktisch von ${baum} an :${T.von}–${T.bis} — erst \`node scripts/werkbank.cjs studio <name> reihe --tuer ${T.von + 1} …\`, das Bild eines Entwurfs zeichnet nie die Tür der Welt`); // prettier-ignore
 }
 async function entwurfBild(g, wahl = {}) {
-    const form = 'entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>] [--port <tür>] — die Ordner: artifacts/entwurf/INDEX.txt'; // prettier-ignore
+    const form = 'entwurf bild <gegenstand> [--sicht "<js der Seite>"] [--ohne-boden] [--kamera "x,y,z>tx,ty,tz[,fov]"] [--breit 1280 --hoch 900] [--datei <bild.jpg|png>] [--adresse "typ=…&ansicht=…&cam=…" --nur-foto] [--port <tür>] — die Ordner: artifacts/entwurf/INDEX.txt'; // prettier-ignore
     if (!g || !/^[\w-]+$/.test(String(g))) throw new Absage(form);
     const ordner = path.join(root, "artifacts", "entwurf", String(g));
     const quelle = path.join(ordner, "index.html");
@@ -790,7 +798,7 @@ async function entwurfBild(g, wahl = {}) {
     const vorFoto = !wahl.breit && !wahl.hoch && fs.existsSync(datei) ? ES.bildKopfMass(fs.readFileSync(datei)) : null;
     const breit = Math.round(Number(wahl.breit) || (vorFoto && vorFoto.W) || 1280), hoch = Math.round(Number(wahl.hoch) || (vorFoto && vorFoto.H) || 900); // prettier-ignore
     if (!(breit >= 320 && breit <= 3840 && hoch >= 240 && hoch <= 2160)) throw new Absage(`entwurf bild: das Fenster ${breit}x${hoch} liegt außerhalb 320x240 … 3840x2160`); // prettier-ignore
-    const seite = entwurfSeite(fs.readFileSync(quelle, "utf8"), wahl.sicht, !!wahl.ohneBoden, wahl.kamera || "", false, ES.einheitDerSeite(fs.readFileSync(quelle, "utf8")));
+    const seite = entwurfSeite(fs.readFileSync(quelle, "utf8"), wahl.sicht, !!wahl.ohneBoden, wahl.kamera || "", false, ES.einheitDerSeite(fs.readFileSync(quelle, "utf8")), false, wahl.adresse || ""); // prettier-ignore
     // DER WERKTISCH ZEICHNET (werkzeug1, A78): Foto, Maske und zweites Foto zeichnet der Studio-Halter DIESES Baums in seinem Reiter
     // (`entwurfZeichnen`, werkbank-studio-halter.cjs) — nie die Tür der Welt (ihr `/mappe`-Reiter hielt die Meister-Welt 6,6 s)
     // DAS GERÄT DES STUDIOS ZEICHNET (A78b): ohne Werktisch hier und mit einem fernen Gerät geht der Entwurf denselben Weg wie `studio reihe`
@@ -823,8 +831,10 @@ async function entwurfBild(g, wahl = {}) {
     };
     // DAS FOTO STEHT (A78): liegt es schon und nennt der Ruf keine neue Sicht, Kamera oder kein neues Fenster, bleibt es Byte für Byte —
     // Maske und zweites Foto entstehen in SEINEM Fenster; sonst zeichnet der Werktisch es neu
-    const fotoNeu = !fs.existsSync(datei) || !!(wahl.sicht || wahl.kamera || wahl.ohneBoden || wahl.breit || wahl.hoch);
+    const fotoNeu = !fs.existsSync(datei) || !!(wahl.sicht || wahl.kamera || wahl.ohneBoden || wahl.breit || wahl.hoch || wahl.adresse || wahl.nurFoto); // prettier-ignore
     if (fotoNeu) await reiterBild(seite, datei, "das Foto");
+    // (platz8 A159) NUR DAS FOTO: die linke Hälfte des Paars von `entwurf integriere` — Maske, Bühne und zweites Foto gehören dem Werk der Seite
+    if (wahl.nurFoto) return `ENTWURF FOTO ${path.relative(root, datei).replace(/\\/g, "/")} · ${breit}x${hoch} · ${Math.round(fs.statSync(datei).size / 1024)} kB · ${((Date.now() - t0) / 1000).toFixed(1)} s`; // prettier-ignore
     const kb = Math.round(fs.statSync(datei).size / 1024);
     // der Fingerabdruck des Fotos dieses Zugs: die Bühne trägt ihn, `entwurfEineKamera` vergleicht ihn mit dem Foto, das dort liegt
     const fotoB = fs.readFileSync(datei);
