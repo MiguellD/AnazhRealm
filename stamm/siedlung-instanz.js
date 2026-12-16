@@ -276,9 +276,9 @@ class AnazhRealm_siedlung_instanz {
     // Partner fehlt (`_lodHalt`, K36). Der Band-Partner hält nie: er steht nur neben seiner Primär-Stufe (die 3D-Stufe
     // neben einer verdeckten Karte zeichnete sonst voll mit ihr doppelt) — nur eine Karte im Band trägt Verdeckung und Brücke.
     _lodSlotVoll(entry, band, bandLod = entry._lodBandLevel) {
-        // die Karte unter ihrem Pixel (`_karteUnterPixel`, das Urteil setzt `_karteUnter`) hält nie voll: lieber fehlt der Baum
-        // ein Bild lang, als dass er geschmolzen steht
-        if (entry._karteUnter === true && (band ? bandLod === 2 : entry._lodLevel >= 2)) return false;
+        // die Karte unter ihrem Pixel (`_karteUnterPixel`, das Urteil setzt `_karteUnter`): als Partner der L1 hält sie nie voll; als
+        // gezeichnete Stufe wartet sie auf die L1 (`_karteNahStufe` → 2) und hält VOLL, bis die L1 da ist — nie eine Lücke
+        if (entry._karteUnter === true && (band ? bandLod === 2 : entry._lodLevel >= 2)) return !band;
         const karte = entry._occluded === true || entry._bruecke === true;
         if (band) return karte && bandLod === 2;
         return karte || entry._lodHalt === true;
@@ -1135,12 +1135,17 @@ class AnazhRealm_siedlung_instanz {
             // die um Größen schneller ist (gemessen, die frühere Feld-Linse der Bauten Erst-Boot: die Karte einer Birke in 5 m ging vor elf
             // nahen Körpern in den Worker und hielt ihn 387 Takte; die Eichen-L0 brauchte 5). Den Rang einer Karte setzt,
             // wer sie als GESTALT braucht (die Fernstufe, `_foundryBuildImpostorFlat`); die Stufe eines Werks bestellt der Wille (oben).
-            // DIE BRÜCKE UNTER DEM PIXEL (`_karteUnterPixel`, Jeschke 2002): diesseits ihres Mindestabstands ist die Karte keine Brücke
-            // — sie stand dort VOLL und geschmolzen, bis die Wunsch-Stufe kam (moos5-nah, wand1-sandstein-nah); dort trägt die
-            // gedockte L1, sonst fehlt der Baum, bis seine Stufe steht
+            // DIE BRÜCKE UNTER DEM PIXEL (`_karteNahStufe`, Jeschke 2002): diesseits ihres Mindestabstands trägt die gedockte L1,
+            // nie die Karte (sie stand dort VOLL und geschmolzen, moos5-nah); fehlt die L1, wartet die Karte auf sie — nie eine Lücke
             let brueckeStufe = grob;
-            if (grob === 2 && this._foundryPresetIsTree(fPreset) && this._karteUnterPixelAm(entry))
-                brueckeStufe = entry._lodLevel === 0 ? 1 : null;
+            if (
+                grob === 2 &&
+                entry._lodLevel === 0 &&
+                this._foundryPresetIsTree(fPreset) &&
+                this._karteUnterPixelAm(entry) &&
+                AnazhRealm._karteNahStufe(true, this._foundryStufeBereit(entry, fPreset, 1)) === 1
+            )
+                brueckeStufe = 1;
             if (brueckeStufe !== null && this._foundryStufeBereit(entry, fPreset, brueckeStufe)) {
                 const bruecke = this._foundryFlattenFor(entry, fPreset, brueckeStufe);
                 if (bruecke && bruecke.instanceable) {

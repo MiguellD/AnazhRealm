@@ -492,8 +492,11 @@ class AnazhRealm_siedlung_bauten {
     // Der Zähler eines Gangs der Stufen-Wahl (Wechsel · Regung · Offene) samt dem Stand der Bahn, je Gang genullt — EIN Objekt,
     // keine Last je Bild.
     _archStufeZaehler() {
-        const z = this._archStufeZ || (this._archStufeZ = { switches: 0, regung: 0, offen: 0, bahn: null });
-        z.switches = z.regung = z.offen = 0;
+        // `stempel` die Neustempelungen der Karte unter ihrem Pixel, `wartetL1` die Karten, die dort auf ihre L1 warten (je Gang)
+        const z =
+            this._archStufeZ ||
+            (this._archStufeZ = { switches: 0, regung: 0, offen: 0, stempel: 0, wartetL1: 0, bahn: null });
+        z.switches = z.regung = z.offen = z.stempel = z.wartetL1 = 0;
         z.bahn = this._bedarfBahn(); // der Stand der Bahn EINMAL je Gang (`_bedarfAbstand`)
         return z;
     }
@@ -542,7 +545,7 @@ class AnazhRealm_siedlung_bauten {
         const unter = treeLike && Math.min(dist, distAuge) < this._karteMindestM(visH);
         if ((entry._karteUnter === true) !== unter) {
             entry._karteUnter = unter;
-            if (entry._lodLevel >= 2 || entry._lodBandLevel === 2) this._lodSlotOcclusionRefresh(entry);
+            if (entry._lodLevel >= 2 || entry._lodBandLevel === 2) (this._lodSlotOcclusionRefresh(entry), z.stempel++);
         }
         // Die BRÜCKE trägt keinen Hysterese-Zustand: ihre Stufe 2 ist die gedockte Karte, nicht die Wahl. Mit ihr als
         // Zustand blieb die Wahl im Band [thresh12 − hyst, thresh12] (22,6–26 m) auf 2, die Brücke löste sich als
@@ -659,6 +662,24 @@ class AnazhRealm_siedlung_bauten {
         else if (entry._lodLevel !== vorher)
             z.regung++; // nur die Distanz-Autorität gestempelt (Stufen-Klammer)
         else if (entry._lodLevel !== newLOD) {
+            // DIE KARTE WARTET AUF DIE L1 (`_karteNahStufe`): steht diesseits des Mindestabstands die Karte, während die L0 lädt,
+            // tritt die gedockte L1 im ersten Bild an ihre Stelle — sonst wartet die Karte VOLL (`_lodSlotVoll`) und zählt
+            if (unter && entry._lodLevel >= 2 && newLOD < 2) {
+                const fP = newLOD === 0 ? this._foundryPresetForEntry(entry) : null;
+                const nah = AnazhRealm._karteNahStufe(true, !!fP && this._foundryStufeBereit(entry, fP, 1));
+                if (nah === 1 && this._switchArchitectureLOD(entry, 1, distAuge)) {
+                    z.switches++;
+                    entry._nahKarteSeit = undefined;
+                    return -1;
+                }
+                // DER NERV: die L1 hieß bereit, und doch steht die Karte unter ihrem Pixel
+                if (nah === 1 && !entry._karteStattL1)
+                    ((entry._karteStattL1 = true),
+                        this._bruchMelden(
+                            `KARTE STATT L1: ${entry._lodSpecies || "baum"} ${dist.toFixed(1)} m — L1 bereit, Wechsel verweigert (siedlung-bauten, platz1)`
+                        ));
+                z.wartetL1++;
+            }
             // die Stufe lädt (oder bäckt): der Eintrag wartet — und seine stehende Stufe hält VOLL, wo ihr Partner
             // fehlt (die L1 jenseits des Bands vor der ungebackenen Karte war sonst ganz verworfen: ein Loch)
             z.offen++;

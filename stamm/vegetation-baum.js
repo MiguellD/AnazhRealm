@@ -3742,6 +3742,26 @@ AnazhRealm._karteUnterPixelSelbsttest = function (mutante) {
     if (K(NaN) || AnazhRealm._karteUnterPixel(1, null)) v.push("ohne Zahl feuert das Gesetz");
     if (!mutante && !AnazhRealm._karteUnterPixelSelbsttest((d) => AnazhRealm._karteUnterPixel(d * 4, D)).length)
         v.push("der Mutant (Ferne ×4 im Maß) misst 2,3 m als Karte und die Prüfung schweigt");
+    if (!mutante) v.push(...AnazhRealm._karteNahStufeSelbsttest());
+    return v;
+};
+// WAS DIESSEITS DES MINDESTABSTANDS STEHT (rein; die Schwelle ist `_karteUnterPixel`, Jeschke 2002): ist die L1 gedockt, steht sie,
+// nie die Karte; fehlt sie, bleibt die Karte sichtbar und VOLL — sie „wartet auf L1“ — und geht im ersten Bild, in dem die L1 da ist.
+// Bis hier stand dort NICHTS (`_lodSlotVoll` hielt die Karte nie voll, die Brücke trug nur die L1): die Lücke, bis die Stufe kam.
+// `unter` die Karte lügt dort, `l1Bereit` die L1 ist gedockt → 1 (die L1 steht) · 2 (die Karte wartet) · −1 (jenseits: die Wahl gilt)
+AnazhRealm._karteNahStufe = function (unter, l1Bereit) {
+    return unter !== true ? -1 : l1Bereit === true ? 1 : 2;
+};
+// DER SELBSTTEST (rein, beide Fälle × Abstand, mit Mutant: das alte Gesetz ließ die Lücke — fehlt die L1, steht nichts)
+AnazhRealm._karteNahStufeSelbsttest = function (mutante) {
+    const v = [];
+    const S = mutante || AnazhRealm._karteNahStufe;
+    if (S(true, true) !== 1) v.push("unter dem Mindestabstand mit bereiter L1 steht nicht die L1");
+    if (S(true, false) !== 2) v.push("unter dem Mindestabstand ohne L1 steht nicht die wartende Karte (Lücke)");
+    if (S(false, true) !== -1 || S(false, false) !== -1)
+        v.push("jenseits des Mindestabstands greift das Gesetz in die Wahl");
+    if (!mutante && !AnazhRealm._karteNahStufeSelbsttest((u, b) => (u !== true ? -1 : b === true ? 1 : null)).length)
+        v.push("der Mutant (ohne L1 steht nichts) lässt die Lücke und die Prüfung schweigt");
     return v;
 };
 
