@@ -2638,9 +2638,8 @@ function wuchsRechnen(msg) {
 
 // Mirror von `_voxelSurfaceY`: von oben durchs Band bis zur ersten Luft→Fest-Grenze, der Nulldurchgang linear.
 function voxelSurfaceY(x, z, gitter, L = state) {
-    const base = L.baseHeight || 0;
     const cfg = voxelChunkConfig(0);
-    const floorY = base - cfg.floorDrop;
+    const floorY = kachelOy(Math.floor(x / cfg.span), Math.floor(z / cfg.span), cfg, L); // A169: das Band der Kachel
     const top = floorY + cfg.dimY * cfg.step - 8;
     const bottom = floorY + 12;
     const colCtx = terrainColumnContext(x, z, L);
@@ -3452,6 +3451,10 @@ function voxelChunkConfig(lod) {
     if ((lod | 0) >= 1) return { dim: 12, step: 3.6, span: 43.2, dimY: 116, floorDrop: 135, lod: 1 };
     return { dim: 24, step: 1.8, span: 43.2, dimY: 232, floorDrop: 135, lod: 0 };
 }
+// Mirror von `_voxelKachelOy` (A169): der Boden des Bands der Kachel (cx, cz) — gelaende-core `kachelBandY`, 0 im Tiefland
+function kachelOy(cx, cz, cfg = voxelChunkConfig(0), L = state) {
+    return (L.baseHeight || 0) - cfg.floorDrop + G.kachelBandY(L, cx, cz);
+}
 
 // DAS WELT-FELD an (x, z) am Samen dieses Fadens: die Ströme und die Formel sind Kern (gelaende-core `weltFeldRausch` ·
 // `weltFeld` — dieselben, die der Stamm ruft, `worldFieldAt`).
@@ -3625,7 +3628,7 @@ function buildWaterSheetGeometry(cx, cz, ctx) {
         span = cfg0.span;
     const ox = cx * span;
     const oz = cz * span;
-    const oy = (state.baseHeight || 0) - cfg0.floorDrop;
+    const oy = kachelOy(cx, cz, cfg0);
     const dimSq = dim * dim;
     const waterLevel = typeof state.waterLevel === "number" ? state.waterLevel : 0;
     const SMOOTH_PASSES = ctx.smoothPasses;
@@ -5360,11 +5363,10 @@ function stufeZielNetz(fein, feinNormal, feinFarbe, ox, oy, oz, grobLod) {
 const muldeMemo = new Map();
 function buildChunkMesh(cx, cz, lod, saat = null) {
     const cfg = voxelChunkConfig(lod);
-    const { dim, step, span, dimY, floorDrop } = cfg;
-    const base = state.baseHeight || 0;
+    const { dim, step, span, dimY } = cfg;
     const ox = cx * span;
     const oz = cz * span;
-    const oy = base - floorDrop;
+    const oy = kachelOy(cx, cz, cfg);
     // Pad+Crop: sample bei (ox-step, oz-step), dim+3, cropMargin=1.
     const sampleOx = ox - step;
     const sampleOz = oz - step;

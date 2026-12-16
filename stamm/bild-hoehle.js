@@ -155,7 +155,7 @@ class AnazhRealm_bild_hoehle {
         const x = new THREE.Box3(),
             y = new THREE.Box3();
         const span = this._voxelChunkConfig(0).span;
-        const oy = (this.state.terrainBaseHeight || 0) - this._voxelChunkConfig(0).floorDrop;
+        const oy = this._voxelKachelOy(b.cx, b.cz);
         for (let seite = 0; seite < 4; seite++) {
             const n = this._hoehlenNachbar(s, b, seite);
             if (!n) continue;
@@ -173,8 +173,10 @@ class AnazhRealm_bild_hoehle {
                 // die Gegen-Kante des Nachbarn: (j, u) → Zelle
                 const gegenueber = new Map();
                 const rn = n.hoehle.rand;
+                // der Höhen-Index des Nachbarn zählt in SEINEM Band (A169, `_voxelKachelOy`): um den Unterschied der Bänder versetzt
+                const dj = Math.round((this._voxelKachelOy(n.cx, n.cz) - oy) / step);
                 for (let o = 0; o < rn.length; o += 4)
-                    if (rn[o] === gegen) gegenueber.set(rn[o + 1] * 65536 + rn[o + 2], rn[o + 3]);
+                    if (rn[o] === gegen) gegenueber.set((rn[o + 1] + dj) * 65536 + rn[o + 2], rn[o + 3]);
                 const paare = new Map();
                 const ra = b.hoehle.rand;
                 // die Welt-Lage der Kante und der Gitter-Ursprung (Pad: ein Schritt vor der Chunk-Kante)

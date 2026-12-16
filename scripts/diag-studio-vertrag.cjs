@@ -1169,6 +1169,7 @@ function validateManifest(m, kern) {
             // B1b — DIE FLÄCHE IST FUNKTION (gelaende-core `flaecheDerSpalte`, Epic 2020 MIN_FLOOR_DIST 1,9 cm): der Selbsttest ist leer;
             // ein Feld, das an der Fläche 0,5 m trägt, MUSS den Nerv beim Namen feuern.
             check("gelaende-core.js: die Fläche der Spalte ohne Geschichte ist die des Gesetzes (flaecheSelbsttest leer)", G.flaecheSelbsttest().length === 0, G.flaecheSelbsttest().join(" · ")); // prettier-ignore
+            check("gelaende-core.js: das Band der Kachel folgt dem Ort, der Nerv feuert ausserhalb (kachelBandSelbsttest leer)", G.kachelBandSelbsttest().length === 0, G.kachelBandSelbsttest().join(" · ")); // prettier-ignore
             check("gelaende-core.js: der Nerv des Munds ist still ohne Riss und feuert am Hang 27° und am Rand der Zelle (mundSelbsttest leer)", G.mundSelbsttest().length === 0, G.mundSelbsttest().join(" · ")); // prettier-ignore
             const flRiss = G.flaecheHaelt(0.5);
             check("SELBST-TEST: 0,5 m Dichte an der Fläche feuert flaecheHaelt beim Namen", /0\.5000 statt 0/.test(flRiss || ""), String(flRiss)); // prettier-ignore

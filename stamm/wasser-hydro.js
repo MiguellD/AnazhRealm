@@ -734,7 +734,7 @@ class AnazhRealm_wasser_hydro {
         const ctx = this._terrainColumnContextIn(x, z, this._felsScratch || (this._felsScratch = {}));
         if (!Number.isFinite(ctx.surf)) return false;
         const cfg = this._voxelChunkConfig();
-        const floorY = ctx.base - cfg.floorDrop;
+        const floorY = this._voxelKachelOy(Math.floor(x / cfg.span), Math.floor(z / cfg.span), cfg); // A169: das Band der Kachel
         const top = floorY + cfg.dimY * cfg.step - 8;
         const bottom = floorY + 12;
         const skipAbove = Math.max(ctx.surf + 12 + 4 * cfg.step, this._voxelEditsFillTop() + 2);
@@ -1213,13 +1213,13 @@ class AnazhRealm_wasser_hydro {
             return this._atlasWaterLevelAt(x, z, endlich ? grundY : grundY === -Infinity ? -1e9 : -Infinity);
         if (bild === null) return -Infinity;
         if (!endlich || !(bild > grundY)) return bild;
-        const { dim, dimY, step, span, floorDrop } = this._voxelChunkConfig(0);
+        const { dim, dimY, step, span } = this._voxelChunkConfig(0);
         const cx = Math.floor(x / span);
         const cz = Math.floor(z / span);
         const entry = this.state.voxelChunks.get(`${cx},${cz}`);
         const cells = entry ? entry.waterCells : null;
         if (!cells) return bild;
-        const oy = (this.state.terrainBaseHeight || 0) - floorDrop;
+        const oy = this._voxelKachelOy(cx, cz);
         const dq = dim * dim;
         const b = Math.floor((x - cx * span) / step) + Math.floor((z - cz * span) / step) * dim;
         const ZS = AnazhRealm.CELL_STATE;

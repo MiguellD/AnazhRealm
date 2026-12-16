@@ -16067,6 +16067,66 @@
         return f;
     }
 
+    // DAS BAND DER KACHEL FOLGT DEM ORT (A169): das Voxel-Band jeder Kachel misst 417,6 m (base − 135 … base + 282,6); liegt ihre
+    // Fläche samt Polster darin, bleibt es (0, das Tiefland byte-gleich), sonst steigt oder fällt es um ein Vielfaches von 144 m
+    // (= 80·1,8 = 40·3,6 = 20·7,2 = 10·14,4: jede LOD-Stufe teilt weiter EIN Gitter, keine Naht), bis die Fläche mitten im Band liegt.
+    // Profis: Mojang 2012 Anvil — die Säule trägt Sektionen von 16 Blöcken, leere werden nie geladen (Säule 256, ab 1.18 384 Blöcke).
+    // Reine Funktion von Saat und Ort (die Höhe des Gesetzes `hoehe` auf 7×7 Proben über die Kachel und 14,4 m Saum); GEDÄCHTNIS je Welt.
+    const KACHEL_BAND = Object.freeze({ span: 43.2, floorDrop: 135, hoch: 417.6, stufe: 144, saum: 14.4, proben: 7, oben: 20, unten: 0 }); // prettier-ignore
+    const KACHEL_BAND_GED = new WeakMap();
+    function kachelBandLage(L, cx, cz) {
+        const lage = L.seed + "|" + L.baseHeight + "|" + L.erbgut.wildnis + "|" + netzAlter;
+        let g = KACHEL_BAND_GED.get(L);
+        if (!g || g.lage !== lage) KACHEL_BAND_GED.set(L, (g = { lage, k: new Map() }));
+        const key = cx + "," + cz;
+        let r = g.k.get(key);
+        if (r) return r;
+        const K = KACHEL_BAND;
+        const x0 = cx * K.span - K.saum;
+        const z0 = cz * K.span - K.saum;
+        const d = (K.span + 2 * K.saum) / (K.proben - 1);
+        let lo = Infinity;
+        let hi = -Infinity;
+        for (let i = 0; i < K.proben; i++)
+            for (let j = 0; j < K.proben; j++) {
+                const h = hoehe(L, x0 + i * d, z0 + j * d, true);
+                if (h < lo) lo = h;
+                if (h > hi) hi = h;
+            }
+        r = { lo, hi, y: kachelBandAus(lo, hi, L.baseHeight || 0) };
+        g.k.set(key, r);
+        return r;
+    }
+    // die Verschiebung des Bands (m) aus der Spanne [lo, hi] der Fläche — die reine Regel, ohne Welt
+    function kachelBandAus(lo, hi, base) {
+        const K = KACHEL_BAND;
+        if (!(lo === lo && hi === hi && lo > -Infinity && hi < Infinity)) return 0;
+        const boden = base - K.floorDrop;
+        if (lo - K.unten >= boden && hi + K.oben <= boden + K.hoch) return 0;
+        let n = Math.round(((lo + hi) / 2 - (boden + K.hoch / 2)) / K.stufe);
+        if (n === 0) n = hi + K.oben > boden + K.hoch ? 1 : -1;
+        return n * K.stufe;
+    }
+    function kachelBandY(L, cx, cz) {
+        return kachelBandLage(L, cx, cz).y;
+    }
+    // DER NERV DES BANDS (Ratsche, O(1)): die Fläche des Gesetzes S an einer Spalte der Kachel liegt im Band [oy, oy + 417,6) — sonst
+    // trägt die Kachel keinen nahen Boden (vor A169: am Vulkan -8076/113 lag S bei 2 088 m, die Decke bei 282,6 m). → null oder der Riss
+    function kachelBandHaelt(S, oy) {
+        if (!(S === S) || (S >= oy && S < oy + KACHEL_BAND.hoch)) return null;
+        return "die Fläche y " + S.toFixed(1) + " liegt außerhalb des Bands " + oy.toFixed(1) + " … " + (oy + KACHEL_BAND.hoch).toFixed(1); // prettier-ignore
+    }
+    function kachelBandSelbsttest() {
+        const f = [];
+        if (kachelBandAus(-20, 120, 0) !== 0) f.push("Tiefland bleibt 0");
+        if (kachelBandAus(2060, 2110, 0) !== 2016) f.push("Vulkan 2 088 m → 2 016 (Band 1 881 … 2 298,6)");
+        if (kachelBandAus(250, 270, 0) !== 144) f.push("über der Decke samt Polster → eine Stufe");
+        if (kachelBandAus(-200, -150, 0) !== -288) f.push("Tiefsee unter dem Boden → zwei Stufen hinab (Band −423 … −5,4)");
+        if (kachelBandHaelt(2088, 2016 - 135) !== null) f.push("Nerv still im Band");
+        if (!kachelBandHaelt(2088.3, -135)) f.push("Nerv feuert am Vulkan im alten Band");
+        return f;
+    }
+
     // DIE MÜNDUNG IST EIN ORT DER SAAT (C21, planet.geologie.unterwelt#1): je Zelle von `zelle` m höchstens EIN Mund — der
     // Fels (Hang der Profil-Fläche ≥ 40°, über dem Wasser) mit der höchsten Wand `wand` m bergein unter `proben` Orten der Saat,
     // `rand` m vom Rand der Zelle (ein Punktprozess im zitterigen Gitter, Lagae & Dutré 2008); ohne Wand kein Mund. Der Mund ist
@@ -20313,6 +20373,11 @@
         seeBecken: seeBecken,
         gewaesserForm: gewaesserForm,
         flaecheDerSpalte: flaecheDerSpalte,
+        kachelBandY: kachelBandY,
+        kachelBandLage: kachelBandLage,
+        kachelBandHaelt: kachelBandHaelt,
+        kachelBandSelbsttest: kachelBandSelbsttest,
+        KACHEL_BAND: KACHEL_BAND,
         flaecheHaelt: flaecheHaelt,
         flaecheSelbsttest: flaecheSelbsttest,
         dichteSpalte: dichteSpalte,

@@ -101,28 +101,30 @@ class AnazhRealm_wasser_zellen {
     // ohne nasse Nachbar-Spalte (dann atlas-only).
     _flutSaat(cx, cz) {
         if (!this.state.voxelChunks || !this._chunkRegionHasCarve(cx, cz)) return null;
-        const { dim, dimY, step, floorDrop } = this._voxelChunkConfig(0);
-        const oy = (this.state.terrainBaseHeight || 0) - floorDrop;
+        const { dim, dimY, step } = this._voxelChunkConfig(0);
         const band = this.state.hydroBand;
-        let jMax = Math.floor(((band ? band.top : Infinity) - oy) / step);
-        if (jMax >= dimY) jMax = dimY - 1;
         const dimSq = dim * dim;
         const WATER = AnazhRealm.CELL_STATE.WATER;
-        const colWet = (nkey, ni, nk) => {
-            const nb = this.state.voxelChunks.get(nkey);
+        // die Zellen des Nachbarn zählen in SEINEM Band (A169, `_voxelKachelOy`): j ist ein Index seines Gitters, nicht dieses
+        const colWet = (ncx, ncz, ni, nk) => {
+            const nb = this.state.voxelChunks.get(`${ncx},${ncz}`);
             if (!nb || !nb.waterCells) return 0;
             const nc = nb.waterCells;
             const b = ni + nk * dim;
+            const jMax = Math.min(
+                dimY - 1,
+                Math.floor(((band ? band.top : Infinity) - this._voxelKachelOy(ncx, ncz)) / step)
+            );
             for (let j = 0; j <= jMax && b + j * dimSq < nc.length; j++) if (nc[b + j * dimSq] === WATER) return 1;
             return 0;
         };
         const saat = new Uint8Array(4 * dim);
         let n = 0;
         for (let q = 0; q < dim; q++) {
-            n += saat[q] = colWet(`${cx - 1},${cz}`, dim - 1, q);
-            n += saat[dim + q] = colWet(`${cx + 1},${cz}`, 0, q);
-            n += saat[2 * dim + q] = colWet(`${cx},${cz - 1}`, q, dim - 1);
-            n += saat[3 * dim + q] = colWet(`${cx},${cz + 1}`, q, 0);
+            n += saat[q] = colWet(cx - 1, cz, dim - 1, q);
+            n += saat[dim + q] = colWet(cx + 1, cz, 0, q);
+            n += saat[2 * dim + q] = colWet(cx, cz - 1, q, dim - 1);
+            n += saat[3 * dim + q] = colWet(cx, cz + 1, q, 0);
         }
         return n ? saat : null;
     }
@@ -982,7 +984,7 @@ class AnazhRealm_wasser_zellen {
             span = cfg0.span;
         const ox = cx * span;
         const oz = cz * span;
-        const oy = (this.state.terrainBaseHeight || 0) - cfg0.floorDrop;
+        const oy = this._voxelKachelOy(cx, cz, cfg0);
         const dimSq = dim * dim;
         const waterLevel = typeof this.state.waterLevel === "number" ? this.state.waterLevel : 0;
         const SMOOTH_PASSES = ctx.smoothPasses;

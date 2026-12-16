@@ -1122,7 +1122,7 @@ class AnazhRealm_gelaende_chunks {
         const base = this.state.terrainBaseHeight || 0;
         const ox = cx * span;
         const oz = cz * span;
-        const oy = base - floorDrop;
+        const oy = base - floorDrop + globalThis.__gelaendeCore.kachelBandY(this._gelaende(), cx, cz);
         const cacheKey = `${cx},${cz},${lod}`;
         if (this.state.voxelDensityCache && this.state.voxelDensityCache.has(cacheKey)) {
             const cached = this.state.voxelDensityCache.get(cacheKey);
@@ -1394,10 +1394,9 @@ class AnazhRealm_gelaende_chunks {
         if (meshData.waterCells && meshData.waterCells.length > 0) {
             waterCells = meshData.waterCells;
             const lod0Cfg = this._voxelChunkConfig(0);
-            const base = this.state.terrainBaseHeight || 0;
             const ox = cx * lod0Cfg.span;
             const oz = cz * lod0Cfg.span;
-            const oy = base - lod0Cfg.floorDrop;
+            const oy = this._voxelKachelOy(cx, cz, lod0Cfg);
             const fest = [];
             this._stampArchitectureSolidCellsInto(waterCells, ox, oy, oz, 0, fest);
             zellenId = (!meshData.altFaden && meshData.zid) || null;
@@ -1770,7 +1769,7 @@ class AnazhRealm_gelaende_chunks {
         const base = this.state.terrainBaseHeight || 0;
         const ox = cx * span;
         const oz = cz * span;
-        const oy = base - floorDrop;
+        const oy = base - floorDrop + globalThis.__gelaendeCore.kachelBandY(this._gelaende(), cx, cz);
         // Density-Grid EINMAL samplen und an Boden-Mesher + Cell-Build reichen (~71k Dichte-Calls/Chunk).
         // Grid = (dim+4)·(dimY+1)·(dim+4) Vertex-Dichten, Pad bei `ox-step, oz-step`. Kommt es vorberechnet
         // vom Worker, entfällt der Sample-Loop; die Indizierung (ox-step, dim+3, Pad) muss EXAKT zum Worker
@@ -2499,11 +2498,11 @@ class AnazhRealm_gelaende_chunks {
     // Oberflächen-Höhe an (x,z): scannt von oben durchs Oberflächen-Band bis zur ersten Luft→Fest-
     // Grenze (Dichte > 0) — so sitzt Gras auch auf Überhängen auf der Kuppe. null ohne festes Terrain.
     _voxelSurfaceY(x, z) {
-        const base = this.state.terrainBaseHeight || 0;
         // Scan-Bereich aus `_voxelChunkConfig` (eine Quelle): von knapp unter der Chunk-Decke bis knapp über
         // den Chunk-Boden; `-8`/`+12` sind die Marge, in der nie Terrain liegt.
         const cfg = this._voxelChunkConfig();
-        const floorY = base - cfg.floorDrop;
+        // das Band der Kachel, die diese Spalte trägt (A169, gelaende-core `kachelBandY`): am Vulkan 2 088 m statt fest bis 282,6 m
+        const floorY = this._voxelKachelOy(Math.floor(x / cfg.span), Math.floor(z / cfg.span), cfg);
         const top = floorY + cfg.dimY * cfg.step - 8;
         const bottom = floorY + 12;
         // Envelope-Skip: über `macroSurf + ROUGH(12) + 4·step` ist GARANTIERT Luft (dieselbe Zusicherung wie
@@ -2517,6 +2516,12 @@ class AnazhRealm_gelaende_chunks {
         // (Radeon kalt 0,7 s bis zum ersten Weltbild, jeder Wald-Dart fragt fünf Spalten).
         const colCtx = this._terrainColumnContext(x, z);
         const macroSurf = colCtx.surf;
+        // DER NERV DES BANDS (A169, O(1) auf der Fläche, die die Spalte ohnehin trägt): liegt sie außerhalb des Bands ihrer Kachel
+        const bandRiss = globalThis.__gelaendeCore.kachelBandHaelt(macroSurf, floorY);
+        if (bandRiss)
+            this._bruchMelden?.(
+                `BAND DER KACHEL bei ${Math.round(x)} ${Math.round(z)}: ${bandRiss} — Täter gelaende-core.js kachelBandY`
+            );
         const skipAbove = Number.isFinite(macroSurf)
             ? Math.max(macroSurf + 12 + 4 * cfg.step, this._voxelEditsFillTop() + 2)
             : Infinity;
@@ -3415,9 +3420,8 @@ class AnazhRealm_gelaende_chunks {
         // y auf das nutzbare Chunk-Höhen-Band (+ Radius-Marge) klemmen: außerhalb liegen keine Dichte-
         // Zellen, der Edit wirkte nicht, triggerte aber leere Skirt-Remeshes. Weit außerhalb (> r+8) →
         // still verworfen. Band-Grenzen aus `_voxelChunkConfig` (eine Quelle).
-        const base = this.state.terrainBaseHeight || 0;
         const cfg = this._voxelChunkConfig();
-        const floorY = base - cfg.floorDrop;
+        const floorY = this._voxelKachelOy(Math.floor(x / cfg.span), Math.floor(z / cfg.span), cfg); // A169: das Band der Kachel am Ort
         const ceilY = floorY + cfg.dimY * cfg.step;
         const Y_MIN = floorY - radius - 8;
         const Y_MAX = ceilY + radius + 8;

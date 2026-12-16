@@ -4397,6 +4397,15 @@ class AnazhRealm_gelaende_boden {
         // LOD-invariant, damit Wasser-Zellen/Cross-Chunk-Logik ausgerichtet bleiben.
         return { dim: 24, step: 1.8, span: 43.2, ringRadius, dimY: 232, floorDrop: 135, lod: 0 };
     }
+    // DER BODEN DES BANDS DER KACHEL (cx, cz) — A169: das Band folgt dem Ort (gelaende-core `kachelBandY`, Vielfaches von 144 m,
+    // 0 im Tiefland); jede Stelle, die das Gitter einer Kachel liest, nimmt hier ihr oy. Der Spiegel ist voxel-worker `kachelOy`.
+    _voxelKachelOy(cx, cz, cfg = this._voxelChunkConfig(0)) {
+        return (
+            (this.state.terrainBaseHeight || 0) -
+            cfg.floorDrop +
+            globalThis.__gelaendeCore.kachelBandY(this._gelaende(), cx, cz)
+        );
+    }
 
     // ===== DIE DETAIL-KASKADE — die EINE Distanz-Quelle =====
     // EIN kamera-relatives Distanz-Feld (`r` = Chebyshev-Chunk-Distanz vom Spieler), das alle Welt-
@@ -4602,7 +4611,7 @@ class AnazhRealm_gelaende_boden {
         const gs = g.step;
         const ox = cx * g.span - 2 * gs;
         const oz = cz * g.span - 2 * gs;
-        const oy = (this.state.terrainBaseHeight || 0) - g.floorDrop;
+        const oy = this._voxelKachelOy(cx, cz, g);
         const gd = g.dim + 4;
         const dichte = this._voxelEditedDensityGrid(`${cx},${cz},${grobLod},ziel`, ox, oy, oz, gd, g.dimY, gd, gs);
         const hoehle = this._voxelHoehlenGraph(dichte, ox, oy, oz, gd, g.dimY, gd, gs);
