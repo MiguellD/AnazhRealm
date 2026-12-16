@@ -1401,12 +1401,19 @@
     // invV }, cache }, das Werk im Raum seines Ankers (positionWorld und Blick relativ zum Ort), ZEICHNET wählt die Körper.
     // (rein) DIE ARGUMENTE VON build aus dem Fütterer — dieselben im Werker (eine Art, die abseits baut) und im Einbau: die Nähe
     // (F.naehe, sonst das Auge relativ zum Ort mit dem Winkel je Bildpunkt), der Blick relativ zum Ort, die Lage der Welt (F.lage)
+    // DIE SCHNITTANSICHT (F.schnitt = ±1: die Seite x des Werks, die offen ist; Schöpfer 16.12.: „wieso wurde sie nicht integriert“):
+    // der Entwurf trägt sie fertig, der Einbau reichte den Schalter nie — er geht als naehe.schnitt (±1) und auge.schnitt ({ n, d }, der
+    // Halbraum dot(n, P) > d ist weg) in den Bau, als opt.schnitt in bewege; das Werk steht dann mit ALLEN Teilen, auch seinem Boden
     function entwurfWerkBauArgs(F) {
         const o = F.ort, c = F.auge.position, cam = F.auge; // prettier-ignore
         const naehe = F.naehe != null ? F.naehe : { cx: c.x - o.x, cy: c.y - o.y, cz: c.z - o.z, pix: 1 / F.pix }; // naehe.pix: Winkel je Bildpunkt [rad], F.pix: Bildpunkte je rad
         const d = cam.matrixWorld ? cam.matrixWorld.elements : null;
         const dir = d ? [-d[8], -d[9], -d[10]] : [0, 0, -1];
         const auge = { pos: [c.x - o.x, c.y - o.y, c.z - o.z], dir, fov: cam.fov, px: F.hoehe, aspekt: F.breite / (F.hoehe || 1), frei: true }; // prettier-ignore
+        if (F.schnitt) {
+            if (typeof naehe === "object") naehe.schnitt = F.schnitt;
+            auge.schnitt = { n: [F.schnitt, 0, 0], d: 0 };
+        }
         return { naehe, auge, lage: F.lage || null };
     }
     // DER EINBAU JEDER ART (Ereignis, Linie, …): F.bau ist der Bau aus dem Werker, sonst baut der Einbau selbst (entwurfWerkBauArgs);
@@ -1431,7 +1438,7 @@
         const T = { THREE: TH, tsl, umwelt: { E: TS.texture(texE), tiefe: F.tiefe, tiefeBei: F.tiefeBei, invP, invV }, cache: {} }; // prettier-ignore
         const o = F.ort;
         const A = F.bau ? null : entwurfWerkBauArgs(F);
-        const G = K.zeichne(F.bau || K.build(p, A.naehe, true, A.auge, A.lage), T);
+        const G = K.zeichne(F.bau || K.build(p, A.naehe, !F.schnitt, A.auge, A.lage), T);
         if (!G || !G.isObject3D) throw new Error("zeichne(build) der Seite gibt kein Werk");
         G.position.set(o.x, o.y, o.z);
         G.updateMatrixWorld(true);
@@ -1439,7 +1446,7 @@
         uWerkInv.value.copy(G.matrixWorld).invert();
         // die Einheit des Lichts: das Werk strahlt in seiner (die Sonne = W.LICHT), die Welt in E0 der heutigen Sonne
         const uE = TS.uniform(1);
-        const Z = W && Array.isArray(W.ZEICHNET) ? W.ZEICHNET : null;
+        const Z = !F.schnitt && W && Array.isArray(W.ZEICHNET) ? W.ZEICHNET : null;
         const vor = Array.isArray(F.vorBoden) ? F.vorBoden : [];
         let n = 0, dreiecke = 0; // prettier-ignore
         const stoffe = [];
@@ -1492,7 +1499,10 @@
     function entwurfWerkSetzen(werk, K, W, p, F) {
         const cam = F.auge;
         // die Welt-Uhr (F.tWelt, s): Wasser, Schaum, Treibgut sind Funktionen von ihr — nach einem Sprung steht dasselbe wie kalt
-        K.bewege(werk.G, p, Number.isFinite(F.tWelt) ? { belichtung: 1 / 48, tWelt: F.tWelt } : { belichtung: 1 / 48 });
+        const opt = { belichtung: 1 / 48 };
+        if (Number.isFinite(F.tWelt)) opt.tWelt = F.tWelt;
+        if (F.schnitt) opt.schnitt = F.schnitt;
+        K.bewege(werk.G, p, opt);
         const m = cam.matrixWorld.elements.slice();
         m[12] -= werk.ort.x;
         m[13] -= werk.ort.y;

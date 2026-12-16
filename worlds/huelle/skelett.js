@@ -132,13 +132,21 @@
     // Beginn, zur Stunde der Achse Tageszeit; ein Werk ohne Fenster behält seine Uhr
     function ereignisUhr(w, uhr) {
         if (typeof w.weltTag !== "number") return;
-        const q = zust.W.bindung(w),
-            [a, b, h] = [q.weltBeginnTag, q.weltEndeTag, q.weltHoehepunktTag];
+        let q = zust.W.bindung(w);
+        // der nächste Höhepunkt liegt oft erst im NÄCHSTEN Ausbruch: die Uhr geht zuerst dorthin, dann gilt dessen Fenster
+        if (Number.isFinite(q.weltHoehepunktTag)) q = zust.W.bindung(Object.assign(w, { weltTag: q.weltHoehepunktTag }));
+        const [a, b, h] = [q.weltBeginnTag, q.weltEndeTag, q.weltHoehepunktTag];
         if (!(Number.isFinite(a) && b > a)) return;
         // das Werk nennt seinen Höhepunkt (`weltHoehepunktTag`): dorthin; ohne ihn ein Drittel der Dauer
-        const tag = h >= a && h <= b ? h : a + (b - a) / 3;
-        const zurStunde = Math.floor(tag) + uhr;
-        w.weltTag = zurStunde > a && zurStunde < b ? zurStunde : tag;
+        const amHoch = h >= a && h <= b,
+            tag = amHoch ? h : a + (b - a) / 3;
+        // DIE TAGESZEIT VERLÄSST DEN HÖHEPUNKT NIE (16.12.): die nächste solche Stunde (höchstens 12 h weg), und nur, wenn sie in seiner
+        // Phase liegt (`weltHoehepunktStd`, Stunden) — bis hier rückte die Uhr bis zu 24 h und verfehlte den Paroxysmus von 3–24 h in 74
+        // von 122 Sätzen (das Bild zeigte einen losen Kopf statt der Säule). Passt sie nicht, bleibt das Werk am Höhepunkt, der Himmel
+        // der Bühne trägt die Stunde allein
+        const zurStunde = Math.round(tag - uhr) + uhr,
+            halb = amHoch && q.weltHoehepunktStd > 0 ? (q.weltHoehepunktStd / 48) * 0.75 : amHoch ? 0 : 1;
+        w.weltTag = zurStunde > a && zurStunde < b && Math.abs(zurStunde - tag) <= halb ? zurStunde : tag;
     }
     // die Größen der Welt an ihrem Ruhewert (wert, sonst Mitte ihres Bereichs)
     function weltW0(W) {
@@ -348,6 +356,7 @@
         // das Himmelslicht der Bühne (welt-licht `bestrahlung`, dieselbe Rechnung wie die Welt), Anteil der Sonne vor der Luft
         const E = buehne.B.welt.bestrahlung, himmel = E ? E[0].map((x) => x / globalThis.__weltLicht.e0(1)) : null; // prettier-ignore
         const F = { THREE: buehne.T, tsl, himmel, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix, breite: BUEHNE_PX[0], hoehe: BUEHNE_PX[1], sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
+        if (stand.schnitt) F.schnitt = stand.schnitt; // die Schnittansicht des Entwurfs (Knopf „Schnitt“)
         if (!Li || !Li.lage) return F;
         // die Nähe der Welt (feld-dsl `entwurfNaehe`: Bildpunkte des Fensters 2·halb im Abstand des Auges, durch die Höhe des Bilds)
         const ab = Math.max(1, Math.hypot(kam.position.x, kam.position.z));
@@ -481,7 +490,7 @@
             for (const c of [...g.children]) g.remove(c);
         }
         let feld = null;
-        if (typeof kern.feld === "function" && !linieLage()) {
+        if (typeof kern.feld === "function" && !linieLage() && !(stand.schnitt && weg)) {
             feld = gelaende(zust.K, p, zust.ext, naehe > 200 ? 129 : 65);
             g.add(feld.me);
             weg = (weg ? weg + " · " : "") + "Feld als Gelände " + feld.orte + " Orte";
@@ -542,8 +551,8 @@
     }
     function augeStellen(kam, st, p) {
         const s = buehne.B.welt.richtung,
-            az = Math.atan2(s.x, s.z) + (65 * Math.PI) / 180,
-            hoch = 0.25;
+            az = stand.schnitt ? (stand.schnitt * Math.PI) / 2 : Math.atan2(s.x, s.z) + (65 * Math.PI) / 180,
+            hoch = stand.schnitt ? 0.12 : 0.25;
         const bn = zust.bindung.find(istAuge),
             u = bn && typeof zust.werte[bn.id] === "number" ? zust.werte[bn.id] : 0.5,
             mal = naeheMal(u);
@@ -581,7 +590,14 @@
         for (const c of [...teller.children]) (teller.remove(c), wegwerfen(c));
         teller.add(form.g);
         B.wahl(form.wahl);
-        const st = B.stelle(form.g);
+        let st = B.stelle(form.g);
+        // im Schnitt rahmt das Auge die offene Fläche (Teil „schnitt“ der Seite), nie den Boden, der bis zum Horizont reicht
+        const offen = stand.schnitt && form.g.getObjectByName("schnitt");
+        if (offen) {
+            const k = new buehne.T.Box3().setFromObject(offen), m = k.getSize(new buehne.T.Vector3()); // prettier-ignore
+            st = Object.assign({}, st, { mitte: k.getCenter(new buehne.T.Vector3()), rad: Math.max(m.y, m.z / kam.aspect) / 2 });
+            stand.schnittKiste = [k.min.toArray(), k.max.toArray()];
+        }
         if (auge && !augeAnTeil(kam, form, auge)) augeStellen(kam, st, auge);
         await B.werkSteht(kam);
         for (let i = 0; i < 40; i++) {
@@ -922,8 +938,10 @@
         stand.tausch = () => ((zust.hash = null), laden(zust.g || $("wahl").value.trim(), "Tausch"));
         stand.teil = (name, stelle = 0.35, abstand = 30) => ((stand.teilAuge = name ? { name, stelle, abstand } : null), zeichnen());
         $("augeTeil").addEventListener("change", (ev) => stand.teil(ev.target.value));
+        // DER SCHNITT: das Werk längs x offen, das Auge steht davor (`augeStellen`)
+        stand.schneide = (an = !stand.schnitt) => ((stand.schnitt = an ? 1 : 0), zeichnen());
         stand.sprung = (h) => ((stand.uhrSprung = h ? (stand.uhrSprung || 0) + h / 24 : 0), zeichnen());
-        for (const [wort, f] of [["Tausch", () => stand.tausch()], ["Sprung +1 h", () => stand.sprung(1)], ["Uhr kalt", () => stand.sprung(0)]]) { const b = document.createElement("button"); b.textContent = wort; b.onclick = f; $("sha").after(b); } // prettier-ignore
+        for (const [wort, f] of [["Schnitt", () => stand.schneide()], ["Tausch", () => stand.tausch()], ["Sprung +1 h", () => stand.sprung(1)], ["Uhr kalt", () => stand.sprung(0)]]) { const b = document.createElement("button"); b.textContent = wort; b.onclick = f; $("sha").after(b); } // prettier-ignore
         H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), { THREE: buehne.T, kamera: buehne.kam, renderer: buehne.R, scene: buehne.szene }) }); // prettier-ignore
         // der Zustand der Sitzung nennt den Entwurf (vom ersten Bild an den gewollten) und seinen Kern-Block: die Werkbank liest daraus, was die Seite zeigt
         zust.sitz = H.sitzung({ werte: zust.werte, anwenden: () => zeichnen(), zustand: () => ({ entwurf: zust.g || $("wahl").value.trim(), kern: zust.hash || "" }) }); // prettier-ignore
