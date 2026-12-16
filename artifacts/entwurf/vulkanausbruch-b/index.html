@@ -1880,9 +1880,13 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
       const om = ascheOmega(p.sio2);
       Ud.set([om[0], om[1], om[2], ascheFA(p), ASCHE_G, 1 - ASCHE_G, 0, 0], 22 * 4);
       // die Glut in absoluter Leuchtdichte: Zeile 18 (Strom, Krater, Striche, Volumen) und die Lichter der Glut, beide setzt bewege neu
-      const f = glutFaktor((p.temp ?? 1100) + 273, Ud[18 * 4] || 1);
+      const Tk = (p.temp ?? 1100) + 273, f = glutFaktor(Tk, Ud[18 * 4] || 1);
       for (let i = 0; i < 4; i++) Ud[18 * 4 + i] *= f;
       for (const l of u.lichter || []) l.I *= f;
+      // das hellste Motiv fuer die Blende der Welt (welt-licht motivAdaption, Zone VIII): die Leuchtdichte der Lava in cd/m², die
+      // Lichter tragen I · 133800/LICHT in cd — ohne sie stand das Auge der Nacht auf dem Mond und die Glut kippte in der Tonkurve nach Weiss
+      u.motivL = glutFaktor(Tk, 1) * glutLumP(Math.round(Tk)) * (133800 / LICHT);
+      u.motivE = 133800 / LICHT;
       if (u.texU) u.texU.needsUpdate = true;
     }
     return r;
@@ -1961,6 +1965,11 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     const Tk = (p.temp ?? 1100) + 273, real = glutReal(Tk), kern = 60 * glutLumP(Tk) * (133800 / LICHT), welt = kern * glutFaktor(Tk, 60);
     add('Glut: Leuchtdichte der Lava', `grauer Strahler ε 0,95: 1100 °C 1,66e3 cd/m², 1200 °C 5,5e3 cd/m² (± 2 %); hängt nie an der Sonne`, 'Planck 1900; CIE 1931 ȳ (Wyman, Sloan & Shirley 2013); Darula & Kittler 2005 (133,8 klx)',
       `${p.temp ?? 1100} °C: Kern ${kern.toFixed(0)} → ${welt.toFixed(0)} cd/m² (Strahler ${real.toFixed(0)})`, Math.abs(welt / real - 1) <= 0.02);
+    // die Glut ist das hellste Motiv: die Blende der Welt (welt-licht motivAdaption, Zone VIII) liest motivL; liegt sie neben dem Strahler,
+    // stellt das Auge nachts auf den Mond, die Glut reißt über die Schulter der Tonkurve und kippt nach Lachs statt Orange-Rot
+    const motiv = glutFaktor(Tk, 1) * glutLumP(Math.round(Tk)) * (133800 / LICHT);
+    add('Glut ist das hellste Motiv', 'Leuchtdichte, nach der die Welt die Blende stellt = die des Strahlers (± 2 %)', 'Adams 1948 (Zonensystem, Zone VIII); Planck 1900; Wyman, Sloan & Shirley 2013',
+      `${p.temp ?? 1100} °C: Motiv ${motiv.toFixed(0)} cd/m² (Strahler ${glutReal(Math.round(Tk)).toFixed(0)})`, Math.abs(motiv / glutReal(Math.round(Tk)) - 1) <= 0.02);
     // die Fahne angestrahlt vom Schlot: Raumwinkel der Glut ~ 1/(r² + r0²), r0 30 m die Glutflaeche des Kraters (Kern: gd² + 900)
     const r500 = (50 * 50 + 900) / (500 * 500 + 900);
     add('Fahne angestrahlt: Abfall mit dem Abstand', 'Leuchtdichte 500 m über dem Schlot zu der bei 50 m 0,005–0,02 (1/r², Quelle 30 m)', 'Lambert 1760 (Abstandsgesetz); Patrick et al. 2007 (Glut im Schlot Strombolis)',
@@ -1999,6 +2008,7 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     { name: 'zeichne', was: 'Leser des Mediums (volF): marschiert in halber Breite und Hoehe in ein eigenes Ziel, das Bild rechnet ihn tiefenrichtig hoch (2x2 Texel, bilinear x Naehe der Sichttiefe); Gesetz und Schritte des Kerns unveraendert', grund: 'die Fahne kostete an der OMEN 46-59 ms GPU je Bild bei 74 Aufrufen (A155: Bildzeit am Vulkan 71-84 ms)', quelle: 'Hillaire 2016/2020; Schneider 2015/2017', lehre: 'Fahne: ein Strahl je Pixel-Block' },
     { name: 'zeichne', was: 'vkDichte der Saeule: das Rauschen nur, wo die Huelle > 2e-3 traegt; Licht zur Sonne und zur Glut aus der Huelle ohne Rauschen (oct 0) statt mit zwei Oktaven', grund: 'jeder Schritt rechnete drei Rauschfelder, auch in der leeren Kiste und fuer jeden Schatten-Strahl', quelle: 'Schneider 2015 (Licht-Proben mit weniger Oktaven, leere Strecken ueberspringen)', lehre: 'Fahne: ein Strahl je Pixel-Block' },
     { name: 'bewege', was: 'Pyroklasten: je Stueck (v0, r, Geburt, Landealter) einmal geschrieben, wenn es geboren wird; den Ort zur Zeit t und die Abkuehlung rechnet die Ecke (pkBal, dasselbe geschlossene Gesetz ballist/kuehl); der Kern laesst seine Schleife aus', grund: 'die Schleife rechnete je Bild jedes Stueck neu im Haupt-Faden: 3,3 ms je Bild (Fund 801c887815)', quelle: 'Sigurdsson et al. 2015; Kern-Gesetz ballist (linearer Widerstand, geschlossen)', lehre: 'Pyroklasten als Funktion der Zeit' },
+    { name: 'bewege', was: 'nennt der Welt das hellste Motiv: motivL = Leuchtdichte des Strahlers in cd/m², motivE = cd/m² je Einheit der Seite (die Lichter tragen L·A)', grund: 'die Blende der Welt kannte die Glut nicht, nachts stand das Auge auf dem Mond und die Glut kippte in der Tonkurve nach Lachs (Bild 12d: Schlot 255 160 109, Referenz 251 140 51)', quelle: 'welt-licht motivAdaption (Zone VIII); Khronos PBR Neutral 2024', lehre: 'Glut ist das hellste Motiv' },
   ];
   return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
 })();
