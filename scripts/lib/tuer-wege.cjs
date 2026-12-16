@@ -216,6 +216,32 @@ const zahl3 = (v, k) => {
 const spielerFern = (T, x, z) => T.page.evaluate((x, z, r) => { const p = st.playerMesh.position; return Math.hypot(p.x - x, p.z - z) > r; }, x, z, WEGE_BAND.bahnNahM); // eslint-disable-line no-undef
 const geladenAm = (T, x, z) => T.page.evaluate((x, z) => !!st.voxelChunks && st.voxelChunks.has(`${Math.floor(x / r._voxelChunkConfig(0).span)},${Math.floor(z / r._voxelChunkConfig(0).span)}`), x, z); // eslint-disable-line no-undef
 
+// DIE GLIEDER DER REISE MIT IHREN SEKUNDEN (A162, platz3; rein): Ort gesetzt · erstes Bild gezeigt · warten · steht · zurück · warten,
+// je Glied seine Dauer, die Sekunde seit dem Start der Schau, an der es endete, und was es hielt — die Summe ist der Akt, ein Rest
+// über 0,5 s steht als „ungenannt“. Bis hier fehlte das erste Bild in den Gliedern (der Vorhang bis zu seinem Deckel 10 s): an :4496
+// 16.12. hieß eine Reise „hin · warten · reise-steht … = 14,9 s“ in einem Akt von 18,4 s, und keiner las, ob der Vorhang, das
+// Warten oder das Gestandene die Sekunden trug. Band: Cerny (Wired 2019) — Schnellreise 0,8 s; das Soll des ersten Bilds ≤ 3 s
+function reiseGlieder(o) {
+    const [H, E, S, Z] = [o.hin || {}, o.erst || {}, o.innen || {}, o.zurueck || {}];
+    const g = [];
+    let t = 0;
+    const glied = (name, s, wie) => {
+        if (!Number.isFinite(s)) return;
+        t += s;
+        g.push(`${name} ${s.toFixed(1)} s (bei ${t.toFixed(1)})${wie ? ` — ${wie}` : ""}`);
+    };
+    const lang = Object.entries((H.ankunft && H.ankunft.halter) || {}).sort((a, b) => (b[1].s || 0) - (a[1].s || 0))[0];
+    const so = S.offen && typeof S.offen === "object" ? S.offen : {};
+    glied("Ort gesetzt", H.umstellenS);
+    glied("erstes Bild", E.erstS, Number.isFinite(E.gezeigtS) ? `gezeigt nach ${E.gezeigtS} s, Vorhang ${E.vorhang || "?"}` : E.vorhang || "");
+    glied("warten", H.wartS, lang ? `zuletzt ${lang[0]}: ${lang[1].term} bis ${lang[1].s} s` : "");
+    glied("steht", o.innenS ?? S.wartS, S.deckel ? `am Deckel, offen ${so.grund || Object.keys(so).join(", ")}${S.zeugen && S.zeugen.length ? ` (${S.zeugen.join(" · ")})` : ""}` : S.fehler ? `ROT ${S.fehler}` : "nichts offen"); // prettier-ignore
+    glied("zurück", Z.umstellenS);
+    glied("warten", Z.wartS);
+    const rest = Number.isFinite(o.schauS) ? +(o.schauS - t).toFixed(1) : null;
+    return g.length ? `${g.join(" · ")}${rest != null ? ` = ${o.schauS} s${rest > 0.5 ? ` (ungenannt ${rest} s)` : ""}` : ""}` : o.glieder || null; // prettier-ignore
+}
+
 // ── /reise ── → { reise: { ort, erst: { datei, offen, s }, steht: { datei, offen, wartS }, halter, glieder, schauS, fehler } }
 async function reise(T, b) {
     const [x, z] = [Number(b.x), Number(b.z)];
@@ -237,7 +263,7 @@ async function reise(T, b) {
     const dBild = pE && pS ? F.bildDelta(F.daumen(pE.u8, pE.W, pE.H), F.daumen(pS.u8, pS.W, pS.H)) : null;
     const sprung = dBild != null && dBild >= F.FAHRT.bodenBild;
     const tuer = tuerName(T);
-    T.log(`reise ${x} ${z}: erst ${E.datei ? "ja" : "—"} · gestanden ${S.datei ? "ja" : "—"} · ΔBild ${dBild ?? "—"} an ${tuer} · ${o.glieder || ""}`);
+    T.log(`reise ${x} ${z}: erst ${E.datei ? "ja" : "—"} · gestanden ${S.datei ? "ja" : "—"} · ΔBild ${dBild ?? "—"} an ${tuer} · ${reiseGlieder(o) || ""}`);
     return {
         datei: streifenAb(T, `reise-${T.port}-streifen.png`, [pE, pS], new Set(sprung ? [0] : [])),
         tuer,
@@ -254,7 +280,7 @@ async function reise(T, b) {
             // gestandene las das Warten der Schau — nur Boden und Bauten — und hieß „nichts offen“ nach 0 s); die Zeit ist beider Warten
             steht: { datei: S.datei || null, offen: offen(S.offen), wartS: +(((o.hin && o.hin.wartS) || 0) + (S.wartS || 0)).toFixed(1), deckel: !!S.deckel, fehler: S.fehler || null }, // prettier-ignore
             halter,
-            glieder: o.glieder || null,
+            glieder: reiseGlieder(o),
             schauS: o.schauS ?? null,
             fehler: o.fehler || null,
             zurueckRot: o.zurueckRot || null,
@@ -276,9 +302,13 @@ async function reiseSteht(T, b) {
         await new Promise((ja) => require("timers").setTimeout(ja, WEGE_BAND.stehtTaktMs));
     }
     const wartS = +((Date.now() - t0) / 1000).toFixed(1);
+    const deckel = !offen.fehler && Object.keys(offen).length > 0;
+    // am Deckel der Zeuge je offenem Term (`_ankunftOffen` → `still`: das erste Ding, das ihn hält — für „zeichnung“ das Programm)
+    const zeugen = deckel ? (await T.page.evaluate(ANKUNFT_ZEUGEN).catch(() => null)) || [] : [];
     const s = await T.innen("/schirm", { datei: b.datei, ohneHud: true });
-    return Object.assign({}, s, { offen, wartS, deckel: !offen.fehler && Object.keys(offen).length > 0 });
+    return Object.assign({}, s, { offen, wartS, deckel, zeugen });
 }
+const ANKUNFT_ZEUGEN = () => Object.entries(((typeof r._ankunftOffen === "function" && r._ankunftOffen()) || {}).still || {}).filter((e) => e[1] && e[1].n > 0 && e[1].zeuge).slice(0, 3).map(([k, S]) => `${k} ${S.n}: ${JSON.stringify(S.zeuge).slice(0, 140)}`); // eslint-disable-line no-undef
 
 // ── /reise-erst ── (das erste Glied der Reise, im Akt der Schau gleich nach dem Sprung; ankunft2): das erste GEZEIGTE Bild — steht der
 // Vorhang des Sprungs (`_sprungVorhang`, stamm/dirigent-ankunft.js), wartet es, bis er fällt (höchstens sein Deckel + 2 s), dann der
@@ -288,7 +318,11 @@ async function reiseSteht(T, b) {
 const VORHANG_STAND = () => {
     const L = r._ankuenfte || []; // eslint-disable-line no-undef
     const A = L[L.length - 1];
-    return { steht: !!r._sprungVorhang, deckelS: AnazhRealm.ANKUNFT_VORHANG ? AnazhRealm.ANKUNFT_VORHANG.deckelS : 0, gezeigt: A && A.vorhang ? A.gezeigt : null, gezeigtOffen: A && A.vorhang ? A.gezeigtOffen : null, weitM: A && A.vorhang ? A.vorhang.weitM : null }; // eslint-disable-line no-undef
+    // `hielt`: die Terme der Stufen des Vorhangs, die im Augenblick seines Falls noch offen waren (`A.terme[k].s` ≥ gezeigt − 0,5 s), mit
+    // ihrem Halter — „offen wald 4“ nannte bis hier nur die Stufe, nie den Term (4496 16.12.: gezeigt 10,1 s, wer hielt den Wald?)
+    const V = AnazhRealm.ANKUNFT_VORHANG, TT = AnazhRealm.ANKUNFT_TERME || {}; // eslint-disable-line no-undef
+    const hielt = A && A.vorhang && V ? Object.entries(A.terme || {}).filter(([k, t]) => V.stufen.includes(TT[k]) && t.s >= A.gezeigt - 0.5).map(([k, t]) => `${k} ${t.max} (${String(t.halter || "").slice(0, 120)})`) : []; // prettier-ignore
+    return { steht: !!r._sprungVorhang, deckelS: V ? V.deckelS : 0, gezeigt: A && A.vorhang ? A.gezeigt : null, gezeigtOffen: A && A.vorhang ? A.gezeigtOffen : null, weitM: A && A.vorhang ? A.vorhang.weitM : null, hielt }; // eslint-disable-line no-undef
 };
 async function reiseErst(T, b) {
     const t0 = Date.now();
@@ -299,7 +333,7 @@ async function reiseErst(T, b) {
     }
     const offenGezeigt = (await T.page.evaluate(ANKUNFT_OFFEN).catch((e) => ({ fehler: String(e.message).split("\n")[0] }))) || {};
     const s = await T.innen("/schirm", { datei: b.datei, ohneHud: true });
-    const vorhang = V.fehler ? `ROT ${V.fehler}` : V.steht ? `stand noch nach ${((Date.now() - t0) / 1000).toFixed(1)} s` : V.gezeigt != null ? `fiel nach ${V.gezeigt} s (Sprung ${V.weitM} m)${V.gezeigtOffen && V.gezeigtOffen.length ? `, offen ${V.gezeigtOffen.join(", ")}` : ""}` : "keiner (der Schirm stand am neuen Ort)"; // prettier-ignore
+    const vorhang = V.fehler ? `ROT ${V.fehler}` : V.steht ? `stand noch nach ${((Date.now() - t0) / 1000).toFixed(1)} s` : V.gezeigt != null ? `fiel nach ${V.gezeigt} s (Sprung ${V.weitM} m)${V.gezeigtOffen && V.gezeigtOffen.length ? `, offen ${V.gezeigtOffen.join(", ")}` : ""}${V.hielt && V.hielt.length ? `, hielt ${V.hielt.join(" · ")}` : ""}` : "keiner (der Schirm stand am neuen Ort)"; // prettier-ignore
     return Object.assign({}, s, { gezeigtS: V.gezeigt ?? null, offenGezeigt, vorhang });
 }
 
@@ -1024,6 +1058,14 @@ async function wegeSelbsttest() {
         const T0 = { ...T, page: { evaluate: async (fn) => (fn === VORHANG_STAND ? { steht: false, deckelS: 10, gezeigt: null } : {}) } };
         const e0 = await reiseErst(T0, { datei: "e0.png" });
         if (e0.gezeigtS !== null || !/keiner/.test(e0.vorhang)) f.push(`reise-erst ohne Vorhang: ${JSON.stringify(e0)}`);
+    }
+    // die Glieder der Reise tragen das erste Bild mit seiner Sekunde und dem Vorhang, das Gestandene mit seinem Halter am Deckel, und
+    // ihre Summe ist der Akt; die Mutante — ohne das erste Bild — ließe 10,1 s „ungenannt“
+    {
+        const o = { schauS: 22.4, hin: { umstellenS: 1.2, wartS: 3, ankunft: { halter: { wald: { term: "pflanzung.plan", s: 12.2 } } } }, erst: { erstS: 10.1, gezeigtS: 9.8, vorhang: "fiel nach 9.8 s" }, innenS: 5.2, innen: { deckel: true, offen: { sonst: 10, grund: "10 Programme des Bilds entstehen" }, zeugen: ["zeichnung 10: {\"programm\":\"boden\"}"] }, zurueck: { umstellenS: 1.1, wartS: 1.8 } }; // prettier-ignore
+        const g = reiseGlieder(o);
+        if (!/^Ort gesetzt 1\.2 s \(bei 1\.2\) · erstes Bild 10\.1 s \(bei 11\.3\) — gezeigt nach 9\.8 s/.test(g) || !/steht 5\.2 s \(bei 19\.5\) — am Deckel, offen 10 Programme .*programm/.test(g) || !/= 22\.4 s$/.test(g)) f.push(`reise-glieder: ${g}`); // prettier-ignore
+        if (!/ungenannt 10\.1 s/.test(reiseGlieder({ ...o, erst: {} }))) f.push(`reise-glieder ohne erstes Bild nennt den Rest nicht: ${reiseGlieder({ ...o, erst: {} })}`); // prettier-ignore
     }
     // das gestandene Bild wartet mit dem Leser des ersten, bis nichts offen ist, und nimmt den Schirm ohne HUD
     {
