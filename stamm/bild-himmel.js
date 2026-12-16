@@ -465,14 +465,10 @@ class AnazhRealm_bild_himmel {
         // `H.frontHier`, den die Sicht einmal hält und Muster, Dicke und Licht der Wolke teilen (welt-licht `himmelSicht`)
         // … und sucht unter der Decke den Regen der Front (die Vorhänge, `H.amOrt`)
         const front = this._frontAm(this._frontOrt(vDir));
-        // … und die Luft vor ihr die Front am Schwerpunkt ihrer Streuung (`_luftOrt`) längs des Wegs bis zur Schicht (am Horizont
-        // bis `hor[0]` geklemmt, 53 km) — dieselbe Funktion, mit der jeder Stoff seine Luft liest (`_luftEnsure`)
-        const T = THREE.TSL;
-        const auge = this._himmelUniformen().auge;
-        const weg = vDir.mul(T.float(AnazhRealm.WOLKEN_SCHICHT.hoeheM).div(T.max(vDir.y, T.float(HG.hor[0]))));
+        // … und die Luft vor ihr liest die Front stückweise mit den Lesern des Vorhangs (welt-licht `luftFrontStueckweise`, A160)
         const H = Object.assign(
             this._himmelAm(front.x, (wp) => this._frontAm(wp)),
-            { frontHier: front, frontLuft: this._frontAm(this._luftOrt(auge, weg, this._luftEnsure().U)) }
+            { frontHier: front }
         );
         const k = __weltLicht.himmelSicht(this._atmoLutBau(), HG, H, vDir).add(this._polarlicht(vDir));
         (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
@@ -4287,7 +4283,7 @@ class AnazhRealm_bild_himmel {
     }
 
     // DER ANTEIL DER RAYLEIGH-STREUUNG je Kanal an β·s (wolken-core `rayleighAnteil`): er fällt mit `rayleighH` (8 km), der Rest mit
-    // `skalenHoeheM` (1 km) — `faktor`, `luftSicht`, `_luftOrt` und `_luftSichtM` lesen ihn; unter Wasser 0 (das Wasser hat keine Höhe).
+    // `skalenHoeheM` (1 km) — `faktor`, `luftSicht`, `_luftSigma` und `_luftSichtM` lesen ihn; unter Wasser 0 (das Wasser hat keine Höhe).
     _luftAnteil(beta, wasser, out) {
         if (wasser) return out.set(0, 0, 0);
         const [G, R, E] = [this._atmoGesetz(), this._luftGlied(), this._luftErde()];
@@ -4339,27 +4335,16 @@ class AnazhRealm_bild_himmel {
     // k = Δy/H, k→0: 1 − k/2), `farbe(auge, punkt)` = die Himmels-Sicht der EINEN Atmosphäre in Blickrichtung.
     // `scene.fogNode` ist der Leser jedes Materials (r184 `getFogNode`: es liest `output`), der Feld-Pass ruft dieselben
     // Fn; r184 `fog()` mischt mit `factor.toFloat()` — darum mischt der Knoten selbst, je Kanal.
-    // DER ORT DER LUFT (ferne1 8.12.): der Schwerpunkt ihrer Streuung längs des Wegs `v` vom Auge — je Meter streut sie σ, und vom
-    // Meter in s erreicht das Auge e^{−σs}: s̄ = ∫ s·σe^{−σs} ds ÷ ∫ σe^{−σs} ds = L·(1/x − 1/(eˣ − 1)), x = σL (Koschmieder 1924:
-    // V = 3,912/σ — bei der klaren Sicht 20 km liegt der Schwerpunkt eines langen Wegs bei 1/σ ≈ 5,1 km, eines kurzen in seiner
-    // Mitte). σ ist die Dichte der EINEN Luft am Auge (`faktor`: β · Spektrum grün · e^{−(y − y0)/H}). → der Ort (vec2 xz), dessen
-    // Front die Luft beleuchtet — die Kuppel (`_himmelSicht`, `frontLuft`) und jeder Stoff, Feld und Panorama (`frontDerLuft`)
-    // lesen ihn; bis hier las die Kuppel den Ort der Wolke (bis 53 km) und die Stoffe die Mitte des Wegs: das Band über dem Horizont.
-    _luftOrt(auge, v, U) {
+    // DIE STREUUNG DER LUFT AM AUGE (Koschmieder 1924: V = 3,912/σ): σ = β · Spektrum grün · Dichte der EINEN Luft am Auge
+    // (`faktor`: e^{−(y − y0)/H}). Jeder Stoff, Feld und Panorama (`frontDerLuft`) liest mit ihr die Front STÜCKWEISE längs des
+    // Wegs (welt-licht `luftFrontStueckweise`, A160: 16 Stücke zu 1 250 m wie der Vorhang, jedes mit e^{−σd0} − e^{−σd1}); bis
+    // hier las sie die Front an EINEM Punkt, dem Schwerpunkt ≈ 5 km voraus — eine Front dahinter sprang als Kante in die Luft.
+    _luftSigma(auge, U) {
         const T = THREE.TSL;
         const dy = auge.y.sub(U.bezugY);
         const m = T.exp(dy.div(U.hoehe).negate());
         const dichte = U.anteilR.y.mul(T.exp(dy.div(U.hoeheR).negate()).sub(m)).add(m);
-        const sigma = U.beta.mul(U.spektrum.y).mul(dichte);
-        const x = sigma.mul(v.length()).toVar();
-        const f = T.select(
-            x.lessThan(1e-3),
-            T.float(0.5).sub(x.div(12)),
-            T.float(1)
-                .div(T.max(x, 1e-3))
-                .sub(T.float(1).div(T.exp(T.min(x, 60)).sub(1)))
-        );
-        return auge.xz.add(v.xz.mul(f));
+        return U.beta.mul(U.spektrum.y).mul(dichte);
     }
 
     // DER SATZ DER UNIFORMEN ÜBERLEBT DEN NEUBAU DER KNOTEN (`_luftFaden`, fernost5 7.12.): Feld, Panorama, Schacht und Takt lesen
@@ -4548,9 +4533,15 @@ class AnazhRealm_bild_himmel {
         // einem hellen Schleier, die Kuppel darüber schieferdunkel (Nami, Sicht der Referenz Foggdam, a67ebbfa16)
         // Das Licht auf der Wolke hängt an keinem Ort (welt-licht `wolkeLicht`): es steht an den Ecken jedes Stoffs und Passes, exakt —
         // im Fragment bänden seine Tafeln (Durchlass, Himmels-Sicht) Texturen, die der Ring-Stoff nicht trägt (16 von 16)
-        // DER ORT IST DER SCHWERPUNKT DER STREUUNG (`_luftOrt`, ferne1 8.12.) — bis hier die Mitte des Wegs: das Panorama in 40 km las
-        // die Front in 20 km, die Kuppel davor die am Ort der Wolke; jetzt lesen beide denselben Ort aus derselben Dichte
-        const frontDerLuft = (auge, punkt) => this._frontAm(this._luftOrt(auge, punkt.sub(auge), U));
+        // DIE LUFT LIEST DIE FRONT STÜCKWEISE längs ihres Wegs (welt-licht `luftFrontStueckweise`, A160; davor am Schwerpunkt der
+        // Streuung `_luftOrt`, ferne1 8.12., davor die Mitte des Wegs) — dieselben 16 Stücke wie die Kuppel und ihr Vorhang
+        const frontDerLuft = (auge, punkt) =>
+            __weltLicht.luftFrontStueckweise(
+                (wp) => this._frontAm(wp),
+                auge,
+                punkt.sub(auge),
+                this._luftSigma(auge, U)
+            );
         const lichtDecke = T.varying(__weltLicht.wolkeLicht(A), "vLuftDecke");
         // DIE FERNE LUFT TRÄGT DEN HIMMEL ÜBER DER KIMM (werkzeug2 11.12., B14c; Hoffman & Preetham 2002: L = L0·F_ex + L_in, für
         // τ → ∞ geht L gegen L_in(∞) — die In-Streuung eines unendlich langen Wegs in dieser Richtung, das ist der Himmel an der
