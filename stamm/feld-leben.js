@@ -1896,7 +1896,8 @@ class AnazhRealm_feld_leben {
             },
             {
                 // DIE FAHRT (A174): ein Satz statt unmöglich — der Zeitraffer eines Ausbruchs in n Film-Sekunden, die Kamera im
-                // Viertelkreis um den Schlot, der Tag vom Beginn bis nach dem Ende (`fahrtUmOrt`, samen-core); rückwärts dieselbe
+                // Viertelkreis um den Schlot, jede Station der gute Standpunkt (`standpunkt`, samen-core, A175), der Tag vom
+                // Beginn bis nach dem Ende (`fahrtUmOrt`); rückwärts dieselbe
                 // Fahrt. Die betrachtete Zeit folgt ihr, das Jetzt läuft weiter; am Ende steht alles wie vorher (`_fahrtUhr`).
                 example: "fahrt ausbruch <n> [rückwärts] | fahrt halt",
                 reise: true, // eine Reise in der Zeit: sie ändert keinen Bestand, keine Datei, keine Welt
@@ -1910,7 +1911,16 @@ class AnazhRealm_feld_leben {
                         return void append(["chat.befehl.spule.nichts"]);
                     const H = Math.max((R.K && R.K.derive(p).Hsaeule) || 0, 0);
                     const dauer = Math.max(4, Number(m[2]));
-                    const F = AnazhRealm.fahrtUmOrt({ x: R.x, y: R.y0, z: R.z }, H, a, e + 0.15 * (e - a), dauer, 8);
+                    // der Standpunkt je Station (A175): der echte Boden, die Sonne jetzt, die Fahne im Wind des Werks
+                    const boden = { hoehe: (x, z) => this.getTerrainHeightAt(x, z) };
+                    const so = this._sonnenRichtung();
+                    const wr = ((Number(p.windri) || 0) * Math.PI) / 180;
+                    const ziel = { x: R.x, y: R.y0, z: R.z, H: H || 1500, B: 0.2 * (H || 1500), wind: Number(p.wind) > 0 ? [Math.sin(wr), Math.cos(wr)] : null, fahne: 0.5 * (H || 1500) }; // prettier-ignore
+                    const F = AnazhRealm.fahrtUmOrt(ziel, ziel.H, a, e + 0.15 * (e - a), dauer, 8, { boden, sonne: [so.x, so.y, so.z], B: ziel.B, wind: ziel.wind, fahne: ziel.fahne }); // prettier-ignore
+                    for (const t of F.stationen) {
+                        const b = globalThis.__samenCore.standpunktHaelt(t.standpunkt, boden, ziel);
+                        if (b) this._bruchMelden(`STANDPUNKT: Station ${t.s.toFixed(1)} s — ${b} · Täter samen-core standpunkt (A175, platz4)`); // prettier-ignore
+                    }
                     if (!this._fahrtLos(F, !!m[3])) return void append(["chat.befehl.spule.nichts"]);
                     append(["chat.befehl.fahrt", { s: dauer, tage: this._reiseZahl(e - a, 2) }]);
                 },

@@ -1064,6 +1064,183 @@
         if (Math.abs(Math.tan((R.fov * Math.PI) / 360) * R.sh - Math.tan((15 * Math.PI) / 360)) > 1e-12 || entwurfPaarRahmen(15, 1.5, 16 / 9).sw !== 1.5 / (16 / 9)) f.push("Rahmen"); // prettier-ignore
         if (f.length) throw new Error("samen-core.js: Selbsttest der Einstellung — " + f.join(" · "));
     }
+    // A175 DER GUTE STANDPUNKT IST EINE FUNKTION (Schöpfer 16.12.: „aus guter perspektive“): `standpunkt(ziel, boden, sonne, o)` nimmt
+    // die Gestalt des Werks über seine GANZE Dauer — Fuß {x, y, z}, Höhe H, halbe Breite B, dazu die Fahne (`wind` [wx, wz] die
+    // Richtung, in die sie zieht, `fahne` ihre Länge in m) —, den Boden (`hoehe(x, z, y)`: die Oberfläche samt Kronen, `wasser(x, z)`
+    // der Spiegel) und die Richtung zur Sonne, und gibt Auge, Blick und Öffnung: das Werk füllt den Anteil der Sicht an der Bildhöhe
+    // (mitte zwei Drittel), ganz im Bild, kein Berg und kein Baum davor, das Auge über Grund und Wasser, die Fahne zieht nie auf das
+    // Auge zu, die Sonne steht seitlich. Ein Vorschlag des Entwurfs (`ziel.sicht[name]` = {auge, blick, fov}) gilt, wenn er am
+    // echten Boden hält. Band: Drittel-Regel (Werk über 2/3 der Bildhöhe, Mascelli 1965 „The Five C's of Cinematography“) und
+    // Seitenlicht 45°–135° zur Blickachse (Christie, Olivier & Normand 2008, Comput. Graph. Forum 27:2197 — Sichtbarkeit,
+    // Bildanteil und Blickwinkel als Bedingungen, gelöst als Suche über Azimut × Höhe × Abstand)
+    // → { auge, blick, fov, sicht, quelle, azimut, frei, pruef: { ganz, unverdeckt, ueberGrund, wind, anteil, licht }, grund }
+    const STANDPUNKT_SICHT = Object.freeze({ nah: { fov: 60, anteil: 0.85 }, mitte: { fov: 40, anteil: 2 / 3 }, fern: { fov: 40, anteil: 1 / 3 } }); // prettier-ignore
+    const STANDPUNKT = Object.freeze({ aspekt: 16 / 9, rand: 0.97, schritte: 48, hoehen: [6, 10, 15, 22, 32, 45, 60], azimute: 72, windCos: 0.1, licht: [45, 135] }); // prettier-ignore
+    function standpunktPunkte(Z) {
+        const [x, y, z, H, B] = [+Z.x, +Z.y, +Z.z, Math.max(+Z.H, 1e-4), Math.max(+Z.B, 1e-4)];
+        const P = [];
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const k of [0, 1]) P.push([x + sx * B, y + k * H, z + sz * B]); // prettier-ignore
+        for (const k of [0.25, 0.5, 0.75, 1]) P.push([x, y + k * H, z]);
+        const w = Z.wind && Math.hypot(Z.wind[0], Z.wind[1]) > 0 ? Z.wind : null;
+        if (w && Z.fahne > 0) {
+            const l = Math.hypot(w[0], w[1]);
+            for (const k of [0.7, 1]) P.push([x + (w[0] / l) * Z.fahne, y + k * H, z + (w[1] / l) * Z.fahne]);
+        }
+        return P;
+    }
+    // (rein) Prüfung EINER Pose an Gestalt und Boden: ganz im Bild (jeder Punkt der Hülle im Rahmen), unverdeckt (die Strahlen vom
+    // Auge zu den Punkten treffen weder Boden noch Krone, außerhalb der Grundfläche des Werks), über Grund und Wasser
+    function standpunktPruefe(Z, boden, auge, blick, fov, aspekt) {
+        const P = standpunktPunkte(Z);
+        const f = [blick[0] - auge[0], blick[1] - auge[1], blick[2] - auge[2]];
+        const fl = Math.hypot(...f);
+        for (let i = 0; i < 3; i++) f[i] /= fl;
+        const rl = Math.hypot(f[0], f[2]) || 1;
+        const r = [-f[2] / rl, 0, f[0] / rl];
+        const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+        const t = Math.tan((fov * Math.PI) / 360);
+        let [lo, hi, ganz] = [Infinity, -Infinity, true];
+        for (const p of P) {
+            const v = [p[0] - auge[0], p[1] - auge[1], p[2] - auge[2]];
+            const zz = v[0] * f[0] + v[1] * f[1] + v[2] * f[2];
+            if (!(zz > 0)) { ganz = false; continue; } // prettier-ignore
+            const [px, py] = [(v[0] * r[0] + v[2] * r[2]) / zz, (v[0] * u[0] + v[1] * u[1] + v[2] * u[2]) / zz];
+            [lo, hi] = [Math.min(lo, py), Math.max(hi, py)];
+            if (Math.abs(py) > t * STANDPUNKT.rand || Math.abs(px) > t * aspekt * STANDPUNKT.rand) ganz = false;
+        }
+        const h = (x, z, y) => boden.hoehe(x, z, y);
+        const klar = Math.min(1.7, Math.max(0.02, 0.3 * Z.H));
+        const grund = Math.max(h(auge[0], auge[2]), boden.wasser ? boden.wasser(auge[0], auge[2]) : -Infinity);
+        const ueberGrund = auge[1] >= grund + klar - 1e-9;
+        let unverdeckt = true;
+        const B2 = Z.B * 1.05 * (Z.B * 1.05);
+        for (const p of P) {
+            if (p[1] < Z.y + 0.2 * Z.H && Math.hypot(p[0] - Z.x, p[2] - Z.z) > 0.5 * Z.B) continue; // die Ecken am Fuß liegen im eigenen Grund
+            for (let s = 1; s < STANDPUNKT.schritte; s++) {
+                const q = s / STANDPUNKT.schritte;
+                const [x, y, z] = [auge[0] + (p[0] - auge[0]) * q, auge[1] + (p[1] - auge[1]) * q, auge[2] + (p[2] - auge[2]) * q];
+                if ((x - Z.x) * (x - Z.x) + (z - Z.z) * (z - Z.z) < B2) break; // im Werk: sein eigener Boden, sein eigener Leib
+                if (h(x, z, y) > y) { unverdeckt = false; break; } // prettier-ignore
+            }
+            if (!unverdeckt) break;
+        }
+        return { ganz, unverdeckt, ueberGrund, anteil: (hi - lo) / (2 * t) };
+    }
+    function standpunkt(ziel, boden, sonne, o = {}) {
+        const name = STANDPUNKT_SICHT[o.sicht] ? o.sicht : "mitte";
+        const S = STANDPUNKT_SICHT[name];
+        const aspekt = o.aspekt > 0 ? o.aspekt : STANDPUNKT.aspekt;
+        const Z = Object.assign({}, ziel, { H: Math.max(+ziel.H, 1e-4), B: Math.max(+ziel.B, 1e-4) });
+        if (![Z.x, Z.y, Z.z, Z.H, Z.B].every(Number.isFinite) || !boden || typeof boden.hoehe !== "function") throw new Error(`samen-core standpunkt: Gestalt ${JSON.stringify(ziel)} oder Boden ohne hoehe(x, z)`); // prettier-ignore
+        const sl = Math.hypot(sonne[0], sonne[2]);
+        const wl = Z.wind ? Math.hypot(Z.wind[0], Z.wind[1]) : 0;
+        const bewerte = (auge) => {
+            const [hx, hz] = [auge[0] - Z.x, auge[2] - Z.z]; // vom Fuß aus, wo die Fahne ansetzt (wie der Nerv)
+            const hl = Math.hypot(hx, hz) || 1;
+            const wind = wl > 0 ? (hx * Z.wind[0] + hz * Z.wind[1]) / (hl * wl) : -1; // > 0: die Fahne zieht auf das Auge zu
+            const licht = sl > 0 ? (Math.acos(Math.max(-1, Math.min(1, (-hx * sonne[0] - hz * sonne[2]) / (hl * sl)))) * 180) / Math.PI : 90; // prettier-ignore
+            return { wind, licht };
+        };
+        const urteil = (auge, blick, fov, C) => Object.assign(standpunktPruefe(Z, boden, auge, blick, fov, aspekt), bewerte(auge, C)); // prettier-ignore
+        const haelt = (p) => p.ganz && p.unverdeckt && p.ueberGrund && p.wind <= STANDPUNKT.windCos;
+        const P = standpunktPunkte(Z);
+        const mn = [0, 1, 2].map((i) => Math.min(...P.map((p) => p[i])));
+        const mx = [0, 1, 2].map((i) => Math.max(...P.map((p) => p[i])));
+        const C = [0, 1, 2].map((i) => (mn[i] + mx[i]) / 2);
+        const grundVorschlag = [];
+        const V = ziel.sicht && ziel.sicht[name];
+        if (V && V.auge && V.blick && V.fov > 0) {
+            const p = urteil(V.auge, V.blick, V.fov, C);
+            if (haelt(p)) return { auge: V.auge.slice(), blick: V.blick.slice(), fov: V.fov, sicht: name, quelle: "vorschlag", azimut: Math.atan2(V.auge[2] - C[2], V.auge[0] - C[0]), frei: true, pruef: p, grund: "" }; // prettier-ignore
+            grundVorschlag.push(`der Vorschlag ${name} hält nicht (${["ganz", "unverdeckt", "ueberGrund"].filter((k) => !p[k]).concat(p.wind > STANDPUNKT.windCos ? ["Fahne zum Auge"] : []).join(", ")})`); // prettier-ignore
+        }
+        const t = Math.tan((S.fov * Math.PI) / 360);
+        const R = 0.5 * Math.hypot(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]);
+        // die Pose zu Azimut a und Höhe e (Grad über dem Horizont des Werks): der Abstand, bis die Hülle den Anteil füllt (der
+        // Winkel der Hülle fällt mit 1/d), der Blick senkt sich, bis sie mittig steht
+        const pose = (a, e) => {
+            const er = (e * Math.PI) / 180;
+            const d0 = [Math.cos(er) * Math.cos(a), Math.sin(er), Math.cos(er) * Math.sin(a)];
+            let [d, blick] = [R / Math.tan(Math.atan(t) * S.anteil), C.slice()];
+            let auge = C.map((c, i) => c + d0[i] * d);
+            for (let it = 0; it < 4; it++) {
+                auge = C.map((c, i) => c + d0[i] * d);
+                const f = standpunktPruefe(Object.assign({}, Z, { B: Z.B }), { hoehe: () => -Infinity }, auge, blick, S.fov, aspekt);
+                const breit = standpunktBreite(P, auge, blick) / (2 * t * aspekt * STANDPUNKT.rand);
+                d *= Math.max(f.anteil / S.anteil, breit);
+            }
+            auge = C.map((c, i) => c + d0[i] * d);
+            return { auge, blick };
+        };
+        const az = o.azimut != null ? (Array.isArray(o.azimut) ? o.azimut : [o.azimut, o.azimut]) : [0, 2 * Math.PI * (1 - 1 / STANDPUNKT.azimute)]; // prettier-ignore
+        const na = az[0] === az[1] ? 1 : Math.max(2, Math.round(((az[1] - az[0]) / (2 * Math.PI)) * STANDPUNKT.azimute) + 1);
+        const kand = [];
+        for (let i = 0; i < na; i++) {
+            const a = na === 1 ? az[0] : az[0] + ((az[1] - az[0]) * i) / (na - 1);
+            for (const e of STANDPUNKT.hoehen) {
+                const { auge, blick } = pose(a, e);
+                const b = bewerte(auge, C);
+                if (b.wind > STANDPUNKT.windCos) continue;
+                const licht = 1 - Math.min(1, Math.abs(b.licht - 90) / 90);
+                const quer = wl > 0 ? 1 - Math.abs(b.wind) : 1; // die Fahne quer im Bild
+                kand.push({ a, e, auge, blick, wert: 0.5 * licht + 0.3 * quer + 0.2 * (1 - Math.abs(e - 12) / 60) });
+            }
+        }
+        kand.sort((p, q) => q.wert - p.wert);
+        for (const k of kand) {
+            const p = urteil(k.auge, k.blick, S.fov, C);
+            if (haelt(p)) return { auge: k.auge, blick: k.blick, fov: S.fov, sicht: name, quelle: "gerechnet", azimut: k.a, frei: true, pruef: p, grund: grundVorschlag.join("; ") }; // prettier-ignore
+        }
+        const k = kand[0];
+        if (!k) return { auge: null, blick: null, fov: S.fov, sicht: name, quelle: "keine", azimut: null, frei: false, pruef: null, grund: grundVorschlag.concat(["jede Richtung trägt die Fahne zum Auge"]).join("; ") }; // prettier-ignore
+        const p = urteil(k.auge, k.blick, S.fov, C);
+        return { auge: k.auge, blick: k.blick, fov: S.fov, sicht: name, quelle: "verdeckt", azimut: k.a, frei: false, pruef: p, grund: grundVorschlag.concat([`kein freier Standpunkt aus ${kand.length} Posen (${["ganz", "unverdeckt", "ueberGrund"].filter((x) => !p[x]).join(", ")})`]).join("; ") }; // prettier-ignore
+    }
+    // die Breite der Hülle im Bild (Tangens-Einheiten), für den Abstand, der sie seitlich in den Rahmen bringt
+    function standpunktBreite(P, auge, blick) {
+        const f = [blick[0] - auge[0], blick[1] - auge[1], blick[2] - auge[2]];
+        const fl = Math.hypot(...f);
+        const rl = Math.hypot(f[0], f[2]) || 1;
+        const r = [-f[2] / rl, f[0] / rl];
+        let [lo, hi] = [Infinity, -Infinity];
+        for (const p of P) {
+            const v = [p[0] - auge[0], p[1] - auge[1], p[2] - auge[2]];
+            const zz = (v[0] * f[0] + v[1] * f[1] + v[2] * f[2]) / fl;
+            const px = (v[0] * r[0] + v[2] * r[1]) / Math.max(zz, 1e-9);
+            [lo, hi] = [Math.min(lo, px), Math.max(hi, px)];
+        }
+        return 2 * Math.max(Math.abs(lo), Math.abs(hi));
+    }
+    // DER NERV DES STANDPUNKTS (O(1) auf dem Wert, den die Fahrt ohnehin setzt): eine Station, deren Auge unter Grund oder Wasser
+    // steht oder die die Fahne auf das Auge zuziehen sieht, bricht beim Namen — sonst ''
+    function standpunktHaelt(S, boden, ziel) {
+        if (!S || !S.auge) return `kein Standpunkt (${(S && S.grund) || "leer"})`;
+        const g = Math.max(boden.hoehe(S.auge[0], S.auge[2]), boden.wasser ? boden.wasser(S.auge[0], S.auge[2]) : -Infinity);
+        if (!(S.auge[1] > g)) return `das Auge steht ${(g - S.auge[1]).toFixed(2)} m unter Grund oder Wasser (y ${S.auge[1].toFixed(1)}, Grund ${g.toFixed(1)})`; // prettier-ignore
+        if (ziel && ziel.wind && Math.hypot(ziel.wind[0], ziel.wind[1]) > 0) {
+            const [hx, hz] = [S.auge[0] - ziel.x, S.auge[2] - ziel.z];
+            const c = (hx * ziel.wind[0] + hz * ziel.wind[1]) / ((Math.hypot(hx, hz) || 1) * Math.hypot(ziel.wind[0], ziel.wind[1]));
+            if (c > STANDPUNKT.windCos) return `die Fahne zieht auf das Auge zu (cos ${c.toFixed(2)} > ${STANDPUNKT.windCos})`;
+        }
+        return "";
+    }
+    {
+        // Selbsttest (Laden): ein Kegel von 1 000 m mit Fahne nach +x, ein Rücken von 600 m im Süden (−z), die Sonne im Osten;
+        // der Standpunkt steht frei, ganz im Bild, nie im Lee, das Licht seitlich; der Vorschlag hinter dem Rücken fällt beim Namen;
+        // der Nerv schweigt an ihm und feuert unter Grund (die Mutante)
+        const f = [];
+        const boden = { hoehe: (x, z) => (z < -2500 && z > -3500 ? 600 : 0), wasser: () => -5 };
+        const Z = { x: 0, y: 0, z: 0, H: 1000, B: 300, wind: [1, 0], fahne: 1500 };
+        const sonne = [1, 0.5, 0];
+        const V = { mitte: { auge: [0, 50, -5000], blick: [0, 500, 0], fov: 40 } };
+        const S = standpunkt(Object.assign({ sicht: V }, Z), boden, sonne, { sicht: "mitte" });
+        if (!S.frei || S.quelle !== "gerechnet" || !/Vorschlag mitte/.test(S.grund)) f.push(`Vorschlag hinter dem Rücken: ${S.quelle} ${S.grund}`);
+        if (!(S.pruef && S.pruef.ganz && S.pruef.unverdeckt && S.pruef.wind <= 0.1 && S.pruef.licht >= 45 && S.pruef.licht <= 135)) f.push(`Pose ${JSON.stringify(S.pruef)}`); // prettier-ignore
+        if (!(Math.abs(S.pruef.anteil - 2 / 3) < 0.12)) f.push(`Anteil ${S.pruef.anteil}`);
+        const [still, feuert] = [standpunktHaelt(S, boden, Z), standpunktHaelt(Object.assign({}, S, { auge: [S.auge[0], -10, S.auge[2]] }), boden, Z)]; // prettier-ignore
+        if (still || !feuert) f.push(`der Nerv: still „${still}“, Mutante „${feuert}“`);
+        if (f.length) throw new Error("samen-core.js: Selbsttest des Standpunkts — " + f.join(" · "));
+    }
     // (rein) der Wert einer Größe des Welt-Blocks an der Stelle u ∈ [0, 1] ihres Bereichs (log, wo sie es nennt; ganze Zahlen ab 8
     // Schritten gerundet) — EIN Rechner für die Regler des Skelett-Studios und die Sätze des Spiegels
     function entwurfGroesseAm(x, u) {
@@ -2123,6 +2300,10 @@
         entwurfEinKern: entwurfEinKern,
         entwurfEinstellung: entwurfEinstellung,
         entwurfPaarRahmen: entwurfPaarRahmen,
+        STANDPUNKT_SICHT: STANDPUNKT_SICHT,
+        standpunkt: standpunkt,
+        standpunktPruefe: standpunktPruefe,
+        standpunktHaelt: standpunktHaelt,
         entwurfGroesseAm: entwurfGroesseAm,
         entwurfGroessenRuhe: entwurfGroessenRuhe,
         ENTWURF_BUECHER: ENTWURF_BUECHER,
