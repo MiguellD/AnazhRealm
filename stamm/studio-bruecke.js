@@ -6126,6 +6126,12 @@ class AnazhRealm_studio_bruecke {
             if (riss) this._bruchMelden(`EREIGNIS ${R.g}: ${riss}`);
         }
         R.K.bewege(R.G, p, { belichtung: 1 / 48 });
+        // DER NERV DES WERKS: ein Teil, das in bewege eine Invariante seines Gesetzes prüft, legt die Zeile des Risses auf userData.riss
+        const werkRiss = R.G.userData.riss;
+        if (werkRiss && !R.rissGemeldet) {
+            R.rissGemeldet = true;
+            this._bruchMelden(`EREIGNIS ${R.g}: ${werkRiss}`);
+        }
         const el = this.state.renderer.domElement;
         const m = cam.matrixWorld.elements.slice();
         m[12] -= R.x;

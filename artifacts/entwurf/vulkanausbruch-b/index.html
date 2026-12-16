@@ -361,6 +361,24 @@ function explosionen(p, t0, t1) {
   out.sort((a, b) => a.te - b.te);
   return out;
 }
+// DER DECKEL DES KOPFS (Morton, Taylor & Turner 1956: eine Thermik steigt bis z_max ~ Q^1/4 N^-1/2 und schichtet sich ein, die
+// stetige Saeule derselben Rate bis F^1/4 N^-3/4 = Hsaeule, Mastin 2009; Sakurajima: vulkanische Koepfe 1-3 km): m 4 steht bei 0,8 Hs
+function kopfDeckel(m, Hs) { return 0.8 * Hs * Math.pow(Math.max(m, 0.01) / 4, 0.25); }
+// der Aufstieg der Thermik (w ~ z^-1/3 ueber Z0 = 70 m), weich auf den Deckel gekappt — dieselbe Rechnung traegt vkDichte
+function kopfZ(a, W0, zmax) {
+  const zr = a < 70 / W0 ? W0 * a : Math.pow((a - 70 / W0) * W0 * Math.pow(70, 1 / 3) * 4 / 3 + Math.pow(70, 4 / 3), 0.75);
+  return zmax > 0 ? zr / Math.pow(1 + Math.pow(zr / zmax, 4), 0.25) : zr;
+}
+// die Hoehe der Huelle der Saeule ueber dem Gipfel (die Kiste des Mediums und der Nerv des Kopfs lesen sie)
+function saeuleH(d) { return Math.max(d.Hsaeule, d.Hfontaene * 2, 1500) * 1.15; }
+// DER NERV DES KOPFS (rein): die Oberkante (Mitte + Richardson-Radius) bleibt in der Kiste, sonst schneidet die Huelle ihn flach;
+// der Versatz eines grossen Kopfs (m >= 1) ist Wind x Alter +- 10 % (bend >= 0,9) — sonst die Zeile des Risses, still null
+function kopfHaelt(zh, a, m, H) {
+  const bh = 22 + 0.16 * zh, bv = Math.sqrt(bh * bh + 1e-3 * a * a * a), bend = 1 - Math.exp(-zh / 350);
+  if (zh + bv > H) return `KOPF m ${m.toFixed(2)} Alter ${a.toFixed(0)} s: Oberkante ${(zh + bv).toFixed(0)} m ueber der Kiste ${H.toFixed(0)} m (Schwelle: Deckel 0,8 Hs, Morton-Taylor-Turner 1956) · Taeter kopfDeckel der Seite`; // prettier-ignore
+  if (m >= 1 && bend < 0.9) return `KOPF m ${m.toFixed(2)} Alter ${a.toFixed(0)} s: Versatz ${(bend * 100).toFixed(0)} % von Wind x Alter (Schwelle 90 %) · Taeter kopfDeckel der Seite (Deckel ${zh.toFixed(0)} m unter 806 m)`; // prettier-ignore
+  return null;
+}
 
 // =====================================================================================
 //  PYROKLASTEN: Ballistik mit linearem Widerstand (geschlossen): v(a) = vT + (v0 - vT) e^{-a/tau}
@@ -508,7 +526,7 @@ function build(p, naehe = {}, nurWerk = false) {
   }
   // ---------------- Saeule: die HUELLE des Mediums ----------------
   {
-    const H = Math.max(d.Hsaeule, d.Hfontaene * 2, 1500) * 1.15, W = windvek(p);
+    const H = saeuleH(d), W = windvek(p);
     const drift = Math.min(H * 2.5, 9000) * (p.wind / 10);
     const ux = W[0] / (p.wind + 1e-6), uz = W[1] / (p.wind + 1e-6);
     const b = d.vakuum ? 2.1 * d.Hsaeule : Math.max(H * 0.45, 700);
@@ -893,7 +911,7 @@ fn vkZauf(a: f32, W0: f32, Z0: f32) -> f32 {
   if (a < Z0 / W0) { return W0 * a; }
   return pow((a - Z0 / W0) * W0 * pow(Z0, 1.0 / 3.0) * 4.0 / 3.0 + pow(Z0, 4.0 / 3.0), 0.75);
 }
-// SAEULE: Thermiken nach Morton-Taylor-Turner (b = b0 + 0,16 z, w ~ z^-1/3), Kopf als Wirbelring mit Einrollen;
+// SAEULE: Thermiken nach Morton-Taylor-Turner (b = b0 + 0,16 z, w ~ z^-1/3) bis zum Deckel, Kopf gefuellt mit Einrollen;
 // stetige Saeule (plinianisch) mit Schirm in der neutralen Hoehe; Gasfahne windgebogen; Io: ballistischer Schirm
 fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec2f {
   let vent = vkR(U, 0).xyz; let t = vkR(U, 3).x; let wv = vkR(U, 12).xy; let st = vkR(U, 15);
@@ -921,7 +939,9 @@ fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec2f {
     if (e.y <= 0.0) { continue; }
     let a = t - e.x;
     if (a <= 0.0) { continue; }
-    let W0 = e.z; let zh = vkZauf(a, W0, 70.0);
+    // der Deckel (kopfDeckel, e.w): die Thermik schichtet sich in ihrer neutralen Hoehe ein, ihr Steigen erlischt mit (1 + x^4)^-5/4
+    let W0 = e.z; let zr = vkZauf(a, W0, 70.0); let xk = select(0.0, pow(zr / max(e.w, 1.0), 4.0), e.w > 0.0);
+    let zh = zr / pow(1.0 + xk, 0.25);
     let bend = 1.0 - exp(-zh / 350.0);
     let c = vec3f(wv.x * a * bend, zh, wv.y * a * bend);
     let bh = 22.0 + 0.16 * zh;
@@ -930,13 +950,14 @@ fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec2f {
     // eps ~ 2e-3 m^2/s^3 -> g eps 1e-3; nach 600 s sigma 465 m): quer sigma, hoch sigma/2, die Masse bleibt — er wird duenn, nie eine Kugel
     let sg2 = 1e-3 * a * a * a;
     let bq = sqrt(bh * bh + 4.0 * sg2); let bv = sqrt(bh * bh + sg2);
-    let rr = length(rel.xz); let ring = vec2f((rr - 0.55 * bh) / bq, rel.y / bv);
-    let dt = length(ring);
-    let w = select(W0, W0 * pow(70.0 / zh, 1.0 / 3.0), zh > 70.0);
-    let roll = a * 0.9 * w / bh;
+    // DER KOPF IST GEFUELLT (Turner 1957: die Thermik ist ein Kugelwirbel, kein hohler Ring) — die Huelle flach bis 0,8 Radius,
+    // ihr Rand vom Rauschen erodiert (Schneider 2015: Huelle verschiebt die Schwelle), so quellen Blumenkohl-Lappen aus ihr
+    let dt = length(vec2f(length(rel.xz) / bq, rel.y / bv));
+    // das Einrollen ist der gestiegene Weg (Integral von w, 0,9 Umlauf je Radius) plus die Wirbel des Zerfliessens (sigma, Richardson)
+    let roll = (0.68 * zh + 0.3 * sqrt(sg2)) / bh;
     let mass = e.y * vkR(U, 15).w;
     // erst die Huelle (billig), das Rauschen nur, wo Kopf oder Stiel Gewicht haben
-    let headW = mass * 0.07 * pow(28.0 / bh, 1.15) * (bh / bq) * (bh / bq) * (bh / bv) * exp(-pow(dt / 0.62, 2.0));
+    let headW = mass * 0.07 * pow(28.0 / bh, 1.15) * (bh / bq) * (bh / bq) * (bh / bv) * exp(-pow(dt / 0.8, 4.0));
     var stemW = 0.0;
     if (q.y > -10.0 && q.y < zh) {
       let fy = q.y / max(zh, 1.0);
@@ -948,7 +969,7 @@ fn vkDichte(U: texture_2d<f32>, p: vec3f, oct: i32) -> vec2f {
     if (headW + stemW < 1e-6) { continue; }
     let tq = vec3f(rel.x, rel.y + roll * bh * 0.3, rel.z) / (bv * 0.42) + vec3f(e.x * 0.37);
     let nz = vkFbm3(tq, oct);
-    let headD = headW * smoothstep(-0.35, 0.2, nz);
+    let headD = headW * smoothstep(-0.2, 0.2, nz + 1.1 * (0.7 - dt));
     let stem = stemW * smoothstep(-0.4, 0.15, nz);
     dens += headD + stem;
     heiss += (headD + stem) * exp(-a / 1.2) * exp(-q.y / 120.0);
@@ -1140,7 +1161,15 @@ function bewege(G, p, opt = {}) {
   set(2, front(p, t), Math.max(d.uStrom, 0.003), d.hStrom, d.wStrom);
   set(3, t, p.saat, S, A);
   const ex = explosionen(p, t - 600, t).slice(-8);
-  for (let i = 0; i < 8; i++) { const e = ex[ex.length - 8 + i]; if (e) set(4 + i, e.te, e.m, (45 + 35 * Math.sqrt(e.m)) * Math.sqrt(d.v0 / 80), 0); else set(4 + i, 0, 0, 0, 0); }
+  const Hk = saeuleH(d);
+  u.riss = null;
+  for (let i = 0; i < 8; i++) {
+    const e = ex[ex.length - 8 + i];
+    if (!e) { set(4 + i, 0, 0, 0, 0); continue; }
+    const W0 = (45 + 35 * Math.sqrt(e.m)) * Math.sqrt(d.v0 / 80), zmax = kopfDeckel(e.m, d.Hsaeule);
+    set(4 + i, e.te, e.m, W0, zmax);
+    u.riss = u.riss || kopfHaelt(kopfZ(t - e.te, W0, zmax), t - e.te, e.m, Hk);
+  }
   set(12, W[0], W[1], p.luft, p.g);
   set(13, 0, opt.schnitt || 0, d.kammerTiefe, d.kammerR);
   set(14, d.schlotR, d.schicht, d.Dsek, d.Rk);
@@ -1276,7 +1305,7 @@ function warum(p, x, z) {
   if (best < 60) L.push(`Lavastrom: ${d.hStrom.toFixed(1)} m dick (Jeffreys), Front ${front(p, p.t).toFixed(0)} von ${d.Lstrom.toFixed(0)} m (Graetz 300)`);
   return L;
 }
-return { PARAMETER, TYPEN, grundwerte, derive, D, feld, gelaende, buehne, build, zeichne, bewege, lehren, kennwerte, warum, explosionen, front, aktiv, bett, transfer, rausch, LAGER };
+return { PARAMETER, TYPEN, grundwerte, derive, D, feld, gelaende, buehne, build, zeichne, bewege, lehren, kennwerte, warum, explosionen, kopfDeckel, kopfZ, kopfHaelt, saeuleH, front, aktiv, bett, transfer, rausch, LAGER };
 })();
 // KERN-ENDE
 // WELT-ANFANG
