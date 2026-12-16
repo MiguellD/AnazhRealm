@@ -3817,19 +3817,31 @@ AnazhRealm.fahrtBruch = function (fahrt, P) {
     const e = 1e-9 * Math.max(1, Math.abs(hi));
     return Number.isFinite(P.weltTag) && P.weltTag >= lo - e && P.weltTag <= hi + e ? "" : `Welt-Tag ${P.weltTag} außerhalb der Stationen ${a.weltTag}…${b.weltTag} (Station ${P.i}, s ${P.s})`; // prettier-ignore
 };
-// DIE FAHRT UM EIN EREIGNIS (der Satz `fahrt ausbruch <n>`): `n` Stationen auf einem Viertelkreis um den Ort `o` {x, y, z} in
-// Abstand und Höhe aus der Höhe `H` (m) seiner Säule — das Auge sieht auf ihre halbe Höhe —, der Welt-Tag von `tagA` bis `tagB`
-// in gleichen Schritten, die Film-Sekunden von 0 bis `dauer`
-AnazhRealm.fahrtUmOrt = function (o, H, tagA, tagB, dauer, n) {
+// DIE FAHRT UM EIN EREIGNIS (der Satz `fahrt ausbruch <n>`): `n` Stationen auf einem Viertelkreis um den Ort `o` {x, y, z} der
+// Gestalt (Höhe `H`, halbe Breite `um.B`, Fahne `um.fahne` im Wind `um.wind`) — jede Station ist der gute Standpunkt (samen-core
+// `standpunkt`, A175: ganz im Bild, unverdeckt von Boden `um.boden`, über Grund und Wasser, die Fahne nie zum Auge, Seitenlicht zur
+// Sonne `um.sonne`); der Bogen liegt um den besten, eine Station, die dort nicht hält, rückt zu ihm hin. Der Welt-Tag läuft von
+// `tagA` bis `tagB` in gleichen Schritten, die Film-Sekunden von 0 bis `dauer`; `frei` zählt die Stationen, die halten
+AnazhRealm.fahrtUmOrt = function (o, H, tagA, tagB, dauer, n, um) {
     n = Math.max(2, n | 0 || 8);
-    const D = Math.max(900, Math.min(9000, 2.4 * (H > 0 ? H : 1500)));
+    const SC = globalThis.__samenCore;
+    if (!um || !um.boden || !um.sonne) throw new Error("fahrtUmOrt: ohne Boden und Sonne kein Standpunkt (A175)");
+    const Z = { x: o.x, y: o.y, z: o.z, H: H > 0 ? H : 1500, B: um.B > 0 ? um.B : 0.2 * (H > 0 ? H : 1500), wind: um.wind || null, fahne: um.fahne || 0 }; // prettier-ignore
+    const S0 = SC.standpunkt(Z, um.boden, um.sonne, { sicht: "mitte" });
+    const a0 = Number.isFinite(S0.azimut) ? S0.azimut : 0;
     const st = [];
+    let frei = 0;
     for (let k = 0; k < n; k++) {
         const q = k / (n - 1);
-        const w = Math.PI * (0.25 + 0.5 * q); // ein Viertelkreis: der Ort wandert durch das Bild, die Säule bleibt in ihm
-        st.push({ s: dauer * q, auge: [o.x + D * Math.cos(w), o.y + 0.32 * D, o.z + D * Math.sin(w)], blick: [o.x, o.y + 0.5 * (H > 0 ? H : 1500), o.z], fov: 50, weltTag: tagA + (tagB - tagA) * q }); // prettier-ignore
+        let S = S0;
+        for (let r = 1; r >= 0 && S0.frei; r -= 0.25) {
+            const s = SC.standpunkt(Z, um.boden, um.sonne, { sicht: "mitte", azimut: a0 + (q - 0.5) * 0.5 * Math.PI * r }); // prettier-ignore
+            if (s.frei) { S = s; break; } // prettier-ignore
+        }
+        frei += S.frei ? 1 : 0;
+        st.push({ s: dauer * q, auge: S.auge.slice(), blick: S.blick.slice(), fov: S.fov, weltTag: tagA + (tagB - tagA) * q, standpunkt: S }); // prettier-ignore
     }
-    return { stationen: st, dauer: dauer };
+    return { stationen: st, dauer: dauer, frei: frei, grund: S0.grund };
 };
 // DIE SCHAU DER FAHRT (A194): zeigt eine Fahrt mehr als `tageMax` Tage, liefe die Sonne in 60 s Film 17-mal um die Welt — Tag und
 // Nacht wechselten alle 3,5 s, die Blende pumpte, Bilder brannten aus. Steht dann die SONNE der Schau, nie die Welt-Uhr: das
@@ -3885,8 +3897,11 @@ AnazhRealm.schauBruch = function (schau, uhrHimmel, spielVorher, spielJetzt, luf
     // Selbsttest (Laden, O(1)): an der Station steht die Station, das Tempo ist an ihr stetig (beidseitige Ableitung gleich), der
     // Tag überschwingt nie zwischen zwei Stationen; die Mutante (ein Tag, der zurück springt) lässt den Nerv feuern
     const riss = [];
-    const F = AnazhRealm.fahrtUmOrt({ x: 100, y: 50, z: -20 }, 2000, 10, 12, 60, 8);
+    const eben = { hoehe: () => 0 }; // flacher Grund, Sonne im Osten, Wind nach Süden: jede Station hält
+    const F = AnazhRealm.fahrtUmOrt({ x: 100, y: 50, z: -20 }, 2000, 10, 12, 60, 8, { boden: eben, sonne: [1, 0.5, 0], wind: [0, 1], fahne: 1000 }); // prettier-ignore
     const st = F.stationen;
+    if (F.frei !== 8) riss.push(`Standpunkt: ${F.frei} von 8 Stationen frei (${F.grund})`);
+    for (const t of st) if (globalThis.__samenCore.standpunktHaelt(t.standpunkt, eben, { x: 100, y: 50, z: -20, wind: [0, 1] })) riss.push("der Nerv an Station " + t.s); // prettier-ignore
     st[3].weltTag = 11.6; // ein Sprung im Tag: die Kurve darf zwischen 2 und 3 und 3 und 4 nicht über ihn hinaus
     if (
         Math.abs(AnazhRealm.fahrtBei(F, st[2].s).auge[0] - st[2].auge[0]) > 1e-9 ||
