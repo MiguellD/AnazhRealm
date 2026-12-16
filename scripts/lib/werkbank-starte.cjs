@@ -4240,7 +4240,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 const lage = { laden, schirm: boot.schirmBuch && boot.schirmBuch.jetzt ? schirmKurz(boot.schirmBuch.jetzt) : null, ankunft: A, treppe, zurLinie, ohneWelt: OHNE_WELT, erst: null, jetzt: Date.now() }; // prettier-ignore
                 let ab = tauschAbsage(lage);
                 // eine Seite, die ein Akt hält, antwortet später: dann entscheidet die Quittung
-                if (!ab && !OHNE_WELT) ab = tauschAbsage({ ...lage, erst: await Promise.race([erstesLaden(), sleep(1000).then(() => null)]), jetzt: Date.now() }); // prettier-ignore
+                // (Koordinator 16.12. 14:01) die Seite eines Entwurfs liest kein Faden des Gesetzes: sie wartet nie hinter seinem ersten Auftrag
+                if (!ab && !OHNE_WELT && !WERKBANK_NAMEN.tauschNurEntwurf(b)) ab = tauschAbsage({ ...lage, erst: await Promise.race([erstesLaden(), sleep(1000).then(() => null)]), jetzt: Date.now() }); // prettier-ignore
                 if (ab) {
                     console.log(`[tür] Tausch von ${req.headers["x-autor"] || "unbenannt"} abgewiesen: ${ab.grund}`);
                     return send({ fehler: `${ab.grund}, die Welt steht nicht — tausch nach steht (\`/akt\` → ankunft.steht)`, laedt: true, restS: ab.restS }); // prettier-ignore

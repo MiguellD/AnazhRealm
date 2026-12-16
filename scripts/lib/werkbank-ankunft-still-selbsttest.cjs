@@ -443,6 +443,13 @@ function tauschAbsage(z, mutante = null) {
     const grund = laden ? `Tür lädt (${laden.autor}, seit ${Math.round((jetzt - laden.ankunft) / 1000)} s)` : schirm ? `Tür: welt lädt (${schirm})` : ladung ? `Tür: ${ladung}` : offen ? `Tür: ${offen}` : erst ? `Tür: ${erst}` : null; // prettier-ignore
     return grund ? { grund: restS != null ? `${grund}, die Frist der Ankunft noch ${restS} s` : grund, restS } : null;
 }
+// NUR DIE SEITE EINES ENTWURFS (rein): der Zug trägt nichts als artifacts/entwurf/<g>/index.html — kein Faden des Gesetzes liest sie, also
+// hält ihn der erste Auftrag eines Arbeiters nie (4496 16.12. 13:55: der Gau-Faden rechnete nach dem Laden über 460 s, sechs Tausche der
+// Vulkan-Seite fielen an ihm; am selben Faden standen früher 4 676 s)
+function tauschNurEntwurf(b) {
+    const d = b ? [b.datei, ...(Array.isArray(b.mit) ? b.mit.map((m) => (m && m.datei) || m) : [])].filter(Boolean) : [];
+    return d.length > 0 && !b.zug && !b.dateien && d.every((x) => /^artifacts\/entwurf\/[^/]+\/index\.html$/.test(String(x)));
+}
 // DER NERV TAUSCH IN DIE LADUNG (A137, still bis zum Bruch, O(1) an `zugFrisch`): ein Tausch, der an seiner Frist frisch lädt, begann, als
 // die Ladung davor noch nicht ankam (`treppe.ab` < `a.seit`) — die Abweisung ließ ihn durch. Rein → null | Text
 function tauschLadungNerv(a, treppeAb) {
@@ -462,11 +469,14 @@ function tauschAbsageSelbsttest() {
     if (reihe !== "ab210 an an an ab210 an ab ab") f.push(`TAUSCH NUR ANGEKOMMEN: GTX-Ladung · steht · Ankunft eines Tauschs · zur Linie · zur Linie im Ladeschirm · ohne Welt · Akt /reload · erstes Laden → ${reihe} (Soll ab210 an an an ab210 an ab ab)`); // prettier-ignore
     if (!/kam seit 30 s nicht an\), die Frist der Ankunft noch 210 s/.test((tauschAbsage(gtx) || {}).grund || "")) f.push(`TAUSCH NUR ANGEKOMMEN: der Grund nennt Alter und Rest nicht — ${(tauschAbsage(gtx) || {}).grund}`);
     if (k(gtx, "alt") !== "an") f.push("TAUSCH NUR ANGEKOMMEN: Mutante „alt“ wies die GTX-Ladung ab — der Fall 11:08 misst nichts");
+    const E = "artifacts/entwurf/vulkan/index.html";
+    const nur = [{ datei: E }, { datei: E, mit: [E] }, { datei: E, mit: ["samen-core.js"] }, { kern: "samen" }, {}, null].map((b) => +tauschNurEntwurf(b)).join("");
+    if (nur !== "110000") f.push(`TAUSCH NUR ENTWURF: Seite · zwei Seiten · Seite mit Kern · Kern · leer · null → ${nur} (Soll 110000)`);
     const akt = { nr: 156, autor: "platz3", was: "tausch", weg: "/tausch", seit: D - 20e3 };
     if (!/NERV TAUSCH IN DIE LADUNG .*Akt 156 .*begann 10 s nach/.test(tauschLadungNerv(akt, D - 30e3) || "")) f.push(`NERV TAUSCH IN DIE LADUNG blieb still am Akt 156: ${tauschLadungNerv(akt, D - 30e3)}`); // prettier-ignore
     if (tauschLadungNerv(akt, null) !== null || tauschLadungNerv(akt, D - 10e3) !== null || tauschLadungNerv({ ...akt, autor: "folge" }, D - 30e3) !== null) f.push("NERV TAUSCH IN DIE LADUNG feuerte an angekommener Welt, an einer Ladung nach dem Akt oder an der Folge"); // prettier-ignore
     return f;
 }
 
-Object.assign(WERKBANK_NAMEN, { pulsSeite, bildUrteil, WELT_HEIL, weltHeilen, HEIL_VORN, heilUrteilt, heilWartet, tuerRuht,ANKUNFT_STILL, ankunftStill, ankunftHeilNerv, VORHANG_STILL, vorhangStill, vorhangStillSelbsttest, ankunftStillSelbsttest, umzugEnde, zugOhneRufer, zugFrischNerv, umzugEndeSelbsttest, tauschAbsage, tauschLadungNerv, tauschAbsageSelbsttest }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { pulsSeite, tauschNurEntwurf, bildUrteil, WELT_HEIL, weltHeilen, HEIL_VORN, heilUrteilt, heilWartet, tuerRuht,ANKUNFT_STILL, ankunftStill, ankunftHeilNerv, VORHANG_STILL, vorhangStill, vorhangStillSelbsttest, ankunftStillSelbsttest, umzugEnde, zugOhneRufer, zugFrischNerv, umzugEndeSelbsttest, tauschAbsage, tauschLadungNerv, tauschAbsageSelbsttest }); // prettier-ignore
 module.exports = { binden: () => { ({ BILD_PULS, TREPPE, schwarzUrteil } = WERKBANK_NAMEN); } }; // prettier-ignore
