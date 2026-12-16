@@ -174,7 +174,23 @@ function nachricht(e) {
             // DIE HYDROSPHÄRE IM FADEN (Karte hydro-faden, Lehre 14): die Heimat (`key` "heim") oder eine ferne Kachel entsteht
             // HIER, an DERSELBEN Stelle der Zustands-Reihe in jedem Faden (der EINE Sender `_voxelZustandPost`) — der Voxel-Faden
             // antwortet dem Main per Transfer (`hydroAntwort`), ein Neben-Faden behält sie nur. Jeder Auftrag dahinter liest sie.
-            const h = hydroRegion(msg.key, msg.origin || null);
+            // EINE RECHNUNG JE REGION (platz3 16.12., der Speicher der Reise): ein Neben-Faden rechnet sie nie selbst — er wartet an
+            // dieser Stelle seiner Reihe auf die Kopie des Voxel-Fadens (`hydroVom`, der Port bleibt offen); bis hier rechneten bis zu
+            // zwölf Fäden jede Kachel einer Reise selbst (je Kachel 429 ms, 9 Kacheln 80 MB Abfall je Faden: die Spitze über 4 GB)
+            if (hydroPort) return void hydroErwarten(msg.key);
+            let h;
+            try {
+                h = hydroRegion(msg.key, msg.origin || null);
+            } catch (err) {
+                // der Wurf geht beim Namen an den Main (unten); die Neben-Fäden warten nicht auf eine Region, die nie kommt
+                for (const p of hydroNeben)
+                    p.postMessage({ key: msg.key, fehler: String((err && err.message) || err) });
+                throw err;
+            }
+            for (const p of hydroNeben) {
+                const a = hydroAntwort(h, false);
+                p.postMessage({ key: msg.key, region: a.region }, a.transfer);
+            }
             if (msg.requestId) {
                 const a = hydroAntwort(h, true);
                 self.postMessage(
@@ -189,7 +205,10 @@ function nachricht(e) {
         } else if (msg.type === "hydro-geht") {
             // DIE KACHELN FOLGEN DEM BLICK (w28-speicher-ring): was der Haupt-Faden aus seinem Register der Zell-Gedächtnisse
             // fallen ließ (`_hydroGeht`), lässt jeder Faden an derselben Stelle seiner Reihe — das Band folgt den bleibenden
-            for (const key of msg.keys || []) if (state.hydroTiles) state.hydroTiles.delete(key);
+            for (const key of msg.keys || []) {
+                if (state.hydroTiles) state.hydroTiles.delete(key);
+                hydroDa.delete(key);
+            }
             hydroBandNeu();
         } else if (msg.type === "kern-neu") {
             // DER HEISSE TAUSCH IM FADEN (heiss-tausch-1, der Wirt `_gesetzFaedenTausch`): das Buch `ns` steht im neuen Text —
@@ -256,6 +275,7 @@ function nachricht(e) {
                 msg.port.postMessage({ key, region: a.region }, a.transfer);
             }
             msg.port.postMessage({ fertig: true });
+            hydroNeben.push(msg.port); // jede Region ab jetzt reist an ihn, sobald sie hier steht (die Bestellung oben)
         } else if (msg.type === "density-grid") {
             const { ox, oy, oz, dimX, dimY, dimZ, step, requestId } = msg;
             const density = computeDensityGrid(ox, oy, oz, dimX, dimY, dimZ, step);
@@ -3036,6 +3056,8 @@ function stauRechnen(msg) {
 function hydroRegion(key, origin) {
     if (!state.hydroGesetz)
         throw new Error("voxel-worker: die Hydrosphäre ohne ihr Gesetz (hydroGesetz fehlt im Zustand)");
+    const zweimal = hydroZweimal(hydroPort, key);
+    if (zweimal) self.postMessage({ type: "error", op: "hydro-zweimal", message: zweimal });
     state.hydroComputing = true;
     let h;
     try {
@@ -3078,6 +3100,14 @@ function hydroAntwort(h, daten) {
     };
     const region = Object.assign(rest, felder, { kanal, fluesse: rivers.length, seen: lakes.length });
     if (daten) region.daten = new self.TextEncoder().encode(JSON.stringify({ rivers, lakes }));
+    // DAS BAND REIST MIT (platz3 16.12.): der Neben-Faden liest von Flüssen und Seen nur ihren höchsten Spiegel (gelaende-core
+    // `hydroBand`: `lake.level`, `p.S`) — er bekommt genau den, sonst lag sein Band tiefer als das des Voxel-Fadens
+    else {
+        let S = -Infinity;
+        for (const f of rivers) for (const p of f.points || []) if (Number.isFinite(p.S) && p.S > S) S = p.S;
+        region.rivers = Number.isFinite(S) ? [{ points: [{ S }] }] : [];
+        region.lakes = lakes.map((l) => ({ level: l.level }));
+    }
     const transfer = [kanal.seg, kanal.ab, kanal.idx, felder.lakeBedCell, felder.lakeW, felder.lakeNear]
         .concat(
             felder.water.waterY,
@@ -3092,14 +3122,41 @@ function hydroAntwort(h, daten) {
 
 // DIE REGIONEN VOM VOXEL-FADEN (ein Neben-Faden, geboren nach ihrer Bestellung): die Reihe hält, bis der Port sie gebracht hat
 // (`hydro-an`) — jede Nachricht hinter seinem Stand wartet in ihr, derselbe Zustand wie in jedem Faden, der sie selbst rechnete.
+// DER PORT BLEIBT (platz3 16.12.): nach `fertig` bringt er jede Region, die der Voxel-Faden auf eine Bestellung rechnet — der
+// Neben-Faden hält seine Reihe an der Bestellung, bis sie da ist (`hydroErwarten`), eine früher gekommene liegt schon (`hydroDa`).
+let hydroPort = null; // der Neben-Faden: der Port vom Voxel-Faden (der Voxel-Faden selbst trägt keinen)
+const hydroNeben = []; // der Voxel-Faden: die Ports seiner Neben-Fäden
+const hydroDa = new Set(); // die Schlüssel, deren Region vor ihrer Bestellung kam
+let hydroWartet = null;
 function hydroVom(port) {
+    hydroPort = port;
     reiheHaelt = true;
-    port.onmessage = (e) => {
-        if (!e.data.fertig) return void hydroSetzen(e.data.key, e.data.region);
-        port.close();
+    let fertig = false;
+    const los = () => {
         reiheHaelt = false;
         if (reihe.length) reiheTakt.port2.postMessage(0);
     };
+    port.onmessage = (e) => {
+        if (e.data.fertig) return void ((fertig = true), los());
+        if (!e.data.fehler) hydroSetzen(e.data.key, e.data.region);
+        if (!fertig) return;
+        if (hydroWartet === e.data.key) {
+            hydroWartet = null;
+            los();
+        } else hydroDa.add(e.data.key);
+    };
+}
+function hydroErwarten(key) {
+    if (hydroDa.delete(key)) return;
+    hydroWartet = key;
+    reiheHaelt = true;
+}
+// DER NERV „EINE RECHNUNG JE REGION“ (platz3 16.12.): ein Faden mit Port vom Voxel-Faden rechnet keine Region — rechnet er doch,
+// trägt jede Reise wieder je Faden 9 × 429 ms und 80 MB Abfall (node, Kasten 3 × 3 Kacheln an 20 km). O(1), still ohne Port.
+function hydroZweimal(port, key) {
+    return port
+        ? `HYDRO: ein Neben-Faden rechnete die Region ${key} selbst — EINE Rechnung je Region im Voxel-Faden`
+        : null;
 }
 
 // Die Region (Heimat oder Kachel), der Fluss-Kanal und das See-Becken an (x, z): das Gesetz des Kerns (`G.hydroRegion`,
