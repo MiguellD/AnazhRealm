@@ -5829,6 +5829,8 @@ class AnazhRealm_studio_bruecke {
     async _entwurfSeiteTausch(datei, g, bruch, t0) {
         const M = this._entwurfSeiten || (this._entwurfSeiten = new Map());
         const vor = M.get(g);
+        const WG = () => this._entwurfWeltGed && this._entwurfWeltGed.get(g);
+        const wVor = WG();
         try {
             await this._entwurfSeiteLaden(g);
         } catch (e) {
@@ -5837,8 +5839,13 @@ class AnazhRealm_studio_bruecke {
         const S = M.get(g);
         if (!S) throw bruch(`die Seite des Entwurfs ${g} trägt keinen Kern-Block (// KERN-ANFANG … // KERN-ENDE)`);
         const ms = Math.round(performance.now() - t0);
-        const griffe = vor && vor.hash === S.hash ? 0 : 1;
-        const neu = griffe ? [`Kern-Block ${S.hash} statt ${vor ? vor.hash : "keinem"}`] : [];
+        // der Welt-Block zählt mit (A155): bis 16.12. hieß ein Tausch, der nur ihn änderte, „unverändert“
+        const wNeu = WG();
+        const welt = wVor && wNeu && wVor.sha !== wNeu.sha ? `Welt-Seite ${wNeu.sha} statt ${wVor.sha}` : null;
+        const griffe = vor && vor.hash === S.hash && !welt ? 0 : 1;
+        const neu = griffe
+            ? [vor && vor.hash === S.hash ? welt : `Kern-Block ${S.hash} statt ${vor ? vor.hash : "keinem"}`]
+            : [];
         this.log(`STAMM-TAUSCH ${datei}: ${neu[0] || `Kern-Block ${S.hash} unverändert`} (${ms} ms)`, "INFO");
         return { datei, griffe, neu, bleibt: [], ms, alt: [] };
     }
@@ -5848,7 +5855,10 @@ class AnazhRealm_studio_bruecke {
         // (A142) JEDER Kern-Block reist über den Anschluss, mit und ohne Zeichner: `zeichne` entscheidet nur, ob die Welt das Werk
         // als Gegenstand setzt (`_entwurfSeiteRezept`); ein Gesetz ohne Zeichner liest sein Leser am sha (`entwurfGesetz`) — den
         // Block schneidet der Samen-Kern (`entwurfKernBlock`), dasselbe Messer wie das Skelett-Studio (A147)
-        const block = globalThis.__samenCore.entwurfKernBlock(await r.text());
+        const html = await r.text();
+        // hält ein Rufer die Welt-Seite, tritt ihr neuer Stand durch den EINEN Eingang ein (A155) — auch wenn der Kern-Block gleich blieb
+        if (this._entwurfWeltGed && this._entwurfWeltGed.has(g)) await this._entwurfWeltLesen(g, null, html);
+        const block = globalThis.__samenCore.entwurfKernBlock(html);
         if (block == null) return; // die Seite trägt keinen Kern-Block
         const hash = await globalThis.__samenCore.entwurfKernHash(block);
         const vor = this._entwurfSeiten.get(g);
@@ -6137,41 +6147,120 @@ class AnazhRealm_studio_bruecke {
     }
     async _entwurfWeltSeiten(art) {
         const SC = globalThis.__samenCore;
-        const M = this._entwurfWeltGed || (this._entwurfWeltGed = new Map());
-        const H = this._entwurfWeltHtml || (this._entwurfWeltHtml = new Map());
         const aus = [];
         for (const { g, html, riss } of await this._entwurfSeitenRoh()) {
-            let S = M.get(g);
-            if (html == null) {
-                const V = S ? SC.entwurfVorkommen(S.W).filter((v) => v.art === art) : [];
-                this._bruchMelden(`ENTWURF-SEITE ${g}: ${riss} — ${S ? `der zuletzt gelesene Stand sha ${S.sha} gilt weiter` : "noch kein Stand gelesen"}, der nächste Ruf der Art ${art} fragt sie wieder · Täter der Anschluss (/artifacts/entwurf/${g}/index.html) oder die Folge, die den Baum umstellt`); // prettier-ignore
-                if (V.length) aus.push(Object.assign({ V: V[0], Vs: V }, S));
-                continue;
-            }
-            // dieselben Zeichen sind derselbe sha: kein Schnitt und kein Hash (das Gedächtnis trägt die Seite als Eingabe, Satz 8)
-            const gleich = S && H.get(g) === html;
-            const welt = gleich ? null : SC.entwurfWeltBlock(html);
-            if (!gleich && (welt == null || !welt.includes(art))) continue;
-            const block = gleich ? S.block : SC.entwurfKernBlock(html) + "\n" + welt;
-            const sha = gleich ? S.sha : await SC.entwurfKernHash(block);
-            if (!S || S.sha !== sha) {
-                const namen = SC.entwurfBlockNamen(block);
-                const url = URL.createObjectURL(new Blob([SC.entwurfModulQuelle(block, namen)], { type: "text/javascript" })); // prettier-ignore
-                let law;
-                try {
-                    law = await import(/* @vite-ignore */ url);
-                } finally {
-                    URL.revokeObjectURL(url);
-                }
-                const E = SC.entwurfEinKern(law);
-                S = { g, sha, K: E.K, W: E.W, block, namen };
-                M.set(g, S);
-            }
-            H.set(g, html);
+            const S = await this._entwurfWeltLesen(g, art, html, riss);
+            if (!S) continue;
             const Vs = SC.entwurfVorkommen(S.W).filter((v) => v.art === art);
             if (Vs.length) aus.push(Object.assign({ V: Vs[0], Vs }, S));
         }
         return aus;
+    }
+    // DER EINGANG DER WELT-SEITE (A155, :4496 16.12.: nach der Landung der Seite fluss trug das Verzeichnis den neuen Stand, die Linie
+    // zeichnete weiter mit dem alten, und nach dem Tausch der Vulkan-Seite blieb der Ausbruch weg — der Tausch las nur den Kern-Block,
+    // ein neuer Welt-Block hieß „unverändert“, und keiner der Rufer erfuhr ihn): EINE Stelle, an der ein sha in das Gedächtnis der
+    // Welt-Seiten (`_entwurfWeltGed`) eintritt — `_entwurfWeltSeiten` jeder Art, der Lader der Seiten und der Tausch lesen hier, und
+    // ein NEUER sha einer gehaltenen Seite ruft jede Art (`_entwurfSeitenRufen`). `art` (oder null) spart den Import einer Seite, deren
+    // Welt-Block die Art nicht nennt; `html` (oder `riss`) reicht ein Lader, der die Seite schon las (`_entwurfSeitenRoh`); dieselben
+    // Zeichen sind derselbe sha (`_entwurfWeltHtml`, A162): kein Schnitt, kein Hash → S { g, sha, K, W, block, namen } oder null
+    async _entwurfWeltLesen(g, art = null, html = null, riss = null) {
+        const SC = globalThis.__samenCore;
+        const M = this._entwurfWeltGed || (this._entwurfWeltGed = new Map());
+        const H = this._entwurfWeltHtml || (this._entwurfWeltHtml = new Map());
+        if (html == null && riss == null)
+            try {
+                const r = await fetch("/artifacts/entwurf/" + g + "/index.html", { cache: "no-store" });
+                if (r.ok) html = await r.text();
+                else riss = "antwortet " + r.status;
+            } catch (e) {
+                riss = "liest nicht — " + ((e && e.message) || e);
+            }
+        let S = M.get(g);
+        if (html == null) {
+            this._bruchMelden(`ENTWURF-SEITE ${g}: ${riss} — ${S ? `der zuletzt gelesene Stand sha ${S.sha} gilt weiter` : "noch kein Stand gelesen"}, der nächste Ruf der Art ${art} fragt sie wieder · Täter der Anschluss (/artifacts/entwurf/${g}/index.html) oder die Folge, die den Baum umstellt`); // prettier-ignore
+            return S || null;
+        }
+        if (S && H.get(g) === html) return S;
+        const welt = SC.entwurfWeltBlock(html);
+        if (welt == null || (art && !welt.includes(art))) return null;
+        const block = SC.entwurfKernBlock(html) + "\n" + welt;
+        const sha = await SC.entwurfKernHash(block);
+        S = M.get(g); // ein zweiter Leser kann während des Hash eingetreten sein
+        if (S && S.sha === sha) return (H.set(g, html), S);
+        const namen = SC.entwurfBlockNamen(block);
+        const url = URL.createObjectURL(new Blob([SC.entwurfModulQuelle(block, namen)], { type: "text/javascript" })); // prettier-ignore
+        let law;
+        try {
+            law = await import(/* @vite-ignore */ url);
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+        const E = SC.entwurfEinKern(law);
+        const vor = M.get(g);
+        H.set(g, html);
+        if (vor && vor.sha === sha) return vor;
+        S = { g, sha, K: E.K, W: E.W, block, namen };
+        M.set(g, S);
+        if (vor) this._entwurfSeitenRufen(g, vor.sha, sha);
+        return S;
+    }
+    // JEDE ART ERFÄHRT DEN NEUEN STAND (A155): Form und Ereignis (gelaende-boden `_gelaendeFormStart`, der Anker trägt den sha), die
+    // Fläche (`_entwurfFlaecheRufen`) und die Linie (wasser-hydro `_linieAnstoss` trägt `_entwurfSeitenN` im Schlüssel) — einmal je
+    // Aufgabe, wie viele Seiten auch eintreten; jeder Rufer liest wieder über `_entwurfWeltSeiten`, derselbe sha ist kein Griff.
+    // Danach prüft der Nerv `_entwurfRuferHaelt`, ob jeder gehaltene Stand den sha des Verzeichnisses trägt
+    _entwurfSeitenRufen(g, vor, neu) {
+        this._entwurfSeitenN = (this._entwurfSeitenN || 0) + 1;
+        this.log(`ENTWURF-SEITE ${g}: Welt-Seite sha ${vor || "keiner"} → ${neu} — Form, Ereignis, Linie und Fläche lesen neu`, "INFO"); // prettier-ignore
+        if (this._entwurfRufenZug) return;
+        this._entwurfRufenZug = setTimeout(() => {
+            this._entwurfRufenZug = null;
+            if (this._gelaendeFormStart) this._gelaendeFormStart();
+            Promise.resolve(this._entwurfFlaecheRufen()).catch((e) => this._bruchMelden("FLAECHE: der Rufer warf nach dem neuen Stand — " + ((e && e.message) || e), e)); // prettier-ignore
+            this._entwurfRuferNervIn(3);
+        }, 0);
+    }
+    // der Nerv schaut 20 s nach dem Eintritt (die Rufer lesen asynchron; die Form wartet auf ihren Lauf) — läuft ein Rufer noch, schaut
+    // er bis zu dreimal wieder, sonst einmal; passiv, kein Takt
+    _entwurfRuferNervIn(n) {
+        clearTimeout(this._entwurfRuferNervZug);
+        this._entwurfRuferNervZug = setTimeout(() => {
+            if (n > 1 && (this._linieLauf || this._gelaendeFormLauf || this._entwurfRufenZug))
+                return this._entwurfRuferNervIn(n - 1);
+            this._entwurfRuferHaelt();
+        }, 20000);
+    }
+    // (rein, A155) DER NERV DER RUFER: jeder gehaltene Stand { art, g, sha } einer Seite, die das Verzeichnis kennt, trägt dessen sha —
+    // sonst der Riss mit Art, Seite und beiden sha; still sonst. Schwelle 0 abweichende Rufer (Satz 8: der Schlüssel trägt jede Eingabe)
+    static _entwurfRuferAbweichung(verz, rufer) {
+        const f = rufer.filter((r) => r && verz.has(r.g) && verz.get(r.g) !== r.sha);
+        return f.length ? `${f.length} Rufer ${f.length === 1 ? "hält" : "halten"} einen alten Stand: ${f.map((r) => `${r.art} ${r.g} sha ${r.sha} statt ${verz.get(r.g)}`).join(" · ")}` : null; // prettier-ignore
+    }
+    // (rein) DER SELBSTTEST: provoziert (die Linie fluss 0f20af8c30da gegen 0dd9563bdaf7 des Verzeichnisses, :4496 16.12.) feuert er,
+    // gleich und ohne Eintrag im Verzeichnis schweigt er → [] oder die Liste der Fehler
+    static _entwurfRuferSelbsttest() {
+        const V = new Map([["fluss", "0dd9563bdaf7"]]);
+        const f = [];
+        if (!AnazhRealm._entwurfRuferAbweichung(V, [{ art: "linie", g: "fluss", sha: "0f20af8c30da" }])) f.push("fluss 0f20 gegen 0dd9 feuert nicht"); // prettier-ignore
+        if (AnazhRealm._entwurfRuferAbweichung(V, [{ art: "linie", g: "fluss", sha: "0dd9563bdaf7" }])) f.push("gleicher sha feuert"); // prettier-ignore
+        if (AnazhRealm._entwurfRuferAbweichung(V, [{ art: "flaeche", g: "moos", sha: "a" }])) f.push("Seite ohne Eintrag feuert"); // prettier-ignore
+        return f;
+    }
+    _entwurfRuferHaelt() {
+        if (!AnazhRealm._entwurfRuferGeprueft) {
+            AnazhRealm._entwurfRuferGeprueft = true;
+            const f = AnazhRealm._entwurfRuferSelbsttest();
+            if (f.length) this._bruchMelden(`ENTWURF-RUFER: der Nerv trägt nicht — ${f.join(" · ")}`);
+        }
+        const M = this._entwurfWeltGed;
+        if (!M) return null;
+        const verz = new Map([...M].map(([g, S]) => [g, S.sha]));
+        const rufer = (this._linieSeiten || []).map((s) => ({ art: "linie", g: s.g, sha: s.sha }));
+        if (this._ereignisWerk) rufer.push({ art: "ereignis", g: this._ereignisWerk.g, sha: this._ereignisWerk.sha });
+        for (const R of (this._entwurfFlaeche || new Map()).values())
+            rufer.push({ art: "flaeche", g: R.g, sha: R.sha });
+        const riss = AnazhRealm._entwurfRuferAbweichung(verz, rufer);
+        if (riss) this._bruchMelden(`ENTWURF-RUFER: ${riss} — er zeichnet mit dem alten Stand · Täter der Eingang (stamm/studio-bruecke.js _entwurfWeltLesen, _entwurfSeitenRufen) oder der Schlüssel des Rufers`); // prettier-ignore
+        return riss;
     }
     // DER RUFER DER ART FLÄCHE (A161, Vertrag artifacts/meister-1512/ergaenzer.md): WO die Art steht, rechnet die Welt in dem Buch,
     // das das VORKOMMEN nennt; WAS dort wächst, gibt der Entwurf — bindung aus Saat, Ort und Uhr der Welt, build im Werker (samen-core

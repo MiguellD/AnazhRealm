@@ -1962,11 +1962,15 @@ class AnazhRealm_wasser_hydro {
         // ohne ihn hielt die Tafel das Klima des alten Orts (platz4 A157); EIN Schlüssel mit Form und Lage (`_reiseOrtSchluessel`)
         // und der RUFER selbst ist Eingabe des Gedächtnisses (Satz 8: nach dem Tausch steht die Welt wie kalt geladen): ein getauschtes
         // Buch trägt einen neuen `_linieRufen` und fragt neu — bis 16.12. blieb der Ort daheim nach dem Tausch null, bis ein Hand-Stoß kam
+        // und der STAND DER SEITEN (A155, :4496 16.12.: nach der Landung der Seite fluss zeichnete die Linie weiter mit dem alten sha):
+        // tritt ein neuer sha durch den Eingang (studio-bruecke `_entwurfSeitenRufen`), zählt `_entwurfSeitenN`, und der Rufer liest neu
         if (!wm || this._linieLauf) return;
         const ortK = this._reiseOrtSchluessel();
-        if (this._linieWelt === ortK && this._linieVon === this._linieRufen) return;
+        const n = this._entwurfSeitenN || 0;
+        if (this._linieWelt === ortK && this._linieVon === this._linieRufen && this._linieSeitenN === n) return;
         this._linieWelt = ortK;
         this._linieVon = this._linieRufen;
+        this._linieSeitenN = n;
         setTimeout(() => this._linieStart(), 0);
     }
     // DAS WERK LÄNGS DER BAHN (A157; Vertrag artifacts/meister-1512/ergaenzer.md „Was die Welt der Linie reicht“): je Seite der Art
