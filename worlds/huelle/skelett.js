@@ -265,6 +265,11 @@
     // sonst die Netze ihres Baus (Samen-Kern `formSchichten`); ein Feld liegt als Gelände darunter. Die Kosten sind die Bildzeit der
     // Form: Bank-Runde der Hülle (`bankRunde`, n Bilder ohne VSync, dann auf die GPU warten) mit und ohne Form bei 1920 × 1080.
     const BUEHNE_PX = [1920, 1080];
+    // DER SCHALTER DER SZENEN-SKALA (A182, `?skala=0.5`, ohne 1): die Welt zeichnet ihre Szene in Ausgabe × Skala (an der Radeon
+    // und der OMEN meist 0,5) — die Bühne zeichnet in demselben Maß (samen-core `entwurfPixel`) und zieht es auf die Ausgabe, und
+    // die Seite liest dasselbe `pix`, `breite`, `hoehe` wie in der Welt: der Ergänzer sieht, was die Welt zeigt
+    const SKALA = +(frage.get("skala") || 1);
+    const ZEICHNET = (fov) => S.entwurfPixel(BUEHNE_PX[0], BUEHNE_PX[1], fov, SKALA);
     const buehne = { T: null, B: null, R: null, teller: null, kam: null, zug: null };
     function buehneAuf() {
         return (buehne.zug = buehne.zug || (async () => {
@@ -275,7 +280,7 @@
             R.domElement.style.cssText = "position:fixed;left:0;top:0;width:8px;height:8px;visibility:hidden;pointer-events:none";
             await B.steht;
             R.setPixelRatio(1);
-            R.setSize(BUEHNE_PX[0], BUEHNE_PX[1], false);
+            R.setSize(ZEICHNET(60).breite, ZEICHNET(60).hoehe, false);
             const teller = new T.Group();
             szene.add(teller);
             return Object.assign(buehne, { T, B, R, szene, teller, kam: new T.PerspectiveCamera(36, 1.6, 0.1, 1000) });
@@ -343,10 +348,10 @@
         // DIE SONNE SELBST, wie die Welt sie reicht (`_sonnenRichtung`), nie das Führungslicht der Bühne (`richtung`): das ist in
         // Dämmerung und Nacht der Mond, und das Werk nahm ihn für die volle Sonne — die Fahne stand abends flächig weiß
         const tsl = zust.law.T || {}, s = buehne.B.welt.himmelUniformen.sunDir.value; // prettier-ignore
-        const pix = BUEHNE_PX[1] / (2 * Math.tan((kam.fov * Math.PI) / 360));
+        const P = ZEICHNET(kam.fov);
         // das Himmelslicht der Bühne (welt-licht `bestrahlung`, dieselbe Rechnung wie die Welt), Anteil der Sonne vor der Luft
         const E = buehne.B.welt.bestrahlung, himmel = E ? E[0].map((x) => x / globalThis.__weltLicht.e0(1)) : null; // prettier-ignore
-        const F = { THREE: buehne.T, tsl, himmel, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix, breite: BUEHNE_PX[0], hoehe: BUEHNE_PX[1], sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
+        const F = { THREE: buehne.T, tsl, himmel, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix: P.pix, breite: P.breite, hoehe: P.hoehe, skala: P.skala, sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
         if (stand.schnitt) F.schnitt = stand.schnitt; // die Schnittansicht des Entwurfs (Knopf „Schnitt“)
         if (!Li || !Li.lage) return F;
         // die Nähe der Welt (feld-dsl `entwurfNaehe`: Bildpunkte des Fensters 2·halb im Abstand des Auges, durch die Höhe des Bilds)
@@ -427,7 +432,8 @@
                     [werk.zuletzt, werk.kamZ] = [f, kam];
                     const riss = S.entwurfWerkSetzen(werk, kern, zust.Wb, p, futter(kam));
                     if (riss && !werk.rissGemeldet) ((werk.rissGemeldet = true), melde(zust.g + ": " + riss, true));
-                    if (C && C.uRes) (C.uRes.value.set(BUEHNE_PX[0], BUEHNE_PX[1]), (C.uPx.value = BUEHNE_PX[1] / (2 * Math.tan((kam.fov * Math.PI) / 360)))); // prettier-ignore
+                    const P = ZEICHNET(kam.fov);
+                    if (C && C.uRes) (C.uRes.value.set(P.breite, P.hoehe), (C.uPx.value = P.pix)); // prettier-ignore
                 };
         });
     }
@@ -462,7 +468,7 @@
             }
             const m = weg ? null : await einbauVon(zust.g);
             if (m && typeof m.bauer === "function") {
-                const f = await m.bauer({ kern: kernMitP(kern, p), p, suche: "", naehe, nurWerk: true, breite: BUEHNE_PX[0], hoehe: BUEHNE_PX[1] }); // prettier-ignore
+                const f = await m.bauer({ kern: kernMitP(kern, p), p, suche: "", naehe, nurWerk: true, breite: ZEICHNET(60).breite, hoehe: ZEICHNET(60).hoehe }); // prettier-ignore
                 const e = f.gruppe.userData.einheit;
                 if (e > 0 && e !== 1) f.gruppe.scale.setScalar(e);
                 g.add(nurKoerper(f.gruppe));
@@ -704,7 +710,7 @@
     function kostenText(k) {
         if (!k.form) return `keine gebaute Form — ${k.grund} · derive ${ms2(k.derive)} ms · Matrix ${zust.M.ms} ms je sha`;
         const z = k.zeit;
-        return `Form ${k.tris.toLocaleString("de-DE")} Dreiecke · ${k.aufrufe} Zeichen-Aufrufe · GPU ${ms2(z.form)} ms je Bild (Bühne mit Form ${ms2(z.mit)} · ohne ${ms2(z.ohne)}) bei ${BUEHNE_PX.join(" × ")} = ${Math.round((100 * z.form) / BILD_MS)} % von ${BILD_MS} ms · CPU ${ms2(z.cpu)} ms · Bau ${Math.round(k.bauMs)} ms · derive ${ms2(k.derive)} ms`; // prettier-ignore
+        return `Form ${k.tris.toLocaleString("de-DE")} Dreiecke · ${k.aufrufe} Zeichen-Aufrufe · GPU ${ms2(z.form)} ms je Bild (Bühne mit Form ${ms2(z.mit)} · ohne ${ms2(z.ohne)}) bei ${ZEICHNET(60).breite} × ${ZEICHNET(60).hoehe} =${Math.round((100 * z.form) / BILD_MS)} % von ${BILD_MS} ms · CPU ${ms2(z.cpu)} ms · Bau ${Math.round(k.bauMs)} ms · derive ${ms2(k.derive)} ms`; // prettier-ignore
     }
     function kostenZeigen(k) {
         const el = $("kosten");
@@ -796,7 +802,7 @@
             g.fillStyle = form.teile.ohne.length ? "#ffe082" : "#a5d6a7";
             g.fillText(`Teile ${form.teile.da.join(" · ")}${form.teile.ohne.length ? " · nicht gebaut: " + form.teile.ohne.join(" · ") : ""} · Uhr ${stand.uhrSprung ? "+" + Math.round(stand.uhrSprung * 24) + " h" : "kalt"} · t ${Math.round(+p.t || 0)} s`, 8, TAFEL.bild[1] - 28); // prettier-ignore
         }
-        stand.form = { weg: form.weg, grund: form.grund, teile: form.teile, uhrSprung: stand.uhrSprung || 0, t: +p.t || 0, tris: k.tris, aufrufe: k.aufrufe, gpu: k.zeit, bauMs: Math.round(form.ms), px: BUEHNE_PX.slice() }; // prettier-ignore
+        stand.form = { weg: form.weg, grund: form.grund, teile: form.teile, uhrSprung: stand.uhrSprung || 0, t: +p.t || 0, tris: k.tris, aufrufe: k.aufrufe, gpu: k.zeit, bauMs: Math.round(form.ms), px: [ZEICHNET(60).breite, ZEICHNET(60).hoehe], skala: SKALA }; // prettier-ignore
         const achse = $("reiheAchse").value;
         const bi = zust.bindung.find((x) => x.a.achse === achse);
         const [kw, kh] = TAFEL.kachel,

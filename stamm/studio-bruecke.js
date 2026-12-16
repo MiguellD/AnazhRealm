@@ -5982,12 +5982,21 @@ class AnazhRealm_studio_bruecke {
     // Einheit des Lichts, die Fern-Ebene, bewege, UMWELT) hält samen-core entwurfWerkBauen/Setzen, derselbe wie im Skelett-Studio.
     // Die Tiefe an einer beliebigen Schirmstelle: ein Leser in halber Auflösung kennt weder die Kamera des Bildes noch dessen Pixel
     _entwurfEreignisF(R, cam, bau) {
-        const el = this.state.renderer.domElement;
         const sd = this._sonnenRichtung();
         // der Himmel der Stunde, des Wetters und des Orts (bild-himmel `_lichtDerKarte`: Himmel + Sonne minus Sonne), Anteil von E0
         const [E, S, e0] = [this._belichtungE, this._belichtungSonne, __weltLicht.e0(1)];
         const himmel = E && S ? E.map((x, c) => Math.max(x - S[c], 0) / e0) : null;
-        const F = { THREE, tsl: THREE.TSL, himmel, ort: { x: R.x, y: R.y0, z: R.z }, auge: cam, pix: this._entwurfPix(cam), breite: el.width, hoehe: el.height, sonne: [sd.x, sd.y, sd.z], licht: this._atmoE0Bild / __weltLicht.e0(1), e0: __weltLicht.e0(1), szene: this.state.scene }; // prettier-ignore
+        // das Maß der Pixel ist das GEZEICHNETE (A182, samen-core `entwurfPixel`): Ausgabe × Szenen-Skala, nie die Leinwand
+        const P = this._entwurfPixel(cam);
+        const F = { THREE, tsl: THREE.TSL, himmel, ort: { x: R.x, y: R.y0, z: R.z }, auge: cam, pix: P.pix, breite: P.breite, hoehe: P.hoehe, skala: P.skala, sonne: [sd.x, sd.y, sd.z], licht: this._atmoE0Bild / __weltLicht.e0(1), e0: __weltLicht.e0(1), szene: this.state.scene }; // prettier-ignore
+        // der Nerv: das genannte Maß gegen das Ziel, in das der Szenen-Pass zeichnet — gemeldet, wenn derselbe Riss zweimal steht
+        // (ein Wechsel der Skala legt das Ziel erst im nächsten Bild neu an)
+        const rt = this.state.scenePass && this.state.scenePass.renderTarget;
+        if (rt && rt.height > 1) {
+            const riss = globalThis.__samenCore.entwurfPixelHaelt(F, rt.height);
+            if (riss && riss === this._entwurfPixelRiss && riss !== this._entwurfPixelGemeldet) this._bruchMelden("ENTWURF-AUFLÖSUNG: " + (this._entwurfPixelGemeldet = riss) + " · Täter stamm/studio-bruecke.js _entwurfPixel"); // prettier-ignore
+            this._entwurfPixelRiss = riss;
+        }
         if (!bau) return F;
         const TS = THREE.TSL;
         F.tiefe = this._szeneTiefe();
@@ -6026,10 +6035,10 @@ class AnazhRealm_studio_bruecke {
         const L0 = E && E.terme && E.terme[0];
         return L0 && L0.form ? globalThis.__gelaendeCore.formTerm(L0.form, R.x, R.z) : 0;
     }
-    _entwurfPix(cam) {
-        const el = this.state.renderer && this.state.renderer.domElement;
-        const H = (el && el.height) || 1080;
-        return H / (2 * Math.tan(((cam.fov || 60) * Math.PI) / 360));
+    // die Auflösung, in der die Szene zeichnet: die Leinwand mal der EINEN Szenen-Skala (bild-kosten `_szeneSkalaWirk`)
+    _entwurfPixel(cam) {
+        const el = this.state.renderer.domElement;
+        return globalThis.__samenCore.entwurfPixel(el.width, el.height, cam.fov || 60, this._szeneSkalaWirk());
     }
     // je Bild (dirigent-takt _loopRender): p aus der Uhr der Welt, aktiv entscheidet Bauen · Bewegen · Gehen, die Umwelt im Werk-Raum
     _entwurfEreignisTakt(cam) {
