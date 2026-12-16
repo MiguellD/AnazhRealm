@@ -383,7 +383,7 @@ async function tauschWacheBilder(vor, n, B, fristMs, A, offenQuelle, uhrQuelle, 
     const R = st.renderer, cv = R && R.domElement, q = cv && cv.getBoundingClientRect ? cv.getBoundingClientRect() : null; // prettier-ignore
     const felder = (o) => Object.entries(o || {}).map(([k, v]) => `${k} ${v}`).join(", ");
     const [offen, ms] = [felder(meist), Math.round(performance.now() - t0)];
-    return { wurf: wurf(), wurfZeile: zeile && String(zeile).split("\n")[0].slice(0, 240), naht: naht(), d, art, ableitung: { ende, endeMs: endeMs == null ? null : Math.round(endeMs), ms, offen, zuletzt: felder(letzt), stillMs: Math.round(ms - fortMs), schritte }, leinwand: q ? [q.x, q.y, q.width, q.height] : null, rufe: R && R.info && R.info.render ? R.info.render.drawCalls | 0 : 0 }; // prettier-ignore
+    return { wurf: wurf(), wurfZeile: zeile && String(zeile).split("\n")[0].slice(0, 240), naht: naht(), d, art, ableitung: { ende, endeMs: endeMs == null ? null : Math.round(endeMs), ms, offen, zuletzt: felder(letzt), stillMs: Math.round(ms - fortMs), schritte }, leinwand: q ? [q.x, q.y, q.width, q.height] : null, rufe: R && R.info && R.info.render ? R.info.render.drawCalls | 0 : 0, dreiecke: R && R.info && R.info.render ? R.info.render.triangles | 0 : 0 }; // prettier-ignore
 }
 // WAS DER TAUSCH OFFEN HÄLT (Seite, die Wache vorher und je Blick danach): die Stufen der Ankunft im Blick (`_ankunftOffen`: Boden,
 // Bauten, Wald, Leute, Wagen), die Orte, deren Leiber das neue Körper-Buch noch gießt (`S.koerperNeu`, `_bewohnerKoerperNeu`), der Leib
@@ -513,6 +513,17 @@ const heapGrenzeUrteil = (lesung, liste, mutante = null) => {
     const stufe = Math.floor(anteil * 20);
     return { stufe, zeile: `HEAP AN DER GRENZE: ${lesung.mb} von ${lesung.limitMb} MB (${Math.round(anteil * 100)} %, Schwelle 85 % — V8 near-heap-limit) — ${halter.length ? `der Heap stieg seit dem Laden nach ${halter.map((e) => `${e.k} +${e.mb} MB × ${e.n}`).join(" · ")}` : "kein Tausch seit dem Laden trug ihn"} — ein Gedächtnis hält alte Fassungen; die Welt stirbt am nächsten Paar, wenn es nicht fällt` }; // prettier-ignore
 };
+// DAS KRANKE VORHER (A160, Koordinator 16.12.: die Heilung der leeren Welt fiel am eigenen Rückzug, 31,3 → 85,5 ms bei 607 000 Dreiecken
+// danach): die Bildzeit vergleicht nur zwei gesunde Bilder — trug das Vorher GPU-Fehler in seinen Bildern (`gpu`, die Meldungen der
+// GPU-Wache, `_gpuWache.n` über dem Fenster) oder zeichnete es nichts (`rufe` 0), verwarf die GPU seine Befehlspuffer (W3C WebGPU
+// §queue.submit: ein ungültiger Puffer wird ganz verworfen) und seine Bildzeit misst Leere. (rein) → der Grund oder null
+const vorherKrank = (vor, mutante = null) => {
+    if (mutante === "Vorher blind" || !vor) return null;
+    if (vor.gpu > 0) return `das Vorher trug ${vor.gpu} GPU-Fehler in ${(vor.reihe || []).length} Bildern`;
+    if (vor.rufe === 0) return "das Vorher zeichnete nichts ins Bild (0 Zeichen-Rufe)";
+    return null;
+};
+const dreieckeZeile = (vor, w) => (vor && w && (vor.dreiecke > 0 || w.dreiecke > 0) ? ` bei ${Math.round((vor.dreiecke || 0) / 1000)} k → ${Math.round((w.dreiecke || 0) / 1000)} k Dreiecken` : ""); // prettier-ignore
 const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     if (!w || w.ruht) return null;
     if (w.wurf > 0) return `das Bild warf ${w.wurf}-mal nach dem Tausch${w.wurfZeile ? ` (${w.wurfZeile})` : ""}`;
@@ -526,8 +537,9 @@ const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     const nach = A && A.ende > 0 ? ` (nach dem Ende der Ableitung in Bild ${A.ende}, ${(A.endeMs / 1000).toFixed(1)} s)` : ""; // prettier-ignore
     // dieselbe Größe (`wacheGroesse` still) und der Schritt der Reihen über der Toleranz (`bildZeitUrteil`) — nie zwei Mediane; schloss
     // die Ableitung in der Frist nicht (A31b, `ableitungWartet`), urteilt die Bildzeit der Nachreicher an der geschlossenen Welt
-    const u = !ableitungWartet(A) && !(amOrt && !A) && vor && !wacheGroesse(vor, w) ? bildZeitUrteil(vor.reihe, w.reihe, B) : null; // prettier-ignore
-    if (u && u.schlechter) return `die Bildzeit stieg über das Band: ${u.vorMs.toFixed(1)} → ${u.nachMs.toFixed(1)} ms je gezeichnetes Bild, Schritt +${u.schritt} ms (98 %: ${u.unten} … ${u.oben})${nach} (Band: Schritt über ${u.toleranz} ms = ${B.toleranz} × davor und über ${B.ms} ms)`; // prettier-ignore
+    // … und nur an einem gesunden Vorher (`vorherKrank`): Wurf, Stoff, Naht und schwarze Mitte oben bleiben scharf
+    const u = !ableitungWartet(A) && !(amOrt && !A) && vor && !vorherKrank(vor) && !wacheGroesse(vor, w) ? bildZeitUrteil(vor.reihe, w.reihe, B) : null; // prettier-ignore
+    if (u && u.schlechter) return `die Bildzeit stieg über das Band: ${u.vorMs.toFixed(1)} → ${u.nachMs.toFixed(1)} ms je gezeichnetes Bild${dreieckeZeile(vor, w)}, Schritt +${u.schritt} ms (98 %: ${u.unten} … ${u.oben})${nach} (Band: Schritt über ${u.toleranz} ms = ${B.toleranz} × davor und über ${B.ms} ms)`; // prettier-ignore
     return null;
 };
 // die Zeile (rein): `ms` wie lange der Akt die Tür hielt, `b` die Uhr des Bilds (oder null/ungelesen), `welt` steht · heilt · ist tot,
@@ -572,5 +584,5 @@ const raumUhr = (u) => {
     return ` · Uhr der Seite: HTML ${u.html} → erster Skript-Abruf ${u.skript} s${h} · Stau ${u.stau[0]} ${u.stau[1]} s · zuletzt da ${u.da[0]} ${u.da[1]} s (zuletzt angefragt ${u.spaet[0]} ${u.spaet[1]} s) · quelle ${u.quelle} s`; // prettier-ignore
 };
 
-Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, schwarzUhr, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, heapGrenzeUrteil, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, schwarzUhr, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, heapGrenzeUrteil, vorherKrank, dreieckeZeile, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
 module.exports = { binden: () => { ({ WIRKUNG_DURCH_MS, fs, gitRuf, liegenZeile, path, raumZeile, root, rufe, stichSeiteNerv, stichSeiteWahl, stichSeiteZeile } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -657,6 +657,18 @@ function tauschAusSelbsttest(mutante = null) {
     if (R(reihe(48, 20)) !== null) f.push("40 → 48 ms tauschte zurück (Toleranz 0,25 × 40 = 10 ms)");
     if (tauschRueckGrund(reihe(20, 12), Object.assign({}, gut, reihe(45, 20)), hell) !== null) f.push("20 → 45 ms unter 50 ms tauschte zurück");
     if (tauschRueckGrund(vor, { ruht: true }, null) !== null) f.push("ein ruhender Loop urteilte");
+    // DAS KRANKE VORHER (A160, `vorherKrank`; der Fall 16.12.: die Heilung der leeren Welt fiel an 31,3 → 85,5 ms, das Vorher trug in
+    // jedem Bild „Destroyed texture used in a submit“): krank bleibt, gesund tauscht zurück, Wurf und Stoff bleiben scharf
+    const { vorherKrank: VK } = WERKBANK_NAMEN;
+    const v31 = Object.assign(reihe(31.3, 12), { rufe: 412, dreiecke: 9000 });
+    const w85 = Object.assign({}, gut, reihe(85.5, 20), { dreiecke: 607000 });
+    const krank = Object.assign({}, v31, { gpu: 12 });
+    if (tauschRueckGrund(krank, w85, hell) !== null) f.push(`31,3 → 85,5 ms am kranken Vorher (12 GPU-Fehler) tauschte zurück: ${tauschRueckGrund(krank, w85, hell)}`); // prettier-ignore
+    if (tauschRueckGrund(Object.assign({}, v31, { rufe: 0 }), w85, hell) !== null) f.push("31,3 → 85,5 ms an einem Vorher ohne Zeichen-Rufe tauschte zurück");
+    if (!/31\.3 → 85\.5 ms je gezeichnetes Bild bei 9 k → 607 k Dreiecken/.test(tauschRueckGrund(Object.assign({}, v31, { gpu: 0 }), w85, hell) || "")) f.push(`31,3 → 85,5 ms am gesunden Vorher blieb oder nannte die Dreiecke nicht: ${tauschRueckGrund(Object.assign({}, v31, { gpu: 0 }), w85, hell)}`); // prettier-ignore
+    if (!/warf 1-mal/.test(tauschRueckGrund(krank, Object.assign({}, w85, { wurf: 1 }), hell) || "")) f.push("ein Wurf nach dem Tausch am kranken Vorher blieb");
+    if (!/1 Stoff zeichnet nicht/.test(tauschRueckGrund(krank, Object.assign({}, w85, { stoff: { n: 1, stoffe: [{ stoff: "bodenStoff", objekt: "chunk#7" }], kopf: "Binding" } }), hell) || "")) f.push("ein neuer Stoff-Bruch am kranken Vorher blieb"); // prettier-ignore
+    if (!VK(krank) || VK(krank, "Vorher blind") !== null || VK(v31) !== null) f.push("vorherKrank sieht das kranke Vorher nicht (Mutante „Vorher blind“)");
     // DER STOFF, DER NICHT ZEICHNET (platz8, `stoffBruchUrteil`; der schwarze Hang 15.12.): eine Pipeline im Fehler nach dem Tausch
     // tauscht zurück und nennt Stoff, Objekt und den Kopf der GPU-Wache; derselbe Bruch, der vorher stand, und kein Bruch bleiben still
     const bruch = { n: 1, stoffe: [{ stoff: "bodenStoff", objekt: "chunk#7" }], kopf: "Binding size is smaller than the minimum binding size" };

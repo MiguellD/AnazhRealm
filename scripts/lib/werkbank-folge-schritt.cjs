@@ -3,7 +3,7 @@
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): folgeSchritt · folgeZurueck · nachleseUrteil · folgeNachlese · NACHLESE · URTEIL
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
 require("./linie-luecke.cjs");
-let { ABGLEICH_SEITE, BRUCH_STAND_JS, FOLGE_BEREIT, FOLGE_OHNE_WELT, FOLGE_WELT_SEITE, PORT, REITER_SEITE, SPROSSE_BRUCH, abgleichPlan, ankunftOffen, bruchForm, bruchFremd, bruchFremdTausch, bruchFremdZeilen, bruchKopf, fehltZeile, folgeAnkunft, folgeGeaendert, folgeGit, folgeHolHaelt, folgeKonflikt, folgeLadeGrund, folgeOhneAntwort, folgeOhneStand, folgeRuheZeile, folgeSchwundUrteil, folgeStand, folgeSteht, folgeTraegt, folgeUrteil, folgeWip, folgeZug, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, kopfKann, ladeTafel, leseRuf, nebenRuf, opt, path, root, rufe, schwundFehlt, sprossenWechsel, stimmeNeu, stimmeOffen, stimmeSteht, landeMarkeLebt, folgeGlied, folgeLinieGelesen, weltNebenSchweigt, weltStand, weltStudioSeiten, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
+let { ABGLEICH_SEITE, BRUCH_STAND_JS, FOLGE_BEREIT, FOLGE_OHNE_WELT, FOLGE_WELT_SEITE, PORT, REITER_SEITE, SPROSSE_BRUCH, abgleichPlan, ankunftOffen, bruchForm, bruchFremd, bruchFremdTausch, bruchFremdZeilen, bruchKopf, fehltZeile, folgeAnkunft, folgeGeaendert, folgeGit, folgeHolHaelt, folgeKonflikt, folgeLadeGrund, folgeOhneAntwort, folgeOhneStand, folgeRuheZeile, folgeSchwundUrteil, folgeStand, folgeSteht, folgeTraegt, folgeUrteil, folgeWip, folgeZug, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, kopfKann, ladeTafel, leseRuf, nebenRuf, opt, path, root, rufe, schwundFehlt, sprossenWechsel, stimmeNeu, stimmeOffen, stimmeSteht, landeMarkeLebt, folgeGlied, folgeLinieGelesen, weltNebenSchweigt, weltStand, weltStudioSeiten, zugReihe, folgeVorherKennung, folgeFielSchweigt } = WERKBANK_NAMEN; // prettier-ignore
 
 // der Kopf, an dem ein Tausch der Folge fiel (die Welt blieb an ihrem): bis zur nächsten Landung fragt kein Schritt ihn noch einmal
 WERKBANK_NAMEN.folgeFiel = null;
@@ -159,18 +159,23 @@ async function folgeSchritt(von, w = {}) {
     if (wartet) for (const x of nl.rot) console.log(`FOLGE NACHLESE ROT (die Landung ${ziel.slice(0, 8)} geht vor; ${nl.taeter[0]}): ${x}`);
     if (nl && !wartet) return nl;
     const baumDa = vorn(ziel, kopf);
-    // die Welt steht am Kopf — oder ein Tausch fiel an DIESEM Kopf (`folgeFiel`): sein ROT steht, die nächste Landung tauscht vorwärts
+    // die Welt steht am Kopf — oder ein Tausch fiel an DIESEM Kopf (`folgeFiel`) und an DIESEM Vorher (A160, `folgeFielSchweigt`): sein ROT
+    // steht, die nächste Landung tauscht vorwärts; trägt die Welt seither anderes, versucht die Folge den Kopf EINMAL erneut
+    const vorherKennung = folgeVorherKennung(akt);
+    const gefallen = WERKBANK_NAMEN.folgeFiel;
+    const fiel = folgeFielSchweigt(gefallen, kopf, vorherKennung);
+    if (gefallen && gefallen.kopf === kopf && !fiel) console.log(`FOLGE · das Vorher änderte sich seit dem Rückzug an ${kopf.slice(0, 8)} (${gefallen.vorher} → ${vorherKennung}) — die Folge versucht den Kopf einmal erneut`); // prettier-ignore
     // der unbekannte Kopf (`unbekannt`): getauscht wird, was der letzte Tausch je Datei anders trägt als der Baum
     const fremd = wst.fall === "unbekannt" ? [...new Map((akt.tausch || []).map((t) => [t.datei, t.blob || null])).entries()].filter(([d, b]) => b && b !== gitKennung(`${kopf}:${d}`)).map(([d]) => d) : []; // prettier-ignore
     // trägt die Welt am unbekannten Kopf schon jede Datei des Baums, nennt die Folge ihr nur den Kopf
-    if (baumDa && wst.fall === "unbekannt" && !fremd.length && WERKBANK_NAMEN.folgeFiel !== kopf) {
+    if (baumDa && wst.fall === "unbekannt" && !fremd.length && !fiel) {
         const r = await rufe("/weltkopf", { kopf }).catch(() => null);
         console.log(`FOLGE · ${wst.zeile} — keine Datei anders, der Kopf ${r && r.welt ? "gesetzt" : "NICHT gesetzt"}`);
         return null;
     }
-    const schweigt = baumDa && ((welt === kopf && !fremd.length) || WERKBANK_NAMEN.folgeFiel === kopf);
+    const schweigt = baumDa && ((welt === kopf && !fremd.length) || fiel);
     // DER NERV (`weltNebenSchweigt`): ein Schweigen an einer Welt neben der Linie oder an einem unbekannten Kopf mit fremdem Stoff reißt
-    const riss = weltNebenSchweigt(wst, schweigt, WERKBANK_NAMEN.folgeFiel === kopf);
+    const riss = weltNebenSchweigt(wst, schweigt, fiel);
     if (riss) console.log(`NERV weltNebenSchweigt · ${riss} · Täter scripts/lib/werkbank-folge-schritt.cjs folgeSchritt`);
     if (schweigt) return null;
     const basis = gitText("merge-base", welt, ziel);
@@ -327,7 +332,7 @@ async function folgeSchritt(von, w = {}) {
             // hält den Schritt bis dahin still). Neu laden heißt nur noch, was erklärt kalt ist (`plan.laden`)
             o.tauschFiel = `Tausch ${kern}: ${t.fehler}`;
             o.rot.push(o.tauschFiel);
-            WERKBANK_NAMEN.folgeFiel = gitText("rev-parse", "HEAD");
+            WERKBANK_NAMEN.folgeFiel = { kopf: gitText("rev-parse", "HEAD"), vorher: vorherKennung };
             o.tat.push(`kein Neu-Laden: die Welt bleibt an ${welt.slice(0, 8)} für ${kern} — die nächste Landung tauscht vorwärts`);
         } else if (t.neuGeladen) o.tat.push(`neu geladen (${kern} — ${t.neuLaden}, ${t.stehtMs} ms)`);
         else {
@@ -617,4 +622,4 @@ async function urteilWelt(o) {
 }
 
 Object.assign(WERKBANK_NAMEN, { folgeLinieLuecke, folgeAnkunftRot,NACHLESE, folgeNach, nachleseDiff, nachleseKoepfe, nachleseUrteil, folgeNachlese, folgeWerktisch, folgeSchritt, ZURUECK, zurueckVersucht, zurueckHalbiere, zurueckBaum, zurueckBetreff, kippIds, folgeZurueck, URTEIL, urteilOrt, urteilKurz, urteilLeitern, urteilGesetz, urteilAus, urteilAblegen, URTEIL_SEITE, urteilWelt }); // prettier-ignore
-module.exports = { binden: () => { ({ ABGLEICH_SEITE, BRUCH_STAND_JS, FOLGE_BEREIT, FOLGE_OHNE_WELT, FOLGE_WELT_SEITE, PORT, REITER_SEITE, SPROSSE_BRUCH, abgleichPlan, ankunftOffen, bruchForm, bruchFremd, bruchFremdTausch, bruchFremdZeilen, bruchKopf, fehltZeile, folgeAnkunft, folgeGeaendert, folgeGit, folgeHolHaelt, folgeKonflikt, folgeLadeGrund, folgeOhneAntwort, folgeOhneStand, folgeRuheZeile, folgeSchwundUrteil, folgeStand, folgeSteht, folgeTraegt, folgeUrteil, folgeWip, folgeZug, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, kopfKann, ladeTafel, leseRuf, nebenRuf, opt, path, root, rufe, schwundFehlt, sprossenWechsel, stimmeNeu, stimmeOffen, stimmeSteht, landeMarkeLebt, folgeGlied, folgeLinieGelesen, weltNebenSchweigt, weltStand, weltStudioSeiten, zugReihe } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ ABGLEICH_SEITE, BRUCH_STAND_JS, FOLGE_BEREIT, FOLGE_OHNE_WELT, FOLGE_WELT_SEITE, PORT, REITER_SEITE, SPROSSE_BRUCH, abgleichPlan, ankunftOffen, bruchForm, bruchFremd, bruchFremdTausch, bruchFremdZeilen, bruchKopf, fehltZeile, folgeAnkunft, folgeGeaendert, folgeGit, folgeHolHaelt, folgeKonflikt, folgeLadeGrund, folgeOhneAntwort, folgeOhneStand, folgeRuheZeile, folgeSchwundUrteil, folgeStand, folgeSteht, folgeTraegt, folgeUrteil, folgeWip, folgeZug, fs, gitDa, gitKennung, gitRuf, gitText, gitZeile, kopfKann, ladeTafel, leseRuf, nebenRuf, opt, path, root, rufe, schwundFehlt, sprossenWechsel, stimmeNeu, stimmeOffen, stimmeSteht, landeMarkeLebt, folgeGlied, folgeLinieGelesen, weltNebenSchweigt, weltStand, weltStudioSeiten, zugReihe, folgeVorherKennung, folgeFielSchweigt } = WERKBANK_NAMEN); } }; // prettier-ignore

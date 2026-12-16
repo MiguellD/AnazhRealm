@@ -2769,6 +2769,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             const uhr = new Function(`return (${uhrQuelle})`)();
             const z = {};
             const d = [];
+            // die GPU-Fehler über dem Fenster des Vorher (`_gpuWache.n`, stoff-instanz) und was das letzte Bild zeichnete (`vorherKrank`)
+            const gpuN = () => (r._gpuWache ? r._gpuWache.n | 0 : 0);
+            const g0 = gpuN();
             if (__loopLaeuft()) {
                 uhr(z);
                 const t0 = performance.now();
@@ -2779,7 +2782,8 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             }
             const reihe = d.slice(0, B.vor);
             const s = reihe.slice().sort((a, b) => a - b);
-            return { wurf: (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0), loop: st._loopErrorCount | 0, bruch: r._bruchBuch ? r._bruchBuch.size : 0, bildMs: s.length ? s[s.length >> 1] : null, reihe, art, ableitungVor }; // prettier-ignore
+            const ri = st.renderer && st.renderer.info && st.renderer.info.render;
+            return { wurf: (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0), loop: st._loopErrorCount | 0, bruch: r._bruchBuch ? r._bruchBuch.size : 0, bildMs: s.length ? s[s.length >> 1] : null, reihe, art, ableitungVor, gpu: gpuN() - g0, rufe: ri && d.length ? ri.drawCalls | 0 : null, dreiecke: ri ? ri.triangles | 0 : null }; // prettier-ignore
         }, TAUSCH_BAND, String(ableitungOffenSeite), String(bildUhrSeite), BILD_ART);
     // nach dem ersten Takt (Seite): erst die Bilder der ABLEITUNG (tuer6, `ableitungOffenSeite` je TAUSCH_ABLEITUNG.blickMs über dem
     // Stand davor; geschlossen, wenn `ruhig` Blicke in Folge nichts offen sehen — das Bild des ersten ist ihr Ende), höchstens
@@ -2806,7 +2810,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const hs = !w.ruht && w.rufe > 0 && w.leinwand ? await schwarzLesen(w.leinwand).catch(() => null) : null;
         // der Nerv der Wache (still bis zum Bruch): ein Urteil an einem Bild der offenen Ableitung steht laut in der Tür und in der Antwort
         // … und der Nerv der Größe: vorher und nachher dieselbe Art (`wacheGroesse`) … und der Nerv der Frist (A31b, `wacheFrist`)
-        const nerv = [wacheNachAbleitung(w), wacheGroesse(vor, w), wacheFrist(w, TAUSCH_NAHT_MS), WERKBANK_NAMEN.schwarzUhr(hs, w.rufe)].filter(Boolean).join(" · ") || null; // prettier-ignore
+        // … und das kranke Vorher (A160, `vorherKrank`): die Bildzeit urteilt nicht, laut beim Namen
+        const krank = WERKBANK_NAMEN.vorherKrank(vor);
+        const nerv = [wacheNachAbleitung(w), wacheGroesse(vor, w), wacheFrist(w, TAUSCH_NAHT_MS), WERKBANK_NAMEN.schwarzUhr(hs, w.rufe), krank && `die Bildzeit urteilt nicht — ${krank}${WERKBANK_NAMEN.dreieckeZeile(vor, w)}`].filter(Boolean).join(" · ") || null; // prettier-ignore
         if (nerv) (w.nerv = nerv), console.log(`[tür] ${nerv}`);
         return { w, grund: tauschRueckGrund(vor, w, hs, TAUSCH_BAND, amOrt) };
     };
