@@ -3858,7 +3858,7 @@ class AnazhRealm_siedlung_ort {
     // danach an den Ort, der jedes Haus trägt. Ohne Plan kein Start-Dorf (es wartet auf den Ort). Bis zum Plan suchte sie Radien
     // 110–170 m um die Mitte, das Dorf fiel in jeden Blick der Ankunft.
     // DER FREMDE ORT (Reise, w28-reise-ort: `ortGesetz(teil).siedlung`): ohne Prüfplatz steht das Start-Dorf nahe der Ankunft
-    // (`_genesisMitte`), auf den Ringen am Rand seines Reichs (1, 1,5 und 2 × fachwerk `siedlungsReich`: die Ankunft bleibt frei) —
+    // (`_genesisMitte`), auf den Ringen am Rand seines Reichs (`startOrtRinge` aus dem Reich des Markts: die Ankunft bleibt frei) —
     // wo der Grund es nährt (`_autoSettlementSiteOk` → `_ortNaehrt`: in der Wüste am Wasser) und der Mensch baut (`siedlung.bau`,
     // der Rang aus seiner Saat: auf dem Eis und vor seiner Zeit keins). In der Heimat wartet es auf den Plan wie bisher.
     // → {key, seed, nH, x, z} · null (kein Start-Dorf) · undefined (offen: die Wahrheit des Wassers um die Ringe fehlt noch)
@@ -3880,9 +3880,13 @@ class AnazhRealm_siedlung_ort {
         const phase = (((h >>> 8) & 0xff) / 255) * 2 * Math.PI;
         const W = P ? { x: P.ort.x + P.viertel.x, z: P.ort.z + P.viertel.z } : { x: M.x, z: M.z };
         const orte = P ? [W] : [];
-        const R = AnazhRealm.Gesetz("stadt:siedlungsReich")(S, S.nHMin + S.nHSpan - 1);
-        const reich = P ? 0 : R;
-        const ringe = P ? AnazhRealm.AUTO_SETTLEMENT.startRingeM : [reich, 1.5 * reich, 2 * reich];
+        const reichVon = AnazhRealm.Gesetz("stadt:siedlungsReich");
+        const R = reichVon(S, S.nHMin + S.nHSpan - 1);
+        const nH = this._startOrtGroesse(S, h);
+        // die Ringe am Rand SEINES Reichs (A171, `startOrtRinge`): bis hier am Reich eines Dorfs (121 … 241 m), der Markt reicht
+        // 350 … 481 m — die Ankunft stand in jedem fremden Ort mitten in seiner Altstadt
+        const reichOrt = reichVon(S, nH);
+        const ringe = P ? AnazhRealm.AUTO_SETTLEMENT.startRingeM : AnazhRealm.startOrtRinge(reichOrt, R);
         // DIE WAHRHEIT VOR DEM URTEIL (wie jede Zelle, `_zellOrt` und `_autoSettlementZelle`, gate:settlement C-K3): die Wasser-Wand
         // jeder Stelle (`_landAt`) und ihr Grund (`_ortNaehrt`, im Reich um sie) lesen die Hydrosphäre und ihre Kacheln — steht die
         // Heimat nicht oder fehlt eine Kachel um die Ringe, ist sie bestellt, und das Start-Dorf ist OFFEN (undefined: kein Urteil,
@@ -3896,14 +3900,12 @@ class AnazhRealm_siedlung_ort {
                 orte.push({ x: W.x + Math.cos(a) * r, z: W.z + Math.sin(a) * r });
             }
         for (const o of orte)
-            if (this._autoSettlementSiteOk(o.x, o.z, true))
-                return {
-                    key: "start",
-                    seed: h >>> 0 || 1,
-                    nH: this._startOrtGroesse(S, h),
-                    x: o.x,
-                    z: o.z,
-                };
+            if (this._autoSettlementSiteOk(o.x, o.z, true)) {
+                // DER NERV (A171): am fremden Ort steht die Ankunft nie im Reich des Start-Orts
+                const bruch = P ? "" : AnazhRealm.ankunftFreiHaelt(M, o, reichOrt);
+                if (bruch) this._bruchMelden(`ANKUNFT (siedlung-ort.js _autoSettlementStartInfo): ${bruch}`);
+                return { key: "start", seed: h >>> 0 || 1, nH, x: o.x, z: o.z };
+            }
         return null;
     }
     // DER START-ORT IST EIN MARKT (stadt 3, Karte 2 mensch.stadt.groesse): seine Größe ist die der ersten Ordnung über dem Dorf
@@ -6069,11 +6071,20 @@ class AnazhRealm_siedlung_ort {
             // DER START-ORT KEHRT IN DER GRÖSSE SEINES GESETZES WIEDER (stadt 3): seine Zahl ist reine Funktion seines Samens
             // (`_startOrtGroesse`), das Gedächtnis hält sie nur — trägt es eine andere (ein Stand von vor dem Markt), fällt er aus dem
             // Gedächtnis und wird neu gegründet (`_startDorfBestellen`), beim Namen im Log; nie kehrt ein Dorf zurück, wo der Markt steht
+            // — und ebenso, wenn die Ankunft des fremden Orts in seinem Reich steht (A171: ein Stand der Dorf-Ringe vor `startOrtRinge`)
             const SG0 = k === "start" ? AnazhRealm._siedlungGesetz() : null;
-            if (SG0 && c.nH !== this._startOrtGroesse(SG0, c.seed)) {
+            const fremd = SG0 && !this._genesisPlan && !this._gelaende().ort.siedlung.platz;
+            const ankunftIn =
+                fremd &&
+                !!AnazhRealm.ankunftFreiHaelt(
+                    this._genesisMitte(),
+                    c,
+                    AnazhRealm.Gesetz("stadt:siedlungsReich")(SG0, c.nH)
+                );
+            if (SG0 && (c.nH !== this._startOrtGroesse(SG0, c.seed) || ankunftIn)) {
                 delete cells[k];
                 this.log(
-                    `ORT: das Start-Dorf (Same ${c.seed}) kehrte mit ${c.nH} Häusern wieder, sein Gesetz trägt ${this._startOrtGroesse(SG0, c.seed)} — es fällt aus dem Gedächtnis und wird neu gegründet`,
+                    `ORT: das Start-Dorf (Same ${c.seed}) kehrte mit ${c.nH} Häusern wieder, sein Gesetz trägt ${this._startOrtGroesse(SG0, c.seed)}${ankunftIn ? ", die Ankunft stand in seinem Reich" : ""} — es fällt aus dem Gedächtnis und wird neu gegründet`,
                     "WARN"
                 );
                 continue;
@@ -7302,6 +7313,41 @@ AnazhRealm._vorlaufMutanten = function () {
 // ersten Weltbild ohne Sprung 0) — dasselbe Gesetz wie der Wald (`waldZellRang`). Bis B1d kehrte der Ort in der Reihe des
 // Gedächtnisses wieder, und eine Zelle außer Blick hielt das Dorf im Blick an. → der Rang (kleiner = früher).
 AnazhRealm.dorfOrtRang = (d2, blickRang) => d2 + blickRang;
+// DIE ANKUNFT STEHT IM FREIEN (A171; Christaller 1933 / P. Hall 2003 Table 1: der Markt M trägt 1 000 Einwohner = 211 … 420
+// Häuser, sein Reich 30 + 22·√nH = 350 … 481 m, das Dorf 8 … 17 Häuser = 121 m): der Start-Ort des fremden Orts steht auf drei
+// Ringen ab dem Rand SEINES Reichs, je ein halbes Dorf-Reich weiter — reine Funktion (reichOrt, reichDorf in m) → die Radien (m).
+// Bis A171 standen die Ringe am Reich eines Dorfs (1, 1,5, 2 × 121 m), der Markt wuchs über die Ankunft: Figur und Kamera im Haus.
+AnazhRealm.startOrtRinge = (reichOrt, reichDorf) => [reichOrt, reichOrt + reichDorf / 2, reichOrt + reichDorf];
+// der Nerv (O(1), auf Werten, die der Start-Ort ohnehin rechnet): die Ankunft M liegt im Reich des Orts o → der Grund, sonst ""
+AnazhRealm.ankunftFreiHaelt = function (M, o, reichM) {
+    if (!M || !o || !(reichM > 0)) return "";
+    const d = Math.hypot(o.x - M.x, o.z - M.z);
+    return d + 1e-6 < reichM // der Rand gehört dem Freien (der Ring am Reich rechnet über cos/sin, ±1e-13 m)
+        ? `die Ankunft ${Math.round(M.x)}/${Math.round(M.z)} steht ${Math.round(d)} m vom Start-Ort, in seinem Reich ${Math.round(reichM)} m (Christaller M 350 … 481 m)`
+        : "";
+};
+// der Selbsttest (rein) → die Fehler: über das Band des Markts (350 … 481 m) und das Dorf-Reich 121 m liegt jeder Ring außerhalb
+// des Reichs, der Nerv schweigt dort und feuert am Ort über der Ankunft. Der Mutant: die alten Dorf-Ringe brechen ihn.
+AnazhRealm._ankunftFreiSelbsttest = function (ringe = AnazhRealm.startOrtRinge) {
+    const f = [];
+    const M = { x: -50.51, z: -98.29 };
+    for (const reichOrt of [350, 400, 481])
+        for (const r of ringe(reichOrt, 121))
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * 2 * Math.PI;
+                const o = { x: M.x + Math.cos(a) * r, z: M.z + Math.sin(a) * r };
+                if (AnazhRealm.ankunftFreiHaelt(M, o, reichOrt))
+                    f.push(`Ring ${Math.round(r)} m im Reich ${reichOrt} m`);
+            }
+    if (!AnazhRealm.ankunftFreiHaelt(M, { x: M.x + 121, z: M.z }, 350))
+        f.push("der Nerv: ein Markt 121 m über der Ankunft schwieg");
+    if (AnazhRealm.ankunftFreiHaelt(M, { x: NaN, z: 0 }, 350)) f.push("der Nerv: NaN feuerte");
+    return f;
+};
+AnazhRealm._ankunftFreiMutanten = () =>
+    AnazhRealm._ankunftFreiSelbsttest((reichOrt, reichDorf) => [reichDorf, 1.5 * reichDorf, 2 * reichDorf]).length
+        ? []
+        : ["die alten Dorf-Ringe (1, 1,5, 2 × 121 m) bestanden"];
 // DER NERV DES PLANS (B1d): ein Plan eines Orts (geplant · kehrt wieder) hält die Ankunft nur, wenn sein Ort im Blick liegt — ein Plan
 // außer Blick, der länger als `DORF_PLAN.haltS` (3 s: die Ankunft am Ort steht in ≤ 3 s, das Soll von B1d; Cesium 2019 halbiert
 // die Zeit bis zum ersten Bild) unterwegs ist, während die Ankunft offen steht, hält den Ort im Blick hinter sich an (EIN Roundtrip
