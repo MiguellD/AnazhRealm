@@ -3917,15 +3917,52 @@ function vorlageGeschichte(k) {
         return false;
     }
 }
-function buehneHandZeile(alt, neu, quellen, streng, geschichte) {
+// die Paare [Anfang, Ende] der Vorlage: jede Zeile `"A" + … + "B"` der Quellen, beide Teile zusammen ≥ 12 Zeichen (ein Paar trägt
+// eine Zeile nur ganz: Anfang UND Ende wortgleich, dazwischen der eingesetzte Wert)
+const _paare = new WeakMap();
+function vorlagePaare(quellen) {
+    if (_paare.has(quellen)) return _paare.get(quellen);
+    const P = [];
+    const lit = (s) => JSON.parse('"' + s + '"');
+    for (const q of quellen) for (const m of String(q).matchAll(/"((?:[^"\\\n]|\\.)+)"\s*\+(?:[^"\n]|"(?:[^"\\\n]|\\.)*")*?\+\s*"((?:[^"\\\n]|\\.)+)"/g)) {
+        try {
+            const a = lit(m[1]).replace(/^\s+/, ""), b = lit(m[2]).replace(/\s+$/, ""); // prettier-ignore
+            if (a.length + b.length >= 12) P.push([a, b]);
+        } catch (e) {
+            continue; // kein Zeichenketten-Literal (ein Rest aus Regex oder Kommentar): es trägt kein Paar
+        }
+    }
+    _paare.set(quellen, P);
+    return P;
+}
+// DIE GEBURT DER BÜHNE (platz7 16.12., felswand: die ungeprägte Bühne von 34eaffc312 trug die Seite von damals wortgleich — die Seite
+// wuchs seither, ihre alten Zeilen stehen in keiner Quelle mehr und hielten als Hand): die Zeilen, die der Einbau beim ersten Schreiben
+// der Datei setzte (der Kopf, der sie anlegte), schrieb keine Hand — eine Hand kommt erst in einem späteren Kopf. → Set der Zeilen
+function buehneGeburt(datei) {
+    try {
+        const git = (...a) => require("child_process").execFileSync("git", a, { cwd: WURZEL, encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }); // prettier-ignore
+        const h = git("log", "--diff-filter=A", "--format=%h", "--", datei).trim().split("\n").pop();
+        return new Set(h ? git("show", h + ":" + datei).replace(/\r/g, "").split("\n").map((x) => x.trim()) : []);
+    } catch (e) {
+        return new Set(); // die Datei hat keine Geschichte (neu im Baum): jede Zeile prüft die Quelle
+    }
+}
+function buehneHandZeile(alt, neu, quellen, streng, geschichte, geburt = new Set()) {
     const neuZ = new Set(String(neu).split("\n").map((x) => x.trim()));
     const A = String(alt).split("\n");
     for (let i = 0; i < A.length; i++) {
         const t = A[i].trim();
         if (t.startsWith(PRAEGUNG) || neuZ.has(t) || (!streng && t.length < 16)) continue;
         if (streng && t) return { zeile: i + 1, text: t };
-        const k = t.slice(0, 20);
-        if (!quellen.some((q) => q.includes(k) || q.includes(JSON.stringify(k).slice(1, -1))) && !(geschichte && geschichte(k))) return { zeile: i + 1, text: t }; // prettier-ignore
+        if (geburt.has(t)) continue;
+        // ANFANG ODER ENDE (platz7 16.12., felswand: die Vorlage `"// eine Tafel " + LEINWAND.hoch + " m hoch …"` setzt eine Zahl in
+        // die ersten 20 Zeichen — die eigene Zeile des alten Einbaus hielt als Hand, der Einbau zog nie ein): eine Zeile der Vorlage mit
+        // EINEM eingesetzten Wert trägt ihren Anfang oder ihr Ende (20 Zeichen) wortgleich; die Hand trägt keines von beiden
+        // — und ein Wert in der Mitte (`"const { " + namen.join(", ") + " } = __k;"`): Anfang UND Ende stehen als EIN Paar der Vorlage
+        const traegt = (s) => quellen.some((q) => q.includes(s) || q.includes(JSON.stringify(s).slice(1, -1)));
+        const k = t.slice(0, 20), e = t.slice(-20); // prettier-ignore
+        if (vorlagePaare(quellen).some(([a, b]) => t.length > a.length + b.length && t.startsWith(a) && t.endsWith(b))) continue;
+        if (!traegt(k) && !traegt(e) && !(geschichte && (geschichte(k) || geschichte(e)))) return { zeile: i + 1, text: t }; // prettier-ignore
     }
     return streng ? { zeile: A.length, text: "(die Prägung brach)" } : null;
 }
@@ -4018,7 +4055,7 @@ function einbau(g, o = {}) {
             // DIE HAND DES MACHERS BLEIBT (Koordinator 15.12.: EINBAU schrieb über den Guss von platz5 in entwurf-vulkan.js): eine
             // Zeile der alten Bühne, die weder die Vorlage (heute oder am Kopf) noch die Seite trägt, schrieb ein Macher — der Ruf hält
             const pr = alt === null || alt === B.text ? true : praegungTraegt(alt);
-            const hand = pr === true ? null : buehneHandZeile(alt, B.text, buehneQuellen(src), pr === false, vorlageGeschichte);
+            const hand = pr === true ? null : buehneHandZeile(alt, B.text, buehneQuellen(src), pr === false, vorlageGeschichte, pr === null ? buehneGeburt(aus.buehne.datei) : undefined); // prettier-ignore
             if (hand) aus.fehler.push("Bühne: NERV einbauHandUeberschrieben — Hand-Code des Machers in " + aus.buehne.datei + ":" + hand.zeile + " („" + hand.text.slice(0, 80) + "“) — die Vorlage trägt die Zeile nicht, der Einbau schreibt nicht darüber; die Hand zieht in die Vorlage (" + zeileIn("scripts/lib/entwurf-saug.cjs", /^function buehneHandZeile/) + ") oder in den Kern"); // prettier-ignore
             if (!o.trocken && alt !== B.text && !hand) fs.writeFileSync(datei, B.text);
             aus.buehne.geschrieben = !o.trocken && alt !== B.text && !hand;
@@ -4454,6 +4491,12 @@ function selbsttest() {
         const handUeber = (alt, neu, q, mut) => { const pr = mut === "Hand-Code überschrieben" ? true : praegungTraegt(alt); return pr === true ? null : buehneHandZeile(alt, neu, q, pr === false); }; // prettier-ignore
         const hz = handUeber(bHand, bNeu, qH);
         pruef("A134 Mutante Hand-Code überschrieben: geprägt trägt, die Hand bricht die Prägung und hält an Zeile 2, die alte Bühne mit Guss hält an Zeile 3, ohne Guss nicht; die blinde Prüfung lässt den Guss fallen", praegungTraegt(bNeu) === true && praegungTraegt(bHand) === false && praegungTraegt(hAlt) === null && hz && hz.zeile === 2 && handUeber(hAlt, bNeu, qH) === null && handUeber(hGuss, bNeu, qH) && handUeber(hGuss, bNeu, qH).zeile === 3 && handUeber(bHand, bNeu, qH, "Hand-Code überschrieben") === null, JSON.stringify(hz)); // prettier-ignore
+        // die Mutante „nur der Anfang zählt“ (felswand 16.12.): die alte Leinwand-Zeile mit eingesetzter Höhe ist Vorlage, keine Hand
+        const qT = ['"// eine Tafel " + h + " m hoch mit dem Bild der Seite; Licht und Luft"', '"const { " + namen.join(", ") + " } = __k;",', '"const __texte = " + JSON.stringify(texte) + ";",'], tAlt = "// DIE BÜHNE DES ENTWURFS v\n// eine Tafel 2 m hoch mit dem Bild der Seite; Licht und Luft\nconst { W0, build } = __k;\nconst __texte = {\"vs\":\"#version 300 es\\nvoid main(){}\"};\n"; // prettier-ignore
+        pruef("Bühne: eine Zeile der Vorlage mit eingesetztem Wert im Anfang oder in der Mitte hält nie als Hand, der Guss hält weiter", handUeber(tAlt, bNeu, [...qH, ...qT]) === null && handUeber(tAlt + "// ---------- DER GUSS ALS EREIGNIS (C8 platz5)\n", bNeu, [...qH, ...qT]).zeile === 5, JSON.stringify(handUeber(tAlt, bNeu, [...qH, ...qT]))); // prettier-ignore
+        // die Mutante „die Geburt vergessen“ (felswand 16.12.): eine Zeile der alten Seite, die der Einbau beim Anlegen schrieb, ist keine Hand
+        const gAlt = "// DIE BÜHNE DES ENTWURFS v\nconst Q=new URLSearchParams(location.search);\n", gG = new Set([gAlt.split("\n")[1]]), gH = buehneHandZeile(gAlt, bNeu, qH, false, null); // prettier-ignore
+        pruef("Bühne: die Zeilen der Geburt der Bühne halten nie als Hand, ohne Geburt hält dieselbe Zeile, der spätere Guss hält weiter", gH && gH.zeile === 2 && buehneHandZeile(gAlt, bNeu, qH, false, null, gG) === null && buehneHandZeile(gAlt + "// ---------- DER GUSS ALS EREIGNIS (C8 platz5)\n", bNeu, qH, false, null, gG).zeile === 3, JSON.stringify(gH)); // prettier-ignore
         // RAHMEN = MOTIV: vulkan (Werk 0,997 des Rahmens, Deckung 0 aus Bauart) und eine Bühne aus Uniforms tragen ihren benannten Fall,
         // ein Ding mit 60 % Fläche und 0 Deckung bleibt rot; die Mutante ohne den Fall reißt vulkan wieder an der Deckung
         const rV = rahmenMotiv({ maske: { flaeche: 0.997 } }), rU = rahmenMotiv({ quelle: "uniform" }), rD = rahmenMotiv({ maske: { flaeche: 0.6 } }); // prettier-ignore
