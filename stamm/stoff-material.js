@@ -1200,6 +1200,7 @@ class AnazhRealm_stoff_material {
         let _wieseGrund = null; // der Bestand der Wiese am Boden (`_terrainGeologyAlbedo` → `gruen`), sein Grund liest die Narbe
         let _moosHohl = null; // der Hohlschatten des Moos-Polsters (`_terrainGeologyAlbedo` → `hohl`), die Himmels-Sicht liest ihn
         let _moosHohlGelesen = false; // der Nerv `moosHohlHaelt` fragt, ob `mat.aoNode` ihn las
+        let _ringNass = null; // der Wasser-Anteil des Fern-Rings (`opts.wasserVertex`), er trägt seine Spiegelung selbst
         let _moosPolster = null; // die Höhe des Moos-Polsters als Kipp der Normale (`_terrainGeologyAlbedo` → `polster`)
         let _moosPolsterGelesen = false; // der Nerv `moosReliefHaelt` fragt, ob die Normale ihn las
         let _felsRelief = null; // der Körper der Felswand als Höhe (`_terrainGeologyAlbedo` → `felsRelief`, gelaende-core `felsWand`)
@@ -1389,6 +1390,7 @@ class AnazhRealm_stoff_material {
                                 const _nass = _Ta.mix(opts.wasserVertex, _fk.wert, _fk.imFenster).clamp(0.0, 1.0);
                                 _alb = _alb.mul(_Ta.float(1.0).sub(_nass));
                                 mat.emissiveNode = this._fernWasserBlickNode(_Ta).mul(_nass);
+                                _ringNass = _nass;
                             }
                             // DIE GLUT DER LAVA (stoffe.K3-2, `_lavaGlutNode`): wo ihre Decke liegt, leuchtet der Boden
                             if (_weg.glut)
@@ -2633,6 +2635,10 @@ class AnazhRealm_stoff_material {
                 mat.aoNode = mat.aoNode ? mat.aoNode.mul(_moosHohl) : _moosHohl;
                 _moosHohlGelesen = true;
             }
+            // DAS WASSER DES RINGS spiegelt den Himmel schon im Leuchten (`_fernWasserBlickNode`: Himmel × Schlick); der Umgebungs-Glanz
+            // der PBR fiele auf ihm doppelt (Karis 2014 DFG: Rauheit 0,9, n·v 0,21 → 0,019 × Himmel ≈ +0,011 linear, der graue Sprung
+            // an der 8-km-Kante zum Feld-Pass, der ihn nicht trägt) — der Wasser-Anteil verdeckt das indirekte Licht ganz.
+            if (_ringNass) mat.aoNode = (mat.aoNode || THREE.TSL.float(1.0)).mul(THREE.TSL.float(1.0).sub(_ringNass));
             const _hohlBruch = AnazhRealm.moosHohlHaelt(_moosHohl, _moosHohlGelesen);
             if (_hohlBruch) this._bruchMelden(_hohlBruch);
             const _felsBruch = AnazhRealm.felsReliefHaelt(_felsRelief, _felsReliefGelesen);
