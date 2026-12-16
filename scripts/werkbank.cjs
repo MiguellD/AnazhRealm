@@ -591,6 +591,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const GF = S.integriereGelaende(g, jetzt.tag);
         if (!GF) throw new Absage(`INTEGRIERE ${g} · BILD · die Seite nennt keine Gelände-Form mit Buch — ${KE.BILD_GRIFF.gelaendeform} kennt nur diesen Zweig`); // prettier-ignore
         if (GF.fehler) throw new Absage(`INTEGRIERE ${g} · GELÄNDE-FORM · ${GF.fehler}`);
+        for (const s of GF.spaeter || []) console.log(`  RUHT ${s.name} ${s.id} bei ${s.breite} ${s.laenge}: bricht erst am Tag ${s.tag} aus (+${s.in}) — gerufen werden nur Orte, die am Tag der Welt ausbrechen`); // prettier-ignore
         const orteWort = GF.orte.map((o) => `${o.name} ${o.id} bei ${o.breite} ${o.laenge} (R ${o.R} m, H ${o.H} m${o.in != null ? `, Ausbruch am Tag ${o.tag} in ${o.in} Tagen` : ""})`).join(" · "); // prettier-ignore
         console.log(`GELÄNDE-FORM ${g} · Buch ${GF.buch}: ${GF.eintraege} Einträge, ${GF.gebunden} an Land gebunden${GF.ereignis ? ` · Ereignis: Fenster ab Tag ${Math.round(jetzt.tag * 10) / 10}` : ""} · Orte ${orteWort || "keiner"}`); // prettier-ignore
         if (trocken || !GF.orte.length) {
@@ -610,7 +611,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (!String(nach.quelle).includes(`:${o.id}:`)) zeilen.push(`ROT ${o.name}: die Welt legte ${nach.quelle}, das Buch nannte ${o.id} — der Fang des Orts (planet-core VULKAN_ORT_GESETZ) traf einen anderen Eintrag`); // prettier-ignore
             // das Ereignis: beide Bilder am Tag des Ausbruchs (der Akt springt die Welt-Uhr um `tage` und stellt sie zurück, werkbank-starte uhrHin)
             const Q = Object.assign({ px: nach.kamera[0], py: nach.kamera[1], pz: nach.kamera[2], lx: nach.ziel[0], ly: nach.ziel[1], lz: nach.ziel[2], fov: 50, uhr: STUNDE / 24, stunde: STUNDE, w: B, h: H, wahl: 0, fuss: "false" }, o.in > 0 ? { tage: o.in } : {}); // prettier-ignore
-            const dN = ablage(`integriere-${g}-${o.name}-nachher.png`), dV = ablage(`integriere-${g}-${o.name}-vorher.png`); // prettier-ignore
+            const dN = ablage(`integriere-${g}-${o.name}-${o.id}-nachher.png`), dV = ablage(`integriere-${g}-${o.name}-${o.id}-vorher.png`); // je Ort ein Paar: mit Ereignis rufen mehrere Orte einer Art // prettier-ignore
             const bN = await rufe("/bild", Object.assign({ datei: dN }, Q)).catch((e) => ({ fehler: e.message }));
             const ohne = await evalW(`return r._gelaendeFormRufen(true).then((s) => ({ stand: s, form: !!r._gelaende().erbgut.terme[0].form, schlot: Math.round(globalThis.__gelaendeCore.hoehe(r._gelaende(), ${nach.ziel[0]}, ${nach.ziel[2]})) }));`, "integriere-gelaende-vorher"); // prettier-ignore
             const bV = ohne.fehler || ohne.form ? { fehler: ohne.fehler || "der Ruf ohne Seite ließ die Form liegen" } : await rufe("/bild", Object.assign({ datei: dV }, Q)).catch((e) => ({ fehler: e.message })); // prettier-ignore
@@ -626,7 +627,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // ΔBild: die mittlere Abweichung der Helligkeit zwischen Vorher und Nachher (0–255) — die Form steht im Bild, wenn sie über dem Rauschen liegt
             let dB = null;
             if (iN && iV && iN.w === iV.w && iN.h === iV.h && iN.rgb && iV.rgb) { let s = 0; for (let i = 0; i < iN.rgb.length; i++) s += Math.abs(iN.rgb[i] - iV.rgb[i]); dB = s / iN.rgb.length; } // prettier-ignore
-            const traegt = !!(pN && pV) && dB != null && dB > 2;
+            // TRÄGT heißt die eigenen Teile im Bild (A159, 16.12.): die Form des genannten Eintrags gezeichnet (die Welt legte `:id:`), das
+            // Ereignis aktiv am Tag des Bilds (die Naht nennt „EREIGNIS g: läuft“, stamm/studio-bruecke.js _entwurfEreignisRufen) und das Paar
+            // über dem Rauschen — Bauten sind kein Maß eines Vulkans
+            const formDa = String(nach.quelle).includes(`:${o.id}:`), laeuft = !GF.ereignis || /EREIGNIS [^·]*: läuft/.test(String(nach.stand)); // prettier-ignore
+            if (!laeuft) zeilen.push(`ROT ${o.name}: das Ereignis läuft am Tag ${o.tag} nicht in der Welt — ${String(nach.stand).split(" · EREIGNIS")[1] || "die Naht schweigt"}`); // prettier-ignore
+            const traegt = !!(pN && pV) && dB != null && dB > 2 && formDa && laeuft;
             paare.push({ name: o.name, id: o.id, tag: o.tag, vorher: pV && relKB(pV), nachher: pN && relKB(pN), dB, traegt });
             zeilen.push(`${traegt ? "TRÄGT" : "HALT"} ${o.name} ${o.id} · ${nach.stand} · Schlot ${nach.schlot} m mit Form, ${ohne.schlot} m mit Kegel · Pose D ${nach.D} m (R ${nach.R} m), Stunde ${STUNDE}${o.in > 0 ? `, Tag ${o.tag} (+${o.in})` : ""} · Paar ${pV ? relKB(pV) : "vorher fehlt (" + ((bV && bV.fehler) || "kein Bild") + ")"} · ${pN ? relKB(pN) : "nachher fehlt (" + ((bN && bN.fehler) || "kein Bild") + ")"} · ΔBild ${dB == null ? "–" : dB.toFixed(1)} · heim ${heim && heim.fehler ? "HALT " + String(heim.fehler).split("\n")[0] : "ja"} · ${sek(ts)}`); // prettier-ignore
         }

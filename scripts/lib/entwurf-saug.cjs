@@ -4127,7 +4127,7 @@ function sonneBahnSeite() {
 // hat kein Werk zum Setzen — ihr Ort ist ein Eintrag ihres Buchs. Rein: Seite → KERN + WELT → das Buch (planet-core planetVulkane am
 // Anker des Planeten) → je Art der Eintrag an Land mit dem kleinsten R (der Rahmen des Bilds), in Grad wie der Satz `reise B L`.
 // Band: Land 0,3–4 km über dem Meer (Siebert, Simkin & Kimberly 2010, Volcanoes of the World: Gipfel der Bogen- und Hotspot-Vulkane)
-const GELAENDE_ORT = Object.freeze({ landMinKm: 0.3, landMaxKm: 4, arten: Object.freeze({ bogen: 1, hotspot: 2 }), radiusKm: 20100, fensterTage: 900, fensterRaster: 4, aktiv: 0.9 }); // prettier-ignore
+const GELAENDE_ORT = Object.freeze({ landMinKm: 0.3, landMaxKm: 4, arten: Object.freeze({ bogen: 1, hotspot: 2 }), radiusKm: 20100, fensterTage: 900, fensterRaster: 4, aktiv: 0.9, orteJetzt: 3 }); // prettier-ignore
 // `tagJetzt`: der Tag der Prozesse der Welt (`_weltTag`), ab dem das Fenster eines Ereignisses gesucht wird (trocken 0)
 function integriereGelaende(g, tagJetzt) {
     const seite = path.join(ORDNER, g, "index.html");
@@ -4157,7 +4157,7 @@ function integriereGelaende(g, tagJetzt) {
     P.planetVulkane(Sch, A.breite, A.laenge, GELAENDE_ORT.radiusKm, liste);
     const Kl = {}, grad = (x) => +((x * 180) / Math.PI).toFixed(2); // prettier-ignore
     let gebunden = 0;
-    const orte = [];
+    const orte = [], jetzt = [], spaeter = {}; // prettier-ignore
     for (const [name, art] of Object.entries(GELAENDE_ORT.arten)) {
         let best = null;
         for (const v of liste) {
@@ -4187,13 +4187,22 @@ function integriereGelaende(g, tagJetzt) {
                 }
                 if (tag == null) continue;
             }
-            // je Art der kleinste Kegel (der Rahmen des Bilds); mit Ereignis der früheste Ausbruch, bei gleichem Tag der kleinere
-            const besser = !best || (ereignis ? tag < best.in || (tag === best.in && d.R < best.R) : d.R < best.R);
-            if (besser) best = { name, art, id: v.id, breite: grad(v.breite), laenge: grad(v.laenge), R: Math.round(d.R), H: Math.round(d.H || 0), in: tag, tag: tag == null ? null : Math.round((tagJetzt + tag) * 10) / 10 }; // prettier-ignore
+            const e = { name, art, id: v.id, breite: grad(v.breite), laenge: grad(v.laenge), R: Math.round(d.R), H: Math.round(d.H || 0), in: tag, tag: tag == null ? null : Math.round((tagJetzt + tag) * 10) / 10 }; // prettier-ignore
+            // DER BEWEIS EINES EREIGNISSES IST SEIN TAG (A159, 16.12.; Koordinator: „Form gezeichnet und Ereignis aktiv, an Ort und Tag, wo es
+            // läuft“): mit Ereignis zählen die Orte, die am Tag der Welt ausbrechen (je Art beliebig viele, zusammen die `orteJetzt` kleinsten
+            // Kegel); wer erst später ausbricht, ruht und wird beim Namen genannt, nie gerufen. Ohne Ereignis je Art der kleinste Kegel
+            if (ereignis && tag > 0) {
+                if (!spaeter[name] || tag < spaeter[name].in) spaeter[name] = e;
+                continue;
+            }
+            if (ereignis) jetzt.push(e);
+            else if (!best || d.R < best.R) best = e;
         }
         if (best) orte.push(best);
     }
-    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt };
+    if (ereignis) orte.push(...jetzt.sort((a, b) => a.R - b.R).slice(0, GELAENDE_ORT.orteJetzt));
+    const spaetNamen = Object.values(spaeter).filter((s) => !orte.some((o) => o.name === s.name));
+    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen };
 }
 
 function selbsttest() {
