@@ -1929,7 +1929,7 @@ var __weltLicht = (function () {
     // grobe, das Muster verformte sich statt zu wandern (licht.K4: der Wurf stand bei r0 0,90). Die Bausteine (h21 · vn2 · fbm2)
     // entstehen einmal je Gesetz.
     let wolkenBau = null;
-    function wolkenFeld(HG, H, sp) {
+    function wolkenFeld(HG, H, sp, spur) {
         const TSL = globalThis.THREE.TSL;
         const { vec2, float, dot, floor, fract, mix, smoothstep, clamp, Fn } = TSL;
         if (!wolkenBau || wolkenBau.HG !== HG) {
@@ -1959,19 +1959,54 @@ var __weltLicht = (function () {
                 }
                 return s;
             });
-            wolkenBau = { HG, fbm2 };
+            // DAS BAND DES TEXELS (A210, Glied Licht/Luft): dieselbe Summe, jede Oktave über der Grenze des Fußabdrucks `w` (in
+            // Einheiten von q, je Texel) fällt auf ihr Mittel 0,5, ihre Streuung (σ ≈ 0,2 · a) geht als Varianz in .y an die Kante
+            // Norton, Rockwood & Skolmoski 1982 (SIGGRAPH, „Clamping“): eine Oktave über Nyquist, w · f > 0,5, wird ihr Mittel
+            const fbm2W = Fn(([q, w]) => {
+                let s = float(0.0);
+                let v = float(0.0);
+                let p = q;
+                let a = 0.5;
+                let f = 1;
+                for (let o = 0; o < HG.fbm.okt; o++) {
+                    const g = float(1).sub(smoothstep(float(0.25), float(0.5), w.mul(f)));
+                    s = s.add(mix(float(0.5), vn2(p), g).mul(a));
+                    v = v.add(float(1).sub(g).mul(a * 0.2).pow(2));
+                    p = p.mul(HG.fbm.lac).add(HG.fbm.off);
+                    a *= 0.5;
+                    f *= HG.fbm.lac;
+                }
+                return TSL.vec2(s, v);
+            });
+            wolkenBau = { HG, fbm2, fbm2W };
         }
-        const { fbm2 } = wolkenBau;
+        const { fbm2, fbm2W } = wolkenBau;
         const { time: uTime, zug } = H;
         // die Deckung EINMAL (beide Kanten der Dichte lesen sie): am Ort ist sie die Front (bild-himmel `_frontAm`, ~2500 Zeilen
         // WGSL), die ein Ausdruck ohne Variable je Leser neu rief — Sonne, Mond, Sterne, Karte des Wurfs je zweimal am selben Ort
         const cov = H.cloudCover.toVar();
         const luft = sp.add(zug.mul(uTime));
-        const nA = fbm2(luft.mul(HG.s1));
-        const nB = fbm2(luft.mul(HG.s2));
+        let nA, nB;
+        // ohne Fußabdruck (der Leser je Pixel, unter TRAA): das volle Feld; mit ihm (die Karte der Sicht, je Texel ~2,7 px ohne
+        // Zittern): das Feld bis zur Grenze des Texels, die verlorene Streuung weitet die Kante — die mittlere Deckung bleibt
+        let breit = float(0);
+        if (spur) {
+            const a = fbm2W(luft.mul(HG.s1), spur.mul(HG.s1)).toVar();
+            const b = fbm2W(luft.mul(HG.s2), spur.mul(HG.s2)).toVar();
+            nA = a.x;
+            nB = b.x;
+            breit = a.y
+                .mul(HG.mixN[0] * HG.mixN[0])
+                .add(b.y.mul(HG.mixN[1] * HG.mixN[1]))
+                .sqrt()
+                .mul(1.7);
+        } else {
+            nA = fbm2(luft.mul(HG.s1));
+            nB = fbm2(luft.mul(HG.s2));
+        }
         const dens = smoothstep(
-            float(HG.dens[0]).sub(cov.mul(HG.dens[1])),
-            float(HG.dens[2]).sub(cov.mul(HG.dens[3])),
+            float(HG.dens[0]).sub(cov.mul(HG.dens[1])).sub(breit),
+            float(HG.dens[2]).sub(cov.mul(HG.dens[3])).add(breit),
             nA.mul(HG.mixN[0]).add(nB.mul(HG.mixN[1]))
         );
         const edgeW = smoothstep(float(0.0), float(HG.edge[0]), nB).mul(HG.edge[1]).add(HG.edge[2]);
@@ -2044,7 +2079,18 @@ var __weltLicht = (function () {
         const weg = T.float(2 * r + 1).div(T.sqrt(ry.mul(ry).add(2 * r + 1)).add(ry));
         const anker = H.auge.xz.mul(1 / ((1 + HG.projY) * WOLKEN_SCHICHT.hoeheM));
         const sp = dir.xz.mul(weg.mul(1 / (1 + HG.projY))).add(anker);
-        return wolkenFeld(HG, H, sp).mul(T.smoothstep(T.float(HG.hor[0]), T.float(HG.hor[1]), dir.y));
+        // der Fußabdruck eines Texels der Sicht (`H.spurRad`, rad je Texel; nur die Karte trägt ihn) auf der Karte der Wolke: quer
+        // ρ · dφ, längs |ρ(y + dy) − ρ(y)| mit ρ = cos · Weg ÷ (1 + projY) — am Horizont wächst der Weg wie 1/y, sein Schritt wie 1/y²
+        let spur;
+        if (H.spurRad) {
+            const y2 = T.max(dir.y, T.float(HG.hor[0])).add(H.spurRad).min(1);
+            const ry2 = y2.mul(r);
+            const weg2 = T.float(2 * r + 1).div(T.sqrt(ry2.mul(ry2).add(2 * r + 1)).add(ry2));
+            const rho = T.length(dir.xz).mul(weg);
+            const rho2 = T.sqrt(T.float(1).sub(y2.mul(y2))).mul(weg2);
+            spur = T.max(rho.sub(rho2).abs(), rho.mul(H.spurRad)).mul(1 / (1 + HG.projY));
+        }
+        return wolkenFeld(HG, H, sp, spur).mul(T.smoothstep(T.float(HG.hor[0]), T.float(HG.hor[1]), dir.y));
     }
     // DIE HIMMELS-SICHT in Richtung `vDir` (normiert, ein TSL-Knoten): die EINE Atmosphäre (`A`, die Tafeln) und die Wolken des
     // HIMMEL_GESETZ — die Kuppel der Welt zeichnet sie (vDir = normalize(positionLocal), V8.26), ihr Wasser und jeder glatte Stoff

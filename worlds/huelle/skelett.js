@@ -127,6 +127,8 @@
         // die Tageszeit ist die STUNDE, nie der Tag: auf weltTag gelegt (0–3 650 d) sprang die Dämmerung in ein anderes Fenster
         ereignisUhr(w, ueber && ueber.achse === "Tageszeit" ? ueber.u : m.himmel.uhr);
         if (typeof w.weltTag === "number") w.weltTag += stand.uhrSprung || 0;
+        // das rohe w behält der Himmel: sein Werker bindet selbst (samen-core entwurfWerkerQuelle), wie in der Welt
+        zust.wZuletzt = w;
         return Object.assign(p, zust.W.bindung(w));
     }
     // DIE UHR STEHT IM EREIGNIS (kette.md Glied 3): ein Werk mit Beginn und Ende (weltBeginnTag · weltEndeTag der Bindung) zeigt sich,
@@ -595,6 +597,73 @@
                 };
         });
     }
+    // DER HIMMEL (A225): eine Seite der Art himmel baut das Studio mit DEMSELBEN Rufer wie die Welt (samen-core entwurfHimmelRufer,
+    // bild-himmel `_entwurfHimmelNeu`): build im Werker aus dem rohen w (die Bindung läuft im Werker), zeichne EINMAL je sha, bewege je
+    // neuem Bau; die Umwelt reicht die Bühne (Auge, Uhr 0 seit dem Bau, das Himmelslicht ihrer Bestrahlung, die Deckung des Baus)
+    const istHimmel = () => !!(zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "himmel");
+    async function himmelBauen(kam) {
+        const D = buehne.D,
+            tsl = D.TSL,
+            e0 = globalThis.__weltLicht.e0(1);
+        let H = zust.himmel;
+        if (!H || H.sha !== zust.hash) {
+            if (H) (H.werker.terminate(), URL.revokeObjectURL(H.url));
+            const um = { auge: tsl.uniform(new D.Vector3(0, 2, 0)), dt: tsl.uniform(0), amb: tsl.uniform(new D.Vector3()) };
+            const s = { sha: zust.hash, g: zust.g, K: zust.K, W: zust.Wb, block: zust.block, namen: S.entwurfBlockNamen(zust.block) }; // prettier-ignore
+            H = S.entwurfHimmelRufer(s, D, { auge: um.auge, tWelt: um.dt, deckung: () => tsl.float(-1), himmel: () => um.amb });
+            H.um = um;
+            H.url = URL.createObjectURL(new Blob([H.quelle], { type: "text/javascript" }));
+            H.werker = new Worker(H.url, { type: "module" });
+            H.antwort = new Map();
+            H.werker.onmessage = (ev) => {
+                const f = H.antwort.get(ev.data && ev.data.id);
+                if (f) (H.antwort.delete(ev.data.id), f(ev.data));
+            };
+            H.werker.onerror = (ev) => {
+                for (const f of H.antwort.values()) f({ fehler: "der Werker bricht — " + ((ev && ev.message) || ev) });
+                H.antwort.clear();
+            };
+            zust.himmel = H;
+        }
+        // das rohe w der Regler und die Sonne der Bühne (die Welt reicht ihre `_sonnenRichtung` als w.sonne)
+        const w = Object.assign({}, zust.wZuletzt || weltW0(zust.W)),
+            so = buehne.B.welt.himmelUniformen.sunDir.value;
+        w.sonne = [so.x, so.y, so.z];
+        const augeY = Math.max(2, kam.position.y);
+        const id = ++H.id,
+            t0 = performance.now();
+        const m = await new Promise((r) => (H.antwort.set(id, r), H.werker.postMessage({ id, w, naehe: [kam.position.x, augeY, kam.position.z] }))); // prettier-ignore
+        if (m.fehler) throw new Error("build bricht im Werker — " + m.fehler);
+        const msBau = Math.round(performance.now() - t0);
+        // das Himmelslicht der Bühne (welt-licht `bestrahlung`) als Leuchtdichte in Sonnen-Einheiten (E/π), wie die Welt es reicht
+        const E = buehne.B.welt.bestrahlung;
+        if (E) H.um.amb.value.set(...E[0].map((x) => x / e0 / Math.PI));
+        H.um.auge.value.set(kam.position.x, augeY, kam.position.z);
+        if (S.entwurfHimmelNimm(H, m.bau) > 1) throw new Error(`${H.graphen} Graphen für sha ${H.sha} (Soll 1 je sha: zeichne einmal, dann bewege)`); // prettier-ignore
+        return { G: himmelKuppel(H, e0), H, msBau };
+    }
+    // die Kuppel der Seite über der Bühne: `kuppel(dir)` (vormultipliziert, Licht in Sonnen-Einheiten) × e0, gedeckelt wie in der Welt
+    // (HIMMEL_ENTWURF.deckelLicht 6e4), unter dem Horizont ausgeblendet mit dem Band der Welt (foundry-core HIMMEL_GESETZ.hor); die
+    // Schale folgt dem Auge (0,9 · far), ihre Kiste (Halbkugel 100 m) gibt der Bühne Boden und Horizont
+    function himmelKuppel(H, e0) {
+        const D = buehne.D,
+            tsl = D.TSL,
+            HG = globalThis.__terrainCore.HIMMEL_GESETZ;
+        const geo = new D.SphereGeometry(100, 96, 48, 0, 2 * Math.PI, 0, Math.PI / 2 + 0.05);
+        const mat = new D.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: D.BackSide });
+        const dir = tsl.normalize(tsl.positionGeometry),
+            c = H.Z.kuppel(dir),
+            hor = tsl.smoothstep(HG.hor[0], HG.hor[1], dir.y);
+        mat.positionNode = dir.mul(tsl.cameraFar.mul(0.9)).add(tsl.cameraPosition);
+        mat.colorNode = tsl.min(c.rgb.mul(e0), tsl.vec3(6e4)).mul(hor);
+        mat.opacityNode = c.a.mul(hor);
+        Object.assign(mat, { blending: D.CustomBlending, blendSrc: D.OneFactor, blendDst: D.OneMinusSrcAlphaFactor, blendEquation: D.AddEquation }); // prettier-ignore
+        const me = new D.Mesh(geo, mat);
+        me.name = "kuppel";
+        me.frustumCulled = false;
+        me.renderOrder = 10;
+        return me;
+    }
     // paar: { kam, Li } — das Paar reicht sein Auge und die Lage aus der EINSTELLUNG (entwurfPaarLage), sonst Bühne und Welt-Lage
     async function formBauen(p, naehe, paar) {
         const T = buehne.T,
@@ -612,6 +681,15 @@
                 belag = belagBauen(kern, p);
                 g.add(belag.G);
                 weg = `der Belag der Welt (samen-core belagMass · belagLegen · belagGuss · belagZeichne) auf ${BELAG_SEITE} × ${BELAG_SEITE} m · ${belag.zellen.length} Zellen`; // prettier-ignore
+            } else if (istHimmel()) {
+                const k = await himmelBauen(paar ? paar.kam : buehne.kam);
+                g.add(k.G);
+                // die Sicht des Werks (A102): das Auge unter dem Himmel, 1,7 m über dem Grund, 10° hoch zur Seite der Sonne (wie augeStellen)
+                const s = buehne.B.welt.richtung,
+                    az = Math.atan2(s.x, s.z) + (65 * Math.PI) / 180,
+                    h = (10 * Math.PI) / 180;
+                g.userData.sicht = { ort: [0, 1.7, 0], ziel: [Math.sin(az) * Math.cos(h) * 100, 1.7 + Math.sin(h) * 100, Math.cos(az) * Math.cos(h) * 100], fov: buehne.kam.fov }; // prettier-ignore
+                weg = `der Einbau der Welt (samen-core entwurfHimmelRufer · entwurfHimmelNimm): build im Werker ${k.msBau} ms · ${k.H.graphen} Graph je sha, ${k.H.bewegt} bewegt · die Kuppel über der Bühne`; // prettier-ignore
             } else if (typeof kern.zeichne === "function" && typeof kern.build === "function" && typeof kern.bewege === "function") {
                 const Li = paar ? paar.Li : linieLage();
                 if (Li && !Li.lage) throw new Error(`die Linie trägt am Fenster ${Li.x} ${Li.z} keine Lage (${JSON.stringify(Li.warum)})`);
@@ -657,7 +735,7 @@
         }
         let feld = null;
         const linie = zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "linie";
-        if (typeof kern.feld === "function" && !belag && !linie && !(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) {
+        if (typeof kern.feld === "function" && !belag && !linie && !istHimmel() &&!(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) {
             const auge = (paar && paar.kam) || buehne.kam;
             feld = gelaende(zust.K, p, zust.ext, [auge ? [auge.position.x, auge.position.z] : [0, 0], [0, 0]]);
             g.add(feld.me);
@@ -729,6 +807,19 @@
         const bn = zust.bindung.find(istAuge),
             u = bn && typeof zust.werte[bn.id] === "number" ? zust.werte[bn.id] : 0.5,
             mal = naeheMal(u);
+        // DAS AUGE UNTER DEM HIMMEL (A225): ein Mensch, 1,7 m über dem Grund, sieht 10° hoch zur Seite der Sonne — der Horizont
+        // liegt im unteren Drittel, Boden und Kuppel zugleich im Bild
+        if (istHimmel()) {
+            const h = (10 * Math.PI) / 180;
+            [kam.near, kam.far] = [0.5, 60000];
+            kam.position.set(0, (st.null || 0) + 1.7, 0);
+            kam.lookAt(Math.sin(az) * Math.cos(h) * 100, kam.position.y + Math.sin(h) * 100, Math.cos(az) * Math.cos(h) * 100);
+            if (zust.himmel) zust.himmel.um.auge.value.set(0, 2, 0);
+            stand.auge = { himmel: true, hoeheM: 1.7, blickGrad: 10 };
+            kam.updateProjectionMatrix();
+            kam.updateMatrixWorld(true);
+            return;
+        }
         // DAS AUGE ÜBER DEM BELAG (A189): die Achse Nähe stellt den Abstand zur Mitte des Bodens, 1 m · 30^u (u 0 · ⅓ · ⅔ · 1 →
         // 1 · 3 · 10 · 30 m), 30° über dem Boden aus der Seite der Sonne — die Sprossen der Welt fallen dort, wo ihr Auge steht
         if (istFlaeche()) {
@@ -1236,7 +1327,7 @@
             const Wg = W && Array.isArray(W.GROESSEN) && typeof W.bindung === "function" ? W : null;
             const p0 = Object.assign(S.parameterP(K.PARAMETER, K), Wg ? Wg.bindung(weltW0(Wg)) : {});
             const { U, M } = matrixRechnen(K, p0, g);
-            Object.assign(zust, { g, hash: s.hash, K, law, kern, W: Wg, Wb: W || null, ueber: ueberschrieben, gezogen: null, werteVor: null, p0, U, M, bindung: bindungen(K, U, Wg) }); // prettier-ignore
+            Object.assign(zust, { g, hash: s.hash, block: s.block, K, law, kern, W: Wg, Wb: W || null, ueber: ueberschrieben, gezogen: null, werteVor: null, p0, U, M, bindung: bindungen(K, U, Wg) }); // prettier-ignore
             Object.assign(stand, { kernQuelle, ueberschrieben: ueberschrieben.length, weltAchsen: Wg ? zust.bindung.filter((b) => b.u.length).length : null }); // prettier-ignore
             zust.ext = K.feld ? ausdehnung(K, p0) : 6000;
             Object.assign(stand, { g, hash: s.hash, matrixMs: M.ms });

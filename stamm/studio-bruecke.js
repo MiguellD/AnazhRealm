@@ -2407,6 +2407,15 @@ class AnazhRealm_studio_bruecke {
         _hinterDerWolke: "_kuppelFaden",
         _himmelImUnendlichen: "_kuppelFaden", // das Gesetz des Unendlichen (Clip-z, keine Luft der Szene) auf der stehenden Kuppel
         _kuppelFaden: "_kuppelFaden",
+        // die Karte der Sicht (bild-himmel A210: Oktaeder, Pass, Takt, Griff des Lesers, rohe Sicht): ihr Faden gießt den Pass neu, ganz,
+        // in dasselbe Ziel, und danach jeden Leser (`_himmelKarteFaden`)
+        _himmelOktZurueckTsl: "_himmelKarteFaden",
+        _himmelKarte: "_himmelKarteFaden",
+        _himmelKarteNeu: "_himmelKarteFaden",
+        _himmelKarteTakt: "_himmelKarteFaden",
+        _himmelKarteLies: "_himmelKarteFaden",
+        _himmelSichtRoh: "_himmelKarteFaden",
+        _himmelKarteFaden: "_himmelKarteFaden",
         // die Luft der Stoffe (bild-himmel `_luftEnsure`, `scene.fogNode`): ihr Faden baut die Knoten aus dem Gesetz von jetzt auf dem
         // stehenden Satz der Uniformen und lässt die Pässe fallen, die ihre Knoten beim Bau nahmen (Spiegel, Feld mit Panorama)
         _luftEnsure: "_luftFaden",
@@ -2968,6 +2977,22 @@ class AnazhRealm_studio_bruecke {
             n++;
         }
         return n + this._himmelSatzFaden();
+    }
+    // DER FADEN DER KARTE DER SICHT (A210; er wohnt in der NAHT wie `_kuppelFaden`, damit er auch den Rücktausch trägt): ein neues
+    // Gesetz der Karte (bild-himmel `_himmelKarteNeu`, `_himmelOktZurueckTsl`, `_himmelSichtRoh` …) gießt ihren Pass im nächsten Takt
+    // neu und ganz (`neu`, `ganz`) in DASSELBE Ziel — ein Ziel fällt nie, solange ein Leser es hält (OMEN 16.12. 23:01: „Destroyed
+    // texture himmel-karte used in a submit“, jeder Submit verworfen, das Bild schwarz); danach bauen ihre Leser neu, Kuppel und
+    // Spiegel (`_kuppelFaden`). Bis hier lud jeder Tausch der Karte kalt („geänderte Bauer ohne Faden: _himmelOktZurueckTsl“).
+    // → die Zahl der neu gebauten Stücke
+    _himmelKarteFaden() {
+        const K = this.state.himmelKarte;
+        let n = 0;
+        if (K) {
+            K.neu = true;
+            K.ganz = true;
+            n++;
+        }
+        return n + this._kuppelFaden();
     }
     // DER FADEN DES AUGES DER NACHT (nacht6 8.12.; er wohnt in der NAHT wie `_kuppelFaden`, damit er auch den Rücktausch trägt): ein
     // neues Gesetz des Auges (bild-kosten `_nachtAuge`) zieht in den EINEN Knoten, der es in der STEHENDEN Post-Kette trägt — die
