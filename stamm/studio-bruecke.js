@@ -5018,23 +5018,61 @@ class AnazhRealm_studio_bruecke {
         const vc = st.voxelChunks || new Map();
         const D = st.dirtyVoxelChunks || (st.dirtyVoxelChunks = new Set());
         const G = st.grassDirtyChunks || (st.grassDirtyChunks = new Set());
-        const { span } = this._voxelChunkConfig();
+        const { span, ringRadius } = this._voxelChunkConfig();
+        // DIE REISE TAUSCHT DEN ORT (A162; Satz 8: nach dem Sprung steht die Welt, wie sie dort kalt geladen stünde): bis hier blieb
+        // jedes Netz der verlassenen Adresse gezeichnet, bis die Heimat kam (OMEN :4851, Vulkan: 5,97 s) und der Neubau-Takt sie
+        // zu dritt in der Reihe des Satzes ersetzte — die Kachel unter den Füßen fehlte nach 15 s. Jetzt fällt jedes Netz des alten
+        // Orts im Tausch, der Fern-Ring deckt das Loch (seine Maske trägt die Zahl der Chunks), und der Strom baut wie beim Laden:
+        // die Zelle des Spielers zuerst, dann der Blick, dann der Rest (`_tickVoxelChunkStreaming`)
+        const reise = id === "reise";
         let schirm = 0;
         for (const k of vc.keys()) {
-            G.add(k);
+            if (!reise) G.add(k);
             const [cx, cz] = k.split(",").map(Number);
             if (this._schirmTraegt({ x: (cx + 0.5) * span, z: (cz + 0.5) * span })) schirm++;
         }
+        const altChunks = vc.size;
+        if (reise) {
+            for (const k of [...vc.keys()]) this._disposeVoxelChunk(k);
+            this._bodenAltNetze = vc.size; // der Zeuge der Reise (`reiseOrtGedaechtnisBruch`, netz-portal.js): 0
+            D.clear();
+            G.clear();
+            this._weltRegt(true);
+        }
         if (hydro === "neu") {
-            // die Regionen, die die Welt trägt, kommen neu — Heimat zuerst; die alten stehen, bis `_hydroAn` sie ersetzt
+            // die Regionen, die die Welt trägt, kommen neu — Heimat zuerst; die alten stehen, bis `_hydroAn` sie ersetzt. Auf der
+            // Reise gehören die Kacheln dem verlassenen Ort: sie fallen (Haupt und Faden), die unter dem Ring des Spielers gehen VOR
+            // der Heimat in die Reihe des Fadens (eine Reihe, HTML Web Messaging) — bis hier standen alle alten vor ihr (9 Kacheln)
+            if (reise) {
+                const T = st.hydroTiles;
+                if (T && T.size) {
+                    const weg = [...T.keys()];
+                    T.clear();
+                    this._hydroGeht(weg);
+                }
+                const p = st.playerMesh && st.playerMesh.position;
+                if (p) this._ensureHydroTilesAround(p.x, p.z, (ringRadius + 0.5) * span + 64);
+            }
             const heim = this._hydroBestellen("heim", null);
-            for (const [k, o] of altHydro) if (k !== "heim") this._hydroBestellen(k, o);
+            if (!reise) for (const [k, o] of altHydro) if (k !== "heim") this._hydroBestellen(k, o);
             // `hydroDa` endet das Warten der Ankunft (`bodenNeubauOffen`) auch ohne Hydrosphäre — der Bruch nennt sich dann selbst
             const da = () => { const L = this._bodenNeuLauf; if (L && L.kern === id && !L.hydroDa) L.hydroDa = Date.now(); }; // prettier-ignore
             heim.then((h) => {
                 da();
                 if (!h) return;
-                this._buildHydrosphereMeshes(); // sie legt jeden stehenden Chunk in den Neubau-Satz
+                if (!reise) return this._buildHydrosphereMeshes(); // sie legt jeden stehenden Chunk in den Neubau-Satz
+                // die Heimat (Region 0,0 um den Ursprung) trägt auf der Reise nur die Chunks, die sie samt Polster berühren — der
+                // Vulkan bei −6 795 | 3 872 baute bis hier alle 81 ein zweites Mal
+                const R = AnazhRealm.HYDROSPHERE.regionSize / 2 + 64 + span;
+                let n = 0;
+                for (const k of st.voxelChunks.keys()) {
+                    const [cx, cz] = k.split(",").map(Number);
+                    if (Math.abs((cx + 0.5) * span) <= R && Math.abs((cz + 0.5) * span) <= R) {
+                        D.add(k);
+                        n++;
+                    }
+                }
+                if (n) this._weltRegt(true);
             }).catch((e) => (da(), this._stoffBruch("die Hydrosphäre nach dem Boden-Tausch", e))); // prettier-ignore
         } else {
             for (const k of vc.keys()) D.add(k);
@@ -5049,7 +5087,7 @@ class AnazhRealm_studio_bruecke {
         this._bodenNeuLauf = { kern: id, seit: Date.now(), chunks: [...vc.keys()], schirm, hydro, stoff };
         // die Zeit je Glied der Kette (RAIL: eine Aufgabe ≤ 50 ms) — der Nerv `tauschBildLang` nennt die Summe, diese Zeile das Glied
         const je = [["Faden", tSync - t0], ["Hydro", tHydro - tSync], ["Ferne", tFern - tHydro], ["Stoff", t1 - tFern]].map(([n, ms]) => `${n} ${Math.round(ms)}`).join(" · "); // prettier-ignore
-        return `${vc.size} Chunks neu (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(t1 - t0)} ms (${je}; Faden in Scheiben ${scheiben.join(" · ")})`; // prettier-ignore
+        return `${reise ? `${altChunks} Chunks des alten Orts gefallen` : `${vc.size} Chunks neu`} (${schirm} im Schirm) · Stoff neu an ${stoff} Netzen · Ferne neu · Hydro ${hydro} · ${Math.round(t1 - t0)} ms (${je}; Faden in Scheiben ${scheiben.join(" · ")})`; // prettier-ignore
     }
     // DER LESER DER PFLANZEN (A16b, KERN_TAUSCH.phyto): bis hier kam beim Tausch von phyto die ganze Welt am Ort neu an
     // (`_kernWeltAmOrt`, OMEN :4851: ein Bild 5174 ms). Phyto trägt nur Wald, Streu, Wiese und Karten — sie leiten sich neu ab, in

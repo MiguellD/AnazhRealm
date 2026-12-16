@@ -607,6 +607,16 @@ function satzReisteNicht(e) {
     const teil = e.nachher.slice(3).join() !== e.vorher.slice(3).join();
     return !absage && !e.frist && !teil && weg < SATZ_BAND.standM ? `der Satz „${e.satz}“ reist nicht (Weg ${weg.toFixed(1)} m < ${SATZ_BAND.standM} m, keine Absage)` : null; // prettier-ignore
 }
+// die Zeile des Stands nach dem Satz: „steht nach n s“ nur ohne offenen Term, sonst „NOCH OFFEN nach n s: <Term> <Zahl> (<Halter>)“
+function satzStandZeile(s, steht) {
+    if (!steht) return `ohne Stand nach ${s} s`;
+    const o = steht.offen || {};
+    if (o.fehler) return `NOCH OFFEN nach ${s} s: die Seite antwortete nicht (${o.fehler})`;
+    if (!steht.deckel) return `steht nach ${s} s`;
+    const T = o.terme && typeof o.terme === "object" ? Object.entries(o.terme).filter((t) => t[1] && t[1].n > 0) : [];
+    const was = T.length ? T.map(([k, t]) => `${k} ${t.n}${t.halter ? ` (${String(t.halter).slice(0, 60)})` : ""}`) : Object.keys(o).filter((k) => k !== "terme").map((k) => `${k} ${typeof o[k] === "number" ? o[k] : JSON.stringify(o[k]).slice(0, 40)}`); // prettier-ignore
+    return `NOCH OFFEN nach ${s} s: ${was.join(" · ") || "ein Term ohne Namen"}`;
+}
 async function satz(T, b) {
     const nein = satzPruefen(b.satz);
     if (nein) return { fehler: `satz: ${nein}` };
@@ -620,11 +630,14 @@ async function satz(T, b) {
     const steht = absage ? null : await reiseSteht(T, { datei: b.datei, warteS: Math.max(1, WEGE_BAND.warteMaxS - e.laufS) });
     const n = steht ? await T.page.evaluate(SATZ_NACH).catch(() => null) : null; // die Zeilen nach der Frist (Ort und Akt) und die Lage am Stand
     if (n && "nachher" in n) Object.assign(e, { zeilen: n.zeilen, nachher: n.nachher }); // die stehende Welt ohne Spieler heißt null, nie die Lage mitten im Wechsel
-    Object.assign(e, { stehtS: +((Date.now() - t0) / 1000).toFixed(1), offen: steht ? steht.offen : null, bild: steht ? steht.datei || null : null }); // prettier-ignore
+    // (platz3 A162) STEHT NUR, WAS STEHT: am Deckel von `reiseSteht` ist ein Term noch offen — bis hier schrieb der Griff die verstrichene
+    // Zeit als „steht nach 21.7 s“, während `_weltbildLuecken` boden 18 · reise · zeichnung 9 offen nannte (Koordinator :4496 16.12. 07:05)
+    const stand = !!steht && !steht.deckel && !(steht.offen && steht.offen.fehler);
+    Object.assign(e, { stehtS: +((Date.now() - t0) / 1000).toFixed(1), steht: stand, offen: steht ? steht.offen : null, bild: steht ? steht.datei || null : null }); // prettier-ignore
     const zeuge = absage ? `das Spiel sagte ab: ${absage.t}` : satzReisteNicht(e);
     const bleibt = (e.zeilen || []).find((z) => SATZ_BLEIBT.test(z.k || ""));
     if (bleibt) e.bleibt = bleibt.t;
-    T.log(`satz „${b.satz}“ → ${e.satz} · ${(e.vorher || ["-"]).join(",")} → ${(e.nachher || ["-"]).join(",")} · steht nach ${e.stehtS} s${zeuge ? ` · ROT ${zeuge}` : bleibt ? ` · BLEIBT ${bleibt.t}` : ""}`); // prettier-ignore
+    T.log(`satz „${b.satz}“ → ${e.satz} · ${(e.vorher || ["-"]).join(",")} → ${(e.nachher || ["-"]).join(",")} · ${satzStandZeile(e.stehtS, steht)}${zeuge ? ` · ROT ${zeuge}` : bleibt ? ` · BLEIBT ${bleibt.t}` : ""}`); // prettier-ignore
     return Object.assign({ satz: e }, zeuge ? { fehler: `satz: ${zeuge}` } : {});
 }
 
@@ -1203,6 +1216,10 @@ async function satzSelbsttest(welt) {
     const stub = (antwort) => ({ log: () => {}, abgebrochen: () => false, innen: async (w, b) => (rufe.push(w), { datei: b.datei }), page: { evaluate: async (fn) => (fn === SATZ_LAUF ? antwort : {}) } }); // prettier-ignore
     const gut = await satz(stub({ satz: "krater", zeilen: [{ k: "chat.befehl.krater.weg", t: "Krater 3 km" }], vorher: [0, 0, 0], nachher: [9000, 40, 120], laufS: 4, frist: false }), { satz: "krater" }); // prettier-ignore
     if (gut.fehler || gut.satz.stehtS == null || rufe[0] !== "/schirm") f.push(`satz krater: ${JSON.stringify(gut).slice(0, 160)}`);
+    // (platz3 A162) am Deckel mit offenem Term nennt der Griff nie „steht“
+    const offenZ = satzStandZeile(21.7, { deckel: true, offen: { boden: 18, terme: { boden: { n: 18, halter: "der Boden wächst" } } } });
+    if (/steht nach/.test(offenZ) || !/NOCH OFFEN nach 21\.7 s: boden 18/.test(offenZ)) f.push(`der Griff nennt den offenen Boden steht: ${offenZ}`); // prettier-ignore
+    if (satzStandZeile(3, { deckel: false, offen: {} }) !== "steht nach 3 s") f.push("der stehende Satz heißt nicht steht");
     const still = await satz(stub({ satz: "krater", zeilen: [], vorher: [5, 0, 5], nachher: [5, 0, 5], laufS: 1, frist: false }), { satz: "krater" }); // prettier-ignore
     if (!/reist nicht/.test(still.fehler || "")) f.push(`der Zeuge schwieg: ${JSON.stringify(still).slice(0, 120)}`);
     // am Ziel schon (11.12. an der OMEN: „krater“ zum zweiten Mal, 0 km fort) — das Spiel nennt das Bleiben, der Zeuge bleibt still

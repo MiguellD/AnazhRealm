@@ -1240,6 +1240,9 @@ class AnazhRealm_gelaende_chunks {
         const expectedStateGen = this._voxelStand(cx, cz, lod);
         const pegel = this._pegelMarke(cx, cz); // der Faden hebt sein Wasser mit dem Pegel, den er trägt
         this.state.voxelMeshGenAtRequest.set(cacheKey, expectedStateGen);
+        // DER BAU TRÄGT SEINE ADRESSE (A162): die Orte liegen in eigenen Rahmen nah beieinander, der Schlüssel `cx,cz,lod` ist an
+        // zwei Adressen derselbe — ein Bau, der vor der Reise bestellt wurde, ist ein Netz des verlassenen Orts und tritt nie ein
+        const ort = this._gelaende().ort.marke;
         // die Platte NUR für edit-freie Footprints bei stehender Worldgen-Wahrheit (Lesen und Stiften, auch `empty:true`)
         const platte =
             this.state.voxelWorkerWorldgenSynced && this._chunkFootprintEditFrei(cx, cz)
@@ -1248,6 +1251,11 @@ class AnazhRealm_gelaende_chunks {
         this._voxelWorkerComputeChunkMesh(cx, cz, lod, platte)
             .then((meshData) => {
                 this.state.voxelMeshPending.delete(cacheKey);
+                if (this._gelaende().ort.marke !== ort) {
+                    this.state.voxelMeshGenAtRequest.delete(cacheKey);
+                    this._bodenFrei(meshData);
+                    return;
+                }
                 const jetzt = this._voxelStand(cx, cz, lod);
                 const st = this.state;
                 const folge = st._kachelVerworfen || (st._kachelVerworfen = new Map());

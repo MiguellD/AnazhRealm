@@ -890,6 +890,10 @@ class AnazhRealm_netz_portal {
             f.push("ein Flug der alten Adresse feuert nicht");
         if (AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { _stlWegePending: false, _ortWachsFlug: null }))
             f.push("leere Flüge feuern");
+        if (!AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { _bodenAltNetze: 81 }))
+            f.push("die Netze des alten Orts im Bild feuern nicht");
+        if (AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { _bodenAltNetze: 0 }))
+            f.push("ohne Netz des alten Orts feuert es");
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, worldId: "ort_x" }, true)) f.push("Welt-Wechsel feuert nicht");
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, blueprints: 0 }, true)) f.push("verlorene Baupläne feuern nicht");
         if (!AnazhRealm.reiseOrtBruch(a, a, false)) f.push("verlorene Geschichte feuert nicht");
@@ -982,7 +986,8 @@ class AnazhRealm_netz_portal {
                 // Boden (`_spielerAufGrund`, derselbe Griff wie das Laden) — nie das y, mit dem er den Ort einst verließ
                 if (!ankunft) this._spielerAufGrund(teil.spielerUeberGrund);
                 // der Nerv der Orts-Gedächtnisse: jeder Rufer, der vom Ort hält, lief an DIESER Adresse
-                const ort = AnazhRealm.reiseOrtGedaechtnisBruch(ortK, { form: this._gelaendeFormOrt, querschnitt: this._linieOrt }); // prettier-ignore
+                // … und kein Netz des Bodens der verlassenen Adresse bleibt gezeichnet (`_bodenNeu`, studio-bruecke.js)
+                const ort = AnazhRealm.reiseOrtGedaechtnisBruch(ortK, { form: this._gelaendeFormOrt, querschnitt: this._linieOrt }, { _bodenAltNetze: this._bodenAltNetze | 0 }); // prettier-ignore
                 if (ort) this._bruchMelden(`REISE: ${ort} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
             })
             .then(glied("Pflanzen", () => this._pflanzenNeu("reise")))
