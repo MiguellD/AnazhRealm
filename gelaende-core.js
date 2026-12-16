@@ -1040,15 +1040,16 @@
     }
     // Die Höhe, auf der ein Knoten seinen Unterlieger sucht: Ebene 0 die Grundhöhe K, Ebene k die Fläche der Ebene k−1 — dazu
     // die Gelände-Form (A154), die `formY` auf die Höhe legt: das Wasser fließt auf DEMSELBEN Grund, den der Spieler sieht, vom
-    // Schlot strahlig hinab statt über den Kegel (`kn.f`; das Meer der Senke bleibt der Grund ohne Form, `knotenFluss`)
+    // Schlot strahlig hinab statt über den Kegel (`kn.f`; das Meer der Senke bleibt der Grund ohne Form, `knotenFluss`). Die
+    // Fläche der Ebene k−1 trägt die Form schon (A197: der Schnitt des Tals ist das letzte Glied der Höhe, nach der Form)
     function knotenHp(N, kn) {
         if (kn.hp === kn.hp) return kn.hp;
         const gf = knotenGf(N, kn);
         kn.f = N.form ? formTerm(N.form, kn.x, kn.z) : 0;
         if (kn.k === 0) kn.hp = gf.K + kn.f;
         else {
-            const mess = { steil: 0, nah: 1, hang: 0, aue: false };
-            kn.hp = flaeche(N, kn.k - 1, kn.x, kn.z, gf, mess) + kn.f;
+            const mess = { steil: 0, nah: 1, hang: 0, aue: false, form: 0 };
+            kn.hp = flaeche(N, kn.k - 1, kn.x, kn.z, gf, mess);
             kn.inAue = mess.aue;
         }
         return kn.hp;
@@ -1101,7 +1102,7 @@
         const ez = t.z - kn.z;
         let bu = 1 - 1e-9;
         let aus = null;
-        const grund = h - (kn.f || 0);
+        const grund = h; // die Sohlen liegen im vollen Gelände mit Form wie der Grund am Kopf (A197)
         let hoch = null; // der früheste Schnitt, dessen Sohle über dem Grund am Kopf liegt: dort kann das Wasser nicht münden
         // (rein) der Anteil u ∈ (0, 1) der Sehne kn → t am Schnitt mit der Strecke a → a + e und der Anteil v darauf, sonst null
         const schnitt = (ax, az, sx, sz) => {
@@ -1250,12 +1251,18 @@
         }
         for (let p = pfad.length - 1; p >= 0; p--) {
             const q = pfad[p];
-            // die Sohle liegt im Rahmen OHNE Form: die Fläche schneidet sie, `formY` legt die Form darauf (A154)
-            const hp = knotenHp(N, q) - q.f;
+            // DIE FORM GILT VOR DEM SCHNITT (A197; Schöpfer 16.12.: „flüsse kennen kein gefälle, folgen nicht den tälern“): die
+            // Sohle liegt im vollen Gelände MIT Form, die Fläche schneidet das Tal in den Kegel (`flaeche` legt die Form vor das
+            // Profil) — vorher lag sie ohne Form und `formY` legte die Form danach auf jeden Ort: zwischen zwei Knoten ritt das
+            // Bett auf dem Kegel, quer zum Hang lag die Talseite tiefer als das Bett. Nur die Hülle der Ebene 0 (`talgrund`,
+            // `kn.bn`), Meer und Senke rechnen ohne Form, denn die Fläche legt die Form erst auf die Hülle.
+            const hp = knotenHp(N, q);
+            const hn = hp - q.f;
             const f = q.fluss;
-            if (q.k === 0 && (!f || hp < N.wl)) {
+            if (q.k === 0 && (!f || hn < N.wl)) {
                 // Senke (benannter See: ihre Grundhöhe) oder Meer (die Bathymetrie der Grundhöhe, kein Fluss-Gesetz)
-                q.bed = hp < N.wl ? Math.min(hp, N.wl - 2) : hp;
+                q.bn = hn < N.wl ? Math.min(hn, N.wl - 2) : hn;
+                q.bed = q.bn + q.f;
                 continue;
             }
             const tx = f ? f.x : q.aus.x;
@@ -1267,15 +1274,20 @@
             const S = N.S[q.k];
             const lo = tb + 0.0004 * len;
             // Der Hang längs der Verbindung (Oberfläche zu Oberfläche; die Mündung: zur Sohle darüber).
-            const hang = Math.max(0, (hp - (f ? knotenHp(N, f) - f.f : tb)) / len);
+            const hang = Math.max(0, (hp - (f ? knotenHp(N, f) : tb)) / len);
             let b;
             if (q.k === 0) {
                 // EBENE 0 — die Höhe ENTSTEHT: die Sohle steigt von der Mündung (Meeresspiegel) oder dem See stromauf mit
-                // S = ks·U·A^−θ (konkav: das Gefälle fällt mit dem Einzugsgebiet) — die Großform setzt Hebung und Senken.
+                // S = ks·U·A^−θ (konkav: das Gefälle fällt mit dem Einzugsgebiet) — die Großform setzt Hebung und Senken. Die
+                // Hülle steigt ohne Form (`bn`, der Talgrund), die Sohle trägt die Form darauf und fällt absolut zum Unterlieger.
+                const tn = f.bn;
                 const sMax = ks * Math.pow(knotenA(N, q) * S * S, -N.P.theta);
-                b = Math.max(tb, N.wl - 0.5) + Math.max(0.0004, sMax) * len;
+                b = Math.max(tn, N.wl - 0.5) + Math.max(0.0004, sMax) * len;
                 // der Groß-Term: die Sohle steigt mindestens, was der Planet zwischen Unterlieger und Knoten steigt
-                if (gf.g !== 0 || knotenGf(N, f).g !== 0) b = Math.max(b, tb + gf.g - knotenGf(N, f).g);
+                if (gf.g !== 0 || knotenGf(N, f).g !== 0) b = Math.max(b, tn + gf.g - knotenGf(N, f).g);
+                if (b < tn + 0.0004 * len) b = tn + 0.0004 * len;
+                q.bn = b;
+                b += q.f;
             } else if (q.k === 2) {
                 // Ebene 2 ist Hang-Domäne (A < 0,1 km²): die Rinne folgt dem Hang, ihr Einschnitt wächst mit ihm (≤ 0,22 ×
                 // Hang × Knoten-Kante — nie tiefer, als der Hang je Raster-Schritt fällt: keine Rinne wird zur Grube).
@@ -2780,7 +2792,8 @@
                     const dx = kn.x < x0 ? x0 - kn.x : kn.x > x0 + S ? kn.x - x0 - S : 0;
                     const dz = kn.z < z0 ? z0 - kn.z : kn.z > z0 + S ? kn.z - z0 - S : 0;
                     if (dx * dx + dz * dz >= R2) continue;
-                    w.push(kn.x, kn.z, knotenSohle(N, kn));
+                    knotenSohle(N, kn);
+                    w.push(kn.x, kn.z, kn.bn); // die Hülle ohne Form (A197): `flaeche` legt die Form darauf
                 }
             a = Float64Array.from(w);
             if (T.M.size > 300000) T.M.clear();
@@ -2812,8 +2825,12 @@
 
     // DIE FLÄCHE der Ebenen 0..kmax an (x, z): ausgehend von der Hülle das Minimum der Talprofile je Ebene. `aus` (optional)
     // sammelt den Hang-Schätzer (die steilste gewählte Flanke) und die Tal-Nähe für das Detail.
+    // Die Gelände-Form (A197) liegt auf der Hülle VOR dem Schnitt: die Täler schneiden in den Kegel, und `aus.form` trägt sie
+    // zum Rufer, der sie abzieht, bis `formY` sie nach Deckel und Krater wieder auflegt.
     function flaeche(N, kmax, x, z, gf, aus) {
-        let H = talgrund(N, x, z) + gf.rel;
+        const fo = N.form ? formTerm(N.form, x, z) : 0;
+        if (aus) aus.form = fo;
+        let H = talgrund(N, x, z) + gf.rel + fo;
         let steil = 0;
         let nah = 1;
         let hang = 0;
@@ -5035,8 +5052,10 @@
         const n = L.noise;
         const base = N.base;
         const gf = grossform(N, x, z);
-        const mess = { steil: 0, nah: 1, hang: 0, schutt: 0 };
-        let h = flaeche(N, netzStufe(N, fuss), x, z, gf, mess);
+        const mess = { steil: 0, nah: 1, hang: 0, schutt: 0, form: 0 };
+        // die Fläche trägt die Form (A197: das Tal ist in den Kegel geschnitten); Deckel, Meer und Krater lesen den Grund ohne
+        // sie wie zuvor, `formY` legt sie zuletzt wieder auf
+        let h = flaeche(N, netzStufe(N, fuss), x, z, gf, mess) - mess.form;
         if (aus) {
             aus.hang = mess.hang;
             aus.schutt = mess.schutt;
@@ -15422,8 +15441,6 @@
     function hydroNetzFluesse(ctx, L, H) {
         const { dim, cell, originX, originZ, size, filled, lakeOf, isOcean } = ctx;
         const laeufe = flussLaeufe(L, originX, originZ, originX + size, originZ + size, cell);
-        const T0 = L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
-        const form = T0 && T0.form && T0.form.gitter ? T0.form : null;
         const Q = flussQuer(L);
         const zelle = (x, z) => {
             const i = Math.floor((x - originX) / cell);
@@ -15475,8 +15492,8 @@
                     points.push({
                         x,
                         z,
-                        // die Sohle des Netzes liegt ohne Form, der Spiegel auf ihr (`formY` legt die Form auf den Grund, A154)
-                        y: gl.ba + (gl.bb - gl.ba) * t + (form ? formTerm(form, x, z) : 0),
+                        // die Sohle des Netzes liegt im vollen Gelände mit Form, der Spiegel auf ihr (A197)
+                        y: gl.ba + (gl.bb - gl.ba) * t,
                         width: voll * quelle,
                         quelle,
                         hVoll,
