@@ -2241,7 +2241,29 @@ const WELT = (() => {
     // 0..1 (n0 = 240 + 80·naehe Maschen) — 120 px trugen 9 840 Maschen je Seite und warfen „Invalid array length“. Die Zahl wird über
     // den Abstand des Auges (px = L/(Abstand·pix), pix = 2·tan(31°)/1080, die Sicht der Einstellung) in die Nähe des Studios gelegt
     // (naeheVon: 1 − ln(Abstand/0,6)/ln(L/0,6)); 0..1 bleibt, wie es war
-    build(p, naehe, nurWerk) { return G.build(p, naeheAusPx(p, naehe), nurWerk); },
+    // MIT `lage` (der Vertrag der Linie): das Werk folgt der Bahn der Welt und steht auf ihrem Grund — kein eigenes Tal, keine
+    // eigene Windung, keine Mäander-Geschichte (bauLinie unten). Ohne `lage` die Schau des Studios wie bisher.
+    build(p, naehe, nurWerk, auge, lage) { return lage && lage.bahn ? bauLinie(p, naeheAusPx(p, naehe), auge, lage) : G.build(p, naeheAusPx(p, naehe), nurWerk); },
+    // die Welt reicht `T.tsl` (Vertrag des Ereignisses und der Linie), der Kern liest `T.TSL`; je Ruf ein eigenes T, damit jedes
+    // Fenster seine eigenen Uniformen trägt (zeichnerVon merkt die Stoffe je T — zwei Läufe mit EINEM T teilten d50, Trübe, Pegel)
+    zeichne(bau, T) {
+      const T2 = Object.assign({}, T, { TSL: T.TSL || T.tsl });
+      const g = KERN.zeichne(bau, T2);
+      g.userData.linie = !!bau.linie;
+      return g;
+    },
+    // bewege(G, p, tBau) wie der Kern ODER bewege(G, p, { tWelt, belichtung, tBau }) wie der Vertrag: Wellen, Schaum und Wind sind
+    // Funktionen der Welt-Uhr tWelt (s); den Spiegel der Linie trägt die Bahn der Welt — der Pegel-Hub des Kerns (delta) bleibt 0
+    bewege(gruppe, p, arg) {
+      const o = arg && typeof arg === 'object' ? arg : { tBau: arg };
+      const u = G.bewege(gruppe, p, o.tBau);
+      if (Number.isFinite(o.tWelt)) {
+        u.zeit.value = ((o.tWelt % 3600) + 3600) % 3600;
+        u.wind.value = 0.4 + 0.4 * (0.5 + 0.5 * Math.sin(o.tWelt / 37));
+      }
+      if (gruppe.userData.linie) u.delta.value = 0;
+      return u;
+    },
     // die Lehren des Kerns, zwei mit dem Geltungsbereich ihrer Quelle: Shields 1,2–2 τ*c (Parker 1978) und die Wanderrate 0,01–0,05 w/a
     // (Hickin & Nanson 1984) gelten im ALLUVIALEN Fluss; die Stufen-Becken-Strecke (St > 0,3) hält ihr Gerüst bordvoll unter der
     // Schwelle (Church & Zimmermann 2007: τ*/τ*c < 1, die Stufen brechen erst im Jahrzehnt-Hochwasser) und wandert nicht (Montgomery &
@@ -2292,13 +2314,321 @@ const WELT = (() => {
     const L = derive(p).L, ab = L / (n * ((2 * Math.tan((31 * Math.PI) / 180)) / 1080));
     return cl(1 - Math.log(Math.max(ab, 0.6) / 0.6) / Math.log(L / 0.6), 0, 1);
   }
+  // ======================================================================================
+  //  DIE LINIE DER WELT (ergaenzer.md „Was die Welt der Linie reicht“): lage = { bahn, grund }.
+  //  bahn = { n, s, x, z, sohle, spiegel, A, breite } (Meter; x/z um den Ursprung des Werks; s die Lauflänge ab der Mündung in der
+  //  WELT) · grund = { x0, z0, m, nx, nz, h } (der Boden der Welt, er trägt den Querschnitt). Alles längs des Laufs ist eine Funktion
+  //  von s, n (quer, links der Richtung stromauf +) und der Saat — die Reihen liegen auf s = k·ds, die Spalten auf n = j·dn, die
+  //  Scharen auf einem Gitter in (s, n): zwei Fenster mit Überlappung rechnen an derselben Stelle dieselben Zahlen. Die Höhe jedes
+  //  Werks ist h des Grunds (bilinear), nie eine zweite. Die Hydraulik ist die des Kerns (derive der Welt) an der Tiefe der Welt.
+  // ======================================================================================
+  const pot2 = (v, a, b) => Math.pow(2, Math.round(Math.log2(cl(v, a, b))));
+  function bahnLesen(bahn) {
+    const n0 = bahn.n | 0 || bahn.x.length;
+    const auf = bahn.s[n0 - 1] >= bahn.s[0]; // die Reihenfolge der Felder: s wächst (stromauf) oder fällt
+    const id = (k) => (auf ? k : n0 - 1 - k);
+    const B = { n: n0, s: new Float64Array(n0), x: new Float64Array(n0), z: new Float64Array(n0), so: new Float64Array(n0), sp: new Float64Array(n0), b: new Float64Array(n0), A: new Float64Array(n0) };
+    for (let k = 0; k < n0; k++) { const q = id(k); B.s[k] = bahn.s[q]; B.x[k] = bahn.x[q]; B.z[k] = bahn.z[q]; B.so[k] = bahn.sohle[q]; B.sp[k] = bahn.spiegel[q]; B.b[k] = bahn.breite[q]; B.A[k] = bahn.A ? bahn.A[q] : NaN; }
+    // Tangente je Punkt (zentral, stromauf), Krümmung (Winkel je Bogen, links +), geglättet ±2 — gilt ab dem dritten Punkt jedes Endes
+    const tx = new Float64Array(n0), tz = new Float64Array(n0), c0 = new Float64Array(n0), c = new Float64Array(n0);
+    for (let k = 0; k < n0; k++) { const a = Math.max(0, k - 1), e = Math.min(n0 - 1, k + 1), dx = B.x[e] - B.x[a], dz = B.z[e] - B.z[a], l = Math.hypot(dx, dz) || 1; tx[k] = dx / l; tz[k] = dz / l; }
+    for (let k = 1; k < n0 - 1; k++) { const ax = B.x[k] - B.x[k - 1], az = B.z[k] - B.z[k - 1], bx = B.x[k + 1] - B.x[k], bz = B.z[k + 1] - B.z[k]; c0[k] = Math.atan2(ax * bz - az * bx, ax * bx + az * bz) / (0.5 * (Math.hypot(ax, az) + Math.hypot(bx, bz)) + 1e-9); }
+    for (let k = 2; k < n0 - 2; k++) c[k] = (c0[k - 2] + 2 * c0[k - 1] + 3 * c0[k] + 2 * c0[k + 1] + c0[k + 2]) / 9;
+    // links der Richtung stromauf: N = (−tz, tx); die Krümmung c > 0 dreht nach links → das Innenufer liegt bei n > 0 (das Vorzeichen: atan2 mit (a × b) in x-z)
+    Object.assign(B, { tx, tz, c, sLo: B.s[Math.min(n0 - 1, 3)], sHi: B.s[Math.max(0, n0 - 4)] });
+    const Q = { k: 0, u: 0 };
+    B.at = (s) => {
+      let lo = 0, hi = n0 - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (B.s[m] <= s) lo = m; else hi = m; }
+      Q.k = lo; Q.u = cl((s - B.s[lo]) / (B.s[hi] - B.s[lo] || 1), 0, 1);
+      return Q;
+    };
+    const li = (A, k, u) => A[k] + (A[k + 1] - A[k]) * u;
+    B.punkt = (s, out) => {
+      const { k, u } = B.at(s), k1 = Math.min(n0 - 1, k + 1);
+      let ux = tx[k] + (tx[k1] - tx[k]) * u, uz = tz[k] + (tz[k1] - tz[k]) * u; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+      out.x = B.x[k] + (B.x[k1] - B.x[k]) * u; out.z = B.z[k] + (B.z[k1] - B.z[k]) * u; out.tx = ux; out.tz = uz;
+      out.sohle = li(B.so, k, u); out.spiegel = li(B.sp, k, u); out.b = li(B.b, k, u); out.c = c[k] + (c[k1] - c[k]) * u;
+      out.gef = (B.sp[k1] - B.sp[k]) / (B.s[k1] - B.s[k] || 1); // Gefälle des Spiegels längs des Laufs (stromauf steigend)
+      return out;
+    };
+    return B;
+  }
+  function grundLesen(g) {
+    // nx, nz als Knoten (h.length = nx·nz) ODER als Maschen (h.length = (nx+1)·(nz+1)) — beide Lesarten des Vertrags tragen
+    const kn = g.h.length === g.nx * g.nz, NX = kn ? g.nx : g.nx + 1, NZ = kn ? g.nz : g.nz + 1, m = g.m, h = g.h;
+    const R = { NX, NZ };
+    R.h = (x, z) => {
+      const fi = (x - g.x0) / m, fj = (z - g.z0) / m;
+      if (!(fi >= 0 && fj >= 0 && fi <= NX - 1 && fj <= NZ - 1)) return NaN;
+      const i = Math.min(NX - 2, Math.floor(fi)), j = Math.min(NZ - 2, Math.floor(fj)), u = fi - i, v = fj - j, o = j * NX + i;
+      return (h[o] * (1 - u) + h[o + 1] * u) * (1 - v) + (h[o + NX] * (1 - u) + h[o + NX + 1] * u) * v;
+    };
+    // die Steigung (Betrag des Gradienten der bilinearen Fläche) und die Normale
+    R.grad = (x, z, out) => {
+      const fi = (x - g.x0) / m, fj = (z - g.z0) / m;
+      const i = cl(Math.floor(fi), 0, NX - 2), j = cl(Math.floor(fj), 0, NZ - 2), u = cl(fi - i, 0, 1), v = cl(fj - j, 0, 1), o = j * NX + i;
+      out.gx = ((h[o + 1] - h[o]) * (1 - v) + (h[o + NX + 1] - h[o + NX]) * v) / m;
+      out.gz = ((h[o + NX] - h[o]) * (1 - u) + (h[o + NX + 1] - h[o + 1]) * u) / m;
+      return out;
+    };
+    return R;
+  }
+  // die Tiefe → Fließgeschwindigkeit nach dem Gesetz des Kerns (Manning-Strickler × Ferguson im flachen Kies), am Gefälle des Spiegels
+  function uTiefe(d, t, S) {
+    const tt = Math.max(t, 0.01), ks = Math.max(2 * d.D90, d.D < 0.002 ? 0.1 * tt : 0);
+    return 8.1 * Math.pow(tt / ks, 1 / 6) * Math.sqrt(d.g * tt * Math.max(S, 1e-5)) * (d.D < 0.002 ? 1 : G.flachWiderstand(tt / d.D84));
+  }
+  const FORMEN_LINIE = { kiesel: formKiesel(1, 0.3, 3), 'kiesel-fern': formKiesel(0, 0.25, 3), laub: formLaub(1, 5), 'laub-fern': formLaub(0, 5), nadel: formNadel(9), holz: formHolz() }; // prettier-ignore
+  // der tiefste Punkt einer Form unter R·S (m4 des Kerns: Ry(yaw)·Rz(tilt)), in Metern unter dem Ursprung der Instanz
+  // der tiefste Punkt einer Form unter R·S (m4 des Kerns: Ry(yaw)·Rz(tilt)): sein Versatz [dx, dy, dz] vom Ursprung der Instanz
+  const TIEF = [0, 0, 0];
+  function formTief(form, sx, sy, sz, yaw, tilt) {
+    const P = form.position, cy = Math.cos(yaw), sy2 = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt);
+    let mn = Infinity;
+    for (let i = 0; i < P.length; i += 3) {
+      const y = st * sx * P[i] + ct * sy * P[i + 1];
+      if (y < mn) { mn = y; TIEF[0] = cy * ct * sx * P[i] - cy * st * sy * P[i + 1] + sy2 * sz * P[i + 2]; TIEF[1] = y; TIEF[2] = -sy2 * ct * sx * P[i] + sy2 * st * sy * P[i + 1] + cy * sz * P[i + 2]; }
+    }
+    return TIEF;
+  }
+  function bauLinie(p, naehe, auge, lage) {
+    const d = derive(p), B = bahnLesen(lage.bahn), Gr = grundLesen(lage.grund), sd = p.saat;
+    const qRel = G.hydro(p, p.t);
+    const grob = smooth(0.0015, 0.006, d.D);
+    const b0 = d.wAll, ds = pot2(b0 / 4, 0.25, 8), dn = pot2(b0 / 10, 0.125, 4);
+    const band = (b) => b / 2 + Math.max(2, 0.6 * b); // das Bett: Gerinne, Bänke, Ufer bis zur Aue
+    const sLo = B.sLo, sHi = B.sHi;
+    // das Auge (Werk-Meter): [x, y, z] oder {x, y, z}; ohne Auge über der Mitte im Abstand der Nähe (augenAbstand des Kerns)
+    const PT = {};
+    let ex, ey, ez;
+    if (auge && (Array.isArray(auge) || ArrayBuffer.isView(auge) || typeof auge.x === 'number')) { ex = +(auge.x ?? auge[0]); ey = +(auge.y ?? auge[1]); ez = +(auge.z ?? auge[2]); }
+    else { B.punkt(0.5 * (sLo + sHi), PT); ex = PT.x; ez = PT.z; ey = PT.spiegel + augenAbstand(Math.max(1, sHi - sLo), naehe > 1 ? 0.5 : naehe); }
+    const hAuge = Gr.h(ex, ez), ueberGrund = Math.max(1.7, ey - (Number.isFinite(hAuge) ? hAuge : ey - 1.7));
+    // Material an (s, n) mit Grund h — dieselbe Lesart wie feldInto des Kerns, nur aus der Welt: Tiefe = Spiegel − h, Bank = unter Bordvoll
+    const GD = {}, M = {};
+    const bordvoll = (P) => Math.min(Gr.h(P.x - P.tz * P.b * 0.5, P.z + P.tx * P.b * 0.5), Gr.h(P.x + P.tz * P.b * 0.5, P.z - P.tx * P.b * 0.5));
+    function stoff(P, n, x, z, h, bv) {
+      const tiefe = P.spiegel - h, hB = Math.max(0.05, bv - P.sohle);
+      Gr.grad(x, z, GD); const steil = Math.hypot(GD.gx, GD.gz);
+      const innen = cl(Math.sign(n) * P.c * P.b * 2, -1, 1);
+      const nu = band(P.b), an = Math.abs(n);
+      const bar = tiefe > 0 ? 1 : smooth(nu, P.b / 2, an) * smooth(bv + 0.15 * hB, bv - 0.25 * hB, h) * (0.35 + 0.65 * smooth(-0.2, 0.5, innen));
+      const wand = smooth(0.45, 1.1, steil);
+      let fels = smooth(0.9, 1.6, steil) * (1 - grob * 0.3);
+      fels = Math.max(fels, (tiefe > 0 ? 1 : 0) * smooth(0.5, 0.15, p.zufuhr) * (1 - grob * 0.3));
+      const kies = bar * grob * (1 - fels), sand = bar * (1 - grob) * (1 - fels);
+      const schlamm = (1 - grob) * smooth(8, 40, p.M) * bar * 0.6 * (tiefe < 0.3 ? 1 : 0.4);
+      const gras = p.veg * (1 - fels) * (1 - Math.max(kies, sand)) * smooth(0.05, 0.3 * hB + 0.1, -tiefe);
+      const sum = kies + sand + schlamm + fels + gras, nrm = sum > 1 ? 1 / sum : 1;
+      M.tiefe = tiefe; M.kies = kies * nrm; M.sand = sand * nrm; M.schlamm = schlamm * nrm; M.fels = fels * nrm; M.gras = gras * nrm; M.wand = wand; M.steil = steil; M.hB = hB; M.innen = innen;
+      return M;
+    }
+    // ---- das Bett und das Wasser: Reihen s = k·ds, Spalten n = j·dn bis band(b(s)) — gemeinsame Ecken, zwei Stoffe
+    const k0 = Math.ceil(sLo / ds), k1 = Math.floor(sHi / ds);
+    const reihen = [];
+    let nv = 0;
+    for (let k = k0; k <= k1; k++) { B.punkt(k * ds, PT); const J = Math.ceil(band(PT.b) / dn); reihen.push({ k, J, base: nv }); nv += 2 * J + 1; }
+    const P3 = new Float32Array(nv * 3), NO = new Float32Array(nv * 3), W1 = new Float32Array(nv * 4), W2 = new Float32Array(nv * 4), WL = new Float32Array(nv), KA = new Float32Array(nv).fill(1);
+    const WP = new Float32Array(nv * 3), VE = new Float32Array(nv * 2), SC = new Float32Array(nv), BE = new Float32Array(nv), OK = new Uint8Array(nv);
+    for (const r of reihen) {
+      B.punkt(r.k * ds, PT); const bv = bordvoll(PT);
+      for (let j = -r.J; j <= r.J; j++) {
+        const v = r.base + j + r.J, n = j * dn, x = PT.x - PT.tz * n, z = PT.z + PT.tx * n, h = Gr.h(x, z);
+        // jenseits des Krümmungs-Mittelpunkts (Innenseite, n·c ≥ 0,9) faltete sich das Band über sich selbst: dort zeichnen die Nachbar-Reihen
+        if (!Number.isFinite(h) || n * PT.c >= 0.9) continue;
+        OK[v] = 1;
+        const m = stoff(PT, n, x, z, h, bv);
+        P3[v * 3] = x; P3[v * 3 + 1] = h; P3[v * 3 + 2] = z;
+        const l = Math.hypot(GD.gx, 1, GD.gz); NO[v * 3] = -GD.gx / l; NO[v * 3 + 1] = 1 / l; NO[v * 3 + 2] = -GD.gz / l;
+        W1[v * 4] = m.kies; W1[v * 4 + 1] = m.sand; W1[v * 4 + 2] = m.schlamm; W1[v * 4 + 3] = m.fels;
+        W2[v * 4] = m.gras; W2[v * 4 + 1] = 0; W2[v * 4 + 2] = cl(Math.log10(1 + 30 + 300 * smooth(0, 2 * m.hB, -m.tiefe)) / 4, 0, 1); W2[v * 4 + 3] = m.wand;
+        WL[v] = PT.spiegel; WP[v * 3] = x; WP[v * 3 + 1] = PT.spiegel; WP[v * 3 + 2] = z; BE[v] = h;
+        if (m.tiefe > 0) {
+          const U = uTiefe(d, m.tiefe, PT.gef) * Math.pow(Math.min(qRel, 2.5), 0.3) * smooth(0, 0.15 * m.hB, m.tiefe);
+          VE[v * 2] = -U * PT.tx; VE[v * 2 + 1] = -U * PT.tz; // stromab = gegen die Richtung wachsender s
+          const fr = U / Math.sqrt(d.g * Math.max(m.tiefe, 0.01));
+          SC[v] = Math.max(cl(smooth(0.75, 1.35, fr) + 0.75 * smooth(2.6, 0.6, m.tiefe / d.D84) * smooth(0.35, 1.1, U), 0, 1), smooth(0.06, 0.35, PT.gef));
+        }
+      }
+    }
+    const bIdx = [], wIdx = [], cover = 0.05;
+    for (let q = 0; q + 1 < reihen.length; q++) {
+      const A = reihen[q], C = reihen[q + 1], J = Math.min(A.J, C.J);
+      for (let j = -J; j < J; j++) {
+        const a = A.base + j + A.J, b = a + 1, c = C.base + j + C.J, e = c + 1;
+        if (!(OK[a] && OK[b] && OK[c] && OK[e])) continue;
+        bIdx.push(a, c, b, b, c, e);
+        const nass = (v) => WL[v] + cover > BE[v];
+        if (nass(a) || nass(b) || nass(c) || nass(e)) wIdx.push(a, c, b, b, c, e);
+      }
+    }
+    const schichten = [];
+    schichten.push({ name: 'bett', stoff: 'auenboden', art: 'gitter', position: P3, normal: NO, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1] } });
+    schichten.push({ name: 'wasser', stoff: 'wasser', art: 'gitter', position: WP, index: Uint32Array.from(wIdx), attr: { aBett: [BE, 1], aKanal: [KA, 1], aVel: [VE, 2], aSchaum: [SC, 1] } });
+    // ---- Scharen auf dem Gitter in (s, n): die Reihen nahe dem Auge als Intervalle von s (Fenster-unabhängig: nur s, n, Saat, Auge)
+    const naheS = (R, breiteZu) => {
+      const out = []; let a = null;
+      for (const r of reihen) {
+        B.punkt(r.k * ds, PT);
+        const dm = Math.hypot(PT.x - ex, PT.z - ez, PT.spiegel - ey) - breiteZu(PT.b);
+        if (dm <= R + ds) { if (a === null) a = r.k * ds - ds; } else if (a !== null) { out.push([a, r.k * ds]); a = null; }
+      }
+      if (a !== null) out.push([a, k1 * ds + ds]);
+      return out;
+    };
+    const m4 = (arr, px, py, pz, sx, sy, sz, yaw, tilt) => {
+      const cy = Math.cos(yaw), sy2 = Math.sin(yaw), ct = Math.cos(tilt), st = Math.sin(tilt);
+      arr.push(cy * ct * sx, st * sx, -sy2 * ct * sx, 0, -cy * st * sy, ct * sy, sy2 * st * sy, 0, sy2 * sz, 0, cy * sz, 0, px, py, pz, 1);
+    };
+    const schar = (name, stoff, form, M16, wl, ti) => {
+      const n = M16.length / 16;
+      return { name, stoff, art: 'schar', form, matrix: Float32Array.from(M16), anzahl: n, attr: { aiWl: [Float32Array.from(wl), 1], aiTon: [Float32Array.from(ti.length ? ti : new Array(n * 3).fill(0)), 3] } };
+    };
+    // die Spalten j des Gitters, deren n das Auge im Radius R erreichen kann: |P(s) + N·n − Auge| ≥ ||P(s) − Auge| − |n|| (konservativ)
+    const jBereich = (P, nMax, R, sp) => {
+      const dP = Math.hypot(P.x - ex, P.z - ez), lo = Math.max(0, dP - R), hi = Math.min(nMax, dP + R);
+      if (lo > hi) return [];
+      const a = [Math.floor(lo / sp) - 1, Math.floor(hi / sp)], b = [Math.floor(-hi / sp) - 1, Math.floor(-lo / sp)];
+      return b[1] >= a[0] ? [[b[0], a[1]]] : [b, a];
+    };
+    // ---- Kiesel: Größenklassen um D50 (Kern), sichtbar bis D·px/7 (≥ 7 px), stromauf geneigt; der tiefste Punkt liegt
+    //      min(1,2 cm; ⅕ der Höhe) im Grund (eingebettet, Pflaster) — nie schwebend, nie tiefer
+    const pxK = 1080 / (2 * Math.tan((55 * Math.PI) / 360));
+    const kN = { M: [], wl: [], ti: [] }, kF = { M: [], wl: [], ti: [] };
+    if (d.D > 0.004) {
+      const klassen = [d.D * 0.55, d.D * 1.05, d.D * 2.0, d.D84 * 1.9];
+      const budget = [9000, 9000, 6000, 3000];
+      for (let ki = 0; ki < klassen.length; ki++) {
+        const D = klassen[ki], rmax = Math.min((D * pxK) / 7, 400);
+        if (rmax < 0.5) continue;
+        let sp = D * 1.55;
+        const cand = (2 * rmax * 2 * Math.min(rmax, band(b0))) / (sp * sp);
+        if (cand > budget[ki] * 2.2) sp *= Math.sqrt(cand / (budget[ki] * 2.2));
+        let iL = -Infinity;
+        for (const [sa, sb] of naheS(rmax, band)) {
+          for (let i = Math.max(iL + 1, Math.floor(sa / sp)); i <= Math.ceil(sb / sp); i++) {
+            iL = i;
+            const hx = hsh(i, 0, sd * 31 + ki);
+            const s = (i + hx) * sp; if (s < sLo || s > sHi) continue;
+            B.punkt(s, PT);
+            const nu = band(PT.b);
+            const bv = bordvoll(PT);
+            for (const [ja, jb] of jBereich(PT, nu, rmax, sp)) for (let j = ja; j <= jb; j++) {
+              const n = (j + hsh(j, i, sd * 37 + ki)) * sp; if (Math.abs(n) > nu || n * PT.c >= 0.9) continue;
+              const x = PT.x - PT.tz * n, z = PT.z + PT.tx * n, h = Gr.h(x, z); if (!Number.isFinite(h)) continue;
+              const rr = Math.hypot(x - ex, z - ez, h - ey); if (rr > rmax) continue;
+              const m = stoff(PT, n, x, z, h, bv);
+              const acc = (m.kies + m.fels * 0.5) * (ki === 3 ? 0.35 + d.St : 1);
+              if (hsh(i * 7, j * 3, sd + ki * 11) > acc * 0.9) continue;
+              const Ds = D * (0.75 + 0.5 * hsh(i, j * 5, 13)), flat = 0.42 + 0.22 * hsh(i, j, 17);
+              const yaw = Math.atan2(PT.tz, -PT.tx) * 1 + (hsh(j, i, 19) - 0.5) * 0.9 + Math.PI / 2; // Längsachse quer zur Strömung (stromab = −t)
+              const tilt = (-0.35 - 0.2 * hsh(i, j, 23)) * (h < PT.spiegel ? 1 : 0.6);
+              const isNear = rr < rmax * 0.4 || D > d.D84;
+              const form = isNear ? 'kiesel' : 'kiesel-fern';
+              const sx = Ds * 0.78, sy = Ds * flat, sz = Ds, ein = Math.min(0.012, 0.2 * sy);
+              const T3 = formTief(FORMEN_LINIE[form], sx, sy, sz, yaw, tilt), hT = Gr.h(x + T3[0], z + T3[2]); if (!Number.isFinite(hT)) continue;
+              const y = hT - ein - T3[1]; // der tiefste Punkt liegt ein unter dem Grund an SEINEM Ort
+              const Z = isNear ? kN : kF;
+              m4(Z.M, x, y, z, sx, sy, sz, yaw, tilt); Z.wl.push(PT.spiegel); Z.ti.push(hsh(i, j, 29), hsh(i, j, 31), hsh(i, j, 37));
+            }
+          }
+        }
+      }
+    }
+    if (kN.wl.length) schichten.push(schar('kiesel', 'kiesel', 'kiesel', kN.M, kN.wl, kN.ti));
+    if (kF.wl.length) schichten.push(schar('kiesel-fern', 'kiesel', 'kiesel-fern', kF.M, kF.wl, kF.ti));
+    // ---- Bäume am Ufer: ein Saum je Seite (die Galerie: 10 m + 1,5 b, ≤ 60 m), Dichte aus dem Bewuchs und dem Flecken-Rauschen des Kerns
+    //      in (s, n); junge Fläche nah am Wasser trägt Weidengebüsch; der Stamm steht auf h (der Busch: sein Shader senkt ⅓ H, er steht um ⅓ H höher)
+    const baum = { L: [], Lt: [], Lw: [], F: [], Ft: [], Fw: [], N: [], Nt: [], Nw: [] };
+    if (p.veg > 0.02) {
+      const saum = (b) => b / 2 + Math.min(60, 10 + 1.5 * b);
+      const nadel = cl(d.St * 1.4 + smooth(52, 66, Math.abs(p.breite)) + smooth(4, 1.5, p.btal) * 0.35, 0, 1);
+      const R = Math.min(1100, Math.max(200, 9 * ueberGrund));
+      let sp = 6.5;
+      const cand = (2 * R * 2 * Math.min(60, 10 + 1.5 * b0)) / (sp * sp);
+      if (cand > 9000) sp *= Math.sqrt(cand / 9000);
+      const pl = 2.5 * Math.min(b0, 120);
+      let iL = -Infinity;
+      for (const [sa, sb] of naheS(R, saum)) {
+        for (let i = Math.max(iL + 1, Math.floor(sa / sp)); i <= Math.ceil(sb / sp); i++) {
+          iL = i;
+          const s = (i + hsh(i, 1, sd * 41)) * sp; if (s < sLo || s > sHi) continue;
+          B.punkt(s, PT);
+          const n1 = PT.b / 2, n2 = saum(PT.b);
+          for (const [ja, jb] of jBereich(PT, n2, R, sp)) for (let j = ja; j <= jb; j++) {
+            const n = (j + hsh(j, i, sd * 43)) * sp, an = Math.abs(n); if (an < n1 || an > n2 || n * PT.c >= 0.9) continue;
+            const x = PT.x - PT.tz * n, z = PT.z + PT.tx * n, h = Gr.h(x, z); if (!Number.isFinite(h)) continue;
+            const rr = Math.hypot(x - ex, z - ez, h - ey); if (rr > R) continue;
+            if (h < PT.spiegel + 0.1) continue;
+            Gr.grad(x, z, GD); if (Math.hypot(GD.gx, GD.gz) > 1.0) continue; // über 45° hält kein Baum (Fels)
+            const ueb = h - PT.spiegel;
+            const patch = smooth(-0.15, 0.3, fbm(s / pl, n / pl, sd + 81, 4, 0) + 0.35 * smooth(0, n2 - n1, an - n1) + 0.3 * (p.veg - 0.7));
+            const wal = p.veg * patch * smooth(0.1, 0.6, ueb), busch = p.veg * 0.5 * smooth(n1 + 6, n1 + 1, an);
+            const hz = hsh(i * 3, j * 7, sd + 5);
+            if (hz > wal + busch) continue;
+            const ageV = 40 + 260 * smooth(0.1, 3, ueb);
+            const hb = (0.8 + 0.4 * hsh(Math.floor(s / 9), Math.floor(n / 9), sd)) * 27 * (1 - Math.exp(-ageV / 38)) * cl(0.4 + p.veg, 0, 1.2) * Math.sqrt(9.81 / p.g);
+            const istBusch = hz > wal;
+            const H = istBusch ? 1.2 + 2.5 * hsh(i, j, 49) : Math.max(1.5, hb * (0.75 + 0.5 * hsh(i, j, 47)));
+            const isN = !istBusch && hsh(i, j, 53) < nadel && H > 4;
+            const breiteK = H * (isN ? 0.9 : 0.95 + 0.4 * hsh(i, j, 59)) * (istBusch ? 1.6 : 1);
+            const y = h + (istBusch ? 0.33 * H : 0);
+            const tone = [hsh(i, j, 71), cl(ageV / 200, 0, 1), istBusch ? 1 : 0];
+            const Z = isN ? 'N' : rr < 160 ? 'L' : 'F';
+            m4(baum[Z], x, y, z, breiteK, H, breiteK, hsh(i, j, 61) * 6.283, 0); baum[Z + 't'].push(...tone); baum[Z + 'w'].push(PT.spiegel);
+          }
+        }
+      }
+    }
+    if (baum.Lw.length) schichten.push(schar('laubbaum', 'laub', 'laub', baum.L, baum.Lw, baum.Lt));
+    if (baum.Fw.length) schichten.push(schar('laubbaum-fern', 'laub', 'laub-fern', baum.F, baum.Fw, baum.Ft));
+    if (baum.Nw.length) schichten.push(schar('nadelbaum', 'nadel', 'nadel', baum.N, baum.Nw, baum.Nt));
+    // ---- Totholz auf Bankköpfen an der Wasserlinie (Gurnell 2002): es liegt, wo der Grund unter ihm eben genug ist (Mitte ≤ 1,5 cm
+    //      von der Sehne der Enden) — geneigt nach den Enden; sonst liegt dort keins
+    const holz = { M: [], wl: [] };
+    if (p.veg > 0.25 && d.w > 3) {
+      const R = Math.max(200, ueberGrund * 12), sp = Math.max(9, b0 * 0.6);
+      let iL = -Infinity;
+      for (const [sa, sb] of naheS(R, band)) {
+        for (let i = Math.max(iL + 1, Math.floor(sa / sp)); i <= Math.ceil(sb / sp); i++) {
+          iL = i;
+          const s = (i + hsh(i, 2, 81)) * sp; if (s < sLo || s > sHi) continue;
+          B.punkt(s, PT);
+          const nu = band(PT.b), bv = bordvoll(PT);
+          for (const [ja, jb] of jBereich(PT, nu, R, sp)) for (let j = ja; j <= jb; j++) {
+            const n = (j + hsh(j, i, 83)) * sp; if (Math.abs(n) > nu || n * PT.c >= 0.9) continue;
+            const x = PT.x - PT.tz * n, z = PT.z + PT.tx * n, h = Gr.h(x, z); if (!Number.isFinite(h)) continue;
+            if (Math.hypot(x - ex, z - ez, h - ey) > R) continue;
+            const m = stoff(PT, n, x, z, h, bv), dh = h - PT.spiegel;
+            if (m.kies + m.sand < 0.5 || dh < -0.15 * m.hB || dh > 0.5 * m.hB) continue;
+            if (hsh(i, j, 87) > 0.22 * p.veg) continue;
+            const Lg = 5 + 12 * hsh(i, j, 89);
+            const yaw = Math.atan2(PT.tz, -PT.tx) + hsh(i, j, 91) * 0.8 - 0.4 + (hsh(i, j, 93) > 0.5 ? Math.PI : 0);
+            const ux = Math.cos(yaw), uz = -Math.sin(yaw);
+            let tilt = 0, h1 = h, h2 = h;
+            for (let it = 0; it < 2; it++) { const r = 0.5 * Lg * Math.cos(tilt); h1 = Gr.h(x - ux * r, z - uz * r); h2 = Gr.h(x + ux * r, z + uz * r); if (!(Number.isFinite(h1) && Number.isFinite(h2))) break; tilt = Math.asin(cl((h2 - h1) / Lg, -0.5, 0.5)); }
+            if (!(Number.isFinite(h1) && Number.isFinite(h2)) || Math.abs(h - 0.5 * (h1 + h2)) > 0.015) continue;
+            m4(holz.M, x, 0.5 * (h1 + h2), z, Lg, Lg, Lg, yaw, tilt); holz.wl.push(PT.spiegel);
+          }
+        }
+      }
+    }
+    if (holz.wl.length) schichten.push(schar('totholz', 'holz', 'holz', holz.M, holz.wl, []));
+    const formen = {}; for (const s of schichten) if (s.form) formen[s.form] = FORMEN_LINIE[s.form];
+    return { schichten, formen, linie: true, L: sHi - sLo, ds, dn, reihen: reihen.length, kennwerte: { qRel, sLo, sHi, auge: [ex, ey, ez] } };
+  }
+  const ZEICHNET = ['wasser', 'bett', 'kiesel', 'kiesel-fern', 'laubbaum', 'laubbaum-fern', 'nadelbaum', 'totholz'];
   const UEBERSCHRIEBEN = [
+    { name: 'build (lage)', was: 'build(p, naehe, nurWerk, auge, lage): mit lage = { bahn, grund } baut bauLinie Bett, Wasser, Kiesel, Ufer-Saum und Totholz längs der Bahn der Welt auf ihrem Grund, als Funktion von s, n und Saat — ersetzt für die Linie Z. 763–973 des Kerns (Clipmap des eigenen Tals) und die Geschichte (simLauf), die das Tal trägt', grund: 'die Welt hat den Lauf schon (gelaende-core flussLaeufe) und der Boden trägt den Querschnitt — ein zweites Tal mit eigener Windung im eigenen Rahmen ist ein Zwilling, die Welt rief deshalb nur bindung und derive', quelle: 'artifacts/meister-1512/ergaenzer.md „Was die Welt der Linie reicht“ (16.12.)', lehre: 'Fenster-Naht ≤ 1 mm · kein Werk schwebt oder steckt (≤ 2 cm) · Spiegel zwischen Sohle und Bordvoll, fällt stromab (nerv-linie.cjs)' },
+    { name: 'zeichne', was: 'T.tsl der Welt wird T.TSL des Kerns; je Ruf ein eigenes T (eigene Uniformen je Fenster); die Gruppe merkt, ob sie eine Linie trägt', grund: 'der Kern liest T.TSL (Z. 1070), die Welt reicht T.tsl — der Zeichner warf; zeichnerVon merkt Stoffe je T, zwei Läufe mit einem T teilten d50, Trübe und Pegel', quelle: 'ergaenzer.md (T = { THREE, tsl, umwelt, cache })', lehre: 'Fenster-Naht ≤ 1 mm' },
+    { name: 'bewege', was: 'bewege(G, p, { tWelt, belichtung, tBau }): Wellen-Phase und Wind aus der Welt-Uhr tWelt; an der Linie trägt die Bahn den Spiegel, der Pegel-Hub des Kerns (delta) bleibt 0; die Zahl tBau wie bisher', grund: 'der Kern nimmt tBau als Zahl (Z. 1358) und hebt das Wasser um seinen eigenen Pegel — an der Linie stünde der Spiegel doppelt', quelle: 'ergaenzer.md „Was die Welt der Linie reicht“ (bewege mit tWelt)', lehre: 'Uhr: Sprung ↔ kalt gleich (nerv-linie.cjs)' },
     { name: 'build', was: 'die Pixel-Zahl der Welt (> 1) wird zur Nähe 0..1 des Kerns; 0..1 unverändert, der Bau ist build des Kerns (getragen: er liest kontext der Welt)', grund: '120 px der Welt → 9 840 Maschen je Seite, RangeError „Invalid array length“ im Bau', quelle: 'stamm/feld-dsl.js entwurfNaehe (Z. 2497) · Studio naeheVon (Seite Z. 1855)', lehre: 'Nähe der Welt (px) baut im Band des Studios' },
     { name: 'derive', was: 'Fließwiderstand im flachen Kiesbach: U/u* des Kerns (Manning-Strickler) × Ferguson-Faktor VPE(h/D84)/(6,5·(h/D84)^(1/6)), tief → 1; Sand unverändert', grund: 'an den Läufen der Welt Froude 1,45–2,05 an 70 Oberläufen (S 0,06–0,18, D 106–113 mm): Strickler ohne Formwiderstand der Blöcke', quelle: 'Ferguson 2007 (a1 6,5 · a2 2,5); Rickenmann & Recking 2011', lehre: 'Froude bordvoll < 1 (Alluvialfluss) / ≈ 1 (Gebirge)' },
     { name: 'simSchritt', was: 'die Mäander-Geschichte schnürt neben dem Hals auch als Schlute ab, sobald der Weg im Gerinne über 12–33 w die Sehne um P_c = (1 + 7·(sinT − 1)) / (sm(0,7, 0,5, b)·(1 − St)) übertrifft; der Schlüssel trägt sinT; alle 100 a merkt sie die Maße ihres Fensters', grund: 'der Kern kannte Schumms Windung nur in der Lehre: Kiesläufe (sinT 1,24) wanden sich auf 1,9–2,2 — Windung ×310, λ ×83, r_c ×43 falsch', quelle: 'Howard & Knutson 1984; Howard 1996; Lewis & Lewin 1983; Constantine et al. 2010; Schumm 1963', lehre: 'Windung (Schumm P = 0,94 M^0,25, Mittel der Geschichte)' },
     { name: 'lehren', was: 'Shields und Wanderrate der steilen/festen Strecke (St > 0,3 oder S ≥ 0,02) mit τ*c(S) = 0,15 S^0,25 und < 0,01 w/a; Windung, λ/w, r_c/w als Mittel der zweiten Hälfte der Geschichte, im teil-eingeengten Tal (≥ 10 % am Talrand) oder festen Bett nur nach oben (Windung ≤ sinT + 0,45) bzw. unten (λ > 8, r_c > 1,5) begrenzt', grund: 'an den Läufen der Welt: Shields ×16 + 64, Wanderrate ×8, Windung ×46 am Talrand (Median 0,28 der Länge, die wahren 0)', quelle: 'Church & Zimmermann 2007; Lamb et al. 2008; Montgomery & Buffington 1997; Stølum 1996; Lewin & Brindle 1977; Brierley & Fryirs 2005', lehre: 'Shields τ*/τ*c(S) (steile Strecke: Gerüst unter der Schwelle des Gefälles)' },
     { name: 'feld', was: 'schreibt Höhe, Spiegel, Tiefe, Kies zusätzlich in o[0..3] — die Rechnung ist feld(p, x, z) des Kerns (getragen: es liest kontext der Welt)', grund: 'der Kern gibt ein Objekt zurück, die Welt liest das Feld über o (der Prüfstein sah 0 Kanäle)', quelle: 'Vertrag des Felds der Welt (artifacts/meister-1512/welt-pruef.cjs Z. 43)', lehre: 'Feld-Vertrag: o trägt Höhe, Spiegel, Tiefe, Kies' },  ];
-  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN, rechne, KOERPER, BORDVOLL };
+  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN, ZEICHNET, rechne, KOERPER, BORDVOLL };
 })();
 // WELT-ENDE
 

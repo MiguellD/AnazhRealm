@@ -342,6 +342,8 @@ class AnazhRealm_wasser_hydro {
     // DER PEGEL JE SEKUNDE DER WELT-UHR (`_loopWeatherAndGrowth`): der Lauf des Regens ist eine Funktion der Uhr — der Takt zieht
     // die Tafel nach, wenn die volle Sekunde wechselt.
     _pegelUhr() {
+        if ((this._linieSeiten && this._linieSeiten.length) || (this._linieWerk && this._linieWerk.size))
+            this._linieWerkTakt(this.state.camera);
         const s = Math.floor(this.state.spielZeit || 0);
         if (s === this._pegelSek) return;
         this._pegelSek = s;
@@ -1818,7 +1820,7 @@ class AnazhRealm_wasser_hydro {
                         this._bruchMelden(`LINIE: ${seiten.find((s) => s.buch === buch).g} und ${g} legen beide die Form quer zum Buch ${buch} — die erste gilt · Täter die Welt-Blöcke der Seiten`); // prettier-ignore
                         continue;
                     }
-                    seiten.push({ g, sha, buch, K, W });
+                    seiten.push({ g, sha, buch, K, W, block });
                 }
             }
             this._linieSeiten = seiten;
@@ -1948,6 +1950,203 @@ class AnazhRealm_wasser_hydro {
         if (this._linieWelt === ortK) return;
         this._linieWelt = ortK;
         setTimeout(() => this._linieStart(), 0);
+    }
+    // DAS WERK LÄNGS DER BAHN (A157; Vertrag artifacts/meister-1512/ergaenzer.md „Was die Welt der Linie reicht“): je Seite der Art
+    // linie EIN Werker (samen-core `entwurfWerkerQuelle`, derselbe wie der Fläche), der `build(p, naehe, true, auge, lage)` rechnet;
+    // die Lage ist eine FUNKTION des Netzes (samen-core `entwurfLinieLage`: die Bahn des größten Laufs im Fenster, s ab der Mündung,
+    // der Grund der stehenden Höhe), gerechnet nur, wenn das Auge das Fenster (Raster 32 m, halb 64 m) wechselt. Das Werk ist ein
+    // GEDÄCHTNIS am Schlüssel Seite · sha · Ort · Lauf · Fenster; `zeichne` einmal je Antwort, `bewege` je Bild an der Welt-Uhr.
+    // Wo es steht, zeichnet die Hydrosphäre ihr Wasser nicht (`_linieLoch`): EIN Fluss, nie zwei übereinander.
+    _linieWerkTakt(cam) {
+        const F = this._linieWerk || (this._linieWerk = new Map());
+        const wm = this.state.worldMeta;
+        const q = wm ? AnazhRealm._weltGesetz(wm) : null;
+        const seiten = q && q.ort ? this._linieSeiten || [] : [];
+        for (const [g, R] of F) if (!seiten.some((S) => S.g === g && S.sha === R.sha)) this._linieWerkWeg(R);
+        if (!seiten.length || !cam) return;
+        const SC = globalThis.__samenCore;
+        const GK = globalThis.__gelaendeCore;
+        const HALB = 64;
+        const RASTER = 32;
+        const fx = Math.round(cam.position.x / RASTER) * RASTER;
+        const fz = Math.round(cam.position.z / RASTER) * RASTER;
+        const ort = `${q.ort.samen},${q.ort.breite},${q.ort.laenge}`;
+        const el = this.state.renderer.domElement;
+        for (const S of seiten) {
+            let R = F.get(S.g);
+            if (!R) {
+                // der Vertrag: build nimmt die Lage als fünftes Argument; eine Seite, die sie nicht nimmt, baute ihr eigenes Tal
+                // in die Welt — sie steht in der Zeile des Rufers, bis der Ergänzer sie liefert
+                if (!(S.K.build && S.K.build.length >= 5)) {
+                    if (S.ohneLage !== S.sha) {
+                        S.ohneLage = S.sha;
+                        this.log(`LINIE-WERK ${S.g}: die Seite nimmt die Lage nicht (build mit ${S.K.build ? S.K.build.length : 0} von 5 Argumenten) · Vertrag ergaenzer.md`, "INFO"); // prettier-ignore
+                    }
+                    continue;
+                }
+                R = { g: S.g, sha: S.sha, K: S.K, W: S.W, buch: S.buch, id: 0 };
+                R.url = URL.createObjectURL(new Blob([SC.entwurfWerkerQuelle(S.block, SC.entwurfBlockNamen(S.block))], { type: "text/javascript" })); // prettier-ignore
+                R.werker = new Worker(R.url, { type: "module" });
+                R.werker.onmessage = (ev) => this._linieWerkAntwort(R, ev.data);
+                R.werker.onerror = (ev) => ((R.tot = true), this._bruchMelden(`LINIE-WERK ${R.g}: der Werker brach (${ev.message}) · Täter samen-core entwurfWerkerQuelle oder die Seite`)); // prettier-ignore
+                F.set(S.g, R);
+            }
+            if (R.tot) continue;
+            const fenster = `${fx}:${fz}`;
+            const jetzt = performance.now();
+            if ((R.fenster !== fenster || R.ort !== ort || R.luecke) && !(R.luecke && jetzt - R.luecke < 1000)) {
+                // der Boden der Welt unter dem Fenster muss stehen: ein Loch im Grund ließe Steine schweben — dann je Sekunde neu
+                const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, schritt: 8, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
+                R.fenster = fenster;
+                R.ort = ort;
+                R.luecke = lage && lage.grund.h.some(Number.isNaN) ? jetzt : 0;
+                R.lage = R.luecke ? null : lage;
+                R.lageAt = { x: fx, z: fz };
+            }
+            const L = R.lage;
+            if (!L || R.baut) {
+                // kein Lauf im Fenster: das Werk geht; ein Grund mit Loch lässt das vorige stehen (es steht an seinem Ort richtig)
+                if (!L && !R.luecke && R.G) this._linieWerkWeg(R, true);
+                if (R.G) this._linieWerkBewege(R);
+                continue;
+            }
+            const schluessel = `${R.g}·${R.sha.slice(0, 12)}·${ort}·${L.lauf.k}·${R.lageAt.x}:${R.lageAt.z}`;
+            const ab = Math.hypot(R.lageAt.x - cam.position.x, R.lageAt.z - cam.position.z);
+            const naehe = Math.min(
+                1,
+                AnazhRealm.entwurfNaehe(2 * HALB, Math.max(1, ab), cam.fov, el.height) / el.height
+            );
+            if (R.schluessel !== schluessel || AnazhRealm.entwurfNaeheNeu(R.naehe, naehe)) {
+                const B = globalThis.__gelaendeCore.LINIE_BUECHER[R.buch];
+                const namen = new Set((R.W.GROESSEN || []).map((x) => x && x.name));
+                const welt = B.welt(this._gelaende(), L.lauf.A, q.ort);
+                const w = {};
+                for (const k of Object.keys(welt)) if (namen.has(k)) w[k] = welt[k];
+                const O = R.lageAt;
+                const auge = { pos: [cam.position.x - O.x, cam.position.y, cam.position.z - O.z], dir: cam.getWorldDirection(new THREE.Vector3()).toArray(), fov: cam.fov, px: el.height, aspekt: el.width / el.height, frei: true }; // prettier-ignore
+                R.baut = jetzt;
+                R.w = w;
+                R.bestellt = { schluessel, naehe, lage: L, O };
+                R.werker.postMessage({ id: ++R.id, w, naehe, auge, lage: { bahn: L.bahn, grund: L.grund } });
+            }
+            if (R.G) this._linieWerkBewege(R);
+        }
+    }
+    // bewege je Bild: Wasser, Schaum und Treibgut sind Funktionen der Welt-Uhr (nach einem Sprung steht dasselbe wie kalt)
+    _linieWerkBewege(R) {
+        R.K.bewege(R.G, R.p, { tWelt: this.state.spielZeit || 0, belichtung: 1 / 48 });
+    }
+    // die Antwort des Werkers: zeichne einmal, ZEICHNET wählt die Kinder, das Alte geht; der Nerv prüft die Lage gegen die vorige
+    _linieWerkAntwort(R, a) {
+        if (!this._linieWerk || this._linieWerk.get(R.g) !== R || a.id !== R.id) return;
+        const msWerker = performance.now() - R.baut;
+        R.baut = 0;
+        if (a.fehler) {
+            R.tot = true;
+            this._bruchMelden(`LINIE-WERK ${R.g}: build warf im Werker — ${a.fehler.split("\n")[0]} · Täter die Seite (build)`); // prettier-ignore
+            return;
+        }
+        const { schluessel, naehe, lage, O } = R.bestellt;
+        const alt = R.G;
+        const G = R.K.zeichne(a.bau, { THREE, TSL: THREE.TSL }, alt);
+        const Z = Array.isArray(R.W.ZEICHNET) ? R.W.ZEICHNET : null;
+        let tri = 0;
+        G.traverse((m) => {
+            if (!m.isMesh) return;
+            m.visible = !Z || Z.includes(m.name) || Z.includes(m.parent && m.parent.name);
+            // das Bett liegt auf dem gezeichneten Boden (|Fuss − h| ≤ 2 cm): der Rufer zieht es um die Tiefe-Stufe vor (Vertrag der Linie)
+            if (
+                (m.name === "bett" || (m.parent && m.parent.name === "bett")) &&
+                m.material &&
+                !m.material.polygonOffset
+            )
+                Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+            const geo = m.geometry;
+            if (m.visible && geo) tri += ((geo.index ? geo.index.count : geo.attributes.position ? geo.attributes.position.count : 0) / 3) * (m.isInstancedMesh ? m.count : 1); // prettier-ignore
+        });
+        // die Bahn trägt x/z um die Mitte des Fensters und die Höhen der Welt: der Ursprung ist (O.x, 0, O.z)
+        G.position.set(O.x, 0, O.z);
+        this.state.scene.add(G);
+        if (alt && alt !== G) {
+            this.state.scene.remove(alt);
+            alt.traverse((o) => o.geometry && o.geometry.dispose());
+        }
+        // DER NERV DER LINIE (samen-core entwurfLinieHaelt): die Lage dieses Werks gegen die vorige — Naht ≤ 1 mm, Spiegel im Bett
+        const riss = globalThis.__samenCore.entwurfLinieHaelt(R.lageAlt, R.OAlt && R.OAlt.x, R.OAlt && R.OAlt.z, lage, O.x, O.z); // prettier-ignore
+        if (riss && R.riss !== riss) this._bruchMelden(`LINIE-WERK ${R.g} am Fenster ${O.x}:${O.z}: ${riss} · Täter samen-core entwurfLinieLage über stamm/wasser-hydro.js _linieWerkTakt`); // prettier-ignore
+        R.riss = riss;
+        R.p = (R.W.bindung || R.K.bindung)(R.w);
+        Object.assign(R, { G, schluessel, naehe, lageAlt: lage, OAlt: O, dreiecke: tri, msWerker });
+        this._linieLochSetzen(lage, O);
+        this._linieWerkBewege(R);
+        this.log(`LINIE-WERK ${R.g}: ${schluessel} · Lauf A ${(lage.lauf.A / 1e6).toFixed(2)} km² · ${lage.bahn.n} Zeilen · ${Math.round(tri)} Dreiecke · Werker ${msWerker.toFixed(0)} ms`, "INFO"); // prettier-ignore
+    }
+    // das Werk geht (Seite gewechselt, Welt ohne Ort, Grund mit Loch): die Gruppe aus der Szene, das Loch der Hydrosphäre zu
+    _linieWerkWeg(R, bleibt) {
+        if (R.G) {
+            this.state.scene.remove(R.G);
+            R.G.traverse((o) => o.geometry && o.geometry.dispose());
+            R.G = null;
+            R.schluessel = null;
+        }
+        this._linieLochSetzen(null);
+        if (bleibt) return;
+        if (R.werker) R.werker.terminate();
+        if (R.url) URL.revokeObjectURL(R.url);
+        this._linieWerk.delete(R.g);
+    }
+    // DAS LOCH IM WASSER DER HYDROSPHÄRE (EIN Baustein für den Wasser-Stoff, bild-sicht `alphaCulled`): 1, wo das Werk der Linie
+    // steht — das Band um seine Bahn (halbe Breite + 1,5 m Ufer) auf einem Gitter des Fensters (2 m), Rand 0, außen 0
+    _linieLochU() {
+        const st = this.state;
+        if (st.linieLochU) return st.linieLochU;
+        const N = 65;
+        const tex = new THREE.DataTexture(new Uint8Array(N * N * 4), N, N, THREE.RGBAFormat);
+        tex.magFilter = tex.minFilter = THREE.LinearFilter;
+        tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.needsUpdate = true;
+        const uniform = THREE.TSL.uniform;
+        st.linieLochU = { N, tex, ecke: uniform(new THREE.Vector2(1e6, 1e6)), groesse: uniform(128) };
+        return st.linieLochU;
+    }
+    _linieLoch(TSL, pos) {
+        const U = this._linieLochU();
+        return TSL.texture(U.tex, pos.xz.sub(U.ecke).div(U.groesse)).r.greaterThan(0.5);
+    }
+    _linieLochSetzen(lage, O) {
+        const U = this._linieLochU();
+        const d = U.tex.image.data;
+        d.fill(0);
+        if (!lage) {
+            U.ecke.value.set(1e6, 1e6);
+            U.tex.needsUpdate = true;
+            return;
+        }
+        const { N } = U;
+        const B = lage.bahn;
+        const G = lage.grund;
+        const m = (G.nx - 1) / (N - 1);
+        for (let j = 1; j < N - 1; j++)
+            for (let i = 1; i < N - 1; i++) {
+                const x = G.x0 + i * m * G.m;
+                const z = G.z0 + j * m * G.m;
+                let best = Infinity;
+                let halb = 0;
+                for (let k = 1; k < B.n; k++) {
+                    const ax = B.x[k - 1];
+                    const az = B.z[k - 1];
+                    const dx = B.x[k] - ax;
+                    const dz = B.z[k] - az;
+                    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+                    const e = Math.hypot(x - ax - t * dx, z - az - t * dz);
+                    if (e < best) ((best = e), (halb = B.breite[k] / 2 + 1.5));
+                }
+                if (best <= halb) d[(j * N + i) * 4] = 255;
+            }
+        // die Mitte des Texels i liegt auf dem Knoten i des Gitters: die Ecke eine halbe Masche davor
+        U.ecke.value.set(O.x + G.x0 - (m * G.m) / 2, O.z + G.z0 - (m * G.m) / 2);
+        U.groesse.value = N * m * G.m;
+        U.tex.needsUpdate = true;
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_wasser_hydro]);

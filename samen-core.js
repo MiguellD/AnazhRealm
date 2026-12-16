@@ -1099,23 +1099,164 @@
     const ENTWURF_RUFT = {
         gelaendeform: ["bindung", "derive", "feld"],
         ereignis: ["bindung", "aktiv", "build", "zeichne", "bewege", "UMWELT"],
-        // die Form quer zu einem Lauf (stamm/wasser-hydro.js `_linieRufen`): die Tafel über log A aus `bindung` → `derive`
-        linie: ["bindung", "derive"],
+        // die Form quer zu einem Lauf (stamm/wasser-hydro.js `_linieRufen`): die Tafel über log A aus `bindung` → `derive`; das
+        // Werk längs der Bahn (`_linieWerkTakt`): `build(p, naehe, true, auge, lage)` im Werker, `zeichne` und `bewege` im Bild
+        linie: ["bindung", "derive", "build", "zeichne", "bewege"],
         // `stoffFern(p, d)`: der Stoff der Decke aus Mitte und Ferne (Farbe, Streuung, Rauigkeit je Typ) — nah baut `build`, sonst
         // liest der Boden diese Funktion, keine zweite Moosfarbe in der Welt (Koordinator 16.12., Vertrag moos-b)
         flaeche: ["bindung", "derive", "build", "zeichne", "bewege", "stoffFern"],
+    };
+    // was eine Art bewusst NICHT ruft, mit Grund — kein Teil der Naht, keine Lücke (`entwurfTeile` zählt ihn nicht in m)
+    const ENTWURF_LAESST = {
+        // die Linie liegt in einer Welt, deren Boden den Querschnitt schon trägt (`derive` → Tafel über log A, gelaende-core
+        // `linieQuer`); ein `feld` der Seite wäre eine zweite Höhe desselben Bodens
+        linie: { feld: "den Querschnitt trägt die Tafel am Boden der Welt" },
     };
     // die Arten mit Rufer im Stamm sind die Schlüssel von ENTWURF_RUFT, EINE Quelle (gelaende-boden _gelaendeFormRufen ·
     // studio-bruecke _entwurfEreignisRufen · wasser-hydro _linieRufen · studio-bruecke _entwurfFlaecheRufen): wer einen Rufer baut, trägt seine Zeile oben ein
     // DER WERKER EINER FLÄCHE (A161): `build` eines Entwurfs kostet 57–203 ms (moos-b, Nähe 0,1–1, node 16.12.) — mehr als sechs
     // Bilder; der Bau läuft darum in einem Modul-Werker neben dem Bild, der Hauptfaden ruft nur `zeichne` (RAIL 2015: Antwort
     // ≤ 50 ms je Aufgabe). Der Werker trägt den Block ohne three (build ist rein, die Gestalt liest three erst in zeichne):
-    // Nachricht { id, w, naehe, auge } → { id, bau } oder { id, fehler }; bindung im Werker = bindung im Hauptfaden (rein)
+    // Nachricht { id, w, naehe, auge, lage } → { id, bau } oder { id, fehler }; bindung im Werker = bindung im Hauptfaden (rein).
+    // EIN Werker für jede Art mit build: die Linie reicht `lage` (`entwurfLinieLage`, die Bahn der Welt), die Fläche keine
+    // (das fünfte Argument ist dann undefined wie zuvor)
     function entwurfWerkerQuelle(block, namen) {
         const T = namen.includes("T") ? "" : "\nconst T = { ...__TSL, THREE: __THREE };";
         return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\nconst __E = (" + entwurfEinKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
             "const __bindung = (__E.W && __E.W.bindung) || __E.K.bindung;\n" +
-            "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: __E.K.build(p, q.naehe, true, q.auge) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
+            "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: __E.K.build(p, q.naehe, true, q.auge, q.lage) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
+    }
+    // (rein) DIE LAGE EINER LINIE (A157, der Vertrag „Was die Welt der Linie reicht“, meister-1512/ergaenzer.md): je Fenster um das
+    // Auge die BAHN des Laufs der Welt und ihr GRUND — die Bahn gehört der Welt, das Werk längs der Bahn dem Entwurf. Der Lauf ist
+    // der mit dem größten Einzugsgebiet im Fenster (gelaende-core `flussLaeufe`, dasselbe Netz, das die Täler schneidet). `s` ist
+    // die Lauflänge ab der Senke: an beiden Enden jedes Glieds der Weg des Netzes (`talWeg`, eine Funktion des Knotens, nie des
+    // Fensters), dazwischen längs der Bahn gestreckt — zwei Fenster mit Überlappung tragen an derselben Stelle dieselbe Zeile.
+    // Der Querschnitt ist der der Hydrosphäre (gelaende-core `hydroBuildCarveIndex`: Bett = Spiegel − (1 − f)·D, Krone = Spiegel +
+    // f·D; f = `spiegelFreibord`, D = `flussTiefe` aus hVoll der Tafel, Parker et al. 2007 Ĥ = 0,382·Q̂^0,4): die Krone ist die Sohle
+    // des Netzes (stromab streng fallend), der Spiegel f·D darunter, das Bett D darunter. o = { x, z (Mitte, Welt), halb, m (Masche
+    // des Grunds), schritt (Bahn), hoehe(x, z) → der gezeichnete Boden oder null } → { lauf, bahn, grund } oder null ohne Lauf
+    function entwurfLinieLage(GK, L, o) {
+        const { x: cx, z: cz, halb, m: masche } = o;
+        const H = L.hydroGesetz;
+        if (!H || !(H.spiegelFreibord > 0) || !(H.kanalTiefe > 0))
+            throw new Error("samen-core entwurfLinieLage: der Ort trägt kein Gesetz der Hydrosphäre (L.hydroGesetz.spiegelFreibord, kanalTiefe)"); // prettier-ignore
+        const drin = (x, z) => Math.abs(x - cx) <= halb && Math.abs(z - cz) <= halb;
+        let lauf = null;
+        let lA = 0;
+        for (const lf of GK.flussLaeufe(L, cx - halb, cz - halb, cx + halb, cz + halb, o.schritt)) {
+            let a = 0;
+            for (const gl of lf.glieder) if (gl.A > a && gl.bahn.some((p) => drin(p.x, p.z))) a = gl.A;
+            if (a > lA) [lauf, lA] = [lf, a];
+        }
+        if (!lauf) return null;
+        const f = H.spiegelFreibord;
+        const Z = { s: [], x: [], z: [], sohle: [], spiegel: [], krone: [], A: [], breite: [] };
+        lauf.glieder.forEach((gl, g) => {
+            const B = gl.bahn;
+            const len = B[B.length - 1].s || 1;
+            const wB = GK.talWeg(L, gl.bx, gl.bz).weg;
+            const wA = GK.talWeg(L, gl.ax, gl.az).weg;
+            const span = wA > wB ? wA - wB : Math.hypot(gl.bx - gl.ax, gl.bz - gl.az);
+            for (let k = g > 0 ? 1 : 0; k < B.length; k++) {
+                const p = B[k];
+                if (!drin(p.x, p.z)) continue;
+                // Spiegel, Tiefe und Breite rechnet EIN Rechner: die Hydrosphäre (`flussAm` über `hydroRiverSpiegel`), aus
+                // der auch die Fräse des Bodens schneidet — der Ruhe-Spiegel ohne Pegel, die Sohle (1 − Freibord) · D darunter,
+                // wie `flussKanal` das Bett setzt; wo sie keinen Lauf trägt (See, Aue), trägt die Bahn keine Zeile
+                const rv = GK.flussAm(L, p.x, p.z);
+                if (!rv || rv.aue || !(rv.depth > 0)) continue;
+                const sp = rv.surfaceY - rv.hub;
+                Z.s.push(wB + span * (1 - p.s / len));
+                Z.x.push(p.x - cx);
+                Z.z.push(p.z - cz);
+                Z.sohle.push(sp - (1 - f) * rv.depth);
+                Z.spiegel.push(sp);
+                Z.krone.push(sp + f * rv.depth);
+                Z.A.push(gl.A);
+                Z.breite.push(rv.breite);
+            }
+        });
+        const bahn = { n: Z.s.length };
+        for (const k in Z) bahn[k] = Float64Array.from(Z[k]);
+        const nx = Math.round((2 * halb) / masche) + 1;
+        const h = new Float32Array(nx * nx);
+        for (let j = 0; j < nx; j++)
+            for (let i = 0; i < nx; i++) {
+                const y = o.hoehe(cx - halb + i * masche, cz - halb + j * masche);
+                h[i + j * nx] = y == null ? NaN : y;
+            }
+        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, bahn, grund: { x0: -halb, z0: -halb, m: masche, nx, nz: nx, h } };
+    }
+    // (rein) DIE NAHT DER FENSTER (die Lehre des Vertrags): zwei Lagen desselben Laufs → der größte Abstand (m) zweier Zeilen an
+    // derselben s (Welt-Koordinaten), NaN ohne gemeinsame Zeile; dazu, ob der Spiegel überall zwischen Bett und Krone liegt und
+    // stromab nie steigt → { naht, zeilen, spiegelBruch }
+    function entwurfLinieNaht(a, ox, oz, b, px, pz) {
+        const zu = new Map();
+        for (let i = 0; i < a.bahn.n; i++) zu.set(a.bahn.s[i].toFixed(6), i);
+        let naht = 0;
+        let zeilen = 0;
+        for (let j = 0; j < b.bahn.n; j++) {
+            const i = zu.get(b.bahn.s[j].toFixed(6));
+            if (i === undefined) continue;
+            zeilen++;
+            const d = [a.bahn.x[i] + ox - b.bahn.x[j] - px, a.bahn.z[i] + oz - b.bahn.z[j] - pz, a.bahn.spiegel[i] - b.bahn.spiegel[j], a.bahn.sohle[i] - b.bahn.sohle[j]]; // prettier-ignore
+            naht = Math.max(naht, ...d.map(Math.abs));
+        }
+        let spiegelBruch = 0;
+        for (const l of [a, b]) {
+            const B = l.bahn;
+            for (let i = 0; i < B.n; i++) {
+                if (!(B.sohle[i] < B.spiegel[i] && B.spiegel[i] < B.krone[i])) spiegelBruch++;
+                if (i > 0 && B.s[i] < B.s[i - 1] && B.spiegel[i] > B.spiegel[i - 1] + 1e-9) spiegelBruch++;
+            }
+        }
+        return { naht: zeilen ? naht : NaN, zeilen, spiegelBruch };
+    }
+    // (rein) DER NERV DER LINIE (die Ratsche, wo die Welt die Lage SETZT): die neue Lage gegen die vorige des Werks — reißt die
+    // Naht über 1 mm an derselben s oder liegt ein Spiegel außerhalb Bett…Krone oder steigt stromab, nennt er es; still sonst.
+    // O(n) über die ≈ 20 Zeilen, die das Bild ohnehin rechnet (Vertrag ergaenzer.md: Naht ≤ 1 mm · Spiegel zwischen Sohle und
+    // Bordvoll, fallend stromab) → null oder der Riss
+    function entwurfLinieHaelt(alt, ox, oz, neu, px, pz) {
+        const N = entwurfLinieNaht(alt || neu, alt ? ox : px, alt ? oz : pz, neu, px, pz);
+        if (N.spiegelBruch) return `${N.spiegelBruch} Zeilen mit dem Spiegel außerhalb Bett…Krone oder steigend stromab (Soll 0)`;
+        if (N.zeilen && N.naht > 1e-3) return `Naht der Fenster ${(N.naht * 1000).toFixed(1)} mm über ${N.zeilen} Zeilen (Soll ≤ 1 mm)`; // prettier-ignore
+        return null;
+    }
+    // Selbsttest (Laden, O(1)): ein Lauf aus zwei Gliedern längs einer Welle (Sohle 10 → 8 → 6, D = 2, f = 1/4), zwei Fenster mit
+    // 50 m Überlappung tragen an derselben s dieselbe Zeile (Naht 0), der Spiegel liegt zwischen Bett und Krone und fällt stromab,
+    // der Grund ist der Boden des Rufers; eine Linie lässt `feld` mit Grund (m = n, ohne Lücke)
+    {
+        const glied = (ax, bx, ba, bb) => {
+            const bahn = [];
+            for (let x = ax, s = 0, px = ax, pz = 0; x <= bx; x += 5) {
+                const z = 3 * Math.sin(x / 20);
+                s += Math.hypot(x - px, z - pz);
+                [px, pz] = [x, z];
+                bahn.push({ t: (x - ax) / (bx - ax), x, z, s });
+            }
+            return { ax, az: 0, bx, bz: 3 * Math.sin(bx / 20), ba, bb, A: 1e6, breite: 10, bahn };
+        };
+        const GK = {
+            flussLaeufe: () => [{ k: 1, ende: "meer", glieder: [glied(0, 100, 10, 8), glied(100, 200, 8, 6)] }],
+            talWeg: (L, x) => ({ weg: 300 - x }),
+            flussAm: (L, x) => ({ depth: 2, surfaceY: 10.05 - x * 0.02, hub: 0.05, breite: 10 }),
+        };
+        const L = { hydroGesetz: { spiegelFreibord: 0.25, kanalTiefe: 3 } };
+        const o = (x) => ({ x, z: 0, halb: 60, m: 4, schritt: 5, hoehe: (x, z) => x * 0.01 + z });
+        const a = entwurfLinieLage(GK, L, o(100));
+        const b = entwurfLinieLage(GK, L, o(130));
+        const N = entwurfLinieNaht(a, 100, 0, b, 130, 0);
+        const riss = [];
+        if (!(N.zeilen >= 10) || !(N.naht <= 1e-3)) riss.push(`Naht ${N.naht} m über ${N.zeilen} Zeilen (Soll ≤ 1 mm)`);
+        if (N.spiegelBruch) riss.push(`${N.spiegelBruch} Spiegel außerhalb Bett…Krone oder steigend`);
+        if (Math.abs(a.grund.h[1] - (100 - 60 + 4) * 0.01 - -60) > 1e-4) riss.push(`Grund ${a.grund.h[1]} ≠ Boden des Rufers`);
+        const T = entwurfTeile({ K: { bindung() {}, derive() {}, feld() {}, build() {}, zeichne() {}, bewege() {} }, W: { VORKOMMEN: { art: "linie" } } }); // prettier-ignore
+        if (T.m !== T.n || T.fehlt.length || !T.gelassen.includes("feld")) riss.push(`Linie Teile ${T.n} von ${T.m}, fehlt ${T.fehlt}`);
+        // der Nerv: still am Gesetz; Mutante: der Spiegel über der Krone → er feuert
+        if (entwurfLinieHaelt(a, 100, 0, b, 130, 0)) riss.push("der Nerv feuert ohne Bruch");
+        const m = { bahn: Object.assign({}, b.bahn, { spiegel: b.bahn.krone.map((k) => k + 0.1) }) };
+        if (!entwurfLinieHaelt(a, 100, 0, m, 130, 0)) riss.push("der Nerv schweigt beim Spiegel über der Krone");
+        if (riss.length) throw new Error("samen-core.js: Selbsttest der Lage einer Linie — " + riss.join(" · "));
     }
     // (rein) DER NERV DER FLÄCHE: die Dreiecke ALLER Flächen-Werke am Schirm (das Budget des Bilds) gegen ein Viertel des Profi-Bands —
     // Rezept moos-b §4: 7,8 M Dreiecke → 46 ms (5,9 ms je M, Radeon); ein Viertel von p95 33 ms = 8,25 ms → 1,4 M. O(1) auf der
@@ -1143,7 +1284,10 @@
         for (const a of arten) if ((rufer || Object.keys(ENTWURF_RUFT)).includes(a)) for (const n of ENTWURF_RUFT[a] || []) if (hat(n) && !gerufen.includes(n)) gerufen.push(n); // prettier-ignore
         const ohne = [];
         for (const a of arten) for (const n of ENTWURF_RUFT[a] || []) if (!hat(n) && !ohne.includes(n)) ohne.push(n);
-        return { m: alle.length, n: gerufen.length, gerufen, fehlt: alle.filter((n) => !gerufen.includes(n)), ohne, arten };
+        // ein Teil, den eine Art der Seite mit Grund lässt (ENTWURF_LAESST), ist keine Lücke der Naht
+        const gelassen = alle.filter((n) => !gerufen.includes(n) && arten.some((a) => ENTWURF_LAESST[a] && ENTWURF_LAESST[a][n])); // prettier-ignore
+        const fehlt = alle.filter((n) => !gerufen.includes(n) && !gelassen.includes(n));
+        return { m: alle.length - gelassen.length, n: gerufen.length, gerufen, fehlt, ohne, gelassen, arten };
     }
     // (rein) DER NERV DER UMWELT: die Welt reicht dem Werk eine Zeile je Größe (Licht, Auge, Uhr); eine nicht endliche Zahl in
     // ihr trägt das Werk als NaN durch jeden Strahl — das ganze Ereignis schwarz oder weiß (IEEE 754: NaN steckt jede Rechnung an).
@@ -1343,6 +1487,10 @@
         ENTWURF_RUFT: ENTWURF_RUFT,
         entwurfTeile: entwurfTeile,
         entwurfWerkerQuelle: entwurfWerkerQuelle,
+        entwurfLinieLage: entwurfLinieLage,
+        entwurfLinieNaht: entwurfLinieNaht,
+        entwurfLinieHaelt: entwurfLinieHaelt,
+        ENTWURF_LAESST: ENTWURF_LAESST,
         entwurfFlaecheHaelt: entwurfFlaecheHaelt,
         entwurfUmweltHaelt: entwurfUmweltHaelt,
         entwurfKernHash: entwurfKernHash,
