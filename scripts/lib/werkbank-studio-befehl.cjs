@@ -359,6 +359,11 @@ const nebenOrdner = (argv, wurzel) => {
     if (/^artifacts\/.+\//.test(p)) return p.slice(0, p.lastIndexOf("/") + 1);
     // (platz5 A102) `studio <name> entwurf <g>` trägt den Ordner SEINES Entwurfs wie `entwurf bild` (entwurfFern `auch`): ohne ihn zeichnete
     // der Gast an der Radeon die Seite am Stand der Linie (90eeec26, ohne userData.werk) statt der des Baums (ae60ea74) — Deckung 0 %
+    // (Koordinator 16.12.) `studio huelle.skelett … --query g=<g>` zeichnet die Seite DIESES Entwurfs: auch sein Ordner reist — bis hier
+    // stand im Gast die Seite der Linie, und ein Ergänzer konnte sein ungelandetes Paar nie aufnehmen (moos-b: „der Seite fehlt EINSTELLUNG“)
+    const q = Array.isArray(argv) ? argv.indexOf("--query") : -1;
+    const g = q >= 0 && /(?:^|[?&])g=([\w-]+)(?:&|$)/.exec(String(argv[q + 1] || ""));
+    if (g) return `artifacts/entwurf/${g[1]}/`;
     const e = Array.isArray(argv) ? argv.indexOf("entwurf") : -1;
     return e >= 2 && argv[e - 2] === "studio" && /^[\w-]+$/.test(String(argv[e + 1] || "")) ? `artifacts/entwurf/${argv[e + 1]}/` : "";
 };
