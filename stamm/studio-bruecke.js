@@ -7742,13 +7742,18 @@ class AnazhRealm_studio_bruecke {
         f.fristen.delete(reqId);
         if (!f.pending.has(reqId)) return; // beantwortet im selben Takt
         const geist = () => {};
+        geist.geist = true; // der Abschied der Welt lässt ihn stehen (`_weltAbschied`): seine Uhr unten bleibt sein einziger Ausgang
         f.pending.set(reqId, geist); // die späte Antwort löst den Geist ein (`_foundryAntwort`)
+        (f.geister || (f.geister = new Map())).set(reqId, fr.dauerMs); // der Nerv der Pumpe liest ihn am Namen (`bahnStummNerv`)
+        // DER STUMME FADEN (der Hänger „der Spieler erhält seinen Leib“, OMEN 16.12.): kommt auch nach GEIST_FACH Fristen keine
+        // Antwort, hängt sein Faden — er arbeitet FIFO, nichts dahinter kommt je zurück. Bis hier fiel nur der Geist, und die Pumpe
+        // schickte die nächsten in denselben stummen Faden; die Ankunft wartete 628 s auf ihren Leib, bis ein fremder Tausch die
+        // Fäden neu gebar. Jetzt entstehen sie neu, und jeder Auftrag im Flug geht zurück in die Schlange (`_studioFaedenTausch`)
         setTimeout(() => {
-            if (f.pending.get(reqId) === geist) {
-                f.pending.delete(reqId);
-                this._foundryPumpe(f);
-                this._foundryUhren(f); // der Geist fällt: die Uhr des nächsten seines Fadens läuft an
-            }
+            if (f.pending.get(reqId) !== geist) return;
+            const s = ((fr.dauerMs * (1 + AnazhRealm.FOUNDRY_GEIST_FACH)) / 1000).toFixed(0);
+            this.log(`FADEN STUMM: ${reqId} ohne Antwort nach ${s} s Arbeit — die Studio-Fäden entstehen neu, ihre Aufträge im Flug gehen zurück in die Schlange`, "ERROR"); // prettier-ignore
+            this._studioFaedenTausch(f);
         }, fr.dauerMs * AnazhRealm.FOUNDRY_GEIST_FACH);
         fr.beiAblauf();
     }
@@ -8080,6 +8085,22 @@ class AnazhRealm_studio_bruecke {
         let leer = null;
         const darf = (a) => (a.rang.kopf ? !!(leer || bahn) : !!bahn && (bahnLeer || this._rangImBild(a.rang)));
         const koepfe = f.koepfe || (f.koepfe = new Set());
+        // der Nerv der stummen Bahn (`bahnStummNerv`): still, solange jede Bahn mit Auftrag im Flug binnen ihrer Grenze antwortet
+        if (f.geister && f.geister.size) {
+            const jetzt = performance.now();
+            for (const [k, fristMs] of f.geister) {
+                const t0 = f.gesendet && f.gesendet.get(k);
+                if (!f.pending.has(k) || t0 === undefined) {
+                    f.geister.delete(k);
+                    continue;
+                }
+                const d = D && D.get(this._foundryBahn(k));
+                const satz = AnazhRealm.bahnStummNerv(jetzt - Math.max(t0, d ? d.ende : 0), fristMs, AnazhRealm.FOUNDRY_GEIST_FACH); // prettier-ignore
+                if (!satz) continue;
+                f.geister.delete(k); // einmal je Geist
+                this._bruchMelden(`BAHN STUMM ${this._foundryBahn(k)} (${k}): ${satz} — ihr Geist fand keinen Ausgang (stamm/studio-bruecke.js _foundryAblauf)`); // prettier-ignore
+            }
+        }
         while (q.length) {
             const im = new Map();
             const mitKopf = new Set();
@@ -10206,6 +10227,19 @@ AnazhRealm.FOUNDRY_WERK_WECK_MS = 1000;
 // Fremdlast lief ein Karten-Bake über zwei Fristen (die frühere Feld-Linse der Bauten 05.10.: die Weide dreimal gesendet in ~1000 Takten) —
 // vier tragen ihn, ein toter Auftrag fällt.
 AnazhRealm.FOUNDRY_GEIST_FACH = 4;
+// DER NERV DER STUMMEN BAHN (Armstrong 2003 / OTP supervisor: ein Werker, der hängt, wird neu geboren, höchstens 1 Neustart je
+// 5 s): eine Bahn mit Auftrag im Flug schweigt seit ihrer letzten Antwort oder dem Senden ihres ältesten höchstens eine Frist und
+// GEIST_FACH Fristen (`_foundryAblauf` gebiert die Fäden dann neu), das Anderthalbfache ist der Bruch — dann fehlt der Ausgang des
+// Geists (der Wechsel der Welt nahm ihn ihm, OMEN 16.12.: 628 s stumm). Gelesen in der Pumpe über die Uhren, die sie ohnehin hält.
+AnazhRealm.bahnStummNerv = (stummMs, fristMs, fach) =>
+    stummMs > fristMs * (1 + fach) * 1.5
+        ? `stumm seit ${(stummMs / 1000).toFixed(0)} s, Grenze ${((fristMs * (1 + fach) * 1.5) / 1000).toFixed(0)} s`
+        : null;
+if (
+    !/stumm seit 628 s, Grenze 338 s/.test(AnazhRealm.bahnStummNerv(628000, 45000, 4)) ||
+    AnazhRealm.bahnStummNerv(225000, 45000, 4) !== null
+)
+    throw new Error("bahnStummNerv: Selbsttest bricht");
 
 // DIE GRENZEN EINES WERKS (E3, Gebot 4): die Welt (`_archStufenGrenzen`) und die Studio-Bühne (huelle `S.stufeAmAuge`) fragen
 // DENSELBEN Ruf mit denselben Eingängen — Art, Vorlage, Stufen, Grundriss `fp` (`_grundrissVon`), Größe, Brennweite `f` des
