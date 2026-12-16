@@ -5527,7 +5527,8 @@ AnazhRealm.LICHT_KARTE = Object.freeze({
 // Trocken-Stufe, Penman: die Luft trägt das Wasser ab, solange die Fläche nass ist) — die Rate (sonne · Sonne + wind · Wind + luft)
 // / `verdunstS`, × (1 − versickern + versickern · Poren des Bodens): ein trockener Wind und die Sonne trocknen schneller, ein
 // poröser Boden schluckt den Film (`poren.erde`, der Stoff des Bodens). Klar (Sonne 1, Wind 0,06) trocknet die Nässe des
-// zehnminütigen Regens (0,91) in 9,4 min, bewölkt in 15,7 min — ohne Sprung bis 0. Voll nass fängt der Film das Licht und glättet die Rauheit — das
+// zehnminütigen Regens (0,91) in 34 min, bewölkt in 57 min — ohne Sprung bis 0 (A160: der Film der Textur ≈ 0,25 mm, die
+// Verdunstung des klaren Mittags ≈ 0,4 mm/h, FAO-56 ET₀ 5–7 mm/d; die Mulden 0,8–1,5 mm, VisualOTTHYMO; bis hier 9,4 min). Voll nass fängt der Film das Licht und glättet die Rauheit — das
 // Gesetz im Kern (schmiede-core `STOFF_GESETZ.nass`, seine Zahlen `NASS`). `poren` je Art (sonst 1): Laub und Halm tragen Wachs, Haut Fett, der Schatten-Stoff zeichnet
 // keine Farbe. Der Dach-Pool: `dachPlaetze` Decken im `dachUmkreisM`, neu nach `dachSchrittM`;
 // Decken tragen die Häuser (Hülle) und die `dachArten` (Rezept oder Art: ihre Form schließt oben, `_dachKastenSetzen`). Näher als
@@ -5536,7 +5537,7 @@ AnazhRealm.LICHT_KARTE = Object.freeze({
 AnazhRealm.NAESSE = Object.freeze({
     regenAb: 0.05,
     benetzenS: 150,
-    verdunstS: 480,
+    verdunstS: 1740, // 0,25 mm Film ÷ 0,4 mm/h bei Luft 0,774 (klar): 0,91 trocknet in 34 min (Allen et al. 1998, FAO-56)
     sonne: 0.6,
     wind: 0.4,
     luft: 0.15,

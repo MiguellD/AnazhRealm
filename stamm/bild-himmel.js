@@ -5266,7 +5266,7 @@ class AnazhRealm_bild_himmel {
 
     // DAS WETTER AM ORT (wetter.K1): das Wort der Front über (x, z) — der Kern (phyto-core `wetterAt` über die Saat der Welt,
     // den Ort und die Zeit, ohne `t` die Welt-Uhr `spielZeit`) wählt die Zeile von WX_GESETZ, die Welt spricht ihr Wort aus der
-    // Wetter-Tafel ihres Gesetzes (`worldMeta.gesetz.wetter`; die Erde: `WETTER_WORT`). Leser: der Wetter-Zug (`_loopWeatherAndGrowth`).
+    // Wetter-Tafel ihres Gesetzes (`worldMeta.gesetz.wetter`; die Erde: `WETTER_WORT`). Leser: der Wetter-Zug (`_wetterUhrTakt`).
     _wetterAmOrt(x, z, t = this.state.spielZeit) {
         const wm = this.state.worldMeta || {};
         // die Verteilung des Orts (Reise): das Δ der Tafel `ortGesetz` (die Heimat: null — die Stufen der Heimat)
@@ -5811,15 +5811,24 @@ class AnazhRealm_bild_himmel {
             wm.nassTage = (+wm.nassTage || 0) + (dt / this._kalender().tagS) * regen.rain;
         const n0 = Number.isFinite(st.naesse) ? st.naesse : 0;
         const ziel = wf.rain > N.regenAb ? 1 : 0;
-        const n = AnazhRealm._naesseKurve(n0, wf, dt);
+        // ein Sprung der Welt-Uhr faltet den Regen der Front über die Stunden davor (`_naesseAusUhr`) — nie das Wort des
+        // Augenblicks über die ganze gesprungene Spanne (bis A160: Sonne nach dem Sprung, der Regen 2 min davor, alles trocken)
+        // — vorwärts wie zurück: die Rückkehr der Schau trug sonst die Nässe des Ziels in die trockene Stunde (A160: 0,555 statt 0)
+        const sprung = lauf && (dt > AnazhRealm.WETTER_ZUG_SEK || dt < 0);
+        const b = sprung ? {} : null;
+        const n = sprung ? this._naesseAusUhr(st.spielZeit, b) : AnazhRealm._naesseKurve(n0, wf, dt);
+        const bruch = b && AnazhRealm.naesseUhrHaelt(n, b, b.rateMin);
+        if (bruch) this._bruchMelden(bruch);
         st.naesse = Math.abs(n - ziel) < N.ruhe ? ziel : n; // am Ziel steht sie (der Fixpunkt, an dem der Regen schläft)
         // DER TROCKEN-WEG DER WELT (stadtklima#1, `_naesseAm`): 1 − Film, solange er steht; ohne Regen wächst er mit der Rate
         // weiter, wenn der Film der Welt schon trocken ist — der Schatten der Häuser trocknet mit seinem Anteil der Rate nach
         const q1 = AnazhRealm._trockenAnteil(wf);
         const weg0 = n0 <= 0 && Number.isFinite(this._naesseWeg) ? this._naesseWeg : 1 - n0;
+        // (A160) nach dem Sprung ist auch der Weg eine Funktion der Uhr: seit dem letzten Regen der Faltung mit der Rate des Himmels
+        const wegSprung = b && Math.max(1 - st.naesse, b.seitRegen * AnazhRealm._trockenRate(wf));
         this._naesseWeg = ziel
             ? 1 - st.naesse
-            : Math.min(1 / q1 + 1, weg0 + Math.max(0, dt) * AnazhRealm._trockenRate(wf));
+            : Math.min(1 / q1 + 1, b ? wegSprung : weg0 + Math.max(0, dt) * AnazhRealm._trockenRate(wf));
         const U = this._ensureAtmoUniforms();
         U.naesse.value = st.naesse;
         U.regen.value = ziel ? wf.rain : 0;
@@ -5828,6 +5837,75 @@ class AnazhRealm_bild_himmel {
         this._schattenTakt(q1);
         this._pegelTakt(); // der Regen des Felds speist See und Fluss (wetter.K3) — neu nur an einem neuen Stempel (`pegelRegen`)
         return st.naesse;
+    }
+
+    // DIE NÄSSE AUS DER UHR (A160, Satz 8: eine Funktion, kein gehaltener Wert): die Faltung des Wetter-Gesetzes über die
+    // Vergangenheit am Ort — Zug für Zug (`WETTER_ZUG_SEK`) das Wort, das zu seiner Uhr galt (das stehende Wort des Spielers in
+    // seiner Spanne, sonst die Front `_wetterAmOrt`, im laufenden Zug `state.weather`), durch dieselbe Kurve wie der Takt
+    // (`_naesseKurve`: Regen benetzt, ohne Regen verdunstet der Film nach Sonne, Wind und Poren). Der Anfang liegt so weit zurück,
+    // wie der langsamste trockene Himmel einen vollen Film braucht (dort ist er sicher 0, oder ein Regen danach sättigt ihn) —
+    // nach einem Sprung steht im ersten Bild die Nässe, die dort kalt gerechnet stünde. → n 0 … 1; `aus` nimmt { seitRegen, regenS }
+    // für den Nerv (`naesseUhrHaelt`). Leser: `_naesseTakt` beim Sprung der Welt-Uhr; gate:wetter-wache (NZ).
+    _naesseAusUhr(t, aus) {
+        const st = this.state;
+        const N = AnazhRealm.NAESSE;
+        const Z = AnazhRealm.WETTER_ZUG_SEK;
+        const pm = st.playerMesh;
+        const [x, z] = pm ? [pm.position.x, pm.position.z] : [0, 0];
+        const W = AnazhRealm.WEATHER_FIELD;
+        let traeg = Infinity;
+        for (const w in W) if (W[w].rain <= N.regenAb) traeg = Math.min(traeg, AnazhRealm._trockenRate(W[w]));
+        const kJetzt = Math.floor(t / Z);
+        const k0 = kJetzt - Math.min(720, Math.ceil(1 / traeg / Z) + 1);
+        const wortAb = st.wetterWort ? st.wetterBis - globalThis.__phytoCore.wortDauer() : Infinity;
+        let [n, seitRegen, regenS] = [0, Infinity, 0];
+        for (let k = k0; k <= kJetzt; k++) {
+            const u = k * Z;
+            const wort =
+                k === Math.floor(st.spielZeit / Z)
+                    ? st.weather
+                    : st.wetterWort && u >= wortAb && u < st.wetterBis
+                      ? st.wetterWort
+                      : this._wetterAmOrt(x, z, u);
+            const wf = this._weatherFieldFor(wort);
+            const dt = Math.min(Z, t - u);
+            n = AnazhRealm._naesseKurve(n, wf, dt);
+            if (wf.rain > N.regenAb) [seitRegen, regenS] = [0, dt];
+            else seitRegen += dt;
+        }
+        if (aus) Object.assign(aus, { seitRegen, regenS, rateMin: traeg, wf: this._weatherFieldFor(st.weather) });
+        return n < N.ruhe ? 0 : n;
+    }
+
+    // DER NERV DER NÄSSE NACH DEM SPRUNG (A160, still bis zum Bruch, O(1) auf den Zahlen der Faltung): die Kurve hat zwei Schranken
+    // aus ihrem Gesetz — im Regen nie trockener als ein Film, der seit dem Anfang des Zugs benetzt (1 − e^(−regenS·rain/benetzenS)),
+    // ohne Regen nie nasser als ein voller Film, der seit dem letzten Regen mit der langsamsten trockenen Rate fiel (Penman 1948:
+    // die erste Trocken-Stufe verdunstet mit konstanter Rate). → null | die Meldung mit Wert, Schranke und Täter
+    static naesseUhrHaelt(n, b, rateMin) {
+        const N = AnazhRealm.NAESSE;
+        if (!b || !Number.isFinite(n)) return null;
+        if (b.wf && b.wf.rain > N.regenAb) {
+            const unten = 1 - Math.exp((-b.regenS * b.wf.rain) / N.benetzenS) - 1e-6;
+            if (n < unten)
+                return `NÄSSE NACH DEM SPRUNG: im Regen ${n.toFixed(3)} < ${unten.toFixed(3)} (benetzen ${N.benetzenS} s) · Täter stamm/bild-himmel.js _naesseAusUhr`;
+            return null;
+        }
+        const oben = Math.max(0, 1 - b.seitRegen * rateMin) + 1e-6;
+        if (n > oben)
+            return `NÄSSE NACH DEM SPRUNG: ${Math.round(b.seitRegen)} s nach dem Regen ${n.toFixed(3)} > ${oben.toFixed(3)} (Penman 1948, Rate ${rateMin.toExponential(2)}/s) · Täter stamm/bild-himmel.js _naesseAusUhr`;
+        return null;
+    }
+    // DER SELBSTTEST: im Regen trocken feuert, nass still; trocken lange nach dem Regen nass feuert, trocken still. → [] | Verstöße
+    static naesseUhrHaeltSelbsttest() {
+        const v = [];
+        const regen = { rain: 0.6 };
+        const klar = { rain: 0 };
+        const H = AnazhRealm.naesseUhrHaelt;
+        if (!H(0, { wf: regen, regenS: 120, seitRegen: 0 }, 1e-3)) v.push("im Regen trocken feuert nicht");
+        if (H(0.9, { wf: regen, regenS: 120, seitRegen: 0 }, 1e-3)) v.push("im Regen nass feuert");
+        if (!H(0.9, { wf: klar, regenS: 0, seitRegen: 5000 }, 1e-3)) v.push("lange nach dem Regen nass feuert nicht");
+        if (H(0.2, { wf: klar, regenS: 0, seitRegen: 600 }, 1e-3)) v.push("nach dem Regen abklingend feuert");
+        return v;
     }
 
     // DAS WORT, DAS GILT (w4-grundstellung): ein Wort der Achse (`WEATHER_INTENSITY`) gilt, wie es ist; jedes andere — keins,
@@ -5843,7 +5921,7 @@ class AnazhRealm_bild_himmel {
     // Der EINE Wetter-Schreiber: state.weather wird SOFORT gesetzt (weather_is + DSL reagieren instant),
     // die Transition ist rein visuell (Skybox + Symphonie cross-faden ~45 s). Aufrufer: DSL-Op `weather`
     // (Quelle = die DSL-Quelle: emotion:<Achse> · nexus · rule:<Herkunft> · human · remote:<Peer> · llm:grok …)
-    // und der Auto-Zug (_loopWeatherAndGrowth, „auto-zug") — nie ein roher Flip am Blend-System vorbei.
+    // und der Auto-Zug (_wetterUhrTakt, „auto-zug") — nie ein roher Flip am Blend-System vorbei.
     // DIE WETTER-WACHE: `weatherEffectTime` unter 0 ist der Halt einer Messung (die Bühne der Linsen,
     // scripts/lib/ausgabe-aufnahme.cjs `__wetterHalten`; im Spiel steht er auf 0). Halt heißt Halt:
     // solange er steht, dreht KEIN Schreiber das Wetter. Bis V18.534 hielt sie nur den Auto-Zug — der OMEN
