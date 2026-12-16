@@ -300,3 +300,34 @@ Bilder Lauf 9 (_ergaenzer/bilder/):
 - 77: Lupe ohne Strähnen
 - 78: 13 km Tag mit rundem Rauschen
 - 79: 28 km Tag, Stand der Seite
+
+## Lauf 10 (16.12., 15:38–15:44) — der Strom als Folge von Armen, der Stoß in der Säule
+
+**1. Strom.** guesse gibt jetzt eine FOLGE von Armen statt eines Gusses über d.Dsek.
+- Jeder Arm fasst V = L·b·d und hat die Dauer V/Q. Bei Welt-Tag 4964,5 sind das 3 663 m³ in 6,41 h.
+- Arm k beginnt bei k·V/Q. Die Summe der Volumen ist Q·min(t, Dsek); der letzte Arm endet mit dem Ausbruch (tau = Dsek − k·V/Q).
+- Bahnen: Es gibt n = ⌊50° · r0 / b⌋ Bahnen im Lee-Sektor des Kern-Betts (Z. 312, windri + 180 ± 25°). Sie liegen eine Breite b am Kraterrand auseinander; bei v21 ist n = 10.
+- Wahl der Bahn: aus der Saat (hh(k, 811)). Arm 0 ist das Bett des Kerns.
+- Begrenzt auf ≤ n Einträge, mit Grund: Ein jüngerer Arm derselben Bahn deckt den älteren ganz (gleicher Ort, gleicher steilster Abstieg, gleiche Länge), und die Welt zeichnet je Zelle den jüngsten (feld-leben _lavaJuengste).
+- Node, Satz v21, lavaStrom des Buchs:
+
+| Welt-Tag | Arme bisher | Einträge | Rechenzeit | Zustand |
+|---|---|---|---|---|
+| 4964,5 | 28 | 9 | 0,9 ms | dh 0,00 bei jedem Arm, genau einer gespeist (Arm 27, L 175 m), Gestalt hält bei allen |
+| 4974,0 | 64 | 10 | — | Arm 63 ist 3,0 h alt |
+| 4990 | 65 | 10 | 0,02 ms | alle erkaltet, der letzte mit tau 4,28 h |
+
+- Vorher: ein Guss, dh 60 m, Haut gespeist erkaltet.
+- Was die Welt je Eintrag liest: x, z, Q, tau, hang, h, b, d, L (studio-bruecke _ereignisGuesseSetzen 6159–6195, Schleife über alle Einträge). Der Schlüssel trägt kein h, ein neuer Arm ändert ihn also. Die Welt braucht nichts Neues.
+- OFFEN:
+  - ob benachbarte Bahnen (8,8 m) im steilsten Abstieg der Welt in dieselbe Rinne laufen; das sieht nur die Welt.
+  - Bilder des Stroms aus 8, 30 und 100 m gibt es nicht. Das Skelett-Studio zeichnet nur ZEICHNET (Auge-an-Teil: striche, saeule), den Strom zeichnet das Buch der Welt (WELT_ZEICHNET).
+  - Die Quellen Walker 1971, Kilburn & Lopes 1991 und Calvari & Pinkerton 1998 sind beim Namen genannt; Zahlen aus ihnen sind in diesem Lauf nicht gelesen.
+
+**2. Der lose Ballen ist eine Explosions-Wolke mit eigenem Aufstieg. Bewiesen in node, Satz v21:**
+- Der Kern lässt bei stehender Säule (1 − 0,874) der Explosionen zu: 13 Köpfe in der letzten Stunde.
+- Ihre Deckel liegen bei 784–1 397 m. Die Fahne liegt in Hn = 1 770 m.
+- Sie driften mit Wind × Alter, nach 4–15 min 0,8–2,7 km. Das ergibt eine Reihe von Ballen UNTER der Fahne; die jüngsten 1–3 sind sichtbar (v28: einer, v27: drei).
+- Neu: Steht die Säule (U 17.x > 0), folgen Kopf und Stiel der Achse der Säule (vkVersatz). Der Deckel steigt auf max(Deckel, Hn), dort geht der Kopf in die Fahne und zerfließt (Richardson).
+- GESETZT, nicht an einer Quelle gelesen (in der Seite so benannt).
+- Studio: fehler 0, Bild 80 zeigt keinen Ballen unter der Fahne. Vorher (Bild 79) zeigte das Studio auch keinen, der Beweis ist also nur die node-Rechnung. Der Blick in der Welt steht offen.

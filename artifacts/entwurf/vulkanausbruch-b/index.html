@@ -1564,8 +1564,8 @@ const WELT = (() => {
   // DIE GUESSE des Ausbruchs zur Uhr t (s seit seinem Beginn, wie front(p, t) des Kerns): rein, je Guss { x, z } der Schlot-Ort des
   // Betts im Raum des Werks (m), Q die Foerderung in den Strom (Kern Z. 199: Qf), tau die Dauer (Z. 176: Dsek), hang = tan des
   // Gefaelles, mit dem der Kern Dicke und Geschwindigkeit rechnet (Z. 202: 0,75·theta in 1,5–30°), h der Beginn in s vor t.
-  // Leer, wenn der Ausbruch keinen Strom hat (Lstrom 0) oder noch nicht begann. EIN Guss je Ausbruch: die Foerderung des Kerns ist
-  // das Mittel p.rate, die Paroxysmen der Saeule (weltSaeuleRate) speisen keinen eigenen Strom.
+  // Leer, wenn der Ausbruch keinen Strom hat (Lstrom 0) oder noch nicht begann. Die Foerderung des Kerns ist das Mittel p.rate,
+  // die Paroxysmen der Saeule (weltSaeuleRate) speisen keinen eigenen Strom.
   function guesse(p, t = p.t) {
     const d = korrigiere(p);
     if (!(d.Lstrom > 0) || !(d.Qf > 0) || !(t > 0)) return [];
@@ -1575,8 +1575,29 @@ const WELT = (() => {
     // die GESTALT des Stroms kommt vom Entwurf (b Breite, d Dicke, L Laenge in m, korrigiert: Jeffreys mit η(SiO2), Breite >= 4 × Dicke,
     // Graetz Gz 300): sie liegt naeher an den Messungen (Walker 1973; Malin 1980; Calvari & Pinkerton 1998: L ≈ c·Q^0,6 km, bei
     // 6 m³/s 0,9–7,3 km; die Hulme-Rinne der Welt gab 64 km, spiegel.md) — Haut und Glut rechnet das Buch der Welt
-    return [{ x: B[0].x, z: B[0].z, Q: d.Qf, tau: d.Dsek, hang, h: t, b: d.wStrom, d: d.hStrom, L: d.Lstrom, mu: d.etaS, tauY: fliessgrenze(p.sio2) }];
+    // DAS STROMFELD IST EINE FOLGE VON ARMEN (Walker 1971: zusammengesetzte Stroeme aus vielen Einheiten; Kilburn & Lopes 1991: ein
+    // Strom waechst, bis die Kuehlung seine Laenge haelt, dann bricht ein neuer Arm aus; Calvari & Pinkerton 1998: Etna 1991–93,
+    // das Feld wuchs aus Armen, die nacheinander stockten): ein Arm fasst V = L·b·d und ist nach V/Q voll — dann stockt er, erkaltet,
+    // und der naechste bricht aus. Vorher speiste EIN Guss die ganze Dauer d.Dsek: nach V/Q (Welt-Tag 4964,5: 6,4 h) staute das Buch
+    // 98 % als Hebung von 60 m, die Haut erkaltete gespeist. Arm k beginnt bei k·V/Q (Summe der Volumen = Q·t, die Masse), seine
+    // Bahn ist eine von n Bahnen im Lee-Sektor des Kerns (bett, Z. 312: Lee ± 25°), eine Breite b am Rand des Kraters auseinander,
+    // gewaehlt aus der Saat (hh(k)) — Arm 0 ist das Bett des Kerns. Ein juengerer Arm derselben Bahn deckt den aelteren ganz (gleicher
+    // Ort, gleicher steilster Abstieg, gleiche Laenge; die Welt zeichnet je Zelle den juengsten, feld-leben _lavaJuengste): darum
+    // traegt die Liste je Bahn nur ihren juengsten Arm, hoechstens n, erkaltet oder warm — einer ist immer jung, solange gefoerdert wird
+    const V = d.Lstrom * d.wStrom * d.hStrom, tA = V / d.Qf, tE = Math.min(t, d.Dsek), K = Math.floor(tE / tA);
+    const r0 = Math.hypot(B[0].x, B[0].z), az0 = Math.atan2(B[0].x, B[0].z), n = Math.max(1, Math.floor((ARM_SEKTOR * r0) / d.wStrom));
+    const N = KERN.rausch(p.saat), bahn = (k) => (k === 0 ? (n - 1) >> 1 : Math.floor(N.hh(k, 811) * n) % n), frei = new Set(), arme = [];
+    for (let k = K; k >= 0 && frei.size < n; k--) {
+      const j = bahn(k), t0 = k * tA, tau = Math.min(tA, d.Dsek - t0);
+      if (frei.has(j) || !(tau > 0)) continue;
+      frei.add(j);
+      const az = az0 + (j - (n - 1) / 2) * (d.wStrom / r0);
+      arme.push({ x: r0 * Math.sin(az), z: r0 * Math.cos(az), Q: d.Qf, tau, hang, h: t - t0, b: d.wStrom, d: d.hStrom, L: d.Lstrom, mu: d.etaS, tauY: fliessgrenze(p.sio2), arm: k }); // prettier-ignore
+    }
+    return arme.sort((a, b) => a.arm - b.arm);
   }
+  // der Lee-Sektor der Arme: die Streuung des Durchbruchs im Kern (bett: windri + 180 ± 25°, Z. 312) — GESETZT aus dem Kern, keine Messung
+  const ARM_SEKTOR = (50 * Math.PI) / 180;
   // DIE FLIESSGRENZE der Schmelze (Pa) aus SiO2: log-linear vom Basalt des Buchs der Welt (gelaende-core lavaP tau_y 1 700 Pa,
   // Hulme 1974; Moore 1987: Basaltloben 10²–10⁴ Pa) bis 10⁵ Pa bei 70 % SiO2 (Hulme 1974; Moore, Arthur & Schaber 1978: die
   // Fliessgrenze steigt mit SiO2, silicische Stroeme 10⁵ Pa), im Band des Buchs [10², 10⁵] — Andesit 60 % ≈ 1,3·10⁴ Pa
@@ -2085,6 +2106,16 @@ fn volF(`;
     // DER KOPF: ueber Hn schrumpft der Radius zur Kuppel bis Ht (Sparks 1986: Ht ≈ 1,3 Hn = ss.y) — die gebogene schwache Saeule
     // (Versatz in Hn groesser als ihr Radius) traegt keinen eigenen Kopf ueber der Fahne: Ht -> Hn mit b(Hn)/Versatz(Hn)
     ['let ctr = wv * q.y / 80.0;', 'let ctr = wv * vkVersatz(U, q.y);'],
+    // DER STOSS IN DER STEHENDEN SAEULE (Welt v27/v28: ein loser Ballen unter der Fahne): der Kern laesst bei stehender Saeule noch
+    // (1 − saeuleStetig) der Explosionen zu (Z. 191), ihr Kopf stieg mit eigenem Wind-Versatz (Wind × Alter) bis zu seinem Deckel
+    // kopfDeckel(m) = 0,8 Hs (m/4)^¼ — fuer m ≈ 1 bei 0,57 Hs, unter der Fahne in Hn = 0,75 Hs: eine Thermik neben der Saeule. Ein Stoss
+    // in den Schlot einer stehenden Saeule steigt aber IN ihr (der Schlot speist EINEN Auftrieb; GESETZT,
+    // nicht an einer Quelle gelesen — OFFEN): sein Kopf folgt der Achse der Saeule (vkVersatz) und steigt bis Hn, wo er in die Fahne geht und
+    // dort zerfliesst (Richardson, oben) — die Saeule traegt ihn als Wulst, kein Ballen schwebt daneben
+    ['let W0 = e.z; let zr = vkZauf(a, W0, 70.0); let xk = select(0.0, pow(zr / max(e.w, 1.0), 4.0), e.w > 0.0);',
+     'let sSt = vkR(U, 17).x > 0.0; let dk = select(e.w, max(e.w, 0.75 * vkR(U, 17).y), sSt && e.w > 0.0); let W0 = e.z; let zr = vkZauf(a, W0, 70.0); let xk = select(0.0, pow(zr / max(dk, 1.0), 4.0), dk > 0.0);'],
+    ['let c = vec3f(wv.x * a * bend, zh, wv.y * a * bend);', 'let c = select(vec3f(wv.x * a * bend, zh, wv.y * a * bend), vec3f(wv.x * vkVersatz(U, zh), zh, wv.y * vkVersatz(U, zh)), sSt);'],
+    ['let sc = vec2f(wv.x, wv.y) * a * (1.0 - exp(-q.y / 350.0)) * fy;', 'let sc = select(vec2f(wv.x, wv.y) * a * (1.0 - exp(-q.y / 350.0)) * fy, wv * vkVersatz(U, q.y), sSt);'],
     ['dS += ss.x * 0.02 * umb * smoothstep(-0.3, 0.3, nz);', `dS += ss.x * ${(0.02 * SAEULE_LAST).toFixed(2)} * smoothstep(${UMB_RAND.toFixed(2)}, ${(UMB_RAND * 2.5).toFixed(2)}, umb) * pow(smoothstep(-0.2, 0.2, nz * (1.0 - smoothstep(0.5, 0.8, umb)) + 1.1 * (umb - 0.35)), 3.0);`],
     // DER RAND IST WEICH, ABER SCHMAL (Welt 13:28: Kloetze von 8–16 px; Bild 55: der breite Rand -0,45 glaettete die Ballen zur
     // Linse): dieselbe Schwelle wie der Kopf (±0,2), die Dichte steigt in ihr mit s³ — bei s = 0,1 traegt sie 1e-3 der Mitte, die Haut
