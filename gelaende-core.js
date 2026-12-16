@@ -3034,6 +3034,24 @@
             return _planet().PLANET_ERDE.jahrTage;
         },
     });
+    // DIE KÄLTE DER HÖHE ENDET AN DER TROPOPAUSE (A188): die Kühlung der Höhe ist gestaucht (1 m der Welt ≈ 17 Erd-m), ein Kegel
+    // von 2 088 m stand rechnerisch 35 km hoch und −199 °C kalt. ICAO Doc 7488 (Normatmosphäre, 1993): 6,5 K/km bis 11 km, darüber
+    // konstant (288,15 → 216,65 K) — höchstens 71,5 K unter dem Meer; darunter bit-gleich. Der Nerv (`luftKaelteHaelt`): kälter als
+    // −89,2 °C (Wostok, 21.7.1983, die tiefste gemessene Luft der Erde) ist keine Luft der Welt.
+    const TROPOPAUSE = Object.freeze({ kuehlungK: 0.0065 * 11000, kaeltesteC: -90 });
+    function luftKaelteHaelt(tC) {
+        return tC >= TROPOPAUSE.kaeltesteC ? null : { wert: tC, schwelle: TROPOPAUSE.kaeltesteC, was: "Luft in °C kälter als jede der Erde" }; // prettier-ignore
+    }
+    // Der Nerv feuert unter −90 °C und schweigt darüber; die Kühlung endet bei 71,5 K, unter ihr bit-gleich. → [] oder die Verstöße
+    function luftKaelteHaeltSelbsttest() {
+        const v = [];
+        if (!luftKaelteHaelt(-199.3)) v.push("die Luft von −199 °C feuert nicht");
+        if (luftKaelteHaelt(-60)) v.push("die Luft von −60 °C feuert");
+        const L = { waterLevel: 0, ort: { klimaHeute: { sommer: 18, winter: -4, sommerPhase: 0.33, tagAmp: 5, tagGipfel: 0.625, jahrTage: 365 }, kuehlungKJeM: 0.11 } }; // prettier-ignore
+        if (temperaturFeld(L, 2088).kuehlung !== TROPOPAUSE.kuehlungK) v.push(`der Schlot kühlt ${temperaturFeld(L, 2088).kuehlung} K`);
+        if (temperaturFeld(L, 100).kuehlung !== 0.11 * 100) v.push("unter der Tropopause nicht bit-gleich");
+        return v;
+    }
     function temperaturFeld(L, y, traegTage) {
         if (!Number.isFinite(y)) throw new Error("gelaende-core temperaturFeld: die Höhe fehlt");
         // das Klima des Orts (Reise, `ortGesetz`): in der Heimat die Konstanten `TEMPERATUR`, am Ziel Heimat + Δ; die Kühlung je
@@ -3047,7 +3065,7 @@
         };
         return {
             mittel: (T.sommer + T.winter) / 2,
-            kuehlung: O.kuehlungKJeM * (y - wl),
+            kuehlung: Math.min(O.kuehlungKJeM * (y - wl), TROPOPAUSE.kuehlungK),
             jahr: welle((T.sommer - T.winter) / 2, T.sommerPhase, 1 / T.jahrTage),
             tag: welle(T.tagAmp, T.tagGipfel, 1),
         };
@@ -20288,6 +20306,9 @@
         felsFrei: felsFrei,
         felsFreiHaelt: felsFreiHaelt,
         felsFreiHaeltSelbsttest: felsFreiHaeltSelbsttest,
+        TROPOPAUSE, // A188: die Kälte der Höhe endet bei 71,5 K (ICAO Doc 7488)
+        luftKaelteHaelt, // A188: der Nerv der Luft unter −90 °C, gemeldet vom Wirt `_temperaturAt` (bild-himmel.js)
+        luftKaelteHaeltSelbsttest,
         netzNachbarHaelt, // A164: der Nerv der Netz-Zelle (Segment samt Reichweite in der gesammelten Nachbarschaft)
         netzNachbarSelbsttest,
         formTerm, // A145: die Gelände-Form eines Entwurfs (der Rufer stamm/feld-dsl.js `_gelaendeFormRufen`)

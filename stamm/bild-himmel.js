@@ -6017,14 +6017,19 @@ class AnazhRealm_bild_himmel {
     }
     _temperaturAt(y, traegTage) {
         const st = this.state,
-            p = (st.playerMesh || st.camera).position;
-        return globalThis.__gelaendeCore.temperaturAus(
+            p = (st.playerMesh || st.camera).position,
+            GK = globalThis.__gelaendeCore;
+        const t = GK.temperaturAus(
             this._temperaturFeld(y, traegTage),
             st.seasonPhase,
             st.timeOfDay,
             this._weatherFieldFor(),
             this._luftmasseWaerme(p.x, p.z, traegTage)
         );
+        // DER NERV DER KÄLTE (A188, gelaende-core `luftKaelteHaelt`): Luft unter −90 °C (Wostok 1983: −89,2) nennt sich beim Namen
+        const k = GK.luftKaelteHaelt(t);
+        if (k) this._bruchMelden(`LUFT-KÄLTE: ${k.was} ${Math.round(k.wert)} auf ${Math.round(y)} m (Schwelle ${k.schwelle}) · Täter gelaende-core.js temperaturFeld`); // prettier-ignore
+        return t;
     }
     // DIE WÄRME DER LUFTMASSE an (x, z) zur Welt-Uhr (planet.wetter.extreme#2): der Block der Lage (phyto-core `lageWaerme`, die
     // Hitzewelle unter dem stehenden Hoch) in K; ein Körper mit Trägheit `traegTage` folgt ihrem Aufbau gedämpft (1 / (1 + τ_Körper /
