@@ -5459,6 +5459,7 @@ class AnazhRealm_bild_himmel {
     // aus ihnen die Knoten (wgslFn), die Bühne gelaende rechnet sie roh am Gerät gegen den Kern (`__boden.zunge()`)
     _schneeZungeTexte() {
         const S = globalThis.__gelaendeCore.SCHNEE;
+        const Z = globalThis.__gelaendeCore.ZUNGE_TAFEL;
         const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
         const oktaven = S.zungen
             .map(
@@ -5497,39 +5498,74 @@ class AnazhRealm_bild_himmel {
                 "    if (t2 >= 0.0) { n += t2 * t2 * t2 * t2 * dot(G[schneePerm(tafel, ii + 1 + schneePerm(tafel, jj + 1)) % 12], x2); }\n" + // prettier-ignore
                 "    return 70.0 * n;\n" +
                 "}",
-            zunge: "fn schneeZunge(tafel: texture_2d<f32>, p: vec2<f32>) -> f32 {\n" + `    return ${oktaven};\n` + "}",
+            // die Zunge der Form (A154, Kern `zungeTafelAn` Zeile für Zeile): bilinear auf dem polaren Gitter der Tafel ab Zeile 2
+            form:
+                "fn schneeForm(tafel: texture_2d<f32>, p: vec2<f32>) -> f32 {\n" +
+                "    if (textureLoad(tafel, vec2<i32>(0, 1), 0).r < 0.5) { return 0.0; }\n" +
+                "    let d = p - vec2<f32>(textureLoad(tafel, vec2<i32>(1, 1), 0).r, textureLoad(tafel, vec2<i32>(2, 1), 0).r);\n" + // prettier-ignore
+                "    let r = length(d);\n" +
+                `    if (r > textureLoad(tafel, vec2<i32>(4, 1), 0).r) { return 0.0; }\n` +
+                `    var a = atan2(d.y, d.x) / 6.283185307179586 * ${f(Z.winkel)};\n` +
+                `    if (a < 0.0) { a = a + ${f(Z.winkel)}; }\n` +
+                `    if (a >= ${f(Z.winkel)}) { a = a - ${f(Z.winkel)}; }\n` +
+                `    let b = min(${f(Z.reihen - 1)}, log(r / textureLoad(tafel, vec2<i32>(3, 1), 0).r + 1.0) / textureLoad(tafel, vec2<i32>(5, 1), 0).r);\n` + // prettier-ignore
+                `    let i = i32(floor(a)) % ${Z.winkel};\n` +
+                `    let i1 = (i + 1) % ${Z.winkel};\n` +
+                `    let j = min(${Z.reihen - 2}, i32(floor(b)));\n` +
+                "    let fu = a - floor(a);\n" +
+                "    let fv = b - f32(j);\n" +
+                `    let j0 = j + ${Z.kopf};\n` +
+                "    let h0 = mix(textureLoad(tafel, vec2<i32>(i, j0), 0).r, textureLoad(tafel, vec2<i32>(i1, j0), 0).r, fu);\n" + // prettier-ignore
+                "    let h1 = mix(textureLoad(tafel, vec2<i32>(i, j0 + 1), 0).r, textureLoad(tafel, vec2<i32>(i1, j0 + 1), 0).r, fu);\n" + // prettier-ignore
+                "    return mix(h0, h1, fv);\n" +
+                "}",
+            zunge:
+                "fn schneeZunge(tafel: texture_2d<f32>, p: vec2<f32>) -> f32 {\n" +
+                `    return ${oktaven} + schneeForm(tafel, p);\n` +
+                "}",
         };
     }
     // → der Knoten der Zunge (wgslFn, `schneeZunge(tafel, p)`), ein Gedächtnis des Texts (die Oktaven aus dem Kern im Schlüssel)
     _schneeZungeFn(T) {
         const W = this._schneeZungeTexte();
         const M = this._schneeZungeFnStand;
-        if (M && M.text === W.zunge + W.rausch && M.T === T) return M.zunge;
-        const zunge = T.wgslFn(W.zunge, [T.wgslFn(W.rausch, [T.wgslFn(W.perm)])]);
-        this._schneeZungeFnStand = { text: W.zunge + W.rausch, T, zunge };
+        const text = W.zunge + W.rausch + W.form;
+        if (M && M.text === text && M.T === T) return M.zunge;
+        const zunge = T.wgslFn(W.zunge, [T.wgslFn(W.rausch, [T.wgslFn(W.perm)]), T.wgslFn(W.form)]);
+        this._schneeZungeFnStand = { text, T, zunge };
         return zunge;
     }
     // DIE PERM-TAFEL DER SAAT (schnee7): die 512 Werte `perm` des Rauschens der Lage (vendor/simplex-noise) als EINE Textur 512 × 1
     // (R8, der Wert × 255) — ein Gedächtnis des Rauschens: ihr Schlüssel ist das Rauschen selbst, eine Reise in eine andere Saat
     // schreibt die Werte in dieselbe Textur (kein Stoff baut neu). Der Schreiber des Bands (`_eisSchneeBand` je Takt) fragt sie
     // mit, so trägt das erste Bild nach dem Sprung die Zunge des neuen Orts. Fehlt dem Rauschen die Tafel, bricht sie laut.
+    // A154: dieselbe Tafel trägt ab Zeile 1 die Zunge der Form (Kern `zungeTafel`, ein Gedächtnis mit dem Schlüssel Rauschen · Form
+    // · Kühlung des Orts) — ohne sie stand ein Kegel in Erd-m im Panorama weiß ab der Linie des Orts, am Boden daneben nicht.
     _schneeZungeTafel() {
-        const n = this._gelaende().noise;
-        if (!n || !n.perm || n.perm.length !== 512)
-            throw new Error(
-                "Zunge des Schnees: das Rauschen der Lage trägt keine Perm-Tafel (vendor/simplex-noise `perm`)"
-            );
+        const L = this._gelaende();
+        const GK = globalThis.__gelaendeCore;
+        const Z = GK.ZUNGE_TAFEL;
+        const n = L.noise;
+        const T = L.erbgut && L.erbgut.terme;
+        const form = (T && T[0] && T[0].form) || null;
+        const kuehl = L.ort && L.ort.kuehlungKJeM;
         let t = this._schneeZungeTex;
         if (!t) {
-            t = this._schneeZungeTex = new THREE.DataTexture(new Uint8Array(512), 512, 1, THREE.RedFormat);
+            const D = new Float32Array(Z.breite * (Z.kopf + Z.reihen));
+            t = this._schneeZungeTex = new THREE.DataTexture(D, Z.breite, Z.kopf + Z.reihen, THREE.RedFormat, THREE.FloatType); // prettier-ignore
             t.magFilter = t.minFilter = THREE.NearestFilter;
             t.generateMipmaps = false;
-            t.name = "schnee-zunge-perm";
+            t.name = "schnee-zunge-tafel";
         }
-        if (t.userData.rausch !== n) {
-            t.image.data.set(n.perm);
-            t.userData.rausch = n;
+        const U = t.userData;
+        if (U.rausch !== n || U.form !== form || U.kuehl !== kuehl) {
+            const D = GK.zungeTafel(L);
+            t.image.data.set(D);
+            Object.assign(U, { rausch: n, form, kuehl });
             t.needsUpdate = true;
+            // DER NERV DER TAFEL (gelaende-core `zungeTafelHaelt`): die GPU liest den Kegel des Bodens, nie einen anderen
+            const h = GK.zungeTafelHaelt(D, L);
+            if (h) this._bruchMelden(`SCHNEE DER FORM: ${h.was} ${h.wert.toFixed(2)} (Schwelle ${h.schwelle}) — das Panorama trägt einen anderen Kegel als der Boden · Täter gelaende-core.js zungeTafel`); // prettier-ignore
         }
         return t;
     }

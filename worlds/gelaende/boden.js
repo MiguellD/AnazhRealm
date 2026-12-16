@@ -1217,12 +1217,15 @@
                     for (let i = 0; i < n; i++)
                         orte.set([-r + (2 * r * i) / (n - 1), -r + (2 * r * j) / (n - 1)], (j * n + i) * 2);
                 const S = globalThis.GPUBufferUsage;
+                // dieselbe Tafel wie die Welt (Kern `zungeTafel`: Perm, Kopf, die Zunge der Form)
+                const Z = K.ZUNGE_TAFEL;
+                const hoch = Z.kopf + Z.reihen;
                 const tafel = dev.createTexture({
-                    size: [512, 1],
-                    format: "r8unorm",
+                    size: [Z.breite, hoch],
+                    format: "r32float",
                     usage: globalThis.GPUTextureUsage.TEXTURE_BINDING | globalThis.GPUTextureUsage.COPY_DST,
                 });
-                dev.queue.writeTexture({ texture: tafel }, Uint8Array.from(L.noise.perm), { bytesPerRow: 512 }, [512, 1]);
+                dev.queue.writeTexture({ texture: tafel }, K.zungeTafel(L), { bytesPerRow: Z.breite * 4 }, [Z.breite, hoch]); // prettier-ignore
                 const ein = dev.createBuffer({ size: orte.byteLength, usage: S.STORAGE | S.COPY_DST });
                 dev.queue.writeBuffer(ein, 0, orte);
                 const aus = dev.createBuffer({ size: N * 4, usage: S.STORAGE | S.COPY_SRC });
@@ -1233,6 +1236,7 @@
 @group(0) @binding(2) var<storage, read_write> aus: array<f32>;
 ${W.perm}
 ${W.rausch}
+${W.form}
 ${W.zunge}
 @compute @workgroup_size(64)
 fn haupt(@builtin(global_invocation_id) g: vec3<u32>) {
