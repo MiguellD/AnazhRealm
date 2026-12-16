@@ -789,10 +789,11 @@ function nachricht(e) {
 //             Bestandsdichte des Walds — die EINE Formel, die `_bodenKlasseAt` des Stamms ruft) → der Lebensraum der Beute (LR)
 //             und das Substrat der Äsung (S: gelaende-core `weltFeld`, die Stimme „lebendig“ — die Quelle von `worldFieldAt`).
 //             EINMAL je Gau gebaut; die Hydro-Kacheln über dem Gau rechnet der Faden selbst und lässt sie danach fallen.
-//   der STAND leben-core `gauAnfang` am Takt 0 (voller Gründer-Bestand), `gauBis` bis zum Takt des Auftrags mit den Akten; ein
+//   der STAND leben-core `gauAnfang` an der GEBURT des Gaus (`gauGeburtAm`: voller Gründer-Bestand ≤ 2·GAU_SPUR Takte vor dem
+//             Auftrag, nie nach seinem ersten Akt), `gauBis` bis zum Takt des Auftrags mit den Akten; ein
 //             Stand, der hereinreist (`stand`, Laden oder Mitspieler), ersetzt ihn. Ein Auftrag VOR dem Stand des Gaus oder mit
 //             anderen Akten als den gewirkten rechnet ab dem jüngsten PUNKT des Laufs, der vor ihm und vor seinem ersten neuen
-//             Akt liegt (`GAU_PUNKT`, die Antwort nennt ihn: `zeit.abPunkt`), ohne einen solchen ab Takt 0 (`zeit.abNull`).
+//             Akt liegt (`GAU_PUNKT`, die Antwort nennt ihn: `zeit.abPunkt`), ohne einen solchen ab der Geburt (`zeit.geburt`).
 // Auftrag: { samen, gx, gz, x0, z0, n, seite, zn, beute, saat, wirt, takt, akte, lesen?, packen?, stand?, tode? }
 // Antwort: { gx, gz, takt, beute, jaeger, rudel, feld { land, zellen, kSumme }, zeit, reviere?, stand?, tode? }
 // Ein Gau, den die Seite nicht mehr hält, geht (`gau-geht`: Feld und Lauf — sein Stand lebt als Bytes bei der Seite).
@@ -869,7 +870,7 @@ function gauPlatteVorrat(msg) {
     const e = gaue.get(key);
     const spur = !!msg.lesen && msg.spurAb != null;
     const feld = !gauFelder.has(feldKey);
-    const punkt = !(e && e.g) || (spur && msg.spurAb < e.spurErst);
+    const punkt = !(e && e.g) || !gauSpurTraegt(msg, e);
     if (!feld && !punkt) return null;
     return gauPlatteAuf().then((db) => {
         const v = { roh: null, punkt: null, platte: { an: !!db, feld: false, punkt: null } };
@@ -888,7 +889,7 @@ function gauPlatteVorrat(msg) {
             for (const p of E.punkte || [])
                 if (
                     gauTraegt(msg, zeilen, p.takt, p.aktN, p.akte) &&
-                    (!spur || p.takt < msg.spurAb) &&
+                    (!spur || p.takt < Math.max(msg.spurAb, gauGeburtAm(msg))) &&
                     (!P || p.takt > P.takt)
                 )
                     P = p;
@@ -1068,6 +1069,16 @@ function gauTraegt(msg, zeilen, takt, aktN, gewirkt) {
         !(zeilen.length > aktN && akte[aktN].takt < takt)
     );
 }
+// DIE GEBURT DES GAUS: ein Lauf ohne Punkt beginnt mit dem Gründer-Bestand höchstens zwei Spur-Längen vor dem Auftrag, nie nach
+// seinem ersten Akt — der erste Auftrag kostet ≤ 2·GAU_SPUR Takte statt des Welt-Alters (leben-core `gauGeburt`)
+function gauGeburtAm(msg) {
+    return self.__lebenCore.gauGeburt(msg.takt, msg.akte || [], GAU_SPUR);
+}
+// DIE SPUR, die der Auftrag liest (`spurAb`), trägt ein Lauf, der sie Takt für Takt ab `spurErst` rechnete — oder der nicht später
+// geboren ist, als eine neue Geburt es wäre (vor der Geburt hat der Gau keine Spur); sonst rechnet der Faden ab der Geburt
+function gauSpurTraegt(msg, e) {
+    return !(msg.lesen && msg.spurAb != null) || msg.spurAb >= e.spurErst || e.spurErst <= gauGeburtAm(msg);
+}
 // DIE ANTWORT EINES GAUS: der Auftrag (mit dem Vorrat der Platte), der Eintrag auf der Platte, die Antwort per Transfer
 // → null (beantwortet) oder das Versprechen der Antwort, die nach dem Eintrag auf der Platte geht
 function gauAntwort(msg, vorrat) {
@@ -1161,10 +1172,8 @@ function gauAuftrag(msg, vorrat) {
         zeit.abPlatte = P.takt;
     }
     const traegt = (takt, aktN, gewirkt) => gauTraegt(msg, zeilen, takt, aktN, gewirkt);
-    // DIE SPUR, die der Auftrag liest (`spurAb`), trägt nur ein Lauf, der sie Takt für Takt rechnete (ab `spurErst`) — ein Lauf von
-    // einem Punkt der Platte trägt die Spur vor ihm nicht: dann rechnet der Faden ab Takt 0
-    const spurTraegt = !(msg.lesen && msg.spurAb != null) || msg.spurAb >= e.spurErst;
-    // derselbe Lauf geht weiter; sonst der jüngste Punkt, der den Auftrag trägt; sonst ab Takt 0
+    const spurTraegt = gauSpurTraegt(msg, e);
+    // derselbe Lauf geht weiter; sonst der jüngste Punkt, der den Auftrag trägt; sonst ab der Geburt des Gaus (`gauGeburtAm`)
     if (!(e.g && spurTraegt && traegt(e.g.z.takt, e.g.aktN, e.akte))) {
         const alt = e.g ? e.g.z.takt : -1;
         let p = spurTraegt ? e.punkte.length - 1 : -1;
@@ -1178,9 +1187,11 @@ function gauAuftrag(msg, vorrat) {
             for (let k = P.takt + 1; k <= alt; k++) if (e.spurT[k % GAU_SPUR] === k) e.spurT[k % GAU_SPUR] = -1;
         } else {
             zeit.abNull = !!e.g;
-            e.g = K.gauAnfang(e.F, msg.saat);
-            e.spurUnten = 0;
-            e.spurErst = 0;
+            const geburt = gauGeburtAm(msg);
+            zeit.geburt = geburt;
+            e.g = K.gauAnfang(e.F, msg.saat, { takt: geburt });
+            e.spurUnten = geburt;
+            e.spurErst = geburt;
             e.spurT.fill(-1);
             e.punkte.length = 0;
         }

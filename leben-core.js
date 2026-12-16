@@ -546,8 +546,22 @@
         return samen(s);
     }
 
+    // DIE GEBURT EINES GAUS (A180, Gebot 7: Kosten an der Änderung, nie am Alter der Welt): der Lauf eines Gaus beginnt mit dem
+    // vollen Gründer-Bestand (er steht an der Tragfähigkeit) eine Epoche vor der Epoche seines Takts — auf dem Raster von `epoche`
+    // Takten, damit jede Seite, die im selben Raster fragt, dieselbe Geburt rechnet —, nie am Takt 0 der Welt; ein Akt der Seite
+    // davor zieht sie zu sich (er wirkt am Zustand seines Takts). Die Wahrheit des Unbeobachteten ist plausibel, nicht nachgerechnet
+    // (Sunshine-Hill & Badler 2010, „alibi generation“: der Ungesehene trägt eine Geschichte, die erst die Nähe erzeugt). Der erste
+    // Auftrag rechnet so höchstens 2 × `epoche` Takte, am Vulkan nach Tagen der Welt-Uhr bis hier jeden Takt ab 0.
+    // → der Takt der Geburt (ganz, ≥ 0, ≤ takt)
+    function gauGeburt(takt, akte, epoche) {
+        if (!(Number.isInteger(takt) && takt >= 0)) throw new Error("leben-core gauGeburt: Takt " + takt);
+        if (!(Number.isInteger(epoche) && epoche > 0)) throw new Error("leben-core gauGeburt: Epoche " + epoche);
+        const a0 = akte && akte.length ? akte[0].takt : Infinity;
+        return Math.min(Math.max(0, (Math.floor(takt / epoche) - 1) * epoche), a0);
+    }
+
     // bestand(wirt, gesetz = ZEIT_JAGD) → { ZEIT, RAUM, FENSTER, anfang(opt, welt), schritt(z, saat, takt, welt), klon(z), verwundbar, bedarfVon }
-    //   anfang({ W, H, saat, jaeger?, nutz? }, welt) → Zustand am Takt 0 · schritt verbraucht den Zustand und liefert ihn am
+    //   anfang({ W, H, saat, jaeger?, nutz?, takt? }, welt) → Zustand am Takt `takt` (0) · schritt verbraucht den Zustand und liefert ihn am
     //   Takt + 1 · derselbe (Zustand, saat, takt, welt) gibt denselben Zustand. Die Karten NACHBAR und PUFFER sind Arbeits-
     //   Speicher je Raster-Größe (kein Wert überlebt einen Schritt).
     function bestand(wirt, gesetz) {
@@ -942,10 +956,12 @@
             if (!(Number.isInteger(W) && W > 0 && Number.isInteger(H) && H > 0)) throw new Error("leben-core bestand: anfang ohne Raster W × H");
             if (!welt || typeof welt.land !== "function" || typeof welt.futter !== "function") throw new Error("leben-core bestand: der Welt-Leser trägt land(i) und futter(i)");
             const n = W * H;
+            const takt0 = opt.takt == null ? 0 : opt.takt; // die Geburt des Gaus (`gauGeburt`): der Gründer-Bestand an seinem Takt
+            if (!(Number.isInteger(takt0) && takt0 >= 0)) throw new Error("leben-core bestand: anfang am Takt " + takt0);
             const z = {
                 W,
                 H,
-                takt: 0,
+                takt: takt0,
                 param: {
                     jaeger: opt.jaeger !== false,
                     nutz: opt.nutz == null ? WOLF.nutz : opt.nutz,
@@ -978,7 +994,7 @@
                     if (z.besitz[von] >= 0) continue;
                     const terr = rudelRevier(z, von);
                     if (!terr) break;
-                    const R = rudelNeu(z, terr, terr[0], wurfTakt(0, rng())); // der Wurf-Tag des Rudels: sein Tag im Fenster
+                    const R = rudelNeu(z, terr, terr[0], wurfTakt(takt0, rng())); // der Wurf-Tag des Rudels: sein Tag im Fenster
                     z.frei -= terr.length;
                     const kopf = VERBAND.jaeger[0] + Math.floor(rng() * (VERBAND.jaeger[1] - VERBAND.jaeger[0] + 1));
                     for (let j = 0; j < kopf; j++) R.tiere.push(gruenderTier("jaeger", indId("r" + R.id, 0, j), rng, saat));
@@ -1448,7 +1464,7 @@
         // der Gau am Takt 0: der volle Gründer-Bestand (anfang), die Fraß-Schicht leer
         function gauAnfang(F, saat, opt) {
             const g = gauLeer(F, saat);
-            g.z = anfang({ W: F.W, H: F.H, saat, jaeger: opt ? opt.jaeger : undefined, nutz: opt ? opt.nutz : undefined }, g.leser);
+            g.z = anfang({ W: F.W, H: F.H, saat, jaeger: opt ? opt.jaeger : undefined, nutz: opt ? opt.nutz : undefined, takt: opt ? opt.takt : undefined }, g.leser); // prettier-ignore
             return g;
         }
         function gauSchritt(g) {
@@ -1970,6 +1986,7 @@
         anker: anker,
         strom: strom,
         bestand: bestand,
+        gauGeburt: gauGeburt,
         selbsttest: selbsttest,
         AUSGLEICH: AUSGLEICH,
         AUSGLEICH_HEBEL: AUSGLEICH_HEBEL,
