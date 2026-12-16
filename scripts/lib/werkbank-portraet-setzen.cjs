@@ -855,7 +855,12 @@ const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose, werkBuehnePose, werkKiste, 
 // gibt das Ziel frei, sobald die Zellen im Ladekreis stehen — nicht, wenn die ganze Welt ruht); Cerny (Sony, Wired 2019) Schnellreise
 // 15 s → 0,8 s. Läuft in der Seite (als Text, wie SCHAU_DING) und im Selbsttest
 const SCHAU_RUHE_MS = 8000;
-const SCHAU_RUHT = function (mem, zahlen, jetzt, ruheMs) {
+// DIE RUHE KOMMT AUS DEM DECKEL (platz3 A162, 16.12.): die Reise wartet mit Deckel 8 s (`WEGE_BAND.warteS`) — die Ruhe von 8 s war
+// gleich dem Deckel, das Plateau trug an der Reise also nie, jede Restzahl (bauten 73) kostete den ganzen Deckel hin UND zurück, die
+// Kette stand fest bei ≈ 21 s. Die Ruhe ist ein Viertel des Deckels, höchstens SCHAU_RUHE_MS (Nielsen 1993: 1 s hält den Fluss, 10 s
+// die Aufmerksamkeit; Cerny 2019 Schnellreise 0,8 s) → an der Reise 2 s, an der Schau mit 90 s unverändert 8 s
+const schauRuheMs = (deckelMs) => Math.max(500, Math.min(SCHAU_RUHE_MS, Math.round((Number(deckelMs) || 0) / 4)));
+const SCHAU_RUHT =function (mem, zahlen, jetzt, ruheMs) {
     const offen = [];
     for (const k in zahlen) {
         const n = zahlen[k] | 0;
@@ -952,5 +957,5 @@ function schauDruck(o, innenName) {
     return rot.length > 0;
 }
 
-Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, schauDingHaelt, schauDingSelbsttest, SCHAU_DING_NAH_M, werkBuehnePose, werkBuehneHaelt, werkImRahmen, werkKiste, werkBildMitteHaelt, WERK_RAHMEN, werkSpielerStand, werkSpielerHaelt, WERK_SPIELER, poseGenommen, POSE_TOL_M, SCHAU_RUHE_MS, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { nervBefehl, portraetSetzen, portraet, SCHAU_NAH_M, SCHAU_DING, SCHAU_DING_TEXT, schauDingHaelt, schauDingSelbsttest, SCHAU_DING_NAH_M, werkBuehnePose, werkBuehneHaelt, werkImRahmen, werkKiste, werkBildMitteHaelt, WERK_RAHMEN, werkSpielerStand, werkSpielerHaelt, WERK_SPIELER, poseGenommen, POSE_TOL_M, SCHAU_RUHE_MS, schauRuheMs, SCHAU_RUHT, schauOrt, schauGlieder, schauHalter, schauVerlauf, ankunftGedaechtnis, schauHeim, schauDruck }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, GL, LEBEWESEN, PORT, WERKBANK, bildLast, fs, gitKennung, gitRuf, hat, jsonLesen, lebewesenPose, nebenRuf, nervBefehlszeile, nervDateien, nervEigen, nervGlied, nervWo, nervZeilen, opt, path, pngDatei, root, rufe, sleep, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

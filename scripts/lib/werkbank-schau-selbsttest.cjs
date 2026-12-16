@@ -236,6 +236,13 @@ function schauSelbsttest() {
     const s = {};
     for (const [t, n] of [[0, 5], [4000, 30], [9000, 60]]) SCHAU_RUHT(s, { boden: n }, t, 8000);
     if (SCHAU_RUHT(s, { boden: 60 }, 9500, 8000).join() !== "boden") f.push("ein steigendes Offenes trägt nach 9,5 s wie ein Plateau");
+    // (platz3 A162) die Ruhe liegt unter dem Deckel: an der Reise (Deckel `WEGE_BAND.warteS`) trägt ein stehender Rest vor dem Deckel,
+    // die Schau mit 90 s behält 8 s — die MUTANTE Ruhe = Deckel ließe das Plateau tot und jede Reise den ganzen Deckel warten
+    const reiseMs = 1000 * require("./tuer-wege.cjs").WEGE_BAND.warteS, ruhe = WERKBANK_NAMEN.schauRuheMs(reiseMs); // prettier-ignore
+    const p = {};
+    SCHAU_RUHT(p, { bauten: 73 }, 0, ruhe);
+    if (!(ruhe < reiseMs) || SCHAU_RUHT(p, { bauten: 73 }, ruhe + 1, ruhe).length) f.push(`die Ruhe ${ruhe} ms trägt an der Reise (Deckel ${reiseMs} ms) nicht vor dem Deckel — das Plateau ist tot`); // prettier-ignore
+    if (WERKBANK_NAMEN.schauRuheMs(90000) !== 8000) f.push("die Schau mit Deckel 90 s ruht nicht mehr 8 s");
     // der Ort: die beiden Bilder vom 6.12. 18:06/18:13 (Auge −20,6 −3,0, Blick nach −z, der Wagen 6 m hinter ihm) fallen; am Ding mit Blick nicht
     const w = schauOrt({ auge: [-20.6, 91.2, -3], vorn: [0, 0, -1], ziel: [-20.6, 90, 3], grenzeM: 30 });
     if (!w.wurf || !(w.blickGrad > 150)) f.push(`der Wagen hinter dem Auge ist kein Wurf: ${JSON.stringify(w)}`);
