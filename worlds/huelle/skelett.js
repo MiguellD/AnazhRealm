@@ -101,16 +101,38 @@
         for (const a of ACHSEN) achsen[a.achse] = u(a.name);
         return { himmel: { uhr: u("t") }, welt: { saat: Math.round(1 + u("saat") * 998), ort: u("ort"), jahr: u("jahr"), achsen } };
     }
+    // die Stelle des Reglers, an der die Achse ihre Ruhewerte zeigt (die der ersten Ursache); die Tageszeit ruht am Mittag
+    function ruheStelle(b) {
+        if (!b.u.length) return 0.5;
+        if (b.a.achse === "Tageszeit" && zust.W) return 0.5;
+        return uVon(b.u[0], zust.W ? weltW0(zust.W)[b.u[0].name] : zust.p0[b.u[0].name]);
+    }
     // p aus der Heimat: p0, jede gebundene Ursache an der Stelle ihrer Achse
     function pAus(m, ueber) {
         const p = Object.assign({}, zust.p0), w = zust.W && Array.isArray(zust.W.GROESSEN) ? weltW0(zust.W) : null; // prettier-ignore
         for (const b of zust.bindung) {
             const u = ueber && ueber.achse === b.a.achse ? ueber.u : m.welt.achsen[b.a.achse];
-            if (typeof u === "number") for (const x of b.u) (w || p)[x.name] = wertAm(x, u);
+            // EIN UNBERÜHRTER REGLER IST DER RUHEWERT: eine Achse trägt mehrere Ursachen, ihre Stellung kommt von der ersten — auf alle
+            // gelegt, verstellte sie die übrigen, ohne dass jemand zog (Epoche 0,98 = Jahr 1998 machte die Dauer zu 3 577 Tagen)
+            if (typeof u === "number" && Math.abs(u - ruheStelle(b)) > 1e-9) for (const x of b.u) (w || p)[x.name] = wertAm(x, u);
         }
         // DER SPRUNG DER UHR (Knopf „Sprung +1 h“): die Welt-Uhr der Seite (Größe weltTag) springt, das Werk entsteht aus ihr neu
-        if (w && typeof w.weltTag === "number") w.weltTag += stand.uhrSprung || 0;
-        return w ? Object.assign(p, zust.W.bindung(w)) : p;
+        if (!w) return p;
+        ereignisUhr(w, m.himmel.uhr);
+        if (typeof w.weltTag === "number") w.weltTag += stand.uhrSprung || 0;
+        return Object.assign(p, zust.W.bindung(w));
+    }
+    // DIE UHR STEHT IM EREIGNIS (kette.md Glied 3): ein Werk mit Beginn und Ende (weltBeginnTag · weltEndeTag der Bindung) zeigt sich,
+    // während es läuft — die Achsen allein stellten den Vulkan 101 Jahre nach seinen Ausbruch. Ein Drittel seiner Dauer nach dem
+    // Beginn, zur Stunde der Achse Tageszeit; ein Werk ohne Fenster behält seine Uhr
+    function ereignisUhr(w, uhr) {
+        if (typeof w.weltTag !== "number") return;
+        const q = zust.W.bindung(w),
+            [a, b] = [q.weltBeginnTag, q.weltEndeTag];
+        if (!(Number.isFinite(a) && b > a)) return;
+        const tag = a + (b - a) / 3;
+        const zurStunde = Math.floor(tag) + uhr;
+        w.weltTag = zurStunde > a && zurStunde < b ? zurStunde : tag;
     }
     // die Größen der Welt an ihrem Ruhewert (wert, sonst Mitte ihres Bereichs)
     function weltW0(W) {
@@ -322,8 +344,12 @@
         // „Converting circular structure to JSON“, Zug 79)
         Object.defineProperty(werk.G.userData, "einbau", { value: werk, enumerable: false, configurable: true });
         werk.G.traverse((o) => {
-            if (o.isMesh || o.isPoints)
-                o.onBeforeRender = (r, sz, kam) => {
+            if (!(o.isMesh || o.isPoints)) return;
+            // DER HAKEN DER SEITE LÄUFT WEITER: sie setzt dort die Größe ihres eigenen Ziels (der Strahl in halber Auflösung) — ersetzt
+            // blieb es 2 × 2, und die Säule war im Studio leer
+            const derSeite = o.onBeforeRender;
+            o.onBeforeRender = function (r, sz, kam, ...rest) {
+                derSeite.call(this, r, sz, kam, ...rest);
                     const f = r.info && r.info.render ? r.info.render.frame : -1;
                     if (werk.zuletzt === f && werk.kamZ === kam) return;
                     [werk.zuletzt, werk.kamZ] = [f, kam];
@@ -625,14 +651,14 @@
         }
     }
     function reglerBauen() {
-        const { bindung, p0 } = zust;
+        const { bindung } = zust;
         const zeilen = bindung.map((b) => ({
             id: b.id,
             lab: b.a.achse,
             min: 0,
             max: 1,
             step: 0.01,
-            def: b.u.length ? uVon(b.u[0], zust.W ? weltW0(zust.W)[b.u[0].name] : p0[b.u[0].name]) : 0.5,
+            def: ruheStelle(b),
             grp: "DIE ACHSEN DER WELT",
             law: b.u.length ? `${b.a.dwc} → ${b.u.map((x) => x.name).join(", ")}${b.welt ? (b.traegt ? " · trägt" : " · offen") : ""}` : b.gilt === false ? `${b.a.dwc} — gilt nicht: ${b.grund || "ohne Grund"}` : `${b.a.dwc} — trägt keine Ursache dieses Entwurfs, fehlt`, // prettier-ignore
             fest: !b.u.length,
