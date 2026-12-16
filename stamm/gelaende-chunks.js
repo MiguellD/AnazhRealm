@@ -3825,6 +3825,7 @@ class AnazhRealm_gelaende_chunks {
             if (!this.state.voxelChunks.has(key)) {
                 dirty.delete(key);
                 if (this.state._kachelSpaet) this.state._kachelSpaet.delete(key);
+                if (this.state._kachelWartet) this.state._kachelWartet.delete(key);
                 continue;
             }
             const comma = key.indexOf(",");
@@ -3853,7 +3854,15 @@ class AnazhRealm_gelaende_chunks {
             }
             dirty.delete(c.key);
             this._rebuildVoxelChunk(c.cx, c.cz);
-            if (dirty.has(c.key)) continue;
+            const W = st._kachelWartet || (st._kachelWartet = new Map()); // der Zeuge der wartenden Kachel (`kachelWartetNerv`)
+            if (dirty.has(c.key)) {
+                const n = (W.get(c.key) | 0) + 1;
+                W.set(c.key, n);
+                const nerv = AnazhRealm.kachelWartetNerv(n, c.d, this._voxelChunkConfig().ringRadius);
+                if (nerv) this._bruchMelden(`KACHEL WARTET: ${c.key} ${nerv}`);
+                continue;
+            }
+            W.delete(c.key);
             einbau = true; // eingebaut (oder aufgegeben)
             if (spaet && spaet.has(c.key)) dirty.add(c.key); // spät eingetreten: der Bau zum jetzigen Stand folgt hinten
         }
@@ -3986,6 +3995,20 @@ AnazhRealm.KACHEL_VERWORFEN_FOLGE = 3;
 // DER NERV DER KACHEL (A16b-stillstand, still bis zum Bruch, O(1) auf Werten, die der Filter ohnehin rechnet): kommt eine Kachel
 // zum KACHEL_VERWORFEN_FOLGE-ten Mal in Folge zu spät, nennt er den Heber — welches Glied des Stands (`_voxelStand` „welt|gen“) stieg.
 // → null (still) oder der Satz des Bruchs.
+// DER NERV DER WARTENDEN KACHEL (A157, OMEN 16.12. 01:12: 54 Kacheln am Nullpunkt, 130 km vom Auge, standen vorn in der Reihe und
+// kamen je Takt nur wieder in den Neubau-Satz — 0 Kacheln/s): kommt dieselbe Kachel KACHEL_WARTET_FOLGE Takte in Folge aus
+// `_rebuildVoxelChunk` unverbaut zurück, nennt er, ob sie fern vom Auge steht (Chebyshev `d` über dem Ring R + 1: ein Halter hält ein
+// veraltetes Gedächtnis) oder im Ring (die Kachel des Wassers oder der Faden antwortet nicht). Nielsen 1993, Usability Engineering
+// Kap. 5.5: 10 s Grenze der Aufmerksamkeit — 600 Takte bei 60 Bildern/s. → null (still) oder der Satz des Bruchs.
+AnazhRealm.KACHEL_WARTET_FOLGE = 600;
+AnazhRealm.kachelWartetNerv = (n, d, R) => {
+    if (n !== AnazhRealm.KACHEL_WARTET_FOLGE) return null;
+    const wo =
+        d > R + 1
+            ? `fern vom Auge (${d} Chunks, Ring ${R + 1}): ein Halter hält ein veraltetes Gedächtnis (_pruneDistantVoxelChunks, gelaende-fern.js)`
+            : `im Ring (${d} Chunks): die Kachel des Wassers (_hydroSteht) oder der Faden (_fetchOrRequestChunkMesh) antwortet nicht`;
+    return `wartet ${n} Takte in Folge unverbaut — ${wo}`;
+};
 AnazhRealm.kachelVerworfenNerv = (n, vorher, jetzt) => {
     if (n !== AnazhRealm.KACHEL_VERWORFEN_FOLGE) return null;
     const [w0, g0] = String(vorher).split("|");
@@ -4005,6 +4028,12 @@ if (
     !/Welt-Sync/.test(AnazhRealm.kachelVerworfenNerv(3, "2|1", "3|1"))
 )
     throw new Error("kachelVerworfenNerv: Selbsttest bricht");
+if (
+    !/fern vom Auge/.test(AnazhRealm.kachelWartetNerv(600, 500, 4)) ||
+    !/im Ring/.test(AnazhRealm.kachelWartetNerv(600, 2, 4)) ||
+    AnazhRealm.kachelWartetNerv(599, 500, 4) !== null
+)
+    throw new Error("kachelWartetNerv: Selbsttest bricht");
 // Das Fenster des Boden-Strom (`_tickVoxelChunkStreaming`, w14-strom-tempo): so viele Netze im Flug (`voxelMeshPending`, mit
 // dem Neubau-Takt) hält der Strom außerhalb des Ladeschirms höchstens — der Faden baut FIFO, das Fenster hält seine Reihe frisch.
 AnazhRealm.BODEN_IM_FLUG = 4;

@@ -195,10 +195,18 @@ class AnazhRealm_gelaende_fern {
         // … und der Ring des gehaltenen Orts (`_stromHalt`, takt 14): wer fortblickt, findet seinen Boden samt Saat stehend
         const H = this._stromHalt();
         const [hcx, hcz] = H ? [Math.floor(H.x / span), Math.floor(H.z / span)] : [NaN, NaN];
+        // DER HALT HÄLT NUR GÜLTIGES GEDÄCHTNIS (A157, Koordinator 16.12. 01:12, OMEN: das Auge am Vulkan 88624 96314, 54 offene Kacheln
+        // am Nullpunkt 130 km fern, 0 Kacheln/s): ein gehaltener Chunk ist GELADEN, nicht WACH — veraltet sein Stand (ein Tausch des
+        // Bodens markierte ihn neu, `dirtyVoxelChunks`), ist er ein Gedächtnis mit falschem Schlüssel und geht wie jeder ferne Chunk,
+        // statt fern vom Auge offen zu stehen und die Plätze des Neubaus zu sperren. UE5 World Partition (Doku 2025): eine Zelle außerhalb
+        // jedes Loading Range einer wachen Quelle wird entladen; der Halt trägt nur, was er unverändert zurückgibt.
+        const D = this.state.dirtyVoxelChunks;
         const bleibt = (cx, cz) =>
             (Math.abs(cx - pcx) <= ringRadius + 1 && Math.abs(cz - pcz) <= ringRadius + 1) ||
             (Math.abs(cx - vcx) <= ringRadius && Math.abs(cz - vcz) <= ringRadius) ||
-            (Math.abs(cx - hcx) <= ringRadius + 1 && Math.abs(cz - hcz) <= ringRadius + 1);
+            (Math.abs(cx - hcx) <= ringRadius + 1 &&
+                Math.abs(cz - hcz) <= ringRadius + 1 &&
+                !(D && D.has(cx + "," + cz)));
         const drop = [];
         for (const key of this.state.voxelChunks.keys()) {
             const parts = key.split(",");
