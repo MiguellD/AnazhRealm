@@ -933,6 +933,11 @@
         if (t0 && t0.form) schl += "|f" + t0.form.quelle;
         const quer = flussQuer(L);
         if (quer) schl += "|q" + quer.quelle;
+        // DER ÜBERSCHUSS DES ORTS (A222): Niederschlag über der Verdunstung der Seefläche, P ≥ PET — nach Turc-Pike (n = 2,
+        // E = P/√(1+(P/PET)²)) genau dann, wenn der Abfluss ≥ (1 − 1/√2)·P ≈ 0,29·P; dann läuft jede Senke über (`abflussZiel`)
+        const kh = ortDer(L).klimaHeute;
+        const ueber = kh.spendeMm >= (1 - Math.SQRT1_2) * kh.niederschlagMm;
+        if (ueber) schl += "|u";
         const da = NETZE.get(schl);
         if (da && da.noise === L.noise) return da;
         if (NETZE.size >= 6) NETZE.delete(NETZE.keys().next().value);
@@ -941,6 +946,7 @@
             noise: L.noise,
             sh: saatHash(String(L.seed) + ":netz"),
             quer,
+            ueber,
             base,
             wl,
             S: NETZ_KANTE.map((s) => s / P.netzDichte),
@@ -1163,6 +1169,173 @@
         }
         return kn.hp;
     }
+    // Das Gitter einer Ebene für `abflussZiel`: Höhe, Abstand und „Meer“ je Knoten-Index (einmal je Netz und Ebene)
+    function netzGitter(N, k) {
+        if (!N.gitter) N.gitter = [];
+        if (N.gitter[k]) return N.gitter[k];
+        const kn = (i, j) => knoten(N, k, i, j);
+        return (N.gitter[k] = {
+            h: (i, j) => knotenHp(N, kn(i, j)),
+            d: (i, j, a, b) => Math.hypot(kn(a, b).x - kn(i, j).x, kn(a, b).z - kn(i, j).z),
+            meer: (i, j) => knotenHp(N, kn(i, j)) - kn(i, j).f < N.wl,
+        });
+    }
+    // DER ABFLUSS EINES KNOTENS → der Nachbar als Code (dj+1)·3+(di+1), −1 = Senke. Eine reine Funktion der Höhen im 7×7 um
+    // den Knoten: dieselbe Antwort aus jedem Fenster, in jeder Reihenfolge.
+    //  · DAS STEILSTE GEFÄLLE (D8, O'Callaghan & Mark 1984): das Wasser nimmt den Nachbarn mit dem größten Fall je Meter, nie
+    //    den bloß tiefsten — der tiefste zieht es auf die Diagonale (√2 weiter, mehr Fall), Ketten laufen parallel zum
+    //    Hauptlauf und münden einzeln seitlich: 20 Saaten R_b 5,55 → 4,88, N1/N2 ≈ 6,0 → 5,2 (Peckham 1995: R_B ≈ 4,6).
+    //  · DER SEE LÄUFT ÜBER (`ueber`, A222; Langbein 1961, USGS PP 412: abflusslose Seen stehen nur, wo die Verdunstung der
+    //    Seefläche den Niederschlag übersteigt; Lindsay 2016, Hydrol. Process. 30: die Senke durchbrechen statt füllen): im
+    //    Land mit Überschuss sucht jede Senke über dem Meer ihre Bahn (`ueberlaufBahn`: der Weg mit dem tiefsten Sattel bis
+    //    zum ersten Grund UNTER ihr, höchstens UEBERLAUF_R Knoten weit), und jeder Knoten der Bahn gibt sein Wasser an den
+    //    nächsten der Bahn — liegt er auf mehreren, an den der tiefsten Senke. Kein Kreis: jeder freie Schritt fällt, jeder
+    //    Schritt einer Bahn rückt auf ihr vor oder wechselt auf die Bahn einer tieferen Senke, und ihr Ende liegt unter ihr.
+    function abflussZiel(G, i, j, ueber, mutante) {
+        if (ueber) {
+            const z = ueberlaufFolge(G, i, j, mutante);
+            if (z >= 0) return z;
+        }
+        const h = G.h(i, j);
+        let best = -1,
+            bs = 0;
+        for (let dj = -1; dj <= 1; dj++)
+            for (let di = -1; di <= 1; di++) {
+                if (!di && !dj) continue;
+                const s = (G.h(i + di, j + dj) - h) / G.d(i, j, i + di, j + dj);
+                if (s < bs) (bs = s), (best = (dj + 1) * 3 + di + 1);
+            }
+        return best;
+    }
+    const UEBERLAUF_R = 8; // Knoten: die Bahn einer Senke reicht höchstens so weit (Ebene 0: 12,8 km bei Dichte 1)
+    // der Code des nächsten Knotens, wenn (i, j) auf der Bahn einer Senke liegt (die tiefste Senke gewinnt), sonst −1
+    function ueberlaufFolge(G, i, j, mutante) {
+        let bh = Infinity,
+            bk = Infinity,
+            z = -1;
+        const R = mutante === "kurz" ? 0 : UEBERLAUF_R;
+        const hx = G.h(i, j); // jeder Knoten einer Bahn vor ihrem Ende liegt nicht unter ihrer Senke
+        for (let dj = -R; dj <= R; dj++)
+            for (let di = -R; di <= R; di++) {
+                const si = i + di, sj = j + dj; // prettier-ignore
+                const hs = G.h(si, sj);
+                if (hs > hx || hs > bh || !abflussSenke(G, si, sj) || G.meer(si, sj)) continue;
+                const key = sj * 1e9 + si; // die EINE Reihenfolge der Senken (Höhe, dann Ort) — gleich aus jedem Fenster
+                if (hs === bh && key >= bk) continue;
+                const B = ueberlaufBahn(G, si, sj);
+                if (!B) continue;
+                for (let t = 0; t + 1 < B.length; t += 2) {
+                    if (B[t] !== i || B[t + 1] !== j) continue;
+                    if (t + 2 >= B.length) break;
+                    (bh = hs), (bk = key), (z = (B[t + 3] - j + 1) * 3 + B[t + 2] - i + 1);
+                    break;
+                }
+            }
+        return z;
+    }
+    // DIE BAHN EINER SENKE (Lindsay 2016): der Weg vom See zum ersten Knoten unter seinem Grund, dessen höchster Punkt am
+    // tiefsten liegt (Dijkstra auf dem Maximum, Ties nach Index) → [i0, j0, i1, j1, …] mit dem Ende als letztem Paar, oder null
+    // (kein tieferer Grund in Reichweite: der See bleibt). Ein Gedächtnis je Gitter (`G.bahnen`), der Schlüssel ist der Ort.
+    function ueberlaufBahn(G, si, sj) {
+        const M = G.bahnen || (G.bahnen = new Map());
+        const sk = si + "," + sj;
+        if (M.has(sk)) return M.get(sk);
+        const R = UEBERLAUF_R, n = 2 * R + 1, hs = G.h(si, sj); // prettier-ignore
+        const lvl = new Float64Array(n * n).fill(Infinity), par = new Int32Array(n * n).fill(-1), fertig = new Uint8Array(n * n); // prettier-ignore
+        let B = null;
+        lvl[R * n + R] = hs;
+        const rand = [R * n + R]; // die Front: nur ihre Knoten tragen ein endliches, offenes Niveau
+        while (rand.length) {
+            let w = 0;
+            for (let r = 1; r < rand.length; r++) {
+                const q = rand[r], c0 = rand[w]; // prettier-ignore
+                if (lvl[q] < lvl[c0] || (lvl[q] === lvl[c0] && q < c0)) w = r;
+            }
+            const c = rand[w];
+            rand[w] = rand[rand.length - 1];
+            rand.pop();
+            fertig[c] = 1;
+            const ci = c % n, cj = (c / n) | 0; // prettier-ignore
+            const hc = G.h(si + ci - R, sj + cj - R);
+            if (hc < hs) {
+                B = [];
+                for (let q = c; q >= 0; q = par[q]) B.unshift(si + (q % n) - R, sj + ((q / n) | 0) - R);
+                const v = ueberlaufHaelt(hs, hc);
+                if (v) (G.bruch = (G.bruch || 0) + 1), (G.bruchText = v);
+                break;
+            }
+            for (let dj = -1; dj <= 1; dj++)
+                for (let di = -1; di <= 1; di++) {
+                    const a = ci + di, b = cj + dj; // prettier-ignore
+                    if ((!di && !dj) || a < 0 || b < 0 || a >= n || b >= n || fertig[b * n + a]) continue;
+                    const l = Math.max(lvl[c], G.h(si + a - R, sj + b - R));
+                    if (lvl[b * n + a] === Infinity) rand.push(b * n + a);
+                    if (l < lvl[b * n + a]) (lvl[b * n + a] = l), (par[b * n + a] = c);
+                }
+        }
+        M.set(sk, B);
+        return B;
+    }
+    // fällt kein Nachbar unter (i, j)? Ein Gedächtnis je Gitter (`G.senken`)
+    function abflussSenke(G, i, j) {
+        const M = G.senken || (G.senken = new Map());
+        const key = i + "," + j;
+        let s = M.get(key);
+        if (s !== undefined) return s;
+        const h = G.h(i, j);
+        s = true;
+        for (let dj = -1; dj <= 1 && s; dj++) for (let di = -1; di <= 1; di++) if ((di || dj) && G.h(i + di, j + dj) < h) (s = false), (di = 2); // prettier-ignore
+        M.set(key, s);
+        return s;
+    }
+    // DIE RATSCHE DES ÜBERLAUFS: das Ende der Bahn liegt UNTER der Senke (sonst stiege das Wasser im Kreis) → null oder Text
+    function ueberlaufHaelt(hSenke, hHinter) {
+        return hHinter < hSenke ? null : `der Überlauf einer Senke auf ${hSenke} m führt auf ${hHinter} m (Schwelle: < ${hSenke} m, A222)`; // prettier-ignore
+    }
+    // Der Selbsttest: ein Feld aus Würfel-Höhen; jede Kette endet, kein Kreis, es läuft eine Senke über, und ein zweites
+    // Fenster in umgekehrter Reihenfolge mit frischem Gedächtnis gibt dieselbe Antwort. Die Mutante „kurz“ (nur die Senke
+    // folgt ihrer Bahn, der Rest dem Gefälle) baut Kreise und feuert; „hoch“ (das Ende auf Senken-Höhe) feuert die Ratsche.
+    function ueberlaufSelbsttest(mutante) {
+        const v = [];
+        const wurf = (i, j) => {
+            const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+            return (s - Math.floor(s)) * 100;
+        };
+        const gitter = () => ({ h: wurf, d: (i, j, a, b) => Math.hypot(a - i, b - j), meer: (i, j) => wurf(i, j) < 3 });
+        let G = gitter();
+        const ziel = (i, j) => abflussZiel(G, i, j, true, mutante);
+        let ueber = 0,
+            kreise = 0;
+        const A = new Map();
+        for (let j = 0; j < 24; j++)
+            for (let i = 0; i < 24; i++) {
+                const c = ziel(i, j);
+                A.set(i + "," + j, c);
+                if (c >= 0 && G.h(i + (c % 3) - 1, j + ((c / 3) | 0) - 1) >= G.h(i, j)) ueber++;
+                const war = new Set();
+                let a = i,
+                    b = j;
+                for (let n = 0; n < 2000; n++) {
+                    const k = a + "," + b;
+                    if (war.has(k)) {
+                        kreise++;
+                        break;
+                    }
+                    war.add(k);
+                    const z = ziel(a, b);
+                    if (z < 0) break;
+                    (a += (z % 3) - 1), (b += ((z / 3) | 0) - 1);
+                }
+            }
+        G = gitter();
+        for (let j = 23; j >= 8; j--)
+            for (let i = 23; i >= 8; i--) if (ziel(i, j) !== A.get(i + "," + j)) v.push(`der Knoten ${i},${j} antwortet aus dem zweiten Fenster anders`); // prettier-ignore
+        if (kreise) v.push(`${kreise} Ketten laufen im Kreis`);
+        if (!ueber) v.push("keine Senke läuft über");
+        if (ueberlaufHaelt(50, mutante === "hoch" ? 50 : 49)) v.push(ueberlaufHaelt(50, mutante === "hoch" ? 50 : 49));
+        if (!ueberlaufHaelt(50, 50)) v.push("die Ratsche schweigt bei Grund auf Senken-Höhe");
+        return v;
+    }
     function knotenFluss(N, kn) {
         if (kn.fluss !== undefined) return kn.fluss;
         const h = knotenHp(N, kn);
@@ -1175,21 +1348,12 @@
             sehneMuendet(N, kn, h);
             return kn.fluss;
         }
-        let best = null;
-        // DAS STEILSTE GEFÄLLE (D8, O'Callaghan & Mark 1984): das Wasser nimmt den Nachbarn mit dem größten Fall je Meter, nie
-        // den bloß tiefsten — der tiefste zieht es auf die Diagonale (√2 weiter, mehr Fall), Ketten laufen parallel zum
-        // Hauptlauf und münden einzeln seitlich: 20 Saaten R_b 5,55 → 4,88, N1/N2 ≈ 6,0 → 5,2 (Peckham 1995: R_B ≈ 4,6).
-        let bs = 0;
-        for (let dj = -1; dj <= 1; dj++)
-            for (let di = -1; di <= 1; di++) {
-                if (!di && !dj) continue;
-                const m = knoten(N, kn.k, kn.i + di, kn.j + dj);
-                const s = (knotenHp(N, m) - h) / Math.hypot(m.x - kn.x, m.z - kn.z);
-                if (s < bs) {
-                    bs = s;
-                    best = m;
-                }
-            }
+        const G = netzGitter(N, kn.k);
+        const c = abflussZiel(G, kn.i, kn.j, N.ueber && kn.k === 0);
+        const best = c < 0 ? null : knoten(N, kn.k, kn.i + (c % 3) - 1, kn.j + ((c / 3) | 0) - 1);
+        // der See, der überläuft, bleibt See (`senke` 1: sein Grund ist die Sohle, sein Spiegel liegt am Überlauf) und gibt sein
+        // Wasser weiter; die Knoten seiner Bahn steigen zum Überlauf und fallen dahinter
+        if (best && kn.k === 0 && N.ueber && abflussSenke(G, kn.i, kn.j)) kn.senke = 1;
         kn.fluss = best;
         if (!best) {
             if (kn.k === 0) kn.senke = h - kn.f < N.wl ? 2 : 1;
@@ -1370,8 +1534,8 @@
             const hp = knotenHp(N, q);
             const hn = hp - q.f;
             const f = q.fluss;
-            if (q.k === 0 && (!f || hn < N.wl)) {
-                // Senke (benannter See: ihre Grundhöhe) oder Meer (die Bathymetrie der Grundhöhe, kein Fluss-Gesetz)
+            if (q.k === 0 && (!f || hn < N.wl || q.senke === 1)) {
+                // Senke (benannter See: ihre Grundhöhe, auch wenn er überläuft) oder Meer (die Bathymetrie der Grundhöhe, kein Fluss-Gesetz)
                 q.bn = hn < N.wl ? Math.min(hn, N.wl - 2) : hn;
                 q.bed = q.bn + q.f;
                 continue;
@@ -5479,8 +5643,7 @@
                     for (let g = 0; g < 256; g++) {
                         const f = knotenFluss(N, c);
                         if (!f && c.k === 0) {
-                            ende = c.senke === 2 ? "meer" : "see";
-                            break;
+                            ende = c.senke === 2 ? "meer" : "see";                            break;
                         }
                         // die frische Form schluckt den Lauf (`formVersickert`): über ihr fließt nichts, unter ihr tritt er als
                         // Quelle aus; läuft er wieder auf sie, versiegt er dort
@@ -5494,8 +5657,7 @@
                         glieder.push(glied(c));
                         if (!f) {
                             // die Mündung des Zuflusses auf der Rinne der Ebene 0 — oder die Senke selbst (keine Rinne in Reichweite)
-                            ende = c.aus.von ? "muendung" : "see";
-                            break;
+                            ende = c.aus.von ? "muendung" : "see";                            break;
                         }
                         if (!drin(f)) break;
                         c = f;
@@ -20619,6 +20781,9 @@
         netzBiegungSteil: (L, x, z) => netzBiegungSteil(netzFuer(L), x, z),
         muendungHaelt, // A191: der Nerv der Mündung (der Zufluss fällt in den Hauptlauf, nie hinauf)
         muendungSelbsttest,
+        abflussZiel,
+        ueberlaufHaelt,
+        ueberlaufSelbsttest,
         formTerm, // A145: die Gelände-Form eines Entwurfs (der Rufer stamm/feld-dsl.js `_gelaendeFormRufen`)
         formZwillingHaelt,
         formSchlotHaelt,
