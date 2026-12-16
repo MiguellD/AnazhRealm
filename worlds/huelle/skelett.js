@@ -154,7 +154,7 @@
     const weltW0 = (W) => S.entwurfGroessenRuhe(W.GROESSEN);
 
     // ── die Matrix (Morris 1991 über den EINEN Gang des Samen-Kerns) ──
-    function matrixRechnen(K, p0) {
+    function matrixRechnen(K, p0, g) {
         const t0 = performance.now();
         const rufer = K.feld ? S.feldRufer(K) : null;
         const rechne = (p, mitFeld) => {
@@ -163,6 +163,8 @@
         };
         const U = S.ursachenDerTafel(K.PARAMETER, p0);
         const M = S.morrisGang(U, p0, rechne, { feld: !!K.feld, um: () => performance.now() > t0 + 4500, fristGrund: "Frist 4500 ms des Studios verbraucht" }); // prettier-ignore
+        // der Nerv der Höhe (A219, samen-core feldRufer): ein Objekt ohne hoehe/h/y hat keinen Kanal 0, der Höhe heißt
+        if (rufer && rufer.ohneHoehe) M.fehler.push(`${g}: feld gibt ein Objekt ohne hoehe/h/y (${rufer.ohneHoehe.join(", ")}) — Kanal 0 ist keine Höhe`); // prettier-ignore
         M.ms = Math.round(performance.now() - t0);
         return { U, M };
     }
@@ -207,11 +209,32 @@
         [255, 116, 28],
         [74, 142, 62],
     ];
-    function feldRaster(K, p, nx, nz, ext) {
+    // DIE MASCHEN DES BODENS (A219): Losasso & Hoppe 2004 (Geometry Clipmaps) — die Maschenweite wächst mit dem Abstand vom Brennpunkt
+    // (Auge, Werk), je Ring verdoppelt bei 255 Maschen ≈ 0,8 % des Abstands; hier je Achse s(d) = max(S0, RHO · d) über den nächsten
+    // Brennpunkt, ein Gitter ohne Fugen (Spalten × Zeilen). Vorher 93 m Masche überall — der Boden stand vor der Felswand
+    const MASCHE = { s0: 0.5, rho: 0.2 };
+    function brueche(ext, fs) {
+        const soll = (x) => Math.max(MASCHE.s0, MASCHE.rho * Math.min(...fs.map((f) => Math.abs(x - f))));
+        const roh = [-ext, ext];
+        for (const f of fs)
+            for (let t = 0; t < 2 * ext; t += Math.max(MASCHE.s0, MASCHE.rho * t)) {
+                if (Math.abs(f + t) <= ext) roh.push(f + t);
+                if (t > 0 && Math.abs(f - t) <= ext) roh.push(f - t);
+            }
+        roh.sort((a, b) => a - b);
+        const b = [roh[0]];
+        for (const x of roh) if (x - b[b.length - 1] >= 0.7 * soll(x) || x === ext) b.push(x);
+        if (b[b.length - 1] !== ext) b.push(ext);
+        return b.filter((x, i) => i === 0 || x > b[i - 1]);
+    }
+    function feldRaster(K, p, xs, zs) {
         const d = K.derive ? K.derive(p) : null;
         const orte = [];
-        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) orte.push([((i + 0.5) / nx - 0.5) * 2 * ext, ((j + 0.5) / nz - 0.5) * 2 * ext * (nz / nx)]); // prettier-ignore
-        return S.feldRufer(K)(p, d, orte, 4);
+        for (const z of zs) for (const x of xs) orte.push([x, z]);
+        const ruf = S.feldRufer(K);
+        const f = ruf(p, d, orte, 4);
+        if (ruf.ohneHoehe && !stand.fehler.some((t) => / ohne hoehe\/h\/y /.test(t))) melde(`${zust.g}: feld gibt ein Objekt ohne hoehe/h/y (${ruf.ohneHoehe.join(", ")}) — Kanal 0 ist keine Höhe`, true); // prettier-ignore
+        return f;
     }
     function ausdehnung(K, p) {
         const r = [0];
@@ -222,13 +245,18 @@
         const i = h.findIndex((y, k) => k > 0 && Math.abs(y - fern) < 0.05 * spanne);
         return Math.min(30000, Math.max(500, (i > 0 ? r[i] : 6000) * 1.3));
     }
-    // DAS FELD ALS GELÄNDE UNTER DEM AUGE (nicht die Karte von oben): Kanal 0 ist die Höhe in Metern, die Kanäle 1–3 tönen die Krume
-    function gelaende(K, p, ext, n) {
+    // DAS FELD ALS GELÄNDE UNTER DEM AUGE (nicht die Karte von oben): Kanal 0 ist die Höhe in Metern, die Kanäle 1–3 tönen die Krume;
+    // fs: die Brennpunkte [[x, z], …] (Auge, Werk), um die die Maschen fein stehen
+    function gelaende(K, p, ext, fs) {
         const T = buehne.T;
-        const f = feldRaster(K, p, n, n, ext);
-        const pos = new Float32Array(n * n * 3),
-            col = new Float32Array(n * n * 3),
-            idx = new Uint32Array((n - 1) * (n - 1) * 6);
+        const xs = brueche(ext, fs.map((q) => q[0])),
+            zs = brueche(ext, fs.map((q) => q[1])); // prettier-ignore
+        const n = xs.length,
+            m = zs.length;
+        const f = feldRaster(K, p, xs, zs);
+        const pos = new Float32Array(n * m * 3),
+            col = new Float32Array(n * m * 3),
+            idx = new Uint32Array((n - 1) * (m - 1) * 6);
         let lo = Infinity,
             hi = -Infinity;
         const max = [0, 0, 0];
@@ -237,10 +265,10 @@
             hi = Math.max(hi, w[0]);
             for (let c = 1; c < 4; c++) max[c - 1] = Math.max(max[c - 1], Math.abs(w[c] || 0));
         }
-        for (let j = 0; j < n; j++)
+        for (let j = 0; j < m; j++)
             for (let i = 0; i < n; i++) {
                 const k = j * n + i;
-                pos.set([((i + 0.5) / n - 0.5) * 2 * ext, f[k][0], ((j + 0.5) / n - 0.5) * 2 * ext], 3 * k);
+                pos.set([xs[i], f[k][0], zs[j]], 3 * k);
                 const t = hi > lo ? (f[k][0] - lo) / (hi - lo) : 0.5;
                 let rgb = [72 + 110 * t, 86 + 70 * t, 58 + 80 * t];
                 for (let c = 0; c < 3; c++) {
@@ -250,7 +278,7 @@
                 col.set(rgb.map((v) => Math.pow(v / 255, 2.2)), 3 * k);
             }
         let q = 0;
-        for (let j = 0; j + 1 < n; j++)
+        for (let j = 0; j + 1 < m; j++)
             for (let i = 0; i + 1 < n; i++) {
                 const a = j * n + i;
                 idx.set([a, a + n, a + 1, a + 1, a + n, a + n + 1], q);
@@ -263,7 +291,9 @@
         geo.computeVertexNormals();
         const me = new T.Mesh(geo, new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
         me.name = "feld";
-        return { me, orte: n * n, hoch: hi - lo };
+        const weit = (b) => b.reduce((w, x, i) => (i ? Math.max(w, x - b[i - 1]) : w), 0);
+        const nah = (b, c) => b.reduce((w, x, i) => (i && x >= c && b[i - 1] <= c ? x - b[i - 1] : w), 0);
+        return { me, orte: n * m, hoch: hi - lo, masche: { nah: Math.max(nah(xs, fs[0][0]), nah(zs, fs[0][1])), weit: Math.max(weit(xs), weit(zs)) } }; // prettier-ignore
     }
 
     // ── DIE GEBAUTE FORM (A147): was der Entwurf BAUT, als Körper auf der Bühne der Hülle (Auge, Sonne, Boden der Heimat), in der
@@ -618,16 +648,20 @@
             }
             if (!weg && !grund) grund = "die Seite trägt weder zeichne noch build noch einen Einbau";
         } catch (e) {
+            // EIN RISS IST ROT (A219): er steht mit Seite und Grund in der Tafel, nie still ersetzt durch „Feld als Gelände“
             grund = (weg || "der Bau") + " riss — " + ((e && e.message) || e);
             weg = null;
             for (const c of [...g.children]) g.remove(c);
+            stand.riss = zust.g + ": " + grund;
+            melde(stand.riss, true);
         }
         let feld = null;
         const linie = zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "linie";
-        if (typeof kern.feld === "function" && !belag && !linie && !(stand.schnitt && weg)) {
-            feld = gelaende(zust.K, p, zust.ext, naehe > 200 ? 129 : 65);
+        if (typeof kern.feld === "function" && !belag && !linie && !(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) {
+            const auge = (paar && paar.kam) || buehne.kam;
+            feld = gelaende(zust.K, p, zust.ext, [auge ? [auge.position.x, auge.position.z] : [0, 0], [0, 0]]);
             g.add(feld.me);
-            weg = (weg ? weg + " · " : "") + "Feld als Gelände " + feld.orte + " Orte";
+            weg = (weg ? weg + " · " : "") + `Feld als Gelände ${feld.orte} Orte · Masche ${feld.masche.nah.toFixed(1)} m am Auge, ${Math.round(feld.masche.weit)} m am Rand`; // prettier-ignore
         }
         return { g, weg, grund, wahl, feld, teile, belag, ms: performance.now() - t0 };
     }
@@ -707,10 +741,10 @@
         kam.position.set(Math.sin(az) * Math.cos(hoch), Math.sin(hoch), Math.cos(az) * Math.cos(hoch)).multiplyScalar((mal * st.rad * 1.05) / Math.sin((kam.fov * Math.PI) / 360) / Math.min(1, kam.aspect)).add(st.mitte); // prettier-ignore
         // abseits der Mitte sinkt das Auge auf den Boden: ein Mensch (1,7 m, vor einem kleinen Werk ein Drittel seiner Größe) auf dem Feld
         const unten = Math.abs(2 * u - 1);
-        if (unten > 0) {
-            const f = zust.K.feld ? S.feldRufer(zust.K)(p, zust.K.derive ? zust.K.derive(p) : null, [[kam.position.x, kam.position.z]], 1)[0][0] : 0; // prettier-ignore
-            kam.position.y += unten * (Math.max(0, f) + Math.min(1.7, st.rad / 3) - kam.position.y);
-        }
+        const f = zust.K.feld ? S.feldRufer(zust.K)(p, zust.K.derive ? zust.K.derive(p) : null, [[kam.position.x, kam.position.z]], 1)[0][0] : 0; // prettier-ignore
+        if (unten > 0) kam.position.y += unten * (Math.max(0, f) + Math.min(1.7, st.rad / 3) - kam.position.y);
+        // das Auge steht nie im Boden (A219): mindestens ein Mensch über dem Feld an seinem Ort
+        kam.position.y = Math.max(kam.position.y, f + Math.min(1.7, st.rad / 3));
         stand.auge = { naehe: u, abstandM: Math.round(kam.position.distanceTo(st.mitte) * 10) / 10, hoeheM: Math.round(kam.position.y * 10) / 10 }; // prettier-ignore
         // am Boden bleibt der Horizont im Bild (4° über dem unteren Rand): der Fuß und das Werk zugleich, nie nur der Himmel darüber
         const blick = st.mitte.clone(),
@@ -1103,7 +1137,8 @@
             const vor = kam.position.clone();
             await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], p);
             // DER BAU GILT FÜR SEIN AUGE: er entstand vor dem Schritt des Auges — ist es gegangen, baut dasselbe Werk neu, wo es jetzt steht
-            if (form.teile && vor.distanceTo(kam.position) > 0.5) {
+            // (der Boden auch: seine Maschen stehen fein um das Auge, A219)
+            if ((form.teile || form.feld) && vor.distanceTo(kam.position) > 0.5) {
                 form = await formBauen(p, TAFEL.bild[0]);
                 window.__g = form.g;
                 await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], p);
@@ -1195,7 +1230,7 @@
             const { K, law, kern, W, kernQuelle, ueberschrieben } = await gesetzLaden(s.block);
             const Wg = W && Array.isArray(W.GROESSEN) && typeof W.bindung === "function" ? W : null;
             const p0 = Object.assign(S.parameterP(K.PARAMETER, K), Wg ? Wg.bindung(weltW0(Wg)) : {});
-            const { U, M } = matrixRechnen(K, p0);
+            const { U, M } = matrixRechnen(K, p0, g);
             Object.assign(zust, { g, hash: s.hash, K, law, kern, W: Wg, Wb: W || null, ueber: ueberschrieben, gezogen: null, werteVor: null, p0, U, M, bindung: bindungen(K, U, Wg) }); // prettier-ignore
             Object.assign(stand, { kernQuelle, ueberschrieben: ueberschrieben.length, weltAchsen: Wg ? zust.bindung.filter((b) => b.u.length).length : null }); // prettier-ignore
             zust.ext = K.feld ? ausdehnung(K, p0) : 6000;

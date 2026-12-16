@@ -899,17 +899,26 @@
     const formWeicht = (x, y, eps) => (typeof x === "number" && typeof y === "number" ? Math.abs(y - x) > eps * Math.max(1, Math.abs(x)) : x !== y);
     // (rein, ohne Bezug nach außen — der Sauger legt ihren Text in das vm des Blocks) der Rufer von feld: drei Rufe kennen die Entwürfe,
     // feld(p, x, z, out) · feld(d, x, z, out) · feld(p, d, x, z, out); der erste, der rechnet, gilt für alle Werte; ein Ergebnis-Objekt
-    // (feld(p) als Gedächtnis) zählt je Schlüssel einen Kanal (Zahl, sonst Länge)
+    // (feld(p) als Gedächtnis) zählt je Schlüssel einen Kanal (Zahl, sonst Länge). Kanal 0 ist die HÖHE: ein Objekt gibt sie unter
+    // `hoehe` (sonst `h`, `y`), die übrigen Namen folgen nach dem Alphabet; trägt es keinen dieser Namen, nennt `ruf.ohneHoehe` die
+    // Namen, die es trug (der Leser meldet es mit dem Namen der Seite) — nie still `bewuchs` oder `fels` als Höhe (A219)
     function feldRufer(K) {
         var modus = -1;
+        var HOEHE = ["hoehe", "h", "y"];
         function eins(m, p, d, x, z, a) {
             return m === 0 ? K.feld(p, x, z, a) : m === 1 ? K.feld(d, x, z, a) : K.feld(p, d, x, z, a);
         }
+        function namen(r) {
+            var alle = Object.keys(r).sort();
+            var h = HOEHE.filter(function (k) { return typeof r[k] === "number"; })[0]; // prettier-ignore
+            if (!h) ruf.ohneHoehe = alle;
+            return h ? [h].concat(alle.filter(function (k) { return k !== h; })) : alle; // prettier-ignore
+        }
         function norm(r, a, n) {
-            var q = typeof r === "number" ? [r] : r && typeof r.length === "number" && typeof r !== "string" ? r : r && typeof r === "object" ? Object.keys(r).sort().map(function (k) { var v = r[k]; return typeof v === "number" ? v : v && typeof v.length === "number" ? v.length : v && typeof v.size === "number" ? v.size : 0; }) : a; // prettier-ignore
+            var q = typeof r === "number" ? [r] : r && typeof r.length === "number" && typeof r !== "string" ? r : r && typeof r === "object" ? namen(r).map(function (k) { var v = r[k]; return typeof v === "number" ? v : v && typeof v.length === "number" ? v.length : v && typeof v.size === "number" ? v.size : 0; }) : a; // prettier-ignore
             return Array.prototype.slice.call(q, 0, n).map(Number);
         }
-        return function (p, d, orte, n) {
+        function ruf(p, d, orte, n) {
             if (modus < 0) {
                 var letzter;
                 for (var m = 0; m < 3; m++) {
@@ -927,7 +936,9 @@
                 var a = new Float32Array(8);
                 return norm(eins(modus, p, d, o[0], o[1], a), a, n);
             });
-        };
+        }
+        ruf.ohneHoehe = null;
+        return ruf;
     }
     // (rein) DER GANG: p0 zweimal (was dabei weicht, ist Rauschen, nie Form), dann je Ursache allein ihre Ränder, dann ihr Inneres,
     // solange `um()` nicht schlägt — so trägt jede Ursache mit Bereich einen Stand, auch wo derive teuer ist; ein Wurf mit `frist`
