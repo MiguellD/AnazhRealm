@@ -1209,7 +1209,7 @@ async function satzSelbsttest(welt) {
     if (offenSys.length) f.push(`System-Akte über den Griff: ${offenSys.join(" · ")}`);
     const ohneTor = SYSTEM.filter((t) => !welt._chatSatzWahl(welt._chatSatzNorm(t), tafel));
     if (ohneTor.length > 3) f.push(`${ohneTor.length} System-Sätze treffen das Tor gar nicht (die Probe misst nichts): ${ohneTor.join(" · ")}`);
-    if (tafel.filter((p) => p.reise === true).length !== 3) f.push(`Muster mit Marke ${tafel.filter((p) => p.reise === true).length} ≠ 3 (krater · reise heim · reise B L, A53)`); // prettier-ignore
+    if (tafel.filter((p) => p.reise === true).length !== 4) f.push(`Muster mit Marke ${tafel.filter((p) => p.reise === true).length} ≠ 4 (krater · reise heim · reise B L, A53 · spule, A153)`); // prettier-ignore
     const mutante = tafel.map((p) => Object.assign({}, p, { reise: true }));
     if (!SYSTEM.some((t) => reist(t, mutante))) f.push("die Mutante „jeder Satz reist“ blieb still");
     for (const m of [42, "", "  ", "krater\nspeichere zustand", "x".repeat(SATZ_BAND.zeichen + 1)]) if (!satzPruefen(m)) f.push(`die Mutante ${JSON.stringify(m).slice(0, 30)} fiel nicht`); // prettier-ignore
