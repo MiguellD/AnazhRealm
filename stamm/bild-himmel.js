@@ -392,6 +392,7 @@ class AnazhRealm_bild_himmel {
     // ohne Wurf des Lichts (`_lichtWirft`: castShadow und die Schatten-Karte des Renderers) ruht der Wurf (1) wie der Horizont
     // (`_horizontKarteTakt`).
     _wolkenKarteTakt() {
+        this._luftKarteTakt();
         const st = this.state;
         const rend = st.renderer;
         const u = st.skyboxUniforms;
@@ -465,14 +466,16 @@ class AnazhRealm_bild_himmel {
         // `H.frontHier`, den die Sicht einmal hält und Muster, Dicke und Licht der Wolke teilen (welt-licht `himmelSicht`)
         // … und sucht unter der Decke den Regen der Front (die Vorhänge, `H.amOrt`)
         const front = this._frontAm(this._frontOrt(vDir));
-        // … und die Luft vor ihr die Front am Schwerpunkt ihrer Streuung (`_luftOrt`) längs des Wegs bis zur Schicht (am Horizont
-        // bis `hor[0]` geklemmt, 53 km) — dieselbe Funktion, mit der jeder Stoff seine Luft liest (`_luftEnsure`)
+        // … und die Luft vor ihr die Front längs des Wegs bis zur Schicht (am Horizont bis `hor[0]` geklemmt, 53 km), gewogen mit
+        // ihrer Streuung — dieselbe Karte, aus der jeder Stoff seine Luft liest (`_luftFront`)
         const T = THREE.TSL;
-        const auge = this._himmelUniformen().auge;
         const weg = vDir.mul(T.float(AnazhRealm.WOLKEN_SCHICHT.hoeheM).div(T.max(vDir.y, T.float(HG.hor[0]))));
         const H = Object.assign(
             this._himmelAm(front.x, (wp) => this._frontAm(wp)),
-            { frontHier: front, frontLuft: this._frontAm(this._luftOrt(auge, weg, this._luftEnsure().U)) }
+            {
+                frontHier: front,
+                frontLuft: this._luftFront(weg),
+            }
         );
         const k = __weltLicht.himmelSicht(this._atmoLutBau(), HG, H, vDir).add(this._polarlicht(vDir));
         (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
@@ -4287,7 +4290,7 @@ class AnazhRealm_bild_himmel {
     }
 
     // DER ANTEIL DER RAYLEIGH-STREUUNG je Kanal an β·s (wolken-core `rayleighAnteil`): er fällt mit `rayleighH` (8 km), der Rest mit
-    // `skalenHoeheM` (1 km) — `faktor`, `luftSicht`, `_luftOrt` und `_luftSichtM` lesen ihn; unter Wasser 0 (das Wasser hat keine Höhe).
+    // `skalenHoeheM` (1 km) — `faktor`, `luftSicht`, `_luftSigma` und `_luftSichtM` lesen ihn; unter Wasser 0 (das Wasser hat keine Höhe).
     _luftAnteil(beta, wasser, out) {
         if (wasser) return out.set(0, 0, 0);
         const [G, R, E] = [this._atmoGesetz(), this._luftGlied(), this._luftErde()];
@@ -4339,27 +4342,126 @@ class AnazhRealm_bild_himmel {
     // k = Δy/H, k→0: 1 − k/2), `farbe(auge, punkt)` = die Himmels-Sicht der EINEN Atmosphäre in Blickrichtung.
     // `scene.fogNode` ist der Leser jedes Materials (r184 `getFogNode`: es liest `output`), der Feld-Pass ruft dieselben
     // Fn; r184 `fog()` mischt mit `factor.toFloat()` — darum mischt der Knoten selbst, je Kanal.
-    // DER ORT DER LUFT (ferne1 8.12.): der Schwerpunkt ihrer Streuung längs des Wegs `v` vom Auge — je Meter streut sie σ, und vom
-    // Meter in s erreicht das Auge e^{−σs}: s̄ = ∫ s·σe^{−σs} ds ÷ ∫ σe^{−σs} ds = L·(1/x − 1/(eˣ − 1)), x = σL (Koschmieder 1924:
-    // V = 3,912/σ — bei der klaren Sicht 20 km liegt der Schwerpunkt eines langen Wegs bei 1/σ ≈ 5,1 km, eines kurzen in seiner
-    // Mitte). σ ist die Dichte der EINEN Luft am Auge (`faktor`: β · Spektrum grün · e^{−(y − y0)/H}). → der Ort (vec2 xz), dessen
-    // Front die Luft beleuchtet — die Kuppel (`_himmelSicht`, `frontLuft`) und jeder Stoff, Feld und Panorama (`frontDerLuft`)
-    // lesen ihn; bis hier las die Kuppel den Ort der Wolke (bis 53 km) und die Stoffe die Mitte des Wegs: das Band über dem Horizont.
-    _luftOrt(auge, v, U) {
+    // DIE STREUUNG DER LUFT JE METER am Auge der Höhe `y` (Zahl, aus den Uniformen der EINEN Luft `U`): σ = β · Spektrum grün ·
+    // Dichte (`faktor`: e^{−(y − y0)/H}, der Rayleigh-Anteil mit seiner eigenen Höhe) — Koschmieder 1924: V = 3,912/σ, 20 km → 1/σ ≈ 5,1 km.
+    _luftSigma(y, U) {
+        const dy = y - U.bezugY.value;
+        const m = Math.exp(-dy / U.hoehe.value);
+        const dichte = U.anteilR.value.y * (Math.exp(-dy / U.hoeheR.value) - m) + m;
+        return U.beta.value * U.spektrum.value.y * dichte;
+    }
+
+    // DIE FRONT DER LUFT ALS KARTE (A160 — Hillaire 2020: das Aerial-Perspective-Volumen 32×32×32 rechnet die Luft EINMAL je Bild
+    // über Richtung und Tiefe, jeder Stoff liest sie mit einem Griff): je Azimut (64 Spalten, die Kante wiederholt) und waagrechtem
+    // Weg D = V·u² (32 Zeilen, dicht am Auge) das gewogene Mittel der Front (vec2 Deckung, Regen) längs des Wegs — jedes der
+    // `luftKarteStuecke` gleichen Stücke über D trägt e^{−σa} − e^{−σb} (welt-licht `luftKarteGewichte`, dieselbe Funktion, die der
+    // Selbsttest an Zahlen rechnet), gelesen in seiner Mitte. Bis A160 las jeder Stoff die Front an EINEM Punkt (dem Schwerpunkt der
+    // Streuung, ≈ 5 km): stand dort eine Decke, war die ganze Luft des Blicks grau, stand der Regen davor, sah ihn keine Luft.
+    // HalfFloat 64×32 = 16 KB; neu gemalt in `_luftKarteTakt`.
+    _luftKarte() {
+        const st = this.state;
+        if (st.luftKarte) return st.luftKarte;
         const T = THREE.TSL;
-        const dy = auge.y.sub(U.bezugY);
-        const m = T.exp(dy.div(U.hoehe).negate());
-        const dichte = U.anteilR.y.mul(T.exp(dy.div(U.hoeheR).negate()).sub(m)).add(m);
-        const sigma = U.beta.mul(U.spektrum.y).mul(dichte);
-        const x = sigma.mul(v.length()).toVar();
-        const f = T.select(
-            x.lessThan(1e-3),
-            T.float(0.5).sub(x.div(12)),
-            T.float(1)
-                .div(T.max(x, 1e-3))
-                .sub(T.float(1).div(T.exp(T.min(x, 60)).sub(1)))
+        const WL = __weltLicht;
+        const { richtungen, wege } = WL.LUFT_KARTE;
+        const V = (
+            AnazhRealm.Gesetz("terrain:ATMO_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:ATMO_GESETZ")
+        ).luft.sichtKlarM;
+        const rt = new THREE.RenderTarget(richtungen, wege, {
+            type: THREE.HalfFloatType,
+            depthBuffer: false,
+            generateMipmaps: false,
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+        });
+        rt.name = "luft-karte";
+        rt.texture.name = "luft-karte";
+        rt.texture.wrapS = THREE.RepeatWrapping;
+        rt.texture.wrapT = THREE.ClampToEdgeWrapping;
+        const U = this._uniformHeimatTeilen({
+            auge: T.uniform(new THREE.Vector3()),
+            sigma: T.uniform(0),
+            deckung: T.uniform(0),
+            aktiv: T.uniform(0),
+        });
+        const M = { exp: T.exp, add: (a, b) => a.add(b), sub: (a, b) => a.sub(b), mul: (a, b) => a.mul(b) };
+        const n = WL.luftKarteStuecke();
+        const pass = AnazhRealm._schirmDreieck(
+            () =>
+                T.Fn(() => {
+                    const az = T.uv()
+                        .x.mul(2 * Math.PI)
+                        .sub(Math.PI);
+                    const dir = T.vec2(T.cos(az), T.sin(az));
+                    const D = T.uv().y.mul(T.uv().y).mul(V).toVar();
+                    const sigma = U.sigma;
+                    const summe = T.vec2(0).toVar();
+                    const gewicht = T.float(0).toVar();
+                    for (const { w, mitte } of WL.luftKarteGewichte(M, D, sigma, n)) {
+                        const wv = w.toVar();
+                        summe.addAssign(this._frontAm(U.auge.xz.add(dir.mul(mitte))).mul(wv));
+                        gewicht.addAssign(wv);
+                    }
+                    return T.vec4(summe.div(T.max(gewicht, 1e-12)), 0, 1);
+                })(),
+            "luft-karte"
         );
-        return auge.xz.add(v.xz.mul(f));
+        st.luftKarte = { rt, U, pass, V, auge: null, sigma: NaN, zeit: NaN, deckung: NaN, malZahl: 0, bruch: false };
+        return st.luftKarte;
+    }
+
+    // DER TAKT DER KARTE DER LUFT (je Bild, vor dem Wurf der Wolke): neu gemalt, wenn das Auge 20 m weiter ist (die Karte tastet
+    // die Front je Stück, `regen.stueckM`), σ der Luft um 1 % anders, die Bild-Uhr `zugS` weiter oder die Deckung eine andere. DER NERV: malt die Pipeline
+    // nicht (im Vorbau) und wandert das Auge weiter als ein halbes Stück vom Ort der Karte (welt-licht `luftKarteHaelt`), liest
+    // jeder Stoff die Front am falschen Ort — `_bruchMelden` nennt den Abstand, einmal je Riss.
+    _luftKarteTakt() {
+        const st = this.state;
+        const rend = st.renderer;
+        const u = st.skyboxUniforms;
+        const cam = st.camera;
+        if (!u || !rend || rend._isHeadlessNull || !st.rendererReady || !cam || !st.luft) return;
+        const K = this._luftKarte();
+        const p = cam.position;
+        const t = u.time.value;
+        const c = u.cloudCover.value;
+        const sigma = this._luftSigma(p.y, st.luft.U);
+        K.U.deckung.value = c;
+        const gleich =
+            K.auge &&
+            Math.hypot(p.x - K.auge[0], p.z - K.auge[2]) < 20 &&
+            Math.abs(sigma - K.sigma) <= 0.01 * K.sigma &&
+            K.deckung === c &&
+            Math.abs(t - K.zeit) < AnazhRealm.WOLKEN_SCHICHT.zugS;
+        if (gleich) return;
+        K.U.auge.value.copy(p);
+        K.U.sigma.value = sigma;
+        if (!this._atmoZeichne(K.pass, K.rt)) {
+            const riss = K.auge && __weltLicht.luftKarteHaelt(K.auge[0], K.auge[2], p.x, p.z);
+            if (riss && !K.bruch) this._bruchMelden(`luft-karte (bild-himmel _luftKarteTakt, A160): ${riss}`);
+            K.bruch = !!riss;
+            return; // die Pipeline im Vorbau: der nächste Takt malt
+        }
+        K.auge = [p.x, p.y, p.z];
+        K.sigma = sigma;
+        K.zeit = t;
+        K.deckung = c;
+        K.bruch = false;
+        K.malZahl++;
+        K.U.aktiv.value = 1;
+    }
+
+    // DER LESER DER KARTE: die Front der Luft auf dem Weg `v` vom Auge (vec3, ein TSL-Knoten) → vec2(Deckung, Regen) mit EINEM
+    // Griff; vor dem ersten Malen die Deckung des Spielers ohne Regen.
+    _luftFront(v) {
+        const T = THREE.TSL;
+        const K = this._luftKarte();
+        const q = T.vec2(
+            T.atan(v.z, v.x)
+                .mul(0.5 / Math.PI)
+                .add(0.5),
+            T.sqrt(T.clamp(T.length(v.xz).div(K.V), 0, 1))
+        );
+        return T.mix(T.vec2(K.U.deckung, 0), T.texture(K.rt.texture, q).level(0).xy, K.U.aktiv);
     }
 
     // DER SATZ DER UNIFORMEN ÜBERLEBT DEN NEUBAU DER KNOTEN (`_luftFaden`, fernost5 7.12.): Feld, Panorama, Schacht und Takt lesen
@@ -4548,9 +4650,9 @@ class AnazhRealm_bild_himmel {
         // einem hellen Schleier, die Kuppel darüber schieferdunkel (Nami, Sicht der Referenz Foggdam, a67ebbfa16)
         // Das Licht auf der Wolke hängt an keinem Ort (welt-licht `wolkeLicht`): es steht an den Ecken jedes Stoffs und Passes, exakt —
         // im Fragment bänden seine Tafeln (Durchlass, Himmels-Sicht) Texturen, die der Ring-Stoff nicht trägt (16 von 16)
-        // DER ORT IST DER SCHWERPUNKT DER STREUUNG (`_luftOrt`, ferne1 8.12.) — bis hier die Mitte des Wegs: das Panorama in 40 km las
-        // die Front in 20 km, die Kuppel davor die am Ort der Wolke; jetzt lesen beide denselben Ort aus derselben Dichte
-        const frontDerLuft = (auge, punkt) => this._frontAm(this._luftOrt(auge, punkt.sub(auge), U));
+        // DIE FRONT DER LUFT IST DIE KARTE (`_luftFront`, A160): die Front längs des ganzen Wegs, gewogen mit der Streuung, EIN Griff
+        // je Ecke — bis A160 der Schwerpunkt der Streuung (ein Punkt bei ≈ 5 km, ferne1 8.12.), davor die Mitte des Wegs
+        const frontDerLuft = (auge, punkt) => this._luftFront(punkt.sub(auge));
         const lichtDecke = T.varying(__weltLicht.wolkeLicht(A), "vLuftDecke");
         // DIE FERNE LUFT TRÄGT DEN HIMMEL ÜBER DER KIMM (werkzeug2 11.12., B14c; Hoffman & Preetham 2002: L = L0·F_ex + L_in, für
         // τ → ∞ geht L gegen L_in(∞) — die In-Streuung eines unendlich langen Wegs in dieser Richtung, das ist der Himmel an der
