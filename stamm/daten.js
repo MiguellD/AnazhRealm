@@ -221,68 +221,10 @@ class AnazhRealm_daten {
         );
     }
 
-    // Hydrosphären-Atlas: das Drainage-Netz rechnet über eine feste Region um den Ursprung (Flow-
-    // Accumulation braucht eine endliche Wasserscheide); cell 16 m → 128² Zellen im Perf-Budget.
+    // DAS GESETZ DER HYDROSPHÄRE ist eine Zeile des Gelände-Kerns (gelaende-core HYDRO_GESETZ): dieselbe Tafel im Stamm, im Faden
+    // und im Studio.
     static get HYDROSPHERE() {
-        const GK = globalThis.__gelaendeCore;
-        const m = AnazhRealm._gemerkt("HYDROSPHERE", GK);
-        if (m) return m;
-        return AnazhRealm._merke(
-            "HYDROSPHERE",
-            Object.freeze({
-                regionSize: globalThis.__gelaendeCore.GRUND.kachel, // Region-Kantenlänge in m (um den Welt-Ursprung; der Grund des Kerns)
-                cell: 16, // Zell-Größe in m → dim = regionSize / cell = 128
-                fillEpsilon: 0.01, // Priority-Flood-ε: definiertes Gefälle je Zelle
-                minLakeCells: 6, // ein See ist ≥ 6 Zellen — kleinere Füll-Senken
-                // sind Mikro-Pits (Drainage gefüllt, aber kein gelisteter See)
-                // DIE BREITE (K16) ist das Gesetz des Kerns (gelaende-core `flussBreite`, `FLUSS_BREITE`): der Mäander misst seine
-                // Wellenlänge daran, jeder Fluss-Punkt trägt sie (`width`).
-                // Gegen die ECHTE Voxel-Surface getunt (steilstes Fluss-Segment ~0.5): Wasserfall = Lauf steiler
-                // als 0.4 UND in Summe ≥ 6 m Absturz (`_hydroExtractWaterfalls` verschmilzt Kaskaden per run-merge).
-                waterfallSlope: 0.4, // Δy/Δhoriz, ab dem ein Fluss-Segment steil zählt
-                waterfallMinDrop: 6, // Mindest-Gesamtdrop in m für einen Wasserfall
-                maxRiverPoints: 800, // Sicherheits-Cap je Fluss-Polylinie
-                // V9.43-d — der Carve: `_terrainDensityAt` senkt die Dichte im
-                // Fluss-Kanal + in See-Senken, der Chunk-Mesher produziert echte
-                // Rinnen + gemuldete Becken. Bett-Tiefe ∝ Fluss-Breite.
-                carveBedMin: 1.4, // m — Mindest-Tiefe eines Fluss-Betts
-                carveBedK: 0.16, // m je m Fluss-Breite — breitere Flüsse schneiden tiefer
-                // DER KANAL IN DER AUE (K16): die Bett-Tiefe ist höchstens kanalTiefe — die Aue des Gelände-Gesetzes ist das
-                // Hochwasser-Bett, der Kanal liegt in ihr, nie als Graben unter ihr (am 30-m-Raster: keine Senke > 1 m).
-                kanalTiefe: 0.8,
-                // DER FLUSS-SPIEGEL (Welle L, Q7-Gestalt): der Spiegel liegt um diesen Anteil der Bett-Tiefe unter dem
-                // tiefsten Ufer seines Querschnitts (und so tief unter der Kanal-Krone); das Bett liegt um den Rest darunter.
-                spiegelFreibord: 0.25,
-                // DIE BANK (Gegenprüfung 07.10.): vom Flachboden steigt die Bank mit dieser Neigung (tan 35°, unter dem Geröll
-                // des Boden-Gesetzes ab ≈ 37°) bis zur KRONE auf Spiegel + Freibord · Tiefe; jenseits der Krone schneidet der
-                // Kanal höheres Gelände mit einer Böschung und hält tieferes mit einem Damm, beide mit derselben Neigung, die mit
-                // dem Abstand von der Krone um bankKruemmung je m zunimmt (ein Tal: flach am Wasser, steiler den Hang hinauf),
-                // bis bankWeite hinter der Krone; die Kanten (Fuß, Krone, Saum ins Gelände) runden über bankRundung (weiches
-                // Minimum der Dichten). Bis 8f09227d lag die Krone nach 0,6 der Bank-Rampe (≈ 61°), und dahinter glitt eine
-                // Wand ins Gelände (bis ≈ 73°: Fels-Rauten an 19 von 46 Bank-Profilen der Mess-Wiese).
-                bankNeigung: 0.7,
-                bankKruemmung: 0.04, // je m hinter der Krone
-                bankWeite: 24, // m hinter der Krone
-                bankRundung: 0.6, // m
-                // DIE DAMM-KRONE (Gegenprüfung 07.10., Runde 4): hält der Kanal tieferes Gelände mit einem Damm, trägt der Damm
-                // eine Krone, die das 1,8-m-Gitter trägt — dammBreite hinter der Krone des Kanals eben auf Spiegel + max(Freibord ·
-                // Tiefe, dammFreibord), erst dahinter fällt er mit der Neigung der Bank. Die Breite reicht, so weit das Wasser-Sheet
-                // hinter der Krone auf dem Spiegel liegt (die äußere Ecke einer Spalte, die an der Krone flutet: 1,8 m · √2), das
-                // Freibord über den Fehler der gezeichneten Fläche. Bis zur Gegenprüfung war der Damm eine Schneide (Breite 0, beim
-                // Rinnsal 7 cm über dem Spiegel): das Mesh trug ihn nicht (an der Krone des Bachs der Mess-Wiese lag der gezeichnete
-                // Boden in 68 von 152 Profilen unter dem Spiegel, p50 0,28 m), und das Wasser lief über ihn ins tiefere Gelände.
-                dammBreite: 2.6, // m hinter der Krone des Kanals
-                dammFreibord: 0.2, // m über dem Spiegel, mindestens
-                // DIE QUELLE (W-F5): jede beginnt als Rinnsal mit quellBett Meter Bett (Wasser höchstens 2,3 m breit und 0,37 m
-                // tief) und weitet sich stromab um quellWeitung je Meter Lauf (m/m), bis sie die Breite ihres Einzugsgebiets trägt
-                // — Breite und Tiefe wachsen aus dem Gesetz, nichts bricht aus dem Nichts.
-                quellBett: 1.2,
-                quellWeitung: 0.25,
-                carveLakeBedDepth: 8, // m — der See-Boden liegt ~so weit unter dem Spiegel
-                carveBucketSize: 32, // m — Kantenlänge einer Fluss-Index-Bucket-Zelle
-            }),
-            GK
-        );
+        return globalThis.__gelaendeCore.HYDRO_GESETZ;
     }
 
     static get CREATURE_TASKS() {

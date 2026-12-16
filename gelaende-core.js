@@ -14242,6 +14242,43 @@
     // liegt `meerUnterBasis` unter der Basis (`_buildWaterPlane`, `_hydroInit`), die Hydrosphäre rechnet in Kacheln der
     // Kante `kachel` (`HYDROSPHERE.regionSize`), der Rausch-Strom der Höhe ist Saat + `strom` (`lageRausch`).
     const GRUND = Object.freeze({ basis: 0, meerUnterBasis: 3, kachel: 2048, strom: ":voxel" });
+    // DAS GESETZ DER HYDROSPHÄRE — EINE Quelle im Kern (bis A166 lag es im Stamm, stamm/daten.js `HYDROSPHERE`, und kein Studio
+    // konnte ein Gewässer der Welt rechnen): das Drainage-Netz rechnet über eine feste Region (Flow-Accumulation braucht eine
+    // endliche Wasserscheide); cell 16 m → 128² Zellen.
+    const HYDRO_GESETZ = Object.freeze({
+        regionSize: GRUND.kachel, // Region-Kantenlänge in m (um den Welt-Ursprung; der Grund des Kerns)
+        cell: 16, // Zell-Größe in m → dim = regionSize / cell = 128
+        fillEpsilon: 0.01, // Priority-Flood-ε: definiertes Gefälle je Zelle
+        minLakeCells: 6, // ein See ist ≥ 6 Zellen — kleinere Füll-Senken sind Mikro-Pits (Drainage gefüllt, kein gelisteter See)
+        // DIE BREITE (K16) ist das Gesetz des Kerns (`flussBreite`, `FLUSS_BREITE`). Gegen die ECHTE Voxel-Surface getunt (steilstes
+        // Fluss-Segment ~0.5): Wasserfall = Lauf steiler als 0.4 UND in Summe ≥ 6 m Absturz (Kaskaden per run-merge verschmolzen).
+        waterfallSlope: 0.4, // Δy/Δhoriz, ab dem ein Fluss-Segment steil zählt
+        waterfallMinDrop: 6, // Mindest-Gesamtdrop in m für einen Wasserfall
+        maxRiverPoints: 800, // Sicherheits-Cap je Fluss-Polylinie
+        // der Carve: die Dichte sinkt im Fluss-Kanal und in See-Senken, Bett-Tiefe ∝ Fluss-Breite
+        carveBedMin: 1.4, // m — Mindest-Tiefe eines Fluss-Betts
+        carveBedK: 0.16, // m je m Fluss-Breite — breitere Flüsse schneiden tiefer
+        // DER KANAL IN DER AUE (K16): die Bett-Tiefe ist höchstens kanalTiefe — die Aue ist das Hochwasser-Bett, der Kanal liegt
+        // in ihr, nie als Graben unter ihr (am 30-m-Raster: keine Senke > 1 m)
+        kanalTiefe: 0.8,
+        // DER FLUSS-SPIEGEL (Welle L): um diesen Anteil der Bett-Tiefe unter dem tiefsten Ufer seines Querschnitts
+        spiegelFreibord: 0.25,
+        // DIE BANK (Gegenprüfung 07.10.): Neigung tan 35° bis zur KRONE auf Spiegel + Freibord · Tiefe; dahinter Böschung oder Damm
+        // mit derselben Neigung, die um bankKruemmung je m zunimmt, bis bankWeite hinter der Krone; Kanten runden über bankRundung
+        bankNeigung: 0.7,
+        bankKruemmung: 0.04, // je m hinter der Krone
+        bankWeite: 24, // m hinter der Krone
+        bankRundung: 0.6, // m
+        // DIE DAMM-KRONE (Gegenprüfung 07.10., Runde 4): dammBreite hinter der Krone eben auf Spiegel + max(Freibord · Tiefe,
+        // dammFreibord) — die äußere Ecke einer an der Krone flutenden Spalte (1,8 m · √2)
+        dammBreite: 2.6, // m hinter der Krone des Kanals
+        dammFreibord: 0.2, // m über dem Spiegel, mindestens
+        // DIE QUELLE (W-F5): Rinnsal mit quellBett Meter Bett, weitet sich stromab um quellWeitung je Meter Lauf (m/m)
+        quellBett: 1.2,
+        quellWeitung: 0.25,
+        carveLakeBedDepth: 8, // m — der See-Boden liegt ~so weit unter dem Spiegel
+        carveBucketSize: 32, // m — Kantenlänge einer Fluss-Index-Bucket-Zelle
+    });
     // DAS ORT-GESETZ DER HEIMAT (Reise, Schnitt 1) — EINE Tafel: was am Ort dieser Welt gilt, in der Form, die der Planet als
     // sein Ort-Gesetz liest (planet-core `planetAnker`, `planetOrt`: an seinem Anker sind genau diese Zahlen wahr). Die Kühlung
     // je Meter legt die Null-Grad-Linie des Sommer-Mittels auf die Mitte der Schneegrenze (dieselbe Rechnung wie in
@@ -19729,6 +19766,7 @@
         PLAN_ART: PLAN_ART,
         PLAN_VERSION: PLAN_VERSION,
         GRUND: GRUND,
+        HYDRO_GESETZ: HYDRO_GESETZ,
         ortGesetz: ortGesetz,
         ortKlima: ortKlima, // das Klima des Plans (kultur-aus-klima; Leser: der Wirt `_siedlungKlima`, gate:settlement Teil R)
         ortErbgut: ortErbgut,

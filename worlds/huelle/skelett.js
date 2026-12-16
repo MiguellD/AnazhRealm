@@ -338,14 +338,76 @@
     // DER FÜTTERER DES STUDIOS (A159): der Einbau ist samen-core entwurfWerkBauen/Setzen, DERSELBE wie in der Welt (Auge, Lage im
     // Raum des Werks, UMWELT des Blocks, ZEICHNET, Einheit des Lichts) — das Studio reicht nur seine Felder: der Teller als Ort, die
     // Kamera der Bühne als Auge, ihre Sonne, die heutige Sonne als Licht, eine Tiefe ohne Boden (der Teller trägt keinen)
-    function futter(kam) {
+    // Li: die Lage einer Linie (linieLage) — dann reicht das Studio, was die Welt der Linie reicht (wasser-hydro.js _linieWerkTakt):
+    // die Lage, die Stufe der Nähe über die Breite des Fensters, das Bett vor dem Boden
+    function futter(kam, Li) {
         // DIE SONNE SELBST, wie die Welt sie reicht (`_sonnenRichtung`), nie das Führungslicht der Bühne (`richtung`): das ist in
         // Dämmerung und Nacht der Mond, und das Werk nahm ihn für die volle Sonne — die Fahne stand abends flächig weiß
         const tsl = zust.law.T || {}, s = buehne.B.welt.himmelUniformen.sunDir.value; // prettier-ignore
         const pix = BUEHNE_PX[1] / (2 * Math.tan((kam.fov * Math.PI) / 360));
         // das Himmelslicht der Bühne (welt-licht `bestrahlung`, dieselbe Rechnung wie die Welt), Anteil der Sonne vor der Luft
         const E = buehne.B.welt.bestrahlung, himmel = E ? E[0].map((x) => x / globalThis.__weltLicht.e0(1)) : null; // prettier-ignore
-        return { THREE: buehne.T, tsl, himmel, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix, breite: BUEHNE_PX[0], hoehe: BUEHNE_PX[1], sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
+        const F = { THREE: buehne.T, tsl, himmel, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix, breite: BUEHNE_PX[0], hoehe: BUEHNE_PX[1], sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
+        if (!Li || !Li.lage) return F;
+        // die Nähe der Welt (feld-dsl `entwurfNaehe`: Bildpunkte des Fensters 2·halb im Abstand des Auges, durch die Höhe des Bilds)
+        const ab = Math.max(1, Math.hypot(kam.position.x, kam.position.z));
+        const px = Math.max(1, ((2 * LINIE_HALB) / (2 * ab * Math.tan((kam.fov * Math.PI) / 360))) * BUEHNE_PX[1]);
+        return Object.assign(F, { naehe: Math.min(1, px / BUEHNE_PX[1]), lage: { bahn: Li.lage.bahn, grund: Li.lage.grund }, vorBoden: ["bett"] }); // prettier-ignore
+    }
+    // DIE LAGE DER LINIE (A166): eine Art „linie“ (W.VORKOMMEN.art) liegt in der Welt längs der Bahn eines Laufs — das Studio rechnet
+    // DIESELBE Lage (samen-core entwurfLinieLage über gelaende-core aus der Saat, das Gesetz der Hydrosphäre HYDRO_GESETZ, ihre
+    // Kachel um das Fenster); das Fenster ist ?ort=x,z (ohne: der Bach an der Ankunft), die Saat ?saat= (ohne: die der Heimat).
+    // Der Ort des Werks ist die Mitte des Fensters (die Welt: {fx, 0, fz}), die Höhen sind die der Welt
+    const LINIE_HALB = 64;
+    function linieLage() {
+        const V = zust.Wb && zust.Wb.VORKOMMEN;
+        if (!V || V.art !== "linie") return null;
+        const q = new URLSearchParams(location.search),
+            o = (q.get("ort") || "-1408,128").split(",").map(Number),
+            saat = q.get("saat") || "anazh-realm-seed",
+            schl = saat + "@" + o.join(",");
+        if (zust.linie && zust.linie.schl === schl) return zust.linie;
+        const GK = globalThis.__gelaendeCore,
+            g = GK.GRUND,
+            t0 = performance.now();
+        const L = GK.lageAus({ seed: saat, baseHeight: g.basis, waterLevel: g.basis - g.meerUnterBasis, ort: null, erbgut: { terme: GK.erbgutNormal(undefined), wildnis: 1 }, regionSize: g.kachel }, globalThis.SimplexNoise); // prettier-ignore
+        L.hydroGesetz = GK.HYDRO_GESETZ;
+        const half = g.kachel / 2,
+            kx = Math.floor((o[0] + half) / g.kachel),
+            kz = Math.floor((o[1] + half) / g.kachel);
+        L.hydroComputing = true;
+        L.hydrosphere = GK.hydrosphaere(L, L.hydroGesetz, (x, z) => GK.hoehe(L, x, z, true), kx || kz ? { x: kx * g.kachel - half, z: kz * g.kachel - half } : null); // prettier-ignore
+        L.hydroComputing = false;
+        const warum = {};
+        const lage = S.entwurfLinieLage(GK, L, { x: o[0], z: o[1], halb: LINIE_HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => GK.hoehe(L, x, z, true) }); // prettier-ignore
+        zust.linie = { schl, saat, x: o[0], z: o[1], lage, warum, ms: Math.round(performance.now() - t0) };
+        return zust.linie;
+    }
+    // der Grund des Fensters (lage.grund, absolute Höhen) als Boden der Bühne: dieselbe Fläche, auf die die Welt das Werk legt
+    function linieBoden(gr) {
+        const T = buehne.T,
+            pos = new Float32Array(gr.nx * gr.nz * 3),
+            idx = [];
+        for (let j = 0; j < gr.nz; j++)
+            for (let i = 0; i < gr.nx; i++) pos.set([gr.x0 + i * gr.m, gr.h[i + j * gr.nx] || 0, gr.z0 + j * gr.m], (i + j * gr.nx) * 3);
+        for (let j = 0; j < gr.nz - 1; j++)
+            for (let i = 0; i < gr.nx - 1; i++) {
+                const k = i + j * gr.nx;
+                if ([k, k + 1, k + gr.nx, k + gr.nx + 1].some((r) => Number.isNaN(gr.h[r]))) continue;
+                idx.push(k, k + gr.nx, k + 1, k + 1, k + gr.nx, k + gr.nx + 1);
+            }
+        const geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+        geo.setIndex(new T.BufferAttribute(Uint32Array.from(idx), 1));
+        geo.computeVertexNormals();
+        const me = new T.Mesh(geo, new T.MeshStandardNodeMaterial({ color: 0x5b6a3c, roughness: 0.95, metalness: 0 }));
+        me.name = "boden der welt";
+        return me;
+    }
+    function linieGrundBei(gr, x, z) {
+        const i = Math.round((x - gr.x0) / gr.m),
+            j = Math.round((z - gr.z0) / gr.m);
+        return i >= 0 && j >= 0 && i < gr.nx && j < gr.nz ? gr.h[i + j * gr.nx] : NaN;
     }
     // je Bild der Bühne EINMAL je Auge setzen (bewege · UMWELT · Einheit), wie der Takt der Welt je Bild
     function werkBinden(werk, kern, p) {
@@ -381,12 +443,22 @@
         const t0 = performance.now();
         try {
             if (typeof kern.zeichne === "function" && typeof kern.build === "function" && typeof kern.bewege === "function") {
-                const werk = S.entwurfWerkBauen(kern, zust.Wb, p, futter(buehne.kam));
+                const Li = linieLage();
+                if (Li && !Li.lage) throw new Error(`die Linie trägt am Fenster ${Li.x} ${Li.z} keine Lage (${JSON.stringify(Li.warum)})`);
+                const werk = S.entwurfWerkBauen(kern, zust.Wb, p, futter(buehne.kam, Li));
                 werkBinden(werk, kern, p);
                 g.add(nurKoerper(werk.G));
+                if (Li) g.add(linieBoden(Li.lage.grund));
+                // die Sicht der Bühne ist die des Welt-Bilds (Auge boden+7 bei 4,-10 vom Fenster, Ziel boden+0.5 bei 30,-4, fov 60):
+                // das Studio-Bild und das Bild der Welt zeigen den Fluss aus demselben Auge
+                if (Li) {
+                    const gr = Li.lage.grund;
+                    g.userData.sicht = { ort: [4, linieGrundBei(gr, 4, -10) + 7, -10], ziel: [30, linieGrundBei(gr, 30, -4) + 0.5, -4], fov: 60 }; // prettier-ignore
+                }
                 const U = zust.Wb && typeof zust.Wb.UMWELT === "function";
                 teile = werk.teile;
-                weg = `der Einbau der Welt (samen-core entwurfWerkBauen) · ${werk.teile.n} von ${werk.teile.m} Teilen im Bild${U ? "" : " · der Block trägt kein UMWELT"}`; // prettier-ignore
+                const la = Li ? ` · Lage der Welt ${Li.saat} ${Li.x} ${Li.z}: Lauf ${Li.lage.lauf.k}, ${Li.lage.bahn.n} Zeilen (${Li.ms} ms)` : ""; // prettier-ignore
+                weg = `der Einbau der Welt (samen-core entwurfWerkBauen) · ${werk.teile.n} von ${werk.teile.m} Teilen im Bild${U ? "" : " · der Block trägt kein UMWELT"}${la}`; // prettier-ignore
             }
             const m = weg ? null : await einbauVon(zust.g);
             if (m && typeof m.bauer === "function") {
@@ -409,7 +481,7 @@
             for (const c of [...g.children]) g.remove(c);
         }
         let feld = null;
-        if (typeof kern.feld === "function") {
+        if (typeof kern.feld === "function" && !linieLage()) {
             feld = gelaende(zust.K, p, zust.ext, naehe > 200 ? 129 : 65);
             g.add(feld.me);
             weg = (weg ? weg + " · " : "") + "Feld als Gelände " + feld.orte + " Orte";
@@ -440,16 +512,26 @@
     // seit dem ersten Tag im Bau und niemand hat ihn je von nahe gesehen. `stand.teil(name, stelle, abstand)` und die Wahl „Auge an“
     // stellen einen Menschen (1,7 m über dem Feld) `abstand` m neben die Ecke an der Stelle 0–1 des Teils
     function augeAnTeil(kam, form, p) {
-        const t = stand.teilAuge,
-            m = t && form.g.getObjectByName(t.name),
-            pos = m && m.geometry && m.geometry.attributes.position;
+        // ein Teil ist ein Netz oder eine Gruppe (die Teile des Flusses: Gruppen mit Netzen), ein Netz mit Kopien zeigt die Kopie an der Stelle
+        const T = buehne.T,
+            t = stand.teilAuge;
+        let m = t && form.g.getObjectByName(t.name);
+        if (m && !m.geometry) m = m.getObjectByProperty("isMesh", true);
+        const pos = m && m.geometry && m.geometry.attributes.position;
         if (!pos || !pos.count) return false;
         m.updateWorldMatrix(true, false);
-        const ziel = new buehne.T.Vector3().fromBufferAttribute(pos, Math.min(pos.count - 1, Math.floor(pos.count * t.stelle))).applyMatrix4(m.matrixWorld); // prettier-ignore
+        const ziel = new T.Vector3();
+        if (m.isInstancedMesh && m.count > 0) {
+            const M = new T.Matrix4();
+            m.getMatrixAt(Math.min(m.count - 1, Math.floor(m.count * t.stelle)), M);
+            ziel.setFromMatrixPosition(M).applyMatrix4(m.matrixWorld);
+        } else ziel.fromBufferAttribute(pos, Math.min(pos.count - 1, Math.floor(pos.count * t.stelle))).applyMatrix4(m.matrixWorld); // prettier-ignore
         // quer zum Hang, ein wenig bergab: der Strom läuft durchs Bild, nie auf das Auge zu
         const az = Math.atan2(ziel.x, ziel.z) + 1.1;
         kam.position.set(ziel.x + Math.sin(az) * t.abstand, 0, ziel.z + Math.cos(az) * t.abstand);
-        const f = zust.K.feld ? S.feldRufer(zust.K)(p, zust.K.derive ? zust.K.derive(p) : null, [[kam.position.x, kam.position.z]], 1)[0][0] : 0; // prettier-ignore
+        const Li = zust.linie && linieLage();
+        const fL = Li && Li.lage ? linieGrundBei(Li.lage.grund, kam.position.x, kam.position.z) : NaN;
+        const f = zust.K.feld && !Li ? S.feldRufer(zust.K)(p, zust.K.derive ? zust.K.derive(p) : null, [[kam.position.x, kam.position.z]], 1)[0][0] : !Li ? 0 : Number.isFinite(fL) ? fL : ziel.y; // prettier-ignore
         kam.position.y = Math.max(f + 1.7, ziel.y + 1.7 * Math.min(1, 10 / t.abstand));
         [kam.near, kam.far] = [0.1, 60000];
         stand.auge = { teil: t.name, stelle: t.stelle, abstandM: t.abstand, hoeheM: Math.round(kam.position.y * 10) / 10 };

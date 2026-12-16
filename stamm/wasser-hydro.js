@@ -1989,6 +1989,7 @@ class AnazhRealm_wasser_hydro {
         for (const [g, R] of F) if (!seiten.some((S) => S.g === g && S.sha === R.sha)) this._linieWerkWeg(R);
         if (!seiten.length || !cam) return;
         const SC = globalThis.__samenCore;
+        if (!this._linieKernTraegt(SC)) return;
         const GK = globalThis.__gelaendeCore;
         const HALB = 64;
         const RASTER = 32;
@@ -2033,39 +2034,52 @@ class AnazhRealm_wasser_hydro {
                 R.lageAt = { x: fx, z: fz };
             }
             const L = R.lage;
-            if (!L || R.baut) {
-                // kein Lauf im Fenster: das Werk geht; ein Grund mit Loch lässt das vorige stehen (es steht an seinem Ort richtig)
-                if (!L && !R.luecke && R.G) this._linieWerkWeg(R, true);
-                if (R.G) this._linieWerkBewege(R);
-                continue;
+            // DER LEBENSLAUF JEDES WERKS (samen-core entwurfLaufTat): die Eingaben der Linie sind Seite, sha, Ort, Lauf, Fenster und die
+            // Stufe der Nähe; ohne Lauf im Fenster wartet er und merkt nichts, ein Grund mit Loch lässt das Werk an seinem Ort stehen
+            if (L) {
+                const ab = Math.hypot(R.lageAt.x - cam.position.x, R.lageAt.z - cam.position.z);
+                const naehe = Math.min(1, AnazhRealm.entwurfNaehe(2 * HALB, Math.max(1, ab), cam.fov, el.height) / el.height); // prettier-ignore
+                if (R.naehe == null || AnazhRealm.entwurfNaeheNeu(R.naehe, naehe)) R.naehe = naehe;
             }
-            const schluessel = `${R.g}·${R.sha.slice(0, 12)}·${ort}·${L.lauf.k}·${R.lageAt.x}:${R.lageAt.z}`;
-            const ab = Math.hypot(R.lageAt.x - cam.position.x, R.lageAt.z - cam.position.z);
-            const naehe = Math.min(
-                1,
-                AnazhRealm.entwurfNaehe(2 * HALB, Math.max(1, ab), cam.fov, el.height) / el.height
-            );
-            if (R.schluessel !== schluessel || AnazhRealm.entwurfNaeheNeu(R.naehe, naehe)) {
-                const B = globalThis.__gelaendeCore.LINIE_BUECHER[R.buch];
+            const E = L ? { ein: { g: R.g, sha: R.sha, ort, lauf: L.lauf.k, fenster: `${R.lageAt.x}:${R.lageAt.z}`, naehe: R.naehe } } : R.luecke ? null : { wartet: "kein Lauf im Fenster" }; // prettier-ignore
+            const tat = E ? SC.entwurfLaufTat(R, E) : "steht";
+            if (tat === "wartet" && R.werk) this._linieWerkWeg(R, true);
+            if (tat === "baue" && !R.baut) {
+                // der Werker baut abseits (das Einzige, was nur die Linie hat, mit ihrer Lage); der Einbau nimmt die Argumente des Kerns
                 const namen = new Set((R.W.GROESSEN || []).map((x) => x && x.name));
-                const welt = B.welt(this._gelaende(), L.lauf.A, ortT);
+                const welt = GK.LINIE_BUECHER[R.buch].welt(this._gelaende(), L.lauf.A, ortT);
                 const w = {};
                 for (const k of Object.keys(welt)) if (namen.has(k)) w[k] = welt[k];
                 const O = R.lageAt;
-                const auge = { pos: [cam.position.x - O.x, cam.position.y, cam.position.z - O.z], dir: cam.getWorldDirection(new THREE.Vector3()).toArray(), fov: cam.fov, px: el.height, aspekt: el.width / el.height, frei: true }; // prettier-ignore
+                const F = Object.assign(this._entwurfEreignisF({ x: O.x, y0: 0, z: O.z }, cam, false), { naehe: R.naehe, lage: { bahn: L.bahn, grund: L.grund } }); // prettier-ignore
+                const A = SC.entwurfWerkBauArgs(F);
                 R.baut = jetzt;
                 R.w = w;
-                R.bestellt = { schluessel, naehe, lage: L, O };
-                R.werker.postMessage({ id: ++R.id, w, naehe, auge, lage: { bahn: L.bahn, grund: L.grund } });
+                R.bestellt = { ein: E.ein, lage: L, O };
+                R.werker.postMessage({ id: ++R.id, w, naehe: A.naehe, auge: A.auge, lage: A.lage });
             }
-            if (R.G) this._linieWerkBewege(R);
+            if (R.werk) this._linieWerkSetzen(R, cam);
         }
     }
-    // bewege je Bild: Wasser, Schaum und Treibgut sind Funktionen der Welt-Uhr (nach einem Sprung steht dasselbe wie kalt)
-    _linieWerkBewege(R) {
-        R.K.bewege(R.G, R.p, { tWelt: this.state.spielZeit || 0, belichtung: 1 / 48 });
+    // je Bild der Einbau des Kerns (samen-core entwurfWerkSetzen): bewege mit der Welt-Uhr, Licht und Blick der Welt im Werk-Raum
+    // fehlende Eingabe = wartet: trägt der geladene samen-core den gemeinsamen Einbau (entwurfWerkBauArgs) noch nicht — ein Tausch,
+    // der wasser-hydro vor samen-core bringt —, ruht die Linie und nennt es EINMAL, nie ein Wurf je Bild
+    _linieKernTraegt(SC) {
+        const traegt = !!SC && typeof SC.entwurfWerkBauArgs === "function";
+        if (!traegt && !this._linieKernWartet) console.warn("[linie] wartet: samen-core trägt entwurfWerkBauArgs noch nicht — die Linie baut, sobald der Kern ihn bringt"); // prettier-ignore
+        this._linieKernWartet = !traegt;
+        return traegt;
     }
-    // die Antwort des Werkers: zeichne einmal, ZEICHNET wählt die Kinder, das Alte geht; der Nerv prüft die Lage gegen die vorige
+    _linieWerkSetzen(R, cam) {
+        if (!this._linieKernTraegt(globalThis.__samenCore)) return;
+        const O = R.werk.ort;
+        const F = Object.assign(this._entwurfEreignisF({ x: O.x, y0: O.y, z: O.z }, cam, false), { tWelt: this.state.spielZeit || 0 }); // prettier-ignore
+        const riss = globalThis.__samenCore.entwurfWerkSetzen(R.werk, R.K, R.W, R.p, F);
+        if (riss && R.rissSetzen !== riss) this._bruchMelden(`LINIE-WERK ${R.g}: ${riss}`);
+        R.rissSetzen = riss;
+    }
+    // die Antwort des Werkers: der Einbau des Kerns (samen-core entwurfWerkBauen: ZEICHNET, Teile, Licht, Werk-Raum), das Alte geht,
+    // wenn das Neue steht; der Nerv prüft die Lage gegen die vorige
     _linieWerkAntwort(R, a) {
         if (!this._linieWerk || this._linieWerk.get(R.g) !== R || a.id !== R.id) return;
         const msWerker = performance.now() - R.baut;
@@ -2075,48 +2089,33 @@ class AnazhRealm_wasser_hydro {
             this._bruchMelden(`LINIE-WERK ${R.g}: build warf im Werker — ${a.fehler.split("\n")[0]} · Täter die Seite (build)`); // prettier-ignore
             return;
         }
-        const { schluessel, naehe, lage, O } = R.bestellt;
-        const alt = R.G;
-        const G = R.K.zeichne(a.bau, { THREE, TSL: THREE.TSL }, alt);
-        const Z = Array.isArray(R.W.ZEICHNET) ? R.W.ZEICHNET : null;
-        let tri = 0;
-        G.traverse((m) => {
-            if (!m.isMesh) return;
-            m.visible = !Z || Z.includes(m.name) || Z.includes(m.parent && m.parent.name);
-            // das Bett liegt auf dem gezeichneten Boden (|Fuss − h| ≤ 2 cm): der Rufer zieht es um die Tiefe-Stufe vor (Vertrag der Linie)
-            if (
-                (m.name === "bett" || (m.parent && m.parent.name === "bett")) &&
-                m.material &&
-                !m.material.polygonOffset
-            )
-                Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-            const geo = m.geometry;
-            if (m.visible && geo) tri += ((geo.index ? geo.index.count : geo.attributes.position ? geo.attributes.position.count : 0) / 3) * (m.isInstancedMesh ? m.count : 1); // prettier-ignore
-        });
-        // die Bahn trägt x/z um die Mitte des Fensters und die Höhen der Welt: der Ursprung ist (O.x, 0, O.z)
-        G.position.set(O.x, 0, O.z);
-        this.state.scene.add(G);
-        if (alt && alt !== G) {
-            this.state.scene.remove(alt);
-            alt.traverse((o) => o.geometry && o.geometry.dispose());
-        }
+        const SC = globalThis.__samenCore;
+        if (!this._linieKernTraegt(SC)) return;
+        const { ein, lage, O } = R.bestellt;
+        const cam = this.state.camera;
+        R.p = (R.W.bindung || R.K.bindung)(R.w);
+        const alt = R.werk;
+        // die Bahn trägt x/z um die Mitte des Fensters und die Höhen der Welt: der Ort des Werks ist (O.x, 0, O.z)
+        const F = Object.assign(this._entwurfEreignisF({ x: O.x, y0: 0, z: O.z }, cam, true), { bau: a.bau, vorBoden: ["bett"] }); // prettier-ignore
+        R.werk = SC.entwurfWerkBauen(R.K, R.W, R.p, F);
+        R.werk.schluessel = SC.entwurfLaufSchluessel(ein);
+        if (alt) SC.entwurfWerkWeg(alt, this.state.scene);
+        R.G = R.werk.G;
         // DER NERV DER LINIE (samen-core entwurfLinieHaelt): die Lage dieses Werks gegen die vorige — Naht ≤ 1 mm, Spiegel im Bett
-        const riss = globalThis.__samenCore.entwurfLinieHaelt(R.lageAlt, R.OAlt && R.OAlt.x, R.OAlt && R.OAlt.z, lage, O.x, O.z); // prettier-ignore
+        const riss = SC.entwurfLinieHaelt(R.lageAlt, R.OAlt && R.OAlt.x, R.OAlt && R.OAlt.z, lage, O.x, O.z); // prettier-ignore
         if (riss && R.riss !== riss) this._bruchMelden(`LINIE-WERK ${R.g} am Fenster ${O.x}:${O.z}: ${riss} · Täter samen-core entwurfLinieLage über stamm/wasser-hydro.js _linieWerkTakt`); // prettier-ignore
         R.riss = riss;
-        R.p = (R.W.bindung || R.K.bindung)(R.w);
-        Object.assign(R, { G, schluessel, naehe, lageAlt: lage, OAlt: O, dreiecke: tri, msWerker });
+        Object.assign(R, { lageAlt: lage, OAlt: O, dreiecke: R.werk.dreiecke, msWerker });
         this._linieLochSetzen(lage, O);
-        this._linieWerkBewege(R);
-        this.log(`LINIE-WERK ${R.g}: ${schluessel} · Lauf A ${(lage.lauf.A / 1e6).toFixed(2)} km² · ${lage.bahn.n} Zeilen · ${Math.round(tri)} Dreiecke · Werker ${msWerker.toFixed(0)} ms`, "INFO"); // prettier-ignore
+        this._linieWerkSetzen(R, cam);
+        const T = R.werk.teile;
+        this.log(`LINIE-WERK ${R.g}: ${R.werk.schluessel} · Lauf A ${(lage.lauf.A / 1e6).toFixed(2)} km² · ${lage.bahn.n} Zeilen · Teile ${T.n} von ${T.m}${T.ohne.length ? ` (nicht gebaut: ${T.ohne.join(", ")})` : ""} · ${Math.round(R.werk.dreiecke)} Dreiecke · Werker ${msWerker.toFixed(0)} ms`, "INFO"); // prettier-ignore
     }
-    // das Werk geht (Seite gewechselt, Welt ohne Ort, Grund mit Loch): die Gruppe aus der Szene, das Loch der Hydrosphäre zu
+    // das Werk geht (Seite gewechselt, Welt ohne Ort, kein Lauf): der Kern räumt weg (samen-core entwurfWerkWeg), das Loch geht zu
     _linieWerkWeg(R, bleibt) {
-        if (R.G) {
-            this.state.scene.remove(R.G);
-            R.G.traverse((o) => o.geometry && o.geometry.dispose());
-            R.G = null;
-            R.schluessel = null;
+        if (R.werk) {
+            globalThis.__samenCore.entwurfWerkWeg(R.werk, this.state.scene);
+            R.werk = R.G = null;
         }
         this._linieLochSetzen(null);
         if (bleibt) return;

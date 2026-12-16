@@ -1399,6 +1399,18 @@
     // pix, breite, hoehe, sonne: [x,y,z], licht (E0 des Bilds / E0 heute), e0 (E0 heute), szene } — kein Wort aus Stamm oder Studio.
     // Der Vertrag (artifacts/meister-1512/ergaenzer.md „Was die Welt reicht“): T = { THREE, tsl, umwelt: { E, tiefe, tiefeBei, invP,
     // invV }, cache }, das Werk im Raum seines Ankers (positionWorld und Blick relativ zum Ort), ZEICHNET wählt die Körper.
+    // (rein) DIE ARGUMENTE VON build aus dem Fütterer — dieselben im Werker (eine Art, die abseits baut) und im Einbau: die Nähe
+    // (F.naehe, sonst das Auge relativ zum Ort mit dem Winkel je Bildpunkt), der Blick relativ zum Ort, die Lage der Welt (F.lage)
+    function entwurfWerkBauArgs(F) {
+        const o = F.ort, c = F.auge.position, cam = F.auge; // prettier-ignore
+        const naehe = F.naehe != null ? F.naehe : { cx: c.x - o.x, cy: c.y - o.y, cz: c.z - o.z, pix: 1 / F.pix }; // naehe.pix: Winkel je Bildpunkt [rad], F.pix: Bildpunkte je rad
+        const d = cam.matrixWorld ? cam.matrixWorld.elements : null;
+        const dir = d ? [-d[8], -d[9], -d[10]] : [0, 0, -1];
+        const auge = { pos: [c.x - o.x, c.y - o.y, c.z - o.z], dir, fov: cam.fov, px: F.hoehe, aspekt: F.breite / (F.hoehe || 1), frei: true }; // prettier-ignore
+        return { naehe, auge, lage: F.lage || null };
+    }
+    // DER EINBAU JEDER ART (Ereignis, Linie, …): F.bau ist der Bau aus dem Werker, sonst baut der Einbau selbst (entwurfWerkBauArgs);
+    // F.vorBoden nennt die Kinder, die auf dem gezeichneten Boden liegen (die Tiefe-Stufe vor, Vertrag der Linie)
     function entwurfWerkBauen(K, W, p, F) {
         const t0 = (globalThis.performance || Date).now();
         const TH = F.THREE, TS = F.tsl; // prettier-ignore
@@ -1406,6 +1418,7 @@
         const uWerkInv = TS.uniform(new TH.Matrix4());
         const tsl = Object.assign({}, TS, {
             positionWorld: uWerkInv.mul(TS.vec4(TS.positionWorld, 1)).xyz,
+            cameraPosition: uWerkInv.mul(TS.vec4(TS.cameraPosition, 1)).xyz,
             cameraViewMatrix: TS.cameraViewMatrix.mul(uWerk),
         });
         const Edat = new Float32Array(32 * 4);
@@ -1416,8 +1429,9 @@
         const invP = TS.uniform(new TH.Matrix4());
         const invV = TS.uniform(new TH.Matrix4());
         const T = { THREE: TH, tsl, umwelt: { E: TS.texture(texE), tiefe: F.tiefe, tiefeBei: F.tiefeBei, invP, invV }, cache: {} }; // prettier-ignore
-        const o = F.ort, c = F.auge.position; // prettier-ignore
-        const G = K.zeichne(K.build(p, { cx: c.x - o.x, cy: c.y - o.y, cz: c.z - o.z, pix: F.pix }, true), T);
+        const o = F.ort;
+        const A = F.bau ? null : entwurfWerkBauArgs(F);
+        const G = K.zeichne(F.bau || K.build(p, A.naehe, true, A.auge, A.lage), T);
         if (!G || !G.isObject3D) throw new Error("zeichne(build) der Seite gibt kein Werk");
         G.position.set(o.x, o.y, o.z);
         G.updateMatrixWorld(true);
@@ -1426,14 +1440,25 @@
         // die Einheit des Lichts: das Werk strahlt in seiner (die Sonne = W.LICHT), die Welt in E0 der heutigen Sonne
         const uE = TS.uniform(1);
         const Z = W && Array.isArray(W.ZEICHNET) ? W.ZEICHNET : null;
-        let n = 0;
-        for (const m of G.children) {
-            m.visible = !Z || Z.includes(m.name);
-            if (!m.visible) continue;
+        const vor = Array.isArray(F.vorBoden) ? F.vorBoden : [];
+        let n = 0, dreiecke = 0; // prettier-ignore
+        const stoffe = [];
+        for (const k of G.children) {
+            k.visible = !Z || Z.includes(k.name);
+            if (!k.visible) continue;
             n++;
-            m.layers.enable(0);
-            const mat = m.material;
-            if (mat && mat.colorNode && !mat.userData.einheitWelt) {
+            k.traverse((m) => {
+                m.layers.enable(0);
+                const geo = m.isMesh && m.geometry;
+                if (geo) dreiecke += ((geo.index ? geo.index.count : geo.attributes.position ? geo.attributes.position.count : 0) / 3) * (m.isInstancedMesh ? m.count : 1); // prettier-ignore
+                if (m.material && !stoffe.includes(m.material)) stoffe.push(m.material);
+                if (m.material && vor.includes(k.name) && !m.material.polygonOffset) Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // prettier-ignore
+            });
+        }
+        for (const mat of stoffe) {
+            // die Einheit gilt dem Leuchten (ein Stoff ohne Licht strahlt in der Einheit der Seite); ein belichteter Stoff trägt
+            // eine Albedo ohne Einheit, ihn trifft das Licht der Welt
+            if (mat.colorNode && mat.lights !== true && !mat.userData.einheitWelt) {
                 const cn = mat.colorNode;
                 mat.colorNode = TS.vec4(cn.rgb.mul(uE), cn.a);
                 mat.userData.einheitWelt = true;
@@ -1450,7 +1475,7 @@
         }
         if (F.szene) F.szene.add(G);
         const bauMs = (globalThis.performance || Date).now() - t0;
-        return { G, T, Edat, texE, invP, invV, uWerk, uWerkInv, uE, ort: { x: o.x, y: o.y, z: o.z }, bauMs, bild: 0, teile: { n, m: G.children.length, da: G.children.filter((m) => m.visible).map((m) => m.name), ohne: Z ? Z.filter((z) => !G.children.some((m) => m.name === z)) : [] } }; // prettier-ignore
+        return { G, T, Edat, texE, invP, invV, uWerk, uWerkInv, uE, ort: { x: o.x, y: o.y, z: o.z }, bauMs, bild: 0, dreiecke, teile: { n, m: G.children.length, da: G.children.filter((m) => m.visible).map((m) => m.name), ohne: Z ? Z.filter((z) => !G.children.some((m) => m.name === z)) : [] } }; // prettier-ignore
     }
     // der Ort des Werks wandert (der Fuß ist eine Funktion des Bodens): eine Zeile, beide Matrizen im selben Bild
     function entwurfWerkOrt(werk, y) {
@@ -1466,7 +1491,8 @@
     // (die Umwelt trägt eine nicht endliche Zahl · das Werk legt userData.riss)
     function entwurfWerkSetzen(werk, K, W, p, F) {
         const cam = F.auge;
-        K.bewege(werk.G, p, { belichtung: 1 / 48 });
+        // die Welt-Uhr (F.tWelt, s): Wasser, Schaum, Treibgut sind Funktionen von ihr — nach einem Sprung steht dasselbe wie kalt
+        K.bewege(werk.G, p, Number.isFinite(F.tWelt) ? { belichtung: 1 / 48, tWelt: F.tWelt } : { belichtung: 1 / 48 });
         const m = cam.matrixWorld.elements.slice();
         m[12] -= werk.ort.x;
         m[13] -= werk.ort.y;
@@ -1710,6 +1736,7 @@
         entwurfFlaecheHaelt: entwurfFlaecheHaelt,
         entwurfUmweltHaelt: entwurfUmweltHaelt,
         entwurfWerkBauen: entwurfWerkBauen,
+        entwurfWerkBauArgs: entwurfWerkBauArgs,
         entwurfWerkOrt: entwurfWerkOrt,
         entwurfWerkSetzen: entwurfWerkSetzen,
         entwurfWerkWeg: entwurfWerkWeg,
