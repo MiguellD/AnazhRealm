@@ -4801,8 +4801,18 @@ class AnazhRealm_stoff_material {
                 // die Kuppe zur Mitte ihrer Höhe, fern trägt sie nur noch Ton und Normale
                 const _KK = GK.MOOS_KUPPE;
                 const _KL = GK.MOOS_KUPPE_KLEIN;
-                const _kupFuss = _T.float(1.0).sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.mul(1 / _KK.zelle)));
-                const _kleinFuss = _T.float(1.0).sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.mul(1 / _KL.zelle)));
+                // (A205, EIN Moos) Hub und Weite der Kuppe sind das Maß des Werks der Seite am Auge (vegetation-wiese `_moosWerkMass`:
+                // derive Hwerk, 2·Rwerk; moos-b Wüstenmoos 5–6 mm, Ø 0,8–1 m): die Kuppe des Gesetzes skaliert um a = Hub/Hub₀ in der
+                // Höhe und S = Weite/Weite₀ im Ort — h(p) = a·h₀(p/S), der Blick s·a/S (dieselbe Fixpunkt-Suche) — ohne Belag a = S = 1
+                const _wH = _T.uniform(_KK.hub).onRenderUpdate(() => this._moosWerkMass().hub);
+                const _wZ = _T.uniform(_KK.zelle).onRenderUpdate(() => this._moosWerkMass().zelle);
+                const _wG = _T.uniform(0).onRenderUpdate(() => this._moosWerkMass().gold);
+                const _wA = _wH.div(_KK.hub);
+                const _wS = _wZ.div(_KK.zelle);
+                const _kupFuss = _T.float(1.0).sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.div(_wZ)));
+                const _kleinFuss = _T
+                    .float(1.0)
+                    .sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.div(_wS.mul(_KL.zelle))));
                 // die Worley-Zelle faltet in einer Schleife — sie lebt nur in einem Fn-Rumpf (`falte`, der Stapel der Schleife;
                 // außerhalb lief sie nie: F1 = F2 = 9, die Kuppe 0 überall, Studio Zug 25), und nur, wo Moos UND Fußabdruck sie tragen
                 const _kupM = _T
@@ -4815,16 +4825,17 @@ class AnazhRealm_stoff_material {
                             // nicht in der Fuge — der Gipfel rückt um Höhe·s gegen das Auge, die abgewandte Flanke verdeckt die Fuge
                             const _V = _T.cameraPosition.sub(wp).normalize();
                             const _s = _V.xz.div(_V.y.max(1 / GK.MOOS_KUPPE_BLICK.grenze));
-                            const _gross = GK.moosKuppeBlickO(_O, wp.x.add(_wq), wp.z.sub(_wq), _s.x, _s.y);
+                            const _sa = _s.mul(_wA).div(_wS);
+                            const _gross = GK.moosKuppeBlickO(_O, wp.x.add(_wq).div(_wS), wp.z.sub(_wq).div(_wS), _sa.x, _sa.y).mul(_wA); // prettier-ignore
                             // die kleinen Kissen überlappen die großen (das Maximum), ihr Fußabdruck blendet sie früher aus
                             const _kh = _T.float(_KL.hub * 0.5);
-                            const _klein = GK.moosKuppeO(_O, wp.x.sub(_wq).add(_s.x.mul(_kh)), wp.z.add(_wq).add(_s.y.mul(_kh)), _KL).mul(_kleinFuss); // prettier-ignore
+                            const _klein = GK.moosKuppeO(_O, wp.x.sub(_wq).add(_s.x.mul(_kh).mul(_wA)).div(_wS), wp.z.add(_wq).add(_s.y.mul(_kh).mul(_wA)).div(_wS), _KL).mul(_wA).mul(_kleinFuss); // prettier-ignore
                             k.assign(_T.max(_gross, _klein));
                         });
                         return k;
                     })()
                     .toVar();
-                const _pN = _T.mix(_T.float(0.5), _kupM.div(_KK.hub), _kupFuss).add(_fleck.mul(0.1)).clamp(0.0, 1.0);
+                const _pN = _T.mix(_T.float(0.5), _kupM.div(_wH), _kupFuss).add(_fleck.mul(0.1)).clamp(0.0, 1.0);
                 // DER RAND HAT EINEN KÖRPER (B15d, `moosSaumAbstandO`): der Abstand zur Linie des Rands in Metern — das Feld ist im
                 // Dreieck linear, sein Gradient je Meter ist fwidth(m)/fwidth(Ort); vorher schnitt die Dichte des Felds den Rand und
                 // lag als gerade Kante der Masche da (OMEN 03:47 moos5-welt-omen: ein ausgeschnittener Teppich)
@@ -4869,7 +4880,12 @@ class AnazhRealm_stoff_material {
                         hoehe: _kupM.mul(_kupFuss).add(_lippe).mul(_moosK),
                     };
                 // die Fuge zwischen den Kissen sieht den halben Himmel: unter der Mitte der Polster-Höhe fällt die Sicht
-                const _fuge = _T.smoothstep(_T.float(0.05), _T.float(0.55), _pN).mul(0.85).add(0.15);
+                // (A205: so tief, wie die Rinne gegen ihre Weite steht — das Werk der Seite, Tiefe/Weite gegen das eigene Gesetz)
+                const _fuge = _T.mix(
+                    _T.float(1.0),
+                    _T.smoothstep(_T.float(0.05), _T.float(0.55), _pN).mul(0.85).add(0.15),
+                    _T.min(_wA.div(_wS), 1.0)
+                );
                 // die Spitzen der Sprosse fangen das Licht — das Korn ist KONTRAST um den Stoff des Kerns, nicht seine Helligkeit:
                 // +1,2 Blenden hoben die geschlossene Decke auf L* 52,6 gegen das Foto-Soll entwurf/moos/bild.jpg L* 38,6 (Mittel sRGB
                 // 83,96,48), der Stoff `FELS.moos` (0x4a5e26) steht dort selbst bei L* 37 — der Stoff war zu hell, nicht das Licht;
@@ -4903,7 +4919,13 @@ class AnazhRealm_stoff_material {
                 // Kuppen (die Höhlung als Faktor der Albedo, die Sonne fällt nicht in den Graben) bis auf 0,3 — braun ist der Grund
                 // nur, wo die Decke endet
                 // (OMEN 05:45) das Mittel des Tons gilt über dieselbe geklemmte Höhe (`ab` 0,45): die Klemme hob es über den Stoff
-                const _ton = _T.vec3(...[0, 1, 2].map((k) => GK.moosTonO(_O, _pN, k, undefined, 0.45)));
+                // (A205) die Sonne des Werks (derive `gold`, moos-b: das Licht über 55 % färbt die Spitzen gelb) rückt den Ton der Decke
+                // zur lichten Spitze ihres eigenen Alters-Gesetzes — die Seite trägt keine Albedo außerhalb ihres Shaders (`blattFarbe`)
+                // — und die Fuge dunkelt nur so tief, wie sie gegen ihre Weite steht (Himmelssicht einer Rinne ∝ Tiefe/Weite, Zakšek 2011:
+                // das eigene Gesetz 6,5 cm auf 0,25 m ist 1, Wüstenmoos 5–6 mm auf 0,8–1 m ≈ 0,02 — das flache Polster trägt keine Schatten-Fuge)
+                const _rinne = _T.min(_wA.div(_wS), 1.0).mul(_T.float(1.0).sub(_wG));
+                const _tonP = _T.float(1.0).sub(_T.float(1.0).sub(_pN).mul(_rinne));
+                const _ton = _T.vec3(...[0, 1, 2].map((k) => GK.moosTonO(_O, _tonP, k, undefined, 0.45)));
                 const _graben = _T.mix(
                     _T.float(1.0),
                     _T.smoothstep(_T.float(0.0), _T.float(0.45), _pN).mul(0.7).add(0.3),
