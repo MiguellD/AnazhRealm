@@ -878,6 +878,43 @@ class AnazhRealm_netz_portal {
             ? `die Form wartete ${zugMs} ms auf den Zug aller Seiten (Soll ≤ 100 ms: eine Seite am selben sha ist ein Gedächtnis)`
             : null;
     }
+    // (rein) DIE ACHSE DER REISE (A162, Koordinator 16.12.: „leg die 21 s lückenlos auf eine Zeitachse“): vom Befehl bis `steht` je
+    // Glied [name, von, bis (ms ab dem Befehl), worauf es wartet] — Ziel (der Planet-Faden rechnet den Ort), Wechsel (der synchrone
+    // Teil), die Glieder des Baus, die Sicht (der Ring des gezeichneten Bodens), je Term der Ankunft seine Spanne, die langen Bilder;
+    // `benanntMs` ist die Vereinigung der Spannen bis `endeMs` (`steht`, sonst das späteste Ende). Band: W3C Long Animation Frames
+    // (Chrome 123, 2024): ein Bild über 50 ms ist lang; Cerny (Wired 2019): Schnellreise PS5 0,8 s → `G` `_reiseGlieder`, `A` die Ankunft
+    static reiseAchse(G, A) {
+        if (!G || !Number.isFinite(G.befehl)) return null;
+        const r = (x) => Math.round(x - G.befehl);
+        const Z = [
+            ["Ziel", 0, r(G.wechsel), "der Planet-Faden rechnet den Ort (_formPlanet planet-ort) und den Anker"],
+            ["Wechsel", r(G.wechsel), r(G.t0), "synchron: Stand, Werke des alten Gesetzes, netzLassen"],
+        ];
+        for (const [n, ms, x, von] of G.glieder) if (Number.isFinite(von)) Z.push([n, von, von + ms, x || ""]);
+        const bauEnde = G.ms != null ? r(G.t0) + G.ms : null;
+        if (bauEnde != null)
+            Z.push(["Sicht", bauEnde, G.sichtMs != null ? r(G.t0) + G.sichtMs : null, "der Ring der zehn Stellen auf dem Gesetz (_reiseSicht)"]); // prettier-ignore
+        for (const k in (A && A.terme) || {}) {
+            const t = A.terme[k];
+            const s0 = t.verlauf && t.verlauf.length ? t.verlauf[0][0] : t.s;
+            Z.push([`Term ${k}`, r(A.t0 + s0 * 1000), r(A.t0 + t.s * 1000), String(t.haltMax || t.halter || "")]);
+        }
+        for (const f of G.bilder || []) Z.push([`Bild ${Math.round(f.d)} ms`, r(f.ab), r(f.ab + f.d), f.sk || "ohne Skript (Stil, Layout, Zeichnen)"]); // prettier-ignore
+        const steht = A && A.steht != null ? r(A.t0 + A.steht * 1000) : null;
+        const ende = steht != null ? steht : Math.max(0, ...Z.map((z) => z[2] || 0));
+        const S = Z.filter((z) => z[2] != null && z[2] > z[1])
+            .map((z) => [Math.max(0, z[1]), Math.min(ende, z[2])])
+            .filter((s) => s[1] > s[0])
+            .sort((a, b) => a[0] - b[0]);
+        let benannt = 0;
+        let bis = 0;
+        for (const [a, b] of S) {
+            if (b <= bis) continue;
+            benannt += b - Math.max(a, bis);
+            bis = b;
+        }
+        return { zeilen: Z.sort((a, b) => a[1] - b[1]), steht, endeMs: ende, benanntMs: Math.round(benannt) };
+    }
     // (rein) DER SELBSTTEST: provoziert (anderer worldId, verlorene Baupläne, kein Platz, ein Gedächtnis am alten Ort) feuert er,
     // gehalten schweigt er
     static _reiseOrtSelbsttest() {
@@ -901,13 +938,26 @@ class AnazhRealm_netz_portal {
             f.push("die Netze des alten Orts im Bild feuern nicht");
         if (AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { _bodenAltNetze: 0 }))
             f.push("ohne Netz des alten Orts feuert es");
+        // die Ränder der alten Adresse am Ziel (A162 08:23: ihr Plan fiel, ihr Rand blieb, die Rodung warf in jedem Takt)
+        if (!AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { _ortRandVon: 2 }))
+            f.push("ein Rand der alten Adresse am Ziel feuert nicht");
         if (!AnazhRealm.reiseFormWarteBruch(8684)) f.push("die Form hinter dem Zug der Seiten feuert nicht");
         if (AnazhRealm.reiseFormWarteBruch(0)) f.push("die Form ohne Zug feuert");
+        const ax = AnazhRealm.reiseAchse({ befehl: 0, wechsel: 1000, t0: 1100, ms: 900, sichtMs: 1400, glieder: [["Form", 400, "", 1100]] }, { t0: 2000, steht: 4, terme: { dorf: { s: 3, verlauf: [[0, 1]] } } }); // prettier-ignore
+        if (!ax || ax.steht !== 6000 || ax.benanntMs !== 4500) f.push(`die Achse der Reise nennt nicht 4500 von 6000 ms (${ax && ax.benanntMs})`); // prettier-ignore
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, worldId: "ort_x" }, true)) f.push("Welt-Wechsel feuert nicht");
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, blueprints: 0 }, true)) f.push("verlorene Baupläne feuern nicht");
         if (!AnazhRealm.reiseOrtBruch(a, a, false)) f.push("verlorene Geschichte feuert nicht");
         if (AnazhRealm.reiseOrtBruch(a, { ...a }, true)) f.push("gehaltene Reise feuert");
         return f;
+    }
+
+    // die Achse der jüngsten Reise (`reiseAchse`) mit ihrer Ankunft: der erste Sprung nach dem Wechsel, kein Tausch eines Buchs
+    _reiseAchse() {
+        const G = this._reiseGlieder;
+        if (!G) return null;
+        const A = (this._ankuenfte || []).find((u) => u.t0 >= G.wechsel && u.art !== "tausch") || null;
+        return AnazhRealm.reiseAchse(G, A);
     }
 
     // DIE REISE TAUSCHT DEN ORT, NICHT DIE WELT (A162): der Platz der verlassenen Adresse geht ins Gedächtnis des Universums, der
@@ -936,7 +986,7 @@ class AnazhRealm_netz_portal {
         }
         // die Flüge des Dorfs gehören der verlassenen Adresse (WELT_GRENZE.gedaechtnis leert sie, `_dorfWeltGing` lässt jeden, der
         // später landet, fallen): steht einer noch, schriebe er das Dorf der Heimat ans Ziel
-        const flug = AnazhRealm.reiseOrtGedaechtnisBruch(adresse, {}, { _stlWegePending: this._stlWegePending, _autoSettlementPendingKey: this._autoSettlementPendingKey, _autoSettlementPendingOrt: this._autoSettlementPendingOrt, _ortWachsFlug: this._ortWachsFlug, _ortWachsHaeuser: this._ortWachsHaeuser && this._ortWachsHaeuser.size }); // prettier-ignore
+        const flug = AnazhRealm.reiseOrtGedaechtnisBruch(adresse, {}, { _stlWegePending: this._stlWegePending, _autoSettlementPendingKey: this._autoSettlementPendingKey, _autoSettlementPendingOrt: this._autoSettlementPendingOrt, _ortWachsFlug: this._ortWachsFlug, _ortWachsHaeuser: this._ortWachsHaeuser && this._ortWachsHaeuser.size, _ortRandVon: this._ortRandVon && this._ortRandVon.size }); // prettier-ignore
         if (flug)
             this._bruchMelden(`REISE: ${flug} (${von} → ${adresse}; Täter speicher-welten.js WELT_GRENZE.gedaechtnis)`);
         // die Werke des Gesetzes am alten Ort (Orte, Ring der Genesis — `_ausGesetz` ohne `feldWurf`) sind Gedächtnis seiner Saat: sie
@@ -978,10 +1028,13 @@ class AnazhRealm_netz_portal {
         // DIE GLIEDER DER REISE (A162, die Tür 24 s → 8 s): jedes Glied des Baus mit seinen Sekunden in `_reiseGlieder` und im Log —
         // das längste steht beim Namen, nie geraten. Solange der Bau läuft, hält `_reiseLauf` die Ankunft (Term „reise“, Stufe
         // boden): „steht“ meldet erst die Welt am Ziel, nie die Lücke vor ihrem ersten Bau
-        const G = (this._reiseGlieder = { adresse, t0: performance.now(), glieder: [] });
+        // der Befehl (`_reiseBefehl`, der Satz der Reise) und der Wechsel tragen die Achse (`reiseAchse`): je Glied auch sein Beginn
+        const befehl = this._reiseBefehl != null && t0 - this._reiseBefehl < 60000 ? this._reiseBefehl : t0;
+        this._reiseBefehl = null;
+        const G = (this._reiseGlieder = { adresse, befehl, wechsel: t0, t0: performance.now(), glieder: [], bilder: [] }); // prettier-ignore
         const glied = (name, f) => () => {
             const t = performance.now();
-            return Promise.resolve(f()).then((x) => (G.glieder.push([name, Math.round(performance.now() - t), typeof x === "string" ? x : ""]), x)); // prettier-ignore
+            return Promise.resolve(f()).then((x) => (G.glieder.push([name, Math.round(performance.now() - t), typeof x === "string" ? x : "", Math.round(t - befehl)]), x)); // prettier-ignore
         };
         this._reiseLauf = G;
         this.erwacht = Promise.resolve()

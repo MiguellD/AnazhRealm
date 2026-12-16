@@ -2891,6 +2891,12 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_autoSettlementStartHopeless",
         "_stlWegeKeys",
         "_ortPlaene",
+        // die Ränder der Orte gehen mit ihren Plänen (A162, Koordinator 16.12. 08:23: der Rand einer verlassenen Adresse stand ohne
+        // Plan am Ziel, die Rodung warf in jedem Takt) — kommt der Plan wieder, legt er seinen Rand neu (`_ortRandSetzen`)
+        "_ortRandVon",
+        "_ortRandGemeldeteOrte",
+        "_ortRandListe",
+        "_ortRandGemeldet",
         "_bewohnerSiedlungen",
         // die Vorräte, Lose und Züge je Zellen-Schlüssel (`_dorfBereiten`, `_ortGrundTakt`, `_dorfZugWartet`): der Schlüssel („start“,
         // „cx,cz“) ist eine Adresse IM Ort — die Reise behält worldId und state, ohne Grenze nahm das Heim nach der Reise den Vorrat,

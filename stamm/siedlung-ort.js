@@ -3953,9 +3953,14 @@ class AnazhRealm_siedlung_ort {
         // unterwegs (der Zug beginnt keine zweite Zelle, die Messung schwingt nicht ein)
         this._autoSettlementPendingKey = key;
         // der Ort des Plans und seit wann (B1d): der Term „dorf“ der Ankunft hält nur für einen Ort im Blick (`_weltbildLuecken`)
-        this._autoSettlementPendingOrt = { x: i2.x, z: i2.z, nH: i2.nH, seit: performance.now() };
+        const unterwegs = (this._autoSettlementPendingOrt = { x: i2.x, z: i2.z, nH: i2.nH, seit: performance.now() });
         return this._dorfBereiten(key, i2).then((b) => {
-            if (this._dorfWeltGing(st, "Zelle " + key)) return null; // die Zelle und ihr Zug gehören der Welt, die sie rief
+            // die Zelle und ihr Zug gehören der Welt, die sie rief — ging sie, fällt auch ihr „unterwegs“, solange es noch ihres ist
+            // (A162: ohne das hielt ein Wechsel des worldMeta am selben Ort „Plan start unterwegs“ bis zur nächsten Reise)
+            if (this._dorfWeltGing(st, "Zelle " + key)) {
+                if (this._autoSettlementPendingOrt === unterwegs) this._autoSettlementPendingKey = this._autoSettlementPendingOrt = null; // prettier-ignore
+                return null;
+            }
             this._autoSettlementPendingKey = null;
             this._dorfVorraete.delete(key); // die Zelle ist erwacht: ihr Vorrat ist verbraucht
             if (!b) return null; // fail-closed (Foundry kalt)
