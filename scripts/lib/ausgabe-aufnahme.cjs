@@ -1894,6 +1894,9 @@ function ausgabeAufnahme(W, H, warm, opt) {
             if (wahl) m.wahl = wahl;
             // (der Schirm der Welt, `schirmRot`: die Zeilen ihres letzten Takts gegen die des Bilds)
             m.buehne.zeilen = r._weltStand ? r._weltStand.zeilen : null;
+            // A214: die Meldungen der GPU-Wache seit dem jüngsten Tausch der Tür (dieselbe Quelle wie Tausch-Wache und Ruhe: `_gpuWache`)
+            const T = window.__tauschGpu;
+            if (T) m.gpuTausch = { ...T, meldungen: ((r._gpuWache && r._gpuWache.meldungen) || []).filter((x) => x.n > T.n) };
             const u = window.__schirmRot(window.__leinwandRot(window.__abnahmeUrteil(m), m.satz, [BW, BH], [W2, H2]), m.satz, m.buehne.zeilen, BH);
             m.ok = u.ok;
             m.zeile = u.zeile;

@@ -2795,9 +2795,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     const lueckeText = (l) => `ATOMAR: ${l.join(" · ")} — der Tausch läuft nicht; tausche die Leser im selben Zug mit (\`tausch <a> <b> --aus <baum>\`)`; // prettier-ignore
     // vor dem Tausch (Seite, der Loop läuft noch): die Marke der Naht, die Würfe bis hier, das Bruch-Buch, die Bildzeit der letzten Bilder
     // … und die Stoffe, die schon vorher nicht zeichneten (`stoffBruchSeite`): nur ein neuer Bruch ist des Tauschs
-    const tauschWacheVor = async () => Object.assign(await tauschWacheVorSeite(), { stoff: await page.evaluate(stoffBruchSeite).catch(() => null) }); // prettier-ignore
-    const tauschWacheVorSeite = () =>
-        page.evaluate(async (B, offenQuelle, uhrQuelle, art) => {
+    const tauschWacheVor = async (wer) => Object.assign(await tauschWacheVorSeite(wer), { stoff: await page.evaluate(stoffBruchSeite).catch(() => null) }); // prettier-ignore
+    const tauschWacheVorSeite = (wer) =>
+        page.evaluate(async (B, offenQuelle, uhrQuelle, art, wer) => {
             const st = anazhRealm.state;
             const neben = (ms) => new Promise((ja) => setTimeout(ja, ms));
             window.__tauschNahtVor = (r._tauschZeichnet || []).slice(-1)[0] || null;
@@ -2821,8 +2821,10 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             const reihe = d.slice(0, B.vor);
             const s = reihe.slice().sort((a, b) => a - b);
             const ri = st.renderer && st.renderer.info && st.renderer.info.render;
+            // A214: die Marke des Tauschs für die Abnahme — jede Meldung der GPU-Wache über `n` kam nach DIESEM Tausch (`m.gpuTausch`)
+            window.__tauschGpu = { ...(wer || {}), n: gpuN(), um: Date.now() };
             return { wurf: (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0), loop: st._loopErrorCount | 0, bruch: r._bruchBuch ? r._bruchBuch.size : 0, bildMs: s.length ? s[s.length >> 1] : null, reihe, art, ableitungVor, gpu: gpuN() - g0, rufe: ri && d.length ? ri.drawCalls | 0 : null, dreiecke: ri ? ri.triangles | 0 : null }; // prettier-ignore
-        }, TAUSCH_BAND, String(ableitungOffenSeite), String(bildUhrSeite), BILD_ART);
+        }, TAUSCH_BAND, String(ableitungOffenSeite), String(bildUhrSeite), BILD_ART, wer || null);
     // nach dem ersten Takt (Seite): erst die Bilder der ABLEITUNG (tuer6, `ableitungOffenSeite` je TAUSCH_ABLEITUNG.blickMs über dem
     // Stand davor; geschlossen, wenn `ruhig` Blicke in Folge nichts offen sehen — das Bild des ersten ist ihr Ende), höchstens
     // TAUSCH_ABLEITUNG.ms; danach die Bilder bis zum Urteil der Naht je Buch (und mindestens `nach`), höchstens `bis` Bilder und
@@ -5568,7 +5570,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         console.log(`[tür] Akt ${akt.nr} (${akt.autor} · ${akt.was}) KALT OHNE WORT verweigert: ${String(kalt).slice(0, 300)}`);
                         return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler: `KALT OHNE WORT: ${kalt} — die Tür tauschte nichts, die Welt lädt nicht; das Wort, das sie lädt: \`--kalt\``, kaltOhneWort: true, schritte, ms: Date.now() - t0 }); // prettier-ignore
                     }
-                    const wv = await tauschWacheVor();
+                    const wv = await tauschWacheVor({ nr: akt && akt.nr, autor: akt && akt.autor, was: args.map((x) => x.kern || x.datei).join(" + "), zurueck: !!b.zurueck }); // prettier-ignore;
                     const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
                     const zug = [];
                     const getauscht = [];
@@ -5727,7 +5729,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     const reihe = ordnung.reihe;
                     const luecke = tauschLuecke(vs.neu);
                     if (luecke.length) return send({ kern: reihe.map(name).join(" + "), fehler: lueckeText(luecke), luecke, zug: [], ms: Date.now() - t0 }); // prettier-ignore
-                    const wv = await tauschWacheVor();
+                    const wv = await tauschWacheVor({ nr: akt && akt.nr, autor: akt && akt.autor, was: reihe.map(name).join(" + "), zurueck: !!b.zurueck }); // prettier-ignore;
                     const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
                     const zug = [];
                     const griffDateien = [];

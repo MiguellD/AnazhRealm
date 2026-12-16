@@ -257,6 +257,26 @@ function bruchFremdTausch(z, fremd, textVon) {
     }
     return null;
 }
+// DER TÄTER NACH DER UHR (rein; A214, 15.12. 21:26:05 an :4496: „PIPELINE-ABSAGE … Vertex buffer count (9) exceeds the maximum number
+// of vertex buffers (8)“ kam 70 s nach dem Tausch des Koordinators und stand „ohne Kopf“, weil eine Absage der Grafikkarte keinen Namen
+// des Codes trägt): für einen Satz der GPU-Wache ohne Namens-Treffer ist der Täter der JÜNGSTE Tausch der Tür (`akt.tausch`), dessen Uhr
+// VOR der ersten Uhr des Satzes liegt (`satzMs`) und höchstens `fensterMs` davor — ein Tausch nach dem Satz ist nie sein Täter.
+// Band: W3C WebGPU §21.2 (queue.submit) — ein ungültiger Befehlspuffer verwirft den ganzen Submit, die Schwelle ist 0; Henderson et al.,
+// ICST 2023: die Änderung, die dem Bruch zeitlich zuletzt vorausging, ist der Kandidat erster Ordnung. → { h, autor, zeile } oder null
+function bruchTauschVor(z, tausch, satzMs, jetztMs, fensterMs = 30 * 60e3) {
+    if (!/GPU-VALIDIERUNG/.test(String(z)) || !Number.isFinite(satzMs) || !Number.isFinite(jetztMs)) return null;
+    let best = null;
+    for (const t of Array.isArray(tausch) ? tausch : []) {
+        if (!t || !t.datei || !t.autor || t.autor === "laden" || !Number.isFinite(t.seitS)) continue;
+        const um = jetztMs - t.seitS * 1000;
+        if (um > satzMs || satzMs - um > fensterMs || (best && best.um >= um)) continue;
+        best = { t, um };
+    }
+    if (!best) return null;
+    const { t, um } = best;
+    const h = String(t.blob || t.kopf || t.nr || "?").slice(0, 8);
+    return { h, autor: t.autor, zeile: `${h} ${t.autor}: tausch ${t.datei}${t.nr != null ? ` (Akt ${t.nr})` : ""} kam ${Math.round((satzMs - um) / 1000)} s vor dem Satz — Täter nach der Uhr`.slice(0, 150) }; // prettier-ignore
+}
 function bruchKopf(z, koepfe, diffVon) {
     const rahmen = bruchRahmen(z);
     const namen = rahmen.length ? [...new Set([...rahmen, ...bruchNamen(z, true)])] : bruchNamen(z);
@@ -320,6 +340,14 @@ function folgeNachleseSelbsttest(mutante = null) {
     const am7 = wu7 ? wundenAmTaeter([wu7], { "/w23": { name: "werk23", gelandet: [{ h: "3587692fab" }] }, "/d1": { name: "diaet1", gelandet: [] } }, new Map(), 6) : []; // prettier-ignore
     if (!ft7 || ft7.autor !== "diaet1" || !wu7 || wu7.autor !== "diaet1" || am7.map((x) => x.baum).join() !== "/d1") f.push(`(3c) der fremde Tausch, dessen Buch den Rahmen definiert, ist der Täter und seine Wunde reist nur zum Baum seines Autors — ${JSON.stringify({ ft7, wu7, am7 }).slice(0, 300)}`); // prettier-ignore
     if (bruchFremdTausch(w7, [{ datei: "stamm/x.js", autor: "diaet1", blob: "3587692fab" }], () => "class R {\n    _anders() {}\n}\n")) f.push("(3d) ein fremder Tausch, dessen Buch den Rahmen nicht definiert, ist kein Täter"); // prettier-ignore
+    // (3e) DER FALL VOM 15.12. 21:26:05 (A214): die Absage der Grafikkarte trägt keinen Namen — Täter ist der jüngste Tausch VOR ihrer Uhr
+    // (der Koordinator, 70 s davor), nie der Tausch danach (platz4, 10 s nach dem Satz) und nie „ohne Kopf“
+    const g214 = "GPU-VALIDIERUNG (stoff-instanz _gpuWacheMeldung, pipeline, #3): PIPELINE-ABSAGE renderPipeline_MeshStandardNodeMaterial_7577: Vertex buffer count (9) exceeds the maximum number of vertex buffers (8)."; // prettier-ignore
+    const T214 = [{ nr: 150, autor: "platz3", datei: "stamm/x.js", blob: "aaaa1111bb", seitS: 900 }, { nr: 153, autor: "koordinator", datei: "artifacts/entwurf/fluss/index.html", blob: "7ccf8404aa", seitS: 90 }, { nr: 154, autor: "platz4", datei: "stamm/bild-himmel.js", blob: "bbbb2222cc", seitS: 10 }]; // prettier-ignore
+    const J214 = 1e12;
+    const tv = mutante === "uhr-blind" ? { autor: T214[T214.length - 1].autor } : bruchTauschVor(g214, T214, J214 - 20e3, J214);
+    if (!tv || tv.autor !== "koordinator" || !/7ccf8404 koordinator: tausch artifacts\/entwurf\/fluss\/index\.html \(Akt 153\) kam 70 s vor dem Satz/.test(tv.zeile)) f.push(`(3e) die Absage der Grafikkarte steht am jüngsten Tausch vor ihrer Uhr (koordinator, 70 s): ${JSON.stringify(tv)}`); // prettier-ignore
+    if (bruchTauschVor("VORLAUF SCHLEIFT: der Schirm wartet", T214, J214 - 20e3, J214) || bruchTauschVor(g214, T214, J214 - 2000e3, J214)) f.push("(3f) ein Satz ohne GPU-Wache oder ohne Tausch im Fenster vor ihm hat einen Täter nach der Uhr"); // prettier-ignore
     const gesund = { art: "laden", um: "u1", ort: [-54, -181], seitS: 290.6, stufen: { boden: 234.2, bauten: 237.7, wald: 208.2, leute: 236.1, wagen: 62.4 }, steht: 244 }; // prettier-ignore
     const lang = { ...gesund, seitS: 230, stufen: { ...gesund.stufen, leute: null, boden: 204.4, bauten: 206.5 }, steht: null };
     const wald = { art: "laden", um: "u2", ort: [-54, -181], seitS: 581, stufen: { boden: 306.9, bauten: null, wald: 305.3, leute: 73.2, wagen: 2.8 }, steht: null, grund: "Dorf offen 1" }; // prettier-ignore
@@ -340,6 +368,7 @@ function folgeNachleseSelbsttest(mutante = null) {
     if (!u2 || !u2.taeter || u2.taeter.h !== "b2" || u2.rot.length !== 1 || !/^DIE ANKUNFT SCHLIESST NICHT/.test(u2.rot[0])) f.push(`(8) die Ankunft ohne Dorf steht am Täter des Satzes: ${JSON.stringify(u2)}`); // prettier-ignore
     if (u3 !== null) f.push(`(9) dasselbe steht EINMAL: ${JSON.stringify(u3)}`);
     if (!mutante && !folgeNachleseSelbsttest("ohne-wurf-name").length) f.push("Mutante (der Wurf trägt keinen Namen) blieb grün — der Selbsttest sieht den Täter nicht");
+    if (!mutante && !folgeNachleseSelbsttest("uhr-blind").length) f.push("Mutante (der Täter ohne Uhr: der jüngste Tausch überhaupt) blieb grün — der Fall vom 15.12. misst nichts"); // prettier-ignore
     if (!mutante && !folgeNachleseSelbsttest("rahmen-blind").length) f.push("Mutante (der Rahmen des Wurfs zählt nicht, „push“ führt) blieb grün — der Fall vom 7.12. misst nichts");
     return f;
 }
@@ -429,5 +458,5 @@ function weltStandSelbsttest(mutante = null) {
     return f;
 }
 
-Object.assign(WERKBANK_NAMEN, { weltStand, weltNebenSchweigt, folgeVorherKennung, folgeFielSchweigt, landeMarkeLebt, weltStandSelbsttest, urteilZeilen, urteilBefehl, GRIFF_MS, griffZeilen, folgeTraegt, standGesagt, standSchluessel, standSag, KARTE_BUCHUNG, KARTE_STAND, KARTE_BAUM, karteStandSchreiben, karteZeile, landeBuchungZeile, karteAusMappe, mappeAusDatei, karteMappeBefehl, ANKUNFT_NAME, folgeAnkunft, FEHLER_NAME, bruchNamen, nameImDiff, RAHMEN_NAME, bruchRahmen, bruchFremdTausch, bruchKopf, ANKUNFT_FRIST_S, ankunftOffen, folgeBandPruefen, folgeNachleseSelbsttest, folgeAnkunftSelbsttest }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { weltStand, weltNebenSchweigt, folgeVorherKennung, folgeFielSchweigt, landeMarkeLebt, weltStandSelbsttest, urteilZeilen, urteilBefehl, GRIFF_MS, griffZeilen, folgeTraegt, standGesagt, standSchluessel, standSag, KARTE_BUCHUNG, KARTE_STAND, KARTE_BAUM, karteStandSchreiben, karteZeile, landeBuchungZeile, karteAusMappe, mappeAusDatei, karteMappeBefehl, ANKUNFT_NAME, folgeAnkunft, FEHLER_NAME, bruchNamen, nameImDiff, RAHMEN_NAME, bruchRahmen, bruchFremdTausch, bruchTauschVor,bruchKopf, ANKUNFT_FRIST_S, ankunftOffen, folgeBandPruefen, folgeNachleseSelbsttest, folgeAnkunftSelbsttest }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, URTEIL, WL, bruchFremd, endeMit, folgeWunde, fs, gitDa, gitKennung, gitRuf, gitText, hat, mappeLesen, nachleseUrteil, opt, path, root, rufe, sleep, urteilOrt, wundenAmTaeter } = WERKBANK_NAMEN); } }; // prettier-ignore

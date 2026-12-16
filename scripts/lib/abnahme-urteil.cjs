@@ -11,6 +11,8 @@
 //                                      nur ohne Ziel — mit Ziel steht er im Vordergrund (`vordergrund.leib`, w28-ziel-plan)
 //   ziel   { name, imBild, ndc, frei, vor, abstand } | null     das benannte Ziel: im Bild und ohne Verdecker davor
 //   pose   { kamera, blick, fov }        wahl { versucht, posen }    seitenfehler (Zahl)
+//   gpuTausch { nr, autor, was, um, n, meldungen: [{ quelle, kopf, n }] } | null   die Meldungen der GPU-Wache (`_gpuWache`) SEIT
+//                                      dem jüngsten Tausch der Tür (`window.__tauschGpu`); jede ist ROT am Tausch (A214)
 // Das Urteil liest die SCHWELLEN als Datum `{ feld, op, wert }`. Ein null-Wert ist ROT (ungemessen ist nie grün); ein Feld
 // mit `wenn` gilt nur, wenn die Messung den Teil trägt (das Ziel ist benannt). Der Satz „messung" (ein Mess-Frame, kein
 // Beweisbild: 32×18 Takt-Bilder, Luma-Proben der Post-Kette) prüft nur Stand, Bühne und Gerät — er steht in der Zeile.
@@ -182,6 +184,14 @@ function abnahmeUrteil(m, S) {
     if (m?.geraet) t.push(`Gerät ${m.geraet.backend || "?"}${m.geraet.adapter ? " " + m.geraet.adapter : ""}`);
     if (m?.wahl) t.push(`Blick-Wahl ${m.wahl.versucht} Posen`);
     if (m?.seitenfehler) t.push(`Seitenfehler ${m.seitenfehler}`);
+    // DIE ABSAGE DER GRAFIKKARTE SEIT DEM TAUSCH (A214; W3C WebGPU §21.2: ein ungültiger Befehlspuffer verwirft den ganzen Submit —
+    // die Schwelle ist 0): jede Meldung der GPU-Wache nach dem jüngsten Tausch steht ROT mit dem Satz des Nervs und dem Tausch als Täter
+    const gt = m?.gpuTausch;
+    if (gt?.meldungen?.length) {
+        const um = Number.isFinite(gt.um) ? ` um ${new Date(gt.um).toTimeString().slice(0, 8)}` : "";
+        const koepfe = gt.meldungen.map((x) => `${x.quelle} #${x.n}: ${String(x.kopf).slice(0, 160)}`).join(" | ");
+        rot.push({ feld: "gpu.seitTausch", grund: `GPU-Absage seit dem Tausch ${gt.was || "?"} (Akt ${gt.nr ?? "?"} · ${gt.autor || "?"}${um}): ${koepfe}` }); // prettier-ignore
+    }
     const kopf = rot.length ? `ABNAHME ROT [${rot.map((r) => r.grund).join(" · ")}]` : "ABNAHME GRÜN";
     return { ok: rot.length === 0, rot, zeile: `${kopf} · ${satz} · ${t.join(" · ")}` };
 }
@@ -542,6 +552,17 @@ function abnahmeSelbsttest(fixtureDir) {
     });
     const g = abnahmeUrteil(gesund(), SCHWELLEN);
     if (!g.ok) v.push(`gesund: fälschlich ROT — ${g.zeile}`);
+    // A214, der Fall vom 15.12. 21:26:05 an :4496: die Pipeline-Absage nach dem Tausch des Koordinators stand in fünf Abnahmen GRÜN —
+    // seit dem Tausch ist sie ROT mit dem Satz des Nervs und dem Tausch als Täter; ohne Meldung seit dem Tausch bleibt das Bild GRÜN
+    {
+        const m = gesund();
+        const kopf = "PIPELINE-ABSAGE renderPipeline_MeshStandardNodeMaterial_7577: Vertex buffer count (9) exceeds the maximum number of vertex buffers (8).";
+        m.gpuTausch = { nr: 153, autor: "koordinator", was: "artifacts/entwurf/fluss/index.html", n: 2, meldungen: [{ quelle: "pipeline", kopf, n: 3 }] };
+        const u = abnahmeUrteil(m, SCHWELLEN);
+        if (u.ok || !/GPU-Absage seit dem Tausch artifacts\/entwurf\/fluss\/index\.html \(Akt 153 · koordinator\): pipeline #3: PIPELINE-ABSAGE .*Vertex buffer count \(9\)/.test(u.zeile)) v.push(`Pipeline-Absage seit dem Tausch des Koordinators: nicht ROT am Täter — ${u.zeile}`); // prettier-ignore
+        m.gpuTausch.meldungen = [];
+        if (!abnahmeUrteil(m, SCHWELLEN).ok) v.push("Tausch ohne Meldung der GPU-Wache seit ihm: fälschlich ROT");
+    }
     // die Gasse: eine Wand 0,6 m neben der Linse ist Bild, kein Splitter — GRÜN, gemeldet
     {
         const m = gesund();

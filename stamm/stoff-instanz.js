@@ -3150,10 +3150,13 @@ class AnazhRealm_stoff_instanz {
         // einmal je Art (Schwelle: 0 GPU-Fehler — W3C WebGPU 2024, `queue.submit`: ein ungültiger Befehlspuffer verwirft den ganzen Submit).
         const riss = AnazhRealm.gpuWacheRiss(W.arten || (W.arten = new Set()), kopf, quelle, W.n);
         if (riss && typeof this._bruchMelden === "function") this._bruchMelden(riss);
-        if (W.meldungen.length < 12 && !W.meldungen.some((m) => m.kopf === kopf)) {
+        // die jüngsten 12 Arten (A214): eine neue Art nach der zwölften verdrängt die älteste, sonst sähe die Abnahme seit dem Tausch nichts
+        if (!W.meldungen.some((m) => m.kopf === kopf)) {
             W.meldungen.push({ quelle, kopf, n: W.n });
-            this.log(`GPU-VALIDIERUNG (${quelle}, #${W.n}): ${msg.slice(0, 600)}`, "ERROR");
-        } else if (Number.isInteger(Math.log10(W.n)))
+            if (W.meldungen.length > 12) W.meldungen.shift();
+        }
+        if (riss) this.log(`GPU-VALIDIERUNG (${quelle}, #${W.n}): ${msg.slice(0, 600)}`, "ERROR");
+        else if (Number.isInteger(Math.log10(W.n)))
             this.log(`GPU-VALIDIERUNG: ${W.n} Meldungen (zuletzt ${quelle}: ${kopf})`, "ERROR");
     }
     // (rein, A160) der Riss der GPU-Wache: eine NEUE Art (erste Zeile der Meldung) → die Zeile für `_bruchMelden`, jede Art einmal
