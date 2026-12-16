@@ -486,7 +486,11 @@ class AnazhRealm_bild_himmel {
     _himmelSicht(vDir) {
         this._himmelKarte().neu = true; // der Pass baut im nächsten Takt der Karte mit dem Gesetz von jetzt, einmal für alle Leser
 
-        const k = THREE.TSL.exp2(this._himmelKarteLies(vDir).rgb).mul(this._atmoLutBau().U.licht);
+        // das Polarlicht bleibt scharf am Leser (A210): sein Zittern liegt im Schirm (IGN × Bild) und mittelt erst unter TRAA — in
+        // der Karte stand es je Texel still, ein Gitter von 2 Texeln am Horizont der Nacht; es rechnet nur, wo es brennt (`U.an`)
+        const k = THREE.TSL.exp2(this._himmelKarteLies(vDir).rgb)
+            .mul(this._atmoLutBau().U.licht)
+            .add(this._polarlicht(vDir));
         (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
         // der Knoten trägt das ganze Band (Bauch, Wolken, Risse), wenn sein Satz es trägt (`_kosmosBand`)
         const UB = this.state.skyboxUniforms && this.state.skyboxUniforms.band;
@@ -524,6 +528,9 @@ class AnazhRealm_bild_himmel {
             {
                 frontHier: E ? T.vec2(__weltLicht.deckungWolkenlos(HG), front.y) : front,
                 frontLuft: this._luftFront(weg),
+                // der Winkel eines Texels der Karte am Horizont (π ÷ N längs der Kante des Oktaeders): bis zu ihm trägt die Wolke ihr
+                // Rauschen, darüber ihr Mittel (welt-licht `wolkenMenge`, Hillaire 2020: die Sicht-Karte trägt nur, was ihr Texel hält)
+                spurRad: Math.PI / AnazhRealm.HIMMEL_ENTWURF.kuppel,
             }
         );
         const A = this._atmoLutBau();
@@ -533,7 +540,7 @@ class AnazhRealm_bild_himmel {
             const d = this._himmelKuppelRoh(vDir);
             k0 = d.rgb.add(k0.mul(T.float(1).sub(d.a)));
         }
-        const k = k0.add(this._polarlicht(vDir).div(licht));
+        const k = k0;
         // im Logarithmus: die Sicht in Licht spannt Nacht bis Mittag über mehr als 2^40, die halbe Fließkomma trägt linear nur
         // 6e-8 … 65504 — log2 hält jede Stufe auf ≤ 1,1 % (10 Bit Mantisse bei |log2| ≤ 64; OMEN 16.12.: linear gedeckelt war der Tag schwarz)
         return T.vec4(T.log2(T.max(k, 1e-30)), 1);
@@ -707,7 +714,7 @@ class AnazhRealm_bild_himmel {
         const n = AnazhRealm.HIMMEL_ENTWURF.kuppel;
         // ein Gedächtnis mit seinem Schlüssel, der Größe: ein getauschtes Maß legt ein neues Ziel an (das alte bleibt den Lesern,
         // die noch an ihm hängen, bis sie neu bauen — zerstört würde es in ihrem Submit)
-        if (st.himmelKarte && st.himmelKarte.rt.width === n) return st.himmelKarte;
+        if (st.himmelKarte && st.himmelKarte.rt.width === n) return this._karteZiel(st.himmelKarte);
         const rt = new THREE.RenderTarget(n, n, {
             type: THREE.HalfFloatType,
             format: THREE.RGBAFormat,
@@ -721,7 +728,9 @@ class AnazhRealm_bild_himmel {
         // das alte, nie mehr gemalte Ziel — der Tag weiß)
         this._polarlichtKnoten = this._bandKnoten = null;
         st.himmelKarte = { rt, pass: null, phase: 0, ganz: true, sonne: null, auge: null, gemalt: 0 };
-        return st.himmelKarte;
+        // das Ziel steht vor dem ersten Leser (A160 `_karteZiel`): sonst zerstört das erste Malen die Abtast-Textur, die der Leser
+        // schon band — „Destroyed texture himmel-karte used in a submit“ (OMEN 16.12. 23:01), jeder Submit verworfen, das Bild schwarz
+        return this._karteZiel(st.himmelKarte);
     }
     // der Pass der Karte mit dem Gesetz von jetzt (der alte fällt): eine Zeilen-Phase malt jede `zeilen`-te Zeile, `ganzU` alle —
     // das erste Bild nach dem Bau ist ganz
