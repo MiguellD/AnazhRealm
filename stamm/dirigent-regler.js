@@ -374,6 +374,10 @@ class AnazhRealm_dirigent_regler {
                 });
             }
             R.push({ S: e.startTime, R: e.renderStart || 0, E: e.startTime + e.duration, sk });
+            // die langen Bilder der Reise (A162, netz-portal `reiseAchse`): je Bild über 100 ms seine zwei längsten Skripte, 60 s ab dem Befehl
+            const G = this._reiseGlieder;
+            if (G && G.bilder && e.duration >= 100 && e.startTime >= G.befehl && e.startTime - G.befehl < 60000 && G.bilder.length < 40) // prettier-ignore
+                G.bilder.push({ ab: e.startTime, d: e.duration, sk: sk.slice().sort((a, b) => b.bis - b.von - (a.bis - a.von)).slice(0, 2).map((s) => `${s.name} ${Math.round(s.bis - s.von)} ms`).join(" · ") + (e.renderStart ? ` · Zeichnen ${Math.round(e.startTime + e.duration - e.renderStart)} ms` : "") }); // prettier-ignore
         }
         if (R.length > 16) R.splice(0, R.length - 16);
     }

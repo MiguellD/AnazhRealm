@@ -1753,6 +1753,7 @@ class AnazhRealm_feld_leben {
                         return null;
                     }
                     const samen = this._planetSamen();
+                    this._reiseBefehl = performance.now(); // der Beginn der Achse der Reise (netz-portal `reiseAchse`)
                     return Promise.all([
                         this._planetAnker("Satz"),
                         // WAS BEIM ZIELWÄHLEN BEKANNT IST, WIRD DORT BESTELLT (A162): dieselbe Frage wie die Form am Ziel (gelaende-boden
