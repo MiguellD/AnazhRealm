@@ -86,6 +86,10 @@
         }
         return x.werte[Math.round(u * (x.werte.length - 1))];
     }
+    // DIE NÄHE IST DAS AUGE (kette.md Glied 3: kniend, mittel, am Horizont — für jeden Entwurf): trägt die Seite keine Ursache an ihr,
+    // stellt die Achse den Abstand des Auges in Vielfachen des ganzen Bilds — 0 kniend am Fuß (×0,15), 0,5 das ganze Werk, 1 am Horizont (×3)
+    const naeheMal = (u) => (u < 0.5 ? Math.pow(0.15, 1 - 2 * u) : Math.pow(3, 2 * u - 1));
+    const istAuge = (b) => b.a.achse === "Nähe" && !b.u.length;
     function uVon(x, v) {
         if (x.min != null) {
             const u = x.log ? (Math.log(v) - Math.log(x.min)) / (Math.log(x.max) - Math.log(x.min)) : (v - x.min) / (x.max - x.min);
@@ -114,11 +118,12 @@
             const u = ueber && ueber.achse === b.a.achse ? ueber.u : m.welt.achsen[b.a.achse];
             // EIN UNBERÜHRTER REGLER IST DER RUHEWERT: eine Achse trägt mehrere Ursachen, ihre Stellung kommt von der ersten — auf alle
             // gelegt, verstellte sie die übrigen, ohne dass jemand zog (Epoche 0,98 = Jahr 1998 machte die Dauer zu 3 577 Tagen)
-            if (typeof u === "number" && Math.abs(u - ruheStelle(b)) > 1e-9) for (const x of b.u) (w || p)[x.name] = wertAm(x, u);
+            if (typeof u === "number" && Math.abs(u - ruheStelle(b)) > 1e-9) for (const x of b.u) if (!(w && x.name === "weltTag")) (w || p)[x.name] = wertAm(x, u);
         }
         // DER SPRUNG DER UHR (Knopf „Sprung +1 h“): die Welt-Uhr der Seite (Größe weltTag) springt, das Werk entsteht aus ihr neu
         if (!w) return p;
-        ereignisUhr(w, m.himmel.uhr);
+        // die Tageszeit ist die STUNDE, nie der Tag: auf weltTag gelegt (0–3 650 d) sprang die Dämmerung in ein anderes Fenster
+        ereignisUhr(w, ueber && ueber.achse === "Tageszeit" ? ueber.u : m.himmel.uhr);
         if (typeof w.weltTag === "number") w.weltTag += stand.uhrSprung || 0;
         return Object.assign(p, zust.W.bindung(w));
     }
@@ -333,7 +338,9 @@
     // Raum des Werks, UMWELT des Blocks, ZEICHNET, Einheit des Lichts) — das Studio reicht nur seine Felder: der Teller als Ort, die
     // Kamera der Bühne als Auge, ihre Sonne, die heutige Sonne als Licht, eine Tiefe ohne Boden (der Teller trägt keinen)
     function futter(kam) {
-        const tsl = zust.law.T || {}, s = buehne.B.welt.richtung; // prettier-ignore
+        // DIE SONNE SELBST, wie die Welt sie reicht (`_sonnenRichtung`), nie das Führungslicht der Bühne (`richtung`): das ist in
+        // Dämmerung und Nacht der Mond, und das Werk nahm ihn für die volle Sonne — die Fahne stand abends flächig weiß
+        const tsl = zust.law.T || {}, s = buehne.B.welt.himmelUniformen.sunDir.value; // prettier-ignore
         const pix = BUEHNE_PX[1] / (2 * Math.tan((kam.fov * Math.PI) / 360));
         return { THREE: buehne.T, tsl, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix, breite: BUEHNE_PX[0], hoehe: BUEHNE_PX[1], sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
     }
@@ -426,27 +433,53 @@
         });
     }
     // das feste Auge: aus der Kiste der Hauptform, 65° neben der Sonne, 14° über dem Grund — die Reihe sieht mit DEMSELBEN Auge
-    function augeStellen(kam, st) {
+    function augeStellen(kam, st, p) {
         const s = buehne.B.welt.richtung,
             az = Math.atan2(s.x, s.z) + (65 * Math.PI) / 180,
             hoch = 0.25;
-        [kam.near, kam.far] = [Math.max(0.02, st.rad / 40), 80 * st.rad + 400];
-        kam.position.set(Math.sin(az) * Math.cos(hoch), Math.sin(hoch), Math.cos(az) * Math.cos(hoch)).multiplyScalar((st.rad * 1.05) / Math.sin((kam.fov * Math.PI) / 360) / Math.min(1, kam.aspect)).add(st.mitte); // prettier-ignore
-        kam.lookAt(st.mitte);
+        const bn = zust.bindung.find(istAuge),
+            u = bn && typeof zust.werte[bn.id] === "number" ? zust.werte[bn.id] : 0.5,
+            mal = naeheMal(u);
+        [kam.near, kam.far] = [Math.max(0.02, (st.rad * Math.min(1, mal)) / 40), 80 * st.rad * Math.max(1, mal) + 400];
+        kam.position.set(Math.sin(az) * Math.cos(hoch), Math.sin(hoch), Math.cos(az) * Math.cos(hoch)).multiplyScalar((mal * st.rad * 1.05) / Math.sin((kam.fov * Math.PI) / 360) / Math.min(1, kam.aspect)).add(st.mitte); // prettier-ignore
+        // abseits der Mitte sinkt das Auge auf den Boden: ein Mensch (1,7 m, vor einem kleinen Werk ein Drittel seiner Größe) auf dem Feld
+        const unten = Math.abs(2 * u - 1);
+        if (unten > 0) {
+            const f = zust.K.feld ? S.feldRufer(zust.K)(p, zust.K.derive ? zust.K.derive(p) : null, [[kam.position.x, kam.position.z]], 1)[0][0] : 0; // prettier-ignore
+            kam.position.y += unten * (Math.max(0, f) + Math.min(1.7, st.rad / 3) - kam.position.y);
+        }
+        stand.auge = { naehe: u, abstandM: Math.round(kam.position.distanceTo(st.mitte) * 10) / 10, hoeheM: Math.round(kam.position.y * 10) / 10 }; // prettier-ignore
+        // am Boden bleibt der Horizont im Bild (4° über dem unteren Rand): der Fuß und das Werk zugleich, nie nur der Himmel darüber
+        const blick = st.mitte.clone(),
+            weit = Math.hypot(st.mitte.x - kam.position.x, st.mitte.z - kam.position.z),
+            hoechst = kam.position.y + weit * Math.tan(((kam.fov / 2 - 4) * Math.PI) / 180);
+        if (unten > 0 && blick.y > hoechst) blick.y += unten * (hoechst - blick.y);
+        kam.lookAt(blick);
         kam.updateProjectionMatrix();
         kam.updateMatrixWorld(true);
     }
     // die Form auf den Teller, ein Bild der Kette der Welt (`B.bild`), im selben Zug auf die Tafel
+    // DIE BLENDE DES HELLSTEN MOTIVS: dasselbe Gesetz wie in der Welt (studio-bruecke `_entwurfEreignisMotiv`, welt-licht
+    // `motivAdaption`) — ohne es brannten Glut, Strom und die Fahne in ihrem Schein nachts weiß aus, das Auge war nicht das der Welt
+    function motivSetzen(form, kam) {
+        const { B } = buehne,
+            werk = form.g.children.find((c) => c.userData.einbau),
+            gesetz = B.wirt && B.wirt._entwurfEreignisMotiv;
+        if (!B.welt || !B.welt.motivSetzen) return false;
+        stand.motiv = werk && gesetz ? gesetz.call({ _ereignisWerk: { an: true, G: werk, x: 0, y0: 0, z: 0 } }, kam) : null;
+        return B.welt.motivSetzen(stand.motiv);
+    }
     async function formZeigen(form, kam, g2, x, y, w, h, auge) {
         const { B, R, teller } = buehne;
         for (const c of [...teller.children]) (teller.remove(c), wegwerfen(c));
         teller.add(form.g);
         B.wahl(form.wahl);
         const st = B.stelle(form.g);
-        if (auge) augeStellen(kam, st);
+        if (auge) augeStellen(kam, st, auge);
         await B.werkSteht(kam);
         for (let i = 0; i < 40; i++) {
-            if (B.bild(kam)) return (g2.drawImage(R.domElement, x, y, w, h), st);
+            // das erste Bild setzt die Lichter der Seite (bewege), aus ihnen folgt die Blende — geändert, zeichnet dasselbe Auge neu
+            if (B.bild(kam) && !motivSetzen(form, kam)) return (g2.drawImage(R.domElement, x, y, w, h), st);
             await new Promise((ok) => requestAnimationFrame(ok));
         }
         throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
@@ -472,6 +505,8 @@
         } catch (e) {
             melde("lehren(p) wirft — " + (e && e.message), true);
         }
+        // der Kern nennt sein Urteil `ok`, der Welt-Block `wahr` (Vertrag ergaenzer.md) — ein Wort für die Tafel
+        L = L.map((l) => (l.ok === undefined && l.wahr !== undefined ? Object.assign({}, l, { ok: l.wahr }) : l));
         for (const l of L) {
             const tr = t.insertRow();
             tr.insertCell().textContent = l.name || l.lehre || "";
@@ -545,7 +580,7 @@
         const k = { derive: t1 - t0, weg: form.weg, grund: form.grund, bauMs: form.ms, form: !!form.weg, tris: 0, aufrufe: 0, zeit: null };
         if (form.weg) {
             window.__g = form.g; // das Werk der Seite für den Abzug des Studios (userData.werk)
-            await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], true);
+            await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], p);
             Object.assign(k, zaehleForm(form.g), { zeit: await bildzeit(kam) });
         } else {
             g.fillStyle = "#ef9a9a";
@@ -574,7 +609,7 @@
             if (bi && bi.u.length && form.weg && !stand.ohneReihe) {
                 const f = await formBauen(pAus(m, { achse, u }), kh);
                 if (f.weg) {
-                    await formZeigen(f, kam, g, x, y0 + 20, kw, kh, false);
+                    await formZeigen(f, kam, g, x, y0 + 20, kw, kh, null);
                     reiheTris.push(zaehleForm(f.g).tris);
                 } else {
                     g.fillStyle = "#ef9a9a";
@@ -660,8 +695,8 @@
             step: 0.01,
             def: ruheStelle(b),
             grp: "DIE ACHSEN DER WELT",
-            law: b.u.length ? `${b.a.dwc} → ${b.u.map((x) => x.name).join(", ")}${b.welt ? (b.traegt ? " · trägt" : " · offen") : ""}` : b.gilt === false ? `${b.a.dwc} — gilt nicht: ${b.grund || "ohne Grund"}` : `${b.a.dwc} — trägt keine Ursache dieses Entwurfs, fehlt`, // prettier-ignore
-            fest: !b.u.length,
+            law: istAuge(b) ? "der Abstand des Auges: 0 kniend am Fuß · 0,5 das ganze Werk · 1 am Horizont" : b.u.length ? `${b.a.dwc} → ${b.u.map((x) => x.name).join(", ")}${b.welt ? (b.traegt ? " · trägt" : " · offen") : ""}` : b.gilt === false ? `${b.a.dwc} — gilt nicht: ${b.grund || "ohne Grund"}` : `${b.a.dwc} — trägt keine Ursache dieses Entwurfs, fehlt`, // prettier-ignore
+            fest: !b.u.length && !istAuge(b),
             festText: "trägt keine Ursache dieses Entwurfs — fehlt (der Fund des Glieds)",
         }));
         // die Achsen sind die zehn der Welt für jeden Entwurf: EINE Sitzung der Seite (start), ein Wechsel leert nur ihre Werte
@@ -677,7 +712,7 @@
     }
     function formatAchse(z, v) {
         const b = zust.bindung.find((x) => x.id === z.id);
-        return b && b.u.length ? zahlText(wertAm(b.u[0], v)) : "fehlt";
+        return b && istAuge(b) ? "×" + zahlText(naeheMal(v)) : b && b.u.length ? zahlText(wertAm(b.u[0], v)) : "fehlt";
     }
 
     // ── der Puls: ein neuer sha der Seite rechnet neu (alle 2 s, ein Abruf), die Bildrate der leeren Seite ──

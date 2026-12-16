@@ -3363,6 +3363,15 @@ var __weltLicht = (function () {
             B.leuchten = B.wort.leuchten = leuchten;
             if (E) B.raum(B.raumAmAuge == null ? null : B.raumAmAuge, B.raumFeld || 0);
         };
+        // DAS HELLSTE MOTIV DER BÜHNE ({ lMax, lOmega } oder null): dieselbe Blende wie in der Welt (`motivAdaption`, Zone VIII) —
+        // ohne sie stand die Glut eines Vulkans nachts im Studio weiß, in der Welt glutrot. → true, wenn die Belichtung sich ändert
+        let motiv = null;
+        B.motivSetzen = (m) => {
+            motiv = m && m.lMax > 0 && m.lOmega > 0 ? { lMax: m.lMax, lOmega: m.lOmega } : null;
+            const vorher = B.belichtung;
+            if (E) B.raum(B.raumAmAuge == null ? null : B.raumAmAuge, B.raumFeld || 0);
+            return vorher > 0 && Math.abs(B.belichtung / vorher - 1) > 0.01;
+        };
         // DIE LEUCHTEN NACH DEM TAUSCH (studio19 7.12.): das Licht, das aus seinem Wort neu entsteht, misst ab seiner ersten
         // Belichtung mit dem Pool der Welt — bis hier fielen die Leuchten mit dem Satz (`ziel` geleert), die Kamera der Bühne
         // öffnete bis zur nächsten Heimat ohne ihn (Studio bild Zug 328: Belichtung 52 272 statt 38 693)
@@ -3394,7 +3403,7 @@ var __weltLicht = (function () {
             // VOR DER ERSTEN LESUNG DER TAFEL (der Bau, das Erbe der Puffer) misst der Messer nichts: die Belichtung der Kamera bleibt
             // (im Erbe die des Texts davor, sonst keine), nur der Raum am Auge reist zur Lesung
             if (E == null) return (B.raumAmAuge = D == null ? null : D), (B.raumFeld = feld), false;
-            const r = derStunde({ leuchten, raum: D == null ? null : { D, feld } });
+            const r = derStunde({ leuchten, motiv, raum: D == null ? null : { D, feld } });
             B.belichtung = R.toneMappingExposure = r.k * B.augeMal;
             ferneTragen();
             B.la = r.la;

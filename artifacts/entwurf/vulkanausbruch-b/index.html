@@ -1470,6 +1470,33 @@ const WELT = (() => {
     const Ve = s.Q * 1e6 * P / JAHR_D;                                     // m³ (Q km³/ka = 1e6 m³/a)
     return { P, tau, k: e.k, beginn: e.beginn, dauer: e.dauer, ende: e.beginn + e.dauer, Ve, rate: Ve / (e.dauer * 86400), naechstes: fenster(e.k + 1), t: (tau - e.beginn) * 86400 };
   }
+  // DIE PHASEN DES AUSBRUCHS (rein, aus Saat und Uhr): die Dauer eines Ausbruchs im Kalender (Siebert et al. 2010, Wochen bis Monate)
+  // ist NICHT die Zeit, in der sein Volumen steigt — es faellt in Paroxysmen von Stunden, dazwischen arbeitet der Schlot schwach.
+  //  Mastin et al. 2009 (JVGR 186:10, Tab. 3, Eruption Source Parameters): 0,01 km³ silikatisch in 3 h (S0, 11 km), 0,15 km³ in 8 h;
+  //  Fuego 1999-2018: Paroxysmen von 12-48 h im Abstand von Wochen bis Monaten, dazwischen vulkanianische Explosionen (Lyons et al.
+  //  2010; Naismith et al. 2019, JVGR 371:206); Kilauea Puu Oo 1983-86: 44 Fontaenen-Episoden von Stunden bis 1 d im Abstand von
+  //  ~25 d tragen fast das ganze Volumen (Heliker & Mattox 2003, USGS PP 1676). Die Saeule (Mastin H = 2 Q^0,241) liest die Rate der
+  //  PHASE, nicht das Mittel ueber den Kalender. Abstand 25-90 d, Phase 3-24 h, Anteil des Volumens 0,5-0,9 (log-/gleich aus der Saat).
+  const PHASE = { abstandD: [25, 90], dauerH: [3, 24], anteil: [0.5, 0.9] };
+  function phasen(s, E) {
+    const id = s.v.id, k = E.k, D = E.dauer * 86400;
+    const abst = logU(PHASE.abstandD[0], PHASE.abstandD[1], hh(id, 3000 + k));
+    const n = Math.max(1, Math.round(E.dauer / abst));
+    const dP = Math.min(logU(PHASE.dauerH[0], PHASE.dauerH[1], hh(id, 4000 + k)) * 3600, 0.5 * D / n);
+    const f = mix(PHASE.anteil[0], PHASE.anteil[1], hh(id, 5000 + k));
+    const Ve = E.rate * D;                                                      // das Volumen des Ausbruchs (m³), wie der Kalender es gibt
+    const rP = f * Ve / (n * dP), rB = (1 - f) * Ve / Math.max(D - n * dP, 1);
+    // die Mitte jedes Paroxysmus im k-ten Teil der Dauer, +- 0,3 des Teils aus der Saat, nie ueber den Rand
+    const mitte = []; for (let j = 0; j < n; j++) mitte.push(clamp((j + 0.5 + 0.6 * (hh(id, 6000 + k * 64 + j) - 0.5)) * D / n, dP, D - dP));
+    return { n, dP, f, rP, rB, mitte, D };
+  }
+  // die Rate der Saeule zur Uhr des Kerns t (s seit dem Beginn): Hochfahren und Abklingen je ein Viertel der Phase (C1, smoothstep),
+  // die Flaeche des Plateaus samt Flanken ist dP — das Volumen bleibt (Lehre „Phasen erhalten das Volumen“)
+  function rateAm(Ph, t) {
+    let b = 0; const r = Ph.dP / 4;
+    for (const m of Ph.mitte) { const a = Math.abs(t - m); b += 1 - sstep(Ph.dP / 2 - r, Ph.dP / 2 + r, a); }
+    return Ph.rB + (Ph.rP - Ph.rB) * Math.min(b, 1);
+  }
   // die Uhr des Kerns an ihrem Ende (3,2e9 s), die Sonne des Kerns (stunde + t/3600) auf der Stunde der Uhr des Kalenders
   const amEnde = (tau) => T_MAX - ((((T_MAX / 3600 - 24 * frac(tau)) % 24) + 24) % 24) * 3600;
   // rein: w -> p, der VOLLSTAENDIGE Ursachen-Satz fuer KERN.derive / feld / build / bewege
@@ -1492,6 +1519,11 @@ const WELT = (() => {
       p.rate = clamp(E.rate, 0.01, 2e5); p.dauer = clamp(E.dauer, 0.02, 3650);
       if (E.t < T_MAX) { p.t = E.t; p.stunde = 24 * frac(E.beginn); } else { p.t = amEnde(E.tau); p.stunde = 0; }
     } else { p.rate = 0.01; p.dauer = 0.02; p.t = amEnde(E.tau); p.stunde = 0; }
+    // die Rate der Saeule ist die der PHASE zur Uhr (WELT.KERN liest sie fuer Saeule, Explosionen, Fontaene, Gas); die Spitze traegt
+    // die Kiste des Baus, damit der Paroxysmus nicht an einer im schwachen Teil gebauten Kiste endet. p.rate bleibt das Mittel
+    // (Strom, Schlot, Kammer: sie summieren das Volumen)
+    if (v.aktiv >= 0.5) { const Ph = phasen(s, Object.assign({}, E, { rate: p.rate, dauer: p.dauer })); p.weltSaeuleRate = rateAm(Ph, p.t); p.weltSaeuleSpitze = Ph.rP; }
+    else { p.weltSaeuleRate = p.rate; p.weltSaeuleSpitze = p.rate; }
     p.weltRuht = v.aktiv >= 0.5 ? 0 : 1;                                     // erloschen: WELT.KERN stellt den Ausbruch ganz still
     p.wind = clamp(v.windMs, 0, 30);
     p.windri = ((v.windri % 360) + 360) % 360;
@@ -1531,7 +1563,9 @@ const WELT = (() => {
     const B = Math.pow(10, Math.max(-5, Math.min(2, (el * 180 / Math.PI + 2.75) * 0.36))), tag = Math.max(0, Math.min(1, (el * 180 / Math.PI - 2) / 10)), luft = p.luft ?? 0.5;
     set(10, luft, wl * Math.max(Math.max(Math.min(B, DAEMMER_DECKEL), 0.35) * (1 - tag) + tag * (0.05 * B * Math.min(luft / 0.65, 1.3) + 0.1 * LICHT * Math.max(Math.sin(el), 0)), 1e-3), 0, 0);
     set(11, 1000, 1650, 0.035, 0);
-    set(12, w.pix, w.breite, w.hoehe, p.t);
+    // der Leser (Strom, Seite Z. 733: foot = dist · E12.x) erwartet den WINKEL je Bildpunkt (die Seite: pixWinkel()); die Welt reicht
+    // Bildpunkte je rad (900–1700) — bis hier stand der Fussabdruck ~1e6-fach zu gross, die Zeichnung des Stroms verwischt
+    set(12, w.pix > 1 ? 1 / w.pix : w.pix, w.breite, w.hoehe, p.t);
     const m = w.kamera; for (let i = 0; i < 4; i++) set(13 + i, m[i * 4], m[i * 4 + 1], m[i * 4 + 2], m[i * 4 + 3]);
     const C = u.C; if (C && C.uRes) { C.uRes.value.set(w.breite, w.hoehe); C.uPx.value = w.pix; }
   }
@@ -1570,6 +1604,20 @@ const WELT = (() => {
       `${E.dauer.toFixed(1)} d bei Ruhe ${P.toFixed(1)} a`, E.dauer <= 0.8 * E.P * (1 + eps) && E.dauer <= BL.dauerD[1] * (1 + eps) && (E.dauer >= BL.dauerD[0] * (1 - eps) || Math.abs(E.dauer - 0.8 * E.P) < 1e-6 * E.P));
     if (ruheFrei && dauerFrei) add('Foerderrate des Ausbruchs', `${s.art}: ${BL.rate[0]}–${BL.rate[1]} m³/s`, 'Mastin et al. 2009; Lockwood et al. 1987 (Mauna Loa 1984 ~120); Thordarson & Self 1993 (Laki ~700)',
       `${E.rate.toPrecision(3)} m³/s · ${(E.Ve / 1e9).toPrecision(2)} km³`, E.rate >= BL.rate[0] && E.rate <= BL.rate[1]);
+    if (s.v.aktiv >= 0.5) {
+      // DIE PHASEN: das Integral der Rate der Saeule ueber den Ausbruch ist sein Volumen (+-2 %), der Paroxysmus fuellt hoechstens die
+      // Haelfte der Dauer, seine Rate steht ueber dem Mittel und die Saeule darin im Band von Mastin et al. 2009 (H = 2 Q^0,241 km)
+      const Ph = phasen(s, Object.assign({}, E, { rate: p.rate, dauer: p.dauer })), Dg = Ph.D, Ve = p.rate * Dg, N = 4000;
+      let V = 0; for (let i = 0; i < N; i++) V += rateAm(Ph, (i + 0.5) / N * Dg) * Dg / N;
+      add('Phasen erhalten das Volumen', `∫ Rate dt = Volumen (±2 %) · Paroxysmen ${PHASE.dauerH[0]}–${PHASE.dauerH[1]} h, Abstand ${PHASE.abstandD[0]}–${PHASE.abstandD[1]} d, Anteil ${PHASE.anteil[0]}–${PHASE.anteil[1]}`,
+        'Mastin et al. 2009 (ESP: 0,01 km³ in 3 h); Naismith et al. 2019 (Fuego 1999-2018); Heliker & Mattox 2003 (Puu Oo-Episoden)',
+        `${Ph.n} × ${(Ph.dP / 3600).toFixed(1)} h · Anteil ${Ph.f.toFixed(2)} · Spitze ${Ph.rP.toPrecision(3)} m³/s, schwach ${Ph.rB.toPrecision(3)} m³/s · ∫/V ${(V / Ve).toFixed(3)}`,
+        Math.abs(V / Ve - 1) <= 0.02 && Ph.n * Ph.dP <= 0.5 * Dg + 1 && Ph.rP >= p.rate && Ph.rB <= p.rate);
+      const qS = Object.assign({}, p, { weltSaeuleRate: Ph.rP }), dS = KERN_WELT.derive(qS), hM = 2000 * Math.pow(Ph.rP, 0.241);
+      add('Saeule im Paroxysmus', `H = 2 · Q^0,241 km × √X (Mastin) · Q der Phase ${Ph.rP.toPrecision(3)} m³/s`, 'Mastin et al. 2009 (Fuego 2018: 15 km; strombolianisch 0,5–3 km)',
+        `${(dS.Hsaeule / 1000).toFixed(1)} km (Mastin ${(hM / 1000).toFixed(1)} km, X ${dS.X.toFixed(2)})`, dS.X < 0.25 || Math.abs(dS.Hsaeule / (hM * Math.sqrt(dS.X) * Math.pow(p.luft / 0.65, 0.12)) - 1) < 0.01);
+      KERN_WELT.derive(p);
+    }
     const vML = 30 * 1e6 * 4.9;
     add('Volumen je Ausbruch (Mauna-Loa-Probe)', '30 km³/ka × 4,9 a ↔ 1984: 0,22 km³ (Faktor 2)', 'Lockwood & Lipman 1987; Lockwood et al. 1987', `${(vML / 1e9).toFixed(2)} km³`, vML / 2.2e8 >= 0.5 && vML / 2.2e8 <= 2);
     add('Ein Ausbruch je Fenster', 'Ende <= Beginn des naechsten · die Uhr des Kerns in [−30 d, 3,2e9 s] · die Unruhe beginnt 30 d vor dem Beginn', 'DENKWEISE Satz 8 (GESCHICHTE: ein Ereignis mit Zeit, danach Funktion)',
@@ -1601,7 +1649,7 @@ const WELT = (() => {
     // nie unter den Fuss: liegt der Meeresboden der Welt flacher als das Absinken (ihr eigener Kegel steht dort, Fund 2), bleibt der Fuss
     return Math.max(0, H - ueber * (1 - Math.exp(-Math.max(0, p.weltAlterMa - 1) / 3)));
   }
-  const weltWerte = (p) => p.weltTiefeM + '|' + p.weltAlterMa + '|' + p.weltSinkM + '|' + p.weltVerPraeg + '|' + p.weltRuht;
+  const weltWerte = (p) => p.weltTiefeM + '|' + p.weltAlterMa + '|' + p.weltSinkM + '|' + p.weltVerPraeg + '|' + p.weltRuht + '|' + p.weltSaeuleRate;
   function korrigiere(p) {
     const d = KERN.D(p), wk = weltWerte(p);
     if (d._welt === wk) return d;
@@ -1666,6 +1714,18 @@ const WELT = (() => {
     //     erloschenen Hotspots der Welt eine Saeule von 80 m und entgaste; erloschen (planetVulkane aktiv 0) gibt es keine Saeule,
     //     keine Explosion, keine Fontaene, kein Gas, keinen Strom
     n.Hsaeule = r.Hsaeule; n.saeuleStetig = r.saeuleStetig; n.explRate = r.explRate; n.explMini = r.explMini; n.fontaene = r.fontaene; n.Hfontaene = r.Hfontaene; n.gasFluss = r.gasFluss; n.Qf = r.Qf;
+    // (5b) DIE SAEULE LIEST DIE RATE DER PHASE (p.weltSaeuleRate, Mastin et al. 2009: H aus der Rate WAEHREND der Saeule), nicht das Mittel
+    //      ueber den Kalender: dieselben Gesetze des Kerns (Z. 188-197), nur mit rS statt p.rate — Strom und Schlot behalten das Mittel
+    const rS = p.weltSaeuleRate > 0 ? p.weltSaeuleRate : 0;
+    if (rS > 0 && !r.vakuum) {
+      n.Hsaeule = 2000 * Math.pow(rS, 0.241) * Math.sqrt(r.X) * Math.pow(p.luft / 0.65, 0.12);
+      n.saeuleStetig = sstep(100, 3000, rS) * r.X;
+      n.explRate = sstep(0.25, 0.6, r.X) * (1 / 260) * clamp(Math.pow(rS / 2, 0.35), 0.3, 8) * (1 - n.saeuleStetig);
+      n.explMini = sstep(0.15, 0.5, r.X) * (1 - sstep(0.88, 1, r.X)) * (1 / 40) * (1 - n.saeuleStetig);
+      n.fontaene = (1 - r.X) * sstep(1, 30, rS) * sstep(0.15, 0.6, p.gas);
+      n.Hfontaene = Math.min(600, 40 * Math.pow(rS, 0.3) * p.gas * (9.81 / p.g));
+      n.gasFluss = clamp(0.15 * p.gas * Math.pow(rS, 0.25), 0, 3);
+    }
     if (p.weltRuht > 0) { n.Hsaeule = 0; n.saeuleStetig = 0; n.explRate = 0; n.explMini = 0; n.fontaene = 0; n.Hfontaene = 0; n.gasFluss = 0; n.Qf = 0; n.Lstrom = 0; }
     n.schicht = clamp(n.H / 60, 4, 120);
     n.L = Math.max(2 * n.R, n.Hsaeule, 2 * (n.Rmaar + n.Rcal), 300);
@@ -1748,6 +1808,10 @@ fn volF(`;
     ['dens += 3.0e-6 * (schale + innen);', 'dens += 3.0e-6 * (schale + innen); asche += 3.0e-6 * (schale + innen);'],
     ['dens += dS;', 'dens += dS; asche += dS;'],
     ['exp(-r2 * 1.6)', 'max(exp(-r2 * 1.6) - exp(-6.4), 0.0)'],
+    // DIE FAHNE IM AUSBRUCH traegt Asche (omega 0,8-0,9 statt Dampf 1,0; Ball et al. 2015), still nur Dampf: Anteil = aktiv (Zeile 3.w);
+    // ihr Ende gegen den Wind laeuft weich aus (-2b..-b) statt an along = -2b als senkrechte Kante abzubrechen
+    ['dens += st.x * 0.008', 'let dF = st.x * 0.008'],
+    ['nz + 0.12);', 'nz + 0.12) * smoothstep(-2.0 * b, -b, along); dens += dF; asche += dF * clamp(vkR(U, 3).w, 0.0, 1.0);'],
     ['return vec2f(dens, heiss);', 'let rand = vkRand(U, p); return vec3f(dens, heiss, asche * vkR(U, 22).w) * rand;'],
     ['fn volF(', WGSL_ASCHE],
     ['let Ls = vkSonne(E, p.y) * phS * exp(-tauS) * 4.0;', 'let om = mix(vec3f(1.0), vkR(U, 22).xyz, clamp(dh.z / max(sig, 1e-9), 0.0, 1.0)); let Ls = vkSonne(E, p.y) * (phS * exp(-tauS) + vkMsAsche(om, vkR(U, 23).x) * exp(-vkR(U, 23).y * tauS));'],
@@ -1813,6 +1877,12 @@ fn volF(`;
   const KERN_WELT = Object.assign({}, KERN);
   // jedes Glied, das p liest, geht durch das korrigierte Gedaechtnis; zeichne liest den Bau (build), nicht p
   for (const f of ['feld', 'gelaende', 'build', 'kennwerte', 'warum', 'bett', 'front', 'aktiv', 'explosionen']) KERN_WELT[f] = (p, ...a) => (korrigiere(p), KERN[f](p, ...a));
+  // der Bau steht EINMAL je Fenster (die Welt baut bei aktiv > 0, danach nur bewege): seine Kiste der Saeule traegt die Spitze der
+  // Phasen, sonst endete der Paroxysmus an einer im schwachen Teil gebauten Kiste (der Kern: S.saeule aus saeuleH(d) beim Bau)
+  KERN_WELT.build = (p, ...a) => {
+    const q = p.weltSaeuleSpitze > (p.weltSaeuleRate || 0) ? Object.assign({}, p, { weltSaeuleRate: p.weltSaeuleSpitze }) : p;
+    korrigiere(q); const bau = KERN.build(q, ...a); korrigiere(p); return bau;
+  };
   // DER STRAHL IN HALBER AUFLOESUNG: das Medium wird je 2x2 Pixel einmal marschiert (ein Ziel in halber Breite und Hoehe), das
   // volle Bild rechnet es tiefenrichtig hoch — je Pixel die vier naechsten Texel, gewichtet bilinear und nach der Naehe ihrer
   // Sichttiefe zur eigenen (Hillaire 2016, Physically Based Sky, Atmosphere and Cloud Rendering in Frostbite: Volumen in 1/2 bis 1/8
@@ -2105,9 +2175,12 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
       const neu = buckel(true), alt = buckel(false);
       add('Himmel der Daemmerung waechst nie ueber den Tag', 'Zenit-Leuchtdichte bei −2…12° ≤ die bei 12° (± 1 %); die Wolke im Schatten traegt 0,51 × Himmel -> zum Himmel des Tages ≤ 1', 'Brown 1952 (Daemmerung faellt monoton, 0,4 dex/°); Energieerhaltung (Wolke ohne Sonne ≤ Himmel, der sie beleuchtet)',
         `Buckel ${neu.toFixed(2)} (Kern ${alt.toFixed(2)}) · Wolke im Schatten / Himmel des Tages ${(0.51 * neu).toFixed(2)} (Kern ${(0.51 * alt).toFixed(2)})`, neu <= 1.01 && 0.51 * neu <= 1);
+      // die Lehre misst „in 3 000 m“ UEBER DEM MEER: y = 3 000 m ueber einem Fuss auf Meereshoehe (Druck 1), nicht 3 000 m ueber dem Fuss
+      // des Satzes — mit dessen Druck stand sie an 277 hohen Vulkanen der Welt bei 4–13 km und rief die richtig blauere Sonne falsch
+      const lfM = 1;
       const sonne = (el, kern) => {
         const s = Math.sin((el * Math.PI) / 180), e = Math.max(el, 0), y = 3000;
-        const am = kern ? (38 * Math.exp(-(y + 1350) / 2500) + 4) * (s > 0.05 ? 0.25 : 1) * (lf / 0.65) : (Math.exp(-y / 8434) / (Math.sin((e * Math.PI) / 180) + 0.50572 * Math.pow(e + 6.07995, -1.6364))) * (lf / 0.65);
+        const am = kern ? (38 * Math.exp(-(y + 1350) / 2500) + 4) * (s > 0.05 ? 0.25 : 1) * (lfM / 0.65) : (Math.exp(-y / 8434) / (Math.sin((e * Math.PI) / 180) + 0.50572 * Math.pow(e + 6.07995, -1.6364))) * (lfM / 0.65);
         return [160, 160, 150].map((c, i) => c * Math.exp(-[0.055, 0.095, 0.2][i] * am));
       };
       const br = (v) => v[2] / v[0], sprung = (kern) => Math.abs(sonne(2.88, kern)[0] / sonne(2.86, kern)[0] - 1);
@@ -2164,6 +2237,7 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     return L;
   }
   const UEBERSCHRIEBEN = [
+    { name: 'derive', was: 'Saeule, Explosionen, Fontaene und Gas (Kern Z. 188-197) lesen die Rate der PHASE p.weltSaeuleRate statt des Mittels p.rate; build baut die Kiste fuer die Spitze der Phasen', grund: 'das Mittel ueber den Kalender (Ruhesatz 4 m³/s ueber 14 d) gab zwei, drei weisse Woelkchen statt einer Saeule: der Ausbruch foerdert in Paroxysmen von Stunden (Ruhesatz: 1 × 15 h mit 69 m³/s, dazwischen 1,0 m³/s)', quelle: 'Mastin et al. 2009; Naismith et al. 2019; Heliker & Mattox 2003', lehre: 'Phasen erhalten das Volumen · Saeule im Paroxysmus' },
     { name: 'derive', was: 'Uebergang Schlackenkegel -> Strato (klein): 0,3-30 km³ -> 0,05-1 km³; daraus Profil, Hoehe, Radius, Krater, Strom neu', grund: 'an 679 Vulkanen der Welt Kegel-Lehren falsch (H/W ×38, Krater/Basis ×70) und „Kegel“ bis 1 km hoch', quelle: 'Wood 1980; Hasenaka & Carmichael 1985', lehre: 'Schlackenkegel ist klein · Reiner Schlackenkegel' },
     { name: 'derive', was: 'Caldera, Maar und Kammer aus dem praegenden Ausbruch (p.weltVerPraeg) statt aus rate · dauer', grund: 'rate · dauer ist in der Welt der laufende Ausbruch, der mit der Uhr wechselt — die Caldera sprang mit jeder Unruhe', quelle: 'Bacon 1983; Lorenz 1986; Lipman 1997', lehre: 'Caldera aus dem praegenden Ausbruch' },
     { name: 'derive', was: 'Schild-Caldera nur im Schildstadium: × (1 − sstep(0,6; 1,2 Ma; Alter))', grund: '243 von 249 Hotspots der Welt trugen eine Caldera > 2 km, auch nach 80 Ma', quelle: 'Clague & Dalrymple 1987; Rowland & Munro 1992', lehre: 'Schild-Caldera nur im Schildstadium' },
