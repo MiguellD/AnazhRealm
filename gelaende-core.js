@@ -2406,7 +2406,10 @@
     function segment(N, kn) {
         if (kn.seg !== undefined) return kn.seg;
         N.profilBau[kn.k]++;
-        return (kn.seg = segmentNeu(N, kn));
+        kn.seg = segmentNeu(N, kn);
+        const v = kn.seg && netzNachbarHaelt(kn.seg, kn.k, N.S[kn.k], kn.i, kn.j);
+        if (v) (N.nachbarBruch = (N.nachbarBruch || 0) + 1), (N.nachbarBruchText = v);
+        return kn.seg;
     }
     function segmentNeu(N, kn) {
         knotenFluss(N, kn);
@@ -2493,11 +2496,36 @@
         Z.z = z;
         return z;
     }
+    // DIE NACHBARSCHAFT DER ZELLE je Ebene (in Zellen um die Zelle): sie muss jeden Knoten tragen, dessen Segment samt Reichweite die
+    // Zelle berührt — sonst kennt die eine Zelle ein Tal, die nächste nicht, und an der Zellkante steht ein senkrechter Sprung (16.12.:
+    // an −20/−60 bis 28 m auf z = 0). Die Mündung eines Zuflusses ins Netz darüber (`muendung`) liegt weiter als ein Nachbar: gemessen
+    // an zwei Orten der Saat reichen Segmente der Ebene 1 bis 4, der Ebene 2 bis 6 Zellen (vorher 2 · 3 · 3: 1,0 % der Ebene 2
+    // darüber); der Nerv `netzNachbarHaelt` zählt jedes Segment, das weiter reicht
+    const NETZ_NACHBARN = Object.freeze([2, 5, 8]);
+    // (rein) wie viele Zellen reicht das Segment `s` eines Knotens der Zelle (i, j) samt Reichweite über sie hinaus (Kante S)
+    function netzSegmentZellen(s, S, i, j) {
+        const ei = Math.floor((s.ax + s.ex) / S) - i;
+        const ej = Math.floor((s.az + s.ez) / S) - j;
+        return Math.max(Math.abs(ei), Math.abs(ej), 0) + Math.ceil(s.reach / S);
+    }
+    // DER NERV DER NACHBARSCHAFT: das gebaute Segment reicht nicht weiter, als die Zelle sammelt → null · der Verstoß
+    function netzNachbarHaelt(s, k, S, i, j, tafel = NETZ_NACHBARN) {
+        const c = netzSegmentZellen(s, S, i, j);
+        return c <= tafel[k] ? null : `Segment der Ebene ${k} am Knoten ${i}/${j} reicht ${c} Zellen, die Zelle sammelt ${tafel[k]}`; // prettier-ignore
+    }
+    // (rein) der Selbsttest des Nervs: ein Segment der Ebene 2, das samt Reichweite 6 Zellen über seine Zelle reicht (das Gemessene),
+    // hält an der Nachbarschaft 2 · 5 · 8 → [] · die Mutante „eng“ (die alte Nachbarschaft 2 · 3 · 3) feuert → [Verstoß]
+    function netzNachbarSelbsttest(mutante) {
+        const S = 100;
+        const s = { ax: 350, az: 20, ex: 200, ez: 10, reach: 80 };
+        const v = netzNachbarHaelt(s, 2, S, 0, 0, mutante === "eng" ? [2, 3, 3] : NETZ_NACHBARN);
+        return v ? [v] : [];
+    }
     function zelleNeu(N, k, ci, cj, M, key) {
         const S = N.S[k];
         const x0 = ci * S;
         const z0 = cj * S;
-        const r = k === 0 ? 2 : 3;
+        const r = NETZ_NACHBARN[k];
         const z = [];
         for (let j = cj - r; j <= cj + r; j++)
             for (let i = ci - r; i <= ci + r; i++) {
@@ -4873,9 +4901,10 @@
     // die Zeile jeder Reise): je Ebene die Knoten über alle Netze des Fadens, die Zellen-Listen und die Talgründe, die Zahl der Netze —
     // die Zahl, an der die Obergrenze des Netzes (`NETZ_DECKEL`) gemessen wird. Reine Lesung, ohne Lage.
     function netzGedaechtnis() {
-        const aus = { netze: 0, knoten: [0, 0, 0], zellen: 0, tal: 0, erneuert: 0 };
+        const aus = { netze: 0, knoten: [0, 0, 0], zellen: 0, tal: 0, erneuert: 0, nachbarBruch: 0, nachbarBruchText: null };
         for (const N of NETZE.values()) {
             aus.netze++;
+            if (N.nachbarBruch) (aus.nachbarBruch += N.nachbarBruch), (aus.nachbarBruchText = N.nachbarBruchText);
             for (let k = 0; k < 3; k++) aus.knoten[k] += N.knoten[k].size;
             for (const M of N.zellen) aus.zellen += M.size;
             aus.tal += N.tal.M.size;
@@ -16636,6 +16665,82 @@
         if (steilKanteHaelt(2, 0, 4.5, st)) v.push("die Ecke an der Wand feuert");
         return v;
     }
+    // DIE WAND DES ORTS (A164): die Wandhöhe ist die Höhe der ZUSAMMENHÄNGENDEN Steilstufe, nicht der Hang je Punkt (Selby 1993:
+    // Wandhöhen lognormal je Gestein, Kalk-Stufen 10–150 m) — je Linie eines Rasters um die Mitte (beide Achsen, Abstand `quer`,
+    // Schritt `schritt`) der längste gleichsinnige Lauf, dessen Glieder steiler als `grad` stehen; die höchste Summe ist die Wand,
+    // Fuß und Kopf an seinen Enden, das Gefälle hinauf (`richtung`, Drehung um y: lokal +z zum Kopf) aus der zentralen Differenz um
+    // die Mitte. `hoehe(x, z)` ist die Funktion des Bodens; eine Linie je Ruf (`wandOrtLinie`, der Rufer verteilt sie über die Bilder)
+    // werkMin: die kleinste Stufe, die ein Werk trägt (Selby 1993: Kalk-Stufen ab 10 m)
+    const WAND_ORT = Object.freeze({ grad: 70, schritt: 0.5, quer: 40, halb: 200, kopf: 0.2, kopfMin: 2, werkMin: 10 });
+    const wandOrtLinien = (W = WAND_ORT) => 2 * (Math.floor((2 * W.halb) / W.quer) + 1);
+    function wandOrtLinie(hoehe, i, mx, mz, best, W = WAND_ORT, mutante) {
+        const nq = Math.floor((2 * W.halb) / W.quer) + 1;
+        const achse = i >= nq ? 1 : 0,
+            q = -W.halb + (i % nq) * W.quer,
+            T = Math.tan((W.grad * Math.PI) / 180) * W.schritt;
+        const b = best || { hoehe: 0 };
+        let a = 0,
+            vz = 0,
+            s0 = 0,
+            y0 = 0,
+            h0 = null;
+        for (let s = -W.halb; s <= W.halb + 1e-9; s += W.schritt) {
+            const h = hoehe(mx + (achse ? q : s), mz + (achse ? s : q));
+            if (h0 !== null) {
+                const d = h - h0,
+                    sg = Math.sign(d);
+                if (Math.abs(d) <= T || (mutante !== "ohneSinn" && a > 0 && sg !== vz)) a = 0;
+                if (Math.abs(d) > T) {
+                    if (a === 0) (s0 = s - W.schritt), (y0 = h0), (vz = sg);
+                    a = mutante === "punkt" ? Math.abs(d) : a + Math.abs(d);
+                    if (a > b.hoehe) {
+                        const [sf, yf, sk, yk] = vz > 0 ? [s0, y0, s, h] : [s, h, s0, y0];
+                        const at = (u) => (achse ? [mx + q, mz + u] : [mx + u, mz + q]);
+                        const [xf, zf] = at(sf),
+                            [xk, zk] = at(sk);
+                        Object.assign(b, { hoehe: a, xF: xf, zF: zf, yF: yf, xK: xk, zK: zk, yK: yk, linie: i });
+                    }
+                }
+            }
+            h0 = h;
+        }
+        return b;
+    }
+    // die Richtung der gefundenen Wand: das Gefälle hinauf um die Mitte von Fuß und Kopf (±3 m), sonst der Lauf selbst → b
+    function wandOrtRichtung(hoehe, b) {
+        if (!b || !(b.hoehe > 0)) return b;
+        const mx = (b.xF + b.xK) / 2,
+            mz = (b.zF + b.zK) / 2;
+        let gx = hoehe(mx + 3, mz) - hoehe(mx - 3, mz),
+            gz = hoehe(mx, mz + 3) - hoehe(mx, mz - 3);
+        if (Math.hypot(gx, gz) < 1e-6) (gx = b.xK - b.xF), (gz = b.zK - b.zF);
+        b.richtung = Math.atan2(gx, gz);
+        return b;
+    }
+    // DER NERV DER WAND IM BODEN: der Kopf des Werks (Fuß der Welt + Wandhöhe des Werks) gegen den Kopf des Bodens — weicht er um
+    // mehr als ein Fünftel der Wand ab (der Kamm des Werks schwankt ±16 % um seine Höhe), steht das Werk nicht in der Wand des Gesetzes
+    function wandWerkHaelt(yKopfWerk, yKopfBoden, hoehe) {
+        const r = Math.max(WAND_ORT.kopfMin, WAND_ORT.kopf * hoehe);
+        const d = yKopfWerk - yKopfBoden;
+        return Math.abs(d) <= r ? null : `Kopf des Werks ${d >= 0 ? "+" : ""}${d.toFixed(1)} m gegen den Boden (± ${r.toFixed(1)} m bei ${hoehe.toFixed(1)} m Wand)`; // prettier-ignore
+    }
+    // DER SELBSTTEST: eine Stufe von 20 m auf 5 m Weg (x 10 … 15, hinauf nach +x) mit einer Kerbe dahinter — die Wand misst 20 m,
+    // Fuß bei x 10, Kopf bei x 15, die Richtung +x (π/2); der Nerv schweigt bei +1 m, feuert bei +10 m; die Mutanten „punkt“ (ein
+    // Glied statt des Laufs) und „ohneSinn“ (die Kerbe zählt mit) fallen. → [] oder die Verstöße
+    function wandOrtSelbsttest(mutante) {
+        const v = [];
+        const hf = (x) => (x < 10 ? 0 : x > 15 ? (x >= 18 && x < 18.5 ? 5 : 20) : ((x - 10) / 5) * 20);
+        const W = Object.assign({}, WAND_ORT, { halb: 40, quer: 40 });
+        let b = null;
+        for (let i = 0; i < wandOrtLinien(W); i++) b = wandOrtLinie((x) => hf(x), i, 0, 0, b, W, mutante);
+        wandOrtRichtung((x) => hf(x), b);
+        if (Math.abs(b.hoehe - 20) > 0.5) v.push(`Wand ${b.hoehe.toFixed(1)} m statt 20`);
+        if (Math.abs(b.xF - 10) > 0.6 || Math.abs(b.xK - 15) > 0.6) v.push(`Fuß x ${b.xF} · Kopf x ${b.xK} statt 10 · 15`);
+        if (!(Math.abs(b.richtung - Math.PI / 2) < 0.05)) v.push(`Richtung ${b.richtung} statt π/2`);
+        if (wandWerkHaelt(21, 20, 20)) v.push("der Nerv feuert bei +1 m");
+        if (!wandWerkHaelt(30, 20, 20)) v.push("der Nerv schweigt bei +10 m");
+        return v;
+    }
     // DAS GITTER MIT DEN EDITS über dem Gitter `basis` (bleibt): ihr Band deckt ihre Reichweite (`bandUmEdits`, die wahre Basis
     // statt ±1 — die Kappe der Form braucht sie), je Ecke die Form (`editsImGitter`). Ohne Edits die Basis selbst.
     function gitterMitEdits(L, basis, ox, oy, oz, Nx, Ny, Nz, step, edits) {
@@ -19796,6 +19901,12 @@
         steilKantenMit,
         steilKanteHaelt,
         steilKantenSelbsttest,
+        WAND_ORT,
+        wandOrtLinien,
+        wandOrtLinie,
+        wandOrtRichtung,
+        wandWerkHaelt,
+        wandOrtSelbsttest,
         GESTEIN_ORT,
         felsBankY,
         felsWandZ,
@@ -20007,6 +20118,8 @@
         felsFrei: felsFrei,
         felsFreiHaelt: felsFreiHaelt,
         felsFreiHaeltSelbsttest: felsFreiHaeltSelbsttest,
+        netzNachbarHaelt, // A164: der Nerv der Netz-Zelle (Segment samt Reichweite in der gesammelten Nachbarschaft)
+        netzNachbarSelbsttest,
         formTerm, // A145: die Gelände-Form eines Entwurfs (der Rufer stamm/feld-dsl.js `_gelaendeFormRufen`)
         formZwillingHaelt,
         formSchlotHaelt,
