@@ -2326,6 +2326,7 @@ class AnazhRealm_daten {
             "ui.werkstatt-zustand-tot": ["Bild tot", "image dead"],
             "ui.werkstatt-zustand-schweigt": ["Tür schweigt", "door silent"],
             "ui.werkstatt-glieder": ["Glieder {liste}", "members {liste}"],
+            "ui.werkstatt-zeit": ["Zeit benannt {n} % · GPU {gpu} · CPU {cpu}", "time named {n} % · GPU {gpu} · CPU {cpu}"],
             "ui.werkstatt-bild-schwarz": ["Bild schwarz", "image black"],
             "ui.werkstatt-blatt-pflichtenheft": ["Pflichtenheft", "requirements list"],
             "ui.werkstatt-blatt-morphkasten": ["Morphkasten", "morphological box"],
