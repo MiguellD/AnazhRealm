@@ -224,7 +224,7 @@ function zustandGruender(p, d, t) {
     const Rl = d.Rcap * (1 - Math.exp(-d.vSeite * aG * g.k / d.Rcap));
     const Hleb = Math.min(d.vSaeule * Math.min(aG, d.lebJahre) * g.k + (aG > 0 ? 0.4 * d.l : 0), d.HlebMax);
     const tot = Math.max(0, aG - d.lebJahre);
-    const Htot = torfHoehe(d, tot) * g.k;
+    const Htot = (akroHoehe(d, tot) + torfHoehe(d, Math.max(0, tot - 25))) * g.k;
     const j = o.n++;
     o.x[j] = g.x; o.z[j] = g.z; o.r[j] = aG > 0 ? Math.max(Rl + Math.min(rp, 0.003), 1.4 * Htot) : 0; o.H[j] = Hleb + Htot; o.Hleb[j] = Hleb;   // Torf rutscht: Böschung höchstens ~35° (Bank wird breit, nicht Turm)
     o.a[j] = (t - g.t0) / JAHR; o.aG[j] = aG; o.rp[j] = rp; o.k[j] = g.k;
@@ -235,6 +235,15 @@ function zustandGruender(p, d, t) {
 function torfHoehe(d, A) {
   if (A <= 0) return 0; const ak = Math.max(1e-9, d.zerfallK), b = ak + 1 / 300;
   return d.vKato * (0.3 * (1 - Math.exp(-ak * A)) / ak + 0.7 * (1 - Math.exp(-b * A)) / b);
+}
+// DAS AKROTELM (Koordinator 16.12.: „Hwerk Millimeter statt Zentimeter“): unter der grünen Haut stehen die toten braunen Sprosse
+// des Rasens, bis sie zerfallen — Clymos obere, aerobe Schicht (25 a), die der Kern bisher übersprang (er legte nur, was sie überlebt,
+// als Torf ab). Zufluss halbe Säule (gestaucht wie v_Kato), Abbau α = zerfall: H_a = ½·v_Säule·(1 − e^{−α·min(tot, 25)})/α — Lang et
+// al. 2009 (J. Ecol., doi 10.1111/j.1365-2745.2009.01538.x, 27 Moose, Streu-Beutel 2 a): k = 0,11 ± 0,01 /a, die Zahl von zerfall bei 10 °C (0,12); ein Rasen mit
+// 3 mm/a trägt so 1,5 cm Braun, ein Wüstenmoos bei 21 °C 3 mm. Darunter beginnt der Torf (Katotelm) nach 25 a
+function akroHoehe(d, tot) {
+  if (!(tot > 0)) return 0; const a = Math.max(1e-6, d.zerfall);
+  return 0.5 * d.vSaeule * (1 - Math.exp(-a * Math.min(tot, 25))) / a;
 }
 // Torfalter in der Tiefe z unter der lebenden Schicht (Umkehrung, Newton)
 function torfAlter(d, z) { let A = z / Math.max(1e-9, d.vKato); for (let i = 0; i < 12; i++) { const f = torfHoehe(d, A) - z; const df = d.vKato * (0.3 * Math.exp(-d.zerfallK * A) + 0.7 * Math.exp(-(d.zerfallK + 1 / 300) * A)); A = Math.max(0, A - f / Math.max(1e-12, df)); } return A; }
@@ -1656,9 +1665,13 @@ const WELT = (() => {
     }
   
     // --- der Körper (Polster): Fläche aus feld, nah abgesenkt auf die Sichttiefe der Krone ---
-    const Nk = Math.round(klemm(70 + 150 * naehe * qual, 50, 260));
-    const gpos = [], guv = [], gattr = [], gidx = [];
+    // DAS RASTER FOLGT DER GRÖSSE IM BILD (Koordinator 16.12.: „rund 10 k Dreiecke je Werk auch bei Nähe 0,01“): eine Masche trägt
+    // höchstens 4 px des Auges — die glatte Kuppe weicht dann < 1 px von ihrer Sehne ab, die Schirm-Fehler-Schranke τ = 1 px (Lindstrom
+    // et al. 1996, SIGGRAPH; Luebke et al. 2003, Level of Detail for 3D Graphics) — fern sind es Dutzende Maschen statt 70²
     const Rg = Math.max(d.Rwerk, formRand(zs)) * 1.03 + 0.004;
+    const Dpx = 2 * Rg * pxProRad / Math.max(Rg, Math.hypot(ex, ey - d.Hwerk, ez));
+    const Nk = Math.max(2, Math.min(Math.round(klemm(70 + 150 * naehe * qual, 50, 260)), Math.ceil(Dpx / 4)));
+    const gpos = [], guv = [], gattr = [], gidx = [], gh = [];
       const traegtTriebe = (hr, x, z) => { if (hr.h <= 0 || hr.i < 0) return false; const gi = hr.i, dist0 = Math.hypot(x - zs.x[gi], z - zs.z[gi]), Rl = Math.max(1e-6, zs.r[gi] - Math.min(zs.rp[gi], 0.003)); const aAnk = dist0 >= Rl ? zs.aG[gi] : Math.min(zs.aG[gi] * dist0 / Rl, -d.Rcap / (d.vSeite * zs.k[gi] + 1e-12) * Math.log(Math.max(1e-9, 1 - dist0 / d.Rcap))); return Math.max(0, zs.aG[gi] - Math.max(0, aAnk)) > 0.002 || dist0 <= 0.004; };   // sechster Gang: dieselbe Regel wie die Wahl eines Sprossorts
     for (let iz = 0; iz <= Nk; iz++) for (let ix = 0; ix <= Nk; ix++) {
       const x = -Rg + 2 * Rg * ix / Nk, z = -Rg + 2 * Rg * iz / Nk;
@@ -1667,12 +1680,15 @@ const WELT = (() => {
       const nahe = kMax > 0 && traegtTriebe(hr, x, z) ? glatt(0.5, 1.5, kMax / dist) : 0;   // sechster Gang: Anteil der Triebe an diesem Ort — derselbe Schlüssel wie ihre Wahl, und nur, wo die Kolonie Triebe trägt; jenseits der Kolonie-Front ist der Körper die Decke statt versenkter Grund ohne Triebe
       const senk = h > 0 ? (d.sym > 0.5 ? h * 0.75 * nahe : Math.min(h * 0.92, d.zSicht * 0.85 * nahe)) : 0;   // Etagen: die Wedel sind die Haut
       let pr = 0; for (let j = 0; j < zs.n; j++) { const dd = Math.hypot(x - zs.x[j], z - zs.z[j]); if (dd < zs.rp[j]) pr = Math.max(pr, (1 - dd / zs.rp[j]) * Math.exp(-zs.aG[j] * 1.5)); }
-      gpos.push(x, h > 0 ? h - senk : -0.0015 + pr * 0.00003, z);
+      gpos.push(x, h > 0 ? h - senk : -0.0015 + pr * 0.00003, z); gh.push(h);
       guv.push(ix / Nk, iz / Nk);
       gattr.push(hr.i >= 0 ? zs.a[hr.i] : 0, h > 0 ? 1 - nahe : pr, senk, h);   // y: über dem Körper das Gewicht des Stoffs aus der Ferne
     }
     for (let iz = 0; iz < Nk; iz++) for (let ix = 0; ix < Nk; ix++) {
-      const a = iz * (Nk + 1) + ix, b = a + 1, c = a + Nk + 1, e = c + 1; gidx.push(a, c, b, b, c, e);
+      const a = iz * (Nk + 1) + ix, b = a + 1, c = a + Nk + 1, e = c + 1;
+      // keine Platte: eine Masche, deren vier Ecken jenseits der Kolonie liegen, ist Boden — den trägt die Welt (Koordinator 16.12.: „der
+      // Boden der Welt IST die Platte“); die Masche am Rand bleibt, sie führt den Körper bis unter den Grund
+      if (gh[a] > 0 || gh[b] > 0 || gh[c] > 0 || gh[e] > 0) gidx.push(a, c, b, b, c, e);
     }
     const koerper = gitterMitNormalen(gpos, guv, gidx);
     koerper.attrA = new Float32Array(gattr);
@@ -2084,7 +2100,7 @@ const WELT = (() => {
     for (let j = 0; j < z.n; j++) {
       if (!(z.aG[j] > 0)) continue;
       const tot = Math.max(0, z.aG[j] - d.lebJahre), k = z.k[j];
-      const Ht = d.bultZ * (1 - Math.exp(-k * tot / d.bultTau));
+      const Ht = akroHoehe(d, tot) * k + d.bultZ * (1 - Math.exp(-k * Math.max(0, tot - 25) / d.bultTau));
       const Rl = d.Rcap * (1 - Math.exp(-d.vSeite * z.aG[j] * k / d.Rcap));
       z.H[j] = z.Hleb[j] + Ht; z.r[j] = Math.max(Rl + Math.min(z.rp[j], 0.003), 1.4 * Ht);
     }
@@ -2113,7 +2129,8 @@ const WELT = (() => {
   function torfLoc(z, d, i, r, aR) {
     if (!(z.H[i] - z.Hleb[i] > 0)) return 0;
     const tot = Math.max(0, aR - d.lebJahre), k = z.k[i];
-    const Ht = d.bultZ > 0 ? d.bultZ * (1 - Math.exp(-k * tot / d.bultTau)) : torfHoehe(d, tot) * k;
+    const kato = Math.max(0, tot - 25);
+    const Ht = akroHoehe(d, tot) * k + (d.bultZ > 0 ? d.bultZ * (1 - Math.exp(-k * kato / d.bultTau)) : torfHoehe(d, kato) * k);
     // der Torf rutscht: die Fläche ist das Größere aus der örtlichen Ablage und dem Böschungs-Kegel vom Scheitel (H_c − tan 35,5°·r,
     // Kern Z. 229: r ≥ 1,4·H_Torf) — der Scheitel rund aus der Ablage, die Flanke die Böschung, weich verbunden
     const Hc = z.H[i] - z.Hleb[i];

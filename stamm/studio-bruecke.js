@@ -6266,11 +6266,12 @@ class AnazhRealm_studio_bruecke {
         const F = this._entwurfFlaeche;
         if (!F || !F.size || !cam) return;
         const SC = globalThis.__samenCore;
-        // die zwei Stufen des Gusses: nah (bis 8 m, höchstens 12 Kacheln) und fern (bis 30 m), Budget in Teilen je Kachel;
+        // die zwei Stufen des Gusses: nah (bis 8 m, höchstens 12 Kacheln) und fern (bis 30 m, das Auge in ihrer Mitte 18 m: die Seite
+        // misst ihr Raster an der Grösse im Bild), Budget in Teilen je Kachel;
         // das Auge trägt eine Lage (Draufsicht, frei), sonst ersetzt die Seite es samt Budget durch ihr eigenes (buildWelt)
         const STUFEN = {
             nah: { naehe: 0.05, auge: { pos: [0, 1.5, 0.0001], dir: [0, -1, 0], fov: 40, px: 1080, frei: true, budget: { blatt: 1200, huelle: 600, sporophyt: 120, tropfen: 1 } } }, // prettier-ignore
-            fern: { naehe: 0.005, auge: { pos: [0, 6, 0.0001], dir: [0, -1, 0], fov: 40, px: 1080, frei: true, budget: { blatt: 150, huelle: 100, sporophyt: 1, tropfen: 1 } } }, // prettier-ignore
+            fern: { naehe: 0.005, auge: { pos: [0, 18, 0.0001], dir: [0, -1, 0], fov: 40, px: 1080, frei: true, budget: { blatt: 150, huelle: 100, sporophyt: 1, tropfen: 1 } } }, // prettier-ignore
         };
         for (const R of F.values()) {
             if (R.tot) continue;
@@ -6326,6 +6327,11 @@ class AnazhRealm_studio_bruecke {
                 R.saat = 0;
                 for (const c of adr) R.saat = Math.imul(R.saat ^ c.charCodeAt(0), 16777619);
                 R.w = this._entwurfFlaecheW(cam.position.x, y0, cam.position.z, 0);
+                // WIE WEIT DAS WERK TRÄGT: so weit seine Höhe im Bild ≥ 1 px misst (Schirm-Fehler τ = 1 px, Luebke et al. 2003) — dahinter
+                // trägt der Stoff des Bodens allein; px je rad aus dem Auge der Welt
+                R.hwerk = R.K.derive((R.W.bindung || R.K.bindung)(R.w)).Hwerk;
+                const pxProRad = (globalThis.innerHeight || 1080) / (((cam.fov || 60) * Math.PI) / 180);
+                R.weit = Math.min(30, Math.max(2 * R.breite, R.hwerk * pxProRad));
                 R.baut = performance.now();
                 for (const stufe in STUFEN) {
                     R.wartet.set(++R.id, stufe);
@@ -6346,7 +6352,7 @@ class AnazhRealm_studio_bruecke {
     // Gedächtnis am Schlüssel Adresse@i:j (`_entwurfBelagZelle`), gesucht unter einer Frist von 0,8 ms je Bild (Soll der Bildzeit +≤ 1 ms); ein Bild, dem die
     // Frist schnitt, sucht im nächsten weiter. Am Ende die Liste der tragenden Zellen nach Abstand, `belagNeu` ruft das Legen
     _entwurfBelagSuche(R, cam, adr) {
-        const WEIT = 30;
+        const WEIT = R.weit || 30;
         const b = 2 * R.breite; // die Zelle zwei Werk-Breiten: ein Werk deckt ≤ ¼ der Zelle (Bartels 2018: Moos-Deckung ≤ 31 %)
         const schritt = Math.max(3, b);
         const px = cam.position.x;
@@ -6408,9 +6414,32 @@ class AnazhRealm_studio_bruecke {
         if (!(h(0) < GK.moosPolsterDichte(gw))) return null;
         const y = this._bodenSichtAt(x, z);
         if (y === null) return undefined;
-        const S = { x, y, z, gw, licht, dreh: h(3) * 2 * Math.PI };
+        // das Werk liegt dem Hang an: die Neigung des gezeichneten Bodens über die halbe Werk-Breite (Ost−West, Nord−Süd), der Rest
+        // ist die Krümmung, um die der Rand des Werks unter den Grund taucht oder über ihm schwebt
+        const r = R.breite / 2;
+        const yO = this._bodenSichtAt(x + r, z);
+        const yW = this._bodenSichtAt(x - r, z);
+        const yN = this._bodenSichtAt(x, z + r);
+        const yS = this._bodenSichtAt(x, z - r);
+        if (yO === null || yW === null || yN === null || yS === null) return undefined;
+        const gx = (yO - yW) / (2 * r);
+        const gz = (yN - yS) / (2 * r);
+        const S = { x, y, z, gw, licht, dreh: h(3) * 2 * Math.PI, gx, gz, krumm: (yO + yW + yN + yS) / 4 - y };
         this._flaecheLichtHaelt(R, S);
+        this._flaecheObenHaelt(R, S);
         return S;
+    }
+    // DER NERV DER OBERKANTE (A161, passiv, O(1) auf der gewählten Zelle): das gelegte Werk steht mit seiner Höhe über dem gezeichneten
+    // Boden — Oberkante = H_Werk − |Krümmung des Grunds über das Werk| ≥ 1 cm (Koordinator 16.12.), für Rasen unter 2 cm die halbe Höhe
+    // (Syntrichia 0,2–1 cm, Flora of North America). Reißt es, liegt das Polster im Boden oder nur seine Platte ist zu sehen
+    _flaecheObenHaelt(R, S) {
+        const oben = (R.hwerk || 0) - Math.abs(S.krumm);
+        const soll = Math.min(0.01, 0.5 * (R.hwerk || 0));
+        if (oben >= soll) return true;
+        this._bruchMelden(
+            `FLAECHE ${R.g}: Oberkante eines Polsters an ${S.x.toFixed(1)} ${S.z.toFixed(1)} nur ${(oben * 100).toFixed(2)} cm über dem Boden (H_Werk ${((R.hwerk || 0) * 100).toFixed(2)} cm, Krümmung ${(S.krumm * 100).toFixed(2)} cm, Schwelle ${(soll * 100).toFixed(2)} cm) · Täter stamm/studio-bruecke.js _entwurfBelagZelle oder die Seite (derive Hwerk)`
+        );
+        return false;
     }
     // DER NERV DES LICHTS (A161, passiv, O(1) auf der gewählten Zelle): eine Fläche steht nie, wo das Licht am Boden unter
     // LICHT_MIN liegt (van der Wal 2005, 0,24) — reißt es, legt der Rufer ein Polster unter dichte Wiese
@@ -6464,15 +6493,20 @@ class AnazhRealm_studio_bruecke {
                     const tx = Q.x - ax;
                     const ty = Q.y - ay;
                     const tz = Q.z - az;
+                    const gx = Q.gx || 0;
+                    const gz = Q.gz || 0;
                     const o = p * n * 16;
-                    // je Spalte der Matrix (x, y, z, w): Drehung um y, die Verschiebung zählt nur in der Spalte mit w = 1
+                    // je Spalte der Matrix (x, y, z, w): Drehung um y, die Verschiebung zählt nur in der Spalte mit w = 1 — dort hebt der
+                    // Hang den Fuß (die Triebe stehen lotrecht, sie wachsen dem Licht nach, nicht der Neigung)
                     for (let k = 0; k < n * 16; k += 4) {
                         const x = m[k];
                         const z = m[k + 2];
                         const w = m[k + 3];
-                        om[o + k] = c * x + s * z + tx * w;
-                        om[o + k + 1] = m[k + 1] + ty * w;
-                        om[o + k + 2] = c * z - s * x + tz * w;
+                        const rx = c * x + s * z;
+                        const rz = c * z - s * x;
+                        om[o + k] = rx + tx * w;
+                        om[o + k + 1] = m[k + 1] + (ty + gx * rx + gz * rz) * w;
+                        om[o + k + 2] = rz + tz * w;
                         om[o + k + 3] = w;
                     }
                     oA.set(S.attrA, p * n * 4);
@@ -6496,14 +6530,23 @@ class AnazhRealm_studio_bruecke {
                 const tx = Q.x - ax;
                 const ty = Q.y - ay;
                 const tz = Q.z - az;
+                const gx = Q.gx || 0;
+                const gz = Q.gz || 0;
                 const o = p * nv * 3;
+                // der Körper liegt dem Hang an: Scherung y += gx·x + gz·z, die Normale mit der inversen Transponierten (nx − gx·ny, ny, nz − gz·ny)
                 for (let v = 0; v < nv * 3; v += 3) {
-                    oP[o + v] = c * pos[v] + s * pos[v + 2] + tx;
-                    oP[o + v + 1] = pos[v + 1] + ty;
-                    oP[o + v + 2] = c * pos[v + 2] - s * pos[v] + tz;
-                    oN[o + v] = c * nor[v] + s * nor[v + 2];
-                    oN[o + v + 1] = nor[v + 1];
-                    oN[o + v + 2] = c * nor[v + 2] - s * nor[v];
+                    const rx = c * pos[v] + s * pos[v + 2];
+                    const rz = c * pos[v + 2] - s * pos[v];
+                    oP[o + v] = rx + tx;
+                    oP[o + v + 1] = pos[v + 1] + ty + gx * rx + gz * rz;
+                    oP[o + v + 2] = rz + tz;
+                    const ny = nor[v + 1];
+                    const nx = c * nor[v] + s * nor[v + 2] - gx * ny;
+                    const nz = c * nor[v + 2] - s * nor[v] - gz * ny;
+                    const l = Math.hypot(nx, ny, nz) || 1;
+                    oN[o + v] = nx / l;
+                    oN[o + v + 1] = ny / l;
+                    oN[o + v + 2] = nz / l;
                 }
                 oU.set(S.uv, p * S.uv.length);
                 for (let k = 0; k < ni; k++) oI[p * ni + k] = S.index[k] + p * nv;
