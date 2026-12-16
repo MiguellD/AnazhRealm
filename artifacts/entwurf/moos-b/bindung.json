@@ -3,95 +3,177 @@
   "parameter": {
     "t": {
       "art": "welt",
-      "achse": "Tageszeit",
-      "quelle": "PARAMETER",
+      "achse": "Epoche",
+      "haengt": "Zeit — Sekunde (Blätter öffnen) · Stunde (Trocknung) · Tag (Regen, Tau) · Jahr (Zuwachs, Sporophyt) · Jahrtausend (Bank)",
+      "achsen": [
+        "Epoche",
+        "Alter",
+        "Tageszeit"
+      ],
+      "quelle": "PARAMETER „s“",
       "aus": "Aufsauger"
     },
     "saat": {
       "art": "welt",
       "achse": "Saat",
-      "quelle": "PARAMETER",
+      "haengt": "Saat",
+      "achsen": [
+        "Saat"
+      ],
+      "quelle": "PARAMETER „–“",
       "aus": "Aufsauger"
     },
     "niederschlag": {
       "art": "welt",
       "achse": "Standort",
-      "quelle": "PARAMETER",
+      "haengt": "Klima",
+      "achsen": [
+        "Standort"
+      ],
+      "quelle": "PARAMETER „mm/a“",
       "aus": "Aufsauger"
     },
     "temperatur": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Klima",
+      "achsen": [
+        "Standort"
+      ],
+      "faden": "tLuftC",
+      "quelle": "PARAMETER „°C“",
       "aus": "Aufsauger"
     },
     "luftfeuchte": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Standort",
+      "haengt": "Wetter, Klima",
+      "achsen": [
+        "Standort"
+      ],
+      "quelle": "PARAMETER „%“",
       "aus": "Aufsauger"
     },
     "licht": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Ort",
+      "haengt": "Ort — Kronendach, Hangrichtung",
+      "achsen": [
+        "Ort"
+      ],
+      "quelle": "PARAMETER „%“",
       "aus": "Aufsauger"
     },
     "wind": {
       "art": "konstante",
-      "quelle": "PARAMETER",
+      "haengt": "Wetter",
+      "achsen": [],
+      "quelle": "PARAMETER „m/s“",
       "aus": "Aufsauger"
     },
     "schwere": {
       "art": "konstante",
-      "quelle": "PARAMETER",
+      "haengt": "Himmelskörper",
+      "achsen": [],
+      "quelle": "PARAMETER „m/s²“",
       "aus": "Aufsauger"
     },
     "druck": {
       "art": "konstante",
-      "quelle": "PARAMETER",
+      "haengt": "Himmelskörper, Höhe",
+      "achsen": [],
+      "quelle": "PARAMETER „kPa“",
       "aus": "Aufsauger"
     },
     "zuwachs": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Art",
+      "haengt": "Art (Erbe)",
+      "achsen": [
+        "Art"
+      ],
+      "quelle": "PARAMETER „mm/a“",
       "aus": "Aufsauger"
     },
     "aufrichtung": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Art",
+      "haengt": "Art (Erbe)",
+      "achsen": [
+        "Art"
+      ],
+      "quelle": "PARAMETER „° v. Lot“",
       "aus": "Aufsauger"
     },
     "verzweigung": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Art",
+      "haengt": "Art (Erbe)",
+      "achsen": [
+        "Art"
+      ],
+      "quelle": "PARAMETER „Äste/cm“",
       "aus": "Aufsauger"
     },
     "blattlaenge": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Art",
+      "haengt": "Art (Erbe)",
+      "achsen": [
+        "Art"
+      ],
+      "quelle": "PARAMETER „mm“",
       "aus": "Aufsauger"
     },
     "schlankheit": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Art",
+      "haengt": "Art (Erbe)",
+      "achsen": [
+        "Art"
+      ],
+      "quelle": "PARAMETER „L/B“",
       "aus": "Aufsauger"
     },
     "glashaar": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Art",
+      "haengt": "Art × Licht",
+      "achsen": [
+        "Art"
+      ],
+      "quelle": "PARAMETER „mm“",
       "aus": "Aufsauger"
     },
     "dichte": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Art",
+      "haengt": "Art × Ort",
+      "achsen": [
+        "Art",
+        "Ort"
+      ],
+      "quelle": "PARAMETER „1/cm²“",
       "aus": "Aufsauger"
     },
     "seta": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Art",
+      "haengt": "Art (Erbe)",
+      "achsen": [
+        "Art"
+      ],
+      "quelle": "PARAMETER „mm“",
       "aus": "Aufsauger"
     },
     "fruchtrate": {
-      "art": "konstante",
-      "quelle": "PARAMETER",
+      "art": "welt",
+      "achse": "Art",
+      "haengt": "Art × Nässe (Spermatozoide schwimmen)",
+      "achsen": [
+        "Art"
+      ],
+      "quelle": "PARAMETER „Kaps./Spross“",
       "aus": "Aufsauger"
     },
     "gattung": {
@@ -112,14 +194,33 @@
       "dwc": "scientificName",
       "welt": "stamm/werkstatt-vorschau.js:905",
       "entwurf": [
+        "zuwachs",
+        "aufrichtung",
+        "verzweigung",
+        "blattlaenge",
+        "schlankheit",
+        "glashaar",
+        "dichte",
+        "seta",
+        "fruchtrate",
         "gattung"
       ],
-      "vorschlag": "p.gattung ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name",
+      "vorschlag": "p.zuwachs, p.aufrichtung, p.verzweigung, p.blattlaenge, p.schlankheit, p.glashaar, p.dichte, p.seta, p.fruchtrate, p.gattung ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name",
       "gemessen": {
-        "zustand": "offen",
-        "zahl": 0,
-        "traeger": [],
-        "grund": "p.gattung steht nicht in der Tafel des Kerns"
+        "zustand": "trägt",
+        "zahl": 108,
+        "traeger": [
+          "zuwachs",
+          "aufrichtung",
+          "verzweigung",
+          "blattlaenge",
+          "schlankheit",
+          "glashaar",
+          "dichte",
+          "seta",
+          "fruchtrate"
+        ],
+        "grund": "p.zuwachs bewegt 9 Größen, 1 Kanäle · p.aufrichtung bewegt 9 Größen, 1 Kanäle · p.verzweigung bewegt 19 Größen, 2 Kanäle · p.blattlaenge bewegt 16 Größen, 1 Kanäle · p.schlankheit bewegt 6 Größen, 0 Kanäle · p.glashaar bewegt 13 Größen, 1 Kanäle · p.dichte bewegt 20 Größen, 2 Kanäle · p.seta bewegt 7 Größen, 0 Kanäle · p.fruchtrate bewegt 1 Größen, 0 Kanäle"
       }
     },
     "Saat": {
@@ -140,16 +241,22 @@
       }
     },
     "Ort": {
-      "zustand": "Lücke",
+      "zustand": "trägt",
       "dwc": "decimalLatitude/decimalLongitude",
       "welt": "stamm/feld-dsl.js:1215",
-      "entwurf": [],
-      "vorschlag": "p.ort (decimalLatitude/decimalLongitude) ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
+      "entwurf": [
+        "licht",
+        "dichte"
+      ],
+      "vorschlag": "p.licht, p.dichte ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
       "gemessen": {
-        "zustand": "offen",
-        "zahl": 0,
-        "traeger": [],
-        "grund": "kein Parameter trägt die Achse"
+        "zustand": "trägt",
+        "zahl": 39,
+        "traeger": [
+          "licht",
+          "dichte"
+        ],
+        "grund": "p.licht bewegt 16 Größen, 1 Kanäle · p.dichte bewegt 20 Größen, 2 Kanäle"
       }
     },
     "Kultur": {
@@ -168,51 +275,74 @@
     "Standort": {
       "zustand": "trägt",
       "dwc": "habitat",
-      "welt": "planet-core.js:3157",
+      "welt": "planet-core.js:3224",
       "entwurf": [
-        "niederschlag"
+        "niederschlag",
+        "temperatur",
+        "luftfeuchte"
       ],
-      "vorschlag": "p.niederschlag ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
+      "vorschlag": "p.niederschlag, p.temperatur, p.luftfeuchte ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 14,
+        "zahl": 64,
         "traeger": [
-          "niederschlag"
+          "niederschlag",
+          "temperatur",
+          "luftfeuchte"
         ],
-        "grund": "p.niederschlag bewegt 12 Größen, 2 Kanäle"
+        "grund": "p.niederschlag bewegt 14 Größen, 2 Kanäle · p.temperatur bewegt 26 Größen, 4 Kanäle · p.luftfeuchte bewegt 16 Größen, 2 Kanäle"
       }
     },
     "Epoche": {
-      "zustand": "Lücke",
+      "zustand": "trägt",
       "dwc": "year/ChronometricAge",
       "welt": "stamm/studio-wort.js:338",
-      "entwurf": [],
-      "vorschlag": "p.jahr (year/ChronometricAge) ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))",
+      "entwurf": [
+        "t"
+      ],
+      "vorschlag": "p.t ← _werkDerZeit(name, treffer, ort, ov) → ov.epoche aus dem Jahr der Welt (epocheVon(jahr, region))",
       "gemessen": {
-        "zustand": "offen",
-        "zahl": 0,
-        "traeger": [],
-        "grund": "kein Parameter trägt die Achse"
+        "zustand": "trägt",
+        "zahl": 7,
+        "traeger": [
+          "t"
+        ],
+        "grund": "p.t bewegt 3 Größen, 4 Kanäle"
       }
     },
     "Alter": {
-      "zustand": "Lücke",
+      "zustand": "trägt",
       "dwc": "eventDate-Intervall (Beginn/Dauer)",
       "welt": "stamm/feld-dsl.js:2622",
-      "entwurf": [],
-      "vorschlag": "p.alter (eventDate-Intervall (Beginn/Dauer)) ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
-      "massstab": {},
+      "entwurf": [
+        "t"
+      ],
+      "vorschlag": "p.t ← _entwurfAlterP(E) — Stempel + (Welt-Tag − geburt des Akts) in der Einheit des Trägers (samen-core alterWert)",
+      "massstab": {
+        "t": {
+          "ereignis": null,
+          "einheiten": [
+            "unitMillenium",
+            "unitYear",
+            "unitDay",
+            "unitHour",
+            "unitSecond"
+          ]
+        }
+      },
       "gemessen": {
-        "zustand": "offen",
-        "zahl": 0,
-        "traeger": [],
-        "grund": "kein Parameter trägt die Achse"
+        "zustand": "trägt",
+        "zahl": 7,
+        "traeger": [
+          "t"
+        ],
+        "grund": "p.t bewegt 3 Größen, 4 Kanäle"
       }
     },
     "Jahreszeit": {
       "zustand": "Lücke",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1992",
+      "welt": "stamm/bild-himmel.js:1995",
       "entwurf": [],
       "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
       "gemessen": {
@@ -247,17 +377,17 @@
       "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 6729436,
+        "zahl": 1500890,
         "traeger": [
           "build(p, naehe)"
         ],
-        "grund": "Dreiecke 12168 → 6741604 (Nähe 0.05 → 1)"
+        "grund": "Dreiecke 156 → 1501046 (Nähe 0.05 → 1)"
       }
     }
   },
   "matrix": {
-    "ms": 654,
-    "groessen": 67,
+    "ms": 1523,
+    "groessen": 69,
     "kanaele": 4,
     "heim": "gelaende-core.js",
     "zwilling": null,
@@ -267,8 +397,8 @@
         "1"
       ],
       "dreiecke": [
-        12168,
-        6741604
+        156,
+        1501046
       ]
     },
     "bau": {
@@ -298,7 +428,7 @@
       },
       "niederschlag": {
         "stand": "formt",
-        "groessen": 12,
+        "groessen": 14,
         "kanaele": [
           2,
           3
@@ -306,15 +436,17 @@
       },
       "temperatur": {
         "stand": "formt",
-        "groessen": 24,
+        "groessen": 26,
         "kanaele": [
+          0,
+          1,
           2,
           3
         ]
       },
       "luftfeuchte": {
         "stand": "formt",
-        "groessen": 15,
+        "groessen": 16,
         "kanaele": [
           2,
           3
@@ -322,14 +454,14 @@
       },
       "licht": {
         "stand": "formt",
-        "groessen": 15,
+        "groessen": 16,
         "kanaele": [
           2
         ]
       },
       "wind": {
         "stand": "formt",
-        "groessen": 13,
+        "groessen": 14,
         "kanaele": [
           2,
           3
@@ -338,11 +470,13 @@
       "schwere": {
         "stand": "formt",
         "groessen": 8,
-        "kanaele": []
+        "kanaele": [
+          2
+        ]
       },
       "druck": {
         "stand": "formt",
-        "groessen": 18,
+        "groessen": 19,
         "kanaele": [
           0,
           1,
@@ -352,21 +486,21 @@
       },
       "zuwachs": {
         "stand": "formt",
-        "groessen": 8,
+        "groessen": 9,
         "kanaele": [
           2
         ]
       },
       "aufrichtung": {
         "stand": "formt",
-        "groessen": 8,
+        "groessen": 9,
         "kanaele": [
           2
         ]
       },
       "verzweigung": {
         "stand": "formt",
-        "groessen": 18,
+        "groessen": 19,
         "kanaele": [
           2,
           3
@@ -374,7 +508,7 @@
       },
       "blattlaenge": {
         "stand": "formt",
-        "groessen": 13,
+        "groessen": 16,
         "kanaele": [
           2
         ]
@@ -386,14 +520,14 @@
       },
       "glashaar": {
         "stand": "formt",
-        "groessen": 12,
+        "groessen": 13,
         "kanaele": [
           2
         ]
       },
       "dichte": {
         "stand": "formt",
-        "groessen": 19,
+        "groessen": 20,
         "kanaele": [
           2,
           3
@@ -412,11 +546,18 @@
     }
   },
   "kern": {
-    "quelle": "Vertrag",
-    "sha": "3c2d2871bace",
-    "welt": false,
-    "ueberschrieben": 0,
-    "namen": []
+    "quelle": "WELT.KERN",
+    "sha": "0cc2ceab2737",
+    "welt": true,
+    "ueberschrieben": 6,
+    "namen": [
+      "derive",
+      "feld",
+      "build",
+      "zeichne",
+      "temperatur",
+      "lehren"
+    ]
   },
   "pflichten": {
     "Saat": {
@@ -426,10 +567,10 @@
       "grund": "p.saat bewegt 4 Größen, 2 Kanäle"
     },
     "Ort": {
-      "zustand": "offen",
-      "zahl": 0,
+      "zustand": "trägt",
+      "zahl": 39,
       "aus": "Achse Ort",
-      "grund": "kein Parameter trägt die Achse"
+      "grund": "p.licht bewegt 16 Größen, 1 Kanäle · p.dichte bewegt 20 Größen, 2 Kanäle"
     },
     "Welt-Uhr t": {
       "zustand": "trägt",
@@ -439,45 +580,45 @@
     },
     "Nähe": {
       "zustand": "trägt",
-      "zahl": 6729436,
+      "zahl": 1500890,
       "aus": "Achse Nähe",
-      "grund": "Dreiecke 12168 → 6741604 (Nähe 0.05 → 1)"
+      "grund": "Dreiecke 156 → 1501046 (Nähe 0.05 → 1)"
     },
     "Stoffnamen": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Stoffe Z.868 `const m = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide });` tragen Namen der STOFF-Tafel statt Farbwerten"
+      "grund": "die Stoffe Z.877 `const m = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide });` tragen Namen der STOFF-Tafel statt Farbwerten"
     },
     "spawn_studio-Tag": {
-      "zustand": "offen",
-      "zahl": 0,
+      "zustand": "trägt",
+      "zahl": 108,
       "aus": "Achse Art",
-      "grund": "p.gattung steht nicht in der Tafel des Kerns"
+      "grund": "p.zuwachs bewegt 9 Größen, 1 Kanäle · p.aufrichtung bewegt 9 Größen, 1 Kanäle · p.verzweigung bewegt 19 Größen, 2 Kanäle · p.blattlaenge bewegt 16 Größen, 1 Kanäle · p.schlankheit bewegt 6 Größen, 0 Kanäle · p.glashaar bewegt 13 Größen, 1 Kanäle · p.dichte bewegt 20 Größen, 2 Kanäle · p.seta bewegt 7 Größen, 0 Kanäle · p.fruchtrate bewegt 1 Größen, 0 Kanäle"
     },
     "Kamera": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sicht des Entwurfs Z.1256 `const camera = new THREE.PerspectiveCamera(15, 16 / 9, 0.0004, 600);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in "
+      "grund": "die Sicht des Entwurfs Z.2485 `const camera = new THREE.PerspectiveCamera(15, 16 / 9, 0.0004, 600);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in "
     },
     "Öffnung/Belichtung": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Belichtung Z.1226 `float, Loop, vogelDiskSample, agxToneMapping, logarithmicDepthToViewZ, attribute, positionGeometry,` fällt — der Himmel der Welt führt si"
+      "grund": "die Belichtung Z.2455 `float, Loop, vogelDiskSample, agxToneMapping, logarithmicDepthToViewZ, attribute, positionGeometry,` fällt — der Himmel der Welt führt si"
     },
     "Sonne": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sonne Z.1400 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
+      "grund": "die Sonne Z.2629 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
     },
     "Boden": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "der Boden Z.264 `const k0 = Math.floor(t / STUNDE);`; das Werk steht mit dem Fuß auf y = 0"
+      "grund": "der Boden Z.273 `const k0 = Math.floor(t / STUNDE);`; das Werk steht mit dem Fuß auf y = 0"
     }
   }
 }

@@ -6267,24 +6267,29 @@ class AnazhRealm_studio_bruecke {
         };
     }
     // DER BELAG (A161, Koordinator 16.12.: „die Art FLÄCHE ist kein Gegenstand, sie ist ein Belag“): das Werk des Entwurfs ist eine
-    // KACHEL, die überall liegt, wo das Gewicht des Buchs trägt — WAS dort liegt, baut der Werker EINMAL je Ort (Adresse) und Stufe
-    // (ein Guss, build der Seite), WO es liegt, rechnet die Welt je Zelle des Rasters der Werk-Breite (derive Rwerk) im Umkreis um das
-    // Auge (`_entwurfBelagSuche`), und EIN Zeichnen je Stufe legt den Guss an jede tragende Zelle mit eigener Drehung aus ihrem Hash
-    // (`_entwurfBelagGuss`): so viele Zeichen-Aufrufe, wie die Seite Schichten trägt, nie je Werk. Die Nähe-Stufe des Gusses ist
+    // KACHEL, die überall liegt, wo das Gewicht des Buchs trägt — WAS dort liegt, ist eine Funktion der ZELLE (Satz 8, Koordinator
+    // 16.12.: die Welt am Fuß → bindung → derive Hwerk, Rwerk), der Werker gießt EINMAL je Klasse (Typ × Stufe von Hwerk) und Stufe
+    // (ein Guss, build der Seite), WO es liegt, rechnet die Welt je Zelle des Rasters der Werk-Breite der Art im Umkreis um das
+    // Auge (`_entwurfBelagSuche`), und EIN Zeichnen je Klasse und Stufe legt den Guss an jede tragende Zelle mit eigener Drehung aus
+    // ihrem Hash und dem Maß ihrer Zelle (`_entwurfBelagGuss`): nie ein Zeichnen je Werk. Die Nähe-Stufe des Gusses ist
     // eine Zahl der Stufe, kein Auge: der Guss sieht von oben (build ohne auge.pos), die Kosten trägt das Budget der Stufe
-    // je Bild (dirigent-takt _loopRender): Guss bestellen, wenn die Adresse wechselt; Zellen suchen unter der Frist; legen, wenn die
+    // je Bild (dirigent-takt _loopRender): Zellen suchen unter der Frist; legen (und den Guss einer neuen Klasse bestellen), wenn die
     // Liste der tragenden Zellen sich ändert; bewegen, wenn die Uhr eine Minute geht
+    // die zwei Stufen des Gusses: nah (bis 8 m, höchstens 12 Kacheln) und fern (bis 30 m, das Auge in ihrer Mitte 18 m: die Seite
+    // misst ihr Raster an der Grösse im Bild), Budget in Teilen je Kachel;
+    // das Auge trägt eine Lage (Draufsicht, frei), sonst ersetzt die Seite es samt Budget durch ihr eigenes (buildWelt)
+    static _entwurfBelagStufen() {
+        if (!AnazhRealm._belagStufen)
+            AnazhRealm._belagStufen = {
+                nah: { naehe: 0.05, auge: { pos: [0, 1.5, 0.0001], dir: [0, -1, 0], fov: 40, px: 1080, frei: true, budget: { blatt: 1200, huelle: 600, sporophyt: 120, tropfen: 1 } } }, // prettier-ignore
+                fern: { naehe: 0.005, auge: { pos: [0, 18, 0.0001], dir: [0, -1, 0], fov: 40, px: 1080, frei: true, budget: { blatt: 150, huelle: 100, sporophyt: 1, tropfen: 1 } } }, // prettier-ignore
+            };
+        return AnazhRealm._belagStufen;
+    }
     _entwurfFlaecheTakt(cam) {
         const F = this._entwurfFlaeche;
         if (!F || !F.size || !cam) return;
         const SC = globalThis.__samenCore;
-        // die zwei Stufen des Gusses: nah (bis 8 m, höchstens 12 Kacheln) und fern (bis 30 m, das Auge in ihrer Mitte 18 m: die Seite
-        // misst ihr Raster an der Grösse im Bild), Budget in Teilen je Kachel;
-        // das Auge trägt eine Lage (Draufsicht, frei), sonst ersetzt die Seite es samt Budget durch ihr eigenes (buildWelt)
-        const STUFEN = {
-            nah: { naehe: 0.05, auge: { pos: [0, 1.5, 0.0001], dir: [0, -1, 0], fov: 40, px: 1080, frei: true, budget: { blatt: 1200, huelle: 600, sporophyt: 120, tropfen: 1 } } }, // prettier-ignore
-            fern: { naehe: 0.005, auge: { pos: [0, 18, 0.0001], dir: [0, -1, 0], fov: 40, px: 1080, frei: true, budget: { blatt: 150, huelle: 100, sporophyt: 1, tropfen: 1 } } }, // prettier-ignore
-        };
         for (const R of F.values()) {
             if (R.tot) continue;
             // ein Werk aus dem Guss vor dem heissen Tausch trägt den Werker und die Stufen des alten Takts: es geht ganz und kehrt neu
@@ -6315,57 +6320,60 @@ class AnazhRealm_studio_bruecke {
                     }
                 };
                 R.werker.onerror = (ev) => ((R.tot = true), this._bruchMelden(`FLAECHE ${R.g}: der Werker brach (${ev.message}) · Täter samen-core entwurfWerkerQuelle oder die Seite`)); // prettier-ignore
-                const p = (R.W.bindung || R.K.bindung)(this._entwurfFlaecheW(0, 0, 0, 0));
-                const d = R.K.derive(p);
+                // DIE EINHEIT DES RASTERS: die Breite des Werks im Gesetz der Art ohne Ort (derive der Vorgaben der Seite) — eine Zahl
+                // der Art, nie des Nullpunkts der Welt; Höhe und Breite jedes gelegten Werks trägt seine Zelle
+                const d = R.K.derive({});
                 R.breite = 2 * d.Rwerk;
                 if (!(R.breite > 0)) {
                     R.tot = true;
                     this._bruchMelden(`FLAECHE ${R.g}: derive gibt Rwerk ${d.Rwerk} — die Breite des Werks ist keine Länge · Täter die Seite (derive)`); // prettier-ignore
                     continue;
                 }
-                // Mitte und Ferne: der Stoff der Decke aus der Seite (stoffFern), nah baut build; fehlt er, nennt die Tafel ihn (ohne)
-                R.fern = typeof R.K.stoffFern === "function" ? R.K.stoffFern(p, d) : null;
             }
-            // der Guss trägt die ADRESSE des Orts (Saat der Welt · Marke des Ort-Gesetzes): eine Reise im selben Universum behält Welt
-            // und Koordinaten, der Belag dort ist ein anderer (Satz 8, Koordinator 16.12.) — die Zellen fallen mit ihr
+            // die Zellen tragen die ADRESSE des Orts (Saat der Welt · Marke des Ort-Gesetzes): eine Reise im selben Universum behält
+            // Welt und Koordinaten, der Belag dort ist ein anderer (Satz 8, Koordinator 16.12.) — Zellen und Güsse fallen mit ihr
             const adr = this._entwurfFlaecheAdresse();
             if (R.gussAdr !== adr) {
-                const y0 = this._bodenSichtAt(cam.position.x, cam.position.z);
-                if (y0 === null) continue;
                 R.gussAdr = adr;
-                R.guss = {};
+                R.guss = new Map();
+                R.wartet.clear();
                 R.zellen.clear();
                 R.suche = null;
                 R.saat = 0;
                 for (const c of adr) R.saat = Math.imul(R.saat ^ c.charCodeAt(0), 16777619);
-                R.w = this._entwurfFlaecheW(cam.position.x, y0, cam.position.z, 0);
-                // WIE WEIT DAS WERK TRÄGT: so weit seine Höhe im Bild ≥ 1 px misst (Schirm-Fehler τ = 1 px, Luebke et al. 2003) — dahinter
-                // trägt der Stoff des Bodens allein; px je rad aus dem Auge der Welt
-                R.hwerk = R.K.derive((R.W.bindung || R.K.bindung)(R.w)).Hwerk;
-                const pxProRad = (globalThis.innerHeight || 1080) / (((cam.fov || 60) * Math.PI) / 180);
-                R.weit = Math.min(30, Math.max(2 * R.breite, R.hwerk * pxProRad));
-                R.baut = performance.now();
-                for (const stufe in STUFEN) {
-                    R.wartet.set(++R.id, stufe);
-                    R.werker.postMessage({ id: R.id, w: R.w, naehe: STUFEN[stufe].naehe, auge: STUFEN[stufe].auge }); // prettier-ignore
-                }
             }
             this._entwurfBelagSuche(R, cam, adr);
-            if (R.belagNeu && R.guss.nah && R.guss.fern) this._entwurfBelagLege(R);
+            if (R.belagNeu) this._entwurfBelagLege(R);
             if (!R.G || !R.G.children.length) continue;
             const minute = Math.floor((this.state.timeOfDay || 0) * 1440);
             if (minute !== R.minute) {
                 R.minute = minute;
-                R.K.bewege(R.G.children[0], (R.W.bindung || R.K.bindung)(Object.assign({}, R.w, { stunde: this.state.timeOfDay, saison: this.state.seasonPhase }))); // prettier-ignore
+                const uhr = { stunde: this.state.timeOfDay, saison: this.state.seasonPhase };
+                for (const g of R.G.children) R.K.bewege(g, (R.W.bindung || R.K.bindung)(Object.assign({}, g.userData.wBelag, uhr))); // prettier-ignore
             }
         }
+    }
+    // DER GUSS EINER KLASSE: beide Stufen beim Werker bestellt an der Welt der Zelle, die die Klasse zuerst trägt — ihr Maß (H, R)
+    // ist der Bezug, an dem jedes gelegte Werk der Klasse auf das Maß seiner eigenen Zelle steht (`_entwurfBelagGuss` sy, sr)
+    _entwurfBelagBestelle(R, Z) {
+        const G = { kl: Z.kl, w: Z.w, H: Z.H, R: Z.R, nah: null, fern: null, baut: performance.now(), ms: {} };
+        R.guss.set(Z.kl, G);
+        const ST = AnazhRealm._entwurfBelagStufen();
+        for (const stufe in ST) {
+            R.wartet.set(++R.id, { G, stufe });
+            R.werker.postMessage({ id: R.id, w: Z.w, naehe: ST[stufe].naehe, auge: ST[stufe].auge });
+        }
+        return G;
     }
     // DIE ZELLEN DES BELAGS: das Raster der Werk-Breite b im Kreis von 30 m um den Schritt des Auges (3 m oder b) — je Zelle ein
     // Gedächtnis am Schlüssel Adresse@i:j (`_entwurfBelagZelle`), gesucht unter einer Frist von 0,8 ms je Bild (Soll der Bildzeit +≤ 1 ms); ein Bild, dem die
     // Frist schnitt, sucht im nächsten weiter. Am Ende die Liste der tragenden Zellen nach Abstand, `belagNeu` ruft das Legen
     _entwurfBelagSuche(R, cam, adr) {
-        const WEIT = R.weit || 30;
+        const WEIT = 30;
         const b = 2 * R.breite; // die Zelle zwei Werk-Breiten: ein Werk deckt ≤ ¼ der Zelle (Bartels 2018: Moos-Deckung ≤ 31 %)
+        // WIE WEIT EIN WERK TRÄGT: so weit SEINE Höhe im Bild ≥ 1 px misst (Schirm-Fehler τ = 1 px, Luebke et al. 2003) — je Zelle an
+        // ihrer eigenen Höhe, dahinter trägt der Stoff des Bodens allein; px je rad aus dem Auge der Welt
+        const pxProRad = (globalThis.innerHeight || 1080) / (((cam.fov || 60) * Math.PI) / 180);
         const schritt = Math.max(3, b);
         const px = cam.position.x;
         const pz = cam.position.z;
@@ -6396,7 +6404,7 @@ class AnazhRealm_studio_bruecke {
             }
             if (!Z) continue;
             const ab = Math.hypot(Z.x - U.x, Z.z - U.z);
-            if (ab <= WEIT) U.liste.push({ Z, ab, k: zk });
+            if (ab <= Math.min(WEIT, Math.max(b, Z.H * pxProRad))) U.liste.push({ Z, ab, k: zk });
         }
         U.ms += performance.now() - t0;
         U.liste.sort((a, c) => a.ab - c.ab);
@@ -6426,9 +6434,17 @@ class AnazhRealm_studio_bruecke {
         if (!(h(0) < GK.moosPolsterDichte(gw))) return null;
         const y = this._bodenSichtAt(x, z);
         if (y === null) return undefined;
+        // DAS MASS DES WERKS IST EINE FUNKTION DER ZELLE (Satz 8, Koordinator 16.12.): die Welt am Fuß — Klima mit der Kühlung der
+        // Höhe, Saat des Orts — durch bindung und derive der Seite zu Hwerk und Rwerk, nie das Auge beim ersten Besuch
+        const m = AnazhRealm._entwurfBelagMass(R.K, R.W, this._entwurfFlaecheW(x, y, z, 0));
+        if (!m) {
+            R.tot = true;
+            this._bruchMelden(`FLAECHE ${R.g}: derive gibt an ${x.toFixed(1)} ${z.toFixed(1)} kein Maß des Werks (Hwerk, Rwerk) — die Zelle trägt keine Länge · Täter die Seite (bindung, derive)`); // prettier-ignore
+            return null;
+        }
         // das Werk liegt dem Hang an: die Neigung des gezeichneten Bodens über die halbe Werk-Breite (Ost−West, Nord−Süd), der Rest
         // ist die Krümmung, um die der Rand des Werks unter den Grund taucht oder über ihm schwebt
-        const r = R.breite / 2;
+        const r = m.R;
         const yO = this._bodenSichtAt(x + r, z);
         const yW = this._bodenSichtAt(x - r, z);
         const yN = this._bodenSichtAt(x, z + r);
@@ -6436,21 +6452,47 @@ class AnazhRealm_studio_bruecke {
         if (yO === null || yW === null || yN === null || yS === null) return undefined;
         const gx = (yO - yW) / (2 * r);
         const gz = (yN - yS) / (2 * r);
-        const S = { x, y, z, gw, licht, dreh: h(3) * 2 * Math.PI, gx, gz, krumm: (yO + yW + yN + yS) / 4 - y };
+        const S = { x, y, z, gw, licht, dreh: h(3) * 2 * Math.PI, gx, gz, krumm: (yO + yW + yN + yS) / 4 - y, w: m.w, H: m.H, R: m.R, kl: m.kl }; // prettier-ignore
         this._flaecheLichtHaelt(R, S);
         this._flaecheObenHaelt(R, S);
         return S;
     }
-    // DER NERV DER OBERKANTE (A161, passiv, O(1) auf der gewählten Zelle): das gelegte Werk steht mit seiner Höhe über dem gezeichneten
+    // (rein) DAS MASS EINES WERKS AN SEINER WELT: Hwerk und Rwerk aus derive(bindung(w)), die Klasse des Gusses = Typ der Seite (satz)
+    // × Stufe von Hwerk in Faktor 2 (innerhalb der Klasse 0,71–1,41 des Bezugs, das gelegte Werk steht auf dem Maß seiner Zelle)
+    static _entwurfBelagMass(K, W, w) {
+        const d = K.derive((W.bindung || K.bindung)(w));
+        if (!(d.Hwerk > 0 && d.Rwerk > 0)) return null;
+        const typ = typeof W.satz === "function" ? W.satz(w).typ : "";
+        return { w, H: d.Hwerk, R: d.Rwerk, kl: typ + ":" + Math.round(Math.log2(d.Hwerk / 0.001)) };
+    }
+    // DER NERV DER OBERKANTE (A161, passiv, O(1) auf der gewählten Zelle): das gelegte Werk steht mit SEINER Höhe über dem gezeichneten
     // Boden — Oberkante = H_Werk − |Krümmung des Grunds über das Werk| ≥ 1 cm (Koordinator 16.12.), für Rasen unter 2 cm die halbe Höhe
     // (Syntrichia 0,2–1 cm, Flora of North America). Reißt es, liegt das Polster im Boden oder nur seine Platte ist zu sehen
+    static _flaecheObenRiss(H, krumm) {
+        const oben = H - Math.abs(krumm);
+        const soll = Math.min(0.01, 0.5 * H);
+        if (oben >= soll) return null;
+        return `Oberkante ${(oben * 100).toFixed(2)} cm über dem Boden (H_Werk ${(H * 100).toFixed(2)} cm, Krümmung ${(krumm * 100).toFixed(2)} cm, Schwelle ${(soll * 100).toFixed(2)} cm)`; // prettier-ignore
+    }
+    // der Selbsttest des Nervs: provoziert feuert er, ohne Bruch schweigt er
+    static _flaecheObenSelbsttest() {
+        const f = [];
+        if (!AnazhRealm._flaecheObenRiss(0.002, 0.003)) f.push("ein Rasen 2 mm unter 3 mm Krümmung schweigt");
+        if (!AnazhRealm._flaecheObenRiss(0.016, 0.012)) f.push("ein Polster 16 mm unter 12 mm Krümmung schweigt");
+        if (!AnazhRealm._flaecheObenRiss(NaN, 0)) f.push("ein Werk ohne Höhe schweigt");
+        if (AnazhRealm._flaecheObenRiss(0.02, 0.001)) f.push("ein Polster 20 mm auf ebenem Grund feuert");
+        if (AnazhRealm._flaecheObenRiss(0.004, 0)) f.push("ein Rasen 4 mm auf ebenem Grund feuert");
+        return f;
+    }
     _flaecheObenHaelt(R, S) {
-        const oben = (R.hwerk || 0) - Math.abs(S.krumm);
-        const soll = Math.min(0.01, 0.5 * (R.hwerk || 0));
-        if (oben >= soll) return true;
-        this._bruchMelden(
-            `FLAECHE ${R.g}: Oberkante eines Polsters an ${S.x.toFixed(1)} ${S.z.toFixed(1)} nur ${(oben * 100).toFixed(2)} cm über dem Boden (H_Werk ${((R.hwerk || 0) * 100).toFixed(2)} cm, Krümmung ${(S.krumm * 100).toFixed(2)} cm, Schwelle ${(soll * 100).toFixed(2)} cm) · Täter stamm/studio-bruecke.js _entwurfBelagZelle oder die Seite (derive Hwerk)`
-        );
+        if (!AnazhRealm._flaecheObenGeprueft) {
+            AnazhRealm._flaecheObenGeprueft = true;
+            const f = AnazhRealm._flaecheObenSelbsttest();
+            if (f.length) this._bruchMelden(`FLAECHE: der Nerv _flaecheObenHaelt trägt nicht — ${f.join(" · ")} · Täter stamm/studio-bruecke.js _flaecheObenRiss`); // prettier-ignore
+        }
+        const riss = AnazhRealm._flaecheObenRiss(S.H, S.krumm);
+        if (!riss) return true;
+        this._bruchMelden(`FLAECHE ${R.g}: Polster an ${S.x.toFixed(1)} ${S.z.toFixed(1)} — ${riss} · Täter stamm/studio-bruecke.js _entwurfBelagZelle oder die Seite (derive Hwerk)`); // prettier-ignore
         return false;
     }
     // DER NERV DES LICHTS (A161, passiv, O(1) auf der gewählten Zelle): eine Fläche steht nie, wo das Licht am Boden unter
@@ -6469,12 +6511,12 @@ class AnazhRealm_studio_bruecke {
         for (const R of this._entwurfFlaeche.values()) if (!R.tot && R.G) return true;
         return false;
     }
-    // die Antwort des Werkers: ein Guss je Stufe, gemerkt an der Adresse; gelegt wird er in `_entwurfBelagLege`
+    // die Antwort des Werkers: ein Guss je Klasse und Stufe, gemerkt an der Klasse unter der Adresse; gelegt wird er in `_entwurfBelagLege`
     _entwurfFlaecheAntwort(R, a) {
         if (!this._entwurfFlaeche || this._entwurfFlaeche.get(R.g) !== R) return;
-        const stufe = R.wartet.get(a.id);
+        const auf = R.wartet.get(a.id);
         R.wartet.delete(a.id);
-        if (!stufe) return;
+        if (!auf || R.guss.get(auf.G.kl) !== auf.G) return;
         if (a.fehler) {
             R.tot = true;
             this._bruchMelden(
@@ -6482,14 +6524,16 @@ class AnazhRealm_studio_bruecke {
             );
             return;
         }
-        R.guss[stufe] = a.bau;
-        (R.msWerker || (R.msWerker = {}))[stufe] = Math.round(performance.now() - R.baut);
+        auf.G[auf.stufe] = a.bau;
+        auf.G.ms[auf.stufe] = Math.round(performance.now() - auf.G.baut);
         R.belagSig = null;
         R.belagNeu = true;
     }
     // (rein) DER GUSS AN VIELEN ZELLEN: der Bau einer Stufe (die Schichten der Seite: `schar` = Vorlage × Instanz-Matrizen, `gitter`
-    // = Ecken und Index) je Platz gedreht um die Hochachse und verschoben relativ zum Anker — ein Bau, den zeichne einmal zeichnet
-    static _entwurfBelagGuss(bau, plaetze, ax, ay, az) {
+    // = Ecken und Index) je Platz auf das Maß seiner Zelle gestellt (Höhe sy = H/H_Bezug, Breite sr = R/R_Bezug: die Klasse gießt
+    // einmal, jedes Werk steht so hoch, wie seine Welt es wachsen lässt), gedreht um die Hochachse und verschoben relativ zum
+    // Anker — ein Bau, den zeichne einmal zeichnet
+    static _entwurfBelagGuss(bau, plaetze, ax, ay, az, bezug) {
         const P = plaetze.length;
         const schichten = bau.schichten.map((S) => {
             if (S.art === "schar") {
@@ -6500,8 +6544,10 @@ class AnazhRealm_studio_bruecke {
                 const oB = new Float32Array(n * P * 4);
                 for (let p = 0; p < P; p++) {
                     const Q = plaetze[p];
-                    const c = Math.cos(Q.dreh);
-                    const s = Math.sin(Q.dreh);
+                    const sy = Q.H / bezug.H;
+                    const sr = Q.R / bezug.R;
+                    const c = Math.cos(Q.dreh) * sr;
+                    const s = Math.sin(Q.dreh) * sr;
                     const tx = Q.x - ax;
                     const ty = Q.y - ay;
                     const tz = Q.z - az;
@@ -6517,7 +6563,7 @@ class AnazhRealm_studio_bruecke {
                         const rx = c * x + s * z;
                         const rz = c * z - s * x;
                         om[o + k] = rx + tx * w;
-                        om[o + k + 1] = m[k + 1] + (ty + gx * rx + gz * rz) * w;
+                        om[o + k + 1] = m[k + 1] * sy + (ty + gx * rx + gz * rz) * w;
                         om[o + k + 2] = rz + tz * w;
                         om[o + k + 3] = w;
                     }
@@ -6537,6 +6583,8 @@ class AnazhRealm_studio_bruecke {
             const oA = S.attrA ? new Float32Array(S.attrA.length * P) : undefined;
             for (let p = 0; p < P; p++) {
                 const Q = plaetze[p];
+                const sy = Q.H / bezug.H;
+                const sr = Q.R / bezug.R;
                 const c = Math.cos(Q.dreh);
                 const s = Math.sin(Q.dreh);
                 const tx = Q.x - ax;
@@ -6545,16 +6593,17 @@ class AnazhRealm_studio_bruecke {
                 const gx = Q.gx || 0;
                 const gz = Q.gz || 0;
                 const o = p * nv * 3;
-                // der Körper liegt dem Hang an: Scherung y += gx·x + gz·z, die Normale mit der inversen Transponierten (nx − gx·ny, ny, nz − gz·ny)
+                // der Körper liegt dem Hang an: Scherung y += gx·x + gz·z, die Normale mit der inversen Transponierten des Maßes
+                // (nx/sr, ny/sy, nz/sr) und der Scherung (nx − gx·ny, ny, nz − gz·ny)
                 for (let v = 0; v < nv * 3; v += 3) {
-                    const rx = c * pos[v] + s * pos[v + 2];
-                    const rz = c * pos[v + 2] - s * pos[v];
+                    const rx = (c * pos[v] + s * pos[v + 2]) * sr;
+                    const rz = (c * pos[v + 2] - s * pos[v]) * sr;
                     oP[o + v] = rx + tx;
-                    oP[o + v + 1] = pos[v + 1] + ty + gx * rx + gz * rz;
+                    oP[o + v + 1] = pos[v + 1] * sy + ty + gx * rx + gz * rz;
                     oP[o + v + 2] = rz + tz;
-                    const ny = nor[v + 1];
-                    const nx = c * nor[v] + s * nor[v + 2] - gx * ny;
-                    const nz = c * nor[v + 2] - s * nor[v] - gz * ny;
+                    const ny = nor[v + 1] / sy;
+                    const nx = (c * nor[v] + s * nor[v + 2]) / sr - gx * ny;
+                    const nz = (c * nor[v + 2] - s * nor[v]) / sr - gz * ny;
                     const l = Math.hypot(nx, ny, nz) || 1;
                     oN[o + v] = nx / l;
                     oN[o + v + 1] = ny / l;
@@ -6568,53 +6617,74 @@ class AnazhRealm_studio_bruecke {
         });
         return Object.assign({}, bau, { schichten });
     }
-    // DAS LEGEN: die tragenden Zellen nah (≤ 8 m) und fern je an ihren Guss, EIN zeichne je Stufe, die nächsten zuerst, bis das
-    // Dreieck-Budget des Belags voll ist: 1 ms Bildzeit bei 5,9 ms je M Dreiecke (Rezept moos-b §4) = 170 k — die zweite Stufe und
-    // jeder neue Belag erben Stoffe und Uniforms der ersten (zeichne `vorher`), kein neues Übersetzen der Shader
+    // DAS LEGEN: die tragenden Zellen nah (≤ 8 m) und fern je an den Guss ihrer Klasse (fehlt er, wird er hier bestellt; seine
+    // Antwort ruft das Legen), EIN zeichne je Klasse und Stufe, die nächsten zuerst, bis das Dreieck-Budget des Belags voll ist:
+    // 1 ms Bildzeit bei 5,9 ms je M Dreiecke (Rezept moos-b §4) = 170 k — die zweite Stufe einer Klasse und jeder neue Belag erben
+    // Stoffe und Uniforms derselben Klasse (zeichne `vorher`), kein neues Übersetzen der Shader; eine neue Klasse trägt ihre eigenen
     _entwurfBelagLege(R) {
         R.belagNeu = false;
         const U = R.suche;
-        const nah = [];
-        const fern = [];
-        const dN = R.guss.nah.dreiecke || 1;
-        const dF = R.guss.fern.dreiecke || 1;
+        if (!U) return;
+        const klassen = new Map();
         let frei = 170e3;
         let sig = R.gussAdr + "|";
+        let erst = null;
         for (const e of U.liste) {
+            const G = R.guss.get(e.Z.kl) || this._entwurfBelagBestelle(R, e.Z);
+            if (!G.nah || !G.fern) continue;
             const n = e.ab <= 8;
-            if (frei < (n ? dN : dF)) continue;
-            (n ? nah : fern).push(e.Z);
-            frei -= n ? dN : dF;
+            const d = (n ? G.nah.dreiecke : G.fern.dreiecke) || 1;
+            if (frei < d) continue;
+            let K = klassen.get(G.kl);
+            if (!K) klassen.set(G.kl, (K = { G, nah: [], fern: [] }));
+            (n ? K.nah : K.fern).push(e.Z);
+            frei -= d;
             sig += e.k + (n ? "n," : "f,");
+            if (!erst) erst = e.Z;
         }
         if (sig === R.belagSig) return;
         R.belagSig = sig;
+        const alt = R.G;
+        if (!klassen.size && !alt) return;
         const t0 = performance.now();
         const yA = this._bodenSichtAt(U.x, U.z);
         const ax = U.x;
         const az = U.z;
-        const ay = yA === null ? (nah[0] || fern[0] || { y: 0 }).y : yA;
+        const ay = yA === null ? (erst || { y: 0 }).y : yA;
         const D = this._entwurfDrei;
-        const alt = R.G;
         const G = new D.Group();
         G.name = "flaeche-" + R.g;
         const Z = Array.isArray(R.W.ZEICHNET) ? R.W.ZEICHNET : null;
+        const vorher = new Map();
+        if (alt) for (const g of alt.children) if (!vorher.has(g.userData.klBelag)) vorher.set(g.userData.klBelag, g);
         let tri = 0;
-        for (const [plaetze, bau] of [
-            [nah, R.guss.nah],
-            [fern, R.guss.fern],
-        ]) {
-            if (!plaetze.length) continue;
-            const vorher = G.children[0] || (alt && alt.children[0]) || null;
-            const g = R.K.zeichne(AnazhRealm._entwurfBelagGuss(bau, plaetze, ax, ay, az), { THREE: D, TSL: D.TSL }, vorher); // prettier-ignore
-            g.traverse((m) => {
-                if (!m.isMesh) return;
-                m.visible = !Z || Z.includes(m.name) || Z.includes(m.parent && m.parent.name);
-                const geo = m.geometry;
-                const k = geo.isInstancedBufferGeometry ? geo.instanceCount : 1;
-                if (m.visible && geo) tri += ((geo.index ? geo.index.count : geo.attributes.position ? geo.attributes.position.count : 0) / 3) * k; // prettier-ignore
-            });
-            G.add(g);
+        let nah = 0;
+        let fern = 0;
+        const stand = [];
+        const msWerker = {};
+        for (const K of klassen.values()) {
+            for (const [plaetze, bau] of [
+                [K.nah, K.G.nah],
+                [K.fern, K.G.fern],
+            ]) {
+                if (!plaetze.length) continue;
+                const g = R.K.zeichne(AnazhRealm._entwurfBelagGuss(bau, plaetze, ax, ay, az, K.G), { THREE: D, TSL: D.TSL }, vorher.get(K.G.kl) || null); // prettier-ignore
+                g.userData.klBelag = K.G.kl;
+                g.userData.wBelag = K.G.w;
+                if (!vorher.has(K.G.kl)) vorher.set(K.G.kl, g);
+                g.traverse((m) => {
+                    if (!m.isMesh) return;
+                    m.visible = !Z || Z.includes(m.name) || Z.includes(m.parent && m.parent.name);
+                    const geo = m.geometry;
+                    const k = geo.isInstancedBufferGeometry ? geo.instanceCount : 1;
+                    if (m.visible && geo) tri += ((geo.index ? geo.index.count : geo.attributes.position ? geo.attributes.position.count : 0) / 3) * k; // prettier-ignore
+                });
+                G.add(g);
+            }
+            nah += K.nah.length;
+            fern += K.fern.length;
+            stand.push(`${K.G.kl} H ${(K.G.H * 1000).toFixed(1)} mm · ${K.nah.length + K.fern.length}`);
+            msWerker[K.G.kl] = K.G.ms;
         }
         G.position.set(ax, ay, az);
         this.state.scene.add(G);
@@ -6622,10 +6692,11 @@ class AnazhRealm_studio_bruecke {
             if (alt.parent) alt.parent.remove(alt);
             alt.traverse((o) => o.geometry && o.geometry.dispose());
         }
-        R.G = G;
+        R.G = G.children.length ? G : null;
+        if (!R.G) this.state.scene.remove(G);
         R.minute = NaN;
         R.dreiecke = tri;
-        R.stand = { werke: nah.length + fern.length, nah: nah.length, fern: fern.length, zellen: R.zellen.size, dreiecke: tri, msLege: +(performance.now() - t0).toFixed(1), msSuche: +U.ms.toFixed(1), msWerker: R.msWerker }; // prettier-ignore
+        R.stand = { werke: nah + fern, nah, fern, klassen: stand, zellen: R.zellen.size, dreiecke: tri, msLege: +(performance.now() - t0).toFixed(1), msSuche: +U.ms.toFixed(1), msWerker }; // prettier-ignore
         // die alten Polster der Decke fallen: der Belag trägt das Moos, ihre Kacheln bauen im nächsten Bild ohne Stelle
         if (this._moosNah) this._moosNah.schluessel = null;
         // DER NERV DER FLÄCHE (samen-core entwurfFlaecheHaelt): die Dreiecke ALLER Flächen-Beläge im Bild gegen ein Viertel des
@@ -6633,9 +6704,9 @@ class AnazhRealm_studio_bruecke {
         let summe = tri;
         for (const R2 of this._entwurfFlaeche.values()) if (R2 !== R && R2.G && R2.dreiecke > 0) summe += R2.dreiecke;
         const riss = globalThis.__samenCore.entwurfFlaecheHaelt(summe / 1e6);
-        if (riss && R.riss !== riss) this._bruchMelden(`FLAECHE ${R.g}: Belag ${R.stand.werke} Werke: ${riss} · Täter die Seite (build, Budget der Stufe) oder _entwurfFlaecheTakt STUFEN`); // prettier-ignore
+        if (riss && R.riss !== riss) this._bruchMelden(`FLAECHE ${R.g}: Belag ${R.stand.werke} Werke: ${riss} · Täter die Seite (build, Budget der Stufe) oder _entwurfBelagStufen`); // prettier-ignore
         R.riss = riss;
-        this.log(`FLAECHE ${R.g}: Belag ${R.stand.werke} Werke (nah ${nah.length}, fern ${fern.length}) aus ${R.zellen.size} Zellen — legen ${R.stand.msLege} ms, ${(tri / 1e3).toFixed(0)} k Dreiecke`); // prettier-ignore
+        this.log(`FLAECHE ${R.g}: Belag ${R.stand.werke} Werke (nah ${nah}, fern ${fern}, ${klassen.size} Klassen) aus ${R.zellen.size} Zellen — legen ${R.stand.msLege} ms, ${(tri / 1e3).toFixed(0)} k Dreiecke`); // prettier-ignore
     }
     // (rein, A142) die Namen eines Kern-Blocks auf seiner äußersten Ebene (die kleinste Einrückung einer Erklärung) — das Modul
     // des Anschlusses reicht jeden hinaus, so liest ein Leser jedes Gesetz der Seite, nicht nur PARAMETER/derive/build/zeichne
