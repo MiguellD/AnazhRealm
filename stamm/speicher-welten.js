@@ -2894,6 +2894,11 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_autoSettlementStartHopeless",
         "_stlWegeKeys",
         "_ortPlaene",
+        // die Ergebnisse der Rufer gehen mit der Welt (A193, `rufFehlt`): wer nach dem Laden fragt, findet kein Ergebnis und ruft
+        "_gelaendeFormOrt",
+        "_gelaendeFormFehl",
+        "_linieGerufen",
+        "_linieFehl",
         // die Ränder der Orte gehen mit ihren Plänen (A162, Koordinator 16.12. 08:23: der Rand einer verlassenen Adresse stand ohne
         // Plan am Ziel, die Rodung warf in jedem Takt) — kommt der Plan wieder, legt er seinen Rand neu (`_ortRandSetzen`)
         "_ortRandVon",
