@@ -148,6 +148,12 @@ class AnazhRealm_bild_tiefe {
         if (!T) return;
         if (T.ausloeser) T.ausloeser = void T.ausloeser.removeFromParent(); // der Auslöser einer Welt von vor A144
         for (const V of T.saetze) V.mesh.visible = V.spaet.mesh.visible = false;
+        // die Körper (A202): außerhalb des Hauptbilds zeichnet der Körper selbst (Schatten, Spiegel), nur ihn verbarg der Pass
+        if (T.koerper)
+            for (const V of T.koerper.values()) {
+                V.mesh.visible = V.spaet.mesh.visible = false;
+                if (V.verborgen) V.s.mesh.visible = !(V.verborgen = false);
+            }
         if (T.arenen) for (const P of T.arenen) P.visible = false; // eine Sicht aus der Zeit vor dem Tausch trägt sie nicht
     }
 
@@ -276,6 +282,199 @@ class AnazhRealm_bild_tiefe {
         s.sicht = V;
         this._sichtTiefeZ.saetze.add(V);
         return V;
+    }
+
+    // DER KÖRPER (A202): ein Leib eines Flächen-Entwurfs (`belagZeichne` → `_entwurfBelagLege`) geht durch DENSELBEN Haufen-Schnitt
+    // wie ein Bau-Satz, kein Deckel je Ding mehr — ein Gitter mit `haufen` Dreiecken je Haufen, eine Schar (Instanzen über einer
+    // Vorlage) mit so vielen Instanzen je Haufen, dass sie zusammen etwa `haufen` Dreiecke tragen; die Kiste liegt in Welt-Lage.
+    // Im Hauptbild zeichnen nur seine zwei Züge, in jedem anderen Pass (Schatten, Spiegel) er selbst. Gegenstand und Form rufen
+    // dasselbe. Wihlidal 2016 (Optimizing the Graphics Pipeline with Compute): Cluster je 64–256 Dreiecke, Sicht und Verdeckung je Cluster.
+    _sichtKoerper(mesh) {
+        const T = this._sichtTiefeZustand();
+        const g = mesh.geometry;
+        if (!mesh.isMesh || mesh.userData.sichtZug || !g || !g.index || !g.attributes.position) return null;
+        if (mesh.material.transparent === true || !mesh.parent) return null; // ein durchsichtiger verdeckt nichts
+        if (!T.koerper) T.koerper = new Map();
+        if (T.koerper.has(mesh)) return T.koerper.get(mesh);
+        const dev = this._sichtTiefeGeraet();
+        if (!dev) return null;
+        mesh.updateWorldMatrix(true, false);
+        const W = mesh.matrixWorld;
+        const wS = W.getMaxScaleOnAxis();
+        const felder = [],
+            attrNamen = [];
+        let schritt = 0;
+        for (const name in g.attributes) {
+            const at = g.attributes[name];
+            const inst =
+                at.isInstancedBufferAttribute === true ||
+                (at.isInterleavedBufferAttribute === true && at.data.isInstancedInterleavedBuffer === true);
+            if (!inst) {
+                attrNamen.push(name);
+                continue;
+            }
+            const arr = at.isInterleavedBufferAttribute ? at.data.array : at.array;
+            if (!(arr instanceof Float32Array))
+                throw new Error(`SICHT-TIEFE: das Instanz-Feld ${name} des Körpers ${mesh.name} ist nicht Float32`);
+            felder.push({ name, size: at.itemSize, off: schritt, at });
+            schritt += at.itemSize;
+        }
+        const H = AnazhRealm.SICHT_TIEFE.haufen;
+        const rand = AnazhRealm.SICHT_TIEFE.randM;
+        let tafel, n, nIdx, quelleArr, K = null; // prettier-ignore
+        const kiste = (o, x0, y0, z0, x1, y1, z1) => {
+            tafel[o] = x0 - rand;
+            tafel[o + 1] = y0 - rand;
+            tafel[o + 2] = z0 - rand;
+            tafel[o + 4] = x1 + rand;
+            tafel[o + 5] = y1 + rand;
+            tafel[o + 6] = z1 + rand;
+        };
+        if (felder.length) {
+            // DIE SCHAR: jede Instanz ihre Felder verschränkt (`schritt` Wörter), die Lage aus im0..im3 (die Spalten ihrer Matrix)
+            const im = [0, 1, 2, 3].map((c) => felder.find((f) => f.name === "im" + c));
+            if (im.some((f) => !f || f.size !== 4))
+                throw new Error(`SICHT-TIEFE: die Schar ${mesh.name} trägt ihre Lage nicht in im0..im3`);
+            let anz = Infinity;
+            for (const f of felder) anz = Math.min(anz, f.at.count);
+            if (Number.isFinite(g.instanceCount)) anz = Math.min(anz, g.instanceCount);
+            const Q = new Float32Array(anz * schritt);
+            for (const f of felder) {
+                const at = f.at;
+                const src = at.isInterleavedBufferAttribute ? at.data.array : at.array;
+                const st = at.isInterleavedBufferAttribute ? at.data.stride : at.itemSize;
+                const of = at.isInterleavedBufferAttribute ? at.offset : 0;
+                for (let i = 0; i < anz; i++)
+                    for (let k = 0; k < f.size; k++) Q[i * schritt + f.off + k] = src[i * st + of + k];
+            }
+            const vorlage = g.index.count;
+            const je = Math.max(1, Math.min(64, Math.round((H * 3) / Math.max(3, vorlage))));
+            if (!g.boundingSphere) g.computeBoundingSphere();
+            const c = g.boundingSphere.center,
+                r0 = g.boundingSphere.radius;
+            n = Math.ceil(anz / je);
+            nIdx = anz;
+            tafel = new Float32Array(Math.max(1, n) * 8);
+            const u = new Uint32Array(tafel.buffer);
+            const p = new THREE.Vector3();
+            for (let h = 0; h < n; h++) {
+                let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; // prettier-ignore
+                const bis = Math.min(anz, (h + 1) * je);
+                for (let i = h * je; i < bis; i++) {
+                    const b = i * schritt;
+                    const m0 = b + im[0].off, m1 = b + im[1].off, m2 = b + im[2].off, m3 = b + im[3].off; // prettier-ignore
+                    p.set(
+                        Q[m0] * c.x + Q[m1] * c.y + Q[m2] * c.z + Q[m3],
+                        Q[m0 + 1] * c.x + Q[m1 + 1] * c.y + Q[m2 + 1] * c.z + Q[m3 + 1],
+                        Q[m0 + 2] * c.x + Q[m1 + 2] * c.y + Q[m2 + 2] * c.z + Q[m3 + 2]
+                    ).applyMatrix4(W);
+                    const s2 = Math.max(
+                        Q[m0] * Q[m0] + Q[m0 + 1] * Q[m0 + 1] + Q[m0 + 2] * Q[m0 + 2],
+                        Q[m1] * Q[m1] + Q[m1 + 1] * Q[m1 + 1] + Q[m1 + 2] * Q[m1 + 2],
+                        Q[m2] * Q[m2] + Q[m2 + 1] * Q[m2 + 1] + Q[m2 + 2] * Q[m2 + 2]
+                    );
+                    const r = r0 * Math.sqrt(s2) * wS;
+                    if (p.x - r < x0) x0 = p.x - r;
+                    if (p.y - r < y0) y0 = p.y - r;
+                    if (p.z - r < z0) z0 = p.z - r;
+                    if (p.x + r > x1) x1 = p.x + r;
+                    if (p.y + r > y1) y1 = p.y + r;
+                    if (p.z + r > z1) z1 = p.z + r;
+                }
+                kiste(h * 8, x0, y0, z0, x1, y1, z1);
+                u[h * 8 + 3] = h * je;
+                u[h * 8 + 7] = bis - h * je;
+            }
+            quelleArr = Q;
+            K = { schritt, vorlage, felder: felder.map((f) => ({ name: f.name, size: f.size, off: f.off })) };
+        } else {
+            // DAS GITTER: je `haufen` Dreiecke seines Index die Kiste aus den Ecken, in Welt-Lage
+            const I = g.index.array;
+            const P = g.attributes.position;
+            nIdx = g.index.count;
+            n = Math.ceil(nIdx / (H * 3));
+            tafel = new Float32Array(Math.max(1, n) * 8);
+            const u = new Uint32Array(tafel.buffer);
+            const bx = new THREE.Box3();
+            const p = new THREE.Vector3();
+            for (let h = 0; h < n; h++) {
+                bx.makeEmpty();
+                const von = h * H * 3,
+                    bis = Math.min(nIdx, von + H * 3);
+                for (let j = von; j < bis; j++) bx.expandByPoint(p.fromBufferAttribute(P, I[j]));
+                bx.applyMatrix4(W);
+                kiste(h * 8, bx.min.x, bx.min.y, bx.min.z, bx.max.x, bx.max.y, bx.max.z);
+                u[h * 8 + 3] = von;
+                u[h * 8 + 7] = bis - von;
+            }
+            quelleArr = I instanceof Uint32Array ? I : Uint32Array.from(I);
+        }
+        // die Quelle des Kopierens: ein Speicher-Puffer der GPU mit den Indizes (Gitter) oder den verschränkten Instanzen (Schar)
+        const quelle = dev.createBuffer({
+            label: "sicht:koerper:" + mesh.name,
+            size: Math.max(16, Math.ceil(quelleArr.byteLength / 4) * 4),
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+        dev.queue.writeBuffer(quelle, 0, quelleArr.buffer, quelleArr.byteOffset, quelleArr.byteLength);
+        const s = { mesh, geom: g, spec: { name: mesh.name, userData: null }, art: "koerper", attrNamen, stand: 0 };
+        const V = this._sichtSatzNeu(s);
+        T.saetze.delete(V);
+        V.koerper = true;
+        V.schar = K;
+        V.quelle = quelle;
+        V.verborgen = false;
+        V.tafel = tafel;
+        V.n = n;
+        V.nIdx = nIdx;
+        V.tafelNeu = true;
+        for (const Z of [V, V.spaet]) {
+            mesh.parent.add(Z.mesh);
+            Z.mesh.matrix.copy(mesh.matrix);
+            Z.mesh.matrixWorldNeedsUpdate = true;
+            if (K) Z.geom.setIndex(g.index);
+        }
+        T.koerper.set(mesh, V);
+        return V;
+    }
+
+    // DER PASS DER KÖRPER im Hauptbild (aus `_sichtTiefeRechnen`): ein Körper, der in der Szene steht und sichtbar ist, ruht
+    // diesen Pass und gibt seinen Auftrag; ein Körper, der die Szene verließ (ein neues Legen tauschte den Belag), fällt ganz.
+    _sichtKoerperPass(T) {
+        if (!T.koerper) return;
+        const szene = this.state.scene;
+        for (const [mesh, V] of T.koerper) {
+            let o = mesh,
+                sicht = true;
+            while (o && o !== szene) {
+                if (!o.visible) sicht = false;
+                o = o.parent;
+            }
+            if (o !== szene) {
+                this._sichtKoerperFort(T, V);
+                continue;
+            }
+            if (!sicht || V.n === 0) continue;
+            this._sichtSatzFolgen(V.s, V);
+            mesh.visible = false;
+            V.verborgen = true;
+            V.mesh.visible = V.spaet.mesh.visible = true;
+            T.auftraege.push(V);
+        }
+    }
+
+    _sichtKoerperFort(T, V) {
+        const rend = this.state.renderer;
+        T.koerper.delete(V.s.mesh);
+        for (const Z of [V, V.spaet]) {
+            Z.mesh.removeFromParent();
+            if (Z.aus && Z.aus.__erstes) rend._attributes.delete(Z.aus.__erstes);
+            if (Z.index) this._gpuAbschied(Z.index);
+            this._gpuAbschied(Z.auftrag);
+            if (Z.zielPuffer) Z.zielPuffer.destroy();
+            if (Z.uni) Z.uni.destroy();
+        }
+        if (V.tafelPuffer) V.tafelPuffer.destroy();
+        V.quelle.destroy();
     }
 
     // WAS FÜR EINEN SATZ ZEICHNET: er selbst und, trägt er die Sicht, seine zwei Züge (früh · spät) — im Hauptbild zeichnen nur
@@ -456,8 +655,27 @@ class AnazhRealm_bild_tiefe {
     // oder 0xffffffff), die Uniform des Auftrags, die Bindegruppe (frisch, wenn ein Puffer wechselt). `frueh`: das Ziel des
     // frühen Zugs liest der späte (Bindung 6); der frühe liest dort die leere Attrappe.
     _sichtZugPuffer(V, Z, dev, rend, be, G, quelle) {
+        const K = V.schar;
+        // DER INSTANZ-ZUG (A202): statt des Sicht-Index die sichtbaren Instanzen, ihre Felder verschränkt zu `schritt` Wörtern in
+        // EINEM Puffer, den der Compute dicht füllt und der Zug als Instanz-Ecken liest (dieselben Namen wie die Seite: der Stoff
+        // bleibt); r184 legt ihn als Speicher UND Ecken an (`update(…, 3)`: STORAGE | VERTEX), die Geschwister teilen ihn
+        if (K && (!Z.aus || Z.aus.__gpuEigen !== true || Z.kap < V.nIdx)) {
+            const kap = Math.max(256, Math.ceil(V.nIdx * 1.25));
+            const alt = Z.aus;
+            const ib = new THREE.InstancedInterleavedBuffer(new Float32Array(kap * K.schritt), K.schritt, 1);
+            for (const f of K.felder)
+                Z.geom.setAttribute(f.name, new THREE.InterleavedBufferAttribute(ib, f.size, f.off));
+            rend._attributes.update(Z.geom.attributes[K.felder[0].name], 3); // r184 AttributeType.STORAGE
+            ib.array = new Float32Array(0);
+            ib.__gpuEigen = true;
+            if (alt) rend._attributes.delete(alt.__erstes);
+            ib.__erstes = Z.geom.attributes[K.felder[0].name];
+            Z.aus = ib;
+            Z.kap = kap;
+            AnazhRealm._renderObjekteFolgen(Z.mesh);
+        }
         // der Sicht-Index gehört der GPU (`_gpuEigen`: der Compute füllt ihn, kein CPU-Leser) — ein gefallener legt sich neu
-        if (!AnazhRealm._gpuEigenSteht(Z.index) || Z.kap < V.nIdx) {
+        if (!K && (!AnazhRealm._gpuEigenSteht(Z.index) || Z.kap < V.nIdx)) {
             const kap = Math.max(3072, Math.ceil((V.nIdx * 1.25) / 3072) * 3072);
             const alt = Z.index;
             Z.index = this._sichtSpeicher(new Uint32Array(kap));
@@ -478,16 +696,18 @@ class AnazhRealm_bild_tiefe {
                 usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
             });
         }
-        if (!Z.uni)
+        if (!Z.uni || Z.uni.size < 32) {
+            if (Z.uni) Z.uni.destroy();
             Z.uni = dev.createBuffer({
                 label: "sicht:satz:" + Z.art,
-                size: 16,
+                size: 32,
                 usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
             });
-        const aus = be.get(Z.index).buffer;
+        }
+        const aus = be.get(K ? Z.aus : Z.index).buffer;
         const auftrag = be.get(Z.auftrag).buffer;
         const frueh = Z === V ? G.leer : V.zielPuffer;
-        const von = [V.tafelPuffer, Z.zielPuffer, auftrag, quelle, aus, frueh];
+        const von = [V.tafelPuffer, Z.zielPuffer, auftrag, quelle, aus, frueh, G.satzLayout, Z.uni];
         if (!Z.gruppe || von.some((p, i) => Z.gruppeVon[i] !== p)) {
             Z.gruppe = dev.createBindGroup({
                 layout: G.satzLayout,
@@ -506,15 +726,18 @@ class AnazhRealm_bild_tiefe {
         return auftrag;
     }
 
-    // Die Uniform eines Auftrags: Zahl der Haufen, „alle sichtbar", Weg, Zug (0 früh, 1 spät).
-    _sichtAuftragSchreiben(dev, Z, n, alle, weg, spaet) {
-        const ja = new ArrayBuffer(16);
+    // Die Uniform eines Auftrags: Zahl der Haufen, „alle sichtbar", Weg, Zug (0 früh, 1 spät), Wörter je Einheit, Indizes der
+    // Vorlage (0: ein Index-Zug).
+    _sichtAuftragSchreiben(dev, Z, n, alle, weg, spaet, K) {
+        const ja = new ArrayBuffer(32);
         const ju = new Uint32Array(ja),
             jf = new Float32Array(ja);
         ju[0] = n;
         ju[1] = alle ? 1 : 0;
         jf[2] = weg;
         ju[3] = spaet ? 1 : 0;
+        ju[4] = K ? K.schritt : 1;
+        ju[5] = K ? K.vorlage : 0;
         dev.queue.writeBuffer(Z.uni, 0, ja);
     }
 
@@ -540,10 +763,14 @@ class AnazhRealm_bild_tiefe {
         const enc = dev.createCommandEncoder({ label: "sicht:frueh" });
         const pass = enc.beginComputePass({ label: "sicht:frueh" });
         const alle = !T.frisch;
+        this._sichtKoerperPass(T);
         for (const V of T.auftraege) {
             const s = V.s;
-            rend._attributes.update(s.geom.index, 2); // r184 AttributeType.INDEX: die Teil-Uploads des Abschnitts jetzt
-            const quelle = be.get(s.geom.index).buffer;
+            let quelle = V.quelle;
+            if (!V.koerper) {
+                rend._attributes.update(s.geom.index, 2); // r184 AttributeType.INDEX: die Teil-Uploads des Abschnitts jetzt
+                quelle = be.get(s.geom.index).buffer;
+            }
             if (!V.tafelPuffer || V.tafelPuffer.size < V.n * 32) {
                 if (V.tafelPuffer) V.tafelPuffer.destroy();
                 V.tafelPuffer = dev.createBuffer({
@@ -559,8 +786,8 @@ class AnazhRealm_bild_tiefe {
             }
             this._sichtZugPuffer(V, V, dev, rend, be, G, quelle);
             this._sichtZugPuffer(V, V.spaet, dev, rend, be, G, quelle);
-            this._sichtAuftragSchreiben(dev, V, V.n, alle, 0, false);
-            this._sichtAuftragSchreiben(dev, V.spaet, V.n, false, 0, true);
+            this._sichtAuftragSchreiben(dev, V, V.n, alle, 0, false, V.schar);
+            this._sichtAuftragSchreiben(dev, V.spaet, V.n, false, 0, true, V.schar);
             pass.setBindGroup(0, G.lageGruppe);
             pass.setBindGroup(1, V.gruppe);
             pass.setPipeline(G.pruefe);
@@ -568,7 +795,7 @@ class AnazhRealm_bild_tiefe {
             pass.setPipeline(G.kopiere);
             pass.dispatchWorkgroups(Math.max(1, Math.min(V.n, 65535)), Math.max(1, Math.ceil(V.n / 65535)));
             T.zahl.haufen += V.n;
-            T.zahl.trisSatz += V.nIdx / 3;
+            T.zahl.trisSatz += V.schar ? (V.nIdx * V.schar.vorlage) / 3 : V.nIdx / 3;
         }
         // die Bündel: dieselbe Prüfung mit dem Weg `buendelM`
         if (B.length > 0) {
@@ -700,6 +927,10 @@ class AnazhRealm_bild_tiefe {
         if (groesse === 0) return;
         let rb = T.lesen.find((x) => !x.belegt && x.puffer.size >= groesse) || null;
         if (!rb) {
+            // ein freier, zu kleiner Puffer weicht dem größeren: bis hier hielten vier kleine den Vorrat für immer voll, sobald ein
+            // Bild mehr Sätze trug als beim Anlegen — keine Zahl und kein Urteil der Bündel kam je zurück (:4496 16.12.: leseVoll 492)
+            const klein = T.lesen.findIndex((x) => !x.belegt);
+            if (klein >= 0) T.lesen.splice(klein, 1)[0].puffer.destroy();
             if (T.lesen.length >= AnazhRealm.SICHT_TIEFE.lesePuffer) {
                 T.zahl.leseVoll++;
                 return;
@@ -741,9 +972,10 @@ class AnazhRealm_bild_tiefe {
                 const u = new Uint32Array(rb.puffer.getMappedRange());
                 let o = 0;
                 for (const V of O.saetze) {
-                    V.tris = u[o] / 3;
-                    V.spaet.tris = u[o + 8] / 3;
-                    T.zahl.trisSicht += (u[o] + u[o + 8]) / 3;
+                    // Indizes × Instanzen (ein Index-Zug zeichnet eine)
+                    V.tris = (u[o] * u[o + 1]) / 3;
+                    V.spaet.tris = (u[o + 8] * u[o + 9]) / 3;
+                    T.zahl.trisSicht += V.tris + V.spaet.tris;
                     T.zahl.frueh += u[o + 7];
                     T.zahl.spaet += u[o + 15];
                     T.zahl.verdeckt += u[o + 5] - u[o + 15];
@@ -1085,7 +1317,8 @@ fn verdeckt(lo: vec3f, hi: vec3f, weg: f32, schirm: bool) -> bool {
 `,
     satz: `
 struct Haufen { lo: vec3f, start: u32, hi: vec3f, n: u32 };
-struct Auftrag { n: u32, alle: u32, weg: f32, spaet: u32 };
+// schritt: Wörter je Einheit (1 = ein Index; > 1 = eine Instanz, ihre Felder verschränkt); vorlage: Indizes der Vorlage (0 = Index-Zug)
+struct Auftrag { n: u32, alle: u32, weg: f32, spaet: u32, schritt: u32, vorlage: u32, frei0: u32, frei1: u32 };
 @group(1) @binding(0) var<storage, read> H: array<Haufen>;
 @group(1) @binding(1) var<storage, read_write> Z: array<u32>;
 @group(1) @binding(2) var<storage, read_write> A: array<u32>;
@@ -1136,12 +1369,14 @@ fn pruefe(@builtin(local_invocation_index) l: u32) {
         workgroupBarrier();
     }
     if (l == 0u) {
-        A[0] = basis; A[1] = 1u; A[2] = 0u; A[3] = 0u; A[4] = 0u;
+        // Index-Zug: (Indizes, 1 Instanz); Instanz-Zug: (Indizes der Vorlage, die sichtbaren Instanzen)
+        if (J.vorlage == 0u) { A[0] = basis; A[1] = 1u; } else { A[0] = J.vorlage; A[1] = basis; }
+        A[2] = 0u; A[3] = 0u; A[4] = 0u;
         A[5] = J.n - summe[0]; A[6] = J.n; A[7] = summe[0];
     }
 }
 
-// Die Kopie: je Haufen eine Gruppe, die sichtbaren legen ihre Indizes an ihren Platz
+// Die Kopie: je Haufen eine Gruppe, die sichtbaren legen ihre Einheiten (Indizes oder Instanzen zu \`schritt\` Wörtern) an ihren Platz
 @compute @workgroup_size(128)
 fn kopiere(@builtin(workgroup_id) w: vec3u, @builtin(num_workgroups) nw: vec3u, @builtin(local_invocation_index) l: u32) {
     let i = w.x + w.y * nw.x;
@@ -1149,7 +1384,9 @@ fn kopiere(@builtin(workgroup_id) w: vec3u, @builtin(num_workgroups) nw: vec3u, 
     let o = Z[i];
     if (o == 0xffffffffu) { return; }
     let h = H[i];
-    for (var j = l; j < h.n; j = j + 128u) { O[o + j] = Q[h.start + j]; }
+    let s = J.schritt;
+    let n = h.n * s;
+    for (var j = l; j < n; j = j + 128u) { O[o * s + j] = Q[h.start * s + j]; }
 }
 `,
     buendel: `

@@ -6944,6 +6944,10 @@ class AnazhRealm_studio_bruecke {
         }
         R.G = G.children.length ? G : null;
         if (!R.G) this.state.scene.remove(G);
+        // DIE LEIBER IM HAUFEN-SCHNITT (A202, stamm/bild-tiefe.js `_sichtKoerper`): Sicht und Verdeckung je Haufen, kein Deckel je Werk
+        const leiber = [];
+        if (R.G) G.traverse((o) => o.isMesh && leiber.push(o));
+        for (const o of leiber) this._sichtKoerper(o);
         R.minute = NaN;
         R.dreiecke = tri;
         R.stand = { werke, imBlick, nah, je, teile, klassen: [...klassen], guesse: lagen.size, zellen: R.zellen.size, luecke: U.luecke, dreiecke: tri, msLege: +(performance.now() - t0).toFixed(1), msSuche: +U.ms.toFixed(1), msWerker, auge: [Math.round(cam.position.x), Math.round(cam.position.z)] }; // prettier-ignore

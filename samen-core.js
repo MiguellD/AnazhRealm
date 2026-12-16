@@ -1615,13 +1615,16 @@
     function belagNaehe(D, H) {
         return Math.min(1, Math.max(0.005, (0.05 / Math.max(0.01, D - H)) ** (1 / 2.2)));
     }
-    // DER PREIS AM SCHIRM: 170 k Dreiecke (1 ms bei 5,9 ms je M, Rezept moos-b §4) × der Anteil der Scheibe des Werks am Schirm,
-    // höchstens die Hälfte; Karis 2021 (Nanite, SIGGRAPH): über ≈ 1 Dreieck je Pixel zeigt Geometrie nichts mehr. Geteilt nach dem
-    // Verhältnis der Seite (budgetBei), nie über ihr Budget; ein Tropfen 80 Dreiecke; ohne budgetBei trägt die Seite ihr eigenes
+    // DIE EINE GRENZE DES SCHIRMS (A202): alle Beläge eines Bilds zusammen tragen höchstens, was der Nerv der Fläche hält (ein Viertel
+    // von p95 33 ms bei 5,9 ms je M = 1,40 M) — kein Deckel je Werk mehr, die Leiber gehen durch den Haufen-Schnitt der Sicht
+    // (stamm/bild-tiefe.js), gezeichnet wird nur, was sichtbar und unverdeckt ist
+    const BELAG_SCHIRM = FLAECHE_DREIECKE_MAX * 1e6;
+    // DER PREIS AM SCHIRM: die eine Grenze × der Anteil der Scheibe des Werks am Schirm (höchstens der ganze); Karis 2021
+    // (Nanite, SIGGRAPH): über ≈ 1 Dreieck je Pixel zeigt Geometrie nichts mehr. Geteilt nach dem Verhältnis der Seite (budgetBei), nie über ihr Budget; ein Tropfen 80 Dreiecke; ohne budgetBei trägt die Seite ihr eigenes
     function belagBudget(W, naehe, D, Rw, pxProRad, schirmPx) {
         if (!W || typeof W.budgetBei !== "function") return undefined;
         const B = W.budgetBei(naehe);
-        const ziel = Math.min(0.5, (Math.PI * Rw * Rw * (pxProRad / D) ** 2) / schirmPx) * 170e3;
+        const ziel = Math.min(1, (Math.PI * Rw * Rw * (pxProRad / D) ** 2) / schirmPx) * BELAG_SCHIRM;
         const summe = (B.blatt || 0) + (B.huelle || 0) + (B.sporophyt || 0) + 80 * (B.tropfen || 0);
         const s = summe > ziel ? ziel / summe : 1;
         const o = {};
@@ -1697,11 +1700,11 @@
     }
     // DAS LEGEN: jede tragende Zelle (liste nach Abstand, e = { k: Schlüssel, Z: Zelle }) an den Guss ihrer Sprosse am Abstand des
     // Auges zum nächsten Punkt des Werks — bis 1 m (k ≤ 2) der Guss DIESER Zelle mit dem Auge in ihrem Rahmen (`wahl.nah(e, k, lokal)`),
-    // sonst der der Klasse (`wahl.klasse(Z, k ≥ 3)`); die nächsten zuerst, bis das Dreieck-Budget (170 k) voll ist — reicht es nicht,
+    // sonst der der Klasse (`wahl.klasse(Z, k ≥ 3)`); die nächsten zuerst, bis die eine Grenze des Schirms (`BELAG_SCHIRM`) voll ist — reicht es nicht,
     // trägt die Zelle eine fernere, billigere fertige Sprosse (`wahl.fertig(Z, j)`) statt keiner. Zurück: die Plätze je Guss
     function belagLegen(liste, auge, wahl, frei) {
         const lagen = new Map();
-        let rest = frei == null ? 170e3 : frei, sig = "", erst = null; // prettier-ignore
+        let rest = frei == null ? BELAG_SCHIRM : frei, sig = "", erst = null; // prettier-ignore
         for (const e of liste) {
             const Z = e.Z;
             const k = belagSprosse(Math.hypot(Math.max(0, Math.hypot(Z.x - auge[0], Z.z - auge[2]) - Z.R), auge[1] - Z.y));
@@ -1745,7 +1748,7 @@
         const tri = { schichten: [{ art: "gitter", position: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), normal: new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), uv: new Float32Array(6), index: new Uint32Array([0, 1, 2]) }] }; // prettier-ignore
         const g = belagGuss(tri, [{ x: 5, y: 0, z: 0, H: 2, R: 1, dreh: 0 }, { x: 0, y: 0, z: 0, H: 1, R: 1, dreh: 0 }], 0, 0, 0, { H: 1, R: 1 }).schichten[0]; // prettier-ignore
         if (g.index.length !== 6 || g.position[0] !== 5 || g.position[7] !== 2 || g.index[3] !== 3) f.push("Guss " + g.index.length + " " + g.position[0] + " " + g.position[7]); // prettier-ignore
-        const nah = { key: "n", bau: { dreiecke: 9e5 } }, fern = { key: "f", bau: { dreiecke: 10 } }; // prettier-ignore
+        const nah = { key: "n", bau: { dreiecke: 2 * BELAG_SCHIRM } }, fern = { key: "f", bau: { dreiecke: 10 } }; // prettier-ignore
         const r = belagLegen([{ k: "a", Z: { x: 0, y: 0, z: 0, R: 0.1, dreh: 0 } }], [0, 0.5, 0], { nah: () => nah, klasse: () => null, fertig: (Z, j) => (j === 3 ? fern : null) }); // prettier-ignore
         if (!r.lagen.has(fern) || r.sig !== "a:f,") f.push("Legen " + r.sig);
         if (f.length) throw new Error("samen-core.js: Selbsttest des Belags — " + f.join(" · "));
