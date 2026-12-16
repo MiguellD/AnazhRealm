@@ -2217,15 +2217,17 @@
     }
     // DAS GEWICHT, DAS DIE FÜSSE HÄLT (tiere1 9.12.): EIN Gewicht w mischt alle vier Beine — die Phase (gangSatzPhase) hält das Mittel
     // der stehenden Füße, der Rest gleitet um Sb · (f − f̄) · Δw. So folgt w dem Gewicht des Gesetzes wZiel (gangSatz) nur so schnell,
-    // dass kein stehender Fuß über einen Stand (tast Zyklen) mehr als FUSS_HALT gleitet: |Δw| ≤ FUSS_HALT · dP / (tast · Sb · streu)
-    // (dP = die Zyklen dieses Wegs im Gesetz, weg / (wZiel · λ); streu aus gangFussfall). Im Trab steht EIN Paar gleich (streu 0), w
-    // folgt frei; im Schritt folgt es dem Tempo über einige Zyklen — der Takt weicht dort kurz vom Gesetz, der Fuß nie vom Boden.
-    // Ohne wVor (der erste Takt, ein Wechsel des Bands) gilt wZiel.
+    // dass kein stehender Fuß über einen Stand mehr als FUSS_HALT gleitet: ein Stand dauert die Bilder n = wVor · Sb / weg (die Phase
+    // rückt am GELAUFENEN Gewicht, gangSatzPhase — nicht am Gesetz), je Bild gleitet ein Fuß ≤ Sb · streu · |Δw|, also
+    // |Δw| ≤ FUSS_HALT / (Sb · streu · max(1, n)) (streu aus gangFussfall). Bis 16.12. schätzte die Grenze den Stand am Gesetz wZiel:
+    // wo das Tier bremste oder fast stand (w ≫ wZiel), dauerte der Stand vielmals länger als gerechnet und der Fuß glitt 10–18 cm
+    // (platz5-gleit.cjs, 13 Wege × 4 Tiere). Im Trab steht EIN Paar gleich (streu 0), w folgt frei; steht kein Fuß (wVor 0, die
+    // Stütze braucht w > 0), gilt das Gesetz sofort. Ohne wVor (der erste Takt, ein Wechsel des Bands) gilt wZiel.
     var FUSS_HALT = 0.01;
     function gangSatzGewicht(wZiel, wVor, weg, Sb, tast, streu) {
-        if (!(isFinite(wVor) && wVor >= 0) || !(Sb > 0) || !(streu > 0) || !(wZiel > 0)) return wZiel > 0 ? wZiel : 0;
-        var te = tast > 0 && tast < 1 ? tast : 0.5;
-        var d = (FUSS_HALT * ((te * weg) / (wZiel * Sb))) / (te * Sb * streu);
+        if (!(isFinite(wVor) && wVor > 0) || !(Sb > 0) || !(streu > 0) || !(wZiel > 0)) return wZiel > 0 ? wZiel : 0;
+        var n = weg > 0 ? (wVor * Sb) / weg : Infinity;
+        var d = FUSS_HALT / (Sb * streu * Math.max(1, n));
         return wVor + Math.max(-d, Math.min(d, wZiel - wVor));
     }
     // DER SELBSTTEST DES NERVS (beim Laden, jeder Leser): ein Hirsch (L 0,92 m) schlendert 0,45 m/s im Band des Schritts
