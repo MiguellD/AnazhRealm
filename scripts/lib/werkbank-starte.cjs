@@ -4679,7 +4679,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                         if (d) window.__schauDing = d.ding;
                         if (d) delete d.ding;
                         return Object.assign(a || {}, { wartS, takte, offen: Object.fromEntries(stufen.filter((k) => z[k] > 0).map((k) => [k, z[k]])), deckel: offen.length > 0 }, d && { ding: Object.assign(d, { dingS: d.steht ? wartS : null }) }); // prettier-ignore
-                    }, stufen, warteMs, ding || null, SCHAU_DING_TEXT, bisSteht, SCHAU_RUHT.toString(), SCHAU_RUHE_MS, haelt);
+                    }, stufen, warteMs, ding || null, SCHAU_DING_TEXT, bisSteht, SCHAU_RUHT.toString(), WERKBANK_NAMEN.schauRuheMs(warteMs), haelt);
                     const aus = { autor: sa.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen, ...(b.ziel && { ding: b.ziel }), ...(b.umstellen && { umstellen: "die geteilte Welt fährt dein umstellen als Schau: hin, das Bild am Ort, zurück — für eval oder bild am Ort `schau <x> <z> -- eval|bild …`" }) }; // prettier-ignore
                     try {
                         await banner(`SCHAU ${sa.autor}: ${aus.ziel}${b.ziel ? ` · ${b.ziel}` : ""} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
