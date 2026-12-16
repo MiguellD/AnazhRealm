@@ -109,7 +109,10 @@ class AnazhRealm_bild_himmel {
     }
 
     // DIE WOLKE DER KUPPEL in Richtung `dir` (normiert) vom Auge (welt-licht.js `wolkenMenge`).
+    // Trägt ein Entwurf der Art HIMMEL die Kuppel (`_himmelKuppelAktiv`), ist die Menge ihre Deckkraft in dieser Richtung — Sterne,
+    // Mond und Polarlicht hinter der Wolke folgen ihr von selbst.
     _wolkenMenge(dir) {
+        if (this._himmelKuppelAktiv()) return this._himmelKuppelLies(dir).a;
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
         return __weltLicht.wolkenMenge(HG, this._himmelAm(this._frontDeckung(this._frontOrt(dir))), dir);
@@ -374,11 +377,14 @@ class AnazhRealm_bild_himmel {
             aktiv: T.uniform(0),
         });
         // das Gewicht des Wetters am Ort des Texels (`_frontDeckung`: in der Blase die Deckung des Spielers, fern die Front) —
-        // dieselbe Deckung, mit der die Kuppel über ihm die Wolke zeichnet
+        // dieselbe Deckung, mit der die Kuppel über ihm die Wolke zeichnet. Trägt ein Entwurf der Art HIMMEL den Himmel, ist die
+        // Menge 1 − e^−τ seiner optischen Tiefe längs der Sonne über dem Texel (`feld(xz)` der Seite, die Deckung liest er selbst)
+        const E = this._himmelKuppelAktiv() ? this._himmelEntwurf : null;
         const pass = AnazhRealm._schirmDreieck(
             () =>
                 T.Fn(() => {
                     const u = U.ursprung.add(T.uv().mul(n).sub(0.5).mul(W.zelleM));
+                    if (E) return T.vec4(T.float(1).sub(T.exp(E.Z.feld(u).negate())), 0, 0, 1);
                     const sp = u.mul(1 / ((1 + HG.projY) * W.hoeheM));
                     return T.vec4(this._wolkenFeld(sp).mul(this._wolkenGewicht(this._frontDeckung(u))), 0, 0, 1);
                 })(),
@@ -409,6 +415,7 @@ class AnazhRealm_bild_himmel {
         if (!u || !rend || rend._isHeadlessNull || !st.rendererReady || !st.weltLicht) return;
         const pm = st.playerMesh || st.camera;
         if (!pm) return;
+        this._entwurfHimmelTakt(pm);
         const K = this._wolkenKarte();
         if (!this._lichtWirft()) {
             K.U.aktiv.value = 0;
@@ -480,19 +487,392 @@ class AnazhRealm_bild_himmel {
         // ihrer Streuung — dieselbe Karte, aus der jeder Stoff seine Luft liest (`_luftFront`)
         const T = THREE.TSL;
         const weg = vDir.mul(T.float(AnazhRealm.WOLKEN_SCHICHT.hoeheM).div(T.max(vDir.y, T.float(HG.hor[0]))));
+        // Trägt ein Entwurf der Art HIMMEL die Wolke (`_himmelKuppelAktiv`), zeichnet die Sicht den wolkenlosen Himmel und legt
+        // seine Kuppel darüber: Bild = Wolke (vormultipliziert, in Licht) + (1 − Deckkraft) · Himmel dahinter
+        const E = this._himmelKuppelAktiv();
         const H = Object.assign(
             this._himmelAm(front.x, (wp) => this._frontAm(wp)),
             {
-                frontHier: front,
+                frontHier: E ? T.vec2(__weltLicht.deckungWolkenlos(HG), front.y) : front,
                 frontLuft: this._luftFront(weg),
             }
         );
-        const k = __weltLicht.himmelSicht(this._atmoLutBau(), HG, H, vDir).add(this._polarlicht(vDir));
+        const A = this._atmoLutBau();
+        let k0 = __weltLicht.himmelSicht(A, HG, H, vDir);
+        if (E) {
+            const d = this._himmelKuppelLies(vDir);
+            k0 = d.rgb.mul(A.U.licht).add(k0.mul(T.float(1).sub(d.a)));
+        }
+        const k = k0.add(this._polarlicht(vDir));
         (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
         // der Knoten trägt das ganze Band (Bauch, Wolken, Risse), wenn sein Satz es trägt (`_kosmosBand`)
         const UB = this.state.skyboxUniforms && this.state.skyboxUniforms.band;
         if (UB && UB.bauch) (this._bandKnoten || (this._bandKnoten = new WeakSet())).add(k);
         return k;
+    }
+
+    // DER RUFER DER ART HIMMEL (A160, Vertrag in meister-1512/ergaenzer.md): eine Entwurf-Seite der Art „himmel“ (ihr Welt-Block
+    // trägt bindung · build · zeichne · bewege) zeichnet die Wolke dieser Welt. bindung → build im Werker je Schlüssel
+    // `sha:Minute:500-m-Zelle` (eine Funktion aus Saat, Ort und Uhr — der Sprung der Uhr ist kalt), zeichne EINMAL je sha (ein
+    // Graph), bewege je neuem Bau. `kuppel(dir)` steht an der Stelle von `_wolkenMenge` und der Wolke der Sicht, `feld(xz)` an der
+    // Stelle von `_wolkenFeld` in der Karte des Wurfs: Sterne, Mond, Polarlicht und der Schatten am Boden folgen von selbst.
+    // Die Kuppel liegt als Oktaeder-Halbkugel (Cigolle et al. 2014, JCGT 3(2): Fehler ≤ 1e-6 im Hin und Zurück) in 512², eine von
+    // acht Zeilen-Phasen je Bild. Ohne gültige Seite bleibt die Wolke der Welt, der Grund steht in `state.entwurfNaht.himmel`.
+    static himmelSchluessel(sha, tW, x, z) {
+        const E = AnazhRealm.HIMMEL_ENTWURF;
+        const minute = Math.floor((Number(tW) || 0) / E.minuteS);
+        const ix = Math.floor((Number(x) || 0) / E.zelleM);
+        const iz = Math.floor((Number(z) || 0) / E.zelleM);
+        return {
+            schluessel: `${sha}:${minute}:${ix},${iz}`,
+            tBezug: minute * E.minuteS,
+            cx: (ix + 0.5) * E.zelleM,
+            cz: (iz + 0.5) * E.zelleM,
+        };
+    }
+    // die obere Halbkugel (y oben) auf das Quadrat [−1, 1]² und zurück (Cigolle 2014, Hemi-Oktaeder)
+    static himmelOkt(d) {
+        const s = Math.abs(d[0]) + Math.abs(d[2]) + Math.max(d[1], 0) || 1;
+        const px = d[0] / s;
+        const pz = d[2] / s;
+        return [px + pz, px - pz];
+    }
+    static himmelOktZurueck(e) {
+        const x = (e[0] + e[1]) / 2;
+        const z = (e[0] - e[1]) / 2;
+        const y = 1 - Math.abs(x) - Math.abs(z);
+        const l = Math.hypot(x, y, z) || 1;
+        return [x / l, y / l, z / l];
+    }
+    _himmelOktTsl(dir) {
+        const T = THREE.TSL;
+        const s = T.abs(dir.x).add(T.abs(dir.z)).add(T.max(dir.y, 0)).max(1e-6);
+        const p = T.vec2(dir.x, dir.z).div(s);
+        return T.vec2(p.x.add(p.y), p.x.sub(p.y));
+    }
+    _himmelOktZurueckTsl(e) {
+        const T = THREE.TSL;
+        const x = e.x.add(e.y).mul(0.5);
+        const z = e.x.sub(e.y).mul(0.5);
+        return T.normalize(T.vec3(x, T.float(1).sub(T.abs(x)).sub(T.abs(z)), z));
+    }
+    // die Welt am Schlüssel in der Sprache der Seite (`vomRufer`): Uhr, Wolke am Ort, Wind und Weg (Meter, geschlossen), Höhe
+    static himmelW(q) {
+        const k = q.wolke || {};
+        const wolke = {};
+        for (const n of Object.keys(k)) if (typeof k[n] === "number" || typeof k[n] === "string") wolke[n] = k[n];
+        const s = q.sonne;
+        return {
+            tWelt: q.tBezug,
+            wolke,
+            T: k.tC,
+            Td: k.taupunktC,
+            deckung: k.deckung,
+            wind: q.wind.ms,
+            wegXM: q.wind.weg[0],
+            wegZM: q.wind.weg[1],
+            hoehe: q.hoehe,
+            boden: q.boden,
+            meer: q.boden < 0 ? 1 : 0,
+            sonne: s ? (Array.isArray(s) ? s.slice(0, 3) : [s.x, s.y, s.z]) : undefined,
+        };
+    }
+    // ein Bau kommt an: der erste zeichnet den Graphen, jeder weitere bewegt ihn → null | der Riss des Nervs
+    static himmelBauNehmen(H, bau) {
+        if (!H.Z) {
+            H.Z = H.K.zeichne(bau, H.T);
+            H.graphen = (H.graphen || 0) + 1;
+        } else {
+            H.K.bewege(H.Z, bau);
+            H.bewegt = (H.bewegt || 0) + 1;
+        }
+        return AnazhRealm.himmelRuferHaelt(H.graphen, H.sha);
+    }
+    // DER NERV DES RUFERS (A160, still bis zum Bruch, O(1) auf dem Zähler, den der Rufer ohnehin führt): je sha EIN Graph — jeder
+    // weitere ist ein Neubau der Pipeline (WGSL, Rauschen ≈ 2 s) im laufenden Bild. → null | die Meldung mit Wert, Band, Täter
+    static himmelRuferHaelt(graphen, sha) {
+        if (!(graphen > 1)) return null;
+        return `HIMMEL-RUFER: ${graphen} Graphen für sha ${sha} (Soll 1 je sha, zeichne einmal, dann bewege) · Täter stamm/bild-himmel.js _entwurfHimmelAntwort`;
+    }
+    // DER SELBSTTEST des Rufers mit einem Prüf-Werk (nie in der Welt): fünf Schlüssel → ein Graph, vier Bewegungen; der Nerv
+    // feuert bei zwei Graphen; gleiche Minute und Zelle → gleicher Schlüssel und gleiche Welt (der Sprung ist kalt); die Kuppel
+    // hält das Hin und Zurück des Oktaeders
+    static himmelRuferHaeltSelbsttest() {
+        const v = [];
+        const A = AnazhRealm;
+        let zeichne = 0;
+        const K = {
+            build: (p) => ({ U: [p.tWelt], abgeleitet: { tBau: p.tWelt } }),
+            zeichne: () => (zeichne++, { setze: () => {} }),
+            bewege: (Z, b) => Z.setze(b),
+        };
+        const H = { K, T: {}, sha: "pruef", Z: null, graphen: 0, bewegt: 0 };
+        for (let i = 0; i < 5; i++) {
+            const q = A.himmelSchluessel("pruef", i * 61, 0, 0);
+            const riss = A.himmelBauNehmen(
+                H,
+                K.build(A.himmelW({ tBezug: q.tBezug, wind: { ms: [1, 0], weg: [i, 0] } }))
+            );
+            if (riss) v.push(`der Nerv feuert beim Bau ${i}: ${riss}`);
+        }
+        if (H.graphen !== 1 || zeichne !== 1 || H.bewegt !== 4)
+            v.push(`fünf Bauten: ${H.graphen} Graphen, ${H.bewegt} Bewegungen (Soll 1 und 4)`);
+        if (!A.himmelRuferHaelt(2, "x")) v.push("zwei Graphen je sha feuern nicht");
+        if (A.himmelRuferHaelt(1, "x")) v.push("ein Graph feuert");
+        const a = A.himmelSchluessel("s", 3601, 120, -10);
+        const b = A.himmelSchluessel("s", 3659, 499, -499);
+        if (a.schluessel !== b.schluessel)
+            v.push(`gleiche Minute und Zelle, zwei Schlüssel (${a.schluessel} ≠ ${b.schluessel})`);
+        if (A.himmelSchluessel("s", 3660, 120, -10).schluessel === a.schluessel)
+            v.push("die nächste Minute trägt denselben Schlüssel");
+        const q = {
+            tBezug: a.tBezug,
+            wolke: { tC: 12, deckung: 0.4, x: {} },
+            wind: { ms: [3, 1], weg: [5, 6] },
+            hoehe: 2,
+            boden: 4,
+        };
+        if (JSON.stringify(A.himmelW(q)) !== JSON.stringify(A.himmelW(JSON.parse(JSON.stringify(q)))))
+            v.push("gleiche Welt am Schlüssel, zwei Bitten (der Sprung wäre nicht kalt)");
+        let fehler = 0;
+        for (let i = -8; i <= 8; i++)
+            for (let j = -8; j <= 8; j++) {
+                const e = [i / 8, j / 8];
+                if (Math.abs(e[0]) + Math.abs(e[1]) > 1) continue;
+                const r = A.himmelOkt(A.himmelOktZurueck(e));
+                fehler = Math.max(fehler, Math.abs(r[0] - e[0]), Math.abs(r[1] - e[1]));
+            }
+        if (!(fehler < 1e-6)) v.push(`Oktaeder hin und zurück: Fehler ${fehler} (Soll < 1e-6)`);
+        return v;
+    }
+
+    // die Kuppel trägt einen gezeichneten Entwurf (Graph, nicht tot, Ziel gemalt)
+    _himmelKuppelAktiv() {
+        const E = this._himmelEntwurf;
+        return !!(E && E.Z && !E.tot && E.faden && this.state.himmelKuppel);
+    }
+    // die Kuppel in Richtung `dir` (TSL): vormultiplizierte Wolke (rgb in Licht-Einheiten der Sonne, a Deckkraft), unter dem
+    // Horizont auslaufend wie die Wolke der Welt (`hor`, welt-licht `wolkenMenge`)
+    _himmelKuppelLies(dir) {
+        const T = THREE.TSL;
+        const HG =
+            AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
+        const d = T.normalize(dir);
+        const c = T.texture(this.state.himmelKuppel.rt.texture, this._himmelOktTsl(d).mul(0.5).add(0.5));
+        const m = T.smoothstep(T.float(HG.hor[0]), T.float(HG.hor[1]), d.y);
+        return T.vec4(c.rgb.mul(m), c.a.mul(m));
+    }
+    _himmelKuppelZiel() {
+        const st = this.state;
+        if (st.himmelKuppel) return st.himmelKuppel;
+        const n = AnazhRealm.HIMMEL_ENTWURF.kuppel;
+        const rt = new THREE.RenderTarget(n, n, {
+            type: THREE.HalfFloatType,
+            format: THREE.RGBAFormat,
+            depthBuffer: false,
+            generateMipmaps: false,
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+        });
+        rt.name = rt.texture.name = "himmel-kuppel";
+        st.himmelKuppel = { rt };
+        return st.himmelKuppel;
+    }
+    // der Pass einer Zeilen-Phase: nur jede achte Zeile ruft `kuppel(dir)` der Seite, die übrigen bleiben stehen
+    _himmelKuppelPass(H) {
+        const T = THREE.TSL;
+        const E = AnazhRealm.HIMMEL_ENTWURF;
+        const A = this._atmoLutBau();
+        H.phaseU = T.uniform(0);
+        return AnazhRealm._schirmDreieck(
+            () =>
+                T.Fn(() => {
+                    const zeile = T.floor(T.uv().y.mul(E.kuppel));
+                    const trifft = T.abs(T.mod(zeile, E.zeilen).sub(H.phaseU)).lessThan(0.5);
+                    const c = T.vec4(0).toVar();
+                    T.If(trifft, () => {
+                        c.assign(H.Z.kuppel(this._himmelOktZurueckTsl(T.uv().mul(2).sub(1))));
+                    });
+                    T.Discard(trifft.not());
+                    return T.vec4(T.min(c.rgb.mul(A.U.sonneE), E.deckelLicht), T.clamp(c.a, 0, 1));
+                })(),
+            "himmel-kuppel"
+        );
+    }
+
+    _entwurfHimmelRufen() {
+        const st = this.state;
+        const N = st.entwurfNaht || (st.entwurfNaht = {});
+        const SC = globalThis.__samenCore;
+        return Promise.all([
+            this._entwurfWeltSeiten("himmel"),
+            this._entwurfDreiP || (this._entwurfDreiP = import("three/webgpu")),
+        ]).then(([seiten, D]) => {
+            const s = seiten && seiten[0];
+            const fn = (n) => s && ((s.W && typeof s.W[n] === "function") || (s.K && typeof s.K[n] === "function"));
+            const fehlt = s ? ["bindung", "build", "zeichne", "bewege"].filter((n) => !fn(n)) : [];
+            if (!s || fehlt.length) {
+                this._entwurfHimmelWeg();
+                const grund = !s
+                    ? "keine Entwurf-Seite der Art himmel — die Wolke der Welt bleibt"
+                    : `die Seite ${s.sha} trägt ${fehlt.join(", ")} nicht — die Wolke der Welt bleibt`;
+                N.himmel = Object.assign({ sha: s ? s.sha : null, grund }, s && SC ? SC.entwurfTeile(s) : {});
+                if (this._himmelGrundGeloggt !== grund) this.log(`HIMMEL-RUFER: ${(this._himmelGrundGeloggt = grund)}`);
+                return null;
+            }
+            N.himmel = Object.assign({ sha: s.sha, g: s.g }, SC ? SC.entwurfTeile(s) : {});
+            const H = this._himmelEntwurf;
+            if (H && !H.tot && H.sha === s.sha && H.seite === s.K && H.seiteW === s.W) return H;
+            this._entwurfHimmelWeg();
+            return this._entwurfHimmelNeu(s, D);
+        }, (e) => this._bruchMelden("HIMMEL-RUFER: die Seiten der Art himmel antworten nicht — " + String((e && e.message) || e), e)); // prettier-ignore
+    }
+    _entwurfHimmelNeu(s, D) {
+        const SC = globalThis.__samenCore;
+        const TS = D.TSL;
+        const A = this._atmoLutBau();
+        const um = { auge: TS.uniform(new D.Vector3(0, 2, 0)), dt: TS.uniform(0) };
+        const H = {
+            sha: s.sha,
+            g: s.g,
+            seite: s.K,
+            seiteW: s.W,
+            Z: null,
+            graphen: 0,
+            bewegt: 0,
+            id: 0,
+            warte: null,
+            schluessel: null,
+            phase: 0,
+            gemalt: 0,
+            faden: false,
+            um,
+            T: {
+                THREE: D,
+                tsl: TS,
+                cache: {},
+                umwelt: {
+                    auge: um.auge,
+                    tWelt: um.dt,
+                    deckung: (xz) => this._frontDeckung(xz),
+                    himmel: (dir) => A.himmelFarbe(dir).div(A.U.licht.mul(A.U.sonneE)),
+                },
+            },
+        };
+        const zeichne = s.W && typeof s.W.zeichne === "function" ? s.W : s.K;
+        H.K = {
+            build: null,
+            zeichne: (b, T) => zeichne.zeichne(b, T),
+            bewege: (Z, b) => (s.W && s.W.bewege ? s.W : s.K).bewege(Z, b),
+        };
+        H.url = URL.createObjectURL(new Blob([SC.entwurfWerkerQuelle(s.block, s.namen)], { type: "text/javascript" }));
+        H.werker = new Worker(H.url, { type: "module" });
+        H.werker.onmessage = (ev) => {
+            try {
+                this._entwurfHimmelAntwort(H, ev.data);
+            } catch (e) {
+                this._entwurfHimmelBruch(H, "die Antwort des Werkers bricht — " + String((e && e.message) || e), e);
+            }
+        };
+        H.werker.onerror = (ev) =>
+            this._entwurfHimmelBruch(H, "der Werker bricht — " + String((ev && ev.message) || ev));
+        this._himmelEntwurf = H;
+        this.log(`HIMMEL-RUFER: Seite ${s.sha} (g ${s.g}) gerufen — bindung und build im Werker, zeichne einmal, bewege je Minute und Zelle`); // prettier-ignore
+        return H;
+    }
+    _entwurfHimmelAntwort(H, m) {
+        if (H !== this._himmelEntwurf || H.tot || !m || !H.warte || m.id !== H.warte.id) return;
+        if (m.fehler) return this._entwurfHimmelBruch(H, "build bricht im Werker — " + String(m.fehler));
+        const w = H.warte;
+        H.warte = null;
+        const t0 = performance.now();
+        const erst = !H.Z;
+        const riss = AnazhRealm.himmelBauNehmen(H, m.bau);
+        H.ms = performance.now() - t0;
+        if (riss && riss !== H.riss) this._bruchMelden((H.riss = riss));
+        const tb = m.bau && m.bau.abgeleitet && m.bau.abgeleitet.tBau;
+        H.tBau = Number.isFinite(tb) ? tb : w.tBezug;
+        H.bodenY = w.bodenY;
+        if (erst) {
+            this._himmelKuppelZiel();
+            H.pass = this._himmelKuppelPass(H);
+            this.log(`HIMMEL-RUFER: ${H.sha} gezeichnet in ${H.ms.toFixed(0)} ms (ein Graph je sha) — die Kuppel malt in ${AnazhRealm.HIMMEL_ENTWURF.zeilen} Zeilen-Phasen`); // prettier-ignore
+        }
+        const K = this.state.wolkenKarte;
+        if (K) K.zeit = NaN;
+    }
+    _entwurfHimmelBruch(H, text, e) {
+        if (H.tot) return;
+        H.tot = true;
+        const N = this.state.entwurfNaht || (this.state.entwurfNaht = {});
+        N.himmel = Object.assign({}, N.himmel, { sha: H.sha, grund: text + " — die Wolke der Welt bleibt" });
+        if (this._himmelEntwurf === H) this._entwurfHimmelWeg();
+        this._bruchMelden(`HIMMEL-RUFER (Seite ${H.sha}, stamm/bild-himmel.js): ${text}`, e);
+    }
+    _entwurfHimmelWeg() {
+        const H = this._himmelEntwurf;
+        if (!H) return;
+        this._himmelEntwurf = null;
+        if (H.werker) H.werker.terminate();
+        if (H.url) URL.revokeObjectURL(H.url);
+        if (H.pass && H.pass.material) H.pass.material.dispose();
+        if (H.faden) this._kuppelFaden();
+    }
+    // der Takt des Rufers (je Bild aus `_wolkenKarteTakt`): neu lesen, wenn die Seiten sich ändern; eine Bitte je neuem Schlüssel;
+    // Auge und Uhr als Uniform; eine Zeilen-Phase der Kuppel
+    _entwurfHimmelTakt(pm) {
+        const anstoss = `${this._entwurfSeitenN || 0}|${this._entwurfSeiten ? this._entwurfSeiten.size : 0}`;
+        if (anstoss !== this._himmelAnstoss || this._himmelRuferFn !== this._entwurfHimmelRufen) {
+            this._himmelAnstoss = anstoss;
+            this._himmelRuferFn = this._entwurfHimmelRufen;
+            this._entwurfHimmelRufen();
+        }
+        const H = this._himmelEntwurf;
+        if (!H || H.tot) return;
+        // ein Wurf der Seite (ihr TSL beim ersten Malen, ihre Uniforms) ist der Bruch des ENTWURFS, nicht der Welt: der Rufer fällt
+        // laut beim Namen mit dem Ort im Code, der Grund steht in `state.entwurfNaht.himmel`, die Wolke der Welt bleibt (Vertrag)
+        try {
+            this._entwurfHimmelMalen(H, pm);
+        } catch (e) {
+            this._entwurfHimmelBruch(H, "der Takt der Kuppel bricht — " + String((e && e.message) || e), e);
+        }
+    }
+    _entwurfHimmelMalen(H, pm) {
+        const st = this.state;
+        const cam = st.camera || pm;
+        const p = cam.position;
+        const tW = this._wolkenZeit || 0;
+        const wl = Number.isFinite(st.waterLevel) ? st.waterLevel : 0;
+        const q = AnazhRealm.himmelSchluessel(H.sha, tW, p.x, p.z);
+        if (q.schluessel !== H.schluessel && !H.warte) {
+            H.schluessel = q.schluessel;
+            const by0 = this._terrainMacroSurfaceY(q.cx, q.cz);
+            const by = Number.isFinite(by0) ? by0 : wl;
+            const w = AnazhRealm.himmelW({
+                tBezug: q.tBezug,
+                wolke: this._wolkenAmOrt(q.cx, q.cz, q.tBezug - this._wolkenSaat()),
+                wind: this._wolkenWind(q.tBezug),
+                hoehe: p.y - wl,
+                boden: by - wl,
+                sonne: this._sonnenRichtung(),
+            });
+            H.warte = { id: ++H.id, tBezug: q.tBezug, bodenY: by };
+            H.werker.postMessage({ id: H.id, w, naehe: [q.cx, Math.max(2, p.y - by), q.cz] });
+        }
+        if (!H.Z || !H.pass) return;
+        H.um.auge.value.set(p.x, Math.max(2, p.y - (Number.isFinite(H.bodenY) ? H.bodenY : wl)), p.z);
+        H.um.dt.value = tW - H.tBau;
+        H.phaseU.value = H.phase;
+        if (!this._atmoZeichne(H.pass, st.himmelKuppel.rt)) return; // die Pipeline im Vorbau: der nächste Takt malt
+        H.phase = (H.phase + 1) % AnazhRealm.HIMMEL_ENTWURF.zeilen;
+        if (!H.faden && ++H.gemalt >= AnazhRealm.HIMMEL_ENTWURF.zeilen) {
+            H.faden = true;
+            this._kuppelFaden();
+            // der Pass der Wurf-Karte trägt jetzt `feld(xz)` der Seite: sein erstes Malen geschieht hier, im Fang des Rufers
+            const K = st.wolkenKarte;
+            if (K && K.pass) this._atmoZeichne(K.pass, K.rt);
+            this.log(`HIMMEL-RUFER: die Kuppel der Seite ${H.sha} trägt den Himmel (Sicht, Menge, Wurf)`);
+        }
     }
 
     // DAS POLARLICHT AM HIMMEL (erleben.sinne.feld S1: „Polarlicht um den MAGNETISCHEN Pol“) — ein Leser des Felds des Planeten
@@ -6630,6 +7010,9 @@ AnazhRealm.LUFT = Object.freeze(Object.assign({}, AnazhRealm._atmoKern().luft));
 // DIE WOLKEN-SCHICHT (licht.K4, `_wolkenFeld` · `_wolkenKarte` · `_wolkenSchatten`): Höhe, Karte des Wurfs und die Achse des
 // Wetters — EINE Tafel im Baustein (welt-licht.js `WOLKEN_SCHICHT`), die Bühne der Studios liest dieselbe.
 AnazhRealm.WOLKEN_SCHICHT = __weltLicht.WOLKEN_SCHICHT;
+// DER RUFER DER ART HIMMEL (`_entwurfHimmelRufen`): ein Bau je Minute und 500-m-Zelle (der Vertrag, ergaenzer.md), die Kuppel
+// 512² in acht Zeilen-Phasen, ihr Licht gedeckelt bei 6·10⁴ (Halbfloat trägt bis 65 504)
+AnazhRealm.HIMMEL_ENTWURF = Object.freeze({ zelleM: 500, minuteS: 60, kuppel: 512, zeilen: 8, deckelLicht: 6e4 });
 // DAS SCHIRM-DREIECK (welt-licht.js `schirmDreieck`): EIN Dreieck über den ganzen Schirm in der Form von r184 `QuadMesh`, sein
 // Fragment aus `fn()` — die Pässe der Atmosphäre und das Ausgabe-Dreieck jeder Bühne (`_buehneRender`) teilen Geometrie und Kamera;
 // die Bühne der Studios zeichnet ihre Tafeln mit demselben.
