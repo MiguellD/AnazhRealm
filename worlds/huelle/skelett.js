@@ -16,7 +16,7 @@
     const BILD_MS = 33; // die Bildzeit der Welt am Standardgerät (CLAUDE.md ZIELLINIE: p95 ≤ 33 ms)
     const TAFEL = { bild: [768, 480], kachel: [240, 150] }; // die eine Leinwand 1280 × 680: Bild links oben, Text rechts, Reihe darunter
     const zust = { g: null, hash: null, K: null, law: null, kern: null, p0: null, U: null, M: null, bindung: [], ext: 6000, werte: {}, sitz: null, R: null };
-    const stand = (window.__skelett = { g: null, hash: null, achsenRegler: 0, achsenTraegt: 0, geruest: 0, matrixMs: null, wechselMs: null, fps: 0, fehler: [] }); // prettier-ignore
+    const stand = (window.__skelett = { g: null, hash: null, uhrSprung: 0, achsenRegler: 0, achsenTraegt: 0, geruest: 0, matrixMs: null, wechselMs: null, fps: 0, fehler: [] }); // prettier-ignore
     const melde = (t, rot) => {
         $("stand").textContent = t;
         $("stand").className = "s-zeile" + (rot ? " nein" : "");
@@ -108,6 +108,8 @@
             const u = ueber && ueber.achse === b.a.achse ? ueber.u : m.welt.achsen[b.a.achse];
             if (typeof u === "number") for (const x of b.u) (w || p)[x.name] = wertAm(x, u);
         }
+        // DER SPRUNG DER UHR (Knopf „Sprung +1 h“): die Welt-Uhr der Seite (Größe weltTag) springt, das Werk entsteht aus ihr neu
+        if (w && typeof w.weltTag === "number") w.weltTag += stand.uhrSprung || 0;
         return w ? Object.assign(p, zust.W.bindung(w)) : p;
     }
     // die Größen der Welt an ihrem Ruhewert (wert, sonst Mitte ihres Bereichs)
@@ -316,7 +318,9 @@
     // je Bild der Bühne EINMAL je Auge setzen (bewege · UMWELT · Einheit), wie der Takt der Welt je Bild
     function werkBinden(werk, kern, p) {
         const C = werk.G.userData.C;
-        werk.G.userData.einbau = werk;
+        // nicht aufzählbar: der Einbau trägt G selbst, ein aufzählbarer Zeiger machte userData zirkulär (der Abzug der Referenz wirft
+        // „Converting circular structure to JSON“, Zug 79)
+        Object.defineProperty(werk.G.userData, "einbau", { value: werk, enumerable: false, configurable: true });
         werk.G.traverse((o) => {
             if (o.isMesh || o.isPoints)
                 o.onBeforeRender = (r, sz, kam) => {
@@ -336,7 +340,8 @@
         g.userData.werk = { kind: "entwurf", preset: zust.g };
         let weg = null,
             grund = null,
-            wahl = null;
+            wahl = null,
+            teile = null;
         const t0 = performance.now();
         try {
             if (typeof kern.zeichne === "function" && typeof kern.build === "function" && typeof kern.bewege === "function") {
@@ -344,6 +349,7 @@
                 werkBinden(werk, kern, p);
                 g.add(nurKoerper(werk.G));
                 const U = zust.Wb && typeof zust.Wb.UMWELT === "function";
+                teile = werk.teile;
                 weg = `der Einbau der Welt (samen-core entwurfWerkBauen) · ${werk.teile.n} von ${werk.teile.m} Teilen im Bild${U ? "" : " · der Block trägt kein UMWELT"}`; // prettier-ignore
             }
             const m = weg ? null : await einbauVon(zust.g);
@@ -372,7 +378,7 @@
             g.add(feld.me);
             weg = (weg ? weg + " · " : "") + "Feld als Gelände " + feld.orte + " Orte";
         }
-        return { g, weg, grund, wahl, feld, ms: performance.now() - t0 };
+        return { g, weg, grund, wahl, feld, teile, ms: performance.now() - t0 };
     }
     function zaehleForm(o) {
         let tris = 0,
@@ -523,7 +529,12 @@
         g.font = "12px monospace";
         g.fillStyle = "#ffffff";
         g.fillText(String(form.weg || "—").slice(0, 100), 8, TAFEL.bild[1] - 8);
-        stand.form = { weg: form.weg, grund: form.grund, tris: k.tris, aufrufe: k.aufrufe, gpu: k.zeit, bauMs: Math.round(form.ms), px: BUEHNE_PX.slice() }; // prettier-ignore
+        if (form.teile) {
+            g.font = "14px monospace";
+            g.fillStyle = form.teile.n === form.teile.m ? "#a5d6a7" : "#ef9a9a";
+            g.fillText(`Teile im Bild ${form.teile.n} von ${form.teile.m} · Uhr ${stand.uhrSprung ? "+" + Math.round(stand.uhrSprung * 24) + " h" : "kalt"} · t ${Math.round(+p.t || 0)} s`, 8, TAFEL.bild[1] - 28); // prettier-ignore
+        }
+        stand.form = { weg: form.weg, grund: form.grund, teile: form.teile, uhrSprung: stand.uhrSprung || 0, t: +p.t || 0, tris: k.tris, aufrufe: k.aufrufe, gpu: k.zeit, bauMs: Math.round(form.ms), px: BUEHNE_PX.slice() }; // prettier-ignore
         const achse = $("reiheAchse").value;
         const bi = zust.bindung.find((x) => x.a.achse === achse);
         const [kw, kh] = TAFEL.kachel,
@@ -719,6 +730,11 @@
         $("wahl").value = g;
         $("wahl").addEventListener("change", () => laden($("wahl").value.trim(), "Entwurf gewechselt"));
         $("reiheAchse").addEventListener("change", () => zeichnen());
+        // DIE KNÖPFE DES EREIGNISSES: Tausch (der Kern-Block der Seite neu aus ihrem sha, ohne Neu-Laden) · Sprung (die Welt-Uhr
+        // springt eine Stunde) · kalt (zurück auf die Uhr der Achse) — `stand.tausch()` / `stand.sprung(h)` für die Werkbank
+        stand.tausch = () => ((zust.hash = null), laden(zust.g || $("wahl").value.trim(), "Tausch"));
+        stand.sprung = (h) => ((stand.uhrSprung = h ? (stand.uhrSprung || 0) + h / 24 : 0), zeichnen());
+        for (const [wort, f] of [["Tausch", () => stand.tausch()], ["Sprung +1 h", () => stand.sprung(1)], ["Uhr kalt", () => stand.sprung(0)]]) { const b = document.createElement("button"); b.textContent = wort; b.onclick = f; $("sha").after(b); } // prettier-ignore
         H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), { THREE: buehne.T, kamera: buehne.kam, renderer: buehne.R, scene: buehne.szene }) }); // prettier-ignore
         // der Zustand der Sitzung nennt den Entwurf (vom ersten Bild an den gewollten) und seinen Kern-Block: die Werkbank liest daraus, was die Seite zeigt
         zust.sitz = H.sitzung({ werte: zust.werte, anwenden: () => zeichnen(), zustand: () => ({ entwurf: zust.g || $("wahl").value.trim(), kern: zust.hash || "" }) }); // prettier-ignore
