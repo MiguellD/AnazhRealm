@@ -6474,34 +6474,13 @@ class AnazhRealm_studio_bruecke {
     // 16.12.: die Welt am Fuß → bindung → derive Hwerk, Rwerk), der Werker gießt EINMAL je Klasse (Typ × Stufe von Hwerk) und Stufe
     // (ein Guss, build der Seite), WO es liegt, rechnet die Welt je Zelle des Rasters der Werk-Breite der Art im Umkreis um das
     // Auge (`_entwurfBelagSuche`), und EIN Zeichnen je Klasse und Stufe legt den Guss an jede tragende Zelle mit eigener Drehung aus
-    // ihrem Hash und dem Maß ihrer Zelle (`_entwurfBelagGuss`): nie ein Zeichnen je Werk. Die Nähe des Gusses ist eine Funktion
-    // des Abstands der Zelle zum Auge (`_belagSprosse`), sein Preis hängt am Schirm (`_belagBudget`)
+    // ihrem Hash und dem Maß ihrer Zelle (samen-core `belagGuss`): nie ein Zeichnen je Werk. Die Nähe des Gusses ist eine Funktion
+    // des Abstands der Zelle zum Auge (`belagSprosse`), sein Preis hängt am Schirm (`belagBudget`)
     // je Bild (dirigent-takt _loopRender): Zellen suchen unter der Frist; legen (und den Guss einer neuen Sprosse bestellen), wenn die
     // Liste der tragenden Zellen sich ändert oder das Auge einen Dezimeter geht; bewegen, wenn die Uhr eine Minute geht
-    // DIE NÄHE IST EINE FUNKTION DES ABSTANDS (A161, Koordinator 16.12.: „Gesetz statt zwei Stufen … der Preis hängt am Schirm“): die
-    // Sprosse k des Gusses steht auf D_k = 0,25 m · 2^k (k 0…7, bis 32 m), gewählt am Abstand des Auges zum nächsten Punkt des Werks
-    // (die größte Sprosse ≤ D: nie gröber, als das Auge sieht)
-    static _belagSprosse(d) {
-        return Math.max(0, Math.min(7, Math.floor(Math.log2(Math.max(0.25, d) / 0.25) + 1e-9)));
-    }
-    // die Nähe der Seite ist ihr Gesetz rückwärts (buildWelt: ohne Auge steht es über dem Werk in 0,05 · n^−2,2 + H_Werk)
-    static _belagNaehe(D, H) {
-        return Math.min(1, Math.max(0.005, (0.05 / Math.max(0.01, D - H)) ** (1 / 2.2)));
-    }
-    // DER PREIS AM SCHIRM: das Budget des Belags (170 k, 1 ms) × der Anteil der Scheibe des Werks am Schirm (π R² · (px/rad ÷ D)²
-    // ÷ Pixel des Schirms), höchstens die Hälfte — ein zweites Werk trägt immer; Karis 2021 (Nanite, SIGGRAPH): über ≈ 1 Dreieck je
-    // Pixel zeigt Geometrie nichts mehr. Geteilt nach dem Verhältnis der Seite (budgetBei), nie über ihr Budget (ein Tropfen 80
-    // Dreiecke: 1 500 Tropfen = 120 k gemessen); ohne budgetBei trägt die Seite ihr eigenes
-    static _belagBudget(W, naehe, D, Rw, pxProRad, schirmPx) {
-        if (!W || typeof W.budgetBei !== "function") return undefined;
-        const B = W.budgetBei(naehe);
-        const ziel = Math.min(0.5, (Math.PI * Rw * Rw * (pxProRad / D) ** 2) / schirmPx) * 170e3;
-        const summe = (B.blatt || 0) + (B.huelle || 0) + (B.sporophyt || 0) + 80 * (B.tropfen || 0);
-        const s = summe > ziel ? ziel / summe : 1;
-        const o = {};
-        for (const k in B) o[k] = Math.max(1, Math.round(B[k] * s));
-        return o;
-    }
+    // DIE NÄHE IST EINE FUNKTION DES ABSTANDS (A161), DER PREIS HÄNGT AM SCHIRM: Sprosse, Nähe, Budget, Maß, Guss und Legen sind
+    // reine Funktionen im Kern (samen-core belagSprosse · belagNaehe · belagBudget · belagMass · belagGuss · belagLegen, A189) — das
+    // Skelett-Studio legt denselben Belag mit denselben; hier hält die Welt nur WO (Zellen) und WANN (Werker, Gedächtnis)
     _entwurfFlaecheTakt(cam) {
         const F = this._entwurfFlaeche;
         if (!F || !F.size || !cam) return;
@@ -6562,11 +6541,10 @@ class AnazhRealm_studio_bruecke {
                 R.saat = 0;
                 for (const c of adr) R.saat = Math.imul(R.saat ^ c.charCodeAt(0), 16777619);
             }
-            // das Auge der Welt: Öffnung und Pixel des Schirms, an denen die Sprosse ihre Nähe und ihren Preis misst
-            R.fov = cam.fov || 60;
-            R.px = globalThis.innerHeight || 1080;
-            R.pxProRad = R.px / ((R.fov * Math.PI) / 180);
-            R.schirmPx = (globalThis.innerWidth || 1920) * R.px;
+            // das Auge der Welt: Öffnung und gezeichnete Pixel des Bilds (samen-core belagAuge, dasselbe im Skelett-Studio), an
+            // denen die Sprosse ihre Nähe und ihren Preis misst
+            const P = this._entwurfPixel(cam);
+            Object.assign(R, globalThis.__samenCore.belagAuge(cam.fov, P.breite, P.hoehe));
             this._entwurfBelagSuche(R, cam, adr);
             const aq = `${Math.round(cam.position.x * 10)},${Math.round(cam.position.y * 10)},${Math.round(cam.position.z * 10)}`; // prettier-ignore
             if (aq !== R.augeQ) ((R.augeQ = aq), (R.belagNeu = R.belagNeu || !!(R.suche && R.suche.fertig)));
@@ -6581,11 +6559,12 @@ class AnazhRealm_studio_bruecke {
         }
     }
     // EIN GUSS AN SEINER SPROSSE k: beim Werker bestellt an der Welt der Zelle, die ihn zuerst trägt — ihr Maß (H, R) ist der Bezug,
-    // an dem jedes gelegte Werk auf dem Maß seiner eigenen Zelle steht (`_entwurfBelagGuss` sy, sr); das Auge im Rahmen des Werks
+    // an dem jedes gelegte Werk auf dem Maß seiner eigenen Zelle steht (samen-core `belagGuss` sy, sr); das Auge im Rahmen des Werks
     _entwurfBelagBestelle(R, key, Z, k, pos, zk) {
         const D = 0.25 * 2 ** k;
-        const naehe = AnazhRealm._belagNaehe(D, Z.H);
-        const budget = AnazhRealm._belagBudget(R.W, naehe, D, Z.R, R.pxProRad, R.schirmPx);
+        const SC = globalThis.__samenCore;
+        const naehe = SC.belagNaehe(D, Z.H);
+        const budget = SC.belagBudget(R.W, naehe, D, Z.R, R.pxProRad, R.schirmPx);
         const G = { key, zk, kl: Z.kl, w: Z.w, H: Z.H, R: Z.R, k, bau: null, baut: performance.now(), ms: 0 };
         R.guss.set(key, G);
         R.wartet.set(++R.id, { G, zk });
@@ -6612,7 +6591,7 @@ class AnazhRealm_studio_bruecke {
         const b = 2 * R.breite; // die Zelle zwei Werk-Breiten: ein Werk deckt ≤ ¼ der Zelle (Bartels 2018: Moos-Deckung ≤ 31 %)
         // WIE WEIT EIN WERK TRÄGT: so weit SEINE Höhe im Bild ≥ 1 px misst (Schirm-Fehler τ = 1 px, Luebke et al. 2003) — je Zelle an
         // ihrer eigenen Höhe, dahinter trägt der Stoff des Bodens allein; px je rad aus dem Auge der Welt
-        const pxProRad = (globalThis.innerHeight || 1080) / (((cam.fov || 60) * Math.PI) / 180);
+        const pxProRad = R.pxProRad;
         const schritt = Math.max(3, b);
         const px = cam.position.x;
         const pz = cam.position.z;
@@ -6708,7 +6687,8 @@ class AnazhRealm_studio_bruecke {
         if (!(h(0) < GK.moosPolsterDichte(gw))) return null;
         // DAS MASS DES WERKS IST EINE FUNKTION DER ZELLE (Satz 8, Koordinator 16.12.): die Welt am Fuß — Klima mit der Kühlung der
         // Höhe, Saat des Orts — durch bindung und derive der Seite zu Hwerk und Rwerk, nie das Auge beim ersten Besuch
-        const m = AnazhRealm._entwurfBelagMass(R.K, R.W, this._entwurfFlaecheW(x, y, z, 0));
+        const fw = this._entwurfFlaecheW(x, y, z, 0);
+        const m = globalThis.__samenCore.belagMass(R.K, R.W, (R.W.bindung || R.K.bindung)(fw), fw);
         if (!m) {
             R.tot = true;
             this._bruchMelden(`FLAECHE ${R.g}: derive gibt an ${x.toFixed(1)} ${z.toFixed(1)} kein Maß des Werks (Hwerk, Rwerk) — die Zelle trägt keine Länge · Täter die Seite (bindung, derive)`); // prettier-ignore
@@ -6757,14 +6737,6 @@ class AnazhRealm_studio_bruecke {
         let id = N.ids.get(m);
         if (!id) N.ids.set(m, (id = ++N.n));
         return id;
-    }
-    // (rein) DAS MASS EINES WERKS AN SEINER WELT: Hwerk und Rwerk aus derive(bindung(w)), die Klasse des Gusses = Typ der Seite (satz)
-    // × Stufe von Hwerk in Faktor 2 (innerhalb der Klasse 0,71–1,41 des Bezugs, das gelegte Werk steht auf dem Maß seiner Zelle)
-    static _entwurfBelagMass(K, W, w) {
-        const d = K.derive((W.bindung || K.bindung)(w));
-        if (!(d.Hwerk > 0 && d.Rwerk > 0)) return null;
-        const typ = typeof W.satz === "function" ? W.satz(w).typ : "";
-        return { w, H: d.Hwerk, R: d.Rwerk, kl: typ + ":" + Math.round(Math.log2(d.Hwerk / 0.001)) };
     }
     // DER NERV DER OBERKANTE (A161, passiv, O(1) auf der gewählten Zelle): das gelegte Werk steht mit SEINER Höhe über dem gezeichneten
     // Boden — Oberkante = H_Werk − |Krümmung des Grunds über das Werk| ≥ 1 cm (Koordinator 16.12.), für Rasen unter 2 cm die halbe Höhe
@@ -6844,158 +6816,37 @@ class AnazhRealm_studio_bruecke {
         R.belagSig = null;
         R.belagNeu = true;
     }
-    // (rein) DER GUSS AN VIELEN ZELLEN: der Bau einer Stufe (die Schichten der Seite: `schar` = Vorlage × Instanz-Matrizen, `gitter`
-    // = Ecken und Index) je Platz auf das Maß seiner Zelle gestellt (Höhe sy = H/H_Bezug, Breite sr = R/R_Bezug: die Klasse gießt
-    // einmal, jedes Werk steht so hoch, wie seine Welt es wachsen lässt), gedreht um die Hochachse und verschoben relativ zum
-    // Anker — ein Bau, den zeichne einmal zeichnet
-    static _entwurfBelagGuss(bau, plaetze, ax, ay, az, bezug) {
-        const P = plaetze.length;
-        const schichten = bau.schichten.map((S) => {
-            if (S.art === "schar") {
-                const n = S.anzahl;
-                const m = S.instanzMatrix;
-                const om = new Float32Array(n * P * 16);
-                const oA = new Float32Array(n * P * 4);
-                const oB = new Float32Array(n * P * 4);
-                for (let p = 0; p < P; p++) {
-                    const Q = plaetze[p];
-                    const sy = Q.H / bezug.H;
-                    const sr = Q.R / bezug.R;
-                    const c = Math.cos(Q.dreh) * sr;
-                    const s = Math.sin(Q.dreh) * sr;
-                    const tx = Q.x - ax;
-                    const ty = Q.y - ay;
-                    const tz = Q.z - az;
-                    const gx = Q.gx || 0;
-                    const gz = Q.gz || 0;
-                    const o = p * n * 16;
-                    // je Spalte der Matrix (x, y, z, w): Drehung um y, die Verschiebung zählt nur in der Spalte mit w = 1 — dort hebt der
-                    // Hang den Fuß (die Triebe stehen lotrecht, sie wachsen dem Licht nach, nicht der Neigung)
-                    for (let k = 0; k < n * 16; k += 4) {
-                        const x = m[k];
-                        const z = m[k + 2];
-                        const w = m[k + 3];
-                        const rx = c * x + s * z;
-                        const rz = c * z - s * x;
-                        om[o + k] = rx + tx * w;
-                        om[o + k + 1] = m[k + 1] * sy + (ty + gx * rx + gz * rz) * w;
-                        om[o + k + 2] = rz + tz * w;
-                        om[o + k + 3] = w;
-                    }
-                    oA.set(S.attrA, p * n * 4);
-                    oB.set(S.attrB, p * n * 4);
-                }
-                return Object.assign({}, S, { instanzMatrix: om, attrA: oA, attrB: oB, anzahl: n * P });
-            }
-            const pos = S.position;
-            const nor = S.normal;
-            const nv = pos.length / 3;
-            const ni = S.index.length;
-            const oP = new Float32Array(nv * 3 * P);
-            const oN = new Float32Array(nv * 3 * P);
-            const oU = new Float32Array(S.uv.length * P);
-            const oI = new Uint32Array(ni * P);
-            const oA = S.attrA ? new Float32Array(S.attrA.length * P) : undefined;
-            for (let p = 0; p < P; p++) {
-                const Q = plaetze[p];
-                const sy = Q.H / bezug.H;
-                const sr = Q.R / bezug.R;
-                const c = Math.cos(Q.dreh);
-                const s = Math.sin(Q.dreh);
-                const tx = Q.x - ax;
-                const ty = Q.y - ay;
-                const tz = Q.z - az;
-                const gx = Q.gx || 0;
-                const gz = Q.gz || 0;
-                const o = p * nv * 3;
-                // der Körper liegt dem Hang an: Scherung y += gx·x + gz·z, die Normale mit der inversen Transponierten des Maßes
-                // (nx/sr, ny/sy, nz/sr) und der Scherung (nx − gx·ny, ny, nz − gz·ny)
-                for (let v = 0; v < nv * 3; v += 3) {
-                    const rx = (c * pos[v] + s * pos[v + 2]) * sr;
-                    const rz = (c * pos[v + 2] - s * pos[v]) * sr;
-                    oP[o + v] = rx + tx;
-                    oP[o + v + 1] = pos[v + 1] * sy + ty + gx * rx + gz * rz;
-                    oP[o + v + 2] = rz + tz;
-                    const ny = nor[v + 1] / sy;
-                    const nx = (c * nor[v] + s * nor[v + 2]) / sr - gx * ny;
-                    const nz = (c * nor[v + 2] - s * nor[v]) / sr - gz * ny;
-                    const l = Math.hypot(nx, ny, nz) || 1;
-                    oN[o + v] = nx / l;
-                    oN[o + v + 1] = ny / l;
-                    oN[o + v + 2] = nz / l;
-                }
-                oU.set(S.uv, p * S.uv.length);
-                for (let k = 0; k < ni; k++) oI[p * ni + k] = S.index[k] + p * nv;
-                if (oA) oA.set(S.attrA, p * S.attrA.length);
-            }
-            return Object.assign({}, S, { position: oP, normal: oN, uv: oU, index: oI, attrA: oA });
-        });
-        return Object.assign({}, bau, { schichten });
-    }
-    // DAS LEGEN: jede tragende Zelle an den Guss ihrer Sprosse (`_belagSprosse` am Abstand des Auges zum nächsten Punkt des Werks):
-    // bis 1 m (k ≤ 2) der Guss DIESER Zelle mit dem Auge, wo es im Rahmen des Werks steht (auf ein Raster der halben Sprosse, je
-    // Zelle höchstens ein Guss beim Werker), ab 2 m der Guss der Klasse mit dem Auge über der Mitte; fehlt er, wird er hier bestellt
-    // (seine Antwort ruft das Legen), bis dahin trägt die nächste fertige Sprosse. EIN zeichne je Guss, die nächsten zuerst, bis das
-    // Dreieck-Budget des Belags voll ist: 1 ms Bildzeit bei 5,9 ms je M Dreiecke (Rezept moos-b §4) = 170 k — reicht es nicht,
-    // trägt die Zelle eine fernere, billigere Sprosse statt keiner. Jeder Guss einer Klasse erbt Stoffe und Uniforms der ersten
-    // (zeichne `vorher`), kein neues Übersetzen der Shader
+    // DAS LEGEN (samen-core belagLegen, A189): jede tragende Zelle an den Guss ihrer Sprosse; die Welt reicht nur das WANN — der
+    // Guss einer nahen Zelle (k ≤ 2) mit dem Auge in ihrem Rahmen ist ein Gedächtnis am Schlüssel Zelle|Sprosse|Auge, beim Werker
+    // höchstens einer je Zelle bestellt (seine Antwort ruft das Legen), bis dahin trägt der letzte fertige der Zelle oder die nächste
+    // fertige Sprosse der Klasse. Jeder Guss einer Klasse erbt Stoffe und Uniforms der ersten (zeichne `vorher`)
     _entwurfBelagLege(R, cam) {
         const U = R.suche;
         // eine Suche legt, sobald ihr naher Kreis steht (`U.nah`); davor wartet die Antwort des Werkers, `belagNeu` bleibt
         if (!U || !(U.fertig || U.nah)) return;
         R.belagNeu = false;
-        const ex = cam.position.x;
-        const ey = cam.position.y;
-        const ez = cam.position.z;
-        const lagen = new Map();
+        const SC = globalThis.__samenCore;
         const aktuell = new Map();
-        let frei = 170e3;
-        let sig = R.gussAdr + "|";
-        let erst = null;
-        for (const e of U.liste) {
-            const Z = e.Z;
-            const ab = Math.hypot(Math.max(0, Math.hypot(Z.x - ex, Z.z - ez) - Z.R), ey - Z.y);
-            const k = AnazhRealm._belagSprosse(ab);
-            let G = null;
-            if (k <= 2) {
-                // das Auge im Rahmen des Werks: die Drehung der Zelle zurück (`_entwurfBelagGuss` dreht x' = c·x + s·z, z' = c·z − s·x)
-                const q = 0.125 * 2 ** k;
-                const c = Math.cos(Z.dreh);
-                const s = Math.sin(Z.dreh);
-                const wx = ex - Z.x;
-                const wz = ez - Z.z;
-                const lx = Math.round((c * wx - s * wz) / q) * q;
-                const lz = Math.round((s * wx + c * wz) / q) * q;
-                const ly = Math.max(q, Math.round((ey - Z.y) / q) * q);
+        const wahl = {
+            nah: (e, k, [lx, ly, lz]) => {
                 const key = `${e.k}|${k}|${lx.toFixed(3)},${ly.toFixed(3)},${lz.toFixed(3)}`;
                 aktuell.set(e.k, key);
-                G = R.guss.get(key) || null;
+                let G = R.guss.get(key) || null;
                 if (!G && !R.zelleWartet.has(e.k)) {
                     R.zelleWartet.set(e.k, key);
-                    G = this._entwurfBelagBestelle(R, key, Z, k, [lx, ly, lz + 0.0001], e.k);
+                    G = this._entwurfBelagBestelle(R, key, e.Z, k, [lx, ly, lz + 0.0001], e.k);
                 }
                 if (G && G.bau) R.zelleGuss.set(e.k, G);
                 else G = R.zelleGuss.get(e.k) || null;
-            }
-            if (!G) G = this._entwurfBelagKlasse(R, Z, Math.max(3, k));
-            if (!G) continue;
-            let d = G.bau.dreiecke || 1;
-            if (frei < d) {
-                G = null;
-                for (let j = Math.max(3, k + 1); j <= 7 && !G; j++) {
-                    const H = R.guss.get(Z.kl + "@" + j);
-                    if (H && H.bau && (H.bau.dreiecke || 1) <= frei) G = H;
-                }
-                if (!G) continue;
-                d = G.bau.dreiecke || 1;
-            }
-            let L = lagen.get(G);
-            if (!L) lagen.set(G, (L = []));
-            L.push(Z);
-            frei -= d;
-            sig += e.k + ":" + G.key + ",";
-            if (!erst) erst = Z;
-        }
+                return G;
+            },
+            klasse: (Z, k) => this._entwurfBelagKlasse(R, Z, k),
+            fertig: (Z, j) => R.guss.get(Z.kl + "@" + j),
+        };
+        const gelegt = SC.belagLegen(U.liste, [cam.position.x, cam.position.y, cam.position.z], wahl);
+        const lagen = gelegt.lagen;
+        const erst = gelegt.erst;
+        const sig = R.gussAdr + "|" + gelegt.sig;
         // die Güsse der nahen Zellen sind ein Gedächtnis des Auges (der Schlüssel trägt Zelle, Sprosse und Auge): wer zurückkehrt,
         // findet sie; über 48 fallen die ältesten, die kein Werk trägt (Map-Reihe = Reihe der Bestellung)
         for (const zk of R.zelleGuss.keys()) if (!aktuell.has(zk)) R.zelleGuss.delete(zk);
@@ -7020,6 +6871,9 @@ class AnazhRealm_studio_bruecke {
         const Z = Array.isArray(R.W.ZEICHNET) ? R.W.ZEICHNET : null;
         const vorher = new Map();
         if (alt) for (const g of alt.children) if (!vorher.has(g.userData.klBelag)) vorher.set(g.userData.klBelag, g);
+        // das Lichtmaß der Welt im Vertrag (wie das Ereignis: E0 des Bilds / E0 heute, die Sonne der Stunde)
+        const sd = this._sonnenRichtung();
+        const umwelt = { licht: this._atmoE0Bild / __weltLicht.e0(1), sonne: [sd.x, sd.y, sd.z] };
         let tri = 0;
         let werke = 0;
         const klassen = new Set();
@@ -7033,7 +6887,7 @@ class AnazhRealm_studio_bruecke {
         cam.updateMatrixWorld();
         const blick = new D.Frustum().setFromProjectionMatrix(new D.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); // prettier-ignore
         const kugel = new D.Sphere();
-        const ppr = R.pxProRad || 1000;
+        const ppr = R.pxProRad;
         let imBlick = 0;
         let nah = [Infinity, 0, 0, 0, 0, 0]; // das nächste Werk: Abstand zum Auge · Fuß unter dem Auge · Höhe (m) · x · z · Sprosse
         let nahP = null;
@@ -7047,7 +6901,7 @@ class AnazhRealm_studio_bruecke {
                 if (ab < nah[0]) ((nahP = p), (nah = [+ab.toFixed(2), +(p.y - cam.position.y).toFixed(2), +p.H.toFixed(3), Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, Gs.k])); // prettier-ignore
             }
             imBlick += sicht;
-            const g = R.K.zeichne(AnazhRealm._entwurfBelagGuss(Gs.bau, plaetze, ax, ay, az, Gs), { THREE: D, TSL: D.TSL }, vorher.get(Gs.kl) || null); // prettier-ignore
+            const g = globalThis.__samenCore.belagZeichne(R.K, Gs, plaetze, ax, ay, az, D, D.TSL, umwelt, vorher.get(Gs.kl)); // prettier-ignore
             g.userData.klBelag = Gs.kl;
             g.userData.wBelag = Gs.w;
             if (!vorher.has(Gs.kl)) vorher.set(Gs.kl, g);
@@ -7103,7 +6957,7 @@ class AnazhRealm_studio_bruecke {
         let summe = tri;
         for (const R2 of this._entwurfFlaeche.values()) if (R2 !== R && R2.G && R2.dreiecke > 0) summe += R2.dreiecke;
         const riss = globalThis.__samenCore.entwurfFlaecheHaelt(summe / 1e6);
-        if (riss && R.riss !== riss) this._bruchMelden(`FLAECHE ${R.g}: Belag ${R.stand.werke} Werke: ${riss} · Täter die Seite (build) oder _belagBudget`); // prettier-ignore
+        if (riss && R.riss !== riss) this._bruchMelden(`FLAECHE ${R.g}: Belag ${R.stand.werke} Werke: ${riss} · Täter die Seite (build) oder samen-core belagBudget`); // prettier-ignore
         R.riss = riss;
         this.log(`FLAECHE ${R.g}: Belag ${werke} Werke (${Object.keys(je).map((s) => s + " " + je[s]).join(", ")}; Teile ${teile.alle}) aus ${R.zellen.size} Zellen — legen ${R.stand.msLege} ms, ${(tri / 1e3).toFixed(0)} k Dreiecke`); // prettier-ignore
     }
@@ -7149,7 +7003,7 @@ class AnazhRealm_studio_bruecke {
         const riss = AnazhRealm._flaecheTeileRiss(gebaut, gezeichnet);
         if (!riss || R.teileRiss === riss) return !riss;
         R.teileRiss = riss;
-        this._bruchMelden(`FLAECHE ${R.g}: Guss der Sprosse ${0.25 * 2 ** G.k} m — ${riss} · Täter stamm/studio-bruecke.js _entwurfBelagLege (Namen der Schichten gegen ZEICHNET) oder _entwurfBelagGuss`); // prettier-ignore
+        this._bruchMelden(`FLAECHE ${R.g}: Guss der Sprosse ${0.25 * 2 ** G.k} m — ${riss} · Täter stamm/studio-bruecke.js _entwurfBelagLege (Namen der Schichten gegen ZEICHNET) oder samen-core belagGuss`); // prettier-ignore
         return false;
     }
     // (rein, A142) die Namen eines Kern-Blocks auf seiner äußersten Ebene (die kleinste Einrückung einer Erklärung) — das Modul
