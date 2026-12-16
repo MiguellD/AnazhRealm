@@ -4319,13 +4319,19 @@ class AnazhRealm_bild_himmel {
         // DAS HELLSTE MOTIV IM BLICK (vulkan C8, welt-licht `motivAdaption`): die Glut der Lava schließt das Auge auf sich
         const motiv = this._lavaMotiv();
         const stunde = __weltLicht.belichtungDerStunde(
-            Object.assign(r.o, { licht: r.J, leuchten: wp.map((x, c) => x - w[c]), motiv })
+            // die hellste Luft im Ring (A185, welt-licht `blickLeuchtdichte`): ein Motiv aus Uhr, Ort und Höhe, nie am Kopf
+            Object.assign(r.o, { licht: r.J, leuchten: wp.map((x, c) => x - w[c]), motiv, blick: true })
         );
         const k = stunde.k;
         // DER NERV DES MOTIVS (welt-licht `motivHaelt`, O(1)): das Auge steht nicht unter dem hellsten Motiv (Zone VIII)
         const motivRiss = motiv && __weltLicht.motivHaelt(stunde.la, motiv.lMax, motiv.lOmega);
         if (motivRiss && !this._motivRiss) this._bruchMelden(`MOTIV_BLENDE: ${motivRiss} · Täter: die Blende der Stunde (welt-licht belichtungDerStunde) · Buch vulkan`); // prettier-ignore
         this._motivRiss = !!motivRiss;
+        // DER NERV DER LUFT (welt-licht `motivHaelt`, O(1)): das Auge steht nicht unter der hellsten Luft im Ring (Zone VIII)
+        const blickRiss =
+            stunde.lb > 0 && __weltLicht.motivHaelt(stunde.la, stunde.lb, stunde.lb * __weltLicht.MOTIV.foveaSr);
+        if (blickRiss && !this._blickRiss) this._bruchMelden(`BLICK_BLENDE: ${blickRiss} · Täter: die Blende der Stunde (welt-licht belichtungDerStunde, blickLeuchtdichte) · Buch licht`); // prettier-ignore
+        this._blickRiss = !!blickRiss;
         // DIE LEUCHTDICHTE DES AUGES (licht7 9.12., welt-licht `augeLeuchtdichte`): die Karte unter dem Messer mit den Leuchten — aus
         // ihr folgen die Stufen hinter dem Fuß und der Anteil der Stäbchen (`_dayNightApplyBelichtung`)
         this._augeLa = stunde.la;
@@ -4420,7 +4426,7 @@ class AnazhRealm_bild_himmel {
         const sch = [r(b.breite, 3), r(b.dekl, 3), r(b.zeit, 3), r(b.mond.dekl, 2), r(b.mond.stunde, 1), r(b.mond.nah, 4), r(o.anker, 4), L.wetter, r(L.e0, 3), r(L.lichtMul, 3), r(L.direkt, 3), r(L.grau, 3), String((L.toenung || []).map((x) => r(x, 3))), String((o.glocke || []).map((x) => r(x, 5))), hKm, kamera, tag].join("|"); // prettier-ignore
         const G = this._blendeBahnG || (this._blendeBahnG = { sch: null, tafel: null, kern: null, gang: null, ms: 0, kamera, tag, wetter: null }); // prettier-ignore
         if (G.sch !== sch || G.tafel !== o.tafel || G.kern !== WL.blendeSprungGang) {
-            const basis = Object.assign({}, o, { hKm, licht: null, leuchten: null, raum: null });
+            const basis = Object.assign({}, o, { hKm, licht: null, leuchten: null, raum: null, blick: null });
             const gang = WL.blendeSprungGang(
                 (uhr) => WL.belichtungDerStunde(Object.assign(basis, { uhr })).k,
                 WL.uhrschritt(tag)
