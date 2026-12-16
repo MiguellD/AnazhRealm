@@ -1793,6 +1793,37 @@ var __weltLicht = (function () {
         if (!(V > 0) || !(n >= 1)) throw new Error(`vorhangStuecke: Sichtweite ${V} m und ${n} Stücke`);
         return Array.from({ length: n }, (_, k) => [(V * k) / n, (V * (k + 1)) / n]);
     }
+    // DIE FRONT DER LUFT ALS KARTE (A160; Hillaire 2020, EGSR „A Scalable and Production Ready Sky and Atmosphere Rendering
+    // Technique“: das Aerial-Perspective-Volumen 32×32×32 rechnet die Luft EINMAL je Bild über Richtung und Tiefe, jeder Stoff liest
+    // sie mit einem Griff). Je Azimut (`richtungen` Spalten) und waagrechtem Weg D (`wege` Zeilen, D = V·u², dicht am Auge, V die
+    // klare Sichtweite) trägt ein Texel das gewogene Mittel der Front längs des Wegs: die Luft streut je Meter σ·e^(−σd)
+    // (Koschmieder 1924, σ = 3,912/V, 20 km klar → 1/σ ≈ 5,1 km) — das k-te von n gleichen Stücken [a, b] über min(D, V) trägt
+    // w = e^(−σa) − e^(−σb), gelesen in seiner Mitte; kein Stück ist länger als `regen.stueckM` (Nyquist der Front, wie der
+    // Vorhang). Bis A160 las jeder Stoff die Front an EINEM Punkt (dem Schwerpunkt, ≈ 5 km): stand dort eine Decke, war die ganze
+    // Luft des Blicks grau; 2e81195def las sie stückweise in JEDEM Stoff (16 Rufe der Front je Ecke) und brach die GPU.
+    const LUFT_KARTE = Object.freeze({ richtungen: 64, wege: 32 });
+    const LUFT_ZAHL = Object.freeze({ exp: Math.exp, add: (a, b) => a + b, sub: (a, b) => a - b, mul: (a, b) => a * b });
+    function luftKarteStuecke() {
+        return Math.ceil(KERN.ATMO_GESETZ.luft.sichtKlarM / WOLKEN_SCHICHT.regen.stueckM);
+    }
+    // die Gewichte des Wegs D (≤ V) bei σ, `M` rechnet (Zahlen: LUFT_ZAHL, Knoten: TSL) → [{ w, mitte }]
+    function luftKarteGewichte(M, D, sigma, n) {
+        return Array.from({ length: n }, (_, k) => {
+            const a = M.mul(D, k / n);
+            const b = M.mul(D, (k + 1) / n);
+            const w = M.sub(M.exp(M.mul(M.mul(a, sigma), -1)), M.exp(M.mul(M.mul(b, sigma), -1)));
+            return { w, mitte: M.mul(M.add(a, b), 0.5) };
+        });
+    }
+    // DER NERV DER KARTE (die Ratsche): sie gilt um den Ort, an dem sie gemalt wurde — wandert das Auge weiter als ein halbes Stück
+    // (Nyquist, Shannon 1949: die Karte tastet die Front im Abstand eines Stücks), liest jeder Stoff die Front am falschen Ort.
+    // → null oder der Grund
+    function luftKarteHaelt(ursprungX, ursprungZ, augeX, augeZ) {
+        const d = Math.hypot(augeX - ursprungX, augeZ - ursprungZ);
+        const halb = WOLKEN_SCHICHT.regen.stueckM / 2;
+        if (!(d <= halb)) return `die Karte der Luft steht ${Math.round(d)} m neben dem Auge (Schwelle ${halb} m)`;
+        return null;
+    }
     // DER NERV DER LUFT (ferne2 8.12., die Ratsche der Luftperspektive): wo die Welt die Dichte β ihrer Luft und ihr Spektrum SETZT
     // (Stamm `_dayNightApplyLuft`), hält die Luft zwei Gesetze — sie ist nie klarer als die reine Luft (β ≥ β Rayleigh, Bucholtz
     // 1995: Sicht ≤ 3,912/β_R ≈ 337 km) und löscht Blau vor Grün vor Rot (Rayleigh λ⁻⁴, Ångström: die Ferne wird blau, nie rot).
@@ -1819,6 +1850,17 @@ var __weltLicht = (function () {
         const S = vorhangStuecke(L.sichtKlarM, Math.ceil(L.sichtKlarM / lang));
         if (S[0][0] !== 0 || S[S.length - 1][1] !== L.sichtKlarM || S.some((s, i) => i && s[0] !== S[i - 1][1])) f.push("Stücke mit Lücke");
         if (S.some(([a, b]) => b - a > lang)) f.push(`ein Stück länger als ${lang} m tastet die Front unter ihrer halben Welle`);
+        // die Gewichte der Karte: am Weg V tragen sie 1 − e^(−σV) (98 %), am Weg 0 nichts, nie negativ, die Mitte nie hinter D;
+        // der Nerv der Karte schweigt am Auge und feuert ein Stück daneben
+        const n = luftKarteStuecke();
+        if (L.sichtKlarM / n > lang) f.push(`ein Stück der Karte länger als ${lang} m`);
+        const voll = luftKarteGewichte(LUFT_ZAHL, L.sichtKlarM, klar, n).reduce((s, x) => s + x.w, 0);
+        if (Math.abs(voll - (1 - Math.exp(-klar * L.sichtKlarM))) > 1e-9) f.push(`Gewichte der Karte ${voll} statt 1 − e^(−σV)`);
+        if (luftKarteGewichte(LUFT_ZAHL, 0, klar, n).some((x) => x.w !== 0)) f.push("der Weg 0 trägt Luft");
+        if (luftKarteGewichte(LUFT_ZAHL, 3000, klar, n).some((x) => x.w < 0 || x.mitte > 3000))
+            f.push("ein Gewicht negativ oder seine Mitte hinter dem Weg");
+        if (luftKarteHaelt(0, 0, 10, 10) !== null) f.push("Karte am Auge feuert");
+        if (luftKarteHaelt(0, 0, lang, 0) === null) f.push("Karte ein Stück neben dem Auge still");
         return f;
     }
     // DER GLANZ, DER SPIEGELT (material.K4): ganz bis zur Rauheit [0], nicht mehr ab [1] — dieselbe Kurve wiegt den Spiegel-Pass der
@@ -2025,9 +2067,9 @@ var __weltLicht = (function () {
             // DAS BAND DER GALAXIE (stern-bild, `kosmosBandKnoten`): das ungelöste Sternlicht hinter der Luft — durch ihren Durchlass
             // in Blickrichtung, unter den Wolken (die Wolke mischt über ihm); die Bühne eines Studios trägt keine Galaxie (`H.band`)
             if (H.band) sicht.addAssign(kosmosBandKnoten(H.band, vDir).mul(A.durchlass(A.U.hKm.add(A.RG), vDir.y)));
-            // DIE LUFT VOR DEM HIMMEL GILT ÜBER UND UNTER `hor[0]` (ferne1 8.12.): sie streut das Licht am SCHWERPUNKT ihrer Streuung
-            // (`H.frontLuft`, bild-himmel `_luftOrt`: s = 1/σ − L/(e^{σL} − 1), Koschmieder 1924 — am Horizont ≈ 1/σ ≈ 5 km), nie am Ort
-            // der Wolke. Bis hier las sie das Licht unter der Decke der Front dort, wo der Strahl die Schicht quert (bis 53 km), und
+            // DIE LUFT VOR DEM HIMMEL GILT ÜBER UND UNTER `hor[0]` (ferne1 8.12.): sie streut das Licht unter der Front LÄNGS ihres
+            // Wegs, gewogen mit ihrer Streuung (`H.frontLuft`, die Karte der Luft aus `luftKarteGewichte`, A160), nie am
+            // Ort der Wolke. Bis hier las sie das Licht unter der Decke der Front dort, wo der Strahl die Schicht quert (bis 53 km), und
             // unter `hor[0]` gar nicht: über jedem Horizont stand ein dunkler Balken in den Streifen der fernen Fronten, darunter ein
             // heller Saum klaren Himmels (Markt Daetert, Meister-Ansicht beider Türen 8.12.). Ohne `frontLuft` (die Bühne eines
             // Studios) die Deckung des Himmels.
@@ -5061,6 +5103,10 @@ var __weltLicht = (function () {
         bestrahlungTonKnoten,
         stufeKonstant,
         WOLKEN_SCHICHT,
+        LUFT_KARTE,
+        luftKarteStuecke,
+        luftKarteGewichte,
+        luftKarteHaelt,
         wolkenWeg,
         wolkenVersatz,
         wolkeTrifftSchicht,
