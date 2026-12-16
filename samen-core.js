@@ -1117,7 +1117,7 @@
             "const __bindung = (__E.W && __E.W.bindung) || __E.K.bindung;\n" +
             "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: __E.K.build(p, q.naehe, true, q.auge) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
     }
-    // (rein) DER NERV DER FLÄCHE: die Dreiecke EINES gebauten Werks am Schirm gegen die Grenze, die ein Viertel des Profi-Bands trägt —
+    // (rein) DER NERV DER FLÄCHE: die Dreiecke ALLER Flächen-Werke am Schirm (das Budget des Bilds) gegen ein Viertel des Profi-Bands —
     // Rezept moos-b §4: 7,8 M Dreiecke → 46 ms (5,9 ms je M, Radeon); ein Viertel von p95 33 ms = 8,25 ms → 1,4 M. O(1) auf der
     // Zahl, die der Rufer beim Einbau ohnehin zählt → null (hält) oder der Satz des Bruchs
     const FLAECHE_DREIECKE_MAX = (0.25 * 33) / (46 / 7.8);

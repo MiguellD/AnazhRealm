@@ -6062,14 +6062,25 @@ class AnazhRealm_studio_bruecke {
     }
     // die Bindung an einer Stelle: jede Größe aus dem Buch der Welt (das Ort-Gesetz gelaende-core `ortGesetz`, die Uhr, die Schwere,
     // die Saat) — was die Welt nicht gibt, trägt der Entwurf als seinen Wert (GROESSEN.wert)
+    // die Adresse des Orts: die Saat der Welt und die Marke ihres Ort-Gesetzes (gelaende-core ortGesetz .marke, ein Gedächtnis je Teil)
+    // — ein Gedächtnis auf (worldMeta, ort): je Bild zwei Vergleiche, gerechnet nur, wenn eine Reise eines von beiden tauscht
+    _entwurfFlaecheAdresse() {
+        const m = this.state.worldMeta || null;
+        const o = this._gelaende().ort;
+        const A = this._entwurfFlaecheAdr;
+        if (A && A.m === m && A.o === o) return A.s;
+        const s = AnazhRealm._saatVon(m || {}) + "|" + (o.marke || "");
+        this._entwurfFlaecheAdr = { m, o, s };
+        return s;
+    }
     _entwurfFlaecheW(x, y, z, nord) {
         const o = this._gelaende().ort;
         const k = o.klimaHeute;
-        const saat = AnazhRealm._saatVon(this.state.worldMeta || {});
+        let saat = AnazhRealm._saatVon(this.state.worldMeta || {}) | 0;
+        for (const c of String(o.marke || "")) saat = Math.imul(saat ^ c.charCodeAt(0), 16777619);
         return {
             ortSaat:
-                1 +
-                (((((saat | 0) * 73856093) ^ (Math.round(x) * 19349663) ^ (Math.round(z) * 83492791)) >>> 0) % 999983),
+                1 + ((((saat * 73856093) ^ (Math.round(x) * 19349663) ^ (Math.round(z) * 83492791)) >>> 0) % 999983),
             niederschlagMm: k.niederschlagMm,
             tJahrC: (k.sommer + k.winter) / 2 - o.kuehlungKJeM * Math.max(0, y),
             nebel: o.wetter ? o.wetter.nebelQuote : undefined,
@@ -6113,10 +6124,13 @@ class AnazhRealm_studio_bruecke {
                 // Mitte und Ferne: der Stoff der Decke aus der Seite (stoffFern), nah baut build; fehlt er, nennt die Tafel ihn (ohne)
                 R.fern = typeof R.K.stoffFern === "function" ? R.K.stoffFern(p, d) : null;
             }
+            // der Schlüssel der Zelle trägt die ADRESSE des Orts (Saat der Welt · Marke des Ort-Gesetzes), nie nur die worldId: eine
+            // Reise im selben Universum behält Welt und Koordinaten, das Werk dort ist ein anderes (Satz 8, Koordinator 16.12.)
+            const adr = this._entwurfFlaecheAdresse();
             const zi = Math.round(cam.position.x / R.breite);
             const zk = Math.round(cam.position.z / R.breite);
-            if (R.zelle !== zi + ":" + zk) {
-                R.zelle = zi + ":" + zk;
+            if (R.zelle !== adr + "@" + zi + ":" + zk) {
+                R.zelle = adr + "@" + zi + ":" + zk;
                 R.ziel = this._entwurfFlaecheStelle(R, cam);
             }
             const S = R.ziel;
@@ -6151,6 +6165,7 @@ class AnazhRealm_studio_bruecke {
         const n = Math.ceil(weit / b);
         const ix0 = Math.round(cam.position.x / b);
         const iz0 = Math.round(cam.position.z / b);
+        const adr = this._entwurfFlaecheAdresse();
         for (let i = -n; i <= n; i++)
             for (let j = -n; j <= n; j++) {
                 const x = (ix0 + i) * b;
@@ -6163,7 +6178,7 @@ class AnazhRealm_studio_bruecke {
                 if (!(gw > 0) || (best && gw < best.gw) || (best && gw === best.gw && ab >= best.ab)) continue;
                 const y = this._bodenSichtAt(x, z);
                 if (y == null) continue;
-                best = { x, z, y, gw, ab, k: `${ix0 + i}:${iz0 + j}` };
+                best = { x, z, y, gw, ab, k: `${adr}@${ix0 + i}:${iz0 + j}` };
             }
         if (!best) return null;
         const yz = this._bodenSichtAt(best.x, best.z + 0.5);
@@ -6209,8 +6224,11 @@ class AnazhRealm_studio_bruecke {
             msZeichne: performance.now() - t0,
             msWerker,
         });
-        // DER NERV DER FLÄCHE (samen-core entwurfFlaecheHaelt): die Dreiecke des Werks gegen ein Viertel des Profi-Bands
-        const riss = globalThis.__samenCore.entwurfFlaecheHaelt(tri / 1e6);
+        // DER NERV DER FLÄCHE (samen-core entwurfFlaecheHaelt): die Dreiecke ALLER Flächen-Werke im Bild gegen ein Viertel des
+        // Profi-Bands — das Budget gilt dem ganzen Bild, nicht einem je Fläche (Koordinator 16.12.: ein Polster trägt bis 1,2 M)
+        let summe = tri;
+        for (const R2 of this._entwurfFlaeche.values()) if (R2 !== R && R2.G && R2.dreiecke > 0) summe += R2.dreiecke;
+        const riss = globalThis.__samenCore.entwurfFlaecheHaelt(summe / 1e6);
         if (riss && R.riss !== riss) this._bruchMelden(`FLAECHE ${R.g} an ${S.k} (Nähe ${naehe.toFixed(2)}): ${riss} · Täter die Seite (build, Budget der Nähe)`); // prettier-ignore
         R.riss = riss;
         this.log(`FLAECHE ${R.g}: gebaut an ${S.k} (Gewicht ${S.gw.toFixed(2)}, ${S.ab.toFixed(1)} m, Nähe ${naehe.toFixed(2)}) — Werker ${msWerker.toFixed(0)} ms, zeichne ${R.msZeichne.toFixed(1)} ms, ${(tri / 1e3).toFixed(0)} k Dreiecke`); // prettier-ignore
