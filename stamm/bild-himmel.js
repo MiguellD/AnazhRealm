@@ -163,6 +163,8 @@ class AnazhRealm_bild_himmel {
             regenZeile: () => uniform(new THREE.Vector4()),
             regenSturm: () => uniform(0),
             regenVersatz: () => uniform(0),
+            wort: () => uniform(0),
+            regenHier: () => uniform(0),
         };
         if (u.front && Object.keys(satz).every((k) => k in u.front)) return u.front;
         const f = u.front || {};
@@ -271,6 +273,8 @@ class AnazhRealm_bild_himmel {
             ["regenVersatz", "float"],
             ["aktiv", "float"],
             ["deckungHier", "float"],
+            ["wort", "float"],
+            ["regenHier", "float"],
         ];
         if (!gilt(this._frontAmFn)) {
             const nr = this._frontAmFn ? (this._frontAmFn.nr || 0) + 1 : 0;
@@ -301,12 +305,18 @@ class AnazhRealm_bild_himmel {
                 const natur = P.naturMisch(M, U.decke.x, U.decke.y, U.decke.z, U.decke.w, U.deckeSturm, gw);
                 const W = P.WETTER_ORT.hierM;
                 const nah = T.float(1).sub(T.smoothstep(T.float(W[0]), T.float(W[1]), T.length(d)));
-                const deckung = T.mix(U.deckungHier, T.clamp(natur.add(U.versatz.mul(nah)), 0, 1), U.aktiv);
+                // DAS WORT TRÄGT DIE KUPPEL (A160): ein Himmelszustand ist der Anteil des GANZEN Himmels (NWS, Forecast Terms:
+                // „sunny“ 0/8, „mostly sunny“ 1–2/8) — solange das Wort des Spielers steht (`wort`, die Gewichtung aus `_frontTakt`),
+                // gilt seine Deckung über jedem Strahl, nicht nur in der Blase: bis hier zeigte die Kuppel unter „sunny“ jenseits
+                // von hierM (6,6 km, Höhe < 7° bei 800 m Schicht) die Front der Natur, 16,5 % des Himmels ≥ 5/8 (platz5-kuppel.cjs)
+                const front = T.clamp(natur.add(U.versatz.mul(nah)), 0, 1);
+                const deckung = T.mix(U.deckungHier, T.mix(front, U.deckungHier, U.wort), U.aktiv);
                 const R = U.regenZeile;
                 // der Vorhang hängt nur, wo die Zeile Regen gilt (ihr Gewicht `gw[2]`, die Schwelle der Form) — die Decke des
                 // bewölkten Tags trägt keinen
                 const naturR = M.mul(P.naturMisch(M, R.x, R.y, R.z, R.w, U.regenSturm, gw), gw[2]);
-                const regen = T.clamp(naturR.add(U.regenVersatz.mul(nah)), 0, 1).mul(U.aktiv);
+                const regenFront = T.clamp(naturR.add(U.regenVersatz.mul(nah)), 0, 1);
+                const regen = T.mix(regenFront, U.regenHier, U.wort).mul(U.aktiv);
                 return T.vec2(deckung, regen);
             }).setLayout({
                 name: nr ? `frontAm${nr}` : "frontAm",
@@ -3560,7 +3570,51 @@ class AnazhRealm_bild_himmel {
         U.regenSturm.value = rk[4];
         const hier = Math.max(0, Math.min(1, this._weatherFieldFor().rain || 0));
         U.regenVersatz.value = hier - P.naturMisch(R, rk[0], rk[1], rk[2], rk[3], rk[4], gw) * gw[2];
+        U.regenHier.value = hier;
+        U.wort.value = AnazhRealm.wortKuppel(st, t);
+        const bruchK = AnazhRealm.kuppelWortHaelt(st.wetterWort, U.wort.value, u.cloudCover.value);
+        if (bruchK && bruchK !== this._kuppelBruch) this._bruchMelden(bruchK);
+        this._kuppelBruch = bruchK;
         U.aktiv.value = 1;
+    }
+
+    // DAS GEWICHT DES WORTS ÜBER DER KUPPEL (A160, Satz 8: eine Funktion der Geschichte des Worts und der Uhr): 0 ohne Wort; es
+    // wächst mit dem Übergang IN das Wort (`weatherTransition.progress`, sonst steht es — kalt geladen, nach einem Sprung) und läuft
+    // in der letzten Spanne eines Übergangs (`WETTER_UEBERGANG_S`) vor `wetterBis` in die Front aus, so kommt sie ohne Sprung wieder
+    static wortKuppel(st, t) {
+        if (!st.wetterWort || !Number.isFinite(st.wetterBis) || !(t < st.wetterBis)) return 0;
+        const wt = st.weatherTransition;
+        const ein = wt && wt.to === st.wetterWort ? Math.max(0, Math.min(1, wt.progress || 0)) : 1;
+        const U = AnazhRealm.WETTER_UEBERGANG_S;
+        const r = Math.max(0, Math.min(1, (st.wetterBis - t) / U));
+        return ein * r * r * (3 - 2 * r);
+    }
+
+    // DER NERV DER KUPPEL (A160, still bis zum Bruch, O(1) auf den Zahlen, die der Takt ohnehin setzt): steht „sunny“ über der Kuppel
+    // (Gewicht > 0,5), ist ihre Deckung die des Spielers — ab 5/8 hieße der Himmel „mostly cloudy“ (NWS, Forecast Terms: sunny
+    // 0/8, mostly sunny 1–2/8, mostly cloudy 5–7/8). → null | die Meldung mit Wert, Band und Täter
+    static kuppelWortHaelt(wort, gewicht, deckung) {
+        if (wort !== "sunny" || !(gewicht > 0.5)) return null;
+        if (!(deckung < 0.625))
+            return `KUPPEL UNTER SUNNY: Deckung ${Number(deckung).toFixed(3)} ≥ 5/8 bei Gewicht ${Number(gewicht).toFixed(2)} (NWS: mostly cloudy ab 5/8) · Täter stamm/bild-himmel.js _wolkenAmOrt / wolken-core.js wolkeAm`;
+        return null;
+    }
+    // DER SELBSTTEST der Kuppel: sunny mit 0,29 still, sunny mit 0,8 feuert, ohne Wort still; das Gewicht läuft vor dem Ende aus
+    static kuppelWortHaeltSelbsttest() {
+        const v = [];
+        const H = AnazhRealm.kuppelWortHaelt;
+        if (H("sunny", 1, 0.29)) v.push("sunny mit 0,29 feuert");
+        if (!H("sunny", 1, 0.8)) v.push("dunkle Kuppel 0,8 unter sunny feuert nicht");
+        if (H(null, 0, 0.9)) v.push("ohne Wort feuert");
+        const U = AnazhRealm.WETTER_UEBERGANG_S;
+        const st = { wetterWort: "sunny", wetterBis: 1000, weatherTransition: null };
+        if (AnazhRealm.wortKuppel(st, 500) !== 1) v.push("das stehende Wort trägt die Kuppel nicht ganz");
+        if (AnazhRealm.wortKuppel(st, 1000) !== 0) v.push("das abgelaufene Wort trägt die Kuppel");
+        const mitte = AnazhRealm.wortKuppel(st, 1000 - U / 2);
+        if (!(mitte > 0.4 && mitte < 0.6)) v.push(`das Gewicht läuft nicht weich aus (${mitte})`);
+        st.weatherTransition = { to: "sunny", progress: 0.25 };
+        if (Math.abs(AnazhRealm.wortKuppel(st, 500) - 0.25) > 1e-9) v.push("das Gewicht folgt dem Übergang nicht");
+        return v;
     }
 
     // Stern-Feld: die Dämmerung setzt die Grenzgröße (Physik der Sichtbarkeit, nie ein Nacht-Faktor; der Kanal `grenze` der
