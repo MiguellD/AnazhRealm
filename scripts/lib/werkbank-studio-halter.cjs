@@ -950,7 +950,9 @@ async function studioHalter() {
         letzter = jsonLesen(ZUG);
     } catch {}
     let ruhe = null;
-    const wecke = () => (clearTimeout(ruhe), (ruhe = setTimeout(() => void schluss(`${STUDIO_RUHE_MS / 60000} min ohne Ruf und ohne Zug`), STUDIO_RUHE_MS)));
+    // (platz8 A159) die Ruhe des Wegwerf-Studios nach einem Entwurf-Bild: Maske und zweites Foto folgen binnen Sekunden, die Frist eines Bilds ist 60 s
+    const ENTWURF_RUHE_MS = 30000;
+    const wecke =() => (clearTimeout(ruhe), (ruhe = setTimeout(() => void schluss(`${STUDIO_RUHE_MS / 60000} min ohne Ruf und ohne Zug`), STUDIO_RUHE_MS)));
     // DER ZUG (der EINE Weg, von selbst nach der Ruhe oder auf `reihe`/`tausch`): laden → LAST → --nach → Sichten → --mass → Bogen
     // EIN ZUG FÄLLT NIE WEGEN DER WELT (studio1 6.12.: koerperstudio Zug 2 fuhr 17 s nach einem Neu-Laden der Meister-Welt los und stand
     // ROT 101,4 s, bewohner 9 Zug 9 ROT 101,8 s — dieselbe Kette): er wartet benannt, bis die Welt steht (`weltSteht`); lädt sie WÄHREND
@@ -1675,7 +1677,14 @@ async function studioHalter() {
         try {
             r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 55000, karteMs: WERKBANK_NAMEN.KARTE_FRIST_MS })}, ${WERKBANK_NAMEN.kachelGitter})`, 60000)); // prettier-ignore
         } finally {
-            WERKBANK_NAMEN.karteBuchen({ id: kid, ende: Date.now(), ms: r && r.karte });
+            // (platz8 A159) DIE KARTE NUR FÜR DAS BILD: der Rahmen der Seite fällt hier, auch wenn die Wache die Seite abbrach (terminateExecution
+            // überspringt ihr eigenes `finally`, die Seite zeichnete im Reiter weiter — OMEN 16.12.: vulkan hielt die Karte, das Gerät fiel);
+            // bleibt ein Rahmen oder antwortet der Reiter nicht, schließt der Halter: Seite zu, Gerät frei (Microsoft TDR: TdrDelay 2 s)
+            const rest = await werte(`(() => { const f = document.getElementById("az-entwurf"); if (f) { try { f.src = "about:blank"; } catch (e) {} f.remove(); } return document.querySelectorAll("iframe#az-entwurf").length; })()`, 5000).catch(() => -1); // prettier-ignore
+            WERKBANK_NAMEN.karteBuchen({ id: kid, ende: Date.now(), ms: r && r.karte, rahmen: rest });
+            if (rest !== 0) setTimeout(() => void schluss(`die Seite ${weg} blieb nach dem Bild im Reiter (${rest < 0 ? "der Reiter antwortete nicht" : `${rest} Rahmen`}) — Seite zu, Gerät frei`), 50); // prettier-ignore
+            // das Wegwerf-Studio des Entwurfs („bild“, entwurfFern) lebt nach dem Auftrag nur ENTWURF_RUHE_MS — bricht sein Rufer ab, schließt es selbst
+            else if (z.name === "bild") (clearTimeout(ruhe), (ruhe = setTimeout(() => void schluss(`entwurf ${weg}: ${ENTWURF_RUHE_MS / 1000} s ohne Ruf nach dem Bild — Seite zu, Gerät frei`), ENTWURF_RUHE_MS))); // prettier-ignore
         }
         if (r.fehler) throw new Error(`entwurf ${weg}: ${r.fehler}`);
         const daten = await grossHolen(r.gross);

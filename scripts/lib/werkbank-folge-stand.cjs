@@ -506,6 +506,7 @@ function geraetGriff(z) {
 // (`os.tmpdir()`, jede Tür und jedes Studio jedes Baums liest dasselbe); `karteTaeter` (rein) nennt das Fenster, das zur Zeit `t` des
 // Verlusts offen war oder binnen `nachMs` davor schloss — das offene zuerst (das hängende schreibt nie sein Ende), dann das längste Bild
 const KARTE_NACH_MS = 30000;
+const KARTE_OFFEN_MS = 120000; // zweimal die Frist eines Bilds im Studio (60 s, entwurfZeichnen)
 // DIE FRIST DER KARTE (A146, Kennwert der Werkbank): so lange darf ein Bild einer Seite im Studio die Karte halten, bevor das Studio sie
 // weigert — Microsoft „Timeout Detection and Recovery“: TdrDelay 2 s setzt den Treiber zurück (DXGI_ERROR_DEVICE_HUNG); 0,3 s ist ein
 // Siebtel davon und das Neunfache eines Bilds bei 30 Hz (33 ms) — kein gesundes Bild reicht hin, jedes hängende fällt vor dem Treiber
@@ -540,7 +541,9 @@ function karteTaeter(zeilen, t) {
         const alt = offen.get(e.id) || { id: e.id, fenster: e.fenster, autor: e.autor, ab: e.ab, ende: null, ms: 0 };
         offen.set(e.id, Object.assign(alt, e.ende != null ? { ende: e.ende } : {}, { ms: Math.max(alt.ms, e.ms || 0) }));
     }
-    const k = [...offen.values()].filter((e) => e.ab <= t && (e.ende == null || e.ende >= t - KARTE_NACH_MS)).sort((a, b) => (a.ende == null ? 0 : 1) - (b.ende == null ? 0 : 1) || b.ms - a.ms || b.ab - a.ab); // prettier-ignore
+    // (platz8 A159) ein Fenster ohne Ende, das länger offen stand als KARTE_OFFEN_MS, ist die Zeile eines toten Halters (er schrieb sein
+    // Ende nie), kein Täter: jedes Bild fällt nach 60 s an der Wache des Halters — die Täter-Zeile nannte sonst eine Seite von Stunden davor
+    const k = [...offen.values()].filter((e) => e.ab <= t && (e.ende == null ? t - e.ab <= KARTE_OFFEN_MS : e.ende >= t - KARTE_NACH_MS)).sort((a, b) => (a.ende == null ? 0 : 1) - (b.ende == null ? 0 : 1) || b.ms - a.ms || b.ab - a.ab); // prettier-ignore
     return k[0] || null;
 }
 function bildGriff(u, s, z) {

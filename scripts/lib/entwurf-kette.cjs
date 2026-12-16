@@ -191,9 +191,10 @@ function tafel(namen) {
 
 // das Bild ist GESCHICHTE: der Lauf des Griffs am sha der Seite, mit Zeit
 // paare = [{ort, paare: [Pfad je Pose]}]; ein neuer Lauf löscht die Abnahme (das Auge sah das alte Paar)
+const seiteSha = (g) => sha12(lies("artifacts/entwurf/" + g + "/index.html")); // der EINE sha der Seite: Gedächtnis und integriere lesen ihn hier
 function bildMerken(g, imBild, orte, paare) {
     const G = gedaechtnis();
-    G.bild[g] = { seite: sha12(lies("artifacts/entwurf/" + g + "/index.html")), imBild, orte, paare, um: Date.now() };
+    G.bild[g] = { seite: seiteSha(g), imBild, orte, paare, um: Date.now() };
     gedaechtnisSchreiben(G);
 }
 
@@ -265,4 +266,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { GLIEDER, rufer, BILD_GRIFF, tafel, zeile, bildGlied, abnahme, ketteHaelt, gliedDateien, bildMerken, weiter, gedaechtnis, selbsttest, GEDAECHTNIS }; // prettier-ignore
+module.exports = { GLIEDER, rufer, BILD_GRIFF, tafel, zeile, bildGlied, abnahme, ketteHaelt, gliedDateien, bildMerken, seiteSha, weiter, gedaechtnis, selbsttest, GEDAECHTNIS }; // prettier-ignore

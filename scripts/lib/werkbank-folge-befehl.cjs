@@ -146,6 +146,8 @@ async function folgeBefehl() {
                     { id: "k", ende: T(31, 50), ms: 40 },
                 ]; // prettier-ignore
                 const taeter = N.karteTaeter(buch, T(32, 2)), keiner = N.karteTaeter(buch.slice(1, 3), T(32, 2)); // prettier-ignore
+                const tot = N.karteTaeter([{ id: "v", fenster: "Studio :4471 · Entwurf artifacts/entwurf/vulkan/_az-sicht.html", autor: "platz8", ab: T(20, 0) }], T(32, 2)); // prettier-ignore
+                if (tot) f.push(`karteTaeter nennt die offene Zeile eines toten Halters von vor 12 min: ${JSON.stringify(tot)}`);
                 if (!taeter || taeter.autor !== "platz5" || keiner) f.push(`karteTaeter (offenes Fenster zur Zeit des Verlusts, nie eines, das 7 min zu war): ${JSON.stringify([taeter, keiner])}`); // prettier-ignore
                 if (!(N.KARTE_FRIST_MS > 33 && N.KARTE_FRIST_MS < 2000)) f.push(`KARTE_FRIST_MS ${N.KARTE_FRIST_MS} liegt nicht zwischen einem Bild (33 ms) und TdrDelay (2 s)`); // prettier-ignore
                 // das Gitter der Kacheln: die Seite, die die Karte 1817 ms in einem Bild hielt, zeichnet in Kacheln, deren jede unter der halben
