@@ -5384,6 +5384,21 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
     const hoehle = hoehlenGraph(density, sampleOx, oy, sampleOz, sampleDimX, sampleDimY, sampleDimZ, step);
     const triZelle = [];
     const indices = emitQuadIndices(density, cellVert, sampleDimX, sampleDimY, sampleDimZ, hoehle.lab, triZelle);
+    // DIE STUFE IM NETZ (A164, gelaende-core `steilKanten`): wo die Säulen steiler als 45° steigen, stehen Kopf und Fuß als Ecke
+    G.steilKanten(
+        state,
+        density,
+        sampleOx,
+        oy,
+        sampleOz,
+        sampleDimX,
+        sampleDimY,
+        sampleDimZ,
+        step,
+        positions,
+        vertCells,
+        sharp
+    );
     laplacianSmoothPositions(positions, indices, 1, sharp);
     cropPad(positions, indices, vertCells, sampleDimX, sampleDimZ, 1, triZelle);
     // DER BODEN FÄLLT IM GRUND DES HAUSES (S4, gelaende-core `erdbauSchnitt`): vor Normalen, Stoff und Stufen-Ziel

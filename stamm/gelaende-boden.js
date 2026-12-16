@@ -3132,6 +3132,9 @@ class AnazhRealm_gelaende_boden {
             hoehle ? hoehle.lab : null,
             triZelle
         );
+        // DIE STUFE IM NETZ (A164, gelaende-core `steilKanten`, derselbe Code wie im Voxel-Faden); ein eigener Sampler ist nicht der Boden
+        if (!densityFn)
+            globalThis.__gelaendeCore.steilKanten(this._gelaende(), density, ox, oy, oz, dimX, dimY, dimZ, step, positions, vertCells, sharp); // prettier-ignore
         this._voxelLaplacianSmoothPositions(positions, indices, smoothIters, sharp);
         this._voxelCropPad(positions, indices, vertCells, dimX, dimZ, cropMargin, triZelle);
         // DER BODEN FÄLLT IM GRUND DES HAUSES (S4, gelaende-core `erdbauSchnitt`, derselbe Code wie im Voxel-Faden); ein eigener

@@ -16336,6 +16336,306 @@
         }
         return density;
     }
+    // DIE STUFE IM NETZ (A164): Ju, Losasso, Schaefer, Warren 2002 „Dual Contouring of Hermite Data“ — die Ecke trägt die Kante
+    // nur, wo jede Kante ihren GENAUEN Schnitt mit Normale kennt; linear im Gitter (1,8 m) interpoliert, legt DC jede Stufe des
+    // Gesetzes als Rampe H/step (die 4,5-m-Bank unter 68°, geglättet flacher). Je Zelle einer reinen Höhenfläche (d = surf − y in
+    // allen vier Säulen), deren Säulen um mehr als step·tan 45° steigen, liest das Gesetz das Profil jeder waagrechten Kante in
+    // `teile` Stücken (GEDÄCHTNIS je Kante und Chunk), legt den Schnitt an die Stufe, die Normale aus dem Gefälle (−∂h/∂x, 1,
+    // −∂h/∂z), löst das QEF neu und hält die Ecke scharf (`sharp`): Kopf und Fuß der Stufe stehen als Ecken im Netz.
+    // → { n gesetzte Ecken, profile, bruch } (bruch: der erste Grund des Nervs oder null)
+    const STEIL_KANTE = Object.freeze({ tan: Math.tan((45 * Math.PI) / 180), teile: 8, eps: 1e-3, ueber: 0.25 });
+    const STEIL_EDGES = Object.freeze([[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]); // prettier-ignore
+    const STEIL_MESS = { hang: 0 };
+    let _steilKanteBruch = false;
+    function steilKanten(L, density, ox, oy, oz, dimX, dimY, dimZ, step, positions, vertCells, sharp) {
+        const r = steilKantenMit((x, z) => hoehe(L, x, z, true, STEIL_MESS), density, ox, oy, oz, dimX, dimY, dimZ, step, positions, vertCells, sharp); // prettier-ignore
+        if (r.bruch && !_steilKanteBruch) {
+            _steilKanteBruch = true;
+            root.console.error(`[nerv steilKante] ${r.bruch} — Täter: gelaende-core steilKanten (A164)`);
+        }
+        return r;
+    }
+    // `mutante` „linear“: der Schnitt wie im Gitter (linear zwischen den Säulen) — der Selbsttest fällt an ihr
+    function steilKantenMit(hf, density, ox, oy, oz, dimX, dimY, dimZ, step, positions, vertCells, sharp, mutante) {
+        const Nx = dimX + 1,
+            Ny = dimY + 1;
+        const gi = (i, j, k) => i + j * Nx + k * Nx * Ny;
+        const S = STEIL_KANTE,
+            T = S.teile,
+            dT = step / T,
+            schwelle = step * S.tan;
+        const profil = new Map();
+        // das Profil der waagrechten Kante ab der Säule (i, k) in Achse ax (0 x, 1 z): T + 1 Höhen des Gesetzes
+        const linie = (i, k, ax) => {
+            const key = (ax * 4096 + i) * 4096 + k;
+            let p = profil.get(key);
+            if (!p) {
+                p = new Float64Array(T + 1);
+                for (let s = 0; s <= T; s++) p[s] = hf(ox + (i + (ax ? 0 : s / T)) * step, oz + (k + (ax ? s / T : 0)) * step);
+                profil.set(key, p);
+            }
+            return p;
+        };
+        const gef = (p, ende) => (ende ? p[T] - p[T - 1] : p[1] - p[0]) / dT;
+        const cd = new Float64Array(8),
+            sc = new Float64Array(4);
+        let n = 0,
+            bruch = null;
+        for (let v = 0; v < vertCells.length / 3; v++) {
+            const i = vertCells[3 * v],
+                j = vertCells[3 * v + 1],
+                k = vertCells[3 * v + 2];
+            if (j + 1 >= Ny) continue;
+            let lo = Infinity,
+                hi = -Infinity,
+                hoehen = true;
+            for (let q = 0; q < 4; q++) {
+                const a = q & 1,
+                    c = q >> 1;
+                const d0 = density[gi(i + a, j, k + c)],
+                    d1 = density[gi(i + a, j + 1, k + c)];
+                // die reine Höhenfläche: die Säule fällt je Zelle um genau einen Schritt (kein Hohlraum, kein Mund, kein Edit)
+                if (Math.abs(d0 - d1 - step) > S.eps) {
+                    hoehen = false;
+                    break;
+                }
+                sc[q] = d0 + oy + j * step;
+                if (sc[q] < lo) lo = sc[q];
+                if (sc[q] > hi) hi = sc[q];
+            }
+            if (!hoehen || hi - lo <= schwelle) continue;
+            for (let c = 0; c < 8; c++) cd[c] = density[gi(i + (c & 1), j + ((c >> 1) & 1), k + ((c >> 2) & 1))];
+            let vx = 0,
+                vy = 0,
+                vz = 0,
+                cnt = 0,
+                a00 = 0,
+                a01 = 0,
+                a02 = 0,
+                a11 = 0,
+                a12 = 0,
+                a22 = 0,
+                b0 = 0,
+                b1 = 0,
+                b2 = 0;
+            for (let e = 0; e < 12; e++) {
+                const [ca, cb] = STEIL_EDGES[e];
+                if (cd[ca] > 0 === cd[cb] > 0) continue;
+                const ax = ca & 1,
+                    ay = (ca >> 1) & 1,
+                    az = (ca >> 2) & 1;
+                let px = ax,
+                    py = ay,
+                    pz = az,
+                    hx = 0,
+                    hz = 0;
+                const tLin = cd[ca] / (cd[ca] - cd[cb]);
+                if (e >= 4 && e < 8) {
+                    // die senkrechte Kante: der Schnitt ist genau (d linear in y), das Gefälle das der Säule
+                    py = ay + tLin;
+                    hx = gef(linie(i, k + az, 0), ax);
+                    hz = gef(linie(i + ax, k, 1), az);
+                } else {
+                    const zAch = e >= 8 ? 1 : 0;
+                    const p = zAch ? linie(i + ax, k, 1) : linie(i, k + az, 0);
+                    const y = oy + (j + ay) * step;
+                    let t = tLin,
+                        s = 0;
+                    if (mutante !== "linear") {
+                        const unten = p[0] > y;
+                        while (s < T && p[s + 1] > y === unten) s++;
+                        if (s >= T) {
+                            bruch = bruch || `die Kante (${i},${j},${k}) trägt im Profil keinen Schnitt bei y ${y.toFixed(2)}`;
+                            continue;
+                        }
+                        t = (s + (p[s] - y) / (p[s] - p[s + 1])) / T;
+                    } else s = Math.min(T - 1, Math.floor(t * T));
+                    const quer0 = zAch ? linie(i, k, 0) : linie(i, k + az, 1),
+                        quer1 = zAch ? linie(i, k + 1, 0) : linie(i + 1, k, 1);
+                    const langs = (p[s + 1] - p[s]) / dT,
+                        quer = (1 - t) * gef(quer0, zAch ? ax : az) + t * gef(quer1, zAch ? ax : az);
+                    if (zAch) {
+                        pz = t;
+                        hz = langs;
+                        hx = quer;
+                    } else {
+                        px = t;
+                        hx = langs;
+                        hz = quer;
+                    }
+                }
+                let gx = -hx,
+                    gy = 1,
+                    gz = -hz;
+                const gl = Math.sqrt(gx * gx + gy * gy + gz * gz);
+                gx /= gl;
+                gy /= gl;
+                gz /= gl;
+                const d = gx * px + gy * py + gz * pz;
+                vx += px;
+                vy += py;
+                vz += pz;
+                cnt++;
+                a00 += gx * gx;
+                a01 += gx * gy;
+                a02 += gx * gz;
+                a11 += gy * gy;
+                a12 += gy * gz;
+                a22 += gz * gz;
+                b0 += gx * d;
+                b1 += gy * d;
+                b2 += gz * d;
+            }
+            if (!cnt) continue;
+            // das QEF um den Massepunkt mit gekappter Pseudo-Inversen (Ju 2002 §2.3: Singulärwerte unter 0,1 des größten fallen) —
+            // fast parallele Ebenen einer Wand schieben die Ecke nicht mehr aus der Stufe
+            const loes = steilQef(a00, a01, a02, a11, a12, a22, b0, b1, b2, vx / cnt, vy / cnt, vz / cnt);
+            let fx = loes[0],
+                fy = loes[1],
+                fz = loes[2];
+            // verlässt die Lösung die Zelle weiter als ¼, gilt der Massepunkt der Schnitte (Ju 2002 §2.3), sonst die Wand der Zelle
+            const u = S.ueber;
+            if (!(fx >= -u && fx <= 1 + u && fy >= -u && fy <= 1 + u && fz >= -u && fz <= 1 + u)) {
+                fx = vx / cnt;
+                fy = vy / cnt;
+                fz = vz / cnt;
+            }
+            const k01 = (w) => (w < 0 ? 0 : w > 1 ? 1 : w);
+            fx = k01(fx);
+            fy = k01(fy);
+            fz = k01(fz);
+            const wy = oy + (j + fy) * step;
+            // DER NERV (die Ratsche): die Ecke steht zwischen Fuß und Kopf der Stufe (± ¼ Zelle) — die Ecke einer Höhenfläche
+            // liegt nie über ihrem höchsten Kopf, nie unter ihrem tiefsten Fuß; Fuß und Kopf sind die der vier Rand-Profile
+            for (const p of [linie(i, k, 0), linie(i, k + 1, 0), linie(i, k, 1), linie(i + 1, k, 1)])
+                for (let s = 0; s <= T; s++) {
+                    if (p[s] < lo) lo = p[s];
+                    if (p[s] > hi) hi = p[s];
+                }
+            const hv = hf(ox + (i + fx) * step, oz + (k + fz) * step); // die Zelle innen kann unter ihren Rand tauchen
+            if (hv < lo) lo = hv;
+            if (hv > hi) hi = hv;
+            const g = steilKanteHaelt(wy, lo, hi, step);
+            if (g) bruch = bruch || `${g} an ${(ox + (i + fx) * step).toFixed(1)} ${(oz + (k + fz) * step).toFixed(1)}`;
+            positions[3 * v] = ox + (i + fx) * step;
+            positions[3 * v + 1] = wy;
+            positions[3 * v + 2] = oz + (k + fz) * step;
+            sharp[v] = 1;
+            n++;
+        }
+        return { n, profile: profil.size, bruch };
+    }
+    // x = c + A⁺(b − A c), A symmetrisch 3×3 per Jacobi zerlegt, Eigenwerte unter (0,1)² des größten gekappt
+    const _qA = new Float64Array(9),
+        _qV = new Float64Array(9),
+        _qX = new Float64Array(3);
+    function steilQef(a00, a01, a02, a11, a12, a22, b0, b1, b2, c0, c1, c2) {
+        const A = _qA,
+            V = _qV;
+        A[0] = a00; A[1] = a01; A[2] = a02; A[3] = a01; A[4] = a11; A[5] = a12; A[6] = a02; A[7] = a12; A[8] = a22; // prettier-ignore
+        V.fill(0);
+        V[0] = V[4] = V[8] = 1;
+        for (let sweep = 0; sweep < 8; sweep++) {
+            const off = A[1] * A[1] + A[2] * A[2] + A[5] * A[5];
+            if (off < 1e-14) break;
+            for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) { // prettier-ignore
+                const apq = A[3 * p + q];
+                if (Math.abs(apq) < 1e-15) continue;
+                const th = (A[3 * q + q] - A[3 * p + p]) / (2 * apq);
+                const t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1));
+                const c = 1 / Math.sqrt(t * t + 1),
+                    s = t * c;
+                for (let k = 0; k < 3; k++) {
+                    const akp = A[3 * k + p],
+                        akq = A[3 * k + q];
+                    A[3 * k + p] = c * akp - s * akq;
+                    A[3 * k + q] = s * akp + c * akq;
+                }
+                for (let k = 0; k < 3; k++) {
+                    const apk = A[3 * p + k],
+                        aqk = A[3 * q + k];
+                    A[3 * p + k] = c * apk - s * aqk;
+                    A[3 * q + k] = s * apk + c * aqk;
+                }
+                for (let k = 0; k < 3; k++) {
+                    const vkp = V[3 * k + p],
+                        vkq = V[3 * k + q];
+                    V[3 * k + p] = c * vkp - s * vkq;
+                    V[3 * k + q] = s * vkp + c * vkq;
+                }
+            }
+        }
+        const r0 = b0 - (a00 * c0 + a01 * c1 + a02 * c2),
+            r1 = b1 - (a01 * c0 + a11 * c1 + a12 * c2),
+            r2 = b2 - (a02 * c0 + a12 * c1 + a22 * c2);
+        const lmax = Math.max(A[0], A[4], A[8]);
+        _qX[0] = c0;
+        _qX[1] = c1;
+        _qX[2] = c2;
+        for (let e = 0; e < 3; e++) {
+            const l = A[4 * e];
+            if (!(l > 0.01 * lmax)) continue;
+            const w = (V[e] * r0 + V[3 + e] * r1 + V[6 + e] * r2) / l;
+            _qX[0] += w * V[e];
+            _qX[1] += w * V[3 + e];
+            _qX[2] += w * V[6 + e];
+        }
+        return _qX;
+    }
+    function steilKanteHaelt(y, lo, hi, step) {
+        const r = STEIL_KANTE.ueber * step;
+        return y >= lo - r && y <= hi + r ? null : `Ecke y ${y.toFixed(2)} außerhalb Fuß ${lo.toFixed(2)} … Kopf ${hi.toFixed(2)} (± ${r.toFixed(2)} m)`; // prettier-ignore
+    }
+    // DER SELBSTTEST: eine Stufe von 4,5 m in 0,3 m Wand (x 2,0 … 2,3) über einem Gitter von 1,8 m — die Ecken der Wand-Zellen
+    // stehen an der Wand (|x − 2,15| ≤ 0,35), Kopf und Fuß als Ecke (y 4,5 und 0 ± 0,3); der Nerv schweigt auf ihr, feuert an
+    // einer Ecke über dem Kopf; die Mutante „linear“ legt die Ecken auf die Rampe und fällt. → [] oder die Verstöße
+    function steilKantenSelbsttest(mutante) {
+        const v = [];
+        const st = 1.8,
+            dim = 4,
+            dimY = 6,
+            o = [-1.8, -3.6, -1.8];
+        const hf = (x) => (x < 2 ? 0 : x > 2.3 ? 4.5 : ((x - 2) / 0.3) * 4.5);
+        const Nx = dim + 1,
+            Ny = dimY + 1;
+        const den = new Float32Array(Nx * Ny * Nx);
+        for (let k = 0; k <= dim; k++) for (let j = 0; j <= dimY; j++) for (let i = 0; i <= dim; i++) den[i + j * Nx + k * Nx * Ny] = hf(o[0] + i * st) - (o[1] + j * st); // prettier-ignore
+        const pos = [],
+            vc = [],
+            sh = [];
+        for (let k = 0; k < dim; k++)
+            for (let j = 0; j < dimY; j++)
+                for (let i = 0; i < dim; i++) {
+                    let pl = 0;
+                    for (let c = 0; c < 8; c++) if (den[i + (c & 1) + (j + ((c >> 1) & 1)) * Nx + (k + ((c >> 2) & 1)) * Nx * Ny] > 0) pl++; // prettier-ignore
+                    if (pl === 0 || pl === 8) continue;
+                    vc.push(i, j, k);
+                    sh.push(0);
+                    pos.push(o[0] + (i + 0.5) * st, o[1] + (j + 0.5) * st, o[2] + (k + 0.5) * st);
+                }
+        const r = steilKantenMit((x) => hf(x), den, o[0], o[1], o[2], dim, dimY, dim, st, pos, vc, sh, mutante);
+        if (r.bruch) v.push("der Nerv feuert auf der Stufe: " + r.bruch);
+        let kopf = 0,
+            fuss = 0,
+            wand = 0,
+            neben = 0;
+        for (let q = 0; q < sh.length; q++) {
+            if (!sh[q]) continue;
+            const x = pos[3 * q],
+                y = pos[3 * q + 1];
+            if (Math.abs(x - 2.15) <= 0.35) wand++;
+            else neben++;
+            if (Math.abs(y - 4.5) <= 0.3) kopf++;
+            if (Math.abs(y) <= 0.3) fuss++;
+        }
+        if (!r.n) v.push("keine Ecke gesetzt");
+        if (neben) v.push(`${neben} von ${r.n} Ecken neben der Wand (Rampe statt Stufe)`);
+        if (!kopf || !fuss) v.push(`Kopf ${kopf} · Fuß ${fuss} Ecken an der Stufe`);
+        if (!wand) v.push("keine Ecke an der Wand");
+        if (!steilKanteHaelt(4.5 + 0.5, 0, 4.5, st)) v.push("die Ecke über dem Kopf feuert nicht");
+        if (steilKanteHaelt(2, 0, 4.5, st)) v.push("die Ecke an der Wand feuert");
+        return v;
+    }
     // DAS GITTER MIT DEN EDITS über dem Gitter `basis` (bleibt): ihr Band deckt ihre Reichweite (`bandUmEdits`, die wahre Basis
     // statt ±1 — die Kappe der Form braucht sie), je Ecke die Form (`editsImGitter`). Ohne Edits die Basis selbst.
     function gitterMitEdits(L, basis, ox, oy, oz, Nx, Ny, Nz, step, edits) {
@@ -19491,6 +19791,11 @@
         wandKoerper,
         wandKoerperHaelt,
         wandKoerperHaeltSelbsttest,
+        STEIL_KANTE,
+        steilKanten,
+        steilKantenMit,
+        steilKanteHaelt,
+        steilKantenSelbsttest,
         GESTEIN_ORT,
         felsBankY,
         felsWandZ,
