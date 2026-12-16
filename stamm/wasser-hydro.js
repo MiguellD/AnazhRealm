@@ -1830,12 +1830,15 @@ class AnazhRealm_wasser_hydro {
     // DIE TAFEL IST EINE FUNKTION DER SEITEN UND DES ORTS (synchron, 29 Ableitungen je Seite): je Seite EINE Tafel über ihr Buch —
     // die Größen der Welt am Lauf (`welt`) binden die gleichnamigen GROESSEN der Seite, der Rest trägt ihren Wert; `bindung` →
     // `derive`, je Spalte der Wert, den die Leser des Buchs lesen. Gesetzt am Term der Wildnis, nie gebaut: den Bau trägt, wer
-    // ruft — der Tausch eines Buchs baut den Boden ohnehin (EIN Grund, EIN Bau). → { neu, zeilen, quelle } oder null ohne Reise-Welt
+    // ruft — der Tausch eines Buchs baut den Boden ohnehin (EIN Grund, EIN Bau). Ort und Gesetz des Bodens nennt `_ortBodenHier`,
+    // daheim wie auf der Reise. → { neu, zeilen, quelle } oder null, solange der Ort nicht gelesen ist
     _linieSetzen() {
         const wm = this.state.worldMeta;
-        const q = wm ? AnazhRealm._weltGesetz(wm) : null;
-        if (!q || !q.ort || !q.gelaende || !this._linieSeiten) return null;
+        const OB = this._ortBodenHier();
+        if (!OB || !this._linieSeiten) return null;
+        const ort = OB.ort;
         const GK = globalThis.__gelaendeCore;
+        const G0 = OB.gelaende;
         const seiten = this._linieSeiten;
         const LG = this._gelaende();
         const tafeln = {};
@@ -1851,7 +1854,7 @@ class AnazhRealm_wasser_hydro {
             let aus = 0;
             let pruef = 2166136261;
             for (let i = 0; i < n; i++) {
-                const welt = B.welt(LG, Math.pow(10, a0 + i * da), q.ort);
+                const welt = B.welt(LG, Math.pow(10, a0 + i * da), ort);
                 const w = {};
                 for (const k of Object.keys(welt)) if (namen.has(k)) w[k] = welt[k];
                 gebunden = Object.keys(w).length;
@@ -1871,32 +1874,56 @@ class AnazhRealm_wasser_hydro {
             if (r) this._bruchMelden(`LINIE: ${r.was} ${r.wert.toFixed(2)} (Schwelle ${r.schwelle}) — die Tafel ${tafel.quelle} am Buch ${buch} trägt ihr Gesetz nicht · Täter der Entwurf ${g} über stamm/wasser-hydro.js _linieSetzen`); // prettier-ignore
         }
         const quelle = (m) => Object.keys(m || {}).sort().map((b) => b + "=" + m[b].quelle).join(" "); // prettier-ignore
-        const w0 = q.gelaende.terme[0];
+        const w0 = G0.terme[0];
         if (quelle(w0.linieQuer) === quelle(tafeln)) return { neu: false, zeilen, quelle: quelle(tafeln) };
         const t2 = Object.assign({}, w0);
         if (seiten.length) t2.linieQuer = tafeln;
         else delete t2.linieQuer;
-        AnazhRealm._weltGesetzSetzen(wm, "gelaende", Object.assign({}, q.gelaende, { terme: [t2].concat(q.gelaende.terme.slice(1)) })); // prettier-ignore
+        AnazhRealm._weltGesetzSetzen(wm, "gelaende", Object.assign({}, G0, { terme: [t2].concat(G0.terme.slice(1)) })); // prettier-ignore
         return { neu: true, zeilen, quelle: quelle(tafeln) };
     }
-    // DER RUFER: die Seiten lesen, die Tafel setzen; nur wenn sie sich änderte, baut der Boden neu — und nie über einen Bau, der
-    // noch läuft (zwei Bauten übereinander verwerfen die Aufträge im Flug: OMEN 16.12., 34 → 32 offene Kacheln in 18,7 s)
+    // WELCHER ORT, WELCHES GESETZ DES BODENS GILT HIER (EIN Universum, Schöpfer 15.12.) — EIN Gesetz für jeden Rufer eines
+    // Entwurfs am Boden (Linie, Gelände-Form, Felswand A164): jeder Ort ist ein Punkt des Planeten mit Samen und Breite. Eine
+    // Reise-Welt trägt ihn im Teil `ort` und ihr Gesetz in `gelaende`; die Heimat steht am ANKER (planet-core `planetAnker`:
+    // dort ist ihr Ort-Gesetz wahr), denselben, den Sonne, Gezeit und Bohrung lesen (`_planetAnker`, EIN Versprechen je Samen
+    // und Sitzung), und ihr Gesetz des Bodens ist das normale Erbgut des Kerns (`erbgutNormal`: [wildnis] mit den Reglern
+    // ihres def) — kein Sonderzweig, dieselbe Antwort. → { ort, gelaende, heim } synchron, oder null, solange der Anker am
+    // Samen der Welt nicht gelesen ist (`_ortBodenLesen` liest ihn und antwortet immer)
+    _ortBodenHier() {
+        const wm = this.state.worldMeta;
+        if (!wm) return null;
+        const q = AnazhRealm._weltGesetz(wm);
+        const GK = globalThis.__gelaendeCore;
+        const gelaende = q.gelaende || { terme: GK.erbgutNormal(undefined) };
+        if (q.ort) return { ort: q.ort, gelaende, heim: false };
+        const H = this._ortBodenAnker;
+        return H && H.samen === this._planetSamen() ? { ort: H.ort, gelaende, heim: true } : null;
+    }
+    _ortBodenLesen() {
+        const samen = this._planetSamen();
+        const grad = (rad) => Math.round((rad * 180000) / Math.PI) / 1000;
+        return this._planetAnker("Lage").then((a) => {
+            this._ortBodenAnker = { samen, ort: { samen, breite: grad(a.breite), laenge: grad(a.laenge), zeitMa: 0 } };
+            return this._ortBodenHier();
+        });
+    }
+    // DER RUFER: die Seiten und den Ort lesen, die Tafel setzen; nur wenn sie sich änderte, baut der Boden neu — und nie über
+    // einen Bau, der noch läuft (zwei Bauten übereinander verwerfen die Aufträge im Flug: OMEN 16.12., 34 → 32 offene Kacheln in
+    // 18,7 s). Die Heimat ruft wie jeder Ort: bis 16.12. stieg der Rufer ohne Teil `ort` aus („keine Reise-Welt“), und jeder
+    // Spieler, der daheim beginnt, sah die Hydrosphäre als Film über der Wiese statt des Entwurfs (:4496, platz4 A157)
     _linieRufen() {
         const wm = this.state.worldMeta;
-        const q = wm ? AnazhRealm._weltGesetz(wm) : null;
-        if (!q || !q.ort || !q.gelaende) {
-            if (wm) this._linieOrt = this._reiseOrtSchluessel();
-            return Promise.resolve("keine Reise-Welt");
-        }
+        if (!wm) return Promise.resolve("keine Welt");
         const ortK = this._reiseOrtSchluessel(); // die Adresse mit der worldId: die Reise behält die worldId (A162)
         const t00 = performance.now();
-        return this._linieSeitenLesen().then(async (seiten) => {
+        // der Anker wird je Samen einmal gelesen, an jedem Ort: reist die Welt später heim, setzt die Reise die Tafel synchron
+        return Promise.all([this._linieSeitenLesen(), this._ortBodenLesen()]).then(async ([seiten]) => {
             const wm2 = this.state.worldMeta;
             if (!wm2 || this._reiseOrtSchluessel() !== ortK) return "der Ort wechselte";
             this._linieOrt = ortK;
             const S = this._linieSetzen();
             const ms = Math.round(performance.now() - t00);
-            if (!S) return "keine Reise-Welt";
+            if (!S) throw new Error(`der Ort ${ortK} trägt nach dem Lesen des Ankers keinen Ort der Linie`);
             if (!S.neu) return seiten.length ? `Querschnitt gleich (${S.quelle}, ${ms} ms)` : `kein Querschnitt (keine Seite der Art linie, ${ms} ms)`; // prettier-ignore
             const offen = () => { const s = this._bodenNeuStand ? this._bodenNeuStand() : null; return s && s.offen > 0 && s.s < 30; }; // prettier-ignore
             while (offen()) await new Promise((r) => setTimeout(r, 250));
@@ -1959,9 +1986,9 @@ class AnazhRealm_wasser_hydro {
     // Wo es steht, zeichnet die Hydrosphäre ihr Wasser nicht (`_linieLoch`): EIN Fluss, nie zwei übereinander.
     _linieWerkTakt(cam) {
         const F = this._linieWerk || (this._linieWerk = new Map());
-        const wm = this.state.worldMeta;
-        const q = wm ? AnazhRealm._weltGesetz(wm) : null;
-        const seiten = q && q.ort ? this._linieSeiten || [] : [];
+        const OB = this._ortBodenHier();
+        const ortT = OB ? OB.ort : null;
+        const seiten = ortT ? this._linieSeiten || [] : [];
         for (const [g, R] of F) if (!seiten.some((S) => S.g === g && S.sha === R.sha)) this._linieWerkWeg(R);
         if (!seiten.length || !cam) return;
         const SC = globalThis.__samenCore;
@@ -1970,7 +1997,7 @@ class AnazhRealm_wasser_hydro {
         const RASTER = 32;
         const fx = Math.round(cam.position.x / RASTER) * RASTER;
         const fz = Math.round(cam.position.z / RASTER) * RASTER;
-        const ort = `${q.ort.samen},${q.ort.breite},${q.ort.laenge}`;
+        const ort = `${ortT.samen},${ortT.breite},${ortT.laenge}`;
         const el = this.state.renderer.domElement;
         for (const S of seiten) {
             let R = F.get(S.g);
@@ -2019,7 +2046,7 @@ class AnazhRealm_wasser_hydro {
             if (R.schluessel !== schluessel || AnazhRealm.entwurfNaeheNeu(R.naehe, naehe)) {
                 const B = globalThis.__gelaendeCore.LINIE_BUECHER[R.buch];
                 const namen = new Set((R.W.GROESSEN || []).map((x) => x && x.name));
-                const welt = B.welt(this._gelaende(), L.lauf.A, q.ort);
+                const welt = B.welt(this._gelaende(), L.lauf.A, ortT);
                 const w = {};
                 for (const k of Object.keys(welt)) if (namen.has(k)) w[k] = welt[k];
                 const O = R.lageAt;
