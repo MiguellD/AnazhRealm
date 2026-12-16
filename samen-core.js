@@ -1313,11 +1313,38 @@
     // des Netzes (stromab streng fallend), der Spiegel f·D darunter, das Bett D darunter. o = { x, z (Mitte, Welt), halb, m (Masche
     // des gezeichneten Bodens), fein (Masche des Grunds, ≤ m; ohne = m), schritt (Bahn), hoehe(x, z) → der gezeichnete Boden
     // oder null } → { lauf, mitte, bahn, grund } oder null ohne Lauf
+    // (rein) DIE ART DES WASSERS JE ZEILE (A181, der Vertrag der Seite `bahnLesen`): fall[q] gilt dem Stück von Zeile q hinab zu
+    // q + 1 (die Zeilen laufen stromab) — 2 fällt frei, wo das Buch der Welt einen Wasserfall zählt (gelaende-core
+    // `hydroExtractWaterfalls`: Stücke mit Spiegel-Gefälle > waterfallSlope verschmelzen, der Lauf fällt ≥ waterfallMinDrop m),
+    // 1 stürzt über Stufen (Palucis & Lamb 2017: Stufen-Becken ab S ≥ 0,2), 0 fließt; kante[q] an jeder Zeile eines freien Falls
+    // die Strahl-Unterseite am Rand (Rouse 1936: Randtiefe 0,715 der Fließtiefe über der Sohle), sonst NaN. Z = { s, x, z, sohle,
+    // spiegel } (Arrays; s wächst stromauf, die Zeilen laufen in jeder der zwei Richtungen) → { fall, kante }
+    function entwurfLinieFall(Z, H) {
+        const n = Z.x.length;
+        const fall = new Array(n).fill(0);
+        const kante = new Array(n).fill(NaN);
+        const auf = n > 1 && Z.s[n - 1] > Z.s[0];
+        const ix = (q) => (auf ? n - 1 - q : q);
+        const S = (q) => (Z.spiegel[ix(q)] - Z.spiegel[ix(q + 1)]) / (Math.hypot(Z.x[ix(q + 1)] - Z.x[ix(q)], Z.z[ix(q + 1)] - Z.z[ix(q)]) || 1); // prettier-ignore
+        for (let q = 0; q + 1 < n; q++) if (S(q) >= 0.2) fall[ix(q)] = 1;
+        for (let q = 0; q + 1 < n; ) {
+            if (!(S(q) > H.waterfallSlope)) {
+                q++;
+                continue;
+            }
+            let e = q;
+            while (e + 1 < n && S(e) > H.waterfallSlope) e++;
+            if (Z.spiegel[ix(q)] - Z.spiegel[ix(e)] >= H.waterfallMinDrop)
+                for (let k = ix(q), j = q; j < e; k = ix(++j)) [fall[k], kante[k]] = [2, Z.sohle[k] + 0.715 * (Z.spiegel[k] - Z.sohle[k])]; // prettier-ignore
+            q = e;
+        }
+        return { fall, kante };
+    }
     function entwurfLinieLage(GK, L, o) {
         const { x: cx, z: cz, halb, m: masche } = o;
         const H = L.hydroGesetz;
-        if (!H || !(H.spiegelFreibord > 0) || !(H.kanalTiefe > 0))
-            throw new Error("samen-core entwurfLinieLage: der Ort trägt kein Gesetz der Hydrosphäre (L.hydroGesetz.spiegelFreibord, kanalTiefe)"); // prettier-ignore
+        if (!H || !(H.spiegelFreibord > 0) || !(H.kanalTiefe > 0) || !(H.quellBett > 0) || !(H.waterfallSlope > 0) || !(H.waterfallMinDrop > 0)) // prettier-ignore
+            throw new Error("samen-core entwurfLinieLage: der Ort trägt kein Gesetz der Hydrosphäre (L.hydroGesetz.spiegelFreibord, kanalTiefe, quellBett, waterfallSlope, waterfallMinDrop)"); // prettier-ignore
         const drin = (x, z) => Math.abs(x - cx) <= halb && Math.abs(z - cz) <= halb;
         // DER LAUF, DER ZEILEN TRÄGT (A157, 16.12.): die Läufe im Fenster nach Einzugsgebiet, der erste mit einer Zeile gilt — bis
         // hier galt der größte, auch wenn die Hydrosphäre an keinem seiner Punkte einen Lauf trug (See, Aue, außerhalb der Fräse):
@@ -1330,8 +1357,9 @@
             if (a > 0) kand.push([lf, a]);
         }
         kand.sort((p, q) => q[1] - p[1]);
-        const warum = { laeufe: kand.length, punkte: 0, nul: 0, aue: 0, flach: 0 };
+        const warum = { laeufe: kand.length, punkte: 0, see: 0, aue: 0, flach: 0 };
         const f = H.spiegelFreibord;
+        const Q = GK.flussQuer(L);
         let lauf = null;
         let lA = 0;
         let Z = null;
@@ -1349,36 +1377,43 @@
         return linieGrund(lauf, lA, bahn);
         function linieZeilen(lauf) {
         const Z = { s: [], x: [], z: [], sohle: [], spiegel: [], krone: [], A: [], breite: [] };
+        let weg = lauf.quelle ? 0 : Infinity;
         lauf.glieder.forEach((gl, g) => {
             const B = gl.bahn;
             const len = B[B.length - 1].s || 1;
             const wB = GK.talWeg(L, gl.bx, gl.bz).weg;
             const wA = GK.talWeg(L, gl.ax, gl.az).weg;
             const span = wA > wB ? wA - wB : Math.hypot(gl.bx - gl.ax, gl.bz - gl.az);
+            const hVoll = GK.querWert(Q, "h", gl.A);
             for (let k = g > 0 ? 1 : 0; k < B.length; k++) {
                 const p = B[k];
                 if (!drin(p.x, p.z)) continue;
                 warum.punkte++;
-                // Spiegel, Tiefe und Breite rechnet EIN Rechner: die Hydrosphäre (`flussAm` über `hydroRiverSpiegel`), aus
-                // der auch die Fräse des Bodens schneidet — der Ruhe-Spiegel ohne Pegel, die Sohle (1 − Freibord) · D darunter,
-                // wie `flussKanal` das Bett setzt; wo sie keinen Lauf trägt (See, Aue), trägt die Bahn keine Zeile
+                // EIN NETZ (A181): Krone, Spiegel, Bett und Breite rechnet das Netz der Täler mit dem Gesetz, das die Hydrosphäre
+                // aus ihm schöpft (gelaende-core `hydroNetzFluesse`: die Sohle des Glieds ba → bb, das Rinnsal der Quelle
+                // quellBett + quellWeitung je Meter, D = `flussTiefe`) — bis hier las jede Zeile `flussAm`, das an der Grenze
+                // seiner Kachel, hinter einem See oder außerhalb der Fräse keinen Lauf trägt: das Glied blieb ohne Zeile. Die
+                // Hydrosphäre nennt nur noch, wo kein Lauf fließt (Aue, ohne Tiefe, See)
                 const rv = GK.flussAm(L, p.x, p.z);
-                if (!rv || rv.aue || !(rv.depth > 0)) {
-                    warum[!rv ? "nul" : rv.aue ? "aue" : "flach"]++;
+                if (rv ? rv.aue || !(rv.depth > 0) : GK.seeBecken(L, p.x, p.z)) {
+                    warum[!rv ? "see" : rv.aue ? "aue" : "flach"]++;
                     continue;
                 }
-                const sp = rv.surfaceY - rv.hub;
+                const quelle = Math.min(1, (H.quellBett + H.quellWeitung * (weg + p.s)) / gl.breite);
+                const D = GK.flussTiefe(H, { quelle, hVoll });
+                const kr = gl.ba + (gl.bb - gl.ba) * p.t;
                 Z.s.push(wB + span * (1 - p.s / len));
                 Z.x.push(p.x - cx);
                 Z.z.push(p.z - cz);
-                Z.sohle.push(sp - (1 - f) * rv.depth);
-                Z.spiegel.push(sp);
-                Z.krone.push(sp + f * rv.depth);
+                Z.sohle.push(kr - D);
+                Z.spiegel.push(kr - f * D);
+                Z.krone.push(kr);
                 Z.A.push(gl.A);
-                Z.breite.push(rv.breite);
+                Z.breite.push(gl.breite * quelle);
             }
+            weg += len;
         });
-        return Z;
+        return Object.assign(Z, entwurfLinieFall(Z, H));
         }
         function linieGrund(lauf, lA, bahn) {
         const nx = Math.round((2 * halb) / masche) + 1;
@@ -1453,6 +1488,8 @@
             [bahn.s[k], bahn.x[k], bahn.z[k], bahn.spiegel[k]] = [k * schritt, x, zz, sp];
             [bahn.sohle[k], bahn.krone[k], bahn.A[k], bahn.breite[k]] = [sp - (1 - f) * F.h, sp + f * F.h, A, F.w];
         }
+        const FA = entwurfLinieFall(bahn, GK.HYDRO_GESETZ);
+        [bahn.fall, bahn.kante] = [Float64Array.from(FA.fall), Float64Array.from(FA.kante)];
         // der Grund: die Masche ≤ ein Zwölftel der Breite (Shannon 1949: die Rinne trägt ≥ 6 Knoten), höchstens 401 Knoten je Seite
         const m = Math.max(F.w / 12, (2 * halb) / 400),
             nx = Math.floor((2 * halb) / m) + 1,
@@ -1520,6 +1557,18 @@
         // der Grund trägt am Lauf Wasser: Spiegel − Grund > 0 an jeder Zeile (A157 — sonst zeichnet das Werk dort Gras statt Wasser)
         const t = neu.grund ? entwurfLinieTiefe(neu) : NaN;
         if (t <= 0) return `der Grund trägt am Lauf kein Wasser: kleinste Tiefe ${t.toFixed(3)} m (Soll > 0)`;
+        // der Fall (A181): eine Kante nur über einem freien Fall, zwischen Sohle und Spiegel (Rouse 1936: 0,715 y), der Spiegel
+        // fällt dort; ohne Fall NaN — sonst hängt die Seite einen Strahl an eine Zeile, die fließt
+        const B = neu.bahn;
+        if (B.fall) {
+            let falsch = 0;
+            const ab = B.n > 1 && B.s[B.n - 1] > B.s[0] ? -1 : 1;
+            for (let q = 0; q < B.n; q++) {
+                const k = B.kante[q];
+                if (B.fall[q] === 2 ? !(k >= B.sohle[q] && k <= B.spiegel[q] && B.spiegel[q] > B.spiegel[q + ab]) : k === k) falsch++;
+            }
+            if (falsch) return `${falsch} Zeilen mit einer Kante ohne freien Fall oder außerhalb Sohle…Spiegel (Soll 0)`;
+        }
         return null;
     }
     // Selbsttest (Laden, O(1)): ein Lauf aus zwei Gliedern längs einer Welle (Sohle 10 → 8 → 6, D = 2, f = 1/4), zwei Fenster mit
@@ -1540,9 +1589,13 @@
             flussLaeufe: () => [{ k: 1, ende: "meer", glieder: [glied(0, 100, 10, 8), glied(100, 200, 8, 6)] }],
             talWeg: (L, x) => ({ weg: 300 - x }),
             flussAm: (L, x) => ({ depth: 2, surfaceY: 10.05 - x * 0.02, hub: 0.05, breite: 10 }),
-            flussKanal: (L, x) => ({ P: 8.5 - x * 0.02, L: 11, k: 0.5 }),
+            flussKanal: (L, x) => ({ P: 8 - x * 0.02, L: 11, k: 0.5 }),
+            flussQuer: () => ({}),
+            querWert: () => 2,
+            flussTiefe: (H, p) => Math.min(H.kanalTiefe, p.hVoll * p.quelle),
+            seeBecken: () => null,
         };
-        const L = { hydroGesetz: { spiegelFreibord: 0.25, kanalTiefe: 3 } };
+        const L = { hydroGesetz: { spiegelFreibord: 0.25, kanalTiefe: 3, quellBett: 100, quellWeitung: 0.25, waterfallSlope: 0.4, waterfallMinDrop: 6 } }; // prettier-ignore
         const o = (x) => ({ x, z: 0, halb: 60, m: 4, schritt: 5, hoehe: (x, z) => x * 0.01 + z });
         const a = entwurfLinieLage(GK, L, o(100));
         const b = entwurfLinieLage(GK, L, o(130));
@@ -1580,6 +1633,26 @@
         const w0 = {};
         const leer = entwurfLinieLage(Object.assign({}, zwei, { flussAm: () => ({ aue: true }) }), L, Object.assign(o(100), { warum: w0 })); // prettier-ignore
         if (leer || w0.laeufe !== 2 || !(w0.aue > 20) || w0.aue !== w0.punkte) riss.push(`ohne Zeile: Lage ${!!leer}, warum ${JSON.stringify(w0)} (Soll null, 2 Läufe, alle Punkte Aue)`); // prettier-ignore
+        // EIN NETZ (A181): trägt die Hydrosphäre am Lauf nichts (Rand ihrer Kachel), trägt das Netz die Zeilen — dieselben wie mit ihr
+        const nul = entwurfLinieLage(Object.assign({}, GK, { flussAm: () => null }), L, o(100));
+        if (!nul || nul.bahn.n !== a.bahn.n || nul.bahn.spiegel.some((y, q) => y !== a.bahn.spiegel[q])) riss.push(`ein Netz: ohne Hydrosphäre ${nul && nul.bahn.n} Zeilen (Soll ${a.bahn.n}, derselbe Spiegel)`); // prettier-ignore
+        const seeL = entwurfLinieLage(Object.assign({}, GK, { flussAm: () => null, seeBecken: () => ({ w: 1 }) }), L, o(100));
+        if (seeL) riss.push("ein Netz: der See trägt Zeilen des Laufs (Soll keine)");
+        // der Fall: 0,02 fließt (0) · 0,3 stürzt (1) · 1,0 über 20 m fällt frei (2, Kante 0,715 y über der Sohle) · 0,5 über 5 m
+        // Fallhöhe bleibt unter waterfallMinDrop 6 m (1)
+        const prof = { x: [0, 10, 20, 30, 40, 50, 60, 70], z: [0, 0, 0, 0, 0, 0, 0, 0], spiegel: [30, 29.8, 26.8, 16.8, 6.8, 6.6, 1.6, 1.4] }; // prettier-ignore
+        prof.sohle = prof.spiegel.map((y) => y - 1);
+        prof.s = prof.x.map((x) => 70 - x);
+        const FA = entwurfLinieFall(prof, L.hydroGesetz);
+        const um = (a) => a.slice().reverse();
+        const FU = entwurfLinieFall({ s: um(prof.s), x: um(prof.x), z: prof.z, spiegel: um(prof.spiegel), sohle: um(prof.sohle) }, L.hydroGesetz); // prettier-ignore
+        if (FU.fall.join("") !== "00102210") riss.push(`Fall stromauf gereiht ${FU.fall.join("")} (Soll 00102210)`);
+        if (FA.fall.join("") !== "01220100" || Math.abs(FA.kante[2] - (26.8 - 1 + 0.715)) > 1e-9 || FA.kante.filter((k) => k === k).length !== 2) riss.push(`Fall ${FA.fall.join("")} Kante ${FA.kante[2]} (Soll 01220100, 26,515)`); // prettier-ignore
+        if (a.bahn.fall.some((v) => v !== 0)) riss.push("der flache Lauf (S 0,02) fällt");
+        // der Nerv des Falls: still am Gesetz; Mutante „Kante über dem Spiegel“ → er feuert
+        const fl = { n: 8, ...prof, krone: prof.spiegel.map((y) => y + 0.5), fall: FA.fall, kante: FA.kante }; // prettier-ignore
+        if (entwurfLinieHaelt(null, 0, 0, { bahn: fl }, 0, 0)) riss.push("der Nerv des Falls feuert ohne Bruch");
+        if (!entwurfLinieHaelt(null, 0, 0, { bahn: { ...fl, kante: FA.kante.map((k) => k + 5) } }, 0, 0)) riss.push("der Nerv des Falls schweigt bei der Kante über dem Spiegel"); // prettier-ignore
         if (riss.length) throw new Error("samen-core.js: Selbsttest der Lage einer Linie — " + riss.join(" · "));
     }
     // (rein) DER NERV DER FLÄCHE: die Dreiecke ALLER Flächen-Werke am Schirm (das Budget des Bilds) gegen ein Viertel des Profi-Bands —
@@ -2143,6 +2216,7 @@
         entwurfPaarLage: entwurfPaarLage,
         entwurfLinieNaht: entwurfLinieNaht,
         entwurfLinieHaelt: entwurfLinieHaelt,
+        entwurfLinieFall: entwurfLinieFall,
         entwurfLinieTiefe: entwurfLinieTiefe,
         ENTWURF_LAESST: ENTWURF_LAESST,
         entwurfFlaecheHaelt: entwurfFlaecheHaelt,
