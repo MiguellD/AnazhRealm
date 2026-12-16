@@ -112,7 +112,7 @@ class AnazhRealm_bild_himmel {
     // Trägt ein Entwurf der Art HIMMEL die Kuppel (`_himmelKuppelAktiv`), ist die Menge ihre Deckkraft in dieser Richtung — Sterne,
     // Mond und Polarlicht hinter der Wolke folgen ihr von selbst.
     _wolkenMenge(dir) {
-        if (this._himmelKuppelAktiv()) return this._himmelKuppelLies(dir).a;
+        if (this._himmelKuppelAktiv()) return this._himmelKuppelRoh(dir).a;
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
         return __weltLicht.wolkenMenge(HG, this._himmelAm(this._frontDeckung(this._frontOrt(dir))), dir);
@@ -416,6 +416,7 @@ class AnazhRealm_bild_himmel {
         const pm = st.playerMesh || st.camera;
         if (!pm) return;
         this._entwurfHimmelTakt(pm);
+        this._himmelKarteTakt();
         const K = this._wolkenKarte();
         if (!this._lichtWirft()) {
             K.U.aktiv.value = 0;
@@ -476,7 +477,34 @@ class AnazhRealm_bild_himmel {
 
     // DIE HIMMELS-SICHT in Richtung `vDir` (normiert, ein TSL-Knoten; welt-licht.js `himmelSicht`): die EINE Atmosphäre dieser Welt
     // (`_atmoLutBau`) und ihre Wolken — die Kuppel zeichnet sie, das Wasser und jeder glatte Stoff spiegeln sie (`_spiegelPass`).
+    // DER HIMMEL WIRD GEMALT UND GELESEN (A210; Hillaire 2020, EGSR „A Scalable and Production Ready Sky and Atmosphere“: die
+    // Sicht des Himmels als Tafel je Richtung, Kuppel < 1 ms): jeder Leser (Kuppel, Spiegel, Naht) liest die Karte der Sicht
+    // (`_himmelKarte`, Oktaeder der ganzen Kugel) mit EINEM Griff; gemalt wird sie in Zeilen-Phasen, ganz nach jedem Sprung von
+    // Uhr, Sonne oder Ort (`_himmelKarteTakt`). Scharf je Bildpunkt bleiben Sonne, Mond und Sterne (eigene Stoffe hinter der
+    // Wolke, `_wolkenMenge`). Jeder Ruf baut den Pass der Karte mit dem Gesetz von jetzt (Tausch, Band, Polarlicht, Entwurf).
+    // Bis hier rechnete die Kuppel `himmelSicht` je Bildpunkt: 7,04 von 32,2 ms an der OMEN, Auge 2 m, Blick waagrecht
     _himmelSicht(vDir) {
+        this._himmelKarte().neu = true; // der Pass baut im nächsten Takt der Karte mit dem Gesetz von jetzt, einmal für alle Leser
+
+        const k = THREE.TSL.exp2(this._himmelKarteLies(vDir).rgb).mul(this._atmoLutBau().U.licht);
+        (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
+        // der Knoten trägt das ganze Band (Bauch, Wolken, Risse), wenn sein Satz es trägt (`_kosmosBand`)
+        const UB = this.state.skyboxUniforms && this.state.skyboxUniforms.band;
+        if (UB && UB.bauch) (this._bandKnoten || (this._bandKnoten = new WeakSet())).add(k);
+        return k;
+    }
+    // die Karte in Richtung `dir` (TSL): rgb = log2 der Sicht in Einheiten des Lichts (÷ `U.licht`, die Belichtung liest der
+    // Leser von jetzt)
+    _himmelKarteLies(dir) {
+        const T = THREE.TSL;
+        // das Ziel steht vor dem ersten Leser (A160 `_karteZiel`: sonst zerstört das erste Malen die Textur seiner Bindegruppe)
+        return T.texture(
+            this._karteZiel(this._himmelKarte()).rt.texture,
+            this._himmelOktTsl(T.normalize(dir)).mul(0.5).add(0.5)
+        );
+    }
+    // DIE SICHT IN RICHTUNG `vDir`, je Texel der Karte gerechnet (welt-licht.js `himmelSicht`) → vec4(log2(Sicht ÷ Licht), 1)
+    _himmelSichtRoh(vDir) {
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
         // die Wolke der Sicht trägt die Front an IHREM Ort (`_frontAm` → vec2(Deckung, Regen), das Wetter als Blase) — EIN Ruf,
@@ -499,17 +527,16 @@ class AnazhRealm_bild_himmel {
             }
         );
         const A = this._atmoLutBau();
-        let k0 = __weltLicht.himmelSicht(A, HG, H, vDir);
+        const licht = T.max(A.U.licht, 1e-30);
+        let k0 = __weltLicht.himmelSicht(A, HG, H, vDir).div(licht);
         if (E) {
-            const d = this._himmelKuppelLies(vDir);
-            k0 = d.rgb.mul(A.U.licht).add(k0.mul(T.float(1).sub(d.a)));
+            const d = this._himmelKuppelRoh(vDir);
+            k0 = d.rgb.add(k0.mul(T.float(1).sub(d.a)));
         }
-        const k = k0.add(this._polarlicht(vDir));
-        (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
-        // der Knoten trägt das ganze Band (Bauch, Wolken, Risse), wenn sein Satz es trägt (`_kosmosBand`)
-        const UB = this.state.skyboxUniforms && this.state.skyboxUniforms.band;
-        if (UB && UB.bauch) (this._bandKnoten || (this._bandKnoten = new WeakSet())).add(k);
-        return k;
+        const k = k0.add(this._polarlicht(vDir).div(licht));
+        // im Logarithmus: die Sicht in Licht spannt Nacht bis Mittag über mehr als 2^40, die halbe Fließkomma trägt linear nur
+        // 6e-8 … 65504 — log2 hält jede Stufe auf ≤ 1,1 % (10 Bit Mantisse bei |log2| ≤ 64; OMEN 16.12.: linear gedeckelt war der Tag schwarz)
+        return T.vec4(T.log2(T.max(k, 1e-30)), 1);
     }
 
     // DER RUFER DER ART HIMMEL (A160, Vertrag in meister-1512/ergaenzer.md): eine Entwurf-Seite der Art „himmel“ (ihr Welt-Block
@@ -531,31 +558,39 @@ class AnazhRealm_bild_himmel {
             cz: (iz + 0.5) * E.zelleM,
         };
     }
-    // die obere Halbkugel (y oben) auf das Quadrat [−1, 1]² und zurück (Cigolle 2014, Hemi-Oktaeder)
+    // die ganze Kugel (y oben) auf das Quadrat [−1, 1]² und zurück (Cigolle et al. 2014, JCGT 3(2), Oktaeder): die obere Halbkugel
+    // ist die Raute |e.x| + |e.y| ≤ 1, die untere klappt in die Ecken — die Sicht unter dem Horizont (Auge über der Decke, ferne
+    // Luft) bleibt ihre eigene Richtung
     static himmelOkt(d) {
-        const s = Math.abs(d[0]) + Math.abs(d[2]) + Math.max(d[1], 0) || 1;
+        const s = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) || 1;
         const px = d[0] / s;
         const pz = d[2] / s;
-        return [px + pz, px - pz];
+        if (d[1] >= 0) return [px, pz];
+        return [(1 - Math.abs(pz)) * (px >= 0 ? 1 : -1), (1 - Math.abs(px)) * (pz >= 0 ? 1 : -1)];
     }
     static himmelOktZurueck(e) {
-        const x = (e[0] + e[1]) / 2;
-        const z = (e[0] - e[1]) / 2;
+        let x = e[0];
+        let z = e[1];
         const y = 1 - Math.abs(x) - Math.abs(z);
+        if (y < 0) [x, z] = [(1 - Math.abs(z)) * (x >= 0 ? 1 : -1), (1 - Math.abs(x)) * (z >= 0 ? 1 : -1)];
         const l = Math.hypot(x, y, z) || 1;
         return [x / l, y / l, z / l];
     }
     _himmelOktTsl(dir) {
         const T = THREE.TSL;
-        const s = T.abs(dir.x).add(T.abs(dir.z)).add(T.max(dir.y, 0)).max(1e-6);
+        const s = T.abs(dir.x).add(T.abs(dir.y)).add(T.abs(dir.z)).max(1e-6);
         const p = T.vec2(dir.x, dir.z).div(s);
-        return T.vec2(p.x.add(p.y), p.x.sub(p.y));
+        const vz = T.vec2(T.select(p.x.greaterThanEqual(0), 1, -1), T.select(p.y.greaterThanEqual(0), 1, -1));
+        const unten = T.vec2(T.float(1).sub(T.abs(p.y)), T.float(1).sub(T.abs(p.x))).mul(vz);
+        return T.select(dir.y.greaterThanEqual(0), p, unten);
     }
     _himmelOktZurueckTsl(e) {
         const T = THREE.TSL;
-        const x = e.x.add(e.y).mul(0.5);
-        const z = e.x.sub(e.y).mul(0.5);
-        return T.normalize(T.vec3(x, T.float(1).sub(T.abs(x)).sub(T.abs(z)), z));
+        const y = T.float(1).sub(T.abs(e.x)).sub(T.abs(e.y));
+        const vz = T.vec2(T.select(e.x.greaterThanEqual(0), 1, -1), T.select(e.y.greaterThanEqual(0), 1, -1));
+        const unten = T.vec2(T.float(1).sub(T.abs(e.y)), T.float(1).sub(T.abs(e.x))).mul(vz);
+        const p = T.select(y.greaterThanEqual(0), e, unten);
+        return T.normalize(T.vec3(p.x, y, p.y));
     }
     // die Welt am Schlüssel in der Sprache der Seite (`vomRufer`): Uhr, Wolke am Ort, Wind und Weg (Meter, geschlossen), Höhe
     static himmelW(q) {
@@ -639,7 +674,7 @@ class AnazhRealm_bild_himmel {
         for (let i = -8; i <= 8; i++)
             for (let j = -8; j <= 8; j++) {
                 const e = [i / 8, j / 8];
-                if (Math.abs(e[0]) + Math.abs(e[1]) > 1) continue;
+                if (Math.abs(e[0]) === 1 || Math.abs(e[1]) === 1) continue; // der Rand des Quadrats: die Naht der unteren Halbkugel, zwei Punkte, eine Richtung
                 const r = A.himmelOkt(A.himmelOktZurueck(e));
                 fehler = Math.max(fehler, Math.abs(r[0] - e[0]), Math.abs(r[1] - e[1]));
             }
@@ -650,23 +685,29 @@ class AnazhRealm_bild_himmel {
     // die Kuppel trägt einen gezeichneten Entwurf (Graph, nicht tot, Ziel gemalt)
     _himmelKuppelAktiv() {
         const E = this._himmelEntwurf;
-        return !!(E && E.Z && !E.tot && E.faden && this.state.himmelKuppel);
+        return !!(E && E.Z && !E.tot && E.faden);
     }
-    // die Kuppel in Richtung `dir` (TSL): vormultiplizierte Wolke (rgb in Licht-Einheiten der Sonne, a Deckkraft), unter dem
-    // Horizont auslaufend wie die Wolke der Welt (`hor`, welt-licht `wolkenMenge`)
-    _himmelKuppelLies(dir) {
+    // die Wolke der Seite in Richtung `dir` (TSL, `kuppel(dir)`): vormultipliziert (rgb in Licht-Einheiten der Sonne, a Deckkraft),
+    // unter dem Horizont auslaufend wie die Wolke der Welt (`hor`, welt-licht `wolkenMenge`). Leser: die Karte der Sicht und die
+    // Deckung vor Sonne, Mond und Sternen (`_wolkenMenge`)
+    _himmelKuppelRoh(dir) {
         const T = THREE.TSL;
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
+        const E = AnazhRealm.HIMMEL_ENTWURF;
         const d = T.normalize(dir);
-        const c = T.texture(this.state.himmelKuppel.rt.texture, this._himmelOktTsl(d).mul(0.5).add(0.5));
+        const c = this._himmelEntwurf.Z.kuppel(d);
         const m = T.smoothstep(T.float(HG.hor[0]), T.float(HG.hor[1]), d.y);
-        return T.vec4(c.rgb.mul(m), c.a.mul(m));
+        const A = this._atmoLutBau();
+        return T.vec4(T.min(c.rgb.mul(A.U.sonneE), E.deckelLicht).mul(m), T.clamp(c.a, 0, 1).mul(m));
     }
-    _himmelKuppelZiel() {
+    // DIE KARTE DER SICHT (A210): ein Ziel für Welt und Entwurf, Oktaeder der ganzen Kugel in `kuppel`², halbe Fließkomma
+    _himmelKarte() {
         const st = this.state;
-        if (st.himmelKuppel) return st.himmelKuppel;
         const n = AnazhRealm.HIMMEL_ENTWURF.kuppel;
+        // ein Gedächtnis mit seinem Schlüssel, der Größe: ein getauschtes Maß legt ein neues Ziel an (das alte bleibt den Lesern,
+        // die noch an ihm hängen, bis sie neu bauen — zerstört würde es in ihrem Submit)
+        if (st.himmelKarte && st.himmelKarte.rt.width === n) return st.himmelKarte;
         const rt = new THREE.RenderTarget(n, n, {
             type: THREE.HalfFloatType,
             format: THREE.RGBAFormat,
@@ -675,30 +716,76 @@ class AnazhRealm_bild_himmel {
             minFilter: THREE.LinearFilter,
             magFilter: THREE.LinearFilter,
         });
-        rt.name = rt.texture.name = "himmel-kuppel";
-        st.himmelKuppel = { rt };
-        return st.himmelKuppel;
+        rt.name = rt.texture.name = "himmel-karte";
+        // ein neues Ziel: jeder Leser des alten baut neu (die Kuppel am Merker `_polarlichtKuppel`; OMEN 16.12.: sonst las sie
+        // das alte, nie mehr gemalte Ziel — der Tag weiß)
+        this._polarlichtKnoten = this._bandKnoten = null;
+        st.himmelKarte = { rt, pass: null, phase: 0, ganz: true, sonne: null, auge: null, gemalt: 0 };
+        return st.himmelKarte;
     }
-    // der Pass einer Zeilen-Phase: nur jede achte Zeile ruft `kuppel(dir)` der Seite, die übrigen bleiben stehen
-    _himmelKuppelPass(H) {
+    // der Pass der Karte mit dem Gesetz von jetzt (der alte fällt): eine Zeilen-Phase malt jede `zeilen`-te Zeile, `ganzU` alle —
+    // das erste Bild nach dem Bau ist ganz
+    _himmelKarteNeu() {
         const T = THREE.TSL;
+        const K = this._himmelKarte();
         const E = AnazhRealm.HIMMEL_ENTWURF;
-        const A = this._atmoLutBau();
-        H.phaseU = T.uniform(0);
-        return AnazhRealm._schirmDreieck(
+        if (K.pass && K.pass.material) K.pass.material.dispose();
+        const phaseU = T.uniform(0);
+        const ganzU = T.uniform(1);
+        K.pass = AnazhRealm._schirmDreieck(
             () =>
                 T.Fn(() => {
-                    const zeile = T.floor(T.uv().y.mul(E.kuppel));
-                    const trifft = T.abs(T.mod(zeile, E.zeilen).sub(H.phaseU)).lessThan(0.5);
+                    // ein zusammenhängendes Band je Phase, nie jede n-te Zeile: eine Wellenfront (8×8 Bildpunkte) trägt sonst immer eine
+                    // Zeile der Phase und zahlt die ganze Sicht (OMEN 13.12.: verzahnt 3,3 ms je Bild für 1/12 der Karte)
+                    const band = T.floor(T.uv().y.mul(E.zeilen));
+                    const trifft = T.abs(band.sub(phaseU)).lessThan(0.5).or(ganzU.greaterThan(0.5));
                     const c = T.vec4(0).toVar();
                     T.If(trifft, () => {
-                        c.assign(H.Z.kuppel(this._himmelOktZurueckTsl(T.uv().mul(2).sub(1))));
+                        c.assign(this._himmelSichtRoh(this._himmelOktZurueckTsl(T.uv().mul(2).sub(1))));
                     });
                     T.Discard(trifft.not());
-                    return T.vec4(T.min(c.rgb.mul(A.U.sonneE), E.deckelLicht), T.clamp(c.a, 0, 1));
+                    return c;
                 })(),
-            "himmel-kuppel"
+            "himmel-karte"
         );
+        K.phaseU = phaseU;
+        K.ganzU = ganzU;
+        K.ganz = true;
+        return K;
+    }
+    // DER TAKT DER KARTE (je Bild aus `_wolkenKarteTakt`): eine Zeilen-Phase je Bild; GANZ nach dem Bau des Passes, wenn die Sonne
+    // seit dem letzten Bild weiter lief, als eine Phase im Bild verbergen kann (`sonneRad`: Sprung der Uhr, Fahrt durch die Zeit),
+    // oder das Auge sprang (`augeM`) — die Welt steht im ersten Bild, wie sie kalt dort stünde
+    _himmelKarteTakt() {
+        const st = this.state;
+        const K = st.himmelKarte;
+        if (!K) return;
+        if (K.neu || !K.pass) {
+            K.neu = false;
+            this._himmelKarteNeu();
+        }
+        const E = AnazhRealm.HIMMEL_ENTWURF;
+        const s = this._atmoLutBau().U.sonne.value;
+        const cam = st.camera;
+        const p = cam ? cam.position : null;
+        const sonne = [s.x, s.y, s.z];
+        const auge = p ? [p.x, p.y, p.z] : [0, 0, 0];
+        if (K.sonne) {
+            const dot = sonne[0] * K.sonne[0] + sonne[1] * K.sonne[1] + sonne[2] * K.sonne[2];
+            const l = Math.hypot(...sonne) * Math.hypot(...K.sonne) || 1;
+            if (Math.acos(Math.min(1, Math.max(-1, dot / l))) > E.sonneRad) K.ganz = true;
+        } else K.ganz = true;
+        if (!K.auge || Math.hypot(auge[0] - K.auge[0], auge[1] - K.auge[1], auge[2] - K.auge[2]) > E.augeM)
+            K.ganz = true;
+        K.ganzU.value = K.ganz ? 1 : 0;
+        K.phaseU.value = K.phase;
+        if (!this._atmoZeichne(K.pass, K.rt)) return; // die Pipeline im Vorbau: der nächste Takt malt
+        K.sonne = sonne;
+        K.auge = auge;
+        K.gemalt++;
+        if (K.ganz) K.ganzN = (K.ganzN || 0) + 1;
+        K.ganz = false;
+        K.phase = (K.phase + 1) % E.zeilen;
     }
 
     _entwurfHimmelRufen() {
@@ -744,8 +831,6 @@ class AnazhRealm_bild_himmel {
             id: 0,
             warte: null,
             schluessel: null,
-            phase: 0,
-            gemalt: 0,
             faden: false,
             um,
             T: {
@@ -794,11 +879,7 @@ class AnazhRealm_bild_himmel {
         const tb = m.bau && m.bau.abgeleitet && m.bau.abgeleitet.tBau;
         H.tBau = Number.isFinite(tb) ? tb : w.tBezug;
         H.bodenY = w.bodenY;
-        if (erst) {
-            this._himmelKuppelZiel();
-            H.pass = this._himmelKuppelPass(H);
-            this.log(`HIMMEL-RUFER: ${H.sha} gezeichnet in ${H.ms.toFixed(0)} ms (ein Graph je sha) — die Kuppel malt in ${AnazhRealm.HIMMEL_ENTWURF.zeilen} Zeilen-Phasen`); // prettier-ignore
-        }
+        if (erst) this.log(`HIMMEL-RUFER: ${H.sha} gezeichnet in ${H.ms.toFixed(0)} ms (ein Graph je sha) — seine Wolke malt in die Karte der Sicht`); // prettier-ignore
         const K = this.state.wolkenKarte;
         if (K) K.zeit = NaN;
     }
@@ -816,7 +897,6 @@ class AnazhRealm_bild_himmel {
         this._himmelEntwurf = null;
         if (H.werker) H.werker.terminate();
         if (H.url) URL.revokeObjectURL(H.url);
-        if (H.pass && H.pass.material) H.pass.material.dispose();
         if (H.faden) this._kuppelFaden();
     }
     // der Takt des Rufers (je Bild aus `_wolkenKarteTakt`): neu lesen, wenn die Seiten sich ändern; eine Bitte je neuem Schlüssel;
@@ -860,15 +940,14 @@ class AnazhRealm_bild_himmel {
             H.warte = { id: ++H.id, tBezug: q.tBezug, bodenY: by };
             H.werker.postMessage({ id: H.id, w, naehe: [q.cx, Math.max(2, p.y - by), q.cz] });
         }
-        if (!H.Z || !H.pass) return;
+        if (!H.Z) return;
         H.um.auge.value.set(p.x, Math.max(2, p.y - (Number.isFinite(H.bodenY) ? H.bodenY : wl)), p.z);
         H.um.dt.value = tW - H.tBau;
-        H.phaseU.value = H.phase;
-        if (!this._atmoZeichne(H.pass, st.himmelKuppel.rt)) return; // die Pipeline im Vorbau: der nächste Takt malt
-        H.phase = (H.phase + 1) % AnazhRealm.HIMMEL_ENTWURF.zeilen;
-        if (!H.faden && ++H.gemalt >= AnazhRealm.HIMMEL_ENTWURF.zeilen) {
+        if (!H.faden) {
             H.faden = true;
             this._kuppelFaden();
+            // die Karte der Sicht trägt jetzt `kuppel(dir)` der Seite: ihr erstes, ganzes Malen geschieht hier, im Fang des Rufers
+            this._himmelKarteTakt();
             // der Pass der Wurf-Karte trägt jetzt `feld(xz)` der Seite: sein erstes Malen geschieht hier, im Fang des Rufers
             const K = st.wolkenKarte;
             if (K && K.pass) this._atmoZeichne(K.pass, K.rt);
@@ -7181,7 +7260,18 @@ AnazhRealm.LUFT = Object.freeze(Object.assign({}, AnazhRealm._atmoKern().luft));
 AnazhRealm.WOLKEN_SCHICHT = __weltLicht.WOLKEN_SCHICHT;
 // DER RUFER DER ART HIMMEL (`_entwurfHimmelRufen`): ein Bau je Minute und 500-m-Zelle (der Vertrag, ergaenzer.md), die Kuppel
 // 512² in acht Zeilen-Phasen, ihr Licht gedeckelt bei 6·10⁴ (Halbfloat trägt bis 65 504)
-AnazhRealm.HIMMEL_ENTWURF = Object.freeze({ zelleM: 500, minuteS: 60, kuppel: 512, zeilen: 8, deckelLicht: 6e4 });
+// kuppel·zeilen: die Karte der Sicht (`_himmelKarte`) und ihre Zeilen-Phasen; sonneRad, augeM: der Sprung, nach dem sie ganz malt
+// (0,57° Sonne je Bild — der Tag von 24 min läuft 0,004° je Bild bei 60 Hz, ein Bild von 0,7 s 0,2°; 50 m Auge je Bild). 768² mit
+// 12 Phasen: 49 k Texel je Bild (0,17° je Texel am Horizont), das ganze Malen nach einem Sprung 590 k in einem Bild
+AnazhRealm.HIMMEL_ENTWURF = Object.freeze({
+    zelleM: 500,
+    minuteS: 60,
+    kuppel: 768,
+    zeilen: 24,
+    deckelLicht: 6e4,
+    sonneRad: 0.01,
+    augeM: 50,
+});
 // die Stütze des Wolken-Wegs (`_wolkenWind`): exakt je 4 s der Wolken-Uhr, dazwischen das Trapez (Sprung ≈ 2 cm ≪ 1′ der Schicht)
 AnazhRealm.WOLKEN_WEG_STUETZE_S = 4;
 // DAS SCHIRM-DREIECK (welt-licht.js `schirmDreieck`): EIN Dreieck über den ganzen Schirm in der Form von r184 `QuadMesh`, sein
