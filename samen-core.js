@@ -1105,6 +1105,9 @@
         // `stoffFern(p, d)`: der Stoff der Decke aus Mitte und Ferne (Farbe, Streuung, Rauigkeit je Typ) — nah baut `build`, sonst
         // liest der Boden diese Funktion, keine zweite Moosfarbe in der Welt (Koordinator 16.12., Vertrag moos-b)
         flaeche: ["bindung", "derive", "build", "zeichne", "bewege", "stoffFern"],
+        // die Wolke der Welt (stamm/bild-himmel.js `_entwurfHimmelRufen`): `build` im Werker je Minute und 500-m-Zelle, `zeichne`
+        // einmal je sha (`kuppel(dir)`, `feld(xz)`), `bewege` je neuem Bau
+        himmel: ["bindung", "build", "zeichne", "bewege"],
     };
     // was eine Art bewusst NICHT ruft, mit Grund — kein Teil der Naht, keine Lücke (`entwurfTeile` zählt ihn nicht in m)
     const ENTWURF_LAESST = {
@@ -1113,7 +1116,7 @@
         linie: { feld: "den Querschnitt trägt die Tafel am Boden der Welt" },
     };
     // die Arten mit Rufer im Stamm sind die Schlüssel von ENTWURF_RUFT, EINE Quelle (gelaende-boden _gelaendeFormRufen ·
-    // studio-bruecke _entwurfEreignisRufen · wasser-hydro _linieRufen · studio-bruecke _entwurfFlaecheRufen): wer einen Rufer baut, trägt seine Zeile oben ein
+    // studio-bruecke _entwurfEreignisRufen · wasser-hydro _linieRufen · studio-bruecke _entwurfFlaecheRufen · bild-himmel _entwurfHimmelRufen): wer einen Rufer baut, trägt seine Zeile oben ein
     // DER WERKER EINER FLÄCHE (A161): `build` eines Entwurfs kostet 57–203 ms (moos-b, Nähe 0,1–1, node 16.12.) — mehr als sechs
     // Bilder; der Bau läuft darum in einem Modul-Werker neben dem Bild, der Hauptfaden ruft nur `zeichne` (RAIL 2015: Antwort
     // ≤ 50 ms je Aufgabe). Der Werker trägt den Block ohne three (build ist rein, die Gestalt liest three erst in zeichne):
