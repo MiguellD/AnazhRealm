@@ -1042,6 +1042,7 @@ class AnazhRealm_gelaende_fern {
             // die Ecken davor gehören dem Ring um das Auge (der Re-Anker bestellt nur sie neu)
             formSchluessel: AnazhRealm._fernRingFormSchluessel(formen),
             ringVerts: ringOff,
+            formSteht: false, // die Form-Schalen tragen ihr Gesetz (`_fernRingNeuBestellen`, `_fernFormErben`)
             // DIE TEILUNG DER SCHALE 0 (`_fernRingTeilung`): je Dreieck 0 frei · 1 Naht · 2 sicher getragen (kein Index)
             teilung: {
                 frei: frei0.geometry,
@@ -3220,6 +3221,7 @@ class AnazhRealm_gelaende_fern {
         const done = this._fernRingEinhaengen(fr);
         if (fr.cursor >= fr.totalVerts) {
             fr.stehtGanz = true;
+            fr.formSteht = true; // die Form trägt ab hier ihr Gesetz über jeden Re-Anker
             this._fernRingUmEdits(fr); // vor der Deck-Wache: sie schreibt den Edit-Stand
             this._fernRingDeckWache(fr);
             this._fernDachAuge(fr);
@@ -3239,10 +3241,11 @@ class AnazhRealm_gelaende_fern {
         // dazwischen (Radeon kalt am Kopf 130ba565: der Horizont 11 % von 4,2 bis 7,4 s, ganz bei 10,1–10,3 s). An der Frist des
         // Lade-Frames hängt er nicht: der Horizont-Takt läuft nach dem Strom, der sie verbraucht. gate:takt T9.
         const imFlug = this._ladeTakt() ? Infinity : F.scheibenImFlug;
-        while (fr.flug < imFlug && fr.auftrag < fr.totalVerts) {
+        const ende = fr.formSteht ? fr.ringVerts : fr.totalVerts; // die stehende Form bestellt keiner nach (`_fernRingNeuBestellen`)
+        while (fr.flug < imFlug && fr.auftrag < ende) {
             const von = fr.auftrag;
-            const n = Math.min(fr.totalVerts, von + F.scheibe) - von;
-            fr.auftrag = von + n;
+            const n = Math.min(ende, von + F.scheibe) - von;
+            fr.auftrag = von + n >= ende ? fr.totalVerts : von + n;
             fr.flug++;
             const gen = fr.gen | 0;
             this._fernRingBestellen(
@@ -3406,7 +3409,12 @@ class AnazhRealm_gelaende_fern {
     // Naht gehören zum Stand und fallen mit). Die Schneegrenze geht ihn nicht: sie ist ein Wert des Ring-Stoffs (`aSchnee` je
     // Punkt, das Band `eisSchnee` der Welt, schnee4) — bis heil-horizont setzte der Schnee-Takt die Bestellung zurück, bis
     // fall-waechter-zeit bestellte er hier den ganzen Ring neu, bis schnee4 die Punkte in ihrem Band (`_fernRingSchnee`).
-    _fernRingNeuBestellen(fr) {
+    // DIE FORM-SCHALEN HÄNGEN NICHT AM AUGE (A154): ihre Ecken stehen fest um den Schlot (`_fernRingFormen`); der Re-Anker
+    // (`nurRing`) bestellt nur die Ring-Schalen neu, die Form behält ihr Gesetz — bis hier füllte jeder Sprung der Kamera auch
+    // die Form von vorn, und das Bild des Griffs fiel mitten ins Füllen (Meister-Welt 6f/6h/6i: Gipfel fehlt, Flanken als Vorhang).
+    _fernRingNeuBestellen(fr, nurRing) {
+        if (!nurRing) fr.formSteht = false;
+        const ende = fr.formSteht ? fr.ringVerts : fr.totalVerts;
         [fr._bestelltT, fr._alleDaT, fr._fadenMs] = [performance.now(), null, null];
         fr.cursor = 0;
         fr.auftrag = 0;
@@ -3417,9 +3425,66 @@ class AnazhRealm_gelaende_fern {
         fr.editFlug = 0;
         fr.editGen = (fr.editGen || 0) + 1;
         fr.stehtGanz = false;
-        fr.vollY.fill(NaN);
-        fr.feldY.fill(NaN);
+        fr.vollY.fill(NaN, 0, ende);
+        fr.feldY.fill(NaN, 0, ende);
         fr.dachFenster = [-Infinity, Infinity]; // der neue Stand legt das Fenster des Auges neu (`_fernDachAuge`)
+    }
+
+    // DIE FORM ERBT (A154): entsteht am Sprung des Auges ein zweiter Ring neben dem gehaltenen (`_tickFernRing`), sind seine
+    // Form-Schalen dieselben Ecken um denselben Schlot (gleicher `formSchluessel`, gleicher Ring) — er übernimmt ihr Gesetz und
+    // ihre Geometrie aus dem gehaltenen, statt sie neu zu bestellen. Liefert, ob er erbte.
+    _fernFormErben(fr, G) {
+        if (!G || !G.formSteht || G.formSchluessel !== fr.formSchluessel || G.ringVerts !== fr.ringVerts) return false;
+        if (G.totalVerts !== fr.totalVerts || G.schalen.length !== fr.schalen.length) return false;
+        const [a, b] = [fr.ringVerts, fr.totalVerts];
+        const Gc = globalThis.__gelaendeCore;
+        const jeG = {
+            spiegelTeile: Gc.SPIEGEL_TEILE,
+            teile: 8,
+            jahr: globalThis.__phytoCore.KRONE_JAHR.teile,
+            schnee: 2,
+        };
+        for (const f of [
+            "law",
+            "schutt",
+            "nassY",
+            "flussC",
+            "flussSp",
+            "krone",
+            "dach",
+            "vollY",
+            "feldY",
+            "gezeitPunkt",
+            "nass",
+            "spiegelTeile",
+            "teile",
+            "jahr",
+            "schnee",
+        ]) {
+            // prettier-ignore
+            const n = jeG[f] || 1;
+            fr[f].set(G[f].subarray(a * n, b * n), a * n);
+        }
+        for (let s = 0; s < fr.schalen.length; s++) {
+            if (!fr.schalen[s].form) continue;
+            const [ziel, quelle] = [fr.geos[s], G.geos[s]];
+            for (const name of Object.keys(ziel.attributes)) {
+                const z = ziel.attributes[name],
+                    q = quelle.attributes[name];
+                const [zb, qb] = [
+                    z.isInterleavedBufferAttribute ? z.data : z,
+                    q.isInterleavedBufferAttribute ? q.data : q,
+                ];
+                if (zb.array.length !== qb.array.length) return false;
+                zb.array.set(qb.array);
+                zb.needsUpdate = true;
+            }
+            if (quelle.boundingSphere) ziel.boundingSphere = quelle.boundingSphere.clone();
+        }
+        fr.formSteht = true;
+        const grund = AnazhRealm.fernFormTraegtGrund(fr.law, a, b);
+        if (grund) this._bruchMelden(`HORIZONT: die geerbte Form-Schale trägt keine Höhen — ${grund} · Täter: stamm/gelaende-fern.js (\`_fernFormErben\`)`, new Error("form-erbt")); // prettier-ignore
+        return true;
     }
 
     // DAS EINHÄNGEN (B2): die Antworten des Fern-Fadens in Index-Folge — je Punkt das Gesetz in die Gedächtnisse des Rings
@@ -3468,6 +3533,12 @@ class AnazhRealm_gelaende_fern {
                 break;
             }
             fr.einhaengen.shift();
+        }
+        // die stehende Form hängt schon: der Cursor springt über sie, sobald die Ring-Schalen hängen
+        if (fr.formSteht && fr.cursor >= fr.ringVerts && fr.cursor < fr.totalVerts) {
+            fr.cursor = fr.totalVerts;
+            const grund = AnazhRealm.fernFormTraegtGrund(fr.law, fr.ringVerts, fr.totalVerts);
+            if (grund) this._bruchMelden(`HORIZONT: die stehende Form-Schale zeigt sich ohne Höhen — ${grund} · Täter: stamm/gelaende-fern.js (\`formSteht\`, \`_fernRingNeuBestellen\`)`, new Error("form-steht")); // prettier-ignore
         }
         // die Ecken um einen Edit: wo der Ring schon hängt, und wo keine Scheibe von vor dem Edit mehr kommt (`vor`; nach einer
         // neuen Bestellung des Stands kommt keine); die Ecken einer Scheibe von vor dem Edit warten, bis sie hängt
@@ -4012,6 +4083,26 @@ AnazhRealm.fernDachDecktOffen = (waldR, saum, rNah, dMin) => !(dMin >= rNah + sa
     if (D(256, 32, 150, 160) !== 150) fehl.push("das Dach rückt in den Nahring");
     if (N(224, 32, 150, 200)) fehl.push("der Nerv des Dachs schweigt, wenn die Kante die ferne Zelle übergeht");
     if (fehl.length) throw new Error(`fernDachInnen Selbsttest: ${fehl.join(" · ")}`);
+}
+// DER NERV DER STEHENDEN FORM (A154; rein, O(1)): eine Form-Schale, die über einen Re-Anker oder Sprung stehen bleibt
+// (`formSteht`), zeigt sich nur mit ihren Höhen — erster, mittlerer und letzter Punkt tragen ein Gesetz (endlich, nicht der
+// leere Wert 0 der frischen Gedächtnisse). "" oder der Grund. Losasso & Hoppe 2004: ein Level wird erst sichtbar, wenn es steht
+AnazhRealm.fernFormTraegtGrund = (law, von, bis) => {
+    if (!(bis > von)) return "";
+    for (const g of [von, (von + bis) >> 1, bis - 1])
+        if (!(Number.isFinite(law[g]) && law[g] !== 0))
+            return `Punkt ${g - von} von ${bis - von} ohne Höhe (${law[g]})`;
+    return "";
+};
+{
+    const T = AnazhRealm.fernFormTraegtGrund;
+    const voll = new Float64Array(10).fill(1941),
+        leer = Float64Array.from(voll).fill(0, 6);
+    const fehl = [];
+    if (T(voll, 4, 10)) fehl.push("die gefüllte Form meldet einen Bruch");
+    if (!T(leer, 4, 10)) fehl.push("der Nerv schweigt an einer Form, deren Punkte keine Höhe tragen");
+    if (T(leer, 4, 4)) fehl.push("ein Ring ohne Form meldet einen Bruch");
+    if (fehl.length) throw new Error(`fernFormTraegtGrund Selbsttest: ${fehl.join(" · ")}`);
 }
 AnazhRealm._wasserHubM = function () {
     const W = AnazhRealm.WASSER_WELLE;

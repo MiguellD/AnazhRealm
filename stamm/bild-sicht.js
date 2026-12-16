@@ -3547,11 +3547,12 @@ class AnazhRealm_bild_sicht {
             [this._fernRingGehalten, st.fernRing] = [fr, null];
             fr = this._fernRingEnsure(playerPos);
             if (!fr) return;
+            this._fernFormErben(fr, this._fernRingGehalten); // die Form um den Schlot füllt am Sprung nicht neu (A154)
         } else if (dx * dx + dz * dz > R2) {
             fr.anchorX = Math.round(playerPos.x / F.anchorQuant) * F.anchorQuant;
             fr.anchorZ = Math.round(playerPos.z / F.anchorQuant) * F.anchorQuant;
             fr.uAnker.value.set(fr.anchorX, fr.anchorZ);
-            this._fernRingNeuBestellen(fr); // voller Refresh: der Fern-Faden rechnet den Ring am neuen Anker in Scheiben
+            this._fernRingNeuBestellen(fr, true); // der Fern-Faden rechnet die Ring-Schalen am neuen Anker, die Form steht am Schlot
         }
         this._fernNeigungTakt(fr); // die Normale des Gesetzes für das Licht des Rings (ferne.K4)
         // Die Schalen leben auf Layer 0 (EIN Szene-Pass) — selbstheilend, falls ein Altstand sie verschob; ihr Wurf bleibt

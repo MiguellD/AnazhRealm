@@ -379,10 +379,17 @@ async function weltStehtWarten(max) {
     // Ladekreis der Quelle stehen; Cerny 2019: Schnellreise 15 s → 0,8 s): der Schuss fragt die Ankunft, was das Auge zeigt
     // (`_ankunftOffen` boden · bauten, dieselbe Frage wie die Uhr der Ankunft) — bis hier fragte er den Sack des Rings
     // (`_weltOffen` chunks · foundry), an der Hang-Pose 81 offene Chunks außer Blick, und jedes ferne Bild wartete die Frist ab
+    // DAS STEHENDE NETZ DES HORIZONTS (A154): nach einem Re-Anker füllt der Fern-Ring neu, während er schon zeichnet (`ready`
+    // stand, der Term `horizont` der Ankunft schweigt) — bis hier schoss das Bild mitten ins Füllen (Meister-Welt 6f/6h: Gipfel
+    // fehlt, Flanken als Vorhang, die Abnahme grün); jetzt zählt der Boden im Blick die Punkte, die der Ring noch einhängt
+    const netz = () => {
+        const fr = r.state && r.state.fernRing;
+        return fr && fr.cursor < fr.totalVerts ? fr.totalVerts - fr.cursor : 0;
+    };
     const angekommen = () => {
         if (r._weltSteht()) return true;
         const [o, A] = [r._weltOffen(), r._ankunftOffen()];
-        return !A.boden && !A.bauten && !o.auge && !o.leute;
+        return !A.boden && !A.bauten && !o.auge && !o.leute && !netz();
     };
     // DAS IM BILD (Hülle 22; Probe 1078, 7.12.: das Bild im getauschten Zustand schoss nach 0 Takten — die Frist war vom Regler und
     // der Pose verbraucht —, und 19 Körper der Foundry backten noch; das Bild zeigte das alte Dach, der Beweis fehlte): ein Werk im
@@ -402,7 +409,7 @@ async function weltStehtWarten(max) {
     let [ohne, tFall] = [0, 0];
     const ankunft = () => {
         const [o, A] = [r._weltOffen(), r._ankunftOffen()];
-        const z = { boden: A.boden | 0, bauten: A.bauten | 0, auge: o.auge | 0, leute: o.leute | 0, wald: A.wald | 0 };
+        const z = { boden: (A.boden | 0) + netz(), bauten: A.bauten | 0, auge: o.auge | 0, leute: o.leute | 0, wald: A.wald | 0 }; // prettier-ignore
         const s = (performance.now() - t0) / 1000;
         for (const k of STUFEN) if (z[k] > 0) ank.s[k] = +s.toFixed(2);
         for (const [k, t] of Object.entries(A.terme || {})) {
