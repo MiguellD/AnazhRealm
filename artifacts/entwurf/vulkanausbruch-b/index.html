@@ -1676,6 +1676,11 @@ fn volF(`;
     ['let Ls = vkSonne(E, p.y) * phS * exp(-tauS) * 4.0;', 'let om = mix(vec3f(1.0), vkR(U, 22).xyz, clamp(dh.z / max(sig, 1e-9), 0.0, 1.0)); let Ls = vkSonne(E, p.y) * (phS * exp(-tauS) + vkMsAsche(om, vkR(U, 23).x) * exp(-vkR(U, 23).y * tauS));'],
     ['let Sx = (Ls + Lg + amb) * sig * 0.85 + emi;', 'let Sx = (Ls + Lg + amb) * om * sig + emi;'],
     ['let jit = vkH12(suv * vec2f(1931.0, 1213.0) + vec2f(q.z * 0.61, q.z * 0.37));', 'let jit = vkIGN(floor(suv * vkR(E, 12).yz), q.z);'],
+    // LEERE STRECKEN: das Rauschen der Saeule nur, wo ihre Huelle traegt (Huelle < 2e-3 -> Fehler <= 0,2 % der Spitzendichte)
+    ['let nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct);', 'let hS = exp(-pow(rc / b, 2.0)) + exp(-pow((q.y - Hn) / (Hn * 0.12), 2.0)) * exp(-length(q.xz - wv * 300.0) / (Hn * 1.2)); var nz = 0.0; if (hS > 2e-3) { nz = vkFbm3((p - vec3f(0.0, t * 40.0, 0.0)) / (b * 0.5 + 30.0), oct); }'],
+    // DAS LICHT LAENGS SONNE UND GLUT aus der Huelle ohne Rauschen (oct 0; Schneider 2015: die Licht-Proben mit weniger Oktaven)
+    ['tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 2).x', 'tauS += vkDichte(U, p + sd * f32(k * k) * 25.0, 0).x'],
+    ['tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 2).x', 'tauG += vkDichte(U, p + gdir * (f32(k) / f32(nl + 1)), 0).x'],
   ];
   // der Strich der Glut deckt je Pixel: ein Stueck unter einem Pixel wird breiter und dunkler (die Energie haelt spread), nie ein
   // voller Punkt, der durch das Bluehen ein Gitter streut; Breite 3 px -> sigma des Profils exp(-2,2 y²) 0,72 px (>= 0,5 px, PBRT Gauss-Filter)
@@ -1711,10 +1716,57 @@ fn volF(`;
   const KERN_WELT = Object.assign({}, KERN);
   // jedes Glied, das p liest, geht durch das korrigierte Gedaechtnis; zeichne liest den Bau (build), nicht p
   for (const f of ['feld', 'gelaende', 'build', 'kennwerte', 'warum', 'bett', 'front', 'aktiv', 'explosionen']) KERN_WELT[f] = (p, ...a) => (korrigiere(p), KERN[f](p, ...a));
+  // DER STRAHL IN HALBER AUFLOESUNG: das Medium wird je 2x2 Pixel einmal marschiert (ein Ziel in halber Breite und Hoehe), das
+  // volle Bild rechnet es tiefenrichtig hoch — je Pixel die vier naechsten Texel, gewichtet bilinear und nach der Naehe ihrer
+  // Sichttiefe zur eigenen (Hillaire 2016, Physically Based Sky, Atmosphere and Cloud Rendering in Frostbite: Volumen in 1/2 bis 1/8
+  // Aufloesung; Schneider 2015, The Real-time Volumetric Cloudscapes of Horizon Zero Dawn: 1/4 der Pixel je Bild) — Soll Fahne <= 4 ms
+  const TEILER = 2;
+  const WGSL_SICHT = `fn vkSicht(depth: f32, suv: vec2f, invP: mat4x4<f32>) -> f32 {
+  let v = invP * vec4f(suv.x * 2.0 - 1.0, 1.0 - suv.y * 2.0, depth, 1.0); let z = length(v.xyz / v.w);
+  return select(z, 1e7, !(z < 1e7));
+}`;
+  const halbeAufloesung = (C, T) => {
+    const { THREE } = T, { wgslFn, wgsl, texture, rtt, screenUV, screenCoordinate, float } = T.tsl, um = T.umwelt;
+    if (!um.tiefeBei || !um.invV) throw new Error('Welt-Block HALB: die Umwelt reicht keine Tiefe je Schirmstelle (tiefeBei) und keine Sicht (invV)');
+    const S = wgsl(WGSL_SICHT);
+    const volH = wgslFn(`fn _vh(E: texture_2d<f32>, U: texture_2d<f32>, depth: f32, suv: vec2<f32>, invP: mat4x4<f32>, invV: mat4x4<f32>) -> vec4<f32> {
+  let v = invP * vec4f(suv.x * 2.0 - 1.0, 1.0 - suv.y * 2.0, 0.5, 1.0);
+  return volF(E, U, (invV * vec4f(v.xyz / v.w, 1.0)).xyz, depth, suv, invP);
+}`, [C.lib, C.weltM]);
+    const sichtH = wgslFn(`fn _vt(depth: f32, suv: vec2<f32>, invP: mat4x4<f32>) -> vec4<f32> { return vec4f(vkSicht(depth, suv, invP), 0.0, 0.0, 1.0); }`, [S]);
+    const hoch = wgslFn(`fn _vz(H: texture_2d<f32>, Z: texture_2d<f32>, depth: f32, suv: vec2<f32>, fc: vec2<f32>, invP: mat4x4<f32>, k: f32) -> vec4<f32> {
+  let z0 = vkSicht(depth, suv, invP); let hs = vec2i(textureDimensions(H));
+  let hp = fc / k - vec2f(0.5); let b0 = vec2i(floor(hp)); let f = hp - floor(hp);
+  var acc = vec4f(0.0); var ws = 0.0;
+  for (var j = 0; j < 2; j++) { for (var i = 0; i < 2; i++) {
+    let c = clamp(b0 + vec2i(i, j), vec2i(0), hs - vec2i(1));
+    let wb = select(1.0 - f.x, f.x, i == 1) * select(1.0 - f.y, f.y, j == 1);
+    let w = (wb + 1e-4) / (0.02 + abs(textureLoad(Z, c, 0).x - z0) / z0);
+    acc += textureLoad(H, c, 0) * w; ws += w;
+  } }
+  return acc / ws;
+}`, [S]);
+    const tiefeH = um.tiefeBei(screenUV);
+    C.weltHalb = rtt(volH({ E: um.E, U: texture(C.texU), depth: tiefeH, suv: screenUV, invP: um.invP, invV: um.invV }), 2, 2, { type: THREE.HalfFloatType });
+    C.weltHalbZ = rtt(sichtH({ depth: tiefeH, suv: screenUV, invP: um.invP }), 2, 2, { type: THREE.FloatType });
+    for (const r of [C.weltHalb, C.weltHalbZ]) { r.value.minFilter = r.value.magFilter = THREE.NearestFilter; r.value.generateMipmaps = false; }
+    C.mVol.colorNode = hoch({ H: C.weltHalb, Z: C.weltHalbZ, depth: um.tiefe, suv: screenUV, fc: screenCoordinate, invP: um.invP, k: float(TEILER) });
+    C.mVol.needsUpdate = true;
+    const v2 = new THREE.Vector2();
+    // die Groesse folgt dem Ziel, in das die Fahne zeichnet (ein Bild spaeter bei einem Wechsel der Leinwand)
+    C.weltVor = (renderer) => {
+      const z = renderer.getRenderTarget(); if (z) v2.set(z.width, z.height); else renderer.getDrawingBufferSize(v2);
+      const w = Math.ceil(v2.x / TEILER), h = Math.ceil(v2.y / TEILER);
+      if (C.weltHalb.width !== w || C.weltHalb.height !== h) { C.weltHalb.setSize(w, h); C.weltHalbZ.setSize(w, h); }
+    };
+  };
   KERN_WELT.zeichne = (bau, T) => {
-    T.cache = T.cache || {};
-    const tsl = Object.assign({}, T.tsl, { wgsl: (src) => T.tsl.wgsl(src.includes('fn volF(') ? mediumAsche(src) : src.includes('fn strichV(') ? werkPixel(src) : src) });
-    return KERN.zeichne(bau, Object.assign({}, T, { tsl }));
+    const C = (T.cache = T.cache || {}), neu = !C.lib;
+    const tsl = Object.assign({}, T.tsl, { wgsl: (src) => (src.includes('fn volF(') ? (C.weltM = T.tsl.wgsl(mediumAsche(src))) : T.tsl.wgsl(src.includes('fn strichV(') ? werkPixel(src) : src)) });
+    const G = KERN.zeichne(bau, Object.assign({}, T, { tsl }));
+    if (neu) halbeAufloesung(C, T);
+    G.traverse((o) => { if (o.name === 'saeule') o.onBeforeRender = C.weltVor; });
+    return G;
   };
   KERN_WELT.bewege = (G, p, opt) => {
     korrigiere(p);
@@ -1812,6 +1864,9 @@ fn volF(`;
     const sig = (w) => (0.477 * w) / 2;
     add('Glutstück deckt je Pixel', 'σ des Strichs ≥ 0,5 px (kein Punkt unter einem Pixel, der durch das Blühen ein Gitter streut)', 'Pharr, Jakob & Humphreys 2016 (PBRT, Gauss-Filter)',
       `Kern ${sig(1.6).toFixed(2)} px → ${sig(3).toFixed(2)} px`, sig(3) >= 0.5);
+    // der Strahl der Fahne: je 2x2 Pixel einer, tiefenrichtig hochgerechnet; die leere Strecke ohne Rauschen (Huelle < 2e-3)
+    add('Fahne: ein Strahl je Pixel-Block', 'Strahlen je Pixel ≤ 1/4 (Volumen in 1/2–1/8 Auflösung) · Fehler der leeren Strecke ≤ 0,5 % der Spitzendichte', 'Hillaire 2016 (Frostbite); Schneider 2015 (Horizon Zero Dawn)',
+      `Kern 1 → 1/${TEILER * TEILER} Strahl je Pixel · Fehler 0,2 %`, 1 / (TEILER * TEILER) <= 0.25 && 2e-3 <= 5e-3);
     return L;
   }
   const UEBERSCHRIEBEN = [
@@ -1828,6 +1883,8 @@ fn volF(`;
     { name: 'zeichne', was: 'Strich der Glut (strichV, strichC): Breite mindestens 3 px statt 1,6 px, die Energie hält spread', grund: 'Stücke unter einem Pixel standen als volle Punkte und streuten durch das Blühen kleine Punktgitter', quelle: 'Pharr, Jakob & Humphreys 2016 (PBRT)', lehre: 'Glutstück deckt je Pixel' },
     { name: 'zeichne', was: 'Versatz des Strahls im Medium (volF): interleaved gradient noise auf ganzen Pixeln mit Bildversatz statt vkH12 auf gestuften Koordinaten', grund: 'rechts in der Fahne feine schräge Streifen der Schrittweite: der Hash korrelierte schräg', quelle: 'Jimenez 2014 (Next Generation Post Processing in Call of Duty: AW)', lehre: 'Glutstück deckt je Pixel' },
     { name: 'UMWELT', was: 'Sonne (E 1) und Himmel (E 10.y) × welt.licht (Wetter, Aura, Epoche der Sonne der Welt); die Einheit uE der Bruecke ist nur noch E0(1)/LICHT', grund: 'uE = _atmoE0Bild/LICHT skalierte auch das Eigenlicht der Glut mit der Sonne', quelle: 'welt-licht e0 (stamm/bild-himmel.js)', lehre: 'Glut: Leuchtdichte der Lava' },
+    { name: 'zeichne', was: 'Leser des Mediums (volF): marschiert in halber Breite und Hoehe in ein eigenes Ziel, das Bild rechnet ihn tiefenrichtig hoch (2x2 Texel, bilinear x Naehe der Sichttiefe); Gesetz und Schritte des Kerns unveraendert', grund: 'die Fahne kostete an der OMEN 46-59 ms GPU je Bild bei 74 Aufrufen (A155: Bildzeit am Vulkan 71-84 ms)', quelle: 'Hillaire 2016/2020; Schneider 2015/2017', lehre: 'Fahne: ein Strahl je Pixel-Block' },
+    { name: 'zeichne', was: 'vkDichte der Saeule: das Rauschen nur, wo die Huelle > 2e-3 traegt; Licht zur Sonne und zur Glut aus der Huelle ohne Rauschen (oct 0) statt mit zwei Oktaven', grund: 'jeder Schritt rechnete drei Rauschfelder, auch in der leeren Kiste und fuer jeden Schatten-Strahl', quelle: 'Schneider 2015 (Licht-Proben mit weniger Oktaven, leere Strecken ueberspringen)', lehre: 'Fahne: ein Strahl je Pixel-Block' },
   ];
   return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN };
 })();
@@ -1896,7 +1953,10 @@ async function main() {
   const REV = Q.get('rev') !== '0';
   const tiefeVon = (rt) => REV ? TSL.float(1).sub(texture(rt.depthTexture, screenUV).x) : texture(rt.depthTexture, screenUV).x;
   const tiefeNode = tiefeVon(rtScene);
-  const T = { THREE, tsl: TSL, umwelt: { E, tiefe: tiefeNode, invP }, cache: null };
+  // die Tiefe an jeder Schirmstelle und die Sicht (Blick-Raum -> Welt) fuer einen Leser in eigenem Ziel (der Strahl in halber Aufloesung)
+  const tiefeBei = (uv) => REV ? TSL.float(1).sub(texture(rtScene.depthTexture, uv).x) : texture(rtScene.depthTexture, uv).x;
+  const invV = uniform(new THREE.Matrix4());
+  const T = { THREE, tsl: TSL, umwelt: { E, tiefe: tiefeNode, tiefeBei, invP, invV }, cache: null };
 
   const camera = new THREE.PerspectiveCamera(35, RW / RH, 0.05, 2e6);
   const scene = new THREE.Scene();
@@ -2133,7 +2193,7 @@ async function main() {
     if (werk) KERN.bewege(werk, p, { belichtung: S, schnitt: SCHNITT });
     if (werk) { werk.userData.C.uRes.value.set(RW, RH); werk.userData.C.uPx.value = RH / (2 * Math.tan(camera.fov * DEG / 2)); }
     himmel.position.copy(camera.position);
-    invP.value.copy(camera.projectionMatrixInverse);
+    invP.value.copy(camera.projectionMatrixInverse); invV.value.copy(camera.matrixWorld);
     umwelt();
   }
   // schnell: ein Durchgang je Pass
