@@ -6634,8 +6634,9 @@ class AnazhRealm_studio_bruecke {
         // dieselbe Regung wie der Rufer der Linie (platz4, A157): jeder Schreiber des gezeichneten Bodens oder der Karte zählt sie
         const boden = (this._bodenRegung | 0) + (this._karteRegung | 0);
         const k = adr + "@" + Math.round(px / schritt) + ":" + Math.round(pz / schritt);
-        if (R.suche && R.suche.k === k && R.suche.fertig && R.suche.luecke > 0 && R.suche.boden !== boden)
-            R.suche = null;
+        // regt sich der Boden, sucht die Suche neu (ihre Zellen prüfen den Stempel ihres Bodens, `_belagKarte`); bis sie steht,
+        // bleibt das gelegte Bild (das Legen ruft erst die fertige Suche)
+        if (R.suche && R.suche.k === k && R.suche.fertig && R.suche.boden !== boden) R.suche = null;
         if (!R.suche || R.suche.k !== k) {
             const n = Math.ceil(WEIT / b);
             R.suche = { k, x: px, z: pz, i0: Math.round(px / b), j0: Math.round(pz / b), n, q: 0, liste: [], fertig: false, ms: 0, luecke: 0, boden }; // prettier-ignore
@@ -6654,17 +6655,27 @@ class AnazhRealm_studio_bruecke {
         if (R.zellen.size > 40000) R.zellen.clear();
         const W = this._entwurfFlaecheWo(R.buch);
         const GK = globalThis.__gelaendeCore;
-        const seite = 2 * U.n + 1;
+        // DIE SUCHE GEHT VOM AUGE NACH AUSSEN (Satz 8: nach dem Sprung steht im ersten Bild die feine Sprosse): die Zellen in der
+        // Folge ihres Abstands (`_belagSpirale`); ist der Kreis der nahen Sprossen (k ≤ 2 bis 2 m, mit der Werk-Breite und dem Schritt
+        // der Suche 2 m + schritt) ganz gesucht, legt das Legen schon — bis hier lief das Quadrat Zeile um Zeile, die Zellen unter dem
+        // Auge kamen in der Mitte der Frist, gelegt wurde erst am Ende (16.12. OMEN: 40 401 Zellen, 0 nahe Güsse im Bild nach dem Sprung)
+        const spirale = AnazhRealm._belagSpirale(U.n);
+        const nahR2 = ((2 + schritt) / b) ** 2;
         const t0 = performance.now();
         const q0 = U.q;
-        while (U.q < seite * seite) {
+        while (U.q < spirale.length / 2) {
             if (U.q > q0 && (U.q & 7) === 0 && performance.now() - t0 > 0.8)
                 return void (U.ms += performance.now() - t0);
-            const i = U.i0 - U.n + (U.q % seite);
-            const j = U.j0 - U.n + ((U.q / seite) | 0);
+            const di = spirale[2 * U.q];
+            const dj = spirale[2 * U.q + 1];
+            if (!U.nah && di * di + dj * dj > nahR2) ((U.nah = true), (R.belagNeu = true));
+            const i = U.i0 + di;
+            const j = U.j0 + dj;
             U.q++;
             const zk = adr + "@" + i + ":" + j;
             let Z = R.zellen.get(zk);
+            // der Boden unter dem Fuß wurde neu gezeichnet (Stufe, Tausch, Neubau): das Gedächtnis fällt, die Zelle liest neu
+            if (Z && Z.karte !== this._belagKarte(Z.x, Z.z)) Z = undefined;
             if (Z === undefined) {
                 Z = this._entwurfBelagZelle(R, W, GK, i, j);
                 if (Z !== undefined)
@@ -6726,10 +6737,39 @@ class AnazhRealm_studio_bruecke {
         if (yO === null || yW === null || yN === null || yS === null) return undefined;
         const gx = (yO - yW) / (2 * r);
         const gz = (yN - yS) / (2 * r);
-        const S = { x, y, z, gw, licht, dreh: h(3) * 2 * Math.PI, gx, gz, krumm: (yO + yW + yN + yS) / 4 - y, w: m.w, H: m.H, R: m.R, kl: m.kl }; // prettier-ignore
+        const S = { x, y, z, gw, licht, dreh: h(3) * 2 * Math.PI, gx, gz, krumm: (yO + yW + yN + yS) / 4 - y, w: m.w, H: m.H, R: m.R, kl: m.kl, karte: this._belagKarte(x, z) }; // prettier-ignore
         this._flaecheLichtHaelt(R, S);
         this._flaecheObenHaelt(R, S);
         return S;
+    }
+    // (rein) DIE FOLGE DER SUCHE: die Versätze (di, dj) des Quadrats ±n nach Abstand zur Mitte, einmal je n (Int16, n ≤ 16 383)
+    static _belagSpirale(n) {
+        const M = AnazhRealm._belagSpiralen || (AnazhRealm._belagSpiralen = new Map());
+        let s = M.get(n);
+        if (s) return s;
+        const seite = 2 * n + 1;
+        const q = new Uint32Array(seite * seite);
+        const D = new Uint32Array(seite * seite);
+        for (let k = 0; k < q.length; k++) ((q[k] = k), (D[k] = ((k % seite) - n) ** 2 + (((k / seite) | 0) - n) ** 2));
+        q.sort((a, c) => D[a] - D[c] || a - c);
+        s = new Int16Array(2 * q.length);
+        for (let k = 0; k < q.length; k++) ((s[2 * k] = (q[k] % seite) - n), (s[2 * k + 1] = ((q[k] / seite) | 0) - n));
+        M.set(n, s);
+        return s;
+    }
+    // DER STEMPEL DES BODENS AM FUSS (Satz 8: ein Gedächtnis trägt jede Eingabe im Schlüssel): die Nummer der Höhen-Karte des Chunks,
+    // der dort zeichnet — gelaende-chunks baut sie je Bau neu (Stufe, Tausch, Neubau), ihre Nummer wechselt mit ihr; 0 ohne Karte
+    _belagKarte(x, z) {
+        const vc = this.state.voxelChunks;
+        if (!vc) return 0;
+        const span = this._voxelChunkConfig(0).span;
+        const E = vc.get(`${Math.floor(x / span)},${Math.floor(z / span)}`);
+        const m = E && E.surfMap;
+        if (!m) return 0;
+        const N = this._belagKarten || (this._belagKarten = { ids: new WeakMap(), n: 0 });
+        let id = N.ids.get(m);
+        if (!id) N.ids.set(m, (id = ++N.n));
+        return id;
     }
     // (rein) DAS MASS EINES WERKS AN SEINER WELT: Hwerk und Rwerk aus derive(bindung(w)), die Klasse des Gusses = Typ der Seite (satz)
     // × Stufe von Hwerk in Faktor 2 (innerhalb der Klasse 0,71–1,41 des Bezugs, das gelegte Werk steht auf dem Maß seiner Zelle)
@@ -6748,6 +6788,15 @@ class AnazhRealm_studio_bruecke {
         if (oben >= soll) return null;
         return `Oberkante ${(oben * 100).toFixed(2)} cm über dem Boden (H_Werk ${(H * 100).toFixed(2)} cm, Krümmung ${(krumm * 100).toFixed(2)} cm, Schwelle ${(soll * 100).toFixed(2)} cm)`; // prettier-ignore
     }
+    // DER NERV DES FUSSES (A161): der Fuß des nächsten Werks liegt höchstens 25 cm neben dem jetzt gezeichneten Boden — die Schwelle
+    // des Stands (gate:koerper-stand K6: 25 cm neben dem gezeichneten Boden ist ein Fehl-Stand). Reißt es, trägt das Gedächtnis der
+    // Zelle einen Boden, der nicht mehr gezeichnet ist (16.12. OMEN: Fuß 15,5 m unter dem Auge bei 0,7 m Augenhöhe → Sprosse 5 statt 1)
+    static _flaecheFussRiss(fuss, boden) {
+        if (typeof boden !== "number" || !Number.isFinite(boden)) return null; // kein Boden gezeichnet: nichts zu vergleichen
+        const d = fuss - boden;
+        if (Math.abs(d) <= 0.25) return null;
+        return `Fuß des nächsten Werks ${d.toFixed(2)} m neben dem gezeichneten Boden (${fuss.toFixed(2)} gegen ${boden.toFixed(2)}, Schwelle 0,25 m)`; // prettier-ignore
+    }
     // der Selbsttest des Nervs: provoziert feuert er, ohne Bruch schweigt er
     static _flaecheObenSelbsttest() {
         const f = [];
@@ -6756,6 +6805,10 @@ class AnazhRealm_studio_bruecke {
         if (!AnazhRealm._flaecheObenRiss(NaN, 0)) f.push("ein Werk ohne Höhe schweigt");
         if (AnazhRealm._flaecheObenRiss(0.02, 0.001)) f.push("ein Polster 20 mm auf ebenem Grund feuert");
         if (AnazhRealm._flaecheObenRiss(0.004, 0)) f.push("ein Rasen 4 mm auf ebenem Grund feuert");
+        // Mutante „Fuss -5.0 neben Boden 9.8“: der Fuß aus einem Gedächtnis, dessen Boden neu gezeichnet ist
+        if (!AnazhRealm._flaecheFussRiss(-5.0, 9.8)) f.push("ein Fuß 14,8 m unter dem Boden schweigt");
+        if (AnazhRealm._flaecheFussRiss(9.9, 9.8)) f.push("ein Fuß 10 cm über dem Boden feuert");
+        if (AnazhRealm._flaecheFussRiss(9.8, null)) f.push("ein Fuß ohne gezeichneten Boden feuert");
         return f;
     }
     _flaecheObenHaelt(R, S) {
@@ -6900,9 +6953,10 @@ class AnazhRealm_studio_bruecke {
     // trägt die Zelle eine fernere, billigere Sprosse statt keiner. Jeder Guss einer Klasse erbt Stoffe und Uniforms der ersten
     // (zeichne `vorher`), kein neues Übersetzen der Shader
     _entwurfBelagLege(R, cam) {
-        R.belagNeu = false;
         const U = R.suche;
-        if (!U) return;
+        // eine Suche legt, sobald ihr naher Kreis steht (`U.nah`); davor wartet die Antwort des Werkers, `belagNeu` bleibt
+        if (!U || !(U.fertig || U.nah)) return;
+        R.belagNeu = false;
         const ex = cam.position.x;
         const ey = cam.position.y;
         const ez = cam.position.z;
@@ -6995,6 +7049,7 @@ class AnazhRealm_studio_bruecke {
         const ppr = R.pxProRad || 1000;
         let imBlick = 0;
         let nah = [Infinity, 0, 0, 0, 0, 0]; // das nächste Werk: Abstand zum Auge · Fuß unter dem Auge · Höhe (m) · x · z · Sprosse
+        let nahP = null;
         for (const [Gs, plaetze] of lagen) {
             let sicht = 0;
             for (const p of plaetze) {
@@ -7002,7 +7057,7 @@ class AnazhRealm_studio_bruecke {
                 kugel.center.set(p.x, p.y + 0.5 * p.H, p.z);
                 kugel.radius = Math.max(p.R || 0, p.H);
                 if ((p.H * ppr) / ab >= 1 && blick.intersectsSphere(kugel)) sicht++;
-                if (ab < nah[0]) nah = [+ab.toFixed(2), +(p.y - cam.position.y).toFixed(2), +p.H.toFixed(3), Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, Gs.k]; // prettier-ignore
+                if (ab < nah[0]) ((nahP = p), (nah = [+ab.toFixed(2), +(p.y - cam.position.y).toFixed(2), +p.H.toFixed(3), Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, Gs.k])); // prettier-ignore
             }
             imBlick += sicht;
             const g = R.K.zeichne(AnazhRealm._entwurfBelagGuss(Gs.bau, plaetze, ax, ay, az, Gs), { THREE: D, TSL: D.TSL }, vorher.get(Gs.kl) || null); // prettier-ignore
@@ -7030,6 +7085,12 @@ class AnazhRealm_studio_bruecke {
             klassen.add(Gs.kl);
             msWerker[Gs.key.length > 24 ? "zelle " + st : Gs.key] = Gs.ms;
             G.add(g);
+        }
+        // DER NERV DES FUSSES (O(1), eine Lesung des Bodens je Legen): das nächste Werk steht auf dem Boden, der JETZT gezeichnet ist
+        const fussRiss = nahP && AnazhRealm._flaecheFussRiss(nahP.y, this._bodenSichtAt(nahP.x, nahP.z));
+        if (fussRiss && !R.fussGemeldet) {
+            R.fussGemeldet = true;
+            this._bruchMelden(`FLAECHE ${R.g}: ${fussRiss} an ${nahP.x.toFixed(1)} ${nahP.z.toFixed(1)} · Täter stamm/studio-bruecke.js _entwurfBelagSuche (Gedächtnis der Zelle ohne ihren Boden)`); // prettier-ignore
         }
         const m = Z ? Z.length : alle.size;
         for (const st in teile) teile[st] = `${teile[st].size} von ${m}`;
