@@ -1819,6 +1819,7 @@ class AnazhRealm_gelaende_boden {
                 (s) => {
                     this._gelaendeFormStand = s;
                     this.log(`GELÄNDE-FORM: ${s}`, "INFO");
+                    this._formFassungMelden(reise);
                     if (reise) this._gelaendeFormGlied = `Warten ${warte} ms · Ruf ${Math.round(performance.now() - t0) - warte} ms${this._formRufGlieder || ""}`; // prettier-ignore
                 },
                 (e) => {
@@ -1834,6 +1835,33 @@ class AnazhRealm_gelaende_boden {
                 this._gelaendeFormStart();
             }));
         return reise ? lauf.then(() => this._gelaendeFormGlied) : 1;
+    }
+    // DIE FORM IST EIN BUCH (A200): steht eine neue Form im Erbgut oder fällt eine (anderer sha, Ort, Stand), geht EINE Meldung „form“
+    // durch das Verzeichnis (`_fassungTausch`), kam dieselbe wieder, keine — wer vor der Form pflanzte, pflanzt neu (del Moral & Wood
+    // 1993: frische Lahar-Fläche trägt nach 11 Jahren 5,8 % Deckung). Auf der Reise pflanzt die Kette selbst (netz-portal Glied „Pflanzen“).
+    _formFassungMelden(reise) {
+        const wm = this.state && this.state.worldMeta;
+        if (!wm) return 0;
+        const t = AnazhRealm._weltGesetz(wm).gelaende.terme[0] || {};
+        const T = t.formTafel || {};
+        const k = (t.formPolar ? t.formPolar.quelle : "") + "|" + Object.keys(T).sort().map((b) => b + "=" + T[b].quelle).join(" "); // prettier-ignore
+        if (k === (this._formFassungSchluessel || "|")) return 0;
+        this._formFassungSchluessel = k;
+        if (reise) {
+            AnazhRealm._fassungTafel().set("form", AnazhRealm._fassungHash([k]));
+            return 0;
+        }
+        if (!(this._abgeleitete && this._abgeleitete.has("pflanzenForm")))
+            this._abgeleitetMelden("pflanzenForm", {
+                buecher: ["form"],
+                zaehle: () => ({ alt: 0, neu: this._pflanzenNeuLauf && this._pflanzenNeuLauf.kern === "form" ? 1 : 0, offen: this._saatOffen ? this._saatOffen.size : 0 }), // prettier-ignore
+                erneuere: () => {
+                    this._pflanzenNeu("form").catch((e) => this._bruchMelden("PFLANZEN nach neuer Form: _pflanzenNeu warf — " + (e && e.message), e)); // prettier-ignore
+                    return 1;
+                },
+            });
+        this.log(`FORM-FASSUNG ${k}: ${this._fassungTausch("form", [k])}`, "INFO");
+        return 1;
     }
     // FEHLT DER RUF DER FORM? (A193) das Ergebnis am Schlüssel des Orts, unterwegs sind Lauf, Zug und Reise; der Nerv prüft beim
     // ersten Fragen den Lebenslauf (`_rufLebenslaufSelbsttest`), sonst schweigt er

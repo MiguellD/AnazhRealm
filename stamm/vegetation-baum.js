@@ -1497,6 +1497,8 @@ class AnazhRealm_vegetation_baum {
                     // DIE NARBE DES BRANDS (phyto-wald SUKZESSION.zeit aufwuchs, Turner 1997): in der Narbe steht der Strauch nur im
                     // Anteil seines Wiederaustriebs — die Ordnung des Punkts (`_strauchPunkt`), kalt wie heiß (`_strauchNarbe`)
                     if (!this._streuNachBrand(bxp, bzp, P.ordnung)) continue;
+                    // auf der kahlen Gelände-Form (A200, `_formWuchsAt`) steht kein Strauch — dieselbe Ordnung wie in der Narbe
+                    if (1 - this._formWuchsAt(bxp, bzp) > P.ordnung) continue;
                     if (!this._landAt(bxp, bzp, 0.1)) continue;
                     // Busch-Spawn-Name ist ein GEWACHSENER Bauplan: busch_hazel ist eine Grammatik-Spezies, kein Built-in
                     // — der Bauplan entsteht über den Richter (`_growTreeBlueprintForSpawn`, region-gecacht), der Render
@@ -1814,7 +1816,7 @@ class AnazhRealm_vegetation_baum {
                 // Der Unterwuchs folgt derselben Platzierungs-Ökologie über den ':meadow'-Stand (λ~40 m Dickicht) →
                 // dicht in feuchten flachen Lücken, licht am Hang.
                 const meadowF = this._placementDensityFactor(sampleX, sampleZ, surfaceY, "meadow", saat);
-                const bushChance = BUSH_RATE * (0.4 + lebendig2 * 0.9) * meadowF;
+                const bushChance = BUSH_RATE * (0.4 + lebendig2 * 0.9) * meadowF * this._formWuchsAt(sampleX, sampleZ); // A200: kahle Form
                 if (bushProbe < bushChance) {
                     if (!land()) return 0;
                     // Spezies-Wahl: Feuchte > 0.55 → Farn; sonst lebendig >
