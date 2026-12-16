@@ -2417,6 +2417,106 @@ var __weltLicht = (function () {
         const nacht = [STERNENLICHT.r * sw + glocke[0], STERNENLICHT.g * sw + glocke[1], STERNENLICHT.b * sw + glocke[2]];
         return { sonneY: J.s[1], mondY: J.m[1], licht: u, sonneE: J.L.e0 / u, mondE: mond.map((x) => x / u), nachtE: nacht.map((x) => x / u), toenung: [...J.L.toenung], grau: J.L.grau }; // prettier-ignore
     }
+    // DIE HELLSTE LUFT IM RING (A185, rein): die Leuchtdichte der Luft um das Auge aus der EINEN Luft der Stunde (`J.M`, Rayleigh +
+    // Henyey-Greenstein-Mie, einfache Streuung) — je Strahl eines Rings der Weg bis zum Rand der Luft oder zum Boden (dort trägt er
+    // die Albedo × `bodenE` ÷ π), die Sonne an jedem Schritt durch ihren eigenen Durchlass. Der Ring steht in der Welt, nie am Kopf:
+    // acht Richtungen ab dem Azimut der Sonne, Höhen über dem Horizont von −30° bis +30° (dicht am Horizont, wo der besonnte Dunst
+    // unter einem Auge in 2 600 m liegt, den die waagrechte Karte nie sah). Das Mittel verlor die helle Seite (15,62 → 15,62); die
+    // HELLSTE Richtung ist das Motiv, das `motivAdaption` in die Zone VIII legt. → { hell (rgb der hellsten Richtung, Welt-Einheiten
+    // je sr), mittel (rgb) } oder null, solange die Sonne unter dem Horizont steht (die Nacht bleibt die Karte). Eine Funktion aus
+    // Uhr, Ort und Höhe: kein Pumpen beim Kopfdrehen, das erste Bild nach einem Sprung steht kalt.
+    // Gesetz: Adams 1981 (Zone VIII = +3 EV über der 18-%-Karte); Henyey & Greenstein 1941, g aus dem Gesetz der Luft.
+    // Das Gedächtnis (`blickG`) trägt jede Eingabe gerundet im Schlüssel (Stunde, Luft, Höhe, Boden): gleicher Schlüssel, kein Ruf.
+    const BLICK = Object.freeze({ schritte: 12, sonne: 4, kranzCos: Math.cos((10 * Math.PI) / 180), a: [0, 45, 90, 135, 180, 225, 270, 315], b: [-30, -15, -8, -4, -2, -1, 0, 1, 2, 4, 8, 15, 30], raster: 100 }); // prettier-ignore
+    const blickT = [0, 0, 0];
+    const blickG = { sch: null, G: null, L: null };
+    function blickLeuchtdichte(J, hKm, bodenE, S = BLICK) {
+        const s = J.s;
+        if (!(s[1] > 0)) return null;
+        // das Raster des Schlüssels: Sonne 0,01 (≈ 0,6°, ≤ 0,03 EV je Stufe am Abend, node), Höhe 50 m, Licht und Boden 1/16 EV —
+        // eine Neurechnung kostet ≈ 6 ms (node); der volle Float im Schlüssel rechnete sie in jedem Bild (bild-himmel 2 → 26 ms, OMEN)
+        const q = (x) => Math.round(x * S.raster);
+        const ev = (x) => Math.round(Math.log2(Math.max(1e-9, x)) * 16);
+        const sch = [q(s[0]), q(s[1]), q(s[2]), Math.round((hKm || 0) * 20), ev(lumaVon(bodenE)), ev(J.L.e0 * J.L.direkt), ev(J.L.beta), J.L.farbe.map(q).join(",")].join("|"); // prettier-ignore
+        if (S === BLICK && blickG.sch === sch && blickG.G === luftGesetz()) return blickG.L;
+        const L = blickRechnen(J, hKm, bodenE, S);
+        if (S !== BLICK) return L;
+        blickG.L = L;
+        blickG.sch = sch;
+        blickG.G = luftGesetz();
+        return blickG.L;
+    }
+    function blickRechnen(J, hKm, bodenE, S) {
+        const s = J.s;
+        const M = J.M;
+        const AR = KERN.ATMO_RECHNUNG;
+        const L = J.L;
+        const phi0 = Math.atan2(s[2], s[0]);
+        const the0 = 0;
+        const grad = Math.PI / 180;
+        const sun = [L.farbe[0] * L.e0 * L.direkt, L.farbe[1] * L.e0 * L.direkt, L.farbe[2] * L.e0 * L.direkt];
+        const alb = M.albedo || [0, 0, 0];
+        const g = M.g;
+        const h0 = Math.max(0, hKm || 0);
+        const r = M.RG + h0;
+        const out = [0, 0, 0];
+        const hell = [0, 0, 0];
+        let [n, hellL] = [0, -1];
+        for (const ai of S.a) {
+            for (const bi of S.b) {
+                const phi = phi0 + ai * grad;
+                const the = Math.max(-89 * grad, Math.min(89 * grad, the0 + bi * grad));
+                const vx = Math.cos(the) * Math.cos(phi);
+                const vy = Math.sin(the);
+                const vz = Math.cos(the) * Math.sin(phi);
+                const mu = vy;
+                const c = vx * s[0] + vy * s[1] + vz * s[2];
+                if (c > S.kranzCos) continue;
+                const pR = (3 / (16 * Math.PI)) * (1 + c * c);
+                const pM = (1 - g * g) / (4 * Math.PI * Math.pow(Math.max(1e-6, 1 + g * g - 2 * g * c), 1.5));
+                const dB = r * r * (mu * mu - 1) + M.RG * M.RG;
+                const boden = mu < 0 && dB >= 0;
+                const d = boden ? -r * mu - Math.sqrt(dB) : -r * mu + Math.sqrt(Math.max(0, r * r * (mu * mu - 1) + M.RT * M.RT));
+                let t0 = 0, t1 = 0, t2 = 0; // prettier-ignore
+                let l0 = 0, l1 = 0, l2 = 0; // prettier-ignore
+                for (let i = 0; i < S.schritte; i++) {
+                    const u0 = (i / S.schritte) ** 2;
+                    const u1 = ((i + 1) / S.schritte) ** 2;
+                    const t = d * 0.5 * (u0 + u1);
+                    const dt = d * (u1 - u0);
+                    const ri = Math.sqrt(t * t + 2 * r * mu * t + r * r);
+                    const hi = Math.max(0, ri - M.RG);
+                    const dR = Math.exp(-hi / M.HR);
+                    const dM = Math.exp(-hi / M.HM);
+                    const dO = Math.max(0, 1 - Math.abs(hi - M.ozonMitte) / M.ozonHalb);
+                    const muS = (r * s[1] + t * c) / ri;
+                    AR.durchlass(M, hi, muS, S.sonne, blickT);
+                    // der halbe Schritt: die Luft bis zur Mitte des Schritts dämpft das Licht, das dort gestreut wird
+                    const e0 = M.betaR[0] * dR + M.mieExt[0] * dM + M.ozon[0] * dO;
+                    const e1 = M.betaR[1] * dR + M.mieExt[1] * dM + M.ozon[1] * dO;
+                    const e2 = M.betaR[2] * dR + M.mieExt[2] * dM + M.ozon[2] * dO;
+                    l0 += Math.exp(-(t0 + 0.5 * e0 * dt)) * (M.betaR[0] * dR * pR + M.mieSca[0] * dM * pM) * sun[0] * blickT[0] * dt;
+                    l1 += Math.exp(-(t1 + 0.5 * e1 * dt)) * (M.betaR[1] * dR * pR + M.mieSca[1] * dM * pM) * sun[1] * blickT[1] * dt;
+                    l2 += Math.exp(-(t2 + 0.5 * e2 * dt)) * (M.betaR[2] * dR * pR + M.mieSca[2] * dM * pM) * sun[2] * blickT[2] * dt;
+                    t0 += e0 * dt;
+                    t1 += e1 * dt;
+                    t2 += e2 * dt;
+                }
+                if (boden) {
+                    l0 += (Math.exp(-t0) * alb[0] * bodenE[0]) / Math.PI;
+                    l1 += (Math.exp(-t1) * alb[1] * bodenE[1]) / Math.PI;
+                    l2 += (Math.exp(-t2) * alb[2] * bodenE[2]) / Math.PI;
+                }
+                out[0] += l0;
+                out[1] += l1;
+                out[2] += l2;
+                n++;
+                const lu = 0.2126 * l0 + 0.7152 * l1 + 0.0722 * l2;
+                if (lu > hellL) (hellL = lu), (hell[0] = l0), (hell[1] = l1), (hell[2] = l2);
+            }
+        }
+        return { hell, mittel: [out[0] / n, out[1] / n, out[2] / n] };
+    }
     // DIE BLENDE DER STUNDE (rein): `o` = { uhr, himmel, hKm, tafel ({ W, werte }, die Bestrahlungs-Tafel des Mediums), anker (E der Karte
     // unter der Zenit-Sonne, `belichtungAnker`), glocke, leuchten (rgb der Leuchten am Ort auf der waagrechten Karte, oder null), raum
     // ({ D, feld } unter einer Decke, sonst null), stufen (das Glied der Kamera, sonst `belichtungStufen`), licht (ein schon gerechnetes
@@ -2438,9 +2538,15 @@ var __weltLicht = (function () {
         // Leuchtdichte — dieselbe Blende, dieselbe Kette, das Auge steht auf dem Guss
         const ort = mit(D == null ? E : himmelE);
         const eMotiv = o.motiv ? (motivAdaption(o.motiv.lMax, o.motiv.lOmega) * Math.PI) / (0.18 * EINHEIT_LX) : 0;
-        const messer = lumaVon(ort) < eMotiv ? [eMotiv, eMotiv, eMotiv] : ort;
+        // die HELLSTE LUFT IM RING (A185, `blickLeuchtdichte`) ist im Freien ein Motiv wie der Guss: der Dunst zur tiefen Sonne steht
+        // höchstens in der Zone VIII (`motivAdaption`; die Luft füllt die Fovea, Σ L·Ω = L · Ω der Fovea); o.blick wahr oder falsch
+        const Lb = o.blick && D == null ? blickLeuchtdichte(J, o.hKm, E) : null;
+        const lb = Lb ? lumaVon(Lb.hell) * EINHEIT_LX : 0;
+        const eBlick = lb > 0 ? (motivAdaption(lb, lb * MOTIV.foveaSr) * Math.PI) / (0.18 * EINHEIT_LX) : 0;
+        const eMax = Math.max(eMotiv, eBlick);
+        const messer = lumaVon(ort) < eMax ? [eMax, eMax, eMax] : ort;
         const k = belichtung(messer, o.anker, J.s[1], o.stufen) * raum;
-        return { J, himmelE, sonneE, E, k, la: augeLeuchtdichte(messer) };
+        return { J, himmelE, sonneE, E, k, la: augeLeuchtdichte(messer), lb };
     }
     // DER NERV DER WIRKUNG (licht6 9.12., champion „die Ratsche“; Karte 2 erleben.bild.nacht#2: Bodenfleck ≥ 1 EV über der Umgebung):
     // eine Quelle, deren Gesetz an ihrem Fuß einen Fleck trägt, trägt ihn im Bild. Rein, O(1): `lm` der Lichtstrom der Quelle (die
@@ -5114,6 +5220,8 @@ var __weltLicht = (function () {
         QUELLE_WIRKT,
         MOTIV,
         motivAdaption,
+        BLICK,
+        blickLeuchtdichte,
         motivHaelt,
         motivProbe,
         belichtungStetig,
