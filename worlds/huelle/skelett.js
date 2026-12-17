@@ -452,11 +452,35 @@
             m = (W.R && W.R.landung) || { x: 0, z: 0 },
             h = W.R ? LDS.reiseHalb : LDS.halb,
             t0 = performance.now();
-        const wahl = S.laufWahl(GK.flussLaeufe(W.L, m.x - h, m.z - h, m.x + h, m.z + h, LDS.schritt), W.L.waterLevel, lauf.ufer[0] + lauf.ufer[1], LDS.liste); // prettier-ignore
+        // der Abschnitt freier Bahn (A246): das Fenster LINIE_HALB steht dort am Glied, wo seine Bahn am meisten Lauf trägt
+        const frei = (x, z) => (kachelHydro(W, x, z), !S.entwurfLinieStelle(GK, W.L, x, z).nein);
+        const wahl = S.laufWahl(GK.flussLaeufe(W.L, m.x - h, m.z - h, m.x + h, m.z + h, LDS.schritt), W.L.waterLevel, lauf.ufer[0] + lauf.ufer[1], LDS.liste, { frei, halb: LINIE_HALB }); // prettier-ignore
         if (!wahl.beste) throw new Error(`in ${W.saat} ± ${h} m um ${Math.round(m.x)}/${Math.round(m.z)} trägt kein Glied eines Laufs Wasser über dem Meer (${wahl.glieder} Glieder)`); // prettier-ignore
         if (wahl.beste.guete < LDS.mind) melde(`${zust.g}: der Lauf der Welt trägt ${wahl.beste.breite} m, die Seite ${wahl.soll} m — Güte ${wahl.beste.guete} unter ${LDS.mind} (Leopold & Maddock 1953)`, true); // prettier-ignore
         zust.laufSeite = { schl, lauf, wahl, fenster: { x: m.x, z: m.z, halb: h }, ms: Math.round(performance.now() - t0) };
         return zust.laufSeite;
+    }
+    // die Hydrosphäre der Kachel um (x, z) in W.L — wie die Welt dort kalt lüde; Gedächtnis je Kachel (Schlüssel Saat und Kachel,
+    // wegwerfbar): zwei Läufe einer Kachel rechnen sie einmal; → ms der Rechnung (0 aus dem Gedächtnis)
+    function kachelHydro(W, x, z) {
+        const GK = globalThis.__gelaendeCore,
+            g = GK.GRUND,
+            L = W.L,
+            half = g.kachel / 2,
+            kx = Math.floor((x + half) / g.kachel),
+            kz = Math.floor((z + half) / g.kachel),
+            kk = kx + "," + kz,
+            hydro = zust.linieHydro && zust.linieHydro.saat === W.saat ? zust.linieHydro : (zust.linieHydro = { saat: W.saat, je: new Map() }); // prettier-ignore
+        let ms = 0;
+        if (!hydro.je.has(kk)) {
+            const t = performance.now();
+            L.hydroComputing = true;
+            hydro.je.set(kk, GK.hydrosphaere(L, L.hydroGesetz, (x, z) => GK.hoehe(L, x, z, true), kx || kz ? { x: kx * g.kachel - half, z: kz * g.kachel - half } : null)); // prettier-ignore
+            L.hydroComputing = false;
+            ms = performance.now() - t;
+        }
+        L.hydrosphere = hydro.je.get(kk);
+        return ms;
     }
     // DIE LAGE DER LINIE: im Paar am Lauf der Seite in der Welt (laufDerSeite, gerastert auf 32 m wie der Einbau), sonst ?ort=x,z
     function linieLage() {
@@ -470,28 +494,15 @@
             schl = saat + "@" + kandidaten.map((o) => o.join(",")).join(";");
         if (zust.linie && zust.linie.schl === schl) return zust.linie;
         const GK = globalThis.__gelaendeCore,
-            g = GK.GRUND,
             L = W.L,
-            half = g.kachel / 2,
             t0 = performance.now();
         // die Lage am Ort o: die Hydrosphäre seiner Kachel, dann samen-core entwurfLinieLage — wie die Welt dort kalt lüde
-        // Gedächtnis der Hydrosphäre je Kachel (Schlüssel Saat und Kachel, wegwerfbar): zwei Läufe einer Kachel rechnen sie einmal
-        const hydro = zust.linieHydro && zust.linieHydro.saat === saat ? zust.linieHydro : (zust.linieHydro = { saat, je: new Map() }); // prettier-ignore
         const uhr = { hydro: 0, lage: 0, kacheln: 0 };
         const lageAm = (o) => {
-            const kx = Math.floor((o[0] + half) / g.kachel),
-                kz = Math.floor((o[1] + half) / g.kachel),
-                kk = kx + "," + kz;
-            let t = performance.now();
-            if (!hydro.je.has(kk)) {
-                L.hydroComputing = true;
-                hydro.je.set(kk, GK.hydrosphaere(L, L.hydroGesetz, (x, z) => GK.hoehe(L, x, z, true), kx || kz ? { x: kx * g.kachel - half, z: kz * g.kachel - half } : null)); // prettier-ignore
-                L.hydroComputing = false;
-                uhr.kacheln++;
-            }
-            L.hydrosphere = hydro.je.get(kk);
-            uhr.hydro += performance.now() - t;
-            t = performance.now();
+            const hm = kachelHydro(W, o[0], o[1]);
+            if (hm) uhr.kacheln++;
+            uhr.hydro += hm;
+            const t = performance.now();
             const warum = {};
             const lage = S.entwurfLinieLage(GK, L, { x: o[0], z: o[1], halb: LINIE_HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => GK.hoehe(L, x, z, true) }); // prettier-ignore
             uhr.lage += performance.now() - t;
