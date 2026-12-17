@@ -753,6 +753,7 @@ class AnazhRealm_bild_himmel {
         K.phaseU = phaseU;
         K.ganzU = ganzU;
         K.ganz = true;
+        K.passGemalt = K.stumm = 0; // ein neuer Pass baut seine Pipeline: der Nerv schweigt bis zu seinem ersten Malen
         return K;
     }
     // DER TAKT DER KARTE (je Bild aus `_wolkenKarteTakt`): eine Zeilen-Phase je Bild; GANZ nach dem Bau des Passes, wenn die Sonne
@@ -781,7 +782,18 @@ class AnazhRealm_bild_himmel {
             K.ganz = true;
         K.ganzU.value = K.ganz ? 1 : 0;
         K.phaseU.value = K.phase;
-        if (!this._atmoZeichne(K.pass, K.rt)) return; // die Pipeline im Vorbau: der nächste Takt malt
+        if (!this._atmoZeichne(K.pass, K.rt)) {
+            // die Pipeline im Vorbau: der nächste Takt malt — DER NERV DER KARTE (A210): malte dieser Pass schon einmal und steht
+            // dann länger als einen Umlauf der Phasen, liest jede Kuppel und jeder Spiegel eine Sicht, die das Gesetz nicht mehr trägt
+            K.stumm = (K.stumm || 0) + 1;
+            if (AnazhRealm.himmelKarteSteht(K.passGemalt, K.stumm, E.zeilen))
+                this._bruchMelden(
+                    `HIMMEL-KARTE steht: ${K.stumm} Takte ungemalt nach ${K.passGemalt} Malen dieses Passes (Schwelle ${E.zeilen} = ein Umlauf der Phasen; Hillaire 2020: die Sicht-Tafel folgt jedem Bild) · Täter stamm/bild-himmel.js _himmelKarteTakt`
+                ); // prettier-ignore
+            return;
+        }
+        K.stumm = 0;
+        K.passGemalt = (K.passGemalt || 0) + 1;
         K.sonne = sonne;
         K.auge = auge;
         K.gemalt++;
@@ -7256,6 +7268,9 @@ AnazhRealm.HIMMEL_ENTWURF = Object.freeze({
     sonneRad: 0.01,
     augeM: 50,
 });
+// DER NERV DER KARTE (A210, rein, O(1)): die Karte der Sicht steht, sobald ihr Pass einmal malte und danach mehr Takte ungemalt
+// bleibt, als ein Umlauf der Phasen hat — genau EINMAL beim Überschreiten (der Takt darauf meldet nicht noch einmal)
+AnazhRealm.himmelKarteSteht = (passGemalt, stumm, zeilen) => passGemalt > 0 && stumm === zeilen + 1;
 // die Stütze des Wolken-Wegs (`_wolkenWind`): exakt je 4 s der Wolken-Uhr, dazwischen das Trapez (Sprung ≈ 2 cm ≪ 1′ der Schicht)
 AnazhRealm.WOLKEN_WEG_STUETZE_S = 4;
 // DAS SCHIRM-DREIECK (welt-licht.js `schirmDreieck`): EIN Dreieck über den ganzen Schirm in der Form von r184 `QuadMesh`, sein
