@@ -3352,6 +3352,13 @@ class AnazhRealm_gelaende_chunks {
                 wartet++;
                 continue;
             }
+            // DER STOFF WARTET AUF SEINEN FADEN (A162, Lehre 14): steht ein Faden, trägt aber den Stand der neuen Welt noch nicht
+            // (`_voxelFadenTraegt`: die Heimat im Faden steht aus), baut der Haupt-Faden keinen Chunk-Stoff daneben — er wartet.
+            // Bis hier baute der Strom der Reise ohne Stück-Kappe im Haupt-Faden (FADEN-UMGANGEN; OMEN, drei Reisen 46/11: 0).
+            if (baut && this.state.voxelWorker && !this._voxelFadenTraegt()) {
+                wartet++;
+                continue;
+            }
             const C = this.state.voxelMeshCache;
             if (
                 baut &&

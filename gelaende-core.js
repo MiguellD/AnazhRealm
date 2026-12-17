@@ -986,10 +986,13 @@
     function netzDeckeHaelt(zahl, decke = NETZ_DECKEL) {
         return zahl > decke ? "gelaende-core netzDecke: ein Ort hielt " + zahl + " Knoten > Decke " + decke + " (NETZ_DECKEL) — das Gedächtnis fiel ohne Sprung" : null; // prettier-ignore
     }
-    // An der Grenze der Reihe (kein Knoten in der Hand): über der Decke fällt das Gedächtnis → der Satz des Nervs oder null.
+    // An der Grenze der Reihe (kein Knoten in der Hand): über der Decke fällt das Gedächtnis → der Satz des Nervs oder null; er
+    // nennt je Netz die Knoten der drei Ebenen (A162: die Flut des Feld-Fadens stand ganz in Ebene 2, 523 183 Knoten über 117 km).
     function netzDecke() {
         if (netzZahl <= NETZ_DECKEL) return null;
-        return netzDeckeHaelt(netzLassen());
+        const je = [...NETZE.values()].map((N) => N.knoten.map((M) => M.size).join("/")).join(" · ");
+        const satz = netzDeckeHaelt(netzLassen());
+        return satz && satz + " [je Netz L0/L1/L2: " + je + "]";
     }
     // Der Heiß-Pfad (jede Spalte): die Lage merkt ihr Netz an der Identität ihrer Eingaben (Rausch-Strom, Erbgut-Normalform,
     // Basis, Wasser) — der Schlüssel-Text entsteht nur beim Wechsel.
@@ -14846,8 +14849,12 @@
         const wr = istFern ? 0 : Math.max(felsFrei(st), lagerAusbiss(felsGeologie(L), x, y, z));
         if (!istFern) hoehe(L, x, z, false, _felsPunktAus);
         const sh = istFern ? fern : _felsPunktAus.schutt > 0 ? _felsPunktAus.schutt : 0;
-        // der Fächer unter der Wand (`schuttFaecher`), wie am Vertex nur steiler als `schuttKandidat`
-        const sf = st < o.schuttKandidat ? 0 : schuttFaecher(L, x, z);
+        // der Fächer unter der Wand (`schuttFaecher`), wie am Vertex nur steiler als `schuttKandidat` — und nur, wo die Kante der
+        // Abtastung ihn trägt (`traegt`, λ = 2 × `reichweite`: Evans & Hungr 1993, der Schatten einer Wand ≤ 9,9 m reicht ≤ 20 m):
+        // die Ferne (`o.fuss` 16 … 934 m) fragte je Punkt 13 Höhen mit Detail im 2-m-Schritt, und jede baute die 100-m-Ebene des
+        // Netzes samt ihrer Mündungen hangab — der Feld-Faden hielt 292 193 Knoten der Ebene 2 über ±50 km (Reise 46/11, A162).
+        const tf = st < o.schuttKandidat ? 0 : traegt(2 * SCHUTT_FAECHER.reichweite, o.fuss);
+        const sf = tf > 0 ? tf * schuttFaecher(L, x, z) : 0;
         const sw = sf > sh ? sf : sh;
         const ew = L.erdbau && !(st < o.schuttKandidat) ? erdbauWand(L, x, y, z, ny) : 0;
         const hs = istFern ? 0 : hangSchutt(x, z, st);
