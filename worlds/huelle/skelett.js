@@ -537,7 +537,6 @@
     const UNGESEHEN = [
         { name: "Wasser-Haut des Wirts", wo: "stamm/wasser-zellen.js 978 _computeWaterSheetData liest state.voxelChunks 913–933 — ohne Kachel der Welt keine Haut im Studio" }, // prettier-ignore
         { name: "Stoff des Wassers", wo: "stamm/bild-sicht.js 1470 _ensureHydroSurfaceMaterial · stamm/bild-kosten.js 128 _buehneWasser — der Stoff liest die Hydro-Kachel" }, // prettier-ignore
-        { name: "Feuchte am Lauf (die Erle des Saums)", wo: "stamm/gelaende-boden.js 3231 _feuchteAt: _hydroKachelSteht 3233 · _hydroDistAt 3236 — ohne Kachel kein Ufer-Band, das Studio reicht die Feuchte des Griffs (scripts/lib/werkbank-ort.cjs 148), FOREST_PACK.ufer 0,6 setzt den Saum am Lauf darum nie — die Erle steht nur aus dem Klima des Orts (fluss 60,120: 1525 von 8185), nicht als Galerie am Ufer" }, // prettier-ignore
     ];
     // DER NERV DER BÜCHER RECHTS (A243): jedes Buch, das der Spiegel rechts dem Wirt lässt und das sein Zeichner im Studio sieht, zeichnet
     // dort mehr als nichts — der Wald des Orts ist nie leer, wo der Kern ihn an diesem Klima pflanzt (Wert: Bücher, die rechts zeichnen;
@@ -545,8 +544,16 @@
     function spiegelBuecherHaelt(b) {
         if (!b || b.zeige === "entwurf") return { zeichnen: 0, bruch: "" };
         const genannt = [...new Set(b.zeichnet.map((z) => z.buch))],
-            leer = genannt.filter((n) => n === "Bewuchs" && b.wald && !(b.wald.baeume > 0));
-        return { zeichnen: genannt.length - leer.length, bruch: leer.length ? `spiegelBuecherHaelt: das Buch ${leer.join(" · ")} steht rechts im Spiegel und zeichnet 0 (Bäume ${b.wald.baeume} in ${b.wald.zellen} Zellen) — Täter worlds/huelle/skelett.js waldDesBuchs` : "" }; // prettier-ignore
+            leer = genannt.filter((n) => n === "Bewuchs" && b.wald && !(b.wald.baeume > 0)),
+            s = b.wald && b.wald.saum,
+            // A227: am Rand des Laufs ist der Boden nass — die Feuchte, die der Spiegel dem Wald reicht, trägt dort die Ufer-Nische
+            // (FOREST_PACK.ufer, phyto-wald 711; Mutante `?mutante=ufer-trocken` nimmt dem Spiegel den Lauf)
+            trocken = s && Number.isFinite(s.rand) && s.schwelle > 0 && s.rand < s.schwelle;
+        const bruch = [
+            leer.length ? `spiegelBuecherHaelt: das Buch ${leer.join(" · ")} steht rechts im Spiegel und zeichnet 0 (Bäume ${b.wald.baeume} in ${b.wald.zellen} Zellen) — Täter worlds/huelle/skelett.js waldDesBuchs` : "", // prettier-ignore
+            trocken ? `spiegelBuecherHaelt: die Feuchte am Rand des Laufs ${s.rand.toFixed(2)} < FOREST_PACK.ufer ${s.schwelle} — der Spiegel reicht dem Wald den Lauf nicht (Saum ${s.m} m: Ufer ${s.ufer} von ${s.baeume}) — Täter worlds/huelle/skelett.js waldDesBuchs feuchte` : "", // prettier-ignore
+        ].filter(Boolean);
+        return { zeichnen: genannt.length - leer.length, bruch: bruch.join(" · ") };
     }
     function spiegelRechts(W) {
         const S0 = Array.isArray(W && W.SPIEGEL) ? W.SPIEGEL : [],
@@ -583,18 +590,44 @@
             return gr.h[i + j * gr.nx] || 0;
         };
         const h = (x, z) => roh(x, z) + y0;
-        // der Spiegel der Bahn an der nächsten Zeile, im Bett (|quer| < halbe Breite) das Wasser des Laufs
-        const lauf = (x, z) => {
+        // die nächste Zeile der Bahn → { d: Abstand zur Mitte, k }
+        const naechste = (x, z) => {
             let best = Infinity,
                 k = -1;
             for (let q = 0; q < bahn.n; q++) {
                 const d = (bahn.x[q] - x) ** 2 + (bahn.z[q] - z) ** 2;
                 if (d < best) [best, k] = [d, q];
             }
-            return k >= 0 && Math.sqrt(best) < bahn.breite[k] / 2 ? bahn.spiegel[k] + y0 : -Infinity;
+            return { d: Math.sqrt(best), k };
+        };
+        // der Spiegel der Bahn an der nächsten Zeile, im Bett (|quer| < halbe Breite) das Wasser des Laufs
+        const lauf = (x, z) => {
+            const r = naechste(x, z);
+            return r.k >= 0 && r.d < bahn.breite[r.k] / 2 ? bahn.spiegel[r.k] + y0 : -Infinity;
+        };
+        // DIE FEUCHTE DES ORTS SAMT FLUSS (A227): DASSELBE Gesetz wie der Wirt (`_feuchteAt` stamm/gelaende-boden.js 3231, die
+        // Konstanten AnazhRealm.FEUCHTE) über dem Lauf des Paars — die Nähe: smoothstep vom Rand (Halbbreite ≥ 1 m) bis
+        // flussReichweite darüber hinaus; die Niederung: über dem Spiegel von See und Lauf hoeheNah → hoeheFern, × hoeheGewicht;
+        // das Maximum. Bis hier reichte das Studio 0,55 − (y − Meer)/400 (nie ≥ FOREST_PACK.ufer 0,6): kein Galerie-Wald am Ufer.
+        // Band: der Ufer-Saum reicht 10–30 m vom Rand (Lee, Smyth & Boutin 2004, J. Environ. Manage. 70: 165; Wenger 1999: 30 m)
+        const FE = A.FEUCHTE;
+        if (!FE || !(FE.flussReichweite > 0) || !(FE.hoeheFern > FE.hoeheNah)) throw new Error("der Wirt trägt kein AnazhRealm.FEUCHTE (stamm/gelaende-boden.js 5532)"); // prettier-ignore
+        const glatt = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+        const ueberBand = (ueber) => glatt((FE.hoeheFern - ueber) / (FE.hoeheFern - FE.hoeheNah)) * FE.hoeheGewicht;
+        const trocken = mutante === "ufer-trocken";
+        const feuchte = (x, z, sy) => {
+            const r = naechste(x, z);
+            let fluss = 0,
+                nieder = ueberBand(sy - GK.landSpiegel(L, x, z, sy));
+            if (r.k >= 0 && !trocken) {
+                const innen = Math.max(1, bahn.breite[r.k] / 2),
+                    aussen = innen + FE.flussReichweite;
+                fluss = glatt((aussen - r.d) / (aussen - innen));
+                if (r.d < aussen) nieder = Math.max(nieder, ueberBand(sy - (bahn.spiegel[r.k] + y0)));
+            }
+            return Math.max(0, Math.min(1, Math.max(fluss, nieder)));
         };
         const n = new globalThis.SimplexNoise(L.seed + ":forest");
-        const wl = L.waterLevel;
         const ctx = {
             F, baseH: L.baseHeight || 0, extras: wirt._forestExtraSpecies(), wuchs: L.ort && L.ort.wuchs, ortFrei: () => true, orte: [], // prettier-ignore
             fbm: (px, pz) => (n.noise2D(px, pz) + 1) * 0.5 * 0.65 + (n.noise2D(px * 2.7 + 11.3, pz * 2.7 - 5.9) + 1) * 0.5 * 0.35,
@@ -605,7 +638,7 @@
             surfaceYAt: h,
             waterYAt: (x, z) => Math.max(GK.landSpiegel(L, x, z, h(x, z)), lauf(x, z)),
             slopeAt: (x, z) => Math.hypot((h(x + 2, z) - h(x - 2, z)) / 4, (h(x, z + 2) - h(x, z - 2)) / 4),
-            feuchteAt: (x, z, sy) => Math.max(0, Math.min(1, 0.55 - (sy - wl) / 400)), // UNGESEHEN: _feuchteAt hängt an der Kachel
+            feuchteAt: feuchte,
         };
         const seedInt = (globalThis.__samenCore || S).samenHash(L.seed),
             geborenK = new Map(),
@@ -622,6 +655,23 @@
         for (let cz = d0; cz <= d1; cz++) for (let cx = c0; cx <= c1; cx++) for (const d of PC.forestStehende(cx, cz, geboren, F.pack)) if (!d.gelichtet) stehen.push(d); // prettier-ignore
         const msPlan = Math.round(performance.now() - t0);
         if (mutante === "wald-leer") stehen.length = 0;
+        // DER SAUM DES LAUFS (A227): die Stehenden binnen 30 m vom Rand (das Band oben) und davon die Ufer-Art (baum_erle, die
+        // Nische der Weide/Erle, phyto-wald 711); die Feuchte am Rand der mittleren Zeile ist der Wert des Nervs
+        const saum = { m: 30, baeume: 0, ufer: 0, rand: NaN };
+        for (const d of stehen) {
+            const r = naechste(d.x, d.z);
+            if (r.k >= 0 && r.d - bahn.breite[r.k] / 2 <= saum.m) [saum.baeume, saum.ufer] = [saum.baeume + 1, saum.ufer + (d.sp === "baum_erle")]; // prettier-ignore
+        }
+        if (bahn.n > 1) {
+            const q = bahn.n >> 1,
+                e = Math.min(bahn.n - 1, q + 1),
+                s = q === e ? q - 1 : q,
+                [ex, ez] = [bahn.x[e] - bahn.x[s], bahn.z[e] - bahn.z[s]],
+                l = Math.hypot(ex, ez) || 1,
+                w = Math.max(1, bahn.breite[q] / 2);
+            saum.rand = feuchte(bahn.x[q] - (ez / l) * w, bahn.z[q] + (ex / l) * w, bahn.spiegel[q] + y0 + FE.hoeheFern);
+        }
+        saum.schwelle = PC.FOREST_PACK && PC.FOREST_PACK.ufer;
         const G = new T.Group(),
             arten = {};
         G.name = "buch: phyto-wald (planForestCell · forestStehende · B.werk)";
@@ -673,7 +723,7 @@
         };
         const tafel = {};
         for (const [sp, a] of Object.entries(arten)) tafel[sp] = { rezept: a.preset, n: a.length, hoehe: band(a.map((v) => v.h)), krone: band(a.map((v) => v.k)) };
-        return { G, tafel, msPlan, baeume: stehen.length, zellen: (c1 - c0 + 1) * (d1 - d0 + 1), y0: +y0.toFixed(2), wuchs: L.ort && L.ort.wuchs };
+        return { G, tafel, msPlan, saum, baeume: stehen.length, zellen: (c1 - c0 + 1) * (d1 - d0 + 1), y0: +y0.toFixed(2), wuchs: L.ort && L.ort.wuchs }; // prettier-ignore
     }
     function linieGrundBei(gr, x, z) {
         const i = Math.round((x - gr.x0) / gr.m),
@@ -961,7 +1011,7 @@
                             const t1 = performance.now(),
                                 wald = await waldDesBuchs(wirt, Li.lage, reiseLage(...q.get("reise").split(",").map(Number)), q.get("mutante") || ""); // prettier-ignore
                             g.add(wald.G);
-                            stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, y0: wald.y0, wuchs: wald.wuchs, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
+                            stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, saum: wald.saum, y0: wald.y0, wuchs: wald.wuchs, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
                         }
                     }
                     if (zeige === "buch") werk.G.visible = false;
@@ -971,7 +1021,7 @@
                     stand.buecher.zeichnen = nerv.zeichnen;
                     if (nerv.bruch) melde(nerv.bruch, true);
                     stand.buecher.text = [
-                        `Bücher ${stand.buecher.zahl}: ${[...new Set(rechts.zeichnet.map((z) => z.buch))].join("·")} · ${zeige}${wa ? ` · ${wa.baeume} Bäume ${wa.ms} ms (Plan ${wa.msPlan})` : ""} · ungesehen ${rechts.ungesehen.length}`, // prettier-ignore
+                        `Bücher ${stand.buecher.zahl}: ${[...new Set(rechts.zeichnet.map((z) => z.buch))].join("·")} · ${zeige}${wa ? ` · ${wa.baeume} Bäume ${wa.ms} ms (Plan ${wa.msPlan}) · Saum ${wa.saum.m} m: Ufer ${wa.saum.ufer} von ${wa.saum.baeume}, Feuchte am Rand ${wa.saum.rand.toFixed(2)}` : ""} · ungesehen ${rechts.ungesehen.length}`, // prettier-ignore
                         ...(wa ? Object.entries(wa.arten).map(([sp, a]) => `${a.rezept} ${a.n}× H ${a.hoehe.mittel}m±${a.hoehe.streuung}% K ${a.krone.mittel}m±${a.krone.streuung}%`) : []), // prettier-ignore
                     ];
                 }
