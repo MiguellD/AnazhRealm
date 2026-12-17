@@ -372,10 +372,16 @@
     // Raum des Werks, UMWELT des Blocks, ZEICHNET, Einheit des Lichts) — das Studio reicht nur seine Felder: der Teller als Ort, die
     // Kamera der Bühne als Auge, ihre Sonne, die heutige Sonne als Licht, eine Tiefe ohne Boden (der Teller trägt keinen)
     // die Nähe, die Lage der Linie und das Bett vor dem Boden reicht der Lauf (samen-core entwurfLauf) aus der Stelle, wie in der Welt
+    // DIE SONNE DER BÜHNE (samen-core `entwurfSonneDerBuehne`): die Sonne ihres Himmels um seine Gier gedreht, auch unter dem Horizont
+    function sonneDerBuehne() {
+        const W = buehne.B.welt,
+            d = W.himmelUniformen.sunDir.value;
+        return S.entwurfSonneDerBuehne([d.x, d.y, d.z], +(W.himmel && W.himmel.gier) || 0);
+    }
     function quelle(kam) {
         // DIE SONNE SELBST, wie die Welt sie reicht (`_sonnenRichtung`), nie das Führungslicht der Bühne (`richtung`): das ist in
         // Dämmerung und Nacht der Mond, und das Werk nahm ihn für die volle Sonne — die Fahne stand abends flächig weiß
-        const tsl = zust.law.T || {}, s = buehne.B.welt.himmelUniformen.sunDir.value; // prettier-ignore
+        const tsl = zust.law.T || {}, [sx, sy, sz] = sonneDerBuehne(), s = { x: sx, y: sy, z: sz }; // prettier-ignore
         const P = ZEICHNET(kam.fov);
         // das Himmelslicht der Bühne (welt-licht `bestrahlung`, dieselbe Rechnung wie die Welt), Anteil der Sonne vor der Luft
         const E = buehne.B.welt.bestrahlung, himmel = E ? E[0].map((x) => x / globalThis.__weltLicht.e0(1)) : null; // prettier-ignore
@@ -1015,9 +1021,8 @@
             zust.himmel = H;
         }
         // das rohe w der Regler und die Sonne der Bühne (die Welt reicht ihre `_sonnenRichtung` als w.sonne)
-        const w = Object.assign({}, zust.wZuletzt || weltW0(zust.W)),
-            so = buehne.B.welt.himmelUniformen.sunDir.value;
-        w.sonne = [so.x, so.y, so.z];
+        const w = Object.assign({}, zust.wZuletzt || weltW0(zust.W));
+        w.sonne = sonneDerBuehne();
         const augeY = Math.max(2, kam.position.y);
         const id = ++H.id,
             t0 = performance.now();
@@ -1631,6 +1636,41 @@
         kam.position.set(auge[0], auge[1], auge[2]);
         kam.lookAt(ziel[0], ziel[1], ziel[2]);
         kam.updateMatrixWorld();
+        // DAS WETTER DER EINSTELLUNG: ihre Sonne steht über dem Horizont und wirft Schatten — der Himmel ist klar (das Wort `sunny`, wie
+        // das Licht der Referenz der Werkbank), nie das Wetter der Heimat, das je Laden wechselte (Schatten-Licht 1,4 · 2,6 · 3 bei
+        // derselben Seite, das Werk L* 54 · 69 · 13 unter dem Licht der Bühne). Immer als HAND (`B.wetter` hält gegen die Heimat): trug
+        // der Wirt beim Bau zufällig schon `sunny`, setzte der nächste Stoß der Welt ihr Wetter über das Paar (Zug 51: Wolkendecke,
+        // Graukarte L* 44,2, ΔE00 24,1 — Zug 46 unter derselben Seite mit Hand 2,9)
+        if (B.wetter) (await B.wetter("sunny"), (stand.paarWetter = true));
+        // DIE SONNE DES ENTWURFS: die Richtung der Bühne (B.welt.richtung) und ihr Ziel über dem Blickpunkt
+        const sn = new T.Vector3(sonne[0], sonne[1], sonne[2]).normalize();
+        // HIMMEL UND BLENDE AUS DERSELBEN STUNDE: die Uhr der Bühne geht auf die Stunde, in der ihre Sonne so hoch steht wie die des
+        // Entwurfs (B.stunden, tagStunden der Welt) — von früh und spät die, deren Richtung näher liegt; nie die eigene Uhr 0,5.
+        // Uhr und Gier stehen VOR dem Bau: das Werk liest die Sonne der Bühne beim Bau (`quelle` → F.sonne), sonst trug es die Sonne
+        // der Stunde davor (Vulkan in der Dämmerung: der Kegel taghell orange unter einem Himmel 2,7° unter dem Horizont)
+        const hoeheGrad = (Math.asin(Math.max(-1, Math.min(1, sn.y))) * 180) / Math.PI;
+        let uhrWahl = "0,5 (die Sonne des Entwurfs steht höher, als die Bühne sie je trägt)";
+        if (B.stunden && B.uhr) {
+            const st = B.stunden(hoeheGrad),
+                kandidat = [st.frueh, st.spaet].filter((u) => Number.isFinite(u));
+            let best = null;
+            for (const u of kandidat) {
+                await B.uhr(u);
+                const w = S.entwurfSonneHaelt([sn.x, sn.y, sn.z], sonneDerBuehne()).winkel;
+                if (!best || w < best.w) best = { u, w };
+            }
+            if (best && B.uhrIst() !== best.u) await B.uhr(best.u);
+            if (!best) await B.uhr(0.5);
+            else uhrWahl = `${best.u.toFixed(4)} (Sonne ${hoeheGrad.toFixed(1)}° hoch, Richtung der Bühne ${best.w.toFixed(1)}° daneben)`; // prettier-ignore
+        }
+        await marke("uhr");
+        // DAS AZIMUT AUS DER GIER DES HIMMELS (A246, samen-core `entwurfSonneGier`): die Uhr gab die Höhe, die Gier dreht Sonne, Himmel,
+        // Grund und Schatten zusammen auf die Sonne der Einstellung — eine kopierte Richtung hielt nur bis zum nächsten Himmel
+        // — gedreht wird die Sonne des Himmels, nie das Richtlicht (`B.welt.richtung`): unter dem Horizont ist es der Mond
+        if (B.himmel) {
+            const h = B.welt.wort.himmel || B.welt.himmel || {};
+            await B.himmel({ ...h, gier: S.entwurfSonneGier([sn.x, sn.y, sn.z], sonneDerBuehne(), +(B.welt.himmel && B.welt.himmel.gier) || 0) }, true); // prettier-ignore
+        }
         const p = Object.assign({}, pE),
             kern = zust.kern,
             P = ZEICHNET(kam.fov),
@@ -1672,12 +1712,6 @@
             klima = { waerme: +w0.tJahrC, regen: +w0.niederschlagMm };
         stand.paarGrund = Number.isFinite(klima.waerme) && Number.isFinite(klima.regen) ? `Erde bei ${klima.waerme} °C · ${klima.regen} mm` : "Erde der Heimat (die Größen nennen kein tJahrC · niederschlagMm)"; // prettier-ignore
         B.grundSetzen(undefined, null, { art: "erde", farbe: B.erdeDerWelt(klima) });
-        // DAS WETTER DER EINSTELLUNG: ihre Sonne steht über dem Horizont und wirft Schatten — der Himmel ist klar (das Wort `sunny`, wie
-        // das Licht der Referenz der Werkbank), nie das Wetter der Heimat, das je Laden wechselte (Schatten-Licht 1,4 · 2,6 · 3 bei
-        // derselben Seite, das Werk L* 54 · 69 · 13 unter dem Licht der Bühne). Immer als HAND (`B.wetter` hält gegen die Heimat): trug
-        // der Wirt beim Bau zufällig schon `sunny`, setzte der nächste Stoß der Welt ihr Wetter über das Paar (Zug 51: Wolkendecke,
-        // Graukarte L* 44,2, ΔE00 24,1 — Zug 46 unter derselben Seite mit Hand 2,9)
-        if (B.wetter) (await B.wetter("sunny"), (stand.paarWetter = true));
         await marke("grund");
         B.wahl(null);
         B.stelle(G);
@@ -1687,34 +1721,6 @@
         const fern = Number.isFinite(kug.radius) && kug.radius > 0 ? 1.5 * (kam.position.distanceTo(kug.center) + kug.radius) : 1000; // prettier-ignore
         [kam.far, kam.near] = [Math.max(fern, 10 * D), Math.max(0.0005, Math.min(E.abstand / 1000, fern / 1e4))];
         kam.updateProjectionMatrix();
-        // DIE SONNE DES ENTWURFS: die Richtung der Bühne (B.welt.richtung) und ihr Ziel über dem Blickpunkt
-        const sn = new T.Vector3(sonne[0], sonne[1], sonne[2]).normalize();
-        // HIMMEL UND BLENDE AUS DERSELBEN STUNDE: die Uhr der Bühne geht auf die Stunde, in der ihre Sonne so hoch steht wie die des
-        // Entwurfs (B.stunden, tagStunden der Welt) — von früh und spät die, deren Richtung näher liegt; nie die eigene Uhr 0,5
-        const hoeheGrad = (Math.asin(Math.max(-1, Math.min(1, sn.y))) * 180) / Math.PI;
-        let uhrWahl = "0,5 (die Sonne des Entwurfs steht höher, als die Bühne sie je trägt)";
-        if (B.stunden && B.uhr) {
-            const st = B.stunden(hoeheGrad),
-                kandidat = [st.frueh, st.spaet].filter((u) => Number.isFinite(u));
-            let best = null;
-            for (const u of kandidat) {
-                await B.uhr(u);
-                const d = B.welt.himmelUniformen.sunDir.value,
-                    w = (Math.acos(Math.max(-1, Math.min(1, (d.x * sn.x + d.y * sn.y + d.z * sn.z) / (Math.hypot(d.x, d.y, d.z) || 1)))) * 180) / Math.PI; // prettier-ignore
-                if (!best || w < best.w) best = { u, w };
-            }
-            if (best && B.uhrIst() !== best.u) await B.uhr(best.u);
-            if (!best) await B.uhr(0.5);
-            else uhrWahl = `${best.u.toFixed(4)} (Sonne ${hoeheGrad.toFixed(1)}° hoch, Richtung der Bühne ${best.w.toFixed(1)}° daneben)`; // prettier-ignore
-        }
-        await marke("uhr");
-        // DAS AZIMUT AUS DER GIER DES HIMMELS (A246, samen-core `entwurfSonneGier`): die Uhr gab die Höhe, die Gier dreht Sonne, Himmel,
-        // Grund und Schatten zusammen auf die Sonne der Einstellung — eine kopierte Richtung hielt nur bis zum nächsten Himmel
-        if (B.himmel) {
-            const r = B.welt.richtung,
-                h = B.welt.wort.himmel || B.welt.himmel || {};
-            await B.himmel({ ...h, gier: S.entwurfSonneGier([sn.x, sn.y, sn.z], [r.x, r.y, r.z], +(B.welt.himmel && B.welt.himmel.gier) || 0) }, true); // prettier-ignore
-        }
         // DIE SICHT DER REFERENZ IST DAS AUGE DES PAARS (samen-core `entwurfSichtLicht`): der Bogen der Werkbank liest sie am Werk
         // (`userData.sicht`, im Raum des Werks) statt einer Kamera aus dem Quelltext; das Licht relativ zum Auge geht mit
         {
@@ -1806,7 +1812,7 @@
             g2.restore();
         }
         // DER NERV DES PAARS (samen-core `entwurfSonneHaelt`): steht die Sonne im Bild mehr als 14° neben der der Einstellung, laut
-        const nervSonne = S.entwurfSonneHaelt([sn.x, sn.y, sn.z], B.welt.richtung.toArray());
+        const nervSonne = S.entwurfSonneHaelt([sn.x, sn.y, sn.z], sonneDerBuehne());
         const sonneHielt = nervSonne.winkel;
         if (nervSonne.grund) melde(`PAAR ${zust.g}: ${nervSonne.grund}`, true);
         await marke("wasser");

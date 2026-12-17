@@ -1079,6 +1079,13 @@
         const g = gier + Math.atan2(sonne[2], sonne[0]) - Math.atan2(jetzt[2], jetzt[0]);
         return g - 2 * Math.PI * Math.ceil((g - Math.PI) / (2 * Math.PI));
     }
+    // (rein; A246) DIE SONNE DER BÜHNE ist die Sonne ihres Himmels (welt-licht `sunDir` = die Bahn der Uhr), um die Gier gedreht wie
+    // `himmelWerte` das Richtlicht dreht — auch unter dem Horizont: dort ist das Richtlicht der Mond (welt-licht `lichtDerStunde`),
+    // und Gier und Nerv des Paars, die es lasen, drehten in der Dämmerung den Mond auf die Sonne der Einstellung (Vulkan: 26,4° daneben)
+    function entwurfSonneDerBuehne(sonne, gier) {
+        const [c, s] = [Math.cos(gier || 0), Math.sin(gier || 0)];
+        return [c * sonne[0] - s * sonne[2], sonne[1], s * sonne[0] + c * sonne[2]];
+    }
     // (rein; A246, der NERV des Paars) die Sonne im Bild gegen die der Einstellung: ein Auge liest das Azimut eines Lichts auf rauer
     // Fläche mit einem Interquartil unter 14° (Koenderink, Pont, van Doorn, Kappers & Todd 2004, Perception 33: „Light direction from
     // shad(ow)ed random Gaussian surfaces“) — darüber steht das Paar sichtbar in einem anderen Licht → { winkel, grund | null }
@@ -1119,6 +1126,13 @@
             [c, s] = [Math.cos(gi), Math.sin(gi)],
             d1 = [c * d0[0] - s * d0[2], d0[1], s * d0[0] + c * d0[2]];
         if (entwurfSonneHaelt([0, 0.5, 1], d1).grund || !entwurfSonneHaelt([0, 0.5, 1], d0).grund || entwurfSonneGier([0, 1, 0], d0, 0.3) !== 0.3) f.push("Gier oder Nerv"); // prettier-ignore
+        // die Dämmerung (provoziert: Sonne der Einstellung 3° unter dem Horizont, die Uhr trägt dieselbe Höhe 120° weiter, der Mond
+        // gegenüber): die Gier aus der Sonne des Himmels legt sie auf 0° — Mutante „Gier aus dem Richtlicht“ (dem Mond) feuert den Nerv
+        const sE = [0, -0.0523, 0.9986],
+            sU = [0.8648, -0.0523, -0.4993],
+            gD = entwurfSonneGier(sE, entwurfSonneDerBuehne(sU, 0.2), 0.2),
+            gM = entwurfSonneGier(sE, [-sU[0], -sU[1], -sU[2]], 0.2);
+        if (entwurfSonneHaelt(sE, entwurfSonneDerBuehne(sU, gD)).grund || !entwurfSonneHaelt(sE, entwurfSonneDerBuehne(sU, gM)).grund) f.push("Sonne der Bühne in der Dämmerung"); // prettier-ignore
         const SL = entwurfSichtLicht({ auge: [0, 1, 10], ziel: [0, 1, 0], fov: 40, sonne: [1, 1, 0] });
         if (SL.licht.az !== 90 || SL.licht.el !== 45 || entwurfSichtLicht({ auge: [0, 1, 10], ziel: [0, 1, 0], sonne: [0, 0.2, -1] }).licht.az !== 180) f.push("Licht relativ zur Kamera"); // prettier-ignore
         if (f.length) throw new Error("samen-core.js: Selbsttest der Einstellung — " + f.join(" · "));
@@ -2975,6 +2989,7 @@
         entwurfPaarRahmen: entwurfPaarRahmen,
         entwurfSonneGier: entwurfSonneGier,
         entwurfSonneHaelt: entwurfSonneHaelt,
+        entwurfSonneDerBuehne: entwurfSonneDerBuehne,
         entwurfSichtLicht: entwurfSichtLicht,
         STANDPUNKT_SICHT: STANDPUNKT_SICHT,
         standpunkt: standpunkt,
