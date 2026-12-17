@@ -1006,17 +1006,23 @@
     let netzZahl = 0; // die Knoten seit dem letzten Wurf (O(1) je Bau)
     let netzAlter = 0; // wie oft das Gedächtnis fiel (der Schlüssel der Mündungen trägt es)
     // DER WURF AM ORTSWECHSEL: beim Sprung des Spielers fällt der Rest des verlassenen Orts in EINEM Wurf
+    // DIE NETZE SELBST FALLEN MIT (A162): bis hier leerte der Wurf nur die Knoten und ließ bis zu 6 Netze in `NETZE` stehen —
+    // jedes hielt Form, Groß-Term und Querschnitt seines Orts samt den Senken und Bahnen auf deren Gitter (Koordinator 17.12. an
+    // :4496: gelaende-core +72 · +92 · +52 MB je Reise, heimwärts −80); jetzt hält nur noch die Lage, die lebt (`LAGE_NETZ`), ihr Netz.
+    function netzLeeren(N) {
+        N.knoten = netzKnotenNeu();
+        N.profilBau = [0, 0, 0];
+        N.zellen = netzKnotenNeu();
+        N.zLetzt = [{ ci: NaN, cj: NaN, z: null }, { ci: NaN, cj: NaN, z: null }, { ci: NaN, cj: NaN, z: null }];
+        N.tal = { M: new NetzGedaechtnis(TAL_GENERATION), ci: NaN, cj: NaN, a: null };
+        N.talWege = null;
+        N.erneuert = (N.erneuert || 0) + 1;
+    }
     function netzLassen() {
         const vor = netzZahl;
-        for (const N of NETZE.values()) {
-            N.knoten = netzKnotenNeu();
-            N.profilBau = [0, 0, 0];
-            N.zellen = netzKnotenNeu();
-            N.zLetzt = [{ ci: NaN, cj: NaN, z: null }, { ci: NaN, cj: NaN, z: null }, { ci: NaN, cj: NaN, z: null }];
-            N.tal = { M: new NetzGedaechtnis(TAL_GENERATION), ci: NaN, cj: NaN, a: null };
-            N.talWege = null;
-            N.erneuert = (N.erneuert || 0) + 1;
-        }
+        for (const N of NETZE.values()) netzLeeren(N);
+        NETZE.clear();
+        lageLetzt = null;
         netzZahl = 0;
         netzAlter++;
         return vor;
@@ -1028,21 +1034,37 @@
     }
     // (rein) der Selbsttest des Nervs: 1000 Fragen an ein Gedächtnis der Generation 64 halten ≤ 128 → [] · die Mutante „karte“
     // (eine nackte Map, wie bis A162) hält alle 1000 → [Verstoß]
+    // (rein) ALLE Netze der Seite zusammen unter derselben Decke (A162): ein neuer Schlüssel leert die anderen — sechs volle
+    // Netze nebeneinander (wie bis A162, an :4496 heim nach `spule ausbruch` +344 MB in gelaende-core) reißen sie
+    function netzeDeckeHaelt(zahlen, decke = NETZ_DECKEL) {
+        let summe = 0;
+        for (const z of zahlen) summe += z;
+        return summe > decke ? "gelaende-core netzDecke: " + zahlen.length + " Netze hielten zusammen " + summe + " Knoten > " + decke + " (NETZ_DECKEL) — ein altes Netz blieb neben dem lebenden stehen (netzNeu leert die anderen)" : null; // prettier-ignore
+    }
+    // (rein) der Selbsttest des Nervs: 1000 Fragen an ein Gedächtnis der Generation 64 halten ≤ 128 → [] · die Mutante „karte“
+    // (eine nackte Map, wie bis A162) hält alle 1000 → [Verstoß] · die Mutante „netze“ (sechs Netze à 100, wie der Deckel
+    // `NETZE.size >= 6` bis A162) reißt die Decke 128 aller Netze → [Verstoß]
     function netzDeckeSelbsttest(mutante) {
+        if (mutante === "netze") {
+            const v = netzeDeckeHaelt([100, 100, 100, 100, 100, 100], 128);
+            return v ? [v] : [];
+        }
         const M = mutante === "karte" ? new Map() : new NetzGedaechtnis(64);
         for (let q = 0; q < 1000; q++) M.set(q * 7919, q);
-        const v = netzDeckeHaelt(M.size, 128);
+        const v = netzDeckeHaelt(M.size, 128) || netzeDeckeHaelt([M.size], 128);
         return v ? [v] : [];
     }
-    // An der Grenze der Reihe (Leser: voxel-worker): der Nerv über jedes Netz → der Satz mit den Knoten je Ebene oder null; es
-    // fällt nichts — die Generationen halten das Gedächtnis selbst
+    // An der Grenze der Reihe (Leser: voxel-worker): der Nerv über jedes Netz und über alle zusammen → der Satz mit den
+    // Knoten je Ebene oder null; es fällt nichts — die Generationen und `netzNeu` halten das Gedächtnis selbst
     function netzDecke() {
+        const zahlen = [];
         for (const N of NETZE.values()) {
             const zahl = N.knoten[0].size + N.knoten[1].size + N.knoten[2].size;
             const satz = netzDeckeHaelt(zahl);
             if (satz) return satz + " [L0/L1/L2: " + N.knoten.map((M) => M.size).join("/") + "]";
+            zahlen.push(zahl);
         }
-        return null;
+        return netzeDeckeHaelt(zahlen);
     }
     // (rein) derselbe Knoten? Ebene und Zelle — ein Knoten, den eine Generation warf und die nächste Frage neu baute, ist derselbe
     function knotenGleich(a, b) {
@@ -1095,7 +1117,11 @@
         schl += "|k" + klima.spendeMm + "," + klima.nMm + "," + klima.tC;
         const da = NETZE.get(schl);
         if (da && da.noise === L.noise) return da;
-        if (NETZE.size >= 6) NETZE.delete(NETZE.keys().next().value);
+        // EIN NEUES NETZ LEERT DIE ANDEREN (A162): ein neuer Schlüssel (Erbgut, Form, Wasser nach einem Sprung der Uhr oder
+        // einem Ausbruch) hieß bis hier ein zweites volles Gedächtnis neben dem alten — bis zu 6 je Faden (an :4496 heim nach
+        // `spule ausbruch` +344 MB in gelaende-core); die alten Netze sind Gedächtnis, wer sie noch fragt, rechnet sie neu
+        for (const A of NETZE.values()) netzLeeren(A);
+        NETZE.clear();
         const N = {
             P,
             noise: L.noise,
@@ -5923,9 +5949,10 @@
     // die Zeile jeder Reise): je Ebene die Knoten über alle Netze des Fadens, die Zellen-Listen und die Talgründe, die Zahl der Netze —
     // die Zahl, an der die Obergrenze des Netzes (`NETZ_DECKEL`) gemessen wird. Reine Lesung, ohne Lage.
     function netzGedaechtnis() {
-        const aus = { netze: 0, knoten: [0, 0, 0], zellen: 0, tal: 0, erneuert: 0, nachbarBruch: 0, nachbarBruchText: null, muendungBruch: 0, muendungBruchText: null, biegungBruch: 0, biegungBruchText: null }; // prettier-ignore
-        for (const N of NETZE.values()) {
+        const aus = { netze: 0, knoten: [0, 0, 0], zellen: 0, tal: 0, erneuert: 0, je: [], nachbarBruch: 0, nachbarBruchText: null, muendungBruch: 0, muendungBruchText: null, biegungBruch: 0, biegungBruchText: null }; // prettier-ignore
+        for (const [schl, N] of NETZE) {
             aus.netze++;
+            aus.je.push([schl, N.knoten[0].size + N.knoten[1].size + N.knoten[2].size]);
             if (N.biegungBruch) (aus.biegungBruch += N.biegungBruch), (aus.biegungBruchText = N.biegungBruchText);
             if (N.nachbarBruch) (aus.nachbarBruch += N.nachbarBruch), (aus.nachbarBruchText = N.nachbarBruchText);
             if (N.muendungBruch) (aus.muendungBruch += N.muendungBruch), (aus.muendungBruchText = N.muendungBruchText);
@@ -21648,6 +21675,7 @@
         netzLassen: netzLassen, // der Sprung des Spielers (Leser: voxel-worker `netz-sprung`, stamm `_stromSprung`)
         netzDecke: netzDecke, // die Decke an der Grenze der Reihe (Leser: voxel-worker `reiheSchritt`)
         netzDeckeHaelt: netzDeckeHaelt,
+        netzeDeckeHaelt: netzeDeckeHaelt, // A162: alle Netze der Seite zusammen unter NETZ_DECKEL (ein neuer Schlüssel leert die anderen)
         NETZ_DECKEL: NETZ_DECKEL,
         talWeg: talWeg, // der Weg des Wassers eines Orts bis zur Senke (Leser: fachwerk mundartVon über den Wirt, die Station der Sprache)
         benannteSeen: benannteSeen,
