@@ -1180,6 +1180,11 @@ class AnazhRealm_netz_portal {
                 // DER SPIELER AUF DEM GESETZ DES ZIELS (A162): Form und Boden stehen, sein y ist Gesetz(x, z) + seine Höhe über dem
                 // Boden (`_spielerAufGrund`, derselbe Griff wie das Laden) — nie das y, mit dem er den Ort einst verließ
                 if (!ankunft) this._spielerAufGrund(teil.spielerUeberGrund, teil.spielerHoehle);
+                // DAS JAHR DES ZIELS (A162): die gemalten Uniformen des Laubs (`uLaubPraesenz`, `uLaubJahr`) sind eine Funktion der
+                // Phase UND des Orts (`_laubJahr`: Grünland-Summe aus der Jahres-Welle des Orts) — der Schlüssel des Malers
+                // (`_saisonGemalt`) trägt nur die Phase; die Reise ist das Ereignis, das ihn verwirft (vorher Heim nach der Reise:
+                // Laub 0,06 = kahl, Farn und Busch unsichtbar, kalt geladen 1)
+                this._saisonGemalt = null;
                 // der Nerv der Orts-Gedächtnisse: jeder Rufer, der vom Ort hält, lief an DIESER Adresse
                 // … und kein Netz des Bodens der verlassenen Adresse bleibt gezeichnet (`_bodenNeu`, studio-bruecke.js)
                 const ort = AnazhRealm.reiseOrtGedaechtnisBruch(ortK, { form: this._gelaendeFormOrt, querschnitt: this._linieOrt }, { _bodenAltNetze: this._bodenAltNetze | 0, leiberFremd: this._ortLeiberFremd(ortK) }); // prettier-ignore

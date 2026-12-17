@@ -724,7 +724,7 @@ function profilGipfel(P, n = 6) {
         for (let x = P.samples[i]; x != null; x = eltern.get(x)) { const g = K.get(x); if (!schon.has(g)) (schon.add(g), lang.set(g, (lang.get(g) || 0) + dt)); } // prettier-ignore
     }
     const allg = /^(e three|takt |_loopLeib |_ladeTakt |\(anonym\))/;
-    const aufgabe = [...lang].filter(([f]) => !leer.test(f) && !allg.test(f)).sort((x, y) => y[1] - x[1]).slice(0, 12).map(([f, us]) => `${f.replace(/\?v=[\d.]+/, "")} ${(us / 1e6).toFixed(2)}`).join(" · "); // prettier-ignore
+    const aufgabe = [...lang].filter(([f]) => !leer.test(f) && !allg.test(f)).sort((x, y) => y[1] - x[1]).slice(0, 24).map(([f, us]) => `${f.replace(/\?v=[\d.]+/, "")} ${(us / 1e6).toFixed(2)}`).join(" · "); // prettier-ignore
     return `FADEN eigen: ${top(selbst)} | mit allem darunter: ${top(ganz)} | KETTE ${ketten} | LÄNGSTE AUFGABE ${(best[2] / 1e6).toFixed(1)} s: ${aufgabe}`;
 }
 async function profilAn(T) {
