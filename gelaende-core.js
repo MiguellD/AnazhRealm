@@ -938,6 +938,9 @@
         const kh = ortDer(L).klimaHeute;
         const ueber = kh.spendeMm >= (1 - Math.SQRT1_2) * kh.niederschlagMm;
         if (ueber) schl += "|u";
+        // das Klima, das die Windung der Glieder trägt (`windungSchumm`: Korn aus der Spende, Ton aus Temperatur und Niederschlag)
+        const klima = { spendeMm: kh.spendeMm, nMm: kh.niederschlagMm, tC: (kh.sommer + kh.winter) / 2 };
+        schl += "|k" + klima.spendeMm + "," + klima.nMm + "," + klima.tC;
         const da = NETZE.get(schl);
         if (da && da.noise === L.noise) return da;
         if (NETZE.size >= 6) NETZE.delete(NETZE.keys().next().value);
@@ -947,6 +950,7 @@
             sh: saatHash(String(L.seed) + ":netz"),
             quer,
             ueber,
+            klima,
             base,
             wl,
             S: NETZ_KANTE.map((s) => s / P.netzDichte),
@@ -1800,9 +1804,13 @@
     // darunter der Kies-Sand-Übergang. Bis hier kannte das Korn nur die Lauflänge (Sternberg): ein Strom von 81 m mit Gefälle 0,0047
     // trug Sand von 0,4 mm.
     function kornBett(L, A, S) {
+        return kornSohle(ortDer(L).klimaHeute.spendeMm, A, S);
+    }
+    // dasselbe Gesetz als reine Funktion der Abflussspende (mm/a): das Netz trägt die Spende seines Orts (`netzNeu` N.klima)
+    function kornSohle(spendeMm, A, S) {
         const P = PARKER;
         const Qh = Math.pow(Math.min(P.sMax, Math.max(P.sMin, S)) / P.aS, -1 / P.bS);
-        const Q = flussAbflussVoll(ortDer(L).klimaHeute.spendeMm, A);
+        const Q = flussAbflussVoll(spendeMm, A);
         const D = Math.min(KORN.steinMm, 1000 * Math.pow(Q / (Qh * Math.sqrt(P.g)), 0.4));
         return lnMisch(D, KORN.sandMm, glatt(KORN.kiesSand[0], KORN.kiesSand[1], D));
     }
@@ -2726,8 +2734,12 @@
     // DER MÄANDER (K16, Prüfung Runde 2: „ein linealgerader Fluss — der Kern hat keinen Mäander-Term"): die Bahn eines Fluss-
     // Glieds der Ebenen 0 und 1 ist die sinus-erzeugte Kurve (Langbein & Leopold 1966) — die Richtung schwingt mit der
     // Bogenlänge, θ(s) = ω·cos(2π·s/M), die Kurve kleinster Krümmungs-Varianz. Die Wellenlänge auf der Sehne λ ≈ 11 Breiten
-    // (Leopold & Wolman 1960, ±15 % je Glied), ω = 1,2 rad: Sinuosität M/λ = 1/J0(ω) ≈ 1,49, kleinster Krümmungs-Radius
-    // Rc = M/(2π·ω) ≈ 2,2 Breiten (Soll 2–3). Ein Glied trägt n = round(Sehne/λ) ganze Wellen: die Bahn verlässt und erreicht
+    // (Leopold & Wolman 1960, ±15 % je Glied). ω JE GLIED aus der Windung, die sein Ufer trägt (A244): Schumm 1963 (GSA Bull. 74,
+    // 50 Querschnitte der Great Plains) P = 0,94·M^0,25 mit M dem Schluff-Ton der Ufer in % (`windungSchumm`, M aus dem Korn der
+    // Sohle und dem Klima wie die Seite des Entwurfs `fluss`), dann 1/J0(ω) = P an der Tafel (`maeanderStufe`) — der Kies-Lauf
+    // windet sich 1,24-fach, der Sand-Lauf bis zur Decke der Tafel; die EINE Kurve ω 1,2 → 1,49 für jeden Lauf ist gefallen.
+    // Die Decke `omega` 1,55 rad (1/J0 ≈ 2,05) hält X über φ steigend (ω < π/2): die Fläche fragt Y über X. Kleinster
+    // Krümmungs-Radius Rc = M/(2π·ω). Ein Glied trägt n = round(Sehne/λ) ganze Wellen: die Bahn verlässt und erreicht
     // ihre Knoten auf der Sehne und unter demselben Winkel — die Knicke sind die des Netzes, keiner mehr. Sie bleibt in der
     // Aue (halbe Amplitude ≤ Aue F − Breite, sonst ein kleineres ω) und streckt sich mit dem Gefälle (voll bis 0,4 %, gerade
     // ab 1,5 %: der Gebirgsbach mäandriert nicht). Leser: die Fläche (die Aue fällt quer zur BAHN), die Mündung der Zuflüsse
@@ -2735,14 +2747,26 @@
     const MAEANDER = Object.freeze({
         lambdaBreiten: 11,
         streuung: 0.3,
-        omega: 1.2,
+        omega: 1.55,
         gefaelleVoll: 0.004,
         gefaelleNull: 0.015,
         gestreckt: 0.25,
-        stufen: 12,
+        stufen: 31,
         tafel: 128,
         knick: 0.6,
+        // Schumm 1963: P = a·M^b in [1, pMax]; M (%) = basis + sand·(1 − glatt(kornM)) + tropen·glatt(tC)·glatt(nMm) in [mMin, mMax]
+        // (Kiesbetten 1–5 %, Sandbetten 5–30 %, tropische Verwitterung mehr Ton: Schumm 1960, 1963)
+        schumm: Object.freeze({ a: 0.94, b: 0.25, pMax: 3, basis: 3, sand: 27, kornMm: [0.3, 4], tropen: 10, tC: [15, 25], nMm: [800, 2000], mMin: 1, mMax: 60 }), // prettier-ignore
     });
+    // DIE WINDUNG, DIE DAS UFER TRÄGT (Schumm 1963): das Korn der Sohle D (mm), die Jahres-Temperatur tC (°C) und der Niederschlag
+    // nMm (mm/a) → der Schluff-Ton der Ufer M (%) → die Sinuosität P. Leser: `segmentNeu` (ω je Glied über `maeanderStufe`).
+    function windungSchumm(dMm, tC, nMm) {
+        const W = MAEANDER.schumm;
+        if (!(dMm > 0 && Number.isFinite(tC) && nMm >= 0)) throw new Error(`gelaende-core windungSchumm: Korn ${dMm} mm, ${tC} °C, ${nMm} mm/a`); // prettier-ignore
+        const ton = W.basis + W.sand * (1 - glatt(W.kornMm[0], W.kornMm[1], dMm)) + W.tropen * glatt(W.tC[0], W.tC[1], tC) * glatt(W.nMm[0], W.nMm[1], nMm); // prettier-ignore
+        const M = Math.min(W.mMax, Math.max(W.mMin, ton));
+        return Math.min(W.pMax, Math.max(1, W.a * Math.pow(M, W.b)));
+    }
     // Die Kurve je ω-Stufe, EINMAL beim Laden: über eine Welle (φ = 2π·s/M) X(φ) und Y(φ) in Wellenlängen der Sehne
     // (X(2π) = 1), dazu Y über X gleichmäßig (die Fläche fragt am Ort auf der Sehne; X steigt streng, ω < π/2), die größte
     // |Y| (der Raum in der Aue) und der Bogen je Wellenlänge M/λ.
@@ -2789,6 +2813,36 @@
         }
         return stufen;
     })();
+    // die Stufe der Tafel (gebrochen, 0 … `stufen`), deren Bogen 1/J0(ω) die Windung P trägt — der Bogen steigt streng mit ω
+    function maeanderStufe(P) {
+        const K = MAEANDER_KURVE;
+        if (!(P > 1)) return 0;
+        for (let o = 1; o < K.length; o++) if (K[o].bogen >= P) return o - 1 + (P - K[o - 1].bogen) / (K[o].bogen - K[o - 1].bogen);
+        return K.length - 1;
+    }
+    // DER NERV DER WINDUNG (die Ratsche hinter `segmentNeu`): windet sich ein Glied (Bogen 1/J0(ω) seiner Stufe) mehr, als sein
+    // Ufer trägt? Schumm 1963 streut um P ein Viertel (das Band 0,8–1,25 der Seite `fluss`) → null still, sonst { wert, schwelle }
+    function windungHaelt(bogen, P) {
+        if (!(P >= 1)) return null;
+        const q = bogen / P;
+        return q <= 1.25 ? null : { wert: q, schwelle: 1.25 };
+    }
+    // DER SELBSTTEST: Kies (20 mm) trägt 0,94·3^0,25, Sand (0,2 mm) 0,94·30^0,25; die Stufe der Tafel kehrt aus ihrem Bogen zurück;
+    // die Mutante „Windung ohne Ufer“ (die volle Stufe für den Kies-Lauf, wie die EINE Kurve bis A244) feuert, das Ufer bleibt still
+    function windungSchummSelbsttest() {
+        const v = [];
+        const kies = windungSchumm(20, 10, 700);
+        const sand = windungSchumm(0.2, 10, 700);
+        if (Math.abs(kies - 0.94 * Math.pow(3, 0.25)) > 0.01) v.push(`Kies windet ${kies.toFixed(3)} statt 1,237`);
+        if (Math.abs(sand - 0.94 * Math.pow(30, 0.25)) > 0.01) v.push(`Sand windet ${sand.toFixed(3)} statt 2,199`);
+        for (const k of [3, 17, 30]) {
+            const z = maeanderStufe(MAEANDER_KURVE[k].bogen);
+            if (Math.abs(z - k) > 1e-6) v.push(`Stufe ${k} kehrt als ${z.toFixed(4)} zurück`);
+        }
+        if (!windungHaelt(MAEANDER_KURVE[MAEANDER.stufen].bogen, kies)) v.push("die Mutante „Windung ohne Ufer“ feuert nicht");
+        if (windungHaelt(MAEANDER_KURVE[Math.round(maeanderStufe(kies))].bogen, kies)) v.push("die Windung des Ufers feuert");
+        return v;
+    }
     // Der Versatz der Bahn quer zur Sehne an t ∈ [0, 1] (m, links positiv; 0 an beiden Knoten).
     function bahnVersatz(s, t) {
         const yX = MAEANDER_KURVE[s.mo].yX;
@@ -2942,9 +2996,13 @@
             if (n >= 1) {
                 const lam = len / n;
                 const gefaelle = (bed - t.bed) / len;
-                // gestreckt heißt nie lineal-gerade: der steile Lauf behält ein Viertel des ω (Sinuosität ≈ 1,02)
+                // das ω, das sein Ufer trägt (Schumm 1963 über das Korn der Sohle, `windungSchumm`); gestreckt heißt nie
+                // lineal-gerade: der steile Lauf behält ein Viertel davon
                 const voll = 1 - glatt(MAEANDER.gefaelleVoll, MAEANDER.gefaelleNull, gefaelle);
-                let o = Math.floor(MAEANDER.stufen * (MAEANDER.gestreckt + (1 - MAEANDER.gestreckt) * voll) + 1e-9);
+                const K = N.klima;
+                // ohne Einzugsgebiet kein Abfluss, kein Korn, keine Windung
+                const oP = Am2 > 0 ? maeanderStufe(windungSchumm(kornSohle(K.spendeMm, Am2, gefaelle), K.tC, K.nMm)) : 0;
+                let o = Math.round(oP * (MAEANDER.gestreckt + (1 - MAEANDER.gestreckt) * voll));
                 while (o > 0 && MAEANDER_KURVE[o].ymax * lam > F - w) o--;
                 if (o > 0) {
                     mo = o;
@@ -21018,6 +21076,11 @@
         hackLaenge: hackLaenge,
         korn: korn,
         kornBett: kornBett,
+        kornSohle: kornSohle,
+        windungSchumm: windungSchumm,
+        maeanderStufe: maeanderStufe,
+        windungHaelt: windungHaelt,
+        windungSchummSelbsttest: windungSchummSelbsttest,
         kornKlasse: kornKlasse,
         KORN: KORN,
         KORN_KLASSEN: KORN_KLASSEN,
