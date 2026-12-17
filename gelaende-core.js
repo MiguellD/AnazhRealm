@@ -3215,8 +3215,10 @@
     // Sohle und dem Klima wie die Seite des Entwurfs `fluss`), dann 1/J0(ω) = P an der Tafel (`maeanderStufe`) — der Kies-Lauf
     // windet sich 1,24-fach, der Sand-Lauf bis zur Decke der Tafel; die EINE Kurve ω 1,2 → 1,49 für jeden Lauf ist gefallen.
     // Die Decke `omega` 1,55 rad (1/J0 ≈ 2,05) hält X über φ steigend (ω < π/2): die Fläche fragt Y über X. Kleinster
-    // Krümmungs-Radius Rc = M/(2π·ω). Ein Glied trägt n = round(Sehne/λ) ganze Wellen: die Bahn verlässt und erreicht
-    // ihre Knoten auf der Sehne und unter demselben Winkel — die Knicke sind die des Netzes, keiner mehr. Sie bleibt in der
+    // Krümmungs-Radius Rc = M/(2π·ω). Ein Glied trägt n ≈ Sehne/λ Wellen, ganz oder halb: die Bahn verlässt und erreicht
+    // ihre Knoten auf der Sehne, und sie erreicht den Knoten mit dem Vorzeichen, mit dem der Lauf darunter ihn verlässt
+    // (`welleVorzeichen`, halbe Welle bei Gegenvorzeichen) — die Welle läuft über den Knoten, die Knicke sind die des Netzes
+    // (`welleKnotenHaelt`). Sie bleibt in der
     // Aue (halbe Amplitude ≤ Aue F − Breite, sonst ein kleineres ω) und streckt sich mit dem Gefälle (voll bis 0,4 %, gerade
     // ab 1,5 %: der Gebirgsbach mäandriert nicht). Leser: die Fläche (die Aue fällt quer zur BAHN), die Mündung der Zuflüsse
     // (auf der Bahn) und das Wasser (`flussLaeufe` trägt je Glied die Bahn, die Hydrosphäre legt Kanal und Spiegel darauf).
@@ -3317,6 +3319,17 @@
         }
         if (!windungHaelt(MAEANDER_KURVE[MAEANDER.stufen].bogen, kies)) v.push("die Mutante „Windung ohne Ufer“ feuert nicht");
         if (windungHaelt(MAEANDER_KURVE[Math.round(maeanderStufe(kies))].bogen, kies)) v.push("die Windung des Ufers feuert");
+        // der Knoten: die Mutante „jedes Glied würfelt“ (ganze Wellen gegen das Gegenvorzeichen) feuert, die halbe Welle bleibt still
+        if (!welleKnotenHaelt(1, 3, -1, 0.2, 1.2)) v.push("die Mutante „jedes Glied würfelt“ feuert nicht");
+        if (welleKnotenHaelt(1, 2.5, -1, 0.2, 1.2) || welleKnotenHaelt(-1, 2, -1, 0.2, 1.2)) v.push("die Welle über den Knoten feuert");
+        // die Haarnadel des Netzes (160°) rundet das Gegenvorzeichen aus: 160° − 2·80° → 0
+        if (welleKnick(2.79, -1, 1.4, 1) > 0.05) v.push(`die Haarnadel bleibt ${welleKnick(2.79, -1, 1.4, 1).toFixed(2)} rad`);
+        // die halbe Welle endet auf dem Knoten
+        const halb = { mo: 8, mn: 1.5, ml: 100, mv: 1, ax: 0, az: 0, ex: 150, ez: 0, len2: 150 * 150 };
+        const Ph = bahnPunkte(halb, 5);
+        const z = Ph[Ph.length - 1];
+        if (Math.hypot(z.x - 150, z.z) > 0.5 || Math.abs(z.t - 1) > 1e-6) v.push(`die halbe Welle endet bei ${z.x.toFixed(1)}/${z.z.toFixed(1)}`);
+        if (Math.abs(bahnVersatz(halb, 1)) > 0.5) v.push(`der Versatz der halben Welle am Knoten ${bahnVersatz(halb, 1).toFixed(2)} m`);
         return v;
     }
     // Der Versatz der Bahn quer zur Sehne an t ∈ [0, 1] (m, links positiv; 0 an beiden Knoten).
@@ -3370,15 +3383,40 @@
                 fz: uz * c + ux * sn,
             });
         };
-        for (let w = 0; w < s.mn; w++)
-            for (let k = 0; k + 1 < kn.length; k++) {
+        // eine halbe Zahl Wellen endet in der letzten am Anteil ½ (X = ½, Y = 0: auf dem Knoten, mit −ω)
+        const nw = Math.ceil(s.mn);
+        for (let w = 0; w < nw; w++) {
+            const e = Math.min(1, s.mn - w);
+            for (let k = 0; k + 1 < kn.length && kn[k] < e; k++) {
                 const a = kn[k];
-                const b = kn[k + 1];
+                const b = Math.min(e, kn[k + 1]);
                 const teile = Math.max(1, Math.ceil((M * (b - a)) / schritt));
                 for (let u = 0; u < teile; u++) punkt(w, a + ((b - a) * u) / teile);
             }
-        punkt(s.mn - 1, 1);
+        }
+        punkt(nw - 1, s.mn - (nw - 1));
         return P;
+    }
+    let _knotenBruch = false;
+    // Das Vorzeichen der Welle, mit dem der Lauf an einem Knoten beginnt (±1, aus der Saat des Knotens)
+    function welleVorzeichen(N, kn) {
+        return zufall(N.sh, kn.i, kn.j, 52 + kn.k) < 0.5 ? -1 : 1;
+    }
+    // Der Knick am Knoten (rad, Betrag), wenn das Glied mit dem Vorzeichen `ende` ankommt und der Lauf darunter mit `nach`
+    // abgeht; `dreh` der Knick der Sehnen, ω für beide Seiten das des Glieds
+    function welleKnick(dreh, nach, om, ende) {
+        const d = dreh + (nach - ende) * om;
+        return Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+    }
+    // DER NERV DES KNOTENS (die Ratsche hinter `segmentNeu`): knickt die Welle am Knoten mehr, als das andere Ende es täte?
+    // Würfelt jedes Glied sein Ende, knickt sie bis 2ω (178°, Langbein & Leopold 1966) zu viel → null still, sonst
+    // { wert, schwelle } (rad, der Knick des anderen Endes)
+    function welleKnotenHaelt(mv, mn, nach, dreh, om) {
+        if (!(mn > 0) || !nach) return null;
+        const ende = Math.cos(2 * Math.PI * mn) > 0 ? mv : -mv;
+        const wert = welleKnick(dreh, nach, om, ende);
+        const schwelle = welleKnick(dreh, nach, om, -ende);
+        return wert <= schwelle + 1e-9 ? null : { wert, schwelle };
     }
 
     // Die Bahn in der Welt (A199): jeder Punkt aus dem gebogenen Raum zurück (`netzWeltOrt`, ab dem Versatz des Vorgängers),
@@ -3468,23 +3506,52 @@
                 MAEANDER.lambdaBreiten *
                 w *
                 (1 + MAEANDER.streuung * (zufall(N.sh, kn.i, kn.j, 50 + kn.k) - 0.5));
-            const n = Math.round(len / lam0);
-            if (n >= 1) {
-                const lam = len / n;
-                const gefaelle = (bed - t.bed) / len;
-                // das ω, das sein Ufer trägt (Schumm 1963 über das Korn der Sohle, `windungSchumm`); gestreckt heißt nie
-                // lineal-gerade: der steile Lauf behält ein Viertel davon
-                const voll = 1 - glatt(MAEANDER.gefaelleVoll, MAEANDER.gefaelleNull, gefaelle);
-                const K = N.klima;
-                // ohne Einzugsgebiet kein Abfluss, kein Korn, keine Windung
-                const oP = Am2 > 0 ? maeanderStufe(windungSchumm(kornSohle(K.spendeMm, Am2, gefaelle), K.tC, K.nMm)) : 0;
-                let o = Math.round(oP * (MAEANDER.gestreckt + (1 - MAEANDER.gestreckt) * voll));
-                while (o > 0 && MAEANDER_KURVE[o].ymax * lam > F - w) o--;
-                if (o > 0) {
-                    mo = o;
-                    mn = n;
-                    ml = lam;
-                    mv = zufall(N.sh, kn.i, kn.j, 52 + kn.k) < 0.5 ? -1 : 1;
+            const gefaelle = (bed - t.bed) / len;
+            // das ω, das sein Ufer trägt (Schumm 1963 über das Korn der Sohle, `windungSchumm`); gestreckt heißt nie
+            // lineal-gerade: der steile Lauf behält ein Viertel davon
+            const voll = 1 - glatt(MAEANDER.gefaelleVoll, MAEANDER.gefaelleNull, gefaelle);
+            const K = N.klima;
+            // ohne Einzugsgebiet kein Abfluss, kein Korn, keine Windung
+            const oP = Am2 > 0 ? maeanderStufe(windungSchumm(kornSohle(K.spendeMm, Am2, gefaelle), K.tC, K.nMm)) : 0;
+            const stufe = (n) => {
+                let o = n >= 0.5 ? Math.round(oP * (MAEANDER.gestreckt + (1 - MAEANDER.gestreckt) * voll)) : 0;
+                while (o > 0 && MAEANDER_KURVE[o].ymax * (len / n) > F - w) o--;
+                return o;
+            };
+            // die Welle läuft über den Knoten (Langbein & Leopold 1966: θ = ω cos 2πs, am Knoten der Wendepunkt mit ±ω): der
+            // Lauf darunter beginnt mit dem Vorzeichen seines Knotens; dieser endet mit dem Vorzeichen, das den Knick des Netzes
+            // am Knoten am kleinsten läßt (`welleKnick`: gleiches → der Knick der Sehnen, Gegenvorzeichen → um 2ω gedreht, das
+            // die Haarnadel des Netzes ausrundet) — ganze Zahl Wellen, wenn es sein eigenes Anfangs-Vorzeichen ist, sonst eine
+            // halbe mehr (A250; vorher würfelte jedes Glied für sich, breite Knoten knickten im Median 95°)
+            const mv0 = welleVorzeichen(N, kn);
+            const unten = kn.fluss && kn.fluss.k <= 1 && kn.fluss.i !== undefined ? kn.fluss : null;
+            const nach = unten ? welleVorzeichen(N, unten) : 0;
+            const u = unten ? knotenFluss(N, unten) || unten.aus : null;
+            const dreh = u ? Math.atan2(ex * (u.z - unten.z) - ez * (u.x - unten.x), ex * (u.x - unten.x) + ez * (u.z - unten.z)) : 0; // prettier-ignore
+            const n0 = len / lam0;
+            const kandidat = (ende) => {
+                const n = ende === mv0 ? Math.round(n0) : n0 >= 0.5 ? Math.max(0.5, Math.round(n0 - 0.5) + 0.5) : 0;
+                return { n, o: stufe(n), ende };
+            };
+            let wahl = kandidat(nach === 0 ? mv0 : nach);
+            // beide Enden winden sich: das ω der stärkeren Windung wägt beide, sonst nimmt das Glied das Ende, das sich windet
+            let om = 0;
+            if (nach !== 0) {
+                const gegen = kandidat(-nach);
+                if (wahl.o && gegen.o) {
+                    om = MAEANDER_KURVE[Math.max(wahl.o, gegen.o)].omega;
+                    if (welleKnick(dreh, nach, om, -nach) < welleKnick(dreh, nach, om, nach)) wahl = gegen;
+                } else if (gegen.o) wahl = gegen;
+            }
+            if (wahl.o > 0) {
+                mo = wahl.o;
+                mn = wahl.n;
+                ml = len / wahl.n;
+                mv = mv0;
+                const knick = _knotenBruch || !om ? null : welleKnotenHaelt(mv, mn, nach, dreh, om);
+                if (knick) {
+                    _knotenBruch = true;
+                    root.console.error(`[nerv knoten] die Welle knickt am Knoten ${((knick.wert * 180) / Math.PI).toFixed(0)}° statt ${((knick.schwelle * 180) / Math.PI).toFixed(0)}° am anderen Ende, bei ${kn.x.toFixed(0)}/${kn.z.toFixed(0)} — Täter: gelaende-core segmentNeu (A250)`); // prettier-ignore
                 }
             }
         }

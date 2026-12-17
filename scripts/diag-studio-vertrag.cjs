@@ -1163,6 +1163,7 @@ function validateManifest(m, kern) {
             // B1d — DAS WASSER EINES KASTENS (Cesium 2019: nur die Kacheln des Ziels): der Selbsttest ist leer, ein Kasten mit fehlenden Kacheln feuert den Nerv
             check("gelaende-core.js: ein Leser wartet auf das Wasser seines Kastens (hydroKastenSelbsttest leer)", G.hydroKastenSelbsttest().length === 0, G.hydroKastenSelbsttest().join(" · ")); // prettier-ignore
             check("gelaende-core.js: die Biegung kippt die Sohle und legt die Kiesbank trocken, die Gerade bleibt der Kasten (kanalBogenSelbsttest leer, Mutante nass feuert)", G.kanalBogenSelbsttest().length === 0 && G.kanalBogenSelbsttest("nass").length > 0, G.kanalBogenSelbsttest().join(" · ")); // prettier-ignore
+            check("gelaende-core.js: die Windung trägt ihr Ufer und läuft über den Knoten, die halbe Welle endet auf ihm (windungSchummSelbsttest leer, Mutanten feuern)", G.windungSchummSelbsttest().length === 0, G.windungSchummSelbsttest().join(" · ")); // prettier-ignore
             // A16b — DER STEMPEL DER PLATTE (Satz 8): anderer Kern-Text oder andere Zahl des Mains → anderer Stempel, der Nerv feuert am alten Eintrag
             check("gelaende-core.js: die Platte trifft nie das Netz eines fremden Kopfs (platteStempelSelbsttest leer)", G.platteStempelSelbsttest().length === 0, G.platteStempelSelbsttest().join(" · ")); // prettier-ignore
             const voll = G.ueberdachungHaelt(40, 32);
