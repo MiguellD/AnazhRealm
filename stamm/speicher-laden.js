@@ -85,6 +85,42 @@ class AnazhRealm_speicher_laden {
         return true;
     }
 
+    // DER STAND TRÄGT VOM GELÄNDE NUR DIE EINGABEN (A179, DENKWEISE Satz 8: ein Zustand ist Funktion, Gedächtnis oder Geschichte):
+    // die Raster des Wildnis-Terms sind GEDÄCHTNIS ihrer Rufer — `formPolar`/`form` und `gross` (gelaende-boden `_gelaendeFormRufen`),
+    // `formTafel` (`_formTafelBauen`), `linieQuer` (wasser-hydro `_linieSetzen`) — und kommen beim Laden aus ihrem Faden wieder
+    // (`_gelaendeFormFehlt`, `_linieAnstoss`); am Vulkan lagen sie mit 321 KB im Stand (Vulkan 16.12.: 33 024 Zahlen allein im Gitter)
+    // und wurden nach jedem neuen Buch still falsch. `gross` rechnet der Rufer nur am Ort (planet-ort), daheim ist es Eingabe und bleibt.
+    // Ein alter Stand mit Rastern lädt (gelaende-core `erbgutNormal` liest sie) und verliert sie beim ersten Speichern. EINE Stelle
+    // schreibt: die Zeile `worldMeta` der Stand-Tafel (speicher-welten `_standTafel`); der Platz der Adresse ist dieselbe Tafel.
+    static gesetzEingaben(gelaende, ort) {
+        const t0 = gelaende && Array.isArray(gelaende.terme) ? gelaende.terme[0] : null;
+        if (!t0 || t0.art !== "wildnis") return gelaende;
+        const weg = AnazhRealm.GESETZ_GEDAECHTNIS.filter((k) => t0[k] !== undefined);
+        if (ort != null && t0.gross !== undefined) weg.push("gross");
+        if (!weg.length) return gelaende;
+        const t = {};
+        for (const k of Object.keys(t0)) if (!weg.includes(k)) t[k] = t0[k];
+        return Object.assign({}, gelaende, { terme: [t].concat(gelaende.terme.slice(1)) });
+    }
+    // DIE RATSCHE (O(1) je Term-Schlüssel, an der Stelle, die den Stand setzt): die Eingaben tragen kein Gedächtnis (am Ort auch kein
+    // `gross`) und verlieren keine Eingabe des Terms davor. → null, sonst der Grund
+    static gesetzEingabenHaelt(vor, aus, ort) {
+        const a = aus && Array.isArray(aus.terme) ? aus.terme[0] : null;
+        const v = vor && Array.isArray(vor.terme) ? vor.terme[0] : null;
+        if (!a || !v || a.art !== "wildnis") return null;
+        const gedaechtnis = ort != null ? AnazhRealm.GESETZ_GEDAECHTNIS.concat("gross") : AnazhRealm.GESETZ_GEDAECHTNIS;
+        for (const k of gedaechtnis) if (a[k] !== undefined) return `das Gelände im Stand trägt das Gedächtnis ${k}`;
+        for (const k of Object.keys(v))
+            if (!gedaechtnis.includes(k) && a[k] !== v[k]) return `das Gelände im Stand verlor die Eingabe ${k}`;
+        return null;
+    }
+    // der eine Schreiber (Zeile `worldMeta` der Stand-Tafel): die Eingaben, und die Ratsche meldet einen Bruch beim Täter
+    _standGesetzEingaben(gelaende, ort) {
+        const aus = AnazhRealm.gesetzEingaben(gelaende, ort);
+        const r = AnazhRealm.gesetzEingabenHaelt(gelaende, aus, ort);
+        if (r) this._bruchMelden(`STAND: ${r} · Täter stamm/speicher-laden.js gesetzEingaben`);
+        return aus;
+    }
     // DIE ABWEISUNG SPRICHT (erleben.schoepfen.schutz): was eine Wand von einer geladenen oder fremden Welt abweist — eine
     // Welt-Regel, die den frozen Worldgen pflügt, ein Bau ohne Bauplan, eine widerrufene Herkunft, ein Stand, der sich nicht
     // lesen ließ —, hört der Spieler über den EINEN Spieler-Kanal (`_spielerSagt`), in der Sprache der Tafel. Bis hierher stand
@@ -2830,6 +2866,8 @@ AnazhRealm.GRUND_TAFEL = Object.freeze([
 // DIE GENESE-VERSION, mit der jede neue Welt geboren wird (die Stufen bei `ensureWorldMeta`); eine Welt, die eine höhere trägt,
 // kommt aus einer Zukunft dieses Builds (`_weltEinlass`)
 AnazhRealm.GEN_VERSION = 9;
+// DAS GEDÄCHTNIS DES WILDNIS-TERMS (A179, `gesetzEingaben`): die Schlüssel, die ihr Rufer aus Saat, Adresse und Buch rechnet — nie im Stand
+AnazhRealm.GESETZ_GEDAECHTNIS = Object.freeze(["formPolar", "form", "formTafel", "linieQuer"]);
 // DIE FRIST JEDER STUFE DES WELT-WECHSELS (`_wechselStufe`): über der längsten gemessenen Ankunft am Ort (leben, Meister-Welt 6.12.
 // 06:29: 58 s) und unter dem Herzschlag der Tür (werkbank `BILD_PULS.tauschMs` 120 s) — der Name der Stufe kommt vor der Heilung
 AnazhRealm.WELT_WECHSEL_FRIST_MS = 90000;
