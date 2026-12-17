@@ -1663,7 +1663,7 @@ class AnazhRealm_siedlung_wege {
         let n = 0;
         do {
             const [h, o0, o1, q] = auftrag[n++];
-            this._flussRegionMalen(stufe, h, o0, o1, q ? [q] : alle);
+            this._flussRegionMalen(stufe, h, o0, o1, q || alle);
         } while (n < auftrag.length && performance.now() < ende);
         auftrag.splice(0, n);
         this._wegeSchichtHoch(fl.tex, stufe.schicht);
@@ -1688,11 +1688,17 @@ class AnazhRealm_siedlung_wege {
                 auftrag.length = 0;
                 break;
             }
+        // DER WECHSEL IST LINEAR (platz52, A162): bis hier fiel jede Region einzeln — ihre offenen Stücke per splice aus dem
+        // Auftrag (O(A) je Stück) und JEDE übrige Region schob je gefallener ALLE Segmente neu nach; bei der Reise, wo alle alten
+        // Regionen fallen, hielt das eine Bild 28,6 s (CDP-Profil, reise 47 8). Nun: die gefallenen gesammelt, ihre Rechtecke
+        // geleert, der Auftrag EINMAL gefiltert, jede übrige Region EINMAL mit der Liste der Rechtecke.
+        const t0 = performance.now();
+        const gefallen = new Set();
+        const kaesten = [];
         for (const h of [...alt]) {
             if (da.has(h)) continue;
             alt.delete(h);
-            // ihre noch offenen Stücke fallen mit ihr
-            for (let i = auftrag.length - 1; i >= 0; i--) if (auftrag[i][0] === h) auftrag.splice(i, 1);
+            gefallen.add(h);
             // das Rechteck der gefallenen Region (jedes Segment samt Halbbreite und Texel) leeren, die übrigen malen dort neu
             const seg = h.kanal.seg;
             let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
@@ -1711,9 +1717,17 @@ class AnazhRealm_siedlung_wege {
             ];
             if (q[1] < q[0] || q[3] < q[2]) continue;
             for (let j = q[2]; j <= q[3]; j++) fl.daten.fill(0, j * N + q[0], j * N + q[1] + 1);
-            // die übrigen malen ihr Rechteck in Stücken unter der Frist nach (Stücke mit Kasten im Auftrag)
-            for (const o of alt)
-                for (let a = 0, L = o.kanal.seg.length; a < L; a += F) auftrag.push([o, a, Math.min(L, a + F), q]);
+            kaesten.push(q);
+        }
+        if (gefallen.size) {
+            // ihre noch offenen Stücke fallen mit ihnen — ein Gang über den Auftrag
+            let w = 0;
+            for (let i = 0; i < auftrag.length; i++) if (!gefallen.has(auftrag[i][0])) auftrag[w++] = auftrag[i];
+            auftrag.length = w;
+            // die übrigen malen die Rechtecke in Stücken unter der Frist nach (Stücke mit der Liste der Kästen im Auftrag)
+            if (kaesten.length)
+                for (const o of alt)
+                    for (let a = 0, L = o.kanal.seg.length; a < L; a += F) auftrag.push([o, a, Math.min(L, a + F), kaesten]); // prettier-ignore
         }
         // die neue: ihre Segmente stehen im Auftrag, nah zuerst gemalt ist hier jedes Stück gleich
         const k = F;
@@ -1724,6 +1738,17 @@ class AnazhRealm_siedlung_wege {
                 for (let o = 0; o < L; o += k) auftrag.push([h, o, Math.min(L, o + k)]);
             }
         this._wegeSchichtHoch(fl.tex, stufe.schicht);
+        const grund = AnazhRealm._flussWechselNerv(performance.now() - t0, gefallen.size, auftrag.length);
+        if (grund && !fl.wechselRiss) {
+            fl.wechselRiss = grund;
+            this._bruchMelden(`FLUSS-KARTE: der Wechsel der Regionen hielt das Bild — ${grund} · Täter: stamm/siedlung-wege.js (_flussKarteWechsel)`); // prettier-ignore
+        }
+    }
+
+    // DER NERV DES WECHSELS (platz52, A162): ein Bild-Takt hält höchstens 50 ms (RAIL, Google 2015: „one task ≤ 50 ms“);
+    // der lineare Wechsel bleibt darunter, der alte quadratische hielt 28,6 s. → Grund oder null.
+    static _flussWechselNerv(ms, gefallen, offen) {
+        return ms > 50 ? `${ms.toFixed(0)} ms > 50 ms (RAIL) bei ${gefallen} gefallenen Regionen, ${offen} offenen Stücken` : null; // prettier-ignore
     }
 
     // Die Segmente [o0, o1) EINER Region (K16, die Naht des Wassers) in die Streifen `streifen` der Fluss-Karte malen: je Segment
@@ -4388,6 +4413,7 @@ class AnazhRealm_siedlung_wege {
         if (i < 0) return;
         wk.siedlungen.splice(i, 1);
         if (wk.raeumen.includes(box)) wk.raeumen.splice(wk.raeumen.indexOf(box), 1);
+        if (this._wegeFallSammel) return void this._wegeFallSammel.push(box); // die Reise fällt alles in EINEM Gang
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe, null, null, box);
         this._setzerBucht(box, -1);
@@ -4398,18 +4424,30 @@ class AnazhRealm_siedlung_wege {
     // jedes fremde fallen, die Welt am Ziel legt ihre eigenen aus ihrem Gesetz. Bis hier lebten die drei Behälter je Seite: nach
     // heim → fern stand das Pflaster der Heimat am Ziel, nach dem dritten Besuch ihre Häuser dazu, zwei davon schwebend (OMEN
     // 16.12., −50,51/−98,29). → die Zahl der gefallenen
+    // DER ALTE ORT FÄLLT IN EINEM GANG (platz52, A162): bis hier fiel jede Box einzeln — je Box das Gitter der Grundrisse am Ort
+    // und je Stufe der Kasten neu gemalt; bei der Reise fallen ALLE, das hielt ein Bild 13,9 s (CDP-Profil, reise 30 31). Nun
+    // sammeln die Fallenden ihre Boxen (`_wegeFallSammel`), danach fällt das Gitter einmal ganz und jede Stufe malt einmal neu.
     _ortFremdeFallen(ortK) {
-        let n = this._stadtFerneFallen((e) => e.ort !== ortK);
         const wk = this.state.wegeKarte;
-        for (const box of wk ? wk.siedlungen.filter((b) => b.ort !== ortK) : []) {
-            wk.siedlungen.splice(wk.siedlungen.indexOf(box), 1);
-            if (wk.raeumen.includes(box)) wk.raeumen.splice(wk.raeumen.indexOf(box), 1);
-            if (box.x0 <= box.x1) {
-                this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
-                for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe, null, null, box);
-                this._setzerBucht(box, -1);
+        const faellt = (this._wegeFallSammel = []);
+        let n = 0;
+        try {
+            n = this._stadtFerneFallen((e) => e.ort !== ortK);
+            const fremd = new Set(wk ? wk.siedlungen.filter((b) => b.ort !== ortK) : []);
+            for (const L of fremd.size ? [wk.siedlungen, wk.raeumen] : []) {
+                let w = 0;
+                for (let i = 0; i < L.length; i++) if (!fremd.has(L[i])) L[w++] = L[i];
+                L.length = w;
             }
-            n++;
+            for (const box of fremd) if (box.x0 <= box.x1) faellt.push(box);
+            n += fremd.size;
+        } finally {
+            this._wegeFallSammel = null;
+        }
+        if (faellt.length) {
+            this._grundrissFaellt(); // ohne Kasten: das Gitter des alten Orts fällt ganz
+            for (const stufe of this._wegeKarteEnsure().stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe);
+            for (const box of faellt) this._setzerBucht(box, -1);
         }
         const E = this.state.einfriedung;
         for (const [k, e] of E ? [...E] : []) if (e.ort !== ortK) (this._einfriedungFaellt(k), n++);
