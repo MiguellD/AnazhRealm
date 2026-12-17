@@ -1903,7 +1903,8 @@ class AnazhRealm_dirigent_ankunft {
         }
         const L = this._ankuenfte;
         const U = L && L[L.length - 1];
-        if (!U || !this._voxelChunkConfig) return;
+        // die Reise trägt ihren Vorhang selbst: das Auge steigt über den Ort, solange er tauscht (A162, `reiseZoomHoehe`)
+        if (!U || !this._voxelChunkConfig || st._reiseZoom) return;
         const K = this._voxelChunkConfig(0);
         const weitM = Math.hypot(pm.position.x - U.px, pm.position.z - U.pz);
         if (!(weitM > K.ringRadius * K.span)) return;
