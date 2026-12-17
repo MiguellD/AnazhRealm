@@ -4599,7 +4599,10 @@
             // das Werk einer Entwurf-Seite trägt `userData.werk === true` (sein Zeichen, A133), kein Blatt
             const werk = g.userData.werk && typeof g.userData.werk === "object" ? g.userData.werk : {};
             const y0 = g.getWorldPosition(new T.Vector3()).y;
-            werk.null = werk.leib || bb.min.y - y0 < -hoch / 3 ? bb.min.y : y0;
+            // ein Werk mit EIGENEM Grund (`g.userData.grund`: der Boden der Welt unter einer Linie oder Wand, er fällt mit dem Spiegel stromab
+            // und trägt die Rinne) steht über der Platte der Bühne: sie liegt unter seinem tiefsten Punkt, nie auf seiner Null — dort
+            // deckte sie Rinne und Wasser zu (A245: 1 von 576 Strahlen auf dem Wasser des Laufs)
+            werk.null = werk.leib || g.userData.grund || bb.min.y - y0 < -hoch / 3 ? bb.min.y : y0;
             if (!grund) {
                 // DER GRUND TRÄGT DAS LICHT DER WELT (studio12): mit Wirt ist er ein Stoff der Welt (`_leuchtStoff`: der Licht-Pool und
                 // die Licht-Karte, wie jeder Stoff, den eine Schicht selbst baut) — bis hier lag er nachts schwarz unter der Laterne

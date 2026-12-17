@@ -1932,7 +1932,9 @@
                     v1 = v0 + 1,
                     v2 = v0 + W,
                     v3 = v2 + 1;
-                A.indices.push(v0, v1, v2, v1, v3, v2);
+                // die Wicklung der Welt (stamm/wasser-zellen.js 1459: −Y-Normale, der Stoff zeichnet BackSide die Oberseite) — die
+                // +Y-Wicklung zeigte dem Auge von oben die gecullte Rückseite: 1 von 576 Strahlen auf dem Wasser des Paars
+                A.indices.push(v0, v2, v1, v1, v2, v3);
             }
         }
         return A;
@@ -1942,6 +1944,13 @@
     // → "" still, sonst der Bruch mit Zeile, Wert und Schwelle
     function laufWasserHaelt(bahn, N, quer) {
         const W = Math.max(2, quer | 0 || 6) + 3;
+        // die Wicklung: das erste Dreieck trägt die −Y-Normale der Welt (wasser-zellen 1459, BackSide zeigt die Oberseite)
+        if (N.indices.length >= 3) {
+            const P = N.positions,
+                [a, b, c] = [N.indices[0] * 3, N.indices[1] * 3, N.indices[2] * 3],
+                ny = (P[b + 2] - P[a + 2]) * (P[c] - P[a]) - (P[b] - P[a]) * (P[c + 2] - P[a + 2]);
+            if (!(ny < 0)) return `die Wicklung trägt die Normale y ${ny.toExponential(2)} ≥ 0 — der Stoff der Welt (BackSide) zeigt von oben nichts (wasser-zellen 1459: −Y)`; // prettier-ignore
+        }
         for (let q = 0; q < bahn.n; q++)
             for (let j = 1; j < W - 1; j++) {
                 const v = q * W + j,
@@ -1971,6 +1980,8 @@
         if (!laufWasserHaelt(bahn, hoch)) riss.push("der Nerv schweigt bei der gehobenen Ecke");
         const auf = Object.assign({}, N, { aFlow: N.aFlow.map((f) => -f) });
         if (!laufWasserHaelt(bahn, auf)) riss.push("der Nerv schweigt bei der Strömung stromauf");
+        const kehr = Object.assign({}, N, { indices: N.indices.map((v, i) => N.indices[i - (i % 3) + [0, 2, 1][i % 3]]) });
+        if (!laufWasserHaelt(bahn, kehr)) riss.push("der Nerv schweigt bei der +Y-Wicklung");
         if (riss.length) throw new Error("gelaende-core.js: Selbsttest des Lauf-Wassers — " + riss.join(" · "));
     }
     laufWasserSelbsttest();

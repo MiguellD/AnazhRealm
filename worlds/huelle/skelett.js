@@ -1055,6 +1055,7 @@
                 lauf.takt(kam);
                 if (Wa) g.add(wandBoden(Wa, wirt));
                 if (Li) g.add(linieBoden(Li.lage.grund, wirt, null));
+                g.userData.grund = !!(Wa || Li); // das Werk trägt seinen Grund: die Platte der Bühne liegt darunter (huelle.js B.stelle)
                 // DIE BÜCHER RECHTS (A243): im Paar zeichnet der Wirt, was der SPIEGEL der Seite dem Buch lässt — `?zeige=entwurf`
                 // nur das Teil der Seite, `?zeige=buch` nur das Werk des Buchs, sonst beide im Einbau (dieselben Ursachen, Auge, Sonne)
                 if (paar && Li) {
@@ -1591,15 +1592,35 @@
         }
         if (!bilder) throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
         stand.paarFeld = [Math.round(tafel.width / 2 + 4), y, Math.round(w), Math.round(h)];
-        // die Bücher rechts stehen IM rechten Bild (lesbar in der verkleinerten Tafel): Buch · Art → Rezept · Höhe und Krone mit Streuung
+        // DAS WASSER IM AUSSCHNITT (A245): ein Gitter von 32 × 18 Strahlen durch den Ausschnitt des Paars (F) gegen die Haut des Laufs
+        // ALLEIN (die ganze Bühne trägt ~10^8 Dreiecke, ein Strahl durch sie hielt die Seite über 30 s); ist das Buch gezeichnet und
+        // trifft kein Strahl, liegt das Wasser nicht im Ausschnitt (Bruch, laut)
+        const wa = stand.buecher && stand.buecher.wasser ? G.getObjectByName("wasser des laufs") : null;
+        if (wa) {
+            const rc = new T.Raycaster(),
+                v = new T.Vector2(),
+                t2 = performance.now();
+            let nass = 0;
+            for (let i = 0; i < 32; i++)
+                for (let j = 0; j < 18; j++) {
+                    v.set(2 * (F.sx + (F.sw * (i + 0.5)) / 32) - 1, 1 - 2 * (F.sy + (F.sh * (j + 0.5)) / 18));
+                    rc.setFromCamera(v, kam);
+                    if (rc.intersectObject(wa, false).length) nass++;
+                }
+            Object.assign(stand.buecher.wasser, { imBild: +((100 * nass) / 576).toFixed(1), msBild: Math.round(performance.now() - t2) });
+            if (stand.buecher.text) stand.buecher.text.splice(1, 0, `Wasser des Laufs im Ausschnitt ${stand.buecher.wasser.imBild} % (${nass} von 576 Strahlen)`);
+            if (!nass) melde(`${zust.g}: das Wasser des Laufs ist gezeichnet (${stand.buecher.wasser.nass} nasse Ecken), aber kein Strahl des Paars trifft es`, true); // prettier-ignore
+        }
+        // die Bücher rechts stehen IM rechten Bild, OBEN im Himmel (lesbar in der verkleinerten Tafel; unten deckten sie Bank und Wasser,
+        // die die Referenz dort zeigt): Buch · Wasser im Bild · Art → Rezept · Höhe und Krone mit Streuung
         const bt = (stand.buecher && stand.buecher.text) || [];
         if (bt.length) {
             g2.save();
             g2.font = "bold 22px monospace";
             g2.fillStyle = "rgba(0,0,0,0.62)";
-            g2.fillRect(tafel.width / 2 + 4, y + h - 12 - 26 * bt.length, w, 26 * bt.length + 12);
+            g2.fillRect(tafel.width / 2 + 4, y, w, 26 * bt.length + 12);
             g2.fillStyle = "#9ff0ff";
-            bt.forEach((s, i) => g2.fillText(s, tafel.width / 2 + 10, y + h - 14 - 26 * (bt.length - 1 - i)));
+            bt.forEach((s, i) => g2.fillText(s, tafel.width / 2 + 10, y + 26 * (i + 1)));
             g2.restore();
         }
         const sonneHielt = (Math.acos(Math.min(1, B.welt.richtung.dot(sn))) * 180) / Math.PI;
