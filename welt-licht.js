@@ -3508,8 +3508,10 @@ var __weltLicht = (function () {
         // Sinus ihrer Höhe und der Himmel der Tafel; Hemi und Ambient trägt der Tag nicht (die Tag-Achse oben: nacht 0)
         let [E, himmelE, hi] = [null, null, 0];
         // DIE BLENDE DER STUNDE (licht1 8.12.): Himmel und Sonne der Karte und die Belichtung aus der reinen Funktion des Kerns
-        // (`belichtungDerStunde`) — dieselbe Rechnung, die die Welt liest; die Bühne reicht ihren Stand, ihre Tafel und ihren Anker
-        const derStunde = (zusatz) => belichtungDerStunde(Object.assign({ licht: J, tafel: A.tafel, anker: A.belichtung, glocke }, zusatz));
+        // (`belichtungDerStunde`) — dieselbe Rechnung, die die Welt liest; die Bühne reicht ihren Stand, ihre Tafel und ihren Anker,
+        // und wie die Welt (stamm/bild-himmel.js `blick: true`) die hellste Luft im Ring in der Höhe ihres Auges (A185, Adams 1981:
+        // Zone VIII = +3 EV über der Karte) — ohne sie stand das Paar zur tiefen Sonne 2 EV heller als die Welt und das Foto (A246)
+        const derStunde = (zusatz) => belichtungDerStunde(Object.assign({ licht: J, tafel: A.tafel, anker: A.belichtung, glocke, hKm, blick: true }, zusatz)); // prettier-ignore
         const belichten = () => {
             const r = derStunde();
             E = r.E;

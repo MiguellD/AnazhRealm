@@ -192,7 +192,7 @@
         }
     }
 
-    // ── das Bild: Relief aus dem Kanal 0 des Felds, die Kanäle 1–3 darüber (Schlacke · Lava · Bewuchs in Vulkan B) ──
+    // ── das Bild: Relief aus dem Kanal 0 des Felds, die Kanäle 1–3 darüber (Schlacke · Lava · Bewuchs, wie sie das Form-Gitter der Welt liest: stamm/gelaende-boden.js `formGitter`) ──
     const TINTE = [
         [70, 66, 72],
         [255, 116, 28],
@@ -1136,7 +1136,9 @@
         }
         let feld = null;
         const linie = zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "linie";
-        if (typeof kern.feld === "function" && !belag && !linie && !istHimmel() && !(zust.wand && !paar) && !(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) {
+        // eine Haut legt ihren Grund selbst um das Auge (samen-core flaecheForm), und die Welt ruft das feld einer Fläche nie
+        // (stamm/studio-bruecke.js `_entwurfFlaecheRufen`): der Spiegel zeigt kein Gelände, das die Welt dort nicht baut (A246)
+        if (typeof kern.feld === "function" && !belag && !linie && !istHaut() && !istHimmel() && !(zust.wand && !paar) && !(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) { // prettier-ignore
             const auge = (paar && paar.kam) || buehne.kam;
             feld = gelaende(zust.K, p, zust.ext, [auge ? [auge.position.x, auge.position.z] : [0, 0], [0, 0]]);
             g.add(feld.me);
@@ -1606,6 +1608,38 @@
         }
         if (!bilder) throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
         stand.paarFeld = [Math.round(tafel.width / 2 + 4), y, Math.round(w), Math.round(h)];
+        // DIE GRAUKARTE IM LICHT DES PAARS (A246, das Glied Fläche → Auge): eine waagrechte matte Karte 18 % unter demselben Auge, das
+        // Werk verborgen — ISO 2720 (Lagarde 2014, K 12,5): unter der Blende der Karte steht sie bei sRGB 118, L* 49,5; was das Werk
+        // darüber trägt, ist Strahldichte der Fläche, nicht Blende
+        {
+            const karte = new T.Mesh(new T.PlaneGeometry(4000, 4000), new T.MeshStandardMaterial({ color: new T.Color().setRGB(0.18, 0.18, 0.18, T.LinearSRGBColorSpace), roughness: 1, metalness: 0 })); // prettier-ignore
+            karte.rotation.x = -Math.PI / 2;
+            karte.position.set(kam.position.x, kam.position.y - 0.1, kam.position.z);
+            const ort = teller.parent || teller;
+            G.visible = false;
+            ort.add(karte);
+            const c = document.createElement("canvas");
+            c.width = c.height = 16;
+            const g3 = c.getContext("2d", { willReadFrequently: true });
+            let gelesen = false;
+            stand.karteL = null;
+            for (let i = 0; i < 20 && !gelesen; i++) {
+                if (B.bild(kam)) (g3.drawImage(R.domElement, 0.4 * Rw, 0.85 * Rh, 0.2 * Rw, 0.1 * Rh, 0, 0, 16, 16), (gelesen = true));
+                await new Promise((ok) => requestAnimationFrame(ok));
+            }
+            ort.remove(karte);
+            karte.geometry.dispose();
+            karte.material.dispose();
+            G.visible = true;
+            if (gelesen) {
+                const d = g3.getImageData(0, 0, 16, 16).data,
+                    lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+                let Y = 0;
+                for (let i = 0; i < d.length; i += 4) Y += 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]);
+                Y /= d.length / 4;
+                stand.karteL = +(Y > 0.008856 ? 116 * Math.cbrt(Y) - 16 : 903.3 * Y).toFixed(1);
+            }
+        }
         // DAS WASSER IM AUSSCHNITT (A245): ein Gitter von 32 × 18 Strahlen durch den Ausschnitt des Paars (F) gegen die Haut des Laufs
         // ALLEIN (die ganze Bühne trägt ~10^8 Dreiecke, ein Strahl durch sie hielt die Seite über 30 s); ist das Buch gezeichnet und
         // trifft kein Strahl, liegt das Wasser nicht im Ausschnitt (Bruch, laut)
@@ -1651,7 +1685,7 @@
             `Auge ${auge.map((v) => v.toFixed(3)).join(" ")} → Ziel ${ziel.map((v) => v.toFixed(3)).join(" ")} · Abstand ${E.abstand.toFixed(3)} m · fov ${fov}° (Bühne ${kam.fov.toFixed(2)}°) · ${P.breite} × ${P.hoehe} px · ${A.pxProRad.toFixed(0)} px/rad`, // prettier-ignore
             `Nähe ${naehe.toFixed(4)} (belagNaehe am Abstand ${D.toFixed(3)} m) · Budget der Welt (belagBudget): ${budget ? JSON.stringify(budget) : "keines (der Block trägt kein budgetBei)"}`, // prettier-ignore
             `gebaut: ${stand.paar.dreiecke} Dreiecke · ${z.tris} im Bild · ${Math.round(msBau)} ms · ${weg}`,
-            `Sonne des Entwurfs ${sonne.map((v) => (+v).toFixed(3)).join(" ")} · im Bild ${sonneHielt.toFixed(2)}° daneben · Himmel und Blende auf der Uhr ${uhrWahl}`, // prettier-ignore
+            `Sonne des Entwurfs ${sonne.map((v) => (+v).toFixed(3)).join(" ")} · im Bild ${sonneHielt.toFixed(2)}° daneben · Himmel und Blende auf der Uhr ${uhrWahl} · Graukarte 18 % L* ${stand.karteL != null ? stand.karteL : "ungelesen"} (49,5 am Messer der Karte, die hellste Luft im Ring senkt sie) · Blende k ${(+B.welt.belichtung).toFixed(4)}`, // prettier-ignore
             `nah ${kam.near.toPrecision(3)} m · fern ${kam.far.toFixed(0)} m (aus der Kugel des Werks)${Li ? ` · Lage aus der EINSTELLUNG: Q ${Li.lage.form.Q} m³/s · S ${Li.lage.form.S} · A ${(Li.lage.form.A / 1e6).toFixed(1)} km² (Spende ${Li.lage.form.spende} mm) · Breite ${Li.lage.form.w.toFixed(1)} m · Tiefe ${Li.lage.form.h.toFixed(2)} m` : ""}`, // prettier-ignore
         ];
         zeilen.forEach((s, i) => g2.fillText(s, 8, y + h + 42 + 18 * i));
