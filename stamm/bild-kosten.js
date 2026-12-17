@@ -2723,13 +2723,19 @@ class AnazhRealm_bild_kosten {
                 r.setRenderObjectFunction(null);
                 r.autoClear = true;
                 if (neu)
-                    this._ziele.forEach((z, i) => {
+                    this._ziele.forEach((z) => {
                         r.initRenderTarget(z);
                         // DIE LAGE IST DIE GENERATION: r184 bindet eine getauschte Textur nur neu, wenn die Generation ihrer
                         // Renderer-Daten (beim Anlegen ihre `version`) nicht die gebundene ist (`Bindings._update`,
-                        // gate:vendor-anker) — gleiche Versionen hielten die Kette auf dem alten Ziel; je Ziel eine eigene,
-                        // gesetzt nach jedem Anlegen (Größen-Wechsel und Neubeginn laufen hier durch)
-                        r._textures.get(z.texture).generation = "zeit:" + i;
+                        // gate:vendor-anker) — gleiche Versionen hielten die Kette auf dem alten Ziel. JEDES ANLEGEN EINE NEUE
+                        // (A230, wie Godray und Ort-Adaption): `setSize` zerstört die GPU-Textur, ohne den Leser zu rufen
+                        // (`_destroyRenderTarget`), das Anlegen hebt nur ihre `version`; eine feste Generation je Ziel ließ
+                        // jeden Leser, der dasselbe Ziel hielt, ohne neue Bindegruppe auf der zerstörten Ansicht (OMEN Akt
+                        // 13683: „Destroyed texture TRAANode.resolve used in a submit“ nach einem Größenwechsel, bis zum Tausch)
+                        // (der Zähler entsteht am ersten Anlegen: ein heißer Tausch setzt den Bau des stehenden Knotens neu, ohne
+                        // seinen Konstruktor zu rufen, `_zeitGesetzFaden`)
+                        this._generation = (this._generation | 0) + 1;
+                        r._textures.get(z.texture).generation = "zeit:" + this._generation;
                     });
                 this._neustart.value = neu ? 1 : 0;
                 const sprung = !!(realm.state._traaR && realm.state._traaR.sprung === true);
