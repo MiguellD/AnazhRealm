@@ -621,7 +621,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // am 17.12. fielen davor vier Handgriffe an (INDEX-Zeile, Baum ziehen, `saug --matrix`, Werktisch öffnen)
         const station = {}, uhrAb = (k, t) => (station[k] = Math.round((Date.now() - t) / 100) / 10); // prettier-ignore
         let naechst = "";
-        process.once("exit", (code) => { const w = ["Heben", "Ziehen", "Aufnahme", "Werktisch", "Rufer", "Welt-Bild", "Foto"].filter((k) => station[k] != null).map((k) => `${k} ${station[k]} s`); fs.writeSync(1, `STATIONEN ${g} · ${w.join(" · ") || "keine"} · gesamt ${sek(t0)} · NÄCHSTER RUF: ${naechst || (code ? `derselbe Ruf \`entwurf integriere ${g}\`, sobald der genannte Grund fällt` : `\`entwurf abnahme ${g} --name <wer> --grund "…"\``)}\n`); }); // prettier-ignore
+        process.once("exit", (code) => { const w = ["Heben", "Ziehen", "Aufnahme", "bild.jpg", "Sonne", "Rufer", "Welt-Bild"].filter((k) => station[k] != null).map((k) => `${k} ${station[k]} s`); fs.writeSync(1, `STATIONEN ${g} · ${w.join(" · ") || "keine"} · gesamt ${sek(t0)} · NÄCHSTER RUF: ${naechst || (code ? `derselbe Ruf \`entwurf integriere ${g}\`, sobald der genannte Grund fällt` : `\`entwurf abnahme ${g} --name <wer> --grund "…"\``)}\n`); }); // prettier-ignore
         if (!fs.existsSync(path.join(root, "artifacts", "entwurf", g, "index.html"))) {
             // die Seite liegt nur im Heim: der Griff hebt sie selbst (zieht den Baum, setzt die INDEX-Zeile, misst die Aufnahme, landet)
             const heimS = path.join(path.dirname(require("./lib/welt-boot.cjs").klonOrt(root) || root), "artifacts", "entwurf", g, "index.html");
@@ -687,107 +687,102 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // legt (stamm/gelaende-boden.js _gelaendeFormRufen), das Paar gleicher Pose und Welt-Uhr: Form nachher, der Ruf ohne Seite (der Kegel
         // des Planeten) vorher — dann `reise heim`. Die Pose: 2,4 R vom Schlot, 0,15 D über dem Gipfel, Sichtfeld 50° (der Kegel füllt ≈ 45°
         // der Breite; Walker 1973 / Wood 1980: H/D ≈ 0,18)
+        // EIN WEG FÜR JEDE SENKE (Koordinator 17.12.: „links bild.jpg selbst, rechts die Welt an `entwurfEinstellung`, Sonne im 14°-Band
+        // oder ROT mit Grund — kein zweiter Zweig, der die Seite mit STUNDE und FOV fotografiert“): Gelände-Form und Art lesen dieselben
+        // zwei Glieder — bild.jpg aus der Welt (dieselben Bytes wie im Baum oder HALT) und die Stunde der Welt zur Sonne der EINSTELLUNG
+        const { pngLesen } = require("./lib/abnahme-urteil.cjs"), { streifen } = require("./lib/fahrt.cjs"); // prettier-ignore
+        const bildJpgVon = (g) => path.join(root, "artifacts", "entwurf", g, "bild.jpg");
+        // LINKS STEHT bild.jpg SELBST: die Welt reicht es (/artifacts/entwurf/<g>/bild.jpg), ihr Browser entschlüsselt es als PNG; sein
+        // Seitenverhältnis ist das des Welt-Bilds → { bj, iS, B, grund }
+        const bildLinks = async (g, H) => {
+            const nJ = fs.statSync(bildJpgVon(g)).size;
+            const bj = await evalW(`const a = await fetch("/artifacts/entwurf/${g}/bild.jpg", { cache: "no-store" }); if (!a.ok) return { fehler: "die Welt reicht /artifacts/entwurf/${g}/bild.jpg nicht (" + a.status + ")" }; const b = await a.blob(), i = await createImageBitmap(b), h = Math.min(540, i.height), w = Math.round((i.width * h) / i.height), c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(i, 0, 0, w, h); return { n: b.size, W: i.width, H: i.height, png: c.toDataURL("image/png").split(",")[1] };`, "integriere-bild").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
+            const iS = bj && bj.png && bj.n === nJ ? (() => { try { return pngLesen(Buffer.from(bj.png, "base64")); } catch (e) { return null; } })() : null; // prettier-ignore
+            const grund = iS ? "" : (bj && bj.fehler) || (bj && bj.n !== nJ ? `die Welt reicht ${bj.n} B, der Baum trägt ${nJ} B — zwei Fassungen des Bilds` : "die Welt entschlüsselte es nicht"); // prettier-ignore
+            return { bj, iS, B: iS ? Math.round((H * bj.W) / bj.H) : 0, grund };
+        };
+        // DIE STUNDE DER EINSTELLUNG (platz51 A239): die Bahn der Sonne der Welt an DIESEM Ort über den ganzen Tag (S.sonneBahnSeite, in
+        // der Welt gerechnet) gegen die Sonne der EINSTELLUNG (S.einstellungStunde) — ohne Bahn kein Paar, über 14° ROT beim Namen, nie
+        // eine gestimmte Stunde → { h, winkel, grund, fehler }
+        const stundeDerEinstellung = async (E0) => {
+            const bahn = await evalW(`return (${S.sonneBahnSeite.toString()})();`, "integriere-sonne").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
+            const St = Array.isArray(E0.sonne) ? S.einstellungStunde(E0.sonne, bahn && bahn.tag) : { h: null, winkel: null, grund: "die EINSTELLUNG trägt keine sonne" }; // prettier-ignore
+            return Object.assign({}, St, { fehler: (bahn && bahn.fehler) || "" });
+        };
+        const relKB = (d) => `${path.relative(root, d).replace(/\\/g, "/")} (${Math.round(fs.statSync(d).size / 1024)} kB)`;
+        const pngVon = (d) => { try { return d && fs.existsSync(d) ? pngLesen(fs.readFileSync(d)) : null; } catch (e) { return null; } }; // prettier-ignore
         const GF = S.integriereGelaende(g, jetzt.tag);
         // (platz8 A159, Koordinator 16.12.: „jede Art nennt ihren Ort — kein Sonderfall je Entwurf“) DER ZWEIG DER ART: trägt die Seite
         // keine Gelände-Form des Planeten, aber eine Fläche oder Linie, fragt der Griff deren Rufer an der STEHENDEN Welt nach seinem Ort
-        // (S.integriereArt / S.artPose) — keine Reise, kein Welt-Wechsel (der Lauf 157 s trug 65 s vor dem Raum und 27 s heim)
+        // und stellt die EINSTELLUNG der Seite dorthin (S.integriereArt / S.einstellungArtPose) — keine Reise, kein Welt-Wechsel
         const AR = !GF || GF.fehler ? S.integriereArt(g, jetzt.tag) : null;
         if (AR && AR.fehler) throw new Absage(`INTEGRIERE ${g} · ART · ${AR.fehler}`);
         if (AR) {
-            const STUNDE = S.GELAENDE_ORT.stunde, B = 1280, H = 720, FOV = AR.art === "linie" ? 55 : 35; // die Linie nimmt das Sichtfeld der Ansicht „Ufer“ der Seite (fov 55) // prettier-ignore
-            const U = AR.uhr, uhrWort = `Stunde ${STUNDE} (Seite ${Object.entries(U.eingang || {}).map(([n, v]) => n + " " + Math.round(v * 1000) / 1000).join(", ") || "ohne Uhr"} → ${U.traeger.join(", ") || "keine Zahl"}${U.nicht.length ? " FEHLT " + U.nicht.join("/") : ""})`; // prettier-ignore
-            console.log(`ART ${g} · ${AR.art} · Buch ${AR.buch || "ohne"} · Pose ${JSON.stringify(AR.pose)} · ${uhrWort}`);
+            const H = 720, EIN = AR.einstellung || {}, E0 = EIN.e, bildJpg = bildJpgVon(g), uhrAbS = (k, t) => (station[k] = Math.round((Date.now() - t) / 100) / 10); // prettier-ignore
+            const halt = (warum) => { process.exitCode = 2; console.log(`INTEGRIERE ${g} · BILD · HALT ${AR.art} · ${warum} · ${sek(t0)}`); }; // prettier-ignore
+            const eWort = E0 ? `EINSTELLUNG (${EIN.quelle || "?"}): Auge ${JSON.stringify(E0.auge)} → Ziel ${JSON.stringify(E0.ziel)}, Sichtfeld ${E0.fov}°, Sonne ${JSON.stringify(E0.sonne || null)}` : "ohne EINSTELLUNG"; // prettier-ignore
+            console.log(`ART ${g} · ${AR.art} · Buch ${AR.buch || "ohne"} · ${eWort}`);
             if (AR.ursachen) console.log(S.ursachenZeile(AR.ursachen)); // A216 die Orte der Ursachen des Bilds (entwurf-saug ursachenOrt)
-            // DER WERKTISCH ist eine Station des Griffs (WERKBANK_NAMEN.entwurfTuer öffnet ihn selbst, wenn keiner an :4470–4489 steht)
-            const werktisch = async () => { const tw = Date.now(), w = await WERKBANK_NAMEN.entwurfTuer().then((t) => ":" + t, (e) => "keiner — " + String(e.message).split("\n")[0]); uhrAb("Werktisch", tw); console.log(`INTEGRIERE ${g} · WERKTISCH ${w} · ${station.Werktisch} s`); }; // prettier-ignore
-            if (trocken) return await werktisch(), (naechst = `\`entwurf integriere ${g}\` (ohne --trocken: Rufer · Welt-Bild · Foto)`), console.log(`INTEGRIERE ${g} · BILD · trocken · ohne Tür der Welt · ${sek(t0)}`); // prettier-ignore
-            const vertrag = JSON.stringify([AR.adresse, U.eingang, AR.pose]);
+            if (!E0) return (naechst = `der Ergänzer von ${g} legt die EINSTELLUNG`), halt(`die Seite trägt keine EINSTELLUNG — ${(EIN.fehlt || []).join(", ") || "kein Vertrag"} · ohne Auge, Brennweite und Sonne der Seite kein Paar · Befund an den Ergänzer der Seite`); // prettier-ignore
+            if (!fs.existsSync(bildJpg)) return (naechst = `der Ergänzer von ${g} legt bild.jpg`), halt(`die Seite trägt kein bild.jpg (${path.relative(root, bildJpg).replace(/\\/g, "/")}) — links steht ihr Bild, kein Foto der Seite · Befund an den Ergänzer der Seite`); // prettier-ignore
+            // trocken: die Pose der EINSTELLUNG am Ursprung (der Ort kommt vom Rufer der stehenden Welt) — ohne Tür
+            if (trocken) return (naechst = `\`entwurf integriere ${g}\` (ohne --trocken: bild.jpg · Sonne · Rufer · Welt-Bild)`), console.log(`INTEGRIERE ${g} · BILD · trocken · Pose am Ort 0 0 0 ${JSON.stringify(S.einstellungArtPose(E0, { x: 0, y: 0, z: 0 }))} · links bild.jpg ${relKB(bildJpg)} · ohne Tür der Welt · ${sek(t0)}`); // prettier-ignore
+            const vertrag = JSON.stringify([AR.adresse, E0.auge, E0.ziel, E0.fov, E0.sonne]);
             const vor = (KE.gedaechtnis().bild || {})[g], seiteJetzt = KE.seiteSha(g); // prettier-ignore
             const vorher = ((vor && vor.seite === seiteJetzt && Array.isArray(vor.paare) && vor.paare) || []).filter((p) => p && p.pose && p.vertrag && (p.paare || []).every((d) => fs.existsSync(path.join(root, d)))); // prettier-ignore
             const alt = vorher.find((p) => p.imBild && p.pose === AR.art && p.vertrag === vertrag);
-            if (alt) return console.log(`INTEGRIERE ${g} · BILD · IM BILD ${AR.art} · das Paar mit Motiv auf beiden Seiten steht schon an dieser Seite und diesem Vertrag: ${alt.paare.join(" · ")} · ${sek(t0)}`); // prettier-ignore
-            if (U.keine || U.nicht.length || !U.traeger.length) { process.exitCode = 2; return console.log(`INTEGRIERE ${g} · BILD · HALT ${AR.art} · die Uhr der Welt (Stunde ${STUNDE}) kommt in der Seite nicht an — ${U.keine ? "keine Größe der Seite trägt die Achse Tageszeit (WELT.GROESSEN)" : U.nicht.length ? "die Seite liest " + U.nicht.join(", ") + " nicht" : "die Stunde ändert keine Zahl des Kerns"} · ${sek(t0)}`); } // prettier-ignore
-            const { pngLesen } = require("./lib/abnahme-urteil.cjs"), { streifen } = require("./lib/fahrt.cjs"); // prettier-ignore
-            const relKB = (d) => `${path.relative(root, d).replace(/\\/g, "/")} (${Math.round(fs.statSync(d).size / 1024)} kB)`;
-            const pngVon = (d) => { try { return d && fs.existsSync(d) ? pngLesen(fs.readFileSync(d)) : null; } catch (e) { return null; } }; // prettier-ignore
-            const phase = {}, tp = () => { const t = Date.now(); return () => Math.round((Date.now() - t) / 100) / 10; }; // prettier-ignore
-            // GLEICHE LUFT (Koordinator 16.12.: „nicht über den Satz setze wetter, sondern über den Bildgriff“): die Seite hat keinen Dunst,
-            // das Welt-Bild trägt `wetter: sunny` im Akt der Stunde (`bild --wetter`, seit 40781c8fd8 steht das Wort im ersten Bild)
-            const WETTER = "sunny";
-            let ende = tp();
+            if (alt) return console.log(`INTEGRIERE ${g} · BILD · IM BILD ${AR.art} · das Paar bild.jpg | Welt steht schon an dieser Seite und dieser EINSTELLUNG: ${alt.paare.join(" · ")} · ${sek(t0)}`); // prettier-ignore
+            const tJ = Date.now(), L = await bildLinks(g, H);
+            uhrAbS("bild.jpg", tJ);
+            if (!L.iS) return halt(`Glied bild.jpg: ${L.grund}`);
+            const tU = Date.now(), St = await stundeDerEinstellung(E0);
+            uhrAbS("Sonne", tU);
+            if (St.h == null) return halt(`Glied Sonne: ${St.fehler || St.grund}`);
+            const zeilen = [];
+            if (St.grund) zeilen.push(`ROT ${AR.art}: die Sonne der EINSTELLUNG steht zur nächsten Stunde der Welt (${St.h} h) ${St.winkel}° daneben — ${St.grund}`); // prettier-ignore
             // DER RUFER NENNT SEINEN ORT: Fläche die nächste tragende Zelle (studio-bruecke _entwurfBelagSuche; leer im 30-m-Fenster →
             // dieselbe reine Zellen-Funktion _entwurfBelagZelle über die Orte mit Decke und Licht im 4-m-Raster bis 300 m), Linie der Punkt in der Mitte
             // der Bahn im Fenster ums Auge (wasser-hydro _linieWerkTakt, x/z relativ zu lageAt), stromab = der fallende Spiegel
-            const ruf = await evalW(`const g = ${JSON.stringify(g)}, art = ${JSON.stringify(AR.art)}, M = art === "flaeche" ? r._entwurfFlaeche : r._linieWerk; let sonne = null; try { const d = r._dayNightSunDirection(globalThis.__weltLicht.sonnenWinkel(${STUNDE} / 24)).clone().normalize(); sonne = Math.round((Math.asin(Math.max(-1, Math.min(1, d.y))) * 1800) / Math.PI) / 10; } catch (e) {} const R = M && M.get(g); if (!R) return { fehlt: "der Rufer der Art " + art + " trägt " + g + " nicht (" + (M ? [...M.keys()].join(", ") || "leer" : "kein Rufer") + ")", sonne }; if (R.tot) return { fehlt: "das Werk " + g + " ist tot", sonne }; if (art === "flaeche") { const S = R.suche; let Z = ((S && S.liste) || []).map((e) => e.Z).find((c) => !(r._koerperWasser(c.x, c.z, c.y) > c.y)), weit = 0, kn = "", kl = 0, ku = 0, kw = 0; if (!Z) { const W = r._entwurfFlaecheWo(R.buch), GK = globalThis.__gelaendeCore, b = 2 * R.breite, c = r.state.camera.position, t0 = performance.now(), G = 4, N = 75; const m = Math.ceil(G / b / 2) + 1; let ko = 0, kr = 0; for (let k = 0; k <= N && !Z && performance.now() - t0 < 5000; k++, kr = k) for (let a = -k; a <= k && !Z; a++) for (let e = -k; e <= k && !Z; e += Math.abs(a) === k ? 1 : 2 * k) { const x = c.x + a * G, z = c.z + e * G; if (!(W(x, z) > 0 && 1 - r._wieseDeckungAt(x, z) >= 0.24)) continue; ko++; const i0 = Math.round(x / b), j0 = Math.round(z / b); for (let i = i0 - m; i <= i0 + m && !Z; i++) for (let j = j0 - m; j <= j0 + m && !Z; j++) { const C = r._entwurfBelagZelle(R, W, GK, i, j); if (C) { if (r._koerperWasser(C.x, C.z, C.y) > C.y) kw++; else Z = C; } else if (C === undefined) ku++; else kl++; } } kn = "Ring " + kr * G + " m, " + ko + " Orte mit Licht und Decke, " + kl + " Zellen ohne Polster, " + ku + " ohne gezeichneten Boden, " + kw + " tragende unter Wasser, " + Math.round(performance.now() - t0) + " ms"; if (Z) weit = Math.round(Math.hypot(Z.x - c.x, Z.z - c.z)); } if (!Z) return { fehlt: "keine tragende Zelle ums Auge (" + (S ? (S.fertig ? "Suche fertig, 0 Zellen" : "Suche läuft") : "keine Suche") + ") und keine im gezeichneten Boden bis 300 m (" + kn + ")", sonne }; return { ort: { x: Z.x, y: Z.y, z: Z.z }, zellen: S && S.liste ? S.liste.length : 0, weit, buch: R.buch, sonne }; } let L = R.lage, O = R.lageAt, B = L && L.bahn, weit = 0, kn = ""; if (!B || !O) { const SC = globalThis.__samenCore, GK = globalThis.__gelaendeCore, c = r.state.camera.position, t0 = performance.now(), G = 128, N = 12; let kf = 0, kr = 0; for (let k = 1; k <= N && !B && performance.now() - t0 < 5000; k++, kr = k) for (let a = -k; a <= k && !B; a++) for (let e = -k; e <= k && !B; e += Math.abs(a) === k ? 1 : 2 * k) { const fx = Math.round((c.x + a * G) / 32) * 32, fz = Math.round((c.z + e * G) / 32) * 32; kf++; const l = SC.entwurfLinieLage(GK, r._gelaende(), { x: fx, z: fz, halb: 64, m: 2, fein: 0.5, schritt: 8, warum: {}, hoehe: (x, z) => r._bodenSichtAt(x, z) }); if (l && l.bahn && l.bahn.x.length > 2) (L = l), (B = l.bahn), (O = { x: fx, z: fz }); } kn = "Ring " + kr * G + " m, " + kf + " Fenster, " + Math.round(performance.now() - t0) + " ms"; if (!B) return { fehlt: "kein Lauf im Fenster ums Auge und keiner bis " + N * G + " m (" + kn + ")", sonne }; weit = Math.round(Math.hypot(O.x - c.x, O.z - c.z)); } const n = B.x.length, i = n >> 1, j = Math.min(n - 1, i + 1), k = Math.max(0, i - 1), ab = B.spiegel[n - 1] <= B.spiegel[0] ? 1 : -1; return { ort: { x: O.x + B.x[i], z: O.z + B.z[i], y: B.spiegel[i], tx: ab * (B.x[j] - B.x[k]), tz: ab * (B.z[j] - B.z[k]), breite: B.breite ? B.breite[i] : null }, punkte: n, weit, buch: R.buch, sonne };`, "integriere-art"); // prettier-ignore
-            phase.rufer = ende();
-            station.Rufer = phase.rufer;
-            const halt = (warum) => { process.exitCode = 2; naechst = `\`entwurf integriere ${g}\`, wenn der Rufer der Welt ${g} trägt (Tür \`akt\`)`; console.log(`INTEGRIERE ${g} · BILD · HALT ${AR.art} · ${warum} · ${sek(t0)}`); }; // prettier-ignore
-            if (ruf.fehler || ruf.fehlt) return halt(`der Rufer: ${ruf.fehler || ruf.fehlt}`);
-            const PZ = S.artPose(AR.art, ruf.ort), ortWort = `${AR.art} bei ${Math.round(ruf.ort.x)} ${Math.round(ruf.ort.z)}${ruf.zellen ? ` (${ruf.zellen} Zellen im Fenster)` : ""}${ruf.weit ? ` (${AR.art === "linie" ? "die Lage des Laufs" : "die Zellen-Funktion im gezeichneten Boden"}, ${ruf.weit} m vom Auge)` : ""}${ruf.punkte ? ` (Bahn ${ruf.punkte} Punkte, Breite ${ruf.ort.breite == null ? "?" : Math.round(ruf.ort.breite * 10) / 10} m)` : ""}`; // prettier-ignore
-            ende = tp();
-            const dW = ablage(`integriere-${g}-${AR.art}-welt.png`);
-            const b = await rufe("/bild", Object.assign({ datei: dW }, PZ.welt, { fov: FOV, uhr: STUNDE / 24, stunde: STUNDE, wetter: WETTER, w: B, h: H, wahl: 0, fuss: "false" })).catch((e) => ({ fehler: e.message })); // prettier-ignore
-            phase.welt = ende();
-            station["Welt-Bild"] = phase.welt;
+            const tR = Date.now();
+            const ruf = await evalW(`const g = ${JSON.stringify(g)}, art = ${JSON.stringify(AR.art)}, M = art === "flaeche" ? r._entwurfFlaeche : r._linieWerk; let sonne = null; try { const d = r._dayNightSunDirection(globalThis.__weltLicht.sonnenWinkel(${St.h} / 24)).clone().normalize(); sonne = Math.round((Math.asin(Math.max(-1, Math.min(1, d.y))) * 1800) / Math.PI) / 10; } catch (e) {} const R = M && M.get(g); if (!R) return { fehlt: "der Rufer der Art " + art + " trägt " + g + " nicht (" + (M ? [...M.keys()].join(", ") || "leer" : "kein Rufer") + ")", sonne }; if (R.tot) return { fehlt: "das Werk " + g + " ist tot", sonne }; if (art === "flaeche") { const S = R.suche; let Z = ((S && S.liste) || []).map((e) => e.Z).find((c) => !(r._koerperWasser(c.x, c.z, c.y) > c.y)), weit = 0, kn = "", kl = 0, ku = 0, kw = 0; if (!Z) { const W = r._entwurfFlaecheWo(R.buch), GK = globalThis.__gelaendeCore, b = 2 * R.breite, c = r.state.camera.position, t0 = performance.now(), G = 4, N = 75; const m = Math.ceil(G / b / 2) + 1; let ko = 0, kr = 0; for (let k = 0; k <= N && !Z && performance.now() - t0 < 5000; k++, kr = k) for (let a = -k; a <= k && !Z; a++) for (let e = -k; e <= k && !Z; e += Math.abs(a) === k ? 1 : 2 * k) { const x = c.x + a * G, z = c.z + e * G; if (!(W(x, z) > 0 && 1 - r._wieseDeckungAt(x, z) >= 0.24)) continue; ko++; const i0 = Math.round(x / b), j0 = Math.round(z / b); for (let i = i0 - m; i <= i0 + m && !Z; i++) for (let j = j0 - m; j <= j0 + m && !Z; j++) { const C = r._entwurfBelagZelle(R, W, GK, i, j); if (C) { if (r._koerperWasser(C.x, C.z, C.y) > C.y) kw++; else Z = C; } else if (C === undefined) ku++; else kl++; } } kn = "Ring " + kr * G + " m, " + ko + " Orte mit Licht und Decke, " + kl + " Zellen ohne Polster, " + ku + " ohne gezeichneten Boden, " + kw + " tragende unter Wasser, " + Math.round(performance.now() - t0) + " ms"; if (Z) weit = Math.round(Math.hypot(Z.x - c.x, Z.z - c.z)); } if (!Z) return { fehlt: "keine tragende Zelle ums Auge (" + (S ? (S.fertig ? "Suche fertig, 0 Zellen" : "Suche läuft") : "keine Suche") + ") und keine im gezeichneten Boden bis 300 m (" + kn + ")", sonne }; return { ort: { x: Z.x, y: Z.y, z: Z.z }, zellen: S && S.liste ? S.liste.length : 0, weit, buch: R.buch, sonne }; } let L = R.lage, O = R.lageAt, B = L && L.bahn, weit = 0, kn = ""; if (!B || !O) { const SC = globalThis.__samenCore, GK = globalThis.__gelaendeCore, c = r.state.camera.position, t0 = performance.now(), G = 128, N = 12; let kf = 0, kr = 0; for (let k = 1; k <= N && !B && performance.now() - t0 < 5000; k++, kr = k) for (let a = -k; a <= k && !B; a++) for (let e = -k; e <= k && !B; e += Math.abs(a) === k ? 1 : 2 * k) { const fx = Math.round((c.x + a * G) / 32) * 32, fz = Math.round((c.z + e * G) / 32) * 32; kf++; const l = SC.entwurfLinieLage(GK, r._gelaende(), { x: fx, z: fz, halb: 64, m: 2, fein: 0.5, schritt: 8, warum: {}, hoehe: (x, z) => r._bodenSichtAt(x, z) }); if (l && l.bahn && l.bahn.x.length > 2) (L = l), (B = l.bahn), (O = { x: fx, z: fz }); } kn = "Ring " + kr * G + " m, " + kf + " Fenster, " + Math.round(performance.now() - t0) + " ms"; if (!B) return { fehlt: "kein Lauf im Fenster ums Auge und keiner bis " + N * G + " m (" + kn + ")", sonne }; weit = Math.round(Math.hypot(O.x - c.x, O.z - c.z)); } const n = B.x.length, i = n >> 1, j = Math.min(n - 1, i + 1), k = Math.max(0, i - 1), ab = B.spiegel[n - 1] <= B.spiegel[0] ? 1 : -1; return { ort: { x: O.x + B.x[i], z: O.z + B.z[i], y: B.spiegel[i], tx: ab * (B.x[j] - B.x[k]), tz: ab * (B.z[j] - B.z[k]), breite: B.breite ? B.breite[i] : null }, punkte: n, weit, buch: R.buch, sonne };`, "integriere-art").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
+            if (ruf.fehler || ruf.fehlt) return uhrAbS("Rufer", tR), (naechst = `\`entwurf integriere ${g}\`, wenn der Rufer der Welt ${g} trägt (Tür \`akt\`)`), halt(`der Rufer: ${ruf.fehler || ruf.fehlt}`); // prettier-ignore
+            // die Fläche unter dem Auge der EINSTELLUNG (Boden oder Spiegel, das höhere): die Seite misst ihr Auge über IHRER Fläche
+            const p0 = S.einstellungArtPose(E0, ruf.ort);
+            const unter = await evalW(`const x = ${p0.welt.px}, z = ${p0.welt.pz}, b = r._bodenSichtAt(x, z), w = r._koerperWasser(x, z, b); return { y: Math.max(b, Number.isFinite(w) ? w : b), boden: b };`, "integriere-unter").catch(() => ({})); // prettier-ignore
+            uhrAbS("Rufer", tR);
+            const PZ = S.einstellungArtPose(E0, ruf.ort, Number.isFinite(+unter.y) ? +unter.y : undefined);
+            const ortWort = `${AR.art} bei ${Math.round(ruf.ort.x)} ${Math.round(ruf.ort.z)}${ruf.zellen ? ` (${ruf.zellen} Zellen im Fenster)` : ""}${ruf.weit ? ` (${AR.art === "linie" ? "die Lage des Laufs" : "die Zellen-Funktion im gezeichneten Boden"}, ${ruf.weit} m vom Auge)` : ""}${ruf.punkte ? ` (Bahn ${ruf.punkte} Punkte, Breite ${ruf.ort.breite == null ? "?" : Math.round(ruf.ort.breite * 10) / 10} m)` : ""}`; // prettier-ignore
+            if (PZ.gegenLauf != null && PZ.gegenLauf > 90) zeilen.push(`ROT ${AR.art}: die EINSTELLUNG blickt ${PZ.gegenLauf}° gegen den Lauf der Welt — die Seite sieht stromab, die Welt läuft hier andersherum`); // prettier-ignore
+            // GLEICHE LUFT (Koordinator 16.12.): das Welt-Bild trägt `wetter: sunny` im Akt der Stunde; die Stunde ist die der EINSTELLUNG
+            const tW = Date.now(), dW = ablage(`integriere-${g}-${AR.art}-welt.png`);
+            const b = await rufe("/bild", Object.assign({ datei: dW }, PZ.welt, { fov: E0.fov, uhr: St.h / 24, stunde: St.h, wetter: "sunny", w: L.B, h: H, wahl: 0, fuss: "false" })).catch((e) => ({ fehler: e.message })); // prettier-ignore
+            uhrAbS("Welt-Bild", tW);
             const pW = [(b && !b.fehler && b.datei) || dW, dW.replace(/\.png$/i, "-rot.png")].find((x) => fs.existsSync(x));
             const ab = pW && [pW, dW].map((x) => x.replace(/\.png$/i, ".abnahme.json")).find((x) => fs.existsSync(x));
             const J = ab ? (() => { try { return JSON.parse(fs.readFileSync(ab, "utf8")); } catch (e) { return {}; } })() : {}; // prettier-ignore
+            // DER NERV DER POSE: die Welt misst die Höhe ihres Auges über ihrem Boden selbst (Abnahme `pose.augeUeberBoden`); weicht sie von
+            // der Höhe der EINSTELLUNG über der Fläche unter dem Auge ab (Band ± max(0,2 m, 10 %)), steht das Paar in zwei Posen — ROT beim Namen
+            const istAuge = Number((J.pose || {}).augeUeberBoden), sollAuge = Number.isFinite(+unter.boden) ? Math.round((PZ.welt.py - unter.boden) * 1000) / 1000 : PZ.ueber; // prettier-ignore
+            if (Number.isFinite(istAuge) && Math.abs(istAuge - sollAuge) > Math.max(0.2, 0.1 * sollAuge)) zeilen.push(`ROT ${AR.art}: das Auge der Welt steht ${istAuge.toFixed(2)} m über ihrem Boden, die EINSTELLUNG ${sollAuge} m — die Pose kam nicht an`); // prettier-ignore
+            // was die Welt im Rahmen hat (Blickziel, Verdeckung) steht in der Zeile — es sperrt das Paar nicht: ob der Entwurf rechts
+            // steht, zählt das Auge an bild.jpg, nicht eine Regel des Rahmens
             const zw = J.ziel || {}, si = J.sicht || {}, deck = Math.max(Number(si.deckung) || 0, Number((si.vordergrund || {}).deckung) || 0); // prettier-ignore
-            const istAuge = Number((J.pose || {}).augeUeberBoden), sollAuge = AR.pose.ueber;
-            const zeilen = [];
-            if (Number.isFinite(istAuge) && Math.abs(istAuge - sollAuge) > Math.max(0.2, 0.1 * sollAuge)) zeilen.push(`ROT ${AR.art}: das Auge der Welt steht ${istAuge.toFixed(2)} m über ihrem Boden, die Seite ${sollAuge} m — die Pose kam nicht an`); // prettier-ignore
-            const wWarum = !pW ? `kein Bild (${(b && b.fehler) || "die Tür schwieg"})` : !ab ? "keine Abnahme" : !zw.imBild || !zw.frei ? `Blickziel ${zw.imBild ? "verdeckt" : "nicht im Bild"}` : deck > 0.5 ? `verdeckt ${Math.round(deck * 100)} % (${Object.keys(Object.assign({}, (si.vordergrund || {}).taeter, si.taeter)).join(", ") || "ohne Täter"})` : ""; // prettier-ignore
-            // die Seite in derselben Pose und zur selben Stunde, in der ruhenden Welt (wie der Zweig der Gelände-Form); das Studio des
-            // Fotos BLEIBT stehen (`halten`): sein Öffnen kostete 66 von 104 s des Rufs, der nächste Ruf zeichnet nur (10 s)
-            // DIE SONNE DER SEITE IST DIE DER WELT (Koordinator 16.12.): nennt die Seite ihre Sonne als Ursache (S.sonneNamen, Achse Sonne in
-            // Grad), trägt die Adresse die Höhe der Welt-Sonne zur Stunde des Bilds (ruf.sonne); sonst rechnet sie sie selbst → Fund an ihren Ergänzer
-            const sonneAdr = (AR.sonne || []).length && Number.isFinite(+ruf.sonne) ? AR.sonne.map((n) => `${n}=${+ruf.sonne}`).join("&") : ""; // prettier-ignore
-            const adr = [AR.adresse, sonneAdr].filter(Boolean).join("&");
-            const wahlS = Object.assign({ nurFoto: true, halten: true, breit: B, hoch: H }, PZ.seite ? { adresse: adr, kamera: `${PZ.seite},${FOV}` } : { adresse: `${adr ? adr + "&" : ""}ansicht=${PZ.ansicht}` }); // prettier-ignore
-            // DAS FOTO DER SEITE IST EIN GEDÄCHTNIS (Koordinator 16.12.): eine Funktion aus sha der Seite · Ursachen (Adresse mit Uhr und
-            // Sonne) · Pose (Kamera/Ansicht) · Größe — einmal gezeichnet liegt es unter diesem Schlüssel, jeder weitere Ruf kostet nur das
-            // Welt-Bild; gezeichnet wird nur bei freier Karte (die Welt ruht), nie zweimal
-            const fotoKey = require("crypto").createHash("sha1").update(JSON.stringify([seiteJetzt, wahlS.adresse, wahlS.kamera || "", B, H])).digest("hex").slice(0, 16); // prettier-ignore
-            const dG = ablage(`gedaechtnis-seite-${g}-${fotoKey}.png`), dS = ablage(`integriere-${g}-${AR.art}-seite.png`);
-            ende = tp();
-            let s, ruhe = { ruht: false }, wach = { wach: true }; // prettier-ignore
-            if (fs.existsSync(dG) && pngVon(dG)) fs.copyFileSync(dG, dS), (s = `GEDÄCHTNIS ${path.relative(root, dG).replace(/\\/g, "/")}`);
-            else {
-            await werktisch();
-            ruhe = await evalW(`const R = r.state.renderer, L = R && R.getAnimationLoop && R.getAnimationLoop(); if (!L) return { ruht: false, grund: "kein Loop" }; R.setAnimationLoop(null); globalThis.__azStudioLoop = L; const w = () => { delete globalThis.__azStudioRuhe; if (!R.getAnimationLoop() && globalThis.__azStudioLoop) R.setAnimationLoop(globalThis.__azStudioLoop); delete globalThis.__azStudioLoop; }; globalThis.__azStudioRuhe = w; setTimeout(() => globalThis.__azStudioRuhe === w && w(), 120000); const D = R.backend && R.backend.device, t = performance.now(); if (D) await D.queue.onSubmittedWorkDone(); return { ruht: true, leerMs: Math.round(performance.now() - t) };`, "integriere-ruhe"); // prettier-ignore
-            fs.rmSync(dS, { force: true });
-            s = await WERKBANK_NAMEN.entwurfBild(g, Object.assign({ datei: dS }, wahlS)).catch((e) => "HALT " + String(e.message).split("\n")[0]); // prettier-ignore
-            wach = await evalW("const R = r.state.renderer, w = globalThis.__azStudioRuhe; if (w) w(); else if (R && !R.getAnimationLoop() && globalThis.__azStudioLoop) R.setAnimationLoop(globalThis.__azStudioLoop); return { wach: !!(R && R.getAnimationLoop()) };", "integriere-wach"); // prettier-ignore
-            if (!/^HALT/.test(String(s)) && pngVon(dS)) fs.copyFileSync(dS, dG);
-            }
-            phase.seite = ende();
-            station.Foto = Math.round((phase.seite - (station.Werktisch || 0)) * 10) / 10;
-            if (ruhe.ruht && !wach.wach) zeilen.push(`ROT ${AR.art}: der Loop der Welt kam nach dem Foto nicht zurück — ${wach.fehler || "getAnimationLoop leer"}`); // prettier-ignore
-            const iS = pngVon(dS), iW = pW ? pngVon(pW) : null, paare = []; // prettier-ignore
-            // DIE LUFT BEIDER SEITEN beim Namen: Wetter der Welt aus ihrer Abnahme (gesetzt im Bild-Akt), Sonnenhöhe je Seite — die Seite mit
-            // Ursache Sonne trägt die der Welt (Δ 0), ohne sie rechnet sie ihre Sonne selbst und der Fund geht an ihren Ergänzer
-            const sonneS = sonneAdr ? +ruf.sonne : null;
-            const sonneFund = sonneAdr ? "" : `FUND an den Ergänzer von ${g}: keine Größe trägt die Achse Sonne in Grad (WELT.GROESSEN) — die Seite rechnet ihre Sonne aus Breite, Tag und Stunde, die Welt steht ${ruf.sonne == null ? "?" : ruf.sonne}° hoch`; // prettier-ignore
-            const luftWort = `Luft Welt ${(J.buehne || {}).wetter || "?"} (gesetzt ${WETTER}), Sonne ${ruf.sonne == null ? "?" : ruf.sonne + "°"} · Seite klar (kein Wetter), Sonne ${sonneS == null ? "nach ihrer Uhr (ohne Ursache Sonne)" : sonneS + "° (" + AR.sonne.join(", ") + ")"}`; // prettier-ignore
-            if (sonneFund) zeilen.push(sonneFund);
+            const rahmen = !pW ? "" : !ab ? "keine Abnahme" : `${!zw.imBild ? "Blickziel nicht im Bild" : !zw.frei ? "Blickziel verdeckt" : "Blickziel frei"}, verdeckt ${Math.round(deck * 100)} %`; // prettier-ignore
+            const iW = pW ? pngVon(pW) : null, paare = [];
             let paarD = null;
-            // misslingt das Foto, steht der Grund unter dem Bild und die Welt-Seite allein daneben — kein Paar
-            if (!iS && iW) {
-                const dA = ablage(`integriere-${g}-${AR.art}-welt-allein.png`);
-                fs.writeFileSync(dA, streifen([iW], new Set(), 540));
-                zeilen.push(`HALT ${AR.art}: Seite ${String(s).slice(0, 200)} — kein Paar, die Welt-Seite allein: ${relKB(dA)}`);
-            } else if (!iS || !iW) zeilen.push(`HALT ${AR.art}: ${!iS ? "Seite " + String(s).slice(0, 160) : "Welt " + ((b && b.fehler) || "unlesbar")}`);            else if (wWarum) zeilen.push(`HALT ${AR.art}: KEIN MOTIV Welt ${wWarum} — kein Paar (die Bilder: ${relKB(dS)} · ${relKB(pW)})`);
+            if (!iW) zeilen.push(`HALT ${AR.art}: Welt ${(b && b.fehler) || "unlesbar"}`);
             else {
                 paarD = ablage(`integriere-${g}-${AR.art}.png`);
-                fs.writeFileSync(paarD, streifen([iS, iW], new Set(), 540));
-                paare.push({ ort: ortWort, pose: AR.art, imBild: true, motiv: { welt: wWarum, deckung: Math.round(deck * 100), luft: luftWort }, paare: [path.relative(root, paarD).replace(/\\/g, "/")], vertrag }); // prettier-ignore
+                fs.writeFileSync(paarD, streifen([L.iS, iW], new Set(), 540));
+                paare.push({ ort: ortWort, pose: AR.art, imBild: !St.grund, motiv: { rahmen, deckung: Math.round(deck * 100), stunde: St.h, winkel: St.winkel }, paare: [path.relative(root, paarD).replace(/\\/g, "/")], vertrag }); // prettier-ignore
             }
             for (const z of zeilen) console.log("  " + z);
             const alle = [...vorher.filter((p) => p.imBild && p.pose !== AR.art), ...paare];
             KE.bildMerken(g, alle.filter((p) => p.imBild).length ? 1 : 0, 1, alle);
             console.log(zeigen(KE.tafel([g]).zeilen[0]));
-            console.log(`INTEGRIERE ${g} · BILD · ${paarD ? "IM BILD" : "HALT"} ${ortWort} · Pose Welt ${JSON.stringify(PZ.welt)}, Seite ${PZ.seite ? "kamera " + PZ.seite : "ansicht " + PZ.ansicht}, Sichtfeld ${FOV}° · ${uhrWort} · ${luftWort} · Paar Seite | Welt ${paarD ? relKB(paarD) : "keins"} · Dauer Rufer ${phase.rufer} s, Welt-Bild ${phase.welt} s, Seite ${phase.seite} s${/^GEDÄCHTNIS/.test(String(s)) ? " (aus dem Gedächtnis des Fotos)" : ""}${ruhe.ruht ? ` (ruhende Welt, Schlange leer nach ${ruhe.leerMs} ms)` : ""} · ohne Reise · ${sek(t0)} — wartet auf das Auge: \`entwurf abnahme ${g} --name <wer> --grund "…"\``); // prettier-ignore
-            if (!paarD) process.exitCode = 2;
+            const imBild = !!paarD && !St.grund;
+            console.log(`INTEGRIERE ${g} · BILD · ${imBild ? "IM BILD" : "HALT"} ${ortWort} · ${eWort} · Pose Welt ${JSON.stringify(PZ.welt)}${PZ.gegenLauf != null ? `, ${PZ.gegenLauf}° zum Lauf` : ""} · Stunde ${St.h} (Sonne ${St.winkel}° neben der Seite) · Welt im Rahmen ${rahmen || "keins"} · Paar bild.jpg ${L.bj.W}×${L.bj.H} | Welt ${L.B}×${H}: ${paarD ? relKB(paarD) : "keins"} · ohne Reise · ${sek(t0)} — wartet auf das Auge: \`entwurf abnahme ${g} --name <wer> --grund "…"\``); // prettier-ignore
+            if (!imBild) process.exitCode = 2;
             return;
         }
         if (!GF) throw new Absage(`INTEGRIERE ${g} · BILD · die Seite nennt keine Gelände-Form mit Buch — ${KE.BILD_GRIFF.gelaendeform} kennt nur diesen Zweig`); // prettier-ignore
@@ -808,7 +803,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // Stunde, deren Sonne der Sonne der EINSTELLUNG am nächsten steht (≤ 14°, Koenderink et al. 2004), am Tag, an dem das Ereignis
         // läuft. Ohne EINSTELLUNG kein Paar und keine Reise: der Befund gehört dem Ergänzer der Seite (welt-pruef „kein Vertrag der
         // Einstellung“). Der Griff urteilt nicht über das Bild, er endet bei „IM BILD, wartet auf das Auge“ (`entwurf abnahme <g> …`)
-        const H = 720, EIN = GF.einstellung || {}, E0 = EIN.e, k = "einstellung", bildJpg = path.join(root, "artifacts", "entwurf", g, "bild.jpg"); // prettier-ignore
+        const H = 720, EIN = GF.einstellung || {}, E0 = EIN.e, k = "einstellung", bildJpg = bildJpgVon(g); // prettier-ignore
         // DER ORT, DER SCHON EIN PAAR HAT, BLEIBT (Koordinator 16.12.: „was schon ein Paar hat, wird nicht wiederholt“): GESCHICHTE am sha der
         // Seite (KE.bildMerken) und am Vertrag des Orts — Adresse, Uhr und EINSTELLUNG —; nur die Orte, die fehlen, gehen in die Welt
         // EIN RUF = EIN ORT: ohne Wahl der erste Ort des Buchs, `--ort <id|name>` wählt einen, `--alle` jeden
@@ -821,9 +816,6 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // das Gedächtnis je Ort UND Pose; ein Eintrag ohne Pose (vor dem Vertrag `boden+N`) zeigte kein Motiv auf beiden Seiten und fällt
         const vorher = ((vor && vor.seite === seiteJetzt && Array.isArray(vor.paare) && vor.paare) || []).filter((p) => p && p.pose && p.vertrag && (p.paare || []).every((d) => fs.existsSync(path.join(root, d)))); // prettier-ignore
         const schon = new Map(vorher.filter((p) => p.imBild).map((p) => [p.ort + "|" + p.pose + "|" + p.vertrag, p]));
-        const { pngLesen } = require("./lib/abnahme-urteil.cjs"), { streifen } = require("./lib/fahrt.cjs"); // prettier-ignore
-        const relKB = (d) => `${path.relative(root, d).replace(/\\/g, "/")} (${Math.round(fs.statSync(d).size / 1024)} kB)`;
-        const pngVon = (d) => { try { return d && fs.existsSync(d) ? pngLesen(fs.readFileSync(d)) : null; } catch (e) { return null; } }; // prettier-ignore
         const zeilen = [], paare = []; // prettier-ignore
         if (!E0) zeilen.push(`HALT ${g} · die Seite trägt keine EINSTELLUNG — ${(EIN.fehlt || []).join(", ") || "kein Vertrag"} · ohne Auge, Brennweite und Sonne der Seite kein Paar und keine Reise · Befund an den Ergänzer der Seite (welt-pruef: „kein Vertrag der Einstellung“)`); // prettier-ignore
         else if (!fs.existsSync(bildJpg)) zeilen.push(`HALT ${g} · die Seite trägt kein bild.jpg (${path.relative(root, bildJpg).replace(/\\/g, "/")}) — links steht ihr Bild, kein Foto der Seite · Befund an den Ergänzer der Seite`); // prettier-ignore
@@ -842,15 +834,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // DER VERLANGTE ORT (A239, Lauf 17.12.: die Welt stand vom Vortag an einem anderen Ort, `fertig` nahm ihn nach 0 ms — Abstand
             // Buch ↔ Schlot 4676,6 km): die Reise rundet auf 0,01° (stamm/feld-leben.js `reise B L`), der Griff wartet, bis Breite UND Länge
             // des Gesetzes der Welt auf ± 0,02° (≈ 2 km) am Eintrag des Buchs stehen — sonst HALT mit dem Glied „Reise“ und dem Satz der Tür
-            // LINKS STEHT bild.jpg SELBST (Koordinator 17.12.: Seite 15,3 + Foto 17,1 s für ein Bild, das nicht der Entwurf war): die Welt
-            // reicht es (/artifacts/entwurf/<g>/bild.jpg), ihr Browser entschlüsselt es als PNG; dieselben Bytes wie im Baum oder HALT
-            // beim Namen — zwei Fassungen des Bilds sind kein Paar. Sein Seitenverhältnis ist das des Welt-Bilds
-            const tJ = Date.now(), nJ = fs.statSync(bildJpg).size; // prettier-ignore
-            const bj = await evalW(`const a = await fetch("/artifacts/entwurf/${g}/bild.jpg", { cache: "no-store" }); if (!a.ok) return { fehler: "die Welt reicht /artifacts/entwurf/${g}/bild.jpg nicht (" + a.status + ")" }; const b = await a.blob(), i = await createImageBitmap(b), h = Math.min(540, i.height), w = Math.round((i.width * h) / i.height), c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(i, 0, 0, w, h); return { n: b.size, W: i.width, H: i.height, png: c.toDataURL("image/png").split(",")[1] };`, "integriere-bild").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
+            // LINKS STEHT bild.jpg SELBST (Koordinator 17.12.: Seite 15,3 + Foto 17,1 s für ein Bild, das nicht der Entwurf war): bildLinks
+            const tJ = Date.now(), { bj, iS, B, grund: jGrund } = await bildLinks(g, H); // prettier-ignore
             stopp("bild.jpg", tJ);
-            const iS = bj && bj.png && bj.n === nJ ? (() => { try { return pngLesen(Buffer.from(bj.png, "base64")); } catch (e) { return null; } })() : null; // prettier-ignore
-            if (!iS) { zeilen.push(`HALT ${o.name} ${o.id} · Glied bild.jpg: ${(bj && bj.fehler) || (bj && bj.n !== nJ ? `die Welt reicht ${bj.n} B, der Baum trägt ${nJ} B — zwei Fassungen des Bilds` : "die Welt entschlüsselte es nicht")}`, zeitZeile()); continue; } // prettier-ignore
-            const B = Math.round((H * bj.W) / bj.H);
+            if (!iS) { zeilen.push(`HALT ${o.name} ${o.id} · Glied bild.jpg: ${jGrund}`, zeitZeile()); continue; } // prettier-ignore
             const zB = Math.round(o.breite * 100) / 100, zL = Math.round(o.laenge * 100) / 100, tR = Date.now(); // prettier-ignore
             const hin = await rufe("/satz", { satz: `reise ${o.breite} ${o.laenge}` }).catch((e) => ({ fehler: e.message }));
             const tuerSatz = (h) => { const e = (h && h.satz) || {}; return [(e.zeilen || []).map((z) => z.t || z.k).join(" ") || (e.bleibt ? "bleibt " + e.bleibt : ""), e.nachher ? "nachher " + [].concat(e.nachher).slice(-2).join(" ") : ""].filter(Boolean).join(" · ") || "die Tür schweigt"; }; // prettier-ignore
@@ -885,10 +872,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // DIE STUNDE DER EINSTELLUNG (platz51 A239): die Bahn der Sonne der Welt an DIESEM Ort über den ganzen Tag (S.sonneBahnSeite, in
             // der Welt gerechnet) gegen die Sonne der EINSTELLUNG (S.einstellungStunde) — ohne Bahn kein Paar, über 14° ROT beim Namen, nie
             // eine gestimmte Stunde
-            const tU = Date.now(), bahn = await evalW(`return (${S.sonneBahnSeite.toString()})();`, "integriere-sonne").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
-            const St = Array.isArray(E0.sonne) ? S.einstellungStunde(E0.sonne, bahn && bahn.tag) : { h: null, winkel: null, grund: "die EINSTELLUNG trägt keine sonne" }; // prettier-ignore
+            const tU = Date.now(), St = await stundeDerEinstellung(E0);
             stopp("Sonne", tU);
-            if (St.h == null) { zeilen.push(`HALT ${o.name} ${o.id} · Glied Sonne: ${(bahn && bahn.fehler) || St.grund}`); const tH = Date.now(); await rufe("/satz", { satz: "reise heim" }).catch(() => null); stopp("heim", tH); zeilen.push(zeitZeile()); continue; } // prettier-ignore
+            if (St.h == null) { zeilen.push(`HALT ${o.name} ${o.id} · Glied Sonne: ${St.fehler || St.grund}`); const tH = Date.now(); await rufe("/satz", { satz: "reise heim" }).catch(() => null); stopp("heim", tH); zeilen.push(zeitZeile()); continue; } // prettier-ignore
             if (St.grund) zeilen.push(`ROT ${o.name}: die Sonne der EINSTELLUNG steht zur nächsten Stunde der Welt (${St.h} h) ${St.winkel}° daneben — ${St.grund}`); // prettier-ignore
             // DIESELBEN URSACHEN: die Welt zur Stunde und am Tag des Paars neben der Seite an ihrer EINSTELLUNG (t und `aktiv`) — trägt die
             // Welt den Ausbruch nicht, steht es in der Zeile beim Namen; gestimmt wird nichts

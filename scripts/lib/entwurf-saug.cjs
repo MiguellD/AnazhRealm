@@ -4593,22 +4593,15 @@ function integriereGelaende(g, tagJetzt) {
 // (platz8 A159, Koordinator 16.12.: „jede Art nennt ihren Ort — kein Sonderfall je Entwurf: der Rufer einer Art kennt seine Orte“)
 // DER ZWEIG DER ART: Fläche und Linie stehen in der Welt, wo der Spieler steht (ihr Rufer rechnet sie im Fenster ums Auge) — der Griff
 // reist nicht, er fragt den Rufer (Fläche: die nächste tragende Zelle, studio-bruecke _entwurfBelagSuche; Linie: der Punkt der Bahn in
-// der Mitte des Fensters, wasser-hydro _linieWerkTakt). Das Maß der Pose ist das Maß des Werks: die Fläche aus 0,7 m (Augenhöhe am
-// Boden sitzend, DIN 33402-2: 0,74–0,85 m), Ziel das Polster; die Linie aus 1,7 m (DIN 33402 stehend 1,50–1,70 m) vom Ufer, schräg
-// über den Lauf — die Ansicht „Ufer“ der Seite, Breite der Bahn am Punkt (sonst 5 m)
-const ART_POSE = Object.freeze({
-    flaeche: Object.freeze({ ueber: 0.7, D: 1.2, zielUeber: 0.03, richtung: POSE_FORM.richtung }),
-    // (platz8 A159) das Auge des stehenden Menschen 1,7 m über dem SPIEGEL (Dreyfuss 1960 „The Measure of Man“: Augenhöhe 1,63 m im
-    // 50. Perzentil, mit Schuh ≈ 1,7 m), 0,3 w stromauf auf der Bahn; das Ziel 3 w stromab AM Spiegel — nie über dem Auge
-    linie: Object.freeze({ ueber: 1.7, auf: 0.3, ab: 3, zielUeber: 0, breite: 5, ansicht: "Ufer" }),
-});
-// (rein) die Arten einer Seite, die ihren Ort selbst nennen, mit Pose der Art und Uhr der Seite → null | { fehler } | { art, buch, … }
+// der Mitte des Fensters, wasser-hydro _linieWerkTakt). Die Pose ist die EINSTELLUNG der Seite (einstellungArtPose), keine Pose der Art
+const ARTEN_MIT_ORT = Object.freeze(["flaeche", "linie"]);
+// (rein) die Arten einer Seite, die ihren Ort selbst nennen, mit EINSTELLUNG und Uhr der Seite → null | { fehler } | { art, buch, … }
 function integriereArt(g, tagJetzt) {
     const s = seiteGesetz(g);
     if (!s || !s.welt || /KERN-Block/.test(s.fehler || "")) return null;
     if (s.fehler) return { g, fehler: s.fehler };
     const { src, law, E } = s;
-    const V = s.VV.find((v) => ART_POSE[v.art]);
+    const V = s.VV.find((v) => ARTEN_MIT_ORT.includes(v.art));
     if (!V) return null;
     // die Uhr der Seite zur Stunde des Bilds: welche Zahl des Kerns trägt sie, liest die Seite sie aus ihrer Adresse
     const uhr = uhrEingang(E.W.GROESSEN, Number(tagJetzt) || 0, GELAENDE_ORT.stunde);
@@ -4620,26 +4613,22 @@ function integriereArt(g, tagJetzt) {
     }
     const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
     const adresse = Object.entries(uhr.w).map(([n, v]) => n + "=" + r3(v)).join("&"); // prettier-ignore
-    return { g, art: V.art, buch: String(V.buch || ""), pose: ART_POSE[V.art], adresse, sonne: sonneNamen(E.W.GROESSEN), uhr: { stunde: GELAENDE_ORT.stunde, eingang: uhr.w, traeger: an.traeger, nicht: an.nicht.concat(uhr.fehlt), keine: !uhr.namen.length }, ursachen: ursachenOrt(g, { seite: s }) }; // prettier-ignore
+    return { g, art: V.art, buch: String(V.buch || ""), einstellung: (({ e, quelle, fehlt, abstand }) => ({ e, quelle, fehlt, abstand }))(globalThis.__samenCore.entwurfEinstellung(law)), adresse, sonne: sonneNamen(E.W.GROESSEN), uhr: { stunde: GELAENDE_ORT.stunde, eingang: uhr.w, traeger: an.traeger, nicht: an.nicht.concat(uhr.fehlt), keine: !uhr.namen.length }, ursachen: ursachenOrt(g, { seite: s }) }; // prettier-ignore
 }
-// (rein) DIE POSE DER ART AM ORT DES RUFERS: aus dem Ort, den die Welt nennt, Auge und Ziel der Welt (Höhen als `+N` über ihrem Grund,
-// die Tür löst es am Boden) und die Kamera der Seite (ihr Werk steht im Ursprung, Höhen über ihrem Grund `y0`)
-// ort Fläche { x, y, z } · Linie { x, z, y (Spiegel), tx, tz (stromab), breite } → { welt: { px, py, pz, lx, ly, lz }, seite: "x,y,z>tx,ty,tz", D }
-function artPose(art, ort, y0 = 0) {
-    const P = ART_POSE[art], r3 = (x) => Math.round(Number(x) * 1000) / 1000; // prettier-ignore
-    if (!P || !ort) return null;
-    if (art === "flaeche") {
-        const sy = Math.sin(P.richtung), cy = Math.cos(P.richtung); // prettier-ignore
-        const welt = { px: r3(ort.x + sy * P.D), py: "+" + P.ueber, pz: r3(ort.z + cy * P.D), lx: r3(ort.x), ly: "+" + P.zielUeber, lz: r3(ort.z) }; // prettier-ignore
-        return { welt, seite: `${r3(sy * P.D)},${r3(y0 + P.ueber)},${r3(cy * P.D)}>0,${r3(y0 + P.zielUeber)},0`, D: P.D };
-    }
-    // Linie (platz8 A159, Koordinator 16.12.: „das Auge 1,7 m über dem Wasser, der Blick folgt der Bahn stromab“): das Auge steht 0,3 w
-    // stromauf AUF der Bahn, 1,7 m über ihrem Spiegel (absolut — „+1,7“ über dem Grund lag 0,62 w quer im Ufer oder unter dem Spiegel,
-    // das Bild trug 0 Wasser); das Ziel 3 w stromab am Spiegel: der Blick neigt sich atan(1,7 / 3,3 w) nach unten, nie über das Auge
-    const w = Math.max(Number(ort.breite) || P.breite, 1), tl = Math.hypot(ort.tx, ort.tz) || 1; // prettier-ignore
-    const tx = ort.tx / tl, tz = ort.tz / tl; // prettier-ignore
-    const welt = { px: r3(ort.x - tx * P.auf * w), py: r3(ort.y + P.ueber), pz: r3(ort.z - tz * P.auf * w), lx: r3(ort.x + tx * P.ab * w), ly: r3(ort.y + P.zielUeber), lz: r3(ort.z + tz * P.ab * w) }; // prettier-ignore
-    return { welt, seite: null, ansicht: P.ansicht, D: r3(Math.hypot(welt.px - welt.lx, welt.pz - welt.lz)) };
+// (rein; platz51 A239, Koordinator 17.12.: „EIN Weg für jede Senke — links bild.jpg selbst, rechts die Welt an entwurfEinstellung“)
+// DIE EINSTELLUNG AM ORT DES RUFERS: das Ziel der Seite steht auf dem Ort, den die Welt nennt (Fläche die tragende Zelle, Linie der
+// Spiegel der Bahn), das Auge im selben Abstand und derselben Richtung wie auf der Seite; Höhen über dem Nullpunkt der Seite liegen
+// über der Höhe des Orts (absolut — „+N“ über dem Grund lag am Ufer unter dem Spiegel, platz8 A159). Gedreht wird nichts: der Blick
+// gegen den Lauf der Welt steht als Zahl in der Zeile (`gegenLauf`, Grad)
+// e { auge, ziel, fov } · ort { x, y, z [, tx, tz] } → { welt: { px, py, pz, lx, ly, lz }, ueber, D, gegenLauf }
+function einstellungArtPose(e, ort, flaecheAuge) {
+    const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
+    if (!e || !ort) return null;
+    const [ax, ay, az] = e.auge.map(Number), [zx, zy, zz] = e.ziel.map(Number), y0 = Number(ort.y) || 0; // prettier-ignore
+    const fA = Number.isFinite(flaecheAuge) ? flaecheAuge : y0, welt = { px: r3(ort.x + ax - zx), py: r3(fA + ay), pz: r3(ort.z + az - zz), lx: r3(ort.x), ly: r3(y0 + zy), lz: r3(ort.z) }; // prettier-ignore
+    const vx = zx - ax, vz = zz - az, tl = Math.hypot(ort.tx || 0, ort.tz || 0), vl = Math.hypot(vx, vz); // prettier-ignore
+    const gegenLauf = tl && vl ? Math.round((Math.acos(Math.max(-1, Math.min(1, (vx * ort.tx + vz * ort.tz) / (tl * vl)))) * 180) / Math.PI) : null; // prettier-ignore
+    return { welt, ueber: r3(ay), unter: r3(fA), D: r3(vl), gegenLauf };
 }
 
 // DER GRUND AM ORT (platz8 A159, Koordinator 16.12.: „heute fand ich beide von Hand mit fünf Rufen; ein Griff, der den Grund nennt,
@@ -4786,15 +4775,16 @@ function selbsttest() {
     const lauf6 = { ...pf, ...poseAufGrund({ ...pf, ueber: 2040, zielUeber: 0.5 }, (x, z) => kegel.gelaende(null, x, z)) };
     pruef("Pose: die Mutante „Auge 2 km über dem Grund“ verliert das Motiv", motivImBlick(lauf6, sp.form) < 1, String(motivImBlick(lauf6, sp.form))); // prettier-ignore
     {
-        // DIE POSE DER ART: Fläche aus 0,7 m auf die Zelle, Linie aus 1,7 m über dem Spiegel STROMAB die Bahn entlang
-        const fl = artPose("flaeche", { x: 10, y: 5, z: -4 }), dF = Math.hypot(fl.welt.px - 10, fl.welt.pz + 4); // prettier-ignore
-        pruef("Pose Fläche: Auge +0,7 m, Ziel die Zelle, Abstand 1,2 m", fl.welt.py === "+0.7" && fl.welt.lx === 10 && fl.welt.lz === -4 && Math.abs(dF - 1.2) < 0.01 && /^[-\d.]+,0\.7,[-\d.]+>0,0\.03,0$/.test(fl.seite), JSON.stringify(fl)); // prettier-ignore
-        // der Blick der Seite „Ufer“: Auge 0,3 w stromauf, Ziel 0,9 w stromab — er geht MIT dem Strom (Bahn t = +x) über den Lauf
-        const mitStrom = (W, t) => (W.lx - W.px) * t.tx + (W.lz - W.pz) * t.tz > 0;
-        const oL = { x: 0, z: 0, y: 48, tx: 1, tz: 0, breite: 5 }, li = artPose("linie", oL); // prettier-ignore
-        pruef("Pose Linie: Auge 1,7 m über dem Spiegel 0,3 w stromauf auf der Bahn, Ziel 3 w stromab am Spiegel, nie über dem Auge", li.welt.py === 49.7 && li.welt.ly === 48 && li.welt.ly < li.welt.py && li.welt.px === -1.5 && li.welt.pz === 0 && li.welt.lx === 15 && li.welt.lz === 0 && li.ansicht === "Ufer" && mitStrom(li.welt, oL), JSON.stringify(li)); // prettier-ignore
-        const mut = artPose("linie", { ...oL, tx: -1 });
-        pruef("Pose Linie: die Mutante „Bahn umgekehrt“ blickt gegen den Strom", !mitStrom(mut.welt, oL), JSON.stringify(mut.welt)); // prettier-ignore
+        // DIE POSE DER ART IST DIE EINSTELLUNG: das Ziel der Seite liegt auf dem Ort des Rufers, das Auge um (Auge − Ziel) daneben, Höhen über dem Ort
+        const E = { auge: [-292, 1.1, 203.8], ziel: [-201, 0.4, 180], fov: 62 }, oL = { x: 10, y: 48, z: -4, tx: 1, tz: 0 }; // prettier-ignore
+        const p = einstellungArtPose(E, oL);
+        pruef("Pose Art: Ziel auf dem Ort, Auge um Auge − Ziel versetzt, Höhen über dem Ort", p.welt.lx === 10 && p.welt.lz === -4 && p.welt.ly === 48.4 && p.welt.px === -81 && p.welt.pz === 19.8 && p.welt.py === 49.1 && p.ueber === 1.1, JSON.stringify(p)); // prettier-ignore
+        pruef("Pose Art: der Blick der Seite geht mit der Bahn (gegenLauf < 90°)", p.gegenLauf < 90, String(p.gegenLauf));
+        const mut = einstellungArtPose(E, { ...oL, tx: -1 });
+        pruef("Pose Art: die Mutante „Bahn umgekehrt“ meldet gegen den Lauf (> 90°)", mut.gegenLauf > 90, String(mut.gegenLauf));
+        pruef("Pose Art: ohne EINSTELLUNG keine Pose (kein Ersatz-Auge)", einstellungArtPose(null, oL) === null, "");
+        const hang = einstellungArtPose(E, oL, 60);
+        pruef("Pose Art: das Auge steht über der Fläche unter IHM (Hang 60 m), das Ziel über dem Ort", hang.welt.py === 61.1 && hang.welt.ly === 48.4 && hang.unter === 60, JSON.stringify(hang.welt)); // prettier-ignore
     }
     {
         // DER VERTRAG DER UHR: Tage (vulkan weltTag), Bruchteil (fluss/moos stunde), Stunden; der Nerv still, wenn die Seite die Adresse
@@ -5227,7 +5217,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT,artPose, ART_POSE, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungStunde, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, einstellungArtPose, ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungStunde, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
