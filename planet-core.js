@@ -3864,17 +3864,22 @@
         h[j * n + i] = Math.round((planetPunktR(S, x, y, z, GROSS.fussKm, _grP) - h0) * sv * 100) / 100;
       }
     }
+    _grH0 = h0;
     return h;
   }
+  let _grH0 = 0;
+  // DAS MEER IM FELD (A235): das Meer der Zeit (planetMeerVersatz, wie planetOrt `meer.versatzErdM`) im selben Maß wie `h` — Spiel-m
+  // gegen die Mitte, je Feld EINE Zahl (`meerOhne` gegen die Mitte des Felds ohne Kegel); gelaende-core `grossTerm` legt dort seine Null
   function planetGrossFeld(S, breite, laenge, sv) {
     pruefScheibe(S);
     if (!(sv > 0) || !Number.isFinite(sv)) throw new Error('planetGrossFeld: die Stauchung des Ort-Gesetzes fehlt (' + sv + ') (K10)');
-    const h = grossGitter(S, breite, laenge, sv);
+    const versatz = planetMeerVersatz(S.plan, S.zeitMa), inSv = (h0) => Math.round((versatz - h0) * sv * 100) / 100;
+    const h = grossGitter(S, breite, laenge, sv), meer = inSv(_grH0);
     let ohne;
     _kegelAus = true;
     try { ohne = grossGitter(S, breite, laenge, sv); } finally { _kegelAus = false; }
     const kegel = h.map((v, i) => Math.round((v - ohne[i]) * 100) / 100);
-    return { schrittM: GROSS.schrittKm * 1000, n: 2 * GROSS.halb + 1, h, kegel };
+    return { schrittM: GROSS.schrittKm * 1000, n: 2 * GROSS.halb + 1, h, kegel, meer, meerOhne: inSv(_grH0) };
   }
   // DER VULKAN DES ORTS (A145, Satz 8 FUNKTION; Vorlage platz5 426e608312): der Kegel von `planetVulkane`, der dem Ort am nächsten
   // steht (Fang 60 km), seine Mitte die des Gesetzes (`vulkanMitte`, A154), x Ost / z Süd in m vom Ort wie `kraterDesOrts` — der
