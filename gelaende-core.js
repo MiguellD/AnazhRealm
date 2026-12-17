@@ -933,10 +933,10 @@
         if (t0 && t0.form) schl += "|f" + t0.form.quelle;
         const quer = flussQuer(L);
         if (quer) schl += "|q" + quer.quelle;
-        // DER ÜBERSCHUSS DES ORTS (A222): Niederschlag über der Verdunstung der Seefläche, P ≥ PET — nach Turc-Pike (n = 2,
-        // E = P/√(1+(P/PET)²)) genau dann, wenn der Abfluss ≥ (1 − 1/√2)·P ≈ 0,29·P; dann läuft jede Senke über (`abflussZiel`)
+        // DER ÜBERSCHUSS DES ORTS (A222): ein See läuft über, wenn sein Einzug mehr bringt, als seine Fläche verdunstet
+        // (`seeLaeuftUeber`); dann läuft jede Senke über (`abflussZiel`)
         const kh = ortDer(L).klimaHeute;
-        const ueber = kh.spendeMm >= (1 - Math.SQRT1_2) * kh.niederschlagMm;
+        const ueber = seeLaeuftUeber(kh.niederschlagMm, kh.spendeMm);
         if (ueber) schl += "|u";
         // das Klima, das die Windung der Glieder trägt (`windungSchumm`: Korn aus der Spende, Ton aus Temperatur und Niederschlag)
         const klima = { spendeMm: kh.spendeMm, nMm: kh.niederschlagMm, tC: (kh.sommer + kh.winter) / 2 };
@@ -1292,10 +1292,30 @@
         M.set(key, s);
         return s;
     }
+    // DIE BILANZ DES SEES (A222; Langbein 1961, USGS PP 412: der See bleibt abflusslos, solange seine Fläche verdunstet, was
+    // der Einzug bringt — Q·(A_E − A_S) < (E_S − P)·A_S; Verpoorter et al. 2014, GRL 41: Seen decken 3,7 % des Landes →
+    // A_E/A_S ≈ 27): P und Q in mm/Jahr, die Verdunstung der Seefläche E_S = PET aus Turc-Pike (n = 2, E = P/√(1+(P/PET)²)
+    // nach PET gelöst) → läuft eine Senke des Orts über? Vorher P ≥ PET: an 58 Land-Orten der Erde endeten 96 Läufe ab
+    // 10 km² im trockenen Land (Q ≤ 300 mm) in einem See, auch wo der Einzug das Defizit der Seefläche 27-fach deckt; jetzt 48.
+    const SEE_EINZUG = 1 / 0.037;
+    function seeLaeuftUeber(pMm, qMm) {
+        const e = pMm - qMm;
+        if (!(qMm > 0)) return false;
+        if (!(e > 0)) return true;
+        const pet = pMm / Math.sqrt(Math.max(1e-12, (pMm / e) ** 2 - 1));
+        return qMm * (SEE_EINZUG - 1) >= pet - pMm;
+    }
     // DIE RATSCHE DES ÜBERLAUFS: das Ende der Bahn liegt UNTER der Senke (sonst stiege das Wasser im Kreis) → null oder Text
     function ueberlaufHaelt(hSenke, hHinter) {
         return hHinter < hSenke ? null : `der Überlauf einer Senke auf ${hSenke} m führt auf ${hHinter} m (Schwelle: < ${hSenke} m, A222)`; // prettier-ignore
     }
+    // DIE RATSCHE DER SOHLE (A222): auf Ebene 0 liegt die Sohle eines Knotens, der in einen Fluss an Land mündet, über der
+    // Sohle seines Unterliegers — sonst steigt sie stromab, und der Spiegel bis zum nächsten Sattel ertränkt das Glied (Heimat
+    // 2447/−5092 vor A222: 0,7 → 3,3 → −0,1 → 16,6 m) → null oder Text
+    function sohleHaelt(bed, bedUnter) {
+        return bed > bedUnter ? null : `die Sohle eines Flusses auf ${bed.toFixed(2)} m liegt nicht über der seines Unterliegers auf ${bedUnter.toFixed(2)} m (Schwelle: > ${bedUnter.toFixed(2)} m, A222)`; // prettier-ignore
+    }
+    let _sohleBruch = false;
     // Der Selbsttest: ein Feld aus Würfel-Höhen; jede Kette endet, kein Kreis, es läuft eine Senke über, und ein zweites
     // Fenster in umgekehrter Reihenfolge mit frischem Gedächtnis gibt dieselbe Antwort. Die Mutante „kurz“ (nur die Senke
     // folgt ihrer Bahn, der Rest dem Gefälle) baut Kreise und feuert; „hoch“ (das Ende auf Senken-Höhe) feuert die Ratsche.
@@ -1338,6 +1358,15 @@
         if (!ueber) v.push("keine Senke läuft über");
         if (ueberlaufHaelt(50, mutante === "hoch" ? 50 : 49)) v.push(ueberlaufHaelt(50, mutante === "hoch" ? 50 : 49));
         if (!ueberlaufHaelt(50, 50)) v.push("die Ratsche schweigt bei Grund auf Senken-Höhe");
+        // die Bilanz des Sees (`seeLaeuftUeber`): die Wüste (P 150, Q 3) hält ihren See, das Grasland (P 600, Q 60) und der
+        // Regenwald (P 2000, Q 900) laufen über; die Mutante „trocken“ (das alte Kriterium P ≥ PET) hält das Grasland fest
+        const laeuft = mutante === "trocken" ? (p, q) => q >= (1 - Math.SQRT1_2) * p : seeLaeuftUeber;
+        if (laeuft(150, 3)) v.push("der See der Wüste (P 150, Q 3 mm) läuft über");
+        if (!laeuft(600, 60)) v.push("der See des Graslands (P 600, Q 60 mm) bleibt abflusslos, obwohl sein Einzug das Defizit deckt"); // prettier-ignore
+        if (!laeuft(2000, 900)) v.push("der See des Regenwalds (P 2000, Q 900 mm) bleibt abflusslos");
+        // die Ratsche der Sohle: die Mutante „sohle“ (der festgehaltene See unter dem Unterlieger, die Wand vor A222) feuert
+        if (sohleHaelt(10, mutante === "sohle" ? 10.5 : 9.9)) v.push(sohleHaelt(10, mutante === "sohle" ? 10.5 : 9.9));
+        if (!sohleHaelt(0.7, 3.3)) v.push("die Ratsche der Sohle schweigt bei 0,7 → 3,3 m");
         return v;
     }
     function knotenFluss(N, kn) {
@@ -1355,9 +1384,9 @@
         const G = netzGitter(N, kn.k);
         const c = abflussZiel(G, kn.i, kn.j, N.ueber && kn.k === 0);
         const best = c < 0 ? null : knoten(N, kn.k, kn.i + (c % 3) - 1, kn.j + ((c / 3) | 0) - 1);
-        // der See, der überläuft, bleibt See (`senke` 1: sein Grund ist die Sohle, sein Spiegel liegt am Überlauf) und gibt sein
-        // Wasser weiter; die Knoten seiner Bahn steigen zum Überlauf und fallen dahinter
-        if (best && kn.k === 0 && N.ueber && abflussSenke(G, kn.i, kn.j)) kn.senke = 1;
+        // die Senke, die überläuft, ist ein Glied des Flusses (Lindsay 2016: durchbrechen statt füllen): ihre Sohle folgt dem
+        // Unterlieger wie jede andere (`knotenSohle`), kein Grund hält sie unter ihm fest — sonst stieg die Sohle hinter ihr
+        // an, und der Spiegel bis zum nächsten Sattel ertränkte das Glied davor (Heimat 2447/−5092: Sohle 0,7 → 3,3 → −0,1 → 16,6)
         kn.fluss = best;
         if (!best) {
             if (kn.k === 0) kn.senke = h - kn.f < N.wl ? 2 : 1;
@@ -1538,10 +1567,15 @@
             const hp = knotenHp(N, q);
             const hn = hp - q.f;
             const f = q.fluss;
-            if (q.k === 0 && (!f || hn < N.wl || q.senke === 1)) {
-                // Senke (benannter See: ihre Grundhöhe, auch wenn er überläuft) oder Meer (die Bathymetrie der Grundhöhe, kein Fluss-Gesetz)
+            if (q.k === 0 && (!f || hn < N.wl)) {
+                // Senke (benannter See: ihre Grundhöhe) oder Meer (die Bathymetrie der Grundhöhe, kein Fluss-Gesetz)
                 q.bn = hn < N.wl ? Math.min(hn, N.wl - 2) : hn;
                 q.bed = q.bn + q.f;
+                // der Nerv: ein festgehaltener Knoten, der in einen Fluss an Land mündet, läge unter ihm (die Wand vor A222)
+                if (f && f.bn >= N.wl && !_sohleBruch && sohleHaelt(q.bed, f.bed)) {
+                    _sohleBruch = true;
+                    root.console.error(`[nerv sohle] ${sohleHaelt(q.bed, f.bed)} bei ${q.x.toFixed(0)}/${q.z.toFixed(0)} — Täter: gelaende-core knotenSohle (A222)`); // prettier-ignore
+                }
                 continue;
             }
             const tx = f ? f.x : q.aus.x;
