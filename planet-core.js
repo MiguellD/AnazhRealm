@@ -3152,9 +3152,11 @@
     // kein Winter, keine winterkalte Festlandsluft. Am Körper der Erde ist das Verhältnis x/x = 1 genau (Lehre 11: die Heimat byte-gleich).
     const jG = sb / ksin(PLANET_ERDE.neigungRad);
     const tS = tJ + amp + dTs * jG, tW = tJ - amp + dTw * jG + advW * jG;
-    // Abfluss: Turc-Pike, L(T) = 300 + 25T + 0,05T³
+    // Abfluss: Turc-Pike, L(T) = 300 + 25T + 0,05T³ — Pike 1964 (n = 2, Eins unter der Wurzel): E < min(P, L), jeder Regen läuft zum Teil ab
+    // (Turcs 0,9 von 1954 gab E > P für P < 0,32·L und damit Spende 0, die der Breite des Flusses ihr Gefälle über A nahm)
     const tl = tJ < -10 ? -10 : tJ, L = Math.max(50, 300 + 25 * tl + 0.05 * tl * tl * tl);
-    const et = pJahr / Math.sqrt(0.9 + (pJahr / L) * (pJahr / L));
+    const et = pJahr / Math.sqrt(1 + (pJahr / L) * (pJahr / L)), abflussBruch = abflussHaelt(pJahr, et, L);
+    if (abflussBruch) throw new Error('abflussHaelt: ' + abflussBruch + ' (Täter planet-core Turc-Pike, platz46 A244)');
     o.tJahrC = tJ; o.tSommerC = tS; o.tWinterC = tW; o.tagAmpC = 4 + 10 * c * (1 - Math.min(1, pJahr / 1500));
     o.niederschlagMm = pJahr; o.sommerAnteil = sommerAnteil; o.kontinental = c;
     o.windOst = wl > 1e-9 ? uO / wl : 0; o.windNord = wl > 1e-9 ? vN / wl : 0;
@@ -3218,6 +3220,13 @@
   function meereisHaelt(h, tW, tS) {
     if (!(h >= 0 && h <= MEEREIS.kappeM)) return 'die Dicke ' + h + ' m liegt neben [0, ' + MEEREIS.kappeM + '] (tW ' + tW + ', tS ' + tS + ' °C)';
     if (h > 0 && Math.min(tW, tS) >= MEEREIS.tfC) return 'Eis ' + h.toFixed(2) + ' m über Meer, dessen kältestes Mittel ' + Math.min(tW, tS).toFixed(1) + ' °C nie unter Tf ' + MEEREIS.tfC.toFixed(2) + ' °C fällt';
+    return null;
+  }
+  // DER NERV DER VERDUNSTUNG (A244): O(1) auf E, das das Klima ohnehin rechnet — Budyko 1974 / Pike 1964: 0 ≤ E ≤ min(P, L), und wo
+  // Regen fällt, bleibt Abfluss P − E > 0 (sonst trägt der Ort Spende 0 und der Fluss keine Breite über A) → null | der Grund
+  function abflussHaelt(P, E, L) {
+    if (!(E >= 0 && E <= P && E <= L)) return 'E ' + E + ' mm liegt neben [0, min(P ' + P + ', L ' + L + ')]';
+    if (P > 1e-6 && !(P - E > 0)) return 'Regen ' + P + ' mm ohne Abfluss (E ' + E + ' mm, L ' + L + ' mm)';
     return null;
   }
   // Köppen (Peel et al. 2007) und Whittaker als reine Tafel über (tSommer, tWinter, tJahr, N, Sommer-Anteil); Monats-Gang als Sinus
@@ -5642,7 +5651,7 @@
     EIS: EIS,
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAFFUNG, SONNE_LAUF, sonnenLauf, ortQuelle, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
-    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt,
+    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt, MEEREIS, meereisDicke, meereisHaelt, abflussHaelt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, vulkanMitteHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,

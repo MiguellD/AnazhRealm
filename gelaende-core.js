@@ -1641,11 +1641,12 @@
     // DER BORDVOLLE ABFLUSS eines Laufs mit A (m²) im Klima des Orts: die Spende über A (das Mittel) mal Q_bf/Q_mittel, das mit
     // der Fläche fällt (30·A_km²^−0,15 in 2 … 40: Dunne & Leopold 1978, Chaplin 2005 Pennsylvania ≈ 30 × an 1 km²) — dasselbe
     // Gesetz, das der Entwurf `fluss` bindet; S nach Flint 1974 (ks·A^−θ, die Regler des Netzes).
-    const BORDVOLL = Object.freeze({ k: 30, exp: -0.15, min: 2, max: 40, qMin: 0.05, jahrS: 31557600 });
+    // Ohne Boden: Q ∝ Spende·A wie im Entwurf `fluss` (A244) — ein Boden von 0,05 m³/s legte in der Wüste die ganze Tafel flach (Breite ∝ A^0,08)
+    const BORDVOLL = Object.freeze({ k: 30, exp: -0.15, min: 2, max: 40, jahrS: 31557600 });
     function flussAbflussVoll(spendeMm, A) {
         const B = BORDVOLL, Akm2 = Math.max(1e-3, A / 1e6); // prettier-ignore
         const f = Math.min(B.max, Math.max(B.min, B.k * Math.pow(Akm2, B.exp)));
-        return Math.max(B.qMin, (f * (Math.max(0, spendeMm) / 1000) * A) / B.jahrS);
+        return (f * (Math.max(0, spendeMm) / 1000) * A) / B.jahrS;
     }
     // DIE TAFEL DER WELT am Ort L (ohne Entwurf): je Stütze über log10 A (die Stützen des Buchs `flussLaeufe`) w und h aus
     // `flussForm` mit Q aus der Spende des Orts und S aus den Reglern — GEDÄCHTNIS je Lage (ihr Ort und ihre Regler sind fest)
