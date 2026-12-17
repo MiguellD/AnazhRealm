@@ -2400,8 +2400,11 @@ class AnazhRealm_gelaende_boden {
             const art = e !== entry && e.position && amOrt(e.position) ? this._grundrissGesetz(e.type) : null;
             return !!art && art.rec.kind === "haus";
         };
-        if ((this.state.architectures || []).some(traegt)) return false;
         const sein = (q) => q && q.art === "grund" && amOrt({ x: q.cx, z: q.cz });
+        // erst der Grund am Ort, dann der Bestand (A162): ein Baum trägt nie einen Grund — bis hier fragte jeder Abriss zuerst den
+        // ganzen Bestand (`traegt`), die Reise 30 31 zahlte 0,8 s davon, als der Wald der verlassenen Adresse fiel
+        if (!this._erdbauReihe(wm.erdbau).some((k) => wm.erdbau[k].some(sein))) return false;
+        if ((this.state.architectures || []).some(traegt)) return false;
         const weg = [];
         const haus = []; // die Schlüssel gesetzter Häuser, die ganz fallen (die Gasse ihres Orts liegt wieder, wie sie lag)
         for (const k of this._erdbauReihe(wm.erdbau)) {

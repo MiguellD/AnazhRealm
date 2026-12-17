@@ -194,8 +194,23 @@ class AnazhRealm_siedlung_wege {
         const mitte = this._lodAuge(); // das EINE Auge der Stufen
         if (!mitte) return;
         const a = AnazhRealm._kronenReich(radius);
-        if (Math.hypot(x - mitte.x, z - mitte.z) - a < AnazhRealm._nahRingReich())
-            this._nahWieseNeuIn(x - a, z - a, x + a, z + a);
+        if (!(Math.hypot(x - mitte.x, z - mitte.z) - a < AnazhRealm._nahRingReich())) return;
+        if (this._kronenWieseSammel) this._kronenWieseSammel.push([x - a, z - a, x + a, z + a]);
+        else this._nahWieseNeuIn(x - a, z - a, x + a, z + a);
+    }
+    // VIELE KRONEN FALLEN IN EINEM ZUG (die Reise nimmt den Wald der verlassenen Adresse, A162): ihre Rechtecke gehen als EIN Wurf
+    // an die Wiese (`_nahWieseNeuInListe`) — bis hier warf jede ihren eigenen, OMEN :4851 reise heim → 30 31: 0,8 s in einem Bild
+    _kronenStreuZug(fn) {
+        const R = (this._kronenWieseSammel = []);
+        try {
+            return fn();
+        } finally {
+            this._kronenWieseSammel = null;
+            if (R.length) {
+                this._setzerWirft();
+                this._nahWieseNeuInListe(R);
+            }
+        }
     }
     // DIE REICHWEITE EINER KRONE am Boden (m): so weit reichen ihre Streu (`LAUB_STREU.rand`) oder ihr Schatten
     // (`_bodenLichtFeld`: σ · √qMax Kronen-Radien) — die EINE Zahl für die Kacheln, die unter ihr fallen (`_kronenStreuWiese`),

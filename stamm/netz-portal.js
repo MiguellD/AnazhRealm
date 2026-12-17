@@ -1023,6 +1023,33 @@ class AnazhRealm_netz_portal {
         return !!(this._reiseLauf || (this._reiseSicht && !this._reiseSicht.boden));
     }
 
+    // DER ZOOM IST DER VORHANG (A162; Koordinator 17.12.: „entweder die Bauten des Blicks gehören zum Ende der Reise, oder der Zoom
+    // hält das Auge oben, bis sie stehen“): das Auge bleibt über dem Ort, bis die Ankunft der Reise ihren Blick hat — die Stufen
+    // REISE_ZOOM.blick (Boden, Bauten, Wald, `_ankunftStufenTakt`) oder „steht“ —, und solange es oben hängt, trägt jeder Bauer den
+    // Lade-Takt (`_ladeTakt`, LADE_TAKT_MS ohne die Drosseln des Spiels): der Spieler sieht den Planeten, nicht den Ort. Bis hier
+    // sank es mit dem Ende des Baus (7 s), und die Bauten des Blicks kamen 10–24 s danach mit der Frist des Spiels (OMEN 17.12.
+    // reise heim: Bauten nah 1 → 94 von 11 bis 24 s, die Stufe Boden hielt 4 Chunks bis 23,6 s; Epic World Partition 2021: die
+    // Zelle unter dem Spieler lädt blockierend, bevor er sie betritt). Über REISE_ZOOM.deckelS sinkt es doch und nennt die offene
+    // Stufe (der Nerv `reiseZoomBruch`, Nielsen 1993). → true, solange das Auge oben hält; O(1) je Frage
+    _reiseZoomOben() {
+        const Z = this.state._reiseZoom;
+        if (!Z || Z.ab != null) return false;
+        const jetzt = performance.now();
+        if (this._reiseLauf === Z.G || this._reiseBaut()) return true;
+        if (!Z.A) Z.A = (this._ankuenfte || []).findLast((u) => u.t0 >= Z.G.t0 && u.art !== "tausch") || null;
+        const S = Z.A && Z.A.stufen;
+        const offen = Z.A && Z.A.steht != null ? [] : AnazhRealm.REISE_ZOOM.blick.filter((k) => !S || S[k] == null);
+        const t = (jetzt - Z.t0) / 1000;
+        if (offen.length && !AnazhRealm.reiseZoomBruch(t, null)) return true;
+        Z.ab = jetzt;
+        Z.G.blickMs = Math.round(jetzt - Z.G.t0);
+        if (offen.length && !Z.laut) {
+            Z.laut = true;
+            this._bruchMelden(`REISE: ${AnazhRealm.reiseZoomBruch(t, null)} — offen: ${offen.join(", ")} (${Z.G.adresse || ""}; Täter netz-portal.js _reiseZoomOben)`); // prettier-ignore
+        }
+        return false;
+    }
+
     // die Achse der jüngsten Reise (`reiseAchse`) mit ihrer Ankunft: der erste Sprung nach dem Wechsel, kein Tausch eines Buchs
     _reiseAchse() {
         const G = this._reiseGlieder;
@@ -1050,6 +1077,8 @@ class AnazhRealm_netz_portal {
         const meta = { ...jetzt.worldMeta, ...teil.worldMeta };
         for (const k of Object.keys(teil.worldMeta)) if (meta[k] === null) delete meta[k];
         const S = { ...jetzt, ...teil, worldMeta: meta };
+        // DER WALD DER VERLASSENEN ADRESSE (die Würfe des Felds, `feldWurf`) ist Gedächtnis ihrer Saat wie die übrigen Werke des Gesetzes
+        const altWald = this.state.architectures.filter((e) => e && e._ausGesetz === true && e.feldWurf === true);
         const r = this._standRueckspielen(S);
         if (!r.ok) {
             this._bruchMelden(`REISE: die Adresse ${adresse} kam nicht an Ort und Stelle — ${r.grund}`);
@@ -1068,11 +1097,26 @@ class AnazhRealm_netz_portal {
                 this.removeArchitecture(e, { still: true });
                 gesetzWeg++;
             }
+        // … und sein Wald fällt mit ihnen (A162; Koordinator 17.12.: „das Springen von Ort zu Ort“): bis hier wich er erst, wenn der
+        // neue Wurf seines Chunks pflanzte (`_pflanzenNeu` → `_waldWeichtGang`, die Regel des Kern-Tauschs am SELBEN Ort) — OMEN
+        // :4851 reise 30 31: 662 Bäume der Heimat standen nach dem Abstieg in der Wüste, 117 noch nach 25 s; das Ziel sät aus
+        // seiner eigenen Saat, kein Loch fällt, wo der Ort ein anderer ist
+        const Z = this.state.scatterCounters;
+        const tWald = performance.now();
+        let waldWeg = 0;
+        this._kronenStreuZug(() => {
+            for (const e of altWald)
+                if (this.removeArchitecture(e, { still: true })) {
+                    if (Z && e._waldDart === true && Z.tree > 0) Z.tree--;
+                    waldWeg++;
+                }
+        });
+        const waldMs = Math.round(performance.now() - tWald);
         const bruch = AnazhRealm.reiseOrtBruch(vor, zahl(this.buildStateSnapshot()), localStorage.getItem(this._ortPlatzKey(von))); // prettier-ignore
         if (bruch) this._bruchMelden(`REISE: ${bruch} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
         const ms = Math.round(performance.now() - t0);
         this.log(
-            `Reise: Adresse ${von} → ${adresse} an Ort und Stelle (${ms} ms, ${r.neu.edits} Edits, ${r.neu.bauten} Bauten, ${gesetzWeg} Werke des alten Gesetzes)`,
+            `Reise: Adresse ${von} → ${adresse} an Ort und Stelle (${ms} ms, ${r.neu.edits} Edits, ${r.neu.bauten} Bauten, ${gesetzWeg} Werke des alten Gesetzes, ${waldWeg} Bäume seines Walds in ${waldMs} ms)`,
             "INFO"
         ); // prettier-ignore        // der Himmel des Orts: die Sonne fragt an der Adresse neu; der Anker des Planeten bleibt (`_planetAnkerJe` je Samen gehört
         // dem Wirt, die Heimat des Universums steht an ihm — „reise <Anker>“ findet von jedem Ort heim)
@@ -1093,6 +1137,11 @@ class AnazhRealm_netz_portal {
         // beieinander: so hielten die Fäden beide Netze (:4496 03:44, 317 092 Knoten > Decke 300 000 nach zwei Reisen)
         globalThis.__gelaendeCore.netzLassen();
         this._voxelZustandPost({ type: "netz-sprung" });
+        // DIE HEIMAT DES WASSERS GEHÖRT DER VERLASSENEN ADRESSE (A162, Satz 8; wie `_worldgenComputeAndBuildHydrosphere`): bis hier stand
+        // sie, bis die neue aus dem Faden kam (`_bodenNeu` bestellt sie), und ihr Becken schnitt die Fläche des Ziels — OMEN :4851
+        // reise 47 8: `_voxelSurfaceY` 58,9 m statt des Gesetzes 135 m, der Spieler stand 77 m im Fels und fiel bis −81 m
+        this.state.hydrosphere = null;
+        this._computeHydroBand();
         const quer = () => {
             if (!this._linieSetzen) return null;
             return Promise.resolve(this._linieSeiten || this._linieSeitenLesen()).then(() => {
@@ -1150,9 +1199,7 @@ class AnazhRealm_netz_portal {
                 G.ms = Math.round(performance.now() - G.t0);
                 // „steht“ erst auf dem gezeichneten Boden des Ziels (`reiseSichtBruch`, der Term „reise“ in `_weltbildLuecken`)
                 if (this._reiseGlieder === G) this._reiseSicht = { adresse, t0: performance.now(), G };
-                // … und das Auge sinkt auf den gebauten Ort
-                const zoom = this.state._reiseZoom;
-                if (zoom && zoom.G === G) zoom.ab = performance.now();
+                // … das Auge sinkt, wenn der Blick der Ankunft steht (`_reiseZoomOben`), nie mit dem Ende des Baus
                 // DER NERV DER FÜSSE (A162): steht der Spieler, ist er in seiner Höhe über dem Gesetz des Ziels (≤ 1 m)
                 if (!AnazhRealm._spielerGrundGeprueft) {
                     AnazhRealm._spielerGrundGeprueft = true;
@@ -2527,7 +2574,12 @@ AnazhRealm.PORTAL_SKELETON_WORLD = "worlds/skeleton/index.html";
 // DER ZOOM DER REISE (A162, `reiseZoomHoehe`): a0 das Auge des Leibs (m über dem Grund), s die Sekunden je Auf- und Abstieg
 // (Nielsen 1993, Usability Engineering 5.5: 1 s hält den Fluss des Gedankens), deckelS die Frist des Nervs (Nielsen: 10 s hält
 // die Aufmerksamkeit) — die Höhe oben ist die des gezeichneten Grunds (AUGE_STEIG.maxM)
-AnazhRealm.REISE_ZOOM = Object.freeze({ a0: 1.7, s: 1, deckelS: 10 });
+AnazhRealm.REISE_ZOOM = Object.freeze({
+    a0: 1.7,
+    s: 1,
+    deckelS: 10,
+    blick: Object.freeze(["boden", "bauten", "wald"]),
+});
 // Der Boden-Strom je Bild, solange der Ort der Reise baut (ms, `_reiseBaut`): RAIL (Google, web.dev 2015/2020) — eine Aufgabe
 // ≤ 50 ms hält die Antwort unter 100 ms; der Vorhang gab ihm den ganzen Lade-Frame (LADE_TAKT_MS 100) ohne Bild
 AnazhRealm.REISE_STROM_MS = 40;

@@ -4991,7 +4991,9 @@ class AnazhRealm_stoff_material {
         const cam = this.state.camera;
         const out = this._lodAugeV || (this._lodAugeV = new THREE.Vector3());
         const r = this._lodAugeR || (this._lodAugeR = { cam: new THREE.Vector3(), pl: new THREE.Vector3(), stand: 0 });
-        if (!cam) return pm ? out.set(pm.x, pm.y + AnazhRealm.EGO_AUGE_M, pm.z) : null;
+        // unter dem Zoom der Reise (A162, `_reiseZoom`) ist das Auge das des Leibs am Ziel: die Welt baut für den Blick, auf den es
+        // sinkt, nie für die Höhe über dem Planeten (sonst wählte jeder Chunk am Ziel die grobe Stufe und baute nach dem Abstieg neu)
+        if (!cam || (this.state._reiseZoom && pm)) return pm ? out.set(pm.x, pm.y + AnazhRealm.EGO_AUGE_M, pm.z) : null;
         const c = cam.getWorldPosition(this._lodAugeC || (this._lodAugeC = new THREE.Vector3()));
         if (r.stand === 0) {
             r.cam.copy(c); // die Kamera, wie sie geboren wurde: ungesetzt

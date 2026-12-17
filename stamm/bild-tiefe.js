@@ -396,12 +396,15 @@ class AnazhRealm_bild_tiefe {
             tafel = new Float32Array(Math.max(1, n) * 8);
             const u = new Uint32Array(tafel.buffer);
             const bx = new THREE.Box3();
-            const p = new THREE.Vector3();
+            // die Kisten in Eigen-Lage sind ein Gedächtnis der Geometrie (Schlüssel: Index, Ecken und ihre Fassung): jedes Legen
+            // eines Flächen-Belags baut seine Leiber neu um DIESELBEN Güsse, bis hier las es jede Ecke über `fromBufferAttribute`
+            // (A162, OMEN :4851 reise heim: 2,3 s in einem Bild) — die Ecken roh aus ihrem Feld, die Welt-Lage je Haufen
+            const eigen = this._sichtKistenEigen(g, I, P, nIdx, n, H * 3);
             for (let h = 0; h < n; h++) {
-                bx.makeEmpty();
                 const von = h * H * 3,
                     bis = Math.min(nIdx, von + H * 3);
-                for (let j = von; j < bis; j++) bx.expandByPoint(p.fromBufferAttribute(P, I[j]));
+                bx.min.set(eigen[h * 6], eigen[h * 6 + 1], eigen[h * 6 + 2]);
+                bx.max.set(eigen[h * 6 + 3], eigen[h * 6 + 4], eigen[h * 6 + 5]);
                 bx.applyMatrix4(W);
                 kiste(h * 8, bx.min.x, bx.min.y, bx.min.z, bx.max.x, bx.max.y, bx.max.z);
                 u[h * 8 + 3] = von;
@@ -435,6 +438,47 @@ class AnazhRealm_bild_tiefe {
         }
         T.koerper.set(mesh, V);
         return V;
+    }
+
+    // DIE KISTEN EINES GITTERS in Eigen-Lage, je `je` Indizes eine (min xyz, max xyz): eine reine Funktion der Geometrie, ihr
+    // Gedächtnis hängt an ihr und trägt die Fassung von Index und Ecken im Schlüssel. Ein normiertes Feld liest über three.
+    _sichtKistenEigen(g, I, P, nIdx, n, je) {
+        const sig = `${g.index.version}|${P.version}|${nIdx}|${je}`;
+        const alt = g.userData && g.userData._sichtKisten;
+        if (alt && alt.sig === sig) return alt.k;
+        const k = new Float32Array(Math.max(1, n) * 6);
+        const roh = !P.normalized;
+        const A = P.isInterleavedBufferAttribute ? P.data.array : P.array;
+        const st = P.isInterleavedBufferAttribute ? P.data.stride : P.itemSize;
+        const of = P.isInterleavedBufferAttribute ? P.offset : 0;
+        const q = new THREE.Vector3();
+        for (let h = 0; h < n; h++) {
+            let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; // prettier-ignore
+            const bis = Math.min(nIdx, (h + 1) * je);
+            for (let j = h * je; j < bis; j++) {
+                let x, y, z;
+                if (roh) {
+                    const b = I[j] * st + of;
+                    x = A[b];
+                    y = A[b + 1];
+                    z = A[b + 2];
+                } else {
+                    q.fromBufferAttribute(P, I[j]);
+                    x = q.x;
+                    y = q.y;
+                    z = q.z;
+                }
+                if (x < x0) x0 = x;
+                if (y < y0) y0 = y;
+                if (z < z0) z0 = z;
+                if (x > x1) x1 = x;
+                if (y > y1) y1 = y;
+                if (z > z1) z1 = z;
+            }
+            k.set([x0, y0, z0, x1, y1, z1], h * 6);
+        }
+        if (g.userData) g.userData._sichtKisten = { sig, k };
+        return k;
     }
 
     // DER PASS DER KÖRPER im Hauptbild (aus `_sichtTiefeRechnen`): ein Körper, der in der Szene steht und sichtbar ist, ruht
