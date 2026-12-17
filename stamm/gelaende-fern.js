@@ -3325,6 +3325,7 @@ class AnazhRealm_gelaende_fern {
         if (fr.cursor >= fr.totalVerts) {
             fr.stehtGanz = true;
             fr.formSteht = true; // die Form trägt ab hier ihr Gesetz über jeden Re-Anker
+            if (this.state.stadtFerne) this._stadtMasseGrundFolgt(fr, []); // der Ring steht ganz: jede Masse steht neu auf ihm (A228)
             this._fernRingUmEdits(fr); // vor der Deck-Wache: sie schreibt den Edit-Stand
             this._fernRingDeckWache(fr);
             this._fernDachAuge(fr);
