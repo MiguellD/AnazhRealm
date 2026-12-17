@@ -4321,24 +4321,88 @@ function motivImBlick(pose, form, fov = POSE_FUSS.fov, seite = POSE_FUSS.seite) 
 // `boden`, das Ziel in eigener Richtung und Höhe über dem Grund, das fov der Seite. Das Ziel ist eine RICHTUNG: liegt es unter dem
 // Grund der Seite (ein Ziel im Kegel), rückt es auf dem Strahl des Auges vor, bis es ≥ 0,5 m über dem Grund steht — derselbe Blick,
 // und die Tür der Welt liest die Höhe nur als `+N` über ihrem Grund (werkbank-blick-befehl hoehePlus)
+// (platz51 A239, Koordinator 17.12. 20:51: „pose.kamera y 2843,99 = boden 457,06 + 2386,93 … es sind Meter im RAUM DES WERKS … Bilde
+// Auge und Ziel mit DERSELBEN Lage ab, mit der der Lauf das Werk setzt (Anker am Schlot)“) DER ANKER AM SCHLOT: der Lauf der Welt legt
+// das Feld der Seite um den Schlot (stamm/gelaende-boden.js _gelaendeFormRufen: Gitter um v.x/v.z, Höhe h − Fernfeld) — ein Punkt des
+// Werks steht in der Welt bei Schlot der Welt + (y − Schlot der Seite), nie bei Grund + y. `schlot` ist der Grund der Seite bei 0,0;
+// liest `boden` keine Zahl (die Seite gibt ein Float32Array, `Array.isArray` sah es nicht: Grund 0, das Auge 2 386,93 m „über dem
+// Grund“), steht `fehlt` beim Namen — nie eine stille 0
 function einstellungPose(e, boden) {
     const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
     const [ax, ay, az] = e.auge.map(Number), [zx0, zy0, zz0] = e.ziel.map(Number), q = (s) => [ax + s * (zx0 - ax), ay + s * (zy0 - ay), az + s * (zz0 - az)]; // prettier-ignore
+    const schlot = boden(0, 0), bA = boden(ax, az); // prettier-ignore
+    if (!Number.isFinite(schlot) || !Number.isFinite(bA)) return { ansicht: "einstellung", fehlt: `der Grund der Seite gibt keine Zahl (Schlot ${schlot}, am Auge ${bA}) — KERN.gelaende(p, x, z)[0]` }; // prettier-ignore
     let s = 1;
     while (s > 0.02 && q(s)[1] - boden(q(s)[0], q(s)[2]) < 0.5) s -= 0.02;
     const [zx, zy, zz] = q(s);
-    return { ansicht: "einstellung", D: r3(Math.hypot(ax, az)), richtung: Math.atan2(ax, az), ueber: r3(ay - boden(ax, az)), zielAb: r3(Math.hypot(zx, zz)), zielRichtung: Math.atan2(zx, zz), zielUeber: r3(zy - boden(zx, zz)), fov: Number(e.fov), auge: [ax, ay, az].map(r3), ziel: [zx, zy, zz].map(r3) }; // prettier-ignore
+    return { ansicht: "einstellung", D: r3(Math.hypot(ax, az)), richtung: Math.atan2(ax, az), ueber: r3(ay - bA), zielAb: r3(Math.hypot(zx, zz)), zielRichtung: Math.atan2(zx, zz), zielUeber: r3(zy - boden(zx, zz)), schlot: r3(schlot), augeAmSchlot: r3(ay - schlot), zielAmSchlot: r3(zy - schlot), fov: Number(e.fov), auge: [ax, ay, az].map(r3), ziel: [zx, zy, zz].map(r3) }; // prettier-ignore
+}
+// (rein) der Grund einer Seite als Zahl: KERN.gelaende(p, x, z) gibt Zahl, Array oder Float32Array — [0] ist die Höhe; NaN, wenn nichts
+function grundDerSeite(K, p) {
+    return (x, z) => { try { const y = typeof K.gelaende === "function" ? K.gelaende(p, x, z) : NaN; return Number(Array.isArray(y) || ArrayBuffer.isView(y) ? y[0] : y); } catch (er) { return NaN; } }; // prettier-ignore
+}
+// (rein, platz51 A239; Koordinator 17.12.: „die Stunde ist die der EINSTELLUNG am ABEND (17,99 h; der Griff nahm 6,5 h, Sonne 26,5°
+// daneben)“) DIE UHR DER EINSTELLUNG: die Größe `stunde` der Seite in ihrer Einheit (h · 0–1 Tag) an p der EINSTELLUNG; nennt ihr Titel
+// die Ortszeit „bei t = 0“, läuft die Uhr des Ereignisses `t` (s) weiter (vulkanausbruch-b: 16,597 h + 5 024 s = 17,993 h) → Stunde | null
+function einstellungUhr(e, listen) {
+    const p = (e && e.p) || {};
+    for (const L of listen || []) {
+        const q = (Array.isArray(L) ? L : []).find((x) => x && x.name === "stunde" && Number.isFinite(Number(p.stunde)));
+        if (!q) continue;
+        const u = String(q.einheit || ""), v = Number(p.stunde), h0 = u === "h" || Number(q.max) === 24 ? v : /^0\s*(\.\.|–|-)\s*1/.test(u) || Number(q.max) === 1 ? v * 24 : NaN; // prettier-ignore
+        if (!Number.isFinite(h0)) continue;
+        const t = /t\s*=\s*0/.test(String(q.titel || "")) ? Number(e.t != null ? e.t : p.t) || 0 : 0;
+        return Math.round((((h0 + t / 3600) % 24) + 24) % 24 * 1000) / 1000;
+    }
+    return null;
 }
 // DIE STUNDE DER EINSTELLUNG (rein): die Richtung zur Sonne der Seite (`sonne`) gegen die Bahn der Welt über den GANZEN Tag (`tag`:
 // [[stunde, x, y, z], …], sonneBahnSeite) — die Stunde, deren Sonne ihr am nächsten steht, Höhe UND Azimut (die Dämmerung des Abends ist
 // nicht die des Morgens); steht sie mehr als 14° daneben (samen-core entwurfSonneHaelt, Koenderink et al. 2004), kann die Welt an Ort und
 // Tag diese Sonne nicht zeigen — der Grund steht beim Namen, nie eine gestimmte Stunde
-function einstellungStunde(sonne, tag) {
+// — trägt die EINSTELLUNG ihre Uhr (`uhr`, einstellungUhr), ist sie eine SONNEN-Stunde, nicht die Uhr der Tür (Koordinator 17.12. 21:25:
+// „--uhr 0.72 gab an 91.78° Ost einen HELLEN Tag … stelle die Uhr so, dass die SONNE der Welt am Ort die Höhe der EINSTELLUNG hat“): die
+// Stunde der Bahn (Uhr der Tür), an der die Sonne der Welt die Höhe der Seiten-Sonne kreuzt, im selben Gang (Abend sinkt, Morgen steigt),
+// zwischen zwei Vierteln linear; das Azimut dreht danach einstellungGedreht. Kreuzt sie nie (Polartag), die Viertelstunde mit der
+// kleinsten Höhen-Differenz im selben Gang, der Winkel nennt den Rest.
+function einstellungStunde(sonne, tag, uhr) {
     const T = (Array.isArray(tag) ? tag : []).filter((p) => Array.isArray(p) && p.length === 4 && p.every(Number.isFinite));
     if (!T.length) return { h: null, winkel: null, grund: "die Welt nannte keine Bahn der Sonne über den Tag (sonneBahnSeite)" };
+    const halt = (p) => globalThis.__samenCore.entwurfSonneHaelt(sonne.map(Number), p.slice(1));
+    if (uhr != null && Number.isFinite(Number(uhr))) {
+        const el = (v) => (Math.asin(Math.max(-1, Math.min(1, Number(v[1]) / (Math.hypot(Number(v[0]), Number(v[1]), Number(v[2])) || 1)))) * 180) / Math.PI; // prettier-ignore
+        const e0 = el(sonne), sinkt = ((Number(uhr) % 24) + 24) % 24 >= 12, n = T.length, gang = (i) => el(T[(i + 1) % n].slice(1)) < el(T[i].slice(1)) === sinkt; // prettier-ignore
+        let p = null;
+        for (let i = 0; i < n && !p; i++) {
+            const a = T[i], b = T[(i + 1) % n], da = el(a.slice(1)) - e0, db = el(b.slice(1)) - e0;
+            if (!gang(i) || da * db > 0 || da === db) continue;
+            const u = da / (da - db), v = [1, 2, 3].map((j) => a[j] + (b[j] - a[j]) * u), L = Math.hypot(...v) || 1;
+            p = [(a[0] + 0.25 * u) % 24, ...v.map((x) => x / L)];
+        }
+        const kreuzt = !!p;
+        if (!p) p = T.filter((_, i) => gang(i)).reduce((m, x) => (!m || Math.abs(el(x.slice(1)) - e0) < Math.abs(el(m.slice(1)) - e0) ? x : m), null) || T[0]; // prettier-ignore
+        const w = halt(p);
+        return { h: Math.round(p[0] * 1000) / 1000, winkel: Math.round(w.winkel * 10) / 10, grund: w.grund, quelle: `die Höhe der Sonne der EINSTELLUNG (${Math.round(e0 * 10) / 10}°, ${sinkt ? "Abend" : "Morgen"}, Sonnen-Stunde ${Number(uhr)} h)${kreuzt ? "" : " — die Welt kreuzt diese Höhe am Ort nicht, die nächste Viertelstunde"}`, hoehe: Math.round(e0 * 100) / 100, hoeheWelt: Math.round(el(p.slice(1)) * 100) / 100, welt: p.slice(1) }; // prettier-ignore
+    }
     let best = null;
-    for (const p of T) { const w = globalThis.__samenCore.entwurfSonneHaelt(sonne.map(Number), p.slice(1)); if (!best || w.winkel < best.winkel) best = { h: p[0], winkel: w.winkel, grund: w.grund }; } // prettier-ignore
-    return { h: best.h, winkel: Math.round(best.winkel * 10) / 10, grund: best.grund };
+    for (const p of T) { const w = halt(p); if (!best || w.winkel < best.winkel) best = { h: p[0], winkel: w.winkel, grund: w.grund, welt: p.slice(1) }; } // prettier-ignore
+    return { h: best.h, winkel: Math.round(best.winkel * 10) / 10, grund: best.grund, quelle: "die Sonne der EINSTELLUNG", welt: best.welt };
+}
+// DIE EINSTELLUNG GEDREHT UM DAS LOT DES ANKERS (rein, platz51 A239; Koordinator 17.12. 21:19: „DREH die EINSTELLUNG um die Lotachse
+// durch den Anker, bis das Azimut ihrer Sonne das der Welt-Sonne zu dieser Stunde ist (Auge und Ziel mit, der Kegel ist rund)“): die
+// Stunde bleibt die Ursache, gedreht wird der Blick. Azimut atan2(x, z) wie die Pose (Auge = [sin richtung, ·, cos richtung] · D);
+// Auge, Ziel und Sonne drehen um φ, die Höhen bleiben; der Rest ist der Unterschied der Sonnenhöhe gegen die Schwelle 14°
+// (Koenderink et al. 2004, samen-core PAAR_SONNE_GRAD) → { pose, phi, gedrehtGrad, sonne, winkel, grund }
+function einstellungGedreht(pose, sonne, welt) {
+    const halt = (a) => globalThis.__samenCore.entwurfSonneHaelt(a, welt.map(Number));
+    const az = (v) => Math.atan2(Number(v[0]), Number(v[2])), flach = (v) => Math.hypot(Number(v[0]), Number(v[2])); // prettier-ignore
+    if (!pose || pose.fehlt || !Array.isArray(sonne) || !Array.isArray(welt)) return { pose, phi: 0, gedrehtGrad: 0, sonne, winkel: null, grund: "ohne Pose oder ohne Sonne kein Drehen" }; // prettier-ignore
+    const phi = flach(sonne) < 1e-6 || flach(welt) < 1e-6 ? 0 : az(welt) - az(sonne), c = Math.cos(phi), s = Math.sin(phi); // prettier-ignore
+    const dreh = (v) => (Array.isArray(v) ? [Number(v[0]) * c + Number(v[2]) * s, Number(v[1]), Number(v[2]) * c - Number(v[0]) * s] : v);
+    const S2 = dreh(sonne), w = halt(S2), r1 = (x) => Math.round(x * 10) / 10, r3 = (x) => Math.round(x * 1000) / 1000; // prettier-ignore
+    const g = r1(((((phi * 180) / Math.PI) % 360) + 540) % 360 - 180);
+    const zr = pose.zielRichtung == null ? pose.richtung : pose.zielRichtung;
+    return { pose: Object.assign({}, pose, { richtung: pose.richtung + phi, zielRichtung: zr + phi, auge: dreh(pose.auge).map(r3), ziel: dreh(pose.ziel).map(r3), gedrehtGrad: g }), phi, gedrehtGrad: g, sonne: S2.map(r3), winkel: r1(w.winkel), grund: w.grund }; // prettier-ignore
 }
 // DER SCHLÜSSEL DES PAARS (rein, platz51 A239; Koordinator 17.12.: „ein Gedächtnis, dessen Schlüssel nicht jede Eingabe trägt, ist die
 // Wand“, DENKWEISE Satz 8): das Paar bild.jpg | Welt ist ein Gedächtnis seiner Eingaben — Seite, Vertrag der EINSTELLUNG, Tür, Kopf des
@@ -4613,7 +4677,7 @@ function integriereGelaende(g, tagJetzt) {
             Object.assign(e, seitePosen(law.KERN, pBild, d));
             // (platz51 A239) DAS PAAR IST DIE EINSTELLUNG: links bild.jpg, rechts die Welt aus dem Auge der Seite über ihrem eigenen Grund
             // (K.gelaende mit den Ursachen der EINSTELLUNG) — ohne Vertrag keine Pose, der Grund steht in `einstellung.fehlt`
-            e.posen = ein.e ? { einstellung: einstellungPose(ein.e, (x, z) => { try { const y = typeof law.KERN.gelaende === "function" ? law.KERN.gelaende(ein.e.p, x, z) : 0; return Number(Array.isArray(y) ? y[0] : y) || 0; } catch (er) { return 0; } }) } : null; // prettier-ignore
+            e.posen = ein.e ? { einstellung: einstellungPose(ein.e, grundDerSeite(law.KERN, ein.e.p)) } : null; // prettier-ignore
             e.roh = roh;
             // DER BEWEIS EINES EREIGNISSES IST SEIN TAG (A159, 16.12.; Koordinator: „Form gezeichnet und Ereignis aktiv, an Ort und Tag, wo es
             // läuft“): mit Ereignis zählen die Orte, die am Tag der Welt ausbrechen (je Art beliebig viele, zusammen die `orteJetzt` kleinsten
@@ -4634,7 +4698,7 @@ function integriereGelaende(g, tagJetzt) {
     // DIE URSACHEN DER WELT ZUR STUNDE DER EINSTELLUNG (platz51 A239): derselbe Eintrag, derselbe Tag, die Stunde des Paars → p und
     // `aktiv` der Welt neben t und `aktiv` der Seite — trägt die Welt den Ausbruch nicht, steht es beim Namen, nie ein gestimmtes t
     const zurStunde = (o, h) => { const p = E.W.bindung(Object.assign({}, o.roh, uhrEingang(E.W.GROESSEN, tagJetzt + (o.in || 0), h).w)); const a = (q) => (ereignis ? Math.round(E.K.aktiv(q, q.t) * 100) / 100 : null); return { p, t: Math.round(Number(p.t)), aktiv: a(p), seite: ein.e ? { t: Math.round(Number(ein.e.p.t)), aktiv: a(ein.e.p) } : null }; }; // prettier-ignore
-    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R, einstellung: { e: ein.e, quelle: ein.quelle, fehlt: ein.fehlt, abstand: ein.abstand }, zurStunde, get ursachen() { return ur || (ur = ursachenOrt(g, { seite: s })); } }; // prettier-ignore
+    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R, einstellung: { e: ein.e, quelle: ein.quelle, fehlt: ein.fehlt, abstand: ein.abstand, uhr: ein.e ? einstellungUhr(ein.e, [law.KERN && law.KERN.PARAMETER, E.W.GROESSEN]) : null }, zurStunde, get ursachen() { return ur || (ur = ursachenOrt(g, { seite: s })); } }; // prettier-ignore
 }
 
 // (platz8 A159, Koordinator 16.12.: „jede Art nennt ihren Ort — kein Sonderfall je Entwurf: der Rufer einer Art kennt seine Orte“)
@@ -4661,6 +4725,7 @@ function integriereArt(g, tagJetzt) {
     const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
     const adresse = Object.entries(uhr.w).map(([n, v]) => n + "=" + r3(v)).join("&"); // prettier-ignore
     const ein = (({ e, quelle, fehlt, abstand }) => ({ e, quelle, fehlt, abstand }))(globalThis.__samenCore.entwurfEinstellung(law));
+    ein.uhr = ein.e ? einstellungUhr(ein.e, [law.KERN && law.KERN.PARAMETER, E.W.GROESSEN]) : null;
     if (V.art === "linie" && ein.e) {
         try {
             ein.lauf = einstellungLauf(law.KERN, ein.e);
@@ -5311,7 +5376,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufDerSeite, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungStunde, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufDerSeite, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungUhr, grundDerSeite, einstellungStunde, einstellungGedreht, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
