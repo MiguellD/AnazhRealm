@@ -1008,42 +1008,60 @@ class AnazhRealm_bild_himmel {
                         .mul(T.fract(T.dot(T.screenCoordinate.xy, T.vec2(0.06711056, 0.00583715))))
                         .add(T.float(T.frameId).mul(0.618034))
                 ).toVar();
-                const nVor = lage(j.sub(0.5).mul(dh).add(h0)).n.toVar();
-                T.Loop(P.proben, ({ i }) => {
-                    const h = T.float(i).add(j).mul(dh).add(h0).toVar();
-                    const { q, laengs, u, n } = lage(h);
-                    const band = T.exp(u.mul(u).negate());
-                    const [mitteN, halbN] = [n.add(nVor).mul(0.5), T.max(n.sub(nVor).abs(), kb * 0.5).mul(0.5)];
-                    const bogen = treppe(mitteN.add(halbN))
-                        .sub(treppe(mitteN.sub(halbN)))
-                        .div(halbN.mul(2));
-                    nVor.assign(n);
-                    const strahl = T.mx_noise_float(T.vec3(laengs.div(P.strahlKm), zeit.mul(P.strahlHz), 7.5))
-                        .mul(P.strahlTiefe)
-                        .add(1);
-                    // der Weg durch die Schicht je Höhe: ds/dh = √((1 + q) ÷ q), bis zum Deckel des Bands von der Seite
-                    const weg = T.min(T.sqrt(q.add(1).div(T.max(q, 1e-6))), P.wegMax)
-                        .mul(band)
-                        .mul(bogen);
-                    const [ug, uo] = [h.sub(P.gruenKm).div(P.gruenFussKm), h.sub(P.gruenKm).div(P.gruenKopfKm)];
-                    const eG = T.select(h.lessThan(P.gruenKm), T.exp(ug.mul(ug).negate()), T.exp(uo.negate()));
-                    const ur = h.sub(P.rotKm).div(P.rotHalbKm);
-                    o557.addAssign(eG.mul(weg).mul(strahl));
-                    o630.addAssign(T.exp(ur.mul(ur).negate()).mul(weg));
+                // DER STRAHL, DER DAS OVAL VERFEHLT (A173): die Lage im Band wächst längs des Strahls monoton (s steigt mit h, cP steht),
+                // die Falte rückt sie um höchstens `falteGrad` — liegt sie an beiden Enden der Schicht jenseits `randU` Halbbreiten auf
+                // DERSELBEN Seite, trägt jede Probe ≤ exp(−randU²) = 4,8·10⁻⁶ des Bands, und die 33 Rausch-Lesungen der Schleife fallen
+                // (Hillaire 2020: der Himmel kostet < 1 ms je Bild; die Nacht ohne Oval am Strahl zahlt nur diese zwei Wurzeln)
+                const gradOhneFalte = (h) =>
+                    U.lm
+                        .add(
+                            T.sqrt(tanE.mul(tanE).add(U.R.reciprocal().mul(2 * h)))
+                                .sub(tanE)
+                                .mul(cP.mul(180 / Math.PI))
+                        )
+                        .sub(U.mitte)
+                        .toVar();
+                const [gA, gB] = [gradOhneFalte(h0 - dh), gradOhneFalte(P.hoehenKm[1])];
+                const rand = U.halb.mul(P.randU).add(P.falteGrad);
+                const trifft = AnazhRealm.polarlichtStrahlTrifft(T.min(gA, gB), T.max(gA, gB), rand, T);
+                T.If(trifft, () => {
+                    const nVor = lage(j.sub(0.5).mul(dh).add(h0)).n.toVar();
+                    T.Loop(P.proben, ({ i }) => {
+                        const h = T.float(i).add(j).mul(dh).add(h0).toVar();
+                        const { q, laengs, u, n } = lage(h);
+                        const band = T.exp(u.mul(u).negate());
+                        const [mitteN, halbN] = [n.add(nVor).mul(0.5), T.max(n.sub(nVor).abs(), kb * 0.5).mul(0.5)];
+                        const bogen = treppe(mitteN.add(halbN))
+                            .sub(treppe(mitteN.sub(halbN)))
+                            .div(halbN.mul(2));
+                        nVor.assign(n);
+                        const strahl = T.mx_noise_float(T.vec3(laengs.div(P.strahlKm), zeit.mul(P.strahlHz), 7.5))
+                            .mul(P.strahlTiefe)
+                            .add(1);
+                        // der Weg durch die Schicht je Höhe: ds/dh = √((1 + q) ÷ q), bis zum Deckel des Bands von der Seite
+                        const weg = T.min(T.sqrt(q.add(1).div(T.max(q, 1e-6))), P.wegMax)
+                            .mul(band)
+                            .mul(bogen);
+                        const [ug, uo] = [h.sub(P.gruenKm).div(P.gruenFussKm), h.sub(P.gruenKm).div(P.gruenKopfKm)];
+                        const eG = T.select(h.lessThan(P.gruenKm), T.exp(ug.mul(ug).negate()), T.exp(uo.negate()));
+                        const ur = h.sub(P.rotKm).div(P.rotHalbKm);
+                        o557.addAssign(eG.mul(weg).mul(strahl));
+                        o630.addAssign(T.exp(ur.mul(ur).negate()).mul(weg));
+                    });
+                    // die Spalte im Zenit über der Mitte des Bands trägt `an` (die Summe des Profils, POLARLICHT.norm); die Luft am
+                    // Horizont dämpft (τ je Luftmasse), die Wolke davor deckt
+                    const luft = T.exp(T.float(P.tauLuft).div(T.max(vDir.y, 0.02)).negate());
+                    const k = U.an
+                        .mul(luft)
+                        .mul(T.float(1).sub(this._wolkenMenge(vDir)))
+                        .div(P.norm);
+                    L.assign(
+                        T.vec3(...P.gruenTon)
+                            .mul(o557)
+                            .add(T.vec3(...P.rotTon).mul(o630.mul(P.rotJeGruen)))
+                            .mul(k)
+                    );
                 });
-                // die Spalte im Zenit über der Mitte des Bands trägt `an` (die Summe des Profils, POLARLICHT.norm); die Luft am
-                // Horizont dämpft (τ je Luftmasse), die Wolke davor deckt
-                const luft = T.exp(T.float(P.tauLuft).div(T.max(vDir.y, 0.02)).negate());
-                const k = U.an
-                    .mul(luft)
-                    .mul(T.float(1).sub(this._wolkenMenge(vDir)))
-                    .div(P.norm);
-                L.assign(
-                    T.vec3(...P.gruenTon)
-                        .mul(o557)
-                        .add(T.vec3(...P.rotTon).mul(o630.mul(P.rotJeGruen)))
-                        .mul(k)
-                );
             });
             return L;
         })();
@@ -7502,6 +7520,7 @@ AnazhRealm.POLARLICHT = (() => {
         strahlTiefe: 0.5,
         wegMax: 30,
         tauLuft: 0.12,
+        randU: 3.5,
     };
     // die Summe des grünen Profils über die Proben im Zenit (der Weg 1 je Höhe): sie trägt `an`
     const dh = (P.hoehenKm[1] - P.hoehenKm[0]) / P.proben;
@@ -7515,3 +7534,9 @@ AnazhRealm.POLARLICHT = (() => {
     }
     return Object.freeze(Object.assign(P, { norm }));
 })();
+
+// TRIFFT DER STRAHL DAS OVAL (rein; A173, `_polarlicht`): die Lage im Band (Grad vom Oval) läuft längs der Schicht monoton von
+// gMin bis gMax; das Band trägt nur, wo |grad| ≤ rand (randU Halbbreiten + Falte). Mit `T` (TSL) rechnet sie Knoten, ohne Zahlen —
+// EIN Gesetz für Bild und Probe.
+AnazhRealm.polarlichtStrahlTrifft = (gMin, gMax, rand, T) =>
+    T ? gMin.lessThanEqual(rand).and(gMax.greaterThanEqual(rand.negate())) : gMin <= rand && gMax >= -rand;
