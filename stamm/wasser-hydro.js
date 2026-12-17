@@ -2053,8 +2053,9 @@ class AnazhRealm_wasser_hydro {
         const ortT = OB && OB.ort;
         if (!ortT || !cam || !cam.position) return [];
         const RASTER = 32;
-        const ax = Math.round(cam.position.x / RASTER) * RASTER;
-        const az = Math.round(cam.position.z / RASTER) * RASTER;
+        const A0 = this._linieAnker(cam);
+        const ax = Math.round(A0.x / RASTER) * RASTER;
+        const az = Math.round(A0.z / RASTER) * RASTER;
         const ort = `${ortT.samen},${ortT.breite},${ortT.laenge}`;
         const jetzt = performance.now();
         const pegel = this._pegelGilt();
@@ -2116,6 +2117,24 @@ class AnazhRealm_wasser_hydro {
         }
         Object.assign(M, { lage: mitLage, luecke });
         return stellen;
+    }
+    // DER ANKER DER WAHL: der Punkt, den das Auge ansieht — der Strahl der Blickachse auf dem Boden des Gesetzes (`hoehe`, drei
+    // Schritte der Höhe am Treffpunkt), höchstens LINIE_ANKER_WEIT m voraus; sieht das Auge nicht nach unten, sein Fuß. Bis hier
+    // wählte der Fuß der Kamera: aus 393 m seitlich (das Feld „ganz“, 35° Neigung) lagen in 6 von 8 Richtungen 1–2 Abschnitte
+    // eines Nebenlaufs 366–534 m neben dem Ziel, der Lauf im Bild blieb leer
+    _linieAnker(cam) {
+        const P = cam.position;
+        const d = cam.getWorldDirection ? cam.getWorldDirection(this._linieBlick || (this._linieBlick = new THREE.Vector3())) : null; // prettier-ignore
+        if (!d || !(d.y < -0.02)) return P;
+        const GK = globalThis.__gelaendeCore;
+        const L = this._gelaende();
+        let y = GK.hoehe(L, P.x, P.z, false);
+        let t = 0;
+        for (let q = 0; q < 3; q++) {
+            t = Math.min(AnazhRealm.LINIE_ANKER_WEIT, Math.max(0, (P.y - y) / -d.y));
+            y = GK.hoehe(L, P.x + d.x * t, P.z + d.z * t, false);
+        }
+        return { x: P.x + d.x * t, z: P.z + d.z * t };
     }
     // DIE LAGE EINES ABSCHNITTS: die Lage des Fensters um seinen Punkt der Bahn (samen-core `entwurfLinieLage`), beschnitten auf
     // sein Band der Bahn (`_linieBand`); trägt das Fenster einen anderen Lauf als den des Abschnitts (die Mündung eines Bachs in
@@ -2301,7 +2320,9 @@ class AnazhRealm_wasser_hydro {
                 const lo = bei(gl.bahn, Math.max(0, (j - 0.5) * STUECK));
                 const hi = bei(gl.bahn, Math.min(len, (j + 0.5) * STUECK));
                 const y = gl.ba + (gl.bb - gl.ba) * (p.t || 0);
-                stuecke.push({ schluessel: `${q}#${j}`, x: p.x, y, z: p.z, fx: Math.round(p.x), fz: Math.round(p.z), halb: HALB, breite: gl.breite, lo, hi }); // prettier-ignore
+                // das Fenster trägt sein Band (halber Abschnitt) und das Bett quer dazu mit 12 m Ufer, nie mehr als HALB
+                const halb = Math.min(HALB, Math.ceil(STUECK / 2 + gl.breite / 2 + 12));
+                stuecke.push({ schluessel: `${q}#${j}`, x: p.x, y, z: p.z, fx: Math.round(p.x), fz: Math.round(p.z), halb, breite: gl.breite, lo, hi }); // prettier-ignore
             }
         }
         return { mitte: mitte.schluessel, lambda, reichweite, stuecke };
@@ -2460,6 +2481,9 @@ AnazhRealm._flussTiefe = function (p) {
 // DAS KLIMA DES REGENS (`_regenMittel`): so viele Züge der Front mittelt die Welt (die Wellen der Front kehren in 230–2 800 s der
 // Welt-Uhr wieder, 2 000 Züge sind 67 Stunden).
 AnazhRealm.REGEN_KLIMA_ZUEGE = 2000;
+// DER ANKER DER LINIE (`_linieAnker`): so weit voraus wählt das Auge die Abschnitte — das Feld „Satellit“ sieht aus 961 m senkrecht
+// hinab (scripts/lib/fahrt.cjs FELDER, satellitL 3 × 320 m), der Treffpunkt liegt darunter; flacher Blick endet hier
+AnazhRealm.LINIE_ANKER_WEIT = 1024;
 // DER ANLEGER (Karte 2 planet.kopplung.siedlungslage#1, fahrzeug-gattung): die Baupläne von Steg und Boot (fachwerk `stegfeld`,
 // vehicle-core `boot`), die Suche nach dem tragenden Ufer (16 Richtungen, je 3 m bis 400 m vom Ort — der Fußweg des Orts, Perry 1929,
 // Neighborhood Unit: höchstens ¼ Meile ≈ 400 m von der Mitte; bis hier 200 m, ANNAHME —, der Steg liegt 1 m auf dem Ufer und
