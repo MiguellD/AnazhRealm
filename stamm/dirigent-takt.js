@@ -1098,7 +1098,11 @@ class AnazhRealm_dirigent_takt {
         for (const R of this._entwurfFlaeche ? this._entwurfFlaeche.values() : []) {
             if (R.tot) continue;
             const n = O.flaeche;
-            if (!R.suche || !R.suche.fertig) offen("flaeche", 1, R.g, "sucht seine Zellen");
+            // um das Auge sucht keine Zelle (eine Bestellung beim Werker); am Belag gilt die Antwort am selben Ort, bis die neue steht
+            if (R.um === "auge") {
+                if (!R.G)
+                    offen("flaeche", 1, R.g, R.augeWartet ? "baut um das Auge" : "wartet auf Boden unter dem Auge");
+            } else if (!R.suche || !(R.suche.fertig || R.suche.steht)) offen("flaeche", 1, R.g, "sucht seine Zellen");
             if (R.wartet && R.wartet.size) offen("flaeche", R.wartet.size, R.g, `${R.wartet.size} Güsse beim Werker`);
             const T = R.stand && R.stand.teile && R.stand.teile.alle;
             O.je.push({ g: R.g, art: "flaeche", offen: O.flaeche > n, teile: T || "0 von ?" });
@@ -3538,7 +3542,7 @@ class AnazhRealm_dirigent_takt {
                 // mensch.K1#1 „DIE WELT STEHT NICHT nach 765 Takten, nahWiese wartet“.
                 prio: 1,
                 run: (ms) => {
-                    if (this._dekoWartet()) return;
+                    if (this._dekoWartet() || this._entwurfHautDeckt()) return;
                     this._tickNahWiese(Number.isFinite(ms) ? performance.now() + ms : undefined);
                 },
             },
@@ -3578,7 +3582,7 @@ class AnazhRealm_dirigent_takt {
                     this._tickPendingGrass(lade ? Infinity : 1, lade ? _dl : undefined);
                     this._tickScatterRegrow(this._weltStunde());
                     this._tickLebenStufen();
-                    this._tickNahStreu(_dl);
+                    if (!this._entwurfHautDeckt()) this._tickNahStreu(_dl);
                     const nowTiles = performance.now();
                     const lastTileCheck = this._lastHydroTileCheck ?? -Infinity;
                     if (nowTiles - lastTileCheck > 1000 && playerPos) {

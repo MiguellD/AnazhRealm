@@ -458,6 +458,104 @@
             j = Math.round((z - gr.z0) / gr.m);
         return i >= 0 && j >= 0 && i < gr.nx && j < gr.nz ? gr.h[i + j * gr.nx] : NaN;
     }
+    // DIE HAUT UM DAS AUGE (A221): eine Art „flaeche“ mit `um: "auge"` (W.VORKOMMEN) baut die Welt nicht in Zellen, sondern als EIN Werk
+    // in geschachtelten Gittern um das Auge, gehoben auf den Boden der Welt (samen-core flaecheAugeGitter · flaecheAugeWelt ·
+    // flaecheAugeBauen — im Werker der Welt dieselben Funktionen); das Studio hält nur WO: ohne ?reise ein ebener Grund (Höhe 0), mit
+    // ?reise=B,L&ort=x,z DIESELBE Lage wie die Welt nach `satz "reise B L"` (gelaende-core reiseLage, die Höhe hoeheHerkunft.erdbau).
+    // Das Auge steht in der Mitte, 0,3 m · 30^u über dem Grund (u 0 · ½ · 1 → 0,3 · 1,6 · 9 m)
+    const istHaut = () => !!zust.Wb && S.entwurfVorkommen(zust.Wb).some((v) => v.art === "flaeche" && v.um === "auge");
+    const HAUT_BLICK = -14; // Grad unter der Waagrechten: der Horizont bei 28 % von oben wie in der Referenz (bodenhaut/bild.jpg, fov 60)
+    function reiseLage(br, la) {
+        const schl = br + "," + la;
+        if (!zust.reise || zust.reise.schl !== schl) zust.reise = Object.assign(globalThis.__gelaendeCore.reiseLage(globalThis.__planetCore, S.EINGANG, br, la, globalThis.SimplexNoise), { schl }); // prettier-ignore
+        return zust.reise;
+    }
+    function hautOrt() {
+        const q = new URLSearchParams(location.search),
+            reise = q.get("reise"),
+            o = (q.get("ort") || "0,0").split(",").map(Number);
+        if (!reise) return { x: o[0], z: o[1], hoehe: () => 0, name: "ebener Grund" };
+        const R = reiseLage(...reise.split(",").map(Number)),
+            GK = globalThis.__gelaendeCore;
+        return { x: o[0], z: o[1], hoehe: (x, z) => GK.hoeheHerkunft(R.L, x, z, null).erdbau, name: `Lage der Welt reise ${reise} (Saat ${R.saat})` }; // prettier-ignore
+    }
+    function hautAuge() {
+        const bn = zust.bindung.find(istAuge),
+            u = bn && typeof zust.werte[bn.id] === "number" ? zust.werte[bn.id] : 0.5;
+        return { u, he: 0.3 * Math.pow(30, u) };
+    }
+    // der Boden der Welt unter der Haut: Ringe um das Auge von 0,3 bis 2 500 m (der Rand des weitesten Gitters), Höhen relativ zum Fuß
+    function hautBoden(O, yb) {
+        const T = buehne.T,
+            NR = 44,
+            NS = 72,
+            pos = new Float32Array((1 + NR * NS) * 3),
+            idx = [];
+        for (let i = 0; i < NR; i++) {
+            const r = 0.3 * Math.pow(2500 / 0.3, i / (NR - 1));
+            for (let j = 0; j < NS; j++) {
+                const a = (j / NS) * 2 * Math.PI,
+                    x = Math.sin(a) * r,
+                    z = Math.cos(a) * r,
+                    h = O.hoehe(O.x + x, O.z + z);
+                pos.set([x, (Number.isFinite(h) ? h : yb) - yb, z], (1 + i * NS + j) * 3);
+                const k = 1 + i * NS + j,
+                    k2 = 1 + i * NS + ((j + 1) % NS);
+                if (i === 0) idx.push(0, k, k2);
+                if (i < NR - 1) idx.push(k, k + NS, k2, k2, k + NS, k2 + NS);
+            }
+        }
+        const geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+        geo.setIndex(new T.BufferAttribute(Uint32Array.from(idx), 1));
+        geo.computeVertexNormals();
+        const me = new T.Mesh(geo, new T.MeshStandardNodeMaterial({ color: 0x6e5f47, roughness: 0.95, metalness: 0 }));
+        me.name = "boden der welt";
+        return me;
+    }
+    function hautBauen(kern, p, kam) {
+        const T = buehne.T,
+            O = hautOrt(),
+            A = hautAuge(),
+            yb = O.hoehe(O.x, O.z);
+        if (typeof yb !== "number" || !Number.isFinite(yb)) throw new Error(`der Boden unter dem Auge ${O.x} ${O.z} trägt keine Höhe (${O.name})`); // prettier-ignore
+        const t0 = performance.now(),
+            gitter = S.flaecheAugeGitter(O.x, O.z),
+            { welt, leer } = S.flaecheAugeWelt(gitter, O.hoehe),
+            msLesen = performance.now() - t0;
+        const bau = S.flaecheAugeBauen(kern, p, 1, { pos: [O.x, 0, O.z], fov: kam.fov, px: BUEHNE_PX[1] }, null, { he: A.he, gitter, welt }); // prettier-ignore
+        const F = futter(kam, null),
+            Tz = { THREE: T, tsl: F.tsl, TSL: F.tsl, cache: {}, himmel: F.himmel, umwelt: { licht: 1, sonne: F.sonne }, sonne: F.sonne }; // prettier-ignore
+        const t1 = performance.now(),
+            g = kern.zeichne(bau, Tz, null),
+            P = S.entwurfPufferFalten(g, T),
+            msZeichne = performance.now() - t1;
+        // gezeichnet ist ein Teil, dessen Netz sichtbar ist (ZEICHNET der Seite, wie _entwurfFlaecheAugeLege) und Dreiecke trägt
+        const Z = Array.isArray(zust.Wb.ZEICHNET) ? zust.Wb.ZEICHNET : null,
+            gezeichnet = new Set(),
+            null0 = [],
+            aus = [];
+        let tri = 0;
+        g.traverse((m) => {
+            if (m.userData && m.userData.grund && m.name) null0.push(m.name);
+            if (!m.isMesh) return;
+            m.visible = !Z || Z.includes(m.name);
+            if (!m.visible) aus.push(m.name);
+            const geo = m.geometry,
+                k = geo.isInstancedBufferGeometry ? geo.instanceCount : m.isInstancedMesh ? m.count : 1,
+                n = ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) * k;
+            if (m.visible && n > 0) ((tri += n), gezeichnet.add(m.name));
+        });
+        const alle = (Z || [...gezeichnet]).filter((k) => gezeichnet.has(k) || !null0.includes(k));
+        // die Form der Teile wie entwurfWerkBauen (da · ohne), dazu aus (ZEICHNET nennt es nicht) und null0 (das Gesetz setzt es auf 0)
+        const da = alle.filter((k) => gezeichnet.has(k)),
+            teile = { n: da.length, m: alle.length, da, ohne: alle.filter((k) => !gezeichnet.has(k)), aus, null0, riss: P.riss || null }; // prettier-ignore
+        g.position.set(-O.x, -yb, -O.z);
+        const G = new T.Group();
+        G.name = "haut";
+        G.add(g, hautBoden(O, yb));
+        return { G, teile, ort: O, he: A.he, leer, tri, msLesen: Math.round(msLesen), msBau: bau.boden.ms, msZeichne: Math.round(msZeichne) }; // prettier-ignore
+    }
     // DER BELAG WIE IN DER WELT (A189): eine Art „flaeche“ (W.VORKOMMEN.art) liegt in der Welt als Belag — Zellen im Raster zweier
     // Werk-Breiten, je Zelle das Maß aus derive (samen-core belagMass), die Güsse je Klasse und Sprosse (belagNaehe · belagBudget),
     // gelegt nach Abstand zum Auge (belagLegen) und je Guss EIN Zeichnen (belagZeichne) — dieselben Funktionen wie studio-bruecke
@@ -676,8 +774,16 @@
             teile = null;
         const t0 = performance.now();
         let belag = null;
+        // die Haut trägt den Boden der Welt selbst: die Ebene der Bühne wäre ein zweiter Grund über Schollen und Kruste
+        const grundBuehne = buehne.B && buehne.B.grund ? buehne.B.grund() : null;
+        if (grundBuehne) grundBuehne.visible = !istHaut();
         try {
-            if (istFlaeche()) {
+            if (istHaut()) {
+                const h = hautBauen(kern, p, paar ? paar.kam : buehne.kam);
+                g.add(h.G);
+                teile = h.teile;
+                weg = `die Haut um das Auge wie in der Welt (samen-core flaecheAugeGitter · flaecheAugeWelt · flaecheAugeBauen) · ${h.ort.name} ${h.ort.x} ${h.ort.z} · Auge ${h.he.toFixed(2)} m · ${h.teile.n} von ${h.teile.m} Teilen im Bild${h.teile.ohne.length ? " (fehlt " + h.teile.ohne.join(", ") + ")" : ""}${h.teile.null0.length ? " · vom Gesetz 0: " + h.teile.null0.join(", ") : ""} · ${Math.round(h.tri / 1000)}k Dreiecke · Boden lesen ${h.msLesen} ms, build ${h.msBau} ms, zeichne ${h.msZeichne} ms${h.leer ? ` · ${h.leer} Knoten ohne Boden` : ""}`; // prettier-ignore
+            } else if (istFlaeche()) {
                 belag = belagBauen(kern, p);
                 g.add(belag.G);
                 weg = `der Belag der Welt (samen-core belagMass · belagLegen · belagGuss · belagZeichne) auf ${BELAG_SEITE} × ${BELAG_SEITE} m · ${belag.zellen.length} Zellen`; // prettier-ignore
@@ -735,7 +841,7 @@
         }
         let feld = null;
         const linie = zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "linie";
-        if (typeof kern.feld === "function" && !belag && !linie && !istHimmel() &&!(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) {
+        if (typeof kern.feld === "function" && !belag && !linie && !istHimmel() && !istHaut() && !(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) {
             const auge = (paar && paar.kam) || buehne.kam;
             feld = gelaende(zust.K, p, zust.ext, [auge ? [auge.position.x, auge.position.z] : [0, 0], [0, 0]]);
             g.add(feld.me);
@@ -807,6 +913,21 @@
         const bn = zust.bindung.find(istAuge),
             u = bn && typeof zust.werte[bn.id] === "number" ? zust.werte[bn.id] : 0.5,
             mal = naeheMal(u);
+        // DAS AUGE IN DER HAUT (A221): in der Mitte der Gitter, 0,3 m · 30^u über dem Fuß, zur Seite der Sonne 14° gesenkt
+        if (istHaut()) {
+            const he = hautAuge().he,
+                b = (HAUT_BLICK * Math.PI) / 180;
+            [kam.near, kam.far] = [0.02, 6000];
+            // die Bühne legt ihren Grund erst mit dem Werk an: auch dann bleibt er unter der Haut aus (der Boden der Welt trägt sie)
+            const gb = buehne.B && buehne.B.grund ? buehne.B.grund() : null;
+            if (gb) gb.visible = false;
+            kam.position.set(0, he, 0);
+            kam.lookAt(Math.sin(az) * Math.cos(b) * 100, he + Math.sin(b) * 100, Math.cos(az) * Math.cos(b) * 100);
+            stand.auge = { haut: true, naehe: u, hoeheM: Math.round(he * 100) / 100, blickGrad: HAUT_BLICK };
+            kam.updateProjectionMatrix();
+            kam.updateMatrixWorld(true);
+            return;
+        }
         // DAS AUGE UNTER DEM HIMMEL (A225): ein Mensch, 1,7 m über dem Grund, sieht 10° hoch zur Seite der Sonne — der Horizont
         // liegt im unteren Drittel, Boden und Kuppel zugleich im Bild
         if (istHimmel()) {

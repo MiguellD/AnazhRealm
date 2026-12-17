@@ -1526,7 +1526,9 @@
         const T = namen.includes("T") ? "" : "\nconst T = { ...__TSL, THREE: __THREE };";
         return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\nconst __E = (" + entwurfEinKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
             "const __bindung = (__E.W && __E.W.bindung) || __E.K.bindung;\n" +
-            "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: __E.K.build(p, q.naehe, true, q.auge, q.lage) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
+            flaecheAufBoden.toString() + "\n" + flaecheAugeBauen.toString() + "\n" +
+            // die Fläche um das Auge (A221): derselbe Bau wie im Skelett-Studio (flaecheAugeBauen)
+            "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; const bau = q.boden ? flaecheAugeBauen(__E.K, p, q.naehe, q.auge, q.lage, q.boden) : __E.K.build(p, q.naehe, true, q.auge, q.lage); self.postMessage({ id: q.id, bau }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
     }
     // DER RUFER EINES HIMMELS (A225): was ein Rufer der Art himmel ohne Welt braucht, EINMAL — die Welt (stamm/bild-himmel.js
     // `_entwurfHimmelNeu`) und das Skelett-Studio (worlds/huelle/skelett.js) rufen es: die Quelle des Werkers, das Objekt T
@@ -2282,6 +2284,116 @@
         if (!r.lagen.has(fern) || r.sig !== "a:f,") f.push("Legen " + r.sig);
         if (f.length) throw new Error("samen-core.js: Selbsttest des Belags — " + f.join(" · "));
     }
+    // DIE FLÄCHE UM DAS AUGE (A221, die Seite sagt VORKOMMEN … um: "auge" — Boden, Schnee, Laub, Asche): build baut EIN Werk in
+    // Welt-x,z um das Auge, die HÖHE jedes Punkts aber gehört der Welt, nie dem Kern. Die Welt reicht ihren Boden an den Knoten
+    // ineinander liegender Gitter um das Auge (fein bis 12 m, dann 96 m, 600 m, bis zur Reichweite der Seite), der Werker liest am
+    // selben Knoten die Höhe des Kerns, und jeder Punkt hebt sich um Welt − Kern, bilinear im feinsten Gitter, das ihn trägt; ein
+    // Punkt ohne Boden der Welt fällt (Matrix 0, Fuß tief) und wird gezählt. Neu gebaut wird nach dem Weg, den die Seite ihrem
+    // eigenen Studio nennt (bodenhaut vielleichtBauen: Weg ≥ 0,18 · Augenhöhe oder |ln Augenhöhe| ≥ 0,25 oder |ln Pixelwinkel| ≥ 0,2)
+    // — Reichweite 2500 m: die Grenze des Grases der Seite (Rmax ≤ 2500 m), das Gitter ist an der Welt verankert (kein Flimmern)
+    // Haupt-Faden je Neubau ≤ 8 ms: Google RAIL (web.dev, 2020) — Arbeit je Bild ≤ 10 ms von 16 ms, der Rest gehört dem Zeichnen
+    const FLAECHE_AUGE = { n: 21, halb: [12, 96, 600, 2500], weg: 0.18, hoehe: 0.25, pix: 0.2 };
+    function flaecheAugeGitter(cx, cz) {
+        const n = FLAECHE_AUGE.n;
+        return FLAECHE_AUGE.halb.map((h) => {
+            const s = (2 * h) / (n - 2);
+            return { x0: Math.floor((cx - h) / s) * s, z0: Math.floor((cz - h) / s) * s, s, n };
+        });
+    }
+    // braucht das Werk um das Auge einen Neubau? (b: der letzte Bau { x, z, he, pix }) — die Regel der Seite, oben
+    function flaecheAugeNeu(b, x, z, he, pix) {
+        if (!b) return true;
+        const F = FLAECHE_AUGE;
+        return Math.hypot(x - b.x, z - b.z) >= F.weg * Math.max(b.he, 0.04) || Math.abs(Math.log(Math.max(0.02, he) / Math.max(0.02, b.he))) >= F.hoehe || Math.abs(Math.log(pix / b.pix)) >= F.pix; // prettier-ignore
+    }
+    // (rein, im Werker) jeder Punkt des Baus auf den Boden der Welt: gitter wie flaecheAugeGitter, welt[i] die Höhen der Welt an den
+    // Knoten (NaN = kein Boden), kern(x, z) die Höhe des Kerns. Liest Fuß-Daten a0 (x, y, z, ·), Matrizen (Verschiebung 12–14) und
+    // Ecken (position) — gibt { punkte, ohne } und legt den Bau um (in place). Selbst-genügsam: der Werker trägt ihren Text
+    function flaecheAufBoden(bau, gitter, welt, kern) {
+        const d = gitter.map((g, i) => {
+            const D = new Float32Array(g.n * g.n);
+            for (let v = 0; v < g.n; v++)
+                for (let u = 0; u < g.n; u++) {
+                    const x = g.x0 + u * g.s;
+                    const z = g.z0 + v * g.s;
+                    D[v * g.n + u] = welt[i][v * g.n + u] - kern(x, z);
+                }
+            return D;
+        });
+        const dy = (x, z) => {
+            for (let i = 0; i < gitter.length; i++) {
+                const g = gitter[i];
+                const u = (x - g.x0) / g.s;
+                const v = (z - g.z0) / g.s;
+                if (!(u >= 0 && v >= 0 && u < g.n - 1 && v < g.n - 1)) continue;
+                const iu = Math.floor(u);
+                const iv = Math.floor(v);
+                const fu = u - iu;
+                const fv = v - iv;
+                const D = d[i];
+                const k = iv * g.n + iu;
+                return (D[k] * (1 - fu) + D[k + 1] * fu) * (1 - fv) + (D[k + g.n] * (1 - fu) + D[k + g.n + 1] * fu) * fv;
+            }
+            return NaN;
+        };
+        let punkte = 0;
+        let ohne = 0;
+        const lege = (a, stride, ix, iy, iz, matrix) => {
+            for (let o = 0; o + stride <= a.length; o += stride) {
+                const h = dy(a[o + ix], a[o + iz]);
+                punkte++;
+                if (Number.isFinite(h)) a[o + iy] += h;
+                else if (matrix) (ohne++, a.fill(0, o, o + stride));
+                else ((a[o + iy] = -1e5), ohne++);
+            }
+        };
+        for (const s of bau.schichten) {
+            if (s.instanz && s.instanz.daten && s.instanz.daten.a0) lege(s.instanz.daten.a0, 4, 0, 1, 2, false);
+            else if (s.instanz && s.instanz.matrizen) lege(s.instanz.matrizen, 16, 12, 13, 14, true);
+            else if (s.position) lege(s.position, 3, 0, 1, 2, false);
+        }
+        return { punkte, ohne };
+    }
+    // (rein) der Boden der Welt an den Knoten der Gitter: hoehe(x, z) → Zahl oder kein Boden (NaN) — der Hauptfaden der Welt
+    // (`_bodenSichtAt`) und das Skelett-Studio (die Lage der Reise oder der ebene Teller) lesen ihn mit DERSELBEN Schleife
+    function flaecheAugeWelt(gitter, hoehe) {
+        let leer = 0;
+        const welt = gitter.map((g) => {
+            const h = new Float32Array(g.n * g.n);
+            for (let v = 0; v < g.n; v++)
+                for (let u = 0; u < g.n; u++) {
+                    const y = hoehe(g.x0 + u * g.s, g.z0 + v * g.s);
+                    if (typeof y === "number" && Number.isFinite(y)) h[v * g.n + u] = y;
+                    else ((h[v * g.n + u] = NaN), leer++);
+                }
+            return h;
+        });
+        return { welt, leer };
+    }
+    // (rein, im Werker und im Studio) DER BAU UM DAS AUGE: die Augenhöhe über dem Boden der Welt (boden.he) steht auf dem Boden des
+    // Kerns, build baut, danach steht jeder Punkt auf dem Boden der Welt (flaecheAufBoden) — EIN Weg für Welt und Studio. K = der
+    // Kern der Seite (build, feld), auge = { pos, fov, px } (pos[1] wird gesetzt), boden = { he, gitter, welt } → bau (bau.boden)
+    function flaecheAugeBauen(K, p, naehe, auge, lage, boden) {
+        auge.pos[1] = K.feld(p, auge.pos[0], auge.pos[2]).h + boden.he;
+        const t0 = performance.now();
+        const bau = K.build(p, naehe, true, auge, lage);
+        bau.boden = flaecheAufBoden(bau, boden.gitter, boden.welt, (x, z) => K.feld(p, x, z).h);
+        bau.boden.ms = Math.round(performance.now() - t0);
+        return bau;
+    }
+    {
+        // provoziert: ein Fuß auf einer schiefen Welt über einem flachen Kern steigt mit ihr, ein Fuß ohne Welt fällt
+        const g = flaecheAugeGitter(0, 0);
+        const W = flaecheAugeWelt(g, (x, z) => (x < g[3].x0 + 1 && z < g[3].z0 + 1 ? undefined : 0.5 * x));
+        const welt = W.welt;
+        const bau = { schichten: [{ instanz: { daten: { a0: new Float32Array([4, 1, 2, 0]) } } }, { instanz: { matrizen: new Float32Array(16).fill(1) } }] }; // prettier-ignore
+        bau.schichten[1].instanz.matrizen.set([-2499, 1, -2499], 12);
+        const r = flaecheAufBoden(bau, g, welt, () => 0);
+        const f = [];
+        if (Math.abs(bau.schichten[0].instanz.daten.a0[1] - 3) > 1e-3 || r.punkte !== 2 || r.ohne !== 1 || W.leer !== 1 || bau.schichten[1].instanz.matrizen[0] !== 0) f.push("Boden " + bau.schichten[0].instanz.daten.a0[1] + " " + r.ohne); // prettier-ignore
+        if (flaecheAugeNeu({ x: 0, z: 0, he: 1.7, pix: 1e-3 }, 0.2, 0, 1.7, 1e-3) || !flaecheAugeNeu({ x: 0, z: 0, he: 1.7, pix: 1e-3 }, 0.4, 0, 1.7, 1e-3)) f.push("Weg"); // prettier-ignore
+        if (f.length) throw new Error("samen-core.js: Selbsttest der Fläche um das Auge — " + f.join(" · "));
+    }
     // DER EINBAU JEDER ART (Ereignis, Linie, …): F.bau ist der Bau aus dem Werker, sonst baut der Einbau selbst (entwurfWerkBauArgs);
     // F.vorBoden nennt die Kinder, die auf dem gezeichneten Boden liegen (die Tiefe-Stufe vor, Vertrag der Linie)
     function entwurfWerkBauen(K, W, p, F) {
@@ -2644,6 +2756,12 @@
         belagNahAuge: belagNahAuge,
         belagLegen: belagLegen,
         belagZeichne: belagZeichne,
+        FLAECHE_AUGE: FLAECHE_AUGE,
+        flaecheAugeGitter: flaecheAugeGitter,
+        flaecheAugeNeu: flaecheAugeNeu,
+        flaecheAufBoden: flaecheAufBoden,
+        flaecheAugeWelt: flaecheAugeWelt,
+        flaecheAugeBauen: flaecheAugeBauen,
         belagAuge: belagAuge,
         entwurfWerkOrt: entwurfWerkOrt,
         entwurfWerkSetzen: entwurfWerkSetzen,

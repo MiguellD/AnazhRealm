@@ -6420,7 +6420,7 @@ class AnazhRealm_studio_bruecke {
                 const alt = F.get(s.g);
                 if (alt && alt.sha === s.sha) continue;
                 if (alt) this._entwurfFlaecheWeg(s.g);
-                F.set(s.g, { g: s.g, sha: s.sha, K: s.K, W: s.W, buch: String(s.V.buch), block: s.block, namen: s.namen, werker: null, G: null, stelle: null, naehe: 0, baut: 0, minute: NaN, id: 0 }); // prettier-ignore
+                F.set(s.g, { g: s.g, sha: s.sha, K: s.K, W: s.W, buch: String(s.V.buch), um: s.V.um || null, block: s.block, namen: s.namen, werker: null, G: null, stelle: null, naehe: 0, baut: 0, minute: NaN, id: 0 }); // prettier-ignore
                 this.log(`FLAECHE ${s.g}: Seite ${s.sha} am Rufer, die Welt ruft ${N[s.g].n} von ${N[s.g].m} Teilen${N[s.g].fehlt.length ? " (fehlt: " + N[s.g].fehlt.join(", ") + ")" : ""}${N[s.g].ohne.length ? " · die Seite trägt nicht: " + N[s.g].ohne.join(", ") : ""}`); // prettier-ignore
             }
             for (const g of [...F.keys()]) if (!seiten.some((s) => s.g === g)) this._entwurfFlaecheWeg(g);
@@ -6522,7 +6522,8 @@ class AnazhRealm_studio_bruecke {
                 R.gussAdr = null;
             }
             if (!R.werker) {
-                if (!this._entwurfFlaecheWo(R.buch)) {
+                // die Fläche UM DAS AUGE (A221) steht überall, wo die Welt Boden zeichnet: sie fragt kein WO, keine Zelle
+                if (R.um !== "auge" && !this._entwurfFlaecheWo(R.buch)) {
                     R.tot = true;
                     this._bruchMelden(`FLAECHE ${R.g}: das Buch „${R.buch}“ hat keinen Leser in der Welt (studio-bruecke _entwurfFlaecheWo) — WO die Fläche steht, rechnet niemand · Täter das VORKOMMEN der Seite oder der Rufer`); // prettier-ignore
                     continue;
@@ -6530,6 +6531,7 @@ class AnazhRealm_studio_bruecke {
                 R.url = URL.createObjectURL(new Blob([SC.entwurfWerkerQuelle(R.block, R.namen)], { type: "text/javascript" })); // prettier-ignore
                 R.werker = new Worker(R.url, { type: "module" });
                 R.takt = this._entwurfFlaecheTakt;
+                R.augeWartet = 0;
                 R.wartet = new Map();
                 R.zellen = new Map();
                 R.zelleWartet = new Map();
@@ -6546,9 +6548,9 @@ class AnazhRealm_studio_bruecke {
                 R.werker.onerror = (ev) => ((R.tot = true), this._bruchMelden(`FLAECHE ${R.g}: der Werker brach (${ev.message}) · Täter samen-core entwurfWerkerQuelle oder die Seite`)); // prettier-ignore
                 // DIE EINHEIT DES RASTERS: die Breite des Werks im Gesetz der Art ohne Ort (derive der Vorgaben der Seite) — eine Zahl
                 // der Art, nie des Nullpunkts der Welt; Höhe und Breite jedes gelegten Werks trägt seine Zelle
-                const d = R.K.derive({});
-                R.breite = 2 * d.Rwerk;
-                if (!(R.breite > 0)) {
+                const d = R.um === "auge" ? null : R.K.derive({});
+                R.breite = d ? 2 * d.Rwerk : 0;
+                if (d && !(R.breite > 0)) {
                     R.tot = true;
                     this._bruchMelden(`FLAECHE ${R.g}: derive gibt Rwerk ${d.Rwerk} — die Breite des Werks ist keine Länge · Täter die Seite (derive)`); // prettier-ignore
                     continue;
@@ -6565,6 +6567,7 @@ class AnazhRealm_studio_bruecke {
                 R.zelleWartet.clear();
                 R.zelleGuss.clear();
                 R.suche = null;
+                R.augeWartet = 0;
                 R.saat = 0;
                 for (const c of adr.slice(0, adr.lastIndexOf("|")))
                     R.saat = Math.imul(R.saat ^ c.charCodeAt(0), 16777619); // die Saat ohne die Form (A201) // prettier-ignore
@@ -6573,10 +6576,13 @@ class AnazhRealm_studio_bruecke {
             // denen die Sprosse ihre Nähe und ihren Preis misst
             const P = this._entwurfPixel(cam);
             Object.assign(R, globalThis.__samenCore.belagAuge(cam.fov, P.breite, P.hoehe));
-            this._entwurfBelagSuche(R, cam, adr);
-            const aq = `${Math.round(cam.position.x * 10)},${Math.round(cam.position.y * 10)},${Math.round(cam.position.z * 10)}`; // prettier-ignore
-            if (aq !== R.augeQ) ((R.augeQ = aq), (R.belagNeu = R.belagNeu || !!(R.suche && R.suche.fertig)));
-            if (R.belagNeu) this._entwurfBelagLege(R, cam);
+            if (R.um === "auge") this._entwurfFlaecheAuge(R, cam, adr);
+            else {
+                this._entwurfBelagSuche(R, cam, adr);
+                const aq = `${Math.round(cam.position.x * 10)},${Math.round(cam.position.y * 10)},${Math.round(cam.position.z * 10)}`; // prettier-ignore
+                if (aq !== R.augeQ) ((R.augeQ = aq), (R.belagNeu = R.belagNeu || !!(R.suche && R.suche.fertig)));
+                if (R.belagNeu) this._entwurfBelagLege(R, cam);
+            }
             if (!R.G || !R.G.children.length) continue;
             const minute = Math.floor((this.state.timeOfDay || 0) * 1440);
             if (minute !== R.minute) {
@@ -6631,10 +6637,14 @@ class AnazhRealm_studio_bruecke {
         const k = adr + "@" + Math.round(px / schritt) + ":" + Math.round(pz / schritt);
         // regt sich der Boden, sucht die Suche neu (ihre Zellen prüfen den Stempel ihres Bodens, `_belagKarte`); bis sie steht,
         // bleibt das gelegte Bild (das Legen ruft erst die fertige Suche)
-        if (R.suche && R.suche.k === k && R.suche.fertig && R.suche.boden !== boden) R.suche = null;
+        // die Antwort am selben Ort bleibt eine Antwort (`steht`): die Uhr des Bodens regt sich öfter, als die Suche je endete, und der
+        // Takt las „sucht seine Zellen" stundenlang (16.12. moos-b daheim)
+        let steht = false;
+        if (R.suche && R.suche.k === k && (R.suche.fertig || R.suche.steht) && R.suche.boden !== boden)
+            ((steht = true), (R.suche = null));
         if (!R.suche || R.suche.k !== k) {
             const n = Math.ceil(WEIT / b);
-            R.suche = { k, x: px, z: pz, i0: Math.round(px / b), j0: Math.round(pz / b), n, q: 0, liste: [], fertig: false, ms: 0, luecke: 0, boden }; // prettier-ignore
+            R.suche = { k, x: px, z: pz, i0: Math.round(px / b), j0: Math.round(pz / b), n, q: 0, liste: [], fertig: false, ms: 0, luecke: 0, boden, steht }; // prettier-ignore
         }
         const U = R.suche;
         if (U.fertig) {
@@ -6826,14 +6836,153 @@ class AnazhRealm_studio_bruecke {
     // die alten Polster der Decke (`_tickMoosNah`, gelaende-core moosPolster) stellen keine Stelle mehr, EIN Rechner der Größe
     _entwurfFlaecheTraegt() {
         if (!this._entwurfFlaeche) return false;
-        for (const R of this._entwurfFlaeche.values()) if (!R.tot && R.G) return true;
+        for (const R of this._entwurfFlaeche.values()) if (!R.tot && R.G && R.um !== "auge") return true;
         return false;
+    }
+    // steht eine Fläche UM DAS AUGE (A221: Bodenhaut, Schnee, Laub, Asche)? — dann trägt SIE den Boden am Auge: Nah-Wiese und
+    // Nah-Streu (stamm/vegetation-wiese.js) zeichnen dort nicht, EIN Gesetz für Gras und Streu
+    _entwurfHautTraegt() {
+        if (!this._entwurfFlaeche) return false;
+        for (const R of this._entwurfFlaeche.values()) if (!R.tot && R.G && R.um === "auge") return true;
+        return false;
+    }
+    // wo die Haut um das Auge steht, kleidet EIN Werk den Boden: Nah-Wiese und Nah-Streu gehen nicht (der Takt fragt hier), ihre
+    // Senken ruhen unsichtbar; fällt die Haut, stehen sie wieder (niemand sonst schreibt ihr `visible`)
+    _entwurfHautDeckt() {
+        const deckt = this._entwurfHautTraegt();
+        if (deckt === !!this._hautDeckte) return deckt;
+        this._hautDeckte = deckt;
+        for (const s of [this.state.nahWiese, this.state.nahStreu])
+            for (const a of s && s.senken ? s.senken.values() : []) if (a.mesh) a.mesh.visible = !deckt;
+        return deckt;
+    }
+    // DIE FLÄCHE UM DAS AUGE (A221) bestellt ihren Bau: neu nach dem Weg der Seite (samen-core flaecheAugeNeu), höchstens einer
+    // beim Werker, das alte Werk steht, bis das neue da ist. Der Hauptfaden liest nur den Boden der Welt an den Knoten der Gitter
+    // (samen-core flaecheAugeGitter, 4 × 441 Lesungen `_bodenSichtAt`); die Augenhöhe über diesem Boden reicht er dem Werker, der
+    // sie auf den Boden des Kerns stellt und danach jeden Punkt auf den der Welt (flaecheAufBoden). Die Saat ist die der Adresse,
+    // nie die des Meters: das Muster liegt an der Welt und springt nicht mit dem Schritt
+    _entwurfFlaecheAuge(R, cam, adr) {
+        if (R.augeWartet) return;
+        const SC = globalThis.__samenCore;
+        const x = cam.position.x;
+        const z = cam.position.z;
+        const yb = this._bodenSichtAt(x, z);
+        if (typeof yb !== "number") return; // keine Karte des Bodens unter dem Auge: nichts, worauf die Haut läge
+        const he = Math.max(0.02, cam.position.y - yb);
+        const pix = 1 / R.pxProRad;
+        const B = R.augeBau;
+        if (B && B.adr === adr && !SC.flaecheAugeNeu(B, x, z, he, pix)) return;
+        const t0 = performance.now();
+        const gitter = SC.flaecheAugeGitter(x, z);
+        const { welt, leer } = SC.flaecheAugeWelt(gitter, (gx, gz) => this._bodenSichtAt(gx, gz));
+        const w = this._entwurfFlaecheW(x, Math.round(yb / 10) * 10, z, 0);
+        w.ortSaat = 1 + ((R.saat >>> 0) % 999983);
+        R.augeBau = {
+            x,
+            z,
+            he,
+            pix,
+            adr,
+            leer,
+            msLesen: +(performance.now() - t0).toFixed(1),
+            baut: performance.now(),
+        };
+        R.augeWartet = ++R.id;
+        R.wartet.set(R.id, { auge: true, B: R.augeBau, w });
+        R.werker.postMessage({ id: R.id, w, naehe: 1, auge: { pos: [x, 0, z], fov: R.fov, px: R.px }, boden: { he, gitter, welt } }, welt.map((a) => a.buffer)); // prettier-ignore
+    }
+    // die Antwort des Werkers für die Fläche um das Auge: EIN zeichne mit den Stoffen der ersten (T bleibt, die Seite merkt ihre
+    // Stoffe an T), das neue Werk ersetzt das alte im selben Bild
+    _entwurfFlaecheAugeLege(R, auf, a) {
+        R.augeWartet = 0;
+        if (a.fehler) {
+            R.tot = true;
+            this._bruchMelden(`FLAECHE ${R.g}: build um das Auge warf im Werker — ${a.fehler.split("\n")[0]} · Täter die Seite (build, feld) oder samen-core flaecheAufBoden`); // prettier-ignore
+            return;
+        }
+        const t0 = performance.now();
+        const SC = globalThis.__samenCore;
+        const D = this._entwurfDrei;
+        const sd = this._sonnenRichtung();
+        const umwelt = { licht: this._atmoE0Bild / __weltLicht.e0(1), sonne: [sd.x, sd.y, sd.z] };
+        const T = R.augeT || (R.augeT = { THREE: D, tsl: D.TSL, TSL: D.TSL, cache: {} });
+        T.umwelt = umwelt;
+        T.sonne = umwelt.sonne;
+        const g = R.K.zeichne(a.bau, T, null);
+        const P = SC.entwurfPufferFalten(g, D);
+        if (P.riss && !g.userData.riss) g.userData.riss = P.riss;
+        g.userData.wBelag = auf.w;
+        const Z = Array.isArray(R.W.ZEICHNET) ? R.W.ZEICHNET : null;
+        let tri = 0;
+        const gezeichnet = new Set();
+        const null0 = [];
+        g.traverse((m) => {
+            if (m.userData && m.userData.grund && m.name) null0.push(m.name);
+            if (!m.isMesh) return;
+            m.visible = !Z || Z.includes(m.name);
+            const geo = m.geometry;
+            const k = geo.isInstancedBufferGeometry ? geo.instanceCount : m.isInstancedMesh ? m.count : 1;
+            const n = ((geo.index ? geo.index.count : geo.attributes.position.count) / 3) * k;
+            if (m.visible && n > 0) ((tri += n), gezeichnet.add(m.name));
+        });
+        const gebaut = new Set();
+        for (const S of a.bau.schichten) if (S.dreiecke > 0 && (!Z || Z.includes(S.name))) gebaut.add(S.name);
+        this._flaecheTeileGeprueft();
+        const teileRiss = AnazhRealm._flaecheTeileRiss(gebaut, gezeichnet);
+        if (teileRiss && R.teileRiss !== teileRiss) this._bruchMelden(`FLAECHE ${R.g}: um das Auge — ${teileRiss} · Täter stamm/studio-bruecke.js _entwurfFlaecheAugeLege (Namen der Schichten gegen ZEICHNET)`); // prettier-ignore
+        R.teileRiss = teileRiss;
+        const G = new D.Group();
+        G.name = "flaeche-" + R.g;
+        G.add(g);
+        this.state.scene.add(G);
+        const alt = R.G;
+        if (alt) {
+            if (alt.parent) alt.parent.remove(alt);
+            alt.traverse((o) => o.geometry && o.geometry.dispose());
+        }
+        R.G = G;
+        // die Sicht-Tiefe liest die Lage einer Schar nur aus im0..im3 (stamm/bild-tiefe.js:335); ein InstancedMesh trägt sie in
+        // instanceMatrix oder im Fuß-Feld a0 — sie zeichnet ohne Haufen-Schnitt, bis bild-tiefe sie liest (bodenhaut gras: Wurf 1 -> 0)
+        const ohneLage = (o) => !o.geometry.attributes.im0 && (o.isInstancedMesh || Object.values(o.geometry.attributes).some((a) => a.isInstancedBufferAttribute || (a.isInterleavedBufferAttribute && a.data.isInstancedInterleavedBuffer))); // prettier-ignore
+        G.traverse((o) => o.isMesh && !ohneLage(o) && this._sichtKoerper(o));
+        // DER NERV DES FUSSES (O(1)): der nächste Halm unter den ersten 64 steht auf dem Boden, der JETZT gezeichnet ist
+        const S0 = a.bau.schichten.find((s) => s.instanz && s.instanz.daten && s.instanz.daten.a0);
+        if (S0) {
+            const f = S0.instanz.daten.a0;
+            let best = -1;
+            let bd = Infinity;
+            for (let o = 0; o < Math.min(f.length, 256); o += 4) {
+                const d = Math.hypot(f[o] - auf.B.x, f[o + 2] - auf.B.z);
+                if (d < bd) ((bd = d), (best = o));
+            }
+            const fussRiss = best >= 0 && AnazhRealm._flaecheFussRiss(f[best + 1], this._bodenSichtAt(f[best], f[best + 2])); // prettier-ignore
+            if (fussRiss && !R.fussGemeldet) {
+                R.fussGemeldet = true;
+                this._bruchMelden(`FLAECHE ${R.g}: ${fussRiss} an ${f[best].toFixed(1)} ${f[best + 2].toFixed(1)} · Täter samen-core flaecheAufBoden oder stamm/studio-bruecke.js _entwurfFlaecheAuge (Boden der Gitter)`); // prettier-ignore
+            }
+        }
+        R.minute = NaN;
+        R.dreiecke = tri;
+        const m = Z ? Z.length : gezeichnet.size;
+        const bo = a.bau.boden || {};
+        const msZeichne = +(performance.now() - t0).toFixed(1);
+        R.stand = { um: "auge", werke: 1, teile: { alle: `${gezeichnet.size} von ${m}` }, gezeichnet: [...gezeichnet], null: null0, dreiecke: tri, punkte: bo.punkte, ohneBoden: bo.ohne, leerKnoten: auf.B.leer, msLesen: auf.B.msLesen, msZeichne, msHaupt: +(auf.B.msLesen + msZeichne).toFixed(1), msWerker: Math.round(performance.now() - auf.B.baut), auge: [Math.round(auf.B.x), Math.round(auf.B.z)], he: +auf.B.he.toFixed(2) }; // prettier-ignore
+        (R.verlauf || (R.verlauf = [])).push(R.stand);
+        if (R.verlauf.length > 6) R.verlauf.shift();
+        let summe = tri;
+        for (const R2 of this._entwurfFlaeche.values()) if (R2 !== R && R2.G && R2.dreiecke > 0) summe += R2.dreiecke;
+        const riss = SC.entwurfFlaecheHaelt(summe / 1e6);
+        if (riss && R.riss !== riss)
+            this._bruchMelden(`FLAECHE ${R.g}: um das Auge: ${riss} · Täter die Seite (build)`);
+        R.riss = riss;
+        this.log(`FLAECHE ${R.g}: um das Auge (${R.stand.auge.join(" ")}, ${R.stand.he} m) Teile ${R.stand.teile.alle} [${R.stand.gezeichnet.join(", ")}]${null0.length ? " · das Gesetz setzt 0: " + null0.join(", ") : ""} — ${(tri / 1e3).toFixed(0)} k Dreiecke, ${bo.punkte} Punkte auf dem Boden der Welt (${bo.ohne} ohne), Hauptfaden ${R.stand.msHaupt} ms (Boden ${auf.B.msLesen} + zeichne ${msZeichne}), Werker ${R.stand.msWerker} ms`); // prettier-ignore
     }
     // die Antwort des Werkers: ein Guss je Klasse und Stufe, gemerkt an der Klasse unter der Adresse; gelegt wird er in `_entwurfBelagLege`
     _entwurfFlaecheAntwort(R, a) {
         if (!this._entwurfFlaeche || this._entwurfFlaeche.get(R.g) !== R) return;
         const auf = R.wartet.get(a.id);
         R.wartet.delete(a.id);
+        if (auf && auf.auge) return this._entwurfFlaecheAugeLege(R, auf, a);
         if (auf && auf.zk && R.zelleWartet.get(auf.zk) === auf.G.key) R.zelleWartet.delete(auf.zk);
         if (!auf || R.guss.get(auf.G.key) !== auf.G) return;
         if (a.fehler) {
@@ -6891,7 +7040,8 @@ class AnazhRealm_studio_bruecke {
         if (sig === R.belagSig) return;
         R.belagSig = sig;
         const alt = R.G;
-        if (!lagen.size && !alt) return;
+        // „kein Ort hier" ist eine fertige Antwort: 0 Güsse in 0 Zellen der Art, der Takt zählt 0 von 0 statt „0 von ?"
+        if (!lagen.size && !alt) return void (R.stand = { werke: 0, teile: { alle: "0 von 0" }, keinOrt: true, zellen: R.zellen.size, luecke: U.luecke }); // prettier-ignore
         const t0 = performance.now();
         const yA = this._bodenSichtAt(U.x, U.z);
         const ax = U.x;
