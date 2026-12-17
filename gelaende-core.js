@@ -16428,6 +16428,25 @@
     // wird), L die Höhe des DAMMS (seine Krone auf Spiegel + max(Freibord · Tiefe, dammFreibord), eben bis dammBreite hinter der
     // Krone des Kanals, dahinter fällt er, wie die Böschung steigt), k die Rundung. Mehrere Segmente (Biegung, Mündung): der
     // tiefste Kanal und der höchste Damm. Das leere Bucket kostet ~5 Ops (millionenfach beim Meshing).
+    // (rein) DIE FRÄSE QUER ZUM LAUF (A231): die Höhe des Kanals im Abstand `dist` (m) von der Achse eines Stücks mit halber Breite
+    // `halfW`, Tiefe D und Ruhe-Spiegel `spiegel` — Flachboden auf Spiegel − (1 − Freibord) · D, die gerundete Bank mit bankNeigung
+    // bis zur Krone, dahinter die Böschung (bankKruemmung); Infinity jenseits von Krone + dammBreite + bankWeite. Leser: `flussKanal`
+    // je Segment der Hydrosphäre und samen-core `entwurfLinieLage` je Zeile der Bahn — EINE Fräse für den Boden der Welt und das Werk
+    function kanalQuer(H, dist, halfW, D, spiegel) {
+        const sN = H.bankNeigung;
+        const fuss = H.bankRundung;
+        const dK = halfW + D / sN;
+        if (dist >= dK + H.dammBreite + H.bankWeite) return Infinity;
+        const B = spiegel - (1 - H.spiegelFreibord) * D;
+        const u0 = dist - halfW;
+        const p = u0 <= -fuss ? B : u0 < fuss ? B + (sN * (u0 + fuss) * (u0 + fuss)) / (4 * fuss) : B + sN * u0;
+        const u = dist - dK;
+        return u > 0 ? p + H.bankKruemmung * u * u : p;
+    }
+    // (rein) die Reichweite der Fräse (m) von der Achse — jenseits trägt `kanalQuer` Infinity
+    function kanalWeite(H, halfW, D) {
+        return halfW + D / H.bankNeigung + H.dammBreite + H.bankWeite;
+    }
     function flussKanal(L, x, z) {
         const h = hydroRegion(L, x, z);
         const kb = flussBucket(h, x, z);
@@ -16456,11 +16475,8 @@
             const dK = halfW + D / sN;
             if (dist >= dK + kB + H.bankWeite) continue;
             const spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
-            const B = spiegel - (1 - H.spiegelFreibord) * D;
-            const u0 = dist - halfW;
-            let p = u0 <= -fuss ? B : u0 < fuss ? B + (sN * (u0 + fuss) * (u0 + fuss)) / (4 * fuss) : B + sN * u0;
+            const p = kanalQuer(H, dist, halfW, D, spiegel);
             const u = dist - dK;
-            if (u > 0) p += sK * u * u;
             let l = spiegel + Math.max(H.spiegelFreibord * D, H.dammFreibord);
             const uL = u - kB;
             if (uL > 0) l -= sN * uL + sK * uL * uL;
@@ -20917,6 +20933,8 @@
         hydroBand: hydroBand,
         hydroRegion: hydroRegion,
         flussKanal: flussKanal,
+        kanalQuer: kanalQuer,
+        kanalWeite: kanalWeite,
         flussBank: flussBank,
         seeBecken: seeBecken,
         gewaesserForm: gewaesserForm,

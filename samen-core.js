@@ -1711,6 +1711,30 @@
                 if (R && R.P < y) y = R.P;
                 h[i + j * nf] = y;
             }
+        // DIE BAHN TRÄGT IHR BETT (A231, 17.12.): bis hier schnitt nur `flussKanal` — wo die Kachel der Hydrosphäre fehlt oder ihr
+        // Kanal das Glied nicht trägt, lag der Grund auf dem Boden, der Spiegel 0,5–1,9 m darunter (OMEN; node 6 Orte: 342 von 703
+        // Zeilen), das Werk zeichnete Gras. Jetzt fräst jede Zeile selbst: EINE Höhe je Zeile, der Ruhe-Spiegel (Spiegel − Hub), mit
+        // ihrer Tiefe (Krone − Sohle) und halben Breite durch DIESELBE Fräse wie der Boden der Welt (gelaende-core `kanalQuer`)
+        const ruhe = (q) => bahn.spiegel[q] - bahn.hub[q];
+        const tief = (q) => bahn.krone[q] - bahn.sohle[q];
+        for (let q = 0; q < bahn.n; q++) {
+            const e = q + 1 < bahn.n && Math.hypot(bahn.x[q + 1] - bahn.x[q], bahn.z[q + 1] - bahn.z[q]) <= 2 * o.schritt ? q + 1 : q; // prettier-ignore
+            const [ax, az, ex, ez] = [bahn.x[q], bahn.z[q], bahn.x[e] - bahn.x[q], bahn.z[e] - bahn.z[q]];
+            const len2 = ex * ex + ez * ez;
+            const weit = Math.max(GK.kanalWeite(H, bahn.breite[q] / 2, tief(q)), GK.kanalWeite(H, bahn.breite[e] / 2, tief(e))); // prettier-ignore
+            const i0 = Math.max(0, Math.floor((Math.min(ax, ax + ex) - weit + halb) / fein));
+            const i1 = Math.min(nf - 1, Math.ceil((Math.max(ax, ax + ex) + weit + halb) / fein));
+            const j0 = Math.max(0, Math.floor((Math.min(az, az + ez) - weit + halb) / fein));
+            const j1 = Math.min(nf - 1, Math.ceil((Math.max(az, az + ez) + weit + halb) / fein));
+            for (let j = j0; j <= j1; j++)
+                for (let i = i0; i <= i1; i++) {
+                    const [px, pz] = [i * fein - halb - ax, j * fein - halb - az];
+                    const t = len2 > 0 ? Math.min(1, Math.max(0, (px * ex + pz * ez) / len2)) : 0;
+                    const lerp = (A) => A[q] + (A[e] - A[q]) * t;
+                    const p = GK.kanalQuer(H, Math.hypot(px - ex * t, pz - ez * t), lerp(bahn.breite) / 2, tief(q) + (tief(e) - tief(q)) * t, ruhe(q) + (ruhe(e) - ruhe(q)) * t); // prettier-ignore
+                    if (p < h[i + j * nf]) h[i + j * nf] = p;
+                }
+        }
         // `mitte` ist der Anker des Fensters in der Welt (A183): die Seite hängt die Muster ihrer Stoffe an den Ort, nie ans Fenster
         return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, mitte: [cx, cz], bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h } }; // prettier-ignore
         }
@@ -1771,10 +1795,12 @@
         return { lauf: { k: "paar", A, ende: null }, mitte: [0, 0], fenster: { x: zx, z: zz, halb }, form: { Q, S, A, spende, w: F.w, h: F.h }, bahn, grund: { x0: zx - halb, z0: zz - halb, m, nx, nz: nx, h } }; // prettier-ignore
     }
     // (rein) DIE TIEFE AM LAUF: der kleinste Abstand Spiegel − Grund (bilinear) über die Zeilen der Bahn — > 0 heißt, das Werk
-    // zeichnet an jeder Zeile Wasser im Bett; NaN ohne Zeile
-    function entwurfLinieTiefe(lage) {
+    // zeichnet an jeder Zeile Wasser im Bett; NaN ohne Zeile. Mit `zaehle` (A231) die Zahl der Zeilen mit dem Spiegel auf oder
+    // unter dem Grund — Soll 0 (OMEN vorher: jede Zeile 0,50–1,87 m unter dem Grund, fund 0d26225d6b)
+    function entwurfLinieTiefe(lage, zaehle) {
         const { bahn: B, grund: G } = lage;
         let t = NaN;
+        let unter = 0;
         for (let k = 0; k < B.n; k++) {
             const u = Math.min(G.nx - 1.000001, Math.max(0, (B.x[k] - G.x0) / G.m));
             const v = Math.min(G.nz - 1.000001, Math.max(0, (B.z[k] - G.z0) / G.m));
@@ -1785,8 +1811,9 @@
             const y = (G.h[a] * (1 - fu) + G.h[a + 1] * fu) * (1 - fv) + (G.h[a + G.nx] * (1 - fu) + G.h[a + G.nx + 1] * fu) * fv; // prettier-ignore
             const d = B.spiegel[k] - y;
             if (!(d >= t)) t = d;
+            if (!(d > 0)) unter++;
         }
-        return t;
+        return zaehle ? unter : t;
     }
     // (rein) DIE NAHT DER FENSTER (die Lehre des Vertrags): zwei Lagen desselben Laufs → der größte Abstand (m) zweier Zeilen an
     // derselben s (Welt-Koordinaten), NaN ohne gemeinsame Zeile; dazu, ob der Spiegel überall zwischen Bett und Krone liegt und
@@ -1824,8 +1851,8 @@
         if (N.spiegelBruch) return `${N.spiegelBruch} Zeilen mit dem Spiegel außerhalb Bett…Krone oder steigend stromab (Soll 0)`;
         if (N.zeilen && N.naht > 1e-3) return `Naht der Fenster ${(N.naht * 1000).toFixed(1)} mm über ${N.zeilen} Zeilen (Soll ≤ 1 mm)`; // prettier-ignore
         // der Grund trägt am Lauf Wasser: Spiegel − Grund > 0 an jeder Zeile (A157 — sonst zeichnet das Werk dort Gras statt Wasser)
-        const t = neu.grund ? entwurfLinieTiefe(neu) : NaN;
-        if (t <= 0) return `der Grund trägt am Lauf kein Wasser: kleinste Tiefe ${t.toFixed(3)} m (Soll > 0)`;
+        const unter = neu.grund ? entwurfLinieTiefe(neu, true) : 0;
+        if (unter) return `${unter} Zeilen mit dem Spiegel unter dem Grund, kleinste Tiefe ${entwurfLinieTiefe(neu).toFixed(3)} m (Soll 0 Zeilen, Tiefe > 0)`; // prettier-ignore
         // der Fall (A181): eine Kante nur über einem freien Fall, zwischen Sohle und Spiegel (Rouse 1936: 0,715 y), der Spiegel
         // fällt dort; ohne Fall NaN — sonst hängt die Seite einen Strahl an eine Zeile, die fließt
         const B = neu.bahn;
@@ -1859,6 +1886,8 @@
             talWeg: (L, x) => ({ weg: 300 - x }),
             flussAm: (L, x) => ({ depth: 2, surfaceY: 9.7 - x * 0.02, hub: 0.05, breite: 10 }),
             flussKanal: (L, x) => ({ P: 8 - x * 0.02, L: 11, k: 0.5 }),
+            kanalQuer: (H, d, hw, D, sp) => (d <= hw ? sp - (1 - H.spiegelFreibord) * D : Infinity),
+            kanalWeite: (H, hw) => hw,
             flussQuer: () => ({}),
             querWert: () => 2,
             flussTiefe: (H, p) => Math.min(H.kanalTiefe, p.hVoll * p.quelle),
@@ -1886,8 +1915,13 @@
         const tr = entwurfLinieTiefe(r);
         if (r.grund.m !== 1 || r.grund.nx !== 121 || !(Math.abs(tr - 1.7) < 1e-3)) riss.push(`Rinne: Grund ${r.grund.m} m × ${r.grund.nx}, Tiefe ${tr} (Soll 1 m × 121, Spiegel der Hydrosphäre 9,7 − Rinne 8)`); // prettier-ignore
         if (entwurfLinieHaelt(r, 100, 0, r, 100, 0)) riss.push("der Nerv feuert über der Rinne");
+        // A231: ohne Rinne der Hydrosphäre fräst die Bahn ihr Bett selbst (Ruhe 9,65 − 0,75 · 2 → Tiefe 1,55 m), der Nerv schweigt;
+        // Mutante „Boden ohne Fräse“ (der Grund auf dem Boden 20) → jede Zeile unter dem Grund, er feuert
         const ohne = entwurfLinieLage(Object.assign({}, GK, { flussKanal: () => null }), L, hoch);
-        if (!entwurfLinieHaelt(ohne, 100, 0, ohne, 100, 0)) riss.push("der Nerv schweigt beim Boden ohne Rinne");
+        const tO = entwurfLinieTiefe(ohne);
+        if (entwurfLinieTiefe(ohne, true) || !(Math.abs(tO - 1.55) < 1e-3) || entwurfLinieHaelt(ohne, 100, 0, ohne, 100, 0)) riss.push(`ohne Rinne der Hydrosphäre: ${entwurfLinieTiefe(ohne, true)} Zeilen unter dem Grund, Tiefe ${tO} (Soll 0, 1,55 m)`); // prettier-ignore
+        const roh = { bahn: ohne.bahn, grund: Object.assign({}, ohne.grund, { h: ohne.grund.h.map(() => 20) }) };
+        if (entwurfLinieTiefe(roh, true) !== ohne.bahn.n ||!entwurfLinieHaelt(roh, 100, 0, roh, 100, 0)) riss.push("der Nerv schweigt beim Boden ohne Fräse"); // prettier-ignore
         // der Lauf, der Zeilen trägt: ein größerer Lauf (A 9 km²), an dem die Hydrosphäre nur Aue trägt, lässt dem kleineren
         // das Werk; trägt keiner eine Zeile, ist die Lage null und `warum` zählt die Aue
         const gross = Object.assign(glied(0, 200, 10, 6), { A: 9e6 });
