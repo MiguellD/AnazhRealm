@@ -954,7 +954,7 @@ function wahlReihe(S, mutante = null) {
 // „stop starting, start finishing“), Little 1961 (W = L / λ: halbe Ware im Lauf verlängert jede Durchlaufzeit). (rein, stabil)
 const halbRang = (x) => (x.ruht ? 2 : x.halb ? 0 : 1);
 const halbVorn = (L) => L.map((x, i) => [x, i]).sort(([a, i], [b, j]) => halbRang(a) - halbRang(b) || i - j).map(([x]) => x);
-function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = null, zeile = null, ende = null }, jetzt = Date.now(), mutante = null) {
+function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = null, zeile = null, auf = [], ende = null }, jetzt = Date.now(), mutante = null) {
     // (platz7, A20a) eine Familie ist EINE Zeile: ein Platz, der irgendeine ihrer Kennungen nennt, hält sie
     const ids = (x) => x.familie || [x.id];
     const frei = (x) => !zeileBelegt({ ids: ids(x), neu, briefe, leben, koepfe, ende }, jetzt, mutante).length;
@@ -963,7 +963,7 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
         const zu = ((S && S.zu) || []).find((y) => y.id === zeile);
         const x = zeilenAlle(S, mutante).find((y) => y.id === zeile || (!zu && ids(y).includes(zeile)));
         if (!x) return { nein: zu ? `${zeile} ist ZU (Kopf ${String(zu.kopf).slice(0, 10)}, ${zu.macher})` : `${zeile} steht nicht in der SCHLANGE von PLAN.md${((S && S.fehlt) || []).filter((t) => new RegExp(`„-\\s*${zeile}\\s*·`).test(t)).map((t) => ` — ${t}`).join("")}` }; // prettier-ignore
-        const h = zeileBelegt({ ids: ids(x), neu, briefe, leben, koepfe, ende }, jetzt, mutante)[0];
+        const h = zeileBelegt({ ids: ids(x), neu, briefe, leben, koepfe, auf: auf || [], ende }, jetzt, mutante)[0]; // `auf` wirkt nur am Namen
         if (h) return { nein: `${zeile} hält ${h.wer} (Brief ${new Date(h.um).toTimeString().slice(0, 5)}, lebt) — übernimm beim Namen mit \`--auf ${h.wer}\`` }; // prettier-ignore
         const mein = briefe[neu];
         const schon = !!(mein && mein.fuenf && jetzt - mein.um < BELEGT.lebenMs && meinLebt(ende, neu, mein, mutante) && zeileVon(mein.fuenf.gesetz).some((id) => ids(x).includes(id)));
