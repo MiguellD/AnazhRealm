@@ -116,6 +116,9 @@
             const GK = globalThis.__gelaendeCore, buch = Object.keys(GK.LINIE_BUECHER).find((n) => new RegExp("\\b" + n + "\\b").test(String(zust.Wb.VORKOMMEN.buch))); // prettier-ignore
             if (buch) for (const [k, v] of Object.entries(GK.LINIE_BUECHER[buch].lauf(Li.L, Li.lage.lauf.A, Li.lage))) if (k in w) w[k] = v; // prettier-ignore
         }
+        // DIE WAND AN IHREM ORT: ihre Größen liest die Seite wie in der Welt (gelaende-core wandWerkGroessen)
+        const Wa = w && wandLage();
+        if (Wa && Wa.b) Object.assign(w, globalThis.__gelaendeCore.wandWerkGroessen(zust.kern, zust.Wb, Wa.reise.L, Wa.reise.teil, Wa.b)); // prettier-ignore
         for (const b of zust.bindung) {
             const u = ueber && ueber.achse === b.a.achse ? ueber.u : m.welt.achsen[b.a.achse];
             // EIN UNBERÜHRTER REGLER IST DER RUHEWERT: eine Achse trägt mehrere Ursachen, ihre Stellung kommt von der ersten — auf alle
@@ -408,18 +411,25 @@
     // Kachel um das Fenster); das Fenster ist ?ort=x,z (ohne: der Bach an der Ankunft), die Saat ?saat= (ohne: die der Heimat).
     // Der Ort des Werks ist die Mitte des Fensters (die Welt: {fx, 0, fz}), die Höhen sind die der Welt
     const LINIE_HALB = 64;
+    // DER ORT EINER REISE (?reise=B,L), für jede Art derselbe: die Lage der Welt nach `satz "reise B L"` (gelaende-core reiseLage)
+    function reiseLage(br, la) {
+        const schl = br + "," + la;
+        if (!zust.reise || zust.reise.schl !== schl) zust.reise = Object.assign(globalThis.__gelaendeCore.reiseLage(globalThis.__planetCore, S.EINGANG, br, la, globalThis.SimplexNoise), { schl }); // prettier-ignore
+        return zust.reise;
+    }
     function linieLage() {
         const V = zust.Wb && zust.Wb.VORKOMMEN;
         if (!V || V.art !== "linie") return null;
         const q = new URLSearchParams(location.search),
             o = (q.get("ort") || "-1408,128").split(",").map(Number),
-            saat = q.get("saat") || "anazh-realm-seed",
+            reise = q.get("reise"),
+            saat = reise ? "reise " + reise : q.get("saat") || S.EINGANG,
             schl = saat + "@" + o.join(",");
         if (zust.linie && zust.linie.schl === schl) return zust.linie;
         const GK = globalThis.__gelaendeCore,
             g = GK.GRUND,
             t0 = performance.now();
-        const L = GK.lageAus({ seed: saat, baseHeight: g.basis, waterLevel: g.basis - g.meerUnterBasis, ort: null, erbgut: { terme: GK.erbgutNormal(undefined), wildnis: 1 }, regionSize: g.kachel }, globalThis.SimplexNoise); // prettier-ignore
+        const L = reise ? reiseLage(...reise.split(",").map(Number)).L : GK.lageAus({ seed: saat, baseHeight: g.basis, waterLevel: g.basis - g.meerUnterBasis, ort: null, erbgut: { terme: GK.erbgutNormal(undefined), wildnis: 1 }, regionSize: g.kachel }, globalThis.SimplexNoise); // prettier-ignore
         L.hydroGesetz = GK.HYDRO_GESETZ;
         const half = g.kachel / 2,
             kx = Math.floor((o[0] + half) / g.kachel),
@@ -431,6 +441,46 @@
         const lage = S.entwurfLinieLage(GK, L, { x: o[0], z: o[1], halb: LINIE_HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => GK.hoehe(L, x, z, true) }); // prettier-ignore
         zust.linie = { schl, saat, x: o[0], z: o[1], L, lage, warum, ms: Math.round(performance.now() - t0) };
         return zust.linie;
+    }
+    // DIE LAGE DER WAND (Koordinator 17.12.; Schöpfer: „beim vulkan doch ein spiegelstudio, wieso nichtmehr?“): ein Wandkörper steht in
+    // der Welt an EINER gefundenen Stufe, gebogen und so lang, wie sie trägt — das Studio liest DENSELBEN Ort (gelaende-core reiseLage,
+    // wandOrtFinde, wandWerkGroessen, wandWerkStand): ?reise=B,L (ohne: 36,126) und ?ort=x,z im Raster der Suche (ohne: −357,280, eine
+    // Wand von 98 m auf gewachsenem Grund). Der Nullpunkt der Bühne ist ihr Fuß
+    const WAND_LAGE = Object.freeze({ reise: "36,126", ort: "-357,280", raster: 200, rand: 60, m: 2 });
+    function wandLage() {
+        const V = zust.Wb && zust.Wb.VORKOMMEN;
+        if (!V || !/\bwandKoerper\b/.test(String(V.buch))) return null;
+        const q = new URLSearchParams(location.search),
+            [br, la] = (q.get("reise") || WAND_LAGE.reise).split(",").map(Number),
+            o = (q.get("ort") || WAND_LAGE.ort).split(",").map((v) => Math.round(+v / WAND_LAGE.raster) * WAND_LAGE.raster),
+            schl = [br, la, ...o].join(",");
+        if (zust.wand && zust.wand.schl === schl) return zust.wand;
+        const GK = globalThis.__gelaendeCore,
+            t0 = performance.now();
+        const R = reiseLage(br, la);
+        const h = (x, z) => GK.hoeheHerkunft(R.L, x, z, null).erdbau,
+            b = GK.wandOrtFinde(h, o[0], o[1]);
+        zust.wand = { schl, reise: R, b, h, ms: Math.round(performance.now() - t0) };
+        return zust.wand;
+    }
+    // der Boden um die Wand, wie ihn die Welt zeichnet (Grund samt Erdbau), gegen ihren Fuß
+    function wandBoden(Wa) {
+        const { b, h } = Wa,
+            V = b.verlauf,
+            halb = Math.max(-V.x0, V.x0 + (V.n - 1) * V.dx, b.hoehe) + WAND_LAGE.rand,
+            n = Math.ceil((2 * halb) / WAND_LAGE.m) + 1,
+            hh = new Float32Array(n * n);
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) hh[i + j * n] = h(b.xF - halb + i * WAND_LAGE.m, b.zF - halb + j * WAND_LAGE.m) - b.yF; // prettier-ignore
+        const me = linieBoden({ x0: -halb, z0: -halb, m: WAND_LAGE.m, nx: n, nz: n, h: hh }),
+            P = me.geometry.attributes.position.array,
+            sn = Math.sin(b.richtung),
+            cs = Math.cos(b.richtung);
+        // der Boden weicht dem Werk (gelaende-core wandBodenWeicht), wie der Boden-Stoff der Welt es je Ecke tut
+        for (let i = 0; i < P.length; i += 3) {
+            const d = globalThis.__gelaendeCore.wandBodenWeicht(b, P[i] * cs - P[i + 2] * sn, P[i + 1], P[i] * sn + P[i + 2] * cs);
+            (P[i] += d * sn), (P[i + 2] += d * cs);
+        }
+        return me;
     }
     // der Grund des Fensters (lage.grund, absolute Höhen) als Boden der Bühne: dieselbe Fläche, auf die die Welt das Werk legt
     function linieBoden(gr) {
@@ -693,7 +743,18 @@
             } else if (typeof kern.zeichne === "function" && typeof kern.build === "function" && typeof kern.bewege === "function") {
                 const Li = paar ? paar.Li : linieLage();
                 if (Li && !Li.lage) throw new Error(`die Linie trägt am Fenster ${Li.x} ${Li.z} keine Lage (${JSON.stringify(Li.warum)})`);
-                const werk = S.entwurfWerkBauen(kern, zust.Wb, p, futter(paar ? paar.kam : buehne.kam, Li));
+                const F = futter(paar ? paar.kam : buehne.kam, Li);
+                const Wa = paar ? null : wandLage();
+                if (Wa && !Wa.b) throw new Error(`an der Reise ${Wa.reise.schl} steht um ${Wa.schl} keine Wand ab WAND_ORT.werkMin`);
+                if (Wa) {
+                    const GK = globalThis.__gelaendeCore,
+                        ab = Math.max(8, Math.min(400, F.auge.position.length()));
+                    F.bau = kern.build(p, ab, true, null, Wa.b.verlauf);
+                    const O = GK.wandWerkStand(kern, F.bau, Wa.b);
+                    Object.assign(F, { ort: { x: O.x - Wa.b.xF, y: O.y - Wa.b.yF, z: O.z - Wa.b.zF }, dreh: O.dreh });
+                }
+                const werk = S.entwurfWerkBauen(kern, zust.Wb, p, F);
+                if (Wa) (globalThis.__gelaendeCore.wandWerkPutzen(werk.G), g.add(wandBoden(Wa)));
                 werk.Li = Li;
                 werkBinden(werk, kern, p);
                 g.add(nurKoerper(werk.G));
@@ -707,7 +768,7 @@
                 const U = zust.Wb && typeof zust.Wb.UMWELT === "function";
                 // die Teile, die der Einbau verbirgt, beim Namen (das Paar nennt sie rot mit Grund)
                 teile = Object.assign({}, werk.teile, { aus: werk.G.children.filter((k) => !k.visible).map((k) => k.name) }); // prettier-ignore
-                const la = Li ? ` · Lage der Welt ${Li.saat} ${Li.x} ${Li.z}: Lauf ${Li.lage.lauf.k}, ${Li.lage.bahn.n} Zeilen (${Li.ms} ms)` : ""; // prettier-ignore
+                const la = Wa ? ` · Wand der Welt reise ${Wa.reise.schl}: ${Wa.b.hoehe.toFixed(0)} m hoch, ${(Wa.b.verlauf.n - 1) * Wa.b.verlauf.dx} m lang (${Wa.ms} ms)` : Li ? ` · Lage der Welt ${Li.saat} ${Li.x} ${Li.z}: Lauf ${Li.lage.lauf.k}, ${Li.lage.bahn.n} Zeilen (${Li.ms} ms)` : ""; // prettier-ignore
                 weg = `der Einbau der Welt (samen-core entwurfWerkBauen) · ${werk.teile.n} von ${werk.teile.m} Teilen im Bild${U ? "" : " · der Block trägt kein UMWELT"}${la}`; // prettier-ignore
             }
             const m = weg ? null : await einbauVon(zust.g);
@@ -735,7 +796,7 @@
         }
         let feld = null;
         const linie = zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "linie";
-        if (typeof kern.feld === "function" && !belag && !linie && !istHimmel() &&!(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) {
+        if (typeof kern.feld === "function" && !belag && !linie && !istHimmel() && !(zust.wand && !paar) && !(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) {
             const auge = (paar && paar.kam) || buehne.kam;
             feld = gelaende(zust.K, p, zust.ext, [auge ? [auge.position.x, auge.position.z] : [0, 0], [0, 0]]);
             g.add(feld.me);
@@ -807,6 +868,42 @@
         const bn = zust.bindung.find(istAuge),
             u = bn && typeof zust.werte[bn.id] === "number" ? zust.werte[bn.id] : 0.5,
             mal = naeheMal(u);
+        // DAS AUGE AM LAUF: auf der Mitte der Bahn im Fenster, ein Sechstel ihrer Breite über dem Spiegel (mindestens ein Mensch),
+        // ein bis zwei Breiten stromauf der Fenster-Mitte und stromab schauend · Nähe — nie das ganze Fenster als Fleck im Feld
+        const Li = zust.linie && linieLage();
+        if (Li && Li.lage) {
+            const B = Li.lage.bahn,
+                q = B.n >> 1,
+                mitte = [B.x[q], B.z[q]],
+                r = B.n > 1 ? [B.x[Math.min(B.n - 1, q + 1)] - B.x[q - 1], B.z[Math.min(B.n - 1, q + 1)] - B.z[q - 1]] : [1, 0],
+                l = Math.hypot(r[0], r[1]) || 1,
+                d = Math.min(LINIE_HALB, Math.max(8, 0.6 * B.breite[q])) * mal,
+                y = B.spiegel[q];
+            [kam.near, kam.far] = [0.05, 20000];
+            kam.position.set(mitte[0] - (r[0] / l) * d, y + Math.max(1.7, d / 6), mitte[1] - (r[1] / l) * d);
+            kam.lookAt(mitte[0] + (r[0] / l) * 0.3 * d, y, mitte[1] + (r[1] / l) * 0.3 * d);
+            stand.auge = { linie: true, abstandM: Math.round(d), hoeheM: Math.round((kam.position.y - y) * 10) / 10 };
+            kam.updateProjectionMatrix();
+            kam.updateMatrixWorld(true);
+            return;
+        }
+        // DAS AUGE VOR DER WAND: auf ihrer offenen Seite, 1,3 Wandhöhen · Nähe vor dem Fuß, nie im Boden, der Blick auf ihre halbe Höhe
+        const Wa = zust.wand && wandLage();
+        if (Wa && Wa.b) {
+            const { b, h } = Wa,
+                d = 1.3 * b.hoehe * mal,
+                [x, z] = [-Math.sin(b.richtung) * d, -Math.cos(b.richtung) * d];
+            [kam.near, kam.far] = [Math.max(0.05, d / 2000), 60000];
+            // die Sichtlinie auf die halbe Wand ist frei: in einer Schlucht steht das Auge über dem Gegenhang, nie dahinter
+            let y = 0.4 * b.hoehe * Math.min(1, mal);
+            for (let k = 2; k <= 20; k++) y = Math.max(y, 0.5 * b.hoehe + (h(b.xF + (x * k) / 20, b.zF + (z * k) / 20) - b.yF + 2 - 0.5 * b.hoehe) / (k / 20)); // prettier-ignore
+            kam.position.set(x, y, z);
+            kam.lookAt(0, 0.5 * b.hoehe, 0);
+            stand.auge = { wand: true, abstandM: Math.round(d), hoeheM: Math.round(kam.position.y) };
+            kam.updateProjectionMatrix();
+            kam.updateMatrixWorld(true);
+            return;
+        }
         // DAS AUGE UNTER DEM HIMMEL (A225): ein Mensch, 1,7 m über dem Grund, sieht 10° hoch zur Seite der Sonne — der Horizont
         // liegt im unteren Drittel, Boden und Kuppel zugleich im Bild
         if (istHimmel()) {

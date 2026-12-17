@@ -2697,6 +2697,16 @@ class AnazhRealm_stoff_material {
                     throw this._stoffBruch("der Geomorph des Bodens", _e);
                 }
             }
+            // DER BODEN WEICHT DEM WERK DER WAND (A215, `_wandWeichtKnoten`): Chunk und Fern-Ring tragen denselben Stoff, also dieselbe Lage
+            if (opts.wegeKarte === true) {
+                try {
+                    const _Tw = THREE.TSL;
+                    const _lage = mat.positionNode || _Tw.positionLocal;
+                    mat.positionNode = _lage.add(this._wandWeichtKnoten(_Tw, _lage));
+                } catch (_e) {
+                    throw this._stoffBruch("der Boden hinter dem Werk der Wand", _e);
+                }
+            }
             // DAS DACH DES WALDS (B6, `_fernDachLift`): der Boden mit Wege-Karte — Chunk und Fern-Ring, derselbe Stoff — steht, wo
             // kein echter Wald zeichnet, um die Höhe des Walds im Blick über dem Grund (nach dem Geomorph: er hebt die Lage, die er
             // morpht); der Ring reicht sein Dach je Ecke (`opts.dachVertex`)

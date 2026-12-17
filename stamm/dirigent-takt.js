@@ -1075,7 +1075,7 @@ class AnazhRealm_dirigent_takt {
     // Offen ist: der Rufer im Flug · Linie: baut im Werker, Loch im Grund, Fenster mit Lage ohne Werk · Fläche: Suche nicht fertig,
     // Güsse beim Werker. Ein toter Entwurf ist nie offen (er meldete seinen Bruch laut). Gelesen, nie geschrieben
     _entwurfWerkeOffen() {
-        const O = { ereignis: 0, linie: 0, flaeche: 0, halter: { ereignis: [], linie: [], flaeche: [] }, je: [] };
+        const O = { ereignis: 0, linie: 0, flaeche: 0, gelaendeform: 0, halter: { ereignis: [], linie: [], flaeche: [], gelaendeform: [] }, je: [] }; // prettier-ignore
         const jetzt = performance.now();
         const teile = (T) => (T && T.m > 0 ? `${T.n | 0} von ${T.m | 0}` : "0 von ?");
         const offen = (art, n, wer, warum) => n > 0 && ((O[art] += n), O.halter[art].push(`${wer} ${warum}`));
@@ -1102,6 +1102,16 @@ class AnazhRealm_dirigent_takt {
             if (R.wartet && R.wartet.size) offen("flaeche", R.wartet.size, R.g, `${R.wartet.size} Güsse beim Werker`);
             const T = R.stand && R.stand.teile && R.stand.teile.alle;
             O.je.push({ g: R.g, art: "flaeche", offen: O.flaeche > n, teile: T || "0 von ?" });
+        }
+        // die Wand des Orts (gelaende-boden `_wandWerkTakt`): sie sucht eine Linie je Bild, dann baut ihr Werker
+        const linien = globalThis.__gelaendeCore.wandOrtLinien();
+        for (const R of this._wandWerk ? this._wandWerk.values() : []) {
+            if (R.tot) continue;
+            const n = O.gelaendeform;
+            if (R.linie < linien)
+                offen("gelaendeform", linien - R.linie, R.g, `sucht ihre Wand (Linie ${R.linie} von ${linien})`);
+            if (R.baut) offen("gelaendeform", 1, R.g, `baut im Werker seit ${s(R.baut)}`);
+            if (R.werk || O.gelaendeform > n) O.je.push({ g: R.g, art: "gelaendeform", offen: O.gelaendeform > n, teile: teile(R.werk && R.werk.teile) }); // prettier-ignore
         }
         return O;
     }
@@ -4447,9 +4457,10 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     "entwurf.ereignis": "werke",
     "entwurf.linie": "werke",
     "entwurf.flaeche": "werke",
+    "entwurf.gelaendeform": "werke",
 });
 // die Arten der Werke freier Entwürfe (A204): auf jede wartet der Schuss (ausgabe-aufnahme Stufe `werke`), nie der Vorhang
-AnazhRealm.ENTWURF_WERK_ARTEN = Object.freeze(["ereignis", "linie", "flaeche"]);
+AnazhRealm.ENTWURF_WERK_ARTEN = Object.freeze(["ereignis", "linie", "flaeche", "gelaendeform"]);
 // DIE NACHFÜLLER DER ANKUNFT (ankunft2, A16b; rein): die Terme, die das erste Bild NIE halten — sie füllen nach, während das Spiel
 // läuft: die Streu ohne Asset, die Leute im Blick, die Gesehenen ohne Leib, der Verkehr. `_ankunftOffen` zählt sie in `nach`, nicht in
 // den Stufen; `steht`, der Vorhang und das erste Weltbild warten nur auf die tragenden Terme. Epic, Unreal World Partition 2021: nur
@@ -4466,6 +4477,7 @@ AnazhRealm.ANKUNFT_NACH = Object.freeze([
     "entwurf.ereignis",
     "entwurf.linie",
     "entwurf.flaeche",
+    "entwurf.gelaendeform",
 ]);
 AnazhRealm.ankunftHaelt = (term) => !AnazhRealm.ANKUNFT_NACH.includes(term);
 // DIE FERNE DER ANKUNFT (rein, A16b — Nähe vor Ferne, EIN Maß für Pflanzung und Karte): ein Halter, dessen nächster Rand `dRandM`

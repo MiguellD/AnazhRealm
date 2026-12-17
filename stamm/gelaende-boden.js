@@ -1087,6 +1087,7 @@ class AnazhRealm_gelaende_boden {
     // (`_loopWeatherAndGrowth`) und die Frage nach der Rutschung (`_rutschung`).
     _hangTakt(budget) {
         const st = this.state;
+        if ((this._wandSeiten && this._wandSeiten.length) || (this._wandWerk && this._wandWerk.size)) this._wandWerkTakt(st.camera); // prettier-ignore
         const G = globalThis.__gelaendeCore;
         if (!st.worldMeta || !st.playerMesh || !G || !G.HANG) return false;
         const H = G.HANG;
@@ -1536,6 +1537,8 @@ class AnazhRealm_gelaende_boden {
                     const je = this._formBuecherLesen(alle);
                     if (!this.state.worldMeta || this._reiseOrtSchluessel() !== ortK) return wechselte();
                     const Tf = this._formTafelSetzen(ohne ? {} : je);
+                    // die Seiten, deren Buch die Form auf der Tafel legt (`lage: formTafel`), bauen ihr Werk an der Wand des Orts
+                    this._wandSeiten = ohne ? [] : Object.keys(je).filter((b) => globalThis.__gelaendeCore.FORM_BUECHER[b].lage === "formTafel").map((b) => je[b]); // prettier-ignore
                     const q = AnazhRealm._weltGesetz(this.state.worldMeta);
                     // ein Ort ohne Teil `ort` (die Heimat) trägt keinen Eintrag des Planeten und kein Ereignis: das des verlassenen Orts geht
                     if (!q.ort || !q.gelaende) return this._formTafelBauen(Tf, reise, ortK, t00);
@@ -1644,6 +1647,188 @@ class AnazhRealm_gelaende_boden {
                         });
                 })
         );
+    }
+    // DAS WERK DER WAND (A215; Selby 1993: die Wandhöhe ist die der zusammenhängenden Steilstufe, Kalk 10–150 m): eine Seite, deren
+    // Buch die Form auf der Tafel legt, baut ihr Werk (`build` im Werker, `zeichne` im Einbau) auf DEMSELBEN Lebenslauf wie Linie und
+    // Ereignis (samen-core entwurfLaufTat · entwurfWerkBauen · entwurfWerkSetzen · entwurfWerkWeg). Ihr Vorkommen nennt nur Ort,
+    // Richtung, Höhe und Länge, alle aus dem Gesetz des Bodens: gelaende-core `wandOrtLinie` je Bild EINE Linie (22 um die Mitte des
+    // Rasters), `wandOrtRichtung` (lokal +z das Gefälle hinauf), die Höhe über `derive` (`wandHoehe`), längs so weit die Stufe im Boden
+    // steht. Jenseits von FERN oder unter WAND_ORT.werkMin wartet der Lauf; der Nerv `wandWerkHaelt`: Kopf des Werks gegen Kopf des Bodens.
+    _wandWerkTakt(cam) {
+        const st = this.state;
+        const SC = globalThis.__samenCore;
+        const GK = globalThis.__gelaendeCore;
+        const S = this._wandSeiten || [];
+        const M = this._wandWerk || (this._wandWerk = new Map());
+        for (const R of [...M.values()]) if (!st.worldMeta || !S.some((s) => s.g === R.g && s.sha === R.sha)) this._wandWerkWeg(R, false); // prettier-ignore
+        const OB = this._ortBodenHier();
+        if (!cam || !st.worldMeta || !st.renderer || !OB || !SC || !GK || typeof SC.entwurfLaufTat !== "function") return; // prettier-ignore
+        const RASTER = 200;
+        const FERN = 600;
+        const LG = this._gelaende();
+        // DIE WAND STEHT, WO DER BODEN STEHT (Koordinator 17.12.): Grund samt Erdbau, ihr Schlüssel trägt seinen Stand — kommt ein Ort an,
+        // sucht sie neu. An 28/148 schüttet eine Stadt die Schlucht zu (Grund 171 m, Erdbau 197 m): am gewachsenen Grund allein lag das
+        // Werk in der Aufschüttung. Das Gewässer liest sie nicht: seine Kachel kommt je Ort später (8/-148: 21,8 m auf 0,5 m)
+        const h = (x, z) => GK.hoeheHerkunft(LG, x, z, null).erdbau;
+        const mx = Math.round(cam.position.x / RASTER) * RASTER;
+        const mz = Math.round(cam.position.z / RASTER) * RASTER;
+        const ort = `${OB.ort.samen},${OB.ort.breite},${OB.ort.laenge}`;
+        const boden = `${ort}@${this._erdbauStand | 0}`;
+        for (const s of S) {
+            let R = M.get(s.g);
+            if (!R) {
+                R = { g: s.g, sha: s.sha, K: s.K, W: s.W, id: 0 };
+                R.url = URL.createObjectURL(new Blob([SC.entwurfWerkerQuelle(s.block, SC.entwurfBlockNamen(s.block))], { type: "text/javascript" })); // prettier-ignore
+                R.werker = new Worker(R.url, { type: "module" });
+                R.werker.onmessage = (ev) => this._wandWerkAntwort(R, ev.data);
+                R.werker.onerror = (ev) => ((R.tot = true), this._bruchMelden(`WAND-WERK ${R.g}: der Werker brach (${ev.message}) · Täter samen-core entwurfWerkerQuelle oder die Seite`)); // prettier-ignore
+                M.set(s.g, R);
+            }
+            if (R.tot) continue;
+            const mitte = `${mx}:${mz}`;
+            // DIE SUCHE WIRD FERTIG (17.12., reise 30 120: 125 Bilder, Linie 12 von 22): regt sich der Boden mitten im Gang, geht er zu
+            // Ende und beginnt danach neu; nur eine andere Mitte bricht ihn ab. Die Frist ist die des Belags: ein Zwanzigstel des
+            // letzten Bilds, 0,8 bis 10 ms (RAIL), mindestens eine Linie. Bis die neue Wand steht, steht das alte Werk
+            const n = GK.wandOrtLinien();
+            if (R.mitte !== mitte || (R.boden !== boden && !(R.linie < n)))
+                Object.assign(R, { mitte, boden, linie: 0, wand: { hoehe: 0 }, verlauf: null });
+            if (R.linie < n) {
+                const letzt = this._uhr && this._uhr.letzt;
+                const ende = performance.now() + Math.min(10, Math.max(0.8, ((letzt && letzt.frameMs) || 0) / 20));
+                do GK.wandOrtLinie(h, R.linie++, mx, mz, R.wand);
+                while (R.linie < n && performance.now() < ende);
+                if (R.linie < n) {
+                    if (R.werk) this._wandWerkSetzen(R, cam);
+                    continue;
+                }
+                GK.wandOrtRichtung(h, R.wand);
+            }
+            const b = R.wand;
+            // ihr Verlauf längs (gelaende-core `wandOrtVerlauf`): die Seite baut darauf, der Boden weicht ihm
+            if (b.hoehe >= GK.WAND_ORT.werkMin && !R.verlauf) R.verlauf = GK.wandOrtVerlauf(h, b);
+            const ab = Math.hypot(b.xF - cam.position.x, b.zF - cam.position.z);
+            const naehe = Math.max(8, Math.min(400, ab));
+            // die Stufe der Nähe (Faktor 1,25): eine Eingabe des Schlüssels wie Seite, sha, Ort, Mitte und die Wand selbst
+            const stufe = Math.round(Math.log(naehe) / Math.log(1.25));
+            const E = !(b.hoehe >= GK.WAND_ORT.werkMin) ? { wartet: "keine Wand ab WAND_ORT.werkMin" } : ab > FERN ? { wartet: "jenseits von FERN" } : { ein: { g: R.g, sha: R.sha, ort, mitte, fuss: `${b.xF.toFixed(1)}:${b.zF.toFixed(1)}`, verlauf: R.verlauf && R.verlauf.hoehe.join(","), naehe: stufe } }; // prettier-ignore
+            const tat = SC.entwurfLaufTat(R, E);
+            if (tat === "wartet" && R.werk) this._wandWerkWeg(R, true);
+            if (tat === "baue" && !R.baut) {
+                const w = GK.wandWerkGroessen(R.K, R.W, LG, OB.ort, b);
+                R.baut = performance.now();
+                R.bestellt = { ein: E.ein, w, wand: Object.assign({}, b), verlauf: R.verlauf, naehe };
+                R.werker.postMessage({ id: ++R.id, w, naehe, auge: null, lage: R.verlauf });
+            }
+            if (R.werk) this._wandWerkSetzen(R, cam);
+        }
+    }
+    // je Bild der Einbau des Kerns (samen-core entwurfWerkSetzen): Licht und Blick der Welt im Raum des Werks
+    _wandWerkSetzen(R, cam) {
+        const O = R.werk.ort;
+        const F = Object.assign(this._entwurfEreignisF({ x: O.x, y0: O.y, z: O.z }, cam, false), { tWelt: this.state.spielZeit || 0 }); // prettier-ignore
+        const riss = globalThis.__samenCore.entwurfWerkSetzen(R.werk, R.K, R.W, R.p, F);
+        if (riss && R.rissSetzen !== riss) this._bruchMelden(`WAND-WERK ${R.g}: ${riss}`);
+        R.rissSetzen = riss;
+    }
+    // DER BODEN WEICHT DEM WERK (gelaende-core `wandBodenWeichtO`, im Skelett-Studio dasselbe Gesetz in Zahlen): der Verlauf der Wand als
+    // Zeile einer Textur (zF · yF · Höhe · Lauf je Stütze, f32, ohne Sampler gelesen), Ort, Drehung und Schalter in der geteilten
+    // Uniform-Heimat. Der Boden-Stoff (Chunk und Fern-Ring) liest sie je Ecke; `an` = 1 nur, solange das Werk im Bild steht
+    _wandWeichtEnsure() {
+        const st = this.state;
+        if (st.wandWeicht) return st.wandWeicht;
+        const T = THREE.TSL;
+        const n = 256;
+        const daten = new Float32Array(n * 4);
+        const tex = new THREE.DataTexture(daten, n, 1, THREE.RGBAFormat, THREE.FloatType);
+        tex.minFilter = tex.magFilter = THREE.NearestFilter;
+        tex.generateMipmaps = false;
+        tex.name = "wand-weicht";
+        tex.needsUpdate = true;
+        const U = this._uniformHeimatTeilen({
+            fuss: T.uniform(new THREE.Vector4(0, 0, 0, 0)), // xF · yF · zF · an
+            achse: T.uniform(new THREE.Vector4(0, 1, 0, 1)), // sin · cos der Richtung · x0 · dx
+            stuetzen: T.uniform(2),
+        });
+        return (st.wandWeicht = { n, daten, tex, U });
+    }
+    _wandWeichtKnoten(T, lage) {
+        const { tex, U } = this._wandWeichtEnsure();
+        const GK = globalThis.__gelaendeCore;
+        const O = AnazhRealm._felsRechenwerkTSL(T, this._rauschAtlas().raum);
+        const w = T.modelWorldMatrix.mul(T.vec4(lage, 1)).xyz.sub(U.fuss.xyz).toVar();
+        const [sn, cs, x0, dx] = [U.achse.x, U.achse.y, U.achse.z, U.achse.w];
+        const x = w.x.mul(cs).sub(w.z.mul(sn));
+        const z = w.x.mul(sn).add(w.z.mul(cs)).toVar();
+        const t = x.sub(x0).div(dx).toVar();
+        const i = T.clamp(t.floor(), 0, U.stuetzen.sub(2)).toVar();
+        const lies = (k) => T.textureLoad(tex, T.ivec2(T.int(i.add(k)), T.int(0)), T.int(0));
+        const q = T.mix(lies(0), lies(1), T.clamp(t.sub(i), 0, 1)).toVar();
+        const rand = T.min(t, U.stuetzen.sub(1).sub(t)).mul(dx);
+        const d = GK.wandBodenWeichtO(O, { zF: q.x, yF: q.y, hoehe: q.z, lauf: q.w, rand }, w.y, z).mul(U.fuss.w);
+        return T.vec3(sn.mul(d), 0, cs.mul(d));
+    }
+    // der Verlauf `V` der Wand `b` (gelaende-core wandOrtVerlauf) geht in die Zeile; null: der Boden steht wieder allein
+    _wandWeichtSetzen(b, V) {
+        const W = this._wandWeichtEnsure();
+        if (!b || !V) return void (W.U.fuss.value.w = 0);
+        if (V.n > W.n) throw new Error(`_wandWeichtSetzen: ${V.n} Stützen, die Zeile trägt ${W.n}`);
+        for (let k = 0; k < V.n; k++) W.daten.set([V.zF[k], V.yF[k], V.hoehe[k], V.lauf[k]], k * 4);
+        W.tex.needsUpdate = true;
+        W.U.fuss.value.set(b.xF, b.yF, b.zF, 1);
+        W.U.achse.value.set(Math.sin(b.richtung), Math.cos(b.richtung), V.x0, V.dx);
+        W.U.stuetzen.value = V.n;
+    }
+    // das Werk geht (Seite gewechselt, keine Wand, jenseits von FERN): der Kern räumt weg (samen-core entwurfWerkWeg); `bleibt` hält den Werker
+    _wandWerkWeg(R, bleibt) {
+        if (R.werk) {
+            globalThis.__samenCore.entwurfWerkWeg(R.werk, this.state.scene);
+            R.werk = R.G = null;
+            this._wandWeichtSetzen(null, null);
+        }
+        if (bleibt) return;
+        if (R.werker) R.werker.terminate();
+        if (R.url) URL.revokeObjectURL(R.url);
+        this._wandWerk.delete(R.g);
+    }
+    // die Antwort des Werkers: der Einbau des Kerns (samen-core entwurfWerkBauen), gedreht an die Wand; die Haut der Seite (`decke`,
+    // ihr eigener Boden) trägt die Welt, längs bleibt, was in der Stufe steht; das Alte geht, wenn das Neue steht
+    _wandWerkAntwort(R, a) {
+        if (!this._wandWerk || this._wandWerk.get(R.g) !== R || a.id !== R.id) return;
+        const msWerker = performance.now() - R.baut;
+        R.baut = 0;
+        if (a.fehler) {
+            R.tot = true;
+            this._bruchMelden(`WAND-WERK ${R.g}: build warf im Werker — ${a.fehler.split("\n")[0]} · Täter die Seite (build)`); // prettier-ignore
+            return;
+        }
+        const SC = globalThis.__samenCore;
+        const { ein, w, wand: b, verlauf, naehe } = R.bestellt;
+        const cam = this.state.camera;
+        const d = a.bau.d;
+        R.p = (R.W.bindung || R.K.bindung)(w);
+        const alt = R.werk;
+        const O = globalThis.__gelaendeCore.wandWerkStand(R.K, a.bau, b);
+        const F = Object.assign(this._entwurfEreignisF({ x: O.x, y0: O.y, z: O.z }, cam, true), {
+            bau: a.bau,
+            dreh: O.dreh,
+        });
+        R.werk = SC.entwurfWerkBauen(R.K, R.W, R.p, F);
+        R.werk.schluessel = SC.entwurfLaufSchluessel(ein);
+        let tri = 0;
+        globalThis.__gelaendeCore.wandWerkPutzen(R.werk.G);
+        for (const m of R.werk.G.children) {
+            if (m.geometry) tri += SC.entwurfDreiecke(m);
+        }
+        if (alt) SC.entwurfWerkWeg(alt, this.state.scene);
+        R.G = R.werk.G;
+        this._wandWeichtSetzen(b, verlauf);
+        const riss = globalThis.__gelaendeCore.wandWerkHaelt(b.yF + d.hoehe, b.yK, b.hoehe);
+        if (riss && R.riss !== riss) this._bruchMelden(`WAND-WERK ${R.g} bei ${b.xF.toFixed(0)}:${b.zF.toFixed(0)}: ${riss} · Täter stamm/gelaende-boden.js _wandWerkTakt (wandHoehe über derive)`); // prettier-ignore
+        R.riss = riss;
+        Object.assign(R, { dreiecke: tri, msWerker });
+        this._wandWerkSetzen(R, cam);
+        const T = R.werk.teile;
+        this.log(`WAND-WERK ${R.g}: ${R.werk.schluessel} · Wand ${b.hoehe.toFixed(1)} m (Werk ${d.hoehe.toFixed(1)} m) · längs ${verlauf.x0}…${verlauf.x0 + (verlauf.n - 1) * verlauf.dx} m · Nähe ${naehe.toFixed(0)} m · Teile ${T.n} von ${T.m} · ${Math.round(tri)} Dreiecke · Werker ${msWerker.toFixed(0)} ms`, "INFO"); // prettier-ignore
     }
     // die Seiten je Buch: das Buch, das das VORKOMMEN einer Seite nennt, gegen den Vertrag des Kerns (`FORM_BUECHER`), nie hier;
     // zwei Seiten an einem Buch sind ein Bruch, nie ein Los; eine Seite an einem Buch ohne Vertrag nennt die Zeile des Rufers.

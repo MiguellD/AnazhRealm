@@ -1599,11 +1599,8 @@ function lehrenKern(p) {
     p.tSommer = +w.tSommer; p.tWinter = +w.tWinter;
     return p;
   }
-  const VORKOMMEN = {
-    art: "gelaendeform",
-    buch: "gelaende-core.js wildnisY (mess.hang ≥ WAND_KOERPER.hang 0,36–0,58 = tan 20°–30°: dort ruft der Grund wandKoerper) × felsGeologie(L).gestein (ortGestein aus planet-core planetPunkt)",
-    dichte: "1 auf jedem Hang ≥ tan 30°, glatt ab tan 20° (Strahler 1950: Fels-Hänge ≥ 20°), über dem Wasser (WAND_KOERPER.ueberWasser 1 m)",
-  };
+  // das Buch der Wand (wandKoerper) trägt seit A215 die Seite felswand-b; diese Seite bleibt die Quelle des Gesteins im Boden (gelaende-core FELSWAND)
+  const VORKOMMEN = [];
   // ---------- die Lehren der Welt ----------
   function lehren(w) {
     const p = bindung(w), d = derive(p), L = [], pr = (name, soll, quelle, ist, wahr) => L.push({ name, soll, quelle, ist: typeof ist === "number" ? Math.round(ist * 1000) / 1000 : ist, wahr: !!wahr });

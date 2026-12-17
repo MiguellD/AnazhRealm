@@ -1496,7 +1496,8 @@
     }
     // was die Welt je Art des Vorkommens vom Entwurf ruft (der Vertrag in ergaenzer.md, „Was die Welt ruft“)
     const ENTWURF_RUFT = {
-        gelaendeform: ["bindung", "derive", "feld"],
+        // das Werk an der Wand des Orts (gelaende-boden `_wandWerkTakt`, A215): `build` im Werker, `zeichne` im Einbau der Linie
+        gelaendeform: ["bindung", "derive", "feld", "build", "zeichne"],
         ereignis: ["bindung", "aktiv", "build", "zeichne", "bewege", "UMWELT"],
         // die Form quer zu einem Lauf (stamm/wasser-hydro.js `_linieRufen`): die Tafel über log A aus `bindung` → `derive`; das
         // Werk längs der Bahn (`_linieWerkTakt`): `build(p, naehe, true, auge, lage)` im Werker, `zeichne` und `bewege` im Bild
@@ -2284,6 +2285,20 @@
     }
     // DER EINBAU JEDER ART (Ereignis, Linie, …): F.bau ist der Bau aus dem Werker, sonst baut der Einbau selbst (entwurfWerkBauArgs);
     // F.vorBoden nennt die Kinder, die auf dem gezeichneten Boden liegen (die Tiefe-Stufe vor, Vertrag der Linie)
+    // DER VORRAT ZEICHNET NICHT (A215): hält eine Seite ihre Kacheln in einem Puffer mit Plätzen (userData cap, slots: Schlüssel → Platz),
+    // zeichnet das Werk der Welt nur bis zum letzten belegten Platz — an der Wand liefen 700 Plätze durch den Eckenteil der GPU, gleich
+    // wie viele belegt waren. Alle Netze derselben Geometrie (die Tiefe zuerst) teilen die Grenze. → die Dreiecke, die das Netz zeichnet
+    function entwurfDreiecke(m) {
+        const geo = m.geometry;
+        const ganz = geo.index ? geo.index.count : geo.attributes.position ? geo.attributes.position.count : 0;
+        const u = m.userData;
+        if (u && u.slots instanceof Map && u.cap > 0 && ganz % u.cap === 0) {
+            let ende = 0;
+            for (const platz of u.slots.values()) ende = Math.max(ende, platz + 1);
+            geo.setDrawRange(0, (ende * ganz) / u.cap);
+        }
+        return (Math.min(ganz, geo.drawRange.count) / 3) * (m.isInstancedMesh ? m.count : 1);
+    }
     function entwurfWerkBauen(K, W, p, F) {
         const t0 = (globalThis.performance || Date).now();
         const TH = F.THREE, TS = F.tsl; // prettier-ignore
@@ -2301,14 +2316,25 @@
         texE.needsUpdate = true;
         const invP = TS.uniform(new TH.Matrix4());
         const invV = TS.uniform(new TH.Matrix4());
-        const T = { THREE: TH, tsl, umwelt: { E: TS.texture(texE), tiefe: F.tiefe, tiefeBei: F.tiefeBei, invP, invV }, cache: {} }; // prettier-ignore
+        // die TSL liegt auch flach in T (wie belagZeichne `TSL`): eine Seite, die `{ Fn, vec3, … } = T` liest, bekommt dieselben
+        // Knoten im Raum des Werks
+        const T = Object.assign({}, tsl, { THREE: TH, tsl, umwelt: { E: TS.texture(texE), tiefe: F.tiefe, tiefeBei: F.tiefeBei, invP, invV }, cache: {} }); // prettier-ignore
         const o = F.ort;
         const A = F.bau ? null : entwurfWerkBauArgs(F);
-        const G = K.zeichne(F.bau || K.build(p, A.naehe, !F.schnitt, A.auge, A.lage), T);
+        let G = K.zeichne(F.bau || K.build(p, A.naehe, !F.schnitt, A.auge, A.lage), T);
+        // gibt zeichne `{ gruppe, werk }` (die Bühne des Studios um das Werk), legt die Welt nur `werk`; die Bühne geht
+        if (G && !G.isObject3D && G.werk && G.werk.isObject3D) {
+            const { gruppe, werk } = G;
+            werk.removeFromParent();
+            if (gruppe && gruppe.isObject3D) gruppe.traverse((m) => m.geometry && m.geometry.dispose());
+            G = werk;
+        }
         if (!G || !G.isObject3D) throw new Error("zeichne(build) der Seite gibt kein Werk");
         const puffer = entwurfPufferFalten(G, TH);
         if (puffer.riss && !G.userData.riss) G.userData.riss = puffer.riss;
         G.position.set(o.x, o.y, o.z);
+        // F.dreh: die Drehung um y, mit der die Welt das Werk an sein Vorkommen legt (die Wand: lokal +z das Gefälle hinauf)
+        G.rotation.y = F.dreh || 0;
         G.updateMatrixWorld(true);
         uWerk.value.copy(G.matrixWorld);
         uWerkInv.value.copy(G.matrixWorld).invert();
@@ -2325,7 +2351,7 @@
             k.traverse((m) => {
                 m.layers.enable(0);
                 const geo = m.isMesh && m.geometry;
-                if (geo) dreiecke += ((geo.index ? geo.index.count : geo.attributes.position ? geo.attributes.position.count : 0) / 3) * (m.isInstancedMesh ? m.count : 1); // prettier-ignore
+                if (geo) dreiecke += entwurfDreiecke(m);
                 if (m.material && !stoffe.includes(m.material)) stoffe.push(m.material);
                 if (m.material && vor.includes(k.name) && !m.material.polygonOffset) Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // prettier-ignore
             });
@@ -2370,7 +2396,8 @@
         const opt = { belichtung: 1 / 48 };
         if (Number.isFinite(F.tWelt)) opt.tWelt = F.tWelt;
         if (F.schnitt) opt.schnitt = F.schnitt;
-        K.bewege(werk.G, p, opt);
+        // bewege ruft nur eine Art, die es nennt (ENTWURF_RUFT): die Gelände-Form steht still
+        if (typeof K.bewege === "function") K.bewege(werk.G, p, opt);
         const m = cam.matrixWorld.elements.slice();
         m[12] -= werk.ort.x;
         m[13] -= werk.ort.y;
@@ -2633,6 +2660,7 @@
         entwurfFlaecheHaelt: entwurfFlaecheHaelt,
         entwurfUmweltHaelt: entwurfUmweltHaelt,
         entwurfWerkBauen: entwurfWerkBauen,
+        entwurfDreiecke: entwurfDreiecke,
         entwurfWerkBauArgs: entwurfWerkBauArgs,
         entwurfPufferPlan: entwurfPufferPlan,
         entwurfPufferFalten: entwurfPufferFalten,

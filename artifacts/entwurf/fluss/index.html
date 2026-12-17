@@ -153,6 +153,10 @@ function fbm(x, z, s, okt, fwRel) {
   return sum;
 }
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+// DIE LAGE EINER ECKE DES BETTS in EINEM Puffer (Spiegel, Kanal, jenseits des Kerns, Narbe): eine Schicht trägt höchstens 8 Ecken-Puffer
+// (W3C WebGPU maxVertexBuffers 8) — Lage, Korn und Strömung als sieben einzelne Puffer gaben dem Bett 9, und ein Einbau ohne Faltung
+// zeichnete es ohne Stoff (Skelett-Studio 16.12.: der Kies einfarbig, Lumen-σ 4,7 von 84)
+const lage4 = (wl, ka, au, na) => { const n = wl.length, o = new Float32Array(n * 4); for (let i = 0; i < n; i++) { o[i * 4] = wl[i]; o[i * 4 + 1] = ka[i]; o[i * 4 + 2] = typeof au === 'number' ? au : au[i]; o[i * 4 + 3] = typeof na === 'number' ? na : na[i]; } return o; };
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -749,7 +753,26 @@ function formNadel(seg) {
 function formHolz() {
   const v = [], f = [], seg = 7, ring = 6;
   for (let r = 0; r <= ring; r++) { const x = r / ring - 0.5, rad = 0.035 * (1 - 0.35 * (r / ring)); for (let i = 0; i < seg; i++) { const a = (i / seg) * 6.283; v.push([x, Math.cos(a) * rad + rad, Math.sin(a) * rad]); } }
-  for (let r = 0; r < ring; r++) for (let i = 0; i < seg; i++) { const a = r * seg + i, b = r * seg + ((i + 1) % seg); f.push([a, a + seg, b], [b, a + seg, b + seg]); }
+  // DIE HAUT ZEIGT NACH AUSSEN (17.12.): [a, a+seg, b] wickelte nach innen — die Normale der Oberseite zeigte zur Erde, der Stamm
+  // trug oben das Licht des Bodens (grün) und unten das des Himmels: der „moosgrüne Balken“. Jetzt [a, b, a+seg]
+  for (let r = 0; r < ring; r++) for (let i = 0; i < seg; i++) { const a = r * seg + i, b = r * seg + ((i + 1) % seg); f.push([a, b, a + seg], [b, b + seg, a + seg]); }
+  // AST-STÜMPFE (17.12., Koordinator: „ein gleichmässiger Balken“): ein Stamm am Fluss verliert im Transport die Krone, es bleiben
+  // Stümpfe von 1–2 Stammdurchmessern (Gurnell et al. 2002, Abrieb der Äste beim Treiben; Wohl 2017) — vier, schräg zur Spitze.
+  // Jedes Dreieck wird nach außen gewickelt (Normale weg von der Achse des Stumpfs)
+  for (const [x0, a, l] of [[-0.25, 1.2, 1.8], [-0.05, -1.9, 1.3], [0.12, 0.4, 2.2], [0.3, 2.7, 1.2]]) {
+    const rad = 0.035 * (1 - 0.35 * (x0 + 0.5)), cy = Math.cos(a), cz = Math.sin(a), b0 = v.length;
+    const dx = 0.45, dl = Math.hypot(dx, 1), ux = dx / dl, uy = cy / dl, uz = cz / dl;
+    for (let i = 0; i < 5; i++) { const w = (i / 5) * 6.283, r = 0.45 * rad, ex = Math.cos(w) * r, ez = Math.sin(w) * r; v.push([x0 + ex, rad + cy * rad * 0.85 - cz * ez, cz * rad * 0.85 + cy * ez]); }
+    const mx = x0 + ux * rad * l * 0.5, my = rad + cy * rad * 0.85 + uy * rad * l * 0.5, mz = cz * rad * 0.85 + uz * rad * l * 0.5;
+    v.push([x0 + ux * rad * l, rad + cy * rad * 0.85 + uy * rad * l, cz * rad * 0.85 + uz * rad * l]);
+    for (let i = 0; i < 5; i++) {
+      const t = [b0 + i, b0 + ((i + 1) % 5), b0 + 5], [A, B, C] = t.map((k) => v[k]);
+      const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+      const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      const o = [(A[0] + B[0] + C[0]) / 3 - mx, (A[1] + B[1] + C[1]) / 3 - my, (A[2] + B[2] + C[2]) / 3 - mz];
+      f.push(n[0] * o[0] + n[1] * o[1] + n[2] * o[2] >= 0 ? t : [t[0], t[2], t[1]]);
+    }
+  }
   const ik = ikosaeder(1), base = v.length;
   for (const [x, y, z] of ik.v) { const n = 1 + 0.5 * rauschen(x * 3, y * 3 + z * 2, 9); v.push([-0.5 + x * 0.03 * n, 0.06 + y * 0.09 * n, z * 0.1 * n]); }
   for (const [a, b, c] of ik.f) f.push([base + a, base + b, base + c]);
@@ -835,7 +858,7 @@ function buildSchau(p, naehe, nurWerk) {
   }
   const schichten = [];
   if (!nurWerk) {
-    schichten.push({ name: 'boden', stoff: 'auenboden', art: 'gitter', position: P, normal: N, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1], aAus: [new Float32Array(KA.length).fill(-1), 1], aFluss: [VE, 2], aNarbe: [new Float32Array(KA.length).fill(-4), 1] } });
+    schichten.push({ name: 'boden', stoff: 'auenboden', art: 'gitter', position: P, normal: N, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aLage: [lage4(WL, KA, -1, -4), 4], aFluss: [VE, 2] } });
   }
   // Wasser: dieselben Maschen, Spiegel als Höhe; Tiefe rechnet der Stoff aus Spiegel + Pegel − Bett
   const WP = new Float32Array(nv * 3);
@@ -1071,7 +1094,7 @@ function zeichnerVon(T) {
     positionWorld, positionLocal, positionView, normalView, cameraPosition, mx_noise_float, mx_noise_vec3, mx_worley_noise_vec2, mx_worley_noise_float, mx_cell_noise_float, If, Discard, transformNormalToView, dFdx, dFdy, fwidth, select } = TSL;
   const V3 = (a, b, c2) => new THREE.Vector3(a, b, c2);
   const u = {
-    zeit: uniform(0), delta: uniform(0), nassOben: uniform(0.3), qRel: uniform(0.5), saison: uniform(0.5), herbst: uniform(0), kahl: uniform(0), tropen: uniform(0),
+    zeit: uniform(0), delta: uniform(0), doc: uniform(3), nassOben: uniform(0.3), qRel: uniform(0.5), saison: uniform(0.5), herbst: uniform(0), kahl: uniform(0), tropen: uniform(0),
     ext: uniform(V3(0.45, 0.07, 0.02)), streu: uniform(V3(0, 0, 0)), klar: uniform(1), schnitt: uniform(new THREE.Vector4(0, 0, 1, 1e9)), schnittAn: uniform(0), anker: uniform(V3(0, 0, 0)),
     kd: uniform(V3(1, 1, 1)), d50: uniform(0.03), fe: uniform(0.1), wind: uniform(0.6), hbf: uniform(1.5), mars: uniform(0), sedFarbe: uniform(V3(0.6, 0.55, 0.45)), wellen: uniform(1), strata: uniform(4),
     zeitB: uniform(1800), gZeit: uniform(1), // die zweite Phase der Uhr und das Gewicht der ersten (zeitSetzen)
@@ -1091,8 +1114,13 @@ function zeichnerVon(T) {
   const nassAlb = Fn(([a, nz]) => mix(a, a.mul(ALBEDO.nass.k).div(float(1).sub(a.mul(ALBEDO.nass.ri))), nz));
   // --- Gesetz: Kaustik — Brennlinien der Wellen auf dem flachen Bett (Voronoi-Kanten, mit der Strömung)
   // die Brennlinien laufen mit der Uhr: zwei Phasen ohne Sprung (zeitSetzen)
-  const kaustik = (pw, tiefe) => zweiPhasen((t) => kaustik1(pw, tiefe, t));
-  const kaustik1 = Fn(([pw, tiefe, t]) => {
+  // die vier Worley-Lagen rechnen nur, wo sie ein Bild tragen (unter Wasser, fein genug): fw = fwidth(x) kommt von außen (17.12.)
+  const kaustik = (pw, tiefe, fw) => Fn(() => {
+    const k = float(0).toVar(), f = fw.toVar();
+    If(tiefe.greaterThan(0).and(f.lessThan(0.05)).and(u.klar.greaterThan(0)), () => { k.assign(zweiPhasen((t) => kaustik1(pw, tiefe, t, f))); });
+    return k;
+  })();
+  const kaustik1 = Fn(([pw, tiefe, t, fwq]) => {
     // ebene Worley-Zellen (9 statt 27 Nachbarn), zwei Lagen gegeneinander verschoben = das Flimmern
     // Zellen 12 und 9 cm, nie 0,6 m: die Rippel-Linse (λ ~ 10 cm, a ~ 2 mm) bündelt bei f = n/((n−1) a (2π/λ)²) ~ 0,5 m, am Grund
     // eines Bachs (0,1–0,6 m) stehen die Netze so fein wie die Rippel (Snell, n = 1,333); der Zug in m/s bleibt
@@ -1100,7 +1128,6 @@ function zeichnerVon(T) {
     const q2 = vec2(pw.x.mul(11).add(5.1).sub(t.mul(2.4)), pw.z.mul(11).add(1.3).sub(t.mul(0.81)));
     const f1 = mx_worley_noise_vec2(q1), f2 = mx_worley_noise_vec2(q2);
     const e1 = pow(cl(float(1).sub(f1.y.sub(f1.x).mul(3.2)), 0, 1), 6), e2 = pow(cl(float(1).sub(f2.y.sub(f2.x).mul(3.2)), 0, 1), 6);
-    const fwq = fwidth(pw.x);
     const fade = smoothstep(0.05, 0.008, fwq).mul(smoothstep(0.0, 0.04, tiefe)).mul(exp(max(tiefe, 0).mul(-1.6))).mul(u.klar); // max(): 55 m über dem Spiegel wäre exp(+88) = ∞ und 0·∞ = NaN (die schwarzen Hänge)
     // die hellste Linie steht ≤ 1,5-fach über dem Grund, wo zwei Netze sich kreuzen (1 + 2 · 0,94 · 0,26 = 1,49): ein Bildpunkt mittelt
     // die Brennlinie über seinen Fussabdruck, die Blitze > 1,5 × Mittel sind selten (Dera & Stramski 1986, die Schwelle eines Blitzes)
@@ -1116,50 +1143,67 @@ function zeichnerVon(T) {
   // DAS KORN AUS DER FERNE: wo das einzelne Korn unter den Bildpunkt fällt, bleibt das Gefüge sichtbar — Flecken gleicher Sortierung
   // (Kies-Patches 4–16 D, Nelson et al. 2009) und Gruppen (Cluster ~ 10 D84, Brayshaw 1984); jede Oktave weicht erst, wenn SIE unter
   // zwei Bildpunkte fällt (fwidth), nie alle zugleich — aus 1,6 m Augenhöhe trägt der Strand bis ~ 15 m Korn statt einer Fläche
-  const gefuege = Fn(([pw, l]) => {
-    const fw = fwidth(pw.x).add(fwidth(pw.z));
-    const o1 = mx_noise_float(vec3(pw.x.div(l), 2.1, pw.z.div(l))).mul(smoothstep(l.mul(0.5), l.mul(0.08), fw));
-    const o2 = mx_noise_float(vec3(pw.x.div(l.mul(0.3)), 5.7, pw.z.div(l.mul(0.3)))).mul(0.6).mul(smoothstep(l.mul(0.15), l.mul(0.025), fw));
-    const o3 = mx_worley_noise_float(vec3(pw.x.div(l.mul(0.1)), 0, pw.z.div(l.mul(0.1)))).sub(0.5).mul(0.8).mul(smoothstep(l.mul(0.05), l.mul(0.008), fw));
-    return o1.add(o2).add(o3);
+  // DIE KOSTEN AM SCHIRM (17.12.): fw (fwidth x + z) reicht der Stoff herein — eine Ableitung darf nicht im Zweig stehen —, und jede
+  // Oktave rechnet nur, wo ihr Gewicht > 0 ist: die Worley-Oktave (27 Zellen) fiel bis hier auch dort an, wo sie 0 trug
+  const gefuege = Fn(([pw, l, fw]) => {
+    const s = float(0).toVar();
+    const a1 = smoothstep(l.mul(0.5), l.mul(0.08), fw), a2 = smoothstep(l.mul(0.15), l.mul(0.025), fw), a3 = smoothstep(l.mul(0.05), l.mul(0.008), fw);
+    If(a1.greaterThan(0), () => { s.addAssign(mx_noise_float(vec3(pw.x.div(l), 2.1, pw.z.div(l))).mul(a1)); });
+    If(a2.greaterThan(0), () => { s.addAssign(mx_noise_float(vec3(pw.x.div(l.mul(0.3)), 5.7, pw.z.div(l.mul(0.3)))).mul(0.6).mul(a2)); });
+    If(a3.greaterThan(0), () => { s.addAssign(mx_worley_noise_float(vec3(pw.x.div(l.mul(0.1)), 0, pw.z.div(l.mul(0.1)))).sub(0.5).mul(0.8).mul(a3)); });
+    return s;
   });
   // DAS KORN NACH DER SIEBLINIE DES GESETZES (derive: D16 = D50/2,1 · D84 = 2,1·D50, σ_g ≈ 2,1 der Kiesbetten, Bunte & Abt 2001):
-  // drei Lagen übereinander — das Grobe (D84) liegt oben und deckt nur einen Teil (≈ 30 %), in seinen Lücken das Mittlere (D50,
-  // ≈ 55 %), darunter das Feine (D16, ≈ 75 %), zuunterst die Matrix aus Grus und Sand (Church, McLean & Wolcott 1987: offenes
-  // Gerüst, die Lücken gefüllt). Jedes Korn ist eine Ellipse, die lange Achse QUER zur Strömung, flach (b/a ≈ 0,7), und liegt
-  // dachziegelartig: es fällt stromauf ein, sein stromab liegendes Ende ist gehoben (Imbrikation, Laronne & Carson 1976; Brayshaw
-  // 1985). Bis 16.12. trug das Bett EIN Worley-Muster der Zelle D50 mit dunklen Fugen — gleich große, gleich weit entfernte Steine,
-  // aus 2–8 m ein Pflaster. Löst eine Lage nicht mehr auf (Korn < 1,5–4 Bildpunkte), gilt ihr Mittel.
+  // DER GRUND ZWISCHEN DEN STEINEN IST KORN (Koordinator 16.12.: „aus 2 m Punkte auf einfarbigem Grund“). Die Deckschicht eines
+  // Kiesbetts ist ein geschlossenes Mosaik — Korn an Korn, die Lücken nur Fugen (Church, McLean & Wolcott 1987: Gerüst mit gefüllten
+  // Poren; Bunte & Abt 2001: die Oberfläche wird Korn für Korn gezählt). Drei Lagen nach der Sieblinie: das Feine (D16) ist ein
+  // lückenloses Voronoi-Mosaik — jeder Punkt gehört einem Korn —, darauf das Mittlere (D50, 65 % der Zellen) und das Grobe (D84, 40 %),
+  // jedes eingebettet: es überdeckt, was unter ihm liegt, sein Rand taucht in die Fuge. Jedes Korn liegt (die Längsachse quer zur Strömung
+  // tragen die Kiesel als Körper) dachziegelartig gehoben: das stromab liegende Ende steht höher (Imbrikation, Laronne & Carson
+  // 1976; Brayshaw 1985). Bis 16.12. trugen drei Ellipsen-Lagen ≈ 45 % der Fläche, der Rest war ein Ton. Löst eine Lage nicht mehr
+  // auf (Korn < 1,5–4 Bildpunkte), gilt ihr Mittel.
   const kornLage = (pw2, dir, D, dek, seed) => {
-    const c = D.div(0.7), a = dot(pw2, dir), b = dot(pw2, vec2(dir.y.negate(), dir.x));
-    const q = vec2(b.div(c).add(seed * 0.37), a.div(c).add(seed * 0.71)), ci = floor(q), f = q.sub(ci);
-    const h1 = mx_cell_noise_float(vec3(ci.x, seed, ci.y)), h2 = mx_cell_noise_float(vec3(ci.x, seed + 1, ci.y));
-    const h3 = mx_cell_noise_float(vec3(ci.x, seed + 2, ci.y)), h4 = mx_cell_noise_float(vec3(ci.x, seed + 3, ci.y));
-    const r = h2.mul(0.2).add(0.25), frei = float(1).sub(r.mul(2));
-    const ex = f.x.sub(r.add(h3.mul(frei))).div(r), ey = f.y.sub(r.mul(0.7).add(h4.mul(float(1).sub(r.mul(1.4))))).div(r.mul(0.7));
-    const e2 = ex.mul(ex).add(ey.mul(ey));
-    const da = smoothstep(1.0, 0.92, e2).mul(select(h1.lessThan(dek), float(1), float(0)));
-    const dom = sqrt(cl(float(1).sub(e2), 0, 1));
-    const hgt = dom.mul(float(0.75).add(ey.mul(0.25))).mul(r).mul(c).mul(0.6).mul(da); // stromab gehoben (ey > 0 stromab)
-    return { da, hgt, id: h1.mul(7.31).add(h2), rand: dom };
+    // das Mosaik liegt in Welt-Achsen: ein um den Ursprung gedrehtes Raster schert, wo die Strömung die Richtung wechselt (bei |x| ~ 5 km
+    // reichen 0,1° für ein Korn) — die Körner lasen sich als Splitter 4 : 1. Die Strömung wirkt je Korn: es hebt sein stromab liegendes Ende
+    const c = D.div(0.85);
+    const q = vec2(pw2.x.div(c).add(seed * 0.37), pw2.y.div(c).add(seed * 0.71)), ci = floor(q), f = q.sub(ci);
+    let d1 = float(8), d2 = float(8), id = float(0), pa = float(0);
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      const cx = ci.x.add(ox), cy = ci.y.add(oy);
+      const h1 = mx_cell_noise_float(vec3(cx, seed, cy)), h2 = mx_cell_noise_float(vec3(cx, seed + 1, cy));
+      const px = float(ox).add(h1.mul(0.8).add(0.1)), py = float(oy).add(h2.mul(0.8).add(0.1));
+      const dd = length(vec2(px.sub(f.x), py.sub(f.y))), nah = dd.lessThan(d1);
+      d2 = select(nah, d1, min(d2, dd)); id = select(nah, h1.mul(7.31).add(h2), id); pa = select(nah, dot(vec2(f.x.sub(px), f.y.sub(py)), dir), pa); d1 = select(nah, dd, d1);
+    }
+    const kante = d2.sub(d1); // 0 auf der Fuge, ~0,5 in der Mitte des Korns
+    const da = select(fract(id.mul(3.17)).lessThan(dek), float(1), float(0)).mul(smoothstep(0.02, 0.07, kante));
+    const dom = sqrt(smoothstep(0.0, 0.32, kante));
+    const hgt = dom.mul(float(0.8).add(cl(pa.mul(0.6), -0.2, 0.2))).mul(c).mul(0.3).mul(da); // stromab (pa > 0) gehoben
+    return { da, hgt, id, rand: dom, kante };
   };
-  const kiesStoff = Fn(([pw, fl]) => {
+  const kiesStoff = Fn(([pw, fl, fwS]) => {
     const dir = normalize(fl.add(vec2(1e-5, 0)));
-    const pw2 = pw.xz, fw = fwidth(pw.x).add(fwidth(pw.z)).mul(0.5).add(1e-6);
+    const pw2 = pw.xz, fw = fwS.mul(0.5).add(1e-6);
     const d50 = max(u.d50, 0.002), d84 = d50.mul(2.1), d16 = d50.div(2.1);
-    const fern = vec3(...ALBEDO.kiesMittel).mul(float(1).add(gefuege(pw, d50.mul(16)).mul(0.18)));
-    const g16 = kornLage(pw2, dir, d16, 0.75, 3), g50 = kornLage(pw2, dir, d50, 0.55, 11), g84 = kornLage(pw2, dir, d84, 0.3, 19);
-    const auf16 = smoothstep(1.5, 4, d16.div(fw)), auf50 = smoothstep(1.5, 4, d50.div(fw)), auf84 = smoothstep(1.5, 4, d84.div(fw));
-    // die Matrix: Grus und Sand in den Lücken, etwas dunkler (Schatten der Körner, nasser)
-    let farbe = fern.mul(0.82), hgt = float(0);
-    for (const [g, auf] of [[g16, auf16], [g50, auf50], [g84, auf84]]) {
-      const korn = kornFarbe(g.id).mul(g.rand.mul(0.35).add(0.65));
-      farbe = mix(farbe, mix(fern, korn, auf), g.da.mul(auf.mul(0.85).add(0.15)));
-      hgt = max(hgt, g.hgt.mul(auf));
+    const fern = vec3(...ALBEDO.kiesMittel).mul(float(1).add(gefuege(pw, d50.mul(16), fwS).mul(0.18)));
+    // ein Korn trägt seine Farbe bis unter zwei Bildpunkte (0,6–2 px): die Streuung der Körner IST die Textur des Betts aus 2 m — bis
+    // 16.12. wich jede Lage schon unter 4 px ihrem Mittel, aus 2 m Augenhöhe blieb eine Fläche (Lumen-σ 4,7 von 84)
+    const auf16 = smoothstep(0.6, 2, d16.div(fw)), auf50 = smoothstep(0.6, 2, d50.div(fw)), auf84 = smoothstep(0.6, 2, d84.div(fw));
+    // eine Lage, die nicht auflöst (auf = 0), rechnet ihre 9 Zellen nicht (17.12.): das Mosaik kostet nur, wo es Bildpunkte trägt
+    const farbe = fern.toVar(), hgt = float(0).toVar();
+    for (const [D, dek, seed, auf, fuge] of [[d16, 1.01, 3, auf16, true], [d50, 0.65, 11, auf50, false], [d84, 0.4, 19, auf84, false]]) {
+      If(auf.greaterThan(0), () => {
+        const g = kornLage(pw2, dir, D, dek, seed);
+        // die Fuge des Feinen: Schatten und Grus, schmal (≈ 7 % der Fläche)
+        if (fuge) farbe.assign(mix(farbe, fern.mul(0.55), smoothstep(0.07, 0.0, g.kante).mul(auf)));
+        const korn = kornFarbe(g.id).mul(g.rand.mul(0.3).add(0.7));
+        farbe.assign(mix(farbe, mix(fern, korn, auf), g.da.mul(auf)));
+        hgt.assign(max(hgt, g.hgt.mul(auf)));
+      });
     }
     return vec4(farbe, hgt);
   });
-  const sandStoff = Fn(([pw]) => {
+  const sandStoff = Fn(([pw, fwS, fwX]) => {
     // Rippel quer zur Strömung (λ ≈ 0,15 m, Yalin): Höhe aus Säge + Rauschen
     // Kämme sind gewunden und enden (Verzweigungen): die Phase trägt zwei Rausch-Oktaven, die Höhe ein Hüll-Rauschen
     const ph = pw.x.mul(6.6).add(mx_noise_float(vec3(pw.x.mul(0.8), 0, pw.z.mul(1.6))).mul(2.5)).add(mx_noise_float(vec3(pw.x.mul(3.1), 1.7, pw.z.mul(4.3))).mul(0.6));
@@ -1169,9 +1213,9 @@ function zeichnerVon(T) {
     // das Korn des Sands (0,06–2 mm) löst nie auf: sichtbar sind die Rippel — in ihren Tälern sammelt sich das Schwere, Dunkle
     // (Schwermineral-Säume, Slingerland 1977), −12 % solange ein Rippel zwei Bildpunkte überspannt — und das Gefüge der Fläche
     // (Flecken 0,6 / 0,18 / 0,06 m, ±12 %); bis hier rauschte EIN Korn-Rauschen 60/m ohne Grenze (±6 %, in der Ferne Flimmern)
-    const tal = float(1).sub(saw).mul(huell).mul(smoothstep(0.08, 0.015, fwidth(pw.x).add(fwidth(pw.z))));
-    const farbe = mix(vec3(...ALBEDO.sand), vec3(...ALBEDO.sandRot), u.fe).mul(float(1).add(gefuege(pw, float(0.6)).mul(0.12)).sub(tal.mul(0.12)));
-    return vec4(farbe, hr.mul(smoothstep(0.06, 0.01, fwidth(pw.x))));
+    const tal = float(1).sub(saw).mul(huell).mul(smoothstep(0.08, 0.015, fwS));
+    const farbe = mix(vec3(...ALBEDO.sand), vec3(...ALBEDO.sandRot), u.fe).mul(float(1).add(gefuege(pw, float(0.6), fwS).mul(0.12)).sub(tal.mul(0.12)));
+    return vec4(farbe, hr.mul(smoothstep(0.06, 0.01, fwX)));
   });
   const schlammStoff = Fn(([pw, trocken]) => {
     const f = mx_worley_noise_vec2(pw.xz.mul(3.2));
@@ -1179,22 +1223,21 @@ function zeichnerVon(T) {
     const farbe = mix(vec3(...ALBEDO.schlammNass), vec3(...ALBEDO.schlamm), trocken).mul(float(1).sub(riss.mul(0.6)));
     return vec4(farbe, riss.mul(-0.01));
   });
-  const felsStoff = Fn(([pw]) => {
+  const felsStoff = Fn(([pw, fwf]) => {
     const band = fract(pw.y.div(u.strata).add(mx_noise_float(pw.mul(0.03)).mul(0.6)));
     const b2 = mx_noise_float(vec3(0, pw.y.mul(0.9), 0)).mul(0.5).add(0.5);
     const grau = vec3(...ALBEDO.fels), rot = vec3(...ALBEDO.stein.rot), hell = vec3(...ALBEDO.stein.kalk);
     const c1 = mix(mix(grau, hell, b2), rot, u.fe.mul(smoothstep(0.2, 0.8, band)));
-    const fwf = fwidth(pw.x).add(fwidth(pw.y)).add(fwidth(pw.z));
-    const kl = mx_noise_float(pw.mul(1.7)).mul(0.5).mul(smoothstep(1.2, 0.2, fwf)).add(mx_noise_float(pw.mul(7)).mul(0.25).mul(smoothstep(0.3, 0.05, fwf)));
+    const kl =mx_noise_float(pw.mul(1.7)).mul(0.5).mul(smoothstep(1.2, 0.2, fwf)).add(mx_noise_float(pw.mul(7)).mul(0.25).mul(smoothstep(0.3, 0.05, fwf)));
     return vec4(c1.mul(float(0.85).add(kl.mul(0.3))), kl.mul(0.15));
   });
-  const grasStoff = Fn(([pw]) => {
+  const grasStoff = Fn(([pw, fwS]) => {
     const n = mx_noise_float(pw.mul(0.4)).mul(0.5).add(mx_noise_float(pw.mul(3.1)).mul(0.25));
     // Kurzrasen 0,16–0,25 linear (Albedo-Tafeln der PBR-Praxis, DONTNOD/Lagarde 2014): Leuchtdichte 0,17..0,24, Mittel 0,21 —
     // bisher 0,23..0,34, das Ufer stand als helles Oliv neben dem Gras der Welt (bach13.jpg)
     // die Narbe aus der Nähe: Horste 0,5 m, Büschel 0,15 m, Lücken zwischen den Halmen 5 cm (Schatten am Grund) — ±25 % Leuchtdichte,
     // je Oktave, solange sie zwei Bildpunkte überspannt; die Spanne 0,17..0,24 bleibt das Mittel
-    const gruen = mix(vec3(0.12, 0.2, 0.06), vec3(0.2, 0.27, 0.09), n.add(0.5)).mul(float(1).add(gefuege(pw, float(0.5)).mul(0.25)));
+    const gruen = mix(vec3(0.12, 0.2, 0.06), vec3(0.2, 0.27, 0.09), n.add(0.5)).mul(float(1).add(gefuege(pw, float(0.5), fwS).mul(0.25)));
     const welk = vec3(0.45, 0.4, 0.24);
     return vec4(mix(gruen, welk, u.herbst.mul(0.6).add(u.kahl.mul(0.4))), n.mul(0.02));
   });
@@ -1219,25 +1262,44 @@ function zeichnerVon(T) {
   // ---------- Boden der Aue
   const mBoden = new THREE.MeshStandardNodeMaterial();
   {
-    const w1 = attribute('aW1', 'vec4'), w2 = attribute('aW2', 'vec4'), wl = attribute('aWl', 'float'), ka = attribute('aKanal', 'float');
+    const w1 = attribute('aW1', 'vec4'), w2 = attribute('aW2', 'vec4'), lg = attribute('aLage', 'vec4'), wl = lg.x, ka = lg.y;
     const pw = positionWorld, pn = positionWorld.add(u.anker); // pn: der Ort der Welt (Anker des Fensters + Werk) — Muster springen nie mit dem Fenster
     const spiegel = wl.add(u.delta.mul(ka));
     const tiefe = spiegel.sub(pw.y);
     const ueber = pw.y.sub(spiegel);
     const nassZone = smoothstep(u.nassOben.add(0.03), float(0), ueber).max(smoothstep(0.0, -0.02, ueber));
-    const k = kiesStoff(pn, attribute('aFluss', 'vec2')), s = sandStoff(pn), sl = schlammStoff(pn, smoothstep(0.1, 0.6, ueber)), f = felsStoff(pn), g = grasStoff(pn), wa = kronenFern(pn);
+    // DIE KOSTEN AM SCHIRM (17.12., Koordinator: Bett 27 → Soll ≤ 5 ms bei 1920 × 1080): bis hier rechnete JEDES Pixel alle sieben
+    // Stoffe (Kies 3 × 9 Zellen, drei Gefüge mit Worley, Schlamm-, Kronen-Worley, Fels) und wog sie danach — am Sandstrom trugen
+    // Kies, Schlamm, Fels und Krone das Gewicht 0. Jetzt rechnet ein Stoff nur, wo sein Gewicht > 0,004 ist; die Ableitungen (fw)
+    // stehen vor jedem Zweig (WGSL: Ableitungen nur im gleichförmigen Fluss)
+    const fwX = fwidth(pn.x), fwS = fwX.add(fwidth(pn.z)), fwF = fwS.add(fwidth(pn.y));
+    const fl = attribute('aFluss', 'vec2'), trocken = smoothstep(0.1, 0.6, ueber);
     const erde = vec4(mix(vec3(...ALBEDO.erde), vec3(...ALBEDO.erdeRot), u.fe), 0);
     const rest = cl(float(1).sub(w1.x).sub(w1.y).sub(w1.z).sub(w1.w).sub(w2.x).sub(w2.y), 0, 1);
-    const mischung0 = k.mul(w1.x).add(s.mul(w1.y)).add(sl.mul(w1.z)).add(f.mul(w1.w)).add(g.mul(w2.x)).add(wa.mul(w2.y)).add(erde.mul(rest));
     // Gesetz: über dem Schüttwinkel (≈ 35°, tan 0,7) hält kein Lockerstoff und keine Grasnarbe — die Wand zeigt Gestein
     // bzw. am Prallhang die nackte Uferkante (Auelehm); der Übergang trägt Rauschen, damit die Kante nicht eine Linie ist
     const ny = TSL.normalWorld.y;
     const steil = smoothstep(0.86, 0.7, ny.add(mx_noise_float(pn.mul(0.35)).mul(0.08)));
-    const kante = vec4(mix(vec3(...ALBEDO.lehm), vec3(...ALBEDO.erdeRot), u.fe).mul(float(0.85).add(mx_noise_float(vec3(pn.x.mul(0.5), pn.y.mul(9), pn.z.mul(0.5))).mul(0.25))), 0.03);
-    const wandStoff = mix(kante, f, smoothstep(0.55, 0.35, ny));
-    const mischung = mix(mischung0, wandStoff, steil.mul(float(1).sub(smoothstep(0.0, 0.1, tiefe))));
+    const wandW = steil.mul(float(1).sub(smoothstep(0.0, 0.1, tiefe))), felsW = w1.w.add(wandW.mul(smoothstep(0.55, 0.35, ny)));
+    const mischung = Fn(() => {
+      // die Ableitungen als Variablen VOR dem ersten Zweig: sonst schriebe TSL sie an die Stelle ihres ersten Lesers, in den Zweig
+      const fX = fwX.toVar(), fS = fwS.toVar(), fF = fwF.toVar();
+      const m = erde.mul(rest).toVar(), f = vec4(0).toVar();
+      const teil = (w, stoff) => If(w.greaterThan(0.004), () => { m.addAssign(stoff().mul(w)); });
+      teil(w1.x, () => kiesStoff(pn, fl, fS));
+      teil(w1.y, () => sandStoff(pn, fS, fX));
+      teil(w1.z, () => schlammStoff(pn, trocken));
+      teil(w2.x, () => grasStoff(pn, fS));
+      teil(w2.y, () => kronenFern(pn));
+      If(felsW.greaterThan(0.004), () => { f.assign(felsStoff(pn, fF)); m.addAssign(f.mul(w1.w)); });
+      If(wandW.greaterThan(0.004), () => {
+        const kante = vec4(mix(vec3(...ALBEDO.lehm), vec3(...ALBEDO.erdeRot), u.fe).mul(float(0.85).add(mx_noise_float(vec3(pn.x.mul(0.5), pn.y.mul(9), pn.z.mul(0.5))).mul(0.25))), 0.03);
+        m.assign(mix(m, mix(kante, f, smoothstep(0.55, 0.35, ny)), wandW));
+      });
+      return m;
+    })();
     const alb = unterWasser(nassAlb(mischung.xyz, nassZone), max(tiefe, 0));
-    const kau = kaustik(pn, tiefe);
+    const kau = kaustik(pn, tiefe, fwX);
     mBoden.colorNode = Fn(() => { schnittMaske(); return alb.mul(float(1).add(kau)); })();
     mBoden.roughnessNode = mix(mix(float(0.92), float(0.3), nassZone), float(0.6), smoothstep(0, 0.05, tiefe)).sub(w2.y.mul(0.0));
     mBoden.normalNode = beule(mischung.w, float(1.0));
@@ -1245,16 +1307,18 @@ function zeichnerVon(T) {
     // DER RAND ZUM GRAS DER WELT (bauLinie kern/band): jenseits des Kerns (aAus > 0 m) liegt der Boden der Welt mit Halm darunter —
     // das Bett hält dort nur, was nicht Narbe ist; die Schwelle des Grases trägt je Ort ein Rauschen (Flecken 1–3 m und 0,3 m), am
     // Kern hält es alles, nach außen weicht es: der Sand läuft in Zungen ins Gras, das Gras rückt in Buchten in den Sand
-    const aus = attribute('aAus', 'float');
+    const aus = lg.z;
     // DIE UFERLINIE IST STETIG (Koordinator 16.12.: „der Rand des Betts ist ab 20 m gezackt“): die Grenze ist die Höhenlinie der
     // Narbe, gelesen aus aNarbe = (h − Narbe)/Band — einer Größe, die über das Dreieck linear läuft. Bis hier schnitt die Maske das
     // Gewicht des Grases (w2.x), das an der Narbe in einer Masche von 0 auf 1 springt: linear über Dreiecke gelegt lief seine
     // Höhenlinie die Diagonalen der Maschen entlang, eine Säge. Das Rauschen trägt Zungen und Buchten (1,4 m), das feine (0,3 m)
-    // nur, solange es zwei Bildpunkte überspannt; wo kaum Gras wächst (w2.x < 0,2), bleibt das Bett. 0,62: dieselbe mittlere Lage
+    // nur, solange es zwei Bildpunkte überspannt. Die Narbe gilt auch, wo kaum Gras wächst: jenseits liegt der Boden der Welt (in der
+    // Wüste ihr eigener Boden), nicht ein Sandteppich bis zur Kante des Bands (bis 16.12.: w2.x < 0,2 hielt dort das ganze Band — der
+    // breite leere Sand mit gezackter Bandkante am Wüstenbach). 0,62: dieselbe mittlere Lage
     // wie die Schwelle 0,5 des Grases zuvor (an 2804/−4521: 692 ↔ 692 Ecken im Bett, keine fällt weg)
-    const nb = attribute('aNarbe', 'float'), fwn = fwidth(pn.x).add(fwidth(pn.z));
+    const nb = lg.w, fwn = fwidth(pn.x).add(fwidth(pn.z));
     const schwelle = float(0.62).add(mx_noise_float(pn.xz.mul(0.7)).mul(0.6)).add(mx_noise_float(pn.xz.mul(3.3)).mul(0.2).mul(smoothstep(0.15, 0.04, fwn))).add(smoothstep(0.4, 0.0, aus).mul(1.5));
-    mBoden.maskNode = aus.lessThanEqual(0).or(nb.lessThan(schwelle)).or(w2.x.lessThan(0.2));
+    mBoden.maskNode = aus.lessThanEqual(0).or(nb.lessThan(schwelle));
   }
   // ---------- Wasser: Spiegel mit Fließ-Karte (Vlachos 2010), Fresnel, Schaum; Durchsicht trägt der Boden
   // das Wasser schreibt seine Tiefe wie das Wasser der Welt (three: depthWrite an): der Spiegel-Pass der Welt erkennt es an ihr
@@ -1276,24 +1340,37 @@ function zeichnerVon(T) {
     const p1 = pn.xz.sub(vv.mul(ph1.mul(Tp))), p2 = pn.xz.sub(vv.mul(ph2.mul(Tp))).add(vec2(17.3, 9.1));
     const sp = length(vel);
     const fwq = fwidth(pw.x);
-    const welle = Fn(([q, skala, zt]) => mx_noise_vec3(vec3(q.mul(skala), zt)));
+    // die Normale liest nur zwei Neigungen (x, z): zwei Rausch-Kanäle statt drei (17.12., Kosten: ein Drittel der Wellen-Rechnung)
+    const welle = Fn(([q, skala, zt]) => { const a = q.mul(skala); return vec2(mx_noise_float(vec3(a, zt)), mx_noise_float(vec3(a.add(vec2(31.7, 17.3)), zt.add(5.1)))); });
     // DIE WELLEN AUS GEFÄLLE UND KORN: das Gefälle trägt die Geschwindigkeit (Manning-Strickler U ∝ S^½, aVel), das Korn die stehenden
     // Wellen — ragt es in den Spiegel (relative Überdeckung h/D84 < 3, Bathurst 1985; D84 ≈ 2 D50), steht über jedem Stein eine Welle
     // seiner Grösse: die feinen Lagen wachsen und werden kürzer; Stufen und Kolk (aSchaum) tragen sie ganz
     const korn = smoothstep(u.d50.mul(6), u.d50.mul(1), tiefe).add(sch.mul(0.6)).min(1);
     // DIE NEIGUNG HAT EINE GRENZE (16.12.): turb bis 1,6 gab Flanken über 45°. Wind-See nach Cox & Munk 1954: σ² = 0,003 + 0,00512 W,
     // bei W 10 m/s σ ≈ 0,23; die steilsten stehenden Wellen über Kies brechen ab etwa 30° (Neigung 0,58). Darüber trägt nur Schaum
-    const turb = cl(sp.mul(0.45).add(0.06).add(korn.mul(0.5)), 0.05, 0.6);
-    // die Lagen laufen mit der Uhr (zt): zwei Phasen ohne Sprung (zweiPhasen); die Fließ-Phase ph1 ist periodisch (3600 / 1,5 ganz)
-    const lagen = (q, z0, zt) => {
-      const a = welle(q, float(0.55), zt.mul(0.25).add(z0)).mul(0.5).mul(smoothstep(4.0, 0.6, fwq));
-      const b = welle(q, float(2.4), zt.mul(0.6).add(z0)).mul(float(0.32).add(korn.mul(0.2))).mul(smoothstep(1.0, 0.15, fwq));
-      const c2 = welle(q, float(8.5).add(korn.mul(6)), zt.mul(1.2).add(z0)).mul(float(0.18).add(korn.mul(0.3))).mul(smoothstep(0.3, 0.04, fwq));
-      return a.add(b).add(c2);
-    };
+    // DIE RAUHEIT FOLGT DER FROUDE-ZAHL, NICHT DER GESCHWINDIGKEIT (17.12., Koordinator: „Brühe“ am Strom von 81 m): U 2 m/s gab
+    // turb 0,6 — Flanken von 30° auf einem ruhigen tiefen Strom, die Normalen kippten, Fresnel sah das Bett statt des Himmels.
+    // Ein tiefer, unterkritischer Strom trägt nur Wirbel und Wind (Cox & Munk 1954: σ ≈ 0,06–0,1 bei 1–2 m/s Wind); stehende Wellen
+    // wachsen erst gegen Froude 1 (Kennedy 1963: Antidünen und stehende Wellen ab Fr ≈ 0,8) und über ragendem Korn (Bathurst 1985)
+    const fr = sp.div(sqrt(max(tiefe, 0.01).mul(9.81)));
+    const turb = cl(float(0.06).add(smoothstep(0.6, 1.2, fr).mul(0.45)).add(korn.mul(0.5)), 0.05, 0.6);
+    // die Lagen laufen mit der Uhr (zt): zwei Phasen ohne Sprung (zweiPhasen); die Fließ-Phase ph1 ist periodisch (3600 / 1,5 ganz).
+    // Jede Oktave rechnet nur, solange sie zwei Bildpunkte überspannt (17.12.: zwölf Rausch-Vektoren je Pixel, auch in der Ferne)
+    const fwV = fwq.toVar();
+    const lagen = (q, z0, zt) => Fn(() => {
+      const s = vec2(0).toVar();
+      const ga = smoothstep(4.0, 0.6, fwV), gb = smoothstep(1.0, 0.15, fwV), gc = smoothstep(0.3, 0.04, fwV);
+      If(ga.greaterThan(0), () => { s.addAssign(welle(q, float(0.55), zt.mul(0.25).add(z0)).mul(0.5).mul(ga)); });
+      If(gb.greaterThan(0), () => { s.addAssign(welle(q, float(2.4), zt.mul(0.6).add(z0)).mul(float(0.32).add(korn.mul(0.2))).mul(gb)); });
+      If(gc.greaterThan(0), () => { s.addAssign(welle(q, float(8.5).add(korn.mul(6)), zt.mul(1.2).add(z0)).mul(float(0.18).add(korn.mul(0.3))).mul(gc)); });
+      return s;
+    })();
     // Walzen und Wirbel (Boils, Meterskala): langsam genug für EINE Lage, die mit der mittleren Strömung zieht
-    const nn = zweiPhasen((zt) => lagen(p1, float(0), zt).mul(g1).add(lagen(p2, float(11), zt).mul(float(1).sub(g1)))
-      .add(welle(pn.xz.sub(vv.mul(zt.mul(0.6))), float(0.12), zt.mul(0.08)).mul(0.35).mul(smoothstep(30.0, 3.0, fwq))));
+    // DIE ZEIT DER LAGEN IST DIE PHASE DER FLIESS-KARTE (17.12., Kosten): jede Lage lebt einen Umlauf von Tp und kehrt bei Gewicht 0
+    // neu wieder (Vlachos 2010) — ihre Uhr ist ph·Tp, eine Funktion der Welt-Uhr ohne Sprung. Bis hier lief über den beiden Lagen der
+    // Karte noch die zweite Phase der Uhr (zweiPhasen): vier Lagen-Sätze je Pixel statt zwei, 12 Rausch-Vektoren statt 6
+    const nn = lagen(p1, float(0), ph1.mul(Tp)).mul(g1).add(lagen(p2, float(11), ph2.mul(Tp)).mul(float(1).sub(g1))).add(zweiPhasen((zt) => float(0)
+      .add(welle(pn.xz.sub(vv.mul(zt.mul(0.6))), float(0.12), zt.mul(0.08)).mul(0.35).mul(smoothstep(30.0, 3.0, fwq)))));
     const wind = u.wind.mul(0.25);
     const gx = nn.x.mul(turb.add(wind)), gz = nn.y.mul(turb.add(wind));
     const nRoh = normalize(vec3(gx.negate(), 1, gz.negate()));
@@ -1308,10 +1385,29 @@ function zeichnerVon(T) {
     // Schaum: Streifen entlang der Strömung, mitgeführt
     const dirn = normalize(vel.add(vec2(1e-4, 0)));
     const quer = vec2(dirn.y.negate(), dirn.x);
-    const sm = zweiPhasen((zt) => mx_noise_float(vec3(dot(p1, dirn).mul(0.9), dot(p1, quer).mul(3.2), zt.mul(0.3))).mul(g1)
+    const smRoh = zweiPhasen((zt) => mx_noise_float(vec3(dot(p1, dirn).mul(0.9), dot(p1, quer).mul(3.2), zt.mul(0.3))).mul(g1)
       .add(mx_noise_float(vec3(dot(p2, dirn).mul(0.9), dot(p2, quer).mul(3.2), zt.mul(0.3).add(4))).mul(float(1).sub(g1)))).mul(0.5).add(0.5);
-    const rand = smoothstep(0.12, 0.0, tiefe).mul(0.45);
-    const schaumA = cl(smoothstep(float(0.95).sub(sch.mul(0.75)), float(1.05).sub(sch.mul(0.6)), sm.add(sch.mul(0.35))).mul(sch.add(rand).min(1)), 0, 0.95);
+    // DER SCHAUM BRAUCHT LUFT IM WASSER (Koordinator 16.12.: „milchweiße flache Flecken“): Luft tritt erst ein, wo die Strömung schnell
+    // genug ist, die Oberfläche aufzureißen — U ≳ 1 m/s (Ervine, McKeogh & Elsawy 1980; Chanson 1997); der Rand-Schaum hing bis hier an
+    // der Tiefe allein (< 12 cm), und ein 6-cm-Bach war ganz Rand. Schaum ist kein Film, sondern Blasen: Zellen von 2–6 cm (Worley-
+    // Kanten), die ein Bild auflöst, darüber reißt er in Fäden; und er trägt die Farbe des Gelbstoffs (Huminschaum ist cremig-braun)
+    const rand = smoothstep(0.12, 0.0, tiefe).mul(0.45).mul(smoothstep(0.6, 1.2, sp));
+    // der Schaum rechnet sein Rauschen nur, wo Schaum sein kann (aSchaum oder Rand > 0; 17.12.: am ruhigen Strom überall 0)
+    const schaumA = Fn(() => {
+      const a = float(0).toVar(), fwB = fwV.toVar(), wo = sch.add(rand).min(1);
+      If(wo.greaterThan(0.002), () => {
+        const sm = smRoh;
+        const gB = smoothstep(0.03, 0.008, fwB);
+        const blasenA = float(0.78).toVar();
+        If(gB.greaterThan(0), () => {
+          const blasen = mx_worley_noise_float(pn.xz.sub(vv.mul(ph1.mul(Tp))).mul(28)).mul(g1).add(mx_worley_noise_float(pn.xz.sub(vv.mul(ph2.mul(Tp))).mul(28).add(5.3)).mul(float(1).sub(g1)));
+          blasenA.assign(mix(float(0.78), smoothstep(0.08, 0.32, blasen), gB));
+        });
+        a.assign(cl(smoothstep(float(0.95).sub(sch.mul(0.75)), float(1.05).sub(sch.mul(0.6)), sm.add(sch.mul(0.35))).mul(wo).mul(blasenA), 0, 0.95));
+      });
+      return a;
+    })();
+    const schaumFarbe = mix(vec3(0.82, 0.84, 0.82), vec3(0.74, 0.64, 0.47), smoothstep(4, 20, u.doc));
     const vd = normalize(cameraPosition.sub(pw));
     const nv = cl(dot(nWorld, vd), 0, 1);
     // Fresnel (Schlick 1994): F₀ = ((n − 1)/(n + 1))² = 0,0204 für n = 1,333 — senkrecht 2 % Spiegel, streifend 100 %
@@ -1320,7 +1416,7 @@ function zeichnerVon(T) {
     mWasser.colorNode = Fn(() => {
       schnittMaske();
       If(tiefe.lessThan(0.0), () => { Discard(); });
-      return vec3(0.82, 0.84, 0.82).mul(schaumA).add(u.streu.mul(0.0));
+      return schaumFarbe.mul(schaumA);
     })();
     mWasser.opacityNode = cl(F.mul(float(1).sub(schaumA)).add(schaumA).mul(smoothstep(0.0, 0.015, tiefe)), 0, 1);
     mWasser.roughnessNode = float(0.035).add(schaumA.mul(0.6));
@@ -1340,7 +1436,7 @@ function zeichnerVon(T) {
     // Quarzader: dünn, nur an jedem achten Stein, mit dem Abstand verblassend
     const ader = smoothstep(0.018, 0.0, abs(mx_noise_float(positionLocal.mul(vec3(2.3, 6.0, 2.3)).add(ton.mul(10))))).mul(smoothstep(0.86, 0.95, ton.z)).mul(0.22).mul(smoothstep(0.05, 0.005, fwidth(pw.x)));
     const alb = nassAlb(kornFarbe(id).mul(float(0.92).add(korn)).add(ader), nassZone);
-    mKiesel.colorNode = Fn(() => { schnittMaske(); return unterWasser(alb, max(tiefe, 0)).mul(float(1).add(kaustik(pn, tiefe))); })();
+    mKiesel.colorNode = Fn(() => { schnittMaske(); return unterWasser(alb, max(tiefe, 0)).mul(float(1).add(kaustik(pn, tiefe, fwidth(pn.x)))); })();
     mKiesel.roughnessNode = mix(float(0.75), float(0.22), nassZone);
     mKiesel.metalnessNode = float(0);
   }
@@ -1383,9 +1479,21 @@ function zeichnerVon(T) {
   const mHolz = new THREE.MeshStandardNodeMaterial();
   {
     const pw = positionWorld, pn = positionWorld.add(u.anker); // pn: der Ort der Welt (Anker des Fensters + Werk) — Muster springen nie mit dem Fenster
-    const fas = mx_noise_float(vec3(pn.x.mul(0.6), pn.y.mul(14), pn.z.mul(14))).mul(0.15);
-    mHolz.colorNode = Fn(() => { schnittMaske(); return vec3(...ALBEDO.holz).mul(float(0.85).add(fas)); })();
-    mHolz.roughnessNode = float(0.9);
+    // TOTHOLZ AM FLUSS IST ENTRINDET UND SILBERGRAU (17.12., Koordinator): Sonne und Wasser bleichen das Lignin, das Holz vergraut
+    // (Feist & Hon 1984: verwittertes Holz grau, Albedo 0,3–0,45); Rinde hält nur in Resten (Schuppen, je Ort ein Rauschen, ≈ 20 %),
+    // Moos nur auf der Oberseite (Normale nach oben) und nur am Kopf des Stamms, der trocken liegt — nie der ganze Stamm grün.
+    // Die Fasern laufen längs der Stammachse (Ort im Werk, positionLocal.x = Länge): feine Längsrisse statt eines Flecks
+    const pl = positionLocal;
+    const riss = smoothstep(0.55, 0.9, mx_noise_float(vec3(pl.x.mul(6), pl.y.mul(160), pl.z.mul(160)))).mul(0.35);
+    const fas = mx_noise_float(vec3(pl.x.mul(3), pl.y.mul(60), pl.z.mul(60))).mul(0.1);
+    const grau = vec3(0.4, 0.39, 0.37).mul(float(0.92).add(fas)).mul(float(1).sub(riss));
+    // Rinde in Schuppen längs der Faser (im Raum der Form: x die Länge), keine runden Flecken
+    const rinde = smoothstep(0.64, 0.74, mx_noise_float(vec3(pl.x.mul(9), pl.y.mul(70), pl.z.mul(70))).mul(0.5).add(0.5)).mul(0.85);
+    const rindeF = vec3(0.13, 0.1, 0.08).mul(float(0.85).add(mx_noise_float(pn.mul(9)).mul(0.3)));
+    const moos = smoothstep(0.55, 0.9, TSL.normalWorld.y).mul(smoothstep(0.62, 0.8, mx_noise_float(pn.mul(0.8)).mul(0.5).add(0.5)));
+    const moosF = vec3(0.09, 0.13, 0.05);
+    mHolz.colorNode = Fn(() => { schnittMaske(); return mix(mix(grau, rindeF, rinde), moosF, moos); })();
+    mHolz.roughnessNode = float(0.85);
   }
   Zr = { u, stoffe: { auenboden: mBoden, wasser: mWasser, kiesel: mKiesel, laub: mLaub, nadel: mNadel, holz: mHolz } };
   ZEICHNER.set(T, Zr);
@@ -1451,7 +1559,7 @@ function bewegeSchau(gruppe, p, tBau) {
   if (u.kd) u.kd.value.set(...[0, 1, 2].map((i) => 0.25 + (0.75 * a[i]) / ext[i]));
   const bw = [0.0007, 0.0019, 0.005];
   u.streu.value.set(...[0, 1, 2].map((i) => clamp(((cs * sed[i] + bw[i]) / ext[i]) * 0.42, 0, 0.8)));
-  u.klar.value = Math.exp(-cs * 0.6);
+  u.klar.value = Math.exp(-cs * 0.6); u.doc.value = p.doc;
   u.d50.value = p.D50; u.fe.value = p.fe; u.hbf.value = d.h; u.strata.value = Math.max(0.5, d.relief / 14);
   // Jahreszeit (Laub): Tag des Jahres an der Breite
   const doy = (p.t / (p.jahr * TAG)) % 1, nord = p.breite >= 0;
@@ -1834,7 +1942,10 @@ function bauLinie(p, naehe, auge, lage) {
   // der Bau rechnet die Strömung beim mittleren Abfluss (qRel 1): Saison und Stunde trägt bewege (Wellen ∝ Q^0,3), nie der Bau
   const qRel = 1;
   const grob = smooth(0.0015, 0.006, d.D);
-  const b0 = d.wAll, ds = pot2(b0 / 4, 0.25, 8), dn = pot2(b0 / 10, 0.125, 4);
+  // DIE MASCHE TRÄGT DIE BÖSCHUNG (17.12.): die Welt zeichnet das Ufer als Hang von wenigen Metern (Ort −5918/−2796: 4 m von −0,6 auf
+  // +0,5 m über 4 m quer, Maschen des Grunds 0,5 m); bei dn = b0/10 (dort 4 m) lag der ganze Hang in EINER Masche, Saum, Narbe und Bank
+  // fielen auf eine gerade Kante zwischen zwei Ecken. Quer ≤ 1 m (b0/40), längs ≤ 2 m (b0/16): der Hang trägt ≥ 4 Ecken
+  const b0 = d.wAll, ds = pot2(b0 / 16, 0.5, 2), dn = pot2(b0 / 40, 0.25, 1);
   // das Bett: Gerinne, Bänke, Ufer bis zur Grasnarbe — und genau über das Loch der Welt (halbe Breite + 1 m, die Kante ±½ Texel
   // = 0,5 m: wasser-hydro.js _linieLochSetzen) hinaus; jenseits zeichnet die Welt ihre Narbe mit Halm, das Bett nicht darüber
   // DER RAND ZUM GRAS DER WELT: bis halbe Breite + 1,5 m (das Loch der Welt mit seiner Kante) trägt das Bett allein den Grund;
@@ -1891,11 +2002,16 @@ function bauLinie(p, naehe, auge, lage) {
     const wand = smooth(0.45, 1.1, steil);
     let fels = smooth(0.9, 1.6, steil) * (1 - grob * 0.3);
     fels = Math.max(fels, (tiefe > 0 ? 1 : 0) * smooth(0.5, 0.15, p.zufuhr) * (1 - grob * 0.3) * smooth(0.25, 0.6, r));
-    const gras = p.veg * (1 - fels) * smooth(narbe, narbe + 0.08 + 0.1 * hB, h);
+    // DER SAND REICHT SO WEIT WIE DAS GERINNE DES GESETZES, nicht wie die Bahn der Welt (Koordinator 16.12.: am Wüstenbach hielt die
+    // Bahn 5,6 m, das Gesetz 1,7 m — 6 169 von 7 388 Ecken jenseits des Kerns waren Sand): jenseits des Bandes des Gesetzes
+    // (Bordvoll-Breite + Krone, band(d.w), Leopold & Maddock 1953) liegt Aue — auf der Ebene reicht die Narbe bis an die Krone,
+    // auch wo der Grund kaum über ihr steht. Über 1 m geht der Strand in die Aue über
+    const aue = smooth(band(d.w), band(d.w) + 1, Math.abs(n));
+    const gras = p.veg * (1 - fels) * Math.max(smooth(narbe, narbe + 0.08 + 0.1 * hB, h), aue);
     const sed = (1 - fels) * (1 - gras), kiesA = smooth(0.0015, 0.006, Dl);
     const schlamm = sed * (1 - kiesA) * smooth(8, 40, p.M) * 0.6 * (1 - r);
     const kies = sed * kiesA, sand = Math.max(0, sed * (1 - kiesA) - schlamm);
-    M.narbeT = cl((h - narbe) / (0.08 + 0.1 * hB), -4, 4); M.tiefe = tiefe; M.kies = kies; M.sand = sand; M.schlamm = schlamm; M.fels = fels; M.gras = gras; M.wand = wand; M.steil = steil; M.hB = hB; M.innen = innen; M.Dl = Dl; M.sed = sed; M.r = r;
+    M.narbeT = Math.max(cl((h - narbe) / (0.08 + 0.1 * hB), -4, 4), 4 * aue); M.tiefe = tiefe; M.kies = kies; M.sand = sand; M.schlamm = schlamm; M.fels = fels; M.gras = gras; M.wand = wand; M.steil = steil; M.hB = hB; M.innen = innen; M.Dl = Dl; M.sed = sed; M.r = r;
     return M;
   }
   // ---- das Bett und das Wasser: Reihen s = k·ds, Spalten n = j·dn bis band(b(s)) — gemeinsame Ecken, zwei Stoffe
@@ -1935,6 +2051,11 @@ function bauLinie(p, naehe, auge, lage) {
       PT.gef = e === a ? 0 : Math.abs(B.sp[e] - B.sp[a]) / (Math.abs(B.s[e] - B.s[a]) || 1); // das Gefälle der Haltung, nie der Sprung
     }
     r.wl = PT.spiegel;
+    // DAS GEFÄLLE DER REIBUNG IST DAS DES BETTS (17.12.): ohne Stufe in der Sohle fliesst ein Lauf annähernd gleichförmig, das
+    // Energiegefälle folgt dem Bett (Chow 1959, gleichförmiger Abfluss: S_f = S_0); ein Sprung des Spiegels der Welt ohne Sprung der
+    // Sohle ist keine Stufe. An −5918/−2796 fiel der Spiegel 26 cm auf 4 m (0,065) über einer glatten Sohle (0,001): U 3,9 m/s,
+    // Froude 1,5, eine ganze Reihe weiss im ruhigen Strom. Weisswasser trägt nur, was die Sohle trägt: S_f ≤ max(Sohle, Lauf)
+    if (!r.f && !r.fall) { const kO = PT.kO, kU = PT.kU, gS = Math.abs(B.so[kO] - B.so[kU]) / (Math.abs(B.s[kO] - B.s[kU]) || 1); PT.gef = Math.min(Math.abs(PT.gef), Math.max(gS, p.S || 0)); }
     const bv = bordvoll(PT), nk = kern(PT.b);
     // DIE STRÖMUNG TRÄGT DEN ABFLUSS DER SEITE (Kontinuität Q = Σ U·h·Δn, Ferguson 2007): die Tiefe ist die der Welt (Spiegel −
     // Grund), Manning-Strickler verteilt U nur QUER; ihre Summe ist der mittlere Abfluss der Seite. Bis 16.12. rechnete der Bau U
@@ -1969,7 +2090,9 @@ function bauLinie(p, naehe, auge, lage) {
       const U = VE[v * 2] * kQ, t = BT[v], x = WP[v * 3], z = WP[v * 3 + 2];
       VE[v * 2] = -U * PT.tx; VE[v * 2 + 1] = -U * PT.tz; // stromab = gegen die Richtung wachsender s
       const fr = U / Math.sqrt(d.g * Math.max(t, 0.01));
-      SC[v] = Math.max(cl(smooth(0.75, 1.35, fr) + 0.75 * smooth(2.6, 0.6, t / d.D84) * smooth(0.35, 1.1, U), 0, 1), smooth(0.06, 0.35, PT.gef));
+      // DER WEISSE KAMM BRAUCHT DEN SPRUNG (17.12.): unter Froude 1 bricht keine Welle, zwischen 1 und 1,7 steht der Sprung gewellt ohne
+      // Walze (Chow 1959, undular jump) — ab 0,75 lag am Strom (Froude 0,83 über Sand) ein Schleier über dem ruhigen Wasser
+      SC[v] = Math.max(cl(smooth(1.0, 1.7, fr) + 0.75 * smooth(2.6, 0.6, t / d.D84) * smooth(0.35, 1.1, U), 0, 1), smooth(0.06, 0.35, PT.gef));
       // Art 1 stürzt weiss über die Stufen (Stufen-Becken: belüftet über die ganze Breite, Chanson 1994); unter dem Fall der Kolk:
       // Schaum über die Länge des Sprungs, nach aussen auslaufend
       if (r.fall === 1) SC[v] = 1;
@@ -2001,7 +2124,7 @@ function bauLinie(p, naehe, auge, lage) {
     }
   }
   const schichten = [];
-  schichten.push({ name: 'bett', stoff: 'auenboden', art: 'gitter', position: P3, normal: NO, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aWl: [WL, 1], aKanal: [KA, 1], aAus: [AU, 1], aFluss: [FL, 2], aNarbe: [NA, 1] } });
+  schichten.push({ name: 'bett', stoff: 'auenboden', art: 'gitter', position: P3, normal: NO, index: Uint32Array.from(bIdx), attr: { aW1: [W1, 4], aW2: [W2, 4], aLage: [lage4(WL, KA, AU, NA), 4], aFluss: [FL, 2] } });
   schichten.push({ name: 'wasser', stoff: 'wasser', art: 'gitter', position: WP, index: Uint32Array.from(wIdx), attr: { aBett: [BE, 1], aKanal: [KA, 1], aVel: [VE, 2], aSchaum: [SC, 1] } });
   // ---- DER VORHANG (Art 2): ein dünnes Blatt auf der Wurfbahn vom Rand bis zum Aufprall, VOR der Wand (die Wurfweite v₀ t trägt
   // es hinaus); zerrissen: der Strahl zerfällt in Stränge, ganz nach der Zerfall-Länge L_b ≈ 6 q^0,32 (Horeni 1956, bei Castillo
@@ -2063,7 +2186,7 @@ function bauLinie(p, naehe, auge, lage) {
     const a = [Math.floor(lo / sp) - 1, Math.floor(hi / sp)], b = [Math.floor(-hi / sp) - 1, Math.floor(-lo / sp)];
     return b[1] >= a[0] ? [[b[0], a[1]]] : [b, a];
   };
-  // ---- Kiesel: Größenklassen um D50 (Kern), sichtbar bis D·px/7 (≥ 7 px), stromauf geneigt; der tiefste Punkt liegt
+  // ---- Kiesel: Größenklassen um D50 (Kern), sichtbar bis D·px/4 (≥ 4 px: ein Stein von 4 Bildpunkten trägt noch Licht und Schatten, darunter trägt ihn der Stoff kiesStoff; bis 16.12. 7 px — aus 25 m lag kein D84 im Bild), stromauf geneigt; der tiefste Punkt liegt
   //      min(1,2 cm; ⅕ der Höhe) im Grund (eingebettet, Pflaster) — nie schwebend, nie tiefer
   const pxK = 1080 / (2 * Math.tan((55 * Math.PI) / 360));
   const kN = { M: [], wl: [], ti: [] }, kF = { M: [], wl: [], ti: [] };
@@ -2072,9 +2195,10 @@ function bauLinie(p, naehe, auge, lage) {
     // Klasse log-normal (×0,64–1,57), die Lage im Feld je Stein auch längs des Laufs — gleich große Steine im gleichen Abstand
     // lasen sich aus 2–8 m als Pflaster (Koordinator 16.12.)
     const klassen = [d.D16, d.D, d.D84, d.D84 * 1.9];
-    const budget = [9000, 9000, 6000, 3000];
+    // ≤ 400 k Dreiecke je Fenster (17.12.: am Paar 441 k bei 9 000 · 9 000 · 6 000 · 3 000): dieselben Klassen, weniger Stellen
+    const budget = [7000, 7000, 4500, 2200];
     for (let ki = 0; ki < klassen.length; ki++) {
-      const D = klassen[ki], rmax = Math.min((D * pxK) / 7, 400);
+      const D = klassen[ki], rmax = Math.min((D * pxK) / 4, 400);
       if (rmax < 0.5) continue;
       let sp = D * 1.55;
       const cand = (2 * rmax * 2 * Math.min(rmax, band(b0))) / (sp * sp);
@@ -2102,7 +2226,10 @@ function bauLinie(p, naehe, auge, lage) {
             const Ds = D * Math.exp(0.45 * (hsh(i, j * 5, 13) + hsh(i * 3, j, 47) - 1)), flat = 0.42 + 0.22 * hsh(i, j, 17);
             const yaw = Math.atan2(PT.tz, -PT.tx) * 1 + (hsh(j, i, 19) - 0.5) * 0.9 + Math.PI / 2; // Längsachse quer zur Strömung (stromab = −t)
             const tilt = (-0.35 - 0.2 * hsh(i, j, 23)) * (h < PT.spiegel ? 1 : 0.6);
-            const isNear = rr < rmax * 0.4 || D > d.D84;
+            // DIE FEINE FORM NUR, WO SIE BILDPUNKTE TRÄGT (17.12.): am Stufen-Bach (reise 40,112 · 0/0, D50 113 mm) trug jeder Stein über
+            // D84 die feine Form (80 Dreiecke) bis 400 m — 684 k Dreiecke je Fenster. Fein ab 24 Bildpunkten Durchmesser (ein Ikosaeder
+            // der Stufe 0 trägt darunter dieselbe Silhouette auf ≤ 1 px), sonst die ferne Form desselben Kerns
+            const isNear = (Ds * pxK) / Math.max(rr, 0.1) >= 24;
             const form = isNear ? 'kiesel' : 'kiesel-fern';
             const sx = Ds * 0.78, sy = Ds * flat, sz = Ds, ein = Math.min(0.012, 0.2 * sy);
             const T3 = formTief(FORMEN_LINIE[form], sx, sy, sz, yaw, tilt), hT = Gr.h(x + T3[0], z + T3[2]); if (!Number.isFinite(hT)) continue;
@@ -2123,7 +2250,10 @@ function bauLinie(p, naehe, auge, lage) {
   //      von der Sehne der Enden) — geneigt nach den Enden; sonst liegt dort keins
   const holz = { M: [], wl: [] };
   if (p.veg > 0.25 && d.w > 3) {
-    const R = Math.max(200, ueberGrund * 12), sp = Math.max(9, b0 * 0.6);
+    // DER BREITE STROM (17.12.): das Raster längs wuchs mit der Breite (0,6 b0: 49 m am Strom von 81 m), die Dichte je Fläche fiel mit
+    // 1/b0² — am Strom 0,2 Stämme im Fenster. Holz sammelt sich am Ufer und auf den Bankköpfen, je Länge des Ufers, nicht je Breite
+    // (Gurnell et al. 2002; Wohl 2017: bewaldete Läufe Dutzende Stücke je 100 m, grosse Läufe in Verklausungen am Bankkopf): ≤ 12 m
+    const R = Math.max(200, ueberGrund * 12), sp = Math.max(6, Math.min(b0 * 0.6, 12));
     let iL = -Infinity;
     for (const [sa, sb] of naheS(R, band)) {
       for (let i = Math.max(iL + 1, Math.floor(sa / sp)); i <= Math.ceil(sb / sp); i++) {
@@ -2135,7 +2265,7 @@ function bauLinie(p, naehe, auge, lage) {
         // Mittelreihe, und ein Stamm von 5–17 m fand auf keiner Bank 1,5 cm Ebenheit: 0 Stämme. Quer jetzt ≤ ein Drittel des Bands
         // (die Dichte je Fläche bleibt: die Schwelle sinkt mit spN/sp), die Länge folgt der Breite (Stücke bis etwa zur Bordvoll-
         // Breite bleiben liegen, längere spannen oder treiben; Gurnell et al. 2002, Wohl 2017) und kürzt sich, bis der Grund trägt
-        const spN = Math.max(1.5, Math.min(sp, nu / 3));
+        const spN = Math.max(1.5, Math.min(sp, nu / 8)); // quer ≤ ⅛ des Bands: der Hang des Ufers (4 m am Strom) trägt eine Spalte (17.12.)
         for (const [ja, jb] of jBereich(PT, nu, R, spN)) for (let j = ja; j <= jb; j++) {
           const n = (j + hsh(j, i, 83)) * spN; if (Math.abs(n) > nu || n * PT.c >= 0.9) continue;
           const x = PT.x - PT.tz * n, z = PT.z + PT.tx * n, h = Gr.h(x, z); if (!Number.isFinite(h)) continue;
@@ -2247,8 +2377,12 @@ const WELT = (() => {
     // Zufuhr / Kapazität (Church 2006): Gletscher und Rodung schottern auf, steile Felsbäche sind unterversorgt
     const zufuhr = cl((1 + 1.2 * eis) * (1 + 0.4 * m) * (1 - 0.45 * sm(0.03, 0.12, S)), 0.1, 3);
     // Schwebstoff: Maximum im Halbtrockenen (Langbein & Schumm 1958), Gletschermehl (Gurnell 1996), Löss (Milliman & Syvitski 1992), Acker (Walling 1999)
-    const cs = cl(25 * (1 + 6 * Math.exp(-Math.pow((N - 350) / 260, 2))) * (1 + 14 * eis) * (1 + 3 * m) * (1 + 40 * sm(0.0002, 0.00006, D50)), 1, 40000);
-    const doc = K.wasser ? cl(2 + 22 * sm(1500, 3000, N) * sm(18, 25, T) + 5 * sm(2, -6, T) * num(w.decke, 1), 0, 40) : 0;
+    const cs0 = cl(25 * (1 + 6 * Math.exp(-Math.pow((N - 350) / 260, 2))) * (1 + 14 * eis) * (1 + 3 * m) * (1 + 40 * sm(0.0002, 0.00006, D50)), 1, 40000);
+    const doc =K.wasser ? cl(2 + 22 * sm(1500, 3000, N) * sm(18, 25, T) + 5 * sm(2, -6, T) * num(w.decke, 1), 0, 40) : 0;
+    // SCHWARZWASSER IST KLAR (Sioli 1984: Sichttiefe 1,3–2,9 m, Weißwasser 0,1–0,5 m; Junk & Furch 1985: Rio Negro 3–10 mg/L
+    // Schwebstoff): der Gelbstoff kommt aus ausgewaschenen Sand-Podsolen, die kaum Feines liefern — ab doc 8 mg/L fällt der Schwebstoff
+    // auf 15 %. Bis 16.12. trug 1402/4908 doc 24 UND cs 47,5 (Secchi 0,58 m, eine braune Platte)
+    const cs = cl(cs0 * (1 - 0.85 * sm(8, 20, doc)), 1, 40000);
     const fe = w.koerper === 'mars' ? 0.95 : w.koerper === 'titan' ? 0.8 : cl(0.15 + 0.35 * sm(15, 25, T) * sm(800, 2000, N), 0, 1);
     const dunst = w.koerper === 'mars' ? 0.55 : w.koerper === 'titan' ? 4.5 : cl(0.08 + 0.4 * sm(400, 100, N), 0.02, 6);
     const Q = cl(Qroh, 0.05, 200000);
@@ -2268,7 +2402,10 @@ const WELT = (() => {
     // gleitet das gestellte Korn (log) in das der Welt, Gewicht 1 − sm(0,01, 0,03, S); bis 16.12. sprang es bei 2 % von ≈ 6 auf 60 mm
     const alluvial = 1 - sm(0.01, 0.03, S);
     if (D50 > 0.002 && alluvial > 0 && (r0 < 0.9 || r0 > 3.5)) {
-      const ziel = r0 < 0.9 ? 1.4 : 2.5;
+      // das zu grobe Korn steht an der SCHWELLE, nicht in der Mitte des Bands: der Kiesfluss bordvoll trägt τ*bf50 ≈ 0,049 (Median,
+      // Parker et al. 2007) ≈ τ*c der Seite (Soulsby, 0,055) — die Schwelle-Hypothese (Parker 1978). Bis 16.12. stellte die Bindung auf
+      // 1,4 τ*c (τ* 0,078, über 3/4 der Kiesflüsse) und mahlte das Korn der Welt um ×4 (1402/4908: 72 → 17 mm, kein Stein im Bild)
+      const ziel = r0 < 0.9 ? 1.0 : 2.5;
       for (let i = 0; i < 8; i++) {
         p.M = cl(3 + 27 * (1 - sm(0.0003, 0.004, p.D50)) + 10 * sm(15, 25, T) * sm(800, 2000, N), 1, 60); // M folgt dem Korn (Sc = S/sinS)
         const d = derive(p), r = d.tau / d.tauc;
