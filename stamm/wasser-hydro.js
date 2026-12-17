@@ -2043,7 +2043,15 @@ class AnazhRealm_wasser_hydro {
             ) {
                 // der Boden der Welt unter dem Fenster muss stehen: ein Loch im Grund ließe Steine schweben — dann je Sekunde neu
                 const warum = {};
-                const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
+                const B = { blind: 0 };
+                const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => this._linieGrundAt(x, z, B) }); // prettier-ignore
+                // DER NERV DES BLINDEN GRUNDS (linie-blinder-grund, A213): ein blinder Punkt ist eine Naht am Steilhang, nie eine Fläche —
+                // eine Wand quer durchs Fenster blendet höchstens zwei Punkte je Zeile (2 · n bei n × n); mehr heißt, die Karte der
+                // stehenden Kachel ist dort leer, und das Werk stünde auf der Form statt auf dem gezeichneten Boden
+                const nGrund = lage ? Math.round(Math.sqrt(lage.grund.h.length)) : 0;
+                if (lage && B.blind > 2 * nGrund && R.blindAm !== fenster) this._bruchMelden(`LINIE-WERK ${R.g} am Fenster ${fenster}: ${B.blind} von ${lage.grund.h.length} Punkten des Grunds blind bei stehender Kachel (Soll ≤ ${2 * nGrund}, eine Naht) · Täter die Boden-Karte gelaende-boden _bodenSichtAt über stamm/wasser-hydro.js _linieGrundAt`); // prettier-ignore
+                R.blindAm = lage && B.blind > 2 * nGrund ? fenster : null;
+                R.blind = B.blind;
                 // DER NERV DES LEEREN FENSTERS (linie-leeres-fenster): das Netz der Täler führt Läufe durchs Fenster, die Hydrosphäre trägt an keinem ihrer
                 // Punkte einen Lauf — die Welt zeigt dort ihr Wasser ohne Werk (fluss6-9m, 16.12.: der 5-m-Lauf ohne einen Stein)
                 if (!lage && warum.laeufe > 0 && R.leerAm !== fenster) this._bruchMelden(`LINIE-WERK ${R.g} am Fenster ${fenster}: ${warum.laeufe} Läufe des Netzes mit ${warum.punkte} Punkten, keine Zeile (See ${warum.see}, Aue ${warum.aue}, ohne Tiefe ${warum.flach}) · Täter samen-core entwurfLinieLage gegen flussLaeufe`); // prettier-ignore
@@ -2083,6 +2091,26 @@ class AnazhRealm_wasser_hydro {
             }
             if (R.werk) this._linieWerkSetzen(R, cam);
         }
+    }
+    // DER GRUND DER LAGE AM PUNKT (A213): der gezeichnete Boden (`_bodenSichtAt`); ist er dort blind, die Kachel aber steht (ihre
+    // Karte trägt), war es ein Steilhang, an dem die Karte keine oberste Fläche schließt — der Punkt nimmt die Form
+    // (`_terrainMacroSurfaceY`), `B.blind` zählt ihn. Wo eine der Kacheln fehlt, die der Leser dort fragt (der Eigner und seine
+    // unteren Nachbarn, deren Netz den Rand-Streifen zeichnet — an OMEN 10 blinde Punkte einer Zeile am Rand der geladenen Fläche),
+    // bleibt er leer (NaN): dann wartet die Lage, bis sie kommt. Bis A213 warf ein blinder Punkt die ganze Lage weg, je Sekunde neu,
+    // für immer (am ersten Wasserfall 15 von 4 225: kein Bett, kein Fall).
+    _linieGrundAt(x, z, B) {
+        const y = this._bodenSichtAt(x, z);
+        if (y != null && !Number.isNaN(y)) return y;
+        const vc = this.state.voxelChunks;
+        if (!vc) return null;
+        const span = this._voxelChunkConfig(0).span;
+        const [cx, cz] = [Math.floor(x / span), Math.floor(z / span)];
+        for (let q = 0; q < 4; q++) {
+            const E = vc.get(`${cx - (q & 1)},${cz - (q >> 1)}`);
+            if (!E || !E.surfMap) return null;
+        }
+        B.blind++;
+        return this._terrainMacroSurfaceY(x, z);
     }
     // je Bild der Einbau des Kerns (samen-core entwurfWerkSetzen): bewege mit der Welt-Uhr, Licht und Blick der Welt im Werk-Raum
     // fehlende Eingabe = wartet: trägt der geladene samen-core den gemeinsamen Einbau (entwurfWerkBauArgs) noch nicht — ein Tausch,
@@ -2132,7 +2160,7 @@ class AnazhRealm_wasser_hydro {
         this._linieLochSetzen(lage, O);
         this._linieWerkSetzen(R, cam);
         const T = R.werk.teile;
-        this.log(`LINIE-WERK ${R.g}: ${R.werk.schluessel} · Lauf A ${(lage.lauf.A / 1e6).toFixed(2)} km² · ${lage.bahn.n} Zeilen · Teile ${T.n} von ${T.m}${T.ohne.length ? ` (nicht gebaut: ${T.ohne.join(", ")})` : ""} · ${Math.round(R.werk.dreiecke)} Dreiecke · Werker ${msWerker.toFixed(0)} ms`, "INFO"); // prettier-ignore
+        this.log(`LINIE-WERK ${R.g}: ${R.werk.schluessel} · Lauf A ${(lage.lauf.A / 1e6).toFixed(2)} km² · ${lage.bahn.n} Zeilen · Grund blind ${R.blind || 0} (Form) · Teile ${T.n} von ${T.m}${T.ohne.length ? ` (nicht gebaut: ${T.ohne.join(", ")})` : ""} · ${Math.round(R.werk.dreiecke)} Dreiecke · Werker ${msWerker.toFixed(0)} ms`, "INFO"); // prettier-ignore
     }
     // das Werk geht (Seite gewechselt, Welt ohne Ort, kein Lauf): der Kern räumt weg (samen-core entwurfWerkWeg), das Loch geht zu
     _linieWerkWeg(R, bleibt) {
