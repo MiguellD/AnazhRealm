@@ -785,9 +785,17 @@ function entwurfFernHaelt({ tuer, weltDort, da, s }, T) {
 async function entwurfTuer(port) {
     const T = WERKBANK_NAMEN.STUDIO_TUEREN, baum = path.basename(root); // prettier-ignore
     const tueren = port ? [Number(port)] : Array.from({ length: T.bis - T.von + 1 }, (_, k) => T.von + k);
-    const akte = await Promise.all(tueren.map((t) => WERKBANK_NAMEN.studioAkt(t, 800)));
-    const i = akte.findIndex((a, k) => entwurfTuerHaelt(tueren[k], a, baum, T) === "");
+    const frei = async () => { const akte = await Promise.all(tueren.map((t) => WERKBANK_NAMEN.studioAkt(t, 800))); const i = akte.findIndex((a, k) => entwurfTuerHaelt(tueren[k], a, baum, T) === ""); return { akte, i }; }; // prettier-ignore
+    let { akte, i } = await frei();
     if (i >= 0) return tueren[i];
+    // (platz51 A239) DER GRIFF ÖFFNET DEN WERKTISCH SELBST: ohne Halter dieses Baums ruft er `studio huelle oeffne` (gemessen 33,6 s am
+    // 17.12.) und nimmt dessen Tür — bis hier hielt jedes `entwurf bild`/`entwurf integriere` mit „kein Werktisch“, und eine Hand öffnete ihn
+    if (!port) {
+        const t = Date.now(), o = require("child_process").spawnSync(process.execPath, [path.join(root, "scripts", "werkbank.cjs"), "studio", "huelle", "oeffne"], { cwd: root, env: process.env, encoding: "utf8", timeout: 90000 }); // prettier-ignore
+        ({ akte, i } = await frei());
+        if (i >= 0) return (entwurfTuer.geoeffnet = { tuer: tueren[i], s: Math.round((Date.now() - t) / 100) / 10 }), console.error(`WERKTISCH · der Griff öffnete :${tueren[i]} selbst (studio huelle oeffne, ${entwurfTuer.geoeffnet.s} s)`), tueren[i]; // prettier-ignore
+        console.error(`WERKTISCH · \`studio huelle oeffne\` öffnete keinen (Ausgang ${o.status}: ${String(o.stderr || o.stdout || "").trim().split("\n").pop()}) — der Entwurf geht an das Gerät des Studios`); // prettier-ignore
+    }
     throw new Absage(port ? entwurfTuerHaelt(Number(port), akte[0], baum, T) : `entwurf bild: kein Werktisch von ${baum} an :${T.von}–${T.bis} — erst \`node scripts/werkbank.cjs studio <name> reihe --tuer ${T.von + 1} …\`, das Bild eines Entwurfs zeichnet nie die Tür der Welt`); // prettier-ignore
 }
 async function entwurfBild(g, wahl = {}) {
@@ -1210,5 +1218,5 @@ async function entwurfAlle(wahl = {}) {
     return `ENTWURF BILD --alle · Bild ${z.filter((x) => x.bild).length} von ${z.length} · Bühne stand ${z.filter((x) => x.buehne === "STAND ").length}, neu ${z.filter((x) => x.buehne === "NEU   ").length} · zweites Foto ${z.filter((x) => x.welt).length} · am Werktisch :${tuer}, nie an der Tür der Welt\n${z.map((x) => x.zeile).join("\n")}`; // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { werkKiste, werkBaum, werkBaumStand, werkSpuer, werkOffenSelbsttest, werkBaumEnde, werkArbeiterEnde, mappeGriff, mappeSeiteFern, entwurfSeite, entwurfArt, entwurfModulHaken, entwurfBuehneAusUniform, entwurfSelbsttest, entwurfBild, entwurfAlle, entwurfFernHaelt, entwurfWeltDort, mappeLesen, andonWorte, BILD_NERV, nervMacher, bildLesung, bildLebt, bildNervSelbsttest, NERV_WACHE, erdbauLebt }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { werkKiste, werkBaum, werkBaumStand, werkSpuer, werkOffenSelbsttest, werkBaumEnde, werkArbeiterEnde, mappeGriff, mappeSeiteFern, entwurfSeite, entwurfArt, entwurfModulHaken, entwurfBuehneAusUniform, entwurfSelbsttest, entwurfBild, entwurfTuer, entwurfAlle, entwurfFernHaelt, entwurfWeltDort, mappeLesen, andonWorte, BILD_NERV, nervMacher, bildLesung, bildLebt, bildNervSelbsttest, NERV_WACHE, erdbauLebt }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, PORT, WERK, WERK_EIGEN_TAT, WL, buchVon, fernHost, fs, klonWert, opt, path, root, werkBlob, werkLinieAusFetch, werkRegung, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore
