@@ -414,6 +414,23 @@ function nachricht(e) {
             // Chunk — per Transfer zurück (Lehre 24); der Main lädt nur hoch und hängt ein.
             const r = fernAuftrag(msg);
             self.postMessage(Object.assign({ type: "fern-result", requestId: msg.requestId }, r.antwort), r.transfer);
+        } else if (msg.type === "linie-lage") {
+            // DIE LAGE EINES STÜCKS DER LINIE IM FADEN (A218): Bahn und Grund des Entwurf-Flusses an DEMSELBEN Zustand wie jeder
+            // Chunk (samen-core `entwurfLinieLage`, der Grund aus dem Gesetz) — per Transfer zurück; der Main hängt nur ein
+            const t0 = performance.now();
+            // `warum.trocken`: der Lauf trägt im Stück kein Wasser (die kleinste Tiefe ≤ 0) — das Stück wird nicht gebaut
+            const warum = {};
+            const lage = self.__samenCore.entwurfLinieLage(G, state, { lauf: msg.lauf, s0: msg.s0, s1: msg.s1, m: msg.m, fein: msg.fein, schritt: msg.schritt, warum }); // prettier-ignore
+            const ms = performance.now() - t0;
+            const transfer = [];
+            if (lage) {
+                for (const k in lage.bahn) if (ArrayBuffer.isView(lage.bahn[k])) transfer.push(lage.bahn[k].buffer);
+                transfer.push(lage.grund.h.buffer);
+            }
+            self.postMessage(
+                { type: "linie-lage-result", requestId: msg.requestId, lage, ms, trocken: warum.trocken },
+                transfer
+            );
         } else if (msg.type === "fern-teilung") {
             // die Uhr der Teilung (ankunft2 B1b): Ankunft und Ende im Faden auf der Uhr der Seite (`timeOrigin`) — der Wirt
             // trennt Warten und Rechnen (`T.uhr`, der Halter des Horizonts)
