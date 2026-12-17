@@ -2540,7 +2540,7 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}${z
         }
         if (!sicht) return;
         const F = this._fahrt && !this._fahrt.ende ? this._fahrt : null;
-        const R = this._ereignisWerk;
+        const R = this._ereignisLage;
         if (!F) {
             const p = R ? this._ereignisP(R) : null;
             const [a, e] = p ? [p.weltBeginnTag, p.weltEndeTag] : [NaN, NaN];

@@ -2864,16 +2864,20 @@
                         // läuft, wenn eine Eingabe wechselt, nie je Bild (die Linie der Welt band 0,4 ms je Bild neu, OMEN 17.12.)
                         const wTag = Number.isFinite(U.weltTag) ? U.weltTag : null;
                         if (L.wQ !== s.w || L.pQ !== s.p || L.wTag !== wTag) {
+                            // der Nerv zählt nur den Wechsel der STELLE (s.w, s.p): die Uhr bindet ein Ereignis je Bild neu, weil
+                            // p.t ihre Funktion ist (A249: der Vulkan bewegt aus p.t) — ein neues w je Bild bleibt der Täter des Wirts
+                            const stelle = L.wQ !== s.w || L.pQ !== s.p;
                             const w0 = Object.assign({}, s.w);
                             if (wTag != null) w0.weltTag = wTag;
-                            const ohneUhr = Object.assign({}, w0, { weltTag: 0, tWelt: 0 });
-                            Object.assign(L, { wQ: s.w, pQ: s.p, wTag, w: w0, p: s.p ? Object.assign({}, s.p) : S.bindung(w0), wText: JSON.stringify(s.p ? { p: s.p } : ohneUhr) }); // prettier-ignore
+                            // der Schlüssel des Baus trägt die Stelle ohne Uhr: sein Text entsteht nur, wenn die Stelle wechselt
+                            if (stelle || L.wText == null) L.wText = JSON.stringify(s.p ? { p: s.p } : Object.assign({}, w0, { weltTag: 0, tWelt: 0 })); // prettier-ignore
+                            Object.assign(L, { wQ: s.w, pQ: s.p, wTag, w: w0, p: s.p ? Object.assign({}, s.p) : S.bindung(w0) }); // prettier-ignore
                             const t = jetzt();
-                            if (!(L.bindN >= 0 && t - L.bindSeit < 1000)) {
+                            if (stelle && !(L.bindN >= 0 && t - L.bindSeit < 1000)) {
                                 if (L.bindN >= 0 && entwurfLaufBindungReisst(L.bindN, t - L.bindSeit)) wirt.melde(`LAUF ${S.g}:${s.id}: ${L.bindN} Bindungen in ${Math.round(t - L.bindSeit)} ms (Soll ≤ ${ENTWURF_LAUF_BINDUNG_JE_S} je s) — der Wirt reicht je Bild ein neues w · Täter wirt.stellen`); // prettier-ignore
                                 Object.assign(L, { bindN: 0, bindSeit: t });
                             }
-                            L.bindN++;
+                            if (stelle) L.bindN++;
                         }
                         const w = L.w;
                         const p = L.p;
@@ -2897,6 +2901,8 @@
                             S.werker.postMessage({ id, w, p: s.p ? p : null, auge: A.auge, lage: A.lage, nurWerk: !F.schnitt });
                         }
                         if (!L.werk) continue;
+                        // der Fuß der Stelle ist eine Funktion des Bodens (A249, das Ereignis): wandert er, wandert das Werk im selben Bild
+                        if (s.ort && Number.isFinite(s.ort.y)) entwurfWerkOrt(L.werk, s.ort.y);
                         if (Number.isFinite(U.tWelt)) F.tWelt = U.tWelt;
                         const riss = entwurfWerkSetzen(L.werk, S.K, S.W, p, F);
                         if (riss && L.riss !== riss) wirt.melde(`LAUF ${S.g}:${s.id}: ${riss}`);
@@ -2917,7 +2923,7 @@
             },
             // je Vorkommen: Tat, Schlüssel des stehenden Werks, bauMs (Hauptfaden), msWerker (Bestellung bis Antwort), Teile n von m
             stand() {
-                return [...vork.values()].map((L) => ({ g: L.g, id: L.id, tat: L.tat, schluessel: L.werk ? L.werk.schluessel : null, baut: !!L.baut, bauten: L.bauten, bauMs: L.werk ? Math.round(L.werk.bauMs) : null, msWerker: L.werk ? Math.round(L.werk.msWerker) : null, teile: L.werk ? L.werk.teile : null, fehler: L.fehler || null, G: L.werk ? L.werk.G : null })); // prettier-ignore
+                return [...vork.values()].map((L) => ({ g: L.g, id: L.id, tat: L.tat, schluessel: L.werk ? L.werk.schluessel : null, baut: !!L.baut, bauten: L.bauten, bauMs: L.werk ? Math.round(L.werk.bauMs) : null, msWerker: L.werk ? Math.round(L.werk.msWerker) : null, teile: L.werk ? L.werk.teile : null, fehler: L.fehler || null, G: L.werk ? L.werk.G : null, p: L.p || null })); // prettier-ignore
             },
         };
         return lauf;

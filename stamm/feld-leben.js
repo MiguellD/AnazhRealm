@@ -1880,7 +1880,7 @@ class AnazhRealm_feld_leben {
                 re: /^spule\s+(?:(\d{1,5}(?:[.,]\d+)?)\s*(h|d)|(ausbruch|ereignis))$/i,
                 run: (m, append) => {
                     const tag = this._weltTag();
-                    const R = this._ereignisWerk;
+                    const R = this._ereignisLage;
                     const ziel = m[3]
                         ? R
                             ? this._ereignisP(R).weltHoehepunktTag
@@ -1904,7 +1904,7 @@ class AnazhRealm_feld_leben {
                 re: /^fahrt\s+(?:(halt)|(?:ausbruch|ereignis)\s+(\d{1,3})(\s+r(?:ü|ue)ckw(?:ä|ae)rts)?)$/i,
                 run: (m, append) => {
                     if (m[1]) return void (this._fahrtHalt(), append(["chat.befehl.fahrt.halt"]));
-                    const R = this._ereignisWerk;
+                    const R = this._ereignisLage;
                     const p = R ? this._ereignisP(R) : null;
                     const [a, e] = p ? [p.weltBeginnTag, p.weltEndeTag] : [NaN, NaN];
                     if (!(Number.isFinite(a) && Number.isFinite(e) && e > a))
@@ -3260,7 +3260,7 @@ class AnazhRealm_feld_leben {
         return this._lavaGuesseMemo.liste;
     }
     _lavaGuesseDesEreignisses() {
-        const R = this._ereignisWerk;
+        const R = this._ereignisLage;
         return (R && R.guesse && R.guesse.liste) || (this._keinGuss ||= Object.freeze([]));
     }
     _lavaZustand(a, uhr) {

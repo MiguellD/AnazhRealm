@@ -2360,6 +2360,11 @@ class AnazhRealm_studio_bruecke {
         // Sonne und Mond (dirigent-ankunft `_sonneMondBauen`, aus `init` gezogen — `_bauerZog`): der Faden gießt beide neu
         _sonneMondBauen: "_sonneMondFaden",
         _sonneMondFaden: "_sonneMondFaden",
+        // der Rufer des Ereignisses (A249 `_entwurfEreignisRufen` → `_ereignisLauf`): sein Faden lässt den Lauf gehen, der Anker
+        // ruft neu (ein Bauer, der im Tausch NEU ist, hat keinen alten Text und wählt keinen Faden — es trägt der geänderte Rufer)
+        _entwurfEreignisRufen: "_ereignisFaden",
+        _entwurfEreignisWeg: "_ereignisFaden",
+        _ereignisFaden: "_ereignisFaden",
         // die Kuppel (bild-himmel `_himmelKuppelBauen`, aus `createGalaxySkybox` gezogen): idempotent, ihr eigener Faden
         _himmelKuppelBauen: "_himmelKuppelBauen",
         // der Regen und das Kronendach (bild-himmel): ihr Gedächtnis fällt, der Bau legt es neu
@@ -5979,12 +5984,15 @@ class AnazhRealm_studio_bruecke {
     // Seite die Art `ereignis`, ruft die Welt build, zeichne und bewege des Entwurfs UNVERÄNDERT — sie reicht Auge, Uhr, Licht, Tiefe
     // und Umwelt im Raum des Werks (Ursprung = der Anker der Form), nie ein Wort des Entwurfs. Das Werk ist ein GEDÄCHTNIS seines
     // Fensters (Schlüssel g:sha:id:Beginn): gebaut, wenn aktiv(p, t) > 0 wird, weg, wenn es 0 wird; dazwischen nur bewege (Satz 8).
-    // `anker` = { g, sha, K, W, w, x, z, feld0, rand, id } aus _gelaendeFormRufen (gelaende-boden.js), null = kein Ereignis am Ort → Stand-Zeile
-    // Das Werk heißt `_ereignisWerk`: als `_entwurfEreignis` teilte es den Namen der Methode in feld-dsl.js (Brand der Sukzession) —
+    // `anker` = { g, sha, K, W, block, namen, w, x, z, feld0, rand, id } aus _gelaendeFormRufen (gelaende-boden.js), null = kein Ereignis am Ort → Stand-Zeile
+    // Die Lage heißt `_ereignisLage`: als `_entwurfEreignis` teilte es den Namen der Methode in feld-dsl.js (Brand der Sukzession) —
     // vor dem ersten Ruf nahm der Takt die Methode als Werk („undefined .bindung“), danach beschattete null die Methode
+    // DAS EREIGNIS LIEST DEN EINEN LAUF (A249, Sockel S4): die Welt hält nur die LAGE des Ankers (`_ereignisLage`); Werker, Gedächtnis
+    // der Bindung, Lebenslauf, Bau und bewege trägt samen-core `entwurfLauf` — derselbe wie Linie und Skelett-Studio. Bis hier fuhr
+    // `_entwurfEreignisTakt` einen eigenen Lebenslauf und baute im Haupt-Faden (W3C Long Tasks 2017: eine Aufgabe > 50 ms ist lang)
     _entwurfEreignisRufen(anker) {
         const SC = globalThis.__samenCore;
-        const alt = this._ereignisWerk;
+        const alt = this._ereignisLage;
         const art = anker && SC.entwurfVorkommen(anker.W).some((v) => v.art === "ereignis");
         if (alt && (!art || alt.schluessel0 !== `${anker.g}:${anker.sha}:${anker.id}`)) this._entwurfEreignisWeg();
         // DIE NAHT ALS FELD (A159 liest es, ohne Rechnung je Bild): je Entwurf, welche Teile des Vertrags die Welt ruft und welche nicht
@@ -5994,13 +6002,16 @@ class AnazhRealm_studio_bruecke {
         if (!art) return "";
         // DER NERV DER NAHT (`_entwurfAnkerRiss`): ein Anker ohne jeden Teil, den der Takt je Bild ruft, wird nie gesetzt — der Takt
         // wirft nie namenlos, ein unvollständiger Anker bricht laut am Setzer
-        const riss = !this._ereignisWerk && AnazhRealm._entwurfAnkerRiss(anker);
+        const riss = !this._ereignisLage && AnazhRealm._entwurfAnkerRiss(anker);
         if (riss) {
             this._bruchMelden(`EREIGNIS ${anker.g}: ${riss} — die Welt setzt das Werk nicht · Täter der Welt-Block der Seite oder stamm/gelaende-boden.js _gelaendeFormRufen (der Anker)`); // prettier-ignore
             return ` · EREIGNIS ${anker.g}: bricht (${riss})`;
         }
-        if (!this._ereignisWerk) this._ereignisWerk = Object.assign({}, anker, { schluessel0: `${anker.g}:${anker.sha}:${anker.id}`, G: null, fenster: null }); // prettier-ignore
-        const R = this._ereignisWerk;
+        if (!this._ereignisLage) {
+            this._ereignisLage = Object.assign({}, anker, { schluessel0: `${anker.g}:${anker.sha}:${anker.id}`, G: null, p: null, ort: { x: anker.x, y: 0, z: anker.z } }); // prettier-ignore
+            this._ereignisLauf().stoss([{ g: anker.g, sha: anker.sha, K: anker.K, W: anker.W, block: anker.block, namen: anker.namen }]); // prettier-ignore
+        }
+        const R = this._ereignisLage;
         const p = this._ereignisP(R);
         const a = R.K.aktiv(p, p.t);
         R.an = a > 1e-6; // `_entwurfEreignisOffen` liest es: ein laufendes Ereignis ohne Werk hält „steht“
@@ -6009,9 +6020,83 @@ class AnazhRealm_studio_bruecke {
         return ` · EREIGNIS ${anker.g}: ${wann} · die Welt ruft ${T.n} von ${T.m} Teilen${T.fehlt.length ? " (fehlt: " + T.fehlt.join(", ") + ")" : ""}`; // prettier-ignore
     }
     _entwurfEreignisWeg() {
-        const R = this._ereignisWerk;
-        this._ereignisWerk = null;
-        if (R && R.werk) globalThis.__samenCore.entwurfWerkWeg(R.werk, this.state.scene);
+        this._ereignisLage = null;
+        if (this._ereignisEinLauf) this._ereignisEinLauf.stoss([]);
+        if (this._ereignisWerk !== undefined) this._ereignisFaden(); // ein Werk der Fassung vor A249 kehrt in den Lauf
+    }
+    // DER FADEN DES EREIGNISSES (A249, `STAMM_FAEDEN`): ändert ein Tausch den Wirt, geht der Lauf ganz — und ein Werk, das der
+    // Hauptfaden vor A249 selbst hielt (`_ereignisWerk`, Anker + Werk), geht aus der Szene, sein Anker ruft im selben Bild in den
+    // einen Lauf: eine Welt, die den Zug Datei für Datei bekommt, verliert kein Werk. Der Rufer der gefallenen Methode ist nur das
+    // Zwischenbild des Zugs (die alte dirigent-takt, solange studio-bruecke schon neu ist; Bruch 17.12. „_entwurfEreignisTakt is
+    // not a function“): ihr catch ruft `_entwurfEreignisWeg`, das hierher führt, danach ruft sie nie wieder
+    _ereignisFaden() {
+        const alt = this._ereignisWerk;
+        const anker = alt && alt.K && alt.W ? alt : this._ereignisLage; // die Lage trägt den Anker, aus dem sie kam
+        if (alt && alt.werk) globalThis.__samenCore.entwurfWerkWeg(alt.werk, this.state.scene);
+        delete this._ereignisWerk;
+        this._ereignisLage = null;
+        if (this._ereignisEinLauf) this._ereignisEinLauf.weg();
+        this._ereignisEinLauf = null;
+        return anker ? `Werk ${anker.g} in den Lauf${this._entwurfEreignisRufen(anker)}` : "kein Werk";
+    }
+    // DER WIRT DES EREIGNISSES (A249): Fütterer, Uhr und die EINE Stelle des Ankers — der Fuß und der Wind sind Gedächtnisse ihrer
+    // Eingaben (Erbgut · Fenster), so bindet der Lauf nur, wenn die Uhr p.t weiterträgt, nie aus einem neuen w je Bild
+    _ereignisLauf() {
+        if (this._ereignisEinLauf) return this._ereignisEinLauf;
+        const st = this.state;
+        return (this._ereignisEinLauf = globalThis.__samenCore.entwurfLauf({
+            THREE,
+            tsl: THREE.TSL,
+            szene: st.scene,
+            quelle: (auge, bau) => this._entwurfEreignisF({ x: 0, y0: 0, z: 0 }, auge, bau),
+            stellen: () => this._ereignisStelle(),
+            uhr: () => ({ tWelt: st.spielZeit || 0, weltTag: this._weltTag() }),
+            melde: (t) => this._bruchMelden(`EREIGNIS ${t} · Täter die Seite oder stamm/studio-bruecke.js _ereignisLauf (der Wirt)`), // prettier-ignore
+            gebaut: (werk) => {
+                const R = this._ereignisLage;
+                if (!R) return;
+                // DER NERV DES GEDÄCHTNISSES (`_entwurfNeubauRiss`): EIN Werk je Fenster, kein Neubau im selben binnen 60 s
+                const jetzt = performance.now();
+                const riss = AnazhRealm._entwurfNeubauRiss(R.letzterBau == null ? null : jetzt - R.letzterBau, R.fenster0, werk.schluessel); // prettier-ignore
+                if (riss && !R.neubauGemeldet)
+                    ((R.neubauGemeldet = true), this._bruchMelden(`EREIGNIS ${R.g}: ${riss}`));
+                R.fenster0 = werk.schluessel;
+                R.letzterBau = jetzt;
+                R.bauMs = werk.bauMs;
+                this.log(`EREIGNIS ${R.g}: gebaut im Werker in ${Math.round(werk.msWerker)} ms, Einbau ${Math.round(werk.bauMs)} ms (${werk.teile.n} von ${werk.teile.m} Teilen)`); // prettier-ignore
+            },
+        }));
+    }
+    // die EINE Stelle des Ankers: Ort mit dem Fuß als Funktion des Gesetzes am Schlot (Gedächtnis am Erbgut), w mit dem Wind des
+    // Fensters (Gedächtnis am Beginn); dasselbe Objekt, solange keine Eingabe wechselt
+    _ereignisStelle() {
+        const R = this._ereignisLage;
+        if (!R) return [];
+        const erbgut = this._gelaende().erbgut;
+        if (R.fussL !== erbgut) {
+            R.fussL = erbgut;
+            // der Selbsttest des Nervs mit den Zahlen von :4496 (16.12.): y0 −2057,65 bei feld0 2069,11 reißt, +35,9 schweigt
+            const F = AnazhRealm.ereignisFussBruch;
+            if (!F(-2057.65, 2069.11, 2105) || F(35.9, 2069.11, 2105)) throw new Error("ereignisFussBruch: der Selbsttest hält nicht"); // prettier-ignore
+            const fT = this._ereignisFormT(R);
+            const Hy = this.hoeheMitHerkunft(R.x, R.z).y;
+            const y0 = AnazhRealm.ereignisFussY(Hy, fT, R.rand);
+            if (R.y0 != null && y0 !== R.y0) R.y0Vorher = R.y0;
+            R.y0 = R.ort.y = y0;
+            const riss = fT ? AnazhRealm.ereignisFussBruch(y0, R.feld0, Hy) : null;
+            if (riss) this._bruchMelden(`EREIGNIS ${R.g}: ${riss}`);
+        }
+        const M = R.wind;
+        if (
+            !R.wS ||
+            !M ||
+            M.kern !== globalThis.__phytoCore ||
+            !Object.is(M.b, (R.p || this._ereignisP(R)).weltBeginnTag)
+        ) {
+            this._ereignisP(R);
+            R.wS = Object.assign({}, R.w, { windMs: R.wind.ms });
+        }
+        return [{ id: R.id != null ? R.id : 0, ort: R.ort, w: R.wS, lage: null }];
     }
     // DER FÜTTERER DER WELT (A159): Ort, Auge, Licht und beim Bau die Tiefe — den Einbau selbst (T im Raum des Werks, ZEICHNET, die
     // Einheit des Lichts, die Fern-Ebene, bewege, UMWELT) hält samen-core entwurfWerkBauen/Setzen, derselbe wie im Skelett-Studio.
@@ -6075,73 +6160,25 @@ class AnazhRealm_studio_bruecke {
         const el = this.state.renderer.domElement;
         return globalThis.__samenCore.entwurfPixel(el.width, el.height, cam.fov || 60, this._szeneSkalaWirk());
     }
-    // je Bild (dirigent-takt _loopRender): p aus der Uhr der Welt, aktiv entscheidet Bauen · Bewegen · Gehen, die Umwelt im Werk-Raum
-    _entwurfEreignisTakt(cam) {
-        const R = this._ereignisWerk;
+    // je Bild (dirigent-takt _loopRender): der EINE Lauf entscheidet Bauen · Bewegen · Gehen und setzt bewege, UMWELT und die Einheit
+    // des Lichts am Werk; die Welt spiegelt nur, was ihre Leser fragen (an, G, p) — und legt die Güsse des Werks an den Ort
+    _ereignisLaufTakt(cam) {
+        const R = this._ereignisLage;
         if (!R || !cam) return;
-        const p = this._ereignisP(R);
-        const an = (R.an = R.K.aktiv(p, p.t) > 1e-6);
-        this._ereignisGuesseSetzen(R, p);
-        const fenster = `${R.schluessel0}:${Math.round(p.weltBeginnTag * 1e3)}`;
-        // DER LEBENSLAUF (samen-core entwurfLaufTat): die Eingaben des Werks sind Seite, sha, Anker und Fenster; ruht es, wartet er
-        // und merkt nichts; ein neuer Schlüssel baut, und das alte Werk geht erst, wenn das neue steht
-        const SC = globalThis.__samenCore;
-        const E = an ? { ein: { g: R.g, sha: R.sha, id: R.id, fenster } } : { wartet: "ruht" };
-        const tat = SC.entwurfLaufTat(R, E);
-        if (tat === "wartet") {
-            if (R.werk) (SC.entwurfWerkWeg(R.werk, this.state.scene), (R.werk = R.G = null), (R.fenster = null));
-            return;
-        }
-        if (tat === "baue") {
-            const jetzt = performance.now();
-            const riss = AnazhRealm._entwurfNeubauRiss(R.letzterBau == null ? null : jetzt - R.letzterBau, R.fenster0, fenster); // prettier-ignore
-            if (riss && !R.neubauGemeldet) ((R.neubauGemeldet = true), this._bruchMelden(`EREIGNIS ${R.g}: ${riss}`));
-            R.y0 = AnazhRealm.ereignisFussY(this.hoeheMitHerkunft(R.x, R.z).y, this._ereignisFormT(R), R.rand);
-            R.fussL = null;
-            const alt = R.werk;
-            R.werk = SC.entwurfWerkBauen(R.K, R.W, p, this._entwurfEreignisF(R, cam, true));
-            R.werk.schluessel = SC.entwurfLaufSchluessel(E.ein);
-            if (alt) SC.entwurfWerkWeg(alt, this.state.scene);
-            R.G = R.werk.G;
-            R.bauMs = R.werk.bauMs;
-            R.fenster = R.fenster0 = fenster;
-            R.bauten = (R.bauten || 0) + 1;
-            R.letzterBau = jetzt;
-            if (R.bautenAb == null) R.bautenAb = jetzt;
-            this.log(`EREIGNIS ${R.g}: gebaut in ${R.bauMs.toFixed(0)} ms (Fenster ${fenster}, Bau ${R.bauten})`);
-        }
-        // der Fuß ist eine FUNKTION des Gesetzes am Schlot, sein Schlüssel ist das Erbgut: trägt das Gelände nach dem Bau
-        // (Reise, Tausch, Form kommt nach) ein anderes, steht y0 im selben Bild neu, nie ein beim Bau gemerkter Boden (:4851 16.12.: 1967,6 m)
-        const erbgut = this._gelaende().erbgut;
-        if (R.fussL !== erbgut) {
-            R.fussL = erbgut;
-            // der Selbsttest des Nervs mit den Zahlen von :4496 (16.12.): y0 −2057,65 bei feld0 2069,11 reißt, +35,9 schweigt
-            const F = AnazhRealm.ereignisFussBruch;
-            if (!F(-2057.65, 2069.11, 2105) || F(35.9, 2069.11, 2105)) throw new Error("ereignisFussBruch: der Selbsttest hält nicht"); // prettier-ignore
-            const fT = this._ereignisFormT(R);
-            const Hy = this.hoeheMitHerkunft(R.x, R.z).y;
-            const y0 = AnazhRealm.ereignisFussY(Hy, fT, R.rand);
-            if (y0 !== R.y0) ((R.y0Vorher = R.y0), (R.y0 = y0));
-            SC.entwurfWerkOrt(R.werk, y0);
-            const riss = fT ? AnazhRealm.ereignisFussBruch(R.y0, R.feld0, Hy) : null;
-            if (riss) this._bruchMelden(`EREIGNIS ${R.g}: ${riss}`);
-        }
-        // bewege, UMWELT und die Einheit des Lichts (samen-core entwurfWerkSetzen); Wetter, Aura und Epoche der Sonne trägt welt.licht
-        // in die Sonnen- und Himmelszeilen, das Eigenlicht der Glut strahlt absolut (A155). DER NERV DES WERKS: eine nicht endliche
-        // Zahl der Umwelt oder userData.riss eines Teils, das in bewege eine Invariante seines Gesetzes prüft
-        const werkRiss = SC.entwurfWerkSetzen(R.werk, R.K, R.W, p, this._entwurfEreignisF(R, cam, false));
-        if (werkRiss && !R.rissGemeldet) {
-            R.rissGemeldet = true;
-            this._bruchMelden(
-                `EREIGNIS ${R.g}: ${werkRiss} · Täter die Seite oder stamm/studio-bruecke.js _entwurfEreignisTakt`
-            );
-        }
+        const L = this._ereignisLauf();
+        L.takt(cam);
+        const v = L.stand()[0];
+        R.p = v ? v.p : null;
+        R.an = !!(v && v.tat && v.tat !== "wartet");
+        R.G = v ? v.G : null;
+        R.stand = v || null;
+        if (R.p) this._ereignisGuesseSetzen(R, R.p);
     }
     // DAS EREIGNIS AM ORT IST OFFEN (A155, `_weltOffen` Feld `ereignis`): eine Reise steht erst, wenn der Rufer der Form zurück ist
     // und ein laufendes Ereignis sein Werk trägt — bis hier meldete `reise` „steht“, und drei Bilder über zwei Minuten zeigten keine
     // Fahne (Vulkan B, :4496 an 7584f0cc27); O(1) auf den Werten, die Rufer und Takt ohnehin setzen
     _entwurfEreignisOffen() {
-        const R = this._ereignisWerk;
+        const R = this._ereignisLage;
         return (this._gelaendeFormLauf ? 1 : 0) + (R && R.an && !R.G ? 1 : 0);
     }
     // DIE GLUT DES EREIGNISSES IST EIN MOTIV (A155, welt-licht `motivAdaption`, Zone VIII): die Lichter, die der Kern je Bild setzt
@@ -6149,7 +6186,7 @@ class AnazhRealm_studio_bruecke {
     // Leuchtdichte der Lava absolut aus der Seite (`u.motivL`, Planck × CIE ȳ). Bis hier sah der Messer der Nacht nur den Mond:
     // der Schlot stand weit über der Schulter der Tonkurve, die Fahne kippte nach Weiss (lachs statt glutrot, Vulkan B 12d)
     _entwurfEreignisMotiv(cam) {
-        const R = this._ereignisWerk;
+        const R = this._ereignisLage;
         const u = R && R.an && R.G && R.G.userData;
         if (!u || !(u.motivL > 0) || !(u.motivE > 0) || !u.lichter || !u.lichter.length) return null;
         const v = cam.getWorldDirection(this._ereignisMotivBlick || (this._ereignisMotivBlick = cam.position.clone()));
@@ -6244,7 +6281,7 @@ class AnazhRealm_studio_bruecke {
     }
     static _entwurfNeubauRiss(msSeit, fensterVor, fenster) {
         if (msSeit == null || !(msSeit < 60000)) return null;
-        return `Neubau ${(msSeit / 1000).toFixed(1)} s nach dem letzten Bau (Schwelle: 0 je Minute im laufenden Ausbruch, Satz 8) · Fenster ${fensterVor} → ${fenster} — Täter stamm/studio-bruecke.js _entwurfEreignisTakt (der Schlüssel des Fensters) oder aktiv() der Seite`; // prettier-ignore
+        return `Neubau ${(msSeit / 1000).toFixed(1)} s nach dem letzten Bau (Schwelle: 0 je Minute im laufenden Ausbruch, Satz 8) · Fenster ${fensterVor} → ${fenster} — Täter samen-core.js entwurfLauf (der Schlüssel des Fensters, Wirt studio-bruecke _ereignisLauf) oder aktiv() der Seite`; // prettier-ignore
     }
     // DER LADER DER WELT-SEITEN (A161): Kern-Block + Welt-Block jeder Seite am Anschluss, deren VORKOMMEN die Art nennt — ein
     // GEDÄCHTNIS am sha (ein neuer sha ist ein neuer Import, derselbe kein Griff); gelaende-boden _gelaendeFormRufen und der Rufer
@@ -6402,7 +6439,7 @@ class AnazhRealm_studio_bruecke {
         if (!M) return null;
         const verz = new Map([...M].map(([g, S]) => [g, S.sha]));
         const rufer = (this._linieSeiten || []).map((s) => ({ art: "linie", g: s.g, sha: s.sha }));
-        if (this._ereignisWerk) rufer.push({ art: "ereignis", g: this._ereignisWerk.g, sha: this._ereignisWerk.sha });
+        if (this._ereignisLage) rufer.push({ art: "ereignis", g: this._ereignisLage.g, sha: this._ereignisLage.sha });
         for (const R of (this._entwurfFlaeche || new Map()).values())
             rufer.push({ art: "flaeche", g: R.g, sha: R.sha });
         const riss = AnazhRealm._entwurfRuferAbweichung(verz, rufer);

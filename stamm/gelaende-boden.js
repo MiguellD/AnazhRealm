@@ -1617,7 +1617,20 @@ class AnazhRealm_gelaende_boden {
                                 const tot = [...spur]
                                     .map((b, c) => (b && c > 3 ? "out[" + c + "]" : ""))
                                     .filter(Boolean);
-                                anker = { g, sha, K, W, w, x: v.x, z: v.z, feld0, rand, id: v.id };
+                                anker = {
+                                    g,
+                                    sha,
+                                    K,
+                                    W,
+                                    block,
+                                    namen: blockNamen,
+                                    w,
+                                    x: v.x,
+                                    z: v.z,
+                                    feld0,
+                                    rand,
+                                    id: v.id,
+                                }; // block + namen: der Werker des EINEN Laufs (A249)
                                 feldZeile = ` · liest ${namen.length} von ${namen.length + tot.length} Werten des Felds (${namen.join(", ")})${tot.length ? ", ungelesen: " + tot.join(", ") : ""}`; // prettier-ignore
                             }
                             const wm2 = this.state.worldMeta;
