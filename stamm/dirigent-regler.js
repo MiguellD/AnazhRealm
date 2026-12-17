@@ -526,7 +526,7 @@ class AnazhRealm_dirigent_regler {
     _gpuStreckeNeu(uid) {
         if (this._gpuHaushalt === undefined && typeof fetch === "function") {
             this._gpuHaushalt = null; // die Regeln des Haushalts, einmal geholt (bis dahin heißt jede Klasse „?“, sichtbar)
-            fetch("spec/profiband/haushalt.json")
+            fetch(this._stammWurzel("spec/profiband/haushalt.json"))
                 .then((a) => (a.ok ? a.json() : null))
                 .then((h) => (this._gpuHaushalt = h || null), () => {}); // prettier-ignore
         }
@@ -1146,12 +1146,22 @@ class AnazhRealm_dirigent_regler {
         return b;
     }
 
+    // DIE WURZEL DES STAMMS, nie die der Seite: eine Datei neben dem Stamm (spec/…) liegt dort, woher die Seite stamm/*.js lud — in
+    // der Welt an ihrer Wurzel, in einem Studio unter worlds/<studio>/ (die Bühne lädt den Stamm von `weltBasis`); relativ zur Seite
+    // antwortete sie dort 404 (Fund f2f03ed43e: jeder Zug des Skelett-Studios rot an spec/stamm/modul-karte.json)
+    _stammWurzel(pfad) {
+        const s =
+            typeof document === "object" &&
+            [...document.scripts].find((e) => /\/stamm\/dirigent-regler\.js(\?|$)/.test(e.src));
+        return s ? new URL("../" + pfad, s.src).href : pfad;
+    }
+
     // DIE KARTE DER BÜCHER, einmal je Seite geholt (`_uhrNeu`): Name → Buch (`Bild/himmel` → `bild-himmel`, die Datei stamm/<buch>.js).
     // Fehlt sie, sagt es das Logbuch einmal, und jedes Glied bleibt `ohne-karte`.
     _buchKarteLaden() {
         if (this._buchKarte !== undefined || typeof fetch !== "function") return;
         this._buchKarte = null;
-        fetch("spec/stamm/modul-karte.json")
+        fetch(this._stammWurzel("spec/stamm/modul-karte.json"))
             .then((a) => (a.ok ? a.json() : Promise.reject(new Error("HTTP " + a.status))))
             .then((k) => {
                 const K = new Map();
