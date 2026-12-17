@@ -1289,15 +1289,19 @@ async function studioHalter() {
         // vom Bauer aus der Kamera der Seite genommen): sie ist die Sicht von bild.jpg (`sichtDerBuehne`) — gesucht wird nur ohne beide
         // die Sicht hängt am Werk des Entwurfs (der Bühne `gruppe`, referenz-bogen WERK_FINDEN `userData.werk`), das auch unter `window.__g`
         // stehen kann: Ort und Ziel gehen in die Koordinaten des Werks, das EINPASSEN klont (__g, wo es Kinder trägt, sonst die Gruppe selbst)
-        const sichtRoh = EB && !EB.sicht ? await werte("(() => { const __s = window.__studio || {}, B = (__s.buehnen || [])[0], g = window.__g, hatG = !!(g && g.traverse && g.children && g.children.length); const wo = [hatG ? g : null, B && B.szene].filter(Boolean); let s = null, m0 = null; for (const o of wo) o.traverse((m) => { if (!s && m.userData && m.userData.sicht) (s = m.userData.sicht), (m0 = m); }); if (!s) return { leer: 'kein userData.sicht unter window.__g noch in der Szene der Bühne' }; const t = hatG ? g : m0; t.updateMatrixWorld(true); const V = m0.position.constructor, w = (a) => t.worldToLocal(m0.localToWorld(new V(a[0], a[1], a[2]))).toArray(); return { ort: w(s.ort), ziel: w(s.ziel), fov: s.fov }; })()").catch((e) => ({ leer: fehlerText(e).split("\n")[0] })) : null; // prettier-ignore
-        const sichtB = EB && !EB.sicht ? sichtDerBuehne(sichtRoh) : null; // prettier-ignore
+        // (A246) die Kamera, die das Paar zeichnete (`userData.sicht` mit `quelle` EINSTELLUNG, skelett `paarZeichnen`), schlägt die aus
+        // dem Quelltext geratene (fluss: „Flanke“ 239 m neben dem Auge der Einstellung) — nur die vermessene Seite (buehne.json) steht darüber
+        const seiteVermessen = !!(EB && EB.bild && fs.existsSync(path.join(path.dirname(EB.bild), "buehne.json")));
+        const sichtRoh = EB && !seiteVermessen ? await werte("(() => { const __s = window.__studio || {}, B = (__s.buehnen || [])[0], g = window.__g, hatG = !!(g && g.traverse && g.children && g.children.length); const wo = [hatG ? g : null, B && B.szene].filter(Boolean); let s = null, m0 = null; for (const o of wo) o.traverse((m) => { if (!s && m.userData && m.userData.sicht) (s = m.userData.sicht), (m0 = m); }); if (!s) return { leer: 'kein userData.sicht unter window.__g noch in der Szene der Bühne' }; const t = hatG ? g : m0; t.updateMatrixWorld(true); const V = m0.position.constructor, w = (a) => t.worldToLocal(m0.localToWorld(new V(a[0], a[1], a[2]))).toArray(); return { ort: w(s.ort), ziel: w(s.ziel), fov: s.fov, licht: s.licht || null, quelle: s.quelle || null }; })()").catch((e) => ({ leer: fehlerText(e).split("\n")[0] })) : null; // prettier-ignore
+        const sichtLauf = sichtDerBuehne(sichtRoh);
+        const sichtB = EB && (!EB.sicht || (sichtLauf && sichtLauf.quelle === "EINSTELLUNG")) ? sichtLauf : null; // prettier-ignore
         if (EB && !EB.sicht && !sichtB) o.fehler.push(`ENTWURF ${EB.gegenstand}: weder die Bühne noch ihr Werk nennen eine Kamera (${(sichtRoh && sichtRoh.leer) || "userData.sicht ohne Ort, Ziel, fov"}) — der Bogen hält, er rät keine Sicht`); // prettier-ignore
         if (!(ohneWerk || eingepasstOhne || fremdNeben)) o.entwurf = ES.entwurfZeile(EB, wahlSeite || la.preset || wahl.werk, ES.entwuerfe());
         const nebenListe = [...new Set([...(EB ? [EB.bild] : []), ...(R.neben || [])].map((d) => path.resolve(root, d)))];
         for (const [i, d] of (ohneWerk || eingepasstOhne || fremdNeben ? [] : nebenListe).slice(0, 3).entries()) {
             try {
                 // eine Bühne ohne Kamera reist leer: der Bogen hält mit den fehlenden Feldern beim Namen (referenz-bogen `buehneSichtFehlt`)
-                const ausEntwurf = EB && d === path.resolve(EB.bild) ? EB.sicht || sichtB || {} : null;
+                const ausEntwurf = EB && d === path.resolve(EB.bild) ? sichtB || EB.sicht || {} : null;
                 const roh = fs.readFileSync(d);
                 const ref = { b64: roh.toString("base64"), art: studioBildArt(d) };
                 // DIE POSE DER REFERENZ (pose1 8.12., scripts/lib/referenz.cjs `poseZumBild`: die Spalten licht · blick ihres INDEX, gefunden

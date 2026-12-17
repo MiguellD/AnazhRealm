@@ -539,7 +539,9 @@ function sichtDerBuehne(si) {
     const abstand = Math.hypot(dx, dy, dz);
     if (!(abstand > 0)) return null;
     const az = Math.round(((Math.atan2(dx, dz) * 180) / Math.PI) * 10) / 10, el = Math.round(((Math.asin(dy / abstand) * 180) / Math.PI) * 10) / 10; // prettier-ignore
-    return { az, el, fov: si.fov, abstand, ziel: si.ziel.slice(), einheit: 1, kamera: { ort: si.ort.slice(), ziel: si.ziel.slice() }, quelle: "Kamera der Bühne" }; // prettier-ignore
+    // (A246) trägt die Bühne das Licht ihres Auges (skelett `paarZeichnen`: die Sonne der EINSTELLUNG relativ zur Kamera), geht es mit
+    const licht = si.licht && Number.isFinite(si.licht.az) && Number.isFinite(si.licht.el) ? { az: si.licht.az, el: si.licht.el, quelle: `Paar der ${si.quelle || "Bühne"}` } : null; // prettier-ignore
+    return { az, el, fov: si.fov, abstand, ziel: si.ziel.slice(), einheit: 1, kamera: { ort: si.ort.slice(), ziel: si.ziel.slice() }, quelle: si.quelle || "Kamera der Bühne", ...(licht ? { licht } : {}) }; // prettier-ignore
 }
 // (rein; platz1 C8) DIE SONNE DER SEITE: ein freier Entwurf hat kein Aufnahme-Datum, er hat sein eigenes Licht — die Höhe seiner Sonne aus
 // der Bühne (mit Kamera `sicht.licht`, ohne Kamera die Führung der Zahlen: DirectionalLight · SUN_DIR), sonst aus der Beleuchtungsstärke
@@ -550,6 +552,13 @@ function sonneDerSeite(eb, html) {
     const g = eb.gegenstand || "?";
     const l = eb.sicht && eb.sicht.licht;
     if (l && Number.isFinite(l.el)) return { el: l.el, grund: `Sonne aus der Bühne des Entwurfs ${g}, el ${l.el}°` };
+    // (A246) die Sonne der EINSTELLUNG in Zahlen (freier-entwurf.md: `sonne` die Richtung zur Sonne) — dieselbe, die das Paar trägt
+    const se = /\bEINSTELLUNG\s*=\s*\{[\s\S]{0,800}?\bsonne\s*:\s*\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]/.exec(String(html || "")); // prettier-ignore
+    const sv = se ? [+se[1], +se[2], +se[3]] : null;
+    if (sv && sv.every(Number.isFinite) && Math.hypot(...sv) > 0) {
+        const el = Math.round(((Math.asin(sv[1] / Math.hypot(...sv)) * 180) / Math.PI) * 10) / 10;
+        return { el, grund: `Sonne aus der EINSTELLUNG der Seite ${g}, el ${String(el).replace(".", ",")}°` };
+    }
     const s = eb.zahlen && eb.zahlen.sonne;
     if (s && Number.isFinite(s.hoehe)) return { el: s.hoehe, grund: `Sonne aus dem Licht der Seite ${g} (${(eb.zahlen && eb.zahlen.fuehrung) || "Richtung der Sonne"}), el ${s.hoehe}°` }; // prettier-ignore
     // die Höhe der Sonne als Regler der Seite (felswand `sunEl: 12`, fremde-atmosphaeren `['sonneHoehe', 0, 90, '…', 2.4]`)

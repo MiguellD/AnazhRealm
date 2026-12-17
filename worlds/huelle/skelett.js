@@ -1579,7 +1579,21 @@
             if (!best) await B.uhr(0.5);
             else uhrWahl = `${best.u.toFixed(4)} (Sonne ${hoeheGrad.toFixed(1)}° hoch, Richtung der Bühne ${best.w.toFixed(1)}° daneben)`; // prettier-ignore
         }
-        B.welt.richtung.copy(sn);
+        // DAS AZIMUT AUS DER GIER DES HIMMELS (A246, samen-core `entwurfSonneGier`): die Uhr gab die Höhe, die Gier dreht Sonne, Himmel,
+        // Grund und Schatten zusammen auf die Sonne der Einstellung — eine kopierte Richtung hielt nur bis zum nächsten Himmel
+        if (B.himmel) {
+            const r = B.welt.richtung,
+                h = B.welt.wort.himmel || B.welt.himmel || {};
+            await B.himmel({ ...h, gier: S.entwurfSonneGier([sn.x, sn.y, sn.z], [r.x, r.y, r.z], +(B.welt.himmel && B.welt.himmel.gier) || 0) }, true); // prettier-ignore
+        }
+        // DIE SICHT DER REFERENZ IST DAS AUGE DES PAARS (samen-core `entwurfSichtLicht`): der Bogen der Werkbank liest sie am Werk
+        // (`userData.sicht`, im Raum des Werks) statt einer Kamera aus dem Quelltext; das Licht relativ zum Auge geht mit
+        {
+            const SL = S.entwurfSichtLicht(E.e);
+            G.updateMatrixWorld(true);
+            const lokal = (a) => G.worldToLocal(new T.Vector3(a[0], a[1], a[2])).toArray();
+            G.userData.sicht = { ...SL, ort: lokal(SL.ort), ziel: lokal(SL.ziel) };
+        }
         B.sonneUeber(ziel[0], ziel[1], ziel[2]);
         await B.werkSteht(kam);
         // im selben Schritt wie `B.bild` kopiert: ohne preserveDrawingBuffer ist der Puffer nach dem Zusammensetzen leer (Khronos WebGL 1.0 §2.2)
@@ -1623,7 +1637,10 @@
             bt.forEach((s, i) => g2.fillText(s, tafel.width / 2 + 10, y + 26 * (i + 1)));
             g2.restore();
         }
-        const sonneHielt = (Math.acos(Math.min(1, B.welt.richtung.dot(sn))) * 180) / Math.PI;
+        // DER NERV DES PAARS (samen-core `entwurfSonneHaelt`): steht die Sonne im Bild mehr als 14° neben der der Einstellung, laut
+        const nervSonne = S.entwurfSonneHaelt([sn.x, sn.y, sn.z], B.welt.richtung.toArray());
+        const sonneHielt = nervSonne.winkel;
+        if (nervSonne.grund) melde(`PAAR ${zust.g}: ${nervSonne.grund}`, true);
         const z = zaehleForm(G);
         stand.paar = { sha: zust.hash, quelle: E.quelle, abstand: +E.abstand.toFixed(4), fov, fovBuehne: +kam.fov.toFixed(3), naehe: +naehe.toFixed(4), budget: budget || null, dreiecke: (bau && bau.dreiecke) || z.tris, pxProRad: +A.pxProRad.toFixed(1), msBau: Math.round(msBau), sonneAbweichung: +sonneHielt.toFixed(2), weg }; // prettier-ignore
         g2.fillStyle = "#ffffff";

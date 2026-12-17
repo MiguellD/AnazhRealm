@@ -1068,6 +1068,40 @@
         const tB = (t * a) / r; // die senkrechte Öffnung der Bühne, deren Breite die des Bilds ist
         return { fov: (360 / Math.PI) * Math.atan(tB), sx: 0, sy: (1 - t / tB) / 2, sw: 1, sh: t / tB };
     }
+    // (rein; A246) DAS PAAR STEHT IM LICHT SEINER EINSTELLUNG: die Bühne trägt die Sonne ihrer Uhr als Bahn-Richtung `d`, um die
+    // Hochachse gedreht um die Gier ihres Himmels (welt-licht `himmelWerte`: x' = c·x − s·z, z' = s·x + c·z) — Himmel, Grund, Spiegel
+    // und Schatten drehen MIT. Die Uhr gibt die Höhe (`B.stunden`), die Gier das Azimut: g = g₀ + ∠(sonne) − ∠(jetzt) in der x-z-Ebene;
+    // ein Kopieren der Richtung allein hielt nur bis zum nächsten Himmel (fluss: 132,9° daneben) → die Gier in rad (−π, π]
+    function entwurfSonneGier(sonne, jetzt, gier) {
+        const ok = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+        if (!ok(sonne) || !ok(jetzt) || !Number.isFinite(gier)) throw new Error(`samen-core entwurfSonneGier: sonne ${sonne}, jetzt ${jetzt}, gier ${gier}`); // prettier-ignore
+        if (Math.hypot(sonne[0], sonne[2]) < 1e-9 || Math.hypot(jetzt[0], jetzt[2]) < 1e-9) return gier; // im Zenit trägt die Sonne kein Azimut
+        const g = gier + Math.atan2(sonne[2], sonne[0]) - Math.atan2(jetzt[2], jetzt[0]);
+        return g - 2 * Math.PI * Math.ceil((g - Math.PI) / (2 * Math.PI));
+    }
+    // (rein; A246, der NERV des Paars) die Sonne im Bild gegen die der Einstellung: ein Auge liest das Azimut eines Lichts auf rauer
+    // Fläche mit einem Interquartil unter 14° (Koenderink, Pont, van Doorn, Kappers & Todd 2004, Perception 33: „Light direction from
+    // shad(ow)ed random Gaussian surfaces“) — darüber steht das Paar sichtbar in einem anderen Licht → { winkel, grund | null }
+    const PAAR_SONNE_GRAD = 14;
+    function entwurfSonneHaelt(sonne, imBild) {
+        const n = (v) => Math.hypot(v[0], v[1], v[2]) || 1;
+        const w = (Math.acos(Math.max(-1, Math.min(1, (sonne[0] * imBild[0] + sonne[1] * imBild[1] + sonne[2] * imBild[2]) / (n(sonne) * n(imBild))))) * 180) / Math.PI; // prettier-ignore
+        return { winkel: w, grund: w > PAAR_SONNE_GRAD ? `die Sonne im Bild steht ${w.toFixed(1)}° neben der der EINSTELLUNG (Schwelle ${PAAR_SONNE_GRAD}°, Koenderink et al. 2004) · Täter: worlds/huelle/skelett.js (paarZeichnen) oder die Gier des Himmels` : null }; // prettier-ignore
+    }
+    // (rein; A246) DIE SICHT DER REFERENZ IST DAS AUGE DES PAARS: aus der EINSTELLUNG Ort, Ziel, fov und das Licht relativ zur Kamera
+    // (referenz-bogen BUEHNE_LICHT: az 0 = die Sonne im Rücken des Auges, +90 rechts, ±180 Gegenlicht; el über dem Horizont) — der
+    // Bogen „WERK in der Sicht der Referenz“ steht im selben Auge und Licht wie das Paar, nie in einer Kamera aus dem Quelltext
+    function entwurfSichtLicht(e) {
+        if (!e || !Array.isArray(e.auge) || !Array.isArray(e.ziel) || !Array.isArray(e.sonne)) return null;
+        const g = 180 / Math.PI,
+            r1 = (x) => Math.round(x * 10) / 10;
+        const kAz = Math.atan2(e.auge[0] - e.ziel[0], e.auge[2] - e.ziel[2]),
+            sAz = Math.atan2(e.sonne[0], e.sonne[2]);
+        let az = (sAz - kAz) * g;
+        az -= 360 * Math.ceil((az - 180) / 360);
+        const el = Math.asin(Math.max(-1, Math.min(1, e.sonne[1] / (Math.hypot(...e.sonne) || 1)))) * g;
+        return { ort: e.auge.map(Number), ziel: e.ziel.map(Number), fov: +e.fov, licht: { az: r1(az), el: r1(el) }, quelle: "EINSTELLUNG" };
+    }
     {
         // provoziert: Kern vor Welt, Welt ohne Kern, ein fehlendes Feld beim Namen, nichts → fehlt; der Rahmen eines breiten Bilds
         const E = { p: { t: 1 }, auge: [0.089, 0.034, -0.022], ziel: [0.067, 0.024, -0.226], fov: 15, sonne: [0.3, 0.8, 0.2] }; // prettier-ignore
@@ -1078,6 +1112,15 @@
         if (entwurfEinstellung({}).e !== null || Math.abs(entwurfEinstellung({ EINSTELLUNG: E }).abstand - 0.2054) > 1e-3) f.push("leer oder Abstand"); // prettier-ignore
         const R = entwurfPaarRahmen(15, 3, 16 / 9);
         if (Math.abs(Math.tan((R.fov * Math.PI) / 360) * R.sh - Math.tan((15 * Math.PI) / 360)) > 1e-12 || entwurfPaarRahmen(15, 1.5, 16 / 9).sw !== 1.5 / (16 / 9)) f.push("Rahmen"); // prettier-ignore
+        // die Gier dreht die Sonne der Uhr auf die der Einstellung (provoziert: 90° daneben → 0°), der Nerv feuert über 14°, still darunter;
+        // Mutante „Sonne ohne Gier“: die Sonne der Uhr d0 ungedreht im Bild — der Nerv feuert (90°)
+        const d0 = [1, 0.5, 0],
+            gi = entwurfSonneGier([0, 0.5, 1], d0, 0),
+            [c, s] = [Math.cos(gi), Math.sin(gi)],
+            d1 = [c * d0[0] - s * d0[2], d0[1], s * d0[0] + c * d0[2]];
+        if (entwurfSonneHaelt([0, 0.5, 1], d1).grund || !entwurfSonneHaelt([0, 0.5, 1], d0).grund || entwurfSonneGier([0, 1, 0], d0, 0.3) !== 0.3) f.push("Gier oder Nerv"); // prettier-ignore
+        const SL = entwurfSichtLicht({ auge: [0, 1, 10], ziel: [0, 1, 0], fov: 40, sonne: [1, 1, 0] });
+        if (SL.licht.az !== 90 || SL.licht.el !== 45 || entwurfSichtLicht({ auge: [0, 1, 10], ziel: [0, 1, 0], sonne: [0, 0.2, -1] }).licht.az !== 180) f.push("Licht relativ zur Kamera"); // prettier-ignore
         if (f.length) throw new Error("samen-core.js: Selbsttest der Einstellung — " + f.join(" · "));
     }
     // A175 DER GUTE STANDPUNKT IST EINE FUNKTION (Schöpfer 16.12.: „aus guter perspektive“): `standpunkt(ziel, boden, sonne, o)` nimmt
@@ -2890,6 +2933,9 @@
         entwurfEinKern: entwurfEinKern,
         entwurfEinstellung: entwurfEinstellung,
         entwurfPaarRahmen: entwurfPaarRahmen,
+        entwurfSonneGier: entwurfSonneGier,
+        entwurfSonneHaelt: entwurfSonneHaelt,
+        entwurfSichtLicht: entwurfSichtLicht,
         STANDPUNKT_SICHT: STANDPUNKT_SICHT,
         standpunkt: standpunkt,
         standpunktPruefe: standpunktPruefe,

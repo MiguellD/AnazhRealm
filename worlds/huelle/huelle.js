@@ -3676,8 +3676,14 @@
             // das Jahr der Bühne trägt die Bahn ihrer Sonne (welt-licht `bahnImJahr`, Cooper 1969): die Breite bleibt die des Orts
             // — vor dem Licht steht kein `__weltLicht`; dann legt `lichtAn` die Bahn beim Bau (derselbe Ruf)
             const j = typeof jahrHand === "number" && L ? { bahn: L.bahnImJahr(L.himmelBahn(h), jahrHand) } : null;
-            return w || j ? Object.assign({}, h, w ? { deckung: w.deckung, licht: w.licht } : null, j) : h;
+            const g = gierHand; // { gier } der Hand
+            return w || j || g ? Object.assign({}, h, w ? { deckung: w.deckung, licht: w.licht } : null, j, g) : h;
         };
+        // DIE GIER DER HAND (A246): wer die Sonne der Bühne auf die seiner Einstellung dreht (skelett `paarZeichnen` → `B.himmel(z,
+        // true)`), hält Gier und Stunde gegen die Heimat wie das Wetter und das Jahr der Hand — bis hier setzte der nächste Stoß der
+        // laufenden Welt (`B.heimat`, alle 19 s) ihren Himmel über das Paar: bodenhaut stand 52,1° neben der Sonne seines Entwurfs,
+        // mit gehaltener Gier 4,1° (im Band 14°); die Bahn hält die Hand NICHT — sie verbog das Licht der Referenz im Halter (ΔE00 15 → 40)
+        let gierHand = null;
         // DAS JAHR DER BÜHNE — das zweite Fach der Hülle für jedes Studio (huelle9 8.12.): die Phase des Jahrs (0 Frühlingsanfang,
         // 0,375 Mitte Sommer, 0,625 Mitte Herbst, 0,875 Mitte Winter — stamm `_seasonName`) am Wirt der Bühne durch DENSELBEN Schreiber
         // wie die Welt (`_tickSeason` mit angehaltenem Jahr: `uSeasonMul` färbt Laub und Gras, `uLaubPraesenz` lässt das Laub fallen,
@@ -3721,13 +3727,21 @@
             const L = wurzel.__weltLicht;
             return JSON.stringify(L.himmelBahn(z)) !== JSON.stringify(B.welt.bahn) || !L.gleichesLicht(L.himmelLicht(z), B.welt.licht);
         };
-        B.himmel = (z0) => {
+        B.himmel = (z0, werkzeug = false) => {
+            if (werkzeug && z0 && Number.isFinite(z0.gier)) {
+                gierHand = { gier: z0.gier };
+            }
             const z = mitWetter(z0);
             const neu = !!B.welt && traegtAnderes(z);
             himmel = z;
-            if (!B.welt) return;
-            if (neu) return void B.uhr(uhr, true);
-            B.welt.himmelSetzen(z), zielen();
+            if (!B.welt) return Promise.resolve(B);
+            if (neu) return B.uhr(uhr, !werkzeug);
+            // die Zusage des Lichts: wer die Gier des Himmels dreht (skelett `paarZeichnen`, A246), zeichnet erst, wenn sie steht — ein
+            // Werkzeug nimmt den Auftrag ganz in seinem Zug (`lichtJetzt`, wie `B.uhr`), sonst wartete es auf einen Takt, der nicht kommt
+            const steht = B.welt.himmelSetzen(z);
+            if (werkzeug) B.welt.lichtJetzt();
+            zielen();
+            return Promise.resolve(steht).then(() => B);
         };
         // DAS BAND DER GALAXIE DER NACHT (sterne5, bild-himmel `_kosmosBandFuellen` · `_sternDrehung`): der Wirt füllt einen Satz seiner
         // Uniforms aus DEMSELBEN Kosmos wie die Welt (die Saat der Heimat) und legt ihn an die Bahn des Himmels zur Uhr der Bühne —
@@ -3821,7 +3835,7 @@
             // die Leuchten der Welt am Ort des Spielers (studio9, stamm `_studioHeimat`): der Messer der Bühne liest sie wie die Welt
             if (B.welt && h.leuchten !== undefined) B.welt.leuchtenSetzen(h.leuchten);
             // die Stunde der Welt gilt der Bühne, wenn die Adresse keine nennt (`uhrDerAdresse` oben)
-            const stundeDerWelt = h.uhr != null && !uhrDerAdresse;
+            const stundeDerWelt = h.uhr != null && !uhrDerAdresse && !gierHand;
             let z;
             if (!B.welt) {
                 if (stundeDerWelt) uhr = "welt";
