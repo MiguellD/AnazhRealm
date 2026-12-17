@@ -265,29 +265,50 @@ class AnazhRealm_gelaende_fern {
             );
         };
         let n = 0;
-        // wer zurückkehrt, bevor er ging, geht zu Ende — dann sät er neu (sein Boden steht noch: die Saat ruft er nicht mehr)
+        // DER ABSCHIED KEHRT UM (A162, Koordinator 17.12.: „ein Wechsel der Stufe darf nie ein leeres Bild lassen: das Alte bleibt,
+        // bis das Neue steht“): wer in den Saum zurückkehrt, bevor sein Abschied begann (kein Wurf fiel, seine Saat und seine Schlange
+        // waren ganz), bleibt, wie er steht — der Abschied fällt, nichts sät neu. Nur der EINE begonnene (die Raten gehen Chunk um
+        // Chunk, `_saatGehtZuEnde`) oder ein unvollständiger geht zu Ende und sät neu. Bis hier ging JEDER zurückkehrende zu Ende:
+        // Heimat → Vulkan → Heimat (OMEN :4851) stand der Wald im ersten Bild und fiel 11 s danach ganz (Bäume 126 → 0, Bauten-nah
+        // 295 → 59), dann wuchs er Wurf um Wurf neu. Untold Engine (Tile Streaming, Doku 2025): eine Kachel, deren Abbau ansteht und
+        // die vor der Frist (3,0 s) in den Radius zurückkehrt, bleibt ohne Unterbrechung geladen.
+        let begonnen = 0;
         for (const [k, g] of G)
             if (saum(k)) {
+                if (!g.i && !g.offen) {
+                    G.delete(k);
+                    continue;
+                }
+                begonnen += g.i > 0 ? 1 : 0;
                 n += this._saatGehtZuEnde(k, g, Infinity, 0);
                 if (st.voxelChunks && st.voxelChunks.has(k)) {
                     const i = k.indexOf(",");
                     this._populateVoxelChunkVegetation(+k.slice(0, i), +k.slice(i + 1));
                 }
             }
+        if (!AnazhRealm.saatKehrtHaelt(begonnen) && !this._saatKehrtBruch) {
+            this._saatKehrtBruch = true;
+            this._bruchMelden(`SAAT KEHRT LEER: ${begonnen} begonnene Abschiede kehrten in einem Ruf in den Saum zurück und gingen zu Ende (Schwelle ≤ 1: die Raten gehen Chunk um Chunk) — der Wald der Rückkehr fällt, bevor er neu steht · Täter: stamm/gelaende-fern.js _saatGeht`); // prettier-ignore
+        }
         const alt = st.worldMeta && Array.isArray(st.worldMeta.feldStand) && st.worldMeta.feldStand;
         const halt = alt && alt.length ? new Set(alt) : null;
         if (P) for (const k of P) if (!G.has(k) && !(halt && halt.has(k)) && !saum(k)) geht.add(k);
         if (geht.size) {
             const imGehen = (p) => (p ? Math.floor(p.x / span) + "," + Math.floor(p.z / span) : null);
+            // `offen`: der Abschied schnitt Saat, Pflanzung oder Schlange des Chunks ab — er kehrt nur neu gesät zurück
             for (const k of geht) {
-                if (this._saatOffen) this._saatOffen.delete(k);
-                if (this._waldPflanzWarten) this._waldPflanzWarten.delete(k);
-                G.set(k, { weg: [], i: 0 });
+                const saat = !!(this._saatOffen && this._saatOffen.delete(k));
+                const wald = !!(this._waldPflanzWarten && this._waldPflanzWarten.delete(k));
+                G.set(k, { weg: [], i: 0, offen: saat || wald });
             }
             const Q = st.pendingVegSpawns;
             if (Q && Q.length) {
                 let j = 0;
-                for (const t of Q) if (!geht.has(imGehen(t.position))) Q[j++] = t;
+                for (const t of Q) {
+                    const k = imGehen(t.position);
+                    if (!geht.has(k)) Q[j++] = t;
+                    else G.get(k).offen = true;
+                }
                 Q.length = j;
             }
             for (const e of st.architectures || []) {
@@ -3115,14 +3136,18 @@ class AnazhRealm_gelaende_fern {
         const g = this._fernPlanOffenG;
         if (g && g.key === key && g.Q === Q && g.memo === memo) return g.d;
         const C = AnazhRealm.FOREST.cell;
-        const lim = (laubR + C) * (laubR + C);
+        // der Abstand zum Rand der Zelle (dieselbe Geometrie wie `_kronenSichtSteht`): bis hier Mitte − halbe Diagonale, und eine
+        // Zelle in 390 m (außerhalb der Sicht) hieß 382 m — der Nerv des Gusses feuerte an platz51s Fahrt bei 392 −237
+        const lim = laubR * laubR;
         let d2 = Infinity;
         for (const [k, z] of Q) {
             if (memo && memo.has(k)) continue;
-            const q = ((z[0] + 0.5) * C - pm.x) ** 2 + ((z[1] + 0.5) * C - pm.z) ** 2;
+            const dx = Math.max(0, Math.abs((z[0] + 0.5) * C - pm.x) - C / 2);
+            const dz = Math.max(0, Math.abs((z[1] + 0.5) * C - pm.z) - C / 2);
+            const q = dx * dx + dz * dz;
             if (q <= lim && q < d2) d2 = q;
         }
-        const d = d2 === Infinity ? Infinity : Math.max(0, Math.sqrt(d2) - C * Math.SQRT1_2);
+        const d = d2 === Infinity ? Infinity : Math.sqrt(d2);
         this._fernPlanOffenG = { key, Q, memo, d };
         return d;
     }
@@ -4216,8 +4241,19 @@ AnazhRealm.kronenGussHaelt = (offenM, sichtM) => offenM >= sichtM;
     const H = AnazhRealm.kronenGussHaelt;
     const fehl = [];
     if (!H(Infinity, 384)) fehl.push("ohne offene Zelle feuert der Nerv des Gusses");
-    if (H(200, 384)) fehl.push("der Nerv des Gusses schweigt, wenn eine offene Zelle in der Sicht der Krone liegt");
+    if (H(200, 384)) fehl.push("der Nerv des Gusses schweigt bei der Mutante „offene Zelle in 200 m“");
     if (fehl.length) throw new Error(`kronenGussHaelt Selbsttest: ${fehl.join(" · ")}`);
+}
+// DER NERV DER UMKEHR (A162; rein, O(1)): kehren Chunks in einem Ruf in den Saum zurück, geht höchstens EINER zu Ende, dessen
+// Abschied begann — die Raten fallen Chunk um Chunk, jeder unberührte bleibt stehen. Untold Engine (Tile Streaming, Doku 2025):
+// eine Kachel mit anstehendem Abbau, die binnen 3,0 s in den Radius zurückkehrt, bleibt ohne Unterbrechung geladen
+AnazhRealm.saatKehrtHaelt = (begonnen) => begonnen <= 1;
+{
+    const H = AnazhRealm.saatKehrtHaelt;
+    const fehl = [];
+    if (!H(0) || !H(1)) fehl.push("der Nerv der Umkehr feuert bei einem begonnenen Abschied");
+    if (H(9)) fehl.push("der Nerv der Umkehr schweigt bei der Mutante „9 begonnene Abschiede“");
+    if (fehl.length) throw new Error(`saatKehrtHaelt Selbsttest: ${fehl.join(" · ")}`);
 }
 // DER NERV DER STEHENDEN FORM (A154; rein, O(1)): eine Form-Schale, die über einen Re-Anker oder Sprung stehen bleibt
 // (`formSteht`), zeigt sich nur mit ihren Höhen — erster, mittlerer und letzter Punkt tragen ein Gesetz (endlich, nicht der
