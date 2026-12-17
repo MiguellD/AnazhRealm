@@ -694,9 +694,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const bildJpgVon = (g) => path.join(root, "artifacts", "entwurf", g, "bild.jpg");
         // LINKS STEHT bild.jpg SELBST: die Welt reicht es (/artifacts/entwurf/<g>/bild.jpg), ihr Browser entschlüsselt es als PNG; sein
         // Seitenverhältnis ist das des Welt-Bilds → { bj, iS, B, grund }
-        const bildLinks = async (g, H) => {
-            const nJ = fs.statSync(bildJpgVon(g)).size;
-            const bj = await evalW(`const a = await fetch("/artifacts/entwurf/${g}/bild.jpg", { cache: "no-store" }); if (!a.ok) return { fehler: "die Welt reicht /artifacts/entwurf/${g}/bild.jpg nicht (" + a.status + ")" }; const b = await a.blob(), i = await createImageBitmap(b), h = Math.min(540, i.height), w = Math.round((i.width * h) / i.height), c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(i, 0, 0, w, h); return { n: b.size, W: i.width, H: i.height, png: c.toDataURL("image/png").split(",")[1] };`, "integriere-bild").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
+        // (S11) dasselbe Glied liest die Felder der Seite (`kritik/<raum>-<zeit>….jpg`): `rel` relativ zum Ordner der Seite
+        const bildLinks = async (g, H, rel = "bild.jpg") => {
+            const nJ = fs.statSync(path.join(root, "artifacts", "entwurf", g, rel)).size;
+            const bj = await evalW(`const a = await fetch("/artifacts/entwurf/${g}/${rel}", { cache: "no-store" }); if (!a.ok) return { fehler: "die Welt reicht /artifacts/entwurf/${g}/${rel} nicht (" + a.status + ")" }; const b = await a.blob(), i = await createImageBitmap(b), h = Math.min(540, i.height), w = Math.round((i.width * h) / i.height), c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(i, 0, 0, w, h); return { n: b.size, W: i.width, H: i.height, png: c.toDataURL("image/png").split(",")[1] };`, "integriere-bild").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
             const iS = bj && bj.png && bj.n === nJ ? (() => { try { return pngLesen(Buffer.from(bj.png, "base64")); } catch (e) { return null; } })() : null; // prettier-ignore
             const grund = iS ? "" : (bj && bj.fehler) || (bj && bj.n !== nJ ? `die Welt reicht ${bj.n} B, der Baum trägt ${nJ} B — zwei Fassungen des Bilds` : "die Welt entschlüsselte es nicht"); // prettier-ignore
             return { bj, iS, B: iS ? Math.round((H * bj.W) / bj.H) : 0, grund };
@@ -720,11 +721,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // DER SCHUSS IN VOLLER AUFLÖSUNG (Koordinator 17.12.: „die Welt lief bei Auflösung 50 % … das Foto des Paars wird in voller
         // Auflösung geschossen“): für diesen einen Schuss trägt die Szene Skala 1 (`state.szeneSkala`, stamm/bild-kosten.js
         // _szeneSkalaSpiel), danach wieder den Wert des Spielers → { b, skala (im Schuss), spiel (vorher), fehler }
-        const schussVoll = async (Q) => {
+        const schussVoll = async (Q, weg = "/bild") => {
             const sk = await evalW(`const vor = r.state.szeneSkala === undefined ? "undef" : r.state.szeneSkala, wirk = r._szeneSkalaWirk(); r.state.szeneSkala = 1; return { vor, wirk, jetzt: r._szeneSkalaSpiel() };`, "integriere-skala").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
             let b;
             try {
-                b = await rufe("/bild", Q).catch((e) => ({ fehler: e.message }));
+                b = await rufe(weg, Q).catch((e) => ({ fehler: e.message }));
             } finally {
                 if (sk && !sk.fehler) await evalW(`r.state.szeneSkala = ${sk.vor === "undef" ? "undefined" : JSON.stringify(sk.vor)}; return { zurueck: r._szeneSkalaWirk() };`, "integriere-skala-zurueck").catch(() => null); // prettier-ignore
             }
@@ -842,11 +843,74 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 paare.push({ ort: ortWort, pose: AR.art, imBild: !zeilen.some((z) => /^ROT /.test(z)), motiv: { rahmen, deckung: Math.round(deck * 100), stunde: St.h, winkel: St.winkel }, paare: [path.relative(root, paarD).replace(/\\/g, "/")], vertrag, schluessel: K.schluessel, aufnahme }); // prettier-ignore
             }
             for (const z of zeilen) console.log("  " + z);
+            // DIE NEUN FELDER (S11 der Kette, Koordinator 17.12. 20:31: „`entwurf integriere` SPRINGT nicht und schießt nicht einmal, er ruft
+            // die FAHRT“): je Raum (kniend die EINSTELLUNG · ganz · satellit, fahrt.cjs feldPosen) EINE Fahrt der Zeit über die Zeiten der
+            // Felder der Seite (feldZeiten: Augenblick · Jahre · Jahrhunderte), in der Stunde und Öffnung der EINSTELLUNG, in voller
+            // Auflösung — je Feld das Paar Seite ↔ Welt im Bogen; ein Feld zählt nur mit beiden Bildern aus diesem Lauf und GRÜN der Tür
+            const FE = require("./lib/fahrt.cjs"), kritikD = path.join(root, "artifacts", "entwurf", g, "kritik"); // prettier-ignore
+            const kd = fs.existsSync(kritikD) ? fs.readdirSync(kritikD) : [];
+            const zeitenA = FE.feldZeiten(kd), vonW = [PZ.welt.px, PZ.welt.py, PZ.welt.pz], aufW = [PZ.welt.lx, PZ.welt.ly, PZ.welt.lz]; // prettier-ignore
+            const LF = FE.feldLaenge(Number(ruf.ort.breite) || sollBreite || 0, vonW, aufW, E0.fov), PF = FE.feldPosen(vonW, aufW, LF, E0.fov); // prettier-ignore
+            const tF = Date.now(), felder = [], kachelH = 240; // prettier-ignore
+            const wF = Math.round((360 * L.bj.W) / L.bj.H);
+            for (const raum of FE.FELDER.raum) {
+                const po = PF[raum], tR0 = Date.now(); // prettier-ignore
+                const fo = await schussVoll({ achse: `zeit=${zeitenA[0]}a>${Math.max(zeitenA[0] + 1, zeitenA[2])}a:3`, werte: zeitenA, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, deckelS: FE.FAHRT.tuerS }, "/fahrt"); // prettier-ignore
+                const W = (fo.b && fo.b.fahrt) || {}, fehlerF = (fo.b && fo.b.fehler) || (fo.b && !fo.b.fahrt ? "die Tür gab keine Fahrt zurück" : ""); // prettier-ignore
+                // JEDES FELD WIRD GEFAHREN (Koordinator 17.12.: „dein Griff fährt das Feld trotzdem und legt das rote Bild“): schneidet der
+                // Deckel der Tür (30 s) die Fahrt, fährt der Griff den Rest als eigene Fahrt ab derselben Uhr (die Tür stellt sie nach
+                // jeder Fahrt zurück) — kein höherer Deckel; das Rote des Schritts bleibt stehen
+                W.schritte = W.schritte || [];
+                // die Bilder sofort in die Ablage des Felds: die Tür überschreibt `fahrt-<port>-zeit-<i>.png` mit der nächsten Fahrt
+                const sichern = (s, j) => {
+                    if (!s.datei || !fs.existsSync(s.datei)) return Object.assign({}, s, { datei: null, fehlt: s.datei || "kein Bild" }); // prettier-ignore
+                    const d = ablage(`integriere-${g}-${raum}-${FE.FELDER.zeit[j]}.png`), um = fs.statSync(s.datei).mtimeMs; // prettier-ignore
+                    fs.copyFileSync(s.datei, d);
+                    return Object.assign({}, s, { datei: d, um });
+                };
+                W.schritte = W.schritte.map(sichern);
+                for (let n = 0; W.schritte.length && W.schritte.length < zeitenA.length && n < zeitenA.length; n++) {
+                    const rest = zeitenA.slice(W.schritte.length);
+                    const fr = await schussVoll({ achse: `zeit=${rest[0]}a>${Math.max(rest[0] + 1, rest[rest.length - 1])}a:${Math.max(2, rest.length)}`, werte: rest, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, deckelS: FE.FAHRT.tuerS }, "/fahrt"); // prettier-ignore
+                    const Wr = (fr.b && fr.b.fahrt) || {}, sr = Wr.schritte || []; // prettier-ignore
+                    if (!sr.length) break;
+                    for (const s of sr) W.schritte.push(Object.assign(sichern(s, W.schritte.length), { nachgefahren: true }));
+                    W.nichtGefahren = zeitenA.slice(W.schritte.length);
+                }
+                uhrAbS(`Fahrt ${raum}`, tR0);
+                console.log(`  FAHRT ${raum}: ${raum === "kniend" ? "die EINSTELLUNG" : `${po.d} m vom Ziel`} · Zeiten ${zeitenA.join(" · ")} a · ${(W.schritte || []).map((s) => `${s.s} s${s.rot ? " ROT" : ""}`).join(" · ") || "kein Schritt"}${(W.nichtGefahren || []).length ? ` · nicht gefahren ${W.nichtGefahren.join(", ")}` : ""}${fehlerF ? ` · ${String(fehlerF).slice(0, 200)}` : ""}`); // prettier-ignore
+                FE.FELDER.zeit.forEach((zeit, j) => {
+                    const sf = FE.seiteFeld(kd, raum, zeit), s = (W.schritte || [])[j] || null, f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: s && s.rot ? String(s.rot) : null, fehler: s ? "" : fehlerF || "nicht gefahren" }; // prettier-ignore
+                    if (s && s.datei) (f.um = s.um), (f.welt = s.datei);
+                    else if (s) f.fehler = `die Tür nennt ${s.fehlt}`;
+                    felder.push(f);
+                });
+            }
+            const FU = FE.felderUrteil(felder, tF - 2000);
+            // der Bogen: je Raum eine Reihe, je Zeit Seite | Welt; ein Feld außerhalb des Paars rot umrandet an seiner Welt-Kachel
+            const reihen = [], rotF = new Set(); // prettier-ignore
+            for (const [k, raum] of FE.FELDER.raum.entries()) {
+                const reihe = [];
+                for (const [j, zeit] of FE.FELDER.zeit.entries()) {
+                    const f = felder.find((x) => x.raum === raum && x.zeit === zeit);
+                    const sL = f.seite ? await bildLinks(g, kachelH, `kritik/${f.seite}`) : null;
+                    if (f.seite && !sL.iS) f.fehler = `Seite: ${sL.grund}`;
+                    reihe.push(sL && sL.iS ? sL.iS : null, f.welt ? pngVon(f.welt) : null);
+                    if (!f.imPaar) rotF.add(`${k}:${2 * j + 1}`);
+                }
+                reihen.push(reihe);
+            }
+            const bogenD = ablage(`integriere-${g}-felder.png`);
+            const beschrift = { seiten: L.bj.W / L.bj.H, zeilen: FE.FELDER.raum.map((r) => `${r}\n${r === "kniend" ? "Einstellung" : `${Math.round(PF[r].d)} m`}`), spalten: FE.FELDER.zeit.map((z, j) => `${z} ${zeitenA[j]} a`), paar: ["Seite", "Welt"] }; // prettier-ignore
+            fs.writeFileSync(bogenD, FE.bogen(reihen, rotF, kachelH, beschrift));
+            console.log(`  FELDER IM PAAR ${FU.n} von ${FU.von} · L ${Math.round(LF)} m (${Number(ruf.ort.breite) || sollBreite ? `λ = ${FE.FELDER.lambdaW} × Breite` : "10 Rahmen der EINSTELLUNG"}) · Ganz ${PF.ganz.d} m · Satellit ${PF.satellit.d} m · Zeiten ${zeitenA.join(" · ")} a · Bogen ${relKB(bogenD)} · ${Math.round((Date.now() - tF) / 100) / 10} s`); // prettier-ignore
+            for (const z of FU.rot) console.log(`    FELD ROT ${z}`);
+            if (paare.length) paare[paare.length - 1].felder = { n: FU.n, von: FU.von, bogen: path.relative(root, bogenD).replace(/\\/g, "/") }; // prettier-ignore
             const alle = [...vorher.filter((p) => p.imBild && p.pose !== AR.art), ...paare];
             KE.bildMerken(g, alle.filter((p) => p.imBild).length ? 1 : 0, 1, alle);
             console.log(zeigen(KE.tafel([g]).zeilen[0]));
             const imBild = !!paarD && !zeilen.some((z) => /^(ROT|HALT) /.test(z));
-            console.log(`INTEGRIERE ${g} · BILD · ${imBild ? "IM BILD" : "HALT"} ${ortWort} · ${aufWort(aufnahme)} · ${eWort} · Pose Welt ${JSON.stringify(PZ.welt)}${PZ.gegenLauf != null ? `, ${PZ.gegenLauf}° zum Lauf` : ""}, ${hoehenWort} · Stunde ${St.h} (Sonne ${St.winkel}° neben der Seite) · Welt im Rahmen ${rahmen || "keins"} · Paar bild.jpg ${L.bj.W}×${L.bj.H} | Welt ${L.B}×${H}: ${paarD ? relKB(paarD) : "keins"} · ohne Reise · ${sek(t0)} — wartet auf das Auge: \`entwurf abnahme ${g} --name <wer> --grund "…"\``); // prettier-ignore
+            console.log(`INTEGRIERE ${g} · BILD · ${imBild ? "IM BILD" : "HALT"} ${ortWort} · ${aufWort(aufnahme)} · ${eWort} · Pose Welt ${JSON.stringify(PZ.welt)}${PZ.gegenLauf != null ? `, ${PZ.gegenLauf}° zum Lauf` : ""}, ${hoehenWort} · Stunde ${St.h} (Sonne ${St.winkel}° neben der Seite) · Welt im Rahmen ${rahmen || "keins"} · Paar bild.jpg ${L.bj.W}×${L.bj.H} | Welt ${L.B}×${H}: ${paarD ? relKB(paarD) : "keins"} · Felder im Paar ${FU.n} von ${FU.von}: ${relKB(bogenD)} · ohne Reise · ${sek(t0)} — wartet auf das Auge: \`entwurf abnahme ${g} --name <wer> --grund "…"\``); // prettier-ignore
             if (!imBild) process.exitCode = 2;
             return;
         }
