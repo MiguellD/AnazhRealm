@@ -2092,6 +2092,20 @@
     // weit jenseits der Breite taucht 0,5 m unter den Boden (wie die Anker-Ecke der Welt). Jede Ecke schreibt `wasserEcke`.
     // o: { boden(x, z) → Höhe, L (Lage für die Streichlänge, nur wo die See wogt), meerY (Spiegel des Meers im Rahmen der Bahn,
     // −Infinity: kein Meer), quer (nasse Spalten quer, ≥ 2) } → { positions, indices, aFlow, aWave, aStreich, aDepth, aSlope, aMeer, nass }
+    // (rein) die nasse Kante quer: vom Talweg (x, z) in Richtung (dx, dz) die erste Stelle ≤ hb, an der boden den Spiegel y
+    // erreicht (linear zwischen den Proben, hb/16), sonst hb; ein Boden ohne Zahl zählt als nass
+    function nasseKante(boden, x, z, dx, dz, hb, y) {
+        let s0 = 0,
+            d0 = y - boden(x, z);
+        if (!(d0 > 0) && Number.isFinite(d0)) return 0;
+        for (let i = 1; i <= 16; i++) {
+            const s = (hb * i) / 16,
+                d = y - boden(x + dx * s, z + dz * s);
+            if (Number.isFinite(d) && d <= 0) return s0 + ((s - s0) * (Number.isFinite(d0) ? d0 : 1)) / ((Number.isFinite(d0) ? d0 : 1) - d); // prettier-ignore
+            [s0, d0] = [s, d];
+        }
+        return hb;
+    }
     function laufWasserNetz(bahn, o) {
         const Q = Math.max(2, (o && o.quer) | 0 || 6),
             boden = o.boden,
@@ -2113,8 +2127,15 @@
                 y = bahn.spiegel[q],
                 steil = Math.abs(bahn.spiegel[e] - bahn.spiegel[a]) / ds,
                 rand = hb + ds / Math.max(1, e - a); // eine Zeile weit über die Breite
+            // DIE NASSE KANTE DER BIEGUNG (A250): wo die Zeile biegt (`bahn.bogen`, gelaende-core `kanalBiegung`, + links), endet die
+            // Haut am Gleithang dort, wo der Boden den Spiegel erreicht — die Kiesbank taucht auf (Kikkawa, Ikeda & Kitagawa 1976:
+            // tan β ≈ 4 h / r_c, die Sohle steigt innen flach); der Prallhang und die gerade Zeile bleiben ±breite/2, byte-gleich
+            const ag = bahn.bogen ? bahn.bogen[q] : 0,
+                kante = ag ? nasseKante(boden, bahn.x[q], bahn.z[q], ag > 0 ? -tz : tz, ag > 0 ? tx : -tx, hb, y) : hb,
+                [sL, sR] = ag > 0 ? [-hb, kante] : ag < 0 ? [-kante, hb] : [-hb, hb], // s > 0 trägt px·ez − pz·ex < 0: −a, der Gleithang
+                [r0, r1] = ag ? [sL - (rand - hb), sR + (rand - hb)] : [-rand, rand];
             for (let j = 0; j < W; j++) {
-                const s = j === 0 ? -rand : j === W - 1 ? rand : -hb + ((j - 1) / Q) * 2 * hb,
+                const s = j === 0 ? r0 : j === W - 1 ? r1 : sL + ((j - 1) / Q) * (sR - sL),
                     x = bahn.x[q] - tz * s,
                     z = bahn.z[q] + tx * s,
                     b0 = boden(x, z),
@@ -15341,6 +15362,19 @@
         bankKruemmung: 0.04, // je m hinter der Krone
         bankWeite: 24, // m hinter der Krone
         bankRundung: 0.6, // m
+        // DIE BIEGUNG (A250): die Krümmung a = bogenFaktor · Breite / Radius (≤ bogenMax, Vorzeichen: + außen am Prallhang) kippt
+        // die Sohle quer zum Lauf — der Talweg rückt talwegVersatz · a nach außen und vertieft sich um bogenKolk · k, der Gleithang
+        // steigt flach zur Kiesbank (Odgaard 1981; Kikkawa, Ikeda & Kitagawa 1976: tan β ≈ 4 h / r_c; bei r_c = 2 w die Tiefe
+        // quer −0,9/−0,5/0/+0,5/+0,9 → 0,08/0,41/0,79/1,00/0,62 der größten)
+        bogenFaktor: 1.7,
+        bogenMax: 0.85,
+        bogenKolk: 0.5,
+        talwegVersatz: 0.38,
+        // DIE KIESBANK (A250): innen über Mittelwasser trocken, kiesBreite · k · halbe Breite weit, mit kiesNeigung (4 h / r_c bei
+        // h ≈ 0,6 m, r_c ≈ 50 m), höchstens kiesDecke m, dann die Bank mit doppelter Neigung zurück zur Krone
+        kiesBreite: 1,
+        kiesNeigung: 0.05,
+        kiesDecke: 9,
         // DIE DAMM-KRONE (Gegenprüfung 07.10., Runde 4): dammBreite hinter der Krone eben auf Spiegel + max(Freibord · Tiefe,
         // dammFreibord) — die äußere Ecke einer an der Krone flutenden Spalte (1,8 m · √2)
         dammBreite: 2.6, // m hinter der Krone des Kanals
@@ -15849,14 +15883,15 @@
         hydroPriorityFlood(ctx, H);
         const lakes = hydroExtractLakes(ctx, H, L);
         seeBilanz(ctx, lakes, ortDer(L).wuchs.bilanz, H);
-        const rivers = hydroNetzFluesse(ctx, L, H);
+        const rivers = hydroNetzFluesse(ctx, L, H, lakes);
         // DIE LAG-KLASSE JEDES SEES (`pegelHub`): die des langsamsten Zuflusses an seiner Mündung — ohne Zufluss die seiner Fläche
         // (Einzugsgebiet und Länge nach Hack aus ihr)
         for (const lk of lakes) {
             const A = lk.cells.length * ctx.cell * ctx.cell;
-            lk.j = laufKlasse(A, hackLaenge(A));
+            lk.j = A > 0 ? laufKlasse(A, hackLaenge(A)) : 0; // leer: in den Kanal gelaufen (`hydroNetzFluesse`)
         }
-        for (const rv of rivers) if (rv.see >= 0 && lakes[rv.see]) lakes[rv.see].j = Math.max(lakes[rv.see].j, rv.seeJ);
+        for (const rv of rivers)
+            for (const p of rv.points) if (p.inLake && lakes[p.see]) lakes[p.see].j = Math.max(lakes[p.see].j, p.j);
         // Jeder Fluss-Punkt bekommt seine ECHTE Voxel-Surface-Höhe (`voxelY`): geroutet wird auf der glatten
         // Makro-Surface, Wasserfälle leben aber an den echten Klippen — das Ribbon hängt am Voxel-Relief.
         hydroSampleRiverSurfaces(rivers, boden);
@@ -16336,11 +16371,11 @@
     // Senken > 1 m je km² und 1 Dorfplatz gegen 0,26 und 6 ohne ihn). Je Glied die Punkte seiner BAHN (der Mäander des
     // Gesetzes, `bahn`: Abstand ≤ Zelle auf dem Bogen; ein geteilter Unterlauf trägt dieselben Punkte); `y` die Sohle des
     // Gesetzes am Ort der Sehne (stromab streng fallend), die Richtung die der Bahn, die Breite aus dem Einzugsgebiet (Kern
-    // `flussBreite`), an der Quelle das Rinnsal (W-F5: quellBett + quellWeitung je Meter Bogen). Ein Lauf endet am Meer, am
-    // See (`mouth` "see", `seeY` sein Spiegel, `see` sein Index, `seeA` und `seeJ` Einzugsgebiet und Lag-Klasse an der Mündung),
+    // `flussBreite`), an der Quelle das Rinnsal (W-F5: quellBett + quellWeitung je Meter Bogen). Durch einen See geht er
+    // hindurch (`inLake`-Punkte auf dessen Spiegel, `see` sein Index); er endet am Meer, an der Senke seines Netzes ("see"),
     // als Zufluss auf der Bahn seines Hauptlaufs ("zufluss") oder am Rand der Kachel. Je Punkt die Lag-Klasse `j` seines Laufs
     // (`laufKlasse`: das Einzugsgebiet des Glieds, die Lauflänge = die Bahn ab dem Anfang des Laufs + die Länge nach Hack davor).
-    function hydroNetzFluesse(ctx, L, H) {
+    function hydroNetzFluesse(ctx, L, H, lakes) {
         const { dim, cell, originX, originZ, size, filled, lakeOf, isOcean } = ctx;
         const laeufe = flussLaeufe(L, originX, originZ, originX + size, originZ + size, cell);
         const Q = flussQuer(L);
@@ -16349,18 +16384,37 @@
             const j = Math.floor((z - originZ) / cell);
             return i >= 0 && j >= 0 && i < dim && j < dim ? i + j * dim : -1;
         };
+        // DIE SENKE AM KANAL LÄUFT LEER (Leopold, Wolman & Miller 1964: der Fluss hält sein Bett bordvoll, Tiefe h aus dem
+        // Einzugsgebiet): ein Becken der Füllung, das ein Lauf quert und dessen Tiefe (Spiegel − Grund) unter der Bordvoll-
+        // Tiefe seines Betts liegt, entwässert in den Kanal — der Kanal schneidet tiefer als sein Grund. Es ist kein See
+        // (`lakeOf` −1, die Füllung fällt auf den Boden, `cells` leer); ein tieferes Becken bleibt See und der Lauf geht hindurch.
+        // Bis A250 stand am Mäander der Seite (3591/-11316, 30 m, Tiefe 0,8 m) eine Kette 0,3 m flacher Füll-Seen auf der Bahn.
+        const leer = new Set();
+        for (const lf of laeufe)
+            for (const gl of lf.glieder) {
+                const h = querWert(Q, "h", gl.A);
+                for (const b of gl.bahn) {
+                    const idx = zelle(b.x, b.z);
+                    const lk = idx >= 0 && lakeOf[idx] >= 0 ? lakes[lakeOf[idx]] : null;
+                    if (lk && !leer.has(lk) && lk.level - lk.floorY < h) leer.add(lk);
+                }
+            }
+        for (const lk of leer) {
+            for (const c of lk.cells) {
+                lakeOf[c] = -1;
+                filled[c] = ctx.surf[c];
+            }
+            lk.cells = [];
+        }
         const rivers = [];
         for (const lf of laeufe) {
             let lauf = lf.quelle ? 0 : Infinity;
             let weg = hackLaenge(lf.glieder[0].A);
             let points = [];
             let mouth = null;
-            let seeY = NaN;
-            let see = null;
             const abschluss = (m) => {
-                if (points.length >= 2) {
+                if (points.length >= 2 && points.some((p) => !p.inLake)) {
                     const rv = { points, mouth: m };
-                    if (m === "see" && Number.isFinite(seeY)) Object.assign(rv, { seeY }, see);
                     if (lf.term) rv.term = lf.term; // der Lauf eines Terms (die Klamm `rinne`): Gesetz des Erbguts, kein Wurf des Feldes
                     rivers.push(rv);
                 }
@@ -16383,11 +16437,26 @@
                         mouth = "sea";
                         break;
                     }
+                    // DER SEE AUF DEM LAUF ist ein Durchfluss (Hutchinson 1957: der offene See hat seinen Abfluss am
+                    // Überlauf, der Fluss geht durch ihn weiter), kein Ende: seine Punkte tragen den Füllstand, danach
+                    // fließt der Lauf weiter bis zu seinem Ende im Netz. Bis A250 endete der ganze Lauf an der ersten
+                    // See-Zelle — am Mäander der Seite (3591/-11316, 30 m) trugen 8 von 42 Bahn-Punkten Wasser.
                     if (lakeOf[idx] >= 0) {
-                        mouth = "see";
-                        seeY = filled[idx];
-                        see = { see: lakeOf[idx], seeA: gl.A, seeJ: laufKlasse(gl.A, weg + B[m].s) };
-                        break;
+                        points.push({
+                            x,
+                            z,
+                            y: filled[idx],
+                            width: voll,
+                            quelle: 1,
+                            hVoll,
+                            flowX: B[m].fx,
+                            flowZ: B[m].fz,
+                            inLake: true,
+                            see: lakeOf[idx],
+                            j: laufKlasse(gl.A, weg + B[m].s),
+                            kn: gl.kn === undefined ? NaN : gl.kn,
+                        });
+                        continue;
                     }
                     const s = lauf + B[m].s;
                     const quelle = Math.min(1, (H.quellBett + H.quellWeitung * s) / voll);
@@ -16534,7 +16603,6 @@
             let unten = -Infinity;
             if (e < P.length) unten = P[e].inLake ? P[e].y : S.get(schluessel(P[e]));
             else if (rv.mouth === "sea") unten = ctx.waterLevel;
-            else if (rv.mouth === "see" && Number.isFinite(rv.seeY)) unten = rv.seeY;
             for (let i = k; i < e; i++) {
                 const key = schluessel(P[i]);
                 S.set(key, Math.min(oben, Math.max(unten, S.get(key))));
@@ -16693,7 +16761,7 @@
     // Einzugsgebiets, `pegelBrand`; NaN ohne Netz), die Nummern des Buckets k in `idx[ab[k] .. ab[k + 1]]`
     // in der Reihe des Einsortierens — er reist per Transfer, kein Leser klont ihn (Lehre 24); (2) See-Raster
     // `lakeBedCell`, `lakeW`, `lakeNear` (Early-Out). Pure Daten — kein `_terrainDensityAt`, kein Zirkel.
-    const KANAL_FELDER = 12;
+    const KANAL_FELDER = 14;
     function hydroBuildCarveIndex(ctx, H, rivers, lakes) {
         const { dim, originX, originZ, size, waterLevel } = ctx;
         // --- Fluss-Bucket-Grid ---
@@ -16715,7 +16783,7 @@
             if (bj1 >= bucketsDim) bj1 = bucketsDim - 1;
             if (bi1 < bi0 || bj1 < bj0) return; // kein Bucket trägt es (das Segment liegt jenseits der Region)
             const si = zahlen.length / KANAL_FELDER;
-            zahlen.push(seg.ax, seg.az, seg.bx, seg.bz, seg.hwA, seg.hwB, seg.dA, seg.dB, seg.sA, seg.sB, seg.j, seg.kn);
+            zahlen.push(seg.ax, seg.az, seg.bx, seg.bz, seg.hwA, seg.hwB, seg.dA, seg.dB, seg.sA, seg.sB, seg.j, seg.kn, seg.aA, seg.aB);
             for (let bj = bj0; bj <= bj1; bj++) {
                 for (let bi = bi0; bi <= bi1; bi++) {
                     const k = bj * bucketsDim + bi;
@@ -16742,7 +16810,7 @@
                 const segKey = a.x + "," + a.z;
                 if (segGesehen.has(segKey)) continue;
                 segGesehen.add(segKey);
-                addSeg({
+                const seg = {
                     ax: a.x,
                     az: a.z,
                     bx: b.x,
@@ -16756,7 +16824,17 @@
                     sB: b.S,
                     j: klasse.get(segKey),
                     kn: a.kn === undefined ? NaN : a.kn,
-                });
+                    // die Biegung an beiden Enden (A250, `kanalBiegung`): 0 am Ende des Laufs und auf der Geraden
+                    aA: k > 0 ? kanalBiegung(H, pts[k - 1].x, pts[k - 1].z, a.x, a.z, b.x, b.z, a.width) : 0,
+                    aB: k + 2 < pts.length ? kanalBiegung(H, a.x, a.z, b.x, b.z, pts[k + 2].x, pts[k + 2].z, b.width) : 0,
+                };
+                addSeg(seg);
+                // der Nerv: die Biegung trägt keine trockene Kiesbank (A250, `kiesBankHaelt`)
+                const kies = _kiesBruch ? null : kiesBankHaelt(H, seg.hwA, seg.dA, seg.sA, seg.aA);
+                if (kies) {
+                    _kiesBruch = true;
+                    root.console.error(`[nerv kiesbank] ${kies} bei ${a.x.toFixed(0)}/${a.z.toFixed(0)} — Täter: gelaende-core kanalBogen (A250)`); // prettier-ignore
+                }
             }
         }
         const ab = new Int32Array(listen.length + 1);
@@ -16985,7 +17063,8 @@
     // `halfW`, Tiefe D und Ruhe-Spiegel `spiegel` — Flachboden auf Spiegel − (1 − Freibord) · D, die gerundete Bank mit bankNeigung
     // bis zur Krone, dahinter die Böschung (bankKruemmung); Infinity jenseits von Krone + dammBreite + bankWeite. Leser: `flussKanal`
     // je Segment der Hydrosphäre und samen-core `entwurfLinieLage` je Zeile der Bahn — EINE Fräse für den Boden der Welt und das Werk
-    function kanalQuer(H, dist, halfW, D, spiegel) {
+    // `a` (A250, optional): die Biegung am Punkt (`kanalBiegung`), + am Prallhang, − am Gleithang; 0 oder fehlend → der gerade Kasten
+    function kanalQuer(H, dist, halfW, D, spiegel, a) {
         const sN = H.bankNeigung;
         const fuss = H.bankRundung;
         const dK = halfW + D / sN;
@@ -16994,7 +17073,94 @@
         const u0 = dist - halfW;
         const p = u0 <= -fuss ? B : u0 < fuss ? B + (sN * (u0 + fuss) * (u0 + fuss)) / (4 * fuss) : B + sN * u0;
         const u = dist - dK;
-        return u > 0 ? p + H.bankKruemmung * u * u : p;
+        const q = u > 0 ? p + H.bankKruemmung * u * u : p;
+        return a ? kanalBogen(H, q, dist, halfW, D, spiegel, a) : q;
+    }
+    // (rein) DIE SOHLE IN DER BIEGUNG (A250; Konstanten bogenFaktor ff.): im nassen Querschnitt (bis zur Linie des Ruhe-Spiegels auf
+    // der Bank, W) die schiefe Sohle — der Talweg bei talwegVersatz · |a| nach außen, Gleithang 1 − (1 − s)^(1,35 − 0,3|a|),
+    // Prallhang 1 − s^(2,6 + 4|a|) —, gemischt mit dem Kasten nach k = |a| / bogenMax; innen hinter W die trockene Kiesbank.
+    // Am Rand des Querschnitts trifft sie den Kasten (Tiefe 0 auf dem Spiegel), stetig in Ort und Biegung.
+    function kanalBogen(H, q, dist, halfW, D, spiegel, a) {
+        const k = Math.min(1, Math.abs(a) / H.bogenMax);
+        const aa = k * H.bogenMax;
+        const tief = (1 - H.spiegelFreibord) * D;
+        const W = halfW + tief / H.bankNeigung;
+        if (dist < W) {
+            const ut = H.talwegVersatz * aa;
+            const uu = a > 0 ? dist / W : -dist / W;
+            const d =
+                uu >= ut
+                    ? 1 - Math.pow((uu - ut) / (1 - ut), 2.6 + 4 * aa)
+                    : 1 - Math.pow(1 - (uu + 1) / (1 + ut), 1.35 - 0.3 * aa);
+            return q + k * (spiegel - tief * (1 + H.bogenKolk * k) * d - q);
+        }
+        if (a > 0) return q;
+        const lb = Math.min(H.kiesDecke, H.kiesBreite * k * halfW);
+        const x = dist - W;
+        const bank = x <= lb ? spiegel + H.kiesNeigung * x : spiegel + H.kiesNeigung * lb + 2 * H.bankNeigung * (x - lb);
+        return bank < q ? bank : q;
+    }
+    // DIE RATSCHE DER KIESBANK (A250): in einer Biegung mit k ≥ 0,2 liegt der Gleithang am Ende der Bank (W + Breite) TROCKEN über
+    // dem Ruhe-Spiegel (Kikkawa, Ikeda & Kitagawa 1976: die Bank wächst bis über Mittelwasser) → null oder Text
+    function kiesBankHaelt(H, halfW, D, spiegel, a) {
+        const k = Math.min(1, Math.abs(a) / H.bogenMax);
+        const lb = Math.min(H.kiesDecke, H.kiesBreite * k * halfW);
+        if (k < 0.2 || lb < 0.5) return null;
+        const W = halfW + ((1 - H.spiegelFreibord) * D) / H.bankNeigung;
+        const oben = kanalQuer(H, W + lb, halfW, D, spiegel, -Math.abs(a));
+        return oben > spiegel ? null : `die Kiesbank einer Biegung (a ${a.toFixed(2)}) liegt auf ${oben.toFixed(2)} m, der Ruhe-Spiegel auf ${spiegel.toFixed(2)} m (Schwelle: > Spiegel, A250)`; // prettier-ignore
+    }
+    let _kiesBruch = false;
+    // Der Selbsttest (A250): die Gerade ist byte-gleich der Kasten, die Tiefe quer bei r_c = 2 w trägt das Band, die Fräse ist am
+    // Rand des nassen Querschnitts stetig, die Krümmung trägt Vorzeichen und Kappe; die Mutante „nass“ (kiesNeigung 0) feuert die
+    // Ratsche der Kiesbank
+    function kanalBogenSelbsttest(mutante) {
+        const v = [];
+        const H0 = HYDRO_GESETZ;
+        const H = mutante === "nass" ? Object.assign({}, H0, { kiesNeigung: 0 }) : H0;
+        for (const [d, hw, D] of [[0, 6, 0.8], [5.9, 6, 0.8], [6.3, 6, 0.8], [7.5, 6, 0.5], [20, 12, 0.8], [40, 3, 0.3]]) // prettier-ignore
+            for (const a of [0, -0]) if (!Object.is(kanalQuer(H, d, hw, D, 10), kanalQuer(H, d, hw, D, 10, a))) v.push(`die Gerade (a ${a}) ist nicht byte-gleich der Kasten bei ${d} m`); // prettier-ignore
+        const [hw, D, sp] = [10, 0.8, 10];
+        const tief = (1 - H.spiegelFreibord) * D;
+        const W = hw + tief / H.bankNeigung;
+        const soll = [[-0.9, 0.08], [-0.5, 0.41], [0, 0.79], [0.5, 1], [0.9, 0.62]];
+        for (const [u, s] of soll) {
+            const ist = (sp - kanalQuer(H, Math.abs(u) * W, hw, D, sp, u < 0 ? -H.bogenMax : H.bogenMax)) / (tief * (1 + H.bogenKolk)); // prettier-ignore
+            if (Math.abs(ist - s) > 0.03) v.push(`die Tiefe quer bei u ${u} ist ${ist.toFixed(2)}, Soll ${s} ± 0,03 (Odgaard 1981)`);
+        }
+        for (const a of [-0.85, -0.3, 0.3, 0.85]) {
+            const sprung = Math.abs(kanalQuer(H, W - 1e-6, hw, D, sp, a) - kanalQuer(H, W + 1e-6, hw, D, sp, a));
+            if (sprung > 0.02) v.push(`die Fräse springt am Rand des nassen Querschnitts um ${sprung.toFixed(3)} m (a ${a})`);
+        }
+        if (kanalBiegung(H, 0, 0, 10, 0, 20, 0, 5) !== 0) v.push("die Gerade trägt eine Biegung");
+        const r = 20; // ein Kreis mit r_c = 2 w (w = 10): a = 1,7 · 10 / 20 = 0,85, links herum positiv
+        const kreis = (f) => [r * Math.cos(f), r * Math.sin(f)];
+        const [p0, p1, p2] = [kreis(0), kreis(0.3), kreis(0.6)];
+        const aK = kanalBiegung(H, p0[0], p0[1], p1[0], p1[1], p2[0], p2[1], 10);
+        if (Math.abs(aK - 0.85) > 0.01) v.push(`die Biegung auf dem Kreis r_c = 2 w ist ${aK.toFixed(3)}, Soll 0,85`);
+        if (!(kanalBiegung(H, p2[0], p2[1], p1[0], p1[1], p0[0], p0[1], 10) < 0)) v.push("die Biegung rechts herum ist nicht negativ");
+        const bruch = kiesBankHaelt(H, hw, D, sp, 0.85);
+        if (bruch) v.push(bruch);
+        // die Haut (laufWasserNetz): bogen 0 byte-gleich ohne bogen; am Gleithang (s > 0 bei + Biegung) endet sie, wo der Boden
+        // (innen ab dem Talweg 1 m je m steigend, 2 m unter dem Spiegel) den Spiegel erreicht: bei 2 m statt der halben Breite 4 m
+        const bahnT = (bogen) => ({ n: 3, x: [0, 8, 16], z: [0, 0, 0], spiegel: [1, 1, 1], breite: [8, 8, 8], bogen });
+        const bodenT = (x, z) => (z > 0 ? -1 + z : -1);
+        const [N0, N1, N2] = [undefined, [0, 0, 0], [0, 0.5, 0]].map((b) => laufWasserNetz(bahnT(b), { boden: bodenT }));
+        if (N0.positions.some((p, i) => !Object.is(p, N1.positions[i]))) v.push("die Haut der Geraden (bogen 0) ist nicht byte-gleich");
+        const kante = (N, q) => N.positions[(q * 9 + 7) * 3 + 2]; // quer 6: 9 Ecken je Zeile, die letzte nasse ist die 8.
+        if (Math.abs(kante(N2, 1) - 2) > 0.01 || kante(N2, 0) !== 4) v.push(`die nasse Kante am Gleithang steht bei ${kante(N2, 1).toFixed(2)} m (gerade ${kante(N2, 0)}), Soll 2 (Boden = Spiegel) und 4`); // prettier-ignore
+        const haut = laufWasserHaelt(bahnT([0, 0.5, 0]), N2);
+        if (haut) v.push(haut);
+        return v;
+    }
+    // (rein) DIE BIEGUNG AM KNOTEN b zwischen a und c (A250): Menger-Krümmung κ = 2 · (e1 × e2) / (|e1| |e2| |c − a|), + links
+    // herum; a = bogenFaktor · Breite · κ, gekappt auf ±bogenMax (Odgaard 1981: die Querneigung wächst mit Breite / Radius)
+    function kanalBiegung(H, ax, az, bx, bz, cx, cz, breite) {
+        const [e1x, e1z, e2x, e2z] = [bx - ax, bz - az, cx - bx, cz - bz];
+        const n = Math.hypot(e1x, e1z) * Math.hypot(e2x, e2z) * Math.hypot(cx - ax, cz - az);
+        if (!(n > 0)) return 0;
+        const a = (H.bogenFaktor * breite * 2 * (e1x * e2z - e1z * e2x)) / n;
+        return a > H.bogenMax ? H.bogenMax : a < -H.bogenMax ? -H.bogenMax : a;
     }
     // (rein) die Reichweite der Fräse (m) von der Achse — jenseits trägt `kanalQuer` Infinity
     function kanalWeite(H, halfW, D) {
@@ -17028,7 +17194,9 @@
             const dK = halfW + D / sN;
             if (dist >= dK + kB + H.bankWeite) continue;
             const spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
-            const p = kanalQuer(H, dist, halfW, D, spiegel);
+            // die Seite (A250): links der Achse heißt innen, wenn der Lauf links herum biegt — a > 0 am Prallhang
+            const aS = seg[o + 12] + (seg[o + 13] - seg[o + 12]) * t;
+            const p = kanalQuer(H, dist, halfW, D, spiegel, aS && ((x - ax) * ez - (z - az) * ex > 0 ? aS : -aS));
             const u = dist - dK;
             let l = spiegel + Math.max(H.spiegelFreibord * D, H.dammFreibord);
             const uL = u - kB;
@@ -18445,6 +18613,11 @@
                 if (dist <= krone) hub += ((1 - dist / krone) * (1 - dist / krone) + 1e-6) * pegelHub(L, spiegel, seg[o + 10], seg[o + 11]);
             }
         if (!gleich) hub /= gSumme;
+        // DAS BETT DER ZEILE IST DER BODEN DES PEGELS: die Reihe der Klasse fällt bis −(1 − f) · kanalTiefe (`pegelHubVon`), über
+        // der Sohle dieses Betts stehen nur (1 − f) · D — tiefer fällt es trocken, der Spiegel liegt auf der Sohle, nie unter ihr
+        // (Fund platz53: der Bach mit D < kanalTiefe trug seinen Spiegel bis 0,515 m unter dem Grund; samen-core A246 zählt ihn trocken).
+        const sohle = -(1 - L.hydroGesetz.spiegelFreibord) * depth;
+        if (hub < sohle) hub = sohle;
         return {
             flowX: dirX,
             flowZ: dirZ,
@@ -21517,6 +21690,7 @@
         platteTrefferHaelt: platteTrefferHaelt,
         platteStempelSelbsttest: platteStempelSelbsttest,
         hydroKastenSelbsttest: hydroKastenSelbsttest,
+        kanalBogenSelbsttest: kanalBogenSelbsttest,
         RELIEF_UNTER_SCHNEE: RELIEF_UNTER_SCHNEE,
         deckeTiefe: deckeTiefe,
         RELIEF_ZAHLEN: RELIEF_ZAHLEN,
@@ -21695,6 +21869,7 @@
         hydroRegion: hydroRegion,
         flussKanal: flussKanal,
         kanalQuer: kanalQuer,
+        kanalBiegung: kanalBiegung,
         kanalWeite: kanalWeite,
         flussBank: flussBank,
         seeBecken: seeBecken,

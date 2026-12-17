@@ -1824,10 +1824,17 @@
         // ihrer Tiefe (Krone − Sohle) und halben Breite durch DIESELBE Fräse wie der Boden der Welt (gelaende-core `kanalQuer`)
         const ruhe = (q) => bahn.spiegel[q] - bahn.hub[q];
         const tief = (q) => bahn.krone[q] - bahn.sohle[q];
+        bahn.bogen = new Float64Array(bahn.n); // die Biegung je Zeile, die Haut liest sie (gelaende-core laufWasserNetz, A250)
         for (let q = 0; q < bahn.n; q++) {
             const e = q + 1 < bahn.n && Math.hypot(bahn.x[q + 1] - bahn.x[q], bahn.z[q + 1] - bahn.z[q]) <= 2 * o.schritt ? q + 1 : q; // prettier-ignore
             const [ax, az, ex, ez] = [bahn.x[q], bahn.z[q], bahn.x[e] - bahn.x[q], bahn.z[e] - bahn.z[q]];
             const len2 = ex * ex + ez * ez;
+            // die Biegung an beiden Enden der Zeile (A250, gelaende-core `kanalBiegung`): dieselbe Krümmung wie der Kanal der Welt
+            const v = q > 0 && Math.hypot(bahn.x[q] - bahn.x[q - 1], bahn.z[q] - bahn.z[q - 1]) <= 2 * o.schritt ? q - 1 : q; // prettier-ignore
+            const w = e + 1 < bahn.n && e > q && Math.hypot(bahn.x[e + 1] - bahn.x[e], bahn.z[e + 1] - bahn.z[e]) <= 2 * o.schritt ? e + 1 : e; // prettier-ignore
+            const aQ = v < q && e > q ? GK.kanalBiegung(H, bahn.x[v], bahn.z[v], ax, az, bahn.x[e], bahn.z[e], bahn.breite[q]) : 0; // prettier-ignore
+            const aE = w > e ? GK.kanalBiegung(H, ax, az, bahn.x[e], bahn.z[e], bahn.x[w], bahn.z[w], bahn.breite[e]) : 0; // prettier-ignore
+            bahn.bogen[q] = aQ;
             const weit = Math.max(GK.kanalWeite(H, bahn.breite[q] / 2, tief(q)), GK.kanalWeite(H, bahn.breite[e] / 2, tief(e))); // prettier-ignore
             const i0 = Math.max(0, Math.floor((Math.min(ax, ax + ex) - weit + halb) / fein));
             const i1 = Math.min(nf - 1, Math.ceil((Math.max(ax, ax + ex) + weit + halb) / fein));
@@ -1838,7 +1845,7 @@
                     const [px, pz] = [i * fein - halb - ax, j * fein - halb - az];
                     const t = len2 > 0 ? Math.min(1, Math.max(0, (px * ex + pz * ez) / len2)) : 0;
                     const lerp = (A) => A[q] + (A[e] - A[q]) * t;
-                    const p = GK.kanalQuer(H, Math.hypot(px - ex * t, pz - ez * t), lerp(bahn.breite) / 2, tief(q) + (tief(e) - tief(q)) * t, ruhe(q) + (ruhe(e) - ruhe(q)) * t); // prettier-ignore
+                    const p = GK.kanalQuer(H, Math.hypot(px - ex * t, pz - ez * t), lerp(bahn.breite) / 2, tief(q) + (tief(e) - tief(q)) * t, ruhe(q) + (ruhe(e) - ruhe(q)) * t, (aQ + (aE - aQ) * t) * (px * ez - pz * ex > 0 ? 1 : -1)); // prettier-ignore
                     if (p < h[i + j * nf]) h[i + j * nf] = p;
                 }
         }
@@ -2050,6 +2057,7 @@
             flussKanal: (L, x) => ({ P: 8 - x * 0.02, L: 11, k: 0.5 }),
             kanalQuer: (H, d, hw, D, sp) => (d <= hw ? sp - (1 - H.spiegelFreibord) * D : Infinity),
             kanalWeite: (H, hw) => hw,
+            kanalBiegung: () => 0,
             flussQuer: () => ({}),
             querWert: () => 2,
             flussTiefe: (H, p) => Math.min(H.kanalTiefe, p.hVoll * p.quelle),
