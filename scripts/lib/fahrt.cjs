@@ -153,6 +153,47 @@ function felderUrteil(felder, t0) {
     for (const f of felder) if (f.imPaar !== false) f.imPaar = true;
     return { n: felder.filter((f) => f.imPaar).length, von: FELDER.raum.length * FELDER.zeit.length, rot, felder };
 }
+// DER VORDERGRUND DER SEITE (rein; platz51 A239, Koordinator 18.12.: „der Vordergrund der Welt wird gegen den Vordergrund der SEITE
+// an derselben Einstellung gemessen“): dasselbe Gesetz wie die Tür (kamera-nah __nahDeckung) — gw × gh Strahlen durch die Zellmitten
+// (Seiten = Breite/Höhe des Bilds), Abstand ≤ r = max(2, min(8, |Ziel − Auge| / 2)), der Grund zählt nur über Auge − 1 m; der Grund
+// ist das Gesetz der Seite im Rahmen der EINSTELLUNG (entwurf-saug grundDesLaufs / grundDerSeite) → { anteil, radius, zellen }
+// Solomon, Morgan & Chubb 2011 (J. Vision 11(12):13): Weber 0,07–0,14 im Durchmesser für 84 % 2AFC → Fläche 2 × = 0,14–0,28; „deutlich mehr“ = 0,28
+const VORDERGRUND = Object.freeze({ gw: 32, gh: 18, schritt: 0.05, unter: 1, weber: 0.28, soll: 0.25 });
+function vordergrundSeite(grund, auge, ziel, fovGrad, seiten = 16 / 9) {
+    const { gw, gh, schritt, unter } = VORDERGRUND;
+    const A = auge.map(Number), f = [ziel[0] - A[0], ziel[1] - A[1], ziel[2] - A[2]], l = Math.hypot(...f), F = f.map((x) => x / l); // prettier-ignore
+    const rl = Math.hypot(F[0], F[2]) || 1, R = [-F[2] / rl, 0, F[0] / rl]; // rechts = Blick × oben
+    const U = [R[1] * F[2] - R[2] * F[1], R[2] * F[0] - R[0] * F[2], R[0] * F[1] - R[1] * F[0]];
+    const r = Math.max(2, Math.min(8, l / 2)), t = halbTan(fovGrad), boden = A[1] - unter; // prettier-ignore
+    let n = 0;
+    for (let cy = 0; cy < gh; cy++)
+        for (let cx = 0; cx < gw; cx++) {
+            const nx = ((cx + 0.5) / gw) * 2 - 1, ny = 1 - ((cy + 0.5) / gh) * 2; // prettier-ignore
+            const d = [0, 1, 2].map((i) => F[i] + R[i] * nx * t * seiten + U[i] * ny * t), dl = Math.hypot(...d); // prettier-ignore
+            for (let s = schritt; s <= r; s += schritt) {
+                const x = A[0] + (d[0] / dl) * s, y = A[1] + (d[1] / dl) * s, z = A[2] + (d[2] / dl) * s, b = grund(x, z); // prettier-ignore
+                if (b != null && y <= b) {
+                    if (y >= boden) n++;
+                    break;
+                }
+            }
+        }
+    return { anteil: Math.round((n / (gw * gh)) * 1000) / 1000, radius: r, zellen: n };
+}
+// DAS URTEIL DES VORDERGRUNDS (rein): aus dem ROT der Tür (Gründe mit „ · “) der Grund „Vordergrund x % näher als r m“; er bleibt
+// nur, wenn die Welt deutlich mehr verdeckt als die Seite (x > max(Soll 25 %, Seite × 1,28)) und nennt dann die Seite mit; sonst fällt
+// er und steht als Zeile → { rot: Rest | null, zeile, welt, seite, grenze, faellt }
+function vordergrundUrteil(rot, seite) {
+    const teile = String(rot || "").split(" · ").filter((x) => x);
+    const i = teile.findIndex((x) => /Vordergrund \d+(?:\.\d+)? % näher als/.test(x));
+    if (i < 0 || !Number.isFinite(seite)) return { rot: rot || null, zeile: null };
+    const welt = +/Vordergrund (\d+(?:\.\d+)?) %/.exec(teile[i])[1] / 100;
+    const grenze = Math.max(VORDERGRUND.soll, seite * (1 + VORDERGRUND.weber)), p = (x) => (x * 100).toFixed(1) + " %"; // prettier-ignore
+    const faellt = welt <= grenze;
+    if (faellt) teile.splice(i, 1);
+    else teile[i] += ` — die Seite ${p(seite)} (rot über ${p(grenze)})`;
+    return { rot: teile.join(" · ") || null, zeile: `Vordergrund ${faellt ? "wie" : "über"} die Seite: Welt ${p(welt)} · Seite ${p(seite)} · Grenze ${p(grenze)}`, welt, seite, grenze, faellt }; // prettier-ignore
+}
 
 // DIE SCHRITTE (rein): n Werte von → bis, gleich im Logarithmus beim Abstand (300 → 2 m: 300 · 110 · 41 · 15 · 5,5 · 2 — jede
 // Verdopplung des Abstands halbiert das Bild, wie die Stufen der Nähe sie schalten), sonst linear
@@ -541,7 +582,17 @@ function fahrtSelbsttest() {
     const ebbe = kM2[Math.round((h + GEZEIT_FAHRT.periodeH / 2) / dh) % kM2.length];
     if (Math.abs(kM2[Math.round(h / dh)] - ebbe) * 0.05 < 2.9) f.push(`gezeit: Flut gegen Ebbe ${kM2[Math.round(h / dh)]} → ${ebbe} Stufen, unter 2 × 1,45 m`);
     if (Math.abs(kM2.indexOf(Math.max(...kM2)) - 3) < 0.1) f.push("MUTANTE Index statt Stunde fällt nicht");
+    // DER VORDERGRUND DER SEITE: flacher Grund, Auge 0,85 m, Ziel 90 m → die unteren 7 von 18 Zeilen (≈ 39 %); tiefer Grund → 0
+    const vF = vordergrundSeite(() => 0, [0, 0.85, 0], [90, 0.4, 0], 62).anteil, v0 = vordergrundSeite(() => -5, [0, 0.85, 0], [90, 0.4, 0], 62).anteil; // prettier-ignore
+    if (!(vF > 0.33 && vF < 0.45)) f.push(`vordergrundSeite: flacher Grund ${vF} statt ≈ 0,39`);
+    if (v0 !== 0) f.push(`vordergrundSeite: Grund unter Auge − 1 m zählt (${v0})`);
+    const gr = "Vordergrund 40.6 % näher als 8 m (der halbe Ziel-Abstand): Gelände 40.6 % · Merkmale 2 von 6";
+    const uR = vordergrundUrteil(gr, 0.215), uF = vordergrundUrteil(gr, 0.35); // prettier-ignore
+    if (uR.faellt || !/die Seite 21\.5 %/.test(uR.rot)) f.push(`vordergrundUrteil: Welt 40,6 % gegen Seite 21,5 % fällt (${JSON.stringify(uR)})`); // prettier-ignore
+    if (!uF.faellt || uF.rot !== "Merkmale 2 von 6") f.push(`vordergrundUrteil: Welt 40,6 % gegen Seite 35 % bleibt (${JSON.stringify(uF)})`); // prettier-ignore
+    if (vordergrundUrteil("Vordergrund 43.0 % näher als 8 m: Gelände", 0.35).faellt !== true) f.push("MUTANTE ohne Weber-Band: Welt 43 % gegen Seite 35 % bleibt rot"); // prettier-ignore
+    if (vordergrundUrteil("Merkmale 2 von 6", 0.1).rot !== "Merkmale 2 von 6") f.push("vordergrundUrteil: ein ROT ohne Vordergrund ändert sich"); // prettier-ignore
     return f;
 }
 
-module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, FELDER, feldLaenge, feldPosen, seiteFeld, feldZeiten, felderUrteil, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, FELDER, feldLaenge, feldPosen, seiteFeld, feldZeiten, felderUrteil, VORDERGRUND, vordergrundSeite, vordergrundUrteil, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };

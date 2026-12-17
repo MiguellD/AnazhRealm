@@ -862,10 +862,17 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const kd = fs.existsSync(kritikD) ? fs.readdirSync(kritikD) : [];
             const zeitenA = FE.feldZeiten(kd), vonW = [PZ.welt.px, PZ.welt.py, PZ.welt.pz], aufW = [PZ.welt.lx, PZ.welt.ly, PZ.welt.lz]; // prettier-ignore
             const LF = FE.feldLaenge(Number(ruf.ort.breite) || sollBreite || 0, vonW, aufW, E0.fov), PF = FE.feldPosen(vonW, aufW, LF, E0.fov); // prettier-ignore
-            const tF = Date.now(), felder = [], kachelH = 240; // prettier-ignore
+            const tF = Date.now(), felder = [], kachelH = 240, uhrRaum = {}, vorderZeilen = [], vorderSeite = {}; // prettier-ignore
             const wF = Math.round((360 * L.bj.W) / L.bj.H);
+            // DER VORDERGRUND DER SEITE (Koordinator 18.12.: „rot nur, wenn die Welt deutlich mehr verdeckt als die Seite“): dieselben drei
+            // Posen im Rahmen der Seite, ihr Anteil aus ihrem Grund (entwurf-saug grundDesLaufs, fahrt.cjs vordergrundSeite) — ohne Grund
+            // der Seite bleibt das ROT der Tür, wie es ist
+            const PS = typeof EIN.grund === "function" ? FE.feldPosen(E0.auge.map(Number), E0.ziel.map(Number), LF, E0.fov) : null; // prettier-ignore
+            if (!PS) console.log(`  VORDERGRUND DER SEITE: die Seite nennt keinen Grund im Rahmen der EINSTELLUNG (${AR.art}) — das ROT der Tür steht ohne Vergleich`); // prettier-ignore
             for (const raum of FE.FELDER.raum) {
                 const po = PF[raum], tR0 = Date.now(); // prettier-ignore
+                const vS = PS ? FE.vordergrundSeite(EIN.grund, PS[raum].von, PS[raum].auf, E0.fov, L.bj.W / L.bj.H) : null; // prettier-ignore
+                if (vS) vorderSeite[raum] = vS.anteil;
                 const fo = await schussVoll({ achse: `zeit=${zeitenA[0]}a>${Math.max(zeitenA[0] + 1, zeitenA[2])}a:3`, werte: zeitenA, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, deckelS: FE.FAHRT.tuerS }, "/fahrt"); // prettier-ignore
                 const W = (fo.b && fo.b.fahrt) || {}, fehlerF = (fo.b && fo.b.fehler) || (fo.b && !fo.b.fahrt ? "die Tür gab keine Fahrt zurück" : ""); // prettier-ignore
                 // JEDES FELD WIRD GEFAHREN (Koordinator 17.12.: „dein Griff fährt das Feld trotzdem und legt das rote Bild“): schneidet der
@@ -889,13 +896,22 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                     W.nichtGefahren = zeitenA.slice(W.schritte.length);
                 }
                 uhrAbS(`Fahrt ${raum}`, tR0);
+                // DIE UHR JE STATION (Koordinator 18.12.: „nenne im Bogen je Station die Sekunden“): Warten am Ort (Reise und Deckel der
+                // Tür, amOrt.wartS) · Schuss (die Schritte der Fahrt) · Tür (der Rest des Rufs) — die Seite misst der Bogen
+                const ao = (fo.b && fo.b.amOrt) || {}, r1 = (x) => Math.round(x * 10) / 10; // prettier-ignore
+                const uR = { gesamt: r1((Date.now() - tR0) / 1000), warten: ao.gereist ? r1(+ao.wartS || 0) : 0, schuss: r1(W.schritte.reduce((a, s) => a + (+s.s || 0), 0)), seite: 0 }; // prettier-ignore
+                uR.tuer = r1(Math.max(0, uR.gesamt - uR.warten - uR.schuss));
+                uhrRaum[raum] = uR;
                 // (S11) kniend und ganz höchstens im Ring um den Spieler — der Satellit ist der Zoom über seinem Ort
                 spielerZeilen.push(amOrtWort(fo.b, `Feld ${raum}`));
                 const rotFern = raum !== "satellit" && fernAuge(fo.b) ? `das Auge stand ${fo.b.amOrt.augeM} m vom Spieler, außerhalb seines Rings ${fo.b.amOrt.ringM} m` : null; // prettier-ignore
                 if (rotFern) console.log(`  ROT ${raum}: ${rotFern}`);
                 console.log(`  FAHRT ${raum}: ${amOrtWort(fo.b, "am Ort").replace(/^am Ort: /, "")} · ${raum === "kniend" ? "die EINSTELLUNG" : `${po.d} m vom Ziel`} · Zeiten ${zeitenA.join(" · ")} a · ${(W.schritte || []).map((s) => `${s.s} s${s.rot ? " ROT" : ""}`).join(" · ") || "kein Schritt"}${(W.nichtGefahren || []).length ? ` · nicht gefahren ${W.nichtGefahren.join(", ")}` : ""}${fehlerF ? ` · ${String(fehlerF).slice(0, 200)}` : ""}`); // prettier-ignore
                 FE.FELDER.zeit.forEach((zeit, j) => {
-                    const sf = FE.seiteFeld(kd, raum, zeit), s = (W.schritte || [])[j] || null, f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: [s && s.rot ? String(s.rot) : "", rotFern || ""].filter(Boolean).join(" · ") || null, fehler: s ? "" : fehlerF || "nicht gefahren" }; // prettier-ignore
+                    const sf = FE.seiteFeld(kd, raum, zeit), s = (W.schritte || [])[j] || null; // prettier-ignore
+                    const VU = vS && s && s.rot ? FE.vordergrundUrteil(String(s.rot), vS.anteil) : null; // prettier-ignore
+                    if (VU && VU.zeile) vorderZeilen.push(`${raum}·${zeit}: ${VU.zeile}`);
+                    const f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: [VU ? VU.rot || "" : s && s.rot ? String(s.rot) : "", rotFern || ""].filter(Boolean).join(" · ") || null, fehler: s ? "" : fehlerF || "nicht gefahren" }; // prettier-ignore
                     if (s && s.datei) (f.um = s.um), (f.welt = s.datei);
                     else if (s) f.fehler = `die Tür nennt ${s.fehlt}`;
                     felder.push(f);
@@ -908,7 +924,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const reihe = [];
                 for (const [j, zeit] of FE.FELDER.zeit.entries()) {
                     const f = felder.find((x) => x.raum === raum && x.zeit === zeit);
-                    const sL = f.seite ? await bildLinks(g, kachelH, `kritik/${f.seite}`) : null;
+                    const tS = Date.now(), sL = f.seite ? await bildLinks(g, kachelH, `kritik/${f.seite}`) : null; // prettier-ignore
+                    uhrRaum[raum].seite = Math.round((uhrRaum[raum].seite + (Date.now() - tS) / 1000) * 10) / 10;
                     if (f.seite && !sL.iS) f.fehler = `Seite: ${sL.grund}`;
                     reihe.push(sL && sL.iS ? sL.iS : null, f.welt ? pngVon(f.welt) : null);
                     if (!f.imPaar) rotF.add(`${k}:${2 * j + 1}`);
@@ -916,10 +933,14 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 reihen.push(reihe);
             }
             const bogenD = ablage(`integriere-${g}-felder.png`);
-            const beschrift = { seiten: L.bj.W / L.bj.H, zeilen: FE.FELDER.raum.map((r) => `${r}\n${r === "kniend" ? "Einstellung" : `${Math.round(PF[r].d)} m`}`), spalten: FE.FELDER.zeit.map((z, j) => `${z} ${zeitenA[j]} a`), paar: ["Seite", "Welt"] }; // prettier-ignore
+            const uhrWort = (r) => { const u = uhrRaum[r] || {}; return `Warten ${u.warten} · Schuss ${u.schuss} · Tür ${u.tuer} · Seite ${u.seite} s`; }; // prettier-ignore
+            const brocken = FE.FELDER.raum.flatMap((r) => ["warten", "schuss", "tuer", "seite"].map((k) => [`${r} ${k === "tuer" ? "Tür" : k[0].toUpperCase() + k.slice(1)}`, (uhrRaum[r] || {})[k] || 0])).sort((a, b) => b[1] - a[1])[0]; // prettier-ignore
+            const beschrift = { seiten: L.bj.W / L.bj.H, zeilen: FE.FELDER.raum.map((r) => `${r}\n${r === "kniend" ? "Einstellung" : `${Math.round(PF[r].d)} m`} · ${(uhrRaum[r] || {}).gesamt} s`), spalten: FE.FELDER.zeit.map((z, j) => `${z} ${zeitenA[j]} a`), paar: ["Seite", "Welt"] }; // prettier-ignore
             fs.writeFileSync(bogenD, FE.bogen(reihen, rotF, kachelH, beschrift));
             console.log(`  FELDER IM PAAR ${FU.n} von ${FU.von} · L ${Math.round(LF)} m (${Number(ruf.ort.breite) || sollBreite ? `λ = ${FE.FELDER.lambdaW} × Breite` : "10 Rahmen der EINSTELLUNG"}) · Ganz ${PF.ganz.d} m · Satellit ${PF.satellit.d} m · Zeiten ${zeitenA.join(" · ")} a · Bogen ${relKB(bogenD)} · ${Math.round((Date.now() - tF) / 100) / 10} s`); // prettier-ignore
             for (const z of FU.rot) console.log(`    FELD ROT ${z}`);
+            console.log(`  UHR JE STATION: ${FE.FELDER.raum.map((r) => `${r} ${uhrWort(r)}`).join(" | ")} · größter Brocken ${brocken[0]} ${brocken[1]} s`); // prettier-ignore
+            console.log(`  VORDERGRUND DER SEITE: ${PS ? FE.FELDER.raum.map((r) => `${r} ${(vorderSeite[r] * 100).toFixed(1)} %`).join(" · ") : "ohne Grund der Seite"} · Band rot über max(${FE.VORDERGRUND.soll * 100} %, Seite × ${1 + FE.VORDERGRUND.weber})${vorderZeilen.length ? ` · ${vorderZeilen.join(" · ")}` : ""}`); // prettier-ignore
             if (paare.length) paare[paare.length - 1].felder = { n: FU.n, von: FU.von, bogen: path.relative(root, bogenD).replace(/\\/g, "/") }; // prettier-ignore
             const alle = [...vorher.filter((p) => p.imBild && p.pose !== AR.art), ...paare];
             KE.bildMerken(g, alle.filter((p) => p.imBild).length ? 1 : 0, 1, alle);

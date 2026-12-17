@@ -5008,8 +5008,31 @@ function integriereArt(g, tagJetzt) {
         } catch (e) {
             ein.lauf = { fehlt: `KERN.ansicht/feld der Seite wirft: ${String(e.message).split("\n")[0]}` };
         }
+        ein.grund = grundDesLaufs(law.KERN, ein.e);
     }
     return { g, art: V.art, buch: String(V.buch || ""), einstellung: ein, adresse, sonne: sonneNamen(E.W.GROESSEN), uhr: { stunde: GELAENDE_ORT.stunde, eingang: uhr.w, traeger: an.traeger, nicht: an.nicht.concat(uhr.fehlt), keine: !uhr.namen.length }, ursachen: ursachenOrt(g, { seite: s }) }; // prettier-ignore
+}
+// (rein; platz51 A239, Koordinator 18.12.: „der Vordergrund der Welt gegen den Vordergrund der SEITE an derselben Einstellung“)
+// DER GRUND DER SEITE IM RAHMEN DER EINSTELLUNG (Linie): die gepinnte EINSTELLUNG liegt starr auf der Ansicht des Gesetzes
+// (samen-core einstellungLauf: Drehung um das Auge, Versatz Auge → Auge); ein Punkt (x, z) der EINSTELLUNG geht zurück in den
+// Rahmen des Kerns und liest dort KERN.feld — der Boden, in der Höhe der EINSTELLUNG (Versatz Auge-Höhe Seite ↔ Ansicht)
+// K { ansicht, feld } · e { p, auge, ziel } → (x, z) => Höhe | null (ohne Ansicht)
+function grundDesLaufs(K, e) {
+    if (!K || typeof K.ansicht !== "function" || typeof K.feld !== "function" || !e || !e.p || !e.auge || !e.ziel) return null; // prettier-ignore
+    let A;
+    try {
+        A = K.ansicht(e.p, "Einstellung");
+    } catch (x) {
+        return null;
+    }
+    if (!A || !A.auge || !A.ziel) return null;
+    const th = Math.atan2(e.ziel[2] - e.auge[2], e.ziel[0] - e.auge[0]) - Math.atan2(A.ziel[2] - A.auge[2], A.ziel[0] - A.auge[0]); // prettier-ignore
+    const co = Math.cos(-th), si = Math.sin(-th), dy = Number(e.auge[1]) - Number(A.auge[1]); // prettier-ignore
+    return (x, z) => {
+        const u = x - e.auge[0], v = z - e.auge[2]; // prettier-ignore
+        const f = K.feld(e.p, A.auge[0] + co * u - si * v, A.auge[2] + si * u + co * v);
+        return f && Number.isFinite(f.hoehe) ? f.hoehe + dy : null;
+    };
 }
 // (rein; platz51 A239, Koordinator 17.12.: „EIN Weg für jede Senke — links bild.jpg selbst, rechts die Welt an entwurfEinstellung“)
 // DIE EINSTELLUNG AM ORT DES RUFERS: das Ziel der Seite steht auf dem Ort, den die Welt nennt (Fläche die tragende Zelle, Linie der
