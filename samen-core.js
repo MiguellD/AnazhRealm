@@ -1099,9 +1099,32 @@
         }
         return P;
     }
+    // die Folge der Proben je Strahl, billige zuerst (A229): erst jeder 8. Schritt aller Strahlen, dann jeder 4., 2., 1. — dieselbe
+    // Menge Proben wie der Marsch vom Auge zum Punkt, also dasselbe Urteil; ein Berg im Weg fällt nach ≈ 6 statt bis 47 Fragen
+    // (Amanatides & Woo 1987 durchlaufen den Strahl dicht; die grobe Stufe zuerst ist die Mipmap-Folge der Höhenfeld-Strahlen,
+    // Musgrave 1988 „Grid tracing“: 1 Probe je 8 Zellen, dann verfeinert)
+    const STANDPUNKT_FOLGE = (() => {
+        const n = STANDPUNKT.schritte;
+        const F = [];
+        for (const w of [8, 4, 2, 1]) for (let s = w; s < n; s += w) if (w === 8 || s % (2 * w)) F.push(s);
+        const bruch = standpunktFolgeHaelt(F, n);
+        if (bruch) throw new Error("samen-core STANDPUNKT_FOLGE: " + bruch);
+        // die Mutante: fehlt der letzte feine Schritt, prüft der Strahl nicht mehr dieselbe Menge — der Nerv muss feuern
+        if (!standpunktFolgeHaelt(F.slice(0, -1), n)) throw new Error("samen-core standpunktFolgeHaelt schweigt an der Folge ohne Schritt");
+        return Object.freeze(F);
+    })();
+    // (rein) der Nerv der Folge: jeder Schritt 1 … n−1 genau einmal (dasselbe Urteil wie der dichte Marsch) und die grobe Stufe
+    // (jeder 8.) vor jeder feinen; "" heißt hält, sonst der Bruch mit Zahl
+    function standpunktFolgeHaelt(F, n) {
+        if (F.length !== n - 1 || new Set(F).size !== n - 1 || F.some((s) => !(s >= 1 && s < n))) return `Folge trägt ${new Set(F).size} von ${n - 1} Schritten`; // prettier-ignore
+        const k = F.findIndex((s) => s % 8);
+        if (k >= 0 && F.slice(k).some((s) => s % 8 === 0)) return `ein grober Schritt steht nach dem feinen ${F[k]}`;
+        return "";
+    }
     // (rein) Prüfung EINER Pose an Gestalt und Boden: ganz im Bild (jeder Punkt der Hülle im Rahmen), unverdeckt (die Strahlen vom
-    // Auge zu den Punkten treffen weder Boden noch Krone, außerhalb der Grundfläche des Werks), über Grund und Wasser
-    function standpunktPruefe(Z, boden, auge, blick, fov, aspekt) {
+    // Auge zu den Punkten treffen weder Boden noch Krone, außerhalb der Grundfläche des Werks), über Grund und Wasser. `kurz`: eine
+    // Pose, die nicht ganz im Bild oder unter Grund steht, fragt keinen Strahl (unverdeckt bleibt dann ungeprüft: false)
+    function standpunktPruefe(Z, boden, auge, blick, fov, aspekt, kurz) {
         const P = standpunktPunkte(Z);
         const f = [blick[0] - auge[0], blick[1] - auge[1], blick[2] - auge[2]];
         const fl = Math.hypot(...f);
@@ -1119,21 +1142,35 @@
             [lo, hi] = [Math.min(lo, py), Math.max(hi, py)];
             if (Math.abs(py) > t * STANDPUNKT.rand || Math.abs(px) > t * aspekt * STANDPUNKT.rand) ganz = false;
         }
+        if (kurz === "anteil") return { ganz, unverdeckt: true, ueberGrund: true, anteil: (hi - lo) / (2 * t) }; // der Abstand der Pose fragt keinen Boden
         const h = (x, z, y) => boden.hoehe(x, z, y);
         const klar = Math.min(1.7, Math.max(0.02, 0.3 * Z.H));
         const grund = Math.max(h(auge[0], auge[2]), boden.wasser ? boden.wasser(auge[0], auge[2]) : -Infinity);
         const ueberGrund = auge[1] >= grund + klar - 1e-9;
+        if (kurz && !(ganz && ueberGrund)) return { ganz, unverdeckt: false, ueberGrund, anteil: (hi - lo) / (2 * t) };
         let unverdeckt = true;
         const B2 = Z.B * 1.05 * (Z.B * 1.05);
+        const n = STANDPUNKT.schritte;
+        // je Strahl das Ende: der erste Schritt im Werk (sein eigener Boden, sein eigener Leib) — reine Arithmetik, keine Frage an den Boden
+        const S = [];
         for (const p of P) {
             if (p[1] < Z.y + 0.2 * Z.H && Math.hypot(p[0] - Z.x, p[2] - Z.z) > 0.5 * Z.B) continue; // die Ecken am Fuß liegen im eigenen Grund
-            for (let s = 1; s < STANDPUNKT.schritte; s++) {
-                const q = s / STANDPUNKT.schritte;
+            let e = 1;
+            for (; e < n; e++) {
+                const q = e / n;
+                const [x, z] = [auge[0] + (p[0] - auge[0]) * q, auge[2] + (p[2] - auge[2]) * q];
+                if ((x - Z.x) * (x - Z.x) + (z - Z.z) * (z - Z.z) < B2) break;
+            }
+            S.push([p, e]);
+        }
+        for (let i = 0; i < STANDPUNKT_FOLGE.length && unverdeckt; i++) {
+            const s = STANDPUNKT_FOLGE[i];
+            const q = s / n;
+            for (const [p, e] of S) {
+                if (s >= e) continue;
                 const [x, y, z] = [auge[0] + (p[0] - auge[0]) * q, auge[1] + (p[1] - auge[1]) * q, auge[2] + (p[2] - auge[2]) * q];
-                if ((x - Z.x) * (x - Z.x) + (z - Z.z) * (z - Z.z) < B2) break; // im Werk: sein eigener Boden, sein eigener Leib
                 if (h(x, z, y) > y) { unverdeckt = false; break; } // prettier-ignore
             }
-            if (!unverdeckt) break;
         }
         return { ganz, unverdeckt, ueberGrund, anteil: (hi - lo) / (2 * t) };
     }
@@ -1152,7 +1189,7 @@
             const licht = sl > 0 ? (Math.acos(Math.max(-1, Math.min(1, (-hx * sonne[0] - hz * sonne[2]) / (hl * sl)))) * 180) / Math.PI : 90; // prettier-ignore
             return { wind, licht };
         };
-        const urteil = (auge, blick, fov, C) => Object.assign(standpunktPruefe(Z, boden, auge, blick, fov, aspekt), bewerte(auge, C)); // prettier-ignore
+        const urteil = (auge, blick, fov, C, kurz) => Object.assign(standpunktPruefe(Z, boden, auge, blick, fov, aspekt, kurz), bewerte(auge, C)); // prettier-ignore
         const haelt = (p) => p.ganz && p.unverdeckt && p.ueberGrund && p.wind <= STANDPUNKT.windCos;
         const P = standpunktPunkte(Z);
         const mn = [0, 1, 2].map((i) => Math.min(...P.map((p) => p[i])));
@@ -1176,7 +1213,7 @@
             let auge = C.map((c, i) => c + d0[i] * d);
             for (let it = 0; it < 4; it++) {
                 auge = C.map((c, i) => c + d0[i] * d);
-                const f = standpunktPruefe(Object.assign({}, Z, { B: Z.B }), { hoehe: () => -Infinity }, auge, blick, S.fov, aspekt);
+                const f = standpunktPruefe(Z, null, auge, blick, S.fov, aspekt, "anteil");
                 const breit = standpunktBreite(P, auge, blick) / (2 * t * aspekt * STANDPUNKT.rand);
                 d *= Math.max(f.anteil / S.anteil, breit);
             }
@@ -1199,7 +1236,7 @@
         }
         kand.sort((p, q) => q.wert - p.wert);
         for (const k of kand) {
-            const p = urteil(k.auge, k.blick, S.fov, C);
+            const p = urteil(k.auge, k.blick, S.fov, C, true); // billig zuerst: ohne ganz und Grund kein Strahl
             if (haelt(p)) return { auge: k.auge, blick: k.blick, fov: S.fov, sicht: name, quelle: "gerechnet", azimut: k.a, frei: true, pruef: p, grund: grundVorschlag.join("; ") }; // prettier-ignore
         }
         const k = kand[0];

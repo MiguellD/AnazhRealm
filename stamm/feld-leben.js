@@ -1911,12 +1911,27 @@ class AnazhRealm_feld_leben {
                         return void append(["chat.befehl.spule.nichts"]);
                     const H = Math.max((R.K && R.K.derive(p).Hsaeule) || 0, 0);
                     const dauer = Math.max(4, Number(m[2]));
-                    // der Standpunkt je Station (A175): der echte Boden, die Sonne jetzt, die Fahne im Wind des Werks
-                    const boden = { hoehe: (x, z) => this.getTerrainHeightAt(x, z) };
+                    // der Standpunkt je Station (A175): der Boden ist das GESETZ der Höhe (gelaende-core `hoehe`: Grund, Form und
+                    // Erdbau der Lage — A229: nie das Voxel-Feld ferner Kacheln, das je Frage Gewässer bestellte und Brüche meldete,
+                    // 20 s im Haupt-Faden), die Sonne jetzt auf 1° gerastert, die Fahne im Wind des Werks
+                    const L = this._gelaende();
+                    const GC = globalThis.__gelaendeCore;
+                    const boden = { hoehe: (x, z) => GC.hoehe(L, x, z, true) };
                     const so = this._sonnenRichtung();
+                    const sa = Math.round((Math.atan2(so.z, so.x) * 180) / Math.PI);
+                    const sh = Math.round((Math.asin(Math.max(-1, Math.min(1, so.y / (Math.hypot(so.x, so.y, so.z) || 1)))) * 180) / Math.PI); // prettier-ignore
+                    const sonne = [Math.cos((sh * Math.PI) / 180) * Math.cos((sa * Math.PI) / 180), Math.sin((sh * Math.PI) / 180), Math.cos((sh * Math.PI) / 180) * Math.sin((sa * Math.PI) / 180)]; // prettier-ignore
                     const wr = ((Number(p.windri) || 0) * Math.PI) / 180;
                     const ziel = { x: R.x, y: R.y0, z: R.z, H: H || 1500, B: 0.2 * (H || 1500), wind: Number(p.wind) > 0 ? [Math.sin(wr), Math.cos(wr)] : null, fahne: 0.5 * (H || 1500) }; // prettier-ignore
-                    const F = AnazhRealm.fahrtUmOrt(ziel, ziel.H, a, e + 0.15 * (e - a), dauer, 8, { boden, sonne: [so.x, so.y, so.z], B: ziel.B, wind: ziel.wind, fahne: ziel.fahne }); // prettier-ignore
+                    // die Fahrt einer Gestalt ist ein GEDÄCHTNIS (Satz 8): ihr Schlüssel trägt jede Eingabe — Lage (Erbgut), Ort,
+                    // Gestalt, Wind, Sonne, Fenster und Dauer; vor und zurück an derselben Gestalt rechnet nichts neu
+                    const schluessel = JSON.stringify([ziel, sa, sh, a, e, dauer]);
+                    const M = this._fahrtGedaechtnis;
+                    const F =
+                        M && M.L === L.erbgut && M.schluessel === schluessel
+                            ? M.F
+                            : AnazhRealm.fahrtUmOrt(ziel, ziel.H, a, e + 0.15 * (e - a), dauer, 8, { boden, sonne, B: ziel.B, wind: ziel.wind, fahne: ziel.fahne }); // prettier-ignore
+                    this._fahrtGedaechtnis = { L: L.erbgut, schluessel, F };
                     for (const t of F.stationen) {
                         const b = globalThis.__samenCore.standpunktHaelt(t.standpunkt, boden, ziel);
                         if (b) this._bruchMelden(`STANDPUNKT: Station ${t.s.toFixed(1)} s — ${b} · Täter samen-core standpunkt (A175, platz4)`); // prettier-ignore
