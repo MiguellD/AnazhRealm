@@ -107,7 +107,9 @@
                 const w = { art: "wildnis" };
                 for (const r of LANDFORM_REGLER) if (t[r.id] !== undefined) w[r.id] = zahl(t, r.id, r.min, r.max);
                 for (const r of ORT_GEOLOGIE) if (t[r.id] !== undefined) w[r.id] = zahl(t, r.id, r.min, r.max);
-                if (t.gross !== undefined) w.gross = grossNormal(t.gross, nein);
+                // der Groß-Term ist GEDÄCHTNIS wie die Form: seit A235 trägt sein Schlüssel das Meer (`meer`, `meerOhne`); ein Feld der
+                // Gestalt davor (ohne beide) liest dieses Buch nicht und bricht nicht an ihm — der Rufer rechnet es neu (gelaende-boden _formPlanet)
+                if (t.gross !== undefined && (t.gross === null || t.gross.meer !== undefined || t.gross.meerOhne !== undefined)) w.gross = grossNormal(t.gross, nein); // prettier-ignore
                 // die Form ist GEDÄCHTNIS unter ihrem Schlüssel `formPolar` (A154, das polare Gitter um den Schlot): ein Buch der
                 // Gestalt davor liest ihn nicht und bricht nicht an ihm, dieses liest `form` (grob/fein, vor A154) nicht — der Rufer
                 // rechnet die Form neu und streicht `form`; so trägt jeder heiße Tausch zwischen beiden Gestalten ein Gesetz, das gilt
