@@ -5090,6 +5090,11 @@ class AnazhRealm_studio_bruecke {
             heim.then((h) => {
                 da();
                 if (!h) return;
+                // DER FADEN TRÄGT DIE NEUE WELT (A162; Radeon 17.12.: hin und ohne Pause heim, der Faden 552 s nie synchron, 0 Chunks):
+                // der neue Stand ging oben vor dieser Heimat in seine Reihe, sie kam unter der Welt von jetzt (`_hydroAn`) — ab hier
+                // fragt der Strom den Faden. Bis hier setzte nur die Weltgen das Zeichen, und ihr Versprechen fiel, wenn dieser Tausch
+                // `_hydroWelt` hob, bevor ihre Heimat kam.
+                st.voxelWorkerWorldgenSynced = true;
                 if (!reise) return this._buildHydrosphereMeshes(); // sie legt jeden stehenden Chunk in den Neubau-Satz
                 // die Heimat (Region 0,0 um den Ursprung) trägt auf der Reise nur die Chunks, die sie samt Polster berühren — der
                 // Vulkan bei −6 795 | 3 872 baute bis hier alle 81 ein zweites Mal

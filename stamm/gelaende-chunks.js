@@ -3402,6 +3402,44 @@ class AnazhRealm_gelaende_chunks {
                 this._ringLeerlauf = true;
             });
         }
+        // DER ZEUGE DER MITTE (A162): fehlt die Zelle unter dem Spieler, zählt er die Zeit (je Takt höchstens 100 ms — ein Tab im
+        // Hintergrund ist kein Warten) und nennt ab MITTE_FEHLT_MS EINMAL den Halter (`bodenMitteNerv`) — nie stilles Warten
+        const mk = `${pcx},${pcz}`;
+        if (this.state.voxelChunks.has(mk)) this._mitteFehlt = null;
+        else {
+            const jetzt = performance.now();
+            const f = this._mitteFehlt && this._mitteFehlt.key === mk ? this._mitteFehlt : { key: mk, ms: 0, t: jetzt };
+            f.ms += Math.min(100, jetzt - f.t);
+            f.t = jetzt;
+            this._mitteFehlt = f;
+            const P = this.state.voxelMeshPending;
+            const nerv =
+                !f.gemeldet &&
+                AnazhRealm.bodenMitteNerv(f.ms, {
+                    faden: !!this.state.voxelWorker,
+                    traegt: this._voxelFadenTraegt(),
+                    imFlug: !!P && [...P.keys()].some((k) => k.startsWith(mk + ",")),
+                    flug: P ? P.size : 0,
+                    offen: this.state.voxelWorkerPending ? this.state.voxelWorkerPending.size : 0,
+                });
+            if (nerv) {
+                f.gemeldet = true;
+                // trägt der Faden den Stand nicht und steht keine Heimat im Flug, reist der Stand der Welt neu (die Weltgen
+                // der Heimat: Stand, Heimat, Genesis-Plan, dann das Zeichen) — einmal je fehlender Mitte
+                const H = this._hydroBestellt && this._hydroBestellt.get("heim");
+                const neu =
+                    this.state.voxelWorker &&
+                    !this._voxelFadenTraegt() &&
+                    !(H && H.gepostet && !this.state.hydrosphere);
+                this._bruchMelden(
+                    `BODEN FEHLT: Chunk ${mk} unter dem Spieler ${nerv}${neu ? " · der Stand reist neu (_worldgenComputeAndBuildHydrosphere)" : ""}`
+                );
+                if (neu)
+                    this._worldgenComputeAndBuildHydrosphere().catch((e) =>
+                        this._bruchMelden(`BODEN FEHLT: der neue Stand kam nicht — ${(e && e.message) || e}`, e)
+                    );
+            }
+        }
         this._pruneDistantVoxelChunks(playerPos);
         // Ein Bau-Ruf (fertig, wartend oder verworfen) hält den Ring wach — auch ein Stück, das auf den Leerlauf oder seinen
         // Faden wartet; die Chunk-Menge regt die Welt selbst.
@@ -4077,6 +4115,32 @@ if (
     AnazhRealm.kachelWartetNerv(599, 500, 4) !== null
 )
     throw new Error("kachelWartetNerv: Selbsttest bricht");
+// DER NERV DER MITTE (A162; Radeon 17.12.: nach `reise 46 11` → `reise heim` stand die Welt ohne Boden, Chunk 0,0 fehlte, der Strom
+// wartete still): fehlt die Zelle unter dem Spieler MITTE_FEHLT_MS, nennt er, wer das Warten hält — kein Faden, der Faden ohne den
+// Stand der Welt (`_voxelFadenTraegt`), ihr Auftrag im Faden ohne Antwort (`voxelMeshPending`) oder das volle Fenster. Nielsen 1993,
+// Usability Engineering Kap. 5.5: 10 s Grenze der Aufmerksamkeit. → null (still) oder der Satz des Bruchs.
+AnazhRealm.MITTE_FEHLT_MS = 10000;
+AnazhRealm.bodenMitteNerv = (ms, z) => {
+    if (!(ms >= AnazhRealm.MITTE_FEHLT_MS)) return null;
+    const halter = !z.faden
+        ? "kein Voxel-Faden steht (state.voxelWorker)"
+        : !z.traegt
+          ? "der Faden trägt den Stand der Welt nicht (voxelWorkerWorldgenSynced false: _worldgenComputeAndBuildHydrosphere wartet auf Heimat oder Genesis-Plan)"
+          : z.imFlug
+            ? `ihr Netz liegt im Faden ohne Antwort (voxelMeshPending ${z.flug}, Faden-Aufträge offen ${z.offen}: _fetchOrRequestChunkMesh)`
+            : z.flug >= AnazhRealm.BODEN_IM_FLUG
+              ? `das Fenster ist voll (${z.flug} Netze im Flug, BODEN_IM_FLUG ${AnazhRealm.BODEN_IM_FLUG})`
+              : "der Strom verlangt sie nicht (Ring, Kappe oder Ladeschirm)";
+    return `fehlt seit ${(ms / 1000).toFixed(1)} s (Schwelle ${AnazhRealm.MITTE_FEHLT_MS / 1000} s, Nielsen 1993) — ${halter}`;
+};
+if (
+    AnazhRealm.bodenMitteNerv(9999, { faden: true, traegt: false }) !== null ||
+    !/Stand der Welt/.test(AnazhRealm.bodenMitteNerv(10000, { faden: true, traegt: false })) ||
+    !/ohne Antwort/.test(
+        AnazhRealm.bodenMitteNerv(12000, { faden: true, traegt: true, imFlug: true, flug: 1, offen: 3 })
+    )
+)
+    throw new Error("bodenMitteNerv: Selbsttest bricht");
 // Das Fenster des Boden-Strom (`_tickVoxelChunkStreaming`, w14-strom-tempo): so viele Netze im Flug (`voxelMeshPending`, mit
 // dem Neubau-Takt) hält der Strom außerhalb des Ladeschirms höchstens — der Faden baut FIFO, das Fenster hält seine Reihe frisch.
 AnazhRealm.BODEN_IM_FLUG = 4;
