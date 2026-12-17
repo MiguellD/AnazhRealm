@@ -4340,6 +4340,33 @@ function einstellungStunde(sonne, tag) {
     for (const p of T) { const w = globalThis.__samenCore.entwurfSonneHaelt(sonne.map(Number), p.slice(1)); if (!best || w.winkel < best.winkel) best = { h: p[0], winkel: w.winkel, grund: w.grund }; } // prettier-ignore
     return { h: best.h, winkel: Math.round(best.winkel * 10) / 10, grund: best.grund };
 }
+// DER SCHLÜSSEL DES PAARS (rein, platz51 A239; Koordinator 17.12.: „ein Gedächtnis, dessen Schlüssel nicht jede Eingabe trägt, ist die
+// Wand“, DENKWEISE Satz 8): das Paar bild.jpg | Welt ist ein Gedächtnis seiner Eingaben — Seite, Vertrag der EINSTELLUNG, Tür, Kopf des
+// Codes der Tür, Kopf ihrer Welt, die fremden lebenden Tausche, Stunde, Skala der Szene. Fehlt eine, gibt es keinen Schlüssel: kein
+// Treffer, das Paar wird geschossen — nie ein altes Bild unter neuem Namen
+const PAAR_EINGABEN = ["seite", "vertrag", "tuer", "kopf", "welt", "fremd", "stunde", "skala"];
+function paarSchluessel(e) {
+    const o = e || {};
+    const fehlt = PAAR_EINGABEN.filter((k) => o[k] == null || o[k] === "" || (typeof o[k] === "number" && !Number.isFinite(o[k])));
+    const werte = PAAR_EINGABEN.map((k) => (Array.isArray(o[k]) ? [...o[k]].map(String).sort() : o[k]));
+    return { schluessel: fehlt.length ? null : JSON.stringify(werte), fehlt, n: PAAR_EINGABEN.length - fehlt.length, von: PAAR_EINGABEN.length };
+}
+// DIE HELLIGKEIT EINES BILDS (rein): das Mittel der Luma (Rec. 709: 0,2126 R + 0,7152 G + 0,0722 B, 0–255) über jedes Pixel von
+// { W, H, u8 RGBA } (abnahme-urteil pngLesen) — null ohne Bild
+function lumaMittel(img) {
+    if (!img || !img.u8 || !(img.W > 0) || !(img.H > 0)) return null;
+    const u = img.u8, n = img.W * img.H;
+    let s = 0;
+    for (let i = 0; i < n; i++) s += 0.2126 * u[4 * i] + 0.7152 * u[4 * i + 1] + 0.0722 * u[4 * i + 2];
+    return Math.round((s / n) * 10) / 10;
+}
+// DER NERV DER BELICHTUNG (rein): steht die Sonne der Welt im 14°-Band der EINSTELLUNG (Koenderink et al. 2004), zeigt die Welt dasselbe
+// Licht wie die Seite — liegt ihr Bild dann unter der HÄLFTE der Luma von bild.jpg (eine Blendenstufe, ISO 2720: Faktor 2 je Stufe), ist
+// das Paar nicht gleich belichtet: ROT mit beiden Zahlen, nie nachgestimmt. Außerhalb des Bands schweigt er (das Licht ist ein anderes)
+function belichtungZeile(links, rechts, imBand) {
+    if (!imBand || !Number.isFinite(links) || !Number.isFinite(rechts) || links <= 0) return "";
+    return rechts < 0.5 * links ? `ROT Belichtung: das Welt-Bild trägt Luma ${rechts}, unter der Hälfte von bild.jpg (${links}) bei Sonne im 14°-Band — mehr als eine Blendenstufe dunkler` : ""; // prettier-ignore
+}
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }; // prettier-ignore
 
@@ -4787,6 +4814,21 @@ function selbsttest() {
         pruef("Pose Art: das Auge steht über der Fläche unter IHM (Hang 60 m), das Ziel über dem Ort", hang.welt.py === 61.1 && hang.welt.ly === 48.4 && hang.unter === 60, JSON.stringify(hang.welt)); // prettier-ignore
     }
     {
+        // DAS GEDÄCHTNIS DES PAARS trägt jede Eingabe: andere Tür, anderer Kopf, andere Stunde oder Skala → ein anderer Schlüssel; eine fehlende → keiner
+        const E = { seite: "a1", vertrag: "[1]", tuer: ":4496", kopf: "f2956d6668", welt: "f2956d6668", fremd: [], stunde: 14, skala: 1 };
+        const k0 = paarSchluessel(E);
+        pruef("Paar: der Schlüssel trägt alle acht Eingaben", k0.schluessel && k0.n === 8 && k0.von === 8, JSON.stringify(k0));
+        const anders = ["tuer", "kopf", "welt", "stunde", "skala"].filter((k) => paarSchluessel({ ...E, [k]: k === "stunde" || k === "skala" ? 0.5 : ":4851" }).schluessel === k0.schluessel); // prettier-ignore
+        pruef("Paar: die Mutante „andere Tür, anderer Kopf, andere Stunde, halbe Skala“ trifft das alte Paar nie", anders.length === 0, anders.join(", ")); // prettier-ignore
+        pruef("Paar: ein fremder lebender Tausch ändert den Schlüssel", paarSchluessel({ ...E, fremd: ["platz52 stamm/gelaende-chunks.js@ab"] }).schluessel !== k0.schluessel, ""); // prettier-ignore
+        const ohne = paarSchluessel({ ...E, kopf: null });
+        pruef("Paar: ohne Kopf der Tür kein Schlüssel (kein Treffer), die Lücke beim Namen", ohne.schluessel === null && ohne.fehlt.join() === "kopf", JSON.stringify(ohne)); // prettier-ignore
+        const hell = { W: 2, H: 1, u8: new Uint8Array([200, 200, 200, 255, 100, 100, 100, 255]) }, dunkel = { W: 1, H: 1, u8: new Uint8Array([40, 40, 40, 255]) }; // prettier-ignore
+        pruef("Luma: das Mittel zweier Grautöne", lumaMittel(hell) === 150 && lumaMittel(null) === null, String(lumaMittel(hell)));
+        pruef("Belichtung: rechts unter der Hälfte bei Sonne im Band feuert ROT mit beiden Zahlen", /^ROT Belichtung: .*Luma 40, .*\(150\)/.test(belichtungZeile(150, lumaMittel(dunkel), true)), belichtungZeile(150, 40, true)); // prettier-ignore
+        pruef("Belichtung: still bei gleicher Helligkeit und außerhalb des Bands", belichtungZeile(150, 120, true) === "" && belichtungZeile(150, 40, false) === "", ""); // prettier-ignore
+    }
+    {
         // DER VERTRAG DER UHR: Tage (vulkan weltTag), Bruchteil (fluss/moos stunde), Stunden; der Nerv still, wenn die Seite die Adresse
         // liest, und feuert beim Namen, wenn sie sie nicht liest oder die Größe keine lesbare Einheit trägt
         const Gr = [{ name: "weltTag", achse: "Tageszeit", einheit: "d" }, { name: "stunde", achse: "Tageszeit", einheit: "0..1 Tag" }, { name: "h", achse: "Tageszeit", einheit: "h" }, { name: "x", achse: "Tageszeit", einheit: "?" }]; // prettier-ignore
@@ -5217,7 +5259,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, einstellungArtPose, ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungStunde, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, einstellungArtPose, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungStunde, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
