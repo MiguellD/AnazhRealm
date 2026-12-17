@@ -13442,7 +13442,9 @@
                 sn++;
             }
         }
-        if (!jeder) return { schutt: SW, feuchte: undefined, moos, moosW };
+        // jede Rückgabe trägt den Zeugen `frei` (der Rufer liest ihn immer): ohne Fels-Ecke, etwa die grobe Kachel aus der Höhe —
+        // die Mutante „frueher Zweig ohne frei“ warf am Rufer (stamm/gelaende-boden.js `_felsStoff`) 388-mal auf Satellitenhöhe
+        if (!jeder) return { schutt: SW, feuchte: undefined, moos, moosW, frei };
         const K = kante ? felsKruemmung(P, N, I, n, null, KM) : null;
         const fe = sn ? feuchte(sx / sn, sz / sn, sy / sn) : 0;
         const t = [0, 0, 0];
