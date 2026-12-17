@@ -1086,6 +1086,29 @@ class AnazhRealm_siedlung_wege {
         return v < 0 ? 0 : v > 1 ? 1 : v;
     }
 
+    // DIE HÖHE AUF DEM GITTER (A162): ein Gedächtnis der Höhen-Funktion `h(x, z)` für EINEN Maler-Lauf — je Gitterpunkt
+    // (Kante `WEGE_KARTE.ausbissGitterM`) einmal gefragt, dazwischen bilinear; wegwerfbar mit dem Lauf, nie falsch an den Ecken. Leser: der
+    // Ausbiss des Rasen-Malers (`_wegeKarteMale`), dessen Gewicht über den Hof des Erzkörpers (Meter, `lagerAusbiss`) glatt läuft.
+    static _wegeHoeheGitter(h) {
+        const g = AnazhRealm.WEGE_KARTE.ausbissGitterM;
+        const ecken = new Map();
+        const ecke = (ix, iz) => {
+            const k = ix * 4194304 + iz;
+            let y = ecken.get(k);
+            if (y === undefined) ecken.set(k, (y = h(ix * g, iz * g)));
+            return y;
+        };
+        return (x, z) => {
+            const ix = Math.floor(x / g);
+            const iz = Math.floor(z / g);
+            const fx = x / g - ix;
+            const fz = z / g - iz;
+            const a = ecke(ix, iz) + (ecke(ix + 1, iz) - ecke(ix, iz)) * fx;
+            const b = ecke(ix, iz + 1) + (ecke(ix + 1, iz + 1) - ecke(ix, iz + 1)) * fx;
+            return a + (b - a) * fz;
+        };
+    }
+
     // Das Gewicht EINER Form am Punkt (0 … 1): voll ab −rand innen, 0 ab +rand außen, dazwischen smoothstep — an der Kante 0,5.
     // Leser: der Maler (`_wegeKarteMale`) und die Linse des Vorplatzes (gate:settlement Teil O) — DIESELBE Zahl.
     // `aussen` (optional, ≥ rand): DER SAUM DES TRITTS (haus-saum-1, `WEGE_KARTE.saum.aussenM`) — außerhalb der Kante fällt das Gewicht
@@ -1249,9 +1272,11 @@ class AnazhRealm_siedlung_wege {
         const geo = GK ? GK.felsGeologie(this._gelaende()) : null;
         const lager = geo && geo.lager ? geo : null;
         const lagerY = lager && !GK.LAGER_FELS.koerper[lager.lager].steil;
-        const ausbiss = lager
-            ? (px, pz) => GK.lagerAusbiss(lager, px, lagerY ? this.getTerrainHeightAt(px, pz) : 0, pz)
-            : null;
+        // die Höhe des Ausbisses: ein Gedächtnis der Höhen-Funktion je Form auf dem Gitter `WEGE_KARTE.ausbissGitterM` (Schlüssel: Gitterpunkt),
+        // bilinear zwischen den vier Ecken — bis A162 fragte jeder Texel `getTerrainHeightAt`, auf kalten Spalten das ganze Genom
+        // (OMEN 17.12. reise 30 31: 16,1 s in EINER Aufgabe; Band RAIL ≤ 50 ms je Aufgabe, Google 2015)
+        const hoehe = lagerY ? AnazhRealm._wegeHoeheGitter((x, z) => this.getTerrainHeightAt(x, z)) : null;
+        const ausbiss = lager ? (px, pz) => GK.lagerAusbiss(lager, px, hoehe ? hoehe(px, pz) : 0, pz) : null;
         for (let j = j0; j <= j1; j++) {
             const pz = z0w + (j + 0.5) * t;
             let [ia, ib] = [i0, i1];
@@ -6040,6 +6065,7 @@ AnazhRealm.WEGE_KARTE = Object.freeze({
         Object.freeze({ name: "fern", fensterM: 2048, texelM: 2, umzugM: 256, randMinM: 2 }),
     ]),
     randM: 0.6,
+    ausbissGitterM: 4, // das Gitter der Höhe unter dem Ausbiss (`_wegeHoeheGitter`): eine Ecke je 16 m² statt eines Rufs des Genoms je Texel
     kanaele: 4, // je Texel: R Erde/Rasen · G Acker/Pflaster · B die Zelge des Ackers (± 0/1) · A seine Lage im Streifen (`_wegeKarteMale`)
     // das Pflaster trägt zwei Höhen (w28-weg-koerper, `_wegeKarteMale`): bis `gehAnteil` des Bytes seine Deckung (Gehweg, Platz),
     // darüber die Lage zum Bord der Fahrbahn, linear über ±`fahrRandM` (die ferne Stufe: ± ihr `randMinM`)

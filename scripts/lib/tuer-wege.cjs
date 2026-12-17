@@ -701,7 +701,31 @@ function profilGipfel(P, n = 6) {
         }
     });
     const top = (M) => [...M].filter(([f]) => !leer.test(f)).sort((a, b) => b[1] - a[1]).slice(0, n).map(([f, us]) => `${f} ${(us / 1e6).toFixed(1)} s`).join(" · "); // prettier-ignore
-    return `FADEN eigen: ${top(selbst)} | mit allem darunter: ${top(ganz)}`;
+    // die KETTE je Gipfel (bottom-up wie DevTools „Heavy“): der schwerste Weg der Rufer über einer eigenen Zeit — WER rief sie im Faden
+    const kette = new Map();
+    P.samples.forEach((id, i) => {
+        const f = K.get(id);
+        const weg = [];
+        for (let x = eltern.get(id); x != null && weg.length < 9; x = eltern.get(x)) if (K.get(x) !== f) weg.push(K.get(x).split(" ")[0] + ":" + K.get(x).split(":").pop()); // prettier-ignore
+        const W = kette.get(f) || kette.set(f, new Map()).get(f), w = weg.join(" < "); // prettier-ignore
+        W.set(w, (W.get(w) || 0) + ((P.timeDeltas && P.timeDeltas[i]) || 0));
+    });
+    const ketten = [...selbst].filter(([f]) => !leer.test(f)).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f]) => { const [w, us] = [...kette.get(f)].sort((a, b) => b[1] - a[1])[0]; return `${f.split(" ")[0]} ${(us / 1e6).toFixed(1)} s < ${w}`; }).join(" ‖ "); // prettier-ignore
+    // die LÄNGSTE AUFGABE: der längste Lauf von Proben ohne (idle) — das längste Bild beim Namen, mit allem darunter
+    let a = 0, best = [0, 0, 0], t0 = 0, t = 0; // prettier-ignore
+    P.samples.forEach((id, i) => {
+        t += (P.timeDeltas && P.timeDeltas[i]) || 0;
+        if (/^\(idle\)/.test(K.get(id))) (a = i + 1), (t0 = t);
+        else if (t - t0 > best[2]) best = [a, i, t - t0];
+    });
+    const lang = new Map();
+    for (let i = best[0]; i <= best[1]; i++) {
+        const schon = new Set(), dt = (P.timeDeltas && P.timeDeltas[i]) || 0; // prettier-ignore
+        for (let x = P.samples[i]; x != null; x = eltern.get(x)) { const g = K.get(x); if (!schon.has(g)) (schon.add(g), lang.set(g, (lang.get(g) || 0) + dt)); } // prettier-ignore
+    }
+    const allg = /^(e three|takt |_loopLeib |_ladeTakt |\(anonym\))/;
+    const aufgabe = [...lang].filter(([f]) => !leer.test(f) && !allg.test(f)).sort((x, y) => y[1] - x[1]).slice(0, 12).map(([f, us]) => `${f.replace(/\?v=[\d.]+/, "")} ${(us / 1e6).toFixed(2)}`).join(" · "); // prettier-ignore
+    return `FADEN eigen: ${top(selbst)} | mit allem darunter: ${top(ganz)} | KETTE ${ketten} | LÄNGSTE AUFGABE ${(best[2] / 1e6).toFixed(1)} s: ${aufgabe}`;
 }
 async function profilAn(T) {
     const c = await T.page.target().createCDPSession().catch(() => null);

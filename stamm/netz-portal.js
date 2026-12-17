@@ -1012,6 +1012,17 @@ class AnazhRealm_netz_portal {
         return ab == null && t > Z.deckelS ? `das Auge hängt ${t.toFixed(1)} s über dem Ort, sein Bau steht nicht (Schwelle ${Z.deckelS} s, Nielsen 1993)` : null; // prettier-ignore
     }
 
+    // DER ORT DER REISE BAUT (A162, die EINE Frage): vom Tausch des Orts (`_reiseLauf`) bis der Boden unter den Füßen gezeichnet ist
+    // (`_reiseSicht`, der Term „reise“). Der Zoom ersetzt den Vorhang des Sprungs — was der Vorhang tat, fragt nun sie: die Schwere
+    // ruht (`_stepCharacter`), das Leben wartet (`_gameLoopTick`), der Boden-Strom trägt den Lade-Frame (`_tickVoxelChunkStreaming`).
+    // Ohne sie lief nach dem Zoom das ganze Spiel am kalten Ort (OMEN 17.12. reise 30 31: Aufgaben bis 4,7 s aus Leben und
+    // Kohärenz, der Strom mit 4 ms je Bild, 6 Chunks in 11,5 s, der Spieler 22 m unter dem Gesetz; :4496 ANKUNFT STEHT STILL 60 s).
+    // Sie endet mit dem gezeichneten BODEN (`_reiseSicht.boden`), nie mit dem ganzen Term: die Leiber der verlassenen Adresse räumt
+    // der Häuser-Zug, den sie selbst hält (`_ortLeiberFremd`, `_bauer`) — sonst hielte der Term den Zug und der Zug den Term.
+    _reiseBaut() {
+        return !!(this._reiseLauf || (this._reiseSicht && !this._reiseSicht.boden));
+    }
+
     // die Achse der jüngsten Reise (`reiseAchse`) mit ihrer Ankunft: der erste Sprung nach dem Wechsel, kein Tausch eines Buchs
     _reiseAchse() {
         const G = this._reiseGlieder;
@@ -2517,6 +2528,9 @@ AnazhRealm.PORTAL_SKELETON_WORLD = "worlds/skeleton/index.html";
 // (Nielsen 1993, Usability Engineering 5.5: 1 s hält den Fluss des Gedankens), deckelS die Frist des Nervs (Nielsen: 10 s hält
 // die Aufmerksamkeit) — die Höhe oben ist die des gezeichneten Grunds (AUGE_STEIG.maxM)
 AnazhRealm.REISE_ZOOM = Object.freeze({ a0: 1.7, s: 1, deckelS: 10 });
+// Der Boden-Strom je Bild, solange der Ort der Reise baut (ms, `_reiseBaut`): RAIL (Google, web.dev 2015/2020) — eine Aufgabe
+// ≤ 50 ms hält die Antwort unter 100 ms; der Vorhang gab ihm den ganzen Lade-Frame (LADE_TAKT_MS 100) ohne Bild
+AnazhRealm.REISE_STROM_MS = 40;
 // W12 — E-Reichweite, um ein Portal zu betreten. Etwas großzügiger als
 // MOUNT_RANGE_M: ein Tor-Ring ist groß, der Spieler steht davor.
 AnazhRealm.PORTAL_REACH_M = 4.5;

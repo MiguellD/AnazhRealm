@@ -341,7 +341,9 @@ class AnazhRealm_dirigent_takt {
                 this._perfSenseLap("finalizePendingOutcomes");
 
                 // ### Kreaturen, Wetter, Wachstum ### (V9.44-f → _loopWeatherAndGrowth) — das Leben im Takt seines Bilds
-                if (!zwischen) this._loopWeatherAndGrowth(deltaBild);
+                // … und es wartet, solange der Ort der Reise baut (`_reiseBaut`, A162): unter dem Vorhang des Sprungs ruhte es,
+                // im Zoom lief es am kalten Ort (OMEN 17.12.: Leben und Kohärenz in Aufgaben bis 4,7 s, der Boden 6 Chunks in 11,5 s)
+                if (!zwischen && !this._reiseBaut()) this._loopWeatherAndGrowth(deltaBild);
                 this._perfSenseLap("_loopWeatherAndGrowth");
             }
 
@@ -3301,6 +3303,9 @@ class AnazhRealm_dirigent_takt {
     // DIE BUCH-UHR AM TOR: was der Planer vor dem Bauer rechnete, schließt als `_runFrameScheduler`, der Gang des Bauers als sein
     // Name (`wer`; sein Buch die Zone der Methode, die sein Lauf ruft, `_buchVon`) — dieselben Lesungen der Wanduhr wie die Frist
     _bauer(wer, lauf, a) {
+        // solange der Ort der Reise baut (`_reiseBaut`, A162), gehen nur die Bauer des Bodens (OMEN 17.12. reise 47 8: der Häuser-Zug
+        // des Orts hielt mit kalten Höhen der Wege-Karte 17,1 s in EINER Aufgabe, der Boden stand 41,7 s)
+        if (!AnazhRealm.REISE_BAUER.has(wer) && this._reiseBaut()) return false;
         const T = this._bauFristTakt || this._fristAufgabe();
         const start = this._perfSenseLap("_runFrameScheduler", true);
         this._bauerFahrt = wer; // wer eben fährt (ein Wurf nennt ihn, `_loopErrorBoundary`)
@@ -4414,6 +4419,10 @@ AnazhRealm.WELT_STEHT_TAKTE = 30;
 // des Weltbilds IM BLICK (`_weltbildLuecken`, WELTBILD_TERME) seine Stufe; ein Term ohne Stufe (welt, licht, zeichnung) hält nur
 // `steht`. Die Leute im Blick zählt `_bewohnerBlickOffen`, die Wagen `_ankunftOhneVerkehr`. Das Gedächtnis: so viele Ankünfte trägt die Seite
 AnazhRealm.ANKUNFT_STUFEN = Object.freeze(["boden", "bauten", "wald", "leute", "wagen"]);
+// die Bauer und Jobs des Bodens (TAKT_BAUER, `_buildDeferrableJobs`): sie allein gehen, solange der Ort der Reise baut (`_bauer`,
+// `_reiseBaut`) — der Strom, die Nähte seines Fadens, der Einbau, der Horizont; dazu die Tod-Lage: ruhte ihr Gang über die
+// Reise, rechnete ihre Frist (`_todLageFrist`) den Rest danach in EINER Aufgabe (OMEN 17.12. reise 47 8: 3,2 s)
+AnazhRealm.REISE_BAUER = new Set(["stream", "morphFolge", "boden", "horizont", "todLage"]);
 AnazhRealm.ANKUNFT_TERME = Object.freeze({
     boden: "boden",
     horizont: "boden",

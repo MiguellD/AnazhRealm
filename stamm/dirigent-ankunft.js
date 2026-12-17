@@ -1341,6 +1341,7 @@ class AnazhRealm_dirigent_ankunft {
             }
             // KEIN LEIB DER VERLASSENEN ADRESSE (A167, `_ortLeiberFremd`, siedlung-wege.js): „steht“ erst, wenn Massen, Pflaster und
             // Zaun am Ziel nur seine eigenen sind — bis hier meldete die Reise „steht“ über dem Pflaster der Heimat (OMEN 16.12.)
+            if (!satz) sicht.boden = true; // der Boden liegt: der Ort baut nicht mehr (`_reiseBaut`), die übrigen Bauer gehen
             const fremd = satz ? 0 : this._ortLeiberFremd();
             if (fremd) satz = `${fremd} Leiber der verlassenen Adresse gezeichnet`;
             const ms = Math.round(performance.now() - sicht.t0);
@@ -1351,7 +1352,7 @@ class AnazhRealm_dirigent_ankunft {
                 luecke("reise", ["ankunft.welt"], true, 1, sicht.adresse, `${satz} (_ortTausch, netz-portal.js)`);
                 if (ms > 10000 && !sicht.gemeldet) {
                     sicht.gemeldet = true;
-                    this._bruchMelden(`REISE: ${satz} seit ${ms} ms an ${Math.round(p.x)} ${Math.round(p.z)} (${sicht.adresse}; Täter gelaende-boden.js _bodenNeu)`); // prettier-ignore
+                    this._bruchMelden(`REISE: ${satz} seit ${ms} ms an ${Math.round(p.x)} ${Math.round(p.z)} (${sicht.adresse}; ${this._reiseChunkStand(satz)}; Täter gelaende-boden.js _bodenNeu)`); // prettier-ignore
                 }
             }
         }
@@ -1876,6 +1877,24 @@ class AnazhRealm_dirigent_ankunft {
         el.hidden = false;
         el.classList.remove("weg");
         if (zeilen) this._ladeschirmStand(zeilen);
+    }
+
+    // DER STAND DES CHUNKS am Punkt des Rings, der den Term der Reise hält (A162, der Zeuge `REISE:` nennt seinen Grund): gebaut?
+    // in welcher Stufe, mit Netz, mit Karte der Lage, im Neubau — und wie viele Teile der Naht der Faden noch trägt
+    _reiseChunkStand(satz) {
+        const m = /bei (-?\d+) (-?\d+)/.exec(satz || "");
+        const st = this.state;
+        if (!m || !st.voxelChunks || !this._voxelChunkConfig) return "Chunk ?";
+        const span = this._voxelChunkConfig(0).span;
+        const key = `${Math.floor(+m[1] / span)},${Math.floor(+m[2] / span)}`;
+        const e = st.voxelChunks.get(key);
+        const dirty = st.dirtyVoxelChunks && st.dirtyVoxelChunks.has(key) ? " im Neubau" : "";
+        const a = st.stufeAuge;
+        const auge = `Auge ${st.camera ? Math.round(st.camera.position.y) : "?"} m, Stufen-Höhe ${a && a.h > 0 ? Math.round(a.h) : 0} m`; // prettier-ignore
+        const flug = `Naht im Faden ${this._bodenImFlug | 0}, Teile wartend ${(this._bodenTeile || []).length}, Chunks ${st.voxelChunks.size}`; // prettier-ignore
+        if (!e) return `Chunk ${key} fehlt${dirty} · ${auge} · ${flug}`;
+        const z = [e.empty ? "leer" : e.mesh ? "Netz" : "ohne Netz", e.vorlaeufig ? "vorläufig" : "", e.surfMap ? "Karte" : "ohne Karte"]; // prettier-ignore
+        return `Chunk ${key} Stufe ${e.lod | 0} ${z.filter(Boolean).join(" ")}${dirty} · ${auge} · ${flug}`;
     }
 
     // DER VORHANG DES SPRUNGS (ankunft2, D9 Ankunft/Schlange; Satz 8 der Denkweise: „nach einem SPRUNG steht die Welt im ersten
