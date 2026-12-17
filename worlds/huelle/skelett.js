@@ -113,7 +113,7 @@
         // Einzugsgebiet, das Gefälle seines Betts, Korn, Aue (gelaende-core LINIE_BUECHER `lauf`); ein gezogener Regler gilt danach
         const Li = w && linieLage();
         if (Li && Li.lage) {
-            const GK = globalThis.__gelaendeCore, buch = Object.keys(GK.LINIE_BUECHER).find((n) => new RegExp("\\b" + n + "\\b").test(String(zust.Wb.VORKOMMEN.buch))); // prettier-ignore
+            const GK = globalThis.__gelaendeCore, buch = Object.keys(GK.LINIE_BUECHER).find((n) => new RegExp("\\b" + n + "\\b").test(String(vorkommen("linie").buch))); // prettier-ignore
             if (buch) for (const [k, v] of Object.entries(GK.LINIE_BUECHER[buch].lauf(Li.L, Li.lage.lauf.A, Li.lage))) if (k in w) w[k] = v; // prettier-ignore
         }
         // DIE WAND AN IHREM ORT: ihre Größen liest die Seite wie in der Welt (gelaende-core wandWerkGroessen)
@@ -192,7 +192,7 @@
         }
     }
 
-    // ── das Bild: Relief aus dem Kanal 0 des Felds, die Kanäle 1–3 darüber (Schlacke · Lava · Bewuchs in Vulkan B) ──
+    // ── das Bild: Relief aus dem Kanal 0 des Felds, die Kanäle 1–3 darüber (Schlacke · Lava · Bewuchs, wie sie das Form-Gitter der Welt liest: stamm/gelaende-boden.js `formGitter`) ──
     const TINTE = [
         [70, 66, 72],
         [255, 116, 28],
@@ -395,11 +395,17 @@
         if (!zust.reise || zust.reise.schl !== schl) zust.reise = Object.assign(globalThis.__gelaendeCore.reiseLage(globalThis.__planetCore, S.EINGANG, br, la, globalThis.SimplexNoise), { schl }); // prettier-ignore
         return zust.reise;
     }
+    // DAS VORKOMMEN EINER ART (A246): der Vertrag nennt VORKOMMEN als Objekt ODER Liste, und die Welt liest beides durch samen-core
+    // `entwurfVorkommen` (stamm/studio-bruecke.js) — jeder Leser des Studios fragt hier, nie `.art` am Block: eine Liste trug dort
+    // keine Art, und die Haut des Grunds fiel still aus, während das Studio ein Gelände zeichnete, das die Welt nicht baut
+    function vorkommen(art) {
+        return S.entwurfVorkommen(zust.Wb).find((v) => v.art === art) || null;
+    }
     // DIE LAGE EINER FLÄCHE: mit ?reise=B,L der Fuß ?ort=x,z (ohne: 0,0) auf dem Grund der Welt und ihre Größen dort
     function flaecheLage() {
-        const V = zust.Wb && zust.Wb.VORKOMMEN,
+        const V = S.entwurfVorkommen(zust.Wb),
             q = new URLSearchParams(location.search);
-        if (!V || !q.get("reise") || !(V.art === "flaeche" || (Array.isArray(V) && V.length && V.every((v) => v.art === "flaeche")))) return null; // prettier-ignore
+        if (!V.length || !q.get("reise") || !V.every((v) => v.art === "flaeche")) return null;
         const [x, z] = (q.get("ort") || "0,0").split(",").map(Number),
             R = reiseLage(...q.get("reise").split(",").map(Number)),
             schl = [R.schl, x, z].join();
@@ -410,8 +416,7 @@
         return zust.flaeche;
     }
     function linieLage() {
-        const V = zust.Wb && zust.Wb.VORKOMMEN;
-        if (!V || V.art !== "linie") return null;
+        if (!vorkommen("linie")) return null;
         const q = new URLSearchParams(location.search),
             o = (q.get("ort") || "-1408,128").split(",").map(Number),
             reise = q.get("reise"),
@@ -440,8 +445,7 @@
     // Wand von 98 m auf gewachsenem Grund). Der Nullpunkt der Bühne ist ihr Fuß
     const WAND_LAGE = Object.freeze({ reise: "36,126", ort: "-357,280", raster: 200, rand: 60, m: 2 });
     function wandLage() {
-        const V = zust.Wb && zust.Wb.VORKOMMEN;
-        if (!V || !/\bwandKoerper\b/.test(String(V.buch))) return null;
+        if (!S.entwurfVorkommen(zust.Wb).some((v) => /\bwandKoerper\b/.test(String(v.buch)))) return null;
         const q = new URLSearchParams(location.search),
             [br, la] = (q.get("reise") || WAND_LAGE.reise).split(",").map(Number),
             o = (q.get("ort") || WAND_LAGE.ort).split(",").map((v) => Math.round(+v / WAND_LAGE.raster) * WAND_LAGE.raster),
@@ -767,7 +771,7 @@
     // nur ein BELAG legt Zellen; eine Haut des Grunds (samen-core flaecheForm: kein Werk mit Länge, build legt den Grund um das Auge)
     // geht durch den Lauf der Welt wie jedes Werk mit build · zeichne · bewege, ihr Grund ist ihr Feld; eine Fläche ohne Form reißt laut
     function flaecheArt() {
-        if (!(zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "flaeche")) return null;
+        if (!vorkommen("flaeche")) return null;
         const f = S.flaecheForm(zust.kern, zust.Wb, Object.assign({}, zust.p0));
         if (!f.art) throw new Error("die Fläche trägt keine Form — " + f.fehlt.join(" · "));
         return f;
@@ -920,7 +924,7 @@
     // DER HIMMEL (A225): eine Seite der Art himmel baut das Studio mit DEMSELBEN Rufer wie die Welt (samen-core entwurfHimmelRufer,
     // bild-himmel `_entwurfHimmelNeu`): build im Werker aus dem rohen w (die Bindung läuft im Werker), zeichne EINMAL je sha, bewege je
     // neuem Bau; die Umwelt reicht die Bühne (Auge, Uhr 0 seit dem Bau, das Himmelslicht ihrer Bestrahlung, die Deckung des Baus)
-    const istHimmel = () => !!(zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "himmel");
+    const istHimmel = () => !!vorkommen("himmel");
     async function himmelBauen(kam) {
         const D = buehne.D,
             tsl = D.TSL,
@@ -1135,8 +1139,10 @@
             melde(stand.riss, true);
         }
         let feld = null;
-        const linie = zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "linie";
-        if (typeof kern.feld === "function" && !belag && !linie && !istHimmel() && !(zust.wand && !paar) && !(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) {
+        const linie = !!vorkommen("linie");
+        // eine Haut legt ihren Grund selbst um das Auge (samen-core flaecheForm), und die Welt ruft das feld einer Fläche nie
+        // (stamm/studio-bruecke.js `_entwurfFlaecheRufen`): der Spiegel zeigt kein Gelände, das die Welt dort nicht baut (A246)
+        if (typeof kern.feld === "function" && !belag && !linie && !istHaut() && !istHimmel() && !(zust.wand && !paar) && !(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) { // prettier-ignore
             const auge = (paar && paar.kam) || buehne.kam;
             feld = gelaende(zust.K, p, zust.ext, [auge ? [auge.position.x, auge.position.z] : [0, 0], [0, 0]]);
             g.add(feld.me);
@@ -1312,6 +1318,8 @@
         buehne.auge = kam; // das Auge des Bilds: Pixelmaß und Futter des Werks (werkBinden) gehören ihm
         for (const c of [...teller.children]) (teller.remove(c), wegwerfen(c));
         teller.add(form.g);
+        if (B.welt) B.grundSetzen(undefined, null, null); // der Grund des Paars (die Erde seiner EINSTELLUNG) gilt nur im Paar
+        if (stand.paarWetter && B.wetter) ((stand.paarWetter = false), await B.wetter(null)); // ebenso sein Wetter
         B.wahl(form.wahl);
         let st = B.stelle(form.g);
         // im Schnitt rahmt das Auge die offene Fläche (Teil „schnitt“ der Seite), nie den Boden, der bis zum Horizont reicht
@@ -1533,7 +1541,7 @@
             naehe = P.hoehe;
             // eine Linie liegt im Paar in der Lage ihrer EINSTELLUNG (samen-core entwurfPaarLage: A aus Q und der Spende des Klimas,
             // Breite und Tiefe aus flussForm der Welt), nie am Fenster der Welt-Saat — dort trüge sie den Bach der Ankunft
-            if (zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "linie") {
+            if (vorkommen("linie")) {
                 const gr = Array.isArray(zust.Wb.GROESSEN) ? zust.Wb.GROESSEN.find((q) => q && q.name === "spendeMm") : null;
                 const t1 = performance.now(),
                     lage = S.entwurfPaarLage(globalThis.__gelaendeCore, E.e, { spendeMm: gr ? +gr.wert : NaN });
@@ -1548,9 +1556,21 @@
         }
         const msBau = performance.now() - t0;
         G.userData.werk = { kind: "entwurf", preset: zust.g };
-        window.__g = G; // das Werk des Paars für den Abzug des Studios
         for (const c of [...teller.children]) (teller.remove(c), wegwerfen(c));
         teller.add(G);
+        // DER GRUND DES PAARS ist die Erde der Welt im Klima der EINSTELLUNG (Wärme `tJahrC`, Regen `niederschlagMm` der Größen der
+        // Welt; huelle.js B.erdeDerWelt), nie der Boden der Atmosphäre (ATMO_BODEN, oliv-grün zwischen den Teilen einer Haut).
+        // Band: Albedo nackter Boden 0,17 · Gras 0,25 · Wüstensand 0,40 (Wikipedia „Albedo“, Sample albedos; referenz/anker/bodenhaut)
+        const w0 = zust.Wb && Array.isArray(zust.Wb.GROESSEN) ? weltW0(zust.Wb) : {},
+            klima = { waerme: +w0.tJahrC, regen: +w0.niederschlagMm };
+        stand.paarGrund = Number.isFinite(klima.waerme) && Number.isFinite(klima.regen) ? `Erde bei ${klima.waerme} °C · ${klima.regen} mm` : "Erde der Heimat (die Größen nennen kein tJahrC · niederschlagMm)"; // prettier-ignore
+        B.grundSetzen(undefined, null, { art: "erde", farbe: B.erdeDerWelt(klima) });
+        // DAS WETTER DER EINSTELLUNG: ihre Sonne steht über dem Horizont und wirft Schatten — der Himmel ist klar (das Wort `sunny`, wie
+        // das Licht der Referenz der Werkbank), nie das Wetter der Heimat, das je Laden wechselte (Schatten-Licht 1,4 · 2,6 · 3 bei
+        // derselben Seite, das Werk L* 54 · 69 · 13 unter dem Licht der Bühne). Immer als HAND (`B.wetter` hält gegen die Heimat): trug
+        // der Wirt beim Bau zufällig schon `sunny`, setzte der nächste Stoß der Welt ihr Wetter über das Paar (Zug 51: Wolkendecke,
+        // Graukarte L* 44,2, ΔE00 24,1 — Zug 46 unter derselben Seite mit Hand 2,9)
+        if (B.wetter) (await B.wetter("sunny"), (stand.paarWetter = true));
         B.wahl(null);
         B.stelle(G);
         // NAH UND FERN AUS DEM WERK: das Auge des Vulkans steht 2 615 m vor dem Ziel — ein festes fern (1000 m) schnitt das ganze Werk
@@ -1596,6 +1616,9 @@
         }
         B.sonneUeber(ziel[0], ziel[1], ziel[2]);
         await B.werkSteht(kam);
+        // das Werk des Paars für den Abzug des Studios erst, wenn Grund, Wetter, Uhr, Gier und Sicht stehen — früher gelegt, nahm der
+        // Abzug ein halbes Paar (Zug 44: Wolkenhimmel, Graukarte ungelesen, Drittel oben ΔE00 28 statt 14)
+        window.__g = G;
         // im selben Schritt wie `B.bild` kopiert: ohne preserveDrawingBuffer ist der Puffer nach dem Zusammensetzen leer (Khronos WebGL 1.0 §2.2)
         const Rw = R.domElement.width,
             Rh = R.domElement.height;
@@ -1606,6 +1629,38 @@
         }
         if (!bilder) throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
         stand.paarFeld = [Math.round(tafel.width / 2 + 4), y, Math.round(w), Math.round(h)];
+        // DIE GRAUKARTE IM LICHT DES PAARS (A246, das Glied Fläche → Auge): eine waagrechte matte Karte 18 % unter demselben Auge, das
+        // Werk verborgen — ISO 2720 (Lagarde 2014, K 12,5): unter der Blende der Karte steht sie bei sRGB 118, L* 49,5; was das Werk
+        // darüber trägt, ist Strahldichte der Fläche, nicht Blende
+        {
+            const karte = new T.Mesh(new T.PlaneGeometry(4000, 4000), new T.MeshStandardMaterial({ color: new T.Color().setRGB(0.18, 0.18, 0.18, T.LinearSRGBColorSpace), roughness: 1, metalness: 0 })); // prettier-ignore
+            karte.rotation.x = -Math.PI / 2;
+            karte.position.set(kam.position.x, kam.position.y - 0.1, kam.position.z);
+            const ort = teller.parent || teller;
+            G.visible = false;
+            ort.add(karte);
+            const c = document.createElement("canvas");
+            c.width = c.height = 16;
+            const g3 = c.getContext("2d", { willReadFrequently: true });
+            let gelesen = false;
+            stand.karteL = null;
+            for (let i = 0; i < 20 && !gelesen; i++) {
+                if (B.bild(kam)) (g3.drawImage(R.domElement, 0.4 * Rw, 0.85 * Rh, 0.2 * Rw, 0.1 * Rh, 0, 0, 16, 16), (gelesen = true));
+                await new Promise((ok) => requestAnimationFrame(ok));
+            }
+            ort.remove(karte);
+            karte.geometry.dispose();
+            karte.material.dispose();
+            G.visible = true;
+            if (gelesen) {
+                const d = g3.getImageData(0, 0, 16, 16).data,
+                    lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+                let Y = 0;
+                for (let i = 0; i < d.length; i += 4) Y += 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]);
+                Y /= d.length / 4;
+                stand.karteL = +(Y > 0.008856 ? 116 * Math.cbrt(Y) - 16 : 903.3 * Y).toFixed(1);
+            }
+        }
         // DAS WASSER IM AUSSCHNITT (A245): ein Gitter von 32 × 18 Strahlen durch den Ausschnitt des Paars (F) gegen die Haut des Laufs
         // ALLEIN (die ganze Bühne trägt ~10^8 Dreiecke, ein Strahl durch sie hielt die Seite über 30 s); ist das Buch gezeichnet und
         // trifft kein Strahl, liegt das Wasser nicht im Ausschnitt (Bruch, laut)
@@ -1650,8 +1705,8 @@
         const zeilen = [
             `Auge ${auge.map((v) => v.toFixed(3)).join(" ")} → Ziel ${ziel.map((v) => v.toFixed(3)).join(" ")} · Abstand ${E.abstand.toFixed(3)} m · fov ${fov}° (Bühne ${kam.fov.toFixed(2)}°) · ${P.breite} × ${P.hoehe} px · ${A.pxProRad.toFixed(0)} px/rad`, // prettier-ignore
             `Nähe ${naehe.toFixed(4)} (belagNaehe am Abstand ${D.toFixed(3)} m) · Budget der Welt (belagBudget): ${budget ? JSON.stringify(budget) : "keines (der Block trägt kein budgetBei)"}`, // prettier-ignore
-            `gebaut: ${stand.paar.dreiecke} Dreiecke · ${z.tris} im Bild · ${Math.round(msBau)} ms · ${weg}`,
-            `Sonne des Entwurfs ${sonne.map((v) => (+v).toFixed(3)).join(" ")} · im Bild ${sonneHielt.toFixed(2)}° daneben · Himmel und Blende auf der Uhr ${uhrWahl}`, // prettier-ignore
+            `gebaut: ${stand.paar.dreiecke} Dreiecke · ${z.tris} im Bild · ${Math.round(msBau)} ms · Vorkommen ${S.entwurfVorkommen(zust.Wb).map((v) => v.art).join(" + ") || "keines"}${(flaecheArt() || {}).art ? " als " + flaecheArt().art : ""} · Grund ${stand.paarGrund} · ${weg}`, // prettier-ignore
+            `Sonne des Entwurfs ${sonne.map((v) => (+v).toFixed(3)).join(" ")} · im Bild ${sonneHielt.toFixed(2)}° daneben · Himmel und Blende auf der Uhr ${uhrWahl} · Graukarte 18 % L* ${stand.karteL != null ? stand.karteL : "ungelesen"} (49,5 am Messer der Karte, die hellste Luft im Ring senkt sie) · Blende k ${(+B.welt.belichtung).toFixed(4)}`, // prettier-ignore
             `nah ${kam.near.toPrecision(3)} m · fern ${kam.far.toFixed(0)} m (aus der Kugel des Werks)${Li ? ` · Lage aus der EINSTELLUNG: Q ${Li.lage.form.Q} m³/s · S ${Li.lage.form.S} · A ${(Li.lage.form.A / 1e6).toFixed(1)} km² (Spende ${Li.lage.form.spende} mm) · Breite ${Li.lage.form.w.toFixed(1)} m · Tiefe ${Li.lage.form.h.toFixed(2)} m` : ""}`, // prettier-ignore
         ];
         zeilen.forEach((s, i) => g2.fillText(s, 8, y + h + 42 + 18 * i));

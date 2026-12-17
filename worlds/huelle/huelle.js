@@ -3260,17 +3260,24 @@
         };
     }
     const VORBAU_RATEN_MS = 30000; // so lange zeichnet der Vorbau einer Bühne mit dem Renderer der Welt, bis kein Bau mehr wartet
-    // DIE STUNDEN EINER BAHN: Früh und Spät, wo die Sonne `hoehe` Grad (Vorgabe 15°) über dem Horizont steht, am hellen Tag der Bahn
-    // (welt-licht `tagAchse`: keine Nacht, keine Dämmerung) — die Bahn der Bühne (`himmelBahn`) oder die der Welt (`_sonnenBahn`)
+    // DIE STUNDEN EINER BAHN: Früh und Spät, wo die Sonne `hoehe` Grad (Vorgabe 15°) über dem Horizont steht — die Bahn der Bühne
+    // (`himmelBahn`) oder die der Welt (`_sonnenBahn`). (A246) Die Stunde IST der Durchgang der Bahn durch die Höhe, linear zwischen
+    // zwei Stufen (1/1440 Tag, < 0,1° Höhe): bis hier galt nur der helle Tag der Tag-Achse (daemmerung 1 erst ab 10°, welt-licht
+    // GRENZGROESSE), und jede Einstellung mit tieferer Sonne stand auf 10° (eine 6°-Sonne 4,1° über ihrer Sonne)
     function tagStunden(L, bahn, hoehe) {
-        const tag = [];
-        for (let i = 0; i <= 400; i++) {
-            const s = L.sonnenRichtung(L.sonnenWinkel(i / 400), bahn);
-            const a = L.tagAchse(s[1]);
-            if (a.nacht !== 0 || a.daemmerung !== 1) continue;
-            if ((Math.asin(s[1]) * 180) / Math.PI >= (hoehe == null ? 15 : hoehe)) tag.push(i / 400);
+        const ziel = hoehe == null ? 15 : hoehe;
+        const grad = (u) => (Math.asin(Math.max(-1, Math.min(1, L.sonnenRichtung(L.sonnenWinkel(u), bahn)[1]))) * 180) / Math.PI;
+        let frueh, spaet; // prettier-ignore
+        for (let i = 0, h0 = grad(0); i < 1440; i++) {
+            const h1 = grad((i + 1) / 1440);
+            if (h0 !== h1 && (h0 - ziel) * (h1 - ziel) <= 0) {
+                const u = (i + (ziel - h0) / (h1 - h0)) / 1440;
+                if (h1 > h0 && frueh == null) frueh = u;
+                if (h1 < h0) spaet = u;
+            }
+            h0 = h1;
         }
-        return { frueh: tag[0], mittag: 0.5, spaet: tag[tag.length - 1] };
+        return { frueh, mittag: 0.5, spaet };
     }
     // DIE ZEILE DER BÜHNE — EIN BAU FÜR JEDEN WIRT (huelle10 8.12., Schöpfer 7.12. ≈ 22:20: „welche regler nur in gewissen studios
     // definiert, für andere bereiche noch nicht, heben wir alle aufs selbe niveau“): Uhr (Früh · Mittag · Spät · Welt), Wetter (die fünf
@@ -4713,6 +4720,9 @@
             sonne.shadow.needsUpdate = true;
             return B.welt.boden;
         };
+        // die Erde der Welt im Klima einer Stelle (`grundDerWahl` real: gelaende-core ortErde + ahHumus) als lineare Albedo — der
+        // Grund eines Werks, das keine Stelle der Welt trägt (das Paar einer EINSTELLUNG, skelett.js paarZeichnen)
+        B.erdeDerWelt = (regler) => grundDerWahl("real", B.wirt && B.wirt.constructor, regler).farbe;
         B.grundIst = () => ({ wahl: grundWahl, regler: Object.assign({}, grundRegler), farbe: B.welt && B.welt.boden ? B.welt.boden.slice() : null });
         // DIE DICHTE ABTASTUNG (w28-studio-seiten): der Stoff der Welt bindet sein Korn an den Pixel des Schirms (`_mikroRelief`: drei
         // Pixel je Periode) und die Welt löst es über ihre Zeit-Auflösung (TAAU) auf — die Bühne zeichnet ohne sie. Vier Proben je
