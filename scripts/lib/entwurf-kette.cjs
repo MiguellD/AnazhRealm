@@ -15,7 +15,7 @@ const crypto = require("crypto");
 const WURZEL = path.resolve(__dirname, "..", "..");
 const ORDNER = path.join(WURZEL, "artifacts", "entwurf");
 const GEDAECHTNIS = path.join(WURZEL, "artifacts", "werkbank", "entwurf-kette.json");
-const GLIEDER = ["Aufnahme", "Ergänzt", "Eingewoben", "Gerufen", "Bild"];
+const GLIEDER = ["Güte", "Aufnahme", "Ergänzt", "Eingewoben", "Gerufen", "Bild"];
 // (platz4 A157) DER RUFER JE ART IST GELESEN, NIE GEFÜHRT: die Arten sind die Schlüssel von samen-core.js `ENTWURF_RUFT` (EINE Liste),
 // die Datei ist die des Stamms, die die Art beim Namen ruft (`_entwurfWeltSeiten("<art>")` oder `.art === "<art>"`) — eine neue Art
 // mit Rufer im Stamm steht hier ohne Zeile; der Nerv `ketteHaelt` reißt, wenn eine Art dort steht und kein Buch des Stamms sie ruft
@@ -79,9 +79,81 @@ function gedaechtnisSchreiben(G) {
     fs.writeFileSync(GEDAECHTNIS, JSON.stringify(G, null, 1) + "\n");
 }
 
+// (platz38 A242) DIE GÜTE AM SHA DER SEITE (artifacts/meister-1512/kette.md Glied 2; meister-1712/kritiker.md, aufbereiter.md): ein
+// reiner Leser des Ordners — `kritik.md` (Zeile 1 `SEITE <sha12>`, die Tafel der neun Felder kniend · ganz · Satellit × Augenblick ·
+// Jahre · Jahrhunderte mit je EINEM Urteil besteht · erkennbar · fehlt, die Mängel je mit „GEHEILT, WENN“) und `aufbereitung.md` (Zeile 1
+// `SEITE <davor> → <danach>`, je Mangel geheilt · halb · offen). Der sha ist der EINE der Seite (`seiteSha`); trägt die Kritik den sha
+// des Texts ohne \r, ist das laut ein eigener Grund, nie ein stilles Gleich. Band: Kritiker 17.12. — beide Kritiken sahen eine alte
+// Kopie (fluss 1 040 Zeilen dazu, 1 509 weg; vulkanausbruch-b 1 022 dazu), weil keine den sha ihrer Seite trug; Schwelle 0 Abweichung
+const FELD_ZEILEN = ["kniend", "ganz", "satellit"];
+const URTEILE = ["besteht", "erkennbar", "fehlt"];
+function guete(g, seite, lesen = lies) {
+    const ordner = "artifacts/entwurf/" + g + "/";
+    const roh = sha12(seite || ""), ohneCR = sha12(String(seite || "").replace(/\r/g, "")); // prettier-ignore
+    const r = { kritisiert: false, aufbereitet: false, grund: "", felder: { besteht: 0, erkennbar: 0, fehlt: 0, ohne: 9 }, maengel: 0, offen: 0, halb: 0 }; // prettier-ignore
+    const halt = (grund) => ((r.grund = grund), r);
+    const kopf = (t) => String(t || "").replace(/^﻿/, "").split("\n")[0].replace(/\r$/, "").trim();
+    const shaGilt = (x, wer) => (x === roh ? "" : x === ohneCR ? wer + " am sha " + x + " des Texts ohne \\r — die Seite trägt CRLF, ihr sha ist " + roh + " (Zeilenende)" : wer + " an altem sha " + x); // prettier-ignore
+    const kt = lesen(ordner + "kritik.md");
+    if (!kt) return halt("keine Kritik");
+    const k = /^SEITE\s+([0-9a-f]{12})$/.exec(kopf(kt));
+    if (!k) return halt("Kritik ohne Kopfzeile SEITE <sha12>");
+    // die Tafel: eine Zeile je Abstand, drei Zellen je Zeile, das erste Wort der Zelle ist ihr Urteil; ein zweites Urteil außerhalb der
+    // Klammern macht das Feld urteilslos (je Feld EIN Urteil)
+    const felder = {};
+    for (const z of kt.split("\n")) {
+        const m = /^\|\s*\**\s*(kniend|ganz|satellit)\s*\**\s*\|(.*)$/i.exec(z.replace(/\r$/, ""));
+        if (!m) continue;
+        const zellen = m[2].split("|").slice(0, 3);
+        zellen.forEach((c, i) => {
+            const nackt = c.replace(/\([^)]*\)/g, " ").replace(/[*_`]/g, " ").toLowerCase();
+            const w = URTEILE.filter((u) => new RegExp("\\b" + u + "\\b").test(nackt));
+            const erst = (nackt.trim().split(/\s+/)[0] || "").replace(/[^a-zäöü]/g, "");
+            felder[m[1].toLowerCase() + i] = w.length === 1 && w[0] === erst ? erst : null;
+        });
+    }
+    r.felder = { besteht: 0, erkennbar: 0, fehlt: 0, ohne: 0 };
+    for (const z of FELD_ZEILEN) for (let i = 0; i < 3; i++) r.felder[felder[z + i] || "ohne"]++;
+    // die Mängel: je Mangel EIN „GEHEILT, WENN“ (kritiker.md), ihre Nummer aus der fetten Kopfzeile (`**3 · …**` oder `**M3: …**`)
+    const nummern = [...kt.matchAll(/^\*\*\s*M?(\d+)\s*[·:.]/gm)].map((m) => +m[1]);
+    const wenn = (kt.match(/^.*GEHEILT,?\s*WENN/gim) || []).length;
+    const ids = nummern.length >= wenn ? [...new Set(nummern)] : Array.from({ length: wenn }, (_, i) => i + 1);
+    r.maengel = ids.length;
+    const at = lesen(ordner + "aufbereitung.md");
+    if (!at) {
+        const s = shaGilt(k[1], "Kritik");
+        if (s) return halt(s);
+        r.kritisiert = true;
+        if (r.felder.ohne) return halt("Tafel: " + r.felder.ohne + " von 9 Feldern ohne Urteil");
+        if (r.maengel) return ((r.offen = r.maengel), halt("nicht aufbereitet (" + r.maengel + " Mängel offen · " + r.felder.fehlt + " von 9 Feldern fehlen)")); // prettier-ignore
+        if (r.felder.fehlt) return halt(r.felder.fehlt + " von 9 Feldern fehlen, die Kritik nennt keinen Mangel");
+        return r;
+    }
+    // die Aufbereitung hebt die Seite: ihr davor ist der sha der Kritik, ihr danach der sha der Seite jetzt
+    const a = /^SEITE\s+([0-9a-f]{12})\s*(?:→|->)\s*([0-9a-f]{12})$/.exec(kopf(at));
+    if (!a) return halt("Aufbereitung ohne Kopfzeile SEITE <davor> → <danach>");
+    if (a[1] !== k[1]) return halt("Aufbereitung von " + a[1] + ", die Kritik sah " + k[1]);
+    const s = shaGilt(a[2], "Aufbereitung");
+    if (s) return halt(s);
+    r.kritisiert = true;
+    if (r.felder.ohne) return halt("Tafel: " + r.felder.ohne + " von 9 Feldern ohne Urteil");
+    const stand = {};
+    for (const z of at.split("\n").slice(1)) {
+        const m = /^[\s>|*_-]*M?(\d+)\b[^\n]*?\b(geheilt|halb|offen)\b/i.exec(z);
+        if (m && !(+m[1] in stand)) stand[+m[1]] = m[2].toLowerCase();
+    }
+    const nicht = ids.filter((i) => stand[i] !== "geheilt");
+    r.halb = nicht.filter((i) => stand[i] === "halb").length;
+    r.offen = nicht.length;
+    r.aufbereitet = true;
+    if (r.offen) return halt(r.offen + " von " + r.maengel + " Mängeln offen (" + nicht.map((i) => "M" + i + (stand[i] ? " " + stand[i] : " ohne Zeile")).join(", ") + ")"); // prettier-ignore
+    return r;
+}
+
 // (rein) die Dateien, an denen ein Glied einer Seite wartet — ändert eine Landung eine davon, läuft die Zeile weiter
 function gliedDateien(glied, g, arten) {
     const seite = "artifacts/entwurf/" + g + "/index.html";
+    if (glied === "Güte") return [seite, "artifacts/entwurf/" + g + "/kritik.md", "artifacts/entwurf/" + g + "/aufbereitung.md"];
     if (glied === "Aufnahme") return [seite, "scripts/lib/entwurf-saug.cjs"];
     if (glied === "Ergänzt") return [seite];
     if (glied === "Eingewoben" || glied === "Gerufen") return [seite, "samen-core.js", ...arten.map((a) => rufer()[a]).filter(Boolean)];
@@ -94,7 +166,8 @@ function zeile(g, SC, S, G) {
     const src = lies(rel);
     const r = { g, seite: sha12(src), art: "—", arten: [], glied: null, grund: "", n: 0, m: 0, fehlt: [], ursachen: null };
     const warte = (glied, grund) => ((r.glied = glied), (r.grund = grund), r);
-    if (!src) return warte("Aufnahme", "keine Seite");
+    if (!src) return warte("Güte", "keine Seite");
+    r.guete = guete(g, src);
     // AUFNAHME: bindung.json am sha des Kern-Blocks (entwurf-saug bindungMessen schreibt ihn)
     let b = null;
     try {
@@ -110,6 +183,9 @@ function zeile(g, SC, S, G) {
         const U = Object.entries(b.matrix.ursachen);
         r.ursachen = { formt: U.filter(([, u]) => u.stand === "formt").length, von: U.length, nicht: U.filter(([, u]) => u.stand !== "formt").map(([n]) => n) };
     }
+    // GÜTE vor der Aufnahme: eine Seite ohne Welt-Block geht erst kritisiert und aufbereitet weiter; eine Seite mit Welt-Block läuft schon
+    // in der Welt — sie wartet an ihrem Glied und trägt die Güte als Spalte (kette.md Z. 58: ein Zeuge bekommt nur die Kritik)
+    if (r.guete.grund && SC.entwurfWeltBlock(src) == null) return warte("Güte", r.guete.grund);
     if (!kb) return warte("Aufnahme", "kein KERN-Block");
     if (!b || !b.kern || b.kern.sha !== sha12(kb.text)) return warte("Aufnahme", b && b.kern ? "bindung.json an altem sha " + b.kern.sha : "keine bindung.json");
     if (L.fehler) return warte("Aufnahme", L.fehler);
@@ -176,18 +252,22 @@ function tafel(namen) {
     gedaechtnisSchreiben(G);
     const luecke = {};
     for (const r of zeilen) {
-        if (r.glied !== "steht") (luecke[r.glied + " · " + r.grund.replace(/ an altem sha \w+/, " an altem sha")] ||= []).push(r.g);
+        // die Güte zählt mit: wartet die Seite an ihr, steht sie als Glied; läuft sie schon in der Welt, als Spalte — je Art des Grunds EIN Fach
+        const art = (s) => (/Zeilenende/.test(s) ? s.split(" ")[0] + " am sha ohne \\r (Zeilenende)" : s.replace(/ an altem sha \w+/, " an altem sha").replace(/^Aufbereitung von \w+.*$/, "Aufbereitung einer anderen Kritik").replace(/^\d+ von \d+ Mängeln offen.*$/, "Mängel offen").replace(/\s*\(.*\)$/, "").replace(/^Tafel: \d+/, "Tafel: n")); // prettier-ignore
+        if (r.glied !== "steht") (luecke[r.glied + " · " + art(r.grund)] ||= []).push(r.g);
+        if (r.glied !== "Güte" && r.guete && r.guete.grund) (luecke["Güte · " + art(r.guete.grund)] ||= []).push(r.g);
         for (const f of r.fehlt) (luecke["ungerufen · " + f] ||= []).push(r.g);
     }
     const oben = Object.entries(luecke).sort((x, y) => y[1].length - x[1].length);
     const z = [];
     z.push("KETTE · DIE LÜCKE ÜBER ALLE (" + zeilen.length + " Entwürfe):");
     for (const [k, v] of oben.slice(0, 8)) z.push("  " + String(v.length).padStart(3) + " × " + k + " — " + v.slice(0, 6).join(", ") + (v.length > 6 ? " …" : ""));
-    for (const r of zeilen) z.push("KETTE " + r.g.padEnd(22) + " " + r.art.padEnd(13) + " " + (r.glied === "steht" ? "steht ganz, abgenommen von " + r.abnahme : "wartet an " + r.glied + " (" + r.grund + ")") + " · Teile " + r.n + " von " + r.m + (r.fehlt.length ? " (fehlt " + r.fehlt.join(", ") + ")" : "") + (r.ursachen ? " · Ursachen formt " + r.ursachen.formt + " von " + r.ursachen.von + (r.ursachen.nicht.length ? " (" + r.ursachen.nicht.slice(0, 4).join(", ") + ")" : "") : "")); // prettier-ignore
+    for (const r of zeilen) z.push("KETTE " + r.g.padEnd(22) + " " + r.art.padEnd(13) + " " + (r.glied === "steht" ? "steht ganz, abgenommen von " + r.abnahme : "wartet an " + r.glied + " (" + r.grund + ")") + " · Teile " + r.n + " von " + r.m + (r.fehlt.length ? " (fehlt " + r.fehlt.join(", ") + ")" : "") + (r.ursachen ? " · Ursachen formt " + r.ursachen.formt + " von " + r.ursachen.von + (r.ursachen.nicht.length ? " (" + r.ursachen.nicht.slice(0, 4).join(", ") + ")" : "") : "") + (r.glied !== "Güte" && r.guete ? " · Güte " + (r.guete.grund || "steht (" + r.guete.felder.besteht + " besteht · " + r.guete.felder.erkennbar + " erkennbar · " + (r.guete.aufbereitet ? r.guete.maengel + " Mängel geheilt" : "ohne Mangel") + ")") : "")); // prettier-ignore
     const nerv = ketteHaelt(zeilen, SC.ENTWURF_RUFT);
     if (nerv) z.push(nerv);
     const steht = zeilen.filter((r) => r.glied === "steht").length;
-    z.push("KETTE-TAFEL · Entwürfe mit gezählten Teilen " + zeilen.filter((r) => r.gezaehlt).length + " von " + zeilen.length + " · stehen ganz " + steht + " · Wege 1 (entwurf integriere) · " + (Date.now() - t0) + " ms"); // prettier-ignore
+    const kritisiert = zeilen.filter((r) => r.guete && r.guete.kritisiert).length, aufbereitet = zeilen.filter((r) => r.guete && r.guete.aufbereitet).length; // prettier-ignore
+    z.push("KETTE-TAFEL · Glieder " + GLIEDER.length + " (" + GLIEDER.join(" · ") + ") · Entwürfe mit gezählten Teilen " + zeilen.filter((r) => r.gezaehlt).length + " von " + zeilen.length + " · kritisiert " + kritisiert + " · aufbereitet " + aufbereitet + " · stehen ganz " + steht + " · Wege 1 (entwurf integriere) · " + (Date.now() - t0) + " ms"); // prettier-ignore
     return { zeilen, text: z.join("\n"), nerv, ms: Date.now() - t0 };
 }
 
@@ -265,7 +345,29 @@ function selbsttest() {
     p("die Abnahme nennt wer und warum", /^koordinator sah 0 Paare am 1970-01-01 00:00: Kegel$/.test(ab.abnahme || ""), JSON.stringify(ab));
     p("eine Abnahme an altem sha steht nicht", /altem sha/.test(bildGlied({ seite: "t", imBild: 3, orte: 3, abnahme: {} }, "s", "x").grund || ""), "");
     p("die Abnahme ohne Grund wird verweigert", /verlangt --name/.test(abnahme("x", "platz8", "").fehler || ""), "");
+    // (platz38 A242) die Güte: je Fall ein Zeuge — Kritik am sha · an altem sha · ohne Kopfzeile · am sha ohne \r · aufbereitet mit offenem Mangel
+    p("die Güte ist das erste Glied, vor der Aufnahme", GLIEDER.length === 6 && GLIEDER[0] === "Güte" && GLIEDER[1] === "Aufnahme", GLIEDER.join(","));
+    const seite = "<p>seite</p>\n", danach = "<p>seite gehoben</p>\n", sS = sha12(seite), sD = sha12(danach); // prettier-ignore
+    const TAFEL = "| | Augenblick | Jahre | Jahrhunderte |\n|---|---|---|---|\n| **kniend** | erkennbar gerechnet (`a.jpg`) | **fehlt** (kein Bild) | besteht neben dem Foto |\n| **GANZ** | erkennbar gerechnet | erkennbar gerechnet | fehlt |\n| **Satellit** | fehlt | fehlt (erkennbar nie) | erkennbar gerechnet |\n"; // prettier-ignore
+    const MAENGEL = "**1 · Platte im Nebel**\n- GEHEILT, WENN: keine Kante\n\n**M2: Kein Blick von oben**\n- **GEHEILT, WENN:** Kontrast ≥ 0,2\n";
+    const ordner = (k, a) => (rel) => (rel.endsWith("kritik.md") ? k || "" : rel.endsWith("aufbereitung.md") ? a || "" : "");
+    const am = guete("x", seite, ordner("SEITE " + sS + "\n# Kritik\n" + TAFEL + MAENGEL));
+    p("Kritik am sha: kritisiert, 4 von 9 fehlen, 2 Mängel, nicht aufbereitet", am.kritisiert && !am.aufbereitet && am.felder.fehlt === 4 && am.felder.erkennbar === 4 && am.felder.besteht === 1 && am.maengel === 2 && /^nicht aufbereitet \(2 Mängel offen · 4 von 9 Feldern fehlen\)$/.test(am.grund), JSON.stringify(am)); // prettier-ignore
+    const altK = guete("x", seite, ordner("SEITE 0123456789ab\n" + TAFEL + MAENGEL));
+    p("Kritik an altem sha wartet mit dem sha", !altK.kritisiert && altK.grund === "Kritik an altem sha 0123456789ab", altK.grund);
+    const ohneKopf = guete("x", seite, ordner("# Kritik\n" + TAFEL + MAENGEL));
+    p("Kritik ohne Kopfzeile gilt keiner Seite", !ohneKopf.kritisiert && /^Kritik ohne Kopfzeile/.test(ohneKopf.grund), ohneKopf.grund);
+    p("keine kritik.md heißt keine Kritik", guete("x", seite, ordner("")).grund === "keine Kritik", "");
+    const crlf = guete("x", seite.replace("\n", "\r\n"), ordner("SEITE " + sS + "\n" + TAFEL));
+    p("ein sha, der nur am Zeilenende abweicht, ist laut ein eigener Grund", !crlf.kritisiert && /Zeilenende/.test(crlf.grund) && crlf.grund.includes(sha12(seite.replace("\n", "\r\n"))), crlf.grund); // prettier-ignore
+    const offen = guete("x", danach, ordner("SEITE " + sS + "\n" + TAFEL + MAENGEL, "SEITE " + sS + " → " + sD + "\n- M1 geheilt: Paar a|b, 0 → 2 Flanken\n- **2** · halb: Kontrast 0,1\n")); // prettier-ignore
+    p("aufbereitet mit offenem Mangel nennt ihn", offen.kritisiert && offen.aufbereitet && offen.offen === 1 && offen.halb === 1 && /^1 von 2 Mängeln offen \(M2 halb\)$/.test(offen.grund), JSON.stringify(offen)); // prettier-ignore
+    const ganz = guete("x", danach, ordner("SEITE " + sS + "\n" + TAFEL + MAENGEL, "SEITE " + sS + " -> " + sD + "\n| 1 | geheilt |\n| 2 | geheilt |\n")); // prettier-ignore
+    p("ganz aufbereitet steht die Güte", ganz.aufbereitet && ganz.grund === "" && ganz.offen === 0, JSON.stringify(ganz));
+    const vorAlt = guete("x", seite, ordner("SEITE " + sS + "\n" + TAFEL + MAENGEL, "SEITE " + sS + " → " + sD + "\n1 geheilt\n2 geheilt\n")); // prettier-ignore
+    p("eine Aufbereitung an altem sha steht nicht", /^Aufbereitung an altem sha /.test(vorAlt.grund), vorAlt.grund);
+    p("Güte wartet an Seite, kritik.md und aufbereitung.md", gliedDateien("Güte", "x", []).join(",") === "artifacts/entwurf/x/index.html,artifacts/entwurf/x/kritik.md,artifacts/entwurf/x/aufbereitung.md", ""); // prettier-ignore
     return f;
 }
 
-module.exports = { GLIEDER, rufer, BILD_GRIFF, tafel, zeile, bildGlied, abnahme, ketteHaelt, gliedDateien, bildMerken, seiteSha, weiter, gedaechtnis, selbsttest, GEDAECHTNIS }; // prettier-ignore
+module.exports = { GLIEDER, rufer, BILD_GRIFF, tafel, zeile, guete,bildGlied, abnahme, ketteHaelt, gliedDateien, bildMerken, seiteSha, weiter, gedaechtnis, selbsttest, GEDAECHTNIS }; // prettier-ignore
