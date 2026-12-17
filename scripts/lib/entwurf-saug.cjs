@@ -2489,7 +2489,11 @@ function rahmenMotiv(b, mutante = null) {
 }
 function deckungHaelt(d, wer = "?", flaeche = null, mutante = null) {
     if (rahmenMotiv({ maske: { flaeche } }, mutante)) return null;
-    return d >= ENTWURF_DECKUNG_MIN ? null : `NERV deckung ${wer}: der Umriss der Maske deckt das Motiv im Foto zu ${Math.round(d * 1000) / 10} % · Schwelle ${ENTWURF_DECKUNG_MIN * 100} % (Everingham 2010, PASCAL VOC: IoU > 0,5) · Täter scripts/lib/werkbank-werk-baum.cjs ENTWURF_RAHMEN (die Kamera der Maske ist nicht die des Fotos)`; // prettier-ignore
+    // eine LEERE Maske ist kein Fehler der Kamera (platz51 A239, vulkanausbruch-b 17.12.: Fläche 0, die Seite erklärt kein Werk und ihr
+    // Gelände von Kilometern fiel als Boden über 40 m — der Täter hieß ENTWURF_RAHMEN, die Kameras waren dieselben)
+    const leer = flaeche != null && Number(flaeche) === 0;
+    const taeter = leer ? "die Seite (die Maske ist leer: sie erklärt kein Werk mit userData.werk, jedes Netz fiel als Boden, Raster oder über 40 m — die Pflicht ihres Ergänzers)" : "scripts/lib/werkbank-werk-baum.cjs ENTWURF_RAHMEN (die Kamera der Maske ist nicht die des Fotos)"; // prettier-ignore
+    return d >= ENTWURF_DECKUNG_MIN ? null : `NERV deckung ${wer}: der Umriss der Maske deckt das Motiv im Foto zu ${Math.round(d * 1000) / 10} % · Schwelle ${ENTWURF_DECKUNG_MIN * 100} % (Everingham 2010, PASCAL VOC: IoU > 0,5) · Täter ${taeter}`; // prettier-ignore
 }
 // der Leser am Ordner: bild.jpg, maske.png, buehne.json lesen → entwurfEineKamera (+ die Datei des Fotos)
 function entwurfBlaetter(dir, bild = "bild.jpg") {
@@ -4856,6 +4860,7 @@ function selbsttest() {
         // RAHMEN = MOTIV: vulkan (Werk 0,997 des Rahmens, Deckung 0 aus Bauart) und eine Bühne aus Uniforms tragen ihren benannten Fall,
         // ein Ding mit 60 % Fläche und 0 Deckung bleibt rot; die Mutante ohne den Fall reißt vulkan wieder an der Deckung
         const rV = rahmenMotiv({ maske: { flaeche: 0.997 } }), rU = rahmenMotiv({ quelle: "uniform" }), rD = rahmenMotiv({ maske: { flaeche: 0.6 } }); // prettier-ignore
+        pruef("A239 leere Maske: der Nerv feuert und nennt die Seite, nie ENTWURF_RAHMEN; eine Maske mit Fläche nennt weiter die Kamera", /Täter die Seite \(die Maske ist leer/.test(deckungHaelt(0, "vulkanausbruch-b", 0) || "") && /Täter .*ENTWURF_RAHMEN/.test(deckungHaelt(0.2, "moos", 0.3) || ""), deckungHaelt(0, "vulkanausbruch-b", 0)); // prettier-ignore
         pruef("Rahmen = Motiv: vulkan 0,997 und Uniform-Bühne benannt, still am Nerv; ein Ding (0,6) bleibt rot; Mutante ohne-rahmen reißt vulkan", rV && rV.von === "maske" && rU && rU.flaeche === 1 && rD === null && deckungHaelt(0, "vulkan", 0.997) === null && /NERV deckung vulkan/.test(deckungHaelt(0, "vulkan", 0.997, "ohne-rahmen") || "") && /NERV deckung moos/.test(deckungHaelt(0, "moos", 0.6) || ""), JSON.stringify([rV, rU, rD])); // prettier-ignore
         pruef("A86 ohne Werk oder ohne Grund keine Deckung (0)", entwurfDeckungFoto(foto, maske(0, 0, 0, 0), w, h) === 0 && entwurfDeckungFoto(foto, maske(0, 0, w, h), w, h) === 0, entwurfDeckungFoto(foto, maske(0, 0, w, h), w, h)); // prettier-ignore
     }

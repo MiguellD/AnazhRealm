@@ -180,11 +180,18 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
     // Bau; was danach noch baut, misst der Auftrag selbst
     const baue = (r, sc, c, pc) => {
         K.gebaut = K.gebaut || {};
-        if (K.gebaut[c.layers.mask]) return false;
-        (K.gebaut[c.layers.mask] = true), (K.neu = true), (K.wo = `der Bau Schicht ${c.layers.mask} (Bild ${K.n + 1})`);
-        const vor = pc.size, tk = performance.now(), m = c.layers.mask, n = K.n, p = r.compileAsync(sc, c); // prettier-ignore
+        // solange der Bau einer Schicht läuft, zeichnet sie nicht (platz51 A239, fluss 17.12. kalt: der Bau lief noch, das nächste Bild der
+        // Leinwand baute dieselben Pipelines im render — ein Auftrag 9746 ms, das Fünffache von TdrDelay 2 s)
+        // der Schlüssel ist, was die Pipeline wählt: Schicht · Szene · ihr Ersatz-Stoff (fluss 17.12. kalt: der Bau der Seite stand für
+        // Schicht 1, die Maske — dieselbe Schicht, eine andere Szene mit Ersatz-Stoff — baute im render, ein Auftrag 6303 ms)
+        const id = (o) => (o ? K.ids.get(o) || (K.ids.set(o, ++K.idn), K.idn) : 0);
+        (K.ids = K.ids || new WeakMap()), (K.idn = K.idn || 0);
+        const m = `${c.layers.mask}·${id(sc)}·${id(sc.overrideMaterial)}`; // das Ziel nicht: ein Ping-Pong der Seite trägt je Bild ein anderes
+        if (K.gebaut[m]) return K.gebaut[m] === "baut";
+        (K.gebaut[m] = "baut"), (K.neu = true), (K.wo = `der Bau Schicht ${m} (Bild ${K.n + 1})`);
+        const vor = pc.size, tk = performance.now(), n = K.n, p = r.compileAsync(sc, c); // prettier-ignore
         K.ksync = Math.max(K.ksync || 0, performance.now() - tk); // der Bau der Knoten (TSL → WGSL) auf der CPU, im Faden der Seite
-        (K.kompWas = `der Bau der Pipelines Schicht ${m} (Bild ${n}, ${sc.name || sc.type} · Kamera ${c.type} aspect ${Number(c.aspect).toFixed(2)})`), (K.komp = p.then(() => { const d = performance.now() - tk; K.kompMs = Math.max(K.kompMs || 0, d); K.ktop = (K.ktop || []).concat([`${Math.round(d)} ms ${pc.size - vor} Pipelines Schicht ${m} (Bild ${n})`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); })); // prettier-ignore
+        (K.kompWas = `der Bau der Pipelines Schicht ${m} (Bild ${n}, ${sc.name || sc.type} · Kamera ${c.type} aspect ${Number(c.aspect).toFixed(2)})`), (K.komp = p.finally(((G) => () => (G[m] = "steht"))(K.gebaut)).then(() => { const d = performance.now() - tk; K.kompMs = Math.max(K.kompMs || 0, d); K.ktop = (K.ktop || []).concat([`${Math.round(d)} ms ${pc.size - vor} Pipelines Schicht ${m} (Bild ${n})`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); })); // prettier-ignore
         return true;
     };    const kachel = (THREE) =>        function (weiter, sc, c) {
             const ziel = this.getRenderTarget ? this.getRenderTarget() : null;
@@ -327,15 +334,19 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
         K.ab = performance.now();
         // DER HAKEN VOR DEM ERSTEN BILD: der Fang der Seite (ENTWURF_FANG) ruft ihn, bevor ihr Modul läuft — hing er erst nach `load`,
         // zeichnete die Seite ihr erstes Bild GANZ, ohne Schere (vulkanausbruch-b: die Fahne ganz ≈ 25 s am Gerät, OMEN 16.12. Karte verloren)
-        window.__azFang = (fw) => (K.frueh = true) && fw.__azHaken.push(function (weiter, sc, c) {
+        // DER HAKEN DES HALTERS IST DAS INNERSTE GLIED (platz51 A239, fluss 17.12.: `entwurf bild fluss` hielt den Faden 1,8 s an der Maske —
+        // `compileAsync` baute die Pipelines der Seite, die Maske zeichnete danach mit ihrem weißen overrideMaterial und baute ihre im
+        // render): `__azInnen` stellt ihn hinter Maske, Licht und Sicht (ENTWURF_FANG), Bau und Schere sehen die Szene, wie sie zeichnet
+        const innen = (h) => ((h.__azInnen = 1), h);
+        window.__azFang = (fw) => (K.frueh = true) && fw.__azHaken.push(innen(function (weiter, sc, c) {
             return fw.THREE && fw.THREE.Vector2 ? (K.hk || (K.hk = kachel(fw.THREE))).call(this, weiter, sc, c) : weiter(sc, c);
-        }); // prettier-ignore
+        })); // prettier-ignore
         f.src = a.url;
         document.body.appendChild(f);
         await warte(geladen, "das Laden der Seite");
         const w = f.contentWindow, d = f.contentDocument; // prettier-ignore
         if (!d || !d.body) return { fehler: "der Rahmen trägt kein Dokument" };
-        if (Array.isArray(w.__azHaken) && !K.frueh && w.THREE && w.THREE.Vector2) w.__azHaken.push(kachel(w.THREE)); // prettier-ignore
+        if (Array.isArray(w.__azHaken) && !K.frueh && w.THREE && w.THREE.Vector2) w.__azHaken.push(innen(kachel(w.THREE))); // prettier-ignore
         const halte = () => {
             throw Object.assign(new Error(`${K.halt}${hakenFehlt(w)}`), { karte: true });
         };
@@ -349,7 +360,11 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
         // (platz8 A159) ist die Zeit fest (K.fest), trägt die Schlange bis zwei Aufträge je VORLAUF_HALT (OMEN 16.12., moos-b: 775 + 1096 ms);
         // (platz51 A239) immer: die Schlange der Karte teilt die Seite mit der Welt nach der Reise (OMEN 17.12. 14:58: die Welt hielt 3478 ms,
         // das Ende kam nicht binnen 2,5 s) — die Länge JEDES eigenen Auftrags misst `auftraege` ohne die Wartezeit, das Band bleibt dort
-        const bild = async () => (K.wkomp && (await warte(K.wkomp, "der Bau und die Kacheln der Umgebung (Würfel)", 10000)), K.fertig && (await warte(K.fertig, "das Ende des letzten Auftrags am Gerät", 2500 + 2 * VORLAUF_HALT)), K.komp && (await warte(K.komp, K.kompWas || "der Vorlauf oder der Bau der Pipelines der Seite", 10000)), (K.komp = null), K.halt && halte(), d.dispatchEvent(new Event("visibilitychange")), warte(new Promise((ja) => w.requestAnimationFrame((t) => { // prettier-ignore
+        // DER KALTE BAU HÄLT NICHTS (platz51 A239, fluss 17.12.: die Maske kalt „der Bau der Pipelines kam nicht binnen 10 s“, warm 0 ms,
+        // der Faden der Seite 36 ms): `compileAsync` baut im GPU-Prozess, weder Karte noch Faden warten — die Frist ist die des Bilds (55 s)
+        // abzüglich der Runde der Kacheln, nie die Länge eines Auftrags (die misst `auftraege`)
+        const KOMP_FRIST = 40000;
+        const bild = async () => (K.wkomp && (await warte(K.wkomp, "der Bau und die Kacheln der Umgebung (Würfel)", 10000)), K.fertig && (await warte(K.fertig, "das Ende des letzten Auftrags am Gerät", 2500 + 2 * VORLAUF_HALT)), K.komp && (await warte(K.komp, K.kompWas || "der Vorlauf oder der Bau der Pipelines der Seite", KOMP_FRIST)), (K.komp = null), K.halt && halte(), d.dispatchEvent(new Event("visibilitychange")), warte(new Promise((ja) => w.requestAnimationFrame((t) => { // prettier-ignore
             // gezählt wird ab dem dritten Bild der Kamera: die zwei davor zeichnet die Seite ganz, ihre Zeit wählt die Kacheln — eine Seite mit
             // Rendertargets ruft render vielmals je Bild, die Zahl der Rufe (`__azBilder`) ist dort kein Bild
             // sieht der Haken die Kamera, misst ER das Bild (von Bild zu Bild der Seite, ohne das Bau-Bild der Schere) — die Lücke des rAF
