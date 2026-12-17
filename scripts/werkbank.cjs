@@ -1025,28 +1025,68 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // ihrer Sonne das der Welt-Sonne ist (S.einstellungGedreht) — die Welt rechnet die gedrehte Pose über IHREM Grund neu
             let DR = St.welt ? S.einstellungGedreht(o.posen[k], E0.sonne, St.welt) : null;
             if (DR && DR.phi) { const ng = await evalW(`return ${posenWeltJs(JSON.stringify({ [k]: DR.pose }))};`, "integriere-gedreht").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); if (ng && !ng.fehler && ng[k]) nach.posen = ng; else { zeilen.push(`HALT ${o.name} ${o.id} · die gedrehte Pose kam in der Welt nicht an — ${(ng && ng.fehler) || "keine Form"}`); const tH = Date.now(); await rufe("/satz", { satz: "reise heim" }).catch(() => null); stopp("heim", tH); zeilen.push(zeitZeile()); continue; } } // prettier-ignore
-            // DER BERG GLEICH GROSS IM RAHMEN, VOM GESUCHTEN STAND (Koordinator 17.12. 21:36 und 22:00, S.einstellungImRahmen · S.kegelFrei ·
+            // DER BERG GLEICH GROSS IM RAHMEN, VOM GESUCHTEN STAND (Koordinator 17.12. 21:36 und 22:00, S.einstellungImRahmen · S.standStrahl ·
             // S.vordergrundUnten · S.einstellungStand): ein Kameramann sucht seinen Stand — auf dem Bogen ±14° um das Lot des Ankers (das Band
             // der Sonne, Koenderink 2004) und im Abstand ±20 % misst je Stand der Grund entlang des Blickstrahls je 50 m bis 30 km (die Seite aus
             // ihrem Grund in node, die Welt aus ihrem in der Welt) den freien Anteil des Kegels vom Fuß bis zum Schlot, und je Meter vor dem Auge,
             // ob der untere Rand des Rahmens 3–30 m vor ihm Grund trifft; der Abstand skaliert mit Schlot über dem Fuß (Welt ÷ Seite), das Auge
             // steht über dem Grund der Welt genau unter ihm, der Schlot an derselben Stelle des Rahmens
+            // DER STRAHL ÜBER DEM KRONENDACH (Koordinator 17.12. 23:06, S.standStrahl): die Welt ist eine FUNKTION — dicht getastet (Ring 1:
+            // Bogen je 1° × Abstand je 2 % = 609 Stände) liest der Fern-Wirt je Stand den Blickstrahl vom Auge zum Schlot je 5 m auf den
+            // ersten 300 m, dann je 200 m: die Kronen-Deckung des Walds (phyto-wald forestKronenDeckung, dasselbe Feld wie der Kronen-Ring),
+            // den Grund und die Siedlung aus ihren Rändern (forestOrtAbstand); das Kronendach steht auf der Wipfel-Höhe der höchsten Wald-Art
+            // (gelaende-fern `_fernJahrArten`, dieselbe Zahl, mit der die Krone gebaut wird). Je Punkt des Kegels (Schlot und Flanke abwärts)
+            // ist der Strahl frei, wenn er überall über dem Dach läuft und der Punkt im Rahmen steht; gereiht nach dem Soll (Schlot und die
+            // oberen 6 frei) · Zahl freier Punkte · Grund unten im Rahmen (S.einstellungReihe); trägt Ring 1 keinen, weitet Ring 2
+            // (Koordinator 17.12. 23:22: „jede Zeile nennt den GESCHOSSENEN Stand, ein Rot gilt nur für ihn“) RAHMEN, Berg, SONNE und ihr
+            // Rot sind Funktionen des Stands (`standZeilen`) und stehen erst nach dem Schuss — über den, den die Welt nahm
+            let reiheW = null, standZeilen = null;
             {
-                const gS = GF.einstellung && GF.einstellung.grund, st = 50, n = 601, v0 = o.posen[k], rad = Math.PI / 180; // prettier-ignore
+                const gS = GF.einstellung && GF.einstellung.grund, st = 50, n = 601, v0 = o.posen[k], rad = Math.PI / 180, TS = S.STRAHL_TAST; // prettier-ignore
                 const sp = typeof gS === "function" ? Array.from({ length: n }, (_, i) => gS(Math.sin(v0.richtung) * i * st, Math.cos(v0.richtung) * i * st)) : null; // prettier-ignore
-                const richt = (DR ? [-14, -7, 0, 7, 14] : [0]).map((g) => Object.assign({ grad: g }, DR ? S.einstellungGedreht(v0, E0.sonne, St.welt, g * rad) : { pose: v0, winkel: St.winkel, grund: St.grund })).filter((R) => R.grad === 0 || !R.grund); // prettier-ignore
-                const wps = await evalW(`const L = r._gelaende(), f = L.erbgut.terme[0].form, GK = globalThis.__gelaendeCore; if (!f) return null; return ${JSON.stringify(richt.map((R) => R.pose.richtung))}.map((ri) => { const s = Math.sin(ri), c = Math.cos(ri), w = []; for (let i = 0; i < ${n}; i++) w.push(Math.round(GK.hoehe(L, f.x + s * i * ${st}, f.z + c * i * ${st}) * 100) / 100); return w; });`, "integriere-stand").catch(() => null); // prettier-ignore
-                const kand = [];
-                richt.forEach((R, ri) => { const wp = wps && wps[ri], R0 = S.einstellungImRahmen(R.pose, sp, wp, st); if (!R0.pose || !R0.pose.imRahmen) return; for (const f of [0.8, 0.9, 1, 1.1, 1.2]) { const RA = f === 1 ? R0 : S.einstellungImRahmen(R.pose, sp, wp, st, R0.D * f); if (RA.pose && RA.pose.imRahmen) kand.push({ grad: R.grad, f, R, RA, wp }); } }); // prettier-ignore
-                const fe = kand.length ? await evalW(`const L = r._gelaende(), f = L.erbgut.terme[0].form, GK = globalThis.__gelaendeCore; if (!f) return null; return ${JSON.stringify(kand.map((c) => [c.RA.pose.auge[0], c.RA.pose.auge[2], Math.sin(c.R.pose.richtung), Math.cos(c.R.pose.richtung)]))}.map(([x, z, s, c]) => { const w = []; for (let i = 0; i <= 60; i++) w.push(Math.round(GK.hoehe(L, f.x + x - s * i, f.z + z - c * i) * 100) / 100); return w; });`, "integriere-stand-fein").catch(() => null) : null; // prettier-ignore
-                kand.forEach((c, i) => { const w = fe && fe[i]; if (!w || !Number.isFinite(w[0])) return; const P = c.RA.pose, aY = w[0] + P.ueberWelt, vv = [P.ziel[0] - P.auge[0], P.ziel[1] - P.auge[1], P.ziel[2] - P.auge[2]]; c.dy = aY - P.auge[1]; c.unten = S.vordergrundUnten(w, aY, Math.atan2(vv[1], Math.hypot(vv[0], vv[2])) - (Number(v0.fov) * rad) / 2); c.frei = S.kegelFrei(c.wp, st, c.RA.D, aY); }); // prettier-ignore
-                const SW = S.einstellungStand(kand.filter((c) => c.dy != null)), c = SW.stand, amLot = kand.find((x) => x.grad === 0 && x.f === 1); // prettier-ignore
-                const RA = c ? c.RA : S.einstellungImRahmen(richt[0] && richt[0].pose, sp, wps && wps[0], st);
-                const pc = (x) => (x && Number.isFinite(x.frei) ? Math.round(x.frei * 100) + " %" : "—");
-                zeilen.push(`RAHMEN ${o.name}: ${SW.n} Stände geprüft (Bogen ±14° um das Lot des Ankers × Abstand ±20 %) · gewählt ${c ? `${c.grad > 0 ? "+" : ""}${c.grad}° ×${c.f}` : "keiner"} · frei ${pc(c)} des Kegels vom Fuß bis zum Schlot (am Lot ${pc(amLot)}) · Grund unten im Rahmen ${c && c.unten != null ? c.unten + " m" : "keiner"} vor dem Auge · Schlot über dem Fuß Seite ${RA.hSeite} m · Welt ${RA.hWelt} m · Abstand ${Math.round(v0.D)} -> ${RA.D} m (×${RA.k}) · Auge ${v0.ueber} m über dem Grund der Welt`); // prettier-ignore
-                if (RA.grund) zeilen.push(`ROT ${o.name}: der Berg steht nicht gleich groß im Rahmen — ${RA.grund}`);
-                if (SW.grund) zeilen.push(`ROT ${o.name}: der Stand — ${SW.grund}`);
-                if (c) { const P = c.RA.pose; if (DR) DR = c.R; nach.posen = Object.assign({}, nach.posen, { [k]: Object.assign({}, nach.posen[k], { richtung: c.R.pose.richtung, auge: [P.auge[0], P.auge[1] + c.dy, P.auge[2]], ziel: [P.ziel[0], P.ziel[1] + c.dy, P.ziel[2]], ueberWelt: P.ueberWelt }) }); } // prettier-ignore
+                const poseVon = (s) => { const P = s.RA.pose; return Object.assign({}, nach.posen[k], { richtung: s.R.pose.richtung, auge: [P.auge[0], P.auge[1] + s.dy, P.auge[2]], ziel: [P.ziel[0], P.ziel[1] + s.dy, P.ziel[2]], ueberWelt: P.ueberWelt }); }; // prettier-ignore
+                const HKA = await evalW(`return r._fernJahrArten().hoehe;`, "integriere-kronen-hoehe").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
+                const HK = Array.isArray(HKA) && HKA.length && HKA.every(Number.isFinite) ? Math.round(Math.max(...HKA) * 10) / 10 : NaN; // prettier-ignore
+                if (!Number.isFinite(HK)) zeilen.push(`ROT ${o.name}: die Wipfel-Höhe der Wald-Arten kam nicht aus der Welt (${(HKA && HKA.fehler) || "keine Zahl"}) — ohne Kronendach ist kein Strahl frei`); // prettier-ignore
+                const geprueft = [], schon = new Set(), tK = Date.now(); // prettier-ignore
+                let SW = { stand: null, n: 0, soll: 0, grund: "kein Stand geprüft" }, ringW = null, orte = null, kpFehler = null; // prettier-ignore
+                for (const RG of S.STAND_RINGE) {
+                    if (RG.ring > 1 && (!DR || SW.soll > 0)) break;
+                    ringW = RG;
+                    const richt = (DR ? Array.from({ length: 2 * RG.grad + 1 }, (_, i) => i - RG.grad) : [0]).map((g) => Object.assign({ grad: g }, DR ? S.einstellungGedreht(v0, E0.sonne, St.welt, g * rad) : { pose: v0, winkel: St.winkel, grund: St.grund })).filter((R) => R.grad === 0 || (RG.sonne ? Number(R.winkel) <= RG.sonne : !R.grund)); // prettier-ignore
+                    const wps = await evalW(`const L = r._gelaende(), f = L.erbgut.terme[0].form, GK = globalThis.__gelaendeCore; if (!f) return null; return ${JSON.stringify(richt.map((R) => R.pose.richtung))}.map((ri) => { const s = Math.sin(ri), c = Math.cos(ri), w = []; for (let i = 0; i < ${n}; i++) w.push(Math.round(GK.hoehe(L, f.x + s * i * ${st}, f.z + c * i * ${st}) * 100) / 100); return w; });`, "integriere-stand").catch(() => null); // prettier-ignore
+                    const kand = [];
+                    richt.forEach((R, ri) => { const wp = wps && wps[ri], R0 = S.einstellungImRahmen(R.pose, sp, wp, st); if (!R0.pose || !R0.pose.imRahmen) return; for (const f of RG.fakt) { if (schon.has(R.grad + "|" + f)) continue; schon.add(R.grad + "|" + f); const RA = f === 1 ? R0 : S.einstellungImRahmen(R.pose, sp, wp, st, R0.D * f); if (RA.pose && RA.pose.imRahmen) kand.push({ ring: RG.ring, grad: R.grad, f, R, RA, wp }); } }); // prettier-ignore
+                    if (!kand.length) continue;
+                    const fe = await evalW(`const L = r._gelaende(), f = L.erbgut.terme[0].form, GK = globalThis.__gelaendeCore; if (!f) return null; return ${JSON.stringify(kand.map((c) => [c.RA.pose.auge[0], c.RA.pose.auge[2], Math.sin(c.R.pose.richtung), Math.cos(c.R.pose.richtung)]))}.map(([x, z, s, c]) => { const w = []; for (let i = 0; i <= 60; i++) w.push(Math.round(GK.hoehe(L, f.x + x - s * i, f.z + z - c * i) * 100) / 100); return w; });`, "integriere-stand-fein").catch(() => null); // prettier-ignore
+                    kand.forEach((c, i) => { const w = fe && fe[i]; if (!w || !Number.isFinite(w[0])) return; const P = c.RA.pose, aY = w[0] + P.ueberWelt, vv = [P.ziel[0] - P.auge[0], P.ziel[1] - P.auge[1], P.ziel[2] - P.auge[2]]; c.dy = aY - P.auge[1]; c.gAuge = w[0]; c.aY = aY; c.unten = S.vordergrundUnten(w, aY, Math.atan2(vv[1], Math.hypot(vv[0], vv[2])) - (Number(v0.fov) * rad) / 2); }); // prettier-ignore
+                    const KP = await evalW(`const L = r._gelaende(), f = L.erbgut.terme[0].form; if (!f) return { fehler: "ohne Form kein Strahl" }; const P = ${JSON.stringify(kand.map((c) => [Math.round(c.RA.pose.auge[0] * 10) / 10, Math.round(c.RA.pose.auge[2] * 10) / 10, Math.round(c.R.pose.richtung * 1e5) / 1e5, Math.round(c.RA.D)]))}, T = ${JSON.stringify(TS)}, q = []; for (const [x, z, ri, D] of P) { const s = Math.sin(ri), c = Math.cos(ri), dd = []; for (let d = T.nah; d <= T.nahBis; d += T.nah) dd.push(d); for (let d = T.nahBis + T.fern; d < D - T.rand; d += T.fern) dd.push(d); for (const d of dd) q.push(f.x + x - s * d, f.z + z - c * d); } const p = new Float64Array(q), n = p.length / 2, PC = globalThis.__phytoCore, RR = typeof r._ortRaender === "function" ? r._ortRaender() : null; return r._fernAuftrag("teile", { punkte: p }).then((A) => { const deck = [], g = [], bau = []; for (let i = 0; i < n; i++) { deck.push(Math.round(A.teile[i * 8 + 6] * 100) / 100); g.push(Math.round(A.law[i] * 10) / 10); bau.push(RR && RR.length && PC && PC.forestOrtAbstand(RR, p[i * 2], p[i * 2 + 1]) < 0 ? 1 : 0); } return { deck, g, bau, orte: RR ? RR.length : 0 }; });`, "integriere-stand-strahl").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
+                    const dd = kand.map((c) => S.strahlTaster(Math.round(c.RA.D))), nP = dd.reduce((a, x) => a + x.length, 0); // prettier-ignore
+                    const kpOk = KP && !KP.fehler && Array.isArray(KP.deck) && KP.deck.length === nP;
+                    if (!kpOk) kpFehler = (KP && KP.fehler) || `der Strahl kam mit ${KP && KP.deck ? KP.deck.length : 0} statt ${nP} Punkten`;
+                    else orte = KP.orte;
+                    let o0 = 0;
+                    kand.forEach((c, i) => { const o1 = o0; o0 += dd[i].length; if (c.dy == null || !kpOk) return; const ri = c.R.pose.richtung, D = c.RA.D, T = dd[i].map((d, j) => ({ d, g: KP.g[o1 + j], deck: KP.deck[o1 + j], bau: KP.bau[o1 + j] })); c.wp.forEach((y, j) => { const d = D - j * st; if (d > TS.nahBis && d < D) T.push({ d, g: y, deck: 0, bau: 0 }); }); const P = poseVon(c); c.kg = S.kegelPunkte(c.wp, st, D); c.imR = c.kg.map(([q, y]) => S.imRahmen(P.auge, P.ziel, [Math.sin(ri) * q, y, Math.cos(ri) * q], v0.fov, B / H)); Object.assign(c, S.standStrahl(c.aY, T, c.kg.map(([q, y]) => ({ d: D - q, y })), HK, c.imR)); c.imBand = !c.R.grund; geprueft.push(c); }); // prettier-ignore
+                    SW = S.einstellungStand(geprueft);
+                }
+                stopp("Stand-Feld", tK);
+                const c = SW.stand, amLot = geprueft.find((x) => x.grad === 0 && x.f === 1); // prettier-ignore
+                const fp = (x) => (x ? `${x.frei} von ${x.n}` : "—"), gr = (x) => `${x.grad > 0 ? "+" : ""}${x.grad}° ×${x.f}`; // prettier-ignore
+                if (kpFehler) zeilen.push(`ROT ${o.name}: der Wald und die Bauten im Blickstrahl kamen nicht aus der Welt (${kpFehler})`); // prettier-ignore
+                // der Befund von node über ALLE Stände (SW.grund) ist ein Wort im RAHMEN, kein Rot: Richter des geschossenen Stands ist die Welt
+                standZeilen = (s, schluessel) => {
+                    const RA = s ? s.RA : S.einstellungImRahmen(v0, sp, null, st);
+                    const z = [`RAHMEN ${o.name}: Ring ${ringW ? ringW.ring : "—"} (Bogen ±${ringW ? ringW.grad : 0}° je 1° um das Lot des Ankers × Abstand ${ringW ? `${Math.round((ringW.fakt[0] - 1) * 100)} … +${Math.round((ringW.fakt[ringW.fakt.length - 1] - 1) * 100)} %` : "—"}, Sonne ${ringW && ringW.sonne ? `bis ${ringW.sonne}°` : "im Band 14°"} neben der Seite) · ${SW.n} Stände getastet · Kronendach = Grund + ${HK} m (Wipfel der höchsten Wald-Art, Wald ab 10 % Deckung) und Bauten 10 m${orte != null ? ` aus ${orte} Rändern` : ""} · je Stand der Strahl vom Auge zu Schlot und Flanke, getastet je ${TS.nah} m bis ${TS.nahBis} m, dann je ${TS.fern} m und der Grund je ${st} m · ${SW.soll} Stände mit Schlot und den oberen ${S.STRAHL_SOLL} frei${SW.grund ? ` (node: ${SW.grund})` : ""} · node reihte vorn ${c ? gr(c) : "keinen"} · geschossen ${s ? gr(s) : "keiner"} · freie Flanken-Punkte ${fp(s)} (Schlot ${s && s.schlot ? "frei" : "verdeckt"}, ${s ? s.oben : 0} vom Schlot abwärts, im Rahmen ${s ? s.imRahmen : 0}; am Lot ${fp(amLot)}) · Grund unten im Rahmen ${s && s.unten != null ? s.unten + " m" : "keiner"} vor dem Auge · Schlot über dem Fuß Seite ${RA.hSeite} m · Welt ${RA.hWelt} m · Abstand ${Math.round(v0.D)} -> ${RA.D} m (×${RA.k}) · Auge ${v0.ueber} m über dem Grund der Welt · ${schluessel}`]; // prettier-ignore
+                    if (RA.grund) z.push(`ROT ${o.name}: der Berg steht nicht gleich groß im Rahmen — ${RA.grund}`);
+                    return z;
+                };
+                // DIE REIHE FÜR DEN RICHTER DER WELT (Koordinator 17.12. 22:46, S.einstellungReihe): node wählt — der beste Stand geht zum
+                // Schuss, ein zweiter (eine andere Richtung des Bogens) nur, wenn die Welt sein Blickziel verdeckt nennt; mit jedem Stand gehen
+                // die Punkte seines Kegels, die im Rahmen stehen (S.imRahmen: kamera-nah wertet `imBild` über ALLE Punkte, ein Fuß unter dem
+                // Rahmen ließ den Schuss ungemessen), die Welt prüft jeden gegen ihre Tiefe. Das Drehen um das Lot rollt das Auge nie
+                const kegelVon = (s) => s.kg.filter((_, j) => s.imR[j]).map(([q, y]) => [Math.round((nach.fx + Math.sin(s.R.pose.richtung) * q) * 10) / 10, y, Math.round((nach.fz + Math.cos(s.R.pose.richtung) * q) * 10) / 10]); // prettier-ignore
+                reiheW = S.einstellungReihe(geprueft, 2).map((s) => ({ s, pose: poseVon(s), kegel: kegelVon(s) }));
+                if (c) { if (DR) DR = c.R; nach.posen = Object.assign({}, nach.posen, { [k]: poseVon(c) }); } // prettier-ignore
                 else zeilen.push(`ROT ${o.name}: kein Stand kam mit seinem Grund aus der Welt an — die Pose bleibt am Abstand der Seite`); // prettier-ignore
             }
             // DER KLARE ABEND (Koordinator 17.12. 22:00, S.einstellungTag): die Decke der Welt ist eine Funktion der Welt-Uhr (bild-himmel
@@ -1055,14 +1095,17 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // strom-wache uhrHin: Tage · tagS + der Rest bis zur Stunde), gewählt der klarste Tag; der Akt springt dorthin
             const tageF = [];
             for (let d = o.in || 0; d <= Math.max(o.in || 0, o.bis == null ? 0 : o.bis); d++) tageF.push(d);
-            const tWo = Date.now(), DW = await evalW(`const st = r.state, K = r._kalender(), Z = AnazhRealm.WETTER_ZUG_SEK, fr = (((${St.h} / 24 - st.timeOfDay) % 1) + 1) % 1; return ${JSON.stringify(tageF)}.map((d) => { const t = d > 0 ? st.spielZeit + (d + fr) * K.tagS : st.spielZeit, w = r._wolkenAmOrt(${nach.fx}, ${nach.fz}, t); return { tag: d, deckung: Math.round(Number(w.deckung) * 1000) / 1000, name: w.name, wort: r._wetterAmOrt(${nach.fx}, ${nach.fz}, Math.floor(t / Z) * Z) }; });`, "integriere-wolke").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
+            const tWo = Date.now(), DW = await evalW(`const st = r.state, K = r._kalender(), Z = AnazhRealm.WETTER_ZUG_SEK, fr = (((${St.h} / 24 - st.timeOfDay) % 1) + 1) % 1; return ${JSON.stringify(tageF)}.map((d) => { const t = d > 0 ? st.spielZeit + (d + fr) * K.tagS : st.spielZeit, w = r._wolkenAmOrt(${nach.fx}, ${nach.fz}, t); return { tag: d, deckung: Math.round(Number(w.deckung) * 1000) / 1000, name: w.name, wort: r._wetterAmOrt(${nach.fx}, ${nach.fz}, Math.floor(t / Z) * Z), saat: AnazhRealm._saatJe(r), welttag: Math.floor(t / K.tagS), t: Math.round(t) }; });`, "integriere-wolke").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
             stopp("Decke", tWo);
             const TW = Array.isArray(DW) ? S.einstellungTag(DW) : { wahl: null, n: 0, grund: (DW && DW.fehler) || "keine Antwort" }; // prettier-ignore
+            // DER SCHLÜSSEL DES STANDS (Koordinator 17.12. 22:46: „bei gleicher Welt-Uhr muss derselbe Lauf denselben Stand geben — nenne
+            // im RAHMEN den Schlüssel“): Saat der Welt, Ort des Schlots, Welt-Tag und Stunde des Schusses — jede Eingabe der Wahl
+            const SK = TW.wahl || (Array.isArray(DW) ? DW[0] : null);
+            const schluesselWort = `Schlüssel: Saat ${SK ? SK.saat : "—"}, Ort x ${Math.round(nach.fx)} z ${Math.round(nach.fz)}, Welt-Tag ${SK ? SK.welttag : "—"} (t ${SK ? SK.t : "—"} s), Stunde ${St.h} h`; // prettier-ignore
             const tagW = TW.wahl ? TW.wahl.tag : o.in || 0, okta = (x) => (x ? `${x.wort}, ${x.name}, ${Math.round(x.deckung * 80) / 10}/8 Okta` : "ohne Zahl"); // prettier-ignore
             const deckeWort = `Decke am Schlot: ${TW.n} Tage des Ausbruchs (Tag +${o.in || 0} … +${Math.max(o.in || 0, o.bis || 0)}) zur Sonnen-Stunde geprüft, gewählt Tag +${tagW} (${okta(TW.wahl)}; am ersten Tag ${okta(Array.isArray(DW) ? DW[0] : null)})`; // prettier-ignore
-            const sonneW = DR ? DR.winkel : St.winkel, sonneG = DR ? DR.grund : St.grund; // prettier-ignore
-            zeilen.push(`SONNE ${o.name}: Stunde ${St.h} h (${St.quelle}) · vor dem Drehen ${St.winkel}° neben der Welt-Sonne · gedreht ${DR ? DR.gedrehtGrad : 0}° um das Lot des Ankers · danach ${sonneW}° · Höhe Seite ${St.hoehe}° ↔ Welt ${St.hoeheWelt}° · ${deckeWort} · Schlot der Welt x ${(nach.posen[k].schlotXZ || []).join(" z ")}`); // prettier-ignore
-            if (sonneG) zeilen.push(`ROT ${o.name}: die Sonne der EINSTELLUNG steht zur Stunde der Welt (${St.h} h) nach dem Drehen ${sonneW}° daneben — ${sonneG}`); // prettier-ignore
+            let sonneW = DR ? DR.winkel : St.winkel, sonneG = DR ? DR.grund : St.grund; // prettier-ignore
+            const sonneZeilen = () => [`SONNE ${o.name}: Stunde ${St.h} h (${St.quelle}) · vor dem Drehen ${St.winkel}° neben der Welt-Sonne · gedreht ${DR ? DR.gedrehtGrad : 0}° um das Lot des Ankers (der geschossene Stand) · danach ${sonneW}° · Höhe Seite ${St.hoehe}° ↔ Welt ${St.hoeheWelt}° · ${deckeWort} · Schlot der Welt x ${(nach.posen[k].schlotXZ || []).join(" z ")}`, ...(sonneG ? [`ROT ${o.name}: die Sonne der EINSTELLUNG steht zur Stunde der Welt (${St.h} h) am geschossenen Stand ${sonneW}° daneben — ${sonneG}`] : [])]; // prettier-ignore
             if (TW.grund) zeilen.push(`ROT ${o.name}: der Abend der EINSTELLUNG ist klar — ${TW.grund}`);
             // DIESELBEN URSACHEN: die Welt zur Stunde und am Tag des Paars neben der Seite an ihrer EINSTELLUNG (t und `aktiv`) — trägt die
             // Welt den Ausbruch nicht, steht es in der Zeile beim Namen; gestimmt wird nichts
@@ -1072,31 +1115,60 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // das Ereignis: die Welt am Tag des Ausbruchs (der Akt springt die Welt-Uhr um `tage` und stellt sie zurück, werkbank-starte
             // uhrHin); GLEICHE LUFT (platz8 A159, Koordinator 16.12.: die Welt stand im Dunst, die Seite klar): das Wetter klar im Bild-Akt
             const welt = {}, motiv = {}, schuss = {}, tW = Date.now(); // prettier-ignore
-            for (const k of ks) {
-                const v = o.posen[k], ps = nach.posen[k];
-                if (!(ps.ueberWelt >= 0.5)) zeilen.push(`ROT ${o.name} ${k}: mit dem Anker am Schlot steht das Auge ${ps.ueberWelt} m über dem Grund der Welt (Seite ${v.ueber} m) — der Grund der Welt ist nicht der Grund der Seite; die Pose bleibt`); // prettier-ignore
-                const Q = Object.assign({ px: nach.fx + ps.auge[0], py: Math.round(ps.auge[1] * 100) / 100, pz: nach.fz + ps.auge[2], lx: nach.fx + ps.ziel[0], ly: Math.round(ps.ziel[1] * 100) / 100, lz: nach.fz + ps.ziel[2], fov: v.fov, uhr: St.h / 24, stunde: St.h, wetter: "sunny", w: B, h: H, wahl: 0, fuss: "false" }, tagW > 0 ? { tage: tagW } : {}); // prettier-ignore
-                const d = ablage(`integriere-${g}-${o.name}-${o.id}-${k}-welt.png`);
-                // DAS BILD UND SEINE AKTE SIND VON DIESEM SCHUSS (Koordinator 17.12. 21:19: „dein NERV lügt“ — er las die Akte 2386,9 m
-                // eines früheren Laufs unter demselben Namen, die neue lag unter `-rot`): der Name ist kein Gedächtnis, vor dem Schuss fällt er
+            // DER RICHTER DES STANDS IST DIE WELT — mit dem EHRLICHEN Maß (Koordinator 17.12. 22:46: „‚verdeckt 3 %‘ bei einem Rahmen
+            // voller Laub LÜGT … das eine ehrliche Maß ist ‚Blickziel frei‘ plus der Anteil des Kegels, den die Tiefe der Welt im Rahmen
+            // wirklich zeigt“): die Abnahme zählte `__nahDeckung` nur bis 2 m und den Vordergrund nur bis 8 m (ausgabe-aufnahme
+            // abnahmeMessen) — der Wald 30 m vor dem Auge fiel durch. Jetzt prüft die Welt neben dem Blickziel die Punkte des Kegels vom
+            // Schlot abwärts gegen ihre Tiefe (kamera-nah: Boden, Leib und Satz — jeder Zeichner vor dem Punkt zählt); der Anteil bis zum
+            // ersten verdeckten Punkt ist der sichtbare Kegel (S.kegelSichtbar)
+            const schiesse = async (k, it, d) => {
+                const v = o.posen[k], ps = it.pose, kg = Array.isArray(it.kegel) ? it.kegel : [];
+                const Q = Object.assign({ px: nach.fx + ps.auge[0], py: Math.round(ps.auge[1] * 100) / 100, pz: nach.fz + ps.auge[2], lx: nach.fx + ps.ziel[0], ly: Math.round(ps.ziel[1] * 100) / 100, lz: nach.fz + ps.ziel[2], fov: v.fov, uhr: St.h / 24, stunde: St.h, wetter: "sunny", w: B, h: H, wahl: 0, fuss: "false" }, kg.length ? { punkte: kg } : {}, tagW > 0 ? { tage: tagW } : {}); // prettier-ignore
                 for (const x of [d, d.replace(/\.png$/i, "-rot.png")]) for (const y of [x, x.replace(/\.png$/i, ".abnahme.json")]) if (fs.existsSync(y)) fs.unlinkSync(y); // prettier-ignore
-                const sv = (schuss[k] = await schussVoll(Object.assign({ datei: d }, Q))), b = sv.b; // prettier-ignore
-                // über den Raum kommt das Bild als eigene Datei hier an (welt-boot `fernDatei`): ihr Pfad steht in der Antwort
+                const sv = await schussVoll(Object.assign({ datei: d }, Q)), b = sv.b; // prettier-ignore
                 const p = [(b && !b.fehler && b.datei) || d, d.replace(/\.png$/i, "-rot.png")].find((x) => fs.existsSync(x));
-                welt[k] = p || { fehler: (b && b.fehler) || "kein Bild" };
+                const ab = p && [p, d].map((x) => x.replace(/\.png$/i, ".abnahme.json")).find((x) => fs.existsSync(x));
+                const J = ab ? (() => { try { return JSON.parse(fs.readFileSync(ab, "utf8")); } catch (e) { return {}; } })() : {}; // prettier-ignore
+                const zw = J.ziel || {}, si = J.sicht || {}, gf = (zw.gestalt || []).map((x) => String(x).match(/gelände-form[^%]*?(\d+) %/)).find(Boolean); // prettier-ignore
+                const kegel = ab && zw.imBild ? S.kegelSichtbar(zw, kg.length) : null, zielVor = !!(zw.vor && !/^an Punkt \d+ /.test(zw.vor)); // prettier-ignore
+                const M = { form: gf ? +gf[1] : null, kegel: Number.isFinite(kegel) ? Math.round(kegel * 100) : null, ziel: !ab ? "keine Abnahme" : !zw.imBild ? "Blickziel nicht im Bild" : zielVor ? "Blickziel verdeckt" : "" }; // prettier-ignore
+                return { sv, p, J, ab, M, kegel: Number.isFinite(kegel) ? kegel : NaN, frei: !!(ab && zw.imBild && zw.frei === true), imBild: !!zw.imBild, vor: zw.vor || null, vorAbstand: zw.vorAbstand }; // prettier-ignore
+            };
+            const iStand = zeilen.length;
+            let sGes = null;
+            for (const k of ks) {
+                const v = o.posen[k];
+                const d = ablage(`integriere-${g}-${o.name}-${o.id}-${k}-welt.png`);
+                const reihe = reiheW && reiheW.length ? reiheW : [{ s: null, pose: nach.posen[k] }];
+                const gelesen = [];
+                for (let i = 0; i < reihe.length; i++) {
+                    const L = await schiesse(k, reihe[i], i ? d.replace(/\.png$/i, `-s${i}.png`) : d);
+                    gelesen.push(L);
+                    if (L.frei || L.kegel >= S.KEGEL_SOLL) break;
+                }
+                const SD = S.standDerWelt(gelesen.map((L) => ({ kegel: L.kegel, frei: L.frei })));
+                const wi = SD.wahl ? SD.wahl.i : gelesen.length - 1, L = gelesen[wi], ps = reihe[wi].pose; // prettier-ignore
+                nach.posen = Object.assign({}, nach.posen, { [k]: ps });
+                if (reihe[wi].s && DR) DR = reihe[wi].s.R;
+                if (reihe[wi].s) sGes = reihe[wi].s;
+                const gr = (s) => `${s.grad > 0 ? "+" : ""}${s.grad}° ×${s.f}`, pz = (x) => (Number.isFinite(x) ? Math.round(x * 100) + " %" : "ohne Zahl"); // prettier-ignore
+                if (reihe[wi].s) zeilen.push(`STAND ${o.name} ${k}: ${gelesen.length} ${gelesen.length > 1 ? "Schüsse" : "Schuss"} — ${gelesen.map((x, j) => `${gr(reihe[j].s)} Kegel im Rahmen sichtbar ${x.ab ? pz(x.kegel) : "ohne Abnahme"} vom Schlot abwärts (${reihe[j].kegel.length} Punkte im Rahmen; ${x.frei ? "Blickziel und Kegel frei" : x.vor ? `verdeckt ${x.vor}${x.vorAbstand != null ? ` in ${x.vorAbstand} m` : ""}` : x.ab && !x.imBild ? "ein Punkt außerhalb des Rahmens" : "ungemessen"}) · frei über dem Kronendach (node) ${reihe[j].s.frei} von ${reihe[j].s.n}`).join(" · ")} · geschossen ${gr(reihe[wi].s)} (Sonne ${reihe[wi].s.R.winkel}° neben der Seite, Grund unten ${reihe[wi].s.unten == null ? "keiner" : reihe[wi].s.unten + " m"})`); // prettier-ignore
+                if (SD.grund) zeilen.push(`ROT ${o.name} ${k}: der Stand — ${SD.grund}`);
+                if (!(ps.ueberWelt >= 0.5)) zeilen.push(`ROT ${o.name} ${k}: mit dem Anker am Schlot steht das Auge ${ps.ueberWelt} m über dem Grund der Welt (Seite ${v.ueber} m) — der Grund der Welt ist nicht der Grund der Seite; die Pose bleibt`); // prettier-ignore
+                // DAS BILD UND SEINE AKTE SIND VON DIESEM SCHUSS (Koordinator 17.12. 21:19: „dein NERV lügt“): `schiesse` löscht Name und Akte
+                // vor jedem Schuss; über den Raum kommt das Bild als eigene Datei an (welt-boot `fernDatei`), ihr Pfad steht in der Antwort
+                schuss[k] = L.sv;
+                welt[k] = L.p || { fehler: (L.sv.b && L.sv.b.fehler) || "kein Bild" };
                 // DER NERV DER POSE: die Welt misst die Höhe des Auges über ihrem Boden selbst (Abnahme `pose.augeUeberBoden`); weicht sie
                 // von der Höhe ab, die der Anker am Schlot dort über IHREM Grund setzt (Band ± max(1 m, 5 %)), kam die Pose nicht an — ROT beim Namen
-                const ab = p && [p, d].map((x) => x.replace(/\.png$/i, ".abnahme.json")).find((x) => fs.existsSync(x)), soll = ps.ueberWelt; // prettier-ignore
-                const J = ab ? (() => { try { return JSON.parse(fs.readFileSync(ab, "utf8")); } catch (e) { return {}; } })() : {}; // prettier-ignore
-                const ist = Number((J.pose || {}).augeUeberBoden);
+                const ist = Number((L.J.pose || {}).augeUeberBoden), soll = ps.ueberWelt;
                 if (Number.isFinite(ist) && Number.isFinite(soll) && Math.abs(ist - soll) > Math.max(1, 0.05 * soll)) zeilen.push(`ROT ${o.name} ${k}: das Auge der Welt steht ${ist.toFixed(1)} m über ihrem Boden, der Anker am Schlot ${soll} m — die Pose kam nicht an`); // prettier-ignore
-                // was die Welt im Rahmen hat (ihre Abnahme: Gestalt der Gelände-Form, Verdeckung) steht in der Zeile — es sperrt das Paar
-                // nicht: ob der Entwurf rechts steht, zählt das Auge an bild.jpg, nicht eine Regel des Rahmens
-                const zw = J.ziel || {}, si = J.sicht || {}, gf = (zw.gestalt || []).map((x) => String(x).match(/gelände-form[^%]*?(\d+) %/)).find(Boolean); // prettier-ignore
-                const deck = Math.max(Number(si.deckung) || 0, Number((si.vordergrund || {}).deckung) || 0);
-                motiv[k] = { form: gf ? +gf[1] : null, deckung: Math.round(deck * 100), ziel: !ab ? "keine Abnahme" : !zw.imBild ? "Blickziel nicht im Bild" : !zw.frei ? "Blickziel verdeckt" : "" }; // prettier-ignore
+                // was die Welt im Rahmen hat (Gestalt der Gelände-Form, Verdeckung) steht in der Zeile
+                motiv[k] = L.M;
             }
             stopp("Welt-Bild", tW);
+            if (DR) { sonneW = DR.winkel; sonneG = DR.grund; } // prettier-ignore
+            zeilen.splice(iStand, 0, ...(standZeilen ? standZeilen(sGes, schluesselWort) : []), ...sonneZeilen());
             const neu = [], fehlt = [];
             for (const k of ks) {
                 const iW = typeof welt[k] === "string" ? pngVon(welt[k]) : null, M = motiv[k] || { ziel: "kein Bild" }; // prettier-ignore
@@ -1122,7 +1194,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const ortGut = formDa && !GR.grund && laeuft && teile && !St.grund && !heimRot && !zeilen.slice(z0).some((z) => /^ROT /.test(z)); // prettier-ignore
             for (const x of neu) paare.push({ ort: `${o.name} ${o.id}`, pose: x.k, tag: o.tag, imBild: ortGut, motiv: x.M, paare: [x.d], vertrag: vertragVon(o, x.k), schluessel: x.schluessel, aufnahme: x.aufnahme }); // prettier-ignore
             const imBild = ortGut && !fehlt.length && neu.length === ks.length, paar = neu.map((x) => x.d), v0 = o.posen[k], pW = nach.posen && nach.posen[k]; // prettier-ignore
-            zeilen.push(`${imBild ? "IM BILD" : "HALT"} ${o.name} ${o.id} · ${stand} · die Reise-Welt stand nach ${nach.wartete} ms · Schlot ${nach.schlot} m, Abstand Buch ↔ Schlot ${GR.km == null ? "ohne Ort" : GR.km + " km"} · Teile ${naht ? naht[1] + " von " + naht[2] : "ohne Naht"} · EINSTELLUNG (${EIN.quelle || "?"}) wie geschossen: Auge ${pW && pW.auge ? Math.round(Math.hypot(pW.auge[0], pW.auge[2]) * 10) / 10 : v0.D} m vom Schlot (Seite ${v0.D} m), +${pW && pW.ueberWelt != null ? pW.ueberWelt : v0.ueber} m über dem Grund der Welt, Sichtfeld ${v0.fov}°, Stunde ${St.h} (Sonne ${sonneW}° neben der Seite, gedreht ${DR ? DR.gedrehtGrad : 0}°)${tagW > 0 ? `, Tag ${Math.round(((o.tag || 0) - (o.in || 0) + tagW) * 10) / 10} (+${tagW})` : ""} · ${ursWort} · Welt im Rahmen ${neu.map((x) => "Form " + x.M.form + " %, verdeckt " + x.M.deckung + " %" + (x.M.ziel ? ", " + x.M.ziel : "")).join("; ") || "keins"} · Paar bild.jpg ${bj.W}×${bj.H} | Welt ${B}×${H}: ${paar.map((d) => relKB(path.join(root, d))).join(" · ") || "keins"} · ${neu.map((x) => aufWort(x.aufnahme)).join(" · ") || aufWort(null)}${fehlt.length ? " · fehlt " + fehlt.join(" · ") : ""} · heim ${heimRot ? "HALT " + heimRot : "ja"} · ${sek(ts)}`, zeitZeile()); // prettier-ignore
+            zeilen.push(`${imBild ? "IM BILD" : "HALT"} ${o.name} ${o.id} · ${stand} · die Reise-Welt stand nach ${nach.wartete} ms · Schlot ${nach.schlot} m, Abstand Buch ↔ Schlot ${GR.km == null ? "ohne Ort" : GR.km + " km"} · Teile ${naht ? naht[1] + " von " + naht[2] : "ohne Naht"} · EINSTELLUNG (${EIN.quelle || "?"}) wie geschossen: Auge ${pW && pW.auge ? Math.round(Math.hypot(pW.auge[0], pW.auge[2]) * 10) / 10 : v0.D} m vom Schlot (Seite ${v0.D} m), +${pW && pW.ueberWelt != null ? pW.ueberWelt : v0.ueber} m über dem Grund der Welt, Sichtfeld ${v0.fov}°, Stunde ${St.h} (Sonne ${sonneW}° neben der Seite, gedreht ${DR ? DR.gedrehtGrad : 0}°)${tagW > 0 ? `, Tag ${Math.round(((o.tag || 0) - (o.in || 0) + tagW) * 10) / 10} (+${tagW})` : ""} · ${ursWort} · Welt im Rahmen ${neu.map((x) => "Form " + x.M.form + " %, Kegel sichtbar " + (x.M.kegel == null ? "ohne Zahl" : x.M.kegel + " %") + (x.M.ziel ? ", " + x.M.ziel : "")).join("; ") || "keins"} · Paar bild.jpg ${bj.W}×${bj.H} | Welt ${B}×${H}: ${paar.map((d) => relKB(path.join(root, d))).join(" · ") || "keins"} · ${neu.map((x) => aufWort(x.aufnahme)).join(" · ") || aufWort(null)}${fehlt.length ? " · fehlt " + fehlt.join(" · ") : ""} · heim ${heimRot ? "HALT " + heimRot : "ja"} · ${sek(ts)}`, zeitZeile()); // prettier-ignore
         }
         for (const z of zeilen) console.log("  " + z);
         ursachenSagen();

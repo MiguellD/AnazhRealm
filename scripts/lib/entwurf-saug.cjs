@@ -4431,28 +4431,6 @@ function einstellungImRahmen(pose, sp, wp, schritt, dFest) {
     const k = Dw / D;
     return { pose: Object.assign({}, pose, { D: r3(Dw), auge: E.map(r3), ziel: Z.map(r3), ueberWelt: r3(Number(pose.ueber)), imRahmen: r3(k) }), k: r3(k), hSeite: r3(hSeite), hWelt: r3(hWelt), D: r3(Dw), grund: Dw >= Dmax ? `der Abstand stößt an das Ende des Strahls (${Dmax} m)` : null }; // prettier-ignore
 }
-// DER FREIE ANTEIL DES KEGELS (rein, platz51 A239; Koordinator 17.12. 22:00: „ein Kameramann SUCHT seinen Stand … miss je Stand entlang des
-// Blickstrahls den freien Anteil des Kegels vom Fuß bis zum Schlot“): `wp` = Grund je `schritt` m ab dem Schlot zum Auge (Index 0 = Schlot),
-// das Auge im Abstand D auf Höhe augeY. Je Höhe y zwischen Fuß (tiefster Grund zwischen Schlot und Auge) und Schlot steht die Flanke dort,
-// wo der Grund ab dem Schlot zuerst unter y fällt; sie ist frei, wenn kein Grund dazwischen über die Sichtlinie Auge → Flanke ragt (die
-// letzten 100 m vor dem Auge misst `vordergrundUnten` je Meter). → Anteil 0..1
-function kegelFrei(wp, schritt, D, augeY, n = 48) {
-    if (!Array.isArray(wp) || !(wp.length > 2) || !(D > schritt) || !Number.isFinite(augeY)) return 0;
-    const iD = Math.min(wp.length - 1, Math.floor(D / schritt)), iN = Math.max(1, Math.floor((D - 100) / schritt)), top = wp[0]; // prettier-ignore
-    const fuss = Math.min(...wp.slice(0, iD + 1));
-    if (!(top - fuss > 1)) return 0;
-    let frei = 0;
-    for (let j = 0; j < n; j++) {
-        const y = fuss + ((top - fuss) * (j + 0.5)) / n;
-        let iy = 0;
-        while (iy < iD && wp[iy] > y) iy++;
-        const dy = iy * schritt;
-        let sicht = true;
-        for (let i = iy + 1; i <= iN && sicht; i++) sicht = wp[i] <= y + ((augeY - y) * (i * schritt - dy)) / (D - dy) + 0.5;
-        if (sicht) frei++;
-    }
-    return Math.round((frei / n) * 1000) / 1000;
-}
 // DER GRUND UNTEN IM RAHMEN (rein): `fein` = Grund je 1 m ab dem Auge zum Schlot (Index 0 unter dem Auge), der untere Rand des Rahmens
 // neigt um `neigUnten` (rad, Neigung des Blicks minus halbes Sichtfeld). → der Abstand, in dem der untere Rand den Grund trifft, oder null
 function vordergrundUnten(fein, augeY, neigUnten) {
@@ -4461,16 +4439,135 @@ function vordergrundUnten(fein, augeY, neigUnten) {
     for (let i = 1; i < fein.length; i++) if (fein[i] >= augeY + t * i) return i;
     return null;
 }
-// DER STAND (rein): unter den geprüften Ständen [{ grad, f, frei, unten }] die, deren unterer Rand 3–30 m vor dem Auge Grund trifft (ein
-// Vordergrund, kein Abgrund, keine Wand), davon der mit dem größten freien Anteil; gleich frei → näher am Lot des Ankers und am Abstand
-// des Rahmens. Trägt keiner Grund unten, der freieste, mit Grund beim Namen → { stand, n, grund }
+// DER STRAHL ÜBER DEM KRONENDACH (rein, platz51 A239; Koordinator 17.12. 23:06: „Deckung 0 auf 400 m gibt es in einem Waldland nicht —
+// das Kronendach ist ein Höhenfeld = Grund + Baumhöhe der Art dort, wo die Deckung steht … der Strahl vom Auge ist frei, wenn er an jedem
+// Tastpunkt über dem Kronendach liegt“). Wald heißt Kronen-Deckung ≥ 10 % (FAO, Global Forest Resources Assessment 2020, Terms and
+// Definitions: „canopy cover of more than 10 percent“); seine Höhe ist die Wipfel-Höhe der höchsten der fünf Wald-Arten (`hoeheM` des
+// Phänotyps, dieselbe Zahl, mit der die Krone gebaut wird: gelaende-fern `_fernJahrArten`), ein Bau BAU_HOEHE 10 m.
+// `taster` = [{ d (m vor dem Auge, waagrecht), g (Grund), deck (0…1), bau }], `ziele` = [{ d (m vor dem Auge), y }] → je Ziel frei (bool);
+// die letzten STRAHL_RAND m vor dem Ziel tragen sein eigener Hang (das Ziel steht 2 m über der Flanke)
+const BAU_HOEHE = 10, DECK_WALD = 0.1, STRAHL_RAND = 50; // prettier-ignore
+const kronenDach = (p, H) => Math.max(p.g, p.deck >= DECK_WALD ? p.g + H : -Infinity, p.bau ? p.g + BAU_HOEHE : -Infinity);
+function strahlFrei(augeY, taster, ziele, H) {
+    if (!Number.isFinite(augeY) || !(H >= 0)) return (ziele || []).map(() => false);
+    const T = (taster || []).filter((p) => p && p.d > 0 && Number.isFinite(p.g)).map((p) => ({ d: p.d, dach: kronenDach(p, H) })); // prettier-ignore
+    return (ziele || []).map((z) => {
+        if (!z || !(z.d > STRAHL_RAND) || !Number.isFinite(z.y)) return false;
+        for (const p of T) if (p.d < z.d - STRAHL_RAND && p.dach > augeY + ((z.y - augeY) * p.d) / z.d) return false;
+        return true;
+    });
+}
+// DIE TASTPUNKTE DES STRAHLS (rein): dicht je STRAHL_NAH m auf den ersten STRAHL_NAH_BIS m vor dem Auge (dort steht der Wald, der den Blick
+// schließt), danach je STRAHL_FERN m bis STRAHL_RAND vor dem Schlot (im Abstand D) — dieselbe Folge rechnet die Welt im Auftrag
+const STRAHL_NAH = 5, STRAHL_NAH_BIS = 300, STRAHL_FERN = 200; // prettier-ignore
+function strahlTaster(D) {
+    const aus = [];
+    for (let d = STRAHL_NAH; d <= STRAHL_NAH_BIS; d += STRAHL_NAH) aus.push(d);
+    for (let d = STRAHL_NAH_BIS + STRAHL_FERN; d < D - STRAHL_RAND; d += STRAHL_FERN) aus.push(d);
+    return aus;
+}
+const STRAHL_TAST = { nah: STRAHL_NAH, nahBis: STRAHL_NAH_BIS, fern: STRAHL_FERN, rand: STRAHL_RAND };
+// DER PUNKT IM RAHMEN (rein): die Lochkamera der Welt (three.js PerspectiveCamera: `fov` senkrecht in Grad, `aspekt` = B ÷ H, oben = +y) —
+// liegt `p` vor dem Auge und in |ndc| ≤ 0,95 (dieselbe Grenze wie kamera-nah `drin`)? → bool
+function imRahmen(auge, ziel, p, fov, aspekt) {
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; // prettier-ignore
+    const kreuz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const norm = (a) => { const l = Math.hypot(...a); return l > 0 ? a.map((x) => x / l) : a; }; // prettier-ignore
+    const f = norm(sub(ziel, auge)), r = norm(kreuz(f, [0, 1, 0])), u = kreuz(r, f), v = sub(p, auge), z = dot(v, f); // prettier-ignore
+    if (!(z > 0)) return false;
+    const t = Math.tan((Number(fov) * Math.PI) / 360);
+    return Math.abs(dot(v, r) / (z * t * aspekt)) <= 0.95 && Math.abs(dot(v, u) / (z * t)) <= 0.95;
+}
+// DER FREIE KEGEL EINES STANDS (rein): je Punkt des Kegels (Schlot = Punkt 0, dann die Flanke abwärts) frei, wenn der Strahl über dem
+// Kronendach läuft UND der Punkt im Rahmen steht → { frei (Zahl freier Punkte), oben (frei vom Schlot abwärts ohne Lücke), schlot, imRahmen }
+const STRAHL_SOLL = 6;
+function standStrahl(augeY, taster, ziele, H, imR) {
+    const s = strahlFrei(augeY, taster, ziele, H), ok = s.map((x, j) => x && (!imR || imR[j] !== false)); // prettier-ignore
+    let oben = 0;
+    while (oben < ok.length && ok[oben]) oben++;
+    return { frei: ok.filter(Boolean).length, oben, schlot: !!ok[0], imRahmen: imR ? imR.filter(Boolean).length : ok.length, n: ok.length, strahl: s }; // prettier-ignore
+}
+// DER STAND (rein): die Reihe der geprüften Stände [{ grad, f, frei, oben, unten, imBand }] in der Folge des Kameramanns (Koordinator 17.12.
+// 23:06: „Schlot und die oberen 6 von 10 Flanken-Punkten frei; Reihung nach der Zahl freier Punkte, dann nach Vordergrund im unteren Viertel“) ·
+// näher am Lot des Ankers und am Abstand des Rahmens. Grund beim Namen, wenn keiner das Soll trägt → { stand, n, soll, grund }
+const standGut = (s) => s.unten != null && s.unten >= 3 && s.unten <= 30;
+const standSoll = (s) => s.oben >= STRAHL_SOLL;
+// (Koordinator 17.12. 23:22: das Dach in node ist strenger als die Welt — 0 von 1229 trugen das Soll, die Welt las an einem Stand mit 6
+// von 10 den ganzen Kegel, der erste Schuss ging an +17° mit verdecktem Schlot) nach dem Soll zählt die Sonne im Band 14° (ein Stand
+// außerhalb trägt ROT), dann `oben` — dasselbe Maß wie die Welt (S.kegelSichtbar: der Kegel vom Schlot abwärts bis zum ersten verdeckten
+// Punkt) —, erst dann die Zahl freier Punkte
+const imBand = (s) => (s.imBand === false ? 0 : 1);
+function standVor(a, b) {
+    const t = [
+        (standSoll(b) ? 1 : 0) - (standSoll(a) ? 1 : 0),
+        imBand(b) - imBand(a),
+        b.oben - a.oben,
+        b.frei - a.frei,
+        (standGut(b) ? 1 : 0) - (standGut(a) ? 1 : 0),
+        Math.abs(a.grad) - Math.abs(b.grad),
+        Math.abs(a.f - 1) - Math.abs(b.f - 1),
+    ].find((x) => x !== 0 && !Number.isNaN(x));
+    return t || 0;
+}
 function einstellungStand(st) {
     const L = (st || []).filter((s) => s && Number.isFinite(s.frei));
-    if (!L.length) return { stand: null, n: 0, grund: "kein Stand geprüft" };
-    const gut = L.filter((s) => s.unten != null && s.unten >= 3 && s.unten <= 30), pool = gut.length ? gut : L; // prettier-ignore
-    const rang = (s) => s.frei * 1000 - Math.abs(s.grad) * 0.01 - Math.abs(s.f - 1);
-    const stand = pool.reduce((a, b) => (rang(b) > rang(a) ? b : a));
-    return { stand, n: L.length, grund: gut.length ? null : "kein geprüfter Stand trägt 3–30 m Grund unten im Rahmen" };
+    if (!L.length) return { stand: null, n: 0, soll: 0, grund: "kein Stand geprüft" };
+    const c = einstellungReihe(L, 1)[0], soll = L.filter(standSoll).length, g = []; // prettier-ignore
+    if (!standSoll(c)) g.push(`kein geprüfter Stand sieht den Schlot und die oberen ${STRAHL_SOLL} von ${c.n} Flanken-Punkten über dem Kronendach (der beste ${c.frei} frei, ${c.oben} vom Schlot abwärts)`); // prettier-ignore
+    if (!L.some(standGut)) g.push("kein geprüfter Stand trägt 3–30 m Grund unten im Rahmen");
+    return { stand: c, n: L.length, soll, grund: g.length ? g.join(" · ") : null };
+}
+// DIE REIHE DER STÄNDE (rein, platz51 A239): alle Stände in der Folge `standVor`; je Richtung des Bogens zuerst ihr bester (ein Hang, der den
+// Strahl einer Richtung verdeckt, verdeckt meist alle ihre Abstände), dann die übrigen → die ersten n
+function einstellungReihe(st, n = 2) {
+    const alle = (st || []).filter((s) => s && Number.isFinite(s.frei)).sort(standVor), je = new Set(); // prettier-ignore
+    const erste = alle.filter((s) => !je.has(s.grad) && je.add(s.grad));
+    return [...erste, ...alle.filter((s) => !erste.includes(s))].slice(0, n);
+}
+// DIE RINGE DES BOGENS (rein; Koordinator 17.12. 23:06: „findet der Bogen ±14° keinen, weite in Ringen: Sonne neben der Seite bis 25°,
+// Abstand ±35 %“): Ring 1 je 1° × je 2 % in ±14° (Sonne im Band, Koenderink 2004) × ±20 %; Ring 2 je 1° × je 5 % in ±25° × ±35 % ohne Ring 1
+const STAND_RINGE = [
+    { ring: 1, grad: 14, sonne: null, fakt: Array.from({ length: 21 }, (_, i) => Math.round((0.8 + i * 0.02) * 100) / 100) },
+    { ring: 2, grad: 25, sonne: 25, fakt: Array.from({ length: 15 }, (_, i) => Math.round((0.65 + i * 0.05) * 100) / 100) },
+];
+// DIE PUNKTE DES KEGELS (rein): `wp` = Grund der Welt je `schritt` m ab dem Schlot zum Auge (Index 0 = Schlot), das Auge im Abstand D → n
+// Punkte der Flanke, die dem Auge zugewandt ist, vom Schlot abwärts bis zum Fuß (tiefster Grund zwischen Schlot und Auge), je
+// [r (m ab dem Schlot zum Auge), y (2 m über der Flanke)] — die Welt prüft jeden gegen ihre Tiefe (kamera-nah, jeder Zeichner zählt)
+function kegelPunkte(wp, schritt, D, n = 10) {
+    if (!Array.isArray(wp) || !(wp.length > 2) || !(D > schritt) || !(n > 1)) return [];
+    const iD = Math.min(wp.length - 1, Math.floor(D / schritt)), top = wp[0], fuss = Math.min(...wp.slice(0, iD + 1)); // prettier-ignore
+    if (!(top - fuss > 1)) return [];
+    const aus = [];
+    for (let j = 0; j < n; j++) {
+        const y = top - ((top - fuss) * j) / (n - 1);
+        let i = 0;
+        while (i < iD && wp[i] > y) i++;
+        const u = i > 0 && wp[i - 1] !== wp[i] ? (wp[i - 1] - y) / (wp[i - 1] - wp[i]) : 0;
+        aus.push([Math.round((i > 0 ? i - 1 + u : 0) * schritt * 10) / 10, Math.round((y + 2) * 100) / 100]);
+    }
+    return aus;
+}
+// DER SICHTBARE KEGEL IM RAHMEN (rein): die Abnahme der Welt (`ziel` aus kamera-nah: `frei`, `vor` „an Punkt i …“ am ERSTEN verdeckten Punkt)
+// über die Punkte [Blickziel, Kegel 1…n vom Schlot abwärts] → der Anteil des Kegels, der vom Schlot abwärts frei ist (eine untere Schranke:
+// Vordergrund verdeckt von unten). Index 0 verdeckt → 0; ein verdeckter Punkt zählt vor einem ungemessenen (`frei` null) → 0…1, null ohne Zahl
+function kegelSichtbar(ziel, n) {
+    if (!ziel || !(n > 0)) return null;
+    const m = String(ziel.vor || "").match(/^an Punkt (\d+) /);
+    if (m) return Math.round((Math.min(n, Math.max(0, Number(m[1]) - 1)) / n) * 1000) / 1000;
+    if (ziel.vor) return 0;
+    return ziel.frei === true ? 1 : null;
+}
+// DER STAND, DEN DIE WELT FREI SIEHT (rein, platz51 A239; Koordinator 17.12. 22:46: „EIN Schuss am besten Stand; ein zweiter nur, wenn die
+// Welt ‚Blickziel verdeckt‘ sagt“): `lesungen` in der Folge der Reihe je { kegel 0…1 (kegelSichtbar), frei } → der erste mit freiem
+// Blickziel oder Kegel ≥ KEGEL_SOLL; sonst der mit dem größten sichtbaren Kegel, beim Namen
+const KEGEL_SOLL = 0.8;
+function standDerWelt(lesungen) {
+    const L = (lesungen || []).map((x, i) => Object.assign({ i }, x)).filter((x) => Number.isFinite(x.kegel));
+    if (!L.length) return { wahl: null, n: 0, grund: "die Welt las keinen Stand der Reihe" };
+    const gut = L.find((x) => x.frei || x.kegel >= KEGEL_SOLL);
+    if (gut) return { wahl: gut, n: L.length, grund: null };
+    const wahl = L.reduce((a, b) => (b.kegel > a.kegel ? b : a));
+    return { wahl, n: L.length, grund: `an keinem der ${L.length} geschossenen Stände steht der Kegel im Rahmen (Soll ≥ ${KEGEL_SOLL * 100} % vom Schlot abwärts sichtbar) — geschossen der beste, ${Math.round(wahl.kegel * 100)} %` }; // prettier-ignore
 }
 // DER TAG DES KLAREN ABENDS (rein, platz51 A239; Koordinator 17.12. 22:00: „die EINSTELLUNG trägt einen klaren Abend … nimm im Fenster
 // des Ausbruchs die Stunde gleicher Sonnenhöhe mit der geringsten Decke“): unter den Tagen [{ tag, deckung, wort }] des Fensters (dieselbe
@@ -5498,7 +5595,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufDerSeite, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungUhr, grundDerSeite, einstellungStunde, einstellungGedreht, einstellungImRahmen, kegelFrei, vordergrundUnten, einstellungStand, einstellungTag, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufDerSeite, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungUhr, grundDerSeite, einstellungStunde, einstellungGedreht, einstellungImRahmen, vordergrundUnten, einstellungStand, einstellungReihe, strahlFrei, strahlTaster, STRAHL_TAST, imRahmen, standStrahl, STRAHL_SOLL, STAND_RINGE, kegelPunkte, kegelSichtbar, standDerWelt, KEGEL_SOLL, einstellungTag, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
