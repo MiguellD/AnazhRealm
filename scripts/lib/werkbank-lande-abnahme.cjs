@@ -494,6 +494,8 @@ function abnahmeBuchLesen(autor, jetzt = Date.now(), text = null, je = null, fre
 // (platz5 A102) DER ENTWURF IST STUDIO-PFLICHT: eine Datei unter artifacts/entwurf/<g>/ liest der Studio-Zug der Wahl `entwurf <g>`
 // (A78b), nie eine Tür — der Zug bucht ihren Blob in `studioCode`, die Wand verlangt ihn und nie einen `blick` (`ENTWURF_NUR_STUDIO`)
 const STUDIO_PFLICHT = /^(stamm|worlds|artifacts\/entwurf)\//;
+// ein Kern der Welt (cores.manifest.json: `<name>-core.js` an der Wurzel des Baums) — sein Studio-Zug belegt ihn (`landeAbnahme`)
+const KERN_PFAD = /^[a-z0-9-]+-core\.js$/;
 const ENTWURF_NUR_STUDIO = /^artifacts\/entwurf\//;
 const TRAEGER_ARTEN = Object.freeze({ studio: "studioCode", tausch: "traegt", probe: "traegt" });
 // (rein, tuer4) der Täter eines Rot-Kopfs aus Betreff und Rumpf: „Rot zuerst: <Täter>“ (FOLGE ROT · <blob> <macher>, ein FUND, ein Akt) → der
@@ -560,6 +562,12 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
             else if (st[st.length - 1].lebt === false) aus.push(`${x.d} (${k(x.blob)}) kommt am Ort neu an — nach dem letzten Studio-Zug dieses Blobs lebte das Bild NICHT — heilen, dann neu speichern`); // prettier-ignore
             continue;
         }
+        // DER KERN IM ECHTEN BROWSER IST AUCH DER ZUG DES STUDIOS (platz49 A245-Wand; kette.md:94/108: nur EIN Macher tauscht am OMEN,
+        // die anderen belegen in node und im Spiegel ihres Baums — drei gebaute Schnitte hielten hier an „nie getauscht“): ein Kern
+        // (`*-core.js`, heiß) ist geladen, wenn ein Studio-Zug GENAU diesen Blob (oder dieselbe Änderung, Patch-ID) trug und sein Bild
+        // lebte. Band: git-patch-id(1) — gleiche Patch-ID, gleiche Änderung. Ohne diesen Zug und ohne Tausch gegen die Linie bleibt er rot.
+        // Mutante „nur-welt“: der Stand bis hier (der Studio-Zug belegt keinen Kern)
+        if (x.art === "heiss" && KERN_PFAD.test(x.d) && mutante !== "nur-welt" && buch.some((z) => z.art === "studio" && z.lebt === true && z.studioCode && (z.studioCode[x.d] === x.blob || (!!x.patch && !!z.patch && z.patch[x.d] === x.patch)))) continue; // prettier-ignore
         const feld = x.art === "heiss" ? "traegt" : "code";
         const griff =x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch von der Linie und Bild in einem Akt, gleich an welcher Tür und aus welchem Baum; geht er nicht heiß: \`tausch ${x.d} --aus .\` lädt die Welt EINMAL mit deinem Blob, dann \`bild\`)` :"`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
         const mit = buch.filter((z) => z[feld] && z[feld][x.d] !== undefined);
@@ -587,7 +595,11 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
         // und er heiß ging; ein Eintrag ohne `von` (gebucht vor tuer3) staut niemanden
         const getauscht = gleich.filter((z) => z.art === "tausch" || z.art === "probe");
         const alt = getauscht.filter((z) => !z.von || z.von[x.d] === undefined);
-        const linieHeiss = getauscht.filter((z) => z.von && z.von[x.d] !== undefined && z.von[x.d] === (x.linie || null) && !z.kalt);
+        // DIE FERNE PROBE TAUSCHT GEGEN DIE LINIE (platz49; Fund abbd3edcd4 von platz46): die Probe zieht ihre Tür erst auf die Linie ihres
+        // Kopfs (`probeQuer`) und misst Linie → Kopf — trägt sie (auch von der Hand eines fernen Geräts gebracht, `hand`) DIESELBE Änderung
+        // wie Linie → dein Kopf (Patch-ID), tauschte sie gegen die Linie, auch wenn die Linie seither wanderte und `von` ihren alten Blob
+        // nennt. Mutante „probe braucht von“: der Stand bis hier
+        const linieHeiss = getauscht.filter((z) => !z.kalt && ((z.von && z.von[x.d] !== undefined && z.von[x.d] === (x.linie || null)) || (mutante !== "probe braucht von" && z.art === "probe" && z.lebt !== false && proPatch(z)))); // prettier-ignore
         if (mutante !== "ohne-linie" && !neu && x.art === "heiss" && x.linie !== undefined && getauscht.length && !alt.length && !linieHeiss.length) {
             const z = getauscht[getauscht.length - 1];
             const vonL = z.von[x.d] === (x.linie || null);

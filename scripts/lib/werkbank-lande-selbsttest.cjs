@@ -252,7 +252,8 @@ function landeSelbsttest() {
             if (ak([an, sb(true)]).length) f.push(`die Ankunft mit lebendem Studio-Bild fällt an der Wand: ${ak([an, sb(true)]).join()}`);
             if (!/lebte das Bild NICHT/.test(ak([an, sb(false)]).join())) f.push("die Ankunft mit totem Studio-Bild geht durch");
             if (!/kommt am Ort neu an/.test(ak([an, sb(true, b2)]).join())) f.push("das Studio-Bild eines fremden Blobs belegt die Ankunft");
-            if (!/nie getauscht/.test(ak([an, sb(true)], "ohne-ankunft").join())) f.push("Mutante „ohne-ankunft“ hält den Kopf nicht — der Fall misst nichts"); // prettier-ignore
+            // (platz49) den lebenden Studio-Zug eines Kerns nimmt die Wand seit (b) auch ohne Ankunft — die Mutante misst am Befund allein
+            if (!/nie getauscht/.test(ak([an], "ohne-ankunft").join())) f.push("Mutante „ohne-ankunft“ hält den Kopf nicht — der Fall misst nichts"); // prettier-ignore
             // (platz5 A134, Fund ad066c181c) DER BELEG IST DER DES STUDIOS: der Kopf von sukzession (phyto-core.js · phyto-wald.js an der
             // Wurzel, stamm/ · worlds/ · Entwurf daneben) — der Halter bucht, was er lud (`studioBelegDateien`), der ferne Rufer bucht
             // dieselbe Zeile (`raumZugBuchung`), die Wand der Ankunft fragt sie. Mutante „ohne-wurzel“ (nur Präfixe): die Wand bleibt rot
@@ -298,6 +299,24 @@ function landeSelbsttest() {
             const taeter = w(t(zw));
             if (!(taeter.length === 1 && /tauschte heiß nur gegen 3c000000 \(den Stand der Welt deiner Tür\), nie gegen die Linie/.test(taeter[0]))) f.push(`Täter 658ae726: der heiße Tausch gegen den eigenen vorigen Stand landet (${JSON.stringify(taeter)})`); // prettier-ignore
             if (w(t(zw), "ohne-linie").length) f.push("Mutante „ohne-linie“ hält den Täter auch — der Fall misst nichts");
+            // (platz49) DER KERN IM STUDIO · DIE FERNE PROBE: (b) ein lebender Studio-Zug mit genau dem Blob belegt den Kern, ein toter nie,
+            // ein Buch des Stamms nie (nur `*-core.js`), die Mutante „nur-welt“ hält ihn wieder; (a) eine Probe der Hand, deren Änderung
+            // (Patch-ID) die von Linie → Kopf ist, tauschte gegen die Linie, auch wenn ihr `von` die alte Linie nennt — ein Tausch nie
+            {
+                const [K, L, A, P] = ["4a", "5b", "6c", "7d"].map((s) => s.padEnd(40, "0"));
+                const sz = (lebt, d = "gelaende-core.js") => ({ um: J - 2e5, autor: "platz47", art: "studio", studio: "huelle", tuer: 4475, lebt, studioCode: { [d]: K } }); // prettier-ignore
+                const kw = (b, d = "gelaende-core.js", mut = null) => landeAbnahme([{ d, blob: K, art: "heiss", linie: L }], b, J, mut).join(" | ");
+                if (kw([sz(true)])) f.push(`(b) der lebende Studio-Zug desselben Blobs belegt den Kern nicht: ${kw([sz(true)])}`);
+                if (!/nie getauscht/.test(kw([sz(true)], "gelaende-core.js", "nur-welt"))) f.push("(b) Mutante „nur-welt“ nimmt den Kern ohne Tausch — der Fall misst nichts"); // prettier-ignore
+                if (!/nie getauscht/.test(kw([sz(false)]))) f.push("(b) ein toter Studio-Zug belegt den Kern — fail-soft");
+                if (!/nie getauscht/.test(kw([sz(true, "stamm/q.js")], "stamm/q.js"))) f.push("(b) ein Studio-Zug belegt ein Buch des Stamms, das kein Kern ist");
+                const pr = (art) => ({ um: J - 2e5, autor: "platz46", geraet: "LAPTOP-4BN3RL0L", hand: true, art, tuer: 4851, traegt: { "planet-core.js": A }, von: { "planet-core.js": "8e".padEnd(40, "0") }, patch: { "planet-core.js": P }, lebt: true, bild: "f.png", abnahme: "f.abnahme.json" }); // prettier-ignore
+                const pw = (b, mut = null) => landeAbnahme([{ d: "planet-core.js", blob: K, art: "heiss", linie: L, patch: P }], b, J, mut).join(" | ");
+                if (pw([pr("probe")])) f.push(`(a) die ferne Probe derselben Änderung belegt den Kopf nicht: ${pw([pr("probe")])}`);
+                if (!/nie gegen die Linie/.test(pw([pr("probe")], "probe braucht von"))) f.push("(a) Mutante „probe braucht von“ nimmt die ferne Probe — der Fall misst nichts"); // prettier-ignore
+                if (!/nie gegen die Linie/.test(pw([pr("tausch")]))) f.push("(a) ein Tausch gegen den Stand der Tür belegt über die Patch-ID — nur die Probe misst von der Linie"); // prettier-ignore
+                if (!/nie gegen die Linie/.test(pw([{ ...pr("probe"), lebt: false }]))) f.push("(a) eine rote Probe belegt den Kopf");
+            }
             // (A117) DIE HEIM-TÜR NACH DER LANDUNG: der Fall A113 mit seinen echten Blobs — Tausch 354e01ca an 4851, Kopf 9baf13fc → nachziehen;
             // ein Zurück auf die Linie danach, ein Tausch desselben Blobs, eine Probe, eine fremde Tür → still
             {
