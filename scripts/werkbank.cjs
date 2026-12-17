@@ -797,7 +797,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const PZ = S.einstellungArtPose(E0, ruf.ort, +unter.y, EIN.lauf);
             const hoehenWort = `Auge ${PZ.ueber} m über dem Boden der Welt (${Math.round(unter.boden * 100) / 100} m, gezeichnet ${unter.gezeichnet == null ? "?" : unter.gezeichnet} m), ${PZ.ueberSpiegel} m über dem Spiegel des Laufs (${Math.round(ruf.ort.y * 100) / 100} m)`; // prettier-ignore
             console.log(`  POSE ${AR.art}: ${hoehenWort}${EIN.lauf && !EIN.lauf.fehlt ? ` · im Rahmen des Laufs: Auge s ${EIN.lauf.auge[0]} n ${EIN.lauf.auge[1]} m, Ziel s ${EIN.lauf.ziel[0]} n ${EIN.lauf.ziel[1]} m, Ufer der Seite ${EIN.lauf.ufer.join("/")} m, gedreht ${EIN.lauf.drehung}°` : ""}`); // prettier-ignore
-            const ortWort = `${AR.art} bei ${Math.round(ruf.ort.x)} ${Math.round(ruf.ort.z)}${ruf.zellen ? ` (${ruf.zellen} Zellen im Fenster)` : ""}${ruf.weit ? ` (${AR.art === "linie" ? "die Lage des Laufs" : "die Zellen-Funktion im gezeichneten Boden"}, ${ruf.weit} m vom Auge)` : ""}${ruf.punkte ? ` (Bahn ${ruf.punkte} Punkte, Breite ${ruf.ort.breite == null ? "?" : Math.round(ruf.ort.breite * 10) / 10} m)` : ""}`; // prettier-ignore
+            const ortWort = `${AR.art} bei ${Math.round(ruf.ort.x)} ${Math.round(ruf.ort.z)}${ruf.zellen ? ` (${ruf.zellen} Zellen im Fenster)` : ""}${ruf.weit ? ` (${AR.art === "linie" ? "die Lage des Laufs" : "die Zellen-Funktion im gezeichneten Boden"}, ${ruf.weit} m vom Auge daheim, vor der Reise)` : ""}${ruf.punkte ? ` (Bahn ${ruf.punkte} Punkte, Breite ${ruf.ort.breite == null ? "?" : Math.round(ruf.ort.breite * 10) / 10} m)` : ""}`; // prettier-ignore
             // A216 EINE Zahl: Breite des Laufs am Ort des Paars zur Breite der Seite (Band ≥ LAUF_DER_SEITE.mind); reicht kein Lauf der Heimat, fehlt der WELT der Fluss
             if (ruf.wahl) {
                 const zuSeite = ruf.ort.breite != null && sollBreite ? Math.round((ruf.ort.breite / sollBreite) * 1000) / 1000 : null; // prettier-ignore
@@ -813,8 +813,15 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // Paars (Bild, `-rot`, ihre Abnahmen) fällt vor dem Schuss — was danach dort liegt, schrieb er (wie diag-zug-bild.cjs:201)
             const schussAblage = [dW, dW.replace(/\.png$/i, "-rot.png")];
             for (const x of schussAblage) for (const f of [x, x.replace(/\.png$/i, ".abnahme.json")]) fs.rmSync(f, { force: true }); // prettier-ignore
-            const sv = await schussVoll(Object.assign({ datei: dW }, PZ.welt, { fov: E0.fov, uhr: St.h / 24, stunde: St.h, wetter: "sunny", w: L.B, h: H, wahl: 0, fuss: "false" })); // prettier-ignore
+            // DER SPIELER REIST AN DEN ORT (Koordinator 17.12. 23:22: „der Griff schießt die neun Felder von einem Auge, das 11,9 km vom
+            // Spieler steht“): der Weg `/fahrt-ort` der Tür trägt den Spieler an das Auge der EINSTELLUNG, wenn er außerhalb des Rings
+            // der Chunks steht, wartet die Ankunft ab und schießt dann — die Zeile nennt Spieler ↔ Auge gegen den Ring
+            const sv = await schussVoll({ x: PZ.welt.px, z: PZ.welt.pz, weg: "/bild", last: Object.assign({ datei: dW }, PZ.welt, { fov: E0.fov, uhr: St.h / 24, stunde: St.h, wetter: "sunny", w: L.B, h: H, wahl: 0, fuss: "false" }) }, "/fahrt-ort"); // prettier-ignore
             const b = sv.b;
+            const amOrtWort = (o, wer) => (!o || !o.amOrt ? `${wer}: die Tür nennt keinen Spieler am Ort` : `${wer}: Spieler ↔ Auge ${o.amOrt.augeM} m (Ring ${o.amOrt.ringM} m)${o.amOrt.gereist ? `, gereist, gewartet ${o.amOrt.wartS} s${o.amOrt.deckel ? ` am Deckel, offen ${Object.keys(o.amOrt.offen || {}).join(", ")}` : ""}` : ", war schon da"}`); // prettier-ignore
+            const fernAuge = (o) => !!o && !!o.amOrt && !(o.amOrt.augeM <= o.amOrt.ringM);
+            const spielerZeilen = [amOrtWort(b, "Welt-Bild")];
+            if (fernAuge(b)) zeilen.push(`ROT ${AR.art}: das Welt-Bild stand ${b.amOrt.augeM} m vom Spieler, außerhalb seines Rings ${b.amOrt.ringM} m — Wald, Wasser und Stufen sind dort nicht geladen`); // prettier-ignore
             uhrAbS("Welt-Bild", tW);
             // DER NERV DES FRISCHEN SCHUSSES: Bild und Abnahme des Paars tragen eine Zeit ab dem Schuss — ein älteres ist nie das Bild dieses Laufs
             const frisch = (x) => fs.existsSync(x) && fs.statSync(x).mtimeMs >= tW - 2000;
@@ -882,9 +889,13 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                     W.nichtGefahren = zeitenA.slice(W.schritte.length);
                 }
                 uhrAbS(`Fahrt ${raum}`, tR0);
-                console.log(`  FAHRT ${raum}: ${raum === "kniend" ? "die EINSTELLUNG" : `${po.d} m vom Ziel`} · Zeiten ${zeitenA.join(" · ")} a · ${(W.schritte || []).map((s) => `${s.s} s${s.rot ? " ROT" : ""}`).join(" · ") || "kein Schritt"}${(W.nichtGefahren || []).length ? ` · nicht gefahren ${W.nichtGefahren.join(", ")}` : ""}${fehlerF ? ` · ${String(fehlerF).slice(0, 200)}` : ""}`); // prettier-ignore
+                // (S11) kniend und ganz höchstens im Ring um den Spieler — der Satellit ist der Zoom über seinem Ort
+                spielerZeilen.push(amOrtWort(fo.b, `Feld ${raum}`));
+                const rotFern = raum !== "satellit" && fernAuge(fo.b) ? `das Auge stand ${fo.b.amOrt.augeM} m vom Spieler, außerhalb seines Rings ${fo.b.amOrt.ringM} m` : null; // prettier-ignore
+                if (rotFern) console.log(`  ROT ${raum}: ${rotFern}`);
+                console.log(`  FAHRT ${raum}: ${amOrtWort(fo.b, "am Ort").replace(/^am Ort: /, "")} · ${raum === "kniend" ? "die EINSTELLUNG" : `${po.d} m vom Ziel`} · Zeiten ${zeitenA.join(" · ")} a · ${(W.schritte || []).map((s) => `${s.s} s${s.rot ? " ROT" : ""}`).join(" · ") || "kein Schritt"}${(W.nichtGefahren || []).length ? ` · nicht gefahren ${W.nichtGefahren.join(", ")}` : ""}${fehlerF ? ` · ${String(fehlerF).slice(0, 200)}` : ""}`); // prettier-ignore
                 FE.FELDER.zeit.forEach((zeit, j) => {
-                    const sf = FE.seiteFeld(kd, raum, zeit), s = (W.schritte || [])[j] || null, f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: s && s.rot ? String(s.rot) : null, fehler: s ? "" : fehlerF || "nicht gefahren" }; // prettier-ignore
+                    const sf = FE.seiteFeld(kd, raum, zeit), s = (W.schritte || [])[j] || null, f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: [s && s.rot ? String(s.rot) : "", rotFern || ""].filter(Boolean).join(" · ") || null, fehler: s ? "" : fehlerF || "nicht gefahren" }; // prettier-ignore
                     if (s && s.datei) (f.um = s.um), (f.welt = s.datei);
                     else if (s) f.fehler = `die Tür nennt ${s.fehlt}`;
                     felder.push(f);
@@ -914,7 +925,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             KE.bildMerken(g, alle.filter((p) => p.imBild).length ? 1 : 0, 1, alle);
             console.log(zeigen(KE.tafel([g]).zeilen[0]));
             const imBild = !!paarD && !zeilen.some((z) => /^(ROT|HALT) /.test(z));
-            console.log(`INTEGRIERE ${g} · BILD · ${imBild ? "IM BILD" : "HALT"} ${ortWort} · ${aufWort(aufnahme)} · ${eWort} · Pose Welt ${JSON.stringify(PZ.welt)}${PZ.gegenLauf != null ? `, ${PZ.gegenLauf}° zum Lauf` : ""}, ${hoehenWort} · Stunde ${St.h} (Sonne ${St.winkel}° neben der Seite) · Welt im Rahmen ${rahmen || "keins"} · Paar bild.jpg ${L.bj.W}×${L.bj.H} | Welt ${L.B}×${H}: ${paarD ? relKB(paarD) : "keins"} · Felder im Paar ${FU.n} von ${FU.von}: ${relKB(bogenD)} · ohne Reise · ${sek(t0)} — wartet auf das Auge: \`entwurf abnahme ${g} --name <wer> --grund "…"\``); // prettier-ignore
+            console.log(`INTEGRIERE ${g} · BILD · ${imBild ? "IM BILD" : "HALT"} ${ortWort} · ${aufWort(aufnahme)} · ${eWort} · Pose Welt ${JSON.stringify(PZ.welt)}${PZ.gegenLauf != null ? `, ${PZ.gegenLauf}° zum Lauf` : ""}, ${hoehenWort} · Stunde ${St.h} (Sonne ${St.winkel}° neben der Seite) · Welt im Rahmen ${rahmen || "keins"} · Paar bild.jpg ${L.bj.W}×${L.bj.H} | Welt ${L.B}×${H}: ${paarD ? relKB(paarD) : "keins"} · Felder im Paar ${FU.n} von ${FU.von}: ${relKB(bogenD)} · ${spielerZeilen.join(" · ")} · ${sek(t0)} — wartet auf das Auge: \`entwurf abnahme ${g} --name <wer> --grund "…"\``); // prettier-ignore
             if (!imBild) process.exitCode = 2;
             return;
         }
