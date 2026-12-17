@@ -1547,7 +1547,7 @@
         gelaendeform: ["bindung", "derive", "feld"],
         ereignis: ["bindung", "aktiv", "build", "zeichne", "bewege", "UMWELT"],
         // die Form quer zu einem Lauf (stamm/wasser-hydro.js `_linieRufen`): die Tafel über log A aus `bindung` → `derive`; das
-        // Werk längs der Bahn (`_linieWerkTakt`): `build(p, naehe, true, auge, lage)` im Werker, `zeichne` und `bewege` im Bild
+        // Werk längs der Bahn (`_linieStelle` über `entwurfLauf`): `build(p, naehe, true, auge, lage)` im Werker, `zeichne` und `bewege` im Bild
         linie: ["bindung", "derive", "build", "zeichne", "bewege"],
         // `stoffFern(p, d)`: der Stoff der Decke aus Mitte und Ferne (Farbe, Streuung, Rauigkeit je Typ) — nah baut `build`, sonst
         // liest der Boden diese Funktion, keine zweite Moosfarbe in der Welt (Koordinator 16.12., Vertrag moos-b)
@@ -2627,6 +2627,15 @@
     // melde(text), gebaut(werk, stelle) }. Je Art N Seiten (g), je Seite N Vorkommen (id); `aktiv(p, t)` der Seite schaltet (fehlt
     // es: immer an); der Schlüssel trägt g, sha, id, Fenster, Stufe der Nähe, Schnitt und w ohne die Uhr — ein Sprung der Uhr baut
     // nicht, ein neues Fenster baut; der Bau läuft im Werker, das alte Werk steht, bis das neue steht (Satz 8)
+    // DER WERKER DES LAUFS (A248): ohne `wirt.werker` hebt der Kern die Quelle selbst als Modul-Werker — kein Wirt trägt einen eigenen;
+    // `terminate` gibt die Blob-Adresse mit frei
+    function entwurfLaufWerker(q) {
+        const url = URL.createObjectURL(new Blob([q], { type: "text/javascript" }));
+        const w = new Worker(url, { type: "module", name: "entwurf-lauf" });
+        const ende = w.terminate.bind(w);
+        w.terminate = () => (ende(), URL.revokeObjectURL(url));
+        return w;
+    }
     function entwurfLauf(wirt) {
         const seiten = new Map(), vork = new Map(); // prettier-ignore
         let auge = null;
@@ -2671,7 +2680,7 @@
                 for (const s of neu.values()) {
                     if (seiten.has(s.g)) continue;
                     const S = Object.assign({}, s, { bindung: (s.W && s.W.bindung) || s.K.bindung || ((w) => w), antwort: new Map(), id: 0 }); // prettier-ignore
-                    S.werker = wirt.werker(entwurfWerkerQuelle(s.block, s.namen || entwurfBlockNamen(s.block)));
+                    S.werker = (wirt.werker || entwurfLaufWerker)(entwurfWerkerQuelle(s.block, s.namen || entwurfBlockNamen(s.block)));
                     S.werker.onmessage = (ev) => {
                         const f = S.antwort.get(ev.data && ev.data.id);
                         if (f) (S.antwort.delete(ev.data.id), f(ev.data));
@@ -2696,20 +2705,27 @@
                         let L = vork.get(k);
                         if (!L) vork.set(k, (L = { g: S.g, id: s.id, werk: null, baut: 0, bauten: 0, bestellt: null, tat: null }));
                         L.s = s;
-                        const w = Object.assign({}, s.w);
-                        if (Number.isFinite(U.weltTag)) w.weltTag = U.weltTag;
                         // feste Ursachen (A240): eine Stelle mit `s.p` (das Paar: dieselben Ursachen wie die Seite in ihrer Einstellung)
                         // baut und setzt aus genau ihnen — sonst band der Lauf `bindung(s.w)` der Welt und das Paar verlor, was die
                         // Seite dort baut (fluss 60,120: 5 Namen aus der Einstellung, 3 aus der Ruhe der Welt, node 17.12.)
-                        const p = s.p ? Object.assign({}, s.p) : S.bindung(w);
+                        // GEDÄCHTNIS je Vorkommen (A248): w, p und ihr Text sind eine Funktion von (s.w, s.p, weltTag) — die Bindung
+                        // läuft, wenn eine Eingabe wechselt, nie je Bild (die Linie der Welt band 0,4 ms je Bild neu, OMEN 17.12.)
+                        const wTag = Number.isFinite(U.weltTag) ? U.weltTag : null;
+                        if (L.wQ !== s.w || L.pQ !== s.p || L.wTag !== wTag) {
+                            const w0 = Object.assign({}, s.w);
+                            if (wTag != null) w0.weltTag = wTag;
+                            const ohneUhr = Object.assign({}, w0, { weltTag: 0, tWelt: 0 });
+                            Object.assign(L, { wQ: s.w, pQ: s.p, wTag, w: w0, p: s.p ? Object.assign({}, s.p) : S.bindung(w0), wText: JSON.stringify(s.p ? { p: s.p } : ohneUhr) }); // prettier-ignore
+                        }
+                        const w = L.w;
+                        const p = L.p;
                         const an = typeof S.K.aktiv !== "function" || S.K.aktiv(p, p.t) > 1e-6;
                         const F = Object.assign(wirt.quelle(a, false), { auge: a, ort: s.ort, lage: s.lage || null });
                         const fe = s.fenster;
                         const naehe = s.naehe != null ? s.naehe : fe && fe.halb > 0 ? entwurfLaufNaehe(fe.halb, Math.hypot(a.position.x - fe.x, a.position.z - fe.z), a.fov) : null; // prettier-ignore
                         if (naehe != null) F.naehe = naehe;
-                        const ohneUhr = Object.assign({}, w, { weltTag: 0, tWelt: 0 });
                         const fenster = Number.isFinite(p.weltBeginnTag) ? Math.round(p.weltBeginnTag * 1e3) : fe ? `${fe.x}:${fe.z}` : 0;
-                        const E = an ? { ein: { g: S.g, sha: S.sha, id: s.id, fenster, stufe: naehe == null ? "-" : Math.floor(Math.log2(naehe) + 1e-9), schnitt: F.schnitt || 0, w: JSON.stringify(s.p ? { p: s.p } : ohneUhr) } } : { wartet: "ruht" }; // prettier-ignore
+                        const E = an ? { ein: { g: S.g, sha: S.sha, id: s.id, fenster, stufe: naehe == null ? "-" : Math.floor(Math.log2(naehe) + 1e-9), schnitt: F.schnitt || 0, w: L.wText } } : { wartet: "ruht" }; // prettier-ignore
                         L.tat = entwurfLaufTat(L, E);
                         if (L.tat === "wartet") {
                             werkWeg(L);
