@@ -977,7 +977,39 @@ class AnazhRealm_netz_portal {
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, blueprints: 0 }, true)) f.push("verlorene Baupläne feuern nicht");
         if (!AnazhRealm.reiseOrtBruch(a, a, false)) f.push("verlorene Geschichte feuert nicht");
         if (AnazhRealm.reiseOrtBruch(a, { ...a }, true)) f.push("gehaltene Reise feuert");
+        // der Zoom (A162): oben nach s, zurück am Leib nach dem Abstieg, stetig am Ende des Baus; der Nerv feuert erst über dem Deckel
+        const Z = AnazhRealm.REISE_ZOOM;
+        const hM = AnazhRealm.AUGE_STEIG ? AnazhRealm.AUGE_STEIG.maxM : 2000;
+        if (Math.abs(AnazhRealm.reiseZoomHoehe(Z.s, null, Z, hM) - hM) > 1e-6) f.push("das Auge steht nach dem Aufstieg nicht oben"); // prettier-ignore
+        if (AnazhRealm.reiseZoomHoehe(5, Z.s, Z, hM) !== null)
+            f.push("das Auge kehrt nach dem Abstieg nicht an den Leib");
+        if (Math.abs(AnazhRealm.reiseZoomHoehe(0.4, 0, Z, hM) - AnazhRealm.reiseZoomHoehe(0.4, null, Z, hM)) > 1e-6) f.push("das Auge springt am Ende des Baus"); // prettier-ignore
+        if (!(AnazhRealm.reiseZoomHoehe(0.5, null, Z, hM) > AnazhRealm.reiseZoomHoehe(0.25, null, Z, hM))) f.push("das Auge steigt nicht"); // prettier-ignore
+        if (!AnazhRealm.reiseZoomBruch(Z.deckelS + 1, null, Z))
+            f.push("das Auge über dem Deckel am Himmel feuert nicht");
+        if (AnazhRealm.reiseZoomBruch(Z.deckelS + 1, 0.2, Z)) f.push("das sinkende Auge feuert");
+        if (AnazhRealm.reiseZoomBruch(3, null, Z)) f.push("das Auge unter dem Deckel feuert");
         return f;
+    }
+
+    // (rein) DER ZOOM DER REISE (A162, Paket 4; Schöpfer 17.12.: „den planeten fliessend heraus und hereinzoomen an anderen orten
+    // … in einem universum, nicht von ort zu ort eine welt wechseln“): die Höhe des Auges über dem Grund, `t` s nach dem Tausch des
+    // Orts, `ab` s nach dem Ende seines Baus (null: er baut noch). Das Auge steigt vom Auge des Leibs (REISE_ZOOM.a0) auf die Höhe
+    // des gezeichneten Grunds (`hM`, AUGE_STEIG.maxM), der Ort tauscht unter ihm, die Ferne trägt das Bild — kein Ladeschirm; nach
+    // dem Bau sinkt es zurück. Je Größenordnung gleich lang wie das Verb `steigen` (a·e^{kt}); der Abstieg beginnt, wo der Aufstieg
+    // steht (stetig, auch wenn der Bau vor dem Gipfel endet). Bis A162 stand auf der Reise der Vorhang des Sprungs (der Ladeschirm,
+    // `_sprungVorhangWache`). → a in m, null, wenn das Auge wieder am Leib steht
+    static reiseZoomHoehe(t, ab, Z = AnazhRealm.REISE_ZOOM, hM = AnazhRealm.AUGE_STEIG.maxM) {
+        const u = (s) => Math.min(1, Math.max(0, s / Z.s));
+        const auf = Z.a0 * Math.pow(hM / Z.a0, u(t));
+        if (ab == null) return auf;
+        if (ab >= Z.s) return null;
+        return auf * Math.pow(Z.a0 / auf, u(ab));
+    }
+    // (rein) DER NERV DES ZOOMS: hängt das Auge länger als REISE_ZOOM.deckelS über dem Ort, weil sein Bau nicht steht, ist die Reise
+    // kein Fluss mehr (Nielsen 1993: 10 s hält die Aufmerksamkeit) → null | Satz
+    static reiseZoomBruch(t, ab, Z = AnazhRealm.REISE_ZOOM) {
+        return ab == null && t > Z.deckelS ? `das Auge hängt ${t.toFixed(1)} s über dem Ort, sein Bau steht nicht (Schwelle ${Z.deckelS} s, Nielsen 1993)` : null; // prettier-ignore
     }
 
     // die Achse der jüngsten Reise (`reiseAchse`) mit ihrer Ankunft: der erste Sprung nach dem Wechsel, kein Tausch eines Buchs
@@ -1076,6 +1108,8 @@ class AnazhRealm_netz_portal {
             return Promise.resolve(r).then((x) => (G.glieder.push([name, Math.round(performance.now() - t), typeof x === "string" ? x : "", Math.round(t - befehl)]), x)); // prettier-ignore
         };
         this._reiseLauf = G;
+        // DER ZOOM (A162, `reiseZoomHoehe`): das Auge steigt, solange der Ort unter ihm tauscht — der Leser ist `_augeHeben`
+        this.state._reiseZoom = { t0: G.t0, ab: null, G, laut: false };
         this.erwacht = Promise.resolve()
             .then(glied("Form", () => this._gelaendeFormStart(true)))
             .then(glied("Querschnitt", quer))
@@ -1105,6 +1139,9 @@ class AnazhRealm_netz_portal {
                 G.ms = Math.round(performance.now() - G.t0);
                 // „steht“ erst auf dem gezeichneten Boden des Ziels (`reiseSichtBruch`, der Term „reise“ in `_weltbildLuecken`)
                 if (this._reiseGlieder === G) this._reiseSicht = { adresse, t0: performance.now(), G };
+                // … und das Auge sinkt auf den gebauten Ort
+                const zoom = this.state._reiseZoom;
+                if (zoom && zoom.G === G) zoom.ab = performance.now();
                 // DER NERV DER FÜSSE (A162): steht der Spieler, ist er in seiner Höhe über dem Gesetz des Ziels (≤ 1 m)
                 if (!AnazhRealm._spielerGrundGeprueft) {
                     AnazhRealm._spielerGrundGeprueft = true;
@@ -2476,6 +2513,10 @@ _stammZonen(AnazhRealm, [AnazhRealm_netz_portal]);
 // Welt-Portal: die same-origin Skelett-Welt-Seite im sandboxed iframe. portalMeta.world zeigt
 // hierauf; _sanitizePortalMeta erlaubt nur worlds/-Pfade — kein fremdes Origin, CSP frame-src 'self'.
 AnazhRealm.PORTAL_SKELETON_WORLD = "worlds/skeleton/index.html";
+// DER ZOOM DER REISE (A162, `reiseZoomHoehe`): a0 das Auge des Leibs (m über dem Grund), s die Sekunden je Auf- und Abstieg
+// (Nielsen 1993, Usability Engineering 5.5: 1 s hält den Fluss des Gedankens), deckelS die Frist des Nervs (Nielsen: 10 s hält
+// die Aufmerksamkeit) — die Höhe oben ist die des gezeichneten Grunds (AUGE_STEIG.maxM)
+AnazhRealm.REISE_ZOOM = Object.freeze({ a0: 1.7, s: 1, deckelS: 10 });
 // W12 — E-Reichweite, um ein Portal zu betreten. Etwas großzügiger als
 // MOUNT_RANGE_M: ein Tor-Ring ist groß, der Spieler steht davor.
 AnazhRealm.PORTAL_REACH_M = 4.5;

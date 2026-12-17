@@ -3125,6 +3125,17 @@ class AnazhRealm_koerper_bewegung {
         const st = this.state;
         const dt = Math.min(0.1, Math.max(0, t - (Number.isFinite(st._augeT) ? st._augeT : t)));
         st._augeT = t;
+        // DER ZOOM DER REISE (A162): solange `_ortTausch` den Ort tauscht, hält `reiseZoomHoehe` das Auge — kein Ladeschirm, kein Verb
+        const Z = st._reiseZoom;
+        if (Z) {
+            const jetzt = performance.now();
+            const tz = (jetzt - Z.t0) / 1000;
+            const az = AnazhRealm.reiseZoomHoehe(tz, Z.ab == null ? null : (jetzt - Z.ab) / 1000);
+            const riss = Z.laut ? null : AnazhRealm.reiseZoomBruch(tz, Z.ab == null ? null : 0);
+            if (riss) this._bruchMelden(`REISE-ZOOM (netz-portal.js _ortTausch): ${(Z.laut = riss)}`);
+            if (az == null) st._reiseZoom = null;
+            else return Math.max(y0, this._augeAn(null, x, z, az));
+        }
         const s = st.verbTafel.steigen || 0;
         if (!(st.augeHoehe > 0) && !(s > 0)) return y0;
         const g = this._augeAn(null, x, z, 0);
