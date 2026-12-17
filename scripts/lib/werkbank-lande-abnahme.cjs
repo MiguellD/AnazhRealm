@@ -401,7 +401,11 @@ function studioZugZeile(o, tuer, code, patch) {
     // (platz8 A134) ohne Bild heißt der Grund „Studio gab kein Bild“, gefolgt von der EINEN Zeile des Halters — nie ein leeres Blatt der Mappe
     const erst = (o.fehler || []).find((x) => /Studio gab kein Bild/.test(x)) || (o.fehler || [])[0];
     const tot = o.bild ? erst : `Studio gab kein Bild${erst ? `: ${String(erst).replace(/^.*?Studio gab kein Bild:\s*/, "")}` : " (der Halter nannte keinen Grund)"}`; // prettier-ignore
-    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt, ...(lebt ? {} : { tot: String(tot).slice(0, 240) }), urteil: o.urteil || null, zugMs: o.zugMs ?? null, studioCode: code, patch: patch || {}, ...(o.rahmenMotiv ? { rahmen: o.rahmenMotiv } : {}) }; // prettier-ignore
+    // DER KERN LUD, AUCH WENN DIE REFERENZ FEHLT (platz49 A235: fluss und bodenhaut tragen keine maske.png, der Zug starb am Befund
+    // der Referenz, nicht am Kern — die Wand hielt ihn als „nie getauscht“): `kernGeladen` heißt Bild da UND jeder Fehler ist nur der
+    // Umriss-Befund der Referenz. Band: Kubernetes Probes 2024 — readiness ≠ liveness; ein Kern-Fehler daneben hält ihn tot
+    const kernGeladen = !!o.bild && (o.fehler || []).every((x) => /^ENTWURF [^:]+: der Umriss der Referenz kam aus .*, nicht aus maske\.png/.test(String(x))); // prettier-ignore
+    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt, kernGeladen, ...(lebt ? {} : { tot: String(tot).slice(0, 240) }), urteil: o.urteil || null, zugMs: o.zugMs ?? null, studioCode: code, patch: patch || {}, ...(o.rahmenMotiv ? { rahmen: o.rahmenMotiv } : {}) }; // prettier-ignore
 }
 // (rein) DER BELEG NENNT, WAS DAS STUDIO LUD (platz5 A134, Fund ad066c181c: der Mesh-Kopf und sukzession fielen an der Wand der Ankunft —
 // phyto-core.js und phyto-wald.js liegen an der Wurzel, der Beleg las nur stamm/ · worlds/ · artifacts/entwurf/, kein Kopf mit
@@ -566,8 +570,9 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
         // die anderen belegen in node und im Spiegel ihres Baums — drei gebaute Schnitte hielten hier an „nie getauscht“): ein Kern
         // (`*-core.js`, heiß) ist geladen, wenn ein Studio-Zug GENAU diesen Blob (oder dieselbe Änderung, Patch-ID) trug und sein Bild
         // lebte. Band: git-patch-id(1) — gleiche Patch-ID, gleiche Änderung. Ohne diesen Zug und ohne Tausch gegen die Linie bleibt er rot.
-        // Mutante „nur-welt“: der Stand bis hier (der Studio-Zug belegt keinen Kern)
-        if (x.art === "heiss" && KERN_PFAD.test(x.d) && mutante !== "nur-welt" && buch.some((z) => z.art === "studio" && z.lebt === true && z.studioCode && (z.studioCode[x.d] === x.blob || (!!x.patch && !!z.patch && z.patch[x.d] === x.patch)))) continue; // prettier-ignore
+        // Mutante „nur-welt“: der Stand bis hier (der Studio-Zug belegt keinen Kern); „nur-lebend“: ein Zug, der nur an der fehlenden
+        // maske.png der Referenz starb (`kernGeladen`), belegt den Kern nicht — der Stand vor A235
+        if (x.art === "heiss" && KERN_PFAD.test(x.d) && mutante !== "nur-welt" && buch.some((z) => z.art === "studio" && (z.lebt === true || (mutante !== "nur-lebend" && z.kernGeladen === true)) && z.studioCode && (z.studioCode[x.d] === x.blob || (!!x.patch && !!z.patch && z.patch[x.d] === x.patch)))) continue; // prettier-ignore
         const feld = x.art === "heiss" ? "traegt" : "code";
         const griff =x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch von der Linie und Bild in einem Akt, gleich an welcher Tür und aus welchem Baum; geht er nicht heiß: \`tausch ${x.d} --aus .\` lädt die Welt EINMAL mit deinem Blob, dann \`bild\`)` :"`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
         const mit = buch.filter((z) => z[feld] && z[feld][x.d] !== undefined);

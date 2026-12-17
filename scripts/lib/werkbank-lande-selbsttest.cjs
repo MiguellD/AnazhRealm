@@ -309,6 +309,13 @@ function landeSelbsttest() {
                 if (kw([sz(true)])) f.push(`(b) der lebende Studio-Zug desselben Blobs belegt den Kern nicht: ${kw([sz(true)])}`);
                 if (!/nie getauscht/.test(kw([sz(true)], "gelaende-core.js", "nur-welt"))) f.push("(b) Mutante „nur-welt“ nimmt den Kern ohne Tausch — der Fall misst nichts"); // prettier-ignore
                 if (!/nie getauscht/.test(kw([sz(false)]))) f.push("(b) ein toter Studio-Zug belegt den Kern — fail-soft");
+                // (A235) der Kern lud, nur die maske.png der Referenz fehlte: belegt; „nur-lebend“ hält ihn wieder; ein Kern-Fehler daneben nie
+                const mk = "ENTWURF fluss: der Umriss der Referenz kam aus GrabCut, nicht aus maske.png (keine Datei)";
+                const kz = (o) => studioZugZeile({ nr: 1, studio: "huelle.skelett", bild: "studio-4477.jpg", ...o }, 4477, { "gelaende-core.js": K }, {}); // prettier-ignore
+                const nurMaske = { ...kz({ fehler: [mk] }), um: J - 2e5 };
+                if (nurMaske.lebt || !nurMaske.kernGeladen || kw([nurMaske])) f.push(`(b) der Zug, der nur an der fehlenden maske.png starb, belegt den geladenen Kern nicht: ${kw([nurMaske])}`); // prettier-ignore
+                if (!/nie getauscht/.test(kw([nurMaske], "gelaende-core.js", "nur-lebend"))) f.push("(b) Mutante „nur-lebend“ nimmt den Zug ohne Referenz-Maske — der Fall misst nichts"); // prettier-ignore
+                if (kz({ fehler: [mk, "eval brach"] }).kernGeladen || kz({ bild: null, fehler: [mk] }).kernGeladen || !kz({}).kernGeladen) f.push("(b) kernGeladen gilt auch mit Kern-Fehler oder ohne Bild — fail-soft"); // prettier-ignore
                 if (!/nie getauscht/.test(kw([sz(true, "stamm/q.js")], "stamm/q.js"))) f.push("(b) ein Studio-Zug belegt ein Buch des Stamms, das kein Kern ist");
                 const pr = (art) => ({ um: J - 2e5, autor: "platz46", geraet: "LAPTOP-4BN3RL0L", hand: true, art, tuer: 4851, traegt: { "planet-core.js": A }, von: { "planet-core.js": "8e".padEnd(40, "0") }, patch: { "planet-core.js": P }, lebt: true, bild: "f.png", abnahme: "f.abnahme.json" }); // prettier-ignore
                 const pw = (b, mut = null) => landeAbnahme([{ d: "planet-core.js", blob: K, art: "heiss", linie: L, patch: P }], b, J, mut).join(" | ");
