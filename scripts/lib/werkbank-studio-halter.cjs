@@ -425,6 +425,12 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
             if (K.g > 1 && K.seit - (K.g === g0 ? s0 : 0) < K.g * K.g && !w.__sichtFehler) return { fehler: `die Runde der Kacheln kam nicht binnen der Frist: ${K.seit - (K.g === g0 ? s0 : 0)} von ${K.g * K.g} Kacheln (${K.g}×${K.g}${K.schere ? ", Schere" : ""}) in ${(K.rundeMs / 1000).toFixed(1)} s, das längste Bild ${Math.round(K.ms)} ms · erstes Bild ${((K.erst - K.ab) / 1000).toFixed(1)} s nach dem Laden-Start · Bilder ${w.__azBilder}${warf}` }; // prettier-ignore
         }
         if (w.__sichtFehler) return { fehler: `die Sicht der Seite warf „${String(w.__sichtFehler).slice(0, 200)}“ — kein Bild in falscher Sicht` };
+        // DAS FOTO IST DAS BILD DER SEITE, NIE IHR LETZTER PASS (platz51 A239, vulkanausbruch-b 17.12.: fiel das Gitter auf 1×1, zeichnete
+        // `__azLetzt` im Foto den letzten Szenen-Pass roh auf die Leinwand — ohne Mischen, Volumen und Film; der Haken nahm ihn als Kamera
+        // der Leinwand, schnitt sie auf 240×135 und das Foto kam schwarz oder nur Himmel): der Halter weckt die Seite wie in jedem Bild, und
+        // zeichnete sie in diesem Bild selbst, trägt ihre Leinwand im selben Bild ihren ganzen Weg — neu gezeichnet wird nur, wenn sie schwieg
+        const bf = w.__azBilder || 0;
+        d.dispatchEvent(new Event("visibilitychange"));
         return await warte(new Promise((ja, nein) => w.requestAnimationFrame(() => {
             try {
                 const c = document.createElement("canvas");
@@ -439,7 +445,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
                 // der Haken zeichnet das letzte Bild der Seite IM SELBEN TASK neu (`__azLetzt`): eine WebGPU-Leinwand trägt ihr Bild nur bis
                 // zum Ende des Tasks, in dem es entstand (W3C WebGPU, Canvas Rendering: „get a copy of the image contents of a context“) — danach ist sie schwarz
                 const gekachelt = K.g > 1 && K.leinwand; // die Kacheln liegen schon in der 2D-Leinwand des Studios, sie trägt ihr Bild über jeden Task
-                if (!gekachelt && w.__azLetzt && Array.isArray(w.__azHaken)) w.__azLetzt();
+                if (!gekachelt && w.__azLetzt && Array.isArray(w.__azHaken) && (w.__azBilder || 0) === bf) w.__azLetzt();
                 const markiert = [...d.querySelectorAll("canvas[data-az]")];
                 let n = 0;
                 const spur = [];
@@ -1588,7 +1594,11 @@ async function studioHalter() {
             // (platz5 A134) und jede geänderte Datei, die dieser Rahmen las (`gelesen`, der Statik-Server) — ein Kern an der Wurzel
             // (phyto-core.js) steht im Beleg, wenn das Studio ihn lud: `lande` fragt denselben Beleg (`studioBelegDateien`)
             const geladen = new Set([...gelesen.keys()].map((d) => path.relative(root, d).replace(/\\/g, "/")));
-            const ds = basis ? WERKBANK_NAMEN.studioBelegDateien(WERKBANK_NAMEN.baumAenderung(basis, ["."]), geladen).filter((d) => fs.existsSync(path.join(root, d))) : []; // prettier-ignore
+            // (platz51 A239, kalte Stoppuhr 17.12. 17:45: Station Seite 90,9 s) DER ZUG BUCHT NUR DEN ENTWURF, DEN ER LAS: ein fremder Ordner unter
+            // artifacts/entwurf/ (208 ungebuchte Dateien von bodenhaut nach einem `entwurf hebe`) kostete je Datei einen git-Prozess im Takt des
+            // Halters — seine Tür schwieg Minuten, `/akt` antwortete nicht. Ein Entwurf-Ordner zählt, wenn dieser Rahmen eine Datei aus ihm lud
+            const las = new Set([...geladen].map((d) => (/^artifacts\/entwurf\/[^/]+\//.exec(d) || [])[0]).filter(Boolean));
+            const ds = basis ? WERKBANK_NAMEN.studioBelegDateien(WERKBANK_NAMEN.baumAenderung(basis, ["."]), geladen).filter((d) => (!/^artifacts\/entwurf\//.test(d) || las.has((/^artifacts\/entwurf\/[^/]+\//.exec(d) || [])[0])) && fs.existsSync(path.join(root, d))) : []; // prettier-ignore
             o.abnahme = studioZugZeile(o, STUDIO_TUER, Object.fromEntries(ds.map((d) => [d, werkBlob(fs.readFileSync(path.join(root, d)))])), ds.length ? abnahmePatch(basis, ds) : {}); // prettier-ignore
             if (o.abnahme && !studioGastIst()) abnahmeBuchen(o.abnahme);
         } catch (e) {
