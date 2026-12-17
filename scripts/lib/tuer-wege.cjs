@@ -675,7 +675,7 @@ function satzStandZeile(s, steht) {
 // wartet nie auf ein Bild: je `ms` feuert ein Schuss am Fenster (nicht der Akt `/schirm` der Tür, der hinter Quittung und Leib-Messung
 // wartet), auch wenn der vorige noch hängt; kommt ein Schuss mehr als `spaetMs` nach seinem Takt, stand er hinter einem langen Bild —
 // die Welt hielt, seine Kachel rahmt gelb. Die Kacheln liegen zu `je` in Zeilen (Muybridge 1878: 12 Kameras je Reihe)
-const AUGE_BAND = Object.freeze({ ms: 500, max: 120, kachelH: 120, je: 12, stunde: 12, massstab: 0.25, spaetMs: 1000 });
+const AUGE_BAND = Object.freeze({ ms: 500, max: 120, kachelH: 120, je: 12, stunde: 12, massstab: 0.25, spaetMs: 1000, nachS: 8 });
 // prettier-ignore
 const REISE_GLIEDER = () => { const R = r, G = R._reiseGlieder, M = (R._uhr || R).gliedMax || {}; if (!G) return null; const am = Object.keys(M).filter((k) => /^Reise:/.test(k) || M[k] > 1000).sort((a, b) => M[b] - M[a]).slice(0, 8).map((k) => `${k.replace(/^Reise:/, "")} ${M[k]}`).join(" · "); return `GLIEDER ${G.ms} ms — ${G.glieder.map(([n, m, x]) => `${n} ${m}${x ? ` (${String(x).slice(0, 80)})` : ""}`).join(" · ")}${am ? ` · am Stück ${am} ms` : ""}`; }; // eslint-disable-line no-undef
 // DIE GIPFEL DES FADENS (rein): ein Profil des V8 (CDP `Profiler.stop`, Knoten mit Eltern, Proben mit Abständen) → die Funktionen
@@ -738,7 +738,7 @@ async function profilAn(T) {
     };
 }
 // prettier-ignore
-const AUGE_LAGE = () => { const R = r, S = R.state || {}, k = S.camera, pm = S.playerMesh; let g = null, bn = null; try { g = pm ? +globalThis.__gelaendeCore.hoehe(R._gelaende(null), pm.position.x, pm.position.z, true).toFixed(1) : null; const rr = Number.isFinite(S.architectureCullingRadius) ? S.architectureCullingRadius : 150, nR = rr * AnazhRealm.ANKUNFT_NAH_ANTEIL, a = []; R._blockerUmPlatz(pm.position.x, pm.position.z, rr, a); bn = 0; for (const e of a) if (e && e.position && Math.hypot(e.position.x - pm.position.x, e.position.z - pm.position.z) <= nR && R._archImBild(e)) bn++; } catch (e) { bn = bn == null ? "w" : bn; } return { bn, gier: k ? Math.round((k.rotation.y * 180) / Math.PI) : null, y: k ? +k.position.y.toFixed(1) : null, leib: pm ? +pm.position.y.toFixed(1) : null, grund: g, bau: typeof R._reiseBaut === "function" ? R._reiseBaut() : null, lade: typeof R._ladeschirmSteht === "function" ? R._ladeschirmSteht() : null, zoom: !!S._reiseZoom }; }; // eslint-disable-line no-undef
+const AUGE_LAGE = () => { const R = r, S = R.state || {}, k = S.camera, pm = S.playerMesh; let g = null, bn = null; try { g = pm ? +globalThis.__gelaendeCore.hoehe(R._gelaende(null), pm.position.x, pm.position.z, true).toFixed(1) : null; const rr = Number.isFinite(S.architectureCullingRadius) ? S.architectureCullingRadius : 150, nR = rr * AnazhRealm.ANKUNFT_NAH_ANTEIL, a = []; R._blockerUmPlatz(pm.position.x, pm.position.z, rr, a); bn = 0; for (const e of a) if (e && e.position && Math.hypot(e.position.x - pm.position.x, e.position.z - pm.position.z) <= nR && R._archImBild(e)) bn++; } catch (e) { bn = bn == null ? "w" : bn; } let wb = null; try { const T3 = globalThis.THREE, fr = new T3.Frustum().setFromProjectionMatrix(new T3.Matrix4().multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse)), v = new T3.Vector3(), kf = S.kronenKarte, kk = kf && kf.kand; wb = 0; for (const e of S.architectures || []) if (e && e._waldDart === true && e.position && fr.containsPoint(e.position)) wb++; if (kk && kf.netz && kf.netz.visible) for (let i = 0; i < kk.n; i++) { if (kf.steht && kf.steht.has(kk.ort[i])) continue; v.set(kk.w[i * 20 + 12], kk.w[i * 20 + 13], kk.w[i * 20 + 14]); if (fr.containsPoint(v)) wb++; } } catch (e) { wb = null; } return { bn, wb, gier: k ? Math.round((k.rotation.y * 180) / Math.PI) : null, y: k ? +k.position.y.toFixed(1) : null, leib: pm ? +pm.position.y.toFixed(1) : null, grund: g, bau: typeof R._reiseBaut === "function" ? R._reiseBaut() : null, lade: typeof R._ladeschirmSteht === "function" ? R._ladeschirmSteht() : null, zoom: !!S._reiseZoom }; }; // eslint-disable-line no-undef
 // das Urteil des Auges (rein): je Bild { s, y, lade, zoom, warteMs } → Bilder, Bilder unter dem Ladeschirm (rot), Bilder hinter einem
 // langen Bild (gelb, `warteMs` > spaetMs), Höhe des Auges min → max → am Ende
 function augeUrteil(L, B = AUGE_BAND) {
@@ -746,8 +746,14 @@ function augeUrteil(L, B = AUGE_BAND) {
     const rot = new Set(L.map((q, i) => (q.lade ? i : -1)).filter((i) => i >= 0));
     const gelb = new Set(L.map((q, i) => (q.warteMs > B.spaetMs ? i : -1)).filter((i) => i >= 0));
     const halt = Math.max(0, ...L.map((q) => q.warteMs || 0));
-    const zeile = `AUGE ${L.length} Bilder je ${B.ms / 1000} s · hinter langem Bild ${gelb.size} (längstes ${(halt / 1000).toFixed(1)} s) · Ladeschirm in ${rot.size} · Auge y ${ys.length ? `${Math.min(...ys)} → ${Math.max(...ys)} → ${ys[ys.length - 1]}` : "—"} m · Zoom in ${L.filter((q) => q.zoom).length} · je Bild s Auge/Leib/Grund/Bauten-nah°Gier${L.map((q) => ` ${q.s}:${q.y}/${q.leib}/${q.grund}/${q.bn}°${q.gier}${q.bau ? "b" : ""}${q.zoom ? "z" : ""}`).join("")}`; // prettier-ignore
-    return { n: L.length, lade: rot.size, rot, gelb, haltMs: halt, zeile };
+    // (platz52 A162, Schöpfer 17.12.: „sehe wie einzeln jeder baum wächst“) DER WALD NACH DER ANKUNFT: ab dem ersten Bild, nach dem
+    // weder Zoom noch Ladeschirm mehr steht, zählt jedes Bild, in dem mehr Bäume im Schirm stehen als im vorigen (`wb`: Körper und
+    // Kronen der Mitte im Kegel des Auges) — der Ort steht im ersten Bild ganz, Soll 0
+    const ab = L.reduce((a, q, i) => (q.zoom || q.lade ? i + 1 : a), 0);
+    const W = L.slice(ab).map((q) => q.wb);
+    const wald = W.slice(1).filter((x, i) => Number.isFinite(x) && Number.isFinite(W[i]) && x > W[i]).length;
+    const zeile = `AUGE ${L.length} Bilder je ${B.ms / 1000} s · Bäume neu nach Ankunft in ${wald} von ${Math.max(0, W.length - 1)} Bildern (${W.length ? `${W[0]} → ${W[W.length - 1]}` : "—"}) · hinter langem Bild ${gelb.size} (längstes ${(halt / 1000).toFixed(1)} s) · Ladeschirm in ${rot.size} · Auge y ${ys.length ? `${Math.min(...ys)} → ${Math.max(...ys)} → ${ys[ys.length - 1]}` : "—"} m · Zoom in ${L.filter((q) => q.zoom).length} · je Bild s Auge/Leib/Grund/Bauten-nah/Bäume°Gier${L.map((q) => ` ${q.s}:${q.y}/${q.leib}/${q.grund}/${q.bn}/${q.wb}°${q.gier}${q.bau ? "b" : ""}${q.zoom ? "z" : ""}`).join("")}`; // prettier-ignore
+    return { n: L.length, lade: rot.size, rot, gelb, haltMs: halt, wald, zeile };
 }
 // das Raster des Auges (rein): die Kacheln zu `je` je Zeile, rot gerahmt unter dem Ladeschirm, gelb hinter einem langen Bild
 function augeRaster(bilder, rot, gelb, h = AUGE_BAND.kachelH, je = AUGE_BAND.je) {
@@ -822,6 +828,9 @@ async function satz(T, b) {
     }
     const absage = (e.zeilen || []).find((z) => SATZ_ABSAGE.test(z.k || ""));
     const steht = absage ? null : await reiseSteht(T, { datei: b.datei, warteS: Math.max(1, WEGE_BAND.warteMaxS - e.laufS) });
+    const tSteht = Date.now();
+    // das Auge sieht nach dem Stand noch `nachS` weiter: was danach im Schirm neu erscheint (ein Baum, der einzeln wächst), steht im Streifen
+    if (!absage) await new Promise((ja) => require("timers").setTimeout(ja, 1000 * AUGE_BAND.nachS));
     const gipfel = await faden();
     const A = await auge(!absage);
     if (A) e.auge = { zeile: A.zeile, n: A.n, lade: A.lade, bilder: A.bilder };
@@ -830,7 +839,7 @@ async function satz(T, b) {
     // (platz3 A162) STEHT NUR, WAS STEHT: am Deckel von `reiseSteht` ist ein Term noch offen — bis hier schrieb der Griff die verstrichene
     // Zeit als „steht nach 21.7 s“, während `_weltbildLuecken` boden 18 · reise · zeichnung 9 offen nannte (Koordinator :4496 16.12. 07:05)
     const stand = !!steht && !steht.deckel && !(steht.offen && steht.offen.fehler);
-    Object.assign(e, { stehtS: +((Date.now() - t0) / 1000).toFixed(1), steht: stand, offen: steht ? steht.offen : null, bild: steht ? steht.datei || null : null }); // prettier-ignore
+    Object.assign(e, { stehtS: +((tSteht - t0) / 1000).toFixed(1), steht: stand, offen: steht ? steht.offen : null, bild: steht ? steht.datei || null : null }); // prettier-ignore
     // der Streifen reist zum Rufer: der Griff druckt die Zeilen, `griffBild` liest das erste `BILD <pfad>` (wacheBefehl → rufDatei)
     if (A) e.zeilen = [...(e.zeilen || []), { k: "auge", t: `BILD ${A.datei} · ${A.zeile}` }];
     // die Glieder des Baus (`_reiseGlieder`, netz-portal.js `_ortTausch`) und ihr längstes Stück am Faden (`_uhr.gliedMax`): was in den
@@ -1425,6 +1434,10 @@ async function satzSelbsttest(welt) {
     const au = augeUrteil([{ s: 0, y: 2, lade: false }, { s: 0.5, y: 40, lade: true, zoom: true }, { s: 1, y: 900, lade: false, zoom: true }, { s: 1.5, y: 3, lade: false }]); // prettier-ignore
     if (au.lade !== 1 || !au.rot.has(1) || au.rot.size !== 1 || !/Ladeschirm in 1 · Auge y 2 → 900 → 3 m · Zoom in 2/.test(au.zeile)) f.push(`das Auge der Reise: ${au.zeile}`); // prettier-ignore
     if (augeUrteil([{ s: 0, y: 2, lade: false }]).lade !== 0) f.push("das Auge ohne Ladeschirm las einen");
+    // der Wald nach der Ankunft: ein Baum, der nach dem letzten Zoom-Bild neu im Schirm steht, zählt; der Zoom selbst zählt nie
+    const aw = augeUrteil([{ wb: 0, zoom: true }, { wb: 50, zoom: true }, { wb: 40 }, { wb: 60 }, { wb: 60 }, { wb: 61 }]);
+    if (aw.wald !== 2 || !/Bäume neu nach Ankunft in 2 von 3 Bildern \(40 → 61\)/.test(aw.zeile)) f.push(`der Wald nach der Ankunft: ${aw.zeile}`); // prettier-ignore
+    if (augeUrteil([{ wb: 9, zoom: true }, { wb: 70 }, { wb: 70 }]).wald !== 0) f.push("der stehende Wald zählte einen Baum");
     // der Takt wartet nie: ein Schuss, der 9,6 s nach seinem Takt kam, stand hinter einem langen Bild — gelb, beim Namen in der Zeile
     const ag = augeUrteil([{ s: 0, y: 2, warteMs: 120 }, { s: 0.5, y: 2, warteMs: 9600 }, { s: 1, y: 2, warteMs: 9100 }]);
     if (ag.gelb.size !== 2 || ag.gelb.has(0) || !/hinter langem Bild 2 \(längstes 9\.6 s\)/.test(ag.zeile)) f.push(`das Auge hinter langem Bild: ${ag.zeile}`); // prettier-ignore

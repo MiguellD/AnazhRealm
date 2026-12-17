@@ -1150,6 +1150,8 @@
             hp: NaN,
             fluss: undefined, // der Unterlieger-Knoten, null = Mündung/Senke
             aus: null, // die Mündung ins Netz darüber { x, z, bed }
+            roh: undefined, // das rohe Ziel vor der Sehne (`knotenRoh`): Unterlieger, Mündung, null an der Senke
+            oben: undefined, // der Schnitt der rohen Sehne mit der Ebene darüber (`sehneOben`) { bu, aus, hoch }
             senke: 0, // Ebene 0: 1 benannter See, 2 Meer
             A: 0,
             bed: NaN,
@@ -1470,28 +1472,30 @@
         if (!sohleHaelt(0.7, 3.3)) v.push("die Ratsche der Sohle schweigt bei 0,7 → 3,3 m");
         return v;
     }
-    function knotenFluss(N, kn) {
-        if (kn.fluss !== undefined) return kn.fluss;
-        const h = knotenHp(N, kn);
+    // (rein) das ROHE Ziel des Knotens, bevor seine Sehne mündet (`sehneMuendet`), ohne einen Nachbarn seiner Ebene zu fragen:
+    // der Unterlieger-Knoten, die Mündung ins Netz darüber { x, z, bed, von } oder null an der Senke der Ebene 0.
+    function knotenRoh(N, kn) {
+        if (kn.roh !== undefined) return kn.roh;
+        knotenHp(N, kn);
         // DIE AUE NIMMT IHR WASSER (K16, Mäander): ein Knoten der Ebene k ≥ 1 in der Aue der Ebene darunter mündet sofort in
         // ihren Fluss — sonst liefe er als zweiter Strom neben ihm durch dieselbe Aue (am geraden Netz deckungsgleich und
         // unsichtbar, mit Mäander zwei verflochtene Bahnen).
-        if (kn.k > 0 && kn.inAue) {
-            kn.fluss = null;
-            kn.aus = muendung(N, kn.k - 1, kn.x, kn.z);
-            sehneMuendet(N, kn, h);
-            return kn.fluss;
-        }
-        const G = netzGitter(N, kn.k);
-        const c = abflussZiel(G, kn.i, kn.j, N.ueber && kn.k === 0);
-        const best = c < 0 ? null : knoten(N, kn.k, kn.i + (c % 3) - 1, kn.j + ((c / 3) | 0) - 1);
+        if (kn.k > 0 && kn.inAue) return (kn.roh = muendung(N, kn.k - 1, kn.x, kn.z));
+        const c = abflussZiel(netzGitter(N, kn.k), kn.i, kn.j, N.ueber && kn.k === 0);
         // die Senke, die überläuft, ist ein Glied des Flusses (Lindsay 2016: durchbrechen statt füllen): ihre Sohle folgt dem
         // Unterlieger wie jede andere (`knotenSohle`), kein Grund hält sie unter ihm fest — sonst stieg die Sohle hinter ihr
         // an, und der Spiegel bis zum nächsten Sattel ertränkte das Glied davor (Heimat 2447/−5092: Sohle 0,7 → 3,3 → −0,1 → 16,6)
-        kn.fluss = best;
-        if (!best) {
-            if (kn.k === 0) kn.senke = h - kn.f < N.wl ? 2 : 1;
-            else kn.aus = muendung(N, kn.k - 1, kn.x, kn.z);
+        const best = c < 0 ? null : knoten(N, kn.k, kn.i + (c % 3) - 1, kn.j + ((c / 3) | 0) - 1);
+        return (kn.roh = best || (kn.k > 0 ? muendung(N, kn.k - 1, kn.x, kn.z) : null));
+    }
+    function knotenFluss(N, kn) {
+        if (kn.fluss !== undefined) return kn.fluss;
+        const h = knotenHp(N, kn);
+        const r = knotenRoh(N, kn);
+        kn.fluss = r && r.i !== undefined ? r : null;
+        if (!kn.fluss) {
+            if (r) kn.aus = r;
+            else kn.senke = h - kn.f < N.wl ? 2 : 1;
         }
         if (kn.k > 0) sehneMuendet(N, kn, h);
         return kn.fluss;
@@ -1502,25 +1506,26 @@
     // Ebene k−1 (die Mündung auf dessen Bahn, die Sohle des Hauptlaufs dort) oder mit der Sehne eines TIEFEREN Nachbarn seiner
     // Ebene (der Höhere mündet in den Tieferen: dessen Lauf fällt streng und erreicht den Höheren nie — kein Kreis). Eine reine
     // Funktion des Knotens; kein Nachlauf über fertige Läufe.
-    function sehneMuendet(N, kn, h) {
-        const t = kn.fluss || kn.aus;
-        if (!t) return;
+    // (rein) der Anteil u ∈ (0, bu) der Sehne kn → kn + e am Schnitt mit der Strecke a → a + s und der Anteil v darauf, sonst null
+    function sehneSchnitt(kn, ex, ez, bu, ax, az, sx, sz) {
+        const d = ex * sz - ez * sx;
+        if (Math.abs(d) < 1e-9) return null;
+        const qx = ax - kn.x;
+        const qz = az - kn.z;
+        const u = (qx * sz - qz * sx) / d;
+        const v = (qx * ez - qz * ex) / d;
+        return u > 1e-6 && u < bu && v > 1e-6 && v < 1 - 1e-6 ? [u, v] : null;
+    }
+    // (rein, gedächtnis am Knoten) der erste Schnitt der ROHEN Sehne mit einem Glied der Ebene k−1 → { bu, aus, hoch }: der
+    // Anteil u bis dort, die Mündung auf dessen Bahn (null ohne Schnitt) und die Sohle des frühesten Schnitts über dem Grund
+    function sehneOben(N, kn, grund) {
+        if (kn.oben !== undefined) return kn.oben;
+        const t = knotenRoh(N, kn);
         const ex = t.x - kn.x;
         const ez = t.z - kn.z;
         let bu = 1 - 1e-9;
         let aus = null;
-        const grund = h; // die Sohlen liegen im vollen Gelände mit Form wie der Grund am Kopf (A197)
-        let hoch = null; // der früheste Schnitt, dessen Sohle über dem Grund am Kopf liegt: dort kann das Wasser nicht münden
-        // (rein) der Anteil u ∈ (0, 1) der Sehne kn → t am Schnitt mit der Strecke a → a + e und der Anteil v darauf, sonst null
-        const schnitt = (ax, az, sx, sz) => {
-            const d = ex * sz - ez * sx;
-            if (Math.abs(d) < 1e-9) return null;
-            const qx = ax - kn.x;
-            const qz = az - kn.z;
-            const u = (qx * sz - qz * sx) / d;
-            const v = (qx * ez - qz * ex) / d;
-            return u > 1e-6 && u < bu && v > 1e-6 && v < 1 - 1e-6 ? [u, v] : null;
-        };
+        let hoch = null;
         // die Glieder der Ebene darüber in den Zellen, die die Sehne berührt (die Zelle trägt jedes Segment, das sie berührt)
         const k1 = kn.k - 1;
         const S1 = N.S[k1];
@@ -1536,8 +1541,8 @@
                     const s = segs[q];
                     if (gesehen.has(s)) continue;
                     gesehen.add(s);
-                    if (t === kn.aus && kn.aus.von === s.von) continue; // die Mündung selbst
-                    const r = schnitt(s.ax, s.az, s.ex, s.ez);
+                    if (t.i === undefined && t.von === s.von) continue; // die Mündung selbst
+                    const r = sehneSchnitt(kn, ex, ez, bu, s.ax, s.az, s.ex, s.ez);
                     if (!r) continue;
                     const bed = s.ba + (s.bb - s.ba) * r[1];
                     if (bed > grund) {
@@ -1555,17 +1560,57 @@
                     };
                 }
             }
+        return (kn.oben = { bu, aus, hoch });
+    }
+    // (rein) kann die Sehne des Nachbarn m die Strecke a → b treffen, BEVOR sein Lauf gerechnet ist? Seine Sehne endet auf
+    // der rohen Sehne m → q (q: der erste Schnitt mit der Ebene darüber, sonst das rohe Ziel) oder an der Mündung p dort
+    // (`sehneOben`): sie liegt auf m → q oder ist m → p. Trifft a → b keine der beiden (mit Rand), trifft sie die Sehne nie.
+    function sehneKannTreffen(N, m, ax, az, bx, bz) {
+        const t = knotenRoh(N, m);
+        if (!t) return false;
+        const o = sehneOben(N, m, knotenHp(N, m));
+        const qx = o.aus ? m.x + (t.x - m.x) * o.bu : t.x;
+        const qz = o.aus ? m.z + (t.z - m.z) * o.bu : t.z;
+        if (streckenKreuzen(ax, az, bx, bz, m.x, m.z, qx, qz)) return true;
+        return !!o.aus && streckenKreuzen(ax, az, bx, bz, m.x, m.z, o.aus.x, o.aus.z);
+    }
+    // (rein) treffen sich die Strecken a → b und c → d (Anteile mit Rand 1e-4; fast parallel zählt als Treffer)
+    function streckenKreuzen(ax, az, bx, bz, cx, cz, dx, dz) {
+        const sx = bx - ax;
+        const sz = bz - az;
+        const tx = dx - cx;
+        const tz = dz - cz;
+        const d = sx * tz - sz * tx;
+        if (Math.abs(d) <= 1e-9 * (Math.abs(sx) + Math.abs(sz)) * (Math.abs(tx) + Math.abs(tz)) + 1e-12) return true;
+        const qx = cx - ax;
+        const qz = cz - az;
+        const u = (qx * tz - qz * tx) / d;
+        const v = (qx * sz - qz * sx) / d;
+        return u > -1e-4 && u < 1 + 1e-4 && v > -1e-4 && v < 1 + 1e-4;
+    }
+    function sehneMuendet(N, kn, h) {
+        const t = kn.fluss || kn.aus;
+        if (!t) return;
+        const ex = t.x - kn.x;
+        const ez = t.z - kn.z;
+        const grund = h; // die Sohlen liegen im vollen Gelände mit Form wie der Grund am Kopf (A197)
+        // der Schnitt mit der Ebene darüber; hoch: der früheste Schnitt, dessen Sohle über dem Grund am Kopf liegt (dort kann
+        // das Wasser nicht münden)
+        let { bu, aus, hoch } = sehneOben(N, kn, grund);
         // die tieferen Nachbarn derselben Ebene (zwei Zellen weit: eine Sehne reicht eine Zelle, die Mündung weiter): ihre Sehne
-        // (zum Unterlieger oder zur Mündung) nimmt den Höheren
+        // (zum Unterlieger oder zur Mündung) nimmt den Höheren. DER KEGEL FÄLLT (A162): nur der Nachbar, dessen Sehne die
+        // eigene treffen KANN (`sehneKannTreffen`), rechnet seinen Lauf — sonst zog jeder Knoten den ganzen Hang unter sich
+        // (gemessen an :4851 Heimat: sehneMuendet 6,9 s je Ankunft, ein Bild 4,6 s); der Wald der Fragen ist ein Baum (Horton 1945)
         for (let dj = -2; dj <= 2; dj++)
             for (let di = -2; di <= 2; di++) {
                 if (!di && !dj) continue;
                 const m = knoten(N, kn.k, kn.i + di, kn.j + dj);
                 if (m === t || !(knotenHp(N, m) < h)) continue;
+                if (m.fluss === undefined && !sehneKannTreffen(N, m, kn.x, kn.z, kn.x + ex * bu, kn.z + ez * bu)) continue;
                 const f = knotenFluss(N, m);
                 const mt = f || m.aus;
                 if (!mt || mt === kn) continue;
-                const r = schnitt(m.x, m.z, mt.x - m.x, mt.z - m.z);
+                const r = sehneSchnitt(kn, ex, ez, bu, m.x, m.z, mt.x - m.x, mt.z - m.z);
                 if (!r) continue;
                 const mb = knotenSohle(N, m);
                 const bed = mb + ((f ? knotenSohle(N, f) : mt.bed) - mb) * r[1];
@@ -1592,7 +1637,10 @@
         const v = muendungHaelt(120, mutante === "hoch" ? 140 : 80, 1, 0, 0);
         return v ? [v] : [];
     }
-    // Die Oberlieger-Zahl (Einzugsgebiet in Knoten-Zellen): 1 + die Summe der Nachbarn, die hierher fließen.
+    // Die Oberlieger-Zahl (Einzugsgebiet in Knoten-Zellen): 1 + die Summe der Nachbarn, die hierher fließen — nach dem ROHEN
+    // Abfluss (`knotenRoh`, die Fluss-Akkumulation D8 nach O'Callaghan & Mark 1984), nie nach dem gemündeten Lauf: der fragte
+    // die Sehne jedes Oberliegers, und ein Oberlieger, dessen Sehne gerade rechnete, zählte mit seinem rohen Ziel — die Zahl
+    // hing an der Reihenfolge der Fragen (gemessen: dieselbe Fläche ±30 km vorwärts und rückwärts gefragt, zwei Prüfsummen).
     function knotenA(N, kn) {
         if (kn.A) return kn.A;
         kn.A = 1; // Zyklus-Wache (Fluss ist streng fallend — greift nie)
@@ -1601,7 +1649,7 @@
             for (let di = -1; di <= 1; di++) {
                 if (!di && !dj) continue;
                 const m = knoten(N, kn.k, kn.i + di, kn.j + dj);
-                if (knotenFluss(N, m) === kn) a += knotenA(N, m);
+                if (knotenRoh(N, m) === kn) a += knotenA(N, m);
             }
         kn.A = a;
         return a;
