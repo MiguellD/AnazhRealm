@@ -16,6 +16,7 @@
 "use strict";
 const cp = require("child_process");
 const path = require("path");
+const fs = require("fs");
 
 // STILL IM SUBAGENTEN (platz8 10.12., Schlange A24a): der Brief des Koordinators gehört dem Koordinator; ein Macher bekam ihn nach
 // JEDER Verdichtung (source compact) — Lauf 8bdaf07c00: 7 × ≈ 8 300 Zeichen. Claude-Code-Doku Hooks (2026): `agent_id` steht im Eingang nur im Subagenten.
@@ -54,7 +55,25 @@ if (process.env.CLAUDE_CODE_REMOTE === "true") {
 }
 
 const t0 = Date.now();
-const wand = ruf(process.execPath, [path.join(wurzel, ".claude", "hooks", "kein-umweg.cjs"), "--selbsttest"], { ms: START.wandMs, sammeln: true }); // prettier-ignore
+// DER FOKUS ZUERST (Schöpfer 17.12.: „hast du eine hook … damit du den fokus hälst“): der Leser bekommt nur die ersten ≈ 2 KB dieser
+// Ausgabe als Vorschau, der Rest liegt in einer Datei. Am 17.12. 11:17 standen dort Selbsttest und zwei Worte, der Koordinator übersprang
+// das Erwachen und dirigierte 100 Minuten aus dem Kopf. Darum stehen vorn: die Folge des Erwachens und die Tafel der Kette (je Glied).
+{
+    const blatt = path.join(wurzel, "artifacts", "meister-1512", "kette.md");
+    sag(`ERWACHEN -- VOR JEDEM HANDGRIFF und vor jeder Zusammenfassung: 1 ${fs.existsSync(blatt) ? blatt : "kette.md (Pfad in MEMORY.md)"} GANZ lesen · 2 die Übergabe aus MEMORY.md, Abschnitt 1 · 3 den Brief unten (Datei der vollen Ausgabe öffnen, die Vorschau schneidet ihn ab). Die Kette steht geschrieben: nenne Glied und Zahl aus dem Blatt, erkläre sie nie neu. Gestartet wird nur mit der Ausgabe von brief.`); // prettier-ignore
+    try {
+        // das Heim kann hinter der Linie stehen (17.12.: ihm fehlte entwurf-kette.cjs) — dann liest die Tafel der Baum, der der Linie folgt
+        const baum = [wurzel, path.resolve(wurzel, "..", "AnazhRealm-mp")].find((b) => fs.existsSync(path.join(b, "scripts", "lib", "entwurf-kette.cjs")));
+        if (!baum) throw new Error("entwurf-kette.cjs liegt weder im Heim noch in AnazhRealm-mp");
+        const t = require(path.join(baum, "scripts", "lib", "entwurf-kette.cjs")).tafel();
+        const je = new Map();
+        for (const z of t.zeilen) je.set(z.glied, [...(je.get(z.glied) || []), z.g]);
+        sag(`KETTE ${t.zeilen.length} Entwürfe je Glied (Etikett der Maschine; das Glied nimmt das Auge am Paar im Skelett-Studio ab): ${[...je].map(([g, n]) => `${g} ${n.length}${n.length <= 6 ? ` (${n.join(", ")})` : ""}`).join(" · ")}`); // prettier-ignore
+    } catch (e) {
+        sag(`KETTE: die Tafel kam nicht (${String((e && e.message) || e).slice(0, 160)}) -- zieh sie selbst: scripts/lib/entwurf-kette.cjs tafel()`);
+    }
+}
+const wand =ruf(process.execPath, [path.join(wurzel, ".claude", "hooks", "kein-umweg.cjs"), "--selbsttest"], { ms: START.wandMs, sammeln: true }); // prettier-ignore
 sag(`ERWACHEN -- die Wand: ${wand.aus.split(/\r?\n/).filter(Boolean).slice(0, 2).join(" ") || (wand.zeit ? "Selbsttest über der Frist" : wand.fehler || "stumm")}`); // prettier-ignore
 ruf("git", ["fetch", "-q", "origin", "welt", "koordination"], { ms: START.fetchMs, sammeln: true });
 const b = ruf(process.execPath, [path.join(wurzel, "scripts", "werkbank.cjs"), "brief", "koordinator"], { ms: START.briefMs, env: { ...process.env, WERKBANK_AUTOR: "koordinator" } }); // prettier-ignore
