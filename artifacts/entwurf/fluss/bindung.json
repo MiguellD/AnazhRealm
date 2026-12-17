@@ -284,13 +284,14 @@
       "vorschlag": "p.Q, p.S, p.D50, p.meer, p.breite, p.fx, p.fz ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
       "gemessen": {
         "zustand": "Zwilling",
-        "zahl": 95,
+        "zahl": 96,
         "traeger": [
           "Q",
           "S",
-          "D50"
+          "D50",
+          "meer"
         ],
-        "grund": "das Heim rechnet flussAm schon (gelaende-core.js:18354) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle",
+        "grund": "das Heim rechnet flussAm schon (gelaende-core.js:18354) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle",
         "ort": "gelaende-core.js:18354"
       }
     },
@@ -323,14 +324,14 @@
       "vorschlag": "p.Q, p.M, p.veg, p.zufuhr, p.cs, p.doc, p.dunst ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 73,
+        "zahl": 91,
         "traeger": [
           "Q",
           "M",
           "veg",
           "zufuhr"
         ],
-        "grund": "p.Q bewegt 27 Größen, 3 Kanäle · p.M bewegt 20 Größen, 3 Kanäle · p.veg bewegt 16 Größen, 3 Kanäle · p.zufuhr bewegt 1 Größen, 0 Kanäle"
+        "grund": "p.Q bewegt 27 Größen, 3 Kanäle · p.M bewegt 20 Größen, 3 Kanäle · p.veg bewegt 16 Größen, 3 Kanäle · p.zufuhr bewegt 16 Größen, 3 Kanäle"
       }
     },
     "Epoche": {
@@ -418,7 +419,7 @@
     }
   },
   "matrix": {
-    "ms": 1965,
+    "ms": 1933,
     "groessen": 50,
     "kanaele": 4,
     "heim": "gelaende-core.js",
@@ -430,12 +431,10 @@
     "naehe": null,
     "bau": {
       "gemessen": 0,
-      "von": 0
+      "von": 4
     },
     "rauschen": [],
-    "fehler": [
-      "build(p) build(p, 0.05) riss die Zeitgrenze 217 ms — rechnete am meisten an unbekannter Zeile (Ruf ohne Profiler)"
-    ],
+    "fehler": [],
     "ursachen": {
       "Q": {
         "stand": "formt",
@@ -485,62 +484,80 @@
       },
       "zufuhr": {
         "stand": "formt",
-        "groessen": 1,
-        "kanaele": []
+        "groessen": 16,
+        "kanaele": [
+          0,
+          1,
+          2
+        ]
       },
       "btal": {
-        "stand": "nicht gemessen",
-        "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "stand": "formt",
+        "groessen": 4,
+        "kanaele": [
+          0,
+          1,
+          2,
+          3
+        ]
       },
       "cs": {
         "stand": "nicht gemessen",
         "groessen": 0,
         "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "doc": {
         "stand": "nicht gemessen",
         "groessen": 0,
         "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "fe": {
         "stand": "nicht gemessen",
         "groessen": 0,
         "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "meer": {
-        "stand": "nicht gemessen",
+        "stand": "formt",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "kanaele": [
+          0
+        ]
       },
       "g": {
-        "stand": "nicht gemessen",
-        "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "stand": "formt",
+        "groessen": 26,
+        "kanaele": [
+          0,
+          1,
+          2
+        ]
       },
       "rhof": {
-        "stand": "nicht gemessen",
-        "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "stand": "formt",
+        "groessen": 11,
+        "kanaele": [
+          0,
+          1,
+          2
+        ]
       },
       "rhos": {
-        "stand": "nicht gemessen",
-        "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "stand": "formt",
+        "groessen": 23,
+        "kanaele": [
+          0,
+          1,
+          2
+        ]
       },
       "druck": {
         "stand": "nicht gemessen",
         "groessen": 0,
         "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "grund": "build nicht ganz gemessen (Frist)"
       },
       "dunst": {
         "stand": "nicht gemessen",
@@ -620,9 +637,9 @@
     },
     "Ort": {
       "zustand": "Zwilling",
-      "zahl": 95,
+      "zahl": 96,
       "aus": "Achse Ort",
-      "grund": "das Heim rechnet flussAm schon (gelaende-core.js:18354) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle"
+      "grund": "das Heim rechnet flussAm schon (gelaende-core.js:18354) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle"
     },
     "Welt-Uhr t": {
       "zustand": "offen",
@@ -652,19 +669,19 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sicht des Entwurfs Z.2570 `const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.03, 4e6);` → die Sicht des Studios nimmt fov und Pose "
+      "grund": "die Sicht des Entwurfs Z.2573 `const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.03, 4e6);` → die Sicht des Studios nimmt fov und Pose "
     },
     "Öffnung/Belichtung": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Belichtung Z.2564 `renderer.toneMappingExposure = 1;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
+      "grund": "die Belichtung Z.2567 `renderer.toneMappingExposure = 1;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
     },
     "Sonne": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sonne Z.2659 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
+      "grund": "die Sonne Z.2662 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
     },
     "Boden": {
       "zustand": "offen",
@@ -674,7 +691,7 @@
     }
   },
   "spiegel": {
-    "genannt": 28,
+    "genannt": 31,
     "gemessen": 8,
     "saetze": 64,
     "teile": [
@@ -808,7 +825,7 @@
         "einheit": "×",
         "buch": "gelaende-core.js windungSchumm",
         "urteil": "lesen",
-        "grund": "das Buch trägt Schumm 1963 P = 0,94·M^0,25 mit dem Ufer-Ton M aus Korn und Klima (windungSchumm, Z. 2797; dieselben Stützen wie die Seite: Basis 3, Sand 27, Korn 0,3–4 mm, Tropen 10) und legt es je Glied auf die Bahn (segmentNeu Z. 3035–3039, A244). GEMESSEN am Kopf b490f1eb94 (spiegel-kopf.cjs, 2080 Glieder): Bahn der Welt (Bogen/Sehne) / Gesetz 1,00 (0,94–1,07), Seite / Gesetz 1,16 (1,02–1,22), im Band Schumms (0,8–1,25) an 2073 von 2080 — die Seite windet um das gestellte, feinere Korn mehr",
+        "grund": "das Buch trägt Schumm 1963 P = 0,94·M^0,25 mit dem Ufer-Ton M aus Korn und Klima (windungSchumm, Z. 2797; dieselben Stützen wie die Seite: Basis 3, Sand 27, Korn 0,3–4 mm, Tropen 10) und legt es je Glied auf die Bahn (segmentNeu Z. 3035–3039, A244). GEMESSEN am Kopf b490f1eb94 (spiegel-kopf.cjs, 2080 Glieder): Bahn der Welt (Bogen/Sehne) / Gesetz 1,00 (0,94–1,07), Seite / Gesetz 1,16 (1,02–1,22), im Band Schumms (0,8–1,25) an 2073 von 2080 — die Seite windet um das gestellte, feinere Korn mehr. Die UFERLINIE im Paar (17.12. abends, reise 60,120 128/5376) ist gerade, weil das Fenster sie so schneidet, nicht weil das Gesetz fehlt: das Buch gibt dort Schumm 1,237 (Korn 57,6 mm, −2 °C, 245 mm), λ = 11·52,6 = 579 m. Die Bahn trägt im Fenster ±64 m aber nur 7 Zeilen auf 48 m (13 von 20 Punkten liegen im See, entwurfLinieLage warum.see), Bogen/Sehne 1,000, w/r_c 0,048 — ein Zehntel einer Welle, am Rand eines Sees. Ein Satz an die Wahl (samen-core laufWahl Z. 1798), kein Gesetz der Seite",
         "stand": "gemessen",
         "n": 64,
         "von": 64,
@@ -900,13 +917,13 @@
       {
         "gesetz": "Durchsicht K_d (Licht zum Grund)",
         "einheit": "1/m",
-        "buch": "stamm/wasser-hydro.js _linieWerkSetzen",
-        "urteil": "ergaenzen",
-        "grund": "K_d ≈ a + 0,25 b (Kirk 1994) aus Schwebstoff cs; die Welt trägt keine Trübe je Lauf (funde.md LISTE 7) — der Kern zeichnerVon (Durchsicht K_d)",
+        "buch": "stamm/bild-sicht.js _ensureHydroSurfaceMaterial",
+        "urteil": "heben",
+        "grund": "K_d ≈ a + 0,25 b (Kirk 1994) aus Schwebstoff cs, je Farbkanal; die Welt trägt keine Trübe je Lauf (funde.md LISTE 7) und ihr Lauf-Wasser keine Durchsicht. GESEHEN 17.12. abends am Lauf der Welt reise 60,120 128/5376 (Paar zeige=entwurf ↔ zeige=buch, _ergaenzer/paar-rechts-2130-*.png): das Wasser der Seite zeigt den Kies 0,6 m unter dem Spiegel, das des Buchs ist undurchsichtig blau, und in zeige=beide deckt es das der Seite — von ergänzen auf heben — der Kern zeichnerVon (Durchsicht K_d)",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,
-        "fehler": "stamm/wasser-hydro.js ist nicht geladen"
+        "fehler": "stamm/bild-sicht.js ist nicht geladen"
       },
       {
         "gesetz": "Basisabfluss: Mittel des Jahres / Bordvoll",
@@ -949,7 +966,18 @@
         "einheit": "h/r_c",
         "buch": "gelaende-core.js kanalQuer",
         "urteil": "heben",
-        "grund": "die Seite trägt profil(u, a) (Kern Z. 510, a = 1,7·w/r_c ≤ 0,85, Z. 558): Talweg um 0,38·a der halben Breite nach aussen, innen Exponent 1,35 − 0,3|a|, aussen 2,6 + 4|a| — bei r_c = 2 w Querneigung am Gleithang 3,3·h/r_c (Odgaard 1981: 4–5·h/r_c im Kies; Kikkawa, Ikeda & Kitagawa 1976), gerade (a = 0) gerundet ohne Flachboden. Die Fräse der Welt (kanalQuer, gelaende-core Z. 16793 am Kopf d54a353931) ist symmetrisch: Flachboden auf Sohle bis zur halben Breite, dann die Bank mit bankNeigung 0,7 (35°) über 2,7 m zur Krone — die gerade Rampe des Bilds der Welt an 3582/−11334; ohne Krümmung als Eingang. Ihr Leser samen-core entwurfLinieLage (Z. 1783) und der Boden der Welt (flussKanal Z. 16808): die Bank des Paars fällt hier (Paar 17.12.: der Strand vom Spiegel zur Krone 1 Masche)",
+        "grund": "die Seite trägt profil(u, a) (Kern Z. 510, a = 1,7·w/r_c ≤ 0,85, Z. 558): Talweg um 0,38·a der halben Breite nach aussen, innen Exponent 1,35 − 0,3|a|, aussen 2,6 + 4|a| — bei r_c = 2 w Querneigung am Gleithang 3,3·h/r_c (Odgaard 1981: 4–5·h/r_c im Kies; Kikkawa, Ikeda & Kitagawa 1976), gerade (a = 0) gerundet ohne Flachboden. Die Fräse der Welt (kanalQuer, gelaende-core Z. 16793 am Kopf d54a353931) ist symmetrisch: Flachboden auf Sohle bis zur halben Breite, dann die Bank mit bankNeigung 0,7 (35°) über 2,7 m zur Krone — die gerade Rampe des Bilds der Welt an 3582/−11334; ohne Krümmung als Eingang. Ihr Leser samen-core entwurfLinieLage (Z. 1783) und der Boden der Welt (flussKanal Z. 16808): die Bank des Paars fällt hier. GESEHEN 17.12. abends am Lauf der Welt reise 60,120 128/5376 (gelaende-core kanalQuer Z. 16961 nach dem Zug auf 341fbe06f3): Grund − Spiegel quer −0,60 m von n −24 bis +26 m flach, dann +1,0 bis +1,6 m auf 2 m — ein Kasten, rechts die senkrechte Kante, beide Werke gleich, weil die Seite den Grund liest",
+        "stand": "ohne Buch",
+        "n": 0,
+        "von": 64,
+        "fehler": "welt(B, p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Kiesbank am Gleithang (über Mittelwasser)",
+        "einheit": "m",
+        "buch": "gelaende-core.js kanalQuer",
+        "urteil": "heben",
+        "grund": "die Bank des Bilds ist der flache innere Teil von profil (Kern Z. 510–515): bei r_c = 2 w liegt der Grund von u = −0,9 bis −0,5 nur 0,08–0,41 h unter Bordvoll, beim Mittelwasser (Tiefe ∝ Q^0,4, Q_m/Q_bf 0,15 → 0,47 h; Leopold & Maddock 1953) also trocken — eine Bank von ≈ 0,2 w (am Lauf 52,6 m: ≈ 10 m) aus Kies (Korn quer: fein zum Innenufer, Bridge & Jarvis 1982). Am Lauf der Welt liegt der ganze Boden 0,60 m unter dem Spiegel: von 4 874 Kieseln der Seite stehen 1 309 im Rahmen (Median 5,3 px), fast alle unter Wasser — keine Bank, kein Geröll im Trockenen (paar-probe.cjs)",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,
@@ -993,7 +1021,7 @@
         "einheit": "—",
         "buch": "gelaende-core.js ortGesetz",
         "urteil": "lesen",
-        "grund": "die Welt zeichnet den Saum: phyto-wald.js FOREST_PACK.ufer 0,6 (Erle, Weide; forestNicheWeights wW) — die Seite zeichnet an der Linie keinen Baum mehr (16.12.), ihre Galerie bleibt in der Schau; sie gibt nur veg. UNGESEHEN im Paar (17.12.): der Wald des Buchs steht rechts nur mit ?reise=B,L (skelett.js Z. 1066–1067), die Lage des Paars trägt kein Klima — Schnitt platz53 A246",
+        "grund": "die Welt zeichnet den Saum: phyto-wald.js FOREST_PACK.ufer 0,6 (Erle, Weide; forestNicheWeights wW) — die Seite zeichnet an der Linie keinen Baum mehr (16.12.), ihre Galerie bleibt in der Schau; sie gibt nur veg. GESEHEN 17.12. abends (Paar reise 60,120 nach A246, zeige=buch): 145 Bäume des Buchs (Erle 86, Eiche 25, Kiefer 14, Birke 11, Totholz 9), Stämme am Ufer rechts — die Seite zeichnet keinen zweiten (zeige=entwurf: kein Baum)",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,
@@ -1027,6 +1055,28 @@
         "buch": "gelaende-core.js flussLaeufe",
         "urteil": "heben",
         "grund": "an der Linie liest die Seite die Bahn der Welt und rechnet keine Geschichte; die Abschnürung (Howard & Knutson 1984, P_c = 1 + 7·(sinT − 1) über 12–33 w, geeicht an 503 Läufen) gehört ins Buch der Bahn — die Bahn (flussLaeufe, gelaende-core Z. 5868 am Kopf d54a353931) trägt die Windung nach Schumm (A244), aber kein Alter und keine Schlute (funde.md LISTE 4) — der Kern simSchritt",
+        "stand": "ohne Buch",
+        "n": 0,
+        "von": 64,
+        "fehler": "welt(B, p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Wandern der Bahn über Jahre",
+        "einheit": "w/a",
+        "buch": "gelaende-core.js flussLaeufe",
+        "urteil": "heben",
+        "grund": "die Seite schiebt jeden Punkt der Bahn je Schritt um kmig·erod·R1 quer, R1 = −1·c + 2,5·(gewichtetes Mittel der Krümmung stromauf, Abfall e^(−α ds)) (Kern simSchritt Z. 350–375; Howard & Knutson 1984, Ikeda, Parker & Sawai 1981), Lehre 0,01–0,05 w/a (Hickin & Nanson 1984). Die Bahn der Welt (flussLaeufe Z. 6036 nach dem Zug) ist eine Funktion ohne Uhr: im Neun-Felder-Bogen des Koordinators über 0 · 2 · 50 a dasselbe Bild",
+        "stand": "ohne Buch",
+        "n": 0,
+        "von": 64,
+        "fehler": "welt(B, p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Altarme und Mäandergürtel",
+        "einheit": "a",
+        "buch": "gelaende-core.js auenBreite",
+        "urteil": "heben",
+        "grund": "die Seite trägt je Abschnürung einen Altarm mit Alter: Tiefe 0,92 h·profil(·, 0) × e^(−Alter/420 a), danach Schlamm (Kern Z. 548–555, 642; Verlandung in Jahrhunderten, Constantine & Dunne 2008), der Gürtel ist die Grenze zlim der Wanderung (Kern Z. 373). Die Welt trägt die Aue als Breite (auenBreite Z. 3366), aber keinen Altarm und keine Rollrinne",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,

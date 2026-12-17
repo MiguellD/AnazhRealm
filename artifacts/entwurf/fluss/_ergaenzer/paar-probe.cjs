@@ -1,61 +1,65 @@
-// DAS PAAR IN NODE (ergaenzer-fluss 17.12. abends): dieselbe Lage wie das Skelett-Studio (samen-core entwurfPaarLage aus
-// WELT.EINSTELLUNG), derselbe KERN.build — je Teil die Zahl der Stellen, wo sie liegen (Abstand zum Auge, n quer), und die Form
-// des Grunds quer unter dem Auge. Schreibt nichts. node paar-probe.cjs [wurzel]
+﻿// DAS PAAR IN NODE am LAUF DER WELT (ergaenzer-fluss 17.12. 21:30, nach A246 platz53: entwurfPaarLage ist gefallen): dieselbe Lage
+// wie das Skelett-Studio im Paar â€” reiseLage(B, L) Â· HydrosphÃ¤re der Kachel Â· samen-core entwurfLinieLage am gerasterten Ort der
+// Wahl (die Zeile des Studios nennt ihn: â€žam Lauf der Welt reise 60,120 128/5376â€œ) â€” und derselbe KERN.build mit dem Auge des Paars.
+// Je Teil die Stellen im Rahmen 1920Ã—1080 und ihre GrÃ¶ÃŸe in Bildpunkten; der Grund quer unter dem Auge; die KrÃ¼mmung der Bahn.
+// Schreibt nichts. node paar-probe.cjs [B L x z ax ay az zx zy zz]
 const fs = require("fs"), path = require("path");
-const wurzel = process.argv[2] || path.resolve(__dirname, "../../../..");
+const wurzel = path.resolve(__dirname, "../../../..");
 const lies = (d) => fs.readFileSync(path.join(wurzel, d), "utf8");
 const H = require(path.join(wurzel, "scripts/lib/asset-worker-harness.cjs"));
 const c = H.kernAusText([lies("vendor/simplex-noise.js"), lies("samen-core.js"), lies("planet-core.js"), lies("gelaende-core.js")]);
-const G = c.__gelaendeCore, S = c.__samenCore || c.SamenCore || c;
+const GK = c.__gelaendeCore, S = c.__samenCore, PC = c.__planetCore;
+const a = process.argv.slice(2).map(Number);
+const [B, Lg, ox, oz] = a.length >= 4 ? a : [60, 120, 128, 5376];
+const auge = a.length >= 10 ? a.slice(4, 7) : [30.154, 10.999, -11.24], ziel = a.length >= 10 ? a.slice(7, 10) : [47.7, 9.699, -103.296];
 const s = lies("artifacts/entwurf/fluss/index.html");
-const ka = s.indexOf("// KERN-ANFANG"), we = s.indexOf("// WELT-ENDE");
-const { KERN, WELT } = new Function(s.slice(ka, we) + "\n;return { KERN, WELT };")();
-const E = WELT.EINSTELLUNG;
-const pl = typeof S.entwurfPaarLage === "function" ? S.entwurfPaarLage : null;
-if (!pl) { console.log("entwurfPaarLage nicht gefunden; Schluessel:", Object.keys(c).slice(0, 40).join(",")); process.exit(1); }
-const sp = WELT.GROESSEN.find((q) => q.name === "spendeMm");
-const lage = pl(G, E, { spendeMm: sp ? +sp.wert : NaN });
-const p = E.p, d = KERN.derive(p);
-console.log(`p.Q ${p.Q} S ${p.S} · derive w ${d.w.toFixed(1)} h ${d.h.toFixed(2)} D50 ${(d.D * 1000).toFixed(1)} mm D84 ${(d.D84 * 1000).toFixed(1)} mm sinT ${d.sinT.toFixed(2)} veg ${p.veg}`);
-console.log(`Lage: form w ${lage.form.w.toFixed(1)} h ${lage.form.h.toFixed(2)} · bahn n ${lage.bahn.n} · z der Bahn ${[...new Set(lage.bahn.z)].length} Werte (gerade: ${[...new Set(lage.bahn.z)].length === 1}) · grund ${lage.grund.nx}² m ${lage.grund.m.toFixed(2)}`);
-// der Grund quer unter dem Auge (x = auge.x)
-const g = lage.grund, ax = E.auge[0];
-const i = Math.round((ax - g.x0) / g.m);
-const quer = [];
-for (let j = 0; j < g.nz; j += Math.max(1, Math.round(2 / g.m))) { const z = g.z0 + j * g.m; if (Math.abs(z - E.ziel[2]) < 40) quer.push(`${(z - E.ziel[2]).toFixed(0)}:${g.h[i + j * g.nx].toFixed(2)}`); }
-console.log("Grund quer (n relativ zur Mitte : h):", quer.join(" "));
-const k = lage.bahn.n >> 1;
-console.log(`Spiegel an der Mitte ${lage.bahn.spiegel[k].toFixed(2)} · Sohle ${lage.bahn.sohle[k].toFixed(2)} · Krone ${lage.bahn.krone[k].toFixed(2)} · Auge y ${E.auge[1]} n ${(E.auge[2] - E.ziel[2]).toFixed(1)}`);
-const naehe = 1080;
-const t0 = Date.now();
-const bau = KERN.build(Object.assign({}, p), naehe, true, { pos: E.auge.slice(), fov: E.fov, px: 1080 / (2 * Math.tan((E.fov * Math.PI) / 360)) }, lage);
-console.log(`build ${Date.now() - t0} ms`);
-for (const sch of bau.schichten) {
-    if (sch.art === "schar") {
-        const M = sch.matrix, n = sch.anzahl, dist = [], nq = [];
-        for (let q = 0; q < n; q++) { const x = M[q * 16 + 12], y = M[q * 16 + 13], z = M[q * 16 + 14]; dist.push(Math.hypot(x - E.auge[0], y - E.auge[1], z - E.auge[2])); nq.push(z - E.ziel[2]); }
-        dist.sort((a, b) => a - b); nq.sort((a, b) => a - b);
-        // im Bild des Paars (1920×1080, fov 62 senkrecht, Auge → Ziel): Steine im Rahmen, ihr Durchmesser in Bildpunkten, das untere Drittel
-        const A = E.auge, Zl = E.ziel, f = [Zl[0] - A[0], Zl[1] - A[1], Zl[2] - A[2]], fl = Math.hypot(...f); f.forEach((v, i) => (f[i] = v / fl));
-        const r = [-f[2], 0, f[0]], rl = Math.hypot(...r); r.forEach((v, i) => (r[i] = v / rl));
-        const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
-        const ty = Math.tan((E.fov * Math.PI) / 360), tx = ty * (1920 / 1080), fpx = 540 / ty;
-        let im = 0, ab2 = 0, unten = 0, untenGross = 0; const pxL = [];
-        for (let q = 0; q < n; q++) {
-            const v = [M[q * 16 + 12] - A[0], M[q * 16 + 13] - A[1], M[q * 16 + 14] - A[2]];
-            const zc = v[0] * f[0] + v[1] * f[1] + v[2] * f[2]; if (zc <= 0.05) continue;
-            const xs = (v[0] * r[0] + v[1] * r[1] + v[2] * r[2]) / zc, ys = (v[0] * u[0] + v[1] * u[1] + v[2] * u[2]) / zc;
-            if (Math.abs(xs) > tx || Math.abs(ys) > ty) continue;
-            im++; const dpx = (Math.hypot(M[q * 16 + 8], M[q * 16 + 9], M[q * 16 + 10]) * fpx) / zc; pxL.push(dpx);
-            if (dpx >= 2) ab2++; if (ys < -ty / 3) { unten++; if (dpx >= 4) untenGross++; }
-        }
-        pxL.sort((a, b) => a - b);
-        console.log(`  ${sch.name} im Bild 1920×1080: ${im} · ≥ 2 px ${ab2} · Median ${pxL[pxL.length >> 1]?.toFixed(1)} px · max ${pxL[pxL.length - 1]?.toFixed(1)} px · unteres Drittel ${unten} (≥ 4 px ${untenGross})`);
-        console.log(`  ${sch.name}: ${n} · Abstand ${dist[0]?.toFixed(1)}–${dist[n - 1]?.toFixed(1)} m (Median ${dist[n >> 1]?.toFixed(1)}) · n ${nq[0]?.toFixed(1)}…${nq[n - 1]?.toFixed(1)}`);
-    } else {
-        const P = sch.position, nv = P.length / 3;
-        let kies = 0, sand = 0, gras = 0, cnt = 0;
-        if (sch.attr && sch.attr.aW1) { const W1 = sch.attr.aW1[0], W2 = sch.attr.aW2[0]; for (let v = 0; v < nv; v++) { if (P[v * 3] === 0 && P[v * 3 + 2] === 0) continue; cnt++; kies += W1[v * 4]; sand += W1[v * 4 + 1]; gras += W2[v * 4]; } }
-        console.log(`  ${sch.name}: ${nv} Ecken · ${sch.index.length / 3} Dreiecke${cnt ? ` · Mittel kies ${(kies / cnt).toFixed(2)} sand ${(sand / cnt).toFixed(2)} gras ${(gras / cnt).toFixed(2)}` : ""}`);
-    }
+const { KERN, WELT } = new Function(s.slice(s.indexOf("// KERN-ANFANG"), s.indexOf("// WELT-ENDE")) + "\n;return { KERN, WELT };")();
+const R = GK.reiseLage(PC, S.EINGANG, B, Lg, c.SimplexNoise), L = R.L, g = GK.GRUND, half = g.kachel / 2;
+L.hydroGesetz = GK.HYDRO_GESETZ;
+const kx = Math.floor((ox + half) / g.kachel), kz = Math.floor((oz + half) / g.kachel);
+L.hydroComputing = true;
+L.hydrosphere = GK.hydrosphaere(L, L.hydroGesetz, (x, z) => GK.hoehe(L, x, z, true), kx || kz ? { x: kx * g.kachel - half, z: kz * g.kachel - half } : null);
+L.hydroComputing = false;
+const lage = S.entwurfLinieLage(GK, L, { x: ox, z: oz, halb: 64, m: 2, fein: 0.5, schritt: 8, warum: (globalThis.W_ = {}), hoehe: (x, z) => GK.hoehe(L, x, z, true) });
+if (!lage) { console.log("keine Lage am Ort"); process.exit(1); }
+const b = lage.bahn; console.log("warum", JSON.stringify(globalThis.W_), "s", b.s[0].toFixed(0), "…", b.s[b.n-1].toFixed(0), "x", [...b.x].map(v=>v.toFixed(0)).join(","), "z", [...b.z].map(v=>v.toFixed(0)).join(","));
+// die KrÃ¼mmung der Bahn (1/m) Ã¼ber drei Punkte, als w/r_c mit der Breite der Zeile; die Windung der Bahn im Fenster (Bogen/Sehne)
+let kMax = 0, bog = 0;
+for (let q = 1; q + 1 < b.n; q++) {
+    const [x0, z0, x1, z1, x2, z2] = [b.x[q - 1], b.z[q - 1], b.x[q], b.z[q], b.x[q + 1], b.z[q + 1]];
+    const A2 = Math.abs((x1 - x0) * (z2 - z0) - (z1 - z0) * (x2 - x0)), d01 = Math.hypot(x1 - x0, z1 - z0), d12 = Math.hypot(x2 - x1, z2 - z1), d02 = Math.hypot(x2 - x0, z2 - z0);
+    const k = d01 * d12 * d02 > 0 ? (2 * A2) / (d01 * d12 * d02) : 0;
+    kMax = Math.max(kMax, k * b.breite[q]);
 }
+for (let q = 1; q < b.n; q++) bog += Math.hypot(b.x[q] - b.x[q - 1], b.z[q] - b.z[q - 1]);
+const sehne = Math.hypot(b.x[b.n - 1] - b.x[0], b.z[b.n - 1] - b.z[0]) || 1;
+console.log(`Ort reise ${B},${Lg} ${ox}/${oz} Â· Lauf ${lage.lauf.k} A ${(lage.lauf.A / 1e6).toFixed(1)} kmÂ² Â· Bahn ${b.n} Zeilen Â· Bogen/Sehne ${(bog / sehne).toFixed(3)} Â· max w/r_c ${kMax.toFixed(3)} Â· Breite ${b.breite[b.n >> 1].toFixed(1)} m Â· Tiefe ${(b.krone[b.n >> 1] - b.sohle[b.n >> 1]).toFixed(2)} m`);
+// der Grund quer zur Bahn an der mittleren Zeile
+const k = b.n >> 1, tx = b.x[Math.min(b.n - 1, k + 1)] - b.x[Math.max(0, k - 1)], tz = b.z[Math.min(b.n - 1, k + 1)] - b.z[Math.max(0, k - 1)], tl = Math.hypot(tx, tz) || 1;
+const G = lage.grund, hAt = (x, z) => { const i = Math.round((x - G.x0) / G.m), j = Math.round((z - G.z0) / G.m); return i >= 0 && j >= 0 && i < G.nx && j < G.nz ? G.h[i + j * G.nx] : NaN; };
+const quer = [];
+for (let n = -30; n <= 30; n += 2) quer.push(`${n}:${(hAt(b.x[k] - (tz / tl) * n, b.z[k] + (tx / tl) * n) - b.spiegel[k]).toFixed(2)}`);
+console.log("Grund âˆ’ Spiegel quer an der Mitte (n m : dh m):", quer.join(" "));
+const p = Object.assign({}, WELT.EINSTELLUNG.p), d = KERN.derive(p);
+console.log(`Kern: D50 ${(d.D * 1000).toFixed(1)} mm Â· D84 ${(d.D84 * 1000).toFixed(1)} mm Â· w ${d.w.toFixed(1)} m Â· veg ${p.veg}`);
+const t0 = Date.now();
+const bau = KERN.build(p, 1080, true, { pos: auge, fov: 62, px: 540 / Math.tan((31 * Math.PI) / 180) }, lage);
+console.log(`build ${Date.now() - t0} ms Â· Auge ${auge.join(" ")} Â· Grund unter dem Auge ${hAt(auge[0], auge[2]).toFixed(2)}`);
+const f = ziel.map((v, i) => v - auge[i]), fl = Math.hypot(...f); f.forEach((v, i) => (f[i] = v / fl));
+const r = [-f[2], 0, f[0]], rl = Math.hypot(...r); r.forEach((v, i) => (r[i] = v / rl));
+const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+const ty = Math.tan((31 * Math.PI) / 180), tx2 = ty * (1920 / 1080), fpx = 540 / ty;
+for (const sch of bau.schichten) {
+    if (sch.art !== "schar") { console.log(`  ${sch.name}: ${sch.position.length / 3} Ecken Â· ${sch.index.length / 3} Dreiecke`); continue; }
+    const M = sch.matrix, n = sch.anzahl, px = []; let unten = 0;
+    for (let q = 0; q < n; q++) {
+        const v = [M[q * 16 + 12] - auge[0], M[q * 16 + 13] - auge[1], M[q * 16 + 14] - auge[2]], zc = v[0] * f[0] + v[1] * f[1] + v[2] * f[2];
+        if (zc <= 0.05) continue;
+        const xs = (v[0] * r[0] + v[1] * r[1] + v[2] * r[2]) / zc, ys = (v[0] * u[0] + v[1] * u[1] + v[2] * u[2]) / zc;
+        if (Math.abs(xs) > tx2 || Math.abs(ys) > ty) continue;
+        px.push((Math.hypot(M[q * 16 + 8], M[q * 16 + 9], M[q * 16 + 10]) * fpx) / zc); if (ys < -ty / 3) unten++;
+    }
+    px.sort((x, y) => x - y);
+    console.log(`  ${sch.name}: ${n} gebaut Â· im Rahmen 1920Ã—1080 ${px.length} (Median ${px.length ? px[px.length >> 1].toFixed(1) : "â€”"} px, â‰¥ 4 px ${px.filter((x) => x >= 4).length}, unteres Drittel ${unten})`);
+}
+

@@ -42,3 +42,18 @@ Das Paar steht in `paar-probe.cjs` (node, dieselbe Lage wie im Skelett-Studio) u
 | 6 grüner Hang rechts | nein | LAGE: jenseits der Rinne flach auf der Krone (samen-core.js:1842) |
 
 Vorher (Kern unberührt) 1 von 6 ganz, dazu die Steine ohne Bank; nachher dasselbe Bild. Die Seite hat sich nur in Zeilen des SPIEGELS geändert, der Kern-Block ist byte-gleich. Der echte Ort ohne Paar (`g=fluss&ort=3582,-11334`, Bild studio-4470-huelle.skelett-15.jpg) zeigt Wasser, links Kies, rechts Sand mit gerader Kante, keinen Baum und keine Bank. Das ist dieselbe Fräse.
+
+## Am Lauf der Welt (17.12. abends, origin/welt 341fbe06f3, Seite 1db125a42b, Paar `paar/c0982442bc76+027aa9fa0bbd.jpg`)
+
+Gesehen: `paar-rechts-2130-entwurf.png` (nur Seite) ↔ `paar-rechts-2130-buch.png` (nur Buch), Ort reise 60,120 128/5376. Gemessen: `paar-probe.cjs` (neu auf laufWahl + entwurfLinieLage).
+
+| Merkmal bild.jpg | rechts? | wo es verloren geht |
+|---|---|---|
+| 1 Kiesbank mit Geröll | nein | Grund − Spiegel −0,60 m flach von n −24 bis +26 m (kanalQuer Z. 16961): 1 309 Kiesel der Seite im Rahmen (Median 5,3 px), alle unter Wasser — HEBEN Kiesbank |
+| 2 flaches klares Wasser | halb | die Seite zeigt den Kies 0,6 m tief, das Buch-Wasser ist undurchsichtig blau und deckt es — HEBEN K_d |
+| 3 geschwungenes Ufer | nein | die Bahn: 7 Zeilen auf 48 m, 13 von 20 Punkten im See, Bogen/Sehne 1,000, w/r_c 0,048 — Satz an laufWahl (samen-core Z. 1798) |
+| 4 Galerie-Wald | ja | 145 Bäume des Buchs (Erle 86 …), die Seite zeichnet keinen |
+| 5 Himmel | anders | nicht Sache der Seite |
+| 6 grüner Hang | nein | jenseits der Kante flach brauner Boden (+1,0 bis +1,6 m) |
+
+Merkmale 1 von 6 → 1½ von 6 (Wald gewonnen, Klarheit an das Buch-Wasser verloren). heben offen 5 → 9: Licht im Wasser · Durchsicht K_d · Querschnitt im Bogen · Kiesbank · Albedo · Korn quer · Mäander-Geschichte · Wandern über Jahre · Altarme und Gürtel.
