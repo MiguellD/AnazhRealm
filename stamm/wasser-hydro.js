@@ -2043,10 +2043,9 @@ class AnazhRealm_wasser_hydro {
         if (!ortT || !cam || !cam.position) return [];
         const HALB = 64;
         const RASTER = 32;
-        const fx = Math.round(cam.position.x / RASTER) * RASTER;
-        const fz = Math.round(cam.position.z / RASTER) * RASTER;
+        const ax = Math.round(cam.position.x / RASTER) * RASTER;
+        const az = Math.round(cam.position.z / RASTER) * RASTER;
         const ort = `${ortT.samen},${ortT.breite},${ortT.laenge}`;
-        const fenster = `${fx}:${fz}`;
         const jetzt = performance.now();
         // die Tafel des Pegels ist Eingabe der Lage (A217: der Spiegel der Zeile trägt ihren Hub) — wechselt ihre Stufe, rechnet die
         // Lage neu wie beim Wechsel des Fensters, sonst stünde das Werk auf dem Spiegel von gestern
@@ -2054,6 +2053,15 @@ class AnazhRealm_wasser_hydro {
         const MM = this._linieLage || (this._linieLage = new Map());
         let M = MM.get(S.g);
         if (!M) MM.set(S.g, (M = { g: S.g, buch: S.buch, lage: null, lageAt: null, stelle: null }));
+        // DAS FENSTER AN DER BAHN (A246): die Mitte ist der Punkt der Bahn am Auge, nie das Auge — eine Funktion aus Auge (Raster),
+        // Ort und Pegel (`_linieFenster`); steht das Auge fern jeder freien Bahn, steht kein Werk
+        const wahlAn = `${ax}:${az}|${ort}|${pegel}`;
+        if (M.wahlAn !== wahlAn) [M.wahlAn, M.wahl] = [wahlAn, this._linieFenster(SC, GK, ax, az, HALB, RASTER)];
+        if (!M.wahl) {
+            Object.assign(M, { fenster: null, lage: null, luecke: 0, leerAm: null });
+            return ((M.stelle = null), []);
+        }
+        const { x: fx, z: fz, schluessel: fenster } = M.wahl;
         if (
             (M.fenster !== fenster || M.ort !== ort || M.pegel !== pegel || M.luecke) &&
             !(M.luecke && jetzt - M.luecke < 1000)
@@ -2087,6 +2095,52 @@ class AnazhRealm_wasser_hydro {
         if (!s0 || s0.L !== L || s0.naehe !== M.naehe)
             M.stelle = { id: `${ort}/${L.lauf.k}`, g: S.g, ort: { x: O.x, y: 0, z: O.z }, w: M.w, lage: { bahn: L.bahn, grund: L.grund }, fenster: { x: O.x, z: O.z, halb: HALB }, naehe: M.naehe, vorBoden: ["bett"], L }; // prettier-ignore
         return [M.stelle];
+    }
+    // DAS FENSTER DER LINIE GLEITET AM LAUF (A246): bis hier stand die Mitte am Auge (Raster 32 m) — stand das Auge am See, stand
+    // das Werk auf dem See, ein grüner Kasten am Ufer. Jetzt ist die Mitte ein Punkt der BAHN: je Glied der Läufe ums Auge (±
+    // 4·halb, über dem Meer) die Punkte bei s = j·Raster ab seinem Anfang (der Schlüssel Lauf · Glied · j, an jedem Ort und nach
+    // jedem Sprung derselbe), der nächste zum Auge, dessen Mitte fließt und dessen Fenster keinen Punkt einer Bahn im See trägt —
+    // DIESELBE Frei-Regel wie die freie Bahn der Wahl im Spiegel (samen-core `entwurfLinieStelle`, `laufWahl` abschnitt). Ein See
+    // ist kein Fluss: steht das Auge fern jeder freien Bahn, gibt es kein Fenster und kein Werk
+    _linieFenster(SC, GK, ax, az, halb, raster) {
+        const L = this._gelaende();
+        const sicht = 4 * halb;
+        const glieder = new Map();
+        for (const lf of GK.flussLaeufe(
+            L,
+            ax - sicht - halb,
+            az - sicht - halb,
+            ax + sicht + halb,
+            az + sicht + halb,
+            8
+        ))
+            for (const gl of lf.glieder) {
+                const q = `${lf.k}:${Math.round(gl.ax)}/${Math.round(gl.az)}`;
+                if (gl.bb > L.waterLevel && gl.bahn && gl.bahn.length && !glieder.has(q)) glieder.set(q, gl);
+            }
+        const kand = [];
+        for (const [q, gl] of glieder) {
+            const B = gl.bahn;
+            for (let j = 0, i = 0; j * raster <= B[B.length - 1].s; j++) {
+                while (i + 1 < B.length && Math.abs(B[i + 1].s - j * raster) <= Math.abs(B[i].s - j * raster)) i++;
+                const d = Math.hypot(B[i].x - ax, B[i].z - az);
+                if (d <= sicht) kand.push({ x: Math.round(B[i].x), z: Math.round(B[i].z), d, schluessel: `${q}#${j}` });
+            }
+        }
+        kand.sort((a, b) => a.d - b.d || (a.schluessel < b.schluessel ? -1 : 1));
+        const urteil = new Map();
+        const nein = (p) => (
+            urteil.has(p) || urteil.set(p, SC.entwurfLinieStelle(GK, L, p.x, p.z).nein),
+            urteil.get(p)
+        );
+        const drin = (p, c) => Math.abs(p.x - c.x) <= halb && Math.abs(p.z - c.z) <= halb;
+        for (const c of kand) {
+            if (nein(c)) continue;
+            let see = false;
+            for (const gl of glieder.values()) if (gl.bahn.some((p) => drin(p, c) && nein(p) === "see")) see = true;
+            if (!see) return c;
+        }
+        return null;
     }
     // fehlende Eingabe = wartet: trägt der geladene samen-core den EINEN Lauf (entwurfLauf) noch nicht — ein Tausch, der wasser-hydro
     // vor samen-core bringt —, ruht die Linie und nennt es EINMAL, nie ein Wurf je Bild
