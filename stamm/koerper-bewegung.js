@@ -2635,7 +2635,9 @@ class AnazhRealm_koerper_bewegung {
         const jetzt = st.spielZeit; // die Welt-Uhr (Sekunden): hält die Welt, hält der Flug des Auges
         const dt = F.t > 0 ? Math.min(0.1, Math.max(0, jetzt - F.t)) : 0;
         F.t = jetzt;
-        player.visible = true;
+        // ob der Leib gezeichnet wird, ist EIN Zustand (`playerMesh.visible`), gesetzt bei seinem Ereignis (das Rig von Ego/Third, das
+        // Laden, die Sonde `/bild` stellt das Auge frei) — die freie Sicht liest ihn und schreibt ihn nie je Takt zurück (platz51 A239:
+        // bis hier setzte diese Zeile ihn in jedem Takt sichtbar, die Hand des Spielers deckte 10,4 % des Paars am Fluss)
         this._applyEgoSicht();
         if (!this._zeitLeiste) this._zeitLeisteEin(); // die Leiste der Zeit (A176) entsteht mit der freien Sicht, nie erst beim Neu-Laden
         st._kamRig = "frei:"; // das Gedächtnis des Rigs gilt nur ihm: Ego und Third beginnen danach frei (ein Schnitt des Orts)

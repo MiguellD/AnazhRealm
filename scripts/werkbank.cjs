@@ -804,12 +804,23 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // GLEICHE LUFT (Koordinator 16.12.): das Welt-Bild trägt `wetter: sunny` im Akt der Stunde; die Stunde ist die der EINSTELLUNG,
             // die Auflösung 1 (schussVoll)
             const tW = Date.now(), dW = ablage(`integriere-${g}-${AR.art}-welt.png`);
+            // DAS PAAR STAMMT AUS DIESEM SCHUSS (Koordinator 17.12.: das Paar von 19:50 trug Bild und ROT von 19:15): die Ablage dieses
+            // Paars (Bild, `-rot`, ihre Abnahmen) fällt vor dem Schuss — was danach dort liegt, schrieb er (wie diag-zug-bild.cjs:201)
+            const schussAblage = [dW, dW.replace(/\.png$/i, "-rot.png")];
+            for (const x of schussAblage) for (const f of [x, x.replace(/\.png$/i, ".abnahme.json")]) fs.rmSync(f, { force: true }); // prettier-ignore
             const sv = await schussVoll(Object.assign({ datei: dW }, PZ.welt, { fov: E0.fov, uhr: St.h / 24, stunde: St.h, wetter: "sunny", w: L.B, h: H, wahl: 0, fuss: "false" })); // prettier-ignore
             const b = sv.b;
             uhrAbS("Welt-Bild", tW);
-            const pW = [(b && !b.fehler && b.datei) || dW, dW.replace(/\.png$/i, "-rot.png")].find((x) => fs.existsSync(x));
-            const ab = pW && [pW, dW].map((x) => x.replace(/\.png$/i, ".abnahme.json")).find((x) => fs.existsSync(x));
+            // DER NERV DES FRISCHEN SCHUSSES: Bild und Abnahme des Paars tragen eine Zeit ab dem Schuss — ein älteres ist nie das Bild dieses Laufs
+            const frisch = (x) => fs.existsSync(x) && fs.statSync(x).mtimeMs >= tW - 2000;
+            const pW = [(b && !b.fehler && b.datei) || dW, ...schussAblage].find(frisch);
+            const ab = pW && [pW, dW].map((x) => x.replace(/\.png$/i, ".abnahme.json")).find(frisch);
             const J = ab ? (() => { try { return JSON.parse(fs.readFileSync(ab, "utf8")); } catch (e) { return {}; } })() : {}; // prettier-ignore
+            const altSchuss = [(b && b.datei) || "", ...schussAblage].filter((x) => x && fs.existsSync(x) && !frisch(x));
+            if (altSchuss.length) zeilen.push(`ROT ${AR.art}: das Welt-Bild ist nicht aus diesem Schuss — ${altSchuss.map((x) => path.basename(x)).join(", ")} älter als der Schuss ${new Date(tW).toISOString().slice(11, 19)}`); // prettier-ignore
+            // der Leib des Spielers ist nie im Paar (die Sonde stellt das Auge frei): die Abnahme misst seine Deckung im Vordergrund
+            const leibIm = Object.entries(((J.sicht || {}).vordergrund || {}).leib || {}).filter(([n, d]) => /spieler/i.test(n) && d > 0); // prettier-ignore
+            if (leibIm.length) zeilen.push(`ROT ${AR.art}: der Leib des Spielers steht im Paar (${leibIm.map(([n, d]) => `${n} ${Math.round(d * 1000) / 10} %`).join(", ")}) — die freie Sicht zeichnet ihn trotz der Sonde`); // prettier-ignore
             // DER NERV DER POSE: die Welt misst die Höhe ihres Auges über ihrem Boden selbst (Abnahme `pose.augeUeberBoden`); weicht sie von
             // der Höhe der EINSTELLUNG über der Fläche unter dem Auge ab (Band ± max(0,2 m, 10 %)), steht das Paar in zwei Posen — ROT beim Namen
             const istAuge = Number((J.pose || {}).augeUeberBoden), sollAuge = Number.isFinite(+unter.boden) ? Math.round((PZ.welt.py - unter.boden) * 1000) / 1000 : PZ.ueber; // prettier-ignore
