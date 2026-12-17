@@ -1993,8 +1993,8 @@ class AnazhRealm_wasser_hydro {
     // Werker-Leben, Lebenslauf, Einbau und Setzen stehen im Kern EINMAL — die Welt reicht nur ihre Quellen (Himmel, Sonne, Licht,
     // Tiefe; die Stelle je Seite; die Welt-Uhr; die Fabrik des Werkers). Die Lage ist eine FUNKTION des Netzes (samen-core
     // `entwurfLinieLage`: die Bahn des größten Laufs im Fenster, s ab der Mündung, der Grund der stehenden Höhe), ihr GEDÄCHTNIS
-    // (`_linieLage`) trägt Fenster (Raster 32 m, halb 64 m), Ort und Pegel; das Vorkommen ist Ort · Lauf, `w` die Größen der Welt am
-    // Lauf. Wo das Werk steht, zeichnet die Hydrosphäre ihr Wasser nicht (`_linieLoch`): EIN Fluss, nie zwei übereinander.
+    // (`_linieLage`, je Seite die Abschnitte längs der Bahn, je Abschnitt Ort, Pegel und Stufe); das Vorkommen ist Ort · Abschnitt,
+    // `w` die Größen der Welt an ihm. Wo das Werk steht, zeichnet die Hydrosphäre ihr Wasser nicht (`_linieLoch`): EIN Fluss, nie zwei übereinander.
     _linieTakt(cam) {
         const SC = globalThis.__samenCore;
         if (!this._linieKernTraegt(SC)) return;
@@ -2009,10 +2009,16 @@ class AnazhRealm_wasser_hydro {
             for (const g of M.keys()) if (!seiten.some((S) => S.g === g)) M.delete(g);
         }
         if (cam && seiten.length) lauf.takt(cam);
-        // das Loch steht, solange ein Werk der Linie steht: der Lauf räumt ein Werk ohne Stelle weg, das Loch geht im selben Bild zu
-        if (this._linieLochAn && !lauf.stand().some((v) => v.G)) {
-            this._linieLochAn = false;
-            this._linieLochSetzen(null);
+        // das Loch ist die Vereinigung der STEHENDEN Abschnitte: der Lauf räumt ein Werk ohne Stelle weg, ein neues Werk ersetzt
+        // das alte — ändert sich die Menge (Vorkommen · Schlüssel), setzt das Loch neu (im Bild nach dem Wechsel)
+        const steht = lauf.stand().filter((v) => v.G);
+        const sig = steht.map((v) => `${v.g}:${v.id}@${v.schluessel}`).join(" ");
+        if (this._linieLochSig !== sig) {
+            this._linieLochSig = sig;
+            const J = this._linieGebautJe || (this._linieGebautJe = new Map());
+            const da = new Set(steht.map((v) => `${v.g}:${v.id}`));
+            for (const k of J.keys()) if (!da.has(k)) J.delete(k);
+            this._linieLochSetzen([...J.values()]);
         }
     }
     // die Quellen der Welt für den EINEN Lauf (der Vertrag steht über samen-core `entwurfLauf`)
@@ -2033,114 +2039,272 @@ class AnazhRealm_wasser_hydro {
             gebaut: (werk, s) => this._linieGebaut(werk, s),
         };
     }
-    // DIE STELLE EINER SEITE: ihr Lauf im Fenster ums Auge — ohne Lauf keine Stelle (der Lauf räumt das Werk weg), ein Grund mit
-    // Loch lässt die vorige Stelle stehen (dasselbe Werk an seinem Ort), bis der Boden steht (je Sekunde neu)
+    // DIE STELLEN EINER SEITE (A246): das Werk deckt den Lauf, soweit das Auge ihn als Lauf liest. Bis hier stand EIN Fenster von
+    // 128 m — am 30-m-Fluss 0,33 Wellenlängen: darin ist jeder Lauf gerade, aus 480 m ein Punkt. Jetzt ABSCHNITTE längs der Bahn
+    // (`_linieStuecke`), je Abschnitt eine Stelle mit eigener Lage; ihr GEDÄCHTNIS trägt Ort, Pegel und Stufe (nah: Grund 0,5 m auf
+    // Masche 2 m; fern, Nähe unter ½: 2 m auf 4 m — die Bahn ist dieselbe Funktion, nur der Grund unter Band und Ufer wird grob). Je
+    // Bild rechnet höchstens EINE fehlende Lage, die nächste zuerst; bis sie steht, steht die Stelle der anderen Stufe oder die
+    // vorige (dasselbe Werk), ein Grund mit Loch rechnet je Sekunde neu. Die Tafel des Pegels ist Eingabe (A217: der Spiegel der
+    // Zeile trägt ihren Hub) — wechselt ihre Stufe, rechnet jede Lage neu, sonst stünde das Werk auf dem Spiegel von gestern
     _linieStelle(S, cam) {
         const SC = globalThis.__samenCore;
         const GK = globalThis.__gelaendeCore;
         const OB = this._ortBodenHier();
         const ortT = OB && OB.ort;
         if (!ortT || !cam || !cam.position) return [];
-        const HALB = 64;
         const RASTER = 32;
         const ax = Math.round(cam.position.x / RASTER) * RASTER;
         const az = Math.round(cam.position.z / RASTER) * RASTER;
         const ort = `${ortT.samen},${ortT.breite},${ortT.laenge}`;
         const jetzt = performance.now();
-        // die Tafel des Pegels ist Eingabe der Lage (A217: der Spiegel der Zeile trägt ihren Hub) — wechselt ihre Stufe, rechnet die
-        // Lage neu wie beim Wechsel des Fensters, sonst stünde das Werk auf dem Spiegel von gestern
         const pegel = this._pegelGilt();
         const MM = this._linieLage || (this._linieLage = new Map());
         let M = MM.get(S.g);
-        if (!M) MM.set(S.g, (M = { g: S.g, buch: S.buch, lage: null, lageAt: null, stelle: null }));
-        // DAS FENSTER AN DER BAHN (A246): die Mitte ist der Punkt der Bahn am Auge, nie das Auge — eine Funktion aus Auge (Raster),
-        // Ort und Pegel (`_linieFenster`); steht das Auge fern jeder freien Bahn, steht kein Werk
+        if (!M) MM.set(S.g, (M = { g: S.g, buch: S.buch, lage: false, fenster: null, luecke: 0, je: new Map() }));
         const wahlAn = `${ax}:${az}|${ort}|${pegel}`;
-        if (M.wahlAn !== wahlAn) [M.wahlAn, M.wahl] = [wahlAn, this._linieFenster(SC, GK, ax, az, HALB, RASTER)];
-        if (!M.wahl) {
-            Object.assign(M, { fenster: null, lage: null, luecke: 0, leerAm: null });
-            return ((M.stelle = null), []);
+        if (M.wahlAn !== wahlAn) {
+            M.wahlAn = wahlAn;
+            M.wahl = this._linieStuecke(SC, GK, ax, az, RASTER);
+            const da = new Set(M.wahl ? M.wahl.stuecke.map((T) => T.schluessel) : []);
+            for (const q of M.je.keys()) if (!da.has(q)) M.je.delete(q);
         }
-        const { x: fx, z: fz, schluessel: fenster } = M.wahl;
-        if (
-            (M.fenster !== fenster || M.ort !== ort || M.pegel !== pegel || M.luecke) &&
-            !(M.luecke && jetzt - M.luecke < 1000)
-        ) {
-            const warum = {};
-            const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
-            // DER NERV DES LEEREN FENSTERS (linie-leeres-fenster): das Netz der Täler führt Läufe durchs Fenster, die Hydrosphäre trägt an keinem ihrer
-            // Punkte einen Lauf — die Welt zeigt dort ihr Wasser ohne Werk (fluss6-9m, 16.12.: der 5-m-Lauf ohne einen Stein)
-            if (!lage && warum.laeufe > 0 && M.leerAm !== fenster) this._bruchMelden(`LINIE-WERK ${S.g} am Fenster ${fenster}: ${warum.laeufe} Läufe des Netzes mit ${warum.punkte} Punkten, keine Zeile (See ${warum.see}, Aue ${warum.aue}, ohne Tiefe ${warum.flach}) · Täter samen-core entwurfLinieLage gegen flussLaeufe`); // prettier-ignore
-            M.leerAm = !lage && warum.laeufe > 0 ? fenster : null;
-            Object.assign(M, { fenster, ort, pegel });
-            M.luecke = lage && lage.grund.h.some(Number.isNaN) ? jetzt : 0;
-            M.lage = M.luecke ? null : lage;
-            M.lageAt = { x: fx, z: fz };
-            if (M.lage) {
-                // die Größen der Welt AM LAUF: das Gefälle seines Betts über das Fenster (A198), nie die Formel über A
-                const namen = new Set((S.W.GROESSEN || []).map((x) => x && x.name));
-                const welt = GK.LINIE_BUECHER[S.buch].welt(this._gelaende(), lage.lauf.A, ortT, lage);
-                M.w = {};
-                for (const k of Object.keys(welt)) if (namen.has(k)) M.w[k] = welt[k];
-            }
-        }
-        const L = M.lage;
-        if (!L) return M.luecke && M.stelle ? [M.stelle] : ((M.stelle = null), []);
-        const O = M.lageAt;
+        if (!M.wahl) return (Object.assign(M, { fenster: null, lage: false, luecke: 0 }), []);
+        M.fenster = M.wahl.mitte;
+        // die Stufe je Abschnitt: sein Abstand zum Auge IM RAUM — aus 480 m ist der Abschnitt unter dem Auge fern, nie nah
+        const P = cam.position;
         const el = this.state.renderer.domElement;
-        const ab = Math.hypot(O.x - cam.position.x, O.z - cam.position.z);
-        const naehe = Math.min(1, AnazhRealm.entwurfNaehe(2 * HALB, Math.max(1, ab), cam.fov, el.height) / el.height); // prettier-ignore
-        if (M.naehe == null || AnazhRealm.entwurfNaeheNeu(M.naehe, naehe)) M.naehe = naehe;
-        const s0 = M.stelle;
-        if (!s0 || s0.L !== L || s0.naehe !== M.naehe)
-            M.stelle = { id: `${ort}/${L.lauf.k}`, g: S.g, ort: { x: O.x, y: 0, z: O.z }, w: M.w, lage: { bahn: L.bahn, grund: L.grund }, fenster: { x: O.x, z: O.z, halb: HALB }, naehe: M.naehe, vorBoden: ["bett"], L }; // prettier-ignore
-        return [M.stelle];
-    }
-    // DAS FENSTER DER LINIE GLEITET AM LAUF (A246): bis hier stand die Mitte am Auge (Raster 32 m) — stand das Auge am See, stand
-    // das Werk auf dem See, ein grüner Kasten am Ufer. Jetzt ist die Mitte ein Punkt der BAHN: je Glied der Läufe ums Auge (±
-    // 4·halb, über dem Meer) die Punkte bei s = j·Raster ab seinem Anfang (der Schlüssel Lauf · Glied · j, an jedem Ort und nach
-    // jedem Sprung derselbe), der nächste zum Auge, dessen Mitte fließt und dessen Fenster keinen Punkt einer Bahn im See trägt —
-    // DIESELBE Frei-Regel wie die freie Bahn der Wahl im Spiegel (samen-core `entwurfLinieStelle`, `laufWahl` abschnitt). Ein See
-    // ist kein Fluss: steht das Auge fern jeder freien Bahn, gibt es kein Fenster und kein Werk
-    _linieFenster(SC, GK, ax, az, halb, raster) {
-        const L = this._gelaende();
-        const sicht = 4 * halb;
-        const glieder = new Map();
-        for (const lf of GK.flussLaeufe(
-            L,
-            ax - sicht - halb,
-            az - sicht - halb,
-            ax + sicht + halb,
-            az + sicht + halb,
-            8
-        ))
-            for (const gl of lf.glieder) {
-                const q = `${lf.k}:${Math.round(gl.ax)}/${Math.round(gl.az)}`;
-                if (gl.bb > L.waterLevel && gl.bahn && gl.bahn.length && !glieder.has(q)) glieder.set(q, gl);
+        const zug = M.wahl.stuecke
+            .map((T) => {
+                let E = M.je.get(T.schluessel);
+                if (!E) M.je.set(T.schluessel, (E = { lagen: new Map(), naehe: null, stelle: null, luecke: 0 }));
+                const ab = Math.hypot(T.x - P.x, T.y - P.y, T.z - P.z);
+                const naehe = Math.min(1, AnazhRealm.entwurfNaehe(2 * T.halb, Math.max(1, ab), cam.fov, el.height) / el.height); // prettier-ignore
+                if (E.naehe == null || AnazhRealm.entwurfNaeheNeu(E.naehe, naehe)) E.naehe = naehe;
+                return { T, E, ab };
+            })
+            .sort((a, b) => a.ab - b.ab);
+        const an = `${ort}|${pegel}|`;
+        let frei = true;
+        let luecke = 0;
+        let mitLage = false;
+        const stellen = [];
+        for (const { T, E } of zug) {
+            const stufe = E.naehe >= 0.5 ? "nah" : "fern";
+            for (const k of E.lagen.keys()) if (!k.startsWith(an)) E.lagen.delete(k);
+            let R = E.lagen.get(an + stufe);
+            if (!R && frei && !(E.luecke && jetzt - E.luecke < 1000)) {
+                frei = false;
+                R = this._linieStueckLage(SC, GK, S, ortT, T, stufe);
+                E.luecke = R.luecke ? jetzt : 0;
+                if (!R.luecke) E.lagen.set(an + stufe, R);
             }
-        const kand = [];
-        for (const [q, gl] of glieder) {
-            const B = gl.bahn;
-            for (let j = 0, i = 0; j * raster <= B[B.length - 1].s; j++) {
-                while (i + 1 < B.length && Math.abs(B[i + 1].s - j * raster) <= Math.abs(B[i].s - j * raster)) i++;
-                const d = Math.hypot(B[i].x - ax, B[i].z - az);
-                if (d <= sicht) kand.push({ x: Math.round(B[i].x), z: Math.round(B[i].z), d, schluessel: `${q}#${j}` });
+            if (!R || R.luecke) R = E.lagen.values().next().value;
+            if (E.luecke) luecke = E.luecke;
+            if (!R) {
+                if (E.stelle) stellen.push(E.stelle);
+                continue;
             }
+            if (!R.L) {
+                E.stelle = null;
+                continue;
+            }
+            mitLage = true;
+            const s0 = E.stelle;
+            if (!s0 || s0.L !== R.L || s0.naehe !== E.naehe)
+                E.stelle = { id: `${ort}/${T.schluessel}`, g: S.g, ort: { x: T.fx, y: 0, z: T.fz }, w: R.w, lage: { bahn: R.L.bahn, grund: R.L.grund }, fenster: { x: T.fx, z: T.fz, halb: T.halb }, naehe: E.naehe, vorBoden: ["bett"], L: R.L }; // prettier-ignore
+            stellen.push(E.stelle);
         }
-        kand.sort((a, b) => a.d - b.d || (a.schluessel < b.schluessel ? -1 : 1));
+        Object.assign(M, { lage: mitLage, luecke });
+        return stellen;
+    }
+    // DIE LAGE EINES ABSCHNITTS: die Lage des Fensters um seinen Punkt der Bahn (samen-core `entwurfLinieLage`), beschnitten auf
+    // sein Band der Bahn (`_linieBand`); trägt das Fenster einen anderen Lauf als den des Abschnitts (die Mündung eines Bachs in
+    // den Fluss), steht dort kein Abschnitt — der Abschnitt des größeren Laufs deckt ihn. → { L, w } · { L: null } · { luecke }
+    _linieStueckLage(SC, GK, S, ortT, T, stufe) {
+        const fern = stufe === "fern";
+        const warum = {};
+        // der feine Grund trägt 16 Stützen über das Bett (nah, 0,5…2 m), fern die doppelte Masche: Band und Ufer, kein Korn
+        const fein = Math.min(2, Math.max(0.5, T.breite / 16)) * (fern ? 2 : 1);
+        const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: T.fx, z: T.fz, halb: T.halb, m: fern ? 4 : 2, fein, schritt: 8, warum, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
+        // DER NERV DES LEEREN FENSTERS (linie-leeres-fenster): das Netz der Täler führt Läufe durchs Fenster, die Hydrosphäre trägt an keinem ihrer
+        // Punkte einen Lauf — die Welt zeigt dort ihr Wasser ohne Werk (fluss6-9m, 16.12.: der 5-m-Lauf ohne einen Stein)
+        if (!lage && warum.laeufe > 0) this._bruchMelden(`LINIE-WERK ${S.g} am Abschnitt ${T.schluessel}: ${warum.laeufe} Läufe des Netzes mit ${warum.punkte} Punkten, keine Zeile (See ${warum.see}, Aue ${warum.aue}, ohne Tiefe ${warum.flach}) · Täter samen-core entwurfLinieLage gegen flussLaeufe`); // prettier-ignore
+        if (!lage) return { L: null };
+        if (lage.grund.h.some(Number.isNaN)) return { luecke: true };
+        const bahn = this._linieBand(lage.bahn, T.fx, T.fz, T.lo, T.hi);
+        if (!bahn) return { L: null, fremd: true };
+        // die Größen der Welt AM ABSCHNITT: das Gefälle seines Betts über das Fenster (A198), nie die Formel über A
+        const namen = new Set((S.W.GROESSEN || []).map((x) => x && x.name));
+        const welt = GK.LINIE_BUECHER[S.buch].welt(this._gelaende(), lage.lauf.A, ortT, lage);
+        const w = {};
+        for (const k of Object.keys(welt)) if (namen.has(k)) w[k] = welt[k];
+        return { L: Object.assign({}, lage, { bahn }), w };
+    }
+    // DAS BAND EINES ABSCHNITTS (eine reine Funktion der Bahn): die Zeilen zwischen den Grenzen lo und hi (Punkte der Bahn der Welt,
+    // dieselben für beide Nachbarn), jede Grenze eine EINGEFÜGTE Zeile bei s* = gerades Vielfaches von 2 m — die Seite legt ihre Reihen
+    // bei s = k·ds (ds 0,5 | 1 | 2 m) von der ersten bis zur letzten Zeile, an s* enden beide Nachbarn auf derselben Reihe; die
+    // Zeile liegt auf der Strecke ihrer zwei Nachbarn, die Tangente beider Enden ist die Strecke: die Naht schließt ohne Spalt und
+    // ohne Knick. Linear: Lage, Sohle, Spiegel, Krone, A, Breite, Hub; die Art des Wassers ist die der Strecke (fall der oberen
+    // Zeile, ein freier Fall ohne Kante wird Stufe), die Kante fehlt. → bahn | null
+    _linieBand(B, ox, oz, lo, hi) {
+        const n = B.n;
+        const zeile = (p) => {
+            let best = 0;
+            let bd = Infinity;
+            for (let i = 0; i < n; i++) {
+                const d = Math.hypot(B.x[i] + ox - p.x, B.z[i] + oz - p.z);
+                if (d < bd) [bd, best] = [d, i];
+            }
+            // die Grenze ist ein Punkt der Bahn der Welt, die Zeilen sind ihre Punkte: liegt keine Zeile auf ihr, trägt das
+            // Fenster einen anderen Lauf (die Mündung) oder den Abschnitt nicht ganz
+            return bd <= 0.5 ? best : -1;
+        };
+        const ia = zeile(lo);
+        const ib = zeile(hi);
+        if (ia < 0 || ib < 0) return null;
+        const sa = 2 * Math.round(B.s[ia] / 2);
+        const sb = 2 * Math.round(B.s[ib] / 2);
+        const s0 = Math.min(sa, sb);
+        const s1 = Math.max(sa, sb);
+        if (!(s1 > s0)) return null;
+        const bei = (s) => {
+            for (let i = 0; i + 1 < n; i++)
+                if ((s - B.s[i]) * (s - B.s[i + 1]) <= 0 && B.s[i] !== B.s[i + 1])
+                    return [i, i + 1, (s - B.s[i]) / (B.s[i + 1] - B.s[i])];
+            return null;
+        };
+        const auf = B.s[n - 1] >= B.s[0];
+        const A = bei(auf ? s0 : s1);
+        const E = bei(auf ? s1 : s0);
+        if (!A || !E) return null;
+        const innen = [];
+        for (let i = 0; i < n; i++) if (B.s[i] > s0 && B.s[i] < s1) innen.push(i);
+        const out = { n: innen.length + 2 };
+        for (const k of Object.keys(B)) {
+            const f = B[k];
+            if (k === "n" || !f || f.length !== n) continue;
+            const misch = ([i, j, t]) => {
+                if (k === "kante") return NaN;
+                if (k === "fall") return Math.min(1, f[B.s[i] > B.s[j] ? i : j]);
+                return f[i] + (f[j] - f[i]) * t;
+            };
+            const g = new f.constructor(out.n);
+            g[0] = misch(A);
+            innen.forEach((i, q) => (g[q + 1] = f[i]));
+            g[out.n - 1] = misch(E);
+            out[k] = g;
+        }
+        return out;
+    }
+    // DIE ABSCHNITTE DER LINIE GLEITEN AM LAUF (A246): die Mitte ist der nächste fließende Punkt der BAHN zum Auge (je Glied der
+    // Läufe ums Auge, ± 4·64 m, über dem Meer, die Punkte bei s = j·Raster ab seinem Anfang; DIESELBE Frei-Regel wie die freie Bahn
+    // der Wahl im Spiegel, samen-core `entwurfLinieStelle`: ein See ist kein Fluss). Von ihr aus deckt das Werk den Lauf ± (λ + 32 m)
+    // im Bogen — Leopold & Wolman 1960: die Mäander-Wellenlänge λ ≈ 11 Breiten (gelaende-core MAEANDER.lambdaBreiten), erst ≥ 2 λ
+    // zeigen eine Schlinge als Schlinge. Abschnitt j eines Glieds: der Punkt bei s = 64·j, die Grenzen bei 64·(j ± ½) (geklemmt auf
+    // das Glied), der Schlüssel Lauf · Glied · j — an jedem Ort, nach jedem Sprung derselbe, der Nachbar teilt die Grenze.
+    // → { mitte, lambda, reichweite, stuecke: [{ schluessel, k, x, y, z, fx, fz, halb, lo, hi }] } | null
+    _linieStuecke(SC, GK, ax, az, raster) {
+        const L = this._gelaende();
+        const HALB = 64;
+        const STUECK = 64;
+        const sicht = 4 * HALB;
+        // die Läufe einer Gegend sind ein GEDÄCHTNIS ihres Schlüssels (Kasten, Welt): `flussLaeufe` kostet ≈ 300 ms je Frage
+        // (node, Reise-Kachel) — die Wahl fragt beim Gehen nur, wenn das Auge seine 256-m-Zelle oder die Mitte ihr Glied wechselt
+        const LM = this._linieLaeufeMemo && this._linieLaeufeMemo.L === L ? this._linieLaeufeMemo : (this._linieLaeufeMemo = { L, je: new Map() }); // prettier-ignore
+        const laeufe = (x, z, r) => {
+            const k = `${Math.round(x)}|${Math.round(z)}|${Math.round(r)}`;
+            if (!LM.je.has(k)) {
+                if (LM.je.size >= 6) LM.je.delete(LM.je.keys().next().value);
+                LM.je.set(k, GK.flussLaeufe(L, x - r, z - r, x + r, z + r, 8));
+            }
+            return LM.je.get(k);
+        };
+        const ZELLE = 256;
+        // ein Glied heißt nach seinem Anfang (ein Knoten hat EINEN Abfluss): dasselbe Glied in jedem Lauf, der es trägt
+        const gq = (gl) => `${Math.round(gl.ax)}/${Math.round(gl.az)}`;
+        const frei = (gl) => gl.bb > L.waterLevel && gl.bahn && gl.bahn.length;
+        const bei = (B, s) => {
+            let a = 0;
+            let b = B.length - 1;
+            while (b - a > 1) {
+                const m = (a + b) >> 1;
+                if (B[m].s <= s) a = m;
+                else b = m;
+            }
+            return Math.abs(B[b].s - s) <= Math.abs(B[a].s - s) ? B[b] : B[a];
+        };
         const urteil = new Map();
         const nein = (p) => (
             urteil.has(p) || urteil.set(p, SC.entwurfLinieStelle(GK, L, p.x, p.z).nein),
             urteil.get(p)
         );
-        const drin = (p, c) => Math.abs(p.x - c.x) <= halb && Math.abs(p.z - c.z) <= halb;
-        for (const c of kand) {
-            if (nein(c)) continue;
-            let see = false;
-            for (const gl of glieder.values()) if (gl.bahn.some((p) => drin(p, c) && nein(p) === "see")) see = true;
-            if (!see) return c;
+        const kand = [];
+        const gesehen = new Set();
+        for (const lf of laeufe(
+            Math.round(ax / ZELLE) * ZELLE,
+            Math.round(az / ZELLE) * ZELLE,
+            sicht + HALB + ZELLE / 2
+        ))
+            for (const gl of lf.glieder) {
+                const q = gq(gl);
+                if (!frei(gl) || gesehen.has(q)) continue;
+                gesehen.add(q);
+                for (let j = 0; j * raster <= gl.bahn[gl.bahn.length - 1].s; j++) {
+                    const p = bei(gl.bahn, j * raster);
+                    const d = Math.hypot(p.x - ax, p.z - az);
+                    if (d <= sicht) kand.push({ d, q, gl, p, schluessel: `${q}#${j}` });
+                }
+            }
+        kand.sort((a, b) => a.d - b.d || (a.schluessel < b.schluessel ? -1 : 1));
+        const mitte = kand.find((c) => !nein(c.p));
+        if (!mitte) return null;
+        const lambda = GK.MAEANDER.lambdaBreiten * mitte.gl.breite;
+        const reichweite = lambda + STUECK / 2;
+        // DER STAMM durch die Mitte: die Läufe teilen ihre Glieder (jeder Lauf eine Kette von der Quelle zum Meer) — stromab ist
+        // der Nachfolger eindeutig, stromauf folgt der Stamm dem breitesten Zufluss; die Glieder, bis ihr Bogen die Reichweite deckt
+        const glied = new Map();
+        const nach = new Map();
+        const vor = new Map();
+        const MB = mitte.gl.bahn;
+        const mg = bei(MB, MB[MB.length - 1].s / 2);
+        for (const lf of laeufe(mg.x, mg.z, reichweite + HALB + MB[MB.length - 1].s / 2))
+            for (let i = 0; i < lf.glieder.length; i++) {
+                const q = gq(lf.glieder[i]);
+                glied.set(q, lf.glieder[i]);
+                if (i + 1 < lf.glieder.length) {
+                    const n = gq(lf.glieder[i + 1]);
+                    nach.set(q, n);
+                    if (!vor.has(n)) vor.set(n, new Set());
+                    vor.get(n).add(q);
+                }
+            }
+        const laenge = (q) => glied.get(q).bahn[glied.get(q).bahn.length - 1].s;
+        const kette = [{ q: mitte.q, u: 0 }];
+        for (let q = mitte.q, u = 0; vor.has(q) && u - mitte.p.s > -reichweite;) {
+            q = [...vor.get(q)].sort((a, b) => glied.get(b).breite - glied.get(a).breite || (a < b ? -1 : 1))[0];
+            u -= laenge(q);
+            kette.unshift({ q, u });
         }
-        return null;
+        for (let q = mitte.q, u = laenge(q); nach.has(q) && u - mitte.p.s < reichweite; u += laenge(q)) {
+            q = nach.get(q);
+            kette.push({ q, u });
+        }
+        const stuecke = [];
+        for (const { q, u } of kette) {
+            const gl = glied.get(q);
+            if (!frei(gl)) continue;
+            const len = laenge(q);
+            for (let j = 0; j * STUECK <= len; j++) {
+                if (Math.abs(u + j * STUECK - mitte.p.s) > reichweite) continue;
+                const p = bei(gl.bahn, j * STUECK);
+                if (nein(p)) continue;
+                const lo = bei(gl.bahn, Math.max(0, (j - 0.5) * STUECK));
+                const hi = bei(gl.bahn, Math.min(len, (j + 0.5) * STUECK));
+                const y = gl.ba + (gl.bb - gl.ba) * (p.t || 0);
+                stuecke.push({ schluessel: `${q}#${j}`, x: p.x, y, z: p.z, fx: Math.round(p.x), fz: Math.round(p.z), halb: HALB, breite: gl.breite, lo, hi }); // prettier-ignore
+            }
+        }
+        return { mitte: mitte.schluessel, lambda, reichweite, stuecke };
     }
     // fehlende Eingabe = wartet: trägt der geladene samen-core den EINEN Lauf (entwurfLauf) noch nicht — ein Tausch, der wasser-hydro
     // vor samen-core bringt —, ruht die Linie und nennt es EINMAL, nie ein Wurf je Bild
@@ -2150,29 +2314,41 @@ class AnazhRealm_wasser_hydro {
         this._linieKernWartet = !traegt;
         return traegt;
     }
-    // das Werk steht (der Lauf rief `gebaut`): der Nerv prüft die Lage gegen die vorige, das Loch der Hydrosphäre folgt dem Werk
+    // ein Abschnitt steht (der Lauf rief `gebaut`): der Nerv prüft seine Lage gegen jeden stehenden Abschnitt derselben Seite
+    // (die Grenz-Zeile teilen nur Nachbarn), das Loch der Hydrosphäre folgt der Vereinigung der stehenden Abschnitte
     _linieGebaut(werk, s) {
         const SC = globalThis.__samenCore;
         const M = (this._linieLage && this._linieLage.get(s.g)) || {};
         const L = s.L;
         const O = s.ort;
-        // DER NERV DER LINIE (samen-core entwurfLinieHaelt): die Lage dieses Werks gegen die vorige — Naht ≤ 1 mm, Spiegel im Bett
-        const riss = SC.entwurfLinieHaelt(M.lageAlt, M.OAlt && M.OAlt.x, M.OAlt && M.OAlt.z, L, O.x, O.z); // prettier-ignore
-        if (riss && M.riss !== riss) this._bruchMelden(`LINIE-WERK ${s.g} am Fenster ${O.x}:${O.z}: ${riss} · Täter samen-core entwurfLinieLage über stamm/wasser-hydro.js _linieStelle`); // prettier-ignore
-        Object.assign(M, { riss, lageAlt: L, OAlt: O });
-        this._linieLochSetzen(L, O);
-        this._linieLochAn = true;
+        const J = this._linieGebautJe || (this._linieGebautJe = new Map());
+        // DER NERV DER LINIE (samen-core entwurfLinieHaelt): Naht ≤ 1 mm an der geteilten Grenz-Zeile, Spiegel im Bett
+        let riss = SC.entwurfLinieHaelt(null, 0, 0, L, O.x, O.z);
+        for (const [k, v] of J) if (!riss && k.startsWith(`${s.g}:`) && v.L !== L) riss = SC.entwurfLinieHaelt(v.L, v.O.x, v.O.z, L, O.x, O.z); // prettier-ignore
+        if (riss && M.riss !== riss) this._bruchMelden(`LINIE-WERK ${s.g} am Abschnitt ${s.id}: ${riss} · Täter samen-core entwurfLinieLage über stamm/wasser-hydro.js _linieStueckLage`); // prettier-ignore
+        M.riss = riss;
+        J.set(`${s.g}:${s.id}`, { bahn: L.bahn, O, L });
+        this._linieLochSetzen([...J.values()]);
         const T = werk.teile;
         this.log(`LINIE-WERK ${s.g}: ${werk.schluessel} · Lauf A ${(L.lauf.A / 1e6).toFixed(2)} km² · ${L.bahn.n} Zeilen · Teile ${T.n} von ${T.m}${T.ohne.length ? ` (nicht gebaut: ${T.ohne.join(", ")})` : ""} · ${Math.round(werk.dreiecke)} Dreiecke · Werker ${Math.round(werk.msWerker)} ms`, "INFO"); // prettier-ignore
     }
     // DAS LOCH DER LINIE (EIN Baustein: der Boden-Stoff wasser-zellen `_getVoxelChunkMaterial` verwirft dort, das Wasser der
-    // Hydrosphäre bild-sicht `alphaCulled`): 1, wo das Werk der Linie steht — das Band um seine Bahn (halbe Breite + 1 m Ufer) auf
-    // einem Gitter des Fensters (1 m: die Kante wandert linear gefiltert ≤ ½ Texel, das Loch bleibt in halbe Breite + 0,5…1,5 m,
-    // innerhalb des Betts der Seite, halbe Breite + 2 m), Rand 0, außen 0
+    // Hydrosphäre bild-sicht `alphaCulled`): 1, wo ein Abschnitt der Linie steht — das Band um seine Bahn (halbe Breite + 1 m Ufer)
+    // auf EINEM Gitter über alle stehenden Abschnitte (1025² Texel, ≥ 1 m: die Kante wandert linear gefiltert ≤ ½ Texel, das Loch
+    // bleibt innerhalb des Betts der Seite, halbe Breite + 2 m), Rand 0, außen 0; an den Enden des Werks endet es gerade an der
+    // Grenz-Zeile, dahinter trägt das Wasser des Buchs den Lauf weiter
     _linieLochU() {
         const st = this.state;
+        const N = 1025;
+        // ein getauschtes Buch mit einem anderen Gitter: dieselbe Textur (die Stoffe halten ihren Knoten) trägt das neue Bild
+        if (st.linieLochU && st.linieLochU.N !== N) {
+            const T = st.linieLochU.tex;
+            T.dispose();
+            T.image = { data: new Uint8Array(N * N * 4), width: N, height: N };
+            T.needsUpdate = true;
+            Object.assign(st.linieLochU, { N, best: null, halb: null });
+        }
         if (st.linieLochU) return st.linieLochU;
-        const N = 129;
         const tex = new THREE.DataTexture(new Uint8Array(N * N * 4), N, N, THREE.RGBAFormat);
         tex.magFilter = tex.minFilter = THREE.LinearFilter;
         tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -2185,67 +2361,88 @@ class AnazhRealm_wasser_hydro {
         const U = this._linieLochU();
         return TSL.texture(U.tex, pos.xz.sub(U.ecke).div(U.groesse)).r.greaterThan(0.5);
     }
-    _linieLochSetzen(lage, O) {
+    // liste = [{ bahn, O }] der stehenden Abschnitte (Bahn lokal zur Mitte O ihres Fensters); leer = kein Loch
+    _linieLochSetzen(liste) {
         const U = this._linieLochU();
         const d = U.tex.image.data;
         d.fill(0);
-        if (!lage) {
+        const teile = (liste || []).filter((v) => v.bahn && v.bahn.n > 1);
+        if (!teile.length) {
             U.ecke.value.set(1e6, 1e6);
             U.tex.needsUpdate = true;
             return;
         }
         const { N } = U;
-        const B = lage.bahn;
-        const G = lage.grund;
-        const m = (G.nx - 1) / (N - 1);
-        const s = m * G.m;
         // DAS LOCH IST EIN ABSTAND (A212): der Texel trägt 0,5 + (halbe Breite + 1 m − Abstand zur Bahn) / 4 m, geklemmt — linear
         // in ±2 m um den Rand, die lineare Filterung legt die Kante dann auf die Kurve der Bahn statt auf den Meter-Takt des Gitters
         // (Green 2007, Valve SIGGRAPH: ein Abstandsfeld von 64² Texeln in 8 bit trägt bilinear am Wert 0,5 die Kante eines Bilds von 4096²).
         // Jedes Glied schreibt nur in sein Rechteck um (größte halbe Breite + 1 m + 2 m): weiter weg ist der Wert 0 für jedes Glied.
         const saum = 2;
         let rand = 0;
-        for (let k = 1; k < B.n; k++) rand = Math.max(rand, B.breite[k] / 2 + 1);
+        let x0 = Infinity;
+        let z0 = Infinity;
+        let x1 = -Infinity;
+        let z1 = -Infinity;
+        for (const { bahn: B, O } of teile)
+            for (let k = 0; k < B.n; k++) {
+                if (k) rand = Math.max(rand, B.breite[k] / 2 + 1);
+                x0 = Math.min(x0, O.x + B.x[k]);
+                x1 = Math.max(x1, O.x + B.x[k]);
+                z0 = Math.min(z0, O.z + B.z[k]);
+                z1 = Math.max(z1, O.z + B.z[k]);
+            }
         rand += saum;
+        x0 -= rand;
+        z0 -= rand;
+        const s = Math.max(1, (Math.max(x1 - x0, z1 - z0) + rand) / (N - 1));
         const best = U.best || (U.best = new Float32Array(N * N));
         const halbA = U.halb || (U.halb = new Float32Array(N * N));
         best.fill(Infinity);
-        const fx = (x) => Math.round((x - G.x0) / s);
-        for (let k = 1; k < B.n; k++) {
-            const ax = B.x[k - 1];
-            const az = B.z[k - 1];
-            const dx = B.x[k] - ax;
-            const dz = B.z[k] - az;
-            const ll = dx * dx + dz * dz || 1;
-            const halb = B.breite[k] / 2 + 1;
-            const i0 = Math.max(1, fx(Math.min(ax, B.x[k]) - rand) - 1);
-            const i1 = Math.min(N - 2, fx(Math.max(ax, B.x[k]) + rand) + 1);
-            const j0 = Math.max(1, Math.round((Math.min(az, B.z[k]) - rand - G.z0) / s) - 1);
-            const j1 = Math.min(N - 2, Math.round((Math.max(az, B.z[k]) + rand - G.z0) / s) + 1);
-            for (let j = j0; j <= j1; j++)
-                for (let i = i0; i <= i1; i++) {
-                    const x = G.x0 + i * s;
-                    const z = G.z0 + j * s;
-                    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / ll));
-                    const e = Math.hypot(x - ax - t * dx, z - az - t * dz);
-                    const q = j * N + i;
-                    if (e < best[q]) ((best[q] = e), (halbA[q] = halb));
-                }
-        }
+        const zu = (v, a) => Math.round((v - a) / s);
+        for (const { bahn: B, O } of teile)
+            for (let k = 1; k < B.n; k++) {
+                const ax = O.x + B.x[k - 1];
+                const az = O.z + B.z[k - 1];
+                const bx = O.x + B.x[k];
+                const bz = O.z + B.z[k];
+                const dx = bx - ax;
+                const dz = bz - az;
+                const ll = dx * dx + dz * dz || 1;
+                const halb = B.breite[k] / 2 + 1;
+                const i0 = Math.max(1, zu(Math.min(ax, bx) - rand, x0) - 1);
+                const i1 = Math.min(N - 2, zu(Math.max(ax, bx) + rand, x0) + 1);
+                const j0 = Math.max(1, zu(Math.min(az, bz) - rand, z0) - 1);
+                const j1 = Math.min(N - 2, zu(Math.max(az, bz) + rand, z0) + 1);
+                for (let j = j0; j <= j1; j++)
+                    for (let i = i0; i <= i1; i++) {
+                        const x = x0 + i * s;
+                        const z = z0 + j * s;
+                        const r = ((x - ax) * dx + (z - az) * dz) / ll;
+                        // die Enden eines Abschnitts sind gerade (an der Grenz-Zeile quer zur Bahn): dort schließt der Nachbar an oder
+                        // das Wasser des Buchs, kein runder Kopf über dessen Ufer
+                        if ((k === 1 && r < 0) || (k === B.n - 1 && r > 1)) continue;
+                        const t = Math.max(0, Math.min(1, r));
+                        const e = Math.hypot(x - ax - t * dx, z - az - t * dz);
+                        const q = j * N + i;
+                        if (e < best[q]) ((best[q] = e), (halbA[q] = halb));
+                    }
+            }
         for (let q = 0; q < N * N; q++) {
             const v = 0.5 + (halbA[q] - best[q]) / (2 * saum);
             if (v > 0) d[q * 4] = Math.round(Math.min(1, v) * 255);
         }
-        // DER NERV DES LOCHS: der Knoten am mittleren Punkt der Bahn liegt höchstens eine halbe Masche-Diagonale (0,71 m) von ihr, die
-        // halbe Breite + 1 m ist größer — sein Wert steht über 0,5, sonst trägt die Textur nicht den Abstand (Täter: dieses Setzen)
-        const km = B.n >> 1;
-        const im = Math.round((B.x[km] - G.x0) / s);
-        const jm = Math.round((B.z[km] - G.z0) / s);
-        const qm = jm * N + im;
-        if (B.n > 1 && im > 0 && jm > 0 && im < N - 1 && jm < N - 1 && d[qm * 4] < 128) this._bruchMelden(`LINIE-LOCH: der Knoten am Punkt ${km} der Bahn trägt ${d[qm * 4]} von 255, Soll über 127 (Abstand ${best[qm].toFixed(2)} m, Rand ${halbA[qm].toFixed(2)} m) · Täter wasser-hydro.js _linieLochSetzen`); // prettier-ignore
+        // DER NERV DES LOCHS: der Knoten am mittleren Punkt jeder Bahn liegt höchstens eine halbe Masche-Diagonale von ihr, die halbe
+        // Breite + 1 m ist größer — sein Wert steht über 0,5, sonst trägt die Textur nicht den Abstand (Täter: dieses Setzen)
+        for (const { bahn: B, O } of teile) {
+            const km = B.n >> 1;
+            const im = zu(O.x + B.x[km], x0);
+            const jm = zu(O.z + B.z[km], z0);
+            const qm = jm * N + im;
+            if (im > 0 && jm > 0 && im < N - 1 && jm < N - 1 && d[qm * 4] < 128) this._bruchMelden(`LINIE-LOCH: der Knoten am Punkt ${km} der Bahn bei ${O.x}:${O.z} trägt ${d[qm * 4]} von 255, Soll über 127 (Abstand ${best[qm].toFixed(2)} m, Rand ${halbA[qm].toFixed(2)} m, Texel ${s.toFixed(2)} m) · Täter wasser-hydro.js _linieLochSetzen`); // prettier-ignore
+        }
         // die Mitte des Texels i liegt auf dem Knoten i des Gitters: die Ecke eine halbe Masche davor
-        U.ecke.value.set(O.x + G.x0 - (m * G.m) / 2, O.z + G.z0 - (m * G.m) / 2);
-        U.groesse.value = N * m * G.m;
+        U.ecke.value.set(x0 - s / 2, z0 - s / 2);
+        U.groesse.value = N * s;
         U.tex.needsUpdate = true;
     }
 }
