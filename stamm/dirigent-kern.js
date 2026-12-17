@@ -1798,10 +1798,10 @@ class AnazhRealm {
     // DIE KOSTEN AN DER ÄNDERUNG (Gebot 7, Lehre 25): die Karte hält je Quelle ihren Beitrag (`beitrag`: Stärke und Ort) — ändert
     // sich die Stärke einer Quelle (Blende, Schaltplan, Glut), trägt sie nur ihren Unterschied ein (ihr Fleck, nie die Karte), kommt
     // eine hinzu oder geht eine, ebenso. EINE NEUE MITTE (nach `nachM` Weg) baut die Karte neu im Hintergrund des Takts (Lehre 14):
-    // je Bild höchstens `hoehenJeBild` Höhen des Bodens (`getTerrainHeightAt`, ein Speicher je Welt-Zelle: nur, was er nicht trägt)
-    // und Quellen bis `bauMs` — die alte Mitte trägt, bis die neue steht (ihr Gitter deckt den Weg). Hochgeladen wird nach jeder
-    // Änderung das Rechteck, das sie traf. Bis hier schrieb die Karte jede Änderung ganz: 42 Laternen der Stadt 20,1 ms je Schrift
-    // (Radeon, nacht-lichter-2), je Blendstufe einmal.
+    // je Bild Quellen bis `bauMs` und höchstens `hoehenJeBild` Höhen des Bodens, nur unter einem Fleck (`_lichtKarteFleck`) — die
+    // alte Mitte trägt, bis die neue steht (ihr Gitter deckt den Weg). Hochgeladen wird nach jeder Änderung das Rechteck,
+    // das sie traf. Bis hier schrieb die Karte jede Änderung ganz: 42 Laternen der Stadt 20,1 ms je Schrift (Radeon,
+    // nacht-lichter-2), je Blendstufe einmal.
     _lichtKarteTakt(pool, cam) {
         const LK = this.state.atmoUniforms.lichtKarte;
         if (!LK) return;
@@ -1813,8 +1813,9 @@ class AnazhRealm {
         // Stoffe legen das Gitter ihres Gesetzes an, wenn sie bauen (`_lichtKarteTerm`), dann baut die Karte von vorn. Bis hier
         // legte der Takt dasselbe Gitter neu an: die gebundenen Stoffe zeichneten mit der freigegebenen Textur, das Bild stand schwarz
         if (LK.gitter.image.width !== n) return void (this._lichtKarteZ = null);
+        // der Boden einer Zelle ist NaN, bis ein Fleck ihn fragt (`_lichtKarteFleck`)
         const gitter = () => ({
-            boden: new Float32Array(n * n),
+            boden: new Float32Array(n * n).fill(NaN),
             d: [new Float64Array(n * n * 3), new Float64Array(n * n * 3)],
             c: new Float64Array(n * n * 3),
             e: new Float64Array(n * n),
@@ -1838,6 +1839,7 @@ class AnazhRealm {
                 soll: null,
                 pruefen: false,
             });
+        Z.hoehenRest = K.hoehenJeBild; // die Höhen dieses Bilds (`_lichtKarteFleck`)
         // DAS SOLL: je Quelle ohne Platz ihre Stärke × (1 − Blende), die Blende in `blendeStufen` Stufen. DIE KOSTEN AN DER
         // ÄNDERUNG (nacht-fenster-glas, Gebot 7): die Stärken der Wahl rechnet die Karte, wenn die Wahl wechselt (`pool.alle`) oder
         // die Stunde ihren Schaltplan (`_zeitplanJetzt`), je Bild nur die Quellen der Plätze — und den Unterschied prüft sie nur, wenn
@@ -1908,7 +1910,6 @@ class AnazhRealm {
             Z.bau = (Z.g && this._lichtKarteSchub(Z, tx, tz, LK.gitter.image.data)) || {
                 tx,
                 tz,
-                zeiger: 0,
                 g: gitter(),
                 beitrag: new Map(),
                 liste: null,
@@ -1919,86 +1920,62 @@ class AnazhRealm {
         }
         if (Z.bau) {
             const B = Z.bau;
-            const zelle = (t) => (B.tx + (t % n) - n / 2) * 1048576 + (B.tz + Math.floor(t / n) - n / 2);
-            let rest = K.hoehenJeBild;
             // DER GRUND DER BÜHNE (studio12): der Wirt einer Bühne der Hülle hat kein Feld — sein Gelände ist ihr Grund, die Ebene in
             // der Höhe `grundDerBuehne` (huelle `B.stelle`); bis hier fragte die Karte dort das Gesetz der Saat (93 m über dem Grund)
             const grund = this.state.grundDerBuehne;
-            if (typeof grund === "number") {
-                B.g.boden.fill(grund, B.zeiger);
-                B.zeiger = n * n;
+            if (typeof grund === "number" && !B.grund) B.grund = !!B.g.boden.fill(grund);
+            // DIE MITTE FRAGT KEINEN BODEN (platz50, Gebot 7): die Höhen fragt erst der Fleck, Zeile um Zeile unter seiner Reichweite
+            // (`_lichtKarteFleck`). Bis hier fragte jede neue Mitte alle 256² Zellen, bevor ein Fleck schrieb — ohne eine Quelle
+            // (OMEN 17.12., Tag, 0 Quellen: `_leuchtTakt` 2,25 ms je Bild, 7 Höhen je Frist, 9 363 Bilder bis die Mitte stand).
+            if (!B.liste) B.liste = [...soll.values()].map((s) => ({ s, r: null }));
+            // je Zeile die Spanne der Zellen, die ein Fleck dieser Mitte schrieb ([von, bis]; leer: von > bis)
+            if (!B.spanne) B.spanne = Int32Array.from({ length: 2 * n }, (_, k) => (k & 1 ? -1 : n));
+            const tb = performance.now();
+            // je Quelle ihr Fleck Zeile um Zeile bis zur Frist (`B.j`: die Zeile, an der der nächste Takt weiterschreibt), im
+            // Schub nur im freigelegten Rechteck `r`
+            while (B.i < B.liste.length && performance.now() - t0 < K.bauMs) {
+                const { s, r } = B.liste[B.i];
+                const f = this._lichtKarteFleck(B.g, B.tx * zm, B.tz * zm, s, s.I, B.j, t0 + K.bauMs, r);
+                for (let j = f ? f.rand[1] : 1, sp = B.spanne; f && j <= f.rand[3]; j++)
+                    [sp[2 * j], sp[2 * j + 1]] = [Math.min(sp[2 * j], f.rand[0]), Math.max(sp[2 * j + 1], f.rand[2])];
+                if (f && f.weiter != null) {
+                    B.j = f.weiter;
+                    break;
+                }
+                B.j = null;
+                if (!r) B.beitrag.set(s.q.id, s);
+                B.i++;
             }
-            for (; B.zeiger < n * n; B.zeiger++) {
-                const t = B.zeiger;
-                // DER SCHUB TRÄGT SEINE HÖHEN (licht6): die innen getragenen Zellen stehen schon im verschobenen Boden — die Zeile
-                // springt über sie (bis hier fragte jede Mitte den Speicher je Zelle, 256² Abfragen in einem Takt)
-                const iz = B.innen;
-                if (iz && t % n === iz[0] && Math.floor(t / n) >= iz[2] && Math.floor(t / n) <= iz[3]) {
-                    B.zeiger += iz[1] - iz[0];
-                    continue;
-                }
-                const key = zelle(t);
-                if (!Z.hoehen.has(key)) {
-                    // die Frist JE Höhe: kalt kostet eine Höhe des Gesetzes Millisekunden (GTX 1050, i7-950: 64 Höhen zwischen
-                    // zwei Blicken auf die Uhr waren 451,67 ms in EINEM Takt an stadt-voll)
-                    if (rest-- <= 0 || performance.now() - t0 >= K.bauMs) break;
-                    Z.hoehen.set(
-                        key,
-                        this.getTerrainHeightAt(
-                            (B.tx + (t % n) + 0.5 - n / 2) * zm,
-                            (B.tz + Math.floor(t / n) + 0.5 - n / 2) * zm
-                        )
-                    );
-                    Z.hoehenGefragt++;
-                }
-                B.g.boden[t] = Z.hoehen.get(key);
+            // die Bänder der neuen Mitte entstehen Zeile um Zeile in ihrer eigenen Ablage (`_lichtKarteHalb`), bis zur Frist —
+            // nur die Spannen, die ein Fleck schrieb (eine Zelle ohne Fleck trägt 0, wie die frische Ablage)
+            if (B.i >= B.liste.length) {
+                B.ablage = B.ablage || new Uint16Array(LK.gitter.image.data.length);
+                const sp = B.spanne;
+                B.halb = B.halb || [...Array(n).keys()].filter((j) => sp[2 * j] <= sp[2 * j + 1]).map((j) => [sp[2 * j], j, sp[2 * j + 1], j]); // prettier-ignore
+                B.zeile = B.zeile || 0;
+                for (; B.zeile < B.halb.length && performance.now() - t0 < K.bauMs; B.zeile++)
+                    this._lichtKarteHalb(B.g, B.ablage, B.halb[B.zeile]);
             }
-            if (B.zeiger >= n * n) {
-                if (!B.liste) B.liste = [...soll.values()].map((s) => ({ s, r: null }));
-                const tb = performance.now();
-                // je Quelle ihr Fleck Zeile um Zeile bis zur Frist (`B.j`: die Zeile, an der der nächste Takt weiterschreibt), im
-                // Schub nur im freigelegten Rechteck `r`
-                while (B.i < B.liste.length && performance.now() - t0 < K.bauMs) {
-                    const { s, r } = B.liste[B.i];
-                    const f = this._lichtKarteFleck(B.g, B.tx * zm, B.tz * zm, s, s.I, B.j, t0 + K.bauMs, r);
-                    if (f && f.weiter != null) {
-                        B.j = f.weiter;
-                        break;
-                    }
-                    B.j = null;
-                    if (!r) B.beitrag.set(s.q.id, s);
-                    B.i++;
-                }
-                // die Bänder der neuen Mitte entstehen Zeile um Zeile in ihrer eigenen Ablage (`_lichtKarteHalb`), bis zur Frist —
-                // im Schub nur die freigelegten Zeilen und der Rand
-                if (B.i >= B.liste.length) {
-                    B.ablage = B.ablage || new Uint16Array(LK.gitter.image.data.length);
-                    B.halb = B.halb || Array.from({ length: n }, (_, j) => [0, j, n - 1, j]);
-                    B.zeile = B.zeile || 0;
-                    for (; B.zeile < B.halb.length && performance.now() - t0 < K.bauMs; B.zeile++)
-                        this._lichtKarteHalb(B.g, B.ablage, B.halb[B.zeile]);
-                }
-                B.ms += performance.now() - tb;
-                if (B.i >= B.liste.length && B.zeile >= B.halb.length) {
-                    // die neue Mitte steht, die Beiträge sind ihre; der Speicher der Höhen trägt, was die Streifen fragten, und
-                    // fällt erst über zwei Gitter (licht6: bis hier baute jede Mitte ihn neu, 256² Einträge in einem Takt)
-                    if (Z.hoehen.size > 2 * n * n) Z.hoehen.clear();
-                    Object.assign(Z, {
-                        g: B.g,
-                        beitrag: B.beitrag,
-                        mx: B.tx * zm,
-                        mz: B.tz * zm,
-                        bau: null,
-                        teil: [], // die halb geschriebenen Flecken trafen das alte Gitter: die neue Mitte prüft ihre Beiträge
-                        bauMs: B.ms,
-                        pruefen: true, // ihre Beiträge sind das Soll, als ihr Bau begann: der Unterschied prüft sie
-                    });
-                    Z.baue++;
-                    LK.gitter.image.data.set(B.ablage);
-                    LK.gitter.needsUpdate = true;
-                    LK.mitte.value.set(Z.mx, Z.mz);
-                    Z.schriften++;
-                }
+            B.ms += performance.now() - tb;
+            if (B.i >= B.liste.length && B.zeile >= B.halb.length) {
+                // die neue Mitte steht, die Beiträge sind ihre; der Speicher der Höhen trägt, was die Streifen fragten, und
+                // fällt erst über zwei Gitter (licht6: bis hier baute jede Mitte ihn neu, 256² Einträge in einem Takt)
+                if (Z.hoehen.size > 2 * n * n) Z.hoehen.clear();
+                Object.assign(Z, {
+                    g: B.g,
+                    beitrag: B.beitrag,
+                    mx: B.tx * zm,
+                    mz: B.tz * zm,
+                    bau: null,
+                    teil: [], // die halb geschriebenen Flecken trafen das alte Gitter: die neue Mitte prüft ihre Beiträge
+                    bauMs: B.ms,
+                    pruefen: true, // ihre Beiträge sind das Soll, als ihr Bau begann: der Unterschied prüft sie
+                });
+                Z.baue++;
+                LK.gitter.image.data.set(B.ablage);
+                LK.gitter.needsUpdate = true;
+                LK.mitte.value.set(Z.mx, Z.mz);
+                Z.schriften++;
             }
         }
         if (!Z.g || !(regt || Z.offen > 0 || Z.pruefen))
@@ -2136,8 +2113,8 @@ class AnazhRealm {
         // die innen getragenen Spalten und Zeilen der neuen Mitte
         const [ci0, ci1] = [Math.max(1, 1 - di), Math.min(n - 2, n - 2 - di)];
         const [cj0, cj1] = [Math.max(1, 1 - dj), Math.min(n - 2, n - 2 - dj)];
-        const schiebe = (alt, k, baender = 1) => {
-            const neu = new alt.constructor(alt.length);
+        const schiebe = (alt, k, baender = 1, leer = 0) => {
+            const neu = new alt.constructor(alt.length).fill(leer);
             for (let b = 0; b < baender; b++)
                 for (let j = cj0, o = b * n * n * k; j <= cj1; j++) {
                     const von = o + ((j + dj) * n + ci0 + di) * k;
@@ -2159,19 +2136,12 @@ class AnazhRealm {
             if (u <= v) frei.push([ci0, u, ci1, v]);
         const liste = [];
         for (const s of Z.beitrag.values()) for (const r of frei) liste.push({ s, r });
-        const halb = [
-            [0, 0, n - 1, 0],
-            [0, n - 1, n - 1, n - 1],
-            [0, 1, 0, n - 2],
-            [n - 1, 1, n - 1, n - 2],
-        ];
-        for (const [i0, j0, i1, j1] of frei) for (let j = j0; j <= j1; j++) halb.push([i0, j, i1, j]);
+        // die Bänder schreibt der Bau nur, wo ein Fleck im freigelegten Rechteck schrieb (`B.spanne`); der neue Rand trägt 0
         return {
             tx,
             tz,
-            zeiger: 0,
             g: {
-                boden: schiebe(g.boden, 1),
+                boden: schiebe(g.boden, 1, 1, NaN),
                 d: [schiebe(g.d[0], 3), schiebe(g.d[1], 3)],
                 c: schiebe(g.c, 3),
                 e: schiebe(g.e, 1),
@@ -2182,9 +2152,7 @@ class AnazhRealm {
             j: null,
             ms: 0,
             ablage: schiebe(ablage, 4, 3),
-            halb,
             schub: [di, dj],
-            innen: [ci0, ci1, cj0, cj1],
         };
     }
 
@@ -2208,7 +2176,8 @@ class AnazhRealm {
                     g[b1 + 4 * t + a] = h(et > 0 ? d[1][3 * t + a] * s : 0);
                     g[b2 + 4 * t + a] = h(et > 0 ? c[3 * t + a] / et : 0);
                 }
-                g[4 * t + 3] = h(boden[t]);
+                // eine Zelle, die kein Fleck nach ihrem Boden fragte (NaN), trägt 0 — sie ist dunkel, ihr d trägt nichts
+                g[4 * t + 3] = h(boden[t] === boden[t] ? boden[t] : 0);
             }
     }
 
@@ -2242,10 +2211,35 @@ class AnazhRealm {
         const j1 = Math.min(kl[3], Math.ceil((s.z + R - mz) / zm + n / 2 - 0.5));
         if (i0 > i1 || j0 > j1) return null;
         const { d, c, e, boden } = G;
+        // DER BODEN NUR UNTER DEM FLECK (platz50, Gebot 7; Epic 2021, Virtual Shadow Maps der UE5: 16 384² virtuelle Texel in Seiten
+        // zu 128², angelegt nur, wo ein Pixel sie braucht): je Zeile erst die fehlenden Höhen ihrer Spanne, bis zur Frist und zum Rest
+        // `hoehenRest` des Bilds, mindestens eine je Ruf — fehlt eine, bleibt die Zeile ungeschrieben und ist `weiter`.
+        const Z = this._lichtKarteZ;
+        const memo = Z && Z.hoehen;
+        const [tx, tz] = [Math.round(mx / zm), Math.round(mz / zm)];
+        let geholt = 0;
         const jA = ab == null ? j0 : Math.max(j0, ab);
         let j = jA;
         for (; j <= j1; j++) {
             if (j > jA && (performance.now() >= frist || (j - jA) * (i1 - i0 + 1) >= zellen)) break;
+            let fehlt = false;
+            for (let i = i0, t = j * n + i0; i <= i1; i++, t++) {
+                if (boden[t] === boden[t]) continue;
+                if (geholt && (performance.now() >= frist || (Z && Z.hoehenRest <= 0))) {
+                    fehlt = true;
+                    break;
+                }
+                const key = (tx + i - n / 2) * 1048576 + (tz + j - n / 2);
+                let h = memo && memo.get(key);
+                if (h === undefined) {
+                    h = this.getTerrainHeightAt((tx + i + 0.5 - n / 2) * zm, (tz + j + 0.5 - n / 2) * zm);
+                    if (memo) memo.set(key, h);
+                    if (Z) (Z.hoehenGefragt++, Z.hoehenRest--);
+                }
+                geholt++;
+                boden[t] = h;
+            }
+            if (fehlt) break;
             const vz = s.z - (mz + (j + 0.5 - n / 2) * zm);
             for (let i = i0; i <= i1; i++) {
                 const vx = s.x - (mx + (i + 0.5 - n / 2) * zm);
@@ -2290,6 +2284,11 @@ class AnazhRealm {
         const [fx, fz] = N ? [s.x + N[0], s.z + N[2]] : [s.x, s.z];
         const [i, j] = [Math.floor((fx - mx) / zm + n / 2), Math.floor((fz - mz) / zm + n / 2)];
         const t = i >= 0 && i < n && j >= 0 && j < n ? j * n + i : -1;
+        const M = this._quelleWirktGemeldet || (this._quelleWirktGemeldet = new Set());
+        // DER BODEN UNTER DEM FUSS (platz50): der Fleck steht, also fragte er jede Zeile seines Rechtecks — sein Fuß im Inneren trägt
+        // eine Höhe; NaN heißt, er schrieb ohne Boden (`_lichtKarteFleck`), sein Licht fiel ins Leere
+        if (i > 0 && i < n - 1 && j > 0 && j < n - 1 && G.boden[t] !== G.boden[t] && !M.has(s.q.id))
+            return void (M.add(s.q.id), this._bruchMelden(`LICHT OHNE BODEN: ${s.q.quelle} bei ${s.x.toFixed(1)} ${s.z.toFixed(1)} — der Fleck steht, die Höhe unter seinem Fuß NaN (Schwelle: jede Zelle eines stehenden Flecks hat ihren Boden) · Täter stamm/dirigent-kern.js _lichtKarteFleck (platz50)`)); // prettier-ignore
         const [vx, vz] = [s.x - fx, s.z - fz];
         const vy = s.y - ((t >= 0 ? G.boden[t] : s.y - 1) + K.lagenM[0]);
         const dd = Math.sqrt(vx * vx + vy * vy + vz * vz);
@@ -2301,7 +2300,6 @@ class AnazhRealm {
         const E = this._belichtungE;
         const eu = Math.max(1e-4, E ? (0.2126 * E[0] + 0.7152 * E[1] + 0.0722 * E[2]) * EL : 0);
         const B = __weltLicht.quelleWirkt(4 * Math.PI * eGesetz * dd * dd, dd, Math.log2(ist), Math.log2(eu));
-        const M = this._quelleWirktGemeldet || (this._quelleWirktGemeldet = new Set());
         if (!B || M.has(s.q.id)) return;
         M.add(s.q.id);
         this._bruchMelden(`LICHT OHNE WIRKUNG (welt-licht quelleWirkt, licht6): ${s.q.quelle} bei ${s.x.toFixed(1)} ${s.z.toFixed(1)} — ihr Gesetz trägt ${B.gesetz.toFixed(2)} EV über der Umgebung (${eu.toPrecision(3)} lx), das Bild ${B.ist.toFixed(2)} EV (Schwelle ${__weltLicht.QUELLE_WIRKT.evFleck} EV) · Täter stamm/dirigent-kern.js _lichtKarteFleck`); // prettier-ignore

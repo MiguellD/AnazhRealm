@@ -764,7 +764,8 @@ function fensterLicht(root, { FC, dp = { seed: 5 }, taeter = null, haeuser = Inf
     // DER SCHUB DER MITTE (nacht-licht-klasse, `_lichtKarteSchub`): die Karte steht um das Auge (`_lichtKarteTakt` über die Wahl
     // `pool`, ein Boden mit Relief), das Auge rückt 17 m / 9 m — die geschobene Karte ist Zelle für Zelle und Halbwert für Halbwert
     // die ganz gebaute an derselben Mitte.
-    const LK = { gitter: { image: { data: new Uint16Array(t * 3 * t * 4) }, needsUpdate: false }, mitte: { value: { set() {} } } };
+    // die Breite der Textur ist `texel` (`_lichtKarteTakt` schreibt sonst nicht: seit afbd1155ba stand die Linse hier ohne Karte)
+    const LK = { gitter: { image: { width: t, data: new Uint16Array(t * 3 * t * 4) }, needsUpdate: false }, mitte: { value: { set() {} } } }; // prettier-ignore
     r.state.atmoUniforms = { lichtKarte: LK };
     r.getTerrainHeightAt = (x, z) => 2 * Math.sin(x / 9) + Math.cos(z / 7);
     const kp = { halter: [], blende: [], alle: pool.alle };
@@ -804,6 +805,11 @@ function fensterLicht(root, { FC, dp = { seed: 5 }, taeter = null, haeuser = Inf
         return halbEcht.apply(this, arguments);
     };
     const unterschied = { hoch: 0, darf: K.zellenJeBild + t, takte: 0 };
+    // der Boden der Karte ist schon gefragt (sonst bindet der Rest der Höhen `hoehenJeBild` den Fleck): allein der Rest der Zellen
+    const Zs = r._lichtKarteZ;
+    for (let j = 0; j < t; j++)
+        for (let i = 0; i < t; i++)
+            Zs.g.boden[j * t + i] = r.getTerrainHeightAt(Zs.mx + (i + 0.5 - t / 2) * K.zelleM, Zs.mz + (j + 0.5 - t / 2) * K.zelleM);
     try {
         r._lichtKarteTakt(kp, cam);
         unterschied.hoch = hoch;
