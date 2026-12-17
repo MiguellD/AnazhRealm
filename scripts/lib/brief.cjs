@@ -1827,13 +1827,33 @@ function betreffAmUrteil(betreff, urteil, ids = [], mutante = null) {
 // Heim S-B1d-ea992b, Arbeit an C294). Nennt der Betreff eine Zeile, die das Heim nicht trägt, hält `lande` VOR dem Urteil und vor jedem
 // Wort mit dem Griff, der das Heim an die Zeile bindet; ein Betreff ohne SCHLANGE bleibt frei (`betreffAmUrteil` hängt die des Heims an).
 // Band: Poka-Yoke (Shingo 1986) — der Fehler hält an seiner Quelle. (rein) → null | die Zeile des Halts
-function betreffHeimFremd(betreff, ids = [], schluessel = [], mutante = null) {
+// (platz49, Paket 7) EIN PAKET, EIN BETREFF: das Ketten-Blatt (PLAN.md 17.12. 10:49) verlangt „jede Zeile, deren Soll danach steht, landet
+// zu im selben Zug“ — bis hier nahm die Wand nur die Zeilen des Heims, platz50 konnte A173 nicht neben A210 nennen. Eine Zeile desselben
+// `### PAKET` (`paketJe`) wie eine des Heims ist nicht fremd; Mutante „Heim eins“ ist die alte Wand (eine Zeile je Heim)
+function betreffHeimFremd(betreff, ids = [], schluessel = [], mutante = null, paket = null) {
     if (mutante === "Heim blind") return null;
     const imB = [...new Set([...String(betreff || "").matchAll(/\bSCHLANGE ([ABC]\d{1,4}[a-z]?) (?:zu\|stufe|stufe\|zu|zu|stufe)\b/g)].map((m) => m[1]))]; // prettier-ignore
-    const fremd = imB.filter((id) => !(ids || []).includes(id));
+    const heimP = new Set((ids || []).map((h) => paket && paket.get(h)).filter(Boolean));
+    const fremd = imB.filter((id) => !(ids || []).includes(id) && !(mutante !== "Heim eins" && paket && heimP.has(paket.get(id))));
     if (!fremd.length) return null;
     const heim = (schluessel || []).length ? `das Heim des Baums trägt ${schluessel.join(" · ")}` : "das Heim des Baums trägt keine Zeile";
-    return `der Betreff nennt SCHLANGE ${fremd.join(", ")}, ${heim} — das Urteil rechnete mit dem Soll einer fremden Zeile und das Wort ginge in ihr Erbe. Binde das Heim an deine Zeile (\`brief --zeile ${fremd[0]}\`), dann derselbe Ruf \`lande\``; // prettier-ignore
+    return `der Betreff nennt SCHLANGE ${fremd.join(", ")}, ${heim}${heimP.size ? ` (${[...heimP].join(", ")}; dessen Zeilen darf der Betreff nennen)` : ""} — das Urteil rechnete mit dem Soll einer fremden Zeile und das Wort ginge in ihr Erbe. Binde das Heim an deine Zeile (\`brief --zeile ${fremd[0]}\`), dann derselbe Ruf \`lande\``; // prettier-ignore
+}
+// je Zeile der SCHLANGE ihr Paket (die Überschrift `### PAKET <n>` über ihr in PLAN.md) — (rein) Text → Map id → „PAKET n“
+function paketJe(plan) {
+    const M = new Map();
+    let p = null;
+    let drin = false;
+    for (const z of String(plan || "").split(/\r?\n/)) {
+        if (/^## /.test(z)) drin = /^## SCHLANGE\b/.test(z);
+        if (!drin) continue;
+        const k = /^###\s+(PAKET\s+\d+)/.exec(z);
+        if (k) p = k[1].replace(/\s+/, " ");
+        else if (/^###? /.test(z)) p = null;
+        const m = /^\s*-\s*([ABC]\d{1,4}[a-z]?)\s*·/.exec(z);
+        if (m && p) M.set(m[1], p);
+    }
+    return M;
 }
 // (werkzeug1, A4; die Zeile „Übergabe der OMEN-Tür stürzt ab“ stand seit 63af7dd5 (9.12.) erfüllt und wurde am 11.12. trotzdem als freie
 // Zeile vergeben — die Hand schrieb „erfüllt <kopf>“, die Schlange las die Notiz nie, und der Kopf kam vor dem Wort SCHLANGE; ebenso A6 A8
@@ -3410,6 +3430,10 @@ function schlangeGesetzSelbsttest(worte = null) {
     const bH = (b, ids, m) => betreffHeimFremd(b, ids, ids.map((i) => `S-${i}-b83665`), m);
     if (!/SCHLANGE C14, das Heim des Baums trägt S-A134-b83665 .*brief --zeile C14/.test(bH("felswand · 0 -> 27 · SCHLANGE C14 stufe", ["A134"]) || "") || bH("x · SCHLANGE A134 stufe", ["A134"]) || bH("x · 2 -> 0", ["A134"]) || bH("x · SCHLANGE A134 zu", ["A134", "A134b"]) || !bH("x · SCHLANGE C14 zu", [])) f.push(`der Betreff einer fremden Zeile hält nicht vor dem Urteil: ${bH("felswand · 0 -> 27 · SCHLANGE C14 stufe", ["A134"])}`); // prettier-ignore
     if (bH("felswand · 0 -> 27 · SCHLANGE C14 stufe", ["A134"], "Heim blind")) f.push("die Mutante „Heim blind“ hält noch — der Fall misst nichts"); // prettier-ignore
+    // (platz49, Paket 7) der Fall platz50 17.12.: Heim A210, der Betreff nennt A173 desselben Pakets — geht; C14 aus Paket 8 hält; „Heim eins“ hält wie bis hier
+    const pJ = paketJe("## SCHLANGE\n### PAKET 7 · DER TAUSCH · Wurzel A210\n- A210 · x · y\n- A173 · x · y\n### PAKET 8 · Z\n- C14 · x · y\n## DANACH\n### PAKET 7\n- C15 · x"); // prettier-ignore
+    const bP = (b, m) => betreffHeimFremd(b, ["A210"], ["S-A210-b83665"], m, pJ);
+    if (pJ.get("A173") !== "PAKET 7" || pJ.has("C15") || bP("x · 1 -> 0 · SCHLANGE A210 zu · SCHLANGE A173 zu") || !bP("x · 1 -> 0 · SCHLANGE A210 zu · SCHLANGE C14 zu") || !bP("x · 1 -> 0 · SCHLANGE A210 zu · SCHLANGE A173 zu", "Heim eins")) f.push(`ein Betreff nennt die Zeilen seines Pakets nicht: A173 neben A210 „${bP("x · 1 -> 0 · SCHLANGE A210 zu · SCHLANGE A173 zu")}“ · Paket von A173 ${pJ.get("A173")}`); // prettier-ignore
     if (bU("GRÜN") !== "brief: x · 2 -> 0 · SCHLANGE A44 zu · SCHLANGE B9 zu" || bU("STUFE") !== "brief: x · 2 -> 0 · SCHLANGE A44 stufe · SCHLANGE B9 stufe" || betreffAmUrteil("x · SCHLANGE C83 zu", "STUFE") !== "x · SCHLANGE C83 stufe" || bU("STUFE", "Betreff frei") !== "brief: x · 2 -> 0 · SCHLANGE A44 zu|stufe") f.push(`das Wort im Betreff rechnet das Urteil nicht: GRÜN „${bU("GRÜN")}“ · STUFE „${bU("STUFE")}“ · Mutante „Betreff frei“ „${bU("STUFE", "Betreff frei")}“`); // prettier-ignore
     // (platz8, A24a) der ziehende Platz liest die Schlange als Kennungen: A10 mit Halter und halb, kein Titel, kürzer als die Tafel
     const mk = macherText(sk);
@@ -4175,7 +4199,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { ENTWURF, ENTWURF_FERTIG, entwurfUngehoben, entwurfHeimLesen, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand,postenDerZeile,betreffAmUrteil, betreffHeimFremd, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, transkriptWach, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, werkDesLaufs, ortDesLaufs, werkDerZeile, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerFolgtNicht, tuerFolgtLinie, heimFolgtHand,tuerAusGedaechtnis, tuerGedaechtnisSelbsttest, fremdGedaechtnis, tuerDaneben };
+module.exports = { ENTWURF, ENTWURF_FERTIG, entwurfUngehoben, entwurfHeimLesen, entwurfZeilen, entwurfDerZeile, entwurfIndexLesen, entwurfAmBaum, entwurfGegenstand,postenDerZeile,betreffAmUrteil, betreffHeimFremd, paketJe,schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, transkriptWach, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, zeileOhneWelt, briefOhneWeltZeile, ohneWeltSelbsttest, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, werkDesLaufs, ortDesLaufs, werkDerZeile, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerFolgtNicht, tuerFolgtLinie, heimFolgtHand,tuerAusGedaechtnis, tuerGedaechtnisSelbsttest, fremdGedaechtnis, tuerDaneben };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {

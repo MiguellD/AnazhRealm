@@ -190,7 +190,8 @@ async function landeBefehl() {
     if (/\d$/.test(String(autor)) && betreffU) {
         const BR = require("./brief.cjs");
         const L = BR.landeSchluessel(root, autor);
-        const fremdH = BR.betreffHeimFremd(betreffU, L.schluessel.map((s) => s.split("-")[1]), L.schluessel);
+        // (platz49, Paket 7) die Zeilen desselben `### PAKET` wie das Heim darf der Betreff mit nennen (`paketJe`, ein git show)
+        const fremdH = BR.betreffHeimFremd(betreffU, L.schluessel.map((s) => s.split("-")[1]), L.schluessel, null, BR.paketJe(g("show", "origin/koordination:PLAN.md").stdout)); // prettier-ignore
         if (fremdH) rot(fremdH);
     }
     // (platz7 A150) DIE SCHNELLEN WÄNDE VOR JEDEM LANGEN SCHRITT (≤ 3 s; bis hier kamen die Zahl des Betreffs und die Wand des Bilds erst nach

@@ -724,9 +724,13 @@ class AnazhRealm_studio_bruecke {
             nurJe(buecher.map((b) => b.ns)),
             nurJe(urls),
             nurJe(texte),
-            nurJe(getragenFaeden)
+            nurJe(getragenFaeden),
+            schritt
         );
         if (!faedenUrteil.alt.length) merkeFaeden();
+        // (platz49, Paket 7) die Glieder der Kette zwischen den Fäden und den Lesern beim Namen: bis hier trug „fäden“ das Warten, das
+        // Neu-Gebären und das Leeren der Gedächtnisse — die Meister-Welt nannte 807 ms „fäden“, und niemand wusste, welches Glied
+        schritt("gedächtnis");
         // das Bild atmet zwischen den Antworten der Fäden und den Lesern: sonst trägt die letzte Antwort die ganze Kette als EINE
         // Aufgabe (Mikro-Aufgaben) — der Stand dazwischen ist derselbe wie während der Fäden (web.dev RAIL, Google 2020: ≤ 50 ms)
         const atme = () => new Promise((r) => setTimeout(r, 0));
@@ -4401,7 +4405,7 @@ class AnazhRealm_studio_bruecke {
     // Ladung räumt die älteste): je Datei hält der Wirt die Adresse dieser und der vorigen Fassung (`_gesetzAdressen`) — ein Faden,
     // der den Tausch noch nicht quittierte, merkt die vorige als späte Quelle; der dritte Tausch gibt die älteste frei. Bis hier blieb
     // jede Adresse jedes Tauschs bis zum Ende der Seite (je Tausch der ganze Text der Datei)
-    async _gesetzFaedenTausch(nsJe, urls, texte, getragen) {
+    async _gesetzFaedenTausch(nsJe, urls, texte, getragen, schritt = null) {
         const S = this._quelleStand();
         const GA = this._gesetzAdressen || (this._gesetzAdressen = new Map());
         const adressen = urls.map((u, i) => {
@@ -4483,6 +4487,7 @@ class AnazhRealm_studio_bruecke {
             new Promise((ja) => (uhr = setTimeout(ja, AnazhRealm.FADEN_QUITT_MS))),
         ]);
         clearTimeout(uhr);
+        if (schritt) schritt("gebären"); // das Warten auf die Antworten endet hier (der Nerv `tauschBildLang` trennt es vom Neu-Gebären)
         const geboren = this._fadenNeuGebaeren(
             eintraege.filter((e) => Q.offen.has(e)),
             Q
@@ -10716,7 +10721,9 @@ AnazhRealm.tauschBildLang = (datei, lang, zeit, bis = Infinity) => {
         const von = Math.max(zeit[i].t, w.start);
         if (bis - von >= 1) je.push(`${zeit[i].s} ${Math.round(bis - von)}`);
     }
-    return `NERV TAUSCH-BILD LANG: ${datei} hielt das Bild ${Math.round(w.dauer)} ms (Band ${AnazhRealm.TAUSCH_BILD_MS} ms, RAIL) — Schritte ${je.join(" · ")} ms${w.wer ? ` · im Bild ${w.wer}` : ""} · Täter: ${/\.js$/.test(datei) ? `der Tausch von ${datei} (stamm/studio-bruecke.js stammTausch)` : "stamm/studio-bruecke.js kernTausch"}`; // prettier-ignore
+    // (platz49, Paket 7) der Täter im Bild steht VOR dem ersten „ · “: das Banner der Folge schneidet dort (Meister 17.12. 14:53 zeigte
+    // „Schritte fäden 807 ms“ ohne Täter — Skript, Sammler oder CDP-Ruf blieben ungesagt)
+    return `NERV TAUSCH-BILD LANG: ${datei} hielt das Bild ${Math.round(w.dauer)} ms${w.wer ? ` im Bild ${w.wer}` : ""} (Band ${AnazhRealm.TAUSCH_BILD_MS} ms, RAIL) — Schritte ${je.join(" · ")} ms · Täter: ${/\.js$/.test(datei) ? `der Tausch von ${datei} (stamm/studio-bruecke.js stammTausch)` : "stamm/studio-bruecke.js kernTausch"}`; // prettier-ignore
 };
 // die langen Aufgaben der Seite (passiv: EIN Beobachter je Seite, ein Ring der letzten 128; kein Takt): `nimm()` gibt die seit dem Ruf
 AnazhRealm._tauschLangeAufgaben = () => {
