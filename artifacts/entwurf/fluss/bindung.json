@@ -291,14 +291,14 @@
           "D50",
           "meer"
         ],
-        "grund": "das Heim rechnet flussAm schon (gelaende-core.js:17963) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle",
-        "ort": "gelaende-core.js:17963"
+        "grund": "das Heim rechnet flussAm schon (gelaende-core.js:18186) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle",
+        "ort": "gelaende-core.js:18186"
       }
     },
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
-      "welt": "worlds/huelle/huelle.js:4976",
+      "welt": "worlds/huelle/huelle.js:4993",
       "entwurf": [],
       "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts",
       "gemessen": {
@@ -311,7 +311,7 @@
     "Standort": {
       "zustand": "trägt",
       "dwc": "habitat",
-      "welt": "planet-core.js:3224",
+      "welt": "planet-core.js:3233",
       "entwurf": [
         "Q",
         "M",
@@ -377,7 +377,7 @@
     "Jahreszeit": {
       "zustand": "trägt",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:2450",
+      "welt": "stamm/bild-himmel.js:2480",
       "entwurf": [
         "tag"
       ],
@@ -419,13 +419,13 @@
     }
   },
   "matrix": {
-    "ms": 1937,
+    "ms": 1939,
     "groessen": 50,
     "kanaele": 4,
     "heim": "gelaende-core.js",
     "zwilling": {
       "name": "flussAm",
-      "ort": "gelaende-core.js:17963",
+      "ort": "gelaende-core.js:18186",
       "achse": "Ort"
     },
     "naehe": null,
@@ -545,10 +545,13 @@
         ]
       },
       "rhos": {
-        "stand": "nicht gemessen",
-        "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "stand": "formt",
+        "groessen": 23,
+        "kanaele": [
+          0,
+          1,
+          2
+        ]
       },
       "druck": {
         "stand": "nicht gemessen",
@@ -636,7 +639,7 @@
       "zustand": "Zwilling",
       "zahl": 96,
       "aus": "Achse Ort",
-      "grund": "das Heim rechnet flussAm schon (gelaende-core.js:17963) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle"
+      "grund": "das Heim rechnet flussAm schon (gelaende-core.js:18186) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle"
     },
     "Welt-Uhr t": {
       "zustand": "offen",
@@ -666,19 +669,19 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sicht des Entwurfs Z.2569 `const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.03, 4e6);` → die Sicht des Studios nimmt fov und Pose "
+      "grund": "die Sicht des Entwurfs Z.2570 `const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.03, 4e6);` → die Sicht des Studios nimmt fov und Pose "
     },
     "Öffnung/Belichtung": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Belichtung Z.2563 `renderer.toneMappingExposure = 1;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
+      "grund": "die Belichtung Z.2564 `renderer.toneMappingExposure = 1;` fällt — der Himmel der Welt führt sie, Stoffe liefern lineare Albedo"
     },
     "Sonne": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sonne Z.2658 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
+      "grund": "die Sonne Z.2659 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
     },
     "Boden": {
       "zustand": "offen",
@@ -688,7 +691,7 @@
     }
   },
   "spiegel": {
-    "genannt": 27,
+    "genannt": 28,
     "gemessen": 8,
     "saetze": 64,
     "teile": [
@@ -772,7 +775,7 @@
         "einheit": "×",
         "buch": "gelaende-core.js flussAbflussVoll",
         "urteil": "lesen",
-        "grund": "das Buch trägt dasselbe Gesetz 30·A^−0,15 (2–40, Dunne & Leopold 1978, Chaplin 2005: gelaende-core BORDVOLL · flussAbflussVoll, Z. 1644–1648). GEMESSEN am Kopf b490f1eb94 (spiegel-kopf.cjs): Q der Seite / flussAbflussVoll 1,00 an 2080 von 2080 Gliedern. Der Faden fehlt: flussLaeufe.welt (Z. 1713) reicht Q nicht, darum steht BORDVOLL noch im Block (funde.md DIE LISTE)",
+        "grund": "das Buch trägt dasselbe Gesetz 30·A^−0,15 (2–40, Dunne & Leopold 1978, Chaplin 2005: gelaende-core BORDVOLL · flussAbflussVoll, Z. 1644–1648). GEMESSEN am Kopf b490f1eb94 (spiegel-kopf.cjs): Q der Seite / flussAbflussVoll 1,00 an 2080 von 2080 Gliedern. Der Faden fehlt (am Kopf d54a353931 neu gelesen): LINIE_BUECHER.flussLaeufe.welt (gelaende-core Z. 1815–1827) reicht A, Gefälle, Korn, Aue, Spende, Klima — kein qBord = flussAbflussVoll(spende, A); darum steht BORDVOLL noch im Block (funde.md DIE LISTE 11)",
         "stand": "gemessen",
         "n": 64,
         "von": 64,
@@ -892,9 +895,9 @@
       {
         "gesetz": "Art des Wassers: fliesst · stürzt · fällt",
         "einheit": "0/1/2",
-        "buch": "samen-core.js entwurfLinieLage",
-        "urteil": "heben",
-        "grund": "die Seite liest bahn.fall/bahn.kante (Rouse 1936 Kante 0,715 y · Palucis & Lamb 2017 S ≥ 0,2); die Welt hat die Fälle (gelaende-core hydroExtractWaterfalls Z. 15550, waterfallSlope 0,4 · waterfallMinDrop 6 m, Z. 14274) und reicht sie der Bahn nie (der Kern bauLinie)",
+        "buch": "samen-core.js entwurfLinieFall",
+        "urteil": "lesen",
+        "grund": "das Buch reicht der Bahn die Art (samen-core entwurfLinieFall Z. 1630–1650 am Kopf d54a353931: fall 1 ab S ≥ 0,2, Palucis & Lamb 2017; fall 2 über waterfallSlope mit Fallhöhe ≥ waterfallMinDrop, kante = Sohle + 0,715 y, Rouse 1936) — in der Lage der Welt (entwurfLinieLage Z. 1732) und des Paars (entwurfPaarLage Z. 1831); die Seite liest bahn.fall/bahn.kante (der Kern bauLinie) und rechnet die Art an der Linie nie selbst. Dasselbe Gesetz wie derive (S ≥ 0,2); 17.12. abends von heben auf lesen",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,
@@ -903,9 +906,9 @@
       {
         "gesetz": "Licht im Wasser (Lichtnetz, Fresnel, Wellen)",
         "einheit": "×",
-        "buch": "stamm/bild-sicht.js wasserImBild",
+        "buch": "stamm/bild-sicht.js _ensureHydroSurfaceMaterial",
         "urteil": "heben",
-        "grund": "Lichtnetz ≤ 1,5 × Grund (Dera & Stramski 1986), F₀ 0,0204 (Schlick 1994); das Wasser der Welt (Hydrosphäre) trägt kein Lichtnetz am Grund — der Kern zeichnerVon (Licht im Wasser)",
+        "grund": "Lichtnetz ≤ 1,5 × Grund (Dera & Stramski 1986), F₀ 0,0204 (Schlick 1994); der Stoff des Lauf-Wassers der Welt (bild-sicht.js Z. 1470 am Kopf d54a353931; wasserImBild Z. 1019 ist die Maske der Spiegelung, kein Licht am Grund) trägt kein Lichtnetz — in stamm/ steht kein Lichtnetz, keine Kaustik (grep 17.12.) — der Kern zeichnerVon (Licht im Wasser)",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,
@@ -959,11 +962,22 @@
         "fehler": "entwurf(p, w) fehlt im Teil"
       },
       {
+        "gesetz": "Querschnitt im Bogen (Gleithang flach, Prallhang steil, Talweg aussen)",
+        "einheit": "h/r_c",
+        "buch": "gelaende-core.js kanalQuer",
+        "urteil": "heben",
+        "grund": "die Seite trägt profil(u, a) (Kern Z. 510, a = 1,7·w/r_c ≤ 0,85, Z. 558): Talweg um 0,38·a der halben Breite nach aussen, innen Exponent 1,35 − 0,3|a|, aussen 2,6 + 4|a| — bei r_c = 2 w Querneigung am Gleithang 3,3·h/r_c (Odgaard 1981: 4–5·h/r_c im Kies; Kikkawa, Ikeda & Kitagawa 1976), gerade (a = 0) gerundet ohne Flachboden. Die Fräse der Welt (kanalQuer, gelaende-core Z. 16793 am Kopf d54a353931) ist symmetrisch: Flachboden auf Sohle bis zur halben Breite, dann die Bank mit bankNeigung 0,7 (35°) über 2,7 m zur Krone — die gerade Rampe des Bilds der Welt an 3582/−11334; ohne Krümmung als Eingang. Ihr Leser samen-core entwurfLinieLage (Z. 1783) und der Boden der Welt (flussKanal Z. 16808): die Bank des Paars fällt hier (Paar 17.12.: der Strand vom Spiegel zur Krone 1 Masche)",
+        "stand": "ohne Buch",
+        "n": 0,
+        "von": 64,
+        "fehler": "welt(B, p, w) fehlt im Teil"
+      },
+      {
         "gesetz": "Albedo der Gesteine (trocken)",
         "einheit": "0–1",
-        "buch": "gelaende-core.js KORN",
+        "buch": "gelaende-core.js sedimentFarbe",
         "urteil": "heben",
-        "grund": "Tafel ALBEDO der Seite (Bowker et al. 1985, USGS splib07): Kies-Mosaik 0,15–0,35; die Stoff-Tafel der Welt (Kies, Sand, Schlamm, Auelehm, Fels) trägt Farben ohne Albedo-Quelle — der Kern zeichnerVon (Albedo)",
+        "grund": "Tafel ALBEDO der Seite (Kern Z. 1666; Bowker et al. 1985 NASA RP-1139, Kokaly et al. 2017 USGS splib07): Kies-Mosaik 0,29/0,27/0,24 linear, Sand 0,40/0,35/0,27, Schlamm 0,28/0,25/0,20, Auelehm 0,24/0,19/0,14; die Welt färbt Sohle und Bank aus der Boden-Palette (sedimentFarbe, SEDIMENT_STUETZ gelaende-core Z. 2486–2492 am Kopf d54a353931: Schlick · Strand · Fels, kein Ton je Korn mit Quelle) — die einzige Albedo-Tafel mit Quelle im Buch ist FORM_STOFF (Z. 543, Vulkan) — der Kern zeichnerVon (Albedo)",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,
@@ -972,20 +986,20 @@
       {
         "gesetz": "nass dunkler (Lekner & Dorf)",
         "einheit": "×",
-        "buch": "gelaende-core.js korn",
-        "urteil": "heben",
-        "grund": "A_nass = (1 − r_e)(1 − r_i)A/(1 − r_i A), bei A 0,3 → 0,57; die Welt dunkelt nassen Boden nicht nach Albedo — der Kern zeichnerVon (nass)",
+        "buch": "schmiede-core.js nass",
+        "urteil": "lesen",
+        "grund": "das Buch trägt dasselbe Gesetz mit denselben Zahlen (schmiede-core Z. 3756–3766 am Kopf d54a353931: NASS wasserR 0,066 · wasserN 1,333, die Reihe der Rückwürfe; Faktor bei Albedo 0,3: Buch 0,572, Seite 0,57) und der Stoff der Welt ruft es (stoff-material.js Z. 2928 _naesseImStoff). OFFEN beim Namen: der Zeichner der Seite (zeichnerVon, ALBEDO.nass Z. 1671) rechnet es noch selbst, weil T (der Einbau) kein nass reicht — der Faden T.nass fällt den Zwilling, ein Satz an die Welt",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,
-        "fehler": "welt(B, p, w) fehlt im Teil"
+        "fehler": "schmiede-core.js ist nicht geladen"
       },
       {
         "gesetz": "Korn quer zum Lauf, Narbe, Strand",
         "einheit": "m",
         "buch": "gelaende-core.js korn",
         "urteil": "heben",
-        "grund": "D_ort aus der Tiefe bei Bordvoll (grob im Talweg, fein auf der Bank), Narbe 60–100 % zwischen Spiegel und Bordvoll; korn(L, x, z) der Welt (Z. 1387) kennt die Aue, nicht den Querschnitt — der Kern build (lage): Korn quer, Narbe, Wicklung · zeichnerVon (Korn des Strands)",
+        "grund": "D_ort/D50 = (0,3 + 0,95 r)·(1 − 0,35 innen⁺(1 − r))·(1 + Strand), r = Tiefe bei Bordvoll / Bordvoll-Tiefe (Parker & Andrews 1985; Dietrich & Smith 1984; Bridge & Jarvis 1982; Pflaster ×2 Parker & Klingeman 1982), Narbe bei 60–100 % zwischen Spiegel und Bordvoll (Auble et al. 1994); korn(L, x, z) der Welt (gelaende-core Z. 2110, im Bett Z. 2164: kornBett gleich über die ganze Bett-Breite, quer nur Bett → Aue) kennt den Querschnitt nicht — der Kern build (lage): Korn quer, Narbe · zeichnerVon (Korn des Strands)",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,
@@ -996,7 +1010,7 @@
         "einheit": "—",
         "buch": "gelaende-core.js ortGesetz",
         "urteil": "lesen",
-        "grund": "die Welt zeichnet den Saum: phyto-wald.js FOREST_PACK.ufer 0,6 (Erle, Weide; forestNicheWeights wW) — die Seite zeichnet an der Linie keinen Baum mehr (16.12.), ihre Galerie bleibt in der Schau; sie gibt nur veg",
+        "grund": "die Welt zeichnet den Saum: phyto-wald.js FOREST_PACK.ufer 0,6 (Erle, Weide; forestNicheWeights wW) — die Seite zeichnet an der Linie keinen Baum mehr (16.12.), ihre Galerie bleibt in der Schau; sie gibt nur veg. UNGESEHEN im Paar (17.12.): der Wald des Buchs steht rechts nur mit ?reise=B,L (skelett.js Z. 1066–1067), die Lage des Paars trägt kein Klima — Schnitt platz53 A246",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,
@@ -1029,7 +1043,7 @@
         "einheit": "a",
         "buch": "gelaende-core.js flussLaeufe",
         "urteil": "heben",
-        "grund": "an der Linie liest die Seite die Bahn der Welt und rechnet keine Geschichte; die Abschnürung (Howard & Knutson 1984, P_c geeicht) gehört ins Buch der Bahn — heute ist die Bahn eine feste Sinus-Kurve ohne Alter (funde.md LISTE 4) — der Kern simSchritt",
+        "grund": "an der Linie liest die Seite die Bahn der Welt und rechnet keine Geschichte; die Abschnürung (Howard & Knutson 1984, P_c = 1 + 7·(sinT − 1) über 12–33 w, geeicht an 503 Läufen) gehört ins Buch der Bahn — die Bahn (flussLaeufe, gelaende-core Z. 5868 am Kopf d54a353931) trägt die Windung nach Schumm (A244), aber kein Alter und keine Schlute (funde.md LISTE 4) — der Kern simSchritt",
         "stand": "ohne Buch",
         "n": 0,
         "von": 64,
@@ -1141,7 +1155,7 @@
           },
           "sohleUeberMeerM": {
             "soll": 40,
-            "ist": 46,
+            "ist": 46.6,
             "d": 0.002
           },
           "breite": {
@@ -1151,8 +1165,8 @@
           },
           "spendeMm": {
             "soll": 328.5,
-            "ist": 256,
-            "d": 0.024
+            "ist": 260,
+            "d": 0.023
           },
           "niederschlagMm": {
             "soll": 547.5,
@@ -1165,7 +1179,7 @@
             "d": 0.083
           }
         },
-        "breiteM": 1.7
+        "breiteM": 1.8
       },
       {
         "reise": "reise 48 128",
@@ -1197,8 +1211,8 @@
           },
           "spendeMm": {
             "soll": 328.5,
-            "ist": 105,
-            "d": 0.075
+            "ist": 106,
+            "d": 0.074
           },
           "niederschlagMm": {
             "soll": 547.5,
@@ -1228,13 +1242,13 @@
           },
           "gefaelle": {
             "soll": 0.0077,
-            "ist": 0.00714,
+            "ist": 0.00713,
             "d": 0.008
           },
           "sohleUeberMeerM": {
             "soll": 40,
-            "ist": 25.5,
-            "d": 0.005
+            "ist": 80.5,
+            "d": 0.013
           },
           "breite": {
             "soll": 48,
@@ -1243,7 +1257,7 @@
           },
           "spendeMm": {
             "soll": 328.5,
-            "ist": 81.2,
+            "ist": 83.2,
             "d": 0.082
           },
           "niederschlagMm": {
@@ -1257,7 +1271,7 @@
             "d": 0.054
           }
         },
-        "breiteM": 4.7
+        "breiteM": 4.6
       }
     ]
   }

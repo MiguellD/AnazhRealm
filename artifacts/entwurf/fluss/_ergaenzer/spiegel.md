@@ -1,33 +1,44 @@
-# Fluss — SPIEGEL am Kopf b490f1eb94 (ergaenzer-fluss, 17.12.)
+# Fluss — SPIEGEL an der Seite 3f169e2e94 und am Kopf der Linie d54a353931 (ergaenzer-fluss, 17.12. abends)
 
-Gemessen mit `_ergaenzer/spiegel-kopf.cjs` (Harness `kernAusText([simplex, samen-core, planet-core, gelaende-core])`, `G.lageAus`, `flussLaeufe` × 3 Saaten, halb 3072 → 2 080 Glieder) und `samen-core entwurfSpiegel(E, B, saetze, {reihe:true})` über 64 Sätze.
-Welt/Gesetz = die Größe der Seite am Glied geteilt durch das Buch am selben Glied; Entwurf/Buch = die Zahl von `entwurfSpiegel` (Sätze aus `entwurfSpiegelSaetze`, jede Größe einzeln gezogen — S bis 0,36 neben A bis 6,6·10⁶ km², Orte, die keine Welt trägt).
+Die Zahlen sind mit `_ergaenzer/spiegel-kopf.cjs` am Kopf d54a353931 neu gemessen (2 080 Glieder, drei Saaten; Ausgabe `spiegel-kopf-d54a.txt`). Sie gleichen denen vom Kopf b490f1eb94 auf jede Stelle. `windungBuch` der Seite liest `G.MAEANDER` lebend, also misst die Zeile Windung den heutigen MAEANDER (gelaende-core Z. 3000).
+Das Paar steht in `paar-probe.cjs` (node, dieselbe Lage wie im Skelett-Studio) und im Bild `paar/c0982442bc76+e08b4f007fa8.jpg`.
 
-**heben offen: 11 → 6 · gemessen: 2 → 8 von 27.**
+**heben offen: 6 → 5** (Art des Wassers und nass dunkler gehen auf lesen, der Querschnitt im Bogen kommt neu dazu) · **gemessen 8 von 28**.
 
-| Gesetz | Entwurf (index.html Z.) | Buch (Datei:Z.) | Urteil vorher → jetzt | Zahl am Kopf b490f1eb94 |
+| Gesetz | Seite (Z.) | Buch (Datei:Z. am Kopf d54a353931) | Urteil | Zahl |
 |---|---|---|---|---|
-| Breite bordvoll (Parker 2007) | 2496 | gelaende-core.js:1635 flussForm | heben → **lesen** | Welt/Gesetz 1,05 (P10–P90 0,53–1,11; 1 639/2 080 im Band 0,8–1,25) · 64 Sätze 4,60 (2,79–5,97: derive trägt bei Q > 10⁴ steile Hydraulik) |
-| Tiefe bordvoll (Parker 2007) | 2497 | gelaende-core.js:1635 flussForm | heben → **lesen** | Welt/Gesetz 0,90 (0,80–1,59; 1 325/2 080) · Sätze 0,20 |
-| Korn der Sohle D50 (Parker 2007) | 2498 | gelaende-core.js:1844 kornSohle (aus kornBett) | heben → **lesen** | Welt/Gesetz 0,82 (0,42–1,00; 1 051/2 080) · Sätze 1,65 · Ursache: Kern stellt auf τ*/τ*c 0,55 (funde #12) |
-| Bordvoller Abfluss / Mittel (Dunne & Leopold 1978) | 2499 | gelaende-core.js:1645 flussAbflussVoll | heben → **lesen** | Welt/Gesetz 1,00 (2 080/2 080) · Sätze 1,00 |
-| Auen-Breite (halb) | 2500 | gelaende-core.js:2977 auenBreite | lesen | Sätze 1,79 (0,25–4,75) |
-| Windung (Schumm 1963) | 2501 | gelaende-core.js:2797 windungSchumm | heben → **lesen** | Welt/Gesetz 1,16 (1,02–1,22; 2 073/2 080) · Sätze 1,04 |
-| Mäander-Wellenlänge (Leopold & Wolman 1960) | 2502 | gelaende-core.js:2781 MAEANDER | heben → **lesen** | Sätze 4,60 (= Breite; λ ∝ w) · Welt/Gesetz 1,05 |
-| Fließwiderstand (Froude) | 2503 | gelaende-core.js:17963 flussAm | ergaenzen | ohne welt() |
-| Spiegel und Sohle längs der Bahn | 2505 | samen-core.js:1609 entwurfLinieLage | lesen | Welt/Gesetz bahn 1,00 (1 983/2 080), Seite 1,20 (1 971/2 080) |
-| Art des Wassers: fliesst · stürzt · fällt | 2506 | samen-core.js:1609 entwurfLinieLage (bahn.fall 1582–1607) | **heben** | ohne Buch in B (samen-core nicht in der Matrix) — der Faden Welt → bahn.fall, siehe ZEICHNET-Kommentar |
-| Licht im Wasser | 2507 | stamm/bild-sicht.js wasserImBild | **heben** | Buch nicht im Kern-Satz |
-| Durchsicht K_d | 2508 | stamm/wasser-hydro.js _linieWerkSetzen | ergaenzen | Buch nicht im Kern-Satz |
-| Basisabfluss Mittel/Bordvoll (Langbein 1958) | 2509 | gelaende-core.js:1645 flussAbflussVoll | heben → **lesen** (Buch war `laufQ`, das es nicht gibt) | Sätze 1,00 · grund 1,69 → 1,00 nach Fall der Kappe Q ≤ 2·10⁵ in `rechne` |
-| Grund unter dem Werk | 2511 | samen-core.js:1609 | lesen | ohne entwurf() |
-| Albedo der Gesteine | 2512 | gelaende-core.js:1807 KORN | **heben** | ohne welt() — Stoffe mit Namen der Welt, funde #10 |
-| nass dunkler (Lekner & Dorf 1988) | 2513 | gelaende-core.js:1891 korn | **heben** | ohne welt() |
-| Korn quer zum Lauf | 2514 | gelaende-core.js:1891 korn | **heben** | ohne welt() — funde #6 |
-| Galerie-Wald am Ufer | 2516 | gelaende-core.js:15171 ortGesetz | lesen | ohne welt() — die Welt zeichnet den Wald (phyto-wald), die Seite nicht (ZEICHNET trägt keinen Wald) |
-| Totholz auf den Bänken | 2517 | gelaende-core.js:15171 ortGesetz | ergaenzen | Kern Z. 2252 `d.w > 3` schließt 1 318/1 565 kleine Glieder (funde #13) |
-| Uhr | 2519 | samen-core.js:2469 entwurfWerkSetzen | lesen | — |
-| Mäander-Geschichte (Abschnürung) | 2520 | gelaende-core.js:5649 flussLaeufe | **heben** | ohne welt() — Alter des Laufs fehlt der Welt (funde #4) |
-| Verträge, Lehren, Werkzeug, Ansichten | 2522–2528 | samen-core.js:1021 / 2025 / 2378 · gelaende-core.js:5649 | lesen / ergaenzen | Lehren 10/10 Bindung, 15/15 Kern (welt-pruef) |
+| Breite bordvoll (Parker 2007) | Kern derive | gelaende-core.js:1747ff flussForm | lesen | Seite/Buch 1,05 (0,53–1,11; 1 639/2 080 im Band) |
+| Tiefe bordvoll | derive | flussForm | lesen | 0,90 (0,80–1,59; 1 325/2 080) |
+| Korn D50 | WELT.rechne | gelaende-core.js:2063 kornSohle | lesen | 0,82 (0,42–1,00); Kern stellt auf τ*/τ*c 0,55 (funde #12) |
+| Bordvoll/Mittel | BORDVOLL | gelaende-core.js:1747 flussAbflussVoll | lesen, **der Faden fehlt** | 1,00 an 2 080/2 080; `LINIE_BUECHER.flussLaeufe.welt` Z. 1815–1827 reicht kein qBord |
+| Auen-Breite | rechne | auenBreite | lesen | 64 Sätze 1,79 (Klemme btal) |
+| Windung (Schumm 1963) | derive | gelaende-core.js:3016 windungSchumm, MAEANDER 3000 | lesen | Seite/Gesetz 1,16 (1,02–1,22; 2 073/2 080) · Bahn/Gesetz 1,00 |
+| λ = 11 w | derive | MAEANDER.lambdaBreiten | lesen | = Breite |
+| Froude | derive | — | ergänzen | die Welt kennt kein U |
+| Spiegel/Sohle längs | bauLinie | samen-core.js:1652 entwurfLinieLage | lesen | Bahn 1,00 (1 983/2 080) |
+| Art des Wassers 0/1/2 | bauLinie (bahn.fall) | samen-core.js:1630–1650 entwurfLinieFall | **heben → lesen** | dasselbe Gesetz (S ≥ 0,2; waterfallSlope + MinDrop; Kante 0,715 y), die Welt reicht es jeder Bahn (1732) und dem Paar (1831) |
+| Licht im Wasser (Lichtnetz ≤ 1,5×, F₀ 0,0204) | zeichnerVon | stamm/bild-sicht.js:1470 _ensureHydroSurfaceMaterial | **heben** | in stamm/ kein Lichtnetz, keine Kaustik |
+| Durchsicht K_d | zeichnerVon | — | ergänzen | die Welt trägt keine Trübe je Lauf (funde LISTE 7) |
+| **Querschnitt im Bogen** (neu) | Kern Z. 510 profil, Z. 558 a | gelaende-core.js:16793 kanalQuer | **heben** | Seite: Querneigung am Gleithang 3,3·h/r_c bei r_c = 2 w (Odgaard 1981: 4–5) · Welt: 0 im Bett, die Bank 0,7 (35°) |
+| Grund unter dem Werk | bauLinie | samen-core.js:1734 linieGrund | lesen | — |
+| Albedo der Gesteine | Kern Z. 1666 ALBEDO | gelaende-core.js:2486–2492 SEDIMENT_STUETZ/sedimentFarbe | **heben** | die Welt nimmt Farbe aus der Palette ohne Albedo-Quelle; die einzige Tafel mit Quelle ist FORM_STOFF Z. 543 (Vulkan) |
+| nass dunkler (Lekner & Dorf 1988) | Kern Z. 1671 ALBEDO.nass | schmiede-core.js:3756–3766 nass | **heben → lesen**, Zwilling offen | Buch 0,572 · Seite 0,57 bei A 0,3, dieselben Zahlen (r_e 0,066, n 1,333). Der Zeichner der Seite rechnet noch selbst, weil T kein `nass` reicht |
+| Korn quer, Narbe, Strand | bauLinie stoff() Z. 1991 | gelaende-core.js:2110 korn (Bett Z. 2164) | **heben** | die Welt: kornBett gleich über die ganze Bett-Breite |
+| Galerie-Wald | — (nur Schau) | phyto-wald FOREST_PACK.ufer | lesen, **UNGESEHEN** | das Paar trägt keine reise (skelett.js:1066), also 0 Bäume rechts — Schnitt platz53 A246 |
+| Totholz | bauLinie Z. 2251 | — | ergänzen | Tor d.w > 3 schließt 1 318/1 565 kleine Glieder (funde #13) |
+| Uhr | bewege | samen-core entwurfWerkSetzen | lesen | — |
+| Mäander-Geschichte | simSchritt | gelaende-core.js:5868 flussLaeufe | **heben** | die Bahn hat die Windung (A244), aber kein Alter und keine Schlute |
+| Verträge, Lehren, Schnitt, Ansichten | — | samen-core | lesen / ergänzen | welt-pruef GRÜN, Bindung 10/10, Kern 15/15 |
 
-`flussQuerWelt` (nicht exportiert; Probe über `flussQuer`): wirft an 0 von 3 Lagen der Probe; die 14 von 58 aus dem Auftrag stehen an Orten, die diese Probe nicht trifft — keine neue Zeile ruft es, kein Ersatzwert gebaut.
+## Das Paar (Schritt 0 und letzter Schritt), Merkmale von bild.jpg
+
+| Merkmal | rechts? | wo es verloren geht |
+|---|---|---|
+| 1 Kiesbank mit Geröll | Steine ja, Bank nein | Die Steine baut `build`: im Rahmen 1920×1080 stehen 2 465 kiesel-fern (Median 5,2 px, 1 755 davon ≥ 4 px im unteren Drittel) und 3 kiesel (27 px). Die BANK hat die LAGE nicht: samen-core.js:1834–1842 legt eine Masche von 4 m (F.w/12) und eine symmetrische Parabel, also ist der Strand vom Spiegel zur Krone eine einzige Masche. In der Welt ist es kanalQuer (Bank 35°) |
+| 2 flaches, klares Wasser mit Spiegelung | ja | gespiegelt wird nur Himmel, kein Baum (Grund: Merkmal 4) |
+| 3 geschwungenes Ufer | nein | LAGE: samen-core.js:1826–1828 setzt z = Ziel für alle 65 Zeilen. In der Welt ist es der symmetrische kanalQuer |
+| 4 Galerie-Wald mit Stämmen | nein | Griff/Spiegel: ohne `?reise` kein Wald des Buchs (skelett.js:1066–1067). Mit `reise=48,10` antwortete der Browser des Gasts nicht binnen 25 s |
+| 5 heller Dunsthimmel | anders | Himmel der Welt; nicht Sache der Seite |
+| 6 grüner Hang rechts | nein | LAGE: jenseits der Rinne flach auf der Krone (samen-core.js:1842) |
+
+Vorher (Kern unberührt) 1 von 6 ganz, dazu die Steine ohne Bank; nachher dasselbe Bild. Die Seite hat sich nur in Zeilen des SPIEGELS geändert, der Kern-Block ist byte-gleich. Der echte Ort ohne Paar (`g=fluss&ort=3582,-11334`, Bild studio-4470-huelle.skelett-15.jpg) zeigt Wasser, links Kies, rechts Sand mit gerader Kante, keinen Baum und keine Bank. Das ist dieselbe Fräse.

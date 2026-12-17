@@ -1,140 +1,157 @@
-SEITE fe96edf0b888
-# Kritik — der Fluss (Studio `artifacts/entwurf/fluss`, Typ Furt-Kolk-Kiesfluss, Saat 7; dazu Verflochten, Mäander/Saat 4242)
+SEITE 72a2a44ae36e
+# Kritik — der Fluss (Typ Furt-Kolk-Kiesfluss, Saat 7; dazu Mäander mit Saat 4242 und Verflochten)
 
-Maßstab ist nur die Wirklichkeit. Die Bilder liegen in `kritik/`. Die Satelliten-Bilder kommen aus einer von Hand gesetzten Kamera
-(senkrecht, Bildbreite = 3 × Strecke). Das Studio hat keine Ansicht von oben; „Ganz“ ist schräg.
+Ein Durchgang, Bilder in `kritik/`. Das Studio hat keine Ansicht senkrecht von oben. Die Bilder `satellit-*` kommen deshalb aus einer
+von Hand gesetzten Kamera (senkrecht, fov 45). Zeiten: Augenblick = Einstellung (t = 1340 a) · Jahre = Hochwasser t = 1358,5 a
+(Q = 1,88 Q_bf) · Jahrhunderte = 50 a und 15 000 a.
 
-## Das Soll (vor dem Studio)
-| Feld | Merkmale der Wirklichkeit, mit Zahl |
-|---|---|
-| kniend · Augenblick | Kies mit Sand in den Lücken, D16/D84 ≈ 1/8 (Bunte & Abt 2001), kein Muster zwischen den Steinen · nasse Steine sind 1,5–2× dunkler als trockene (Lekner & Dorf 1988, Appl. Opt. 27) – an der Wasserlinie liegt ein dunkles Nassband · untergetauchte Steine tragen einen braungrünen Aufwuchs · über der Furt stehen Wellen mit λ = 2πU²/g ≈ 1–2 m bei U = 1,3–1,8 m/s |
-| kniend · Jahre | Hochwasser: die Schwebstoff-Kurve C = a·Q^b mit b ≈ 1,5–2,5 (Asselman 2000, J. Hydrol. 234) → bei Q > Qbf ist das Wasser braun, die Sichttiefe < 0,1 m · der Auwald steht IM Wasser, mit Treibgut · Winter (48° N, Januar): Laubbäume ohne Blatt (LAI ≈ 0), Randeis |
-| kniend · Jahrhunderte | Die Ufervegetation folgt dem Alter der Fläche: Pionierflur 0–5 a → Weiden-/Pappel-Gebüsch 5–50 a → Hartholz > 60–100 a (Corenblit et al. 2007). An einem Ort folgen also nach 50 a und nach 15 000 a verschiedene Bestände |
-| ganz · Augenblick | Windung P = 0,94·M^0,25 = 1,47 bei M = 6 % (Schumm 1963); gestreckte Kiesflüsse haben P ≈ 1,1–1,5 · Bogenlänge λ ≈ 10–14 w, r_c/w ≈ 2–3 ([Leopold & Wolman 1960](https://pubs.usgs.gov/publication/70185557); [Meander](https://en.wikipedia.com/wiki/Meander)) · Furt-Kolk-Folge alle 5–7 w ([Keller & Melhorn 1978, zit.](https://naes.agnt.unr.edu/PMS/Pubs/61_1997_26.pdf)) · bei Niedrigwasser helle Kiesbänke am Innenufer, 30–60 % der Bettbreite |
-| ganz · Jahre | Bankfull wird alle 1,5–2 a erreicht (Leopold 1994). Darüber hinaus wird nur der flache Rand der Aue bis zur Talflanke überflutet, die Wasserlinie folgt den Höhenlinien · die Bänke wandern 1–2 % w/a ([EGU26-18497](https://meetingorganizer.copernicus.org/EGU26/EGU26-18497.html)) |
-| ganz · Jahrhunderte | Die Aue ist das Gedächtnis des Laufs: Rollrinnen-Rücken (Scroll bars) parallel zum alten Ufer, Altarme als Sicheln mit r ≈ 2–3 w, Waldalter in Bändern · ein verflochtener Fluss hat bei Mittelwasser 2–8 aktive Rinnen (Braiding-Index; Egozi & Ashmore 2008, ESPL 33) |
-| Satellit · Augenblick | Das Tal läuft über den Bildrand weiter, die Talflanken liegen bei btal = 25 w ≈ 1,35 km, Zuflüsse folgen Hack (L = 1,4·A^0,6) · senkrecht von oben ist das Wasser je nach Trübe dunkel bis braun, nie weiß (Sonnenglanz nur im Spiegelpunkt) |
-| Satellit · Jahre | Die Landsat-Zeitreihe zeigt die Bänke als helle Sicheln, die von Jahr zu Jahr wandern; Hochwasser-Fahnen sind braun |
-| Satellit · Jahrhunderte | Der Mäandergürtel ist 10–20 w breit, voller Altarm-Narben verschiedenen Alters, die Vegetation ist nach Alter gebändert |
+## Das Soll aus der Wirklichkeit (vor dem Studio)
+- KNIEND · Augenblick: Bei U ≈ 2 m/s ist die Oberfläche eines Kiesflusses nie ein Spiegel. Die Oberflächen-Geschwindigkeit ist
+  ≈ U/0,85 (Verhältnis 0,85, Spanne 0,59–1,10, USBR Water Measurement Manual Kap. 10). Flusskies ist abgeplattet (Zingg/Sneed & Folk
+  1958, c/a ≈ 0,4–0,6), liegt korngestützt und dachziegelig (15–30°, Bluck 1987), und nass ist er deutlich dunkler als trocken.
+- KNIEND · Jahre: Ab bordvoll steht die Bank unter Wasser. Bordvoll kehrt etwa alle 1,5–2 Jahre wieder (Leopold, Wolman & Miller 1964).
+  Im Hochwasser ist das Wasser braun von Schweb, es trägt Treibgut, und die Bäume stehen im Wasser.
+- KNIEND · Jahrhunderte: Weiden als Pioniere auf jungen Bänken, Hartholz erst auf alten Flächen (Corenblit 2007). Unterhalb von
+  bordvoll wachsen keine Bäume.
+- GANZ · Augenblick: λ/w = 7–12 (Leopold & Wolman 1957, [USGS PP 282-B](https://pubs.usgs.gov/publication/pp282B)) und r_c/w = 2–3
+  ([Leopold & Wolman 1960](https://pubs.usgs.gov/publication/70185557); Williams 1986). Die Bögen sind schief und mehrlappig, kein Sinus.
+- GANZ · Jahre: Wanderung 0,01–0,1 w/a ([Constantine et al. 2014](https://eprints.soton.ac.uk/400716)). Eine Überflutung folgt dem
+  Relief der Aue: Uferwälle bleiben trocken, Rinnen und Senken füllen sich zuerst.
+- GANZ/SATELLIT · Jahrhunderte: Ein Lauf kreuzt sich nie. Schließt sich ein Hals bis ≈ 1 w, wird er abgeschnürt, und ein Altwasser
+  bleibt. Gleithänge hinterlassen Rollrinnen (Scroll-Bars). Ab etwa 10³ a ist die ganze Aue umgelagert
+  ([NASA, Meandering in the Amazon](https://science.nasa.gov/earth/earth-observatory/meandering-in-the-amazon-84833)).
+- SATELLIT · Augenblick/Jahre: Der Gürtel läuft ohne Rand durch die Szene. Ein verflochtener Fluss zeigt 2–8 aktive Rinnen um
+  rautenförmige Bänke. Bei AOD 0,3 liegt die Sichtweite bei ≈ 20 km (Koschmieder V = 3,912/β, β ≈ 0,2 km⁻¹), der Boden ist von oben klar.
 
 ## Die Tafel
 | | Augenblick | Jahre | Jahrhunderte |
 |---|---|---|---|
-| **kniend** | erkennbar gerechnet (`kniend-augenblick.jpg`, `kniend-augenblick-nah.jpg`) | erkennbar gerechnet (`kniend-jahre-hochwasser.jpg`, `kniend-jahre-winter.jpg`) | erkennbar gerechnet (`kniend-jahrhunderte-50a.jpg`, `kniend-jahrhunderte-15000a.jpg`) |
-| **ganz** | erkennbar gerechnet (`ganz-augenblick.jpg`) | erkennbar gerechnet (`ganz-jahre-hochwasser.jpg`) | erkennbar gerechnet (`ganz-jahrhunderte-50a.jpg`, `ganz-jahrhunderte-15000a.jpg`) |
-| **Satellit** | fehlt (`satellit-augenblick.jpg`) | fehlt (`satellit-jahre-hochwasser.jpg`) | fehlt (`satellit-jahrhunderte-50a.jpg`, `satellit-jahrhunderte-15000a.jpg`, `satellit-maeander-saat4242.jpg`) |
-
-An der gültigen Seite (`SEITE` oben) kippt kein Feld: kein Mangel ist geheilt, die Tafel steht.
+| KNIEND | erkennbar gerechnet | fehlt | erkennbar gerechnet |
+| GANZ | erkennbar gerechnet | erkennbar gerechnet | erkennbar gerechnet |
+| SATELLIT | fehlt | fehlt | fehlt |
 
 ## Die Mängel (nach Gewicht im Bild)
 
-**1 · Die Welt ist eine rechteckige Platte im Nebel**
-- FELD: ganz und Satellit, alle Zeiten (`ganz-augenblick.jpg`, `satellit-augenblick.jpg`, `typ-verflochten-ganz.jpg`). Man sieht ein scharf geschnittenes Rechteck aus Aue. Dahinter liegt ein verwaschener Teppich, der aussieht wie Wolken. Es gibt keine Talflanke und keinen Zufluss, und das Tal läuft nicht weiter.
-- WIRKLICHKEIT: Ein Fluss liegt in einem Tal, dessen Flanken bei btal ≈ 25 w (≈ 1,35 km) ansteigen. Das Tal setzt sich stromauf und stromab fort, und die Zuflüsse folgen Hack (L = 1,4 A^0,6). Ein Referenzbild ist jedes Luftbild der Isar bei Lenggries.
-- GESETZ: Es fehlt die Einbettung des Laufs in ein Relief: Talform, Talgefälle und Entwässerungsnetz als Funktion des Ortes statt eines Rands.
-- GEHEILT, WENN: im Satellitenbild mit 3 × Streckenlänge keine gerade Kante liegt und beide Talflanken sichtbar sind.
-AN DER GÜLTIGEN SEITE: STEHT — Platte 39 w breit, Tal 25 w → 39 w, 25 w; Zeichner, Himmel und Dunst außerhalb der Blöcke byte-gleich (779 von 779 Zeilen), jenseits der Platte 0 → 0 Relief
+**1 · Das Gebiet endet als Platte, und einen Blick von oben gibt es nicht**
+- FELD: SATELLIT × alle (`satellit-augenblick.jpg`, `satellit-jahrhunderte-15000a.jpg`) · GANZ (`ganz-augenblick.jpg`). Von oben
+  füllt der gerechnete Fluss nur ein Rechteck von ≈ ⅓ der Bildbreite. Rundum liegt verwischte Kulisse. Schräg gesehen schwebt eine
+  Platte mit geraden Kanten über dem Umland.
+- WIRKLICHKEIT: Landsat-Szenen (NASA, Rio Mamoré) zeigen den Mäandergürtel ohne Unterbrechung über 100 km und mehr. Ein Tal hat
+  keinen Rand, der quer zum Lauf verläuft.
+- GESETZ: Der Lauf und seine Aue sind eine Funktion des Orts entlang des ganzen Tals. Ein Gebiet mit Kante ist das nicht.
+- GEHEILT, WENN: Senkrecht von oben, mit dem Dreifachen der Strecke im Bild, ist keine gerade Kante und keine verwischte Zone zu sehen.
 
-**2 · Von oben gibt es den Fluss nicht**
-- FELD: Satellit · alle Zeiten (`satellit-augenblick.jpg`, `satellit-maeander-saat4242.jpg`). Ab 13 km Höhe deckt ein Dunstschleier mit einem Lichtfleck das Bild zu. Beim Mäander (90 km) bleibt nur ein weißer Faden auf grau-beigem Verlauf, der Boden ist nicht zu sehen.
-- WIRKLICHKEIT: In Landsat- und Sentinel-2-Bildern (Nadir, τ_Aerosol 0,1–0,3) sind Boden und Wasser klar zu sehen. Senkrecht von oben ist das Wasser dunkel (Reflexion ≈ 2 % nach Fresnel bei 0°), bei Trübe braun, nie weiß.
-- GESETZ: Die Lichtstreuung im Dunst muss mit der Weglänge durch die Luft wachsen (Beer–Lambert über die Skalenhöhe ≈ 1–2 km), nicht mit der Kamerahöhe. Das Wasser muss von oben unter Fresnel-Reflexion bei steilem Einfall erscheinen.
-- GEHEILT, WENN: das Nadirbild bei 3 × L zwischen Wasser und Aue einen Kontrast ≥ 0,2 hat und das Wasser dunkler ist als die Aue.
-AN DER GÜLTIGEN SEITE: STEHT — Fresnel senkrecht 0,0200 → 0,0204, Dunst-Code byte-gleich: dasselbe Nadirbild; die Kontrast-Zahl ≥ 0,2 bleibt ungemessen wie zuvor
+**2 · Der Lauf kreuzt sich selbst**
+- FELD: GANZ/SATELLIT × Augenblick und Jahre (`ganz-augenblick.jpg`, `satellit-augenblick-nah.jpg`, `ganz-jahre-hochwasser.jpg`,
+  `satellit-jahre-hochwasser.jpg`, `typ-maeander-saat4242-ganz.jpg`). Man sieht Achten und Knäuel aus drei Schlingen übereinander. Die
+  Gerinne laufen durcheinander hindurch.
+- WIRKLICHKEIT: Kein Fluss kreuzt sich. Bei einem Halsabstand von ≈ 1 w schnürt er ab (Howard & Knutson 1984; Constantine et al. 2014).
+  Die abgeschnürte Schlinge wird ein Altwasser ohne Durchfluss. Für den Furt-Kolk-Typ nennt der Kern selbst die Windung P = 1,29,
+  im Bild liegt die örtliche Windung der Knäuel bei > 3.
+- GESETZ: Die Abschnürung muss vor jeder Berührung greifen, und das Abgeschnittene muss stillgelegt werden.
+- GEHEILT, WENN: Von oben gibt es zu jedem t null Kreuzungen, und jede geschlossene Schlinge liegt als stehendes Altwasser da.
 
-**3 · Beim Hochwasser verschwindet der Wald, und das Wasser bleibt glasklar**
-- FELD: kniend und ganz · Jahre (`kniend-jahre-hochwasser.jpg`, `ganz-jahre-hochwasser.jpg`, Q = 145 % Qbf). Von der Kniestellung aus sind alle Bäume weg, man sieht durch das Wasser jeden Kiesel. Von oben ist die ganze Talsohle eine graue Fläche mit Treppenrändern, und der Wald fehlt.
-- WIRKLICHKEIT: Bäume stehen im Hochwasser. Die Schwebstoff-Kurve C = a·Q^b mit b ≈ 1,5–2,5 (Asselman 2000) macht das Wasser bei Q > Qbf braun, mit einer Sichttiefe unter 0,1 m. Die Wasserlinie folgt den Höhenlinien der Aue.
-- GESETZ: Die Trübe muss mit dem Abfluss wachsen (Schwebstoff-Kurve). Der Bewuchs muss eine Eigenschaft des Bodens sein, nicht des Wasserstands. Die Überflutung muss der Topografie folgen (Höhenlinie).
-- GEHEILT, WENN: bei 145 % Qbf die Zahl der Bäume im Bild gleich bleibt, die Sichttiefe unter 0,2 m liegt und der Rand der Flut glatt ist (keine Stufen).
-AN DER GÜLTIGEN SEITE: STEHT — Waldanteil der Aue Niedrig- → Hochwasser (145 % Qbf) 0,47 → 0,28 (−42 %) → 0,51 → 0,25 (−51 %), Wald bleibt `tiefe < −0,2`-gebunden; Sichttiefe (Kern-Lehre) 0,35 m → 0,35 m; Durchlass zum Grund bei 0,2 m senkrecht 19 % → 35 % (die Flut ist klarer)
+**3 · Der verflochtene Fluss hat eine einzige Rinne**
+- FELD: SATELLIT × Augenblick (`typ-verflochten-satellit.jpg`). Eine ungeteilte Wasserfläche reicht von Talrand zu Talrand. Bänke
+  fehlen, Rinnen fehlen. Der Kern meldet `Nch = 1`.
+- WIRKLICHKEIT: Verflochtene Gletscherflüsse (Waimakariri, Tagliamento, isländische Sander) zeigen einen Verflechtungs-Index von 2–8
+  (Egozi & Ashmore 2008) mit rautenförmigen Kiesbänken. Das Muster-Gesetz des Studios selbst (Leopold & Wolman 1957,
+  S > 0,013 Q^−0,44) verlangt hier „verflochten“.
+- GESETZ: Die Aufteilung des Abflusses auf mehrere Rinnen um wandernde Mittelbänke fehlt.
+- GEHEILT, WENN: Von oben zeigt der Typ „Verflochten“ ≥ 3 gleichzeitig wasserführende Rinnen um trockene Bänke.
 
-**4 · Der Kiesfluss windet sich wie ein Tieflandmäander**
-- FELD: ganz · Augenblick (`ganz-augenblick.jpg`). Man sieht enge Schwanenhals-Schlingen. Am Gesetz gemessen ist die Windung P = 2,44, obwohl der Kern selbst sinT = 1,47 ableitet. Beim Mäander (`typ-maeander-saat4242-ganz.jpg`) ist P = 3,27 gegen 2,20, die Schleifen wirken wie Brezeln.
-- WIRKLICHKEIT: P = 0,94·M^0,25 = 1,47 (Schumm 1963). Gestreckte Kiesflüsse haben P ≈ 1,1–1,5, Mäanderflüsse 1,5–2,5 (Leopold & Wolman 1957).
-- GESETZ: Die Wanderung des Laufs muss ihre Grenze in der Windung finden (Abschnürung im Gleichgewicht mit dem Wachsen der Bögen). Im Moment entfernt sich der Lauf von dem Gleichgewicht, das der Kern selbst ableitet.
-- GEHEILT, WENN: die gemessene Windung über die ganze Strecke im Bereich 1,47 ± 0,15 liegt (Mäander-Typ: 2,2 ± 0,3).
-AN DER GÜLTIGEN SEITE: VERÄNDERT — Furt-Kolk Saat 7: P 2,44 → 1,16 im Augenblick (Mittel der Geschichte 1,29, ganze Strecke 1,28; Soll 1,32–1,62): die Schlute schnürt 3 → 6-mal ab, der Lauf ist jetzt zu gestreckt. Mäander Saat 4242: 3,15 (dieselbe Rechnung; die Kritik nannte 3,27) → 3,15 im Augenblick, Mittel 3,01 (Soll 1,9–2,5) — dort steht der Mangel
+**4 · Gletschermilch ist klar wie Quellwasser**
+- FELD: KNIEND × Augenblick, Typ Verflochten (`typ-verflochten-kniend.jpg`). Der Spiegel zeigt den blauen Himmel, und die Steine sind
+  meterweit unter Wasser zu sehen.
+- WIRKLICHKEIT: Bei 900 mg/L Gesteinsmehl ist Gletscherwasser milchig grau-türkis und undurchsichtig. Der Kern rechnet selbst eine
+  Sichttiefe von 0,22 m (Secchi ≈ 1,7/K_d). Ein Grund, der tiefer als eine Handbreit liegt, verschwindet.
+- GESETZ: Die Trübung bestimmt nicht, was man durch das Wasser sieht. Der Schweb streut nicht in die Farbe des Wassers.
+- GEHEILT, WENN: Bei 0,5 m Tiefe ist im Typ Verflochten kein Stein mehr zu erkennen, und das Wasser ist hell und opak.
 
-**5 · Der verflochtene Fluss ist eine einzige Wasserplatte**
-- FELD: ganz · Augenblick, Typ Verflochten (`typ-verflochten-ganz.jpg`). Bei 42 % Q ist die ganze Schotterflur ein weißes Wasserband mit einigen ovalen Inselchen. Der Kern meldet Nch = 1.
-- WIRKLICHKEIT: Bei Mittelwasser gibt es 2–8 aktive Rinnen (Egozi & Ashmore 2008), und die Schotterbänke bedecken 50–80 % der Flur. Referenzen sind die Waimakariri und der Tagliamento im Luftbild.
-- GESETZ: Es fehlt die Teilung des Abflusses an Mittelbänken: Rinnen spalten sich und vereinigen sich wieder, sobald ω/ω_t > 1 ist.
-- GEHEILT, WENN: der Braiding-Index im Bild bei Q = 0,4 Qbf ≥ 3 ist und die Wasserfläche unter 50 % der Flur liegt.
-AN DER GÜLTIGEN SEITE: STEHT — Nch 1 → 1 (B 1, A 0); die Teilung an Mittelbänken 0 → 0 Zeilen
+**5 · Das Hochwasser ist eine glatte Platte, und die Bank bleibt trocken**
+- FELD: GANZ/SATELLIT/KNIEND × Jahre (`ganz-jahre-hochwasser.jpg`, `satellit-jahre-hochwasser.jpg`, `kniend-jahre-hochwasser.jpg`).
+  Bei 1,88 Q_bf füllt eine einfarbig graue Fläche die Aue als Rechteck. Der Auwald darin ist verschwunden, obwohl der Kern nur 0,19 m
+  über bordvoll rechnet. Kniend liegt die Kiesbank trocken.
+- WIRKLICHKEIT: Oberhalb von bordvoll ist die Bank überflutet (Leopold 1964). Die Überflutung folgt dem Relief der Aue: Uferwälle
+  ragen heraus, Senken und Altarme füllen sich zuerst. 25-m-Bäume stehen im 20 cm tiefen Wasser. Das Wasser ist braun, weil die
+  Schwebfracht mit Q^1,5–2 steigt.
+- GESETZ: Die Überflutung wird nicht aus dem Relief der Aue gerechnet, und der Schweb wächst nicht mit dem Abfluss.
+- GEHEILT, WENN: Bei Q = 1,88 Q_bf steht kniend die Bank unter Wasser. Von oben stehen Bäume sichtbar im Wasser, und die Wasserkante
+  folgt Rinnen statt einem Rechteck.
 
-**6 · Der Auwald ist eine geklonte Kronenwand ohne Alter**
-- FELD: kniend · Augenblick und Jahrhunderte (`kniend-augenblick.jpg`, `kniend-jahrhunderte-50a.jpg`, `kniend-jahrhunderte-15000a.jpg`). Gleich hohe, gerade Stämme stehen in einer Reihe unter gleichen runden Kronen. Nach 50 a und nach 15 000 a steht derselbe Bestand.
-- WIRKLICHKEIT: Die Abfolge geht von der Pionierflur (0–5 a) über das Weiden- und Pappelgebüsch (5–50 a) zum Hartholz (> 60–100 a) (Corenblit 2007). Am Ufer stehen schräge, ausladende Weiden, darunter liegt Totholz.
-- GESETZ: Der Bestand muss als Funktion des Flächenalters und des Abstands zum Wasser entstehen (Sukzession, Lichtkonkurrenz), nicht als ein einziger Baum-Typ.
-- GEHEILT, WENN: kniend nach 50 a am Ufer Gebüsch unter 8 m steht, nach 15 000 a ein gestufter Bestand, und die Höhen der Stämme im Bild um mindestens 40 % streuen.
-AN DER GÜLTIGEN SEITE: STEHT — Streuung der Baumhöhen 11,6 % → 11,6 % (Soll ≥ 40 %); mittlere Höhe nach 50 a 31,0 m → 31,0 m (Soll < 8 m am Ufer), nach 15 000 a 31,0 m → 31,0 m
+**6 · Die Aue trägt keine Geschichte**
+- FELD: SATELLIT/GANZ × Jahrhunderte (`satellit-jahrhunderte-15000a.jpg`, `ganz-jahrhunderte-15000a.jpg`,
+  `typ-maeander-saat4242-satellit.jpg`) · KNIEND (`kniend-jahrhunderte-50a.jpg` und `kniend-jahrhunderte-15000a.jpg` zeigen dieselbe Bank).
+  Nach 15 000 a liegen nur wenige kurze Altwasser-Striche auf einer glatten Aue. Rollrinnen fehlen. Der Tieflandmäander hat gar kein
+  Altwasser.
+- WIRKLICHKEIT: Der Kern rechnet 0,0094 w/a × 54 m × 15 000 a ≈ 7,6 km seitlichen Weg. Das ist mehr als das Dreifache der Talbreite
+  (39 w ≈ 2,1 km), die Aue ist also mehrfach umgelagert. Amazonas-Strecken zeigen Altwasser jeden Alters und Rollrinnen in jedem
+  Gleithang (Constantine et al. 2014; NASA Rio Mamoré).
+- GESETZ: Die Spur der Wanderung fehlt in der Aue: Rollrinnen am Gleithang, Altwasser, die verlanden, und Talwände, die seitlich
+  angeschnitten werden.
+- GEHEILT, WENN: Von oben bei 15 000 a liegt mindestens ein Altwasser je 2–3 Wellenlängen, und Rollrinnen-Bögen sind an den Innenseiten
+  sichtbar.
 
-**7 · Die Aue hat kein Gedächtnis des Laufs**
-- FELD: ganz · Jahrhunderte (`ganz-jahrhunderte-15000a.jpg`, `ganz-augenblick.jpg`). Die Vegetation ist ein Rausch-Flecken-Muster, das mit den alten Lagen des Flusses nichts zu tun hat. Altarme sind gerade, weiße Platten mit geraden Kanten. Rollrinnen fehlen.
-- WIRKLICHKEIT: Scroll-Bar-Rücken laufen parallel zu den alten Ufern. Altarme sind Sicheln mit r ≈ 2–3 w ([Leopold & Wolman 1960](https://pubs.usgs.gov/publication/70185557)). Der Gürtel ist 10–20 w breit, und das Waldalter liegt in Bändern.
-- GESETZ: Die Aue muss die Spur jeder früheren Lage des Laufs tragen: Ablagerung am Gleithang, Abschnürung, Verlandung.
-- GEHEILT, WENN: man von oben nach 1 340 a mindestens 3 Altarm-Sicheln mit r/w 2–3 und gebänderte Rücken parallel zum Innenufer erkennt.
-AN DER GÜLTIGEN SEITE: STEHT — Altarm-Sicheln mit r/w 2–3 nach 1 340 a: 0 → 0; Altarme 3 → 6, ihr Radius 4,9–7,6 w → 6,4–7,4 w, Bogen 184–186° → 150–163°
+**7 · Die Bögen sind ein reiner Sinus**
+- FELD: SATELLIT × Augenblick und Jahrhunderte 50 a (`satellit-augenblick-nah.jpg` in der unteren Hälfte, `satellit-jahrhunderte-50a.jpg`).
+  Wellenlänge und Amplitude sind über die ganze Strecke gleich, die Bögen symmetrisch.
+- WIRKLICHKEIT: λ/w streut zwischen 7 und 12 (Leopold & Wolman 1957). Echte Bögen sind schief nach stromauf oder stromab und oft
+  zusammengesetzt (Howard & Hemberger 1991). Zwei Nachbarbögen gleichen sich nie.
+- GESETZ: Der Lauf beginnt als Gleichförmiges und wird nicht überall gleich weit entfaltet. Ein Teil der Strecke bleibt in der
+  Anfangsform stehen.
+- GEHEILT, WENN: Nachbar-Wellenlängen weichen zu jedem t ≥ 20 % voneinander ab, und kein Abschnitt zeigt symmetrische Bögen.
 
-**8 · Unter dem Kies liegt ein Vieleck-Pflaster**
-- FELD: kniend · Augenblick (`kniend-augenblick-nah.jpg`, auch `bild.jpg` unten rechts). Zwischen den Kieseln sieht man ein Netz aus Vielecken mit dunklen Fugen, wie Fliesen.
-- WIRKLICHKEIT: Die Lücken eines Kiesbetts sind mit kleineren Körnern und Sand gefüllt, die Kornverteilung ist lückenlos (D16/D84 ≈ 1/8, Bunte & Abt 2001). Ein Zellmuster kommt im Kies nicht vor.
-- GESETZ: Es fehlt die Packung über die ganze Kornverteilung: kleine Körner füllen die Lücken der großen.
-- GEHEILT, WENN: im Bild aus Nähe kein Zellnetz mehr zu erkennen ist und der Anteil sichtbarer Fugenlinien 0 ist.
-AN DER GÜLTIGEN SEITE: VERÄNDERT — Fugen (Fläche unter 75 % des Medians, die Stoff-Formeln nachgerechnet) 20 % → 2,7 %; das Netz bleibt: das Feine D16 ist jetzt ausdrücklich ein lückenloses Voronoi-Mosaik mit Fuge 0,55-fach dunkel, darüber D50 (65 % der Zellen) und D84 (40 %) — Zellen statt Sand in den Lücken
+**8 · Das Wasser ist ein Spiegel bei 2 m/s**
+- FELD: KNIEND × Augenblick (`kniend-augenblick.jpg`, `kniend-jahrhunderte-50a.jpg`). Die Bäume spiegeln sich gestochen scharf. Furt,
+  Strömungskante, Schaumstreifen und Wirbel fehlen.
+- WIRKLICHKEIT: Bei U ≈ 1,96 m/s (Kern), Fr 0,48 und h/D84 von wenigen Einheiten über der Furt ist die Oberfläche eines Kiesflusses
+  zerrissen. Es gibt stehende Wellen, Schaumlinien in der Scherzone und Aufquellungen. Eine Spiegelung zerfällt in senkrechte Streifen.
+- GESETZ: Die Oberflächenrauheit folgt nicht aus Geschwindigkeit, Tiefe und Korn. Die Furt (h/D84 klein) hebt sich nicht als
+  bewegte Fläche ab.
+- GEHEILT, WENN: In der Einstellung ist keine Baumspiegelung mehr scharf, und über der Furt steht sichtbar bewegtes Wasser mit Schaum.
 
-**9 · Die Wasserlinie hat kein Nassband, und die Steine tragen keinen Aufwuchs**
-- FELD: kniend · Augenblick (`kniend-augenblick.jpg`). Trockene und überspülte Kiesel haben dieselbe Helligkeit. Kein dunkler Streifen markiert die Wasserlinie, kein Algenfilm liegt auf den Steinen unter Wasser.
-- WIRKLICHKEIT: Nasse Körner sind 1,5–2× dunkler (Lekner & Dorf 1988). Unter Wasser tragen die Steine einen braun-olivgrünen Biofilm. Über der Wasserlinie bleibt ein Saum von 0,1–0,5 m feucht und dunkel.
-- GESETZ: Die Albedo muss vom Wassergehalt der Oberfläche und von der Dauer der Überflutung abhängen.
-- GEHEILT, WENN: das Verhältnis der Helligkeit trocken/nass am selben Kies im Bild ≥ 1,5 ist.
-AN DER GÜLTIGEN SEITE: STEHT — trocken/nass im Gesetz 1,82 (Bett) / 2,0 (Kiesel) → 1,76 (Lekner & Dorf bei Albedo 0,29); die Nasszone `nassOben` byte-gleich, Aufwuchs 0 → 0 Zeilen — im Bild war das Verhältnis ≈ 1, der Grund liegt in der Zone, nicht im Faktor
+**9 · Der Kies sind Kugeln auf glattem Boden**
+- FELD: KNIEND × Augenblick (`kniend-augenblick.jpg`, `kniend-augenblick-nah.jpg`, `typ-verflochten-kniend.jpg`). Runde bis facettierte
+  Körper liegen verstreut auf einer glatten Fläche und berühren sich kaum. Sie sind fast einheitlich grau, an der Wasserlinie ist der
+  Kies nicht dunkler.
+- WIRKLICHKEIT: Flusskies ist abgeplattet (c/a ≈ 0,4–0,6, Sneed & Folk 1958), liegt korngestützt und dachziegelig (15–30° stromauf,
+  Bluck 1987), mit einer Deckschicht über feinerem Unterbau. Nasser Kies hat etwa die halbe Albedo des trockenen
+  (Lobell & Asner 2002), also verläuft ein dunkler Saum entlang der Wasserlinie.
+- GESETZ: Es fehlen die Packung als Deckschicht (Körner stützen einander), die Abplattung durch Abrieb und die Nässe als Zustand des Korns.
+- GEHEILT, WENN: In der Ansicht Nah berühren sich ≥ 80 % der Körner, sie liegen flach und geschuppt, und an der Wasserlinie verläuft ein
+  dunkler Saum.
 
-**10 · Das Wasser ist trotz Schwebstoff klar**
-- FELD: kniend · Augenblick, Typ Verflochten und Mäander (`typ-verflochten-kniend.jpg`, `typ-maeander-saat4242-kniend.jpg`). Durch den Gletscherfluss mit 900 mg/L sieht man Kiesel, durch den Tieflandfluss mit 350 mg/L Sandrippel. Der Kern rechnet für den Mäander eine Sichttiefe von 0,95 m.
-- WIRKLICHKEIT: Gletschertrübe macht das Wasser milchig türkis-grau, die Sichttiefe liegt unter 0,2 m (das sagt der Kern selbst). Bei 350 mg/L liegt die Sichttiefe bei ≈ 0,1–0,2 m.
-- GESETZ: Die Lichtschwächung durch Schwebstoff muss linear mit der Konzentration wachsen (K_d ∝ c_s). Ihre Streuung färbt das Wasser in der Farbe des Gesteinsmehls.
-- GEHEILT, WENN: bei c_s ≥ 300 mg/L der Grund ab 0,2 m Tiefe nicht mehr zu sehen ist.
-AN DER GÜLTIGEN SEITE: STEHT — Sichttiefe der Kern-Lehre Mäander 0,95 m → 0,95 m; Durchlass zum Grund bei 0,2 m senkrecht: Mäander 53 % → 64 %, Gletscherfluss 7,5 % → 20 % (K_d = c·(0,25 + 0,75 a/c) statt c) — schlechter. Ursache dahinter: C = cs·q^1,8 gibt bei q 0,29 nur 37 mg/L
+**10 · Dunst löscht die Landschaft aus**
+- FELD: GANZ/SATELLIT × Augenblick, Typ Mäander (`typ-maeander-saat4242-ganz.jpg`, `typ-maeander-saat4242-satellit.jpg`) ·
+  SATELLIT Furt-Kolk (`satellit-jahrhunderte-50a.jpg`: ein weißer Lichtkegel von oben). Von der Aue bleibt eine weiße Fläche, nur das
+  Gerinne zeichnet sich als Linie ab.
+- WIRKLICHKEIT: Bei einer Aerosol-Dicke um 0,3 liegt die Sichtweite bei ≈ 20 km (Koschmieder). Satellitenbilder aus 700 km Höhe
+  zeigen durch diesen Dunst Auwald, Altwasser und Felder in vollem Kontrast. Einen Lichtkegel senkrecht unter der Sonne gibt es nicht.
+- GESETZ: Die Dichte des Dunstes nimmt nicht mit der Höhe ab (Skalenhöhe ≈ 1–2 km). Die Vorwärtsstreuung wird auch für den Blick nach
+  unten angesetzt.
+- GEHEILT, WENN: In „Ganz“ beim Tieflandmäander sind Auwald und Altwasser auf 5 km Entfernung klar getrennt, und von oben bleibt das
+  Bild ohne hellen Kegel.
 
-**11 · Im Winter steht Laub vor einem Nachthimmel**
-- FELD: kniend · Jahre (`kniend-jahre-winter.jpg`, Januar) und kniend · Jahrhunderte (`kniend-jahrhunderte-50a.jpg`). Vor einem marineblauen Nachthimmel sind Bäume und Schnee hell ausgeleuchtet. Im Januar hängen gelbgrüne Blattflecken in den Kronen. Nach 50 a leuchten die Kronen ohne Schatten in Limettengrün, und im Wasser liegen grüne Schlieren.
-- WIRKLICHKEIT: Bei 48° N sind Laubbäume im Januar kahl (LAI ≈ 0). Bei Sonne unter dem Horizont ist die Beleuchtung des Bodens kleiner als 10 lx, und Himmel und Szene sind gleich dunkel.
-- GESETZ: Die Beleuchtung muss aus demselben Sonnenstand kommen wie der Himmel. Das Laub muss der Phänologie folgen (Laubfall bei Tageslänge und Temperatur).
-- GEHEILT, WENN: im Januar 0 Blätter im Bild sind und die Helligkeit von Szene und Himmel bei jedem Sonnenstand im selben Verhältnis wie in einer Foto-Belichtungsreihe steht (Szene ≤ Himmel in der Dämmerung).
-AN DER GÜLTIGEN SEITE: STEHT — kahl im Januar 1,0 → 1,0 mit demselben Verwerfen (Laub bleibt, wo die Lücke > 0,9 + 0,55·rand); Himmel- und Lichtcode außerhalb der Blöcke byte-gleich
+**11 · Laub leuchtet in der Nacht, und Bäume tragen im Januar Laub**
+- FELD: KNIEND/SATELLIT × Jahrhunderte 15 000 a (`kniend-jahrhunderte-15000a.jpg`, `satellit-jahrhunderte-15000a.jpg`). Bei Nacht sind
+  die Blätter gelbgrüne Lichtpunkte, heller als der Himmel. Die Stämme sind kahl, das Laub schwebt als Streu um sie herum.
+- WIRKLICHKEIT: Laub hat im Sichtbaren eine Albedo von ≈ 0,05–0,1, bei Nacht ist die Krone das Dunkelste im Bild. Weide, Pappel und
+  Erle der gemäßigten Aue sind von November bis März kahl.
+- GESETZ: Das Laub antwortet nicht auf das Licht, das auf es fällt, und die Jahreszeit entscheidet nicht, ob Laub da ist.
+- GEHEILT, WENN: Bei Nacht ist jede Krone dunkler als der Himmel hinter ihr, und am 1. Januar steht kein grünes Blatt.
 
-**12 · Furt und Kolk sind unsichtbar, die Oberfläche ist ein Spiegel**
-- FELD: kniend und ganz · Augenblick (`kniend-augenblick.jpg`, `ganz-augenblick.jpg`). Das Wasser zeigt spiegelglatte Baumbilder. Von oben ist das Band gleich breit und gleich hell, ohne einen Wechsel von Furt und Kolk.
-- WIRKLICHKEIT: Furten folgen alle 5–7 w ([Keller & Melhorn 1978](https://naes.agnt.unr.edu/PMS/Pubs/61_1997_26.pdf)). Über einer Furt stehen Wellen mit λ = 2πU²/g ≈ 1–2 m, im Kolk liegt das Wasser glatt und dunkel. Im Luftbild hellen die Furten das Band auf.
-- GESETZ: Die Bettform (Furt-Kolk-Abfolge) muss Tiefe und Geschwindigkeit entlang des Laufs modulieren, und die Oberflächenrauheit muss der örtlichen Froude-Zahl folgen.
-- GEHEILT, WENN: von oben entlang des Bandes ein Wechsel hell/dunkel mit einem Abstand von 5–7 w zu messen ist und kniend über der Furt Wellen von ≈ 1–2 m stehen.
-AN DER GÜLTIGEN SEITE: STEHT — Furt-Kolk-Folge im Bett 0 → 0 Zeilen; Rauheit des Spiegels über der Furt (U 1,47 m/s, h 1,16 m, Fr 0,44) 0,72 → 0,06: der Spiegel ist glatter, die Wellen λ = 2πU²/g fehlen weiter
+**12 · Hohe Bäume im Gerinne, ein gleichförmiger Wald, ein Waldrand als Kreis**
+- FELD: KNIEND × Augenblick (`kniend-augenblick.jpg`: gleich hohe „Lollipop“-Kronen in gleichen Abständen direkt an der Wasserkante) ·
+  SATELLIT (`satellit-augenblick-nah.jpg`, `satellit-jahrhunderte-15000a.jpg`: der Wald endet in einem Kreisbogen). Der Kern gibt bei
+  (0,0) Wasser 0,10 m tief, Kies, und eine Baumhöhe von 27,8 m.
+- WIRKLICHKEIT: Unterhalb von bordvoll (Überflutung alle 1–2 a) keimen keine Bäume, oder sie werden abgeräumt. Weiden-Pioniere stehen
+  auf jungen Bänken bei 2–8 m, Hartholz erst auf alten Flächen bei 20–30 m (Corenblit 2007). Die Höhe staffelt sich mit dem Flächenalter.
+  Kein Waldrand folgt einem Kreis.
+- GESETZ: Wuchs und Höhe hängen nicht an Überflutungsdauer und Flächenalter. Die Grenze des Walds folgt einem Abstand statt der Aue.
+- GEHEILT, WENN: `feld` gibt dort, wo Wasser steht, die Baumhöhe 0. Am Ufer steigt die Höhe von der Bank weg sichtbar an. Von oben
+  folgt der Waldrand Rinnen und Terrassen.
 
-## Die drei Stellen, an denen ein Kameramann das Bild in drei Sekunden als gerechnet erkennt
-1. Die gerade Kante der Welt-Platte und der Nebel-Teppich dahinter (ganz/Satellit).
-2. Die Reihe gleicher, gerader Stämme unter gleichen runden Kronen, ohne Weidensaum am Ufer (Einstellung).
-3. Das Vieleck-Fugennetz unter dem Kies und der Kies, der nass und trocken gleich hell ist (kniend, Vordergrund).
-
-## Bilder, die nicht mehr die gültige Seite zeigen
-Die gültige Seite zeichnet mit neuen Stoffen (Albedo-Tafel, Kies-Mosaik, Gras, Wellen nach Froude, K_d der Trübe); kein Bild in `kritik/` zeigt sie mehr.
-- `kniend-augenblick.jpg` — Lauf
-- `kniend-augenblick-nah.jpg` — Kies
-- `kniend-jahre-hochwasser.jpg` — Trübe
-- `kniend-jahre-winter.jpg` — Lauf
-- `kniend-jahrhunderte-50a.jpg` — Lauf
-- `kniend-jahrhunderte-15000a.jpg` — Lauf
-- `ganz-augenblick.jpg` — Lauf
-- `ganz-jahre-hochwasser.jpg` — Lauf
-- `ganz-jahrhunderte-50a.jpg` — Lauf
-- `ganz-jahrhunderte-15000a.jpg` — Lauf
-- `satellit-augenblick.jpg` — Lauf
-- `satellit-jahre-hochwasser.jpg` — Lauf
-- `satellit-jahrhunderte-50a.jpg` — Lauf
-- `satellit-jahrhunderte-15000a.jpg` — Lauf
-- `satellit-maeander-saat4242.jpg` — Albedo
-- `typ-maeander-saat4242-ganz.jpg` — Albedo
-- `typ-maeander-saat4242-kniend.jpg` — Trübe
-- `typ-verflochten-ganz.jpg` — Albedo
-- `typ-verflochten-kniend.jpg` — Trübe
+## Die drei Stellen für den Kameramann
+1. Die gestochen scharfe Spiegelung der Bäume in einem Fluss, der 2 m/s läuft (`kniend-augenblick.jpg`, Mitte).
+2. Kies als einzeln verstreute, gleich graue Kugeln auf einem glatten Boden (`kniend-augenblick.jpg`, `kniend-augenblick-nah.jpg`, unteres Drittel).
+3. Die Reihe gleich hoher, gleich runder Kronen in gleichen Abständen direkt an der Wasserkante (`kniend-augenblick.jpg`, oben).

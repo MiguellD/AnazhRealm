@@ -1,0 +1,57 @@
+﻿2080 Glieder der Welt · Spende 328.5 mm/a · Median (P10–P90)
+  breite: 1.05 (0.53–1.11, im Band 0,8–1,25: 1639/2080)
+  tiefe: 0.90 (0.80–1.59, im Band 0,8–1,25: 1325/2080)
+  korn: 0.82 (0.42–1.00, im Band 0,8–1,25: 1051/2080)
+  abfluss: 1.00 (1.00–1.00, im Band 0,8–1,25: 2080/2080)
+  windung: 1.16 (1.02–1.22, im Band 0,8–1,25: 2073/2080)
+  bahn: 1.00 (0.94–1.07, im Band 0,8–1,25: 1983/2080)
+  bahnSeite: 1.20 (0.98–1.23, im Band 0,8–1,25: 1971/2080)
+  lambda: 1.05 (0.53–1.11, im Band 0,8–1,25: 1639/2080)
+  gestellt: 0.82 (0.42–1.00, im Band 0,8–1,25: 1051/2080)
+  tauBuch: 0.55 (0.55–1.27, im Band 0,8–1,25: 40/579)
+  klein (Q < 0,5): 1565 Glieder · Q 0.119 (0.0658–0.466) · D 0.0145 (0.000400–0.168) · w 1.78 (0.982–4.15) · veg 1.00 (1.00–1.00) · Kiesel-Tor D > 4 mm offen 1261 · Holz-Tor w > 3 m und veg > 0,25 offen 247
+  tauBuch im Band 0,9–3,5: 88/579 · unter 0,9: 491 · über 3,5: 0
+flussQuerWelt wirft an 0 von 3 Lagen
+samen-core entwurfSpiegel: 8 von 27 gemessen über 64 Sätze; heben offen 6
+  [lesen] Breite bordvoll: gemessen · Entwurf/Buch 4.60 (2.79–5.97)
+  [lesen] Tiefe bordvoll: gemessen · Entwurf/Buch 0.202 (0.143–0.310)
+  [lesen] Korn der Sohle D50: gemessen · Entwurf/Buch 1.65 (0.313–2.80)
+  [lesen] Bordvoller Abfluss / Mittel: gemessen · Entwurf/Buch 1.00 (1.00–1.00)
+  [lesen] Auen-Breite (halb): gemessen · Entwurf/Buch 1.79 (0.252–4.75)
+  [lesen] Windung (Sinuosität): gemessen · Entwurf/Buch 1.04 (1.02–1.04)
+  [lesen] Mäander-Wellenlänge: gemessen · Entwurf/Buch 4.60 (2.79–5.97)
+  [ergaenzen] Fließwiderstand (Froude bordvoll): ohne Buch — welt(B, p, w) fehlt im Teil
+  [lesen] Spiegel und Sohle längs der Bahn: ohne Buch — samen-core.js ist nicht geladen
+  [heben] Art des Wassers: fliesst · stürzt · fällt: ohne Buch — samen-core.js ist nicht geladen
+  [heben] Licht im Wasser (Lichtnetz, Fresnel, Wellen): ohne Buch — stamm/bild-sicht.js ist nicht geladen
+  [ergaenzen] Durchsicht K_d (Licht zum Grund): ohne Buch — stamm/wasser-hydro.js ist nicht geladen
+  [lesen] Basisabfluss: Mittel des Jahres / Bordvoll: gemessen · Entwurf/Buch 1.00 (1.00–1.00)
+  [lesen] Grund unter dem Werk: ohne Entwurf — entwurf(p, w) fehlt im Teil
+  [heben] Albedo der Gesteine (trocken): ohne Buch — welt(B, p, w) fehlt im Teil
+  [heben] nass dunkler (Lekner & Dorf): ohne Buch — welt(B, p, w) fehlt im Teil
+  [heben] Korn quer zum Lauf, Narbe, Strand: ohne Buch — welt(B, p, w) fehlt im Teil
+  [lesen] Galerie-Wald am Ufer: ohne Buch — welt(B, p, w) fehlt im Teil
+  [ergaenzen] Totholz auf den Bänken: ohne Buch — welt(B, p, w) fehlt im Teil
+  [lesen] Uhr: Welle, Saison, Stunde: ohne Buch — samen-core.js ist nicht geladen
+  [heben] Mäander-Geschichte (Abschnürung): ohne Buch — welt(B, p, w) fehlt im Teil
+  [lesen] Vertrag: zeichne mit T.tsl, ein T je Fenster: ohne Entwurf — entwurf(p, w) fehlt im Teil
+  [lesen] Vertrag: feld schreibt o[0..3]: ohne Entwurf — entwurf(p, w) fehlt im Teil
+  [lesen] Vertrag: Nähe aus Pixel oder Auge: ohne Buch — samen-core.js ist nicht geladen
+  [lesen] Lehren an den Sätzen der Welt: ohne Entwurf — entwurf(p, w) fehlt im Teil
+  [lesen] Werkzeug: Schnitt quer zum Fluss: ohne Entwurf — entwurf(p, w) fehlt im Teil
+  [ergaenzen] Ansichten: Typ, Quer, nächste Nähe, Prallhang: ohne Entwurf — entwurf(p, w) fehlt im Teil
+    Breite bordvoll Satz 0: 5.90 · A 298326.0409897704 km² · S 0.2934722070738161 · korn 0.06974895168076035 · spende 465 · N 2479 · T -4 · eis 0 · nutz 0.9283764385618269
+    Breite bordvoll Satz 1: 3.74 · A 1907935.7947260297 km² · S 0.02680291610223241 · korn 0.39761591074739117 · spende 1665 · N 3718 · T 19 · eis 1 · nutz 0.33881367766298354
+    Breite bordvoll Satz 2: 4.66 · A 140008.57631981742 km² · S 0.36276967589811887 · korn 0.11250046778620452 · spende 2941 · N 3289 · T -8 · eis 1 · nutz 0.9897729204967618
+    Tiefe bordvoll Satz 0: 0.221 · A 298326.0409897704 km² · S 0.2934722070738161 · korn 0.06974895168076035 · spende 465 · N 2479 · T -4 · eis 0 · nutz 0.9283764385618269
+    Tiefe bordvoll Satz 1: 0.428 · A 1907935.7947260297 km² · S 0.02680291610223241 · korn 0.39761591074739117 · spende 1665 · N 3718 · T 19 · eis 1 · nutz 0.33881367766298354
+    Tiefe bordvoll Satz 2: 0.189 · A 140008.57631981742 km² · S 0.36276967589811887 · korn 0.11250046778620452 · spende 2941 · N 3289 · T -8 · eis 1 · nutz 0.9897729204967618
+    Korn der Sohle D50 Satz 0: 0.415 · A 298326.0409897704 km² · S 0.2934722070738161 · korn 0.06974895168076035 · spende 465 · N 2479 · T -4 · eis 0 · nutz 0.9283764385618269
+    Korn der Sohle D50 Satz 1: 2.40 · A 1907935.7947260297 km² · S 0.02680291610223241 · korn 0.39761591074739117 · spende 1665 · N 3718 · T 19 · eis 1 · nutz 0.33881367766298354
+    Korn der Sohle D50 Satz 2: 0.670 · A 140008.57631981742 km² · S 0.36276967589811887 · korn 0.11250046778620452 · spende 2941 · N 3289 · T -8 · eis 1 · nutz 0.9897729204967618
+    Auen-Breite (halb) Satz 0: 0.109 · A 298326.0409897704 km² · S 0.2934722070738161 · korn 0.06974895168076035 · spende 465 · N 2479 · T -4 · eis 0 · nutz 0.9283764385618269
+    Auen-Breite (halb) Satz 1: 1.72 · A 1907935.7947260297 km² · S 0.02680291610223241 · korn 0.39761591074739117 · spende 1665 · N 3718 · T 19 · eis 1 · nutz 0.33881367766298354
+    Auen-Breite (halb) Satz 2: 1.82 · A 140008.57631981742 km² · S 0.36276967589811887 · korn 0.11250046778620452 · spende 2941 · N 3289 · T -8 · eis 1 · nutz 0.9897729204967618
+    Mäander-Wellenlänge Satz 0: 5.90 · A 298326.0409897704 km² · S 0.2934722070738161 · korn 0.06974895168076035 · spende 465 · N 2479 · T -4 · eis 0 · nutz 0.9283764385618269
+    Mäander-Wellenlänge Satz 1: 3.74 · A 1907935.7947260297 km² · S 0.02680291610223241 · korn 0.39761591074739117 · spende 1665 · N 3718 · T 19 · eis 1 · nutz 0.33881367766298354
+    Mäander-Wellenlänge Satz 2: 4.66 · A 140008.57631981742 km² · S 0.36276967589811887 · korn 0.11250046778620452 · spende 2941 · N 3289 · T -8 · eis 1 · nutz 0.9897729204967618
