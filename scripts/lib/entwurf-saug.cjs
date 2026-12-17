@@ -4206,7 +4206,7 @@ function sonneBahnSeite() {
 // hat kein Werk zum Setzen — ihr Ort ist ein Eintrag ihres Buchs. Rein: Seite → KERN + WELT → das Buch (planet-core planetVulkane am
 // Anker des Planeten) → je Art der Eintrag an Land mit dem kleinsten R (der Rahmen des Bilds), in Grad wie der Satz `reise B L`.
 // Band: Land 0,3–4 km über dem Meer (Siebert, Simkin & Kimberly 2010, Volcanoes of the World: Gipfel der Bogen- und Hotspot-Vulkane)
-const GELAENDE_ORT = Object.freeze({ landMinKm: 0.3, landMaxKm: 4, arten: Object.freeze({ bogen: 1, hotspot: 2 }), radiusKm: 20100, fensterTage: 900, fensterRaster: 4, aktiv: 0.9, orteJetzt: 3, stunde: 10 }); // prettier-ignore
+const GELAENDE_ORT = Object.freeze({ landMinKm: 0.3, landMaxKm: 4, arten: Object.freeze({ bogen: 1, hotspot: 2 }), radiusKm: 20100, fensterTage: 900, fensterRaster: 4, fensterMax: 49, aktiv: 0.9, orteJetzt: 3, stunde: 10 }); // prettier-ignore
 
 // DER VERTRAG DER UHR (platz8 A159, Koordinator 16.12.: „der Halter gibt der Entwurf-Seite dieselben Zahlen wie der Welt … kein
 // Vulkan-Sonderfall“): die Welt-Uhr (Tag, Stunde) geht in jede Größe der Seite mit der Achse `Tageszeit`, in IHRER Einheit — Tage
@@ -4393,11 +4393,11 @@ function einstellungStunde(sonne, tag, uhr) {
 // Stunde bleibt die Ursache, gedreht wird der Blick. Azimut atan2(x, z) wie die Pose (Auge = [sin richtung, ·, cos richtung] · D);
 // Auge, Ziel und Sonne drehen um φ, die Höhen bleiben; der Rest ist der Unterschied der Sonnenhöhe gegen die Schwelle 14°
 // (Koenderink et al. 2004, samen-core PAAR_SONNE_GRAD) → { pose, phi, gedrehtGrad, sonne, winkel, grund }
-function einstellungGedreht(pose, sonne, welt) {
+function einstellungGedreht(pose, sonne, welt, extra = 0) {
     const halt = (a) => globalThis.__samenCore.entwurfSonneHaelt(a, welt.map(Number));
     const az = (v) => Math.atan2(Number(v[0]), Number(v[2])), flach = (v) => Math.hypot(Number(v[0]), Number(v[2])); // prettier-ignore
     if (!pose || pose.fehlt || !Array.isArray(sonne) || !Array.isArray(welt)) return { pose, phi: 0, gedrehtGrad: 0, sonne, winkel: null, grund: "ohne Pose oder ohne Sonne kein Drehen" }; // prettier-ignore
-    const phi = flach(sonne) < 1e-6 || flach(welt) < 1e-6 ? 0 : az(welt) - az(sonne), c = Math.cos(phi), s = Math.sin(phi); // prettier-ignore
+    const phi = (flach(sonne) < 1e-6 || flach(welt) < 1e-6 ? 0 : az(welt) - az(sonne)) + (Number(extra) || 0), c = Math.cos(phi), s = Math.sin(phi); // prettier-ignore
     const dreh = (v) => (Array.isArray(v) ? [Number(v[0]) * c + Number(v[2]) * s, Number(v[1]), Number(v[2]) * c - Number(v[0]) * s] : v);
     const S2 = dreh(sonne), w = halt(S2), r1 = (x) => Math.round(x * 10) / 10, r3 = (x) => Math.round(x * 1000) / 1000; // prettier-ignore
     const g = r1(((((phi * 180) / Math.PI) % 360) + 540) % 360 - 180);
@@ -4412,7 +4412,7 @@ function einstellungGedreht(pose, sonne, welt) {
 // Welt hängt am neuen Abstand, darum steht D als Fixpunkt (6 Schritte). Das Auge steht `pose.ueber` über dem Grund der Welt; das Ziel hält
 // den Schlot an derselben Stelle des Rahmens (dieselbe Abweichung in Gier und Neigung zwischen Blick und Schlot wie in der Seite), im
 // Abstand des Schlots. Die Pose ist die gedrehte (einstellungGedreht), Auge und Ziel um den Anker → { pose, k, hSeite, hWelt, D, grund }
-function einstellungImRahmen(pose, sp, wp, schritt) {
+function einstellungImRahmen(pose, sp, wp, schritt, dFest) {
     const r3 = (x) => Math.round(Number(x) * 1000) / 1000, okL = (a) => Array.isArray(a) && a.length > 2 && a.every(Number.isFinite); // prettier-ignore
     if (!pose || pose.fehlt || !okL(sp) || !okL(wp) || !(schritt > 0)) return { pose, k: 1, grund: "ohne Pose oder ohne Grund entlang des Strahls kein Rahmen" }; // prettier-ignore
     const bei = (a, r) => { const i = Math.max(0, Math.min(a.length - 1, r / schritt)), j = Math.floor(i), u = i - j; return j + 1 < a.length ? a[j] + (a[j + 1] - a[j]) * u : a[j]; }; // prettier-ignore
@@ -4421,7 +4421,8 @@ function einstellungImRahmen(pose, sp, wp, schritt) {
     if (!(hSeite > 1)) return { pose, k: 1, hSeite: r3(hSeite), grund: `der Berg der Seite steht ${r3(hSeite)} m über seinem Fuß — kein Maß` };
     const Dmax = (wp.length - 1) * schritt;
     let Dw = D, hWelt = 0;
-    for (let n = 0; n < 6; n++) (hWelt = wp[0] - fuss(wp, Dw)), (Dw = Math.min(Dmax, Math.max(1, (D * hWelt) / hSeite)));
+    if (dFest > 0) (Dw = Math.min(Dmax, Math.max(1, dFest))), (hWelt = wp[0] - fuss(wp, Dw));
+    else for (let n = 0; n < 6; n++) (hWelt = wp[0] - fuss(wp, Dw)), (Dw = Math.min(Dmax, Math.max(1, (D * hWelt) / hSeite)));
     const ri = Number(pose.richtung), E = [Math.sin(ri) * Dw, bei(wp, Dw) + Number(pose.ueber), Math.cos(ri) * Dw];
     const gier = (v) => Math.atan2(v[0], v[2]), neig = (v) => Math.atan2(v[1], Math.hypot(v[0], v[2])), sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; // prettier-ignore
     const v = sub(pose.ziel.map(Number), pose.auge.map(Number)), s = sub([0, Number(pose.schlot), 0], pose.auge.map(Number)), s2 = sub([0, wp[0], 0], E); // prettier-ignore
@@ -4429,6 +4430,58 @@ function einstellungImRahmen(pose, sp, wp, schritt) {
     const Z = [E[0] + Math.sin(g2) * Math.cos(n2) * L, E[1] + Math.sin(n2) * L, E[2] + Math.cos(g2) * Math.cos(n2) * L];
     const k = Dw / D;
     return { pose: Object.assign({}, pose, { D: r3(Dw), auge: E.map(r3), ziel: Z.map(r3), ueberWelt: r3(Number(pose.ueber)), imRahmen: r3(k) }), k: r3(k), hSeite: r3(hSeite), hWelt: r3(hWelt), D: r3(Dw), grund: Dw >= Dmax ? `der Abstand stößt an das Ende des Strahls (${Dmax} m)` : null }; // prettier-ignore
+}
+// DER FREIE ANTEIL DES KEGELS (rein, platz51 A239; Koordinator 17.12. 22:00: „ein Kameramann SUCHT seinen Stand … miss je Stand entlang des
+// Blickstrahls den freien Anteil des Kegels vom Fuß bis zum Schlot“): `wp` = Grund je `schritt` m ab dem Schlot zum Auge (Index 0 = Schlot),
+// das Auge im Abstand D auf Höhe augeY. Je Höhe y zwischen Fuß (tiefster Grund zwischen Schlot und Auge) und Schlot steht die Flanke dort,
+// wo der Grund ab dem Schlot zuerst unter y fällt; sie ist frei, wenn kein Grund dazwischen über die Sichtlinie Auge → Flanke ragt (die
+// letzten 100 m vor dem Auge misst `vordergrundUnten` je Meter). → Anteil 0..1
+function kegelFrei(wp, schritt, D, augeY, n = 48) {
+    if (!Array.isArray(wp) || !(wp.length > 2) || !(D > schritt) || !Number.isFinite(augeY)) return 0;
+    const iD = Math.min(wp.length - 1, Math.floor(D / schritt)), iN = Math.max(1, Math.floor((D - 100) / schritt)), top = wp[0]; // prettier-ignore
+    const fuss = Math.min(...wp.slice(0, iD + 1));
+    if (!(top - fuss > 1)) return 0;
+    let frei = 0;
+    for (let j = 0; j < n; j++) {
+        const y = fuss + ((top - fuss) * (j + 0.5)) / n;
+        let iy = 0;
+        while (iy < iD && wp[iy] > y) iy++;
+        const dy = iy * schritt;
+        let sicht = true;
+        for (let i = iy + 1; i <= iN && sicht; i++) sicht = wp[i] <= y + ((augeY - y) * (i * schritt - dy)) / (D - dy) + 0.5;
+        if (sicht) frei++;
+    }
+    return Math.round((frei / n) * 1000) / 1000;
+}
+// DER GRUND UNTEN IM RAHMEN (rein): `fein` = Grund je 1 m ab dem Auge zum Schlot (Index 0 unter dem Auge), der untere Rand des Rahmens
+// neigt um `neigUnten` (rad, Neigung des Blicks minus halbes Sichtfeld). → der Abstand, in dem der untere Rand den Grund trifft, oder null
+function vordergrundUnten(fein, augeY, neigUnten) {
+    if (!Array.isArray(fein) || !Number.isFinite(augeY) || !Number.isFinite(neigUnten)) return null;
+    const t = Math.tan(neigUnten);
+    for (let i = 1; i < fein.length; i++) if (fein[i] >= augeY + t * i) return i;
+    return null;
+}
+// DER STAND (rein): unter den geprüften Ständen [{ grad, f, frei, unten }] die, deren unterer Rand 3–30 m vor dem Auge Grund trifft (ein
+// Vordergrund, kein Abgrund, keine Wand), davon der mit dem größten freien Anteil; gleich frei → näher am Lot des Ankers und am Abstand
+// des Rahmens. Trägt keiner Grund unten, der freieste, mit Grund beim Namen → { stand, n, grund }
+function einstellungStand(st) {
+    const L = (st || []).filter((s) => s && Number.isFinite(s.frei));
+    if (!L.length) return { stand: null, n: 0, grund: "kein Stand geprüft" };
+    const gut = L.filter((s) => s.unten != null && s.unten >= 3 && s.unten <= 30), pool = gut.length ? gut : L; // prettier-ignore
+    const rang = (s) => s.frei * 1000 - Math.abs(s.grad) * 0.01 - Math.abs(s.f - 1);
+    const stand = pool.reduce((a, b) => (rang(b) > rang(a) ? b : a));
+    return { stand, n: L.length, grund: gut.length ? null : "kein geprüfter Stand trägt 3–30 m Grund unten im Rahmen" };
+}
+// DER TAG DES KLAREN ABENDS (rein, platz51 A239; Koordinator 17.12. 22:00: „die EINSTELLUNG trägt einen klaren Abend … nimm im Fenster
+// des Ausbruchs die Stunde gleicher Sonnenhöhe mit der geringsten Decke“): unter den Tagen [{ tag, deckung, wort }] des Fensters (dieselbe
+// Sonnen-Stunde je Tag) der mit der geringsten Deckung der Welt am Schlot; gleich bedeckt → der frühere. Band: klar heißt höchstens FEW,
+// 2/8 Okta (WMO/ICAO Annex 3, METAR: FEW 1–2, SCT 3–4, BKN 5–7, OVC 8 Okta) — darüber steht der Grund beim Namen → { wahl, n, grund }
+const KLAR_DECKUNG = 0.25;
+function einstellungTag(tage) {
+    const L = (tage || []).filter((x) => x && Number.isFinite(x.tag) && Number.isFinite(x.deckung));
+    if (!L.length) return { wahl: null, n: 0, grund: "die Welt nannte für keinen Tag des Fensters ihre Decke" };
+    const wahl = L.reduce((a, b) => (b.deckung < a.deckung - 1e-9 || (Math.abs(b.deckung - a.deckung) <= 1e-9 && b.tag < a.tag) ? b : a));
+    return { wahl, n: L.length, grund: wahl.deckung > KLAR_DECKUNG ? `auch der klarste Tag trägt ${Math.round(wahl.deckung * 8 * 10) / 10}/8 Okta (Schwelle FEW ≤ 2/8, WMO/ICAO)` : null }; // prettier-ignore
 }
 // DER SCHLÜSSEL DES PAARS (rein, platz51 A239; Koordinator 17.12.: „ein Gedächtnis, dessen Schlüssel nicht jede Eingabe trägt, ist die
 // Wand“, DENKWEISE Satz 8): das Paar bild.jpg | Welt ist ein Gedächtnis seiner Eingaben — Seite, Vertrag der EINSTELLUNG, Tür, Kopf des
@@ -4513,8 +4566,29 @@ function ursachenAbstand(gr, ist) {
     return Math.abs(ist - a) / (hi - lo || 1);
 }
 // die Vulkane des Planeten an Land (Band GELAENDE_ORT): die EINE Kandidaten-Liste der Gelände-Form, für Ursachen-Ort und Integration
+// (platz51 A239, Sekunden 171 → 60) EIN GEDÄCHTNIS je Prozess: Ursachen-Ort und Integration riefen dieselbe Scheibe und dieselbe
+// Vulkan-Kappe je einmal (cpu-Profil des trockenen Laufs: planetVulkane 54,8 s in zwei gleichen Rufen); der Schlüssel trägt jede Eingabe
+// (Hash und Version des Plans, Zeit der Scheibe, Anker, Radius) — wegwerfbar, nie falsch
+const _planetGedaechtnis = new Map();
+function scheibeDerWelt(P, eingang) {
+    const plan = P.planetPlan(eingang, P.PLANET_ERDE), s = `scheibe|${plan.k}|${plan.version}|0`; // prettier-ignore
+    if (!_planetGedaechtnis.has(s)) _planetGedaechtnis.set(s, { plan, S: P.planetScheibe(plan, 0) });
+    return _planetGedaechtnis.get(s);
+}
 function vulkanKandidaten(P, plan, Sch, og) {
     const A = P.planetAnker(plan, 0, og);
+    const schl = `vulkane|${plan.k}|${plan.version}|${Sch.zeitMa || 0}|${A.breite}|${A.laenge}|${GELAENDE_ORT.radiusKm}|${GELAENDE_ORT.landMinKm}|${GELAENDE_ORT.landMaxKm}`; // prettier-ignore
+    if (_planetGedaechtnis.has(schl)) return _planetGedaechtnis.get(schl);
+    // über Prozesse hinweg: die Liste des ganzen Planeten (radiusKm 20 100 = die halbe Runde, 30,6 s im Profil) als Datei, deren Name den
+    // Schlüssel UND Größe und Zeit des Buchs planet-core.js hasht — ändert sich das Buch, gilt ein neuer Name; die Datei ist wegwerfbar
+    const cr = require("crypto"), os = require("os"), st = fs.statSync(path.join(WURZEL, "planet-core.js")); // prettier-ignore
+    const datei = path.join(os.tmpdir(), "anazh-vulkane-" + cr.createHash("sha1").update(`${schl}|${st.size}|${st.mtimeMs}`).digest("hex").slice(0, 16) + ".json"); // prettier-ignore
+    try {
+        const r = JSON.parse(fs.readFileSync(datei, "utf8"));
+        if (Array.isArray(r.liste) && Array.isArray(r.land)) return _planetGedaechtnis.set(schl, r).get(schl);
+    } catch (e) {
+        /* kein Gedächtnis: die Funktion rechnet */
+    }
     const liste = [];
     P.planetVulkane(Sch, A.breite, A.laenge, GELAENDE_ORT.radiusKm, liste);
     // AN LAND HEISST, WAS DIE REISE AN LAND NENNT (platz51 A239, OMEN 17.12.: der Bogen 9012750106 trug einen Gipfel von 0,3–4 km, die
@@ -4523,7 +4597,14 @@ function vulkanKandidaten(P, plan, Sch, og) {
     // (planet-core planetKuesteDerZeit, Versatz planetMeerVersatz); ein Gipfel im Meer ist eine Insel ohne Ort und wird nie gerufen
     const versatz = P.planetMeerVersatz(plan, Sch.zeitMa || 0), p = {}, r2 = (x) => (Math.round((x * 18000) / Math.PI) / 100) * (Math.PI / 180); // prettier-ignore
     const amLand = (v) => (P.planetPunkt(Sch, r2(v.breite), r2(v.laenge), 16, p), P.planetKuesteDerZeit(p.hoeheM, p.kont, versatz).land);
-    return { liste, land: liste.filter((v) => v.hoeheKm > GELAENDE_ORT.landMinKm && v.hoeheKm < GELAENDE_ORT.landMaxKm && amLand(v)) };
+    const r = { liste, land: liste.filter((v) => v.hoeheKm > GELAENDE_ORT.landMinKm && v.hoeheKm < GELAENDE_ORT.landMaxKm && amLand(v)) };
+    _planetGedaechtnis.set(schl, r);
+    try {
+        fs.writeFileSync(datei, JSON.stringify(r));
+    } catch (e) {
+        /* das Gedächtnis ist wegwerfbar: ohne Datei rechnet der nächste Ruf */
+    }
+    return r;
 }
 let _ursachenGitter = null;
 // das Gitter des Planeten an Land mit dem Klima je Punkt — einmal je Prozess (eine Funktion des Plans, wegwerfbar)
@@ -4546,7 +4627,7 @@ function ursachenOrt(g, o = {}) {
     if (s.fehler) return { g, arten: [], fein: "ohne Welt", soll: [], nirgends: [s.fehler], orte: [], ms: Date.now() - t0 };
     const ORT = require("./werkbank-ort.cjs");
     const k = ORT.kerne(WURZEL), { P, G } = k; // prettier-ignore
-    const plan = P.planetPlan(k.EINGANG, P.PLANET_ERDE), S = P.planetScheibe(plan, 0), og = G.ortGesetz(); // prettier-ignore
+    const { plan, S } = scheibeDerWelt(P, k.EINGANG), og = G.ortGesetz(); // prettier-ignore
     const Kl0 = {}, A0 = P.planetAnker(plan, 0, og); // prettier-ignore
     P.planetKlima(S, gradVon(A0.breite), gradVon(A0.laenge), -1, Kl0);
     const GR = ((s.E.W && s.E.W.GROESSEN) || []).filter((x) => x && /^(Ort|Standort)$/.test(x.achse));
@@ -4659,7 +4740,7 @@ function integriereGelaende(g, tagJetzt) {
     if (!/planetVulkane/.test(String(V.buch))) return { g, fehler: `das Buch ${V.buch} der Gelände-Form kennt der Zweig nicht (nur planet-core planetVulkane)` }; // prettier-ignore
     const P = require(path.join(WURZEL, "planet-core.js"));
     require(path.join(WURZEL, "gelaende-core.js"));
-    const plan = P.planetPlan(globalThis.__samenCore.EINGANG, P.PLANET_ERDE), Sch = P.planetScheibe(plan, 0); // prettier-ignore
+    const { plan, S: Sch } = scheibeDerWelt(P, globalThis.__samenCore.EINGANG);
     const { land: liste } = vulkanKandidaten(P, plan, Sch, globalThis.__gelaendeCore.ortGesetz());
     const Kl = {}, grad = gradVon; // prettier-ignore
     let gebunden = 0;
@@ -4693,7 +4774,10 @@ function integriereGelaende(g, tagJetzt) {
                 }
                 if (tag == null) continue;
             }
-            const e = { name, art, id: v.id, breite: grad(v.breite), laenge: grad(v.laenge), R: Math.round(d.R), H: Math.round(d.H || 0), in: tag, tag: tag == null ? null : Math.round((tagJetzt + tag) * 10) / 10 }; // prettier-ignore
+            // (platz51 A239) DAS FENSTER DES AUSBRUCHS: ab `tag` Tag für Tag, solange das Gesetz der Seite ihn ausbrechen lässt (K.aktiv ≥ 0,9),
+            // höchstens `fensterMax` Tage (Siebert, Simkin & Kimberly 2010: ein Ausbruch dauert im Median ≈ 7 Wochen) — der Griff wählt darin
+            // den Tag mit der geringsten Decke (einstellungTag)
+            const e = { name, art, id: v.id, breite: grad(v.breite), laenge: grad(v.laenge), R: Math.round(d.R), H: Math.round(d.H || 0), in: tag, bis: tag, tag: tag == null ? null : Math.round((tagJetzt + tag) * 10) / 10 }; // prettier-ignore
             // die Seite zur Stunde des Bilds der Welt (der Akt springt `in` ganze Tage und stellt die Stunde): dieselbe Uhr, dieselben Zahlen
             const roh = Object.assign({}, v, { g: plan.koerper.g, regenMm: Kl.niederschlagMm }), tagBild = tagJetzt + (tag || 0); // prettier-ignore
             const uhr = uhrEingang(E.W.GROESSEN, tagBild, GELAENDE_ORT.stunde);
@@ -4718,6 +4802,18 @@ function integriereGelaende(g, tagJetzt) {
         if (best) orte.push(best);
     }
     if (ereignis) orte.push(...jetzt.sort((a, b) => a.R - b.R).slice(0, GELAENDE_ORT.orteJetzt));
+    // das Fenster rechnet nur, wer gerufen wird: ab `in` Tag für Tag, solange K.aktiv ≥ 0,9 (vorher je gebundenem Vulkan: +11 s im Lauf)
+    if (ereignis)
+        for (const o of orte)
+            for (let t = o.in + 1; t < o.in + GELAENDE_ORT.fensterMax; t++) {
+                try {
+                    const p = E.W.bindung(Object.assign({}, o.roh, { weltTag: tagJetzt + t }));
+                    if (!(E.K.aktiv(p, p.t) >= GELAENDE_ORT.aktiv)) break;
+                } catch (e) {
+                    break;
+                }
+                o.bis = t;
+            }
     const spaetNamen = Object.values(spaeter).filter((s) => !orte.some((o) => o.name === s.name));
     // (platz51 A239) die Orte der Ursachen rechnet erst, wer sie liest: ≈ 20 s des Planeten-Gitters standen vor dem ersten Ort der Reise
     let ur;
@@ -5402,7 +5498,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufDerSeite, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungUhr, grundDerSeite, einstellungStunde, einstellungGedreht, einstellungImRahmen, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufDerSeite, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungUhr, grundDerSeite, einstellungStunde, einstellungGedreht, einstellungImRahmen, kegelFrei, vordergrundUnten, einstellungStand, einstellungTag, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
