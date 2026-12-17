@@ -1533,26 +1533,6 @@
             "const __bindung = (__E.W && __E.W.bindung) || __E.K.bindung;\n" +
             "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: entwurfRuf(__E.K).build(p, q.auge, q.lage, true) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
     }
-    // (rein) NERV entwurfWerkerLaedt — WAS ALS TEXT REIST, TRÄGT SICH SELBST (17.12., 54a1475015: der Form-Werker warf in jeder Welt
-    // „ENTWURF_KERN_ROH is not defined“, keine Gelände-Form, kein Ereignis am Vulkan): eine Werker-Quelle lädt außerhalb dieser Datei
-    // (Function im globalen Raum, kein Name des Moduls sichtbar) und baut eine Seite der Weiterreich-Form (WELT.KERN.build(p, ...a) →
-    // KERN.build(p, naehe), wie vulkanausbruch-b) → null (still) oder der Satz des Bruchs mit dem fehlenden Namen; Schwelle 0 Würfe
-    const WERKER_PROBE = "const KERN = { build(p, naehe) { return naehe > 0 ? 7 : 0; } };\nconst WELT = { KERN: { build: (p, ...a) => KERN.build(p, ...a) } };"; // prettier-ignore
-    function entwurfWerkerLaedt(quelle) {
-        let bau = null;
-        try {
-            const self = { postMessage: (m) => (bau = m) };
-            new Function("self", quelle)(self);
-            self.onmessage({ data: { id: 1, w: {}, auge: { cx: 0, cy: 0, cz: 0, pix: 1, naehe: 6 }, lage: null } });
-        } catch (e) {
-            return "die Werker-Quelle wirft beim Laden — " + String((e && e.message) || e);
-        }
-        return bau && bau.bau === 7 ? null : "die Werker-Quelle baut nicht — " + String((bau && bau.fehler) || "keine Antwort").split("\n")[0]; // prettier-ignore
-    }
-    // Selbsttest (Laden, eine Quelle): die eigene Werker-Quelle schweigt; die Mutante mit einem Namen des Moduls (der Vorspann von
-    // 54a1475015 fehlte im Form-Werker) feuert
-    if (entwurfWerkerLaedt(entwurfWerkerQuelle(WERKER_PROBE, ["KERN", "WELT"])) || !entwurfWerkerLaedt(entwurfWerkerQuelle(WERKER_PROBE, ["KERN", "WELT"]).replace("const __E", "ENTWURF_KERN_ROH.get(1);\nconst __E"))) // prettier-ignore
-        throw new Error("samen-core.js: Selbsttest des Nervs entwurfWerkerLaedt — " + entwurfWerkerLaedt(entwurfWerkerQuelle(WERKER_PROBE, ["KERN", "WELT"]))); // prettier-ignore
     // DER RUFER EINES HIMMELS (A225): was ein Rufer der Art himmel ohne Welt braucht, EINMAL — die Welt (stamm/bild-himmel.js
     // `_entwurfHimmelNeu`) und das Skelett-Studio (worlds/huelle/skelett.js) rufen es: die Quelle des Werkers, das Objekt T
     // { THREE, tsl, cache, umwelt }, `zeichne` und `bewege` aus dem Welt-Block, sonst dem Kern. `umwelt` { auge, tWelt, deckung,

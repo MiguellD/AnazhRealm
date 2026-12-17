@@ -254,12 +254,38 @@ function selbsttest(wurzel, mutante = null) {
     return f;
 }
 
+// WAS ALS TEXT REIST, TRÄGT SICH SELBST (17.12., 54a1475015: der Form-Werker warf in jeder Welt „ENTWURF_KERN_ROH is not defined“):
+// die Werker-Quelle des Einbaus (samen-core entwurfWerkerQuelle) lädt in einem LEEREN Kontext (node vm, kein Name des Moduls sichtbar)
+// und baut eine Seite der Weiterreich-Form (WELT.KERN.build(p, ...a) → KERN.build(p, naehe), wie vulkanausbruch-b) → null oder der
+// Satz des Bruchs; nie im Browser (die Seite verbietet eval, 254f9b69ec lud deshalb nirgends). Schwelle 0 Würfe
+const WERKER_PROBE = "const KERN = { build(p, naehe) { return naehe > 0 ? 7 : 0; } };\nconst WELT = { KERN: { build: (p, ...a) => KERN.build(p, ...a) } };"; // prettier-ignore
+function werkerLaedt(quelle) {
+    let bau = null;
+    try {
+        const self = { postMessage: (m) => (bau = m) };
+        require("vm").runInNewContext(quelle, { self }, { timeout: 2000 });
+        self.onmessage({ data: { id: 1, w: {}, auge: { cx: 0, cy: 0, cz: 0, pix: 1, naehe: 6 }, lage: null } });
+    } catch (e) {
+        return "die Werker-Quelle wirft beim Laden — " + String((e && e.message) || e);
+    }
+    return bau && bau.bau === 7 ? null : "die Werker-Quelle baut nicht — " + String((bau && bau.fehler) || "keine Antwort").split("\n")[0]; // prettier-ignore
+}
+// → null oder der Bruch der Werker-Quelle des Kerns im Baum; `mutante`: ein Name des Moduls vor dem Ruf (der fehlende Vorspann)
+function werkerUrteil(wurzel, mutante = null) {
+    const SC = require(path.join(wurzel, "samen-core.js")) || globalThis.__samenCore;
+    const q = (SC.entwurfWerkerQuelle || globalThis.__samenCore.entwurfWerkerQuelle)(WERKER_PROBE, ["KERN", "WELT"]);
+    return werkerLaedt(mutante ? q.replace("const __E", mutante + "\nconst __E") : q);
+}
+
 if (require.main === module) {
     const t0 = process.hrtime.bigint(); // die Uhr der Probe selbst (ohne den Start von node): der Haken hat 15 s für alle Glieder
     const wurzel = path.resolve(__dirname, "..", "..");
     if (process.argv.includes("--selbsttest")) {
         const f = selbsttest(wurzel);
         if (!selbsttest(wurzel, "blind").length) f.push("die Mutante „blind“ (die Bindungen zählen nicht) bleibt grün — der Selbsttest misst nichts");
+        const wk = werkerUrteil(wurzel);
+        if (wk) f.push("die Werker-Quelle des Einbaus: " + wk);
+        if (!werkerUrteil(wurzel, "ENTWURF_KERN_ROH.get(1);")) f.push("die Mutante „ENTWURF_KERN_ROH.get(1);“ (ein Name des Moduls im Werker) bleibt grün");
         if (f.length) {
             console.error("SELBSTTEST ROT — " + f.join(" · "));
             process.exit(1);
@@ -324,6 +350,8 @@ if (require.main === module) {
     if (ueber.length) console.log(`ÜBERGANG ${ueber.map((u) => u.grund).join(" · ")}`);
     if (kalt.length) console.error(`HAKEN: ${kalt.map((u) => u.id).join(", ")} reist nur kalt — jede Änderung lädt die Welt; die Bindung fällt in den Namensraum oder wird \`var\` (foundry-core.js Kopf)`); // prettier-ignore
     if (kaltB.length) console.error(`HAKEN: ${kaltB.map((u) => u.id).join(", ")} reist nur kalt — die Seite lädt die Welt neu (stamm/studio-bruecke.js stammTausch); der Grund steht oben beim Namen`); // prettier-ignore
-    if (kalt.length || kaltB.length) process.exit(1);
+    const werker = !dateien.length || dateien.includes("samen-core.js") ? werkerUrteil(wurzel) : null;
+    if (werker) console.error(`HAKEN: samen-core.js entwurfWerkerQuelle — ${werker} (was als Text reist, trägt sich selbst: kein Name des Moduls im Werker)`); // prettier-ignore
+    if (kalt.length || kaltB.length || werker) process.exit(1);
 }
 module.exports = { kernHeiss, kerneUrteil, kernUebergang, lexikalisch, KERN_NS, buchHeiss, buecherUrteil, buchUebergang, gesetzeFest, naht, seiteVon, selbsttest }; // prettier-ignore
