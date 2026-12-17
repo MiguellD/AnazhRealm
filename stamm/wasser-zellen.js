@@ -1315,6 +1315,9 @@ class AnazhRealm_wasser_zellen {
         const aStreich = [];
         const ECKE = { positions, aFlow, aWave, aStreich, aDepth, aSlope, aMeer };
         const GK = globalThis.__gelaendeCore;
+        // die Lage EINMAL je Blatt (Meister 17.12., Kopf e8a6e00a: `this._gelaende()` je Ecke — Merker, Form-Frage, Leser-Meldung
+        // (D)²-mal je Blatt — hob die Scheibe der Wasser-Zellen 1,00 → 1,56 ms); sie ist im Bau eines Blatts eine Konstante
+        const LAGE = this._gelaende();
         const seeAt = (x, z) => this._hydrosphereLakeAt(x, z);
         const MEER = {};
         const vmap = new Int32Array(NV * NV).fill(-1);
@@ -1401,7 +1404,7 @@ class AnazhRealm_wasser_zellen {
             // (aWave), Streichlänge, Tiefe, Gefälle, Gezeit, Strömung — dieselbe Funktion zeichnet den Lauf im Spiegel
             GK.wasserEcke(
                 ECKE,
-                this._gelaende(),
+                LAGE,
                 waterLevel,
                 wx + _jdir,
                 surfY,

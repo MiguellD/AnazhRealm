@@ -5748,7 +5748,14 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                                     break;
                                 }
                             }
-                            const o = await seitenTausch(x, null);
+                            // (platz48, A245; Meister 17.12. 14:29 Kopf e8a6e00a: der Zug gelaende + wasser-zellen.js + voxel-worker.js lief
+                            // ganz, Kern zuerst, und doch warf „GK.wasserEcke is not a function“ 17-mal) DER ZUG TRÄGT DEN TEXT DES BAUMS: ohne
+                            // Texte holte die Seite jedes Buch vom Server, und der liefert seit A134 jedem Abruf, was die Welt TRÄGT
+                            // (`weltTraegt`) — beim nächsten Kopf also den Text des vorigen; der Kern kam alt an, seine Leser neu. Jetzt
+                            // reicht der Zug die Texte des Baums (`vs.neu`, dieselben, an denen `tauschLuecke` misst): `tauschVorAn` legt sie
+                            // vor dem Abruf in die EINE Quelle des Rands (Faden, Worker, `?v=`-Import holen sie), und `tauschTraegtNicht`
+                            // beweist je Glied, dass die Seite sie trägt. Band: webpack HMR (ein Update liefert jedem Abruf das neue Modul)
+                            const o = await seitenTausch(x, vs.neu);
                             if (o.fehler) {
                                 if (WERKBANK_NAMEN.tauschNahm(o)) getauscht.push(x); // (A134) warf es nach dem Namensraum, geht es mit zurück
                                 fehler = einzeln ? o.fehler : `${name(x)}: ${o.fehler}`;
