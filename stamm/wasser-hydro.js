@@ -2056,25 +2056,34 @@ class AnazhRealm_wasser_hydro {
             }
             const P = R.plan;
             const im = new Set(P.map((p) => p.schl));
-            for (const p of P) if (!R.stuecke.has(p.schl)) R.stuecke.set(p.schl, Object.assign({ lage: null, luecke: 0 }, p)); // prettier-ignore
-            // (2) EINE Lage je Bild: das nächste Stück ohne Lage (ein Grund mit Loch je Sekunde neu)
-            if (lageFrei) {
-                const W = P.map((p) => R.stuecke.get(p.schl)).find((w) => !w.lage && !w.leer && !(w.luecke && jetzt - w.luecke < 1000)); // prettier-ignore
+            for (const p of P) if (!R.stuecke.has(p.schl)) R.stuecke.set(p.schl, Object.assign({ lage: null }, p));
+            // (2) DIE LAGE IM FADEN (A218, 17.12.): das nächste Stück ohne Lage geht als Auftrag an den Linien-Faden (voxel-worker
+            // `linie-lage`: samen-core `entwurfLinieLage` am Gesetz des Gelände-Kerns, Bahn und Grund per Transfer zurück) —
+            // bis hier rechnete der Hauptfaden die Lage selbst (221 ms je Stück von 64 m) auf dem Boden der geladenen Kacheln,
+            // den ein fernes Stück nie bekam (OMEN: 0 von 64 Stücken mit Werk). Ein Auftrag je Buch in der Luft
+            if (lageFrei && !R.lageAuftrag) {
+                const W = P.map((p) => R.stuecke.get(p.schl)).find((w) => !w.lage && !w.leer);
                 if (W) {
                     lageFrei = false;
                     const t0 = performance.now();
                     const st = STUFEN[W.stufe];
-                    const lage = SC.entwurfLinieLage(GK, this._gelaende(), { lauf: W.lauf, s0: W.s0, s1: W.s1, m: W.m, fein: W.fein, schritt: 8, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
-                    // DER NERV DES LEEREN STÜCKS (linie-leeres-fenster): der Plan führt den Lauf mit Zeilen durch die Spanne, die Lage trägt
-                    // keine — die Welt zeigt dort ihr Wasser ohne Werk
-                    if (!lage) this._bruchMelden(`LINIE-WERK ${R.g} am Stück ${W.s0}…${W.s1} m: der Plan trägt Zeilen, die Lage keine · Täter samen-core entwurfLinieLage o.lauf gegen o.plan`); // prettier-ignore
-                    W.leer = !lage;
-                    W.luecke = lage && lage.grund.h.some(Number.isNaN) ? jetzt : 0;
-                    W.lage = W.luecke || !lage ? null : lage;
-                    W.O = lage ? { x: lage.mitte[0], z: lage.mitte[1] } : null;
+                    R.lageAuftrag = this._nebenAuftrag("linie", { type: "linie-lage", lauf: W.lauf, s0: W.s0, s1: W.s1, m: W.m, fein: W.fein, schritt: 8 }); // prettier-ignore
+                    R.lageAuftrag.then(
+                        ({ lage, ms: msFaden }) => {
+                            R.lageAuftrag = null;
+                            // DER NERV DES LEEREN STÜCKS (linie-leeres-fenster): der Plan führt den Lauf mit Zeilen durch die Spanne, die
+                            // Lage trägt keine — die Welt zeigt dort ihr Wasser ohne Werk
+                            if (!lage) this._bruchMelden(`LINIE-WERK ${R.g} am Stück ${W.s0}…${W.s1} m: der Plan trägt Zeilen, die Lage keine · Täter samen-core entwurfLinieLage o.lauf gegen o.plan`); // prettier-ignore
+                            W.leer = !lage;
+                            W.lage = lage;
+                            W.O = lage ? { x: lage.mitte[0], z: lage.mitte[1] } : null;
+                            R.msFaden = Math.max(R.msFaden || 0, msFaden);
+                        },
+                        (e) => ((R.lageAuftrag = null), (W.leer = true), this._bruchMelden(`LINIE-WERK ${R.g} am Stück ${W.s0}…${W.s1} m: der Linien-Faden warf — ${e.message} · Täter samen-core entwurfLinieLage`, e)) // prettier-ignore
+                    );
                     const ms = performance.now() - t0;
                     R.msLage = Math.max(R.msLage || 0, ms);
-                    if (ms > 4 && !R.lageLang) ((R.lageLang = true), this.log(`LINIE-WERK ${R.g}: die Lage eines Stücks der Stufe ${st.len} m kostete den Hauptfaden ${ms.toFixed(1)} ms (Soll ≤ 4)`, "INFO")); // prettier-ignore
+                    if (ms > 4 && !R.lageLang) ((R.lageLang = true), this.log(`LINIE-WERK ${R.g}: der Auftrag eines Stücks der Stufe ${st.len} m kostete den Hauptfaden ${ms.toFixed(1)} ms (Soll ≤ 4)`, "INFO")); // prettier-ignore
                 }
             }
             // (3) der Lebenslauf je Stück (samen-core entwurfLaufTat): die Eingaben sind Seite, sha, Ort, Pegel, Stück und Nähe;
@@ -2121,10 +2130,8 @@ class AnazhRealm_wasser_hydro {
             let dreiecke = 0;
             let n = 0;
             R.werk = R.lage = null;
-            R.luecke = 0;
             for (const p of P) {
                 const W = R.stuecke.get(p.schl);
-                if (W.luecke) ((R.luecke = W.luecke), (R.fenster = W.schl));
                 if (W.lage && !R.lage)
                     Object.assign(R, { lage: W.lage, lageAt: W.O, werk: W.werk || null, fenster: W.schl });
                 if (!W.werk) continue;
@@ -2139,7 +2146,7 @@ class AnazhRealm_wasser_hydro {
                 laengeImBlick: Math.round(laenge),
                 dreiecke: Math.round(dreiecke),
             };
-            if (!R.stand || R.stand.werke !== n || R.stand.stuecke !== P.length) this.log(`LINIE-WERK ${R.g}: Länge des Laufs im Blick ${stand.laengeImBlick} m in ${n} von ${P.length} Stücken · ${stand.dreiecke} Dreiecke · Plan ${(R.msPlan || 0).toFixed(1)} ms · Lage höchstens ${(R.msLage || 0).toFixed(1)} ms`, "INFO"); // prettier-ignore
+            if (!R.stand || R.stand.werke !== n || R.stand.stuecke !== P.length) this.log(`LINIE-WERK ${R.g}: Länge des Laufs im Blick ${stand.laengeImBlick} m in ${n} von ${P.length} Stücken · ${stand.dreiecke} Dreiecke · Plan ${(R.msPlan || 0).toFixed(1)} ms · Lage im Hauptfaden höchstens ${(R.msLage || 0).toFixed(1)} ms, im Faden ${(R.msFaden || 0).toFixed(1)} ms`, "INFO"); // prettier-ignore
             R.stand = stand;
             R.dreiecke = dreiecke;
             for (const W of R.stuecke.values()) if (W.werk) this._linieWerkSetzen(R, W, cam);

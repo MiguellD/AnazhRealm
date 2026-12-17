@@ -1709,18 +1709,18 @@
         return Z;
         }
         function linieGrund(lauf, lA, bahn) {
+        // DER GRUND AUS DEM GESETZ (A218, 17.12.): jeder Knoten trägt die gezeichnete Fläche des Gelände-Kerns — `hoehe` (samt
+        // Erdbau) und `bodenY` (die Fräse des Kanals und der Seen) —, nie den Boden der geladenen Kacheln: ein fernes Stück
+        // (256…1024 m) liegt außerhalb jeder Kachel und wartete dort ewig auf einen Grund (OMEN: 0 von 64 Stücken)
+        const gesetz = (x, z) => GK.bodenY(L, x, z, GK.hoehe(L, x, z, true), null);
         const nx = Math.round((2 * halb) / masche) + 1;
         const g = new Float32Array(nx * nx);
-        for (let j = 0; j < nx; j++)
-            for (let i = 0; i < nx; i++) {
-                const y = o.hoehe(cx - halb + i * masche, cz - halb + j * masche);
-                g[i + j * nx] = y == null ? NaN : y;
-            }
-        // DER GRUND TRÄGT DIE RINNE (A157, 16.12.): das Netz des gezeichneten Bodens (Masche ≈ 2 m) verliert ein Bett, das schmaler
-        // ist als zwei Maschen — der Schnitt quer zum Lauf fand den Bach an −904 −628 (b 1,08 m, D 0,17 m) in der ungünstigen Lage
-        // des Gitters 0,000 m tief, das Werk zeichnete Gras statt Wasser. Abtastung ≤ halbe Breite (Shannon 1949: 1,08 m → 0,5 m);
-        // je Knoten der feinen Masche gilt die tiefere von zwei Höhen: der Boden bilinear zwischen seinen Knoten und die Rinne der
-        // Hydrosphäre (gelaende-core `flussKanal` P, dieselbe Fräse, aus der der Boden schneidet). Wo das Werk steht, gilt sein Bett
+        for (let j = 0; j < nx; j++) for (let i = 0; i < nx; i++) g[i + j * nx] = gesetz(cx - halb + i * masche, cz - halb + j * masche); // prettier-ignore
+        // DER GRUND TRÄGT DIE RINNE (A157, 16.12.): das grobe Netz (Masche ≈ 2 m) verliert ein Bett, das schmaler ist als zwei
+        // Maschen — der Schnitt quer zum Lauf fand den Bach an −904 −628 (b 1,08 m, D 0,17 m) 0,000 m tief, das Werk zeichnete Gras
+        // statt Wasser. Abtastung ≤ halbe Breite (Shannon 1949: 1,08 m → 0,5 m) — aber nur im BAND des Laufs (A218): Bett, Bank und
+        // ein Saum (halbe Breite + 4 m um jede Strecke der Bahn) trägt der feine Knoten das Gesetz, außen gilt das grobe Netz
+        // bilinear (ein Stück von 64 m: 57 600 Fräsen → die ≈ 8 000 im Band)
         const fein = o.fein > 0 && o.fein < masche ? o.fein : masche;
         const t = Math.round(masche / fein);
         const nf = (nx - 1) * t + 1;
@@ -1732,11 +1732,32 @@
                 const u = i / t - ic;
                 const v = j / t - jc;
                 const k = ic + jc * nx;
-                let y = (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + nx] * (1 - u) + g[k + nx + 1] * u) * v;
-                const R = y === y ? GK.flussKanal(L, cx - halb + i * fein, cz - halb + j * fein) : null;
-                if (R && R.P < y) y = R.P;
-                h[i + j * nf] = y;
+                h[i + j * nf] = (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + nx] * (1 - u) + g[k + nx + 1] * u) * v;
             }
+        if (t > 1) {
+            const band = new Uint8Array(nf * nf);
+            for (let q = 0; q < bahn.n; q++) {
+                const [ax, az] = [bahn.x[q], bahn.z[q]];
+                const [bx, bz] = q + 1 < bahn.n ? [bahn.x[q + 1], bahn.z[q + 1]] : [ax, az];
+                const r = bahn.breite[q] / 2 + 4;
+                const [lx, lz] = [bx - ax, bz - az];
+                const ll = lx * lx + lz * lz;
+                const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - r + halb) / fein));
+                const i1 = Math.min(nf - 1, Math.ceil((Math.max(ax, bx) + r + halb) / fein));
+                const j0 = Math.max(0, Math.floor((Math.min(az, bz) - r + halb) / fein));
+                const j1 = Math.min(nf - 1, Math.ceil((Math.max(az, bz) + r + halb) / fein));
+                for (let j = j0; j <= j1; j++)
+                    for (let i = i0; i <= i1; i++) {
+                        const a = i + j * nf;
+                        if (band[a]) continue;
+                        const [px, pz] = [i * fein - halb - ax, j * fein - halb - az];
+                        const w = ll > 0 ? Math.min(1, Math.max(0, (px * lx + pz * lz) / ll)) : 0;
+                        if (Math.hypot(px - w * lx, pz - w * lz) > r) continue;
+                        band[a] = 1;
+                        h[a] = gesetz(cx - halb + i * fein, cz - halb + j * fein);
+                    }
+            }
+        }
         // `mitte` ist der Anker des Fensters in der Welt (A183): die Seite hängt die Muster ihrer Stoffe an den Ort, nie ans Fenster
         return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, mitte: [cx, cz], bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h } }; // prettier-ignore
         }
@@ -1889,9 +1910,15 @@
             querWert: () => 2,
             flussTiefe: (H, p) => Math.min(H.kanalTiefe, p.hVoll * p.quelle),
             seeBecken: () => null,
+            // der Grund des Gesetzes (A218): Boden x/100 + z, die Fräse des Kanals schneidet ihn (bodenY liest den Kanal seines Kerns)
+            hoehe: (L, x, z) => x * 0.01 + z,
+            bodenY(L, x, z, h) {
+                const R = this.flussKanal(L, x, z);
+                return R && R.P < h ? R.P : h;
+            },
         };
         const L = { hydroGesetz: { spiegelFreibord: 0.25, kanalTiefe: 3, quellBett: 100, quellWeitung: 0.25, waterfallSlope: 0.4, waterfallMinDrop: 6 } }; // prettier-ignore
-        const o = (x) => ({ x, z: 0, halb: 60, m: 4, schritt: 5, hoehe: (x, z) => x * 0.01 + z });
+        const o = (x) => ({ x, z: 0, halb: 60, m: 4, schritt: 5 });
         const a = entwurfLinieLage(GK, L, o(100));
         const b = entwurfLinieLage(GK, L, o(130));
         const N = entwurfLinieNaht(a, 100, 0, b, 130, 0);
@@ -1907,12 +1934,12 @@
         if (!entwurfLinieHaelt(a, 100, 0, m, 130, 0)) riss.push("der Nerv schweigt beim Spiegel über der Krone");
         // die Rinne: ein Boden über der Krone (das grobe Netz verlor das Bett) — mit der Fräse trägt der feine Grund (1 m) die
         // Tiefe 1,5 m, der Nerv schweigt; Mutante „Boden ohne Rinne“ (die Fräse fehlt) → Tiefe < 0, er feuert
-        const hoch = Object.assign(o(100), { hoehe: () => 20, fein: 1 });
-        const r = entwurfLinieLage(GK, L, hoch);
+        const hoch = Object.assign(o(100), { fein: 1 });
+        const r = entwurfLinieLage(Object.assign({}, GK, { hoehe: () => 20 }), L, hoch);
         const tr = entwurfLinieTiefe(r);
         if (r.grund.m !== 1 || r.grund.nx !== 121 || !(Math.abs(tr - 1.7) < 1e-3)) riss.push(`Rinne: Grund ${r.grund.m} m × ${r.grund.nx}, Tiefe ${tr} (Soll 1 m × 121, Spiegel der Hydrosphäre 9,7 − Rinne 8)`); // prettier-ignore
         if (entwurfLinieHaelt(r, 100, 0, r, 100, 0)) riss.push("der Nerv feuert über der Rinne");
-        const ohne = entwurfLinieLage(Object.assign({}, GK, { flussKanal: () => null }), L, hoch);
+        const ohne = entwurfLinieLage(Object.assign({}, GK, { hoehe: () => 20, flussKanal: () => null }), L, hoch);
         if (!entwurfLinieHaelt(ohne, 100, 0, ohne, 100, 0)) riss.push("der Nerv schweigt beim Boden ohne Rinne");
         // der Lauf, der Zeilen trägt: ein größerer Lauf (A 9 km²), an dem die Hydrosphäre nur Aue trägt, lässt dem kleineren
         // das Werk; trägt keiner eine Zeile, ist die Lage null und `warum` zählt die Aue
@@ -1943,7 +1970,7 @@
         // die Stufen der Nähe (A218): zwei Stücke (s 120…184] und (184…312] desselben Laufs tragen an s 184 dieselbe Zeile, je drei
         // Zeilen jenseits, der Grund deckt die Zeilen + halbe Breite; der Plan nennt den Lauf mit seinen Zeilen
         const plan = entwurfLinieLage(GK, L, Object.assign(o(100), { plan: true }));
-        const st = (s0, s1) => entwurfLinieLage(GK, L, { lauf: plan[0].lauf, s0, s1, m: 4, schritt: 5, hoehe: (x, z) => x * 0.01 + z }); // prettier-ignore
+        const st = (s0, s1) => entwurfLinieLage(GK, L, { lauf: plan[0].lauf, s0, s1, m: 4, schritt: 5 });
         const [nah, fern] = [st(120, 184), st(184, 312)];
         const zeileAn = (g, s) => { const B = g.bahn, k = B.s.indexOf(s); return k < 0 ? null : [B.x[k] + g.mitte[0], B.z[k] + g.mitte[1], B.spiegel[k]]; }; // prettier-ignore
         const [za, zb] = [zeileAn(nah, 184), zeileAn(fern, 184)];
