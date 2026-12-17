@@ -413,7 +413,8 @@ async function fahrt(T, b) {
         return Object.assign({}, innen.fahrt ? innen : { fehler: innen.fehler || o.fehler || "die Schau gab keine Fahrt zurück" }, { schau: { heim: o.heim || null, glieder: o.glieder || null, schauS: o.schauS ?? null, fehler: o.fehler || null, zurueckRot: o.zurueckRot || null } }); // prettier-ignore
     }
     const deckelS = Number(b.deckelS) || WEGE_BAND.deckelS;
-    const werte = F.schritte(a);
+    // (S11) die Werte darf der Rufer nennen (die Zeiten der Felder einer Seite: 0 · 2 · 50 a), sonst die Schritte der Achse
+    const werte = Array.isArray(b.werte) && b.werte.length && b.werte.every((x) => Number.isFinite(+x)) ? b.werte.slice(0, F.FAHRT.weltMax).map(Number) : F.schritte(a); // prettier-ignore
     const t0 = Date.now();
     const schritte = [];
     // (platz8, B3d) `abstand` mit Ziel: die Kamera steht je Schritt im Abstand vor dem Ding, wo es JETZT ist (der Gehende läuft davon)
@@ -428,6 +429,10 @@ async function fahrt(T, b) {
     // (A241) `zeit`: die Stationen der Fahrt (je Schritt eine Rast am Tag tag0 + x) rein in node (fahrt.cjs `zeitStationen`), die Seite
     // fährt sie durch die EINE Tür der betrachteten Zeit (A174) und kehrt am Ende ins Jetzt; `hoehe`: das Fenster der Kamera für das Braucht
     const zt = a.name === "zeit" ? await T.page.evaluate(zeitVor) : null;
+    // (S11) die Seh-Stunde und die Öffnung der EINSTELLUNG, wenn der Rufer sie nennt — bis hier fuhr die Zeit in der Stunde der Welt
+    // (der Fluss 17.12. 20:31: beide Bilder Nacht); ohne Wort bleibt es die Stunde der Welt
+    if (zt && b.stunde != null && Number.isFinite(+b.stunde)) zt.stunde = +b.stunde;
+    if (zt && Number(b.fov) > 0) zt.fov = +b.fov;
     if (zt) zt.tage = werte.map((x) => zt.tag0 + F.zeitTage(x, a.einheit, zt.K));
     if (zt) Object.assign(zt, F.zeitStationen(von, auf, zt.fov, zt.tage));
     const fovH = a.name === "hoehe" ? await T.page.evaluate(() => st.camera.fov) : null; // eslint-disable-line no-undef
@@ -469,6 +474,9 @@ async function fahrt(T, b) {
                 pose = { px: ort[0], py: ort[1], pz: ort[2], lx: auf[0], ly: auf[1], lz: auf[2] };
                 if (fovH) schritt.braucht = F.hoeheBraucht(x, fovH, Number(b.h) || 360);
                 if (zt) {
+                    // (S11) das Braucht im Abstand des Auges wie in der Höhe (Cesium 16 px / 2 px): bis hier wartete ein Zeit-Schritt auf jede
+                    // Stufe der Ankunft, auch auf den Wald, der nach 40 Tagen Sprung neu wuchs — 26,1 s für einen Schritt am Fluss
+                    schritt.braucht = F.hoeheBraucht(Math.max(1, Math.hypot(von[0] - auf[0], von[1] - auf[1], von[2] - auf[2])), zt.fov, Number(b.h) || 360); // prettier-ignore
                     schritt.zeit = await T.page.evaluate(zeitStellen, i ? null : { fahrt: zt.fahrt, stunde: zt.stunde }, zt.s0[i] + F.ZEIT_FAHRT.inS, zt.tage[i], F.ZEIT_FAHRT); // prettier-ignore
                     if (schritt.zeit.fehler) throw new Error(`Schritt ${i + 1}: ${schritt.zeit.fehler}`);
                 }
@@ -482,7 +490,7 @@ async function fahrt(T, b) {
             const datei = T.ablage(`fahrt-${T.port}-${a.name}-${i}.png`);
             // am fernen Ort ist `/bild` eine Schau (hin · innen · zurück): ihr Bild liegt in `innen` (wie `porträt` es liest) — bis hier
             // stand der erste Schritt jeder Fahrt, deren Auge fern vom Spieler steht, ohne Bild („kein Bild“, A241 Vulkan 0/6 → 5/6)
-            const oo = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", ...(a.name === "uhr" ? { uhr: x / 24 } : gez ? { uhr: gez.uhr } : zt ? { uhr: F.zeitUhr(zt.stunde, zt.tage[i] - zt.tag0) } : {}), ...(schritt.braucht ? { braucht: schritt.braucht } : {}) }); // prettier-ignore
+            const oo = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", ...(a.name === "uhr" ? { uhr: x / 24 } : gez ? { uhr: gez.uhr } : zt ? { uhr: F.zeitStunde(zt.stunde, a.einheit, zt.tage[i] - zt.tag0) } : {}), ...(schritt.braucht ? { braucht: schritt.braucht } : {}), ...(Number(b.fov) > 0 ? { fov: +b.fov } : {}), ...(b.wetter ? { wetter: String(b.wetter) } : {}), ...(b.fuss != null ? { fuss: String(b.fuss) } : {}) }); // prettier-ignore
             const o = oo && !oo.datei && !oo.fehler && oo.innen ? oo.innen : oo;
             // ein Bild, das die Abnahme der Tür ROT urteilt, ist in der Fahrt ein Bild wie jedes — das Urteil steht beim Schritt
             const rotBild = o && o.fehler ? (/ROT-Bild (\S+\.png)/.exec(String(o.fehler)) || [])[1] || null : null;

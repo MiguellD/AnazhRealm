@@ -55,6 +55,10 @@ function zeitTage(wert, einheit, K) {
 // DIE STUNDE DES SCHRITTS (rein, A241): die Bühne des Bilds zeigt ohne Wort Mittag (ausgabe-aufnahme `buehne`, `uhr` 0,5) — die Fahrt
 // der Zeit gibt ihr die Stunde des Starts plus den Bruchteil der gefahrenen Tage (0..1, derselbe Tag, den `_fahrtUhr` der Welt gibt)
 const zeitUhr = (stunde, dTage) => (((stunde / 24 + dTage) % 1) + 1) % 1;
+// DIE STUNDE ÜBER JAHRE (rein, S11): wer Tage, Jahre, Jahrtausende fährt, vergleicht die Zeit eines Orts, nicht seine Stunde — das Licht
+// bleibt die Stunde des Starts (der EINSTELLUNG); nur s und h fahren die Stunde mit. Bis hier trug ein Schritt 60 a = 40,0 Tage plus
+// den Bruchteil des Tags: beide Bilder des Flusses standen in der Nacht (Koordinator 17.12. 20:31, `fahrt zeit=0a..300a:6`)
+const zeitStunde = (stunde, einheit, dTage) => (einheit === "s" || einheit === "h" ? zeitUhr(stunde, dTage) : zeitUhr(stunde, 0));
 
 // DIE FAHRT DER ZEIT ALS STATIONEN (rein, A241): je Schritt zwei Stationen am selben Tag (`halteS` Film-Sekunden: das Bild steht in
 // einer Zeit, Fritsch-Carlson hält eine Strecke gleicher Werte flach), dazwischen `gehS` der Übergang — Auge, Blick und Öffnung
@@ -86,6 +90,68 @@ function hoeheBraucht(h, fovGrad, hPx) {
 // das Auge senkrecht über dem Ziel (rein): ein Tausendstel der Höhe nach Süden, sonst ist „oben“ des Blicks nicht bestimmt
 function augeUeber(auf, h) {
     return [auf[0], +(auf[1] + h).toFixed(3), +(auf[2] + Math.max(0.01, h * 1e-3)).toFixed(3)];
+}
+
+// DIE NEUN FELDER (rein, S11 · kritiker.md): RAUM kniend · ganz · satellit × ZEIT Augenblick · Jahre · Jahrhunderte. KNIEND ist die
+// EINSTELLUNG selbst; GANZ trägt das Werk mit seinem Umfeld (1,5 L im Bild, schräg von oben in `ganzGrad`); SATELLIT blickt senkrecht
+// so hoch, dass 3 L im Bild stehen (die Definition des Kritikers). L ist die größte Länge des Werks: für einen Lauf die Wellenlänge
+// seiner Schlingen, λ ≈ 11 w (Leopold & Wolman 1960, Band 10–14 w); ohne Maß im Buch das Zehnfache des Rahmens der EINSTELLUNG am
+// Ziel. Die Zeiten: die Zahl der Seite (`<n>a` im Namen ihres Feldes), sonst 2 a (bordvoll kehrt alle 1,5–2 a wieder, Leopold 1964)
+// und 300 a. Bis hier stieg die Fahrt der Höhe bis 9 000 m und stand ab 1,6 km im Nebel — die Felder brauchen am Fluss ≈ 700 m
+const FELDER = Object.freeze({ raum: ["kniend", "ganz", "satellit"], zeit: ["augenblick", "jahre", "jahrhunderte"], ganzL: 1.5, satellitL: 3, ganzGrad: 35, lambdaW: 11, rahmenL: 10, jahreA: 2, jahrhunderteA: 300 }); // prettier-ignore
+const halbTan = (fovGrad) => Math.tan((fovGrad * Math.PI) / 360);
+// die größte Länge des Werks (m): Lauf mit Breite → λ = 11 w, sonst 10 Rahmen der EINSTELLUNG am Ziel
+function feldLaenge(breite, von, auf, fovGrad) {
+    if (breite > 0) return FELDER.lambdaW * breite;
+    const d = Math.hypot(von[0] - auf[0], von[1] - auf[1], von[2] - auf[2]);
+    return FELDER.rahmenL * 2 * d * halbTan(fovGrad);
+}
+// die drei Posen des Raums: kniend die EINSTELLUNG, ganz im Azimut der EINSTELLUNG schräg von oben, satellit senkrecht → { raum: { von, auf, d } }
+function feldPosen(von, auf, L, fovGrad) {
+    const t = halbTan(fovGrad);
+    if (!(L > 0 && t > 0)) throw new Error(`feldPosen: Länge ${L} m · Öffnung ${fovGrad}° — kein Feld`);
+    const dG = (FELDER.ganzL * L) / (2 * t), hS = (FELDER.satellitL * L) / (2 * t); // prettier-ignore
+    const hx = von[0] - auf[0], hz = von[2] - auf[2], l = Math.hypot(hx, hz) || 1, e = (FELDER.ganzGrad * Math.PI) / 180; // prettier-ignore
+    const r3 = (v) => v.map((x) => +x.toFixed(3));
+    return {
+        kniend: { von: r3(von), auf: r3(auf), d: +Math.hypot(von[0] - auf[0], von[1] - auf[1], von[2] - auf[2]).toFixed(2) },
+        ganz: { von: r3([auf[0] + (hx / l) * dG * Math.cos(e), auf[1] + dG * Math.sin(e), auf[2] + (hz / l) * dG * Math.cos(e)]), auf: r3(auf), d: +dG.toFixed(1) }, // prettier-ignore
+        satellit: { von: augeUeber(auf, +hS.toFixed(1)), auf: r3(auf), d: +hS.toFixed(1) },
+    };
+}
+// das Feld der Seite (rein): aus den Namen in kritik/ das Bild `<raum>-<zeit>[-…].jpg` — mit Jahres-Zahl die Zeit der Welt dazu
+// (die kleinste `<n>a`), sonst der kürzeste Name (kniend-augenblick.jpg vor kniend-augenblick-nah.jpg) → { datei, a } oder null
+function seiteFeld(dateien, raum, zeit) {
+    const re = new RegExp(`^${raum}-${zeit}(?:-([^.]*))?\\.jpe?g$`, "i");
+    const da = dateien.filter((d) => re.test(d)).map((d) => ({ datei: d, a: +((/(?:^|-)(\d+(?:\.\d+)?)a$/.exec(re.exec(d)[1] || "") || [])[1] ?? NaN) })); // prettier-ignore
+    if (!da.length) return null;
+    const mitA = da.filter((x) => Number.isFinite(x.a)).sort((x, y) => x.a - y.a);
+    if (mitA.length) return mitA[0];
+    const w = da.sort((x, y) => x.datei.length - y.datei.length || (x.datei < y.datei ? -1 : 1))[0];
+    return { datei: w.datei, a: zeit === "augenblick" ? 0 : zeit === "jahre" ? FELDER.jahreA : FELDER.jahrhunderteA };
+}
+// die Zeiten einer Seite (rein): je Zeit die Jahre der Welt — die Zahl ihres Feldes, über alle Räume die kleinste
+function feldZeiten(dateien) {
+    return FELDER.zeit.map((z) => {
+        const a = FELDER.raum.map((r) => seiteFeld(dateien, r, z)).filter((x) => x).map((x) => x.a);
+        return a.length ? Math.min(...a) : z === "augenblick" ? 0 : z === "jahre" ? FELDER.jahreA : FELDER.jahrhunderteA;
+    });
+}
+// DER NERV DER FELDER (rein, S11): ein Feld zählt im Paar nur mit einem Bild der Seite, einem Bild der Welt AUS DIESEM LAUF (Zeit ab
+// dem Start) und ohne ROT der Tür — sonst steht es rot beim Namen. → { n, von, rot: [Zeile], felder }
+function felderUrteil(felder, t0) {
+    const rot = [];
+    for (const f of felder) {
+        const wo = `${f.raum}·${f.zeit}`;
+        if (!f.seite) rot.push(`${wo}: die Seite trägt kein Feld`);
+        else if (!f.welt) rot.push(`${wo}: kein Bild der Welt${f.fehler ? ` (${f.fehler})` : ""}`);
+        else if (!(f.um >= t0)) rot.push(`${wo}: das Bild der Welt ist älter als der Lauf (${f.um} < ${t0})`);
+        else if (f.rot) rot.push(`${wo}: die Tür urteilt ROT [${f.rot}]`);
+        else continue;
+        f.imPaar = false;
+    }
+    for (const f of felder) if (f.imPaar !== false) f.imPaar = true;
+    return { n: felder.filter((f) => f.imPaar).length, von: FELDER.raum.length * FELDER.zeit.length, rot, felder };
 }
 
 // DIE SCHRITTE (rein): n Werte von → bis, gleich im Logarithmus beim Abstand (300 → 2 m: 300 · 110 · 41 · 15 · 5,5 · 2 — jede
@@ -205,6 +271,22 @@ function fahrtMass(a, werte, daumen = [], zahlen = []) {
 // DER STREIFEN (rein, für die Welt ohne Seite): Bilder (RGBA) nebeneinander in gleicher Höhe, ein Sprung rot umrandet (die Kachel NACH
 // dem Übergang) → PNG. Die Zahlen stehen in der Zeile und im Blatt daneben (`.json`), nie als Schrift im Bild
 function streifen(bilder, rot = new Set(), h = FAHRT.kachelH) {
+    const s = streifenRoh(bilder, rot, h);
+    return pngRgb(s.u8, s.W, s.H);
+}
+// DER BOGEN (rein, S11): Streifen untereinander — je Raum eine Reihe (Seite | Welt je Zeit), rot umrandet je Kachel `"<reihe>:<j>"` → PNG
+function bogen(reihen, rot = new Set(), h = FAHRT.kachelH) {
+    const R = reihen.map((b, k) => streifenRoh(b, new Set([...rot].filter((q) => +q.split(":")[0] === k).map((q) => +q.split(":")[1])), h)); // prettier-ignore
+    const W = Math.max(...R.map((r) => r.W)), H = R.reduce((s, r) => s + r.H, 0); // prettier-ignore
+    const u8 = new Uint8Array(W * H * 3).fill(17);
+    let y0 = 0;
+    for (const r of R) {
+        for (let y = 0; y < r.H; y++) u8.set(r.u8.subarray(3 * y * r.W, 3 * (y + 1) * r.W), 3 * ((y0 + y) * W));
+        y0 += r.H;
+    }
+    return pngRgb(u8, W, H);
+}
+function streifenRoh(bilder, rot, h) {
     const RAND = 6;
     const ws = bilder.map((b) => (b ? Math.max(1, Math.round((b.W * h) / b.H)) : Math.round(h * 1.78)));
     const W = ws.reduce((s, w) => s + w + RAND, RAND), H = h + 2 * RAND; // prettier-ignore
@@ -224,7 +306,7 @@ function streifen(bilder, rot = new Set(), h = FAHRT.kachelH) {
             }
         x0 += w + RAND;
     });
-    return pngRgb(u8, W, H);
+    return { u8, W, H };
 }
 // PNG schreiben (rein, nur zlib): RGB 8 Bit, Filter 0
 const CRC = (() => {
@@ -330,6 +412,20 @@ function fahrtSelbsttest() {
     if (hoeheBraucht(2, 60, 360).join() !== "werke,boden,bauten,auge,leute" || hoeheBraucht(9000, 60, 360).join() !== "werke") f.push(`hoeheBraucht: ${hoeheBraucht(2, 60, 360)} | ${hoeheBraucht(9000, 60, 360)}`); // prettier-ignore
     const au = augeUeber([10, 85, -5], 9000);
     if (au[0] !== 10 || au[1] !== 9085 || !(au[2] > -5 && au[2] - -5 < 10)) f.push(`augeUeber: ${au}`);
+    // S11 die Stunde über Jahre bleibt die des Starts (60 a in der Raffung = 40,3 Tage stand in der Nacht), Stunden fahren sie mit
+    if (Math.abs(zeitStunde(14, "a", 40.3) - 14 / 24) > 1e-12 || Math.abs(zeitStunde(14, "ka", 3.7) - 14 / 24) > 1e-12 || Math.abs(zeitStunde(14, "h", 0.25) - 20 / 24) > 1e-12) f.push(`zeitStunde: ${zeitStunde(14, "a", 40.3)}`); // prettier-ignore
+    // S11 die Felder: der Lauf 20 m breit → λ 220 m; Satellit 3 λ bei 50° in ≈ 708 m (unter dem Nebel ab 1,6 km), Ganz 1,5 λ schräg 35°
+    const FP = feldPosen([0, 1, -10], [0, 0, 0], feldLaenge(20, [0, 1, -10], [0, 0, 0], 50), 50);
+    if (Math.abs(FP.satellit.d - 707.7) > 1 || FP.satellit.von[1] !== FP.satellit.d || Math.abs(FP.ganz.d - 353.8) > 1 || !(FP.ganz.von[2] < -250 && FP.ganz.von[1] > 200) || FP.kniend.von[1] !== 1) f.push(`feldPosen: ${JSON.stringify(FP)}`); // prettier-ignore
+    if (Math.abs(feldLaenge(0, [0, 0, -10], [0, 0, 0], 90) - 200) > 1e-6) f.push(`feldLaenge ohne Breite: ${feldLaenge(0, [0, 0, -10], [0, 0, 0], 90)}`);
+    const KR = ["kniend-augenblick-nah.jpg", "kniend-augenblick.jpg", "ganz-jahrhunderte-15000a.jpg", "ganz-jahrhunderte-50a.jpg", "satellit-jahre-hochwasser.jpg", "typ-maeander-saat4242-ganz.jpg"]; // prettier-ignore
+    const sf = [seiteFeld(KR, "kniend", "augenblick"), seiteFeld(KR, "ganz", "jahrhunderte"), seiteFeld(KR, "satellit", "jahre"), seiteFeld(KR, "satellit", "augenblick")]; // prettier-ignore
+    if (sf[0].datei !== "kniend-augenblick.jpg" || sf[1].a !== 50 || sf[2].a !== FELDER.jahreA || sf[3] !== null || feldZeiten(KR).join() !== "0,2,50") f.push(`seiteFeld: ${JSON.stringify(sf)} ${feldZeiten(KR)}`); // prettier-ignore
+    // der Nerv der Felder: ohne Seite, ohne Welt, älter als der Lauf oder ROT der Tür zählt nie — provoziert feuert er, sonst still
+    const FU = felderUrteil([{ raum: "kniend", zeit: "augenblick", seite: "a", welt: "b", um: 10 }, { raum: "ganz", zeit: "jahre", seite: "a", welt: "b", um: 5 }, { raum: "satellit", zeit: "jahre", seite: null, welt: "b", um: 10 }, { raum: "ganz", zeit: "augenblick", seite: "a", welt: "b", um: 10, rot: "Blickziel verdeckt" }], 9); // prettier-ignore
+    if (FU.n !== 1 || FU.rot.length !== 3 || !/älter als der Lauf/.test(FU.rot[0]) || FU.von !== 9) f.push(`felderUrteil: ${JSON.stringify(FU.rot)}`);
+    const bg = bogen([[{ W: 2, H: 2, u8: new Uint8Array(16).fill(200) }, null], [null]], new Set(["1:0"]), 10);
+    if (bg.readUInt32BE(16) !== 6 + (10 + 6) + (18 + 6) || bg.readUInt32BE(20) !== 2 * (10 + 12)) f.push(`bogen: ${bg.readUInt32BE(16)}×${bg.readUInt32BE(20)}`);
     for (const t of ["abstand=0>2:4", "x=1>1:4", "x=0>1:30", "x", "zeit=0>24:6", "zeit=0d>24h:6", "hoehe=0>9000:6", "abstand=2h>9:3"]) {
         try {
             achse(t);
@@ -401,4 +497,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, pngRgb, fahrtSelbsttest };
+module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, FELDER, feldLaenge, feldPosen, seiteFeld, feldZeiten, felderUrteil, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
