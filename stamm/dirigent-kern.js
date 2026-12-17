@@ -1608,7 +1608,12 @@ class AnazhRealm {
         const jetzt = performance.now() / 1000;
         const schritt = Math.max(0, jetzt - pool.uhr) / LP.blendeS;
         pool.uhr = jetzt;
+        // DIE GLIEDER DES LICHT-TAKTS IN DER BUCH-UHR (A210, Paket 6): die Kachel der Meister-Welt nannte „_leuchtTakt 4,7 ms“ als
+        // EINEN Teil (17.12. 15:51), node maß Wahl + Karte 0,026 ms — jeder Schnitt hier gibt die Zeit seit dem letzten seinem Glied
+        // (Glut und Plätze bleiben `_leuchtTakt`, der Rest heißt nach seiner Methode); eine Lesung der Wanduhr je Glied (Tracy ≈ 2 ns)
+        this._perfSenseLap("_leuchtTakt");
         this._leuchtWahl(pool, cam, jetzt);
+        this._perfSenseLap("_leuchtWahl");
         // die Plätze: gewählt bleibt und blendet ein, abgewählt blendet aus, der freie Platz nimmt die nächste Gewählte
         const H = pool.halter;
         for (let k = 0; k < H.length; k++) {
@@ -1681,10 +1686,13 @@ class AnazhRealm {
                 blende: pool.blende[k],
             });
         }
+        this._perfSenseLap("_leuchtTakt");
         // DIE LICHT-KARTE: jede Quelle ohne Platz trägt ihr Licht dort (`_lichtKarteTakt`)
         this._lichtKarteTakt(pool, cam);
+        this._perfSenseLap("_lichtKarteTakt");
         // DER WURF (schatten.K5): die wichtigste Quelle im Blick wirft — derselbe Platz, seine Karte (`_lichtWurfTakt`)
         this._lichtWurfWenn(pool, cam);
+        this._perfSenseLap("_lichtWurfWenn");
     }
 
     // DER WURF ZIEHT AN SEINER ÄNDERUNG (studio14 7.12.; Gebot 7 — Band: Epic, UE 4.26 „Cached Shadow Maps“ (2020): das Stehende
