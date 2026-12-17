@@ -532,6 +532,9 @@ function stammRegelSelbsttest(teile) {
     // fällt, das Gesetz des Bakes (`gesetzHuelle`) trägt jedes gelesene Gesetz — die Quelle (stamm/stoff-karte.js) ist ihr Gegenstand
     if (typeof A._karteGedaechtnisSelbsttest !== "function") f.push("die Klasse trägt _karteGedaechtnisSelbsttest nicht — die Karte bliebe nach einem Tausch des Bakes still alt"); // prettier-ignore
     else f.push(...A._karteGedaechtnisSelbsttest().map((z) => "karte: " + z));
+    // DIE REISE IM EINEN UNIVERSUM (A162): Ort, Glieder und der Zoom des Auges (`reiseZoomHoehe`, sein Nerv `reiseZoomBruch`)
+    if (typeof A._reiseOrtSelbsttest !== "function") f.push("die Klasse trägt _reiseOrtSelbsttest nicht — der Zoom der Reise hätte keinen Zeugen"); // prettier-ignore
+    else f.push(...A._reiseOrtSelbsttest().map((z) => "reise: " + z));
     return f;
 }
 // DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)
