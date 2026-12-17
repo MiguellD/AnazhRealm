@@ -1852,11 +1852,24 @@ class AnazhRealm {
     // die offenen Seiten und seit wann, die Schuld. Ihr Schlüssel trägt den Code, der sie baute (`bau`, Satz 8 der Denkweise: ein
     // Gedächtnis trägt jede Eingabe): nach einem Tausch dieses Buchs baut die neue Funktion ihre Wache neu, wie kalt geladen — bis
     // bba1c201f5 lebte die Wache des alten Codes weiter (ohne `wesenNeu`), nachts warf `_lichtWurfSchau` in jedem Bild (Akt 219/220,
-    // 3572 Würfe, die Meister-Welt lud neu)
+    // 3572 Würfe, die Meister-Welt lud neu). DER SCHLÜSSEL IST DIE FORM, NICHT DAS FUNKTIONS-OBJEKT (Tausch-Bild, A210 — Band: RAIL /
+    // W3C Long Tasks, 50 ms je Aufgabe): jeder Tausch dieses Buchs gibt der Funktion ein neues Objekt, auch bei gleichem Text — die
+    // Wache fiel und zog im ersten Bild danach den GANZEN Würfel (sechs Mal die Szene, am Markt ein Bild 40,6 ms; der Tausch hielt das
+    // Bild 105–119 ms, Meister-Welt 17.12. 17:40/17:55). Trägt die alte Wache jedes Feld der neuen in derselben Art
+    // (`wurfWacheTraegt`), ist sie dasselbe Gedächtnis derselben Eingänge und bleibt; eine neue Form baut neu wie kalt geladen
     _lichtWurfWache(W) {
-        if (W.wache && W.wache.bau === this._lichtWurfWache) return W.wache;
+        const alt = W.wache;
+        if (alt && alt.bau === this._lichtWurfWache) return alt;
+        const neu = this._lichtWurfWacheNeu();
+        if (alt && AnazhRealm.wurfWacheTraegt(alt, neu)) return ((alt.bau = neu.bau), alt);
+        // NERV wurf-steht-alt: fiel eine Wache beim Tausch, zeichnet das erste Bild alle 6 Seiten neu (Soll 0, gemessen 25,4 ms)
+        if (alt) this._bruchMelden("WURF-STEHT-ALT (wurf-steht-alt): die Wache des Wurfs fiel beim Tausch, das erste Bild zeichnet 6 Seiten neu (Soll 0) · stamm/dirigent-kern.js _lichtWurfWache"); // prettier-ignore
+        return (W.wache = neu);
+    }
+
+    _lichtWurfWacheNeu() {
         const sechs = () => [0, 0, 0, 0, 0, 0];
-        return (W.wache = {
+        return {
             bau: this._lichtWurfWache,
             sig: [],
             neu: [],
@@ -1876,7 +1889,7 @@ class AnazhRealm {
             bild: 0,
             schuld: 0,
             nach: 0,
-        });
+        };
     }
 
     // EIN RUF DES WURFS (`_lichtWurfWenn`): zieht er seinen Würfel, merkt die Wache, was er zeichnete — jeden Werfer mit seiner Spur,
@@ -3269,3 +3282,18 @@ AnazhRealm.SICHTEN = Object.freeze(["first", "third", "frei"]);
 AnazhRealm.FREI_SICHT = Object.freeze({ tempoMS: 12, sprint: 4 });
 // Die Ruhe der Lebens-Leiste (s, spielgang.K3): so lange ruht jede ihrer Größen, bevor sie weicht (`tickStatsHud`).
 AnazhRealm.STATS_RUHE_S = 2;
+// TRÄGT DIE ALTE WACHE DIE FORM DER NEUEN (`_lichtWurfWache`, nach einem Tausch): jedes Feld der neuen steht in der alten in derselben
+// Art — Zahl, Liste (eine Liste fester Länge in derselben Länge), Menge. Rein, O(Felder), einmal je Tausch
+AnazhRealm.wurfWacheTraegt = function (alt, neu) {
+    for (const k of Object.keys(neu)) {
+        if (k === "bau") continue;
+        const a = alt[k],
+            n = neu[k];
+        if (Array.isArray(n)) {
+            if (!Array.isArray(a) || (n.length && a.length !== n.length)) return false;
+        } else if (n instanceof Set) {
+            if (!(a instanceof Set)) return false;
+        } else if (typeof a !== typeof n) return false;
+    }
+    return true;
+};
