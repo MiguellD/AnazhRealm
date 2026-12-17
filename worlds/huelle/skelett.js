@@ -379,7 +379,8 @@
         const P = ZEICHNET(kam.fov);
         // das Himmelslicht der Bühne (welt-licht `bestrahlung`, dieselbe Rechnung wie die Welt), Anteil der Sonne vor der Luft
         const E = buehne.B.welt.bestrahlung, himmel = E ? E[0].map((x) => x / globalThis.__weltLicht.e0(1)) : null; // prettier-ignore
-        const F = { THREE: buehne.T, tsl, himmel, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix: P.pix, breite: P.breite, hoehe: P.hoehe, skala: P.skala, sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
+        // der Namensraum der Seite (buehne.D, `three/webgpu` ganz), nie der Auszug des Bootstraps: eine Haut zeichnet MeshSSSNodeMaterial
+        const F = { THREE: buehne.D, tsl, himmel, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix: P.pix, breite: P.breite, hoehe: P.hoehe, skala: P.skala, sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
         if (stand.schnitt) F.schnitt = stand.schnitt; // die Schnittansicht des Entwurfs (Knopf „Schnitt“)
         return F;
     }
@@ -736,7 +737,30 @@
     // _entwurfBelag*; das Studio hält nur WO (ein ebener Boden von 10 × 10 m, jede Zelle trägt) und WANN (der Bau sofort, je Legen
     // höchstens 24 neue Güsse, wie die Welt sie in Bildern nachreicht — bis dahin trägt die nächste fertige Sprosse)
     const BELAG_SEITE = 10;
-    const istFlaeche = () => !!(zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "flaeche");
+    // nur ein BELAG legt Zellen; eine Haut des Grunds (samen-core flaecheForm: kein Werk mit Länge, build legt den Grund um das Auge)
+    // geht durch den Lauf der Welt wie jedes Werk mit build · zeichne · bewege, ihr Grund ist ihr Feld; eine Fläche ohne Form reißt laut
+    function flaecheArt() {
+        if (!(zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "flaeche")) return null;
+        const f = S.flaecheForm(zust.kern, zust.Wb, Object.assign({}, zust.p0));
+        if (!f.art) throw new Error("die Fläche trägt keine Form — " + f.fehlt.join(" · "));
+        return f;
+    }
+    const istFlaeche = () => {
+        const f = flaecheArt();
+        return !!f && f.art === "belag";
+    };
+    const istHaut = () => {
+        const f = flaecheArt();
+        return !!f && f.art === "haut";
+    };
+    // das Auge an die Sicht {ort, ziel, fov} eines Werks (der Vertrag des Bogens, werkbank-studio-halter)
+    function sichtStellen(kam, s) {
+        [kam.near, kam.far, kam.fov] = [0.01, 60000, s.fov];
+        kam.position.set(s.ort[0], s.ort[1], s.ort[2]);
+        kam.lookAt(s.ziel[0], s.ziel[1], s.ziel[2]);
+        kam.updateProjectionMatrix();
+        kam.updateMatrixWorld(true);
+    }
     function belagBauen(kern, p, wirt) {
         const T = buehne.T,
             G = new T.Group(),
@@ -939,6 +963,10 @@
             kern = zust.kern,
             g = new T.Group();
         g.userData.werk = { kind: "entwurf", preset: zust.g };
+        // DIE SICHT DER SEITE (A227): jedes Werk steht zuerst im Auge seiner EINSTELLUNG (samen-core entwurfEinstellung, derselbe
+        // Vertrag wie das Paar) — auch wenn sein Bau reißt; wer eine eigene Sicht rechnet (Himmel, Linie), setzt sie danach
+        const E = S.entwurfEinstellung(zust.law);
+        if (E.e) g.userData.sicht = { ort: E.e.auge.slice(), ziel: E.e.ziel.slice(), fov: E.e.fov };
         let weg = null,
             grund = null,
             wahl = null,
@@ -969,13 +997,15 @@
                 // DER SPIEGEL LIEST DEN LAUF DER WELT (A240, samen-core entwurfLauf): Werker, Lebenslauf, Nähe und Einbau stehen dort
                 // EINMAL — das Studio reicht nur seine Quellen und EINE Stelle (der Teller als Ort, das Fenster der Linie, die Wand der Reise)
                 const GK = globalThis.__gelaendeCore;
+                // eine Haut des Grunds baut um das Auge (Blatt-Form): sie wächst um das Auge ihrer EINSTELLUNG, nie um ein altes Auge
+                if (!paar && istHaut()) sichtStellen(kam, g.userData.sicht);
                 const stelle = { id: 0, ort: { x: 0, y: 0, z: 0 }, w: Object.assign({}, zust.wZuletzt || weltW0(zust.W)) };
                 if (paar) stelle.p = p; // das Paar baut rechts aus DENSELBEN Ursachen wie links: der Einstellung der Seite (A240)
                 if (Li) Object.assign(stelle, { lage: { bahn: Li.lage.bahn, grund: Li.lage.grund }, fenster: Li.lage.fenster || { x: 0, z: 0, halb: LINIE_HALB }, vorBoden: ["bett"] }); // prettier-ignore
                 if (Wa) Object.assign(stelle, { lage: Wa.b.verlauf, naehe: Math.max(8, Math.min(400, kam.position.length())), legen: (bau) => { const O = GK.wandWerkStand(kern, bau, Wa.b); return { ort: { x: O.x - Wa.b.xF, y: O.y - Wa.b.yF, z: O.z - Wa.b.zF }, dreh: O.dreh }; } }); // prettier-ignore
                 let werk = null;
                 const lauf = S.entwurfLauf({
-                    THREE: buehne.T,
+                    THREE: buehne.D,
                     tsl: zust.law.T || {},
                     szene: g,
                     quelle: (a) => quelle(a),
@@ -1036,6 +1066,14 @@
                 teile = Object.assign({}, werk.teile, { aus: werk.G.children.filter((k) => !k.visible).map((k) => k.name) }); // prettier-ignore
                 const la = Wa ? ` · Wand der Welt reise ${Wa.reise.schl}: ${Wa.b.hoehe.toFixed(0)} m hoch, ${(Wa.b.verlauf.n - 1) * Wa.b.verlauf.dx} m lang (${Wa.ms} ms)` : Li ? ` · Lage der Welt ${Li.saat} ${Li.x} ${Li.z}: Lauf ${Li.lage.lauf.k}, ${Li.lage.bahn.n} Zeilen (${Li.ms} ms)` : ""; // prettier-ignore
                 weg = `der Einbau der Welt (samen-core entwurfWerkBauen) · ${werk.teile.n} von ${werk.teile.m} Teilen im Bild${U ? "" : " · der Block trägt kein UMWELT"}${la}`; // prettier-ignore
+            }
+            // die Haut des Grunds (A227) steht um das Auge ihrer EINSTELLUNG; der Nerv prüft, dass ihr Ziel auf ihr liegt
+            const f = flaecheArt();
+            if (f && f.art === "haut") {
+                if (!E.e) throw new Error("die Haut des Grunds trägt keine Sicht — der Seite fehlt " + E.fehlt.join(" · "));
+                const bruch = S.flaecheHautHaelt(f.L, E.e.auge, E.e.ziel);
+                if (bruch) melde(zust.g + ": " + bruch, true);
+                weg = (weg ? weg + " · " : "") + `die Haut des Grunds (samen-core flaecheForm) bis ${(f.L / 2).toFixed(0)} m um das Auge der EINSTELLUNG`; // prettier-ignore
             }
             const m = weg ? null : await einbauVon(zust.g);
             if (m && typeof m.bauer === "function") {
@@ -1170,6 +1208,13 @@
             stand.auge = { wand: true, abstandM: Math.round(d), hoeheM: Math.round(kam.position.y) };
             kam.updateProjectionMatrix();
             kam.updateMatrixWorld(true);
+            return;
+        }
+        // DAS AUGE AUF DER HAUT DES GRUNDS (A227): sie reicht bis zum Horizont und hat keine Mitte zum Umkreisen — das Auge steht in
+        // ihrer EINSTELLUNG, wo sie gebaut ist
+        if (istHaut() && form.g.userData.sicht) {
+            sichtStellen(kam, form.g.userData.sicht);
+            stand.auge = { haut: true, hoeheM: Math.round(kam.position.y * 100) / 100 };
             return;
         }
         // DAS AUGE UNTER DEM HIMMEL (A225): ein Mensch, 1,7 m über dem Grund, sieht 10° hoch zur Seite der Sonne — der Horizont
