@@ -132,32 +132,12 @@
         // DER SPRUNG DER UHR (Knopf „Sprung +1 h“): die Welt-Uhr der Seite (Größe weltTag) springt, das Werk entsteht aus ihr neu
         if (!w) return p;
         // die Tageszeit ist die STUNDE, nie der Tag: auf weltTag gelegt (0–3 650 d) sprang die Dämmerung in ein anderes Fenster
-        ereignisUhr(w, ueber && ueber.achse === "Tageszeit" ? ueber.u : m.himmel.uhr);
+        // DIE UHR STEHT IM EREIGNIS (kette.md Glied 3): der Höhepunkt des Werks zur Stunde der Achse Tageszeit, EIN Gesetz im Kern
+        w.weltTag = S.entwurfHoehepunkt(zust.W.bindung, w, ueber && ueber.achse === "Tageszeit" ? ueber.u : m.himmel.uhr);
         if (typeof w.weltTag === "number") w.weltTag += stand.uhrSprung || 0;
         // das rohe w behält der Himmel: sein Werker bindet selbst (samen-core entwurfWerkerQuelle), wie in der Welt
         zust.wZuletzt = w;
         return Object.assign(p, zust.W.bindung(w));
-    }
-    // DIE UHR STEHT IM EREIGNIS (kette.md Glied 3): ein Werk mit Beginn und Ende (weltBeginnTag · weltEndeTag der Bindung) zeigt sich,
-    // während es läuft — die Achsen allein stellten den Vulkan 101 Jahre nach seinen Ausbruch. Ein Drittel seiner Dauer nach dem
-    // Beginn, zur Stunde der Achse Tageszeit; ein Werk ohne Fenster behält seine Uhr
-    function ereignisUhr(w, uhr) {
-        if (typeof w.weltTag !== "number") return;
-        let q = zust.W.bindung(w);
-        // der nächste Höhepunkt liegt oft erst im NÄCHSTEN Ausbruch: die Uhr geht zuerst dorthin, dann gilt dessen Fenster
-        if (Number.isFinite(q.weltHoehepunktTag)) q = zust.W.bindung(Object.assign(w, { weltTag: q.weltHoehepunktTag }));
-        const [a, b, h] = [q.weltBeginnTag, q.weltEndeTag, q.weltHoehepunktTag];
-        if (!(Number.isFinite(a) && b > a)) return;
-        // das Werk nennt seinen Höhepunkt (`weltHoehepunktTag`): dorthin; ohne ihn ein Drittel der Dauer
-        const amHoch = h >= a && h <= b,
-            tag = amHoch ? h : a + (b - a) / 3;
-        // DIE TAGESZEIT VERLÄSST DEN HÖHEPUNKT NIE (16.12.): die nächste solche Stunde (höchstens 12 h weg), und nur, wenn sie in seiner
-        // Phase liegt (`weltHoehepunktStd`, Stunden) — bis hier rückte die Uhr bis zu 24 h und verfehlte den Paroxysmus von 3–24 h in 74
-        // von 122 Sätzen (das Bild zeigte einen losen Kopf statt der Säule). Passt sie nicht, bleibt das Werk am Höhepunkt, der Himmel
-        // der Bühne trägt die Stunde allein
-        const zurStunde = Math.round(tag - uhr) + uhr,
-            halb = amHoch && q.weltHoehepunktStd > 0 ? (q.weltHoehepunktStd / 48) * 0.75 : amHoch ? 0 : 1;
-        w.weltTag = zurStunde > a && zurStunde < b && Math.abs(zurStunde - tag) <= halb ? zurStunde : tag;
     }
     // die Größen der Welt an ihrem Ruhewert (wert, sonst Mitte ihres Bereichs)
     const weltW0 = (W) => S.entwurfGroessenRuhe(W.GROESSEN);
@@ -391,9 +371,8 @@
     // DER FÜTTERER DES STUDIOS (A159): der Einbau ist samen-core entwurfWerkBauen/Setzen, DERSELBE wie in der Welt (Auge, Lage im
     // Raum des Werks, UMWELT des Blocks, ZEICHNET, Einheit des Lichts) — das Studio reicht nur seine Felder: der Teller als Ort, die
     // Kamera der Bühne als Auge, ihre Sonne, die heutige Sonne als Licht, eine Tiefe ohne Boden (der Teller trägt keinen)
-    // Li: die Lage einer Linie (linieLage) — dann reicht das Studio, was die Welt der Linie reicht (wasser-hydro.js _linieWerkTakt):
-    // die Lage, die Stufe der Nähe über die Breite des Fensters, das Bett vor dem Boden
-    function futter(kam, Li) {
+    // die Nähe, die Lage der Linie und das Bett vor dem Boden reicht der Lauf (samen-core entwurfLauf) aus der Stelle, wie in der Welt
+    function quelle(kam) {
         // DIE SONNE SELBST, wie die Welt sie reicht (`_sonnenRichtung`), nie das Führungslicht der Bühne (`richtung`): das ist in
         // Dämmerung und Nacht der Mond, und das Werk nahm ihn für die volle Sonne — die Fahne stand abends flächig weiß
         const tsl = zust.law.T || {}, s = buehne.B.welt.himmelUniformen.sunDir.value; // prettier-ignore
@@ -402,13 +381,7 @@
         const E = buehne.B.welt.bestrahlung, himmel = E ? E[0].map((x) => x / globalThis.__weltLicht.e0(1)) : null; // prettier-ignore
         const F = { THREE: buehne.T, tsl, himmel, ort: { x: 0, y: 0, z: 0 }, auge: kam, pix: P.pix, breite: P.breite, hoehe: P.hoehe, skala: P.skala, sonne: [s.x, s.y, s.z], licht: 1, e0: globalThis.__weltLicht.e0(1), tiefe: tsl.float(1), tiefeBei: () => tsl.float(1) }; // prettier-ignore
         if (stand.schnitt) F.schnitt = stand.schnitt; // die Schnittansicht des Entwurfs (Knopf „Schnitt“)
-        if (!Li || !Li.lage) return F;
-        // die Nähe der Welt (feld-dsl `entwurfNaehe`: Bildpunkte des Fensters 2·halb im Abstand des Auges, durch die Höhe des Bilds)
-        // das Fenster: die Lage des Paars nennt es selbst (entwurfPaarLage `fenster`), die Lage der Welt liegt um den Ursprung
-        const fe = Li.lage.fenster || { x: 0, z: 0, halb: LINIE_HALB };
-        const ab = Math.max(1, Math.hypot(kam.position.x - fe.x, kam.position.z - fe.z));
-        const px = Math.max(1, ((2 * fe.halb) / (2 * ab * Math.tan((kam.fov * Math.PI) / 360))) * BUEHNE_PX[1]);
-        return Object.assign(F, { naehe: Math.min(1, px / BUEHNE_PX[1]), lage: { bahn: Li.lage.bahn, grund: Li.lage.grund }, vorBoden: ["bett"] }); // prettier-ignore
+        return F;
     }
     // DIE LAGE DER LINIE (A166): eine Art „linie“ (W.VORKOMMEN.art) liegt in der Welt längs der Bahn eines Laufs — das Studio rechnet
     // DIESELBE Lage (samen-core entwurfLinieLage über gelaende-core aus der Saat, das Gesetz der Hydrosphäre HYDRO_GESETZ, ihre
@@ -600,7 +573,7 @@
             });
             const msBau = performance.now() - t0;
             for (const c of [...G.children]) if (c !== boden) (G.remove(c), wegwerfen(c));
-            const umwelt = { licht: 1, sonne: futter(kam).sonne };
+            const umwelt = { licht: 1, sonne: quelle(kam).sonne };
             let tri = 0,
                 werke = 0;
             const je = {};
@@ -640,7 +613,7 @@
         return bel;
     }
     // je Bild der Bühne EINMAL je Auge setzen (bewege · UMWELT · Einheit), wie der Takt der Welt je Bild
-    function werkBinden(werk, kern, p) {
+    function werkBinden(werk, lauf) {
         const C = werk.G.userData.C;
         // nicht aufzählbar: der Einbau trägt G selbst, ein aufzählbarer Zeiger machte userData zirkulär (der Abzug der Referenz wirft
         // „Converting circular structure to JSON“, Zug 79)
@@ -658,8 +631,7 @@
                     const f = r.info && r.info.render ? r.info.render.frame : -1;
                     if (werk.zuletzt === f && werk.kamZ === kam) return;
                     [werk.zuletzt, werk.kamZ] = [f, kam];
-                    const riss = S.entwurfWerkSetzen(werk, kern, zust.Wb, p, futter(kam, werk.Li));
-                    if (riss && !werk.rissGemeldet) ((werk.rissGemeldet = true), melde(zust.g + ": " + riss, true));
+                    lauf.takt(kam); // der Lauf setzt (entwurfWerkSetzen) und meldet seinen Riss selbst, je Riss einmal
                     const P = ZEICHNET(kam.fov);
                     if (C && C.uRes) (C.uRes.value.set(P.breite, P.hoehe), (C.uPx.value = P.pix)); // prettier-ignore
                 };
@@ -761,21 +733,39 @@
             } else if (typeof kern.zeichne === "function" && typeof kern.build === "function" && typeof kern.bewege === "function") {
                 const Li = paar ? paar.Li : linieLage();
                 if (Li && !Li.lage) throw new Error(`die Linie trägt am Fenster ${Li.x} ${Li.z} keine Lage (${JSON.stringify(Li.warum)})`);
-                const F = futter(paar ? paar.kam : buehne.kam, Li);
+                const kam = paar ? paar.kam : buehne.kam;
                 const Wa = paar ? null : wandLage();
                 if (Wa && !Wa.b) throw new Error(`an der Reise ${Wa.reise.schl} steht um ${Wa.schl} keine Wand ab WAND_ORT.werkMin`);
-                if (Wa) {
-                    const GK = globalThis.__gelaendeCore,
-                        ab = Math.max(8, Math.min(400, F.auge.position.length()));
-                    F.bau = kern.build(p, ab, true, null, Wa.b.verlauf);
-                    const O = GK.wandWerkStand(kern, F.bau, Wa.b);
-                    Object.assign(F, { ort: { x: O.x - Wa.b.xF, y: O.y - Wa.b.yF, z: O.z - Wa.b.zF }, dreh: O.dreh });
-                }
-                const werk = S.entwurfWerkBauen(kern, zust.Wb, p, F);
-                if (Wa) (globalThis.__gelaendeCore.wandWerkPutzen(werk.G), g.add(wandBoden(Wa)));
-                werk.Li = Li;
-                werkBinden(werk, kern, p);
-                g.add(nurKoerper(werk.G));
+                // DER SPIEGEL LIEST DEN LAUF DER WELT (A240, samen-core entwurfLauf): Werker, Lebenslauf, Nähe und Einbau stehen dort
+                // EINMAL — das Studio reicht nur seine Quellen und EINE Stelle (der Teller als Ort, das Fenster der Linie, die Wand der Reise)
+                const GK = globalThis.__gelaendeCore;
+                const stelle = { id: 0, ort: { x: 0, y: 0, z: 0 }, w: Object.assign({}, zust.wZuletzt || weltW0(zust.W)) };
+                if (Li) Object.assign(stelle, { lage: { bahn: Li.lage.bahn, grund: Li.lage.grund }, fenster: Li.lage.fenster || { x: 0, z: 0, halb: LINIE_HALB }, vorBoden: ["bett"] }); // prettier-ignore
+                if (Wa) Object.assign(stelle, { lage: Wa.b.verlauf, naehe: Math.max(8, Math.min(400, kam.position.length())), legen: (bau) => { const O = GK.wandWerkStand(kern, bau, Wa.b); return { ort: { x: O.x - Wa.b.xF, y: O.y - Wa.b.yF, z: O.z - Wa.b.zF }, dreh: O.dreh }; } }); // prettier-ignore
+                let werk = null;
+                const lauf = S.entwurfLauf({
+                    THREE: buehne.T,
+                    tsl: zust.law.T || {},
+                    szene: g,
+                    quelle: (a) => quelle(a),
+                    stellen: () => [stelle],
+                    uhr: () => ({}),
+                    werker: (q) => new Worker(URL.createObjectURL(new Blob([q], { type: "text/javascript" })), { type: "module" }),
+                    melde: (t) => melde(zust.g + ": " + t, true),
+                    gebaut: (wk) => {
+                        if (Wa) GK.wandWerkPutzen(wk.G);
+                        nurKoerper(wk.G);
+                        werkBinden((werk = wk), lauf);
+                    },
+                });
+                Object.defineProperty(g.userData, "lauf", { value: lauf, enumerable: false, configurable: true });
+                lauf.stoss([{ g: zust.g, sha: zust.hash, K: kern, W: zust.Wb, block: zust.block }]);
+                lauf.takt(kam);
+                await lauf.warte();
+                const st = lauf.stand()[0] || {};
+                if (!werk) throw new Error(st.fehler ? "build bricht im Werker — " + st.fehler : `der Lauf baut kein Werk (Tat ${st.tat})`);
+                lauf.takt(kam);
+                if (Wa) g.add(wandBoden(Wa));
                 if (Li) g.add(linieBoden(Li.lage.grund));
                 // die Sicht der Bühne ist die des Welt-Bilds (Auge boden+7 bei 4,-10 vom Fenster, Ziel boden+0.5 bei 30,-4, fov 60):
                 // das Studio-Bild und das Bild der Welt zeigen den Fluss aus demselben Auge
@@ -810,6 +800,7 @@
             weg = null;
             for (const c of [...g.children]) g.remove(c);
             stand.riss = zust.g + ": " + grund;
+            stand.rissStapel = String((e && e.stack) || "").split("\n").slice(0, 4).join(" | "); // der Täter des Risses mit Datei und Zeile
             melde(stand.riss, true);
         }
         let feld = null;
@@ -835,6 +826,7 @@
         return { tris, aufrufe };
     }
     function wegwerfen(o) {
+        if (o.userData.lauf) o.userData.lauf.weg(); // der Werker der Form endet mit ihr
         o.traverse((m) => {
             if (m.userData.einbau) m.userData.einbau.texE.dispose();
             if (m.geometry) m.geometry.dispose();
@@ -1144,7 +1136,12 @@
             g2 = tafel.getContext("2d");
         g2.fillStyle = "#101418";
         if (tafel.width < BUEHNE_PX[0]) [tafel.width, tafel.height] = [BUEHNE_PX[0], BUEHNE_PX[1] + 120];
+        // der alte Bau steht, bis der neue steht (samen-core entwurfLauf): das Bild des Einbaus derselben Seite bleibt auf der Tafel,
+        // bis das neue es überzeichnet — nach „Sprung +1 h“ war die rechte Hälfte sonst Sekunden schwarz (Koordinator 17.12.)
+        const feld = stand.paarFeld && stand.paar && stand.paar.sha === zust.hash ? stand.paarFeld : null,
+            altBild = feld ? g2.getImageData(...feld) : null;
         g2.fillRect(0, 0, tafel.width, tafel.height);
+        if (altBild) g2.putImageData(altBild, feld[0], feld[1]);
         g2.font = "18px monospace";
         const E = S.entwurfEinstellung(zust.law);
         if (!E.e) {
@@ -1258,6 +1255,7 @@
             await new Promise((ok) => requestAnimationFrame(ok));
         }
         if (!bilder) throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
+        stand.paarFeld = [Math.round(tafel.width / 2 + 4), y, Math.round(w), Math.round(h)];
         const sonneHielt = (Math.acos(Math.min(1, B.welt.richtung.dot(sn))) * 180) / Math.PI;
         const z = zaehleForm(G);
         stand.paar = { sha: zust.hash, quelle: E.quelle, abstand: +E.abstand.toFixed(4), fov, fovBuehne: +kam.fov.toFixed(3), naehe: +naehe.toFixed(4), budget: budget || null, dreiecke: (bau && bau.dreiecke) || z.tris, pxProRad: +A.pxProRad.toFixed(1), msBau: Math.round(msBau), sonneAbweichung: +sonneHielt.toFixed(2), weg }; // prettier-ignore
