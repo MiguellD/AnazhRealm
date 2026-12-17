@@ -1524,14 +1524,15 @@
     // DER WERKER EINER FLÄCHE (A161): `build` eines Entwurfs kostet 57–203 ms (moos-b, Nähe 0,1–1, node 16.12.) — mehr als sechs
     // Bilder; der Bau läuft darum in einem Modul-Werker neben dem Bild, der Hauptfaden ruft nur `zeichne` (RAIL 2015: Antwort
     // ≤ 50 ms je Aufgabe). Der Werker trägt den Block ohne three (build ist rein, die Gestalt liest three erst in zeichne):
-    // Nachricht { id, w, auge, lage } → { id, bau } oder { id, fehler }; bindung im Werker = bindung im Hauptfaden (rein).
+    // Nachricht { id, w, p?, auge, lage } → { id, ursache, bau } oder { id, fehler }; bindung im Werker = bindung im Hauptfaden (rein);
+    // trägt die Nachricht feste Ursachen `p` (eine Stelle mit `s.p`, das Paar in der Einstellung der Seite, A240), baut er aus ihnen.
     // EIN Werker für jede Art mit build, EIN Ruf `entwurfRuf(K).build(p, auge, lage, true)` (A238): die Linie reicht `lage`
     // (`entwurfLinieLage`, die Bahn der Welt), Fläche und Himmel keine
     function entwurfWerkerQuelle(block, namen) {
         const T = namen.includes("T") ? "" : "\nconst T = { ...__TSL, THREE: __THREE };";
         return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\n" + entwurfRuf.toString() + "\nconst __E = (" + entwurfEinKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
             "const __bindung = (__E.W && __E.W.bindung) || __E.K.bindung;\n" +
-            "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: entwurfRuf(__E.K).build(p, q.auge, q.lage, q.nurWerk !== false) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
+            "self.onmessage = (ev) => { const q = ev.data; try { const p = q.p ? q.p : __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, ursache: q.p ? \"p\" : \"w\", bau: entwurfRuf(__E.K).build(p, q.auge, q.lage, q.nurWerk !== false) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
     }
     // DER RUFER EINES HIMMELS (A225): was ein Rufer der Art himmel ohne Welt braucht, EINMAL — die Welt (stamm/bild-himmel.js
     // `_entwurfHimmelNeu`) und das Skelett-Studio (worlds/huelle/skelett.js) rufen es: die Quelle des Werkers, das Objekt T
@@ -2518,6 +2519,16 @@
         if (k !== entwurfLaufSchluessel({ fenster: 1, sha: "a" }) || entwurfLaufTat({}, { wartet: "ruht" }) !== "wartet" || entwurfLaufTat({}, E) !== "baue" || entwurfLaufTat({ werk: { schluessel: k } }, E) !== "steht" || entwurfLaufTat({ werk: { schluessel: k } }, { ein: { sha: "b", fenster: 1 } }) !== "baue") // prettier-ignore
             throw new Error("samen-core.js: Selbsttest des Lebenslaufs (entwurfLaufSchluessel oder entwurfLaufTat)");
     }
+    // (rein, NERV A240) DIE URSACHE EINES BAUS: eine Stelle mit festen Ursachen `s.p` (das Paar in der Einstellung der Seite)
+    // verlangt einen Bau, den der Werker aus `p` rechnete (`ursache: "p"`); ein Bau aus `bindung(w)` reisst. O(1), still ohne `s.p`.
+    // Grund: fluss 60,120 baute aus der Einstellung 5 der 6 gezeichneten Namen, aus `bindung(w)` der Weltruhe 3 (node, 17.12.)
+    function entwurfLaufUrsacheReisst(s, m) {
+        return !!(s && s.p && m && m.bau && m.ursache !== "p");
+    }
+    // Selbsttest (Laden, O(1)): feste Ursachen + Bau aus w feuert (Mutante „Werker ueberhoert q.p, ursache w“), + Bau aus p
+    // schweigt, ohne feste Ursachen schweigt jeder Bau
+    if (!entwurfLaufUrsacheReisst({ p: { Q: 1 } }, { bau: {}, ursache: "w" }) || !entwurfLaufUrsacheReisst({ p: { Q: 1 } }, { bau: {} }) || entwurfLaufUrsacheReisst({ p: { Q: 1 } }, { bau: {}, ursache: "p" }) || entwurfLaufUrsacheReisst({ w: {} }, { bau: {}, ursache: "w" })) // prettier-ignore
+        throw new Error("samen-core.js: Selbsttest des Nervs der Ursache (entwurfLaufUrsacheReisst)");
     // (rein) DIE NÄHE EINES FENSTERS (feld-dsl `entwurfNaehe`): der Anteil der Bildhöhe, den das Fenster 2·halb im Abstand ab
     // füllt, höchstens 1; die STUFE ist ihr ganzer log2 (Williams 1983, „Pyramidal Parametrics“: eine Stufe = Faktor 2 der Schirmgröße)
     function entwurfLaufNaehe(halb, ab, fov) {
@@ -2566,6 +2577,9 @@
                 return;
             }
             const s = L.s, O = typeof s.legen === "function" ? s.legen(m.bau) : null; // prettier-ignore
+            // NERV (A240): eine Stelle mit festen Ursachen bekommt einen Bau aus genau ihnen — ein Werker, der `p` überhört (ein
+            // Werker-Blob eines älteren Kerns), baut aus `bindung(w)`, und das Paar zeigt still die Welt statt der Seite
+            if (entwurfLaufUrsacheReisst(s, m)) wirt.melde(`LAUF ${S.g}:${L.id}: der Werker baute aus bindung(w) (ursache ${m.ursache || "—"}), die Stelle trägt feste Ursachen p · Täter der Werker (entwurfWerkerQuelle)`); // prettier-ignore
             const F = Object.assign(wirt.quelle(auge, true), { auge, THREE: wirt.THREE, tsl: wirt.tsl, szene: wirt.szene, ort: s.ort, dreh: s.dreh || 0, vorBoden: s.vorBoden, bau: m.bau }, O); // prettier-ignore
             const alt = L.werk;
             L.werk = entwurfWerkBauen(S.K, S.W, p, F);
@@ -2611,7 +2625,10 @@
                         L.s = s;
                         const w = Object.assign({}, s.w);
                         if (Number.isFinite(U.weltTag)) w.weltTag = U.weltTag;
-                        const p = S.bindung(w);
+                        // feste Ursachen (A240): eine Stelle mit `s.p` (das Paar: dieselben Ursachen wie die Seite in ihrer Einstellung)
+                        // baut und setzt aus genau ihnen — sonst band der Lauf `bindung(s.w)` der Welt und das Paar verlor, was die
+                        // Seite dort baut (fluss 60,120: 5 Namen aus der Einstellung, 3 aus der Ruhe der Welt, node 17.12.)
+                        const p = s.p ? Object.assign({}, s.p) : S.bindung(w);
                         const an = typeof S.K.aktiv !== "function" || S.K.aktiv(p, p.t) > 1e-6;
                         const F = Object.assign(wirt.quelle(a, false), { auge: a, ort: s.ort, lage: s.lage || null });
                         const fe = s.fenster;
@@ -2619,7 +2636,7 @@
                         if (naehe != null) F.naehe = naehe;
                         const ohneUhr = Object.assign({}, w, { weltTag: 0, tWelt: 0 });
                         const fenster = Number.isFinite(p.weltBeginnTag) ? Math.round(p.weltBeginnTag * 1e3) : fe ? `${fe.x}:${fe.z}` : 0;
-                        const E = an ? { ein: { g: S.g, sha: S.sha, id: s.id, fenster, stufe: naehe == null ? "-" : Math.floor(Math.log2(naehe) + 1e-9), schnitt: F.schnitt || 0, w: JSON.stringify(ohneUhr) } } : { wartet: "ruht" }; // prettier-ignore
+                        const E = an ? { ein: { g: S.g, sha: S.sha, id: s.id, fenster, stufe: naehe == null ? "-" : Math.floor(Math.log2(naehe) + 1e-9), schnitt: F.schnitt || 0, w: JSON.stringify(s.p ? { p: s.p } : ohneUhr) } } : { wartet: "ruht" }; // prettier-ignore
                         L.tat = entwurfLaufTat(L, E);
                         if (L.tat === "wartet") {
                             werkWeg(L);
@@ -2630,7 +2647,7 @@
                             const A = entwurfWerkBauArgs(F), id = ++S.id; // prettier-ignore
                             Object.assign(L, { bestellt: schl, baut: id, seit: jetzt() });
                             L.zug = new Promise((ok) => S.antwort.set(id, (m) => ok(antwort(L, S, schl, p, m))));
-                            S.werker.postMessage({ id, w, auge: A.auge, lage: A.lage, nurWerk: !F.schnitt });
+                            S.werker.postMessage({ id, w, p: s.p ? p : null, auge: A.auge, lage: A.lage, nurWerk: !F.schnitt });
                         }
                         if (!L.werk) continue;
                         if (Number.isFinite(U.tWelt)) F.tWelt = U.tWelt;
@@ -2894,6 +2911,7 @@
         entwurfWerkWeg: entwurfWerkWeg,
         entwurfLaufSchluessel: entwurfLaufSchluessel,
         entwurfLaufTat: entwurfLaufTat,
+        entwurfLaufUrsacheReisst: entwurfLaufUrsacheReisst,
         entwurfLauf: entwurfLauf,
         entwurfLaufNaehe: entwurfLaufNaehe,
         entwurfHoehepunkt: entwurfHoehepunkt,

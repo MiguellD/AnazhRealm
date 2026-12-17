@@ -920,6 +920,7 @@
                 // EINMAL — das Studio reicht nur seine Quellen und EINE Stelle (der Teller als Ort, das Fenster der Linie, die Wand der Reise)
                 const GK = globalThis.__gelaendeCore;
                 const stelle = { id: 0, ort: { x: 0, y: 0, z: 0 }, w: Object.assign({}, zust.wZuletzt || weltW0(zust.W)) };
+                if (paar) stelle.p = p; // das Paar baut rechts aus DENSELBEN Ursachen wie links: der Einstellung der Seite (A240)
                 if (Li) Object.assign(stelle, { lage: { bahn: Li.lage.bahn, grund: Li.lage.grund }, fenster: Li.lage.fenster || { x: 0, z: 0, halb: LINIE_HALB }, vorBoden: ["bett"] }); // prettier-ignore
                 if (Wa) Object.assign(stelle, { lage: Wa.b.verlauf, naehe: Math.max(8, Math.min(400, kam.position.length())), legen: (bau) => { const O = GK.wandWerkStand(kern, bau, Wa.b); return { ort: { x: O.x - Wa.b.xF, y: O.y - Wa.b.yF, z: O.z - Wa.b.zF }, dreh: O.dreh }; } }); // prettier-ignore
                 let werk = null;
