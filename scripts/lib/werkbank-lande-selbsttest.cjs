@@ -315,6 +315,9 @@ function landeSelbsttest() {
                 const nurMaske = { ...kz({ fehler: [mk] }), um: J - 2e5 };
                 if (nurMaske.lebt || !nurMaske.kernGeladen || kw([nurMaske])) f.push(`(b) der Zug, der nur an der fehlenden maske.png starb, belegt den geladenen Kern nicht: ${kw([nurMaske])}`); // prettier-ignore
                 if (!/nie getauscht/.test(kw([nurMaske], "gelaende-core.js", "nur-lebend"))) f.push("(b) Mutante „nur-lebend“ nimmt den Zug ohne Referenz-Maske — der Fall misst nichts"); // prettier-ignore
+                // über den Raum (ein Studio am OMEN, gebucht hier): die Buchung trägt kernGeladen mit, sonst hielt die Wand den fernen Zug
+                const fern = { ...raumZugBuchung({ ...kz({ fehler: [mk] }), wann: "w" }, [], "OMEN"), um: J - 2e5 };
+                if (fern.kernGeladen !== true || kw([fern])) f.push(`(b) der ferne Zug verliert kernGeladen in der Buchung hier: ${kw([fern])}`);
                 if (kz({ fehler: [mk, "eval brach"] }).kernGeladen || kz({ bild: null, fehler: [mk] }).kernGeladen || !kz({}).kernGeladen) f.push("(b) kernGeladen gilt auch mit Kern-Fehler oder ohne Bild — fail-soft"); // prettier-ignore
                 if (!/nie getauscht/.test(kw([sz(true, "stamm/q.js")], "stamm/q.js"))) f.push("(b) ein Studio-Zug belegt ein Buch des Stamms, das kein Kern ist");
                 const pr = (art) => ({ um: J - 2e5, autor: "platz46", geraet: "LAPTOP-4BN3RL0L", hand: true, art, tuer: 4851, traegt: { "planet-core.js": A }, von: { "planet-core.js": "8e".padEnd(40, "0") }, patch: { "planet-core.js": P }, lebt: true, bild: "f.png", abnahme: "f.abnahme.json" }); // prettier-ignore

@@ -427,7 +427,7 @@ function raumZugBuchung(z, buch, geraet, mutante = null) {
     if (mutante === "nur-dort" || !z || z.art !== "studio" || !z.wann || !z.studioCode || typeof z.studioCode !== "object") return null;
     const code = Object.entries(z.studioCode).filter(([d, b]) => BELEG_PFAD.test(d) && /^[0-9a-f]{40}$/.test(String(b)));
     if (!code.length || buch.some((x) => x.art === "studio" && x.wann === z.wann && x.tuer === z.tuer && x.studio === z.studio)) return null;
-    return { art: "studio", studio: String(z.studio), tuer: z.tuer, zug: z.zug, wann: String(z.wann), lebt: z.lebt === true, ...(z.lebt !== true && z.tot ? { tot: String(z.tot).slice(0, 240) } : {}), urteil: z.urteil || null, zugMs: Number.isFinite(z.zugMs) ? z.zugMs : null, studioCode: Object.fromEntries(code), patch: z.patch && typeof z.patch === "object" ? z.patch : {}, geraet: String(geraet || "?") }; // prettier-ignore
+    return { art: "studio", studio: String(z.studio), tuer: z.tuer, zug: z.zug, wann: String(z.wann), lebt: z.lebt === true, kernGeladen: z.kernGeladen === true, ...(z.lebt !== true && z.tot ? { tot: String(z.tot).slice(0, 240) } : {}), urteil: z.urteil || null, zugMs: Number.isFinite(z.zugMs) ? z.zugMs : null, studioCode: Object.fromEntries(code), patch: z.patch && typeof z.patch === "object" ? z.patch : {}, geraet: String(geraet || "?") }; // prettier-ignore
 }
 // der Rufer bucht den fernen Zug im Buch seines Baums → die Zeile der Antwort an den Macher oder ""
 function raumZugBuchen(z, geraet) {
