@@ -4535,6 +4535,38 @@ function ursachenZeile(r) {
     const je = (e) => Object.entries(e.je).map(([n, v]) => n + " " + v.ist + "/" + v.soll).join(" ");
     return "ORT " + r.g.padEnd(22) + " " + (r.orte.length ? r.orte.map((e, i) => (i + 1) + ". " + e.reise + " x/z " + e.x + "/" + e.z + " Abstand " + e.abstand + " (" + je(e) + ")").join(" · ") : "kein Ort") + (r.nirgends.length ? " · nirgends: " + r.nirgends.join(", ") : "") + " · " + r.fein + " · " + r.ms + " ms"; // prettier-ignore
 }
+// (A216, Koordinator 17.12.: „die Stelle des Paars ist der Lauf der Welt, dessen Ursachen der Seite entsprechen … nicht der nächste Lauf am
+// Spieler“) DER LAUF DER SEITE: aus den Gliedern der Läufe der stehenden Welt (gelaende-core flussLaeufe, je Glied über dem Spiegel)
+// der, dessen Breite der Breite der Seite am nächsten kommt — Güte min(b/soll, soll/b), gleich gut der nähere zum Ursprung. Rein und
+// ohne Bezug nach außen: die Welt ruft dieselbe Funktion als Text (der Rufer der Linie), node mit der Heimat (`laufDerSeite`). Band:
+// Güte ≥ 0,5 (die Breite des Laufs ist mindestens die Hälfte der Seite; Leopold & Maddock 1953: Breite ∝ Abfluss^0,5, die Hälfte der
+// Breite ist ein Viertel des Abflusses — darunter steht ein anderes Gewässer im Bild)
+const LAUF_DER_SEITE = Object.freeze({ halb: 8000, schritt: 24, mind: 0.5, liste: 5 });
+function laufWahl(laeufe, wasser, soll, n) {
+    const je = new Map();
+    for (const lf of laeufe || [])
+        for (const gl of (lf && lf.glieder) || []) {
+            if (!(gl.bb > wasser) || !gl.bahn || !gl.bahn.length || !(gl.breite > 0)) continue;
+            const m = gl.bahn[gl.bahn.length >> 1], x = Math.round(m.x), z = Math.round(m.z), q = x + "/" + z; // prettier-ignore
+            const guete = Math.min(gl.breite / soll, soll / gl.breite), alt = je.get(q); // prettier-ignore
+            if (!alt || guete > alt.guete) je.set(q, { x, z, breite: Math.round(gl.breite * 100) / 100, Akm2: Math.round(gl.A / 1e4) / 100, sohle: Math.round((gl.bb - wasser) * 10) / 10, ab: Math.round(Math.hypot(x, z)), guete }); // prettier-ignore
+        }
+    const liste = [...je.values()].sort((a, b) => b.guete - a.guete || a.ab - b.ab).slice(0, n || 5); // prettier-ignore
+    for (const e of liste) (e.guete = Math.round(e.guete * 1000) / 1000), (e.zuSeite = Math.round((e.breite / soll) * 1000) / 1000);
+    return { soll: Math.round(soll * 10) / 10, glieder: je.size, beste: liste[0] || null, liste };
+}
+// (node) der Lauf der Seite in der Heimat — derselbe Ruf wie der Rufer der Welt: flussLaeufe ± halb um den Ursprung, laufWahl
+function laufDerSeite(soll, o = {}) {
+    const t0 = Date.now(), ORT = require("./werkbank-ort.cjs"); // prettier-ignore
+    const k = ORT.kerne(WURZEL), L = k.heim, h = o.halb || LAUF_DER_SEITE.halb; // prettier-ignore
+    return Object.assign(laufWahl(k.G.flussLaeufe(L, -h, -h, h, h, LAUF_DER_SEITE.schritt), L.waterLevel, soll, LAUF_DER_SEITE.liste), { halb: h, ms: Date.now() - t0 }); // prettier-ignore
+}
+// (rein) die Zeile der Wahl: Soll, der Gewählte mit Breite zur Seite, die fünf Besten mit Breite, Einzug und Abstand vom Ursprung
+function laufWahlZeile(w) {
+    if (!w) return "LAUF DER SEITE: nicht gerechnet";
+    const e = (x) => x.breite + " m (" + x.zuSeite + ", A " + x.Akm2 + " km², " + x.x + "/" + x.z + ", " + x.ab + " m vom Ursprung)";
+    return "LAUF DER SEITE: Soll " + w.soll + " m · " + w.glieder + " Glieder über dem Spiegel" + (w.halb ? " in ±" + w.halb + " m" : "") + " · gewählt " + (w.beste ? e(w.beste) : "keiner") + " · die " + w.liste.length + " besten: " + w.liste.map(e).join(" · ") + (w.ms != null ? " · " + w.ms + " ms" : ""); // prettier-ignore
+}
 
 function integriereGelaende(g, tagJetzt) {
     const s = seiteGesetz(g);
@@ -4866,6 +4898,18 @@ function selbsttest() {
         pruef("Pose Linie: Auge 4,3 m links der Bahn (3 m hinter dem Ufer), 0,85 m über dem Boden der Welt, Ziel 80 m stromab über dem Spiegel", pL.welt.px === 7 && pL.welt.pz === 0.3 && pL.welt.py === 49.05 && pL.welt.lx === 90 && pL.welt.lz === -4.364 && pL.welt.ly === 48.4 && pL.ueberSpiegel === 1.05, JSON.stringify(pL)); // prettier-ignore
         const pM = einstellungArtPose(EL, { x: 10, y: 48, z: -4, tx: 1, tz: 0, breite: 2.6 }, 48.2);
         pruef("Pose Linie: mit dem Lauf schaut sie stromab (< 10°), die Mutante „ohne Drehung“ schräg dazu (> 30°)", pL.gegenLauf < 10 && pM.gegenLauf > 30, pL.gegenLauf + " / " + pM.gegenLauf); // prettier-ignore
+    }
+    {
+        // DER LAUF DER SEITE (laufWahl): der Bach am Ursprung (2,6 m) ist nie der Ort eines 54-m-Flusses; gewählt wird die Breite, die der
+        // Seite am nächsten kommt, gleich gut der nähere; ein Glied unter dem Spiegel zählt nicht. Mutante „der nächste Lauf“ → Güte 0,05
+        const gl = (b, x, z, bb = 5) => ({ breite: b, A: b * b * 1e5, bb, bahn: [{ x, z }, { x: x + 1, z }, { x: x + 2, z }] }); // prettier-ignore
+        const LF = [{ glieder: [gl(2.6, 10, 0), gl(100, 3000, 0), gl(30, 11000, 0)] }, { glieder: [gl(27, 100, 0), gl(54, 50, 0, -1), gl(30, 500, 0)] }]; // prettier-ignore
+        const w = laufWahl(LF, 0, 54, 5);
+        pruef("Lauf der Seite: gewählt 30 m beim näheren (501 m), Güte 0,556 — nie der Bach am Ursprung, nie das Glied unter dem Spiegel", w.beste && w.beste.breite === 30 && w.beste.ab === 501 && w.beste.guete === 0.556 && w.liste.length === 5 && !w.liste.some((e) => e.breite === 54), JSON.stringify(w.beste)); // prettier-ignore
+        const naechst = w.liste.slice().sort((a, b) => a.ab - b.ab)[0];
+        pruef("Lauf der Seite: die Mutante „der nächste Lauf am Spieler“ hielte 2,6 m (Güte < 0,5), die Wahl ≥ 0,5", naechst.breite === 2.6 && naechst.zuSeite < LAUF_DER_SEITE.mind && w.beste.zuSeite >= LAUF_DER_SEITE.mind, naechst.zuSeite + " / " + w.beste.zuSeite); // prettier-ignore
+        pruef("Lauf der Seite: ohne Lauf über dem Spiegel keiner gewählt", laufWahl([{ glieder: [gl(54, 0, 0, -1)] }], 0, 54).beste === null, "");
+        pruef("Lauf der Seite: die Wahl läuft als Text in der Welt (keine Bindung nach außen)", new Function("return (" + laufWahl.toString() + ")")()(LF, 0, 54, 5).beste.ab === 501, ""); // prettier-ignore
     }
     {
         // DAS GEDÄCHTNIS DES PAARS trägt jede Eingabe: andere Tür, anderer Kopf, andere Stunde oder Skala → ein anderer Schlüssel; eine fehlende → keiner
@@ -5313,7 +5357,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungStunde, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufDerSeite, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungStunde, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
