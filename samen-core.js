@@ -1028,13 +1028,14 @@
     // sonst das Modul — nie beide nebeneinander (Vulkan B 15.12.: `WELT.KERN` korrigiert über das Gedächtnis des Kerns, der rohe KERN
     // daneben gab danach für 15 von 40 Sätzen anderes); `UEBERSCHRIEBEN` gezählt, wie der Ergänzer es nennt
     // (Gedächtnis je Seite, A238) der Kern-Block hinter einem WELT.KERN: `entwurfRuf` liest an ihm die Form, wenn WELT.KERN.build nur
-    // weiterreicht (`(p, ...a) => KERN.build(q, ...a)`, vulkanausbruch-b); der Schlüssel ist das Objekt, er wird nie falsch
-    const ENTWURF_KERN_ROH = new WeakMap(), ENTWURF_RUF = new WeakMap(); // prettier-ignore
+    // weiterreicht (`(p, ...a) => KERN.build(q, ...a)`, vulkanausbruch-b); der Schlüssel ist das Objekt, er wird nie falsch.
+    // WAS ALS TEXT REIST, TRÄGT SICH SELBST (17.12.: `ENTWURF_KERN_ROH is not defined` im Form-Werker, gelaende-boden formWerkerQuelle):
+    // entwurfEinKern und entwurfRuf reisen als Text in jeden Werker — ihr Gedächtnis liegt am globalThis des Fadens, kein Name der Datei
     function entwurfEinKern(law) {
         const W = law && law.WELT && typeof law.WELT === "object" ? law.WELT : null;
         const roh = law && law.KERN && typeof law.KERN === "object" ? law.KERN : law;
         const welt = !!(W && W.KERN && typeof W.KERN === "object");
-        if (welt && roh && W.KERN !== roh) ENTWURF_KERN_ROH.set(W.KERN, roh);
+        if (welt && roh && W.KERN !== roh) (globalThis.__entwurfKernRoh || (globalThis.__entwurfKernRoh = new WeakMap())).set(W.KERN, roh); // prettier-ignore
         return { K: welt ? W.KERN : roh, W, quelle: welt ? "WELT.KERN" : law && law.KERN ? "KERN" : "Modul", ueberschrieben: W && Array.isArray(W.UEBERSCHRIEBEN) ? W.UEBERSCHRIEBEN : [] }; // prettier-ignore
     }
     // (rein) DIE EINSTELLUNG DES ENTWURFS (A196; Vertrag artifacts/meister-0812/freier-entwurf.md: `EINSTELLUNG = { p, auge, ziel, fov,
@@ -1528,10 +1529,30 @@
     // (`entwurfLinieLage`, die Bahn der Welt), Fläche und Himmel keine
     function entwurfWerkerQuelle(block, namen) {
         const T = namen.includes("T") ? "" : "\nconst T = { ...__TSL, THREE: __THREE };";
-        return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\nconst ENTWURF_KERN_ROH = new WeakMap(), ENTWURF_RUF = new WeakMap();\n" + entwurfRuf.toString() + "\nconst __E = (" + entwurfEinKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
+        return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\n" + entwurfRuf.toString() + "\nconst __E = (" + entwurfEinKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
             "const __bindung = (__E.W && __E.W.bindung) || __E.K.bindung;\n" +
             "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: entwurfRuf(__E.K).build(p, q.auge, q.lage, true) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
     }
+    // (rein) NERV entwurfWerkerLaedt — WAS ALS TEXT REIST, TRÄGT SICH SELBST (17.12., 54a1475015: der Form-Werker warf in jeder Welt
+    // „ENTWURF_KERN_ROH is not defined“, keine Gelände-Form, kein Ereignis am Vulkan): eine Werker-Quelle lädt außerhalb dieser Datei
+    // (Function im globalen Raum, kein Name des Moduls sichtbar) und baut eine Seite der Weiterreich-Form (WELT.KERN.build(p, ...a) →
+    // KERN.build(p, naehe), wie vulkanausbruch-b) → null (still) oder der Satz des Bruchs mit dem fehlenden Namen; Schwelle 0 Würfe
+    const WERKER_PROBE = "const KERN = { build(p, naehe) { return naehe > 0 ? 7 : 0; } };\nconst WELT = { KERN: { build: (p, ...a) => KERN.build(p, ...a) } };"; // prettier-ignore
+    function entwurfWerkerLaedt(quelle) {
+        let bau = null;
+        try {
+            const self = { postMessage: (m) => (bau = m) };
+            new Function("self", quelle)(self);
+            self.onmessage({ data: { id: 1, w: {}, auge: { cx: 0, cy: 0, cz: 0, pix: 1, naehe: 6 }, lage: null } });
+        } catch (e) {
+            return "die Werker-Quelle wirft beim Laden — " + String((e && e.message) || e);
+        }
+        return bau && bau.bau === 7 ? null : "die Werker-Quelle baut nicht — " + String((bau && bau.fehler) || "keine Antwort").split("\n")[0]; // prettier-ignore
+    }
+    // Selbsttest (Laden, eine Quelle): die eigene Werker-Quelle schweigt; die Mutante mit einem Namen des Moduls (der Vorspann von
+    // 54a1475015 fehlte im Form-Werker) feuert
+    if (entwurfWerkerLaedt(entwurfWerkerQuelle(WERKER_PROBE, ["KERN", "WELT"])) || !entwurfWerkerLaedt(entwurfWerkerQuelle(WERKER_PROBE, ["KERN", "WELT"]).replace("const __E", "ENTWURF_KERN_ROH.get(1);\nconst __E"))) // prettier-ignore
+        throw new Error("samen-core.js: Selbsttest des Nervs entwurfWerkerLaedt — " + entwurfWerkerLaedt(entwurfWerkerQuelle(WERKER_PROBE, ["KERN", "WELT"]))); // prettier-ignore
     // DER RUFER EINES HIMMELS (A225): was ein Rufer der Art himmel ohne Welt braucht, EINMAL — die Welt (stamm/bild-himmel.js
     // `_entwurfHimmelNeu`) und das Skelett-Studio (worlds/huelle/skelett.js) rufen es: die Quelle des Werkers, das Objekt T
     // { THREE, tsl, cache, umwelt }, `zeichne` und `bewege` aus dem Welt-Block, sonst dem Kern. `umwelt` { auge, tWelt, deckung,
@@ -2041,9 +2062,10 @@
     // wo der Rufer sie hat). Die Form der Seite steht in der Parameterliste von build, gelesen EINMAL je Kern (Gedächtnis am Objekt):
     // zweites Argument `auge` = die Form des Blatts (bodenhaut, wolken-b, felswand-b), `naehe` = die Altform; reicht WELT.KERN.build nur
     // weiter (`(p, ...a)`), gilt die Form des Kern-Blocks dahinter. Eine andere Form bricht laut mit ihrer Parameterliste — nie ein Ersatz.
-    // Selbstständig (keine Namen der Datei außer den zwei Gedächtnissen): der Werker trägt die Funktion als Text (entwurfWerkerQuelle)
+    // Selbstständig (kein Name der Datei; die zwei Gedächtnisse liegen am globalThis des Fadens): der Werker trägt die Funktion als Text (entwurfWerkerQuelle)
     function entwurfRuf(K) {
-        const da = ENTWURF_RUF.get(K);
+        const RUF = globalThis.__entwurfRuf || (globalThis.__entwurfRuf = new WeakMap()), ROH = globalThis.__entwurfKernRoh; // prettier-ignore
+        const da = RUF.get(K);
         if (da) return da;
         // die Namen der Parameter einer Funktion: die Liste zwischen der ersten Klammer und ihrer Partnerin, auf oberster Ebene geteilt
         const namen = (f) => {
@@ -2073,7 +2095,7 @@
             if (!n) return { fehlt: k && typeof k.build === "function" ? "build(?)" : "kein build" };
             if (n[1] === "auge") return { blatt: true };
             if (n[1] === "naehe") return { blatt: false };
-            const roh = ENTWURF_KERN_ROH.get(k);
+            const roh = ROH && ROH.get(k);
             if (tiefe === 0 && n[1] && n[1].startsWith("...") && roh) return formVon(roh, 1);
             return { fehlt: "build(" + n.join(", ") + ")" };
         };
@@ -2098,7 +2120,7 @@
                 return K.build(p, n, nurWerk, auge.dir ? Object.assign(rest, { pos: [cx, cy, cz] }) : undefined, L);
             },
         };
-        ENTWURF_RUF.set(K, R);
+        RUF.set(K, R);
         return R;
     }
     // (rein) LEUCHTET EIN STOFF IN DER EINHEIT DER SEITE? Ein Stoff ohne Licht-Modell und der Grundstoff: three setzt auch am
