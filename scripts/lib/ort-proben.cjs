@@ -742,6 +742,19 @@ function fensterLicht(root, { FC, dp = { seed: 5 }, taeter = null, haeuser = Inf
     r._leuchtWahl(pool, cam, 0);
     const wahlGlas = pool.wahl.filter((q) => q.normale).length;
     const wahlAlle = pool.alle.filter((q) => q.quelle === "fenster").length;
+    // DIE DÄMMERUNG (A210, Meister-Welt 04:55 am Markt): die Nacht geht am Morgen 0,503 → 0,497 — eine 1/64-Stufe, und das Glas
+    // (Zeitplan morgen 0) erlischt am Knoten ½. Die gemerkte Wahl (`_leuchtWahlLage`) muss neu wählen: danach trägt `pool.alle`
+    // keine Quelle ohne Stärke (der Nerv in `_leuchtTakt` sieht dieselbe Lage als „LICHT ALT GEWÄHLT“)
+    const tagAchse = r._tagAchse;
+    let nacht = 0.503;
+    r._tagAchse = () => ({ nacht });
+    r._leuchtWahl(pool, cam, 0);
+    const daemmerVor = pool.alle.filter((q) => r._leuchtStaerke(q, 0, true) > 0).length;
+    nacht = 0.497;
+    r._leuchtWahl(pool, cam, 0);
+    const daemmerAlt = pool.alle.filter((q) => !(r._leuchtStaerke(q, 0, true) > 0)).length;
+    r._tagAchse = tagAchse;
+    r._leuchtWahl(pool, cam, 0);
     // DER FLECK JE FENSTER in einer Karte um es (`_lichtKarteFleck`, der Boden auf 0)
     const K = A.LICHT_KARTE;
     const t = K.texel;
@@ -825,6 +838,8 @@ function fensterLicht(root, { FC, dp = { seed: 5 }, taeter = null, haeuser = Inf
         verzeichnis,
         wahlGlas,
         wahlAlle,
+        daemmerVor,
+        daemmerAlt,
         zellen: glas.length ? Math.round(zellen / glas.length) : 0,
         hinten,
         schub,
@@ -842,6 +857,8 @@ function fensterUrteil(m) {
     if (m.quellen !== m.wach) fehl.push(`${m.quellen} Quellen „fenster“ für ${m.wach} wache Fenster (\`_leuchtQuellen\`)`);
     if (m.wahlGlas) fehl.push(`${m.wahlGlas} Quellen mit Normale auf einem Platz des Pools (\`_leuchtWahl\`)`);
     if (!(m.wahlAlle > 0)) fehl.push("die Wahl am Ort trägt kein Glas (`_leuchtWahl` → `pool.alle`)");
+    if (!(m.daemmerVor > 0)) fehl.push("vor der Dämmerung brennt kein Glas — die Dämmerung ungeprüft (`_leuchtWahl`)");
+    else if (m.daemmerAlt) fehl.push(`nach der Dämmerung trägt die Wahl ${m.daemmerAlt} erloschene Quellen (\`_leuchtWahlLage\` ohne die Stunde)`);
     if (m.hinten) fehl.push(`${m.hinten} Zellen hinter der Wand tragen Licht (\`_lichtKarteFleck\`)`);
     if (!(m.zellen > 0)) fehl.push("kein Fleck des Glases in der Karte (`_lichtKarteFleck`)");
     const S = m.schub;
@@ -859,6 +876,13 @@ function fensterUrteil(m) {
 const FENSTER_TAETER = {
     "ohne Glas-Zweig": [["_leuchtQuellen", "if (fensterAn)", "if (false)"]],
     "Glas auf dem Platz": [["_leuchtWahl", "if (!s.normale && (s.x", "if ((s.x"]],
+    // der Schlüssel der Wahl ohne die Stunde (der Nerv „LICHT ALT GEWÄHLT“ in `_leuchtTakt`) und mit ihr nur als Stufe Nacht ja/nein
+    // (Meister-Welt 04:55: die Dämmerung am Knoten ½ fiel in eine 1/64-Stufe, die Wandlaterne blieb erloschen gewählt)
+    "ohne-nacht": [
+        ["_leuchtWahlLage", "Math.round(zp.nacht * 64)", "0"],
+        ["_leuchtWahlLage", "zp.nacht <= 0 ? 0 : zp.nacht < 0.5 ? 1 : zp.nacht === 0.5 ? 2 : zp.nacht < 1 ? 3 : 4", "0"],
+    ],
+    "Stunde ohne Knoten": [["_leuchtWahlLage", "zp.nacht <= 0 ? 0 : zp.nacht < 0.5 ? 1 : zp.nacht === 0.5 ? 2 : zp.nacht < 1 ? 3 : 4", "zp.nacht > 0 ? 1 : 0"]],
     "ohne Lambert": [["_lichtKarteFleck", "const N = s.q.normale;", "const N = null;"]],
     // der Schub trägt die Summe E ohne ihren Schritt (nacht-licht-klasse: `schiebe(g.e)` — der Versatz NaN, das Band leer)
     "Schub ohne Schritt": [["_lichtKarteSchub", "e: schiebe(g.e, 1),", "e: schiebe(g.e),"]],

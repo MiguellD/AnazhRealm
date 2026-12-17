@@ -2357,7 +2357,9 @@ class AnazhRealm {
 
     // DER SCHLÜSSEL DER WAHL (A210): jede Größe, die `_leuchtQuellen` liest und die nicht Auge (`wahlM`), Verzeichnis (die Liste
     // „licht" wechselt mit jedem Eintritt) oder Zeitplan-Gesetz (`_lichtZeitplan`) ist, als Zahl in `L` — die Stunde (Nacht auf
-    // 1/64, brennt/brennt nicht, Abend), die Blickrichtung (1/20) und das Bildfeld (1/100) des Kegels, jeder Eintrag im Umkreis
+    // 1/64 für den Rang; dazu das STÜCK des Zeitplans: er ist stückweise linear mit Knoten bei Nacht 0, ½ und 1, eine Leuchte mit
+    // morgen 0 erlischt genau am Knoten ½ — mitten in einer 1/64-Stufe, 04:55 am Markt —, ihr Brennen wechselt nur an einem
+    // Knoten; Abend), die Blickrichtung (1/20) und das Bildfeld (1/100) des Kegels, jeder Eintrag im Umkreis
     // (Lage, Gier, Skala, Fenster der Hülle, Leitung), Brand und Lava je Schritt der Welt-Uhr, der Stahl an der Hand (10 K), Auge
     // und Tor (da, ¼ EV, Ort). Rückgabe: die Zahl der Felder. Ein Feld, das fehlt, hält das Licht alt (der Nerv `_leuchtTakt`).
     _leuchtWahlLage(cam, x, z, R, L) {
@@ -2382,7 +2384,7 @@ class AnazhRealm {
         const ev = (q) => (q ? Math.round(4 * Math.log2(q.L.cd + 1e-9)) : -1e9);
         const W = [
             Math.round(zp.nacht * 64),
-            zp.nacht > 0 ? 1 : 0,
+            zp.nacht <= 0 ? 0 : zp.nacht < 0.5 ? 1 : zp.nacht === 0.5 ? 2 : zp.nacht < 1 ? 3 : 4,
             zp.abend ? 1 : 0,
             Math.round(m[8] * 20),
             Math.round(m[9] * 20),

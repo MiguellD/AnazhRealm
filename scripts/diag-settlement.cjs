@@ -2983,6 +2983,8 @@ hauptLauf(async () => {
         const FENSTER_SOLL = {
             "ohne Glas-Zweig": /Fenster 0 .*: 0 Quellen in `_leuchtQuellen`/,
             "Glas auf dem Platz": /Normale auf einem Platz des Pools \(`_leuchtWahl`\)/,
+            "ohne-nacht": /nach der Dämmerung trägt die Wahl [1-9]\d* erloschene Quellen/,
+            "Stunde ohne Knoten": /nach der Dämmerung trägt die Wahl [1-9]\d* erloschene Quellen/,
             "ohne Lambert": /Zellen hinter der Wand tragen Licht \(`_lichtKarteFleck`\)/,
             "Schub ohne Schritt": /die geschobene Karte ist nicht die ganz gebaute: [1-9]\d* Zellen.*\(`_lichtKarteSchub`\)/,
             "Fleck ohne Rest": /ein Takt des Unterschieds lädt \d+ Zellen hoch, erlaubt \d+ \(`_lichtKarteFleck` ohne Rest\)/,
