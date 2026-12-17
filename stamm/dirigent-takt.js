@@ -735,7 +735,7 @@ class AnazhRealm_dirigent_takt {
         if (k === "haeuser") return this._haeuserZeuge();
         if (k === "zeichnung") return this._zeichnungZeuge();
         if (k === "wesen") return this._ofenVorratWartet();
-        if (k === "ereignis") return this._gelaendeFormLauf ? "der Rufer der Form (gelaende-boden.js _gelaendeFormRufen)" : `das Werk von ${this._ereignisWerk && this._ereignisWerk.g} (studio-bruecke.js _entwurfEreignisTakt)`; // prettier-ignore
+        if (k === "ereignis") return this._gelaendeFormLauf ? "der Rufer der Form (gelaende-boden.js _gelaendeFormRufen)" : `das Werk von ${this._ereignisLage && this._ereignisLage.g} (samen-core entwurfLauf, Wirt studio-bruecke.js _ereignisLauf)`; // prettier-ignore
         // der erste Leib, den die Welt schuldet (dieselbe Frage wie das Feld `leiber`, `_leibSchuldet`), mit Siedlung, Rolle, Abstand
         // und seinem Stand im Takt — WORAN er hängt: Kreis, Nah-Wahl, Blick, Ruhe, Ankunft (ankunft6: der Halter nennt den Auftrag)
         if (k === "leiber" && this._bewohnerSiedlungen) {
@@ -1080,11 +1080,16 @@ class AnazhRealm_dirigent_takt {
         const O = { ereignis: 0, linie: 0, flaeche: 0, halter: { ereignis: [], linie: [], flaeche: [] }, je: [] };
         const teile = (T) => (T && T.m > 0 ? `${T.n | 0} von ${T.m | 0}` : "0 von ?");
         const offen = (art, n, wer, warum) => n > 0 && ((O[art] += n), O.halter[art].push(`${wer} ${warum}`));
-        const E = this._ereignisWerk;
+        const E = this._ereignisLage;
         if (this._gelaendeFormLauf) offen("ereignis", 1, "Form", "im Flug (gelaende-boden _gelaendeFormRufen)");
         if (E && E.an) {
-            offen("ereignis", E.G ? 0 : 1, E.g, "läuft ohne Werk (studio-bruecke _entwurfEreignisTakt)");
-            O.je.push({ g: E.g, art: "ereignis", offen: !E.G, teile: teile(E.werk && E.werk.teile) });
+            offen(
+                "ereignis",
+                E.G ? 0 : 1,
+                E.g,
+                "läuft ohne Werk (samen-core entwurfLauf, Wirt studio-bruecke _ereignisLauf)"
+            );
+            O.je.push({ g: E.g, art: "ereignis", offen: !E.G, teile: teile(E.stand && E.stand.teile) });
         }
         if (this._linieLauf) offen("linie", 1, "Seiten der Linie", "im Flug (wasser-hydro _linieRufen)");
         // die Linie liest den EINEN Lauf (samen-core entwurfLauf): der Stand je Vorkommen, die Lage je Seite aus `_linieLage`
@@ -4031,14 +4036,14 @@ class AnazhRealm_dirigent_takt {
         // WebGPURenderer.init() ist async, der Loop läuft sofort — Render-Frames überspringen, bis
         // rendererReady.
         if (!this.state.rendererReady) return;
-        // die Naht des Ereignisses (studio-bruecke _entwurfEreignisTakt): ein Entwurf mit VORKOMMEN `ereignis` lebt je Bild
-        if (this._ereignisWerk)
+        // die Naht des Ereignisses (A249: der EINE Lauf, Wirt studio-bruecke _ereignisLauf): ein VORKOMMEN `ereignis` lebt je Bild
+        if (this._ereignisLage)
             try {
-                this._entwurfEreignisTakt(this.state.camera);
+                this._ereignisLaufTakt(this.state.camera);
             } catch (e) {
-                const g = this._ereignisWerk && this._ereignisWerk.g;
+                const g = this._ereignisLage && this._ereignisLage.g;
                 this._entwurfEreignisWeg();
-                this._bruchMelden(`EREIGNIS ${g}: der Takt warf (${(e && e.message) || e}) — das Werk geht · Täter stamm/studio-bruecke.js _entwurfEreignisTakt oder die Seite`, e); // prettier-ignore
+                this._bruchMelden(`EREIGNIS ${g}: der Takt warf (${(e && e.message) || e}) — das Werk geht · Täter stamm/studio-bruecke.js _ereignisLauf (der Wirt) oder die Seite`, e); // prettier-ignore
             }
         // Nach GPU-Device-Verlust rendert kein Pfad mehr (jeder Versuch wirft createBuffer-Fehler, endlos):
         // EIN Chokepoint. Der Wächter hat Error + Gate schon gezeigt; die Simulation läuft weiter.
