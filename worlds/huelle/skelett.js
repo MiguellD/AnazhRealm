@@ -1380,7 +1380,7 @@
             werk = form.g.children.find((c) => c.userData.einbau),
             gesetz = B.wirt && B.wirt._entwurfEreignisMotiv;
         if (!B.welt || !B.welt.motivSetzen) return false;
-        stand.motiv = werk && gesetz ? gesetz.call({ _ereignisWerk: { an: true, G: werk, x: 0, y0: 0, z: 0 } }, kam) : null;
+        stand.motiv = werk && gesetz ? gesetz.call({ _ereignisLage: { an: true, G: werk, x: 0, y0: 0, z: 0 } }, kam) : null;
         return B.welt.motivSetzen(stand.motiv);
     }
     async function formZeigen(form, kam, g2, x, y, w, h, auge) {

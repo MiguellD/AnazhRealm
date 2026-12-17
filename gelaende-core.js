@@ -1,4 +1,4 @@
-﻿// AnazhRealm — gelaende-core.js: DAS GESETZBUCH DES GELÄNDES (K09a, 11.10.2026).
+// AnazhRealm — gelaende-core.js: DAS GESETZBUCH DES GELÄNDES (K09a, 11.10.2026).
 //
 // Die EINE Quelle der 2D-Höhe der Welt: der Term-Auswerter des Erbguts (`worldMeta.erbgut` in seiner Normalform —
 // Wildnis, Insel, Rampe, Bucht) und der Wildnis-Term = die LANDFORM (K16: Großform-Splines T1, Flussnetz T2 mit seinen
@@ -15341,6 +15341,19 @@
         bankKruemmung: 0.04, // je m hinter der Krone
         bankWeite: 24, // m hinter der Krone
         bankRundung: 0.6, // m
+        // DIE BIEGUNG (A250): die Krümmung a = bogenFaktor · Breite / Radius (≤ bogenMax, Vorzeichen: + außen am Prallhang) kippt
+        // die Sohle quer zum Lauf — der Talweg rückt talwegVersatz · a nach außen und vertieft sich um bogenKolk · k, der Gleithang
+        // steigt flach zur Kiesbank (Odgaard 1981; Kikkawa, Ikeda & Kitagawa 1976: tan β ≈ 4 h / r_c; bei r_c = 2 w die Tiefe
+        // quer −0,9/−0,5/0/+0,5/+0,9 → 0,08/0,41/0,79/1,00/0,62 der größten)
+        bogenFaktor: 1.7,
+        bogenMax: 0.85,
+        bogenKolk: 0.5,
+        talwegVersatz: 0.38,
+        // DIE KIESBANK (A250): innen über Mittelwasser trocken, kiesBreite · k · halbe Breite weit, mit kiesNeigung (4 h / r_c bei
+        // h ≈ 0,6 m, r_c ≈ 50 m), höchstens kiesDecke m, dann die Bank mit doppelter Neigung zurück zur Krone
+        kiesBreite: 1,
+        kiesNeigung: 0.05,
+        kiesDecke: 9,
         // DIE DAMM-KRONE (Gegenprüfung 07.10., Runde 4): dammBreite hinter der Krone eben auf Spiegel + max(Freibord · Tiefe,
         // dammFreibord) — die äußere Ecke einer an der Krone flutenden Spalte (1,8 m · √2)
         dammBreite: 2.6, // m hinter der Krone des Kanals
@@ -16693,7 +16706,7 @@
     // Einzugsgebiets, `pegelBrand`; NaN ohne Netz), die Nummern des Buckets k in `idx[ab[k] .. ab[k + 1]]`
     // in der Reihe des Einsortierens — er reist per Transfer, kein Leser klont ihn (Lehre 24); (2) See-Raster
     // `lakeBedCell`, `lakeW`, `lakeNear` (Early-Out). Pure Daten — kein `_terrainDensityAt`, kein Zirkel.
-    const KANAL_FELDER = 12;
+    const KANAL_FELDER = 14;
     function hydroBuildCarveIndex(ctx, H, rivers, lakes) {
         const { dim, originX, originZ, size, waterLevel } = ctx;
         // --- Fluss-Bucket-Grid ---
@@ -16715,7 +16728,7 @@
             if (bj1 >= bucketsDim) bj1 = bucketsDim - 1;
             if (bi1 < bi0 || bj1 < bj0) return; // kein Bucket trägt es (das Segment liegt jenseits der Region)
             const si = zahlen.length / KANAL_FELDER;
-            zahlen.push(seg.ax, seg.az, seg.bx, seg.bz, seg.hwA, seg.hwB, seg.dA, seg.dB, seg.sA, seg.sB, seg.j, seg.kn);
+            zahlen.push(seg.ax, seg.az, seg.bx, seg.bz, seg.hwA, seg.hwB, seg.dA, seg.dB, seg.sA, seg.sB, seg.j, seg.kn, seg.aA, seg.aB);
             for (let bj = bj0; bj <= bj1; bj++) {
                 for (let bi = bi0; bi <= bi1; bi++) {
                     const k = bj * bucketsDim + bi;
@@ -16742,7 +16755,7 @@
                 const segKey = a.x + "," + a.z;
                 if (segGesehen.has(segKey)) continue;
                 segGesehen.add(segKey);
-                addSeg({
+                const seg = {
                     ax: a.x,
                     az: a.z,
                     bx: b.x,
@@ -16756,7 +16769,17 @@
                     sB: b.S,
                     j: klasse.get(segKey),
                     kn: a.kn === undefined ? NaN : a.kn,
-                });
+                    // die Biegung an beiden Enden (A250, `kanalBiegung`): 0 am Ende des Laufs und auf der Geraden
+                    aA: k > 0 ? kanalBiegung(H, pts[k - 1].x, pts[k - 1].z, a.x, a.z, b.x, b.z, a.width) : 0,
+                    aB: k + 2 < pts.length ? kanalBiegung(H, a.x, a.z, b.x, b.z, pts[k + 2].x, pts[k + 2].z, b.width) : 0,
+                };
+                addSeg(seg);
+                // der Nerv: die Biegung trägt keine trockene Kiesbank (A250, `kiesBankHaelt`)
+                const kies = _kiesBruch ? null : kiesBankHaelt(H, seg.hwA, seg.dA, seg.sA, seg.aA);
+                if (kies) {
+                    _kiesBruch = true;
+                    root.console.error(`[nerv kiesbank] ${kies} bei ${a.x.toFixed(0)}/${a.z.toFixed(0)} — Täter: gelaende-core kanalBogen (A250)`); // prettier-ignore
+                }
             }
         }
         const ab = new Int32Array(listen.length + 1);
@@ -16985,7 +17008,8 @@
     // `halfW`, Tiefe D und Ruhe-Spiegel `spiegel` — Flachboden auf Spiegel − (1 − Freibord) · D, die gerundete Bank mit bankNeigung
     // bis zur Krone, dahinter die Böschung (bankKruemmung); Infinity jenseits von Krone + dammBreite + bankWeite. Leser: `flussKanal`
     // je Segment der Hydrosphäre und samen-core `entwurfLinieLage` je Zeile der Bahn — EINE Fräse für den Boden der Welt und das Werk
-    function kanalQuer(H, dist, halfW, D, spiegel) {
+    // `a` (A250, optional): die Biegung am Punkt (`kanalBiegung`), + am Prallhang, − am Gleithang; 0 oder fehlend → der gerade Kasten
+    function kanalQuer(H, dist, halfW, D, spiegel, a) {
         const sN = H.bankNeigung;
         const fuss = H.bankRundung;
         const dK = halfW + D / sN;
@@ -16994,7 +17018,84 @@
         const u0 = dist - halfW;
         const p = u0 <= -fuss ? B : u0 < fuss ? B + (sN * (u0 + fuss) * (u0 + fuss)) / (4 * fuss) : B + sN * u0;
         const u = dist - dK;
-        return u > 0 ? p + H.bankKruemmung * u * u : p;
+        const q = u > 0 ? p + H.bankKruemmung * u * u : p;
+        return a ? kanalBogen(H, q, dist, halfW, D, spiegel, a) : q;
+    }
+    // (rein) DIE SOHLE IN DER BIEGUNG (A250; Konstanten bogenFaktor ff.): im nassen Querschnitt (bis zur Linie des Ruhe-Spiegels auf
+    // der Bank, W) die schiefe Sohle — der Talweg bei talwegVersatz · |a| nach außen, Gleithang 1 − (1 − s)^(1,35 − 0,3|a|),
+    // Prallhang 1 − s^(2,6 + 4|a|) —, gemischt mit dem Kasten nach k = |a| / bogenMax; innen hinter W die trockene Kiesbank.
+    // Am Rand des Querschnitts trifft sie den Kasten (Tiefe 0 auf dem Spiegel), stetig in Ort und Biegung.
+    function kanalBogen(H, q, dist, halfW, D, spiegel, a) {
+        const k = Math.min(1, Math.abs(a) / H.bogenMax);
+        const aa = k * H.bogenMax;
+        const tief = (1 - H.spiegelFreibord) * D;
+        const W = halfW + tief / H.bankNeigung;
+        if (dist < W) {
+            const ut = H.talwegVersatz * aa;
+            const uu = a > 0 ? dist / W : -dist / W;
+            const d =
+                uu >= ut
+                    ? 1 - Math.pow((uu - ut) / (1 - ut), 2.6 + 4 * aa)
+                    : 1 - Math.pow(1 - (uu + 1) / (1 + ut), 1.35 - 0.3 * aa);
+            return q + k * (spiegel - tief * (1 + H.bogenKolk * k) * d - q);
+        }
+        if (a > 0) return q;
+        const lb = Math.min(H.kiesDecke, H.kiesBreite * k * halfW);
+        const x = dist - W;
+        const bank = x <= lb ? spiegel + H.kiesNeigung * x : spiegel + H.kiesNeigung * lb + 2 * H.bankNeigung * (x - lb);
+        return bank < q ? bank : q;
+    }
+    // DIE RATSCHE DER KIESBANK (A250): in einer Biegung mit k ≥ 0,2 liegt der Gleithang am Ende der Bank (W + Breite) TROCKEN über
+    // dem Ruhe-Spiegel (Kikkawa, Ikeda & Kitagawa 1976: die Bank wächst bis über Mittelwasser) → null oder Text
+    function kiesBankHaelt(H, halfW, D, spiegel, a) {
+        const k = Math.min(1, Math.abs(a) / H.bogenMax);
+        const lb = Math.min(H.kiesDecke, H.kiesBreite * k * halfW);
+        if (k < 0.2 || lb < 0.5) return null;
+        const W = halfW + ((1 - H.spiegelFreibord) * D) / H.bankNeigung;
+        const oben = kanalQuer(H, W + lb, halfW, D, spiegel, -Math.abs(a));
+        return oben > spiegel ? null : `die Kiesbank einer Biegung (a ${a.toFixed(2)}) liegt auf ${oben.toFixed(2)} m, der Ruhe-Spiegel auf ${spiegel.toFixed(2)} m (Schwelle: > Spiegel, A250)`; // prettier-ignore
+    }
+    let _kiesBruch = false;
+    // Der Selbsttest (A250): die Gerade ist byte-gleich der Kasten, die Tiefe quer bei r_c = 2 w trägt das Band, die Fräse ist am
+    // Rand des nassen Querschnitts stetig, die Krümmung trägt Vorzeichen und Kappe; die Mutante „nass“ (kiesNeigung 0) feuert die
+    // Ratsche der Kiesbank
+    function kanalBogenSelbsttest(mutante) {
+        const v = [];
+        const H0 = HYDRO_GESETZ;
+        const H = mutante === "nass" ? Object.assign({}, H0, { kiesNeigung: 0 }) : H0;
+        for (const [d, hw, D] of [[0, 6, 0.8], [5.9, 6, 0.8], [6.3, 6, 0.8], [7.5, 6, 0.5], [20, 12, 0.8], [40, 3, 0.3]]) // prettier-ignore
+            for (const a of [0, -0]) if (!Object.is(kanalQuer(H, d, hw, D, 10), kanalQuer(H, d, hw, D, 10, a))) v.push(`die Gerade (a ${a}) ist nicht byte-gleich der Kasten bei ${d} m`); // prettier-ignore
+        const [hw, D, sp] = [10, 0.8, 10];
+        const tief = (1 - H.spiegelFreibord) * D;
+        const W = hw + tief / H.bankNeigung;
+        const soll = [[-0.9, 0.08], [-0.5, 0.41], [0, 0.79], [0.5, 1], [0.9, 0.62]];
+        for (const [u, s] of soll) {
+            const ist = (sp - kanalQuer(H, Math.abs(u) * W, hw, D, sp, u < 0 ? -H.bogenMax : H.bogenMax)) / (tief * (1 + H.bogenKolk)); // prettier-ignore
+            if (Math.abs(ist - s) > 0.03) v.push(`die Tiefe quer bei u ${u} ist ${ist.toFixed(2)}, Soll ${s} ± 0,03 (Odgaard 1981)`);
+        }
+        for (const a of [-0.85, -0.3, 0.3, 0.85]) {
+            const sprung = Math.abs(kanalQuer(H, W - 1e-6, hw, D, sp, a) - kanalQuer(H, W + 1e-6, hw, D, sp, a));
+            if (sprung > 0.02) v.push(`die Fräse springt am Rand des nassen Querschnitts um ${sprung.toFixed(3)} m (a ${a})`);
+        }
+        if (kanalBiegung(H, 0, 0, 10, 0, 20, 0, 5) !== 0) v.push("die Gerade trägt eine Biegung");
+        const r = 20; // ein Kreis mit r_c = 2 w (w = 10): a = 1,7 · 10 / 20 = 0,85, links herum positiv
+        const kreis = (f) => [r * Math.cos(f), r * Math.sin(f)];
+        const [p0, p1, p2] = [kreis(0), kreis(0.3), kreis(0.6)];
+        const aK = kanalBiegung(H, p0[0], p0[1], p1[0], p1[1], p2[0], p2[1], 10);
+        if (Math.abs(aK - 0.85) > 0.01) v.push(`die Biegung auf dem Kreis r_c = 2 w ist ${aK.toFixed(3)}, Soll 0,85`);
+        if (!(kanalBiegung(H, p2[0], p2[1], p1[0], p1[1], p0[0], p0[1], 10) < 0)) v.push("die Biegung rechts herum ist nicht negativ");
+        const bruch = kiesBankHaelt(H, hw, D, sp, 0.85);
+        if (bruch) v.push(bruch);
+        return v;
+    }
+    // (rein) DIE BIEGUNG AM KNOTEN b zwischen a und c (A250): Menger-Krümmung κ = 2 · (e1 × e2) / (|e1| |e2| |c − a|), + links
+    // herum; a = bogenFaktor · Breite · κ, gekappt auf ±bogenMax (Odgaard 1981: die Querneigung wächst mit Breite / Radius)
+    function kanalBiegung(H, ax, az, bx, bz, cx, cz, breite) {
+        const [e1x, e1z, e2x, e2z] = [bx - ax, bz - az, cx - bx, cz - bz];
+        const n = Math.hypot(e1x, e1z) * Math.hypot(e2x, e2z) * Math.hypot(cx - ax, cz - az);
+        if (!(n > 0)) return 0;
+        const a = (H.bogenFaktor * breite * 2 * (e1x * e2z - e1z * e2x)) / n;
+        return a > H.bogenMax ? H.bogenMax : a < -H.bogenMax ? -H.bogenMax : a;
     }
     // (rein) die Reichweite der Fräse (m) von der Achse — jenseits trägt `kanalQuer` Infinity
     function kanalWeite(H, halfW, D) {
@@ -17028,7 +17129,9 @@
             const dK = halfW + D / sN;
             if (dist >= dK + kB + H.bankWeite) continue;
             const spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
-            const p = kanalQuer(H, dist, halfW, D, spiegel);
+            // die Seite (A250): links der Achse heißt innen, wenn der Lauf links herum biegt — a > 0 am Prallhang
+            const aS = seg[o + 12] + (seg[o + 13] - seg[o + 12]) * t;
+            const p = kanalQuer(H, dist, halfW, D, spiegel, aS && ((x - ax) * ez - (z - az) * ex > 0 ? aS : -aS));
             const u = dist - dK;
             let l = spiegel + Math.max(H.spiegelFreibord * D, H.dammFreibord);
             const uL = u - kB;
@@ -21517,6 +21620,7 @@
         platteTrefferHaelt: platteTrefferHaelt,
         platteStempelSelbsttest: platteStempelSelbsttest,
         hydroKastenSelbsttest: hydroKastenSelbsttest,
+        kanalBogenSelbsttest: kanalBogenSelbsttest,
         RELIEF_UNTER_SCHNEE: RELIEF_UNTER_SCHNEE,
         deckeTiefe: deckeTiefe,
         RELIEF_ZAHLEN: RELIEF_ZAHLEN,
@@ -21695,6 +21799,7 @@
         hydroRegion: hydroRegion,
         flussKanal: flussKanal,
         kanalQuer: kanalQuer,
+        kanalBiegung: kanalBiegung,
         kanalWeite: kanalWeite,
         flussBank: flussBank,
         seeBecken: seeBecken,

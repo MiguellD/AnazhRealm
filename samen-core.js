@@ -1784,6 +1784,11 @@
             const e = q + 1 < bahn.n && Math.hypot(bahn.x[q + 1] - bahn.x[q], bahn.z[q + 1] - bahn.z[q]) <= 2 * o.schritt ? q + 1 : q; // prettier-ignore
             const [ax, az, ex, ez] = [bahn.x[q], bahn.z[q], bahn.x[e] - bahn.x[q], bahn.z[e] - bahn.z[q]];
             const len2 = ex * ex + ez * ez;
+            // die Biegung an beiden Enden der Zeile (A250, gelaende-core `kanalBiegung`): dieselbe Krümmung wie der Kanal der Welt
+            const v = q > 0 && Math.hypot(bahn.x[q] - bahn.x[q - 1], bahn.z[q] - bahn.z[q - 1]) <= 2 * o.schritt ? q - 1 : q; // prettier-ignore
+            const w = e + 1 < bahn.n && e > q && Math.hypot(bahn.x[e + 1] - bahn.x[e], bahn.z[e + 1] - bahn.z[e]) <= 2 * o.schritt ? e + 1 : e; // prettier-ignore
+            const aQ = v < q && e > q ? GK.kanalBiegung(H, bahn.x[v], bahn.z[v], ax, az, bahn.x[e], bahn.z[e], bahn.breite[q]) : 0; // prettier-ignore
+            const aE = w > e ? GK.kanalBiegung(H, ax, az, bahn.x[e], bahn.z[e], bahn.x[w], bahn.z[w], bahn.breite[e]) : 0; // prettier-ignore
             const weit = Math.max(GK.kanalWeite(H, bahn.breite[q] / 2, tief(q)), GK.kanalWeite(H, bahn.breite[e] / 2, tief(e))); // prettier-ignore
             const i0 = Math.max(0, Math.floor((Math.min(ax, ax + ex) - weit + halb) / fein));
             const i1 = Math.min(nf - 1, Math.ceil((Math.max(ax, ax + ex) + weit + halb) / fein));
@@ -1794,7 +1799,7 @@
                     const [px, pz] = [i * fein - halb - ax, j * fein - halb - az];
                     const t = len2 > 0 ? Math.min(1, Math.max(0, (px * ex + pz * ez) / len2)) : 0;
                     const lerp = (A) => A[q] + (A[e] - A[q]) * t;
-                    const p = GK.kanalQuer(H, Math.hypot(px - ex * t, pz - ez * t), lerp(bahn.breite) / 2, tief(q) + (tief(e) - tief(q)) * t, ruhe(q) + (ruhe(e) - ruhe(q)) * t); // prettier-ignore
+                    const p = GK.kanalQuer(H, Math.hypot(px - ex * t, pz - ez * t), lerp(bahn.breite) / 2, tief(q) + (tief(e) - tief(q)) * t, ruhe(q) + (ruhe(e) - ruhe(q)) * t, (aQ + (aE - aQ) * t) * (px * ez - pz * ex > 0 ? 1 : -1)); // prettier-ignore
                     if (p < h[i + j * nf]) h[i + j * nf] = p;
                 }
         }
@@ -1958,6 +1963,7 @@
             flussKanal: (L, x) => ({ P: 8 - x * 0.02, L: 11, k: 0.5 }),
             kanalQuer: (H, d, hw, D, sp) => (d <= hw ? sp - (1 - H.spiegelFreibord) * D : Infinity),
             kanalWeite: (H, hw) => hw,
+            kanalBiegung: () => 0,
             flussQuer: () => ({}),
             querWert: () => 2,
             flussTiefe: (H, p) => Math.min(H.kanalTiefe, p.hVoll * p.quelle),
@@ -2744,16 +2750,19 @@
                         // läuft, wenn eine Eingabe wechselt, nie je Bild (die Linie der Welt band 0,4 ms je Bild neu, OMEN 17.12.)
                         const wTag = Number.isFinite(U.weltTag) ? U.weltTag : null;
                         if (L.wQ !== s.w || L.pQ !== s.p || L.wTag !== wTag) {
+                            // der Nerv zählt nur den Wechsel der STELLE (s.w, s.p): die Uhr bindet ein Ereignis je Bild neu, weil
+                            // p.t ihre Funktion ist (A249: der Vulkan bewegt aus p.t) — ein neues w je Bild bleibt der Täter des Wirts
+                            const stelle = L.wQ !== s.w || L.pQ !== s.p;
                             const w0 = Object.assign({}, s.w);
                             if (wTag != null) w0.weltTag = wTag;
                             const ohneUhr = Object.assign({}, w0, { weltTag: 0, tWelt: 0 });
                             Object.assign(L, { wQ: s.w, pQ: s.p, wTag, w: w0, p: s.p ? Object.assign({}, s.p) : S.bindung(w0), wText: JSON.stringify(s.p ? { p: s.p } : ohneUhr) }); // prettier-ignore
                             const t = jetzt();
-                            if (!(L.bindN >= 0 && t - L.bindSeit < 1000)) {
+                            if (stelle && !(L.bindN >= 0 && t - L.bindSeit < 1000)) {
                                 if (L.bindN >= 0 && entwurfLaufBindungReisst(L.bindN, t - L.bindSeit)) wirt.melde(`LAUF ${S.g}:${s.id}: ${L.bindN} Bindungen in ${Math.round(t - L.bindSeit)} ms (Soll ≤ ${ENTWURF_LAUF_BINDUNG_JE_S} je s) — der Wirt reicht je Bild ein neues w · Täter wirt.stellen`); // prettier-ignore
                                 Object.assign(L, { bindN: 0, bindSeit: t });
                             }
-                            L.bindN++;
+                            if (stelle) L.bindN++;
                         }
                         const w = L.w;
                         const p = L.p;
@@ -2777,6 +2786,8 @@
                             S.werker.postMessage({ id, w, p: s.p ? p : null, auge: A.auge, lage: A.lage, nurWerk: !F.schnitt });
                         }
                         if (!L.werk) continue;
+                        // der Fuß der Stelle ist eine Funktion des Bodens (A249, das Ereignis): wandert er, wandert das Werk im selben Bild
+                        if (s.ort && Number.isFinite(s.ort.y)) entwurfWerkOrt(L.werk, s.ort.y);
                         if (Number.isFinite(U.tWelt)) F.tWelt = U.tWelt;
                         const riss = entwurfWerkSetzen(L.werk, S.K, S.W, p, F);
                         if (riss && L.riss !== riss) wirt.melde(`LAUF ${S.g}:${s.id}: ${riss}`);
@@ -2797,7 +2808,7 @@
             },
             // je Vorkommen: Tat, Schlüssel des stehenden Werks, bauMs (Hauptfaden), msWerker (Bestellung bis Antwort), Teile n von m
             stand() {
-                return [...vork.values()].map((L) => ({ g: L.g, id: L.id, tat: L.tat, schluessel: L.werk ? L.werk.schluessel : null, baut: !!L.baut, bauten: L.bauten, bauMs: L.werk ? Math.round(L.werk.bauMs) : null, msWerker: L.werk ? Math.round(L.werk.msWerker) : null, teile: L.werk ? L.werk.teile : null, fehler: L.fehler || null, G: L.werk ? L.werk.G : null })); // prettier-ignore
+                return [...vork.values()].map((L) => ({ g: L.g, id: L.id, tat: L.tat, schluessel: L.werk ? L.werk.schluessel : null, baut: !!L.baut, bauten: L.bauten, bauMs: L.werk ? Math.round(L.werk.bauMs) : null, msWerker: L.werk ? Math.round(L.werk.msWerker) : null, teile: L.werk ? L.werk.teile : null, fehler: L.fehler || null, G: L.werk ? L.werk.G : null, p: L.p || null })); // prettier-ignore
             },
         };
         return lauf;
