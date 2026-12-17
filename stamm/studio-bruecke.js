@@ -6612,8 +6612,9 @@ class AnazhRealm_studio_bruecke {
         return null;
     }
     // DIE ZELLEN DES BELAGS: das Raster der Werk-Breite b im Kreis von 30 m um den Schritt des Auges (3 m oder b) — je Zelle ein
-    // Gedächtnis am Schlüssel Adresse@i:j (`_entwurfBelagZelle`), gesucht unter einer Frist von 0,8 ms je Bild (Soll der Bildzeit +≤ 1 ms); ein Bild, dem die
-    // Frist schnitt, sucht im nächsten weiter. Am Ende die Liste der tragenden Zellen nach Abstand, `belagNeu` ruft das Legen
+    // Gedächtnis am Schlüssel Adresse@i:j (`_entwurfBelagZelle`), gesucht unter einer Frist: ein Zwanzigstel des letzten Bilds, mindestens 0,8 ms. Die
+    // feste Frist band die Suche an die ZAHL der Bilder: bei der Ankunft (21 Bilder in 4,9 s, OMEN 17.12.) kamen 17 ms von den 26 ms
+    // zusammen, die ihre 1 225 Zellen kosten, und kein Bild sah je das Moos. Ein Bild, dem die Frist schnitt, sucht im nächsten weiter. Am Ende die Liste der tragenden Zellen nach Abstand, `belagNeu` ruft das Legen
     _entwurfBelagSuche(R, cam, adr) {
         const WEIT = 30;
         const b = 2 * R.breite; // die Zelle zwei Werk-Breiten: ein Werk deckt ≤ ¼ der Zelle (Bartels 2018: Moos-Deckung ≤ 31 %)
@@ -6657,8 +6658,10 @@ class AnazhRealm_studio_bruecke {
         const nahR2 = ((2 + schritt) / b) ** 2;
         const t0 = performance.now();
         const q0 = U.q;
+        const letzt = this._uhr && this._uhr.letzt;
+        const frist = Math.min(10, Math.max(0.8, ((letzt && letzt.frameMs) || 0) / 20)); // 10 ms: RAIL, Arbeit je Bild
         while (U.q < spirale.length / 2) {
-            if (U.q > q0 && (U.q & 7) === 0 && performance.now() - t0 > 0.8)
+            if (U.q > q0 && (U.q & 7) === 0 && performance.now() - t0 > frist)
                 return void (U.ms += performance.now() - t0);
             const di = spirale[2 * U.q];
             const dj = spirale[2 * U.q + 1];
@@ -6708,7 +6711,8 @@ class AnazhRealm_studio_bruecke {
         // unter dem Spiegel trägt kein Polster der Decke (Fund platz8 16.12.: eine Zelle 32,9 m unter Wasser bei -6793 3879)
         if (this._koerperWasser && this._koerperWasser(x, z, y) > y) return null;
         const wo = W(x, z);
-        if (!(wo > 0)) return null;
+        // das Licht nimmt dem Gewicht nur (≤ 1): trägt die Zelle schon ohne Wiese nicht, fragt sie die Wiese nie (43 µs je Frage, OMEN)
+        if (!(wo > 0) || !(h(0) < GK.moosPolsterDichte(wo))) return null;
         const licht = 1 - this._wieseDeckungAt(x, z);
         if (!(licht >= 0.24)) return null;
         const gw = wo * licht;

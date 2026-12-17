@@ -2441,6 +2441,133 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}${z
         this._installOmnibox();
     }
 
+    // DIE ZEIT-LEISTE (A176, Schöpfer: „basis im schöpfermodus“): im Modus schöpfer und in der freien Sicht EIN Regler entlang des
+    // Ereignisses am Ort — Beginn, Höhepunkt, Ende beim Namen aus der Bindung des Entwurfs (`_ereignisP`) —, vor, zurück, Halt und
+    // die Raffung. Sie spricht nur Sätze des Spiels (`chatSatzReise`: „fahrt ausbruch n [rückwärts]“, „fahrt halt“, „reise b l“),
+    // kein zweiter Weg neben A174; der Regler stellt die laufende Fahrt (`_fahrtSuche`). Ein Griff von der freien Sicht zum
+    // laufenden Zeitraffer (▶ oder T), zwei, wo kein Ereignis steht (die Reise, dann ▶).
+    _zeitLeisteEin() {
+        if (typeof document === "undefined" || this._zeitLeiste) return;
+        const Z = AnazhRealm.ZEIT_LEISTE;
+        const st = document.createElement("style");
+        st.textContent = `#zeit-leiste{position:fixed;left:50%;translate:-50% 0;z-index:8;display:none;width:min(720px,92vw);padding:8px 12px 6px;border-radius:10px;background:rgba(20,14,8,.88);color:#eee;font:13px/1.3 system-ui,sans-serif;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+#zeit-leiste.an{display:block}#zeit-leiste .kopf{display:flex;gap:10px;align-items:center;margin-bottom:4px}#zeit-leiste .kopf b{color:#ffd76a}
+#zeit-leiste .kopf .stand{margin-left:auto;opacity:.8}#zeit-leiste .bahn{position:relative;height:18px;margin:0 7px}
+#zeit-leiste .marke{position:absolute;top:0;translate:-50% 0;font-size:11px;color:#e8c890;white-space:nowrap}#zeit-leiste .marke::after{content:"";position:absolute;left:50%;top:14px;width:1px;height:8px;background:#e8c890}
+#zeit-leiste input[type=range]{width:100%;margin:2px 0 4px;accent-color:#ffb347;cursor:pointer}
+#zeit-leiste .griffe{display:flex;gap:6px;align-items:center}#zeit-leiste button,#zeit-leiste select{border:0;border-radius:6px;padding:4px 10px;background:rgba(255,255,255,.12);color:#fff;font:inherit;cursor:pointer}
+#zeit-leiste button:hover{background:#7a5424}#zeit-leiste .leise{opacity:.6;font-size:11px;margin-left:auto}#zeit-leiste.ohne .mit,#zeit-leiste:not(.ohne) .ohne{display:none}`;
+        document.head.appendChild(st);
+        const el = document.createElement("div");
+        el.id = "zeit-leiste";
+        const t = (k, v) => this._t(k, v);
+        const raff = Z.raffung.map((s) => `<option value="${s}"${s === Z.raffungStart ? " selected" : ""}>${t("zeit.leiste.sekunden", { s })}</option>`).join(""); // prettier-ignore
+        const ziel = Z.ziele[0];
+        el.innerHTML = `<div class="kopf"><b>${t("zeit.leiste.titel")}</b><span class="name"></span><span class="stand"></span></div>
+<div class="mit"><div class="bahn"></div><input type="range" min="0" max="1000" step="1" value="0">
+<div class="griffe"><button data-g="zurueck">${t("zeit.leiste.zurueck")}</button><button data-g="halt">${t("zeit.leiste.halt")}</button><button data-g="vor">${t("zeit.leiste.vor")}</button>
+<label>${t("zeit.leiste.raffung")} <select>${raff}</select></label><span class="leise">${t("zeit.leiste.taste")}</span></div></div>
+<div class="ohne griffe"><span>${t("zeit.leiste.kein")}</span><button data-g="reise">${t("zeit.leiste.reise", { name: t(ziel.name), breite: String(ziel.breite).replace(".", ","), laenge: String(ziel.laenge).replace(".", ",") })}</button></div>`; // prettier-ignore
+        document.body.appendChild(el);
+        const L = (this._zeitLeiste = { el, regler: el.querySelector("input"), raffung: el.querySelector("select"), bahn: el.querySelector(".bahn"), name: el.querySelector(".name"), stand: el.querySelector(".stand"), marken: null, bereich: null, zieht: false, sicht: false }); // prettier-ignore
+        el.addEventListener("click", (e) => {
+            const b = e.target.closest("button[data-g]");
+            if (b) this._zeitLeisteGriff(b.dataset.g);
+        });
+        L.regler.addEventListener("pointerdown", () => (L.zieht = true));
+        window.addEventListener("pointerup", () => (L.zieht = false));
+        L.regler.addEventListener("input", () => this._zeitLeisteRegler(Number(L.regler.value) / 1000));
+        document.addEventListener("keydown", (e) => {
+            if (!L.sicht || e.code !== "KeyT" || e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
+            const z = e.target;
+            if (z && (z.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(z.tagName))) return;
+            e.preventDefault();
+            this._zeitLeisteGriff(this._fahrt && !this._fahrt.ende ? "halt" : e.shiftKey ? "zurueck" : "vor");
+        });
+        setInterval(() => this._zeitLeisteTakt(), Z.taktMs);
+    }
+
+    // ein Griff der Leiste ist ein Satz des Spiels — seine Antwort steht im Gespräch wie die getippte
+    _zeitLeisteGriff(g) {
+        const Z = AnazhRealm.ZEIT_LEISTE;
+        const s = Number(this._zeitLeiste.raffung.value) || Z.raffungStart;
+        const ziel = Z.ziele[0];
+        const satz = { vor: `fahrt ausbruch ${s}`, zurueck: `fahrt ausbruch ${s} rueckwaerts`, halt: "fahrt halt", reise: `reise ${ziel.breite} ${ziel.laenge}` }[g]; // prettier-ignore
+        if (!satz) return null;
+        const r = this.chatSatzReise(satz, (z) => this._chatEcho(z));
+        if (r && r.fehler)
+            this._bruchMelden(`ZEIT-LEISTE: „${satz}“ — ${r.fehler} · Täter stamm/werkstatt-hud.js _zeitLeisteGriff`);
+        this._zeitLeisteTakt();
+        return r;
+    }
+
+    // der Regler: steht keine Fahrt, beginnt sie vorwärts und springt dorthin; sonst springt die laufende (`_fahrtSuche`)
+    _zeitLeisteRegler(f) {
+        const L = this._zeitLeiste;
+        if (!L.bereich) return;
+        if (!(this._fahrt && !this._fahrt.ende)) this._zeitLeisteGriff("vor");
+        const [lo, hi] = L.bereich;
+        this._fahrtSuche(lo + f * (hi - lo));
+    }
+
+    // DER REGLER DER LEISTE (A176, `_zeitLeisteRegler`): stellt die laufende Fahrt auf den Tag `tag` — nur die Film-Uhr
+    // springt (t0), die Fahrt bleibt dieselbe Funktion; die Film-Sekunde zum Tag sucht `fahrtBei` selbst (der Tag läuft entlang
+    // der Fahrt monoton, Fritsch-Carlson 1980), 24 Halbierungen
+    _fahrtSuche(tag) {
+        const F = this._fahrt;
+        if (!F || F.ende || !Number.isFinite(tag)) return false;
+        const d = F.fahrt.dauer;
+        const steigt = AnazhRealm.fahrtBei(F.fahrt, d).weltTag >= AnazhRealm.fahrtBei(F.fahrt, 0).weltTag;
+        let [lo, hi] = [0, d];
+        for (let i = 0; i < 24; i++) {
+            const m = 0.5 * (lo + hi);
+            if (AnazhRealm.fahrtBei(F.fahrt, m).weltTag < tag === steigt) lo = m;
+            else hi = m;
+        }
+        const u = Math.min(Math.max(0.5 * (lo + hi), d * 0.001), d * 0.999); // am Rand endete die Fahrt im selben Takt
+        F.t0 = performance.now() / 1000 - (F.rueck ? d - u : u);
+        return true;
+    }
+
+    // der Takt der Leiste (4 Hz): sichtbar nur im Modus schöpfer in der freien Sicht; die Marken aus der Bindung am Ort, solange
+    // keine Fahrt läuft (die Fahrt hält ihre Stationen, `_ereignisP` liest am Tag der Fahrt schon das nächste Fenster)
+    _zeitLeisteTakt() {
+        const L = this._zeitLeiste;
+        const sicht = this.state.cameraMode === "frei" && this.getGameMode() === "schöpfer";
+        if (sicht !== L.sicht) {
+            L.el.classList.toggle("an", (L.sicht = sicht));
+            L.el.style.bottom = `${AnazhRealm.ZEIT_LEISTE.untenPx}px`; // über der Werkzeugleiste
+        }
+        if (!sicht) return;
+        const F = this._fahrt && !this._fahrt.ende ? this._fahrt : null;
+        const R = this._ereignisWerk;
+        if (!F) {
+            const p = R ? this._ereignisP(R) : null;
+            const [a, e] = p ? [p.weltBeginnTag, p.weltEndeTag] : [NaN, NaN];
+            // der Höhepunkt DIESES Fensters: die Bindung nennt nach ihm schon den nächsten (Tag 2736 statt −2), also am Beginn gefragt
+            const h = Number.isFinite(a) ? R.W.bindung(Object.assign({}, R.w, { weltTag: a })).weltHoehepunktTag : NaN;
+            const da = Number.isFinite(a) && Number.isFinite(e) && e > a;
+            L.marken = da ? { beginn: a, hoehepunkt: h, ende: e } : null;
+            L.bereich = da ? [a, e + 0.15 * (e - a)] : null; // derselbe Bogen wie der Satz (feld-leben „fahrt ausbruch“)
+        } else {
+            const S = F.fahrt.stationen;
+            L.bereich = [S[0].weltTag, S[S.length - 1].weltTag].sort((x, y) => x - y);
+        }
+        L.el.classList.toggle("ohne", !L.bereich);
+        if (!L.bereich) return void (L.name.textContent = L.stand.textContent = "");
+        const [lo, hi] = L.bereich;
+        const anteil = (d) => Math.min(Math.max((d - lo) / (hi - lo), 0), 1);
+        const mk = L.marken ? Object.entries(L.marken).filter(([, d]) => Number.isFinite(d)).map(([k, d]) => `<span class="marke" style="left:${(100 * anteil(d)).toFixed(2)}%">${this._t(AnazhRealm.ZEIT_LEISTE.marken[k])} · ${this._reiseZahl(d, 1)}</span>`).join("") : ""; // prettier-ignore
+        if (mk !== L.mkAlt) L.bahn.innerHTML = L.mkAlt = mk;
+        const tag = F && F.pose ? F.pose.weltTag : this._weltTag();
+        if (!L.zieht) L.regler.value = String(Math.round(1000 * anteil(tag)));
+        const name = R ? R.g : "";
+        if (L.name.textContent !== name) L.name.textContent = name;
+        const wie = F ? (F.rueck ? "zeit.leiste.laeuft-zurueck" : "zeit.leiste.laeuft-vor") : "zeit.leiste.steht";
+        const stand = `${this._t("zeit.leiste.tag", { tag: this._reiseZahl(tag, 1) })} · ${this._t(wie)}`;
+        if (L.stand.textContent !== stand) L.stand.textContent = stand;
+    }
+
     // Overlay-Integrität für ALLE „?"-Popovers: der `.drawer` trägt `transform` + `overflow:hidden`
     // → Containing-Block für position:fixed UND Clip. Darum das Popover bei Hover/Fokus nach
     // `document.body` PORTALIEREN (fixed am Viewport, opak, z-index:9999). Delegiert über document
@@ -4905,6 +5032,22 @@ AnazhRealm.LEISTUNG_BUECHER = 8;
 // Programm) schreibt höchstens alle quelleMs eine neue Feed-Zeile, sonst zählt die stehende „×n“. Die Oberfläche ruht nach ruheMs
 // ohne Eingabe (Video.js: 2 s; YouTube/Vimeo ≈ 3 s)
 AnazhRealm.KONSOLE = Object.freeze({ zeileMs: 10000, feed: 5, verlauf: 100, quelleMs: 60000, ruheMs: 3000 });
+// DIE ZEIT-LEISTE (A176, `_zeitLeisteEin`): die Raffung als Film-Sekunden der ganzen Fahrt (der Satz nimmt 4 … 999); der Takt
+// der Anzeige 250 ms (Nielsen 1993: unter 1 s bleibt der Faden des Nutzers); das Ziel der Reise, wo kein Ereignis steht — der Ort,
+// an dem der Ausbruch des Entwurfs vulkanausbruch-b am Buch steht (entwurf-saug.cjs „Schlot am Buch“, 16.12.), bis der Planet
+// sein nächstes Ereignis selbst nennt
+AnazhRealm.ZEIT_LEISTE = Object.freeze({
+    raffung: Object.freeze([10, 20, 40, 80]),
+    raffungStart: 20,
+    taktMs: 250,
+    untenPx: 92,
+    marken: Object.freeze({
+        beginn: "zeit.leiste.beginn",
+        hoehepunkt: "zeit.leiste.hoehepunkt",
+        ende: "zeit.leiste.ende",
+    }),
+    ziele: Object.freeze([Object.freeze({ name: "zeit.leiste.ziel.vulkan", breite: -27.1, laenge: 91.78 })]),
+});
 // DIE GERÄTE-GRENZEN (G1): die Grenzen je Shader-Stufe, die jedes Gerät der Seite in der Höhe seines Adapters verlangt
 // (`_rendererGeraet` → `requiredLimits`) — die WebGPU-Standards (16 Texturen · 16 Sampler · 8 Speicher-Puffer · 4 Speicher-
 // Texturen · 12 Uniform-Puffer) gelten sonst auch auf einem Adapter, der mehr trägt (Radeon 890M: 48 · 16 · 16 · 8 · 12). Dazu die

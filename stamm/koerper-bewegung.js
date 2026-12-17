@@ -2636,6 +2636,7 @@ class AnazhRealm_koerper_bewegung {
         F.t = jetzt;
         player.visible = true;
         this._applyEgoSicht();
+        if (!this._zeitLeiste) this._zeitLeisteEin(); // die Leiste der Zeit (A176) entsteht mit der freien Sicht, nie erst beim Neu-Laden
         st._kamRig = "frei:"; // das Gedächtnis des Rigs gilt nur ihm: Ego und Third beginnen danach frei (ein Schnitt des Orts)
         const v = camera.getWorldDirection(this._freiV || (this._freiV = new THREE.Vector3()));
         const [dg, dn] = [st.yaw - F.gier, st.pitch - F.nick];
