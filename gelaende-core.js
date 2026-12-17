@@ -2732,7 +2732,13 @@
     // DIE SOHLE SCHLÄGT AN DER LINIE UM (omen-b 4.12., der Bach ist Gras): die Quelle oben setzt die Grenze der Landvegetation AUF die
     // Mittelwasser-Linie — kein Band darunter. Bis hier lief die Rampe bis 0,3 m unter den Spiegel: am Bach der Mühle (Fresnid, Messung des Koordinators) lagen 27 von 65
     // Bett-Punkten flacher, ihr Grund mischte die Wiese, das Bett las im Bild als Gras.
-    const SOHLE = Object.freeze({ linieM: 0 });
+    // DIE LINIE IST DIE BANKVOLL-STUFE (A250, das Band von oben ohne Ufer): die Grenze der ausdauernden Vegetation am Lauf ist die
+    // Bankvoll-Stufe, darunter die nackte Kiesbank (USGS, David et al. 2024 JAWRA: „change from bare gravel bar to forbs/herbs/grass“;
+    // Wiederkehr ≈ 1,5 a, Leopold, Wolman & Miller 1964). `ueber` misst vom Spiegel der Stunde (Ruhe + Pegel): die Bankvoll-Krone
+    // (+ Freibord · D) steht über dem tiefsten Pegel (− (1 − Freibord) · D) um D ≤ kanalTiefe — die Linie ist kanalTiefe, die Breite
+    // des aktiven Betts trägt die Kronen-Blende (`flussAm` ufer, am Gleithang samt Kiesbank). Bis hier galt die Mittelwasser-Linie
+    // (0): die Kiesbank lag ganz darüber und las aus 480 m als Wiese, Bänke sichtbar 0.
+    const SOHLE = Object.freeze({ linieM: 0.8 });
     function flussSohle(ueber) {
         return ueber < SOHLE.linieM ? 1 : 0;
     }
@@ -17095,20 +17101,40 @@
             return q + k * (spiegel - tief * (1 + H.bogenKolk * k) * d - q);
         }
         if (a > 0) return q;
-        const lb = Math.min(H.kiesDecke, H.kiesBreite * k * halfW);
+        const lb = kiesBankBreite(H, halfW, a);
         const x = dist - W;
-        const bank = x <= lb ? spiegel + H.kiesNeigung * x : spiegel + H.kiesNeigung * lb + 2 * H.bankNeigung * (x - lb);
+        // die Bank steigt mit kiesNeigung bis zur Bankvoll-Linie (Spiegel + Freibord · D) und hält sie bis ans Ende: der Gleithang
+        // wächst bis zur Bankvoll-Stufe, nie darüber (Leopold & Wolman 1957; bis hier 0,45 m über dem Spiegel, 0,25 über der Krone)
+        const top = Math.min(H.kiesNeigung * lb, H.spiegelFreibord * D);
+        const bank = x <= lb ? spiegel + Math.min(H.kiesNeigung * x, top) : spiegel + top + 2 * H.bankNeigung * (x - lb);
         return bank < q ? bank : q;
+    }
+    // (rein) DIE BREITE DER KIESBANK (A250) am Gleithang einer Biegung `a` (m): kiesBreite · k · halbe Breite, gekappt bei kiesDecke —
+    // die EINE Quelle für die Fräse (`kanalBogen`), die Ratsche und die Reichweite des aktiven Betts (`flussAm`, Korn statt Wiese)
+    function kiesBankBreite(H, halfW, a) {
+        return Math.min(H.kiesDecke, H.kiesBreite * Math.min(1, Math.abs(a) / H.bogenMax) * halfW);
+    }
+    // (rein) DER ABSTAND ZUM AKTIVEN BETT (A250) eines Punkts im Abstand `dist` von der Achse des Segments `o` (Feld `seg`, an t):
+    // am Gleithang (die Seite wie `flussKanal`: links der Achse heißt innen, wenn die Biegung a < 0 trägt) jenseits der halben
+    // Breite um die Kiesbank verkürzt (nie unter die halbe Breite) — Krone, Gewicht und Kronen-Blende von `flussAm` lesen ihn
+    function bettAbstand(H, seg, o, t, x, z, dist, halfW) {
+        const aS = seg[o + 12] + (seg[o + 13] - seg[o + 12]) * t;
+        if (!aS || !(dist > halfW)) return dist;
+        const links = (x - seg[o]) * (seg[o + 3] - seg[o + 1]) - (z - seg[o + 1]) * (seg[o + 2] - seg[o]) > 0;
+        if ((links ? aS : -aS) >= 0) return dist;
+        return Math.max(halfW, dist - kiesBankBreite(H, halfW, aS));
     }
     // DIE RATSCHE DER KIESBANK (A250): in einer Biegung mit k ≥ 0,2 liegt der Gleithang am Ende der Bank (W + Breite) TROCKEN über
     // dem Ruhe-Spiegel (Kikkawa, Ikeda & Kitagawa 1976: die Bank wächst bis über Mittelwasser) → null oder Text
     function kiesBankHaelt(H, halfW, D, spiegel, a) {
         const k = Math.min(1, Math.abs(a) / H.bogenMax);
-        const lb = Math.min(H.kiesDecke, H.kiesBreite * k * halfW);
+        const lb = kiesBankBreite(H, halfW, a);
         if (k < 0.2 || lb < 0.5) return null;
         const W = halfW + ((1 - H.spiegelFreibord) * D) / H.bankNeigung;
         const oben = kanalQuer(H, W + lb, halfW, D, spiegel, -Math.abs(a));
-        return oben > spiegel ? null : `die Kiesbank einer Biegung (a ${a.toFixed(2)}) liegt auf ${oben.toFixed(2)} m, der Ruhe-Spiegel auf ${spiegel.toFixed(2)} m (Schwelle: > Spiegel, A250)`; // prettier-ignore
+        const voll = spiegel + H.spiegelFreibord * D;
+        // trocken über dem Ruhe-Spiegel, nie über der Bankvoll-Linie, und ihr Grund ist das Korn der Sohle (`flussSohle`), nie Wiese
+        return oben > spiegel && oben <= voll + 1e-9 && flussSohle(oben - spiegel) === 1 ? null : `die Kiesbank einer Biegung (a ${a.toFixed(2)}) liegt auf ${oben.toFixed(2)} m, der Ruhe-Spiegel auf ${spiegel.toFixed(2)} m, die Bankvoll-Linie auf ${voll.toFixed(2)} m, ihr Grund ${flussSohle(oben - spiegel) ? "Korn" : "Wiese"} (Schwelle: Spiegel < Bank ≤ Bankvoll, Korn, A250)`; // prettier-ignore
     }
     let _kiesBruch = false;
     // Der Selbsttest (A250): die Gerade ist byte-gleich der Kasten, die Tiefe quer bei r_c = 2 w trägt das Band, die Fräse ist am
@@ -17141,6 +17167,11 @@
         if (!(kanalBiegung(H, p2[0], p2[1], p1[0], p1[1], p0[0], p0[1], 10) < 0)) v.push("die Biegung rechts herum ist nicht negativ");
         const bruch = kiesBankHaelt(H, hw, D, sp, 0.85);
         if (bruch) v.push(bruch);
+        // das aktive Bett (flussAm): am Gleithang (a < 0 links der Achse) reicht es um die Bank weiter, am Prallhang nicht
+        if (SOHLE.linieM !== H0.kanalTiefe) v.push(`die Linie der Sohle ${SOHLE.linieM} m ist nicht die Bankvoll-Stufe über dem tiefsten Pegel (kanalTiefe ${H0.kanalTiefe})`); // prettier-ignore
+        const segT = [0, 0, 10, 0, 10, 10, 0.8, 0.8, 10, 10, 0, 0, -0.85, -0.85];
+        const [dI, dA] = [bettAbstand(H, segT, 0, 0.5, 5, -15, 15, 10), bettAbstand(H, segT, 0, 0.5, 5, 15, 15, 10)];
+        if (dI !== 10 || dA !== 15) v.push(`das aktive Bett am Gleithang steht bei ${dI} (Soll 10), am Prallhang bei ${dA} (Soll 15)`);
         // die Haut (laufWasserNetz): bogen 0 byte-gleich ohne bogen; am Gleithang (s > 0 bei + Biegung) endet sie, wo der Boden
         // (innen ab dem Talweg 1 m je m steigend, 2 m unter dem Spiegel) den Spiegel erreicht: bei 2 m statt der halben Breite 4 m
         const bahnT = (bogen) => ({ n: 3, x: [0, 8, 16], z: [0, 0, 0], spiegel: [1, 1, 1], breite: [8, 8, 8], bogen });
@@ -18579,13 +18610,16 @@
             const halfW = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t;
             const D = seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t;
             const krone = halfW + D / sN;
-            if (dist > krone) continue;
-            const g = (1 - dist / krone) * (1 - dist / krone) + 1e-6;
+            // DIE KIESBANK GEHÖRT ZUM AKTIVEN BETT (A250): am Gleithang (`kanalQuer`: innen heißt a < 0) rückt die Krone um die
+            // Breite der Bank (`kiesBankBreite`) hinaus — Kronen-Blende und Korn der Sohle tragen die Bank, nie die Wiese
+            const dU = bettAbstand(L.hydroGesetz, seg, o, t, x, z, dist, halfW);
+            if (dU > krone) continue;
+            const g = (1 - dU / krone) * (1 - dU / krone) + 1e-6;
             gSumme += g;
             sSumme += g * (seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t);
             if (jEins < 0) [jEins, knEins] = [seg[o + 10], seg[o + 11]];
             else if (Pq && (Pq[seg[o + 10]] !== Pq[jEins] || (L.pegel.brand && !Object.is(seg[o + 11], knEins)))) gleich = false;
-            const u = dist <= halfW ? 0 : (dist - halfW) / (krone - halfW);
+            const u = dU <= halfW ? 0 : (dU - halfW) / (krone - halfW);
             const uS = 1 - u * u * (3 - 2 * u);
             if (uS > ufer) ufer = uS;
             if (dist < bestD) {
@@ -18608,8 +18642,9 @@
                 const ez = seg[o + 3] - seg[o + 1];
                 let t = ((x - seg[o]) * ex + (z - seg[o + 1]) * ez) / (ex * ex + ez * ez || 1);
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
-                const dist = Math.hypot(x - (seg[o] + ex * t), z - (seg[o + 1] + ez * t));
-                const krone = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t + (seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t) / sN;
+                const halfW = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t;
+                const dist = bettAbstand(L.hydroGesetz, seg, o, t, x, z, Math.hypot(x - (seg[o] + ex * t), z - (seg[o + 1] + ez * t)), halfW); // prettier-ignore
+                const krone = halfW + (seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t) / sN;
                 if (dist <= krone) hub += ((1 - dist / krone) * (1 - dist / krone) + 1e-6) * pegelHub(L, spiegel, seg[o + 10], seg[o + 11]);
             }
         if (!gleich) hub /= gSumme;
