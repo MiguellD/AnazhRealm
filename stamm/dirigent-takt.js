@@ -2919,9 +2919,14 @@ class AnazhRealm_dirigent_takt {
         // zieht nicht (danach steht das Wetter bis zum nächsten): der Zug bleibt eine Funktion der Welt-Uhr, auch unter dem Wort,
         // das jetzt auch sein Gesetz schreibt (wetter-ein-schreiber; vorher stand er unter dem Wort, und zwei Seiten mit Wort
         // trugen denselben alten Zug, gleich welche Uhr galt — gate:mp-sync (e)(f) Selbsttest). Er wartet auf die Bühne.
+        // jedes der drei Glieder der Welt-Uhr steht beim eigenen Namen in der Buch-Uhr (A220: bis hier zählten sie unter
+        // `_loopWeatherAndGrowth`, an 30/120 hielt dieses Glied 187 ms je Bild ohne Täter)
         this._pegelUhr(); // der Pegel folgt der Welt-Uhr: der Regen fließt über die Lag-Zeit seines Laufs ab, die Dürre senkt ihn
+        this._perfSenseLap("_pegelUhr");
         this._hangTakt(); // der Hang unter dem Regen: der Boden sättigt, ohne Wurzeln geht er ab (gelaende-core `HANG`)
+        this._perfSenseLap("_hangTakt");
         this._wetterUhrTakt(); // im Bild zog er schon vor dem Tag (dann hier still); wer den Takt allein treibt, zieht ihn hier
+        this._perfSenseLap("_wetterUhrTakt");
     }
 
     // DAS WETTER VOR DEM HIMMEL (A160, Satz 8): der Zug der Welt-Uhr zieht im Takt VOR dem Tag (`tickDayNight`), damit Abdruck,

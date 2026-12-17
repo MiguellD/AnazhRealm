@@ -968,6 +968,9 @@ class AnazhRealm_netz_portal {
             f.push("gezeichnete Leiber der alten Adresse feuern nicht");
         if (!AnazhRealm.reiseFormWarteBruch(8684)) f.push("die Form hinter dem Zug der Seiten feuert nicht");
         if (AnazhRealm.reiseFormWarteBruch(0)) f.push("die Form ohne Zug feuert");
+        // der Nerv des Glieds (A220, dirigent-regler.js `gliedHaeltBruch`): 174 s am Stück feuern beim Namen, 16 ms schweigen
+        if (!String(AnazhRealm.gliedHaeltBruch("Reise:Boden", 174028, "t")).includes("Reise:Boden")) f.push("ein Glied über 0,1 s feuert nicht beim Namen"); // prettier-ignore
+        if (AnazhRealm.gliedHaeltBruch("Reise:Boden", 16, "t")) f.push("ein Glied unter 0,1 s feuert");
         const ax = AnazhRealm.reiseAchse({ befehl: 0, wechsel: 1000, t0: 1100, ms: 900, sichtMs: 1400, glieder: [["Form", 400, "", 1100]] }, { t0: 2000, steht: 4, terme: { dorf: { s: 3, verlauf: [[0, 1]] } } }); // prettier-ignore
         if (!ax || ax.steht !== 6000 || ax.benanntMs !== 4500) f.push(`die Achse der Reise nennt nicht 4500 von 6000 ms (${ax && ax.benanntMs})`); // prettier-ignore
         if (!AnazhRealm.reiseOrtBruch(a, { ...a, worldId: "ort_x" }, true)) f.push("Welt-Wechsel feuert nicht");
@@ -1065,7 +1068,12 @@ class AnazhRealm_netz_portal {
         const G = (this._reiseGlieder = { adresse, befehl, wechsel: t0, t0: performance.now(), glieder: [], bilder: [] }); // prettier-ignore
         const glied = (name, f) => () => {
             const t = performance.now();
-            return Promise.resolve(f()).then((x) => (G.glieder.push([name, Math.round(performance.now() - t), typeof x === "string" ? x : "", Math.round(t - befehl)]), x)); // prettier-ignore
+            const r = f();
+            // der Nerv des Glieds (A220): sein Stück am Faden bis zum ersten Warten — über 0,1 s beim Namen, sonst still
+            const amStueck = performance.now() - t;
+            if (amStueck > AnazhRealm.GLIED_HALT_MS)
+                this._gliedHaelt("Reise:" + name, amStueck, `${adresse}, bis zum ersten Warten`);
+            return Promise.resolve(r).then((x) => (G.glieder.push([name, Math.round(performance.now() - t), typeof x === "string" ? x : "", Math.round(t - befehl)]), x)); // prettier-ignore
         };
         this._reiseLauf = G;
         this.erwacht = Promise.resolve()

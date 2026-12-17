@@ -52,9 +52,13 @@ class AnazhRealm_dirigent_regler {
     _perfSenseLap(label, ersetzt) {
         const now = performance.now();
         const U = this._uhr || this._uhrNeu(now);
-        U.bild[label] = (U.bild[label] || 0) + (now - U.t);
+        const ms = now - U.t;
+        U.bild[label] = (U.bild[label] || 0) + ms;
         U.t = now;
         if (!ersetzt) U.n++;
+        // der Nerv des Glieds (A220): ein Schnitt über 0,1 s nennt sein Teil beim Namen — O(1), still darunter
+        // (nur im Takt: außerhalb trägt der Zeiger die Lücke bis zum Schnitt, nie ein Teil am Stück)
+        if (ms > AnazhRealm.GLIED_HALT_MS && U.imTakt) this._gliedHaelt(label, ms, "Buch-Uhr, ein Teil im Takt");
         if (this._szeneNeu !== undefined && this._szeneNeu.length > 0) this._szeneNeuBuchen(label);
         return now;
     }
@@ -149,6 +153,20 @@ class AnazhRealm_dirigent_regler {
         if (U.offen && U.offen.length && U.offen[0].b < U.t) this._uhrRestNennen(U);
         U.t = kopf;
         U.kopf = kopf;
+        U.imTakt = true;
+    }
+
+    // der Nerv des Glieds (A220): der Bruch beim Namen des Teils (`gliedHaeltBruch`), die längste Dauer je Name im Buch der Uhr
+    _gliedHaelt(name, ms, wo) {
+        const text = AnazhRealm.gliedHaeltBruch(name, ms, wo);
+        if (!text) return;
+        this._bruchMelden(text);
+        // die Dauer nennt nur ein neuer Höchststand (ein Glied, das jedes Bild hält, schreibt sie nicht in jedes Bild)
+        const U = this._uhr || this;
+        const M = U.gliedMax || (U.gliedMax = {});
+        if (M[name] >= ms) return;
+        M[name] = Math.round(ms);
+        this.log(`GLIED ${name} hielt den Faden ${Math.round(ms)} ms am Stück (${wo})`, "WARN");
     }
 
     // DER REST BEIM NAMEN (takt24, 7.12.; Schöpfer ≈ 20:50: „das system könnte doch aufschlüsseln wofür, die nerven es passiv zeigen …
@@ -387,6 +405,7 @@ class AnazhRealm_dirigent_regler {
         const U = this._uhr;
         if (!U) return;
         const ende = this._perfSenseLap("dirigent");
+        U.imTakt = false;
         U.takte.push(U.kopf, ende);
         U.heap = this._uhrHeap(); // der Anfang der nächsten Lücke (`_uhrRestBuchen`: ihre Senke)
         const R = this.state.renderer;
@@ -3572,6 +3591,10 @@ AnazhRealm.PERF_DOMAENE = Object.freeze({
     _bauPflichtGang: "streaming",
     tickArchitectureCulling: "archCulling",
     _loopWeatherAndGrowth: "creatures",
+    // die Welt-Uhr (A220: bis hier ungenannt unter `_loopWeatherAndGrowth`) — dasselbe Buch, die Summe bleibt
+    _pegelUhr: "creatures",
+    _hangTakt: "creatures",
+    _wetterUhrTakt: "creatures",
     updateCreatures: "creatures",
     _tickBewohner: "creatures",
     _tickVerkehr: "creatures",
@@ -3622,6 +3645,17 @@ AnazhRealm.ZEICHEN_PASS = Object.freeze({
 });
 // DER STOCKER (`_uhrFalten`): ein Bild über 50 ms — die Schwelle von long-animation-frame und longtask (W3C, Chrome 123+)
 AnazhRealm.STOCKER_MS = 50;
+// DAS GLIED, DAS DEN FADEN HÄLT (A220, `_perfSenseLap`, die Glieder der Reise): ein Teil, das allein länger als 0,1 s am Stück lief,
+// meldet sich beim eigenen Namen — Nielsen 1993 (Usability Engineering, Kap. 5.5): 0,1 s ist die Grenze, unter der eine Antwort
+// sofort wirkt; RAIL (Google 2015): Antwort binnen 100 ms. Bis hier hieß ein solches Glied im Bericht des Browsers nur „e“ (der
+// Bild-Rufer von three) — gemessen an 30/120: 174 s in EINEM Bild ohne Namen
+AnazhRealm.GLIED_HALT_MS = 100;
+// der Text des Bruchs (reine Funktion, O(1)): null unter der Schwelle; der Schlüssel ist der Name (`_bruchMelden` zählt Wiederholungen),
+// die längste Dauer trägt das Buch der Uhr (`_uhr.gliedMax`)
+AnazhRealm.gliedHaeltBruch = function (name, ms, wo) {
+    if (!(ms > AnazhRealm.GLIED_HALT_MS)) return null;
+    return `GLIED HÄLT DEN FADEN: ${name} lief am Stück über ${AnazhRealm.GLIED_HALT_MS} ms (${wo}; Nielsen 1993: 0,1 s)`;
+};
 // DIE OHREN DER BUCH-UHR (`_uhrOhren`): ihre Fassung — ein Tausch mit höherer setzt die Beobachter neu (der alte Rückruf fällt)
 // und vergisst die gemerkten Bücher der Glieder
 AnazhRealm.UHR_OHR_V = 3;
