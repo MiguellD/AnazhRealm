@@ -739,40 +739,7 @@ class AnazhRealm_bild_schatten {
         const LW = AnazhRealm.LICHT_WURF;
         const atmo = this.state.atmoUniforms;
         W.bild++;
-        const F = this._leuchtKegel(cam);
-        const kugel = this._lichtWurfKugel || (this._lichtWurfKugel = new THREE.Sphere());
-        const E = this._belichtungE;
-        const eWelt = E ? 0.2126 * E[0] + 0.7152 * E[1] + 0.0722 * E[2] : 0;
-        const cp = cam.position;
-        let best = -1,
-            bestW = 0,
-            altK = -1,
-            altW = 0;
-        for (let k = 0; k < pool.halter.length; k++) {
-            const q = pool.halter[k];
-            const lage = atmo.lichtLage[k].value;
-            const farbe = atmo.lichtFarbe[k].value;
-            if (!q || !(lage.w > 0) || q.quelle === "auge" || (q.L && q.L.ersatz)) continue;
-            if (!F.intersectsSphere(kugel.set(kugel.center.set(lage.x, lage.y, lage.z), lage.w))) continue;
-            const d = LW.bezugM / lage.w;
-            const eBezug =
-                (0.2126 * farbe.x + 0.7152 * farbe.y + 0.0722 * farbe.z) *
-                Math.pow(LW.bezugM * LW.bezugM + atmo.lichtKern[k].value, -farbe.w / 2) *
-                Math.max(0, 1 - d ** 4) ** 2;
-            if (!(eBezug >= LW.wichtigAb * eWelt)) continue;
-            // DIE WICHTIGKEIT IST, WAS SIE ANS AUGE TRÄGT (nacht-lichter, das Gesetz des Rangs im Pool `_leuchtQuellen`): die
-            // Bestrahlung ihres Abfalls im Abstand des Auges. Bis hier × die Fläche ihrer Reichweite im Bild (R / Abstand)²: seit die
-            // Reichweite aus der Lichtstärke folgt (die Laterne 12 → 28,1 m), nahm die Laterne 17 m weg dem Glutbrunnen 5 m vor dem
-            // Auge den Wurf (Radeon, Pfosten 2 m vom Feuer: Kontrast 1,65:1 an main, 1,00:1 hier)
-            const ab = Math.max(1, Math.hypot(lage.x - cp.x, lage.y - cp.y, lage.z - cp.z));
-            const w =
-                (0.2126 * farbe.x + 0.7152 * farbe.y + 0.0722 * farbe.z) *
-                Math.pow(ab * ab + atmo.lichtKern[k].value, -farbe.w / 2);
-            if (q.id === W.id) ((altK = k), (altW = w));
-            if (w > bestW) ((best = k), (bestW = w));
-        }
-        if (altK >= 0 && altW * LW.halten >= bestW) ((best = altK), (bestW = altW));
-        W.wichtig = bestW;
+        const best = this._lichtWurfWahl(pool, cam, W);
         if (best < 0) return this._lichtWurfRuht(W);
         const q = pool.halter[best];
         const lage = atmo.lichtLage[best].value;
@@ -817,6 +784,48 @@ class AnazhRealm_bild_schatten {
         }
         // die Karte steht (gezeichnet vor diesem Bild): ab jetzt trägt der Platz ihren Faktor
         W.platz.value = W.id === q.id ? best : -1;
+    }
+
+    // DIE WAHL DES WURFS (aus `_lichtWurfTakt` und der Wache `_lichtWurfWenn`): der Platz der wichtigsten Quelle im Bild, −1 ohne
+    // eine — eine reine Funktion der Plätze, des Auges und der Belichtung; `W.wichtig` trägt ihre Wichtigkeit
+    _lichtWurfWahl(pool, cam, W) {
+        const LW = AnazhRealm.LICHT_WURF;
+        const atmo = this.state.atmoUniforms;
+        const F = this._leuchtKegel(cam);
+        const kugel = this._lichtWurfKugel || (this._lichtWurfKugel = new THREE.Sphere());
+        const E = this._belichtungE;
+        const eWelt = E ? 0.2126 * E[0] + 0.7152 * E[1] + 0.0722 * E[2] : 0;
+        const cp = cam.position;
+        let best = -1,
+            bestW = 0,
+            altK = -1,
+            altW = 0;
+        for (let k = 0; k < pool.halter.length; k++) {
+            const q = pool.halter[k];
+            const lage = atmo.lichtLage[k].value;
+            const farbe = atmo.lichtFarbe[k].value;
+            if (!q || !(lage.w > 0) || q.quelle === "auge" || (q.L && q.L.ersatz)) continue;
+            if (!F.intersectsSphere(kugel.set(kugel.center.set(lage.x, lage.y, lage.z), lage.w))) continue;
+            const d = LW.bezugM / lage.w;
+            const eBezug =
+                (0.2126 * farbe.x + 0.7152 * farbe.y + 0.0722 * farbe.z) *
+                Math.pow(LW.bezugM * LW.bezugM + atmo.lichtKern[k].value, -farbe.w / 2) *
+                Math.max(0, 1 - d ** 4) ** 2;
+            if (!(eBezug >= LW.wichtigAb * eWelt)) continue;
+            // DIE WICHTIGKEIT IST, WAS SIE ANS AUGE TRÄGT (nacht-lichter, das Gesetz des Rangs im Pool `_leuchtQuellen`): die
+            // Bestrahlung ihres Abfalls im Abstand des Auges. Bis hier × die Fläche ihrer Reichweite im Bild (R / Abstand)²: seit die
+            // Reichweite aus der Lichtstärke folgt (die Laterne 12 → 28,1 m), nahm die Laterne 17 m weg dem Glutbrunnen 5 m vor dem
+            // Auge den Wurf (Radeon, Pfosten 2 m vom Feuer: Kontrast 1,65:1 an main, 1,00:1 hier)
+            const ab = Math.max(1, Math.hypot(lage.x - cp.x, lage.y - cp.y, lage.z - cp.z));
+            const w =
+                (0.2126 * farbe.x + 0.7152 * farbe.y + 0.0722 * farbe.z) *
+                Math.pow(ab * ab + atmo.lichtKern[k].value, -farbe.w / 2);
+            if (q.id === W.id) ((altK = k), (altW = w));
+            if (w > bestW) ((best = k), (bestW = w));
+        }
+        if (altK >= 0 && altW * LW.halten >= bestW) ((best = altK), (bestW = altW));
+        W.wichtig = bestW;
+        return best;
     }
 
     // DIE WÜRFEL-KARTE JETZT, vor dem Bild: r184s Zeichnung der sechs Seiten (`updateShadow`, die Wurf-Ebene der Würfel-Kamera,
@@ -1805,6 +1814,34 @@ class AnazhRealm_bild_schatten {
             g && g.index ? g.index.version : 0
         );
         B.push(g, pa, im);
+    }
+
+    // WAS EIN SATZ VON INSTANZEN IN DIE REICHWEITE EINER QUELLE TRÄGT (die Wache des Wurfs, `_lichtWurfWenn`): eine Zahl über die
+    // Matrizen der Instanzen, deren Leib (Lage + Radius der Geometrie × Maß) die Kugel (Mitte `P`, Radius `r`) berührt — NaN ohne
+    // Instanzen. Ein Satz, der seine Version je Bild hebt (ein Dorf, das geht), ändert den Würfel einer Laterne nur, wo er in ihrer
+    // Reichweite rückt; seine übrigen Instanzen werfen nicht in ihn. Kosten: eine Schleife über die Instanzen, nur wenn die Version sprang
+    _wurfNah(o, P, r) {
+        const im = o.instanceMatrix;
+        const g = o.geometry;
+        if (!im || !g) return NaN;
+        if (!g.boundingSphere && typeof g.computeBoundingSphere === "function") g.computeBoundingSphere();
+        const R0 = g.boundingSphere ? g.boundingSphere.radius : 0;
+        const a = im.array;
+        const e = o.matrixWorld.elements;
+        const n = Math.min(o.count | 0, (a.length / 16) | 0);
+        let h = 0;
+        for (let i = 0; i < n; i++) {
+            const b = 16 * i;
+            const [lx, ly, lz] = [a[b + 12], a[b + 13], a[b + 14]];
+            const x = e[0] * lx + e[4] * ly + e[8] * lz + e[12] - P.x;
+            const y = e[1] * lx + e[5] * ly + e[9] * lz + e[13] - P.y;
+            const z = e[2] * lx + e[6] * ly + e[10] * lz + e[14] - P.z;
+            const s = R0 * Math.max(Math.hypot(a[b], a[b + 1], a[b + 2]), Math.hypot(a[b + 4], a[b + 5], a[b + 6]));
+            if (x * x + y * y + z * z > (r + s) * (r + s)) continue;
+            h = (Math.imul(h, 31) + i) | 0;
+            for (let q = 0; q < 16; q++) h = (Math.imul(h, 31) + Math.round(a[b + q] * 1e4)) | 0;
+        }
+        return h;
     }
 
     // DIE WACHE DES STEHENDEN (je Bild, vor dem Takt): ein Werfer in der Karte des Stehenden, dessen Spur sich änderte, ist bewegt —

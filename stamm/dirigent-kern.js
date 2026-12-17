@@ -1577,17 +1577,19 @@ class AnazhRealm {
     // Bild-Uhr (fachwerk `lichtFlackern`) × Schaltplan (`_lichtSchaltplan`) × Blende. Der Ort steht in der Welt (der Stoff rechnet
     // ihn mit der Kamera seines Renderers). Unabhängig vom Klang. Lesbar für Linsen: `_leuchtPool.plaetze` (Quelle, Welt-Ort,
     // Stärke, Reichweite, Abfall, Kern, lineare Farbe, Himmels-Ersatz, Blende). Die Farbe aus der Farbtemperatur (`_lichtLinear`).
+    // DER LICHT-TAKT IST EIN GANG DER STUNDE (A210, Paket 6): jeder Zeitplan in ihm (die Glut je Datum, die Wahl, die Stärke
+    // jedes Platzes, die Karte) liest EINE Lage der Zeitpläne (`_zeitplanFest`) — bis hier rechnete jeder Ruf die Sonne für sich
     _leuchtTakt() {
+        return this._zeitplanFest(() => this._leuchtTaktGang());
+    }
+
+    _leuchtTaktGang() {
         const st = this.state;
         const atmo = st.atmoUniforms;
         const cam = st.camera;
         if (!atmo || !cam) return; // vor der Welt: kein Stoff liest den Pool
         const LP = AnazhRealm.LICHT_POOL;
         const LG = globalThis.__fachwerkCore.LICHT_GESETZ;
-        for (const k in atmo.lichtGlut)
-            this._lichtLinear(LG[k], atmo.lichtGlut[k].value).multiplyScalar(
-                (this._leuchtFlaeche(LG[k]) / __weltLicht.EINHEIT_LX) * this._lichtSchaltplan(LG[k])
-            );
         const pool =
             this._leuchtPool ||
             (this._leuchtPool = {
@@ -1602,6 +1604,24 @@ class AnazhRealm {
                 blende: new Float32Array(LP.plaetze),
                 plaetze: [],
             });
+        // DIE GLUT IST EIN GEDÄCHTNIS (A210; Band: Epic UE 4.26 „Cached Shadow Maps“ (2020) — das Stehende einmal, nicht je Bild):
+        // ihre Farbe je Datum ist eine Funktion von Gesetz (`LICHT_GESETZ`, `EINHEIT_LX`) und Stunde (die Lage der Zeitpläne) — bei
+        // Tag und in tiefer Nacht steht sie, und die Bühne der Meister-Welt zahlte sie je Bild (17.12.: 0,11–0,29 ms bei Tag, nichts
+        // brannte). Sie rechnet nur, wenn ein Eingang wechselt oder ihr Wert nicht mehr der geschriebene ist (ein Tausch des Stoffs)
+        const zp = this._zeitplanJetzt();
+        const gl = pool.glut || (pool.glut = { LG: null, WL: null, nacht: NaN, abend: null, farbe: new Map() });
+        const glutGleich = gl.LG === LG && gl.WL === __weltLicht && gl.nacht === zp.nacht && gl.abend === zp.abend;
+        for (const k in atmo.lichtGlut) {
+            const v = atmo.lichtGlut[k].value;
+            const f = gl.farbe.get(k);
+            if (glutGleich && f && f[0] === v.r && f[1] === v.g && f[2] === v.b) continue;
+            this._lichtLinear(LG[k], v).multiplyScalar(
+                (this._leuchtFlaeche(LG[k]) / __weltLicht.EINHEIT_LX) * this._lichtSchaltplan(LG[k])
+            );
+            if (f) [f[0], f[1], f[2]] = [v.r, v.g, v.b];
+            else gl.farbe.set(k, [v.r, v.g, v.b]);
+        }
+        [gl.LG, gl.WL, gl.nacht, gl.abend] = [LG, __weltLicht, zp.nacht, zp.abend];
         const cp = cam.position;
         // Wahl-Takt und Blende sind ein GANG zu ihrem Fixpunkt (ein, aus), keine Phase des Bilds: sie gehen mit der Wanduhr
         // wie das Laden — unter der stehenden Bild-Uhr der Bühne (A9) blendete sonst keine Quelle je ein
@@ -1610,7 +1630,7 @@ class AnazhRealm {
         pool.uhr = jetzt;
         // DIE GLIEDER DES LICHT-TAKTS IN DER BUCH-UHR (A210, Paket 6): die Kachel der Meister-Welt nannte „_leuchtTakt 4,7 ms“ als
         // EINEN Teil (17.12. 15:51), node maß Wahl + Karte 0,026 ms — jeder Schnitt hier gibt die Zeit seit dem letzten seinem Glied
-        // (Glut und Plätze bleiben `_leuchtTakt`, der Rest heißt nach seiner Methode); eine Lesung der Wanduhr je Glied (Tracy ≈ 2 ns)
+        // (Glut und Plätze bleiben `_leuchtTakt`, der Rest heißt nach seiner Methode); eine Lesung der Wanduhr je Glied (Tracy ≈ 2 ns).
         this._perfSenseLap("_leuchtTakt");
         this._leuchtWahl(pool, cam, jetzt);
         this._perfSenseLap("_leuchtWahl");
@@ -1708,30 +1728,19 @@ class AnazhRealm {
         const W = this._lichtWurfK;
         if (!W || W.neu) return this._lichtWurfZug(pool, cam, W);
         const Wa =
-            W.wache || (W.wache = { sig: [], neu: [], werfer: [], zahl: [], bezug: [], zj: [], bj: [], nach: 0 });
+            W.wache ||
+            (W.wache = { sig: [], neu: [], werfer: [], zahl: [], bezug: [], nah: [], zj: [], bj: [], nach: 0 });
         const sig = Wa.neu;
         sig.length = 0;
-        const atmo = this.state.atmoUniforms;
-        for (let k = 0; k < pool.halter.length; k++) {
-            // das Licht des Auges folgt der Kamera und wirft nie (`_lichtWurfTakt`): es ist kein Grund
-            const h = pool.halter[k];
-            if (!h || h.quelle === "auge") sig.push(null);
-            else {
-                const l = atmo.lichtLage[k].value;
-                sig.push(h.id, l.x, l.y, l.z, l.w);
-            }
-        }
-        const e = cam.matrixWorld.elements;
-        sig.push(
-            Math.round(e[8] * 20),
-            Math.round(e[9] * 20),
-            Math.round(e[10] * 20),
-            Math.round(e[12]),
-            Math.round(e[13]),
-            Math.round(e[14])
-        );
-        const E = this._belichtungE;
-        sig.push(E ? Math.round(Math.log2(Math.max(1e-12, 0.2126 * E[0] + 0.7152 * E[1] + 0.0722 * E[2])) * 4) : 0);
+        // DER SCHLÜSSEL IST DIE WAHL, NICHT IHRE EINGÄNGE (A210, Paket 6 — Band: UE 4.26 „Cached Shadow Maps“, s. o.): der Würfel
+        // zeichnet die Szene von der Lage EINER Quelle aus; Auge, Belichtung und die Plätze der anderen Quellen gehen nur über die
+        // Wahl (`_lichtWurfWahl`, dieselbe reine Funktion wie im Wurf) in sein Bild. Bis hier stand jede ihrer Eingänge im Schlüssel:
+        // ein Schritt (1 m), ein Blick (≈ 3°), eine Viertelblende, eine Laterne fern im Pool zog den ganzen Würfel neu, obwohl dieselbe
+        // Quelle am selben Ort warf (Meister-Welt nachts am Markt: `_lichtWurfWenn` 1,5–1,8 ms je Bild, 17.12. 16:26)
+        const best = this._lichtWurfWahl(pool, cam, W);
+        const l = best < 0 ? null : this.state.atmoUniforms.lichtLage[best].value;
+        if (l) sig.push(best, pool.halter[best].id, l.x, l.y, l.z, l.w);
+        else sig.push(-1);
         const L = W.licht;
         if (W.id && L) {
             const r2 = L.distance * L.distance;
@@ -1748,22 +1757,46 @@ class AnazhRealm {
         let grund = sig.length !== Wa.sig.length;
         for (let i = 0; !grund && i < sig.length; i++) grund = sig[i] !== Wa.sig[i];
         // die Spur der Werfer des letzten Würfels (dieselbe Spur wie die Karte des Stehenden der Kaskaden, `_schattenTeilWacht`)
-        if (!grund && W.id) {
+        if (!grund && W.id && L) {
             const NZ = AnazhRealm.WURF_SPUR,
                 NB = AnazhRealm.WURF_BEZUG;
+            // ein Satz von Instanzen, der nur seine Version hob (Glied 4 der Spur), ist ein Grund erst, wenn er in der Reichweite der
+            // Quelle rückt (`_wurfNah`): ein Dorf, das geht, zog bis hier den Würfel einer Laterne in jedem Takt neu, auch wo keiner
+            // seiner Leute in ihrem Licht stand
+            const SATZ = 4;
             for (let j = 0; !grund && j < Wa.werfer.length; j++) {
                 Wa.zj.length = 0;
                 Wa.bj.length = 0;
                 this._wurfZahl(Wa.werfer[j], Wa.zj, Wa.bj);
-                for (let q = 0; !grund && q < NZ; q++) grund = Wa.zj[q] !== Wa.zahl[j * NZ + q];
                 for (let q = 0; !grund && q < NB; q++) grund = Wa.bj[q] !== Wa.bezug[j * NB + q];
+                let satz = false;
+                for (let q = 0; !grund && q < NZ; q++)
+                    if (Wa.zj[q] !== Wa.zahl[j * NZ + q]) {
+                        if (q === SATZ) satz = true;
+                        else grund = true;
+                    }
+                if (grund || !satz) continue;
+                grund = this._wurfNah(Wa.werfer[j], L.position, L.distance) !== Wa.nah[j];
+                if (!grund) Wa.zahl[j * NZ + SATZ] = Wa.zj[SATZ];
             }
         }
         if (grund) {
             [Wa.sig, Wa.neu] = [sig, Wa.sig];
             Wa.nach = AnazhRealm.LICHT_WURF.takt + 1;
         }
-        if (Wa.nach <= 0) return;
+        if (Wa.nach <= 0) {
+            // DER NERV DER WACHE (A210): ruht der Würfel, steht er dort, wo die Wahl wirft — derselbe Platz, dieselbe Lage, dieselbe
+            // Reichweite. Steht er anderswo, fehlt dem Schlüssel ein Eingang des Würfels (Mutante „ohne-lage“: die Laterne rückt
+            // 2 m, der Würfel bleibt — der Nerv feuert; ohne sie still). O(1) auf Werten, die die Wahl ohnehin las
+            if (l && L && W.id === pool.halter[best].id && !Wa.bruch) {
+                const P = L.position;
+                if (P.x !== l.x || P.y !== l.y || P.z !== l.z || L.distance !== l.w) {
+                    Wa.bruch = true;
+                    this._bruchMelden(`WURF STEHT ALT: der Würfel von ${W.id} ruht bei ${P.x.toFixed(2)} ${P.y.toFixed(2)} ${P.z.toFixed(2)} r ${L.distance}, die Wahl wirft bei ${l.x.toFixed(2)} ${l.y.toFixed(2)} ${l.z.toFixed(2)} r ${l.w} (Schwelle: gleich, der Würfel zeichnet von der Lage der Quelle) — ein Eingang fehlt im Schlüssel der Wache · Täter stamm/dirigent-kern.js _lichtWurfWenn (platz50)`); // prettier-ignore
+                }
+            }
+            return;
+        }
         Wa.nach--;
         this._lichtWurfZug(pool, cam, W);
     }
@@ -1801,11 +1834,13 @@ class AnazhRealm {
         const W = this._lichtWurfK;
         if (!W || !gezeichnet || W.karten === k0) return;
         const Wa =
-            W.wache || (W.wache = { sig: [], neu: [], werfer: [], zahl: [], bezug: [], zj: [], bj: [], nach: 0 });
+            W.wache ||
+            (W.wache = { sig: [], neu: [], werfer: [], zahl: [], bezug: [], nah: [], zj: [], bj: [], nach: 0 });
         Wa.werfer = [...gezeichnet];
         Wa.zahl.length = 0;
         Wa.bezug.length = 0;
         for (const o of Wa.werfer) this._wurfZahl(o, Wa.zahl, Wa.bezug);
+        Wa.nah = Wa.werfer.map((o) => this._wurfNah(o, W.licht.position, W.licht.distance));
     }
 
     // DER SCHREIBER DER LICHT-KARTE (`LICHT_KARTE`, gelesen von `_lichtKarteTerm`): jede Quelle der Wahl (`pool.alle`) ohne Platz —
