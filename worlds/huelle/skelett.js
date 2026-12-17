@@ -455,14 +455,14 @@
         return zust.wand;
     }
     // der Boden um die Wand, wie ihn die Welt zeichnet (Grund samt Erdbau), gegen ihren Fuß
-    function wandBoden(Wa) {
+    function wandBoden(Wa, wirt) {
         const { b, h } = Wa,
             V = b.verlauf,
             halb = Math.max(-V.x0, V.x0 + (V.n - 1) * V.dx, b.hoehe) + WAND_LAGE.rand,
             n = Math.ceil((2 * halb) / WAND_LAGE.m) + 1,
             hh = new Float32Array(n * n);
         for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) hh[i + j * n] = h(b.xF - halb + i * WAND_LAGE.m, b.zF - halb + j * WAND_LAGE.m) - b.yF; // prettier-ignore
-        const me = linieBoden({ x0: -halb, z0: -halb, m: WAND_LAGE.m, nx: n, nz: n, h: hh }),
+        const me = linieBoden({ x0: -halb, z0: -halb, m: WAND_LAGE.m, nx: n, nz: n, h: hh }, wirt, Wa.reise.L),
             P = me.geometry.attributes.position.array,
             sn = Math.sin(b.richtung),
             cs = Math.cos(b.richtung);
@@ -471,10 +471,11 @@
             const d = globalThis.__gelaendeCore.wandBodenWeicht(b, P[i] * cs - P[i + 2] * sn, P[i + 1], P[i] * sn + P[i + 2] * cs);
             (P[i] += d * sn), (P[i + 2] += d * cs);
         }
+        me.geometry.attributes.aMorphTarget.array.set(P); // das Ziel des Geomorphs ist die gewichene Lage
         return me;
     }
     // der Grund des Fensters (lage.grund, absolute Höhen) als Boden der Bühne: dieselbe Fläche, auf die die Welt das Werk legt
-    function linieBoden(gr) {
+    function linieBoden(gr, wirt, L) {
         const T = buehne.T,
             pos = new Float32Array(gr.nx * gr.nz * 3),
             idx = [];
@@ -490,9 +491,189 @@
         geo.setAttribute("position", new T.BufferAttribute(pos, 3));
         geo.setIndex(new T.BufferAttribute(Uint32Array.from(idx), 1));
         geo.computeVertexNormals();
-        const me = new T.Mesh(geo, new T.MeshStandardNodeMaterial({ color: 0x5b6a3c, roughness: 0.95, metalness: 0 }));
-        me.name = "boden der welt";
+        return wirtBoden(wirt, geo, "boden der welt", L);
+    }
+    // DER BODEN DES WIRTS (A243): jeder Boden des Studios ist der Stoff der Welt (`_getVoxelChunkMaterial`) mit den Attributen,
+    // die er liest (worlds/gelaende/boden.js 62–76: Erde aus BODEN_FARBE.dirt, die Normale mit der Mulde 0, die Himmels-Sicht offen,
+    // die Zunge der Schneegrenze je Ecke aus gelaende-core `schneeZunge`, kein Moos, das Ziel des Geomorphs die Lage selbst) — die
+    // Hand-Farben 0x5b6a3c und 0x4a3b2a fielen. `L` ist die Lage, deren Schneegrenze die Zunge legt (ohne: die des Wirts)
+    function wirtBoden(wirt, geo, name, L) {
+        const T = buehne.T,
+            A = wirt && wirt.constructor;
+        if (!wirt || typeof wirt._getVoxelChunkMaterial !== "function" || !A.BODEN_FARBE) throw new Error("die Bühne trägt keinen Wirt mit dem Boden-Stoff (huelle.js B.engine · stamm _getVoxelChunkMaterial)"); // prettier-ignore
+        if (!geo.attributes.normal) geo.computeVertexNormals();
+        const n = geo.attributes.position.count,
+            P = geo.attributes.position,
+            N = geo.attributes.normal,
+            erde = A.BODEN_FARBE.dirt;
+        const vier = (f) => {
+            const a = new Float32Array(n * 4);
+            for (let i = 0; i < n; i++) a.set(f(i), 4 * i);
+            return new T.BufferAttribute(a, 4);
+        };
+        const nv = (i, w) => [N.getX(i), N.getY(i), N.getZ(i), w];
+        geo.setAttribute("color", vier(() => [erde[0], erde[1], erde[2], 0])); // Stufe 0, kein Geomorph
+        geo.setAttribute("normal", vier((i) => nv(i, 0))); // die Mulde 0
+        geo.setAttribute("aNormalZiel", vier((i) => nv(i, 1))); // die Himmels-Sicht offen
+        geo.setAttribute("aFarbeZiel", vier(() => [erde[0], erde[1], erde[2], 0])); // kein Schutt
+        const Lz = L || wirt._gelaende(),
+            zunge = new Float32Array(n);
+        for (let i = 0; i < n; i++) zunge[i] = globalThis.__gelaendeCore.schneeZunge(Lz, P.getX(i), P.getZ(i));
+        geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
+        geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(n), 1)); // ohne felsStoff: kein Moos (B15)
+        geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(P.array), 3));
+        const me = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
+        me.name = name;
+        me.receiveShadow = true;
         return me;
+    }
+    // DIE BÜCHER, DIE DER SPIEGEL RECHTS ZEICHNET (A243): je Teil des SPIEGELS der Seite mit dem Urteil „lesen“ der Zeichner des
+    // Wirts, der dieselbe Sache malt — rechts im Paar steht das Werk des Buchs, wo die Seite es dem Buch lässt. Was der Spiegel
+    // keinem Zeichner zuweist, steht als Zeile des Ergänzers; ein Zeichner, der an Kacheln der Welt hängt, steht UNGESEHEN mit Datei:Zeile
+    const ZEICHNER_DES_WIRTS = [
+        { name: "Bewuchs", fang: /phyto-wald|FOREST_PACK|Galerie-Wald/, zeichner: "phyto-wald planForestCell · forestStehende · B.werk je Art (das Klima des Orts ?reise)" }, // prettier-ignore
+        { name: "Boden", fang: /^Grund unter dem Werk/, zeichner: "wirt._getVoxelChunkMaterial (worlds/gelaende/boden.js 62–76)" },
+    ];
+    const UNGESEHEN = [
+        { name: "Wasser-Haut des Wirts", wo: "stamm/wasser-zellen.js 978 _computeWaterSheetData liest state.voxelChunks 913–933 — ohne Kachel der Welt keine Haut im Studio" }, // prettier-ignore
+        { name: "Stoff des Wassers", wo: "stamm/bild-sicht.js 1470 _ensureHydroSurfaceMaterial · stamm/bild-kosten.js 128 _buehneWasser — der Stoff liest die Hydro-Kachel" }, // prettier-ignore
+        { name: "Feuchte am Lauf (die Erle des Saums)", wo: "stamm/gelaende-boden.js 3231 _feuchteAt: _hydroKachelSteht 3233 · _hydroDistAt 3236 — ohne Kachel kein Ufer-Band, das Studio reicht die Feuchte des Griffs (scripts/lib/werkbank-ort.cjs 148), FOREST_PACK.ufer 0,6 setzt den Saum am Lauf darum nie — die Erle steht nur aus dem Klima des Orts (fluss 60,120: 1525 von 8185), nicht als Galerie am Ufer" }, // prettier-ignore
+    ];
+    // DER NERV DER BÜCHER RECHTS (A243): jedes Buch, das der Spiegel rechts dem Wirt lässt und das sein Zeichner im Studio sieht, zeichnet
+    // dort mehr als nichts — der Wald des Orts ist nie leer, wo der Kern ihn an diesem Klima pflanzt (Wert: Bücher, die rechts zeichnen;
+    // Mutante `?mutante=wald-leer` reißt ihn). Rein, O(Bücher), auf Werten, die das Paar ohnehin rechnet
+    function spiegelBuecherHaelt(b) {
+        if (!b || b.zeige === "entwurf") return { zeichnen: 0, bruch: "" };
+        const genannt = [...new Set(b.zeichnet.map((z) => z.buch))],
+            leer = genannt.filter((n) => n === "Bewuchs" && b.wald && !(b.wald.baeume > 0));
+        return { zeichnen: genannt.length - leer.length, bruch: leer.length ? `spiegelBuecherHaelt: das Buch ${leer.join(" · ")} steht rechts im Spiegel und zeichnet 0 (Bäume ${b.wald.baeume} in ${b.wald.zellen} Zellen) — Täter worlds/huelle/skelett.js waldDesBuchs` : "" }; // prettier-ignore
+    }
+    function spiegelRechts(W) {
+        const S0 = Array.isArray(W && W.SPIEGEL) ? W.SPIEGEL : [],
+            zeichnet = [],
+            ergaenzer = [];
+        for (const z of S0) {
+            if (!z || z.urteil !== "lesen") continue;
+            const text = `${z.gesetz} ${z.buch || ""} ${z.grund || ""}`,
+                Z = ZEICHNER_DES_WIRTS.find((q) => q.fang.test(q.name === "Boden" ? z.gesetz : text));
+            if (Z) zeichnet.push({ gesetz: z.gesetz, buch: Z.name, zeichner: Z.zeichner });
+            else ergaenzer.push(`${z.gesetz} (${z.buch || "kein Buch"}) — der Spiegel trägt keinen Zeichner des Wirts`);
+        }
+        return { zeichnet, ergaenzer, ungesehen: UNGESEHEN.map((u) => `${u.name}: ${u.wo}`), zeichnetSeite: (W && W.ZEICHNET) || null };
+    }
+    // DER WALD DES BUCHS (A243): die Arten wählt der Kern am Ort (phyto-wald planForestCell + forestStehende, wie der Wirt
+    // `_forestCellDarts` stamm/vegetation-wiese.js 4163–4183) mit dem Klima der Reise (?reise=B,L: wuchs, Schnee, Waldstufe der
+    // gelaende-core) über dem Grund des Paars; jede Art gießt die Bühne aus dem Buch der Welt (`B.werk`). Der Ort des Paars liegt
+    // auf der Höhe des Orts (gelaende-core hoehe am Anker), das Bett trägt kein Holz (der Spiegel der Bahn ist dort das Wasser)
+    async function waldDesBuchs(wirt, lage, R, mutante = "") {
+        const T = buehne.T,
+            A = wirt.constructor,
+            GK = globalThis.__gelaendeCore,
+            PC = globalThis.__phytoCore,
+            L = R.L;
+        if (!PC || typeof PC.planForestCell !== "function" || typeof PC.forestStehende !== "function") throw new Error("die Bühne lädt phyto-core ohne planForestCell/forestStehende"); // prettier-ignore
+        if (!A.FOREST || !A.PLACEMENT_DENSITY) throw new Error("der Wirt trägt kein AnazhRealm.FOREST / PLACEMENT_DENSITY (stamm/vegetation-wiese.js 4869)");
+        const gr = lage.grund,
+            bahn = lage.bahn,
+            y0 = GK.hoehe(L, 0, 0, true),
+            F = A.FOREST;
+        const roh = (x, z) => {
+            const i = Math.min(gr.nx - 1, Math.max(0, Math.round((x - gr.x0) / gr.m))),
+                j = Math.min(gr.nz - 1, Math.max(0, Math.round((z - gr.z0) / gr.m)));
+            return gr.h[i + j * gr.nx] || 0;
+        };
+        const h = (x, z) => roh(x, z) + y0;
+        // der Spiegel der Bahn an der nächsten Zeile, im Bett (|quer| < halbe Breite) das Wasser des Laufs
+        const lauf = (x, z) => {
+            let best = Infinity,
+                k = -1;
+            for (let q = 0; q < bahn.n; q++) {
+                const d = (bahn.x[q] - x) ** 2 + (bahn.z[q] - z) ** 2;
+                if (d < best) [best, k] = [d, q];
+            }
+            return k >= 0 && Math.sqrt(best) < bahn.breite[k] / 2 ? bahn.spiegel[k] + y0 : -Infinity;
+        };
+        const n = new globalThis.SimplexNoise(L.seed + ":forest");
+        const wl = L.waterLevel;
+        const ctx = {
+            F, baseH: L.baseHeight || 0, extras: wirt._forestExtraSpecies(), wuchs: L.ort && L.ort.wuchs, ortFrei: () => true, orte: [], // prettier-ignore
+            fbm: (px, pz) => (n.noise2D(px, pz) + 1) * 0.5 * 0.65 + (n.noise2D(px * 2.7 + 11.3, pz * 2.7 - 5.9) + 1) * 0.5 * 0.35,
+            stand: (x, z) => n.noise2D(x * A.PLACEMENT_DENSITY.forestFreq, z * A.PLACEMENT_DENSITY.forestFreq),
+            schnee: (x, z, y) => GK.schnee(L, y, x, z, 0),
+            stufe: (x, z, y) => GK.waldStufe(L, y, x, z),
+            ort: (x, z) => PC.forestOrtAbstand([], x, z),
+            surfaceYAt: h,
+            waterYAt: (x, z) => Math.max(GK.landSpiegel(L, x, z, h(x, z)), lauf(x, z)),
+            slopeAt: (x, z) => Math.hypot((h(x + 2, z) - h(x - 2, z)) / 4, (h(x, z + 2) - h(x, z - 2)) / 4),
+            feuchteAt: (x, z, sy) => Math.max(0, Math.min(1, 0.55 - (sy - wl) / 400)), // UNGESEHEN: _feuchteAt hängt an der Kachel
+        };
+        const seedInt = (globalThis.__samenCore || S).samenHash(L.seed),
+            geborenK = new Map(),
+            geboren = (gx, gz) => {
+                const k = gx + "," + gz;
+                if (!geborenK.has(k)) geborenK.set(k, PC.planForestCell(gx, gz, seedInt, ctx));
+                return geborenK.get(k);
+            };
+        const C = F.cell,
+            [c0, c1] = [Math.ceil(gr.x0 / C), Math.floor((gr.x0 + (gr.nx - 1) * gr.m) / C) - 1],
+            [d0, d1] = [Math.ceil(gr.z0 / C), Math.floor((gr.z0 + (gr.nz - 1) * gr.m) / C) - 1],
+            stehen = [],
+            t0 = performance.now();
+        for (let cz = d0; cz <= d1; cz++) for (let cx = c0; cx <= c1; cx++) for (const d of PC.forestStehende(cx, cz, geboren, F.pack)) if (!d.gelichtet) stehen.push(d); // prettier-ignore
+        const msPlan = Math.round(performance.now() - t0);
+        if (mutante === "wald-leer") stehen.length = 0;
+        const G = new T.Group(),
+            arten = {};
+        G.name = "buch: phyto-wald (planForestCell · forestStehende · B.werk)";
+        // je Art EIN Guss aus dem Buch, je Teil des Gusses EINE Instanz-Schar über alle Stämme der Art (wie die Welt den Wald zeichnet)
+        const jeArt = new Map();
+        for (const d of stehen) (jeArt.get(d.sp) || jeArt.set(d.sp, []).get(d.sp)).push(d);
+        const M = new T.Matrix4(),
+            Mt = new T.Matrix4(),
+            qd = new T.Quaternion(),
+            yAchse = new T.Vector3(0, 1, 0);
+        // die Art des Walds heißt im Buch der Welt wie ihre Studio-Art (`_foundryPresetFor`, AnazhRealm.STREU_NAMEN); alle Arten
+        // gießt die Bühne zugleich (die Seite steht sonst nach der Summe der Güsse, über der Frist der Brücke)
+        const gegossen = new Map(
+            await Promise.all(
+                [...jeArt.keys()].map(async (sp) => {
+                    const preset = wirt._foundryPresetFor(sp);
+                    if (!preset) throw new Error(`der Wirt löst die Art „${sp}“ des Walds in kein Rezept (studio-bruecke _foundryPresetFor)`);
+                    return [sp, { preset, w: await buehne.B.werk({ preset, seed: 1, lod: 0 }) }];
+                }),
+            ),
+        );
+        for (const [sp, ds] of jeArt) {
+            const { preset, w } = gegossen.get(sp);
+            w.updateMatrixWorld(true);
+            const bx = new T.Box3().setFromObject(w),
+                hoch = bx.max.y - bx.min.y,
+                weit = Math.max(bx.max.x - bx.min.x, bx.max.z - bx.min.z),
+                inv = new T.Matrix4().copy(w.matrixWorld).invert();
+            w.traverse((m) => {
+                if (!m.isMesh || !m.geometry) return;
+                const teil = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld),
+                    I = new T.InstancedMesh(m.geometry, m.material, ds.length);
+                I.name = preset + " · " + (m.name || "teil");
+                ds.forEach((d, i) => {
+                    Mt.compose(new T.Vector3(d.x, d.surfaceY - y0, d.z), qd.setFromAxisAngle(yAchse, d.rotY || 0), new T.Vector3(d.s, d.s, d.s));
+                    I.setMatrixAt(i, M.multiplyMatrices(Mt, teil));
+                });
+                I.castShadow = I.receiveShadow = true;
+                I.frustumCulled = false;
+                G.add(I);
+            });
+            arten[sp] = ds.map((d) => ({ h: hoch * d.s, k: weit * d.s }));
+            arten[sp].preset = preset;
+        }
+        const band = (a) => {
+            const m = a.reduce((s, v) => s + v, 0) / a.length,
+                sd = Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length);
+            return { mittel: +m.toFixed(2), streuung: +((100 * sd) / m).toFixed(1) };
+        };
+        const tafel = {};
+        for (const [sp, a] of Object.entries(arten)) tafel[sp] = { rezept: a.preset, n: a.length, hoehe: band(a.map((v) => v.h)), krone: band(a.map((v) => v.k)) };
+        return { G, tafel, msPlan, baeume: stehen.length, zellen: (c1 - c0 + 1) * (d1 - d0 + 1), y0: +y0.toFixed(2), wuchs: L.ort && L.ort.wuchs };
     }
     function linieGrundBei(gr, x, z) {
         const i = Math.round((x - gr.x0) / gr.m),
@@ -506,14 +687,12 @@
     // höchstens 24 neue Güsse, wie die Welt sie in Bildern nachreicht — bis dahin trägt die nächste fertige Sprosse)
     const BELAG_SEITE = 10;
     const istFlaeche = () => !!(zust.Wb && zust.Wb.VORKOMMEN && zust.Wb.VORKOMMEN.art === "flaeche");
-    function belagBauen(kern, p) {
+    function belagBauen(kern, p, wirt) {
         const T = buehne.T,
             G = new T.Group(),
             m = S.belagMass(kern, zust.Wb, p, null);
         if (!m) throw new Error("derive gibt kein Maß des Werks (Hwerk, Rwerk) — der Belag trägt keine Länge");
-        const boden = new T.Mesh(new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE).rotateX(-Math.PI / 2), new T.MeshStandardNodeMaterial({ color: 0x4a3b2a, roughness: 0.95, metalness: 0 })); // prettier-ignore
-        boden.name = "boden";
-        G.add(boden);
+        G.add(wirtBoden(wirt, new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE, 10, 10).rotateX(-Math.PI / 2), "boden"));
         // die Zellen: dasselbe Raster und derselbe Hash wie die Welt (`_entwurfBelagZelle`, Saat 0), eben (gx = gz = 0)
         const b = 2 * m.R,
             n = Math.floor(BELAG_SEITE / 2 / b),
@@ -717,8 +896,9 @@
         const t0 = performance.now();
         let belag = null;
         try {
+            const wirt = await buehne.B.engine();
             if (istFlaeche()) {
-                belag = belagBauen(kern, p);
+                belag = belagBauen(kern, p, wirt);
                 g.add(belag.G);
                 weg = `der Belag der Welt (samen-core belagMass · belagLegen · belagGuss · belagZeichne) auf ${BELAG_SEITE} × ${BELAG_SEITE} m · ${belag.zellen.length} Zellen`; // prettier-ignore
             } else if (istHimmel()) {
@@ -765,8 +945,35 @@
                 const st = lauf.stand()[0] || {};
                 if (!werk) throw new Error(st.fehler ? "build bricht im Werker — " + st.fehler : `der Lauf baut kein Werk (Tat ${st.tat})`);
                 lauf.takt(kam);
-                if (Wa) g.add(wandBoden(Wa));
-                if (Li) g.add(linieBoden(Li.lage.grund));
+                if (Wa) g.add(wandBoden(Wa, wirt));
+                if (Li) g.add(linieBoden(Li.lage.grund, wirt, null));
+                // DIE BÜCHER RECHTS (A243): im Paar zeichnet der Wirt, was der SPIEGEL der Seite dem Buch lässt — `?zeige=entwurf`
+                // nur das Teil der Seite, `?zeige=buch` nur das Werk des Buchs, sonst beide im Einbau (dieselben Ursachen, Auge, Sonne)
+                if (paar && Li) {
+                    const q = new URLSearchParams(location.search),
+                        zeige = q.get("zeige") || "beide",
+                        rechts = spiegelRechts(zust.Wb);
+                    stand.buecher = Object.assign({ zeige }, rechts);
+                    if (rechts.zeichnet.some((z) => z.buch === "Bewuchs") && zeige !== "entwurf") {
+                        if (!q.get("reise")) rechts.ergaenzer.push("Bewuchs: ohne ?reise=B,L kein Klima eines Orts (gelaende-core reiseLage) — der Wald des Buchs wartet auf den Ort");
+                        else {
+                            const t1 = performance.now(),
+                                wald = await waldDesBuchs(wirt, Li.lage, reiseLage(...q.get("reise").split(",").map(Number)), q.get("mutante") || ""); // prettier-ignore
+                            g.add(wald.G);
+                            stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, y0: wald.y0, wuchs: wald.wuchs, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
+                        }
+                    }
+                    if (zeige === "buch") werk.G.visible = false;
+                    stand.buecher.zahl = new Set(rechts.zeichnet.map((z) => z.buch)).size;
+                    const wa = stand.buecher.wald,
+                        nerv = spiegelBuecherHaelt(stand.buecher);
+                    stand.buecher.zeichnen = nerv.zeichnen;
+                    if (nerv.bruch) melde(nerv.bruch, true);
+                    stand.buecher.text = [
+                        `Bücher ${stand.buecher.zahl}: ${[...new Set(rechts.zeichnet.map((z) => z.buch))].join("·")} · ${zeige}${wa ? ` · ${wa.baeume} Bäume ${wa.ms} ms (Plan ${wa.msPlan})` : ""} · ungesehen ${rechts.ungesehen.length}`, // prettier-ignore
+                        ...(wa ? Object.entries(wa.arten).map(([sp, a]) => `${a.rezept} ${a.n}× H ${a.hoehe.mittel}m±${a.hoehe.streuung}% K ${a.krone.mittel}m±${a.krone.streuung}%`) : []), // prettier-ignore
+                    ];
+                }
                 // die Sicht der Bühne ist die des Welt-Bilds (Auge boden+7 bei 4,-10 vom Fenster, Ziel boden+0.5 bei 30,-4, fov 60):
                 // das Studio-Bild und das Bild der Welt zeigen den Fluss aus demselben Auge
                 if (Li) {
@@ -1187,9 +1394,7 @@
                 n = Math.hypot(...d);
             bau = kern.build(p, naehe, true, { pos: auge.slice(), dir: d.map((x) => x / n), fov: A.fov, px: A.px, frei: true, budget }); // prettier-ignore
             G = new T.Group();
-            const boden = new T.Mesh(new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE).rotateX(-Math.PI / 2), new T.MeshStandardNodeMaterial({ color: 0x4a3b2a, roughness: 0.95, metalness: 0 })); // prettier-ignore
-            boden.name = "boden";
-            G.add(boden);
+            G.add(wirtBoden(await B.engine(), new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE, 10, 10).rotateX(-Math.PI / 2), "boden"));
             const Gs = { key: "paar", kl: m.kl, H: m.H, R: m.R, k: 0, bau };
             G.add(S.belagZeichne(kern, Gs, [{ x: 0, y: 0, z: 0, H: m.H, R: m.R, dreh: 0 }], 0, 0, 0, buehne.D, buehne.D.TSL, { licht: 1, sonne }, null)); // prettier-ignore
             weg = `EIN Werk der Fläche (build mit dem Auge des Paars · belagZeichne), H ${m.H.toFixed(4)} m R ${m.R.toFixed(4)} m`;
@@ -1256,6 +1461,17 @@
         }
         if (!bilder) throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
         stand.paarFeld = [Math.round(tafel.width / 2 + 4), y, Math.round(w), Math.round(h)];
+        // die Bücher rechts stehen IM rechten Bild (lesbar in der verkleinerten Tafel): Buch · Art → Rezept · Höhe und Krone mit Streuung
+        const bt = (stand.buecher && stand.buecher.text) || [];
+        if (bt.length) {
+            g2.save();
+            g2.font = "bold 22px monospace";
+            g2.fillStyle = "rgba(0,0,0,0.62)";
+            g2.fillRect(tafel.width / 2 + 4, y + h - 12 - 26 * bt.length, w, 26 * bt.length + 12);
+            g2.fillStyle = "#9ff0ff";
+            bt.forEach((s, i) => g2.fillText(s, tafel.width / 2 + 10, y + h - 14 - 26 * (bt.length - 1 - i)));
+            g2.restore();
+        }
         const sonneHielt = (Math.acos(Math.min(1, B.welt.richtung.dot(sn))) * 180) / Math.PI;
         const z = zaehleForm(G);
         stand.paar = { sha: zust.hash, quelle: E.quelle, abstand: +E.abstand.toFixed(4), fov, fovBuehne: +kam.fov.toFixed(3), naehe: +naehe.toFixed(4), budget: budget || null, dreiecke: (bau && bau.dreiecke) || z.tris, pxProRad: +A.pxProRad.toFixed(1), msBau: Math.round(msBau), sonneAbweichung: +sonneHielt.toFixed(2), weg }; // prettier-ignore
