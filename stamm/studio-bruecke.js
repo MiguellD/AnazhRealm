@@ -6589,7 +6589,8 @@ class AnazhRealm_studio_bruecke {
         const G = { key, zk, kl: Z.kl, w: Z.w, H: Z.H, R: Z.R, k, bau: null, baut: performance.now(), ms: 0 };
         R.guss.set(key, G);
         R.wartet.set(++R.id, { G, zk });
-        R.werker.postMessage({ id: R.id, w: Z.w, naehe, auge: { pos, dir: [0, -1, 0], fov: R.fov, px: R.px, frei: true, budget } }); // prettier-ignore
+        // das EINE Auge (samen-core entwurfRuf); die Nähe der Altform geht als auge.naehe mit
+        R.werker.postMessage({ id: R.id, w: Z.w, auge: { cx: pos[0], cy: pos[1], cz: pos[2], pix: 1 / R.pxProRad, dir: [0, -1, 0], fov: R.fov, px: R.px, frei: true, budget, naehe } }); // prettier-ignore
         return G;
     }
     // der Guss der KLASSE an der fernen Sprosse k (≥ 3, ab 2 m: das Auge über der Mitte in D_k) — fehlt er, wird er bestellt, und

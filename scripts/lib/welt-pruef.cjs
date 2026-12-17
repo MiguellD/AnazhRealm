@@ -161,11 +161,12 @@ async function budget() {
         return `${name}${m >= 0 ? " (Seite Z. " + (m + 1) + ")" : ""} ${summe ? Math.round((us / summe) * 100) : 0} % der Eigenzeit`;
     };
     const stufe = async (st) => {
-        const auge = { pos: [0, 1.6, st.naehe], dir: [0, 0, -1], fov: 75, px: 1080, aspekt: 16 / 9, frei: true };
+        // das EINE Auge des Werkers (samen-core entwurfRuf, A238); die Nähe der Stufe geht als auge.naehe an die Altform
+        const auge = { cx: 0, cy: 1.6, cz: st.naehe, dir: [0, 0, -1], fov: 75, px: 1080, aspekt: 16 / 9, frei: true, naehe: st.naehe };
         await post("Profiler.start");
         const t0 = performance.now();
         antwort = null;
-        self.onmessage({ data: { id: 1, w: w0, naehe: st.naehe, auge, lage: null } });
+        self.onmessage({ data: { id: 1, w: w0, auge, lage: null } });
         const ms = performance.now() - t0, { profile } = await post("Profiler.stop");
         if (!antwort || antwort.fehler) return { ms, fehler: String((antwort && antwort.fehler) || "keine Antwort").split("\n")[0].slice(0, 120) }; // prettier-ignore
         return { ms, ...masse(antwort.bau), teuer: teuerste(profile) };

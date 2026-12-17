@@ -920,7 +920,9 @@ class AnazhRealm_bild_himmel {
                 sonne: this._sonnenRichtung(),
             });
             H.warte = { id: ++H.id, tBezug: q.tBezug, bodenY: by };
-            H.werker.postMessage({ id: H.id, w, naehe: [q.cx, Math.max(2, p.y - by), q.cz] });
+            // das EINE Auge (samen-core entwurfRuf): der Himmel reicht keinen Blick; die Nähe der Altform ist [x, Höhe über Boden, z]
+            const hy = Math.max(2, p.y - by);
+            H.werker.postMessage({ id: H.id, w, auge: { cx: q.cx, cy: hy, cz: q.cz, naehe: [q.cx, hy, q.cz] } });
         }
         if (!H.Z) return;
         H.um.auge.value.set(p.x, Math.max(2, p.y - (Number.isFinite(H.bodenY) ? H.bodenY : wl)), p.z);

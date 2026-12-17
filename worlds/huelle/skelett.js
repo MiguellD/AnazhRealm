@@ -700,7 +700,7 @@
         const augeY = Math.max(2, kam.position.y);
         const id = ++H.id,
             t0 = performance.now();
-        const m = await new Promise((r) => (H.antwort.set(id, r), H.werker.postMessage({ id, w, naehe: [kam.position.x, augeY, kam.position.z] }))); // prettier-ignore
+        const m = await new Promise((r) => (H.antwort.set(id, r), H.werker.postMessage({ id, w, auge: { cx: kam.position.x, cy: augeY, cz: kam.position.z, naehe: [kam.position.x, augeY, kam.position.z] } }))); // prettier-ignore — der EINE Ruf (samen-core entwurfRuf, A238)
         if (m.fehler) throw new Error("build bricht im Werker — " + m.fehler);
         const msBau = Math.round(performance.now() - t0);
         // das Himmelslicht der Bühne (welt-licht `bestrahlung`) als Leuchtdichte in Sonnen-Einheiten (E/π), wie die Welt es reicht

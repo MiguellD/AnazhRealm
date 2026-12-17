@@ -1991,7 +1991,7 @@ class AnazhRealm_wasser_hydro {
         }, 0);
     }
     // DAS WERK LÄNGS DER BAHN (A157; Vertrag artifacts/meister-1512/ergaenzer.md „Was die Welt der Linie reicht“): je Seite der Art
-    // linie EIN Werker (samen-core `entwurfWerkerQuelle`, derselbe wie der Fläche), der `build(p, naehe, true, auge, lage)` rechnet;
+    // linie EIN Werker (samen-core `entwurfWerkerQuelle`, derselbe wie der Fläche), der `entwurfRuf(K).build(p, auge, lage, true)` rechnet;
     // die Lage ist eine FUNKTION des Netzes (samen-core `entwurfLinieLage`: die Bahn des größten Laufs im Fenster, s ab der Mündung,
     // der Grund der stehenden Höhe), gerechnet nur, wenn das Auge das Fenster (Raster 32 m, halb 64 m) wechselt. Das Werk ist ein
     // GEDÄCHTNIS am Schlüssel Seite · sha · Ort · Lauf · Fenster; `zeichne` einmal je Antwort, `bewege` je Bild an der Welt-Uhr.
@@ -2015,15 +2015,7 @@ class AnazhRealm_wasser_hydro {
         for (const S of seiten) {
             let R = F.get(S.g);
             if (!R) {
-                // der Vertrag: build nimmt die Lage als fünftes Argument; eine Seite, die sie nicht nimmt, baute ihr eigenes Tal
-                // in die Welt — sie steht in der Zeile des Rufers, bis der Ergänzer sie liefert
-                if (!(S.K.build && S.K.build.length >= 5)) {
-                    if (S.ohneLage !== S.sha) {
-                        S.ohneLage = S.sha;
-                        this.log(`LINIE-WERK ${S.g}: die Seite nimmt die Lage nicht (build mit ${S.K.build ? S.K.build.length : 0} von 5 Argumenten) · Vertrag ergaenzer.md`, "INFO"); // prettier-ignore
-                    }
-                    continue;
-                }
+                // die Lage ist ein Feld des EINEN Rufs (samen-core entwurfRuf): keine Zählung der Argumente mehr (A238)
                 R = { g: S.g, sha: S.sha, K: S.K, W: S.W, buch: S.buch, id: 0 };
                 R.url = URL.createObjectURL(new Blob([SC.entwurfWerkerQuelle(S.block, SC.entwurfBlockNamen(S.block))], { type: "text/javascript" })); // prettier-ignore
                 R.werker = new Worker(R.url, { type: "module" });
@@ -2079,7 +2071,7 @@ class AnazhRealm_wasser_hydro {
                 R.baut = jetzt;
                 R.w = w;
                 R.bestellt = { ein: E.ein, lage: L, O };
-                R.werker.postMessage({ id: ++R.id, w, naehe: A.naehe, auge: A.auge, lage: A.lage });
+                R.werker.postMessage({ id: ++R.id, w, auge: A.auge, lage: A.lage });
             }
             if (R.werk) this._linieWerkSetzen(R, cam);
         }

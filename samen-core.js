@@ -1027,10 +1027,14 @@
     // (rein) DER EINE KERN eines geladenen Moduls (Kern-Block + Welt-Block): `WELT.KERN`, wo der Welt-Block einen trägt, sonst `KERN`,
     // sonst das Modul — nie beide nebeneinander (Vulkan B 15.12.: `WELT.KERN` korrigiert über das Gedächtnis des Kerns, der rohe KERN
     // daneben gab danach für 15 von 40 Sätzen anderes); `UEBERSCHRIEBEN` gezählt, wie der Ergänzer es nennt
+    // (Gedächtnis je Seite, A238) der Kern-Block hinter einem WELT.KERN: `entwurfRuf` liest an ihm die Form, wenn WELT.KERN.build nur
+    // weiterreicht (`(p, ...a) => KERN.build(q, ...a)`, vulkanausbruch-b); der Schlüssel ist das Objekt, er wird nie falsch
+    const ENTWURF_KERN_ROH = new WeakMap(), ENTWURF_RUF = new WeakMap(); // prettier-ignore
     function entwurfEinKern(law) {
         const W = law && law.WELT && typeof law.WELT === "object" ? law.WELT : null;
         const roh = law && law.KERN && typeof law.KERN === "object" ? law.KERN : law;
         const welt = !!(W && W.KERN && typeof W.KERN === "object");
+        if (welt && roh && W.KERN !== roh) ENTWURF_KERN_ROH.set(W.KERN, roh);
         return { K: welt ? W.KERN : roh, W, quelle: welt ? "WELT.KERN" : law && law.KERN ? "KERN" : "Modul", ueberschrieben: W && Array.isArray(W.UEBERSCHRIEBEN) ? W.UEBERSCHRIEBEN : [] }; // prettier-ignore
     }
     // (rein) DIE EINSTELLUNG DES ENTWURFS (A196; Vertrag artifacts/meister-0812/freier-entwurf.md: `EINSTELLUNG = { p, auge, ziel, fov,
@@ -1519,14 +1523,14 @@
     // DER WERKER EINER FLÄCHE (A161): `build` eines Entwurfs kostet 57–203 ms (moos-b, Nähe 0,1–1, node 16.12.) — mehr als sechs
     // Bilder; der Bau läuft darum in einem Modul-Werker neben dem Bild, der Hauptfaden ruft nur `zeichne` (RAIL 2015: Antwort
     // ≤ 50 ms je Aufgabe). Der Werker trägt den Block ohne three (build ist rein, die Gestalt liest three erst in zeichne):
-    // Nachricht { id, w, naehe, auge, lage } → { id, bau } oder { id, fehler }; bindung im Werker = bindung im Hauptfaden (rein).
-    // EIN Werker für jede Art mit build: die Linie reicht `lage` (`entwurfLinieLage`, die Bahn der Welt), die Fläche keine
-    // (das fünfte Argument ist dann undefined wie zuvor)
+    // Nachricht { id, w, auge, lage } → { id, bau } oder { id, fehler }; bindung im Werker = bindung im Hauptfaden (rein).
+    // EIN Werker für jede Art mit build, EIN Ruf `entwurfRuf(K).build(p, auge, lage, true)` (A238): die Linie reicht `lage`
+    // (`entwurfLinieLage`, die Bahn der Welt), Fläche und Himmel keine
     function entwurfWerkerQuelle(block, namen) {
         const T = namen.includes("T") ? "" : "\nconst T = { ...__TSL, THREE: __THREE };";
-        return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\nconst __E = (" + entwurfEinKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
+        return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\nconst ENTWURF_KERN_ROH = new WeakMap(), ENTWURF_RUF = new WeakMap();\n" + entwurfRuf.toString() + "\nconst __E = (" + entwurfEinKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
             "const __bindung = (__E.W && __E.W.bindung) || __E.K.bindung;\n" +
-            "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: __E.K.build(p, q.naehe, true, q.auge, q.lage) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
+            "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: entwurfRuf(__E.K).build(p, q.auge, q.lage, true) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
     }
     // DER RUFER EINES HIMMELS (A225): was ein Rufer der Art himmel ohne Welt braucht, EINMAL — die Welt (stamm/bild-himmel.js
     // `_entwurfHimmelNeu`) und das Skelett-Studio (worlds/huelle/skelett.js) rufen es: die Quelle des Werkers, das Objekt T
@@ -2015,17 +2019,87 @@
     // DIE SCHNITTANSICHT (F.schnitt = ±1: die Seite x des Werks, die offen ist; Schöpfer 16.12.: „wieso wurde sie nicht integriert“):
     // der Entwurf trägt sie fertig, der Einbau reichte den Schalter nie — er geht als naehe.schnitt (±1) und auge.schnitt ({ n, d }, der
     // Halbraum dot(n, P) > d ist weg) in den Bau, als opt.schnitt in bewege; das Werk steht dann mit ALLEN Teilen, auch seinem Boden
+    // → { auge, lage }: das EINE Auge (entwurfRuf) relativ zum Ort; F.naehe (die Linie: die Nähe des Laufs) geht als auge.naehe mit
     function entwurfWerkBauArgs(F) {
         const o = F.ort, c = F.auge.position, cam = F.auge; // prettier-ignore
-        const naehe = F.naehe != null ? F.naehe : { cx: c.x - o.x, cy: c.y - o.y, cz: c.z - o.z, pix: 1 / F.pix }; // naehe.pix: Winkel je Bildpunkt [rad], F.pix: Bildpunkte je rad
         const d = cam.matrixWorld ? cam.matrixWorld.elements : null;
         const dir = d ? [-d[8], -d[9], -d[10]] : [0, 0, -1];
-        const auge = { pos: [c.x - o.x, c.y - o.y, c.z - o.z], dir, fov: cam.fov, px: F.hoehe, aspekt: F.breite / (F.hoehe || 1), frei: true }; // prettier-ignore
+        // pix: Winkel je Bildpunkt [rad], F.pix: Bildpunkte je rad
+        const auge = { cx: c.x - o.x, cy: c.y - o.y, cz: c.z - o.z, pix: 1 / F.pix, dir, fov: cam.fov, px: F.hoehe, aspekt: F.breite / (F.hoehe || 1), frei: true }; // prettier-ignore
+        if (F.naehe != null) auge.naehe = F.naehe;
         if (F.schnitt) {
-            if (typeof naehe === "object") naehe.schnitt = F.schnitt;
+            if (F.naehe != null && typeof F.naehe === "object") F.naehe.schnitt = F.schnitt;
             auge.schnitt = { n: [F.schnitt, 0, 0], d: 0 };
         }
-        return { naehe, auge, lage: F.lage || null };
+        return { auge, lage: F.lage || null };
+    }
+    // DER EINE RUF EINES ENTWURFS (A238, Koordinator 17.12.: „die Welt ruft build in EINER Form, nicht in drei“). Das Blatt des
+    // Entwerfers (artifacts/meister-0812/freier-entwurf.md Z. 25) verspricht `build(p, auge, nurWerk, lage)`; die Welt rief in drei
+    // Formen (Ereignis/Linie `build(p, naehe, nurWerk, auge, lage)`, Fläche `build(p, Zahl, true, { pos, …, budget })`, Himmel
+    // `build(p, [x, y, z], true)`). Jeder Rufer der Welt, des Werkers und des Einbaus ruft nur `entwurfRuf(K).build(p, auge, lage,
+    // nurWerk)` mit dem EINEN Auge { cx, cy, cz, pix, dir, fov, px, aspekt } in Metern des Werks (dazu frei, budget, schnitt { n, d },
+    // wo der Rufer sie hat). Die Form der Seite steht in der Parameterliste von build, gelesen EINMAL je Kern (Gedächtnis am Objekt):
+    // zweites Argument `auge` = die Form des Blatts (bodenhaut, wolken-b, felswand-b), `naehe` = die Altform; reicht WELT.KERN.build nur
+    // weiter (`(p, ...a)`), gilt die Form des Kern-Blocks dahinter. Eine andere Form bricht laut mit ihrer Parameterliste — nie ein Ersatz.
+    // Selbstständig (keine Namen der Datei außer den zwei Gedächtnissen): der Werker trägt die Funktion als Text (entwurfWerkerQuelle)
+    function entwurfRuf(K) {
+        const da = ENTWURF_RUF.get(K);
+        if (da) return da;
+        // die Namen der Parameter einer Funktion: die Liste zwischen der ersten Klammer und ihrer Partnerin, auf oberster Ebene geteilt
+        const namen = (f) => {
+            const s = String(f);
+            const kurz = /^\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/.exec(s);
+            if (kurz) return [kurz[1]];
+            const a = s.indexOf("(");
+            if (a < 0) return null;
+            const teile = [];
+            let tiefe = 0, von = a + 1; // prettier-ignore
+            for (let i = a; i < s.length; i++) {
+                const c = s[i];
+                if (c === '"' || c === "'" || c === "`") {
+                    for (i++; i < s.length && s[i] !== c; i++) if (s[i] === "\\") i++;
+                } else if (c === "("|| c === "[" || c === "{") tiefe++;
+                else if (c === ")" || c === "]" || c === "}") {
+                    if (--tiefe === 0) {
+                        teile.push(s.slice(von, i));
+                        break;
+                    }
+                } else if (c === "," && tiefe === 1) teile.push(s.slice(von, i)), (von = i + 1);
+            }
+            return teile.map((t) => ((/^\s*(\.\.\.)?\s*([A-Za-z_$][\w$]*)/.exec(t) || [])[0] || t).replace(/\s+/g, "")).filter((t) => t); // prettier-ignore
+        };
+        const formVon = (k, tiefe) => {
+            const n = k && typeof k.build === "function" ? namen(k.build) : null;
+            if (!n) return { fehlt: k && typeof k.build === "function" ? "build(?)" : "kein build" };
+            if (n[1] === "auge") return { blatt: true };
+            if (n[1] === "naehe") return { blatt: false };
+            const roh = ENTWURF_KERN_ROH.get(k);
+            if (tiefe === 0 && n[1] && n[1].startsWith("...") && roh) return formVon(roh, 1);
+            return { fehlt: "build(" + n.join(", ") + ")" };
+        };
+        const F = formVon(K, 0);
+        const R = {
+            form: F.fehlt ? null : F.blatt ? "blatt" : "alt",
+            build(p, auge, lage, nurWerk) {
+                if (F.fehlt) throw new Error("entwurfRuf: die Seite ruft " + F.fehlt + " — zweites Argument weder auge (Blatt) noch naehe (Altform) · Vertrag freier-entwurf.md Z. 25"); // prettier-ignore
+                if (!auge || typeof auge !== "object" || !Number.isFinite(auge.cx)) throw new Error("entwurfRuf: das Auge ist kein { cx, cy, cz, … } (" + JSON.stringify(auge) + ")"); // prettier-ignore
+                const L = lage == null ? undefined : lage;
+                if (F.blatt) {
+                    const { naehe, ...A } = auge; // eslint-disable-line no-unused-vars
+                    return K.build(p, A, nurWerk, L);
+                }
+                // DIE ALTFORM, EINMAL übersetzt in ihre fünf Argumente (fluss, moos-b, vulkanausbruch-b, felswand, zerfall auf der Linie):
+                // naehe = auge.naehe, wo der Rufer die Nähe seiner Art reicht (Fläche: belagNaehe, eine Zahl · Himmel: [x, Höhe, z] · Linie:
+                // die Nähe des Laufs), sonst { cx, cy, cz, pix, schnitt ±1 }; das Auge der Altform { pos, dir, fov, px, aspekt, frei, budget,
+                // schnitt { n, d } } nur, wenn der Rufer einen Blick reicht (auge.dir) — der Himmel reichte keinen
+                const { cx, cy, cz, pix, naehe, ...rest } = auge;
+                const n = naehe !== undefined ? naehe : { cx, cy, cz, pix };
+                if (naehe === undefined && auge.schnitt) n.schnitt = auge.schnitt.n[0];
+                return K.build(p, n, nurWerk, auge.dir ? Object.assign(rest, { pos: [cx, cy, cz] }) : undefined, L);
+            },
+        };
+        ENTWURF_RUF.set(K, R);
+        return R;
     }
     // (rein) LEUCHTET EIN STOFF IN DER EINHEIT DER SEITE? Ein Stoff ohne Licht-Modell und der Grundstoff: three setzt auch am
     // MeshBasicNodeMaterial `lights = true` (sein BasicLightingModel nimmt kein Licht der Szene an). A166 (16.12. 12:48) fragte nur
@@ -2320,7 +2394,7 @@
         const T = Object.assign({}, tsl, { THREE: TH, tsl, umwelt: { E: TS.texture(texE), tiefe: F.tiefe, tiefeBei: F.tiefeBei, invP, invV }, cache: {} }); // prettier-ignore
         const o = F.ort;
         const A = F.bau ? null : entwurfWerkBauArgs(F);
-        let G = K.zeichne(F.bau || K.build(p, A.naehe, !F.schnitt, A.auge, A.lage), T);
+        let G = K.zeichne(F.bau || entwurfRuf(K).build(p, A.auge, A.lage, !F.schnitt), T);
         // gibt zeichne `{ gruppe, werk }` (die Bühne des Studios um das Werk), legt die Welt nur `werk`; die Bühne geht
         if (G && !G.isObject3D && G.werk && G.werk.isObject3D) {
             const { gruppe, werk } = G;
@@ -2661,6 +2735,7 @@
         entwurfWerkBauen: entwurfWerkBauen,
         entwurfDreiecke: entwurfDreiecke,
         entwurfWerkBauArgs: entwurfWerkBauArgs,
+        entwurfRuf: entwurfRuf,
         entwurfPufferPlan: entwurfPufferPlan,
         entwurfPufferFalten: entwurfPufferFalten,
         belagSprosse: belagSprosse,
