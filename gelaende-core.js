@@ -393,6 +393,15 @@
             id = Math.imul(id ^ (q & 0xffff), 16777619) >>> 0;
             id = Math.imul(id ^ ((q >>> 16) & 0xffff), 16777619) >>> 0;
         }
+        // DAS MEER DES PLANETEN im Maß von h (A235, planet-core `planetGrossFeld` meer): die Null des Abstiegs (`grossAbstieg`)
+        const meerIn = (m, wo) => {
+            if (typeof m !== "number" || !Number.isFinite(m) || Math.abs(m) > 5000) nein(`wildnis.gross.${wo} ${m} (|m| ≤ 5 000 m)`);
+            return m;
+        };
+        const meer = meerIn(g.meer, "meer");
+        const qm = Math.round(meer * 100);
+        id = Math.imul(id ^ (qm & 0xffff), 16777619) >>> 0;
+        id = Math.imul(id ^ ((qm >>> 16) & 0xffff), 16777619) >>> 0;
         const kennung = n + ":" + g.schrittM + ":" + id.toString(36);
         // DER KEGEL (A145, planet-core `planetGrossFeld` kegel): sein Anteil je Punkt; `ohne` ist das Feld ohne ihn — der Leser, wo ein
         // Entwurf die Gelände-Form legt (`form`), damit kein Ort zwei Formen trägt
@@ -405,9 +414,40 @@
                 if (typeof k !== "number" || !Number.isFinite(k) || Math.abs(k) > 5000) nein(`wildnis.gross.kegel ${k} (|k| ≤ 5 000 m)`);
                 ho[i] = g.h[i] - k;
             }
-            ohne = Object.freeze({ n, schrittM: g.schrittM, h: ho, id: kennung + ":ohne-kegel", kegel: true });
+            const mo = meerIn(g.meerOhne, "meerOhne");
+            ohne = Object.freeze({ n, schrittM: g.schrittM, h: ho, meer: mo, id: kennung + ":ohne-kegel:" + Math.round(mo * 100), kegel: true }); // prettier-ignore
         }
-        return Object.freeze({ n, schrittM: g.schrittM, h: Float64Array.from(g.h), id: kennung, ohne });
+        return Object.freeze({ n, schrittM: g.schrittM, h: Float64Array.from(g.h), meer, id: kennung, ohne });
+    }
+    // DER ABSTIEG ZUM MEER (A235): das Feld ist gegen die Mitte gerechnet, die Grundhöhe K der Mitte steht aber A m über waterLevel —
+    // ohne Abbildung fällt das Land der Lage D − A m vor dem Meer des Planeten ins Meer (Ringe 32/64 km: einig 88,4 %). Die Abbildung
+    // F (Senke s = −Term ≥ 0) hält F(0) = 0, F'(0) = 1 (C¹ zur Identität über der Mitte) und F(D) = A: F(s) = c·s + (1 − c)·λ·(1 − e^(−s/λ)),
+    // λ = min(A, D)/4 (die Rundung an der Höhenlinie der Mitte), c = (A − λq)/(D − λq), q = 1 − e^(−D/λ) (λq < D: c > 0) — die Höhe über
+    // waterLevel fällt nach der Rundung linear mit der des Planeten über seinem Meer; unter dem Meer wächst die Steigung C¹ von F'(D)
+    // über A m auf 1. Streng monoton und C¹ wie der monotone Hermite-Abschnitt (Fritsch & Carlson 1980: Steigungsverhältnis ∈ [0, 3]).
+    // → null (Identität: die Mitte liegt im Meer oder unter waterLevel) | { D, A, l, c, s0, b }
+    function grossAbstiegAus(D, A) {
+        if (!(D > 0 && A > 0 && Number.isFinite(D) && Number.isFinite(A))) return null;
+        const l = Math.min(A, D) / 4;
+        const lq = l * -Math.expm1(-D / l);
+        const c = (A - lq) / (D - lq);
+        return Object.freeze({ D, A, l, c, s0: c + (1 - c) * Math.exp(-D / l), b: A });
+    }
+    // die Senke s ≥ 0 des Terms → ihr Abstieg F(s) im Feld der Lage (dieselbe Zahl für Grundhöhe, Lauf und Sohle: alle lesen `grossform`)
+    function grossAbstieg(s, ab) {
+        if (!ab || s <= 0) return s;
+        if (s <= ab.D) return ab.c * s + (1 - ab.c) * ab.l * -Math.expm1(-s / ab.l);
+        const v = s - ab.D;
+        if (v < ab.b) return ab.A + ab.s0 * v + ((1 - ab.s0) * v * v) / (2 * ab.b);
+        return ab.A + (ab.b * (1 + ab.s0)) / 2 + (v - ab.b);
+    }
+    // DER NERV (O(1) auf Werten, die der Term ohnehin rechnet): über der Mitte bleibt jeder Wert, über dem Meer des Planeten bleibt die
+    // Mitte Land (F < A), unter ihm liegt die Lage unter waterLevel (F > A) → null | der Grund
+    function grossMeerHaelt(s, F, ab) {
+        if (s <= 0 && F !== s) return `über der Mitte trägt der Term ${-F} statt ${-s} m`;
+        if (ab && s < ab.D && !(F < ab.A)) return `über dem Meer des Planeten (Senke ${s} < ${ab.D} m) fällt die Lage ${F - ab.A} m unter waterLevel`; // prettier-ignore
+        if (ab && s > ab.D && !(F > ab.A)) return `unter dem Meer des Planeten (Senke ${s} > ${ab.D} m) steigt die Lage ${ab.A - F} m über waterLevel`; // prettier-ignore
+        return null;
     }
     // ══ DIE GELÄNDE-FORM EINES ENTWURFS (A145, kette.md Glied 4: der Rufer) ══
     // Ein Entwurf mit Welt-Block, dessen VORKOMMEN die Gelände-Form ist (art gelaendeform), legt `WELT.KERN.feld` in den Grund: der Rufer
@@ -615,8 +655,28 @@
         const kegelSoll = 100 * (1 - Math.hypot(37, -53) / 400);
         if (Math.abs(formGitterAn(FK.gitter, 37, -53) - kegelSoll) > 0.5) v.push(`der Kegel trägt bei 64,6 m ${formGitterAn(FK.gitter, 37, -53)} statt ${kegelSoll}`); // prettier-ignore
         const eins = (w) => Array.from({ length: 25 }, (_, i) => (i === 12 ? w : 0));
-        const gr = grossNormal({ n: 5, schrittM: 1000, h: eins(5), kegel: eins(4) }, nein);
+        const gr = grossNormal({ n: 5, schrittM: 1000, h: eins(5), kegel: eins(4), meer: -200, meerOhne: -150 }, nein);
         if (!gr.ohne || gr.ohne.h[12] !== 1) v.push("das Groß-Feld ohne Kegel trägt an der Mitte nicht 5 − 4 = 1");
+        if (gr.meer !== -200 || gr.ohne.meer !== -150) v.push(`das Groß-Feld trägt das Meer ${gr.meer} / ${gr.ohne.meer} statt −200 / −150`); // prettier-ignore
+        if (grossNormal({ n: 5, schrittM: 1000, h: eins(5), meer: -201 }, nein).id === grossNormal({ n: 5, schrittM: 1000, h: eins(5), meer: -200 }, nein).id) v.push("die Kennung des Groß-Felds trägt sein Meer nicht"); // prettier-ignore
+        // A235: der Abstieg legt die Null ans Meer — F(D) = A, F'(0) = 1, streng monoton und C¹; die Mutante mit der alten Null an der Mitte
+        // (F = Identität: das Land fällt 150 m vor dem Meer des Planeten ins Meer) feuert, der Abstieg ist still
+        for (const [D, A] of [[200, 50], [30, 50]]) {
+            const ab = grossAbstiegAus(D, A);
+            if (Math.abs(grossAbstieg(D, ab) - A) > 1e-9) v.push(`der Abstieg trägt am Meer ${grossAbstieg(D, ab)} statt ${A} m`);
+            if (Math.abs(grossAbstieg(1e-4, ab) / 1e-4 - 1) > 1e-3) v.push(`die Steigung an der Mitte ist ${grossAbstieg(1e-4, ab) / 1e-4}, nicht 1`); // prettier-ignore
+            let vor = 0;
+            for (let s = 0.5; s < 3 * D + 3 * A; s += 0.5) {
+                const F = grossAbstieg(s, ab);
+                if (!(F > vor)) v.push(`der Abstieg fällt bei ${s} m (${vor} → ${F})`);
+                if (grossMeerHaelt(s, F, ab)) v.push(`der Abstieg feuert bei ${s} m: ${grossMeerHaelt(s, F, ab)}`);
+                vor = F;
+            }
+            const knick = (s) => Math.abs((grossAbstieg(s + 1e-6, ab) - grossAbstieg(s, ab)) - (grossAbstieg(s, ab) - grossAbstieg(s - 1e-6, ab))) / 1e-6; // prettier-ignore
+            if (knick(D) > 1e-3 || knick(D + A) > 1e-3) v.push(`der Abstieg knickt am Meer (${knick(D)}) oder am Ende (${knick(D + A)})`);
+        }
+        if (!grossMeerHaelt(150, 150, grossAbstiegAus(200, 50))) v.push("die alte Null an der Mitte (Senke 150 m über dem Meer, Lage 100 m unter waterLevel) feuert nicht"); // prettier-ignore
+        if (!grossMeerHaelt(-3, -2, grossAbstiegAus(200, 50))) v.push("ein Wert über der Mitte, der sich ändert, feuert nicht");
         if (!formZwillingHaelt({ form: F, gross: { id: "x" } })) v.push("Form auf dem Kegel feuert nicht");
         if (formZwillingHaelt({ form: F, gross: gr })) v.push("Form auf dem Groß ohne Kegel feuert");
         if (formZwillingHaelt({ gross: { id: "x" } })) v.push("ohne Form feuert");
@@ -674,7 +734,7 @@
         return v;
     }
     // Der Term an (x, z): das Fenster mal Catmull-Rom über das Gitter (C¹ längs jeder Achse) — Leser: `grossform`.
-    function grossTerm(G, x, z) {
+    function grossTerm(G, x, z, ab) {
         const r = Math.sqrt(x * x + z * z);
         if (r <= GROSS_FENSTER.innenM) return 0;   // die Ankunft selbst (r = 0): das Gewicht ist 0
         const w = glatt(GROSS_FENSTER.innenM, GROSS_FENSTER.innenM + GROSS_FENSTER.rampeM, r);
@@ -689,13 +749,18 @@
         const H = G.h;
         const i0 = i > 0 ? i - 1 : 0, i3 = i + 2 < n ? i + 2 : n - 1;   // die Ränder geklemmt
         const r0 = (j > 0 ? j - 1 : 0) * n, r1 = j * n, r2 = (j + 1) * n, r3 = (j + 2 < n ? j + 2 : n - 1) * n;
-        return w * grossCr(
+        const t = grossCr(
             grossCr(H[r0 + i0], H[r0 + i], H[r0 + i + 1], H[r0 + i3], fu),
             grossCr(H[r1 + i0], H[r1 + i], H[r1 + i + 1], H[r1 + i3], fu),
             grossCr(H[r2 + i0], H[r2 + i], H[r2 + i + 1], H[r2 + i3], fu),
             grossCr(H[r3 + i0], H[r3 + i], H[r3 + i + 1], H[r3 + i3], fu),
             fv,
         );
+        if (t >= 0 || !ab) return w * t;
+        const F = grossAbstieg(-t, ab);
+        const bruch = grossMeerHaelt(-t, F, ab);
+        if (bruch) throw new Error(`grossMeerHaelt bei (${x}, ${z}): ${bruch} (Täter gelaende-core grossAbstieg, platz31 A235)`);
+        return -w * F;
     }
     function grossCr(a, b, c, d, t) {
         return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
@@ -963,6 +1028,7 @@
             tc: Math.tan((P.kliffWinkel * Math.PI) / 180),
             schicht: null, // die Schicht-Periode (`schichtMass`), einmal je Netz
             gross: GR, // der Groß-Term des Orts (`grossTerm`), null in der Heimat
+            grossAb: undefined, // sein Abstieg zum Meer (`grossAbstiegAus`), beim ersten Leser
             form: t0 && t0.form && t0.form.gitter ? t0.form : null, // die Gelände-Form (A154): das Wasser sucht seinen Weg auf ihr
         };
         NETZE.set(schl, N);
@@ -1015,7 +1081,12 @@
                   reliefStil *
                   reliefDecke;
         // DER GROSS-TERM (oben): auf die Grundhöhe — der Lauf und die Senken der Ebene 0 folgen dem Planeten; ohne Feld dieselben Bytes
-        const g = N.gross ? grossTerm(N.gross, x, z) : 0;
+        // A235: die Null liegt am Meer des Planeten — der Abstieg der Mitte (ihre Grundhöhe über waterLevel) einmal je Netz
+        if (N.gross && N.grossAb === undefined) {
+            N.grossAb = null;
+            N.grossAb = grossAbstiegAus(-N.gross.meer, grossform(N, 0, 0).K - N.wl);
+        }
+        const g = N.gross ? grossTerm(N.gross, x, z, N.grossAb) : 0;
         return {
             off,
             rel,
