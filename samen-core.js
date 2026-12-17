@@ -1795,16 +1795,9 @@
         return { lauf: { k: "paar", A, ende: null }, mitte: [0, 0], fenster: { x: zx, z: zz, halb }, form: { Q, S, A, spende, w: F.w, h: F.h }, bahn, grund: { x0: zx - halb, z0: zz - halb, m, nx, nz: nx, h } }; // prettier-ignore
     }
     // (rein) DIE TIEFE AM LAUF: der kleinste Abstand Spiegel − Grund (bilinear) über die Zeilen der Bahn — > 0 heißt, das Werk
-    // zeichnet an jeder Zeile Wasser im Bett; NaN ohne Zeile
-    function entwurfLinieTiefe(lage) {
-        return linieTiefen(lage).t;
-    }
-    // (rein) DIE ZEILEN OHNE WASSER (A231): wie viele Zeilen der Bahn tragen den Spiegel auf oder unter dem Grund (bilinear) —
-    // Soll 0: jede Zeile zeichnet Wasser im Bett (OMEN vorher: jede Zeile 0,50–1,87 m unter dem Grund, fund 0d26225d6b)
-    function entwurfLinieUnter(lage) {
-        return linieTiefen(lage).unter;
-    }
-    function linieTiefen(lage) {
+    // zeichnet an jeder Zeile Wasser im Bett; NaN ohne Zeile. Mit `zaehle` (A231) die Zahl der Zeilen mit dem Spiegel auf oder
+    // unter dem Grund — Soll 0 (OMEN vorher: jede Zeile 0,50–1,87 m unter dem Grund, fund 0d26225d6b)
+    function entwurfLinieTiefe(lage, zaehle) {
         const { bahn: B, grund: G } = lage;
         let t = NaN;
         let unter = 0;
@@ -1820,7 +1813,7 @@
             if (!(d >= t)) t = d;
             if (!(d > 0)) unter++;
         }
-        return { t, unter };
+        return zaehle ? unter : t;
     }
     // (rein) DIE NAHT DER FENSTER (die Lehre des Vertrags): zwei Lagen desselben Laufs → der größte Abstand (m) zweier Zeilen an
     // derselben s (Welt-Koordinaten), NaN ohne gemeinsame Zeile; dazu, ob der Spiegel überall zwischen Bett und Krone liegt und
@@ -1858,8 +1851,8 @@
         if (N.spiegelBruch) return `${N.spiegelBruch} Zeilen mit dem Spiegel außerhalb Bett…Krone oder steigend stromab (Soll 0)`;
         if (N.zeilen && N.naht > 1e-3) return `Naht der Fenster ${(N.naht * 1000).toFixed(1)} mm über ${N.zeilen} Zeilen (Soll ≤ 1 mm)`; // prettier-ignore
         // der Grund trägt am Lauf Wasser: Spiegel − Grund > 0 an jeder Zeile (A157 — sonst zeichnet das Werk dort Gras statt Wasser)
-        const T = neu.grund ? linieTiefen(neu) : { t: NaN, unter: 0 };
-        if (T.unter) return `${T.unter} Zeilen mit dem Spiegel unter dem Grund, kleinste Tiefe ${T.t.toFixed(3)} m (Soll 0 Zeilen, Tiefe > 0)`; // prettier-ignore
+        const unter = neu.grund ? entwurfLinieTiefe(neu, true) : 0;
+        if (unter) return `${unter} Zeilen mit dem Spiegel unter dem Grund, kleinste Tiefe ${entwurfLinieTiefe(neu).toFixed(3)} m (Soll 0 Zeilen, Tiefe > 0)`; // prettier-ignore
         // der Fall (A181): eine Kante nur über einem freien Fall, zwischen Sohle und Spiegel (Rouse 1936: 0,715 y), der Spiegel
         // fällt dort; ohne Fall NaN — sonst hängt die Seite einen Strahl an eine Zeile, die fließt
         const B = neu.bahn;
@@ -1926,9 +1919,9 @@
         // Mutante „Boden ohne Fräse“ (der Grund auf dem Boden 20) → jede Zeile unter dem Grund, er feuert
         const ohne = entwurfLinieLage(Object.assign({}, GK, { flussKanal: () => null }), L, hoch);
         const tO = entwurfLinieTiefe(ohne);
-        if (entwurfLinieUnter(ohne) || !(Math.abs(tO - 1.55) < 1e-3) || entwurfLinieHaelt(ohne, 100, 0, ohne, 100, 0)) riss.push(`ohne Rinne der Hydrosphäre: ${entwurfLinieUnter(ohne)} Zeilen unter dem Grund, Tiefe ${tO} (Soll 0, 1,55 m)`); // prettier-ignore
+        if (entwurfLinieTiefe(ohne, true) || !(Math.abs(tO - 1.55) < 1e-3) || entwurfLinieHaelt(ohne, 100, 0, ohne, 100, 0)) riss.push(`ohne Rinne der Hydrosphäre: ${entwurfLinieTiefe(ohne, true)} Zeilen unter dem Grund, Tiefe ${tO} (Soll 0, 1,55 m)`); // prettier-ignore
         const roh = { bahn: ohne.bahn, grund: Object.assign({}, ohne.grund, { h: ohne.grund.h.map(() => 20) }) };
-        if (entwurfLinieUnter(roh) !== ohne.bahn.n || !entwurfLinieHaelt(roh, 100, 0, roh, 100, 0)) riss.push("der Nerv schweigt beim Boden ohne Fräse"); // prettier-ignore
+        if (entwurfLinieTiefe(roh, true) !== ohne.bahn.n ||!entwurfLinieHaelt(roh, 100, 0, roh, 100, 0)) riss.push("der Nerv schweigt beim Boden ohne Fräse"); // prettier-ignore
         // der Lauf, der Zeilen trägt: ein größerer Lauf (A 9 km²), an dem die Hydrosphäre nur Aue trägt, lässt dem kleineren
         // das Werk; trägt keiner eine Zeile, ist die Lage null und `warum` zählt die Aue
         const gross = Object.assign(glied(0, 200, 10, 6), { A: 9e6 });
@@ -2636,7 +2629,6 @@
         entwurfLinieHaelt: entwurfLinieHaelt,
         entwurfLinieFall: entwurfLinieFall,
         entwurfLinieTiefe: entwurfLinieTiefe,
-        entwurfLinieUnter: entwurfLinieUnter,
         ENTWURF_LAESST: ENTWURF_LAESST,
         entwurfFlaecheHaelt: entwurfFlaecheHaelt,
         entwurfUmweltHaelt: entwurfUmweltHaelt,
