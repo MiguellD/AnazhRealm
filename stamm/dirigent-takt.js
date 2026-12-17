@@ -1078,10 +1078,8 @@ class AnazhRealm_dirigent_takt {
     // Güsse beim Werker. Ein toter Entwurf ist nie offen (er meldete seinen Bruch laut). Gelesen, nie geschrieben
     _entwurfWerkeOffen() {
         const O = { ereignis: 0, linie: 0, flaeche: 0, halter: { ereignis: [], linie: [], flaeche: [] }, je: [] };
-        const jetzt = performance.now();
         const teile = (T) => (T && T.m > 0 ? `${T.n | 0} von ${T.m | 0}` : "0 von ?");
         const offen = (art, n, wer, warum) => n > 0 && ((O[art] += n), O.halter[art].push(`${wer} ${warum}`));
-        const s = (t) => `${((jetzt - t) / 1000).toFixed(1)} s`;
         const E = this._ereignisWerk;
         if (this._gelaendeFormLauf) offen("ereignis", 1, "Form", "im Flug (gelaende-boden _gelaendeFormRufen)");
         if (E && E.an) {
@@ -1089,13 +1087,17 @@ class AnazhRealm_dirigent_takt {
             O.je.push({ g: E.g, art: "ereignis", offen: !E.G, teile: teile(E.werk && E.werk.teile) });
         }
         if (this._linieLauf) offen("linie", 1, "Seiten der Linie", "im Flug (wasser-hydro _linieRufen)");
-        for (const R of this._linieWerk ? this._linieWerk.values() : []) {
-            if (R.tot) continue;
+        // die Linie liest den EINEN Lauf (samen-core entwurfLauf): der Stand je Vorkommen, die Lage je Seite aus `_linieLage`
+        const LS = this._linieEinLauf ? this._linieEinLauf.stand() : [];
+        for (const R of this._linieLage ? this._linieLage.values() : []) {
+            const V = LS.find((v) => v.g === R.g);
+            const werk = V && V.G;
             const n = O.linie;
-            if (R.baut) offen("linie", 1, R.g, `baut im Werker seit ${s(R.baut)}`);
+            if (V && V.baut) offen("linie", 1, R.g, "baut im Werker (samen-core entwurfLauf)");
             if (R.luecke) offen("linie", 1, R.g, `wartet auf den Grund unter dem Fenster ${R.fenster}`);
-            if (R.lage && !R.werk && !R.baut) offen("linie", 1, R.g, `Fenster ${R.fenster} mit Lauf ohne Werk`);
-            if (R.werk || O.linie > n) O.je.push({ g: R.g, art: "linie", offen: O.linie > n, teile: teile(R.werk && R.werk.teile) }); // prettier-ignore
+            if (R.lage && !werk && !(V && V.baut) && !(V && V.fehler)) offen("linie", 1, R.g, `Fenster ${R.fenster} mit Lauf ohne Werk`); // prettier-ignore
+            if (werk || O.linie > n)
+                O.je.push({ g: R.g, art: "linie", offen: O.linie > n, teile: teile(V && V.teile) });
         }
         for (const R of this._entwurfFlaeche ? this._entwurfFlaeche.values() : []) {
             if (R.tot) continue;
