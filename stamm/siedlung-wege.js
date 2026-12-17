@@ -95,7 +95,7 @@ class AnazhRealm_siedlung_wege {
             // der Anteil, den das Wasser eines Flusses deckt (`_flussKarteMalen`, dieselben Segmente und Breiten wie
             // `_fernFlussDeckung`). Der Fern-Ring liest sie je Fragment (`_flussKarteNode`): ein 4–17 m breiter Fluss
             // trägt seine Kante im Bild statt im Kasten-Mittel seiner Masche (6–24 m).
-            const fluss = { daten: fluesse.schicht(si), tex: fluesse.tex, hydroN: -1 };
+            const fluss = { daten: fluesse.schicht(si), tex: fluesse.tex, regionen: new Set() };
             return { S, N, schicht: si, daten, tex, kronen, fluss, U, mitteX: 0, mitteZ: 0, zentriert: false };
         });
         // `kronen` ist das Register (Schlüssel → [x, z, Radius, Scheitel, Baum]), `kronenZellen` sein Raum-Index (Zellen
@@ -158,6 +158,7 @@ class AnazhRealm_siedlung_wege {
         zelle.set(schluessel, c);
         wk.kronenRandMax = Math.max(wk.kronenRandMax, radius * AnazhRealm.LAUB_STREU.rand);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._kronenStreuMale(stufe, x, z, radius, null, 1);
+        this._wegeGangRegt();
         // Die erste Krone zentriert die Karte sofort (wie die erste Siedlung), sonst läse der Neubau der Wiese noch 0.
         const pm = this.state.playerMesh;
         if (pm && wk.stufen.some((s) => !s.zentriert)) this._tickWegeKarte(pm.position);
@@ -175,6 +176,7 @@ class AnazhRealm_siedlung_wege {
         const zelle = wk.kronenZellen.get(zk);
         if (zelle && zelle.delete(schluessel) && zelle.size === 0) wk.kronenZellen.delete(zk);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._kronenStreuMale(stufe, c[0], c[1], c[2], null, -1);
+        this._wegeGangRegt();
         this._kronenStreuWiese(c[0], c[1], c[2]);
     }
 
@@ -349,11 +351,9 @@ class AnazhRealm_siedlung_wege {
     // nur ohne alte Mitte oder bei einem Sprung über das Fenster. Gefragt werden nur die Kronen der Index-Zellen am
     // Streifen (`kronenZellen`, um den größten Laub-Rand erweitert) — das Register bleibt der ganze Bestand.
     _kronenStreuUmzug(stufe, war) {
-        const wk = this.state.wegeKarte;
         const kr = stufe.kronen;
         const N = kr.N;
         const t = stufe.S.fensterM / N;
-        const hk = stufe.S.fensterM / 2;
         const di = war ? Math.round((stufe.mitteX - war[0]) / t) : N;
         const dj = war ? Math.round((stufe.mitteZ - war[1]) / t) : N;
         const d = kr.summe;
@@ -388,6 +388,20 @@ class AnazhRealm_siedlung_wege {
             if (dj > 0) streifen.push([zi0, zi1, N - dj, N - 1]);
             else if (dj < 0) streifen.push([zi0, zi1, 0, -dj - 1]);
         }
+        this._kronenStreifenMalen(stufe, streifen);
+        this._ascheStufeMalen(stufe); // die Asche des Fensters neu (die Aschen der Taten, nie die Welt)
+        this._lavaStufeMalen(stufe); // die Lava des Fensters neu (die Laven der Taten)
+        kr.schmutz = [0, N - 1, 0, N - 1]; // das ganze Abbild zog um
+        kr.upload = -Infinity; // nach dem Umzug sofort hochladen
+    }
+
+    // Die Kronen des Registers in die Streifen `streifen` ([i0, i1, j0, j1] Kronen-Texel, disjunkt) der Summe malen — der Umzug
+    // und der Gang (`_wegeGangBeginn`) teilen diesen Maler.
+    _kronenStreifenMalen(stufe, streifen) {
+        const wk = this.state.wegeKarte;
+        const N = stufe.kronen.N;
+        const t = stufe.S.fensterM / N;
+        const hk = stufe.S.fensterM / 2;
         if (streifen.length) {
             const x0w = stufe.mitteX - hk;
             const z0w = stufe.mitteZ - hk;
@@ -418,10 +432,6 @@ class AnazhRealm_siedlung_wege {
                     }
             }
         }
-        this._ascheStufeMalen(stufe); // die Asche des Fensters neu (die Aschen der Taten, nie die Welt)
-        this._lavaStufeMalen(stufe); // die Lava des Fensters neu (die Laven der Taten)
-        kr.schmutz = [0, N - 1, 0, N - 1]; // das ganze Abbild zog um
-        kr.upload = -Infinity; // nach dem Umzug sofort hochladen
     }
 
     // Die Kronen-Streu an (x, z) ∈ [0, 1] — bilinear aus DENSELBEN Bytes, die der Boden-Shader liest (dieselbe
@@ -1347,27 +1357,49 @@ class AnazhRealm_siedlung_wege {
             this._trittErholen();
         }
         this._lavaTakt(jetzt); // die Glut der Lava im Boden folgt der Welt-Zeit (`_lavaTakt`)
-        const hydroN = this._flussKarteStand();
+        const regionen = this._flussKarteStand();
+        // DIE FRIST DES GANGS (A233): dieselbe wie die Suche des Belags (`_entwurfBelagSuche`, 8eb29cb723) — ein Zwanzigstel des
+        // letzten Bilds, 0,8 bis 10 ms; ALLE Stufen teilen sie in einem Takt
+        const frist = Math.min(
+            10,
+            Math.max(0.8, ((this._uhr && this._uhr.letzt && this._uhr.letzt.frameMs) || 0) / 20)
+        );
+        const ende = jetzt + frist;
         for (const stufe of wk.stufen) {
             const S = stufe.S;
-            if (!stufe.zentriert || Math.hypot(playerPos.x - stufe.mitteX, playerPos.z - stufe.mitteZ) >= S.umzugM) {
+            // DER GANG (A233): ein volles Fenster (der Sprung über das Fenster, ein neuer Grund) malt in Kacheln unter der Frist in
+            // seine hinteren Puffer, nah zuerst; bis es ganz ist, steht das alte Bild mit SEINER Mitte — Shader und CPU-Leser
+            // (Tritt, Wiese, Erholung) lesen nie ein halbes Fenster. Bis hier malte jeder Sprung jede Stufe am Stück: Wege,
+            // Kronen und Flüsse von 1024² Texeln in EINEM Bild, 665 ms an der OMEN nach `reise 30 120`.
+            if (stufe.gang) {
+                if (stufe.grundNeu) stufe.gang.geregt = true; // die Welt regte sich: der Gang wird fertig, dann neu
+            } else if (
+                !stufe.zentriert ||
+                Math.hypot(playerPos.x - stufe.mitteX, playerPos.z - stufe.mitteZ) >= S.umzugM
+            ) {
                 const war = stufe.zentriert ? [stufe.mitteX, stufe.mitteZ] : null;
                 const raster = S.texelM * 16;
-                stufe.mitteX = Math.round(playerPos.x / raster) * raster;
-                stufe.mitteZ = Math.round(playerPos.z / raster) * raster;
-                stufe.zentriert = true;
-                // DER UMZUG SCHIEBT (w11-stoss): Wege und Flüsse tragen ihr Bild um den Versatz und malen nur die freigelegten
-                // Streifen (`_karteSchieben`), wie die Kronen-Streu (`_kronenStreuUmzug`) — bis hier malte jeder Umzug beide
-                // Karten ganz neu (1024² Texel, je Texel jede Form im Fenster): ein Bild von 125–285 ms im Gehen und Fahren
-                // (Radeon, profiband.K4, `_tickWegeKarte › _wegeStufeMalen › _wegeKarteMale`, zoneRand des Gesetzbuchs).
-                this._wegeStufeMalen(stufe, war);
-                if (stufe.U) stufe.U.mitte.value.set(stufe.mitteX, stufe.mitteZ);
-                this._kronenStreuUmzug(stufe, war);
-                if (war && stufe.fluss.hydroN === hydroN) this._flussKarteMalen(stufe, hydroN, war);
-                else stufe.fluss.hydroN = -1; // ohne Bild (oder mit neuer Kachel) die Flüsse ganz neu
+                const mx = Math.round(playerPos.x / raster) * raster;
+                const mz = Math.round(playerPos.z / raster) * raster;
+                if (war && AnazhRealm._wegeGangSprung(stufe, war, mx, mz))
+                    this._wegeGangBeginn(stufe, mx, mz, regionen, true);
+                else {
+                    stufe.mitteX = mx;
+                    stufe.mitteZ = mz;
+                    stufe.zentriert = true;
+                    // DER UMZUG SCHIEBT (w11-stoss): Wege und Flüsse tragen ihr Bild um den Versatz und malen nur die freigelegten
+                    // Streifen (`_karteSchieben`), wie die Kronen-Streu (`_kronenStreuUmzug`) — bis hier malte jeder Umzug beide
+                    // Karten ganz neu (1024² Texel, je Texel jede Form im Fenster): ein Bild von 125–285 ms im Gehen und Fahren
+                    // (Radeon, profiband.K4, `_tickWegeKarte › _wegeStufeMalen › _wegeKarteMale`, zoneRand des Gesetzbuchs).
+                    this._wegeStufeMalen(stufe, war);
+                    if (stufe.U) stufe.U.mitte.value.set(stufe.mitteX, stufe.mitteZ);
+                    this._kronenStreuUmzug(stufe, war);
+                    this._flussKarteSchub(stufe, war);
+                }
             } else if (stufe.grundNeu) {
-                // ein Grund fiel oder ein Ort plante neu (S4): die Stufe malt ihre Flächen neu (die Flüsse tragen eigene Bytes)
-                this._wegeStufeMalen(stufe);
+                // ein Grund fiel oder ein Ort plante neu (S4): die Stufe malt ihre Flächen neu, im Gang (die Flüsse und die Kronen
+                // tragen eigene Bytes)
+                this._wegeGangBeginn(stufe, stufe.mitteX, stufe.mitteZ, regionen, false);
             }
             // ein Haus legte seinen Grund (`_erdbauWirkt` `dazu`): nur seine Boxen malen — auch nach einem Umzug, dessen
             // Streifen den Rest des Fensters nicht berührten (w28-stadt-netz)
@@ -1379,9 +1411,182 @@ class AnazhRealm_siedlung_wege {
                 this._wegeSchichtHoch(stufe.tex, stufe.schicht);
                 [stufe.trittHoch, stufe.trittUpload] = [false, jetzt];
             }
-            if (stufe.fluss.hydroN !== hydroN) this._flussKarteMalen(stufe, hydroN);
+            if (stufe.gang) this._wegeGangSchritt(stufe, ende);
+            this._flussKarteAbgleich(stufe, regionen, ende);
             this._kronenHoch(stufe, jetzt);
         }
+    }
+
+    // Springt die Mitte einer Stufe über ihr Fenster (`_karteSchieben` der Wege trüge keinen Texel), malt sie ein volles Fenster
+    // (rein). Die Flüsse (b − a = N − 1) und die Kronen (halbe Texel-Zahl, |d| < N) springen nie früher als die Wege.
+    static _wegeGangSprung(stufe, war, mx, mz) {
+        const t = stufe.S.texelM;
+        // ein Sprung ist, was kein Gehen in einem Takt schafft: mehr als zwei Umzüge — er malt im Gang; ein Umzug darunter schiebt
+        const g = Math.min(stufe.N - 3, Math.ceil((2 * stufe.S.umzugM) / t));
+        return Math.abs(Math.round((mx - war[0]) / t)) > g || Math.abs(Math.round((mz - war[1]) / t)) > g;
+    }
+
+    // Die Welt regte sich während eines Gangs (eine Form, eine Krone, ein Grund kam oder fiel): sein Fenster trüge sie nicht —
+    // er wird fertig und beginnt dann EINMAL neu (`_wegeGangFertig`), nie endlos von vorn.
+    _wegeGangRegt() {
+        const wk = this.state.wegeKarte;
+        if (wk) for (const stufe of wk.stufen) if (stufe.gang && !stufe.gang.klammer) stufe.gang.geregt = true;
+    }
+
+    // DER GANG BEGINNT (A233): die hinteren Puffer (Wege, Flüsse, Kronen-Summe; einmal je Stufe gehalten) leer, die Aufgaben in
+    // Kacheln, nah zuerst — die Wege in Kacheln von 64² Texeln (je Kachel Formen, Tritt, Gründe in der Reihenfolge des Neu-Malers),
+    // die Kronen in Kacheln von 32², die Flüsse je Segment (ein breites Segment der nahen Stufe deckt Tausende Texel: 8 am Stück hielten 20 ms). `voll` false (ein neuer Grund): nur die Wege.
+    _wegeGangBeginn(stufe, mx, mz, regionen, voll) {
+        const N = stufe.N;
+        const kr = stufe.kronen;
+        const fl = stufe.fluss;
+        const hin =
+            stufe.hinten ||
+            (stufe.hinten = {
+                daten: new Uint8Array(stufe.daten.length),
+                fluss: new Uint8Array(fl.daten.length),
+                summe: new kr.summe.constructor(kr.summe.length),
+            });
+        const g = { mitteX: mx, mitteZ: mz, voll, wegeLeer: true, geregt: false, klammer: false, aufgaben: [], n: 0 };
+        g.regionen = regionen;
+        // auch das Leeren der Puffer und die Zellen des Tritts sind Aufgaben unter der Frist, vor der ersten Kachel
+        const viertel = hin.daten.length / 4;
+        for (let o = 0; o < hin.daten.length; o += viertel)
+            g.aufgaben.push(() => hin.daten.fill(AnazhRealm.WEGE_KARTE.null, o, o + viertel));
+        g.tritt = null;
+        if (stufe === this.state.wegeKarte.stufen[0])
+            g.aufgaben.push(() => (g.tritt = this._trittImFenster(stufe, mx, mz)));
+        if (voll)
+            g.aufgaben.push(
+                () => hin.fluss.fill(0),
+                () => hin.summe.fill(0)
+            );
+        const kacheln = (a, b, K, gross) => {
+            const out = [];
+            for (let j = a; j <= b; j += K)
+                for (let i = a; i <= b; i += K) out.push([i, Math.min(b, i + K - 1), j, Math.min(b, j + K - 1)]);
+            const m = gross / 2;
+            const d = (q) => Math.hypot((q[0] + q[1]) / 2 - m, (q[2] + q[3]) / 2 - m);
+            return out.sort((p, q) => d(p) - d(q));
+        };
+        for (const q of kacheln(1, N - 2, 64, N))
+            g.aufgaben.push(() => this._wegeStufeMalen(stufe, null, null, null, q));
+        if (voll) {
+            for (const q of kacheln(0, kr.N - 1, 32, kr.N))
+                g.aufgaben.push(() => this._kronenStreifenMalen(stufe, [q]));
+            const F = globalThis.__gelaendeCore.KANAL_FELDER;
+            const alle = [[0, N - 1, 0, N - 1]];
+            const nah = (h) => (h.kanal.seg.length ? Math.hypot(h.kanal.seg[0] - mx, h.kanal.seg[1] - mz) : 0);
+            for (const h of [...regionen].sort((p, q) => nah(p) - nah(q)))
+                for (let o = 0; o < h.kanal.seg.length; o += F) {
+                    const o1 = Math.min(h.kanal.seg.length, o + F);
+                    g.aufgaben.push(() => this._flussRegionMalen(stufe, h, o, o1, alle));
+                }
+        }
+        g.tritte = new Map(); // Tritte, die während des Gangs ins alte Bild kamen (`_tritt`): der Abschluss trägt sie nach
+        stufe.gang = g;
+    }
+
+    // Die Zellen des Pfads im Fenster um (mx, mz) in ihrer Stufe von heute: [Schlüssel, Form, Stufe, i, j] (die Texel-Mitte)
+    _trittImFenster(stufe, mx, mz) {
+        const wm = this.state.worldMeta;
+        const out = [];
+        if (!wm || !wm.tritt) return out;
+        const T = AnazhRealm.TRITT;
+        const jetzt = this._trittJetzt();
+        const h = stufe.S.fensterM / 2;
+        for (const key in wm.tritt) {
+            const [n, t] = wm.tritt[key];
+            const st = AnazhRealm._trittStufe(n * Math.exp(-(jetzt - t) / T.erholTage));
+            if (!(st > 0)) continue;
+            const [i, j] = key.split(",").map(Number);
+            const [x, z] = [(i + 0.5) * T.zelleM, (j + 0.5) * T.zelleM];
+            if (Math.abs(x - mx) > h || Math.abs(z - mz) > h) continue;
+            out.push([
+                key,
+                this._trittForm(i, j, st),
+                st,
+                (x - mx + h) / stufe.S.texelM,
+                (z - mz + h) / stufe.S.texelM,
+            ]);
+        }
+        return out;
+    }
+
+    // DIE KLAMMER des Gangs: für die Dauer von `fn` tragen Stufe, Fluss und Kronen die hinteren Puffer und die neue Mitte — die
+    // Maler (`_wegeStufeMalen`, `_kronenStreifenMalen`, `_flussRegionMalen`) malen unverändert; danach steht das alte Bild wieder.
+    _wegeGangKlammer(stufe, fn) {
+        const g = stufe.gang;
+        const hin = stufe.hinten;
+        const kr = stufe.kronen;
+        const fl = stufe.fluss;
+        const alt = [stufe.daten, stufe.mitteX, stufe.mitteZ, stufe.wegeLeer, kr.summe, kr.schmutz, fl.daten];
+        [stufe.daten, stufe.mitteX, stufe.mitteZ, stufe.wegeLeer] = [hin.daten, g.mitteX, g.mitteZ, g.wegeLeer];
+        [kr.summe, fl.daten, g.klammer] = [hin.summe, hin.fluss, true];
+        try {
+            fn();
+        } finally {
+            g.wegeLeer = stufe.wegeLeer;
+            [stufe.daten, stufe.mitteX, stufe.mitteZ, stufe.wegeLeer, kr.summe, kr.schmutz, fl.daten] = alt;
+            g.klammer = false;
+        }
+    }
+
+    // Ein Schritt des Gangs: Aufgaben, bis die Frist des Takts (`ende`) fällt; ist er ganz, geht er zur Grafikkarte.
+    _wegeGangSchritt(stufe, ende) {
+        const g = stufe.gang;
+        // der Abschluss (Kopie, Upload, Aschen, Kronen) hat seinen eigenen Takt, nie hinter der letzten Kachel
+        if (g.n >= g.aufgaben.length) return this._wegeGangFertig(stufe);
+        // eine Aufgabe beginnt nur, wenn die teuerste bisher noch vor der Frist endet (die erste des Takts immer)
+        this._wegeGangKlammer(stufe, () => {
+            let t = performance.now();
+            do {
+                g.aufgaben[g.n++]();
+                const u = performance.now();
+                g.teuer = Math.max(g.teuer || 0, u - t);
+                t = u;
+            } while (g.n < g.aufgaben.length && t + g.teuer < ende);
+        });
+    }
+
+    // DER GANG IST GANZ: das neue Fenster tritt in EINEM Takt an die Stelle des alten — Bytes, Mitte, Tritt-Gedächtnis, Aschen und
+    // Laven, EIN Upload je Karte. Regte sich die Welt, beginnt er einmal neu (am selben Ort, volles Fenster).
+    _wegeGangFertig(stufe) {
+        const g = stufe.gang;
+        const hin = stufe.hinten;
+        const kr = stufe.kronen;
+        const fl = stufe.fluss;
+        const wk = this.state.wegeKarte;
+        stufe.gang = null;
+        const warLeer = stufe.wegeLeer === true;
+        stufe.daten.set(hin.daten);
+        stufe.wegeLeer = g.wegeLeer;
+        [stufe.mitteX, stufe.mitteZ, stufe.zentriert] = [g.mitteX, g.mitteZ, true];
+        if (stufe.U) stufe.U.mitte.value.set(stufe.mitteX, stufe.mitteZ);
+        if (g.tritt) {
+            // wie der Neu-Maler: ein neuer Grund vergisst das Gedächtnis, ein Sprung trägt nur die Zellen des neuen Fensters ein
+            if (!g.voll) wk.trittGemalt.clear();
+            for (const z of g.tritt) wk.trittGemalt.set(z[0], z[2]);
+            for (const [key, st] of g.tritte)
+                if (st > (wk.trittGemalt.get(key) || 0)) {
+                    const [i, j] = key.split(",").map(Number);
+                    this._wegeKarteMale(stufe, this._trittForm(i, j, st));
+                    wk.trittGemalt.set(key, st);
+                }
+        }
+        if (!warLeer || !stufe.wegeLeer) this._wegeSchichtHoch(stufe.tex, stufe.schicht);
+        if (g.voll) {
+            fl.daten.set(hin.fluss);
+            fl.regionen = new Set(g.regionen);
+            fl.auftrag = [];
+            this._wegeSchichtHoch(fl.tex, stufe.schicht);
+            [kr.summe, hin.summe] = [hin.summe, kr.summe];
+            this._ascheStufeMalen(stufe);
+            this._lavaStufeMalen(stufe);
+            kr.schmutz = [0, kr.N - 1, 0, kr.N - 1];
+            kr.upload = -Infinity;
+        }
+        if (g.geregt) this._wegeGangBeginn(stufe, g.mitteX, g.mitteZ, this._flussKarteStand(), true);
     }
 
     // Neu gemalte Kronen, Aschen und Laven gehen gebündelt hoch (höchstens ein Upload je Stufe und `uploadMs`): das Abbild zieht
@@ -1406,77 +1611,167 @@ class AnazhRealm_siedlung_wege {
         kr.upload = Number.isFinite(jetzt) ? jetzt : performance.now();
     }
 
-    // Der Stand der Hydrosphäre, den die Fluss-Karte trägt: die Zahl bereiter Regionen (Heimat + Kacheln) — kommt eine
-    // Kachel dazu, malt jede Stufe ihre Flüsse neu.
+    // Der Stand der Hydrosphäre, den die Fluss-Karte trägt: die bereiten Regionen mit Kanal (Heimat + Kacheln).
     _flussKarteStand() {
         const st = this.state;
-        let n = st.hydrosphere && st.hydrosphere.ready ? 1 : 0;
-        if (st.hydroTiles) for (const t of st.hydroTiles.values()) if (t && t.ready) n++;
-        return n;
+        const out = [];
+        for (const h of [st.hydrosphere, ...(st.hydroTiles ? st.hydroTiles.values() : [])])
+            if (h && h.ready && h.kanal) out.push(h);
+        return out;
     }
 
-    // Die Flüsse EINER zentrierten Stufe malen (K16, die Naht des Wassers): leeren, jedes Segment der bereiten Regionen
-    // (der Kanal `kanal`, je Segment einmal) als Kasten-Filter seines Wassers über die Texel-Kante — der Anteil des Texels,
-    // den [−Halbbreite, +Halbbreite] quer zum Segment deckt (dieselbe Breite wie `_fernFlussDeckung`); EIN Upload.
-    // Mit `war` (die alte Mitte) schiebt sie ihr Bild um den Umzug und malt nur die freigelegten Streifen (`_karteSchieben`).
-    _flussKarteMalen(stufe, hydroN, war) {
+    // Die Flüsse EINER zentrierten Stufe im Umzug (`war` die alte Mitte): das Bild schiebt sich um den Versatz, die gemalten
+    // Regionen (`fluss.regionen`) malen nur die freigelegten Streifen (`_karteSchieben`); ohne alte Mitte leert sie sich, der
+    // Abgleich (`_flussKarteAbgleich`) malt dann jede Region. EIN Upload.
+    _flussKarteSchub(stufe, war) {
         const fl = stufe.fluss;
-        const S = stufe.S;
         const N = stufe.N;
-        const t = S.texelM;
-        let streifen = war
+        const t = stufe.S.texelM;
+        const streifen = war
             ? AnazhRealm._karteSchieben(fl.daten, N, 1, Math.round((stufe.mitteX - war[0]) / t), Math.round((stufe.mitteZ - war[1]) / t), 0, N - 1, 0) // prettier-ignore
             : null;
         if (!streifen) {
             fl.daten.fill(0);
-            streifen = [[0, N - 1, 0, N - 1]];
+            fl.regionen = new Set();
+            fl.auftrag = [];
+        } else {
+            for (const h of fl.regionen || [])
+                if (h.kanal && h.kanal.seg) this._flussRegionMalen(stufe, h, 0, h.kanal.seg.length, streifen);
+            // ein offenes Stück mit Kasten trägt Texel des alten Fensters: es malt nun das ganze (das Maximum malt doppelt gleich)
+            for (const a of fl.auftrag || []) a[3] = null;
         }
-        fl.hydroN = hydroN;
+        this._wegeSchichtHoch(fl.tex, stufe.schicht);
+    }
+
+    // DIE NEUE KACHEL MALT NUR SICH (A233): der Abgleich der gemalten Regionen mit den bereiten — eine neue malt nur ihre
+    // Segmente (das Maximum je Texel kennt keine Reihenfolge, dieselben Bytes wie ein Neu-Malen), eine gefallene leert ihr
+    // Rechteck und die übrigen malen nur dort neu. Bis hier änderte jede neue Kachel den Stand und JEDE Stufe malte ihre
+    // Flüsse ganz neu (1024² Texel, jedes Segment jeder Region) — bei der Ankunft so oft, wie Kacheln kamen.
+    // Die neue malt je Segment unter der Frist des Takts (`ende`): das Maximum kennt auch kein halbes Malen —
+    // jedes Stück steht so, wie es im ganzen Bild stünde.
+    _flussKarteAbgleich(stufe, regionen, ende) {
+        // ein voller Gang malt die Flüsse seines Fensters selbst; was danach kam, gleicht der nächste Takt ab
+        if (!stufe.zentriert || (stufe.gang && stufe.gang.voll)) return;
+        const fl = stufe.fluss;
+        const alt = fl.regionen || (fl.regionen = new Set());
+        const auftrag = fl.auftrag || (fl.auftrag = []);
+        let neu = 0;
+        for (const h of regionen) if (!alt.has(h)) neu++;
+        if (neu || alt.size !== regionen.length) this._flussKarteWechsel(stufe, regionen);
+        if (!auftrag.length) return;
+        const alle = [[0, stufe.N - 1, 0, stufe.N - 1]];
+        let n = 0;
+        do {
+            const [h, o0, o1, q] = auftrag[n++];
+            this._flussRegionMalen(stufe, h, o0, o1, q ? [q] : alle);
+        } while (n < auftrag.length && performance.now() < ende);
+        auftrag.splice(0, n);
+        this._wegeSchichtHoch(fl.tex, stufe.schicht);
+    }
+
+    _flussKarteWechsel(stufe, regionen) {
+        const fl = stufe.fluss;
+        const alt = fl.regionen;
+        const auftrag = fl.auftrag;
+        const da = new Set(regionen);
+        const N = stufe.N;
+        const S = stufe.S;
+        const t = S.texelM;
         const x0w = stufe.mitteX - S.fensterM / 2;
         const z0w = stufe.mitteZ - S.fensterM / 2;
-        const st = this.state;
-        const regionen = [st.hydrosphere, ...(st.hydroTiles ? st.hydroTiles.values() : [])];
-        const daten = fl.daten;
-        const KANAL_FELDER = globalThis.__gelaendeCore.KANAL_FELDER;
-        for (const h of regionen) {
-            if (!h || !h.ready || !h.kanal) continue;
+        const F = globalThis.__gelaendeCore.KANAL_FELDER;
+        // eine gefallene Region ohne Kanal kennt ihr Rechteck nicht mehr: dann leert sich die Karte, jede Region malt neu
+        for (const h of alt)
+            if (!da.has(h) && !(h.kanal && h.kanal.seg)) {
+                fl.daten.fill(0);
+                alt.clear();
+                auftrag.length = 0;
+                break;
+            }
+        for (const h of [...alt]) {
+            if (da.has(h)) continue;
+            alt.delete(h);
+            // ihre noch offenen Stücke fallen mit ihr
+            for (let i = auftrag.length - 1; i >= 0; i--) if (auftrag[i][0] === h) auftrag.splice(i, 1);
+            // das Rechteck der gefallenen Region (jedes Segment samt Halbbreite und Texel) leeren, die übrigen malen dort neu
             const seg = h.kanal.seg;
-            for (let o = 0; o < seg.length; o += KANAL_FELDER) {
-                const ax = seg[o];
-                const az = seg[o + 1];
-                const bx = seg[o + 2];
-                const bz = seg[o + 3];
-                const hwA = seg[o + 4];
-                const hwB = seg[o + 5];
-                const r = Math.max(hwA, hwB) + t;
-                const ex = bx - ax;
-                const ez = bz - az;
-                const len2 = ex * ex + ez * ez || 1;
-                for (const q of streifen) {
-                    const i0 = Math.max(q[0], Math.floor((Math.min(ax, bx) - r - x0w) / t));
-                    const i1 = Math.min(q[1], Math.ceil((Math.max(ax, bx) + r - x0w) / t));
-                    const j0 = Math.max(q[2], Math.floor((Math.min(az, bz) - r - z0w) / t));
-                    const j1 = Math.min(q[3], Math.ceil((Math.max(az, bz) + r - z0w) / t));
-                    if (i1 < i0 || j1 < j0) continue;
-                    for (let j = j0; j <= j1; j++) {
-                        const pz = z0w + (j + 0.5) * t;
-                        for (let i = i0; i <= i1; i++) {
-                            const px = x0w + (i + 0.5) * t;
-                            let u = ((px - ax) * ex + (pz - az) * ez) / len2;
-                            u = u < 0 ? 0 : u > 1 ? 1 : u;
-                            const d = Math.hypot(px - (ax + ex * u), pz - (az + ez * u));
-                            const hw = hwA + (hwB - hwA) * u;
-                            const c = Math.max(0, Math.min(d + t / 2, hw) - Math.max(d - t / 2, -hw)) / t;
-                            if (c <= 0) continue;
-                            const v = Math.round(Math.min(1, c) * 255);
-                            const k = j * N + i;
-                            if (v > daten[k]) daten[k] = v;
-                        }
+            let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+            for (let o = 0; o < seg.length; o += F) {
+                const r = Math.max(seg[o + 4], seg[o + 5]) + t;
+                x0 = Math.min(x0, seg[o] - r, seg[o + 2] - r);
+                x1 = Math.max(x1, seg[o] + r, seg[o + 2] + r);
+                z0 = Math.min(z0, seg[o + 1] - r, seg[o + 3] - r);
+                z1 = Math.max(z1, seg[o + 1] + r, seg[o + 3] + r);
+            }
+            const q = [
+                Math.max(0, Math.floor((x0 - x0w) / t)),
+                Math.min(N - 1, Math.ceil((x1 - x0w) / t)),
+                Math.max(0, Math.floor((z0 - z0w) / t)),
+                Math.min(N - 1, Math.ceil((z1 - z0w) / t)),
+            ];
+            if (q[1] < q[0] || q[3] < q[2]) continue;
+            for (let j = q[2]; j <= q[3]; j++) fl.daten.fill(0, j * N + q[0], j * N + q[1] + 1);
+            // die übrigen malen ihr Rechteck in Stücken unter der Frist nach (Stücke mit Kasten im Auftrag)
+            for (const o of alt)
+                for (let a = 0, L = o.kanal.seg.length; a < L; a += F) auftrag.push([o, a, Math.min(L, a + F), q]);
+        }
+        // die neue: ihre Segmente stehen im Auftrag, nah zuerst gemalt ist hier jedes Stück gleich
+        const k = F;
+        for (const h of regionen)
+            if (!alt.has(h)) {
+                alt.add(h);
+                const L = h.kanal.seg.length;
+                for (let o = 0; o < L; o += k) auftrag.push([h, o, Math.min(L, o + k)]);
+            }
+        this._wegeSchichtHoch(fl.tex, stufe.schicht);
+    }
+
+    // Die Segmente [o0, o1) EINER Region (K16, die Naht des Wassers) in die Streifen `streifen` der Fluss-Karte malen: je Segment
+    // (der Kanal `kanal`) der Kasten-Filter seines Wassers über die Texel-Kante — der Anteil des Texels, den [−Halbbreite,
+    // +Halbbreite] quer zum Segment deckt (dieselbe Breite wie `_fernFlussDeckung`), das Maximum je Texel.
+    _flussRegionMalen(stufe, h, o0, o1, streifen) {
+        const S = stufe.S;
+        const N = stufe.N;
+        const t = S.texelM;
+        const x0w = stufe.mitteX - S.fensterM / 2;
+        const z0w = stufe.mitteZ - S.fensterM / 2;
+        const daten = stufe.fluss.daten;
+        const KANAL_FELDER = globalThis.__gelaendeCore.KANAL_FELDER;
+        const seg = h.kanal.seg;
+        for (let o = o0; o < o1; o += KANAL_FELDER) {
+            const ax = seg[o];
+            const az = seg[o + 1];
+            const bx = seg[o + 2];
+            const bz = seg[o + 3];
+            const hwA = seg[o + 4];
+            const hwB = seg[o + 5];
+            const r = Math.max(hwA, hwB) + t;
+            const ex = bx - ax;
+            const ez = bz - az;
+            const len2 = ex * ex + ez * ez || 1;
+            for (const q of streifen) {
+                const i0 = Math.max(q[0], Math.floor((Math.min(ax, bx) - r - x0w) / t));
+                const i1 = Math.min(q[1], Math.ceil((Math.max(ax, bx) + r - x0w) / t));
+                const j0 = Math.max(q[2], Math.floor((Math.min(az, bz) - r - z0w) / t));
+                const j1 = Math.min(q[3], Math.ceil((Math.max(az, bz) + r - z0w) / t));
+                if (i1 < i0 || j1 < j0) continue;
+                for (let j = j0; j <= j1; j++) {
+                    const pz = z0w + (j + 0.5) * t;
+                    for (let i = i0; i <= i1; i++) {
+                        const px = x0w + (i + 0.5) * t;
+                        let u = ((px - ax) * ex + (pz - az) * ez) / len2;
+                        u = u < 0 ? 0 : u > 1 ? 1 : u;
+                        const d = Math.hypot(px - (ax + ex * u), pz - (az + ez * u));
+                        const hw = hwA + (hwB - hwA) * u;
+                        const c = Math.max(0, Math.min(d + t / 2, hw) - Math.max(d - t / 2, -hw)) / t;
+                        if (c <= 0) continue;
+                        const v = Math.round(Math.min(1, c) * 255);
+                        const k = j * N + i;
+                        if (v > daten[k]) daten[k] = v;
                     }
                 }
             }
         }
-        this._wegeSchichtHoch(fl.tex, stufe.schicht);
     }
 
     // Der Wasser-Anteil der Fluss-Karte je Fragment (dieselbe Stufen-Wahl und dasselbe UV wie `_wegeBodenFarbe`):
@@ -1506,7 +1801,9 @@ class AnazhRealm_siedlung_wege {
     // das Bild um den Versatz und malt nur die freigelegten Streifen (`_karteSchieben`): jede Form trägt je Texel denselben Wert
     // aus seiner Welt-Lage, die Mischung (je Art das Maximum, die positive schlägt die negative) kennt keine Reihenfolge — der
     // Schub trägt dieselben Bytes wie ein Neu-Malen, die Kosten binden an den Streifen statt an das Fenster.
-    _wegeStufeMalen(stufe, war, nurGruende, kasten) {
+    // `band` (A233, der Gang): nur diese Kachel, ohne Leeren und ohne Upload, der Tritt aus der Liste des Gangs — in der Klammer.
+    _wegeStufeMalen(stufe, war, nurGruende, kasten, band) {
+        if (stufe.gang && !stufe.gang.klammer) stufe.gang.geregt = true; // das alte Bild ändert sich: der Gang beginnt danach neu
         const S = stufe.S;
         const N = stufe.N;
         const nul = AnazhRealm.WEGE_KARTE.null;
@@ -1544,7 +1841,9 @@ class AnazhRealm_siedlung_wege {
         }
         let streifen = war
             ? AnazhRealm._karteSchieben(stufe.daten, N, AnazhRealm.WEGE_KARTE.kanaele, Math.round((stufe.mitteX - war[0]) / t), Math.round((stufe.mitteZ - war[1]) / t), 1, N - 2, nul) // prettier-ignore
-            : null;
+            : band
+              ? [band]
+              : null;
         // NUR EIN KASTEN (`kasten` {x0, z0, x1, z1} in der Welt, w28-stadt-netz): eine Fläche fiel aus der Karte — die Texel ihres
         // Kastens (samt dem weichen Rand und einem Texel) werden leer, und jede Form, die ihn trifft, malt in ihm neu: dieselben
         // Bytes wie ein Neu-Malen (jeder Texel trägt das Maximum seiner Formen), die Kosten binden an den Kasten
@@ -1590,7 +1889,14 @@ class AnazhRealm_siedlung_wege {
         }
         // DER TRAMPELPFAD (stoffe.K4, `_tritt`): die Nah-Stufe malt jede getretene Zelle in ihrer Stufe von heute (die Ferne trägt
         // 2-m-Texel, ein Pfad von Leibes-Breite zerfiele dort in Punkte)
-        if (stufe === this.state.wegeKarte.stufen[0]) this._trittMalen(stufe, war && streifen, war);
+        if (band) {
+            // die Hülle der Scheibe samt Saum der Erde (`_wegeKarteMale` `aussen`) und zwei Texeln
+            const [T, WK] = [AnazhRealm.TRITT, AnazhRealm.WEGE_KARTE];
+            const r = (T.halbM + Math.max(T.randM, WK.saum.aussenM, S.randMinM)) / t + 2;
+            for (const z of stufe.gang.tritt || [])
+                if (z[3] + r >= band[0] && z[3] - r <= band[1] + 1 && z[4] + r >= band[2] && z[4] - r <= band[3] + 1)
+                    this._wegeKarteMale(stufe, z[1], band);
+        } else if (stufe === this.state.wegeKarte.stufen[0]) this._trittMalen(stufe, war && streifen, war);
         // DER GRUND DER HÄUSER IST ERDE (S4): jede Box des Körper-Satzes, deren Boden der Grund ist (boden 0: der Turm, das Rund,
         // das Pfahlhaus; der Erdbau `grund`, gelaende-core), malt Kanal 0 DECKEND (`deckt`) — der Halm des Boden-Stoffs liest in
         // der GANZEN Box Erde statt Wiese; wo das Haus seinen Boden zeichnet, fällt der gezeichnete Boden (`erdbauSchnitt`),
@@ -1599,7 +1905,7 @@ class AnazhRealm_siedlung_wege {
         // schien durch (vegetation.K4, Radeon: 7 290 Boden-Pixel)
         const E = this._erdbauLage();
         if (E && E.gruende) gruendeMalen(E.gruende, streifen, h, welt);
-        if (!warLeer || !stufe.wegeLeer) this._wegeSchichtHoch(stufe.tex, stufe.schicht);
+        if (!band && (!warLeer || !stufe.wegeLeer)) this._wegeSchichtHoch(stufe.tex, stufe.schicht);
     }
 
     // DIE FORMEN EINER SIEDLUNG AM ORT (w28-stadt-netz, Gebot 7): die Formen von `sd`, deren Hülle samt 8 m Reichweite (der weiche
@@ -2542,6 +2848,7 @@ class AnazhRealm_siedlung_wege {
         if (!nah || !nah.zentriert || !(stufe > (wk.trittGemalt.get(key) || 0))) return;
         this._wegeKarteMale(nah, this._trittForm(i, j, stufe));
         wk.trittGemalt.set(key, stufe);
+        if (nah.gang) nah.gang.tritte.set(key, stufe); // der Gang trägt ihn in sein Fenster nach (`_wegeGangFertig`)
         nah.trittHoch = true; // der Upload bündelt sich im Takt (`_tickWegeKarte`); der CPU-Leser liest die Bytes sofort
         // die Wiese über der Zelle wächst neu: unter dem Schritt eines Spielers sofort (seine Eingabe weckt die Welt), unter dem Gang
         // der Welt (Bewohner, Tiere) am nächsten Tag (`_trittErholen`) — im Stand kostet die Welt nichts
@@ -2777,6 +3084,7 @@ class AnazhRealm_siedlung_wege {
                 this._wegeKarteMale(stufe, form);
                 this._wegeSchichtHoch(stufe.tex, stufe.schicht);
             }
+        this._wegeGangRegt();
         const pm = this.state.playerMesh;
         if (pm && wk.stufen.some((st) => !st.zentriert)) this._tickWegeKarte(pm.position);
         this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
@@ -3982,6 +4290,7 @@ class AnazhRealm_siedlung_wege {
                 for (const f of box.formen) this._wegeKarteMale(stufe, f);
                 this._wegeSchichtHoch(stufe.tex, stufe.schicht);
             }
+        this._wegeGangRegt();
         wk.raeumen.push(box);
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
         this._setzerBucht(box, 1);
@@ -4166,6 +4475,7 @@ class AnazhRealm_siedlung_wege {
         const form = (f) => {
             box.formen.push(f);
             for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeKarteMale(stufe, f);
+            this._wegeGangRegt();
             const r = AnazhRealm._wegeFormRadius(f);
             box.x0 = Math.min(box.x0, f.ax - r, f.bx - r);
             box.x1 = Math.max(box.x1, f.ax + r, f.bx + r);
@@ -5632,6 +5942,7 @@ class AnazhRealm_siedlung_wege {
             for (const stufe of wk.stufen) {
                 stufe.daten.fill(AnazhRealm.WEGE_KARTE.null);
                 stufe.zentriert = false;
+                stufe.gang = null;
                 this._wegeSchichtHoch(stufe.tex, stufe.schicht);
                 stufe.kronen.summe.fill(0);
                 stufe.kronen.asche.fill(0);

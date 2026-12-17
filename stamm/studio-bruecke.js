@@ -6472,24 +6472,17 @@ class AnazhRealm_studio_bruecke {
         this._entwurfFlaecheAdr = { m, o, f, s };
         return s;
     }
-    _entwurfFlaecheW(x, y, z, nord) {
-        const o = this._gelaende().ort;
-        const k = o.klimaHeute;
+    _entwurfFlaecheW(x, y, z, nord, W) {
+        const L = this._gelaende();
+        const o = L.ort;
         let saat = AnazhRealm._saatVon(this.state.worldMeta || {}) | 0;
         for (const c of String(o.marke || "")) saat = Math.imul(saat ^ c.charCodeAt(0), 16777619);
         return {
             ortSaat:
                 1 + ((((saat * 73856093) ^ (Math.round(x) * 19349663) ^ (Math.round(z) * 83492791)) >>> 0) % 999983),
-            niederschlagMm: k.niederschlagMm,
-            // das Wort der Welt ganz: Jahr, Sommer und Winter am Ort (die Kühlung mit der Höhe, Ort-Gesetz) — die Seite rechnet
-            // daraus Typ, Höhe und Breite des Werks (derive Hwerk, Rwerk), die Welt keine Größe des Mooses
-            tJahrC: (k.sommer + k.winter) / 2 - o.kuehlungKJeM * Math.max(0, y),
-            tSommerC: k.sommer - o.kuehlungKJeM * Math.max(0, y),
-            tWinterC: k.winter - o.kuehlungKJeM * Math.max(0, y),
-            nebel: o.wetter ? o.wetter.nebelQuote : undefined,
-            wald: o.wuchs ? o.wuchs.wald : undefined,
+            // das Klima am Fuß, die Höhe und das Gestein: EIN Gesetz mit dem Skelett-Studio (gelaende-core `flaecheGroessen`)
+            ...globalThis.__gelaendeCore.flaecheGroessen(W, L, y),
             nord,
-            hoeheM: y,
             g: Math.max(0, -this.state.gravity),
             saison: this.state.seasonPhase,
             stunde: this.state.timeOfDay,
@@ -6719,7 +6712,7 @@ class AnazhRealm_studio_bruecke {
         if (!(h(0) < GK.moosPolsterDichte(gw))) return null;
         // DAS MASS DES WERKS IST EINE FUNKTION DER ZELLE (Satz 8, Koordinator 16.12.): die Welt am Fuß — Klima mit der Kühlung der
         // Höhe, Saat des Orts — durch bindung und derive der Seite zu Hwerk und Rwerk, nie das Auge beim ersten Besuch
-        const fw = this._entwurfFlaecheW(x, y, z, 0);
+        const fw = this._entwurfFlaecheW(x, y, z, 0, R.W);
         const m = globalThis.__samenCore.belagMass(R.K, R.W, (R.W.bindung || R.K.bindung)(fw), fw);
         if (!m) {
             R.tot = true;

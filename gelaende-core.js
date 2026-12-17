@@ -1664,10 +1664,11 @@
             lauf(LG, A, lage) {
                 const P = landformRegler(LG);
                 const S = Math.min(0.15, P.ks * Math.pow(A, -P.theta));
+                const Sl = lage ? laufGefaelle(lage, S) : S;
                 return {
                     einzugKm2: A / 1e6,
-                    gefaelle: lage ? laufGefaelle(lage, S) : S,
-                    kornM: kornBett(A) / 1000,
+                    gefaelle: Sl,
+                    kornM: kornBett(LG, A, Sl) / 1000,
                     auenM: auenBreite(0, A, 1),
                 };
             },
@@ -1766,8 +1767,7 @@
     // Leser: der Stoff des Bodens am Ort (`_terrainMaterialAt` mit `aus`: Korn und Herkunft) und die Farbe der Sohle und Bank
     // (`sedimentFarbe` in `_bodenFarbeAt` und voxel-worker `bodenFarbe`: Kies grau, Sand hell, Schluff dunkel).
     const KORN = Object.freeze({
-        quelleMm: 120,
-        alphaJeKm: 0.15,
+        steinMm: 168,
         kiesSand: [16, 6],
         sandMm: 0.4,
         bankBreiten: 1,
@@ -1794,10 +1794,16 @@
         return KORN_KLASSEN.length - 1;
     }
     const lnMisch = (a, b, t) => (t <= 0 ? a : t >= 1 ? b : Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * t));
-    // das Korn der Sohle eines Laufs mit dem Einzugsgebiet A (m²): Sternberg über der Lauf-Länge nach Hack, der Kies-Sand-Übergang
-    function kornBett(A) {
-        const L = hackLaenge(A);
-        const D = KORN.quelleMm * Math.exp((-KORN.alphaJeKm * L) / 1000);
+    // DAS KORN DER SOHLE (mm) eines Laufs der Lage L mit dem Einzugsgebiet A (m²) und dem Gefälle S: dasselbe Gesetz, das Breite und
+    // Tiefe rechnet (`flussForm`, Parker et al. 2007: S = 0,101·Q̂^−0,344 mit Q̂ = Q/(√(g·D)·D²)), nach D aufgelöst — steil und klein
+    // trägt Steine, flach und groß Sand (Rhein bei 2 000 m³/s und 0,0002: 10 mm). Decke ist das obere Ende der Flüsse Parkers (168 mm),
+    // darunter der Kies-Sand-Übergang. Bis hier kannte das Korn nur die Lauflänge (Sternberg): ein Strom von 81 m mit Gefälle 0,0047
+    // trug Sand von 0,4 mm.
+    function kornBett(L, A, S) {
+        const P = PARKER;
+        const Qh = Math.pow(Math.min(P.sMax, Math.max(P.sMin, S)) / P.aS, -1 / P.bS);
+        const Q = flussAbflussVoll(ortDer(L).klimaHeute.spendeMm, A);
+        const D = Math.min(KORN.steinMm, 1000 * Math.pow(Q / (Qh * Math.sqrt(P.g)), 0.4));
         return lnMisch(D, KORN.sandMm, glatt(KORN.kiesSand[0], KORN.kiesSand[1], D));
     }
     // das Bett eines Segments sg an der Stelle sT längs der Sehne, quer m von seiner Bahn → { A, t }: das Einzugsgebiet (längs
@@ -1809,7 +1815,7 @@
         const Aun = kn.fluss ? knotenA(N, kn.fluss) * S2 : Aob;
         const A = Aob + (Aun - Aob) * sT;
         const b = flussBreite(A, N.quer) / 2;
-        return { A, t: glatt(b, b * (1 + 2 * KORN.bankBreiten), sQ) };
+        return { A, S: (sg.ba - sg.bb) / Math.sqrt(sg.len2), t: glatt(b, b * (1 + 2 * KORN.bankBreiten), sQ) };
     }
     // DER NÄCHSTE LAUF an (x, z) → { A, t } oder null: über den Segmenten der Ebenen 0 und 1 (die Läufe, `flussLaeufe` — die
     // Bahn, auf die die Hydrosphäre den Kanal legt) das Bett, in dem der Ort am tiefsten liegt; quer der Abstand zur BAHN des
@@ -1894,7 +1900,7 @@
         if (w && (seg || w.t < 1)) {
             A = w.A;
             const rand = seg ? [KORN.auelehmMm, "aue"] : hangKorn();
-            D = lnMisch(kornBett(A), rand[0], w.t);
+            D = lnMisch(kornBett(L, A, w.S), rand[0], w.t);
             herkunft = w.t < 0.5 ? "bett" : rand[1];
         } else [D, herkunft] = hangKorn();
         if (aus) {
@@ -15018,6 +15024,41 @@
         }
         return { saat: ortSaat(teil.samen, teil.breite, teil.laenge, teil.zeitMa, 0), k: 0, landung: null };
     }
+    // DER ORT EINER REISE als Teil der Welt (der Wurf des Planeten an Breite und Länge, `P` = planet-core, `Pl` = { plan, S, og } aus
+    // `reisePlanet`): die Werkbank (`ort`) und das Skelett-Studio lesen DIESELBE Lage wie die Welt nach `satz "reise B L"`. Die Terme
+    // zahlt erst, wer sie liest (planetGrossFeld kostet Sekunden). → { teil, terme }
+    function reisePlanet(P, samen) {
+        const plan = P.planetPlan(samen, P.PLANET_ERDE);
+        return { plan, S: P.planetScheibe(plan, 0), og: ortGesetz() };
+    }
+    // DAS Δ DER WILDNIS AM ORT, eine Quelle für den Wurf der Welt (voxel-worker) und die Lage des Studios: der Fels der Lagerstätte und das
+    // Gestein der Wand. Bis 17.12. legte nur der Werker das Gestein: an reise 30 120 stand die Welt auf Granit, der Spiegel auf Kalk
+    const ortWildnis = (wildnis, lagerstaette, p, krusteAlterMa) =>
+        Object.assign({}, wildnis, { lager: lagerstaette.fels, gestein: ortGestein(p, krusteAlterMa) });
+    function reiseTeil(P, Pl, samen, heimTerme, breite, laenge) {
+        const b = (breite * Math.PI) / 180,
+            l = (laenge * Math.PI) / 180;
+        const o = P.planetOrt(Pl.S, b, l, Pl.og, undefined, Pl.plan);
+        const p = {};
+        P.planetPunkt(Pl.S, b, l, 16, p);
+        // der Fels der Lagerstätte im Δ der Wildnis, wie der Wurf der Welt ihn legt (voxel-worker `wildnis.lager`): ohne ihn trug die
+        // Lage des Griffs lager 0, das Gelände der Welt die Art des Orts (B20, an lager:5 Welt 4 gegen Griff 0)
+        const { klima, meer, wetter, wuchs, eis, wildnis } = o.delta;
+        const delta = { klima, meer, wetter, wuchs, eis, wildnis: ortWildnis(wildnis, P.planetLagerstaette(Pl.plan, b, l, 0), p, o.krusteAlterMa) }; // prettier-ignore
+        return {
+            teil: { samen, version: P.VERSION, breite, laenge, zeitMa: 0, delta },
+            get terme() {
+                return erbgutNormal(ortErbgut(heimTerme, delta.wildnis, P.planetGrossFeld(Pl.S, b, l, o.stauchung)));
+            },
+        };
+    }
+    function reiseLage(P, samen, breite, laenge, Rausch) {
+        const T = reiseTeil(P, reisePlanet(P, samen), samen, lageGrund(samen, Rausch).erbgut.terme, breite, laenge),
+            terme = T.terme,
+            w = ortSaatWahl(T.teil, terme, Rausch);
+        const L = lageAus({ seed: w.saat, baseHeight: GRUND.basis, waterLevel: GRUND.basis - ortGesetz(T.teil).meerUnterBasisM, ort: T.teil, erbgut: { terme, wildnis: terme[0] && terme[0].art === "wildnis" ? 1 : 0 }, regionSize: GRUND.kachel }, Rausch); // prettier-ignore
+        return { teil: T.teil, saat: w.saat, landung: w.landung, L };
+    }
     // DER KAHLE GRUND (Reise, Welle 3): die Farbe des Bodens, den keine Krautschicht deckt — zwischen dem Fels der Palette (kalt:
     // Schutt und Frostboden) und ihrem Wüsten-Ocker (heiß), nach der Wärme des Orts (`wuchs.sand`) und dem Fleck des Lesers
     // (`fleck` ∈ [0, 1], sein Rauschen: Stein-Pflaster ↔ Sandfeld). `P` ist die Boden-Palette (linear, rock · wueste — fehlt eine,
@@ -17336,8 +17377,18 @@
     // Fuß und Kopf an seinen Enden, das Gefälle hinauf (`richtung`, Drehung um y: lokal +z zum Kopf) aus der zentralen Differenz um
     // die Mitte. `hoehe(x, z)` ist die Funktion des Bodens; eine Linie je Ruf (`wandOrtLinie`, der Rufer verteilt sie über die Bilder)
     // werkMin: die kleinste Stufe, die ein Werk trägt (Selby 1993: Kalk-Stufen ab 10 m)
-    const WAND_ORT = Object.freeze({ grad: 70, schritt: 0.5, quer: 40, halb: 200, kopf: 0.2, kopfMin: 2, werkMin: 10 });
+    const WAND_ORT = Object.freeze({ grad: 70, schritt: 0.5, quer: 40, halb: 200, kopf: 0.2, kopfMin: 2, werkMin: 10, absatz: 1.5, frei: 60, deckt: 0.35, rest: 0.15 });
     const wandOrtLinien = (W = WAND_ORT) => 2 * (Math.floor((2 * W.halb) / W.quer) + 1);
+    // EINE WAND IST, WAS MAN SIEHT (Koordinator 17.12.): die höchste Stufe lag bei reise 36 126 in einem Spalt von 10 m, bei 30 120
+    // steht 20 m vor ihr ein Höcker von 45 m — der Boden dort ragt durch das Werk, und kein Auge findet Abstand. Vom Fuß hinaus bis
+    // `frei` m: der Abstand, ab dem der Boden über `deckt` × Wandhöhe steigt, teilt durch `frei`; der Spalt behält `rest`
+    // EIN ABSATZ BRICHT KEINE WAND (17.12.): bis `absatz` m flacher als `grad` gehören zum Lauf (Bänke im Fels). Je Schritt von 0,5 m
+    // geprüft fand die Welt bei reise 30 120 eine Wand von 6,1 m, node am selben Fuß 60,6 m
+    function wandOrtFrei(hoehe, at, sf, weg, yf, a, W) {
+        let d = 0;
+        while (d < W.frei && hoehe(...at(sf + weg * (d + 10))) - yf < W.deckt * a) d += 10;
+        return W.rest + (1 - W.rest) * (d / W.frei);
+    }
     function wandOrtLinie(hoehe, i, mx, mz, best, W = WAND_ORT, mutante) {
         const nq = Math.floor((2 * W.halb) / W.quer) + 1;
         const achse = i >= nq ? 1 : 0,
@@ -17348,22 +17399,32 @@
             vz = 0,
             s0 = 0,
             y0 = 0,
+            flach = 0,
+            offen = 0,
             h0 = null;
         for (let s = -W.halb; s <= W.halb + 1e-9; s += W.schritt) {
             const h = hoehe(mx + (achse ? q : s), mz + (achse ? s : q));
             if (h0 !== null) {
                 const d = h - h0,
                     sg = Math.sign(d);
-                if (Math.abs(d) <= T || (mutante !== "ohneSinn" && a > 0 && sg !== vz)) a = 0;
-                if (Math.abs(d) > T) {
-                    if (a === 0) (s0 = s - W.schritt), (y0 = h0), (vz = sg);
-                    a = mutante === "punkt" ? Math.abs(d) : a + Math.abs(d);
-                    if (a > b.hoehe) {
+                const steil = Math.abs(d) > T;
+                if (steil ? mutante !== "ohneSinn" && a > 0 && sg !== vz : ++flach * W.schritt > W.absatz) a = 0;
+                else if (!steil) offen += d * vz;
+                if (steil) {
+                    if (a === 0) (s0 = s - W.schritt), (y0 = h0), (vz = sg), (offen = 0);
+                    a = mutante === "punkt" ? Math.abs(d) : a + offen + Math.abs(d);
+                    flach = offen = 0;
+                    if (a > (b.wert || 0)) {
                         const [sf, yf, sk, yk] = vz > 0 ? [s0, y0, s, h] : [s, h, s0, y0];
                         const at = (u) => (achse ? [mx + q, mz + u] : [mx + u, mz + q]);
+                        const wert = a * (mutante === "spalt" ? 1 : wandOrtFrei(hoehe, at, sf, sf < sk ? -1 : 1, yf, a, W));
+                        if (!(wert > (b.wert || 0))) {
+                            h0 = h;
+                            continue;
+                        }
                         const [xf, zf] = at(sf),
                             [xk, zk] = at(sk);
-                        Object.assign(b, { hoehe: a, xF: xf, zF: zf, yF: yf, xK: xk, zK: zk, yK: yk, linie: i });
+                        Object.assign(b, { wert, hoehe: a, xF: xf, zF: zf, yF: yf, xK: xk, zK: zk, yK: yk, linie: i });
                     }
                 }
             }
@@ -17381,6 +17442,152 @@
         if (Math.hypot(gx, gz) < 1e-6) (gx = b.xK - b.xF), (gz = b.zK - b.zF);
         b.richtung = Math.atan2(gx, gz);
         return b;
+    }
+    // DER VERLAUF DER WAND (Koordinator 17.12.): eine Wand der Welt ist weder gerade noch überall gleich hoch — das Werk der Seite war
+    // eine Platte von 302 m an einer Stufe von 80 m, ihr Rest ragte als Pfeiler über das Tal (reise 28 148). Je `dx` m längs (lokal
+    // +x = (cos θ, −sin θ), +z = (sin θ, cos θ) hinauf) der höchste gleichsinnige Lauf steiler als `grad` quer zur Wand, gesucht höchstens
+    // `folgt` m neben dem Fuß der vorigen Stütze; die Wand endet, wo er unter ein Viertel ihrer Höhe fällt, beide Enden laufen auf 0
+    // aus. → { x0, dx, n, zF, yF, hoehe, lauf } gegen den Fuß der Wand (xF, yF, zF); lauf = waagrecht vom Fuß zum Kopf
+    const WAND_VERLAUF = Object.freeze({ dx: 4, weit: 150, folgt: 8, quer: 60, ende: 0.25 });
+    function wandOrtVerlauf(hoehe, b, V = WAND_VERLAUF, W = WAND_ORT) {
+        const cs = Math.cos(b.richtung),
+            sn = Math.sin(b.richtung),
+            T = Math.tan((W.grad * Math.PI) / 180) * W.schritt;
+        const quer = (x, zM) => {
+            let best = null,
+                a = 0,
+                s0 = 0,
+                y0 = 0,
+                flach = 0,
+                offen = 0,
+                h0 = null;
+            for (let z = zM - V.folgt; z <= zM + V.folgt + V.quer; z += W.schritt) {
+                const h = hoehe(b.xF + x * cs + z * sn, b.zF - x * sn + z * cs);
+                if (h0 !== null) {
+                    if (h - h0 > T) {
+                        if (a === 0) {
+                            if (z > zM + V.folgt) break;
+                            (s0 = z - W.schritt), (y0 = h0), (offen = 0);
+                        }
+                        a += offen + h - h0;
+                        flach = offen = 0;
+                        if (!best || a > best.hoehe) best = { zF: s0, yF: y0 - b.yF, hoehe: a, lauf: z - s0 };
+                    } else if (++flach * W.schritt > W.absatz) a = 0;
+                    else offen += h - h0;
+                }
+                h0 = h;
+            }
+            return best;
+        };
+        const mitte = { zF: 0, yF: 0, hoehe: b.hoehe, lauf: Math.hypot(b.xK - b.xF, b.zK - b.zF) };
+        const seite = (v) => {
+            const r = [];
+            let z = 0,
+                y = 0;
+            for (let i = 1; i * V.dx <= V.weit; i++) {
+                const q = quer(v * i * V.dx, z);
+                if (!q || q.hoehe < V.ende * b.hoehe) break;
+                r.push(q);
+                (z = q.zF), (y = q.yF);
+            }
+            r.push({ zF: z, yF: y, hoehe: 0, lauf: 0 });
+            return r;
+        };
+        const l = seite(-1),
+            r = seite(1),
+            S = [...l.reverse(), mitte, ...r];
+        // EINE STÜTZE IST KEINE KERBE: bricht ein Absatz unter `grad` den Lauf an ein, zwei Stützen, las die Wand dort zwei Drittel ihrer
+        // Höhe (reise 36 126: 99 · 70 · 64 · 98) — der Median über fünf Stützen trägt sie, die Enden bleiben
+        const f = (k) =>
+            Float32Array.from(S, (q, i) =>
+                i < 3 || i > S.length - 4
+                    ? q[k]
+                    : S.slice(i - 2, i + 3)
+                          .map((p) => p[k])
+                          .sort((a, c) => a - c)[2]
+            );
+        return { x0: -l.length * V.dx, dx: V.dx, n: S.length, zF: f("zF"), yF: f("yF"), hoehe: f("hoehe"), lauf: f("lauf") };
+    }
+    // DER BODEN WEICHT DEM WERK (Koordinator 17.12., wie im Grund eines Hauses `erdbauSchnitt`): wo das Werk die Wand zeichnet, tritt der
+    // gezeichnete Boden hinter sie zurück — zwei Flächen derselben Wand durchstachen sich (reise 36 126 Grün in jeder Nische, reise
+    // 12 126 wölbt sich der Boden vor die Gerade). Im Raum der Wand rückt eine Ecke (y, z) zwischen Fuß und Kopf hinter die Gerade
+    // Fuß → Kopf, um `tief` × Wandhöhe, an Fuß und Kopf auf 0; was mehr als `vor` m davor liegt (das Tal), bleibt. EIN Gesetz über dem
+    // Rechenwerk `o`: das Studio rechnet es in Zahlen, der Boden-Stoff (Nah und Ferne) je Ecke. q = { zF, yF, hoehe, lauf, rand } an der
+    // Stelle längs (rand: m bis zum Ende der Wand) → der Weg nach +z in m. Er weicht nie, wo das Werk nicht steht: die letzten `kopfM` m
+    // unter der Kante und die letzten `endeM` m vor jedem Ende, wo das Werk in den Hang taucht, trägt der Boden selbst
+    const WAND_WEICHT = Object.freeze({ tief: 0.08, fuss: 0.1, kopfM: 3, kopf: 0.12, vor: 12, saum: 6, endeM: 8 });
+    function wandBodenWeichtO(o, q, y, z) {
+        const W = WAND_WEICHT;
+        const u = o.clamp01(o.div(o.sub(y, q.yF), o.max(q.hoehe, 1)));
+        const linie = o.add(q.zF, o.mul(q.lauf, u));
+        const auf = o.sub(y, q.yF);
+        const unten = o.sub(q.hoehe, auf);
+        const w = o.mul(o.glatt(0, W.fuss, u), o.glatt(W.kopfM, o.add(W.kopfM, o.mul(o.max(q.hoehe, 10), W.kopf)), unten));
+        const ende = o.glatt(0, W.endeM, q.rand);
+        const ziel = o.add(linie, o.mul(o.mul(q.hoehe, W.tief), w));
+        const nah = o.glatt(o.sub(linie, W.vor), o.sub(linie, W.saum), z);
+        const innen = o.mul(o.step(0.001, u), o.step(u, 0.999));
+        return o.mul(o.mul(o.mul(o.max(0, o.sub(ziel, z)), nah), ende), o.mul(innen, o.step(0.5, q.hoehe)));
+    }
+    // dasselbe in Zahlen an der Stelle (x, y, z) im Raum der Wand `b` mit ihrem Verlauf
+    function wandBodenWeicht(b, x, y, z) {
+        const V = b.verlauf,
+            t = (x - V.x0) / V.dx,
+            i = Math.floor(t);
+        if (!(i >= 0 && i < V.n - 1)) return 0;
+        const m = (k) => V[k][i] + (V[k][i + 1] - V[k][i]) * (t - i);
+        return wandBodenWeichtO(ZAHL, { zF: m("zF"), yF: m("yF"), hoehe: m("hoehe"), lauf: m("lauf"), rand: Math.min(x - V.x0, V.x0 + (V.n - 1) * V.dx - x) }, y, z);
+    }
+    // DIE SUCHE GANZ (das Studio; die Welt geht eine Linie je Bild): Wand, Richtung, Verlauf → b mit `verlauf` oder null unter werkMin
+    function wandOrtFinde(hoehe, mx, mz) {
+        let b = null;
+        for (let i = 0; i < wandOrtLinien(); i++) b = wandOrtLinie(hoehe, i, mx, mz, b);
+        if (!b || !(b.hoehe >= WAND_ORT.werkMin)) return null;
+        wandOrtRichtung(hoehe, b);
+        b.verlauf = wandOrtVerlauf(hoehe, b);
+        return b;
+    }
+    // DIE EINGABE EINER SEITE AUF DER FLÄCHE: das Klima am Fuß (Welthöhe y) aus dem EINEN Temperatur-Feld der Welt (`temperaturFeld`:
+    // Kühlung über dem Meer, Deckel an der Tropopause), Regen, Nebel und Wald des Ort-Gesetzes, die Höhe in Metern der Erde (die Kühlung
+    // durch 6,5 K/km) und das Gestein als Wort der Seite (Zeile 1 … 7 der Tafel). Die Welt (`_entwurfFlaecheW`) und das
+    // Skelett-Studio lesen beide; bis 17.12. reichte der Spiegel die Ruhewerte der Seite (Savanne 25 °C statt 2,6 °C der Wiese)
+    function flaecheGroessen(W, L, y) {
+        const F = temperaturFeld(L, y),
+            O = ortDer(L),
+            t0 = L.erbgut && L.erbgut.terme[0],
+            g = ((W && W.GROESSEN) || []).find((x) => x && x.name === "gestein" && x.werte && x.werte.length === 7);
+        const w = {
+            niederschlagMm: O.klimaHeute.niederschlagMm,
+            tJahrC: F.mittel - F.kuehlung,
+            tSommerC: F.mittel + F.jahr.amp - F.kuehlung,
+            tWinterC: F.mittel - F.jahr.amp - F.kuehlung,
+            nebel: O.wetter ? Math.max(0, O.wetter.nebelQuote) : undefined, // was der Ort über die Heimat trägt (`nebelQuote` ist ein Δ)
+            wald: O.wuchs ? O.wuchs.wald : undefined,
+            hoeheM: Math.max(0, (F.kuehlung / TROPOPAUSE.kuehlungK) * 11000),
+        };
+        if (g) w.gestein = g.werte[(t0 && t0.gestein >= 1 ? t0.gestein : GESTEIN_HEIMAT) - 1];
+        return w;
+    }
+    // DIE EINGABE EINER SEITE AN DER WAND: die Größen der Welt binden die gleichnamigen GROESSEN, die Wandhöhe der Seite folgt der Stufe
+    // des Bodens; `wandWerkStand`: lokal (0, yFuss, kueste(0)) liegt auf dem Fuß der Welt, lokal +z das Gefälle hinauf. Die Welt
+    // (`_wandWerkTakt`) und das Skelett-Studio lesen beide — der Spiegel steht, wo die Welt steht
+    function wandWerkGroessen(K, W, L, ort, b) {
+        const L0 = L.erbgut.terme[0];
+        const welt = FORM_BUECHER.wandKoerper.welt(L, L0 && L0.gestein >= 1 ? L0.gestein : GESTEIN_HEIMAT, ort);
+        const namen = new Set((W.GROESSEN || []).map((x) => x && x.name));
+        const w = {};
+        for (const k of Object.keys(welt)) if (namen.has(k)) w[k] = welt[k];
+        w.wandHoehe = b.hoehe;
+        for (let i = 0; i < 3; i++) w.wandHoehe *= b.hoehe / K.derive((W.bindung || K.bindung)(w)).hoehe;
+        return w;
+    }
+    function wandWerkStand(K, bau, b) {
+        const kx = K.gelaende(bau.p, bau.d).kueste(0);
+        return { x: b.xF - kx * Math.sin(b.richtung), y: b.yF - bau.d.yFuss, z: b.zF - kx * Math.cos(b.richtung), dreh: b.richtung };
+    }
+    // die Haut der Seite, die ihr eigener Boden ist (Attribut `decke`), trägt in der Welt das Gelände: sie geht, im Studio wie im Spiel
+    function wandWerkPutzen(G) {
+        for (const m of G.children.slice()) if (m.geometry && m.geometry.attributes.decke) (G.remove(m), m.geometry.dispose());
     }
     // DER NERV DER WAND IM BODEN: der Kopf des Werks (Fuß der Welt + Wandhöhe des Werks) gegen den Kopf des Bodens — weicht er um
     // mehr als ein Fünftel der Wand ab (der Kamm des Werks schwankt ±16 % um seine Höhe), steht das Werk nicht in der Wand des Gesetzes
@@ -17402,6 +17609,25 @@
         if (Math.abs(b.hoehe - 20) > 0.5) v.push(`Wand ${b.hoehe.toFixed(1)} m statt 20`);
         if (Math.abs(b.xF - 10) > 0.6 || Math.abs(b.xK - 15) > 0.6) v.push(`Fuß x ${b.xF} · Kopf x ${b.xK} statt 10 · 15`);
         if (!(Math.abs(b.richtung - Math.PI / 2) < 0.05)) v.push(`Richtung ${b.richtung} statt π/2`);
+        // der Verlauf: dieselbe Stufe im Bogen (Fuß bei 10 + 12·(1 − cos(z/40))), zu Ende jenseits von |z| = 40
+        const bogen = (x, z) => (Math.abs(z) > 40 ? 0 : hf(x - 12 * (1 - Math.cos(z / 40))));
+        const P = wandOrtVerlauf(bogen, Object.assign({}, b, { zF: 0, zK: 0, richtung: Math.PI / 2 }));
+        if (Math.abs(P.n - 23) > 2) v.push(`der Verlauf trägt ${P.n} Stützen statt 23 (80 m, zwei Enden)`);
+        if (P.hoehe[0] !== 0 || P.hoehe[P.n - 1] !== 0) v.push("der Verlauf endet senkrecht");
+        for (let i = 1; i < P.n - 1; i++) {
+            const soll = 12 * (1 - Math.cos((P.x0 + i * P.dx) / 40));
+            // ± ein Schritt des Rasters: 0,5 m quer, dort 2 m Höhe
+            if (Math.abs(P.zF[i] - soll) > 0.55 || Math.abs(P.hoehe[i] - 20) > 2.05) {
+                v.push(`Stütze ${i}: Fuß ${P.zF[i].toFixed(1)} statt ${soll.toFixed(1)} m, Höhe ${P.hoehe[i].toFixed(1)} m`);
+                break;
+            }
+        }
+        // ein Absatz von 1 m in halber Höhe bricht die Wand nicht; der Mutant „absatz“ (Frist 0) misst die halbe
+        const WA = mutante === "absatz" ? Object.assign({}, W, { absatz: 0 }) : W;
+        const ab = (x) => hf(x < 12.5 ? x : Math.max(12.5, x - 1));
+        let c = null;
+        for (let i = 0; i < wandOrtLinien(W); i++) c = wandOrtLinie(ab, i, 0, 0, c, WA);
+        if (Math.abs(c.hoehe - 20) > 0.5) v.push(`Wand mit Absatz ${c.hoehe.toFixed(1)} m statt 20`);
         if (wandWerkHaelt(21, 20, 20)) v.push("der Nerv feuert bei +1 m");
         if (!wandWerkHaelt(30, 20, 20)) v.push("der Nerv schweigt bei +10 m");
         return v;
@@ -20406,6 +20632,9 @@
         ortLandung: ortLandung,
         ortSaat: ortSaat,
         ortSaatWahl: ortSaatWahl,
+        reisePlanet,
+        reiseTeil,
+        reiseLage,
         ORT_SIEDLUNG: ORT_SIEDLUNG,
         ACKER_LAND: ACKER_LAND, // getreide-feld — die Land-Klasse des Ackers (Gefälle ≤ hangMax)
         ackerGefaelle: ackerGefaelle, // getreide-feld — das Gefälle eines Ackers über einer Höhe (Plan und Wirt)
@@ -20553,6 +20782,7 @@
         felsGeoFalte,
         felsGeoGestein,
         ortGestein,
+        ortWildnis,
         GESTEIN_HEIMAT,
         WAND_KOERPER,
         FORM_BUECHER,
@@ -20568,6 +20798,15 @@
         steilKanteHaelt,
         steilKantenSelbsttest,
         WAND_ORT,
+        WAND_VERLAUF,
+        wandOrtVerlauf,
+        wandBodenWeichtO,
+        wandBodenWeicht,
+        wandOrtFinde,
+        flaecheGroessen,
+        wandWerkGroessen,
+        wandWerkStand,
+        wandWerkPutzen,
         wandOrtLinien,
         wandOrtLinie,
         wandOrtRichtung,

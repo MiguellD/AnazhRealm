@@ -2550,7 +2550,7 @@ class AnazhRealm_vegetation_wiese {
         if (!Z) return this._moosWerkEigen || (this._moosWerkEigen = { Z: null, hub: K.hub, zelle: K.zelle, gold: 0 });
         const M = this._moosWerk;
         if (M && M.Z === Z) return M;
-        const d = R0.K.derive((R0.W.bindung || R0.K.bindung)(this._entwurfFlaecheW(Z.x, Z.y, Z.z, 0)));
+        const d = R0.K.derive((R0.W.bindung || R0.K.bindung)(this._entwurfFlaecheW(Z.x, Z.y, Z.z, 0, R0.W)));
         this._moosWerk = { Z, hub: Z.H, zelle: 2 * Z.R, gold: d && d.gold > 0 ? Math.min(1, d.gold) : 0 };
         const bruch = this._moosWerkHaelt(this._moosWerk, K.band);
         if (bruch) this._bruchMelden(bruch, new Error("moosWerk"));
