@@ -1530,7 +1530,7 @@
         const T = namen.includes("T") ? "" : "\nconst T = { ...__TSL, THREE: __THREE };";
         return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\nconst ENTWURF_KERN_ROH = new WeakMap(), ENTWURF_RUF = new WeakMap();\n" + entwurfRuf.toString() + "\nconst __E = (" + entwurfEinKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
             "const __bindung = (__E.W && __E.W.bindung) || __E.K.bindung;\n" +
-            "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: entwurfRuf(__E.K).build(p, q.auge, q.lage, true) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
+            "self.onmessage = (ev) => { const q = ev.data; try { const p = __bindung ? __bindung(q.w) : q.w; self.postMessage({ id: q.id, bau: entwurfRuf(__E.K).build(p, q.auge, q.lage, q.nurWerk !== false) }); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
     }
     // DER RUFER EINES HIMMELS (A225): was ein Rufer der Art himmel ohne Welt braucht, EINMAL — die Welt (stamm/bild-himmel.js
     // `_entwurfHimmelNeu`) und das Skelett-Studio (worlds/huelle/skelett.js) rufen es: die Quelle des Werkers, das Objekt T
@@ -2516,6 +2516,146 @@
         if (k !== entwurfLaufSchluessel({ fenster: 1, sha: "a" }) || entwurfLaufTat({}, { wartet: "ruht" }) !== "wartet" || entwurfLaufTat({}, E) !== "baue" || entwurfLaufTat({ werk: { schluessel: k } }, E) !== "steht" || entwurfLaufTat({ werk: { schluessel: k } }, { ein: { sha: "b", fenster: 1 } }) !== "baue") // prettier-ignore
             throw new Error("samen-core.js: Selbsttest des Lebenslaufs (entwurfLaufSchluessel oder entwurfLaufTat)");
     }
+    // (rein) DIE NÄHE EINES FENSTERS (feld-dsl `entwurfNaehe`): der Anteil der Bildhöhe, den das Fenster 2·halb im Abstand ab
+    // füllt, höchstens 1; die STUFE ist ihr ganzer log2 (Williams 1983, „Pyramidal Parametrics“: eine Stufe = Faktor 2 der Schirmgröße)
+    function entwurfLaufNaehe(halb, ab, fov) {
+        return Math.min(1, halb / (Math.max(1, ab) * Math.tan(((fov || 60) * Math.PI) / 360)));
+    }
+    // (rein) DIE UHR IM EREIGNIS (kette.md Glied 3): ein Werk mit Beginn und Ende (weltBeginnTag · weltEndeTag der Bindung) zeigt sich
+    // an seinem Höhepunkt (`weltHoehepunktTag`, sonst ein Drittel der Dauer), zur nächsten Stunde `uhr` (Bruchteil des Tags), wenn sie
+    // in seiner Phase liegt (`weltHoehepunktStd`) — sonst am Höhepunkt; ein Werk ohne Fenster behält seinen Tag. → weltTag
+    function entwurfHoehepunkt(bindung, w, uhr) {
+        if (typeof w.weltTag !== "number") return w.weltTag;
+        let q = bindung(w), tag0 = w.weltTag; // prettier-ignore
+        if (Number.isFinite(q.weltHoehepunktTag)) q = bindung(Object.assign({}, w, { weltTag: (tag0 = q.weltHoehepunktTag) }));
+        const [a, b, h] = [q.weltBeginnTag, q.weltEndeTag, q.weltHoehepunktTag];
+        if (!(Number.isFinite(a) && b > a)) return tag0;
+        const amHoch = h >= a && h <= b, tag = amHoch ? h : a + (b - a) / 3; // prettier-ignore
+        const zurStunde = Math.round(tag - uhr) + uhr, halb = amHoch && q.weltHoehepunktStd > 0 ? (q.weltHoehepunktStd / 48) * 0.75 : amHoch ? 0 : 1; // prettier-ignore
+        return zurStunde > a && zurStunde < b && Math.abs(zurStunde - tag) <= halb ? zurStunde : tag;
+    }
+    // DER LAUF DER SENKE „WERK AM ORT“ (A240, Koordinator 17.12.: „ein Lauf für jedes Werk am Ort“): Werker, Lebenslauf und Einbau
+    // EINMAL — der Wirt (Welt, Skelett-Studio) reicht nur Quellen: { THREE, tsl, szene, quelle(auge, bau) → Felder des Einbaus
+    // (himmel, sonne, e0, licht, pix, breite, hoehe, tiefe, tiefeBei, schnitt), stellen(seite, auge) → [{ id, ort, dreh, w, lage,
+    // fenster { x, z, halb }, naehe, vorBoden, legen(bau) → { ort, dreh } }], uhr() → { tWelt, weltTag }, werker(quelle) → Worker,
+    // melde(text), gebaut(werk, stelle) }. Je Art N Seiten (g), je Seite N Vorkommen (id); `aktiv(p, t)` der Seite schaltet (fehlt
+    // es: immer an); der Schlüssel trägt g, sha, id, Fenster, Stufe der Nähe, Schnitt und w ohne die Uhr — ein Sprung der Uhr baut
+    // nicht, ein neues Fenster baut; der Bau läuft im Werker, das alte Werk steht, bis das neue steht (Satz 8)
+    function entwurfLauf(wirt) {
+        const seiten = new Map(), vork = new Map(); // prettier-ignore
+        let auge = null;
+        const jetzt = () => (globalThis.performance || Date).now();
+        const werkWeg = (L) => {
+            if (L.werk) entwurfWerkWeg(L.werk, wirt.szene);
+            L.werk = null;
+            L.bestellt = null;
+        };
+        const seiteWeg = (S) => {
+            if (S.werker) S.werker.terminate();
+            for (const f of S.antwort.values()) f({ fehler: "die Seite ging" });
+            S.antwort.clear();
+        };
+        function antwort(L, S, schl, p, m) {
+            if (L.bestellt !== schl || seiten.get(S.g) !== S) return;
+            L.baut = 0;
+            if (m.fehler) {
+                L.fehler = String(m.fehler).split("\n")[0];
+                if (m.fehler !== "die Seite ging") wirt.melde(`LAUF ${S.g}:${L.id}: build warf im Werker — ${L.fehler} · Täter die Seite (build)`); // prettier-ignore
+                return;
+            }
+            const s = L.s, O = typeof s.legen === "function" ? s.legen(m.bau) : null; // prettier-ignore
+            const F = Object.assign(wirt.quelle(auge, true), { auge, THREE: wirt.THREE, tsl: wirt.tsl, szene: wirt.szene, ort: s.ort, dreh: s.dreh || 0, vorBoden: s.vorBoden, bau: m.bau }, O); // prettier-ignore
+            const alt = L.werk;
+            L.werk = entwurfWerkBauen(S.K, S.W, p, F);
+            L.werk.schluessel = schl;
+            L.werk.msWerker = jetzt() - L.seit;
+            L.fehler = null;
+            if (alt) entwurfWerkWeg(alt, wirt.szene);
+            L.bauten++;
+            if (typeof wirt.gebaut === "function") wirt.gebaut(L.werk, s);
+        }
+        const lauf = {
+            // die Seiten [{ g, sha, K, W, block, namen }]: eine neue Seite oder ein neuer sha bekommt ihren Werker, eine fehlende geht
+            stoss(liste) {
+                const neu = new Map((liste || []).map((s) => [s.g, s]));
+                for (const [g, S] of seiten) if (!neu.has(g) || neu.get(g).sha !== S.sha) (seiteWeg(S), seiten.delete(g)); // prettier-ignore
+                for (const s of neu.values()) {
+                    if (seiten.has(s.g)) continue;
+                    const S = Object.assign({}, s, { bindung: (s.W && s.W.bindung) || s.K.bindung || ((w) => w), antwort: new Map(), id: 0 }); // prettier-ignore
+                    S.werker = wirt.werker(entwurfWerkerQuelle(s.block, s.namen || entwurfBlockNamen(s.block)));
+                    S.werker.onmessage = (ev) => {
+                        const f = S.antwort.get(ev.data && ev.data.id);
+                        if (f) (S.antwort.delete(ev.data.id), f(ev.data));
+                    };
+                    S.werker.onerror = (ev) => {
+                        for (const f of S.antwort.values()) f({ fehler: "der Werker bricht — " + ((ev && ev.message) || ev) });
+                        S.antwort.clear();
+                    };
+                    seiten.set(s.g, S);
+                }
+                for (const [k, L] of vork) if (!seiten.has(L.g)) (werkWeg(L), vork.delete(k)); // prettier-ignore
+            },
+            // je Bild: die Stellen jeder Seite, die Tat je Vorkommen (wartet · steht · baue), bewege/UMWELT/Einheit am stehenden Werk
+            takt(a) {
+                auge = a;
+                const U = (wirt.uhr && wirt.uhr()) || {};
+                const da = new Set();
+                for (const S of seiten.values()) {
+                    for (const s of wirt.stellen(S, a) || []) {
+                        const k = S.g + ":" + s.id;
+                        da.add(k);
+                        let L = vork.get(k);
+                        if (!L) vork.set(k, (L = { g: S.g, id: s.id, werk: null, baut: 0, bauten: 0, bestellt: null, tat: null }));
+                        L.s = s;
+                        const w = Object.assign({}, s.w);
+                        if (Number.isFinite(U.weltTag)) w.weltTag = U.weltTag;
+                        const p = S.bindung(w);
+                        const an = typeof S.K.aktiv !== "function" || S.K.aktiv(p, p.t) > 1e-6;
+                        const F = Object.assign(wirt.quelle(a, false), { auge: a, ort: s.ort, lage: s.lage || null });
+                        const fe = s.fenster;
+                        const naehe = s.naehe != null ? s.naehe : fe && fe.halb > 0 ? entwurfLaufNaehe(fe.halb, Math.hypot(a.position.x - fe.x, a.position.z - fe.z), a.fov) : null; // prettier-ignore
+                        if (naehe != null) F.naehe = naehe;
+                        const ohneUhr = Object.assign({}, w, { weltTag: 0, tWelt: 0 });
+                        const fenster = Number.isFinite(p.weltBeginnTag) ? Math.round(p.weltBeginnTag * 1e3) : fe ? `${fe.x}:${fe.z}` : 0;
+                        const E = an ? { ein: { g: S.g, sha: S.sha, id: s.id, fenster, stufe: naehe == null ? "-" : Math.floor(Math.log2(naehe) + 1e-9), schnitt: F.schnitt || 0, w: JSON.stringify(ohneUhr) } } : { wartet: "ruht" }; // prettier-ignore
+                        L.tat = entwurfLaufTat(L, E);
+                        if (L.tat === "wartet") {
+                            werkWeg(L);
+                            continue;
+                        }
+                        const schl = E.ein && entwurfLaufSchluessel(E.ein);
+                        if (L.tat === "baue" && L.bestellt !== schl) {
+                            const A = entwurfWerkBauArgs(F), id = ++S.id; // prettier-ignore
+                            Object.assign(L, { bestellt: schl, baut: id, seit: jetzt() });
+                            L.zug = new Promise((ok) => S.antwort.set(id, (m) => ok(antwort(L, S, schl, p, m))));
+                            S.werker.postMessage({ id, w, auge: A.auge, lage: A.lage, nurWerk: !F.schnitt });
+                        }
+                        if (!L.werk) continue;
+                        if (Number.isFinite(U.tWelt)) F.tWelt = U.tWelt;
+                        const riss = entwurfWerkSetzen(L.werk, S.K, S.W, p, F);
+                        if (riss && L.riss !== riss) wirt.melde(`LAUF ${S.g}:${s.id}: ${riss}`);
+                        L.riss = riss;
+                    }
+                }
+                for (const [k, L] of vork) if (!da.has(k)) (werkWeg(L), vork.delete(k)); // prettier-ignore
+            },
+            // → Promise, wenn jeder bestellte Bau steht (oder warf)
+            warte() {
+                return Promise.all([...vork.values()].map((L) => (L.baut ? L.zug : null)));
+            },
+            weg() {
+                for (const L of vork.values()) werkWeg(L);
+                vork.clear();
+                for (const S of seiten.values()) seiteWeg(S);
+                seiten.clear();
+            },
+            // je Vorkommen: Tat, Schlüssel des stehenden Werks, bauMs (Hauptfaden), msWerker (Bestellung bis Antwort), Teile n von m
+            stand() {
+                return [...vork.values()].map((L) => ({ g: L.g, id: L.id, tat: L.tat, schluessel: L.werk ? L.werk.schluessel : null, baut: !!L.baut, bauten: L.bauten, bauMs: L.werk ? Math.round(L.werk.bauMs) : null, msWerker: L.werk ? Math.round(L.werk.msWerker) : null, teile: L.werk ? L.werk.teile : null, fehler: L.fehler || null, G: L.werk ? L.werk.G : null })); // prettier-ignore
+            },
+        };
+        return lauf;
+    }
     // der sha eines Kern-Blocks: SHA-256 seines Texts, die ersten 6 Bytes hex (der Schlüssel des Gedächtnisses der Welt) → Promise
     function entwurfKernHash(block) {
         return globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(block)).then((b) => Array.from(new Uint8Array(b).slice(0, 6), (x) => x.toString(16).padStart(2, "0")).join("")); // prettier-ignore
@@ -2752,6 +2892,9 @@
         entwurfWerkWeg: entwurfWerkWeg,
         entwurfLaufSchluessel: entwurfLaufSchluessel,
         entwurfLaufTat: entwurfLaufTat,
+        entwurfLauf: entwurfLauf,
+        entwurfLaufNaehe: entwurfLaufNaehe,
+        entwurfHoehepunkt: entwurfHoehepunkt,
         entwurfKernHash: entwurfKernHash,
         formSchichten: formSchichten,
         parameterWert: parameterWert,
