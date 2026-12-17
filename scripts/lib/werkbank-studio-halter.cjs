@@ -187,11 +187,19 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
         const id = (o) => (o ? K.ids.get(o) || (K.ids.set(o, ++K.idn), K.idn) : 0);
         (K.ids = K.ids || new WeakMap()), (K.idn = K.idn || 0);
         const m = `${c.layers.mask}·${id(sc)}·${id(sc.overrideMaterial)}`; // das Ziel nicht: ein Ping-Pong der Seite trägt je Bild ein anderes
+        // DAS WERK KOMMT SPÄTER ALS DER BAU (platz51 A239, bodenhaut 17.12.: der Arbeiter der Seite liefert das Netz nach Bild 5, der Bau
+        // der Schicht stand — die erste Kachel danach baute und lud es im Auftrag, 1590 ms über 250): der Schlüssel trägt auch, WAS die
+        // Szene zeichnet (Netz · Stoff); ein neues Netz baut wieder, höchstens viermal je Schicht — eine Seite, die je Bild neu formt, misst der Auftrag
+        let inh = "";
+        sc.traverseVisible((o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.geometry && (inh += `${o.geometry.id}:${sc.overrideMaterial ? 0 : [].concat(o.material).map((x) => (x ? x.id : 0)).join(",")};`)); // prettier-ignore
+        (K.inhalt = K.inhalt || {}), (K.neubau = K.neubau || {});
+        if (K.gebaut[m] === "steht" && K.inhalt[m] !== inh && (K.neubau[m] || 0) < 4) (K.neubau[m] = (K.neubau[m] || 0) + 1), (K.gebaut[m] = null); // prettier-ignore
+        K.inhalt[m] = inh;
         if (K.gebaut[m]) return K.gebaut[m] === "baut";
         (K.gebaut[m] = "baut"), (K.neu = true), (K.wo = `der Bau Schicht ${m} (Bild ${K.n + 1})`);
         const vor = pc.size, tk = performance.now(), n = K.n, p = r.compileAsync(sc, c); // prettier-ignore
         K.ksync = Math.max(K.ksync || 0, performance.now() - tk); // der Bau der Knoten (TSL → WGSL) auf der CPU, im Faden der Seite
-        (K.kompWas = `der Bau der Pipelines Schicht ${m} (Bild ${n}, ${sc.name || sc.type} · Kamera ${c.type} aspect ${Number(c.aspect).toFixed(2)})`), (K.komp = p.finally(((G) => () => (G[m] = "steht"))(K.gebaut)).then(() => { const d = performance.now() - tk; K.kompMs = Math.max(K.kompMs || 0, d); K.ktop = (K.ktop || []).concat([`${Math.round(d)} ms ${pc.size - vor} Pipelines Schicht ${m} (Bild ${n})`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); })); // prettier-ignore
+        (K.kompWas = `der Bau der Pipelines Schicht ${m} (Bild ${n}, ${sc.name || sc.type} · Kamera ${c.type} aspect ${Number(c.aspect).toFixed(2)})`), (K.komp = p.finally(((G) => () => ((G[m] = "steht"), (K.nachBau = `Schicht ${m}`)))(K.gebaut)).then(() => { const d = performance.now() - tk; K.kompMs = Math.max(K.kompMs || 0, d); K.ktop = (K.ktop || []).concat([`${Math.round(d)} ms ${pc.size - vor} Pipelines Schicht ${m} (Bild ${n})`]).sort((x, y) => parseInt(y) - parseInt(x)).slice(0, 3); })); // prettier-ignore
         return true;
     };    const kachel = (THREE) =>        function (weiter, sc, c) {
             const ziel = this.getRenderTarget ? this.getRenderTarget() : null;
@@ -225,6 +233,11 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
             if (K.cam && K.cam !== c) return weiter(sc, c); // die Kachel folgt EINER Kamera, der ersten der Seite
             K.cam = c;
             K.wo = `${ziel ? "Ziel" : "Leinwand"} ${K.g}×${K.g}#${K.i} Schicht ${c.layers.mask} (Bild ${K.n + 1})`;
+            // DER BAU ENDET MIT SEINEM ERSTEN AUFTRAG (platz51 A239, bodenhaut 17.12.: der erste render nach `compileAsync` hielt 1590 · 950 ·
+            // 477 ms in Auftrag 1, die Aufträge danach 11–67 ms, in 8×8 wie in 4×4): die Puffer, die der Bau schrieb (`queue.writeBuffer`,
+            // das Netz des Arbeiters), gehen erst mit ihm ans Gerät — keine Kachel teilt sie, er hält bis VORLAUF_HALT und wählt kein Gitter
+            const bauAuftrag = K.nachBau;
+            if (bauAuftrag) (K.wo = `der Bau ${K.nachBau}, sein erster Auftrag · ${K.wo}`), (K.nachBau = null); // prettier-ignore
             // der erste Auftrag der Leinwand ist klein: an einem Gerät beginnt die Kachel bei 8×8, das Gitter folgt dem gemessenen Auftrag
             if (!ziel && !K.direkt) (K.direkt = true), (K.schere = false), (K.leinwand = null), this.backend && this.backend.device && ((K.g = 8), (K.i = 0), (K.seit = 0)); // prettier-ignore
             // der Rand eines Bilds: ein Task (rAF) zeichnet ein Bild — eine Seite mit Rendertargets zeichnet ihre Szene darin mehrmals (Szene, Volumen)
@@ -295,7 +308,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
                 const z0 = this.info.render.drawCalls, r = K.direkt || K.g <= 1 ? weiter(sc, c) : ((K.geschnitten = true), (K.schere = true), schere(THREE, this, weiter, sc, c, ziel, K.g, K.i)); // prettier-ignore
                 // die Züge je Schicht der Kamera: zeichnet die Seite eine Schicht (das Volumen) mit 0 Zügen, steht es im Zustand des Fotos
                 ((K.zuege = K.zuege || {}), (K.zuege[c.layers.mask] = this.info.render.drawCalls - z0)); // prettier-ignore
-                if (dev && K.schere) miss(dev, iv, 32);
+                if (dev && K.schere && !bauAuftrag) miss(dev, iv, 32);
                 return r;
             }
             // DER BAU GEHT AUCH AUF DER LEINWAND VOR (OMEN 16.12., Entwurf vulkan: ihr erster Auftrag hielt 1240 ms — die Pipelines der Szene)
@@ -316,7 +329,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
                 K.leinwand.getContext("2d").drawImage(K.dom, Math.round(x * K.pr), Math.round(y * K.pr), K.dom.width, K.dom.height);
                 K.i = (K.i + 1) % (g * g);
                 K.seit++;
-                if (this.backend && this.backend.device) miss(this.backend.device, `${g}×${g}#${(K.i + g * g - 1) % (g * g)} Leinwand (Bild ${K.n})`, 8);
+                if (this.backend && this.backend.device && !bauAuftrag) miss(this.backend.device, `${g}×${g}#${(K.i + g * g - 1) % (g * g)} Leinwand (Bild ${K.n})`, 8);
                 return r;
             } finally {
                 c.clearViewOffset();
@@ -364,7 +377,8 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
         // der Faden der Seite 36 ms): `compileAsync` baut im GPU-Prozess, weder Karte noch Faden warten — die Frist ist die des Bilds (55 s)
         // abzüglich der Runde der Kacheln, nie die Länge eines Auftrags (die misst `auftraege`)
         const KOMP_FRIST = 40000;
-        const bild = async () => (K.wkomp && (await warte(K.wkomp, "der Bau und die Kacheln der Umgebung (Würfel)", 10000)), K.fertig && (await warte(K.fertig, "das Ende des letzten Auftrags am Gerät", 2500 + 2 * VORLAUF_HALT)), K.komp && (await warte(K.komp, K.kompWas || "der Vorlauf oder der Bau der Pipelines der Seite", KOMP_FRIST)), (K.komp = null), K.halt && halte(), d.dispatchEvent(new Event("visibilitychange")), warte(new Promise((ja) => w.requestAnimationFrame((t) => { // prettier-ignore
+        let b0 = 0;
+        const bild = async () => (K.wkomp && (await warte(K.wkomp, "der Bau und die Kacheln der Umgebung (Würfel)", 10000)), K.fertig && (await warte(K.fertig, "das Ende des letzten Auftrags am Gerät", 2500 + 2 * VORLAUF_HALT)), K.komp && (await warte(K.komp, K.kompWas || "der Vorlauf oder der Bau der Pipelines der Seite", KOMP_FRIST)), (K.komp = null), K.halt && halte(), (b0 = w.__azBilder || 0), d.dispatchEvent(new Event("visibilitychange")), warte(new Promise((ja) => w.requestAnimationFrame((t) => { // prettier-ignore
             // gezählt wird ab dem dritten Bild der Kamera: die zwei davor zeichnet die Seite ganz, ihre Zeit wählt die Kacheln — eine Seite mit
             // Rendertargets ruft render vielmals je Bild, die Zahl der Rufe (`__azBilder`) ist dort kein Bild
             // sieht der Haken die Kamera, misst ER das Bild (von Bild zu Bild der Seite, ohne das Bau-Bild der Schere) — die Lücke des rAF
@@ -375,6 +389,10 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
             je++;
             ja();
         })), "ein gezeichnetes Bild", 20000).then(() => {
+            // EINE SEITE, DIE NUR BEI ÄNDERUNG ZEICHNET UND AUF KEIN EREIGNIS HÖRT (platz51 A239, bodenhaut 17.12.: „steht alles, steht die
+            // Grafikkarte“ — nach vier gleichen Bildern rief sie render nie mehr, 9 Bilder, 0 von 64 Kacheln in 48,7 s): kam in diesem Bild
+            // kein render, ruft der Halter IHR letztes render (Szene und Kamera der Seite, `__azLetzt` des Fangs) — derselbe Weg durch jeden Haken
+            if (Array.isArray(w.__azHaken) && typeof w.__azLetzt === "function" && (w.__azBilder || 0) === b0) w.__azLetzt();
             // unter der Schere richtet der Auftrag am Gerät (K.halt); die Lücke von Bild zu Bild hält dort und vor dem Werk nur die harte Frist
             if (K.halt) halte();
             const frist = !K.warm || K.schere || K.geraet ? 1500 : a.karteMs;

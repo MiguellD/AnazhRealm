@@ -687,7 +687,17 @@ function landeJeRechnen(L, H) {
         }
     }
     // (platz5 A134) je Buch der Welt, ob seine Änderung ein Glied der Bild-Kette nennt (`aenderungZeichnet`) — nur dort ist ein Bild geschuldet
-    const zeichnet = (d) => (/^(stamm|worlds|artifacts\/entwurf)\//.test(d) ? WERKBANK_NAMEN.aenderungZeichnet(g("diff", "-U0", L, H, "--", d).stdout) : true); // prettier-ignore
+    // (platz51 A239) EIN git-Ruf für alle Bücher, je Datei ihr Abschnitt: ein Ruf je Datei hielt das Heben von bodenhaut (207 Dateien) 217 s
+    // in 207 spawnSync — derselbe Text je Datei (ohne Umbenennung, wie `diff -- <d>` sie sieht), Band: git-diff(1) „diff --git a/<p> b/<p>“
+    const buchD = new Map();
+    if (dateienH.some((d) => /^(stamm|worlds|artifacts\/entwurf)\//.test(d)))
+        for (const s of String(g("-c", "core.quotePath=false", "diff", "--no-renames", "-U0", L, H, "--", "stamm", "worlds", "artifacts/entwurf").stdout || "").split(/^(?=diff --git )/m)) {
+            const r = /^diff --git (?:"a\/(.*)" "b\/|a\/(.*) b\/)/.exec(s);
+            const kopfZ = r ? s.slice(0, s.indexOf("\n") >>> 0) : "";
+            const p = r ? (r[1] != null ? r[1] : kopfZ.slice("diff --git a/".length, "diff --git a/".length + (kopfZ.length - "diff --git a/".length - 3) / 2)) : null; // prettier-ignore
+            if (p) buchD.set(p, s);
+        }
+    const zeichnet = (d) => (/^(stamm|worlds|artifacts\/entwurf)\//.test(d) ? WERKBANK_NAMEN.aenderungZeichnet(buchD.get(d) || "") : true); // prettier-ignore
     const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d], linie: linie.get(d) || null, zeichnet: zeichnet(d), ...(ueber.has(d) ? { uebergang: ueber.get(d) } : {}) })); // prettier-ignore
     return { T, je, ueber };
 }
