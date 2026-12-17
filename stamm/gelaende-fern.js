@@ -1659,6 +1659,8 @@ class AnazhRealm_gelaende_fern {
                 hz: 2,
                 schrittM: 8,
                 fristMs: 0.6,
+                // im Zoom der Reise (`_reiseZoom`) trägt der Gang die zehnfache Frist: der Wald der Ankunft steht, bevor das Auge landet
+                zoomMal: 10,
                 stehenJe: 512, // Einträge je Bild, wenn die Liste der Körper nach einem Fällen neu gelesen wird
                 je: 20, // je Kandidat: die Instanz-Matrix (16) und `aKarte` (Schicht, Halbbreite, Höhe, −Sichthöhe)
             })
@@ -1682,25 +1684,40 @@ class AnazhRealm_gelaende_fern {
             this._laubRand(),
         ].join();
         const jetzt = performance.now();
-        // EINE Frist je Bild (`fristMs`) für die Natur-Wand und den Gang der Kandidaten: die Wand merkt neue Darts, der Gang rechnet
-        // Reihe um Reihe (ein Generator, Fortsetzung im nächsten Bild) — die Wand geht vor, der Gang nimmt den Rest der Frist, und ein
-        // neuer Gang beginnt erst, wenn die Wand den Laub-Rand gemerkt hat (ein Dart ohne Urteil trägt keine Krone)
-        const frist = jetzt + K.fristMs;
+        // EIN GANG, EIN GUSS: der Gang der Kandidaten urteilt die Natur-Wand selbst (je Dart gemerkt, nur wo eine Krone stehen kann)
+        // und tauscht sein Feld erst am Ende ein — ein laufender Gang wird fortgesetzt, nie neu begonnen; ein neuer beginnt, wenn der
+        // Schlüssel `ort` (Auge, Plan, Fall, Laub-Rand) sich änderte UND jede Zelle in der Sicht der Krone im Gedächtnis steht
+        // (`_kronenSichtSteht`): nach einem Sprung kommt der Wald der Sicht als ein Feld, nicht Lieferung um Lieferung. Bis hier lief
+        // ein eigener Wand-Gang über den ganzen Laub-Rand und begann nach jeder Lieferung des Plans (`memo.size` im Schlüssel) von
+        // vorn — der Gang der Kandidaten kam an der Ankunft nie dran (OMEN :4851, Heimat: Bäume neu in 11 von 13 Bildern). Mit nur
+        // dem Warten auf die bestellten Zellen goss er weiter in Wellen (5 von 12): die Sicht der Krone bestellte niemand ganz, und
+        // eine wartende Karte goss ihre Art nach — nun bestellt das Feld seine Sicht selbst (`_kronenSichtSteht`) und gießt erst,
+        // wenn jede Karte des Gangs kam (höchstens bis zum Deckel des Vorhangs).
+        const frist = jetzt + K.fristMs * (st._reiseZoom ? K.zoomMal : 1);
         let neu = false;
-        const wandSteht = this._kronenFeldWand(kf, pm, ort, frist);
-        if (wandSteht && !kf.gang && (ort !== kf.ort || kf.wandNeu || kf.karteKam) && jetzt - kf.t >= 1000 / K.hz) {
+        const planSteht = this._kronenSichtSteht(pm);
+        const deckel = kf.wartetSeit > 0 && jetzt - kf.wartetSeit >= AnazhRealm.ANKUNFT_VORHANG.deckelS * 1000;
+        if (!kf.gang && planSteht && (ort !== kf.ort || kf.karteKam || deckel) && jetzt - kf.t >= 1000 / K.hz) {
             // eine wartende Karte fragt erst wieder, wenn eine Zusage kam oder der Plan wuchs (der Stand der Fragen)
             if (kf.karteKam || memo.size !== kf.memoN) [kf.stand, kf.memoN] = [kf.stand + 1, memo.size];
-            kf.wandNeu = kf.karteKam = false;
+            kf.karteKam = false;
             kf.ort = ort;
             kf.t = jetzt;
-            const q = { x: pm.x, z: pm.z };
+            const q = (kf.q = { x: pm.x, z: pm.z });
             kf.gang = this._gang("kronenFeld", () => this._kronenFeldKandidaten(kf, q)); // der EINE Fahrer (dirigent-takt `_gang`)
         }
         while (kf.gang && performance.now() < frist)
             if (kf.gang.next().done) {
                 kf.gang = null;
-                neu = true;
+                neu = kf.goss;
+                if (!neu) continue;
+                // der Nerv des einen Gusses: stand das Auge und kam keine Lieferung, darf um die Mitte keine Zelle offen sein
+                const sichtM = AnazhRealm.FERN_KRONE_NAH.sichtM;
+                const offenM = ort === kf.ort ? this._fernPlanOffenMin(kf.q, sichtM) : Infinity;
+                if (!AnazhRealm.kronenGussHaelt(offenM, sichtM) && !kf.gussBruch) {
+                    kf.gussBruch = true;
+                    this._bruchMelden(`KRONE GIESST VOR DEM PLAN: das Feld der Krone goss bei ${Math.round(kf.q.x)},${Math.round(kf.q.z)} mit einer offenen Zelle des Plans in ${Math.round(offenM)} m (Schwelle ≥ ${sichtM} m, die Sicht der Krone) — der Wald der Ankunft käme Lieferung um Lieferung · Täter: stamm/gelaende-fern.js _kronenFeldTakt`); // prettier-ignore
+                }
             }
         if (this._kronenFeldStehen(kf) || neu) this._kronenFeldZeigen(kf);
     }
@@ -1731,51 +1748,6 @@ class AnazhRealm_gelaende_fern {
                 memoN: 0,
             })
         );
-    }
-
-    // DIE NATUR-WAND JE DART (`_naturWand`, ≈ 70 µs je Frage): gemerkt am Dart (das Gedächtnis des Plans gibt nach einem Fall neue
-    // Darts), EIN Gang über den Laub-Rand, der im nächsten Bild weiterläuft, wo die Frist ihn hielt — ein Sprung fragt seine
-    // ≈ 1 100 Darts über ≈ 50 Bilder, und kein Bild läuft die schon gemerkten Darts vom Anfang wieder ab.
-    // → ob ein Gang über den Laub-Rand durch ist (der Stand `ort` seines Beginns merkt sich); `kf.wandNeu`: es kam ein Urteil dazu
-    _kronenFeldWand(kf, pm, ort, frist) {
-        if (kf.wandOrt === ort && !kf.wandGang) return true;
-        if (!kf.wandGang) {
-            const q = { x: pm.x, z: pm.z };
-            [kf.wandGang, kf.wandZiel] = [this._gang("kronenWand", () => this._kronenFeldWandGang(kf, q)), ort];
-        }
-        while (performance.now() < frist)
-            if (kf.wandGang.next().done) {
-                [kf.wandGang, kf.wandOrt] = [null, kf.wandZiel];
-                return true;
-            }
-        return false;
-    }
-
-    // Der Gang der Wand: die Zellen vom Auge nach außen (nach einem Sprung urteilt die Wand zuerst, was das Auge nah sieht), je
-    // neue Frage an `_naturWand` und je 256 gemerkte Darts ein Schritt (die Frist hält `_kronenFeldWand`)
-    *_kronenFeldWandGang(kf, pm) {
-        const C = AnazhRealm.FOREST.cell;
-        const R = this._laubRand();
-        const memo = this._forestDartMemo;
-        const wand = this._kronenFeldWandMerk || (this._kronenFeldWandMerk = new WeakMap());
-        // die Zellen in Quadrat-Ringen um die Zelle des Auges (Ring k: max(|a|, |b|) = k), nah zuerst, ohne Liste und ohne Sortieren
-        const n = Math.ceil(R / C) + 1;
-        const [cx0, cz0] = [Math.floor(pm.x / C), Math.floor(pm.z / C)];
-        let j = 0;
-        for (let k = 0; k <= n; k++)
-            for (let a = -k; a <= k; a++)
-                for (let b = -k; b <= k; b += Math.abs(a) === k ? 1 : 2 * k || 1) {
-                    if (++j % 64 === 0) yield;
-                    for (const d of memo.get(cx0 + a + "," + (cz0 + b)) || []) {
-                        if (wand.has(d)) {
-                            if (++j % 256 === 0) yield;
-                            continue;
-                        }
-                        kf.wandNeu = true;
-                        wand.set(d, !!this._naturWand(d.sp, { x: d.x, y: d.surfaceY + 0.5, z: d.z }, { scale: d.s }));
-                        yield;
-                    }
-                }
     }
 
     // Der Ort eines Darts als Zahl (10 cm): der Körper steht an seinem Dart (`_waldDartSetzen`), dieselbe Zahl findet ihn
@@ -1873,6 +1845,7 @@ class AnazhRealm_gelaende_fern {
         const wand = this._kronenFeldWandMerk || (this._kronenFeldWandMerk = new WeakMap());
         const M = kf.matrix || (kf.matrix = new THREE.Matrix4());
         let n = 0;
+        let wartet = 0; // Kandidaten, deren Karte noch gebacken wird (`_kronenFeldKarte` → null)
         for (let cx = Math.floor((pm.x - R) / C); cx <= Math.floor((pm.x + R) / C); cx++) {
             for (let cz = Math.floor((pm.z - R) / C); cz <= Math.floor((pm.z + R) / C); cz++) {
                 const darts = memo.get(cx + "," + cz);
@@ -1888,9 +1861,16 @@ class AnazhRealm_gelaende_fern {
                     );
                     const dach = Math.max(Math.min(1, Math.max(0, (dSp - waldR) / W)), t * t * (3 - 2 * t));
                     if (dach > 0 && (Math.imul(d.seed >>> 0, 2654435761) >>> 0) / 4294967296 < dach) continue;
-                    // die Natur-Wand des Setzens (`_naturWand`: Grundriss, Weg und Acker, Wagen, Wasser; gemerkt je Dart,
-                    // `_kronenFeldWand`) — wo der Körper nie steht, steht auch seine Krone nie
-                    if (wand.get(d) !== false) continue;
+                    // DIE NATUR-WAND DES SETZENS (`_naturWand`, ≈ 70–135 µs je Frage: Grundriss, Weg und Acker, Wagen, Wasser),
+                    // gemerkt am Dart und nur gefragt, wo das Dach die Krone nicht trägt — wo der Körper nie steht, steht auch seine
+                    // Krone nie; nach jeder neuen Frage urteilt die Frist des Takts
+                    let w = wand.get(d);
+                    if (w === undefined) {
+                        w = !!this._naturWand(d.sp, { x: d.x, y: d.surfaceY + 0.5, z: d.z }, { scale: d.s });
+                        wand.set(d, w);
+                        yield;
+                    }
+                    if (w !== false) continue;
                     // die Gestalt des Orts (`_baumGestalt`: der Snag und der Sämling im Brand) — dieselbe wie im Nahfeld
                     const g = this._baumGestalt(d, zelle);
                     const alter = g ? (g === d ? 1 : g.ortAlter) : 0;
@@ -1898,6 +1878,7 @@ class AnazhRealm_gelaende_fern {
                     const s = alter < 1 ? Math.min(d.s, kappe) * alter : d.s;
                     kf.gefragt = false;
                     const karte = this._kronenFeldKarte(kf, g, s, alter);
+                    if (karte === null) wartet++;
                     if (karte) {
                         // T × R_y × S wie `_archEntryWorldMatrix` (der Fuß 0,5 m unter der Lage des Eintrags), × die Karte
                         const ry = Number.isFinite(d.rotY) ? d.rotY : 0;
@@ -1925,6 +1906,16 @@ class AnazhRealm_gelaende_fern {
             yield; // eine Reihe je Schritt
         }
         k.n = n;
+        // DER EINE GUSS: wartet noch eine Karte, bleibt das gezeigte Feld stehen und der Puffer der nächste Neben-Puffer — die
+        // Zusage der Karte (`karteKam`) gießt die Sicht als Ganzes; erst der Deckel des Vorhangs gießt ohne sie
+        const jetzt = performance.now();
+        if (wartet && !(kf.wartetSeit > 0)) kf.wartetSeit = jetzt;
+        kf.goss = !wartet || jetzt - kf.wartetSeit >= AnazhRealm.ANKUNFT_VORHANG.deckelS * 1000;
+        if (!kf.goss) {
+            kf.neben = k;
+            return;
+        }
+        kf.wartetSeit = 0;
         kf.neben = kf.kand || null; // der gezeigte Puffer wird der nächste Neben-Puffer
         kf.kand = k;
     }
@@ -3091,6 +3082,28 @@ class AnazhRealm_gelaende_fern {
         return st.fernKroneNah;
     }
 
+    // DIE SICHT DER KRONE STEHT (A162): jede Zelle des Walds in der Sicht der Krone (`FERN_KRONE_NAH.sichtM` um das Auge, Reihe um
+    // Reihe der Scheibe) steht im Gedächtnis des Stands — die fehlenden bestellt der Kasten des Plans (`_waldPlanKasten`), das
+    // Feld der Krone ist ihr Leser wie Streu und Pflanzung. Ein Gedächtnis: sein Schlüssel trägt Gedächtnis, Größe, Fall und das
+    // Auge auf 8 m — nur eine Lieferung oder ein Schritt fragt die Scheibe neu
+    _kronenSichtSteht(pm) {
+        const memo = this._forestDartMemo;
+        if (!memo) return false;
+        const key = `${memo.size}|${this._forestDartFall | 0}|${Math.round(pm.x / 8)}|${Math.round(pm.z / 8)}`;
+        const g = this._kronenSichtG;
+        if (g && g.key === key && g.memo === memo) return g.steht;
+        const C = AnazhRealm.FOREST.cell;
+        const s = AnazhRealm.FERN_KRONE_NAH.sichtM;
+        let steht = true;
+        for (let gz = Math.floor((pm.z - s) / C); gz <= Math.floor((pm.z + s) / C); gz++) {
+            const dz = Math.max(0, Math.abs((gz + 0.5) * C - pm.z) - C / 2);
+            const h = Math.sqrt(Math.max(0, s * s - dz * dz));
+            if (!this._waldPlanKasten(Math.floor((pm.x - h) / C), gz, Math.floor((pm.x + h) / C), gz)) steht = false;
+        }
+        this._kronenSichtG = { key, memo, steht };
+        return steht;
+    }
+
     // DIE NÄCHSTE OFFENE ZELLE DES WALDS (A16b): der kleinste Abstand vom Auge zu einer bestellten Zelle der Schlange des Walds
     // (`_waldPlanSchlange`) ohne Darts im Gedächtnis des Stands (`_forestDartMemo`), innerhalb des Laub-Rands; Infinity, wenn
     // keine offen ist. Ein Gedächtnis: sein Schlüssel trägt Schlange, Gedächtnis, ihre Größen und das Auge auf 8 m
@@ -4194,6 +4207,17 @@ AnazhRealm.fernDachDecktOffen = (waldR, saum, rNah, dMin) => !(dMin >= rNah + sa
     if (D(256, 32, 150, 160) !== 150) fehl.push("das Dach rückt in den Nahring");
     if (N(224, 32, 150, 200)) fehl.push("der Nerv des Dachs schweigt, wenn die Kante die ferne Zelle übergeht");
     if (fehl.length) throw new Error(`fernDachInnen Selbsttest: ${fehl.join(" · ")}`);
+}
+// DER NERV DES EINEN GUSSES (A162; rein, O(1)): das Feld der Krone gießt nur, wenn um die Mitte seines Gangs in der Sicht der
+// Krone (sichtM) keine bestellte Zelle des Plans mehr offen ist (offenM ≥ sichtM) — sonst kommt der Wald der Ankunft Lieferung um
+// Lieferung. van Muijden 2017 (GDC, Horizon Zero Dawn): die Vegetation einer Kachel steht in EINEM Durchgang, ≈ 250 µs je Bild
+AnazhRealm.kronenGussHaelt = (offenM, sichtM) => offenM >= sichtM;
+{
+    const H = AnazhRealm.kronenGussHaelt;
+    const fehl = [];
+    if (!H(Infinity, 384)) fehl.push("ohne offene Zelle feuert der Nerv des Gusses");
+    if (H(200, 384)) fehl.push("der Nerv des Gusses schweigt, wenn eine offene Zelle in der Sicht der Krone liegt");
+    if (fehl.length) throw new Error(`kronenGussHaelt Selbsttest: ${fehl.join(" · ")}`);
 }
 // DER NERV DER STEHENDEN FORM (A154; rein, O(1)): eine Form-Schale, die über einen Re-Anker oder Sprung stehen bleibt
 // (`formSteht`), zeigt sich nur mit ihren Höhen — erster, mittlerer und letzter Punkt tragen ein Gesetz (endlich, nicht der
