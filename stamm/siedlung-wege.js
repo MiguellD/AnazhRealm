@@ -3668,12 +3668,21 @@ class AnazhRealm_siedlung_wege {
     // (das Einhängen seiner Antworten, die Deck-Wache am Chunk-Strom, das Wasser), steht jede Masse neu, deren Dreieck eine von
     // ihnen trägt; eine Masse ohne Dreieck (der Ring stand noch nicht, er rollte neu) fragt mit dem nächsten Stand des Rings.
     // Kein Abfragen je Bild: bis hier las die Masse ihren Grund einmal beim Bau, und die Fläche wanderte ohne sie.
+    // DER ROLLENDE RING TRÄGT KEINE MASSE (A228): nach einem Sprung des Auges rollt der Ring neu (`_fernRingNeuBestellen`) — seine
+    // Ecken tragen bis zum Einhängen die Lage des alten Ankers, die Masse fragte dort Höhen einer anderen Stelle. Sie wartet, bis er
+    // ganz steht (`stehtGanz`), dann steht JEDE neu (ein neuer Ring oder ein neuer Stand: der Ring selbst ist Teil des Stands).
+    // Bis hier galt der Stand nur als `gen` — ein neuer Ring nach dem Sprung trug wieder gen 1, und an der OMEN (Auge -1180/-420)
+    // standen 370 von 727 Massen mehr als 1 m neben dem gezeichneten Grund, die größte 34,7 m darüber (Boden 169,3, Ring 134,7).
     _stadtMasseGrundFolgt(fr, bewegt) {
         const F = this.state.stadtFerne;
         if (!F || !F.je.size) return;
-        const stand = fr.ready ? (fr.gen | 0) + 1 : 0;
-        const neu = F.grundStand !== stand && !!stand;
-        F.grundStand = stand;
+        const stand = fr.ready && fr.stehtGanz ? fr.gen | 0 : -1;
+        const neu = (F.grundRing !== fr || F.grundStand !== stand) && stand >= 0;
+        // NERV: derselbe Stand an einem anderen Anker heißt, der Ring zog weiter, ohne dass die Massen neu standen (vorher 34,7 m)
+        if (!neu && stand >= 0 && F.grundAx !== undefined && (F.grundAx !== fr.anchorX || F.grundAz !== fr.anchorZ))
+            this._bruchMelden(`STADT_FERNE: Stand ${stand} am Anker ${F.grundAx}/${F.grundAz} → ${fr.anchorX}/${fr.anchorZ} ohne neuen Grund der Massen · Täter: stamm/siedlung-wege.js (_stadtMasseGrundFolgt)`, new Error("anker")); // prettier-ignore
+        [F.grundRing, F.grundStand, F.grundAx, F.grundAz] = [fr, stand, fr.anchorX, fr.anchorZ];
+        if (stand < 0) return;
         const B = F.grundBewegt && F.grundBewegt.length === fr.totalVerts ? F.grundBewegt : (F.grundBewegt = new Uint8Array(fr.totalVerts)); // prettier-ignore
         let n = 0;
         for (let s = 0; s < bewegt.length; s++)
@@ -3685,7 +3694,7 @@ class AnazhRealm_siedlung_wege {
             if (!n && !neu && !ganz) continue;
             const [M, C] = [e.wand.matrizen, e.ecken];
             for (let j = 0, c = 0; j < e.anH.length; j++, c += 3)
-                if (M[j * 16 + 5] !== 0 && (ganz || (C[c] < 0 ? neu : B[C[c]] || B[C[c + 1]] || B[C[c + 2]])))
+                if (M[j * 16 + 5] !== 0 && (ganz || neu || (C[c] >= 0 && (B[C[c]] || B[C[c + 1]] || B[C[c + 2]]))))
                     this._stadtMasseGrundSetzen(F, e, j);
         }
         for (let s = 0; s < bewegt.length; s++) for (const li of bewegt[s] || []) B[fr.schalen[s].off + li] = 0;
