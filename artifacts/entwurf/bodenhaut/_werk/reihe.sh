@@ -1,0 +1,11 @@
+s() { timeout 150 node cdp.cjs eval "const r=await schuss('$1',$2); return r.name+' '+r.ms+' '+r.gpu+' '+r.tris"; }
+timeout 30 node cdp.cjs eval "$(cat schuss.js)"
+s nah-kniend "{typ:'savanne',jahre:42.97,ansicht:'kniend'}"
+s nah-korn "{typ:'savanne',jahre:42.97,ansicht:'korn'}"
+s ganz-ueberblick "{typ:'savanne',jahre:42.97,ansicht:'ueberblick',sonne:25}"
+s ganz-horizont "{typ:'savanne',jahre:42.97,ansicht:'horizont'}"
+s zwischen-savanne-steppe "{p:{...(()=>{const a=TYPEN.savanne,b=TYPEN.steppe,o={};for(const k in a)o[k]=typeof a[k]==='number'?(a[k]+b[k])/2:a[k];return o})(),t:42.97*31557600},ansicht:'kniend'}"
+s schnitt-savanne "{typ:'savanne',jahre:42.97,ansicht:'kniend',schnitt:true}"
+s saat-andere "{typ:'savanne',jahre:42.97,p:{saat:4},typLassen:true,ansicht:'kniend',schnitt:false}"
+s typ-asche "{typ:'asche',ansicht:'kniend',p:{saat:17},typLassen:true}"
+s typ-mars "{typ:'mars',ansicht:'kniend',p:{saat:17},typLassen:true}"

@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Die lebende Haut des Bodens — Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { --g: rgba(14,13,11,.72); --l: rgba(255,240,215,.14); --t: #efe6d6; --m: #b9ab95; --a: #f0b45a; --r: #ff6b5a; --ok: #9fd38a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--t); font: 12px/1.35 system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+  canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .p { position: fixed; background: var(--g); backdrop-filter: blur(8px); border: 1px solid var(--l); border-radius: 8px; }
+  #links { left: 10px; top: 52px; width: 262px; max-height: calc(100% - 150px); overflow: auto; padding: 8px 10px; }
+  #rechts { right: 10px; top: 52px; width: 330px; max-height: calc(100% - 150px); overflow: auto; padding: 8px 10px; }
+  #oben { left: 10px; right: 10px; top: 8px; height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 8px; }
+  #unten { left: 10px; right: 10px; bottom: 10px; padding: 8px 10px; }
+  h3 { margin: 6px 0 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--a); font-weight: 600; }
+  button { background: rgba(255,240,215,.07); color: var(--t); border: 1px solid var(--l); border-radius: 5px; padding: 3px 7px; font: inherit; cursor: pointer; }
+  button:hover { background: rgba(255,240,215,.16); } button.an { background: rgba(240,180,90,.32); border-color: var(--a); }
+  .reg { display: grid; grid-template-columns: 86px 1fr 58px; gap: 4px; align-items: center; margin: 2px 0; }
+  .reg label { color: var(--m); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .reg output { text-align: right; font-variant-numeric: tabular-nums; font-size: 11px; }
+  input[type=range] { width: 100%; accent-color: var(--a); height: 14px; }
+  .knoepfe { display: flex; flex-wrap: wrap; gap: 4px; }
+  #hud { font: 11px/1.3 ui-monospace, Consolas, monospace; color: var(--m); margin-left: auto; white-space: pre; }
+  #titel { font-weight: 600; letter-spacing: .04em; margin-right: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  td { padding: 2px 3px; border-bottom: 1px solid rgba(255,255,255,.06); vertical-align: top; }
+  td.ist { font-variant-numeric: tabular-nums; } tr.falsch td { color: var(--r); } td.q { color: #8c8170; font-size: 10px; }
+  #zeitzeile { display: flex; gap: 8px; align-items: center; }
+  #zeitleiste { flex: 1; } #zeittext { width: 290px; text-align: right; font-variant-numeric: tabular-nums; }
+  #zustaende { margin-top: 6px; }
+  #warum { position: fixed; pointer-events: none; padding: 6px 8px; max-width: 340px; display: none; font-size: 11px; }
+  .klein { color: var(--m); font-size: 10.5px; }
+  .aus #links, .aus #rechts, .aus #oben, .aus #unten, .aus #warum { display: none !important; }
+  #fehler { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: 16px; padding: 40px; text-align: center; }
+</style>
+<script type="importmap">{ "imports": { "three/webgpu": "../../../vendor/three.webgpu.min.js", "three/tsl": "../../../vendor/three.tsl.min.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="oben" class="p"><span id="titel">DIE LEBENDE HAUT DES BODENS</span><span id="ansichten" class="knoepfe"></span>
+  <button id="bSchnitt" title="Schnitt durch den Boden am Ziel">Schnitt</button><button id="bAufnahme" title="volle Güte in Scheiben">Aufnahme</button><button id="bUi" title="Griffe ausblenden (H)">Griffe</button><span id="hud"></span></div>
+<div id="links" class="p">
+  <h3>Typen — Stellungen der Ursachen</h3><div id="typen" class="knoepfe"></div>
+  <h3>Ursachen</h3><div id="regler"></div>
+  <h3>Licht</h3>
+  <div class="reg"><label>Sonnenhöhe</label><input id="rEl" type="range" min="-25" max="85" step="0.5"><output id="oEl"></output></div>
+  <div class="reg"><label>Azimut</label><input id="rAz" type="range" min="-180" max="180" step="1"><output id="oAz"></output></div>
+  <div class="reg"><label>Belichtung</label><input id="rEv" type="range" min="-3" max="3" step="0.1" value="0"><output id="oEv"></output></div>
+  <div class="klein">Ziehen: drehen · Rechts/Umschalt: schieben · Rad: heran · Doppelklick: Ziel auf den Boden · Klick mit Alt: „warum?“</div>
+</div>
+<div id="rechts" class="p">
+  <h3>Was das Gesetz gerade rechnet</h3><div id="kenn"></div>
+  <h3>Lehren — Gesetz gegen Wissenschaft</h3><div id="lehren"></div>
+  <h3>Profil (Schnitt)</h3><div id="profil" class="klein"></div>
+</div>
+<div id="unten" class="p">
+  <div id="zeitzeile"><span class="knoepfe" id="massstab"></span><input id="zeitleiste" type="range" min="0" max="1000" step="1"><span id="zeittext"></span>
+    <button id="bLauf">▶ Lauf</button><select id="raffer"><option value="1">1 s/s</option><option value="3600">1 h/s</option><option value="86400">1 Tag/s</option><option value="2629800">1 Monat/s</option><option value="31557600">1 Jahr/s</option></select></div>
+  <div id="zustaende" class="knoepfe"></div>
+</div>
+<div id="warum" class="p"></div>
+<div id="fehler"></div>
+<script type="module" id="kern">
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+/*KERN*/
+
+// ═══ STUDIO — alles ab hier ist Kulisse und Griff, kein Gesetz ═══════════════════════════════════
+const T = { THREE, TSL };
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const LOG = (...a) => { console.log(...a); };
+// K0: geeicht an der Graukarte (studio.karte) — 0,18 · K0 ergibt nach NeutralToneMapping sRGB 118
+const KARTE_K0 = 1.18;
+const zust = { p: { ...EINSTELLUNG.p }, typ: 'savanne', el: 7, az: -17.6, ev: 0, schnitt: false, lauf: false, raffer: 1, massstab: 'alle', ansicht: 'einstellung' };
+{ const s = EINSTELLUNG.sonne; zust.el = Math.asin(s[1]) * 180 / Math.PI; zust.az = Math.atan2(s[0], -s[2]) * 180 / Math.PI; }
+
+// ── Adresse lesen: derselbe Bau, kein zweiter Pfad ──
+function ausAdresse() {
+  if (Q.get('typ') && TYPEN[Q.get('typ')]) { zust.typ = Q.get('typ'); Object.assign(zust.p, TYPEN[zust.typ]); if (TYPEN[zust.typ].t === undefined) zust.p.t = EINSTELLUNG.p.t; }
+  for (const k of PARAM_KEYS) if (Q.has(k)) zust.p[k] = +Q.get(k);
+  if (Q.has('jahre')) zust.p.t = +Q.get('jahre') * JAHR;
+  if (Q.has('sonne')) zust.el = +Q.get('sonne');
+  if (Q.has('azimut')) zust.az = +Q.get('azimut');
+  if (Q.has('ev')) zust.ev = +Q.get('ev');
+  if (Q.get('schnitt') === '1') zust.schnitt = true;
+  if (Q.get('lauf') === '1') zust.lauf = true;
+  if (Q.has('raffer')) zust.raffer = +Q.get('raffer');
+  if (Q.get('ansicht') && ANSICHTEN[Q.get('ansicht')]) zust.ansicht = Q.get('ansicht');
+  if (Q.get('ui') === '0') document.body.classList.add('aus');
+}
+ausAdresse();
+
+// ── Renderer ──
+const canvas = $('c');
+let renderer;
+try {
+  renderer = new THREE.WebGPURenderer({ canvas, antialias: true, reversedDepthBuffer: true, trackTimestamp: true });
+  await renderer.init();
+} catch (e) { $('fehler').style.display = 'flex'; $('fehler').textContent = 'WebGPU nicht verfügbar: ' + e.message; throw e; }
+const istWebGPU = !!renderer.backend.isWebGPUBackend;
+renderer.toneMapping = THREE.NeutralToneMapping; // Khronos PBR Neutral: hält den Farbton (Hämatit bleibt rot)
+renderer.toneMappingExposure = 1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(EINSTELLUNG.fov, 16 / 9, 0.004, 60000);
+
+// ── Himmel und Licht (Kulisse): Rayleigh + Mie, einfach gestreut, mit derselben Formel für Licht und Dunst ──
+const { Fn, uniform, vec3, vec2, float, dot, exp, max, min, pow, mix, normalize, positionWorld, cameraPosition, length, smoothstep, select, hash, floor, abs, mx_noise_float, clamp } = TSL;
+const uH = {
+  sonne: uniform(new THREE.Vector3(0, 1, 0)), mond: uniform(new THREE.Vector3(0, -1, 0)),
+  tauR: uniform(new THREE.Vector3(0.046, 0.108, 0.265)), tauM: uniform(new THREE.Vector3(0.1, 0.1, 0.1)),
+  E0: uniform(1), Em: uniform(0), sicht: uniform(40000), sterne: uniform(0), g: uniform(0.76),
+};
+const luftmasse = Fn(([y]) => { const yy = max(y, -0.02).add(0.02); const deg = yy.mul(57.2958); return float(1).div(yy.add(float(0.50572).mul(pow(deg.add(6.07995), -1.6364)))); });
+const streuLicht = Fn(([v, s, E]) => {
+  const mu = dot(v, s);
+  const PR = mu.mul(mu).add(1).mul(3 / (16 * Math.PI));
+  const g = uH.g;
+  const PM = float(1).sub(g.mul(g)).div(pow(g.mul(g).add(1).sub(g.mul(mu).mul(2)), 1.5)).mul(1 / (4 * Math.PI));
+  const tau = uH.tauR.add(uH.tauM);
+  const mv = min(luftmasse(v.y), 38), ms = min(luftmasse(s.y), 38);
+  const tag = smoothstep(-0.12, 0.0, s.y);
+  const L = uH.tauR.mul(PR).add(uH.tauM.mul(PM)).div(tau).mul(exp(tau.mul(mv).negate()).oneMinus()).mul(exp(tau.mul(ms).mul(0.4).negate())).mul(E).mul(2.2).mul(tag); // Streuung geschieht im Mittel auf 40 % der Sonnen-Luftmasse
+  return L;
+});
+const himmelL = Fn(([v]) => {
+  let L = streuLicht(v, uH.sonne, uH.E0).add(streuLicht(v, uH.mond, uH.Em));
+  // Sonnenscheibe (0,27°) und Mondscheibe
+  const tau = uH.tauR.add(uH.tauM);
+  const tS = exp(tau.mul(min(luftmasse(uH.sonne.y), 38)).negate());
+  const scheibe = smoothstep(0.999985, 0.999992, dot(v, uH.sonne));
+  L = L.add(tS.mul(uH.E0).mul(scheibe).mul(14000).mul(smoothstep(-0.01, 0.0, uH.sonne.y)));
+  const tM = exp(tau.mul(min(luftmasse(uH.mond.y), 38)).negate());
+  L = L.add(tM.mul(uH.Em).mul(smoothstep(0.99997, 0.99999, dot(v, uH.mond))).mul(30000));
+  // Sterne und Nachthimmel-Leuchten (~ 2·10⁻⁴ cd/m²)
+  const sv = v.mul(420);
+  const st = hash(floor(sv.x).add(floor(sv.y).mul(1031)).add(floor(sv.z).mul(7919)));
+  const stern = smoothstep(0.9965, 1.0, st).mul(smoothstep(0.0, 0.15, v.y)).mul(uH.sterne).mul(0.04);
+  L = L.add(vec3(stern, stern, stern.mul(1.1))).add(vec3(0.00012, 0.00015, 0.0002).mul(uH.sterne));
+  return L;
+});
+const himmelMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false });
+himmelMat.colorNode = Fn(() => { const v = normalize(positionWorld.sub(cameraPosition)); return himmelL(vec3(v.x, max(v.y, 0.0), v.z)); })();
+himmelMat.fog = false;
+const himmel = new THREE.Mesh(new THREE.SphereGeometry(50000, 48, 24), himmelMat);
+himmel.frustumCulled = false; himmel.renderOrder = -1;
+scene.add(himmel);
+// Luftperspektive: Inscatter der Strecke d = L_Horizont·(1 − e^(−βd)), β = 3,912/Sichtweite (Koschmieder)
+scene.fogNode = TSL.fog(Fn(() => { const v = normalize(positionWorld.sub(cameraPosition)); return himmelL(normalize(vec3(v.x, max(v.y, 0.015), v.z))); })(),
+  Fn(() => { const d = length(positionWorld.sub(cameraPosition)); return exp(d.mul(3.912).div(uH.sicht).negate()).oneMinus(); })());
+
+const sonneL = new THREE.DirectionalLight(0xffffff, 1);
+sonneL.castShadow = true;
+sonneL.shadow.mapSize.set(4096, 4096);
+sonneL.shadow.bias = -0.0002; sonneL.shadow.normalBias = 0.002;
+sonneL.shadow.radius = 2;
+scene.add(sonneL, sonneL.target);
+const hemi = new THREE.HemisphereLight(0x8fb0ff, 0x3a2a1a, 1);
+scene.add(hemi);
+
+const vS = new THREE.Vector3(), vM = new THREE.Vector3();
+function kasten(y) { const yy = Math.max(y, -0.02) + 0.02, deg = yy * 57.2958; return Math.min(38, 1 / (yy + 0.50572 * Math.pow(deg + 6.07995, -1.6364))); }
+let licht = { ev: 12, k: 1e-4, Esonne: 0, Ehimmel: 0 };
+function stelleLicht() {
+  const d = derive(zust.p), q = d.q;
+  const el = zust.el * Math.PI / 180, az = zust.az * Math.PI / 180;
+  vS.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)).normalize();
+  vM.set(-vS.x * 0.8, -vS.y * 0.9 + 0.25, -vS.z * 0.8).normalize(); // der Mond steht der Sonne gegenüber (Vollmond)
+  const pr = q.luftdruck / 101.3;
+  const sf = Math.min(1, q.eisen / 16) * (1 - Math.min(1, d.AI * 2));
+  const staub = 0.02 + 0.05 * (1 - Math.min(1, d.AI)) + 0.06 * Math.min(1, q.wind / 12) + 0.35 * (1 - Math.min(1, pr * 3)) * sf + 0.06 * d.brand;
+  const tR = [0.046 * pr, 0.108 * pr, 0.265 * pr], tM = [staub * (1 - 0.25 * sf), staub, staub * (1 + 0.8 * sf)];
+  uH.tauR.value.set(...tR); uH.tauM.value.set(...tM);
+  uH.g.value = 0.76 - 0.1 * sf;
+  uH.sicht.value = d.sicht * (0.1 / (staub + 0.04));
+  const tau = [tR[0] + tM[0], tR[1] + tM[1], tR[2] + tM[2]];
+  const ms = kasten(vS.y), mm = kasten(vM.y);
+  const Ts = tau.map(t => Math.exp(-t * ms)), Tm = tau.map(t => Math.exp(-t * mm));
+  const auf = THREE.MathUtils.smoothstep(vS.y, -0.015, 0.02), aufM = THREE.MathUtils.smoothstep(vM.y, -0.015, 0.02);
+  const E0 = 127500, Em = 0.27; // Sonne über der Luft, Vollmond 0,27 lx (Kyba 2017)
+  const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const Es = E0 * lum(Ts) * auf, Emo = Em * lum(Tm) * aufM;
+  // Himmelsbeleuchtung: Integral der Himmelsleuchtdichte über die Halbkugel (kosinusgewichtet), dieselbe Formel
+  let Eh = [0, 0, 0];
+  const PRf = mu => 3 / (16 * Math.PI) * (1 + mu * mu), g = uH.g.value, PMf = mu => (1 - g * g) / (4 * Math.PI * Math.pow(1 + g * g - 2 * g * mu, 1.5));
+  const tag = THREE.MathUtils.smoothstep(vS.y, -0.12, 0), tagM = THREE.MathUtils.smoothstep(vM.y, -0.12, 0);
+  const N = 12;
+  for (let i = 0; i < N; i++) for (let j = 0; j < 2 * N; j++) {
+    const th = (i + 0.5) / N * Math.PI / 2, ph = (j + 0.5) / (2 * N) * Math.PI * 2;
+    const v = [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)];
+    const w = Math.cos(th) * Math.sin(th) * (Math.PI / 2 / N) * (Math.PI / N);
+    const mv = kasten(v[1]);
+    for (const [s, E, tg] of [[vS, E0, tag], [vM, Em, tagM]]) {
+      const mu = v[0] * s.x + v[1] * s.y + v[2] * s.z, mS = kasten(s.y);
+      for (let c = 0; c < 3; c++) Eh[c] += w * (tR[c] * PRf(mu) + tM[c] * PMf(mu)) / tau[c] * (1 - Math.exp(-tau[c] * mv)) * Math.exp(-tau[c] * mS * 0.4) * E * 2.2 * tg;
+    }
+  }
+  const EhL = lum(Eh) + 0.0008;
+  const Eref = Es * Math.max(0.15, vS.y) + Emo * Math.max(0.15, vM.y) + EhL;
+  // Belichtung wie beim Fotografen: eine Graukarte (Albedo 0,18, waagrecht) steht bei sRGB 118 — k = K0·π/E_waagrecht (Lambert: L = ρ·E/π)
+  let ev = Math.log2(Eref); // Lambert L = ρ·E/π: k = K0·π/E_waagrecht, geeicht an der Graukarte
+  ev += Math.min(3, Math.max(0, (3 - Math.log10(Eref)) * 0.55));
+  ev -= zust.ev;
+  const k = Math.PI / Math.pow(2, ev) * KARTE_K0;
+  licht = { ev, k, Esonne: Es, Ehimmel: EhL, Emond: Emo };
+  uWandLicht.value = Math.max(10000, Eref * 0.6) * k / Math.PI;
+  uH.sonne.value.copy(vS); uH.mond.value.copy(vM);
+  uH.E0.value = E0 * k; uH.Em.value = Em * k * (1 - auf); uH.sterne.value = Math.max(0, 1 - EhL / 3) * k / 1e-0 * 0 + (EhL < 50 ? (1 - EhL / 50) * 400 * k : 0);
+  const sonneOben = Es > Emo * 3 || vS.y > -0.02;
+  const dir = sonneOben ? vS : vM, Ec = sonneOben ? Ts : Tm, Ev = sonneOben ? Es : Emo;
+  const m = Math.max(Ec[0], Ec[1], Ec[2], 1e-6);
+  sonneL.color.setRGB(Ec[0] / m, Ec[1] / m, Ec[2] / m);
+  sonneL.intensity = Ev * k / lum([Ec[0] / m, Ec[1] / m, Ec[2] / m]);
+  sonneL.userData.dir = dir.clone();
+  const hm = Math.max(Eh[0], Eh[1], Eh[2], 1e-9);
+  hemi.color.setRGB(Eh[0] / hm, Eh[1] / hm, Eh[2] / hm);
+  const md = d.mineral; hemi.groundColor.setRGB(md[0] * 2, md[1] * 2, md[2] * 2);
+  hemi.intensity = EhL * k / lum([Eh[0] / hm, Eh[1] / hm, Eh[2] / hm]);
+}
+
+// ── Ferne Kulisse: flache Schwellen und Inselberge am Horizont (nicht Gesetz des Bodens) ──
+let kulisse = null;
+function baueKulisse() {
+  if (kulisse) { scene.remove(kulisse); kulisse.geometry.dispose(); }
+  const d = derive(zust.p), s = d.saat;
+  const N = 720, R = [6000, 7000, 9000, 12000, 16000, 22000, 30000];
+  const pos = [], idx = [];
+  for (let i = 0; i < R.length; i++) for (let j = 0; j <= N; j++) {
+    const a = j / N * Math.PI * 2, r = R[i];
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const f = THREE.MathUtils.smoothstep(r, 6000, 9000);
+    let h = (Math.max(0, _fbm(x / 6000, z / 6000, s + 900, 4, 0)) * 520 + _fbm(x / 1500, z / 1500, s + 901, 3, 0) * 60) * f;
+    const berg = _fbm(x / 2500, z / 2500, s + 902, 2, 0); h += Math.max(0, berg - 0.25) * 1400 * f * (0.4 + 0.6 * d.reliefMakro / 7);
+    pos.push(x, h - r * r / (2 * d.Rplanet) - 2, z);
+  }
+  for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 1 });
+  const u = werkU();
+  m.colorNode = Fn(() => mix(vec3(u.mineral), mix(vec3(0.3, 0.25, 0.13), vec3(0.07, 0.11, 0.04), u.gruen).mul(0.8), float(d.Cmax * 0.8)).mul(mx_noise_float(positionWorld.mul(0.002)).mul(0.25).add(0.9)))();
+  kulisse = new THREE.Mesh(geo, m); kulisse.frustumCulled = false; kulisse.receiveShadow = false;
+  scene.add(kulisse);
+}
+function werkU() { return _stoffe(T).u; }
+
+// ── Profil-Wand im Schnitt: Horizonte und Wurzeln aus profil(p) ──
+let wand = null;
+const uP = { t: [0, 0, 0, 0, 0].map(() => uniform(0)), c: [0, 0, 0, 0, 0].map(() => uniform(new THREE.Color())), wurzel: uniform(1), beta: uniform(0.94), kies: uniform(0.1) };
+const wandMat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 1 });
+wandMat.colorNode = Fn(() => {
+  const tiefe = TSL.attribute('tiefe', 'float');
+  const xz = positionWorld.xz;
+  const welle = mx_noise_float(vec3(xz.mul(3), 0.5)).mul(0.03).add(mx_noise_float(vec3(xz.mul(13), 1.5)).mul(0.008));
+  const tt = tiefe.add(welle);
+  let c = vec3(uP.c[4]);
+  for (let i = 3; i >= 0; i--) c = select(tt.lessThan(uP.t[i]), vec3(uP.c[i]), c);
+  const fein = mx_noise_float(vec3(positionWorld.mul(60))).mul(0.12).add(1);
+  c = c.mul(fein);
+  // Grobboden im Profil
+  const w = TSL.mx_worley_noise_float(vec2(positionWorld.x.add(positionWorld.z), positionWorld.y).mul(28));
+  c = mix(c, vec3(werkU().gestein).mul(1.2), smoothstep(0.32, 0.22, w).mul(uP.kies).mul(smoothstep(0.02, 0.3, tt)));
+  // Wurzeln: Anteil je Tiefe β^d (Gale & Grigal 1987), feine helle Fäden
+  const fasern = smoothstep(0.82, 0.95, mx_noise_float(vec3(positionWorld.x.add(positionWorld.z).mul(70), positionWorld.y.mul(4), 3)).mul(0.5).add(0.5));
+  const dichte = pow(uP.beta, tt.mul(100)).mul(smoothstep(uP.wurzel, uP.wurzel.mul(0.7), tt));
+  c = mix(c, vec3(0.42, 0.36, 0.26), fasern.mul(dichte).mul(0.9));
+  return c;
+})();
+// Aufhellung der Profilwand wie beim Profilfoto (Reflektor, ~10 klx): die Wand steht sonst im eigenen Schatten
+const uWandLicht = TSL.uniform(1);
+wandMat.emissiveNode = wandMat.colorNode.mul(uWandLicht);
+function baueWand() {
+  if (wand) { scene.remove(wand); wand.geometry.dispose(); wand = null; }
+  const u = werkU();
+  if (!zust.schnitt) { u.schnittAn.value = 0; $('profil').textContent = 'Schnitt aus — „Schnitt“ oben öffnet den Boden am Ziel.'; return; }
+  const f = new THREE.Vector3().subVectors(orbit.ziel, camera.position); f.y = 0; f.normalize();
+  const n = new THREE.Vector2(-f.x, -f.z);
+  u.schnittN.value.copy(n); u.schnittD.value = -(f.x * orbit.ziel.x + f.z * orbit.ziel.z) + 0.0; u.schnittAn.value = 1;
+  const pr = profil(zust.p);
+  const tief = Math.max(1.2, Math.min(4.5, pr.wurzelTiefe * 1.2 + 0.4));
+  const r = new THREE.Vector3(-f.z, 0, f.x);
+  const W = Math.max(3, Math.min(30, orbit.abstand * 1.6)), NX = 240, NY = 40;
+  const pos = [], tf = [], idx = [];
+  for (let i = 0; i <= NX; i++) {
+    const s = (i / NX - 0.5) * W;
+    const x = orbit.ziel.x + r.x * s + f.x * 0.0005, z = orbit.ziel.z + r.z * s + f.z * 0.0005;
+    const h = feld(zust.p, x, z).h;
+    for (let j = 0; j <= NY; j++) { const dd = Math.pow(j / NY, 1.6) * tief; pos.push(x, h - dd, z); tf.push(dd); }
+  }
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) { const a = i * (NY + 1) + j, b = a + NY + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('tiefe', new THREE.Float32BufferAttribute(tf, 1)); geo.setIndex(idx); geo.computeVertexNormals();
+  wand = new THREE.Mesh(geo, wandMat); wand.receiveShadow = true; scene.add(wand);
+  pr.horizonte.forEach((h, i) => { uP.t[i].value = h.tiefe; uP.c[i].value.setRGB(...h.farbe.map(x => Math.min(0.9, x))); });
+  uP.wurzel.value = pr.wurzelTiefe; uP.beta.value = pr.beta; uP.kies.value = zust.p.kies / 100;
+  let vor = 0;
+  $('profil').innerHTML = pr.horizonte.slice(0, 4).map(h => { const s = `${h.name}: ${(vor * 100).toFixed(0)}–${(h.tiefe * 100).toFixed(0)} cm`; vor = h.tiefe; return s; }).join('<br>') +
+    `<br>C Ausgangsgestein darunter<br>Wurzeltiefe ${(pr.wurzelTiefe).toFixed(2)} m · Wurzelanteil je Tiefe Y = 1 − β^d, β = ${pr.beta.toFixed(3)} (Gale & Grigal 1987)`;
+}
+
+// ── Kamera: freier Raum, nie unter dem Boden ──
+const orbit = { ziel: new THREE.Vector3(), abstand: 3, gier: 0, nick: 0.2 };
+function setzeAnsicht(name) {
+  const a = ANSICHTEN[name]; if (!a) return;
+  zust.ansicht = name;
+  const hA = feld(zust.p, a.auge[0], a.auge[2]).h, hZ = feld(zust.p, a.ziel[0], a.ziel[2]).h;
+  const auge = new THREE.Vector3(a.auge[0], hA + a.auge[1], a.auge[2]), ziel = new THREE.Vector3(a.ziel[0], hZ + a.ziel[1], a.ziel[2]);
+  if (name === 'einstellung') { auge.set(...EINSTELLUNG.auge); ziel.set(...EINSTELLUNG.ziel); }
+  camera.fov = a.fov;
+  orbit.ziel.copy(ziel);
+  const v = new THREE.Vector3().subVectors(auge, ziel);
+  orbit.abstand = v.length(); orbit.gier = Math.atan2(v.x, v.z); orbit.nick = Math.asin(v.y / orbit.abstand);
+  stelleKamera();
+  for (const b of $('ansichten').children) b.classList.toggle('an', b.dataset.n === name);
+}
+function stelleKamera() {
+  orbit.nick = Math.max(-1.45, Math.min(1.52, orbit.nick));
+  orbit.abstand = Math.max(0.015, Math.min(20000, orbit.abstand));
+  const c = Math.cos(orbit.nick);
+  camera.position.set(orbit.ziel.x + Math.sin(orbit.gier) * c * orbit.abstand, orbit.ziel.y + Math.sin(orbit.nick) * orbit.abstand, orbit.ziel.z + Math.cos(orbit.gier) * c * orbit.abstand);
+  const hb = feld(zust.p, camera.position.x, camera.position.z).h + Math.max(0.012, orbit.abstand * 0.004);
+  if (camera.position.y < hb) camera.position.y = hb;
+  camera.lookAt(orbit.ziel);
+  camera.updateMatrixWorld();
+}
+{
+  let zieh = null;
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); zieh = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; if (e.altKey) warum(e); });
+  canvas.addEventListener('pointerup', () => zieh = null);
+  canvas.addEventListener('pointermove', e => {
+    if (!zieh) return;
+    const dx = e.clientX - zieh.x, dy = e.clientY - zieh.y; zieh.x = e.clientX; zieh.y = e.clientY;
+    if (zieh.pan) {
+      const f = new THREE.Vector3().subVectors(orbit.ziel, camera.position); f.y = 0; f.normalize();
+      const r = new THREE.Vector3(-f.z, 0, f.x), s = orbit.abstand * 0.0016;
+      orbit.ziel.addScaledVector(r, -dx * s).addScaledVector(f, dy * s);
+      orbit.ziel.y = feld(zust.p, orbit.ziel.x, orbit.ziel.z).h + Math.min(orbit.ziel.y - feld(zust.p, orbit.ziel.x, orbit.ziel.z).h, 5);
+    } else { orbit.gier -= dx * 0.005; orbit.nick += dy * 0.004; }
+    stelleKamera();
+  });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); orbit.abstand *= Math.pow(1.0012, e.deltaY); stelleKamera(); }, { passive: false });
+  canvas.addEventListener('dblclick', e => { const p = bodenTreffer(e); if (p) { const alt = camera.position.clone(); orbit.ziel.copy(p); const v = alt.sub(p); orbit.abstand = v.length(); orbit.gier = Math.atan2(v.x, v.z); orbit.nick = Math.asin(v.y / orbit.abstand); stelleKamera(); } });
+  addEventListener('keydown', e => { if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('aus'); });
+}
+function bodenTreffer(e) {
+  const r = canvas.getBoundingClientRect();
+  const ndc = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, camera);
+  const o = ray.ray.origin, d = ray.ray.direction; let tt = 0.01, alt = null;
+  for (let i = 0; i < 400; i++) { const p = o.clone().addScaledVector(d, tt); const h = feld(zust.p, p.x, p.z).h; if (p.y < h) return alt ? alt.lerp(p, 0.5) : p; alt = p; tt *= 1.035; if (tt > 8000) break; }
+  return null;
+}
+function warum(e) {
+  const p = bodenTreffer(e); if (!p) return;
+  const f = feld(zust.p, p.x, p.z), d = derive(zust.p);
+  const w = $('warum');
+  const z = [];
+  z.push(`<b>Hier (${p.x.toFixed(2)}, ${p.z.toFixed(2)} m)</b>`);
+  z.push(`Bewuchs ${(f.bewuchs * 100).toFixed(0)} % — Muster nach Rietkerk 2004: Deckung ${(d.C * 100).toFixed(0)} % aus Ariditätsindex ${d.AI.toFixed(2)} (P/PET), Wellenlänge ${d.lamP.toFixed(1)} m`);
+  if (f.kruste > 0.05) z.push(`Kruste ${(f.kruste * 100).toFixed(0)} %, davon dunkel ${(f.krusteDunkel * 100).toFixed(0)} % — Cyanobakterien nach ~${(d.tauK1).toFixed(0)} a, Flechten/Moos nach ~${d.tauK2.toFixed(0)} a (Belnap 2003)`);
+  if (f.streu > 0.05) z.push(`Streu ${(f.streu * 100).toFixed(0)} % — L = NPP/k·(1−e^(−kt)), ${d.streuMasse.toFixed(0)} g/m² (Olson 1963)`);
+  if (f.stein > 0.05) z.push(`Steine ${(f.stein * 100).toFixed(0)} % — Kies ${zust.p.kies} %, Pflaster-Reife ${(d.pflasterReife * 100).toFixed(0)} % nach ${(d.tauP).toFixed(0)} a Zeitkonstante (Wells 1995); Lack ${(d.lack * 100).toFixed(0)} %`);
+  if (f.riss > 0.05) z.push(`Risse — Ton ${zust.p.ton} %, Schicht ${(d.zSchicht * 100).toFixed(1)} cm → Polygon ${(d.rissD * 100).toFixed(0)} cm, Spalt ${(d.rissBreite * 1000).toFixed(1)} mm (Groisman & Kaplan 1994)`);
+  if (f.brand > 0.05) z.push(`Brand vor ${(d.tF * 365).toFixed(0)} Tagen — Wiederkehr ${zust.p.feuer} a (Archibald 2010)`);
+  if (f.schnee > 0.05) z.push(`Schnee — Monatsmittel ${d.Tm(d.phi).toFixed(1)} °C`);
+  z.push(`Grün ${(d.gruen * 100).toFixed(0)} % — Regenzeit ${(d.feucht(d.phi) * 100).toFixed(0)} %, Monatsmittel ${d.Tm(d.phi).toFixed(1)} °C`);
+  w.innerHTML = z.join('<br>'); w.style.display = 'block'; w.style.left = Math.min(innerWidth - 360, e.clientX + 14) + 'px'; w.style.top = Math.min(innerHeight - 200, e.clientY + 14) + 'px';
+  clearTimeout(warum.t); warum.t = setTimeout(() => w.style.display = 'none', 9000);
+}
+
+// ── Bauen neben dem Bild: derselbe Kern in einem Arbeiter ──
+const kernText = (() => { const s = $('kern').textContent; return s.slice(s.indexOf('// KERN-ANFANG'), s.indexOf('// KERN-ENDE')); })();
+const arbeiter = new Worker(URL.createObjectURL(new Blob([kernText + `
+self.onmessage = e => {
+  const { id, p, auge } = e.data; const t0 = performance.now();
+  const bau = build(p, auge); bau.ms = performance.now() - t0;
+  const tr = new Set();
+  const nimm = v => { if (v && v.buffer) tr.add(v.buffer); };
+  for (const s of bau.schichten) {
+    nimm(s.position); nimm(s.normal); nimm(s.index);
+    if (s.attribute) for (const k in s.attribute) nimm(s.attribute[k][0]);
+    if (s.instanz) { const f = s.instanz.form; nimm(f.position); nimm(f.index); nimm(f.normal); nimm(f.art); nimm(s.instanz.matrizen); if (s.instanz.daten) for (const k in s.instanz.daten) nimm(s.instanz.daten[k]); }
+  }
+  self.postMessage({ id, bau }, [...tr]);
+};`], { type: 'text/javascript' })));
+let werk = null, bauId = 0, bauLaeuft = false, letzterBau = null, bauWarte = [];
+arbeiter.onmessage = e => {
+  const { id, bau } = e.data;
+  bauLaeuft = false;
+  const neu = zeichne(bau, T);
+  bewege(neu, zust.p);
+  if (werk) { scene.remove(werk); werk.traverse(o => o.geometry && o.geometry.dispose()); }
+  werk = neu; scene.add(werk);
+  letzterBau = { ...bau.auge, schl: bau._schl, ms: bau.ms, dreiecke: bau.dreiecke };
+  letzterBau.schl = bauSchl;
+  stats.bauMs = bau.ms;
+  // wer auf den Bau wartet, bekommt ihn erst, wenn er zum JETZIGEN Zustand gehört (sonst gleich der nächste)
+  if (bauWarte.length && schluessel() !== bauSchl) { vielleichtBauen(true); return; }
+  const w = bauWarte; bauWarte = []; w.forEach(f => f());
+};
+let bauSchl = '';
+function pixWinkel() { return camera.fov * Math.PI / 180 / Math.max(1, renderer.domElement.height); }
+function schluessel() {
+  // Bau-Schlüssel: Zeit in Schritten von 0,4 % ihres Betrags (logarithmisch), dazu jedes Feuer der letzten 3 Jahre in 12-Tage-Stufen
+  const p = zust.p, t = Math.max(3600, p.t), d = derive(p);
+  const feuer = Number.isFinite(d.tF) && d.tF < 3 ? Math.floor(d.tF * 30) : 'x';
+  return PARAM_KEYS.filter(k => k !== 't').map(k => p[k]).join('|') + '|' + Math.floor(Math.log(t) / Math.log(1.004)) + '|' + feuer + '|' + (p.messModus | 0);
+}
+function vielleichtBauen(zwang) {
+  if (bauLaeuft) return;
+  const c = camera.position, pix = pixWinkel(), schl = schluessel();
+  if (!zwang && letzterBau) {
+    const he = Math.max(0.02, c.y - feld(zust.p, c.x, c.z).h);
+    const weg = Math.hypot(c.x - letzterBau.cx, c.z - letzterBau.cz);
+    const ok = weg < 0.18 * Math.max(letzterBau.he, 0.04) && Math.abs(Math.log(he / letzterBau.he)) < 0.25 && Math.abs(Math.log(pix / letzterBau.pix)) < 0.2 && schl === letzterBau.schl;
+    if (ok) return;
+  }
+  bauLaeuft = true; bauSchl = schl;
+  arbeiter.postMessage({ id: ++bauId, p: { ...zust.p }, auge: { cx: c.x, cy: c.y, cz: c.z, pix } });
+}
+function bauFertig() { return new Promise(r => { vielleichtBauen(true); bauWarte.push(r); }); }
+
+// ── Griffe ──
+const LOGSKALA = { feuer: true, luftdruck: true, t: true };
+function reglerBauen() {
+  const box = $('regler'); box.innerHTML = '';
+  for (const k of PARAM_KEYS) {
+    if (k === 't') continue;
+    const P = PARAMETER[k];
+    const div = document.createElement('div'); div.className = 'reg';
+    const [a, b] = P.bereich;
+    const lg = LOGSKALA[k];
+    div.innerHTML = `<label title="${P.quelle} · hängt an: ${P.haengt || '—'}">${P.name}</label><input type="range" min="0" max="1000" step="1"><output></output>`;
+    const inp = div.querySelector('input'), out = div.querySelector('output');
+    const zu = v => lg ? Math.round(1000 * Math.log(v / a) / Math.log(b / a)) : Math.round(1000 * (v - a) / (b - a));
+    const von = x => lg ? a * Math.pow(b / a, x / 1000) : a + (b - a) * x / 1000;
+    const rund = v => k === 'saat' ? Math.round(v) : Math.abs(v) >= 100 ? Math.round(v) : Math.abs(v) >= 10 ? +v.toFixed(1) : +v.toFixed(2);
+    div.zeige = () => { inp.value = zu(zust.p[k]); out.textContent = rund(zust.p[k]) + ' ' + (P.einheit === '1' || P.einheit === '–' ? '' : P.einheit); };
+    inp.addEventListener('input', () => { zust.p[k] = rund(von(+inp.value)); zust.typ = ''; geaendert(); });
+    box.appendChild(div);
+  }
+}
+function typenBauen() {
+  const box = $('typen'); box.innerHTML = '';
+  for (const n of Object.keys(TYPEN)) {
+    const b = document.createElement('button'); b.textContent = n[0].toUpperCase() + n.slice(1).replace('ue', 'ü'); b.dataset.n = n;
+    b.onclick = () => { zust.typ = n; Object.assign(zust.p, TYPEN[n]); if (TYPEN[n].t === undefined) zust.p.t = EINSTELLUNG.p.t; geaendert(true); };
+    box.appendChild(b);
+  }
+  const ab = $('ansichten'); ab.innerHTML = '';
+  for (const n of Object.keys(ANSICHTEN)) { const b = document.createElement('button'); b.textContent = n; b.dataset.n = n; b.onclick = () => setzeAnsicht(n); ab.appendChild(b); }
+}
+// Zeit: Maßstäbe und benannte Zustände
+const MASS = { sekunden: 120, tage: 60 * TAG, jahr: JAHR, jahrzehnte: 60 * JAHR, alle: 0 };
+function zeitZu() {
+  const t = zust.p.t, m = zust.massstab;
+  if (m === 'alle') return Math.round(1000 * Math.log10(Math.max(1, t)) / Math.log10(3.2e11));
+  if (!zust.zeitMitte) zust.zeitMitte = t;
+  return Math.round(500 + 1000 * (t - zust.zeitMitte) / MASS[m]);
+}
+function zeitVon(x) {
+  const m = zust.massstab;
+  if (m === 'alle') return Math.pow(10, x / 1000 * Math.log10(3.2e11));
+  return Math.max(0, zust.zeitMitte + (x - 500) / 1000 * MASS[m]);
+}
+function zeitText(t) {
+  const j = t / JAHR, d = derive(zust.p);
+  const monate = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  let s;
+  if (t < 3600) s = t.toFixed(0) + ' s'; else if (t < 2 * TAG) s = (t / 3600).toFixed(1) + ' h'; else if (j < 1) s = (t / TAG).toFixed(0) + ' Tage'; else s = (j < 100 ? j.toFixed(2) : j.toFixed(0)) + ' Jahre';
+  const feucht = d.feucht(d.phi);
+  return `t = ${s} · ${monate[Math.floor(d.phi * 12) % 12]} · ${feucht > 0.6 ? 'Regenzeit' : feucht > 0.2 ? 'Übergang' : 'Trockenzeit'} · ${d.Tm(d.phi).toFixed(0)} °C`;
+}
+function massBauen() {
+  const box = $('massstab'); box.innerHTML = '';
+  for (const m of Object.keys(MASS)) { const b = document.createElement('button'); b.textContent = m; b.onclick = () => { zust.massstab = m; zust.zeitMitte = zust.p.t; zeigeAlles(); }; b.dataset.n = m; box.appendChild(b); }
+  $('zeitleiste').addEventListener('input', e => { zust.p.t = zeitVon(+e.target.value); geaendert(); });
+  const Z = {
+    'frisch (1 h)': () => 3600, 'erster Regen (40 d)': () => 40 * TAG, '1 Jahr': () => JAHR, '5 Jahre': () => 5.45 * JAHR,
+    'Regenzeit': () => (Math.floor(zust.p.t / JAHR) + 0.45) * JAHR, 'Trockenzeit': () => (Math.floor(zust.p.t / JAHR) + 0.97) * JAHR,
+    'Winter': () => (Math.floor(zust.p.t / JAHR) + 0.05) * JAHR, 'Herbst': () => (Math.floor(zust.p.t / JAHR) + 0.82) * JAHR,
+    'nach dem Feuer': () => { const d = derive(zust.p); if (Number.isFinite(d.tF)) return zust.p.t - d.tF * JAHR + 12 * TAG; for (let y = 1; y < 60; y++) { const dd = derive({ ...zust.p, t: zust.p.t + y * JAHR }); if (Number.isFinite(dd.tF) && dd.tF < 1) return zust.p.t + y * JAHR - dd.tF * JAHR + 12 * TAG; } return zust.p.t; },
+    '43 Jahre': () => EINSTELLUNG.p.t, '300 Jahre': () => 300.97 * JAHR, '3000 Jahre': () => 3000.97 * JAHR, '10 000 Jahre': () => 10000.5 * JAHR,
+  };
+  const zb = $('zustaende'); zb.innerHTML = '';
+  for (const [n, f] of Object.entries(Z)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { zust.p.t = f(); zust.zeitMitte = zust.p.t; geaendert(); }; zb.appendChild(b); }
+  $('bLauf').onclick = () => { zust.lauf = !zust.lauf; zeigeAlles(); };
+  $('raffer').onchange = e => { zust.raffer = +e.target.value; };
+}
+function zeigeAlles() {
+  for (const div of $('regler').children) div.zeige && div.zeige();
+  for (const b of $('typen').children) b.classList.toggle('an', b.dataset.n === zust.typ);
+  for (const b of $('massstab').children) b.classList.toggle('an', b.dataset.n === zust.massstab);
+  $('zeitleiste').value = zeitZu(); $('zeittext').textContent = zeitText(zust.p.t);
+  $('bLauf').textContent = zust.lauf ? '❚❚ Halt' : '▶ Lauf'; $('bLauf').classList.toggle('an', zust.lauf);
+  $('raffer').value = String(zust.raffer);
+  $('rEl').value = zust.el; $('oEl').textContent = zust.el.toFixed(1) + '°';
+  $('rAz').value = zust.az; $('oAz').textContent = zust.az.toFixed(0) + '°';
+  $('rEv').value = zust.ev; $('oEv').textContent = (zust.ev > 0 ? '+' : '') + zust.ev.toFixed(1) + ' EV';
+  $('bSchnitt').classList.toggle('an', zust.schnitt);
+  zeigeLehren();
+}
+let lehrT = 0;
+function zeigeLehren() {
+  const now = performance.now(); if (now - lehrT < 250) return; lehrT = now;
+  const d = derive(zust.p);
+  const kv = [
+    ['Ariditätsindex P/PET', d.AI.toFixed(2), 'UNEP'], ['Produktivität NPP', d.NPP.toFixed(0) + ' g/m²/a', 'Lieth 1973'], ['Deckung Gefäßpflanzen', (d.C * 100).toFixed(0) + ' %', 'Gesetz'],
+    ['Strauch-Anteil', (d.strauchAnteil * 100).toFixed(0) + ' %', ''], ['C4-Anteil', (d.C4 * 100).toFixed(0) + ' %', 'Ehleringer 1997'], ['Horst-Höhe', (d.H * 100).toFixed(0) + ' cm', ''],
+    ['Grün', (d.gruen * 100).toFixed(0) + ' %', ''], ['Kruste', (d.kruste * 100).toFixed(0) + ' % · dunkel ' + (d.krusteDunkel * 100).toFixed(0) + ' %', 'Belnap 2003'],
+    ['Streu', d.streuMasse.toFixed(0) + ' g/m²', 'Olson 1963'], ['Steinbedeckung', (d.stein * 100).toFixed(0) + ' %', 'Wells 1995'], ['Risse', d.rissAktiv > 0.03 ? (d.rissD * 100).toFixed(0) + ' cm Polygone' : '—', ''],
+    ['letztes Feuer', Number.isFinite(d.tF) ? (d.tF < 1 ? (d.tF * 365).toFixed(0) + ' Tage' : d.tF.toFixed(1) + ' a') : '—', ''], ['Halm-Eigenfrequenz', d.fEigen.toFixed(2) + ' Hz', 'de Langre 2008'],
+  ];
+  $('kenn').innerHTML = '<table>' + kv.map(r => `<tr><td>${r[0]}</td><td class="ist">${r[1]}</td><td class="q">${r[2]}</td></tr>`).join('') + '</table>';
+  const L = lehren(zust.p);
+  $('lehren').innerHTML = `<div class="klein">${L.filter(l => l.ok).length} von ${L.length} wahr</div><table>` + L.map(l => `<tr class="${l.ok ? '' : 'falsch'}"><td>${l.ok ? '✓' : '✗'} ${l.name}</td><td class="ist">${l.ist}<br><span class="q">Soll ${l.soll}</span></td><td class="q">${l.quelle}</td></tr>`).join('') + '</table>';
+}
+let altKulisse = '';
+function geaendert(typWechsel) {
+  zust.p.t = Math.max(0, Math.min(3.2e11, zust.p.t));
+  if (werk) bewege(werk, zust.p);
+  const kk = ['saat', 'luftdruck', 'schwere', 'niederschlag', 'temperatur', 'ton', 'kies', 'albedo', 'eisen'].map(k => zust.p[k]).join('|');
+  if (kk !== altKulisse) { altKulisse = kk; baueKulisse(); }
+  stelleLicht(); zeigeAlles();
+  if (zust.schnitt) baueWand();
+  schreibeAdresse();
+}
+let adrT = 0;
+function schreibeAdresse() {
+  clearTimeout(adrT);
+  adrT = setTimeout(() => {
+    const u = new URLSearchParams();
+    if (zust.typ) u.set('typ', zust.typ);
+    for (const k of PARAM_KEYS) if (!zust.typ || k === 't' || k === 'saat' || TYPEN[zust.typ][k] !== zust.p[k]) u.set(k, k === 't' ? String(Math.round(zust.p.t)) : String(zust.p[k]));
+    u.set('ansicht', zust.ansicht); u.set('sonne', zust.el.toFixed(1)); u.set('azimut', zust.az.toFixed(0));
+    if (zust.schnitt) u.set('schnitt', '1'); if (zust.lauf) u.set('lauf', '1');
+    history.replaceState(null, '', '?' + u.toString());
+  }, 300);
+}
+$('rEl').oninput = e => { zust.el = +e.target.value; stelleLicht(); zeigeAlles(); schreibeAdresse(); };
+$('rAz').oninput = e => { zust.az = +e.target.value; stelleLicht(); zeigeAlles(); schreibeAdresse(); };
+$('rEv').oninput = e => { zust.ev = +e.target.value; stelleLicht(); zeigeAlles(); };
+$('bSchnitt').onclick = () => { zust.schnitt = !zust.schnitt; baueWand(); zeigeAlles(); schreibeAdresse(); };
+$('bUi').onclick = () => document.body.classList.toggle('aus');
+$('bAufnahme').onclick = async () => { const url = await aufnahme({ w: 1920, h: 1080, n: 32 }); const a = document.createElement('a'); a.href = url; a.download = 'bodenhaut.jpg'; a.click(); };
+
+// ── Schleife ──
+const stats = { ms: 0, gpu: 0, bauMs: 0, fps: 0 };
+let letzt = performance.now(), pause = false;
+function groesse(w, h) {
+  const W = w || innerWidth, H = h || innerHeight;
+  if (renderer.domElement.width !== W || renderer.domElement.height !== H) { renderer.setSize(W, H, !w); }
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+}
+function schattenFolgen() {
+  const d = sonneL.userData.dir || vS;
+  if (werk && werk.userData.u && werk.userData.u.sonne) werk.userData.u.sonne.value.copy(d);
+  const r = Math.max(2.5, Math.min(45, orbit.abstand * 1.3 + 1.5));
+  const c = orbit.ziel.clone().lerp(camera.position, Math.min(0.35, 4 / Math.max(1, orbit.abstand)));
+  sonneL.position.copy(c).addScaledVector(d, 500);
+  sonneL.target.position.copy(c);
+  const sc = sonneL.shadow.camera; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 100; sc.far = 900; sc.updateProjectionMatrix();
+}
+// Zeichnen nur, wenn sich etwas ändert (Auge, Regler, Zustand, neuer Bau, Fenster, laufende Zeit) — steht alles, steht die Grafikkarte
+let altSig = '', ruhe = 0, messBis = 0;
+// Messen: für sek Sekunden jedes Bild zeichnen (wie bei laufender Zeit) und die mittlere Bildzeit nennen
+async function miss(sek = 3) { messBis = performance.now() + sek * 1000; let n = 0, s = 0, g = 0, t0 = performance.now(); const f0 = bild.n || 0; await new Promise(r => setTimeout(r, sek * 1000 + 100)); const bilder = (bild.n || 0) - f0; return { ms: +((sek * 1000) / Math.max(1, bilder)).toFixed(1), gpu: +stats.gpu.toFixed(1), bilder }; }
+function signatur() {
+  const e = camera.matrixWorld.elements, p = zust.p;
+  let s = innerWidth + 'x' + innerHeight + '|' + camera.fov + '|' + zust.el + '|' + zust.az + '|' + zust.ev + '|' + zust.schnitt + '|' + (werk ? werk.id : 0) + '|' + bauLaeuft;
+  for (let i = 12; i < 15; i++) s += '|' + e[i].toFixed(5);
+  for (let i = 0; i < 11; i++) s += '|' + e[i].toFixed(5);
+  for (const k in p) s += '|' + p[k];
+  return s;
+}
+async function bild() {
+  if (pause) return;
+  const jetzt = performance.now();
+  if (!zust.lauf && jetzt > messBis) {
+    const sig = signatur();
+    if (sig === altSig) { if (++ruhe > 3) { letzt = jetzt; return; } } else { altSig = sig; ruhe = 0; }
+  }
+  const dt = Math.min(0.1, (jetzt - letzt) / 1000); letzt = jetzt;
+  stats.ms = stats.ms * 0.9 + (dt * 1000) * 0.1;
+  if (zust.lauf) { zust.p.t += dt * zust.raffer; if (werk) bewege(werk, zust.p); if ((jetzt | 0) % 7 === 0) zeigeAlles(); if (zust.raffer > 1) { stelleLicht(); } }
+  groesse();
+  vielleichtBauen(false);
+  schattenFolgen();
+  renderer.render(scene, camera);
+  const inf = renderer.info.render;
+  $('hud').textContent = `Werk ${werk ? (werk.userData.dreiecke / 1e6).toFixed(2) : 0} M Dreiecke (mit Schatten ${(inf.triangles / 1e6).toFixed(2)} M) · ${inf.drawCalls} Aufrufe · ${stats.ms.toFixed(1)} ms/Bild${stats.gpu ? ' · GPU ' + stats.gpu.toFixed(1) + ' ms' : ''} · Bau ${stats.bauMs.toFixed(0)} ms · EV ${licht.ev.toFixed(1)}`;
+  bild.n = (bild.n || 0) + 1;
+  if (istWebGPU && renderer.resolveTimestampsAsync && bild.n % 30 === 0) {
+    renderer.resolveTimestampsAsync(THREE.TimestampQuery.RENDER).then(() => { const t = renderer.info.render.timestamp; if (t) stats.gpu = t; }).catch(() => {});
+  }
+}
+renderer.setAnimationLoop(bild);
+
+// ── Aufnahme: volle Güte in Scheiben — viele kurze Bilder mit Subpixel-Versatz, gemittelt ──
+const quad = new THREE.QuadMesh();
+async function aufnahme({ w = 1920, h = 1080, n = 32, format = 'image/jpeg', q = 0.93 } = {}) {
+  pause = true;
+  await new Promise(r => setTimeout(r, 50));
+  const altSize = [renderer.domElement.width, renderer.domElement.height];
+  groesse(w, h);
+  await bauFertig();
+  schattenFolgen();
+  sonneL.shadow.mapSize.set(8192, 8192); if (sonneL.shadow.map) { sonneL.shadow.map.dispose(); sonneL.shadow.map = null; }
+  const rt = new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+  const acc = new THREE.RenderTarget(w, h, { type: THREE.FloatType });
+  const addMat = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false, transparent: true });
+  addMat.blending = THREE.CustomBlending; addMat.blendSrc = THREE.OneFactor; addMat.blendDst = THREE.OneFactor; addMat.blendSrcAlpha = THREE.OneFactor; addMat.blendDstAlpha = THREE.OneFactor;
+  addMat.colorNode = TSL.texture(rt.texture).mul(1 / n);
+  const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
+  renderer.setRenderTarget(acc); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.setRenderTarget(null);
+  for (let i = 0; i < n; i++) {
+    const jx = halton(i + 1, 2) - 0.5, jy = halton(i + 1, 3) - 0.5;
+    camera.setViewOffset(w, h, jx, jy, w, h);
+    renderer.setRenderTarget(rt); renderer.render(scene, camera);
+    renderer.setRenderTarget(acc); quad.material = addMat; renderer.autoClear = false; quad.render(renderer); renderer.autoClear = true; // ohne Löschen: die Summe bleibt
+    renderer.setRenderTarget(null);
+    await new Promise(r => setTimeout(r, 30)); // die Grafikkarte atmet: kein Auftrag hält sie lange
+  }
+  camera.clearViewOffset();
+  const outMat = new THREE.MeshBasicNodeMaterial({ depthTest: false, depthWrite: false });
+  outMat.colorNode = TSL.texture(acc.texture);
+  quad.material = outMat;
+  renderer.setRenderTarget(null);
+  quad.render(renderer);
+  const url = renderer.domElement.toDataURL(format, q);
+  rt.dispose(); acc.dispose(); addMat.dispose(); outMat.dispose();
+  sonneL.shadow.mapSize.set(4096, 4096); if (sonneL.shadow.map) { sonneL.shadow.map.dispose(); sonneL.shadow.map = null; }
+  groesse(); pause = false; letzt = performance.now();
+  return url;
+}
+async function speichere(name, dataUrl) { const r = await fetch('/save?f=' + encodeURIComponent(name), { method: 'POST', body: dataUrl }); return r.text(); }
+async function blick(w = 1280, h = 720) { // ein schnelles Bild (ohne Mittelung) als Daten-URL
+  pause = true; await new Promise(r => setTimeout(r, 50));
+  groesse(w, h); await bauFertig(); schattenFolgen(); renderer.render(scene, camera); renderer.render(scene, camera);
+  const url = renderer.domElement.toDataURL('image/jpeg', 0.9); groesse(); pause = false; return url;
+}
+function stempel() {
+  const d = derive(zust.p), c = camera.position;
+  const geaendert = zust.typ ? PARAM_KEYS.filter(k => k !== 't' && k !== 'saat' && TYPEN[zust.typ][k] !== undefined && TYPEN[zust.typ][k] !== zust.p[k]).map(k => k + '=' + zust.p[k]).join(' ') : PARAM_KEYS.filter(k => k !== 't' && k !== 'saat').map(k => k + '=' + zust.p[k]).join(' ');
+  return { typ: zust.typ || 'zwischen', geaendert, t: zeitText(zust.p.t), saat: zust.p.saat, auge: `(${c.x.toFixed(2)}, ${c.y.toFixed(2)}, ${c.z.toFixed(2)})`, dreiecke: werk ? werk.userData.dreiecke : 0, aufrufe: renderer.info.render.drawCalls, ms: stats.ms, gpu: stats.gpu, sonne: zust.el };
+}
+function setze(o = {}) {
+  if (o.typ) { zust.typ = o.typ; Object.assign(zust.p, TYPEN[o.typ]); if (TYPEN[o.typ].t === undefined) zust.p.t = EINSTELLUNG.p.t; }
+  if (o.p) { Object.assign(zust.p, o.p); if (!o.typ) zust.typ = o.typLassen ? zust.typ : (o.typName || ''); }
+  if (o.jahre !== undefined) zust.p.t = o.jahre * JAHR;
+  if (o.sonne !== undefined) zust.el = o.sonne; if (o.azimut !== undefined) zust.az = o.azimut;
+  if (o.ansicht) setzeAnsicht(o.ansicht);
+  if (o.auge && o.ziel) { const v = new THREE.Vector3(...o.auge).sub(new THREE.Vector3(...o.ziel)); orbit.ziel.set(...o.ziel); orbit.abstand = v.length(); orbit.gier = Math.atan2(v.x, v.z); orbit.nick = Math.asin(v.y / orbit.abstand); if (o.fov) camera.fov = o.fov; stelleKamera(); }
+  if (o.schnitt !== undefined) { zust.schnitt = o.schnitt; }
+  if (o.lauf !== undefined) zust.lauf = o.lauf;
+  if (o.ev !== undefined) zust.ev = o.ev;
+  geaendert(); baueWand();
+}
+// Graukarte: waagrechte matte Platte 1 × 1 m, Albedo 0,18, im selben Licht und Stoffweg (MeshStandardNodeMaterial, Rauheit 1)
+let karteM = null;
+function karte(an = true, x = 6.5, z = 0) {
+  if (!karteM) { const m = new THREE.MeshStandardNodeMaterial(); m.color.setRGB(0.18, 0.18, 0.18); m.roughness = 1; m.metalness = 0; karteM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m); karteM.receiveShadow = true; scene.add(karteM); }
+  karteM.visible = an; karteM.position.set(x, feld(zust.p, x, z).h + 0.25, z); altSig = ''; return karteM;
+}
+window.studio = { karte, miss, TYPEN, ANSICHTEN, EINSTELLUNG, zust, aufnahme, speichere, blick, setze, stempel, derive, feld, build, lehren, camera, orbit, renderer, stats, licht: () => licht, bauFertig, setzeAnsicht, stelleKamera, scene, get werk() { return werk; } };
+
+// ── Start: genau die Einstellung ──
+reglerBauen(); typenBauen(); massBauen();
+setzeAnsicht(zust.ansicht);
+geaendert();
+vielleichtBauen(true);
+</script>
+</body>
+</html>

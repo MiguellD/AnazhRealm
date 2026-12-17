@@ -1,0 +1,4 @@
+// node blatt.cjs aus.jpg spalten a.jpg b.jpg ... — setzt Bilder im Browser zu einem Blatt zusammen (über cdp)
+const [aus, sp, ...bilder] = process.argv.slice(2);
+const js = `const L=${JSON.stringify(bilder)}; const ims=[]; for(const f of L){const im=new Image(); im.src='/artifacts/entwurf/bodenhaut/'+f+'?'+Date.now(); await im.decode(); ims.push(im);} const S=${+sp}; const w=640, h=Math.round(w*ims[0].height/ims[0].width); const c=document.createElement('canvas'); c.width=w*S; c.height=h*Math.ceil(ims.length/S); const x=c.getContext('2d'); ims.forEach((im,i)=>x.drawImage(im,(i%S)*w,Math.floor(i/S)*h,w,h)); return await studio.speichere(${JSON.stringify(aus)}, c.toDataURL('image/jpeg',0.88));`;
+require('child_process').execFileSync('node', [__dirname + '/cdp.cjs', 'eval', js], { stdio: 'inherit' });
