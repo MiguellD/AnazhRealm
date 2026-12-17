@@ -1,0 +1,56 @@
+﻿ 0 A    0.16 km² b   1.1 m S 0.1776 Windung 1.02 D 112.6 mm · Fenster 300 m, m 0.25 · nah 70 ms fern 17 ms · Dreiecke 306k/143k · Naht 4891 Inst. fehlt 0 Δn 0 Ecken 0 max 0.005 mm · Fuss 0 falsch, max 1.20 cm · Spiegel 0/1085 fällt ja
+ 1 A    0.16 km² b   1.1 m S 0.0203 Windung 1.02 D 112.6 mm · Fenster 300 m, m 0.25 · nah 32 ms fern 18 ms · Dreiecke 257k/106k · Naht 4397 Inst. fehlt 0 Δn 0 Ecken 0 max 0.005 mm · Fuss 0 falsch, max 1.20 cm · Spiegel 0/1095 fällt ja
+ 2 A    0.16 km² b   1.1 m S 0.0264 Windung 1.02 D 112.6 mm · Fenster 300 m, m 0.25 · nah 23 ms fern 64 ms · Dreiecke 273k/107k · Naht 4833 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 1.20 cm · Spiegel 0/1099 fällt ja
+ 3 A    0.48 km² b   2.8 m S 0.0377 Windung 1.04 D 6.8 mm · Fenster 300 m, m 0.5 · nah 44 ms fern 14 ms · Dreiecke 58k/57k · Naht 22 Inst. fehlt 0 Δn 0 Ecken 0 max 0.006 mm · Fuss 0 falsch, max 0.40 cm · Spiegel 0/545 fällt ja
+ 4 A    0.64 km² b   3.0 m S 0.0148 Windung 1.02 D 8.6 mm · Fenster 300 m, m 0.5 · nah 13 ms fern 11 ms · Dreiecke 34k/31k · Naht 58 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.52 cm · Spiegel 0/273 fällt ja
+ 5 A    0.80 km² b   3.4 m S 0.0774 Windung 1.04 D 7.2 mm · Fenster 300 m, m 0.5 · nah 8 ms fern 4 ms · Dreiecke 31k/31k · Naht 14 Inst. fehlt 0 Δn 0 Ecken 0 max 0.005 mm · Fuss 0 falsch, max 0.39 cm · Spiegel 0/276 fällt ja
+Lauf 6: zu kurz (403 m)
+ 7 A    0.51 km² b   4.4 m S 0.0143 Windung 1.02 D 6.7 mm · Fenster 300 m, m 1 · nah 47 ms fern 17 ms · Dreiecke 68k/67k · Naht 6 Inst. fehlt 0 Δn 0 Ecken 0 max 0.005 mm · Fuss 0 falsch, max 0.34 cm · Spiegel 0/554 fällt ja
+ 8 A    0.78 km² b   2.9 m S 0.0566 Windung 1.11 D 106.1 mm · Fenster 300 m, m 0.5 · nah 19 ms fern 8 ms · Dreiecke 332k/50k · Naht 8832 Inst. fehlt 0 Δn 0 Ecken 0 max 0.005 mm · Fuss 0 falsch, max 1.20 cm · Spiegel 0/550 fällt ja
+ 9 A    1.00 km² b   2.7 m S 0.0143 Windung 1.33 D 4.8 mm · Fenster 300 m, m 0.5 · nah 27 ms fern 10 ms · Dreiecke 23k/21k · Naht 1 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 1.22 cm · Spiegel 0/276 fällt ja
+10 A    1.28 km² b   4.3 m S 0.0078 Windung 1.72 D 5.3 mm · Fenster 300 m, m 1 · nah 21 ms fern 10 ms · Dreiecke 18k/18k · Naht 2 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 1.35 cm · Spiegel 0/276 fällt ja
+11 A    0.72 km² b   3.9 m S 0.0157 Windung 1.16 D 6.8 mm · Fenster 300 m, m 0.5 · nah 11 ms fern 9 ms · Dreiecke 34k/33k · Naht 22 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 1.44 cm · Spiegel 0/274 fällt ja
+12 A    0.43 km² b   2.7 m S 0.0157 Windung 1.04 D 8.1 mm · Fenster 300 m, m 0.5 · nah 19 ms fern 12 ms · Dreiecke 61k/58k · Naht 55 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.45 cm · Spiegel 0/549 fällt ja
+13 A    1.58 km² b   4.7 m S 0.0110 Windung 1.36 D 12.7 mm · Fenster 300 m, m 1 · nah 12 ms fern 3 ms · Dreiecke 26k/19k · Naht 179 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.79 cm · Spiegel 0/275 fällt ja
+14 A    0.91 km² b   3.8 m S 0.0071 Windung 1.26 D 5.2 mm · Fenster 300 m, m 0.5 · nah 8 ms fern 4 ms · Dreiecke 18k/18k · Naht 1 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 1.46 cm · Spiegel 0/277 fällt ja
+15 A    0.45 km² b   3.0 m S 0.0139 Windung 1.72 D 112.6 mm · Fenster 300 m, m 0.5 · nah 40 ms fern 31 ms · Dreiecke 537k/236k · Naht 9189 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 1.20 cm · Spiegel 1/1100 fällt ja
+16 A    2.56 km² b   5.3 m S 0.0081 Windung 1.13 D 8.3 mm · Fenster 318 m, m 1 · nah 9 ms fern 3 ms · Dreiecke 20k/18k · Naht 32 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.44 cm · Spiegel 0/294 fällt ja
+17 A    2.56 km² b   5.6 m S 0.0050 Windung 1.31 D 6.1 mm · Fenster 334 m, m 1 · nah 9 ms fern 4 ms · Dreiecke 20k/20k · Naht 3 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.15 cm · Spiegel 0/306 fällt ja
+18 A    0.35 km² b   1.6 m S 0.1615 Windung 1.03 D 112.6 mm · Fenster 300 m, m 0.25 · nah 84 ms fern 108 ms · Dreiecke 324k/129k · Naht 5834 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 1.20 cm · Spiegel 0/1104 fällt ja
+19 A    1.45 km² b   4.4 m S 0.0137 Windung 1.19 D 9.1 mm · Fenster 300 m, m 1 · nah 28 ms fern 16 ms · Dreiecke 73k/68k · Naht 54 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.53 cm · Spiegel 1/551 fällt ja
+20 A    1.54 km² b   4.4 m S 0.0203 Windung 1.36 D 109.0 mm · Fenster 300 m, m 1 · nah 64 ms fern 28 ms · Dreiecke 453k/119k · Naht 10674 Inst. fehlt 0 Δn 0 Ecken 0 max 0.005 mm · Fuss 0 falsch, max 1.20 cm · Spiegel 2/545 fällt ja
+21 A    2.80 km² b   5.9 m S 0.0264 Windung 1.19 D 16.3 mm · Fenster 356 m, m 1 · nah 23 ms fern 4 ms · Dreiecke 52k/22k · Naht 1185 Inst. fehlt 0 Δn 0 Ecken 0 max 0.005 mm · Fuss 0 falsch, max 0.99 cm · Spiegel 0/331 fällt ja
+22 A    1.60 km² b   4.6 m S 0.0077 Windung 1.63 D 6.2 mm · Fenster 300 m, m 1 · nah 10 ms fern 4 ms · Dreiecke 19k/19k · Naht 0 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.80 cm · Spiegel 0/274 fällt ja
+23 A    0.84 km² b   5.6 m S 0.0166 Windung 1.27 D 0.1 mm · Fenster 338 m, m 1 · nah 7 ms fern 5 ms · Dreiecke 23k/23k · Naht 5 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.00 cm · Spiegel 1/316 fällt ja
+24 A    3.68 km² b   6.7 m S 0.0035 Windung 1.48 D 5.3 mm · Fenster 399 m, m 1 · nah 9 ms fern 2 ms · Dreiecke 14k/14k · Naht 1 Inst. fehlt 0 Δn 0 Ecken 0 max 0.005 mm · Fuss 0 falsch, max 0.18 cm · Spiegel 0/187 fällt ja
+25 A    1.49 km² b   4.5 m S 0.0097 Windung 1.39 D 6.3 mm · Fenster 300 m, m 1 · nah 14 ms fern 4 ms · Dreiecke 19k/19k · Naht 3 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.23 cm · Spiegel 0/278 fällt ja
+26 A    1.88 km² b   5.1 m S 0.0039 Windung 1.45 D 4.9 mm · Fenster 305 m, m 1 · nah 10 ms fern 3 ms · Dreiecke 18k/18k · Naht 0 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.00 cm · Spiegel 0/283 fällt ja
+27 A    2.24 km² b   5.3 m S 0.0069 Windung 1.44 D 7.3 mm · Fenster 318 m, m 1 · nah 16 ms fern 8 ms · Dreiecke 21k/19k · Naht 23 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.39 cm · Spiegel 0/295 fällt ja
+28 A    2.63 km² b   6.1 m S 0.0049 Windung 1.41 D 5.7 mm · Fenster 367 m, m 1 · nah 11 ms fern 6 ms · Dreiecke 24k/23k · Naht 1 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.88 cm · Spiegel 1/340 fällt ja
+29 A    3.41 km² b   6.4 m S 0.0041 Windung 1.45 D 5.9 mm · Fenster 386 m, m 1 · nah 11 ms fern 3 ms · Dreiecke 13k/13k · Naht 1 Inst. fehlt 0 Δn 0 Ecken 0 max 0.004 mm · Fuss 0 falsch, max 0.19 cm · Spiegel 0/180 fällt ja
+30 A    4.10 km² b   7.0 m S 0.0033 Windung 1.74 D 4.8 mm · Fenster 420 m, m 1 · nah 8 ms fern 3 ms · Dreiecke 15k/15k · Naht 0 Inst. fehlt 0 Δn 0 Ecken 0 max 0.006 mm · Fuss 0 falsch, max 0.62 cm · Spiegel 0/198 fällt ja
+31 A    5.18 km² b   7.3 m S 0.0055 Windung 1.33 D 6.3 mm · Fenster 441 m, m 1 · nah 11 ms fern 4 ms · Dreiecke 9k/9k · Naht 2 Inst. fehlt 0 Δn 0 Ecken 0 max 0.006 mm · Fuss 0 falsch, max 1.03 cm · Spiegel 0/207 fällt ja
+32 A    7.68 km² b   8.9 m S 0.0041 Windung 1.89 D 4.9 mm · Fenster 535 m, m 2 · nah 7 ms fern 3 ms · Dreiecke 12k/13k · Naht 2 Inst. fehlt 0 Δn 0 Ecken 0 max 0.008 mm · Fuss 0 falsch, max 0.71 cm · Spiegel 0/255 fällt ja
+33 A   12.80 km² b  11.2 m S 0.0021 Windung 1.45 D 4.2 mm · Fenster 674 m, m 2 · nah 8 ms fern 4 ms · Dreiecke 31k/25k · Naht 21 Inst. fehlt 0 Δn 0 Ecken 0 max 0.009 mm · Fuss 0 falsch, max 1.08 cm · Spiegel 0/323 fällt ja
+34 A   12.20 km² b  10.5 m S 0.0023 Windung 1.78 D 4.8 mm · Fenster 628 m, m 2 · nah 13 ms fern 6 ms · Dreiecke 27k/21k · Naht 13 Inst. fehlt 0 Δn 0 Ecken 0 max 0.010 mm · Fuss 0 falsch, max 1.04 cm · Spiegel 0/301 fällt ja
+35 A   28.16 km² b  14.4 m S 0.0027 Windung 1.56 D 6.2 mm · Fenster 863 m, m 2 · nah 9 ms fern 2 ms · Dreiecke 32k/18k · Naht 43 Inst. fehlt 0 Δn 0 Ecken 0 max 0.011 mm · Fuss 0 falsch, max 1.24 cm · Spiegel 1/210 fällt ja
+
+36 Läufe der Welt in 221.1 s · FALSCH: Naht 0 · Fuss 0 · Spiegel 6 · fällt 0 · wirft 0
+Wicklung: 0 von 1586917 Dreiecken von Bett und Wasser zeigen dem Himmel die Rückseite
+Korn quer: 50336 Kiesel, abseits des Talwegs (|n| > ¼ b) 67.0 % · Grösse Talweg/Rand 1.58 (7863/6150)
+Bank bis zur Narbe: 16204 Ecken zwischen Spiegel und 0,38 hB über ihm — Korn 99.1 %, Gras 0.9 % · Bett reicht bis b/2 + 3.22 m
+Durchsicht (grün): Sichtweite 4,8/c min 9.66 m (cs 437 mg/L) · Median 22.43 m · Durchgang zum Grund bei 0,3 m unter 30° min 0.69, Median 0.84
+Albedo trocken (Luminanz): Kies-Mosaik Mittel 0.271, hellster Kiesel 0.52 · je Stoff: kalk 0.37 · granit 0.27 · schiefer 0.11 · quarz 0.45 · rot 0.18 · sand 0.35 · schlamm 0.25 · fels 0.24 · erde 0.15 · lehm 0.20 · holz 0.29 · nass/trocken bei A 0,1 / 0,3 / 0,5: 0.52 / 0.57 / 0.64
+Hals der Welt (engster Abstand zweier Bahn-Stücke, in b): 0:3.21 1:3.04 2:3.05 3:3.76 4:3.49 5:3.40 7:3.00 8:3.00 9:3.31 10:2.95 11:2.98(2/274) 12:3.25 13:2.99 14:3.04(3/277) 15:2.85! 16:3.08 17:3.42 18:3.54 19:2.47(7/551)! 20:2.99(2/545)! 21:2.97 22:1.97(5/274) 23:1.72(9/316)! 24:2.92 25:3.07 26:3.26 27:2.51(5/295) 28:0.53(28/340)! 29:3.16 30:3.07 31:1.57(8/207) 32:2.89 33:2.95 34:2.86 35:2.73!
+Naht: 50399 Instanzen in den Überlappungen, max Abstand 0.011 mm · Fuss: 50833 Füsse, max |Fuss − h| 1.46 cm (bilinear; in der Dreiecks-Lesart des Grunds max 3.4 cm)
+Kosten build: nah Median 13 ms, max 84 ms · fern Median 6 ms, max 108 ms · Dreiecke max 0.54 Mio. (Median 24k)
+Uhr: 6 Sprünge ↔ kalt ungleich 0 · Linie: delta 0 (der Spiegel ist der Bahn)
+Tafel: C:\Users\micha\AnazhRealm-profiband\artifacts\entwurf\fluss\_ergaenzer\bahn-tafel.png · Läufe 0, 7, 14, 21, 28, 35
+node : AUSGANG 1: nerv-linie.cjs 36 C:/Users/micha/AnazhRealm-profiband endete ohne Grund-Zeile — zuletzt „Tafel: 
+C:\Users\micha\AnazhRealm-profiband\artifacts\entwurf\fluss\_ergaenzer\bahn-tafel.png · Läufe 0, 7, 14, 21, 28, 35“
+In Zeile:1 Zeichen:504
++ ... V_SEITE=''; node entwurf/fluss/_ergaenzer/nerv-linie.cjs 36 C:/Users/ ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (AUSGANG 1: nerv...14, 21, 28, 35“:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
