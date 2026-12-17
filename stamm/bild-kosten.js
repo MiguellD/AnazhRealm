@@ -2624,7 +2624,6 @@ class AnazhRealm_bild_kosten {
                 // die Lage: das Ziel des letzten Resolve (die Geschichte des nächsten); `setSize` des Vendors und der Neubeginn
                 // lesen die zwei Rollen-Namen
                 this._lage = 0;
-                this._generation = 0;
                 this._historyRenderTarget = this._ziele[0];
                 this._resolveRenderTarget = this._ziele[1];
                 this._textureNode = T.passTexture(this, this._ziele[0].texture);
@@ -2733,7 +2732,10 @@ class AnazhRealm_bild_kosten {
                         // (`_destroyRenderTarget`), das Anlegen hebt nur ihre `version`; eine feste Generation je Ziel ließ
                         // jeden Leser, der dasselbe Ziel hielt, ohne neue Bindegruppe auf der zerstörten Ansicht (OMEN Akt
                         // 13683: „Destroyed texture TRAANode.resolve used in a submit“ nach einem Größenwechsel, bis zum Tausch)
-                        r._textures.get(z.texture).generation = "zeit:" + ++this._generation;
+                        // (der Zähler entsteht am ersten Anlegen: ein heißer Tausch setzt den Bau des stehenden Knotens neu, ohne
+                        // seinen Konstruktor zu rufen, `_zeitGesetzFaden`)
+                        this._generation = (this._generation | 0) + 1;
+                        r._textures.get(z.texture).generation = "zeit:" + this._generation;
                     });
                 this._neustart.value = neu ? 1 : 0;
                 const sprung = !!(realm.state._traaR && realm.state._traaR.sprung === true);
