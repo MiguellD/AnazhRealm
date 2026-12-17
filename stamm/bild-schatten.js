@@ -734,7 +734,9 @@ class AnazhRealm_bild_schatten {
     // solange keine andere um `halten` wichtiger ist. Die Karte zeichnet neu bei neuer Wahl oder Lage (die Lage des Lichts
     // springt nur mit der Karte: Karte und Abfrage tragen dieselbe Lage) und im Takt `takt` Bilder, wenn in diesem Bild
     // keine Kaskade zeichnet (die Werfer am Feuer bewegen sich); `platz` trägt den Faktor erst, wenn die Karte steht.
-    _lichtWurfTakt(pool, cam) {
+    // `seiten` (aus der Wache, `_lichtWurfWenn`): nur diese Seiten des Würfels — gilt nur bei derselben Wahl an derselben Lage, sonst
+    // zieht der Würfel ganz; `W.seiten` nennt, was er zog
+    _lichtWurfTakt(pool, cam, seiten = 63) {
         const W = this._lichtWurf();
         const LW = AnazhRealm.LICHT_WURF;
         const atmo = this.state.atmoUniforms;
@@ -751,11 +753,12 @@ class AnazhRealm_bild_schatten {
             return lichter.some((l) => l.shadow && l.shadow.needsUpdate === true);
         })();
         const neueWahl = q.id !== W.id;
+        const teil = seiten !== 63 && !neueWahl && !W.neu && stand === W.stand;
         const faellig =
             neueWahl ||
             W.neu ||
             (stand !== W.stand && W.bild - W.karteBild >= LW.takt) ||
-            (!kaskadeJetzt && W.bild - W.karteBild >= LW.takt);
+            (!kaskadeJetzt && (teil || W.bild - W.karteBild >= LW.takt));
         if (faellig) {
             const L = W.licht;
             L.position.set(lage.x, lage.y, lage.z);
@@ -775,7 +778,8 @@ class AnazhRealm_bild_schatten {
             }
             // DER BIAS aus dem EINEN Gesetz (`_schattenBias`): die Texel-Kante der 90°-Seite an der Reichweite, 2 · Fern / Karte
             this._schattenBias(L, (2 * lage.w) / L.shadow.mapSize.width, lage.w - nah);
-            if (!this._lichtWurfKarte(cam)) return this._lichtWurfRuht(W);
+            if (!this._lichtWurfKarte(cam, teil ? seiten : 63)) return this._lichtWurfRuht(W);
+            W.seiten = teil ? seiten : 63;
             W.stand = stand;
             W.karteBild = W.bild;
             W.karten++;
@@ -831,12 +835,48 @@ class AnazhRealm_bild_schatten {
     // DIE WÜRFEL-KARTE JETZT, vor dem Bild: r184s Zeichnung der sechs Seiten (`updateShadow`, die Wurf-Ebene der Würfel-Kamera,
     // der Stand des Renderers gesichert) in der Welt-Szene. Ohne Schatten-Karte des Renderers (Holz kienspan) oder bevor ein
     // Stoff den Faktor gebaut hat (die Karte entsteht mit seinem Knoten), zeichnet nichts — dann trägt kein Platz den Faktor.
-    _lichtWurfKarte(cam) {
+    // DIE SEITEN DES WÜRFELS (`seiten`, Bits je Achse wie `wurfSeiten`; 63 = alle, der Zug des Vendors): r184 zeichnet in
+    // `renderShadow` je Seite Ziel → Leeren → Kamera → Szene; der Haken lässt die Seiten aus, deren Blick-Achse nicht im Wunsch
+    // steht — die Kamera jeder Seite bleibt die des Vendors (`wurfAchse` liest ihre Blick-Richtung), keine eigene Tabelle.
+    _lichtWurfKarte(cam, seiten = 63) {
         const W = this._lichtWurfK;
         const R = this.state.renderer;
         if (!W.roh.shadowMap || !R || !R.shadowMap || R.shadowMap.enabled !== true) return false;
-        W.roh.updateShadow({ renderer: R, scene: this.state.scene, camera: cam });
+        const H = seiten === 63 ? null : { n: 0, leer: false, clear: R.clear, render: R.render };
+        if (H) {
+            const eigen = (k) => Object.prototype.hasOwnProperty.call(R, k);
+            H.eigen = [eigen("clear"), eigen("render")];
+            R.clear = function () {
+                H.leer = true;
+            };
+            R.render = function (s, c) {
+                const e = c.matrixWorld.elements;
+                const leer = H.leer;
+                H.leer = false;
+                if (!((seiten >> AnazhRealm.wurfAchse(-e[8], -e[9], -e[10])) & 1)) return;
+                H.n++;
+                if (leer) H.clear.call(R);
+                return H.render.call(R, s, c);
+            };
+        }
+        try {
+            W.roh.updateShadow({ renderer: R, scene: this.state.scene, camera: cam });
+        } finally {
+            if (H) {
+                if (H.eigen[0]) R.clear = H.clear;
+                else delete R.clear;
+                if (H.eigen[1]) R.render = H.render;
+                else delete R.render;
+            }
+        }
         W.licht.shadow.needsUpdate = false;
+        // DER NERV DER SEITE (A210): jede gewünschte Achse ist genau eine Seite des Vendors — zeichnete der Haken weniger oder
+        // mehr Seiten, als Bits im Wunsch stehen, trägt der Vendor eine andere Ordnung (Drift) und die Seite bliebe alt.
+        // Mutante „vendor-fuenf“: der Vendor überspringt eine Seite des Würfels — der Nerv feuert; ohne sie still
+        let soll = 0;
+        for (let a = 0; H && a < 6; a++) soll += (seiten >> a) & 1;
+        if (H && H.n !== soll)
+            this._bruchMelden(`WURF-SEITE FEHLT: gezeichnet ${H.n} von ${soll} Seiten (Wunsch ${seiten}, Schwelle: gleich — je Achse eine Seite des Würfels) · Täter stamm/bild-schatten.js _lichtWurfKarte (platz50)`); // prettier-ignore
         return true;
     }
 
@@ -1817,31 +1857,60 @@ class AnazhRealm_bild_schatten {
     }
 
     // WAS EIN SATZ VON INSTANZEN IN DIE REICHWEITE EINER QUELLE TRÄGT (die Wache des Wurfs, `_lichtWurfWenn`): eine Zahl über die
-    // Matrizen der Instanzen, deren Leib (Lage + Radius der Geometrie × Maß) die Kugel (Mitte `P`, Radius `r`) berührt — NaN ohne
-    // Instanzen. Ein Satz, der seine Version je Bild hebt (ein Dorf, das geht), ändert den Würfel einer Laterne nur, wo er in ihrer
-    // Reichweite rückt; seine übrigen Instanzen werfen nicht in ihn. Kosten: eine Schleife über die Instanzen, nur wenn die Version sprang
-    _wurfNah(o, P, r) {
+    // Matrizen der Instanzen, deren Leib (Lage + Radius der Geometrie × Maß) die Kugel (Mitte `P`, Radius `r`) berührt. Ein Satz, der seine Version je Bild hebt (ein Dorf, das geht), ändert den Würfel einer Laterne nur, wo er in ihrer
+    // Reichweite rückt; seine übrigen Instanzen werfen nicht in ihn. Kosten: eine Schleife über die Instanzen, nur wenn die Version sprang.
+    // JE SEITE (A210): die Zahl steht je Achse des Würfels in `H[an … an + 5]` (`wurfSeiten`) — die Wache zieht nur die Seite neu,
+    // in der sich eine Instanz regte; ohne Instanzen sechs Nullen
+    _wurfNah(o, P, r, H, an) {
         const im = o.instanceMatrix;
         const g = o.geometry;
-        if (!im || !g) return NaN;
+        for (let a = 0; a < 6; a++) H[an + a] = 0;
+        if (!im || !g) return;
         if (!g.boundingSphere && typeof g.computeBoundingSphere === "function") g.computeBoundingSphere();
         const R0 = g.boundingSphere ? g.boundingSphere.radius : 0;
         const a = im.array;
         const e = o.matrixWorld.elements;
         const n = Math.min(o.count | 0, (a.length / 16) | 0);
-        let h = 0;
         for (let i = 0; i < n; i++) {
             const b = 16 * i;
             const [lx, ly, lz] = [a[b + 12], a[b + 13], a[b + 14]];
             const x = e[0] * lx + e[4] * ly + e[8] * lz + e[12] - P.x;
             const y = e[1] * lx + e[5] * ly + e[9] * lz + e[13] - P.y;
             const z = e[2] * lx + e[6] * ly + e[10] * lz + e[14] - P.z;
-            const s = R0 * Math.max(Math.hypot(a[b], a[b + 1], a[b + 2]), Math.hypot(a[b + 4], a[b + 5], a[b + 6]));
+            const s =
+                R0 *
+                Math.sqrt(
+                    Math.max(a[b] ** 2 + a[b + 1] ** 2 + a[b + 2] ** 2, a[b + 4] ** 2 + a[b + 5] ** 2 + a[b + 6] ** 2)
+                );
             if (x * x + y * y + z * z > (r + s) * (r + s)) continue;
-            h = (Math.imul(h, 31) + i) | 0;
+            let h = i;
             for (let q = 0; q < 16; q++) h = (Math.imul(h, 31) + Math.round(a[b + q] * 1e4)) | 0;
+            const m = AnazhRealm.wurfSeiten(x, y, z, s);
+            for (let k = 0; k < 6; k++) if ((m >> k) & 1) H[an + k] = (Math.imul(H[an + k], 31) + h) | 0;
         }
-        return h;
+    }
+
+    // DIE SEITEN, IN DIE EIN LEIB OHNE INSTANZEN WIRFT (die Wache des Wurfs): seine Kugel (Geometrie × Welt-Matrix, + `saumM` für
+    // Pose und Wind) gegen die sechs Seiten um die Quelle `P` — ein Satz von Instanzen und ein Leib ohne Kugel tragen alle (63)
+    _wurfMaske(o, P) {
+        const g = o.geometry;
+        if (o.instanceMatrix || !g) return 63;
+        if (!g.boundingSphere && typeof g.computeBoundingSphere === "function") g.computeBoundingSphere();
+        const k = g.boundingSphere;
+        if (!k) return 63;
+        const e = o.matrixWorld.elements;
+        const c = k.center;
+        const x = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12] - P.x;
+        const y = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13] - P.y;
+        const z = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14] - P.z;
+        const m = Math.sqrt(
+            Math.max(
+                e[0] ** 2 + e[1] ** 2 + e[2] ** 2,
+                e[4] ** 2 + e[5] ** 2 + e[6] ** 2,
+                e[8] ** 2 + e[9] ** 2 + e[10] ** 2
+            )
+        );
+        return AnazhRealm.wurfSeiten(x, y, z, k.radius * m + AnazhRealm.LICHT_WURF.saumM);
     }
 
     // DIE WACHE DES STEHENDEN (je Bild, vor dem Takt): ein Werfer in der Karte des Stehenden, dessen Spur sich änderte, ist bewegt —
@@ -2565,7 +2634,32 @@ AnazhRealm.LICHT_WURF = Object.freeze({
     wichtigAb: 0.25,
     halten: 1.25,
     takt: 3,
+    wesenM: 1,
+    saumM: 0.5,
+    seiteMs: 0.5,
 });
+// DIE SEITEN DES WÜRFELS EINER KUGEL (A210, Paket 6 — Band: Epic, UE5 „Virtual Shadow Maps“ (2022): der Cache verwirft nur die
+// Seiten, die bewegte Geometrie berührt; UE 4.26 „Cached Shadow Maps“: drei Punktlichter Shadow Depths 14,89 → 0,9 ms): die Seite +x
+// sieht, wo x ≥ |y| und x ≥ |z| — eine Kugel (Mitte x y z relativ zur Quelle, Radius s) berührt sie, wenn sie keine der beiden
+// Ebenen x = |y|, x = |z| um mehr als s unterschreitet (Abstand (x − |y|)/√2). Bits: +x 1 · −x 2 · +y 4 · −y 8 · +z 16 · −z 32.
+AnazhRealm.wurfSeiten = function (x, y, z, s) {
+    const k = -s * Math.SQRT2;
+    const [ax, ay, az] = [Math.abs(x), Math.abs(y), Math.abs(z)];
+    return (
+        (x - ay >= k && x - az >= k ? 1 : 0) |
+        (-x - ay >= k && -x - az >= k ? 2 : 0) |
+        (y - ax >= k && y - az >= k ? 4 : 0) |
+        (-y - ax >= k && -y - az >= k ? 8 : 0) |
+        (z - ax >= k && z - ay >= k ? 16 : 0) |
+        (-z - ax >= k && -z - ay >= k ? 32 : 0)
+    );
+};
+// die Achse einer Blick-Richtung (die Seite, auf die eine Würfel-Kamera schaut): 0 +x · 1 −x · 2 +y · 3 −y · 4 +z · 5 −z
+AnazhRealm.wurfAchse = function (x, y, z) {
+    const [ax, ay, az] = [Math.abs(x), Math.abs(y), Math.abs(z)];
+    if (ax >= ay && ax >= az) return x >= 0 ? 0 : 1;
+    return ay >= az ? (y >= 0 ? 2 : 3) : z >= 0 ? 4 : 5;
+};
 // DIE KASKADEN-BOX (_kaskadenPassen): jede Kaskade misst die Frustum-Scheibe im Licht-Raum statt ihrer Diagonale.
 // `texelM` = die Texel-Kante je Kaskade, die die längste Box-Kante bei jeder Blickrichtung hält — die des
 // Addon-Quadrats (k0 339 m / 2048, k1 961 m / 2048): kein Schatten wird gröber als bis V18.529. Die Karten-Größe folgt

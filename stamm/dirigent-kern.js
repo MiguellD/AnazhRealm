@@ -1724,65 +1724,97 @@ class AnazhRealm {
     // Würfel zeichnete (`_wurfZahl`: Lage, Drehung, Versionen der Instanzen — ein Leib, der geht, ein Satz, der rückt), und die Tiere
     // in der Reichweite der Quelle. Nach einem Grund fragt er ihn `LICHT_WURF.takt` + 1 Bilder lang (der Wurf zieht in seinem Takt
     // genau einmal), dann ruht er. Der Wind im Schatten einer Laterne zieht nicht mehr nach.
+    // JE SEITE NACH IHREM PREIS (A210, Paket 6 — Band: Epic, UE5 „Virtual Shadow Maps“ (2022): nur die Seiten, die bewegte Geometrie
+    // berührt, zeichnen neu; UE 4.26: drei Punktlichter 14,89 → 0,9 ms): ein Wesen, das am Markt geht, zog bis hier den GANZEN
+    // Würfel (sechs Mal die Szene) — 37 Wesen in der Reichweite: `_lichtWurfWenn` 2,2–5,9 ms im Mittel, ein Wurf hielt ein Bild
+    // 40,6 ms (Meister-Welt nachts, 17.12. 17:14). Jetzt trägt jede Regung nur die Seiten, in die sie wirft (`wurfSeiten`), in
+    // `offen`; die Wache zieht EINE offene Seite (die am längsten offene), wenn ihre Schuld beglichen ist (Gebot 7: die Kosten an
+    // der Änderung). Eine neue Wahl oder Lage zieht den Würfel ganz (alle Seiten zeichnen von einer neuen Quelle).
     _lichtWurfWenn(pool, cam) {
+        // DIE SCHULD: jedes Bild trägt ein, was es kostete (Wache, Seite, ganzer Zug), und zahlt `seiteMs` ab — eine Seite zieht erst,
+        // wenn die Schuld beglichen ist; so hält das Mittel über jedes Fenster ≤ `seiteMs`, gleich was eine Seite am Gerät kostet
+        const t0 = performance.now();
+        this._lichtWurfSchau(pool, cam);
+        const Wa = this._lichtWurfK && this._lichtWurfK.wache;
+        if (Wa) Wa.schuld = Math.max(0, Wa.schuld + performance.now() - t0 - AnazhRealm.LICHT_WURF.seiteMs);
+    }
+
+    _lichtWurfSchau(pool, cam) {
         const W = this._lichtWurfK;
         if (!W || W.neu) return this._lichtWurfZug(pool, cam, W);
-        const Wa =
-            W.wache ||
-            (W.wache = { sig: [], neu: [], werfer: [], zahl: [], bezug: [], nah: [], zj: [], bj: [], nach: 0 });
+        const LW = AnazhRealm.LICHT_WURF;
+        const Wa = this._lichtWurfWache(W);
+        Wa.bild++;
         const sig = Wa.neu;
-        sig.length = 0;
-        // DER SCHLÜSSEL IST DIE WAHL, NICHT IHRE EINGÄNGE (A210, Paket 6 — Band: UE 4.26 „Cached Shadow Maps“, s. o.): der Würfel
-        // zeichnet die Szene von der Lage EINER Quelle aus; Auge, Belichtung und die Plätze der anderen Quellen gehen nur über die
-        // Wahl (`_lichtWurfWahl`, dieselbe reine Funktion wie im Wurf) in sein Bild. Bis hier stand jede ihrer Eingänge im Schlüssel:
-        // ein Schritt (1 m), ein Blick (≈ 3°), eine Viertelblende, eine Laterne fern im Pool zog den ganzen Würfel neu, obwohl dieselbe
-        // Quelle am selben Ort warf (Meister-Welt nachts am Markt: `_lichtWurfWenn` 1,5–1,8 ms je Bild, 17.12. 16:26)
-        const best = this._lichtWurfWahl(pool, cam, W);
-        const l = best < 0 ? null : this.state.atmoUniforms.lichtLage[best].value;
-        if (l) sig.push(best, pool.halter[best].id, l.x, l.y, l.z, l.w);
-        else sig.push(-1);
+        const [best, l] = this._lichtWurfSig(pool, cam, W, sig);
         const L = W.licht;
-        if (W.id && L) {
-            const r2 = L.distance * L.distance;
-            for (const c of this.state.creatures || []) {
-                const p = c && c.position;
-                if (p && (p.x - L.position.x) ** 2 + (p.z - L.position.z) ** 2 <= r2)
-                    sig.push(
-                        Math.round(p.x * 4),
-                        Math.round(p.z * 4),
-                        Math.round((c.rotation ? c.rotation.y : 0) * 20)
-                    );
-            }
-        }
         let grund = sig.length !== Wa.sig.length;
         for (let i = 0; !grund && i < sig.length; i++) grund = sig[i] !== Wa.sig[i];
-        // die Spur der Werfer des letzten Würfels (dieselbe Spur wie die Karte des Stehenden der Kaskaden, `_schattenTeilWacht`)
+        let offen = 0;
+        if (W.id && L) {
+            // die Wesen in der Reichweite: je Seite eine Zahl über die Wesen, deren Leib (Kugel `wesenM` über dem Fuß) in sie wirft
+            const P = L.position;
+            const r2 = L.distance * L.distance;
+            const H = Wa.wesenNeu;
+            H.fill(0);
+            for (const c of this.state.creatures || []) {
+                const p = c && c.position;
+                if (!p || (p.x - P.x) ** 2 + (p.z - P.z) ** 2 > r2) continue;
+                let h = Math.round(p.x * 4);
+                h = (Math.imul(h, 31) + Math.round(p.z * 4)) | 0;
+                h = (Math.imul(h, 31) + Math.round((c.rotation ? c.rotation.y : 0) * 20)) | 0;
+                const m = AnazhRealm.wurfSeiten(p.x - P.x, p.y + LW.wesenM - P.y, p.z - P.z, LW.wesenM);
+                for (let k = 0; k < 6; k++) if ((m >> k) & 1) H[k] = (Math.imul(H[k], 31) + h) | 0;
+            }
+            for (let k = 0; k < 6; k++) if (H[k] !== Wa.wesen[k]) offen |= 1 << k;
+            [Wa.wesen, Wa.wesenNeu] = [H, Wa.wesen];
+        }
+        // die Spur der Werfer des letzten Würfels (dieselbe Spur wie die Karte des Stehenden der Kaskaden, `_schattenTeilWacht`):
+        // ein Leib, der rückt, trägt die Seiten seiner alten und seiner neuen Kugel; ein Satz von Instanzen, der nur seine Version hob
+        // (Glied 4 der Spur), die Seiten, in denen eine Instanz in der Reichweite rückte (`_wurfNah`); jede andere Regung alle
         if (!grund && W.id && L) {
             const NZ = AnazhRealm.WURF_SPUR,
                 NB = AnazhRealm.WURF_BEZUG;
-            // ein Satz von Instanzen, der nur seine Version hob (Glied 4 der Spur), ist ein Grund erst, wenn er in der Reichweite der
-            // Quelle rückt (`_wurfNah`): ein Dorf, das geht, zog bis hier den Würfel einer Laterne in jedem Takt neu, auch wo keiner
-            // seiner Leute in ihrem Licht stand
             const SATZ = 4;
-            for (let j = 0; !grund && j < Wa.werfer.length; j++) {
+            for (let j = 0; offen !== 63 && j < Wa.werfer.length; j++) {
+                const o = Wa.werfer[j];
                 Wa.zj.length = 0;
                 Wa.bj.length = 0;
-                this._wurfZahl(Wa.werfer[j], Wa.zj, Wa.bj);
-                for (let q = 0; !grund && q < NB; q++) grund = Wa.bj[q] !== Wa.bezug[j * NB + q];
-                let satz = false;
-                for (let q = 0; !grund && q < NZ; q++)
+                this._wurfZahl(o, Wa.zj, Wa.bj);
+                let alle = false;
+                for (let q = 0; !alle && q < NB; q++) alle = Wa.bj[q] !== Wa.bezug[j * NB + q];
+                let satz = false,
+                    spur = false;
+                for (let q = 0; q < NZ; q++)
                     if (Wa.zj[q] !== Wa.zahl[j * NZ + q]) {
                         if (q === SATZ) satz = true;
-                        else grund = true;
+                        else spur = true;
                     }
-                if (grund || !satz) continue;
-                grund = this._wurfNah(Wa.werfer[j], L.position, L.distance) !== Wa.nah[j];
-                if (!grund) Wa.zahl[j * NZ + SATZ] = Wa.zj[SATZ];
+                if (alle || (spur && o.instanceMatrix)) offen = 63;
+                else if (spur) {
+                    const m = this._wurfMaske(o, L.position);
+                    offen |= Wa.maske[j] | m;
+                    Wa.maske[j] = m;
+                } else if (satz) {
+                    this._wurfNah(o, L.position, L.distance, Wa.nj, 0);
+                    for (let k = 0; k < 6; k++) if (Wa.nj[k] !== Wa.nah[j * 6 + k]) offen |= 1 << k;
+                    for (let k = 0; k < 6; k++) Wa.nah[j * 6 + k] = Wa.nj[k];
+                }
+                for (let q = 0; q < NZ; q++) Wa.zahl[j * NZ + q] = Wa.zj[q];
+                for (let q = 0; q < NB; q++) Wa.bezug[j * NB + q] = Wa.bj[q];
             }
         }
+        for (let k = 0; k < 6; k++) if ((offen >> k) & 1 && !((Wa.offen >> k) & 1)) Wa.seit[k] = Wa.bild;
+        Wa.offen |= offen;
         if (grund) {
             [Wa.sig, Wa.neu] = [sig, Wa.sig];
-            Wa.nach = AnazhRealm.LICHT_WURF.takt + 1;
+            Wa.nach = LW.takt + 1;
+        }
+        if (Wa.nach <= 0 && Wa.offen && Wa.schuld <= 0) {
+            // EINE Seite: die am längsten offene
+            let k0 = -1;
+            for (let k = 0; k < 6; k++) if ((Wa.offen >> k) & 1 && (k0 < 0 || Wa.seit[k] < Wa.seit[k0])) k0 = k;
+            return this._lichtWurfZug(pool, cam, W, 1 << k0);
         }
         if (Wa.nach <= 0) {
             // DER NERV DER WACHE (A210): ruht der Würfel, steht er dort, wo die Wahl wirft — derselbe Platz, dieselbe Lage, dieselbe
@@ -1801,8 +1833,54 @@ class AnazhRealm {
         this._lichtWurfZug(pool, cam, W);
     }
 
-    // EIN RUF DES WURFS (`_lichtWurfWenn`): zieht er seinen Würfel, merkt die Wache, was er zeichnete — jeden Werfer mit seiner Spur
-    _lichtWurfZug(pool, cam, W0) {
+    // DER SCHLÜSSEL IST DIE WAHL, NICHT IHRE EINGÄNGE (A210, Paket 6 — Band: UE 4.26 „Cached Shadow Maps“, s. o.): der Würfel
+    // zeichnet die Szene von der Lage EINER Quelle aus; Auge, Belichtung und die Plätze der anderen Quellen gehen nur über die
+    // Wahl (`_lichtWurfWahl`, dieselbe reine Funktion wie im Wurf) in sein Bild. Bis hier stand jede ihrer Eingänge im Schlüssel:
+    // ein Schritt (1 m), ein Blick (≈ 3°), eine Viertelblende, eine Laterne fern im Pool zog den ganzen Würfel neu, obwohl dieselbe
+    // Quelle am selben Ort warf (Meister-Welt nachts am Markt: `_lichtWurfWenn` 1,5–1,8 ms je Bild, 17.12. 16:26). Ein ganzer Zug
+    // (`_lichtWurfZug`) legt ihn als den gezeichneten ab — die Wache zieht danach nicht noch einmal ganz
+    _lichtWurfSig(pool, cam, W, sig) {
+        sig.length = 0;
+        const best = this._lichtWurfWahl(pool, cam, W);
+        const l = best < 0 ? null : this.state.atmoUniforms.lichtLage[best].value;
+        if (l) sig.push(best, pool.halter[best].id, l.x, l.y, l.z, l.w);
+        else sig.push(-1);
+        return [best, l];
+    }
+
+    // DAS GEDÄCHTNIS DER WACHE (je Wurf): die Wahl, die Werfer des Würfels mit Spur, Seiten und Zahl je Seite, die Wesen je Seite,
+    // die offenen Seiten und seit wann, die Ruhe nach dem Preis einer Seite
+    _lichtWurfWache(W) {
+        const sechs = () => [0, 0, 0, 0, 0, 0];
+        return (
+            W.wache ||
+            (W.wache = {
+                sig: [],
+                neu: [],
+                werfer: [],
+                drin: new Set(),
+                zahl: [],
+                bezug: [],
+                nah: [],
+                maske: [],
+                zj: [],
+                bj: [],
+                nj: sechs(),
+                wesen: sechs(),
+                wesenNeu: sechs(),
+                offen: 0,
+                seit: sechs(),
+                bild: 0,
+                schuld: 0,
+                nach: 0,
+            })
+        );
+    }
+
+    // EIN RUF DES WURFS (`_lichtWurfWenn`): zieht er seinen Würfel, merkt die Wache, was er zeichnete — jeden Werfer mit seiner Spur,
+    // seinen Seiten und seiner Zahl je Seite; zog er nur Seiten (`seiten`), kommen die neuen Werfer hinzu, die alten bleiben. Seinen
+    // Preis trägt die Schuld der Wache (`_lichtWurfWenn`)
+    _lichtWurfZug(pool, cam, W0, seiten = 63) {
         // r184 setzt im Zug des Würfels (`updateShadow`) seine eigene Zeichen-Funktion — gemerkt wird darum IN `renderShadow`, um sie herum
         const R = this.state.renderer;
         const roh = W0 && W0.roh;
@@ -1824,7 +1902,7 @@ class AnazhRealm {
                 }
             };
         try {
-            this._lichtWurfTakt(pool, cam);
+            this._lichtWurfTakt(pool, cam, seiten);
         } finally {
             if (gezeichnet) {
                 if (eigen) roh.renderShadow = rs;
@@ -1832,15 +1910,25 @@ class AnazhRealm {
             }
         }
         const W = this._lichtWurfK;
-        if (!W || !gezeichnet || W.karten === k0) return;
-        const Wa =
-            W.wache ||
-            (W.wache = { sig: [], neu: [], werfer: [], zahl: [], bezug: [], nah: [], zj: [], bj: [], nach: 0 });
-        Wa.werfer = [...gezeichnet];
-        Wa.zahl.length = 0;
-        Wa.bezug.length = 0;
-        for (const o of Wa.werfer) this._wurfZahl(o, Wa.zahl, Wa.bezug);
-        Wa.nah = Wa.werfer.map((o) => this._wurfNah(o, W.licht.position, W.licht.distance));
+        if (!W || W.karten === k0) return;
+        const Wa = this._lichtWurfWache(W);
+        Wa.offen &= ~W.seiten;
+        if (!gezeichnet) return;
+        const P = W.licht.position;
+        if (W.seiten === 63) {
+            Wa.werfer.length = Wa.zahl.length = Wa.bezug.length = Wa.nah.length = Wa.maske.length = 0;
+            Wa.drin.clear();
+            this._lichtWurfSig(pool, cam, W, Wa.sig);
+            Wa.nach = 0;
+        }
+        for (const o of gezeichnet) {
+            if (Wa.drin.has(o)) continue;
+            Wa.drin.add(o);
+            const j = Wa.werfer.push(o) - 1;
+            this._wurfZahl(o, Wa.zahl, Wa.bezug);
+            this._wurfNah(o, P, W.licht.distance, Wa.nah, j * 6);
+            Wa.maske[j] = this._wurfMaske(o, P);
+        }
     }
 
     // DER SCHREIBER DER LICHT-KARTE (`LICHT_KARTE`, gelesen von `_lichtKarteTerm`): jede Quelle der Wahl (`pool.alle`) ohne Platz —
