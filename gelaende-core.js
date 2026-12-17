@@ -1,4 +1,4 @@
-// AnazhRealm — gelaende-core.js: DAS GESETZBUCH DES GELÄNDES (K09a, 11.10.2026).
+﻿// AnazhRealm — gelaende-core.js: DAS GESETZBUCH DES GELÄNDES (K09a, 11.10.2026).
 //
 // Die EINE Quelle der 2D-Höhe der Welt: der Term-Auswerter des Erbguts (`worldMeta.erbgut` in seiner Normalform —
 // Wildnis, Insel, Rampe, Bucht) und der Wildnis-Term = die LANDFORM (K16: Großform-Splines T1, Flussnetz T2 mit seinen
@@ -960,20 +960,60 @@
     const NETZE = new Map();
     // DAS GEDÄCHTNIS DES VERLASSENEN ORTS FÄLLT MIT DEM SPRUNG (B21; DENKWEISE Satz 8, Tarr 2016 hashlru: ein Gedächtnis hält ≤ 2 × max):
     // die Knoten, Zellen, Talgründe und Wege jedes Netzes sind ein GEDÄCHTNIS der reinen Funktion (Saat, Regler, Ebene, Zelle) — sie
-    // fallen GANZ (der Fluss vergleicht Knoten an ihrer Identität: nie ein halbes Gedächtnis), wenn der Spieler springt (`netzLassen`,
-    // an der Grenze der Reihe jedes Fadens) oder ein Ort mehr als `NETZ_DECKEL` Knoten hält (`netzDecke`). Bis hier hielt jeder Faden
+    // fallen GANZ in EINEM Wurf, wenn der Spieler springt (`netzLassen`, an der Grenze der Reihe jedes Fadens). Bis hier hielt jeder Faden
     // die Knoten jedes besuchten Orts: nach drei Reisen fern 3,4 ×, feld 3,5 ×, die Bildzeit daheim 35,4 → 54,4 ms.
-    const NETZ_DECKEL = 300000;
-    let netzZahl = 0; // die Knoten seit dem letzten Fallen (O(1) je Bau)
+    // DAS GEDÄCHTNIS MIT ZWEI GENERATIONEN (A162; Tarr 2016 hashlru: „neu“ füllt sich bis max, dann wird es „alt“ und das alte
+    // fällt in EINEM Wurf; ein Treffer in „alt“ zieht nach „neu“ — es hält ≤ 2 × max, ohne Liste, O(1) je Frage). Jeder Wert ist
+    // eine reine Funktion seines Schlüssels: was fällt, rechnet die nächste Frage gleich neu (die Läufe vergleichen Knoten an
+    // ihrem Schlüssel, `knotenGleich`). Bis hier wuchs das Gedächtnis der Seite mit jedem Ort (1 003 000 Knoten, 1 090 MB, V8-OOM
+    // am Vulkan B, 3 von 3 Seiten der OMEN) — die Decke `netzDecke` fiel nur im Faden des Baus, nie in der Seite; und die Zahl
+    // der Oberlieger fragte den GEMÜNDETEN Lauf jedes Oberliegers, also die Sehnen des ganzen Einzugsgebiets (gemessen in node am
+    // Vulkan B −27,1/91,78, der Schirm bis ±30 km: 1 351 359 Knoten, 1 067 MB → nach dem rohen Abfluss 136 120 Knoten, 282 MB).
+    class NetzGedaechtnis {
+        constructor(max) {
+            this.max = max;
+            this.neu = new Map();
+            this.alt = new Map();
+            this.wuerfe = 0;
+        }
+        get(key) {
+            const v = this.neu.get(key);
+            if (v !== undefined) return v;
+            const a = this.alt.get(key);
+            if (a !== undefined) this.alt.delete(key), this.set(key, a);
+            return a;
+        }
+        set(key, v) {
+            this.neu.set(key, v);
+            if (this.neu.size >= this.max) (this.alt = this.neu), (this.neu = new Map()), this.wuerfe++;
+            return this;
+        }
+        get size() {
+            return this.neu.size + this.alt.size;
+        }
+        *values() {
+            yield* this.alt.values();
+            yield* this.neu.values();
+        }
+    }
+    // die Generation je Ebene (Knoten und Zellen-Listen) und der Talgründe: was der Schirm um das Auge fragt — gemessen in node
+    // an ±30 km / 600 m (die Fern-Schale) braucht der Schirm 104 000–110 000 Knoten der Ebene 2, 20 000–23 000 der Ebene 1,
+    // 3 300–5 700 der Ebene 0 (Heimat und Vulkan B) — eine Generation trägt die halbe Schale, zwei tragen sie ganz
+    const NETZ_GENERATION = Object.freeze([4096, 16384, 65536]);
+    const TAL_GENERATION = 16384;
+    const NETZ_DECKEL = 2 * (NETZ_GENERATION[0] + NETZ_GENERATION[1] + NETZ_GENERATION[2]);
+    const netzKnotenNeu = () => NETZ_GENERATION.map((m) => new NetzGedaechtnis(m));
+    let netzZahl = 0; // die Knoten seit dem letzten Wurf (O(1) je Bau)
     let netzAlter = 0; // wie oft das Gedächtnis fiel (der Schlüssel der Mündungen trägt es)
+    // DER WURF AM ORTSWECHSEL: beim Sprung des Spielers fällt der Rest des verlassenen Orts in EINEM Wurf
     function netzLassen() {
         const vor = netzZahl;
         for (const N of NETZE.values()) {
-            N.knoten = [new Map(), new Map(), new Map()];
+            N.knoten = netzKnotenNeu();
             N.profilBau = [0, 0, 0];
-            N.zellen = [new Map(), new Map(), new Map()];
+            N.zellen = netzKnotenNeu();
             N.zLetzt = [{ ci: NaN, cj: NaN, z: null }, { ci: NaN, cj: NaN, z: null }, { ci: NaN, cj: NaN, z: null }];
-            N.tal = { M: new Map(), ci: NaN, cj: NaN, a: null };
+            N.tal = { M: new NetzGedaechtnis(TAL_GENERATION), ci: NaN, cj: NaN, a: null };
             N.talWege = null;
             N.erneuert = (N.erneuert || 0) + 1;
         }
@@ -981,18 +1021,33 @@
         netzAlter++;
         return vor;
     }
-    // DER NERV DER DECKE (die Ratsche): ein Ort, der allein mehr Knoten hält als die Decke, schneidet sein eigenes Gedächtnis —
-    // die Decke fiele mitten im Besuch, das Netz baute neu. → null still, sonst der Satz mit Wert und Schwelle.
+    // DER NERV DES GEDÄCHTNISSES (die Ratsche): kein Netz hält mehr Knoten als zwei Generationen je Ebene (`NETZ_DECKEL`) → null
+    // still, sonst der Satz mit Wert und Schwelle (Täter: wer an `NetzGedaechtnis` vorbei in die Karte schreibt)
     function netzDeckeHaelt(zahl, decke = NETZ_DECKEL) {
-        return zahl > decke ? "gelaende-core netzDecke: ein Ort hielt " + zahl + " Knoten > Decke " + decke + " (NETZ_DECKEL) — das Gedächtnis fiel ohne Sprung" : null; // prettier-ignore
+        return zahl > decke ? "gelaende-core netzDecke: ein Netz hielt " + zahl + " Knoten > zwei Generationen " + decke + " (NETZ_DECKEL) — das Gedächtnis wuchs vorbei an NetzGedaechtnis" : null; // prettier-ignore
     }
-    // An der Grenze der Reihe (kein Knoten in der Hand): über der Decke fällt das Gedächtnis → der Satz des Nervs oder null; er
-    // nennt je Netz die Knoten der drei Ebenen (A162: die Flut des Feld-Fadens stand ganz in Ebene 2, 523 183 Knoten über 117 km).
+    // (rein) der Selbsttest des Nervs: 1000 Fragen an ein Gedächtnis der Generation 64 halten ≤ 128 → [] · die Mutante „karte“
+    // (eine nackte Map, wie bis A162) hält alle 1000 → [Verstoß]
+    function netzDeckeSelbsttest(mutante) {
+        const M = mutante === "karte" ? new Map() : new NetzGedaechtnis(64);
+        for (let q = 0; q < 1000; q++) M.set(q * 7919, q);
+        const v = netzDeckeHaelt(M.size, 128);
+        return v ? [v] : [];
+    }
+    // An der Grenze der Reihe (Leser: voxel-worker): der Nerv über jedes Netz → der Satz mit den Knoten je Ebene oder null; es
+    // fällt nichts — die Generationen halten das Gedächtnis selbst
     function netzDecke() {
-        if (netzZahl <= NETZ_DECKEL) return null;
-        const je = [...NETZE.values()].map((N) => N.knoten.map((M) => M.size).join("/")).join(" · ");
-        const satz = netzDeckeHaelt(netzLassen());
-        return satz && satz + " [je Netz L0/L1/L2: " + je + "]";
+        for (const N of NETZE.values()) {
+            const zahl = N.knoten[0].size + N.knoten[1].size + N.knoten[2].size;
+            const satz = netzDeckeHaelt(zahl);
+            if (satz) return satz + " [L0/L1/L2: " + N.knoten.map((M) => M.size).join("/") + "]";
+        }
+        return null;
+    }
+    // (rein) derselbe Knoten? Ebene und Zelle — ein Knoten, den eine Generation warf und die nächste Frage neu baute, ist derselbe
+    function knotenGleich(a, b) {
+        if (a === b) return true;
+        return !!a && !!b && a.i !== undefined && b.i !== undefined && a.k === b.k && a.i === b.i && a.j === b.j;
     }
     // Der Heiß-Pfad (jede Spalte): die Lage merkt ihr Netz an der Identität ihrer Eingaben (Rausch-Strom, Erbgut-Normalform,
     // Basis, Wasser) — der Schlüssel-Text entsteht nur beim Wechsel.
@@ -1052,13 +1107,13 @@
             wl,
             S: NETZ_KANTE.map((s) => s / P.netzDichte),
             ebenen: P.rinnen > 0 ? 3 : 2,
-            knoten: [new Map(), new Map(), new Map()],
+            knoten: netzKnotenNeu(),
             profilBau: [0, 0, 0], // gebaute Talprofile je Ebene (`segment`: eins je Knoten)
-            zellen: [new Map(), new Map(), new Map()],
+            zellen: netzKnotenNeu(),
             // die zuletzt gefragte Zelle je Ebene (der Bau tastet Spalte um Spalte durch dieselbe Zelle) und der Talgrund je
             // Zelle der Ebene 0 (`talZelle`)
             zLetzt: [{ ci: NaN, cj: NaN, z: null }, { ci: NaN, cj: NaN, z: null }, { ci: NaN, cj: NaN, z: null }],
-            tal: { M: new Map(), ci: NaN, cj: NaN, a: null },
+            tal: { M: new NetzGedaechtnis(TAL_GENERATION), ci: NaN, cj: NaN, a: null },
             tp: Math.tan((P.pedimentWinkel * Math.PI) / 180),
             ts: Math.tan((P.schuttWinkel * Math.PI) / 180),
             tc: Math.tan((P.kliffWinkel * Math.PI) / 180),
@@ -1150,6 +1205,8 @@
             hp: NaN,
             fluss: undefined, // der Unterlieger-Knoten, null = Mündung/Senke
             aus: null, // die Mündung ins Netz darüber { x, z, bed }
+            roh: undefined, // das rohe Ziel vor der Sehne (`knotenRoh`): Unterlieger, Mündung, null an der Senke
+            oben: undefined, // der Schnitt der rohen Sehne mit der Ebene darüber (`sehneOben`) { bu, aus, hoch }
             senke: 0, // Ebene 0: 1 benannter See, 2 Meer
             A: 0,
             bed: NaN,
@@ -1470,31 +1527,66 @@
         if (!sohleHaelt(0.7, 3.3)) v.push("die Ratsche der Sohle schweigt bei 0,7 → 3,3 m");
         return v;
     }
-    function knotenFluss(N, kn) {
-        if (kn.fluss !== undefined) return kn.fluss;
-        const h = knotenHp(N, kn);
+    // (rein) das ROHE Ziel des Knotens, bevor seine Sehne mündet (`sehneMuendet`), ohne einen Nachbarn seiner Ebene zu fragen:
+    // der Unterlieger-Knoten, die Mündung ins Netz darüber { x, z, bed, von } oder null an der Senke der Ebene 0.
+    function knotenRoh(N, kn) {
+        if (kn.roh !== undefined) return kn.roh;
+        knotenHp(N, kn);
         // DIE AUE NIMMT IHR WASSER (K16, Mäander): ein Knoten der Ebene k ≥ 1 in der Aue der Ebene darunter mündet sofort in
         // ihren Fluss — sonst liefe er als zweiter Strom neben ihm durch dieselbe Aue (am geraden Netz deckungsgleich und
         // unsichtbar, mit Mäander zwei verflochtene Bahnen).
-        if (kn.k > 0 && kn.inAue) {
-            kn.fluss = null;
-            kn.aus = muendung(N, kn.k - 1, kn.x, kn.z);
-            sehneMuendet(N, kn, h);
-            return kn.fluss;
-        }
-        const G = netzGitter(N, kn.k);
-        const c = abflussZiel(G, kn.i, kn.j, N.ueber && kn.k === 0);
-        const best = c < 0 ? null : knoten(N, kn.k, kn.i + (c % 3) - 1, kn.j + ((c / 3) | 0) - 1);
+        if (kn.k > 0 && kn.inAue) return (kn.roh = muendung(N, kn.k - 1, kn.x, kn.z));
+        const c = abflussZiel(netzGitter(N, kn.k), kn.i, kn.j, N.ueber && kn.k === 0);
         // die Senke, die überläuft, ist ein Glied des Flusses (Lindsay 2016: durchbrechen statt füllen): ihre Sohle folgt dem
         // Unterlieger wie jede andere (`knotenSohle`), kein Grund hält sie unter ihm fest — sonst stieg die Sohle hinter ihr
         // an, und der Spiegel bis zum nächsten Sattel ertränkte das Glied davor (Heimat 2447/−5092: Sohle 0,7 → 3,3 → −0,1 → 16,6)
-        kn.fluss = best;
-        if (!best) {
-            if (kn.k === 0) kn.senke = h - kn.f < N.wl ? 2 : 1;
-            else kn.aus = muendung(N, kn.k - 1, kn.x, kn.z);
+        const best = c < 0 ? null : knoten(N, kn.k, kn.i + (c % 3) - 1, kn.j + ((c / 3) | 0) - 1);
+        return (kn.roh = best || (kn.k > 0 ? muendung(N, kn.k - 1, kn.x, kn.z) : null));
+    }
+    // DER LAUF OHNE STAPEL DER SPRACHE (A162): die Sehne eines Knotens fragt die tieferen Nachbarn und ihre Kette stromab; jede
+    // Frage, deren Lauf noch fehlt, legt ihren Knoten auf EINEN Stapel, und der Knoten rechnet neu, wenn sie steht — vorher
+    // rief jeder Lauf den nächsten (talZelle → knotenSohle → knotenFluss → sehneMuendet → knotenFluss …) und die Kette eines
+    // Hangs riss den Stapel von V8 (am Vulkan B −27,1/91,78). Die Fragen fallen streng (nur tiefere Knoten): kein Kreis.
+    function knotenFluss(N, kn) {
+        if (kn.fluss !== undefined) return kn.fluss;
+        const st = [kn];
+        while (st.length) {
+            const c = st[st.length - 1];
+            if (c.fluss !== undefined) {
+                st.pop();
+                continue;
+            }
+            const vor = knotenSchliesst(N, c);
+            if (!vor) st.pop();
+            else for (let q = 0; q < vor.length; q++) st.push(vor[q]);
+            if (st.length > 4000000) throw new Error("gelaende-core knotenFluss: der Stapel der Läufe endet nicht (" + kn.k + "/" + kn.i + "/" + kn.j + ")"); // prettier-ignore
         }
-        if (kn.k > 0) sehneMuendet(N, kn, h);
         return kn.fluss;
+    }
+    // der Lauf eines Knotens → null (gesetzt) oder die Knoten, deren Lauf er zuerst braucht (nichts gesetzt)
+    function knotenSchliesst(N, kn) {
+        const h = knotenHp(N, kn);
+        const r = knotenRoh(N, kn);
+        if (kn.k > 0 && r) {
+            const vor = sehneMuendet(N, kn, h, r);
+            if (vor) return vor;
+            return null;
+        }
+        kn.fluss = r && r.i !== undefined ? r : null;
+        if (!kn.fluss) {
+            if (r) kn.aus = r;
+            else kn.senke = h - kn.f < N.wl ? 2 : 1;
+        }
+        return null;
+    }
+    // (rein) der erste Knoten der Kette stromab von c, dessen Lauf noch fehlt (die Sohle braucht die ganze Kette), sonst null
+    function ketteOffen(c) {
+        for (let n = 0; c && c.bed !== c.bed; n++) {
+            if (c.fluss === undefined) return c;
+            c = c.fluss;
+            if (n > 4000000) throw new Error("gelaende-core ketteOffen: die Kette endet nicht");
+        }
+        return null;
     }
     // DER ZUFLUSS MÜNDET, WO ER DEN HAUPTLAUF TRIFFT (A191; Horton 1945 / Strahler 1957: ein Flussnetz ist ein BAUM — zwei Läufe
     // treffen sich genau einmal, an der Mündung, und kreuzen sich nie; gemessen an :4496 kreuzten sich 335 von 720 Gliedern): die
@@ -1502,25 +1594,26 @@
     // Ebene k−1 (die Mündung auf dessen Bahn, die Sohle des Hauptlaufs dort) oder mit der Sehne eines TIEFEREN Nachbarn seiner
     // Ebene (der Höhere mündet in den Tieferen: dessen Lauf fällt streng und erreicht den Höheren nie — kein Kreis). Eine reine
     // Funktion des Knotens; kein Nachlauf über fertige Läufe.
-    function sehneMuendet(N, kn, h) {
-        const t = kn.fluss || kn.aus;
-        if (!t) return;
+    // (rein) der Anteil u ∈ (0, bu) der Sehne kn → kn + e am Schnitt mit der Strecke a → a + s und der Anteil v darauf, sonst null
+    function sehneSchnitt(kn, ex, ez, bu, ax, az, sx, sz) {
+        const d = ex * sz - ez * sx;
+        if (Math.abs(d) < 1e-9) return null;
+        const qx = ax - kn.x;
+        const qz = az - kn.z;
+        const u = (qx * sz - qz * sx) / d;
+        const v = (qx * ez - qz * ex) / d;
+        return u > 1e-6 && u < bu && v > 1e-6 && v < 1 - 1e-6 ? [u, v] : null;
+    }
+    // (rein, gedächtnis am Knoten) der erste Schnitt der ROHEN Sehne mit einem Glied der Ebene k−1 → { bu, aus, hoch }: der
+    // Anteil u bis dort, die Mündung auf dessen Bahn (null ohne Schnitt) und die Sohle des frühesten Schnitts über dem Grund
+    function sehneOben(N, kn, grund) {
+        if (kn.oben !== undefined) return kn.oben;
+        const t = knotenRoh(N, kn);
         const ex = t.x - kn.x;
         const ez = t.z - kn.z;
         let bu = 1 - 1e-9;
         let aus = null;
-        const grund = h; // die Sohlen liegen im vollen Gelände mit Form wie der Grund am Kopf (A197)
-        let hoch = null; // der früheste Schnitt, dessen Sohle über dem Grund am Kopf liegt: dort kann das Wasser nicht münden
-        // (rein) der Anteil u ∈ (0, 1) der Sehne kn → t am Schnitt mit der Strecke a → a + e und der Anteil v darauf, sonst null
-        const schnitt = (ax, az, sx, sz) => {
-            const d = ex * sz - ez * sx;
-            if (Math.abs(d) < 1e-9) return null;
-            const qx = ax - kn.x;
-            const qz = az - kn.z;
-            const u = (qx * sz - qz * sx) / d;
-            const v = (qx * ez - qz * ex) / d;
-            return u > 1e-6 && u < bu && v > 1e-6 && v < 1 - 1e-6 ? [u, v] : null;
-        };
+        let hoch = null;
         // die Glieder der Ebene darüber in den Zellen, die die Sehne berührt (die Zelle trägt jedes Segment, das sie berührt)
         const k1 = kn.k - 1;
         const S1 = N.S[k1];
@@ -1536,8 +1629,8 @@
                     const s = segs[q];
                     if (gesehen.has(s)) continue;
                     gesehen.add(s);
-                    if (t === kn.aus && kn.aus.von === s.von) continue; // die Mündung selbst
-                    const r = schnitt(s.ax, s.az, s.ex, s.ez);
+                    if (t.i === undefined && knotenGleich(t.von, s.von)) continue; // die Mündung selbst
+                    const r = sehneSchnitt(kn, ex, ez, bu, s.ax, s.az, s.ex, s.ez);
                     if (!r) continue;
                     const bed = s.ba + (s.bb - s.ba) * r[1];
                     if (bed > grund) {
@@ -1555,18 +1648,65 @@
                     };
                 }
             }
+        return (kn.oben = { bu, aus, hoch });
+    }
+    // (rein) kann die Sehne des Nachbarn m die Strecke a → b treffen, BEVOR sein Lauf gerechnet ist? Seine Sehne endet auf
+    // der rohen Sehne m → q (q: der erste Schnitt mit der Ebene darüber, sonst das rohe Ziel) oder an der Mündung p dort
+    // (`sehneOben`): sie liegt auf m → q oder ist m → p. Trifft a → b keine der beiden (mit Rand), trifft sie die Sehne nie.
+    function sehneKannTreffen(N, m, ax, az, bx, bz) {
+        const t = knotenRoh(N, m);
+        if (!t) return false;
+        const o = sehneOben(N, m, knotenHp(N, m));
+        const qx = o.aus ? m.x + (t.x - m.x) * o.bu : t.x;
+        const qz = o.aus ? m.z + (t.z - m.z) * o.bu : t.z;
+        if (streckenKreuzen(ax, az, bx, bz, m.x, m.z, qx, qz)) return true;
+        return !!o.aus && streckenKreuzen(ax, az, bx, bz, m.x, m.z, o.aus.x, o.aus.z);
+    }
+    // (rein) treffen sich die Strecken a → b und c → d (Anteile mit Rand 1e-4; fast parallel zählt als Treffer)
+    function streckenKreuzen(ax, az, bx, bz, cx, cz, dx, dz) {
+        const sx = bx - ax;
+        const sz = bz - az;
+        const tx = dx - cx;
+        const tz = dz - cz;
+        const d = sx * tz - sz * tx;
+        if (Math.abs(d) <= 1e-9 * (Math.abs(sx) + Math.abs(sz)) * (Math.abs(tx) + Math.abs(tz)) + 1e-12) return true;
+        const qx = cx - ax;
+        const qz = cz - az;
+        const u = (qx * tz - qz * tx) / d;
+        const v = (qx * sz - qz * sx) / d;
+        return u > -1e-4 && u < 1 + 1e-4 && v > -1e-4 && v < 1 + 1e-4;
+    }
+    function sehneMuendet(N, kn, h, t) {
+        const ex = t.x - kn.x;
+        const ez = t.z - kn.z;
+        const grund = h; // die Sohlen liegen im vollen Gelände mit Form wie der Grund am Kopf (A197)
+        // der Schnitt mit der Ebene darüber; hoch: der früheste Schnitt, dessen Sohle über dem Grund am Kopf liegt (dort kann
+        // das Wasser nicht münden)
+        let { bu, aus, hoch } = sehneOben(N, kn, grund);
         // die tieferen Nachbarn derselben Ebene (zwei Zellen weit: eine Sehne reicht eine Zelle, die Mündung weiter): ihre Sehne
-        // (zum Unterlieger oder zur Mündung) nimmt den Höheren
+        // (zum Unterlieger oder zur Mündung) nimmt den Höheren. DER KEGEL FÄLLT (A162): nur der Nachbar, dessen Sehne die
+        // eigene treffen KANN (`sehneKannTreffen`), rechnet seinen Lauf — sonst zog jeder Knoten den ganzen Hang unter sich
+        // (gemessen an :4851 Heimat: sehneMuendet 6,9 s je Ankunft, ein Bild 4,6 s); der Wald der Fragen ist ein Baum (Horton 1945)
+        let vor = null; // die Nachbarn, deren Lauf noch fehlt (`knotenFluss` rechnet sie zuerst, dann diesen Knoten neu)
         for (let dj = -2; dj <= 2; dj++)
             for (let di = -2; di <= 2; di++) {
                 if (!di && !dj) continue;
                 const m = knoten(N, kn.k, kn.i + di, kn.j + dj);
-                if (m === t || !(knotenHp(N, m) < h)) continue;
-                const f = knotenFluss(N, m);
+                if (knotenGleich(m, t) || !(knotenHp(N, m) < h)) continue;
+                if (m.fluss === undefined) {
+                    if (sehneKannTreffen(N, m, kn.x, kn.z, kn.x + ex * bu, kn.z + ez * bu)) (vor || (vor = [])).push(m);
+                    continue;
+                }
+                const f = m.fluss;
                 const mt = f || m.aus;
-                if (!mt || mt === kn) continue;
-                const r = schnitt(m.x, m.z, mt.x - m.x, mt.z - m.z);
+                if (!mt || knotenGleich(mt, kn)) continue;
+                const r = sehneSchnitt(kn, ex, ez, bu, m.x, m.z, mt.x - m.x, mt.z - m.z);
                 if (!r) continue;
+                const offen = ketteOffen(m);
+                if (offen) {
+                    (vor || (vor = [])).push(offen);
+                    continue;
+                }
                 const mb = knotenSohle(N, m);
                 const bed = mb + ((f ? knotenSohle(N, f) : mt.bed) - mb) * r[1];
                 if (bed > grund) {
@@ -1576,7 +1716,10 @@
                 bu = r[0];
                 aus = { x: m.x + (mt.x - m.x) * r[1], z: m.z + (mt.z - m.z) * r[1], bed, von: m };
             }
+        if (vor) return vor;
         if (aus) (kn.fluss = null), (kn.aus = aus);
+        else if (t.i !== undefined) kn.fluss = t;
+        else (kn.fluss = null), (kn.aus = t);
         // der Zeuge: ein Schnitt blieb ohne Mündung (seine Sohle über dem Grund am Kopf) — dort kreuzt der Lauf noch
         const v = aus || hoch === null ? null : muendungHaelt(grund, hoch, kn.k, kn.i, kn.j);
         if (v) (N.muendungBruch = (N.muendungBruch || 0) + 1), (N.muendungBruchText = v);
@@ -1592,19 +1735,46 @@
         const v = muendungHaelt(120, mutante === "hoch" ? 140 : 80, 1, 0, 0);
         return v ? [v] : [];
     }
-    // Die Oberlieger-Zahl (Einzugsgebiet in Knoten-Zellen): 1 + die Summe der Nachbarn, die hierher fließen.
+    // Die Oberlieger-Zahl (Einzugsgebiet in Knoten-Zellen): 1 + die Summe der Nachbarn, die hierher fließen — nach dem ROHEN
+    // Abfluss (`knotenRoh`, die Fluss-Akkumulation D8 nach O'Callaghan & Mark 1984), nie nach dem gemündeten Lauf: der fragte
+    // die Sehne jedes Oberliegers, und ein Oberlieger, dessen Sehne gerade rechnete, zählte mit seinem rohen Ziel — die Zahl
+    // hing an der Reihenfolge der Fragen (gemessen: dieselbe Fläche ±30 km vorwärts und rückwärts gefragt, zwei Prüfsummen).
+    // Ohne Stapel der Sprache (A162): ein eigener Stapel trägt je Knoten seine Teilsumme — ein Oberlieger, dessen Knoten das
+    // Gedächtnis inzwischen warf, hat seine Zahl schon in den Unterlieger gelegt (der Fluss ist streng fallend: kein Kreis).
     function knotenA(N, kn) {
         if (kn.A) return kn.A;
-        kn.A = 1; // Zyklus-Wache (Fluss ist streng fallend — greift nie)
-        let a = 1;
-        for (let dj = -1; dj <= 1; dj++)
-            for (let di = -1; di <= 1; di++) {
+        const ks = [kn];
+        const as = [1];
+        const ds = [0];
+        let wert = 0;
+        while (ks.length) {
+            const t = ks.length - 1;
+            const c = ks[t];
+            as[t] += wert;
+            wert = 0;
+            let d = ds[t];
+            let tiefer = false;
+            while (d < 9) {
+                const di = (d % 3) - 1;
+                const dj = ((d / 3) | 0) - 1;
+                d++;
                 if (!di && !dj) continue;
-                const m = knoten(N, kn.k, kn.i + di, kn.j + dj);
-                if (knotenFluss(N, m) === kn) a += knotenA(N, m);
+                const m = knoten(N, c.k, c.i + di, c.j + dj);
+                if (!knotenGleich(knotenRoh(N, m), c)) continue;
+                if (m.A) {
+                    as[t] += m.A;
+                    continue;
+                }
+                ds[t] = d;
+                ks.push(m), as.push(1), ds.push(0);
+                tiefer = true;
+                break;
             }
-        kn.A = a;
-        return a;
+            if (tiefer) continue;
+            c.A = wert = as[t];
+            ks.pop(), as.pop(), ds.pop();
+        }
+        return kn.A;
     }
     // Die Kennung eines Knotens (Ebene k, Zelle i, j) — eine Zahl, die das Kanal-Segment seines Glieds trägt (`KANAL_FELDER`).
     function knotenId(kn) {
@@ -3346,7 +3516,6 @@
                 z.push(s);
             }
         const e = { alle: z, nah: z.filter((s) => streckeTrifft(s, x0, z0, S, s.reach + 0.001)) };
-        if (M.size > 300000) M.clear();
         M.set(key, e);
         return e;
     }
@@ -3448,7 +3617,6 @@
                     w.push(kn.x, kn.z, kn.bn); // die Hülle ohne Form (A197): `flaeche` legt die Form darauf
                 }
             a = Float64Array.from(w);
-            if (T.M.size > 300000) T.M.clear();
             T.M.set(key, a);
         }
         T.ci = ci;
@@ -5829,15 +5997,15 @@
                 const d = (m.x - x) ** 2 + (m.z - z) ** 2;
                 if (d < bd) [bd, kn] = [d, m];
             }
-        const W = N.talWege || (N.talWege = new Map());
+        const W = N.talWege || (N.talWege = new NetzGedaechtnis(TAL_GENERATION)); // Schlüssel: der Ort des Knotens, nie sein Objekt (das Gedächtnis wirft Knoten)
         const kette = [];
         let c = kn;
-        while (c && !W.has(c)) {
+        while (c && W.get(c.i * 67108864 + c.j) === undefined) {
             kette.push(c);
             if (kette.length > 100000) throw new Error("gelaende-core talWeg: die Kette der Unterlieger endet nicht (" + kn.i + "," + kn.j + ")");
             c = knotenFluss(N, c);
         }
-        let unter = c ? W.get(c) : null;
+        let unter = c ? W.get(c.i * 67108864 + c.j) : null;
         const senke = unter ? unter.senke : kette[kette.length - 1].senke;
         for (let k = kette.length - 1; k >= 0; k--) {
             const g = kette[k];
@@ -5851,10 +6019,10 @@
                 senke,
                 weg: unter ? unter.weg + Math.hypot(unter.x - g.wx, unter.z - g.wz) : 0,
             });
-            W.set(g, glied);
+            W.set(g.i * 67108864 + g.j, glied);
             unter = glied;
         }
-        return W.get(kn);
+        return W.get(kn.i * 67108864 + kn.j);
     }
     // DAS WASSER LIEST DAS NETZ (K16): die Fluss-Läufe der Ebenen 0 und 1, die das Rechteck [x0, x1) × [z0, z1) berühren —
     // dasselbe Netz, das die Täler schneidet; die Hydrosphäre rechnet kein zweites. Ein Lauf beginnt an einer Quelle (ein
@@ -5948,7 +6116,7 @@
                         for (let di = -1; di <= 1; di++) {
                             if (!di && !dj) continue;
                             const m = knoten(N, k, i + di, j + dj);
-                            if (knotenFluss(N, m) !== kn) continue;
+                            if (!knotenGleich(knotenFluss(N, m), kn)) continue;
                             oben++;
                             if (drin(m)) obenDrin++;
                         }
@@ -6046,7 +6214,7 @@
             // die Ordnung wächst Mündung für Mündung: erst der Knoten am Kopf des Glieds, dann die Zuflüsse auf der Rinne in
             // der Folge ihres Wegs vom Kopf — nie alle Zuflüsse eines Glieds auf einmal
             const [kopf, rinne] = [[], []];
-            for (const p of zu[q]) (alle[q] === knotenFluss(N, alle[p]) ? kopf : rinne).push(p);
+            for (const p of zu[q]) (knotenGleich(alle[q], knotenFluss(N, alle[p])) ? kopf : rinne).push(p);
             let o = 1;
             if (kopf.length) {
                 const mx = Math.max(...kopf.map((p) => ord[p]));
@@ -6068,7 +6236,7 @@
             const u = unter[q];
             if (u < 0) continue;
             // der Zufluss auf die Rinne mündet mitten im Glied darunter: seine Bahn läuft von dort bis zu dessen Ende
-            const amStart = alle[u] === knotenFluss(N, alle[q]);
+            const amStart = knotenGleich(alle[u], knotenFluss(N, alle[q]));
             const weiter = amStart ? Lo[q] : Lo[q] + Math.hypot(ex[u] - ex[q], ez[u] - ez[q]) - Math.hypot(ex[u] - alle[u].x, ez[u] - alle[u].z); // prettier-ignore
             if (weiter > Lo[u]) Lo[u] = weiter;
             if (!voll[q]) voll[u] = 0;
@@ -21361,6 +21529,7 @@
         netzBiegungSteil: (L, x, z) => netzBiegungSteil(netzFuer(L), x, z),
         muendungHaelt, // A191: der Nerv der Mündung (der Zufluss fällt in den Hauptlauf, nie hinauf)
         muendungSelbsttest,
+        netzDeckeSelbsttest, // A162: der Nerv des Netz-Gedächtnisses (zwei Generationen statt einer Karte ohne Ende)
         abflussZiel,
         ueberlaufHaelt,
         ueberlaufSelbsttest,
