@@ -2645,7 +2645,20 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     { gesetz: 'Dicke des Stroms', einheit: 'm', buch: 'gelaende-core.js lavaStrom', entwurf: (p) => { const d = stromSatz(p); return d ? d.hStrom : NaN; }, welt: (B, p) => { const r = stromBuch(B, p); return r ? r.d : NaN; }, urteil: 'Entwurf', grund: 'Jeffreys mit η(SiO2) des Gusses statt μ 700 des Basalts' },
     { gesetz: 'Laenge des Stroms', einheit: 'm', buch: 'gelaende-core.js lavaStrom', entwurf: (p) => { const d = stromSatz(p); return d ? d.Lstrom : NaN; }, welt: (B, p) => { const r = stromBuch(B, p); return r ? r.Lgz : NaN; }, urteil: 'Entwurf', grund: 'Walker 1973; Malin 1980; Calvari & Pinkerton 1998: L ≈ c·Q^0,6 km, bei 6 m³/s 0,9–7,3 km — die Rinne gab 64 km' },
   ];
-  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, WELT_ZEICHNET, guesse, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN, SPIEGEL };
+  // DIE EINSTELLUNG VON bild.jpg (Vertrag samen-core entwurfEinstellung, ergaenzer.md Schritt 0), gelesen an der Ansicht 'titel'
+  // des Studios dieser Seite (ansicht(): Auge = KERN.LAGER auf dem Boden der Kulisse + 1,55 m, Ziel [140, d.H − 210, 0], fov 35)
+  // mit den Ursachen des Typs fuego (grundwerte: t 5 024 s, stunde 16,597 h + t/3 600 = 17,993 h, Breite 14,47°, Dekl. −11,5°):
+  // Boden der Kulisse am Lager 2 385,38 m → Auge 2 386,93 m; d.H 2 487,57 m → Ziel 2 277,57 m; die Sonne aus sonne() der Seite
+  // (el −2,75°, Daemmerung) als Einheitsvektor im Raum des Werks. Die Uhr des Ausbruchs ist p.t (5 024 s nach dem Beginn)
+  const EINSTELLUNG = {
+    p: KERN.grundwerte('fuego'),
+    t: 5024,
+    auge: [-118, 2386.93, 2600],
+    ziel: [140, 2277.57, 0],
+    fov: 35,
+    sonne: [0.97992, -0.04797, -0.19352],
+  };
+  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, LICHT, ZEICHNET, WELT_ZEICHNET, guesse, UMWELT, lehren, KERN: KERN_WELT, UEBERSCHRIEBEN, SPIEGEL, EINSTELLUNG };
 })();
 // WELT-ENDE
 </script>

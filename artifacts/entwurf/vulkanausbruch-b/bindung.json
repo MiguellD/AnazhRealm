@@ -262,7 +262,7 @@
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
-      "welt": "worlds/huelle/huelle.js:4976",
+      "welt": "worlds/huelle/huelle.js:5003",
       "entwurf": [],
       "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts",
       "gemessen": {
@@ -275,7 +275,7 @@
     "Standort": {
       "zustand": "trägt",
       "dwc": "habitat",
-      "welt": "planet-core.js:3224",
+      "welt": "planet-core.js:3233",
       "entwurf": [
         "wasser",
         "wind",
@@ -344,7 +344,7 @@
     "Jahreszeit": {
       "zustand": "Lücke",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:2386",
+      "welt": "stamm/bild-himmel.js:2480",
       "entwurf": [],
       "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
       "gemessen": {
@@ -357,7 +357,7 @@
     "Tageszeit": {
       "zustand": "trägt",
       "dwc": "eventTime",
-      "welt": "worlds/huelle/huelle.js:3593",
+      "welt": "worlds/huelle/huelle.js:3600",
       "entwurf": [
         "t",
         "stunde"
@@ -387,7 +387,7 @@
     }
   },
   "matrix": {
-    "ms": 1247,
+    "ms": 1106,
     "groessen": 55,
     "kanaele": 4,
     "heim": "gelaende-core.js",
@@ -536,8 +536,12 @@
     "quelle": "WELT.KERN",
     "sha": "25ab2ee9f300",
     "welt": true,
-    "ueberschrieben": 23,
+    "ueberschrieben": 28,
     "namen": [
+      "derive",
+      "zeichne",
+      "zeichne",
+      "UMWELT",
       "derive",
       "derive",
       "derive",
@@ -551,6 +555,7 @@
       "zeichne",
       "zeichne",
       "UMWELT",
+      "zeichne",
       "zeichne",
       "zeichne",
       "zeichne",
@@ -604,7 +609,7 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sicht des Entwurfs Z.2263 `const camera = new THREE.PerspectiveCamera(35, RW / RH, 0.05, 2e6);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in d"
+      "grund": "die Sicht des Entwurfs Z.2733 `const camera = new THREE.PerspectiveCamera(35, RW / RH, 0.05, 2e6);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in d"
     },
     "Öffnung/Belichtung": {
       "zustand": "offen",
@@ -624,5 +629,197 @@
       "aus": "Quelltext",
       "grund": "der Boden Z.71 `i > 0; i--) { const j = Math.floor(hh(i, 17) * (i + 1)); const t = PERM[i]; PERM[i] = PERM[j]; PERM`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "spiegel": {
+    "genannt": 3,
+    "gemessen": 3,
+    "saetze": 64,
+    "teile": [
+      {
+        "gesetz": "Breite des Stroms",
+        "einheit": "m",
+        "buch": "gelaende-core.js lavaStrom",
+        "urteil": "Entwurf",
+        "grund": "die Hulme-Breite gilt dem Lappen ohne Rinne; am Kegel schmaler als jede Andesit-Rinne (spiegel.md) — eine gemessene Rinnenbreite mit Zahl ist offen",
+        "stand": "gemessen",
+        "n": 28,
+        "von": 64,
+        "entwurf": {
+          "q05": 7.656510765557597,
+          "med": 40.3732224838003,
+          "q95": 186.47400721665585
+        },
+        "welt": {
+          "q05": 10.786173621122153,
+          "med": 32.32006687388093,
+          "q95": 61.295819064058804
+        },
+        "verhaeltnis": {
+          "q05": 0.25868013221014197,
+          "med": 1.8397420615631788,
+          "q95": 4.990805495285284
+        }
+      },
+      {
+        "gesetz": "Dicke des Stroms",
+        "einheit": "m",
+        "buch": "gelaende-core.js lavaStrom",
+        "urteil": "Entwurf",
+        "grund": "Jeffreys mit η(SiO2) des Gusses statt μ 700 des Basalts",
+        "stand": "gemessen",
+        "n": 28,
+        "von": 64,
+        "entwurf": {
+          "q05": 0.8365802316086365,
+          "med": 1.7212573868562229,
+          "q95": 3.3088368408304576
+        },
+        "welt": {
+          "q05": 0.956884549308674,
+          "med": 1.5416175482917622,
+          "q95": 4.761579833475675
+        },
+        "verhaeltnis": {
+          "q05": 0.4469640841728629,
+          "med": 0.8720005994883052,
+          "q95": 2.160210494919849
+        }
+      },
+      {
+        "gesetz": "Laenge des Stroms",
+        "einheit": "m",
+        "buch": "gelaende-core.js lavaStrom",
+        "urteil": "Entwurf",
+        "grund": "Walker 1973; Malin 1980; Calvari & Pinkerton 1998: L ≈ c·Q^0,6 km, bei 6 m³/s 0,9–7,3 km — die Rinne gab 64 km",
+        "stand": "gemessen",
+        "n": 28,
+        "von": 64,
+        "entwurf": {
+          "q05": 652.3959469923392,
+          "med": 14060.384062124058,
+          "q95": 124660.88549250203
+        },
+        "welt": {
+          "q05": 271.23152063342513,
+          "med": 14011.73096094179,
+          "q95": 1554132.514390503
+        },
+        "verhaeltnis": {
+          "q05": 0.08872003408782453,
+          "med": 0.8066180972430395,
+          "q95": 3.419788148097092
+        }
+      }
+    ],
+    "offen": []
+  },
+  "ort": {
+    "fein": "vulkan",
+    "soll": [
+      "hoeheKm",
+      "breite",
+      "g",
+      "regenMm"
+    ],
+    "nirgends": [
+      "bodenDruckBar (Fund der Seite)",
+      "windMs (phyto-wetter.js wetterFeldAm)",
+      "windri (phyto-wetter.js windGrund)"
+    ],
+    "orte": [
+      {
+        "reise": "reise 2.49 106.81",
+        "breite": 2.49,
+        "laenge": 106.81,
+        "x": 0,
+        "z": 0,
+        "abstand": 0.089,
+        "je": {
+          "hoeheKm": {
+            "soll": 1.35,
+            "ist": 1.29,
+            "d": 0.005
+          },
+          "breite": {
+            "soll": 0.2525,
+            "ist": 0.0434,
+            "d": 0.086
+          },
+          "g": {
+            "soll": 9.81,
+            "ist": 9.81,
+            "d": 0
+          },
+          "regenMm": {
+            "soll": 1500,
+            "ist": 878,
+            "d": 0.156
+          }
+        },
+        "vulkan": 9012450153
+      },
+      {
+        "reise": "reise 25.85 78.67",
+        "breite": 25.85,
+        "laenge": 78.67,
+        "x": 0,
+        "z": 0,
+        "abstand": 0.11,
+        "je": {
+          "hoeheKm": {
+            "soll": 1.35,
+            "ist": 3.14,
+            "d": 0.149
+          },
+          "breite": {
+            "soll": 0.2525,
+            "ist": 0.451,
+            "d": 0.081
+          },
+          "g": {
+            "soll": 9.81,
+            "ist": 9.81,
+            "d": 0
+          },
+          "regenMm": {
+            "soll": 1500,
+            "ist": 947,
+            "d": 0.138
+          }
+        },
+        "vulkan": 9076350170
+      },
+      {
+        "reise": "reise 31.37 79.41",
+        "breite": 31.37,
+        "laenge": 79.41,
+        "x": 0,
+        "z": 0,
+        "abstand": 0.11,
+        "je": {
+          "hoeheKm": {
+            "soll": 1.35,
+            "ist": 3.28,
+            "d": 0.161
+          },
+          "breite": {
+            "soll": 0.2525,
+            "ist": 0.547,
+            "d": 0.121
+          },
+          "g": {
+            "soll": 9.81,
+            "ist": 9.81,
+            "d": 0
+          },
+          "regenMm": {
+            "soll": 1500,
+            "ist": 1140,
+            "d": 0.091
+          }
+        },
+        "vulkan": 9076350179
+      }
+    ]
   }
 }
