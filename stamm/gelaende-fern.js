@@ -1176,6 +1176,7 @@ class AnazhRealm_gelaende_fern {
             auftrag: 0,
             flug: 0,
             einhaengen: [],
+            verloren: [], // Scheiben, deren Auftrag brach: der nächste Takt bestellt sie zuerst nach (`_fernRingRefresh`)
             // DER EDIT-STAND DES RINGS (bauen.K4): der Faden rechnet jede Bestellung mit den Edits, die vor ihr reisten — die
             // Edit-Wache bestellt nur die Ecken um die späteren nach (`_fernRingUmEdits`); ihre Antworten hängt `nachEdit` ein
             // (`_fernRingPunkteBestellen`). Die Schneegrenze bestellt nichts: sie ist ein Wert des Stoffs (`aSchnee`, schnee4)
@@ -3346,10 +3347,13 @@ class AnazhRealm_gelaende_fern {
         // Lade-Frames hängt er nicht: der Horizont-Takt läuft nach dem Strom, der sie verbraucht. gate:takt T9.
         const imFlug = this._ladeTakt() ? Infinity : F.scheibenImFlug;
         const ende = fr.formSteht ? fr.ringVerts : fr.totalVerts; // die stehende Form bestellt keiner nach (`_fernRingNeuBestellen`)
-        while (fr.flug < imFlug && fr.auftrag < ende) {
-            const von = fr.auftrag;
-            const n = Math.min(ende, von + F.scheibe) - von;
-            fr.auftrag = von + n >= ende ? fr.totalVerts : von + n;
+        // EINE GEBROCHENE SCHEIBE KOMMT WIEDER: das Einhängen geht in Index-Folge, eine verlorene Scheibe hielt den Ring für immer
+        // („wächst 97 %“, OMEN 17.12. 01:29: Scheibe 25088 fehlte, 25600 wartete, jede Tür blieb zu); der Bruch steht im Buch
+        while (fr.flug < imFlug && (fr.verloren.length || fr.auftrag < ende)) {
+            const wieder = fr.verloren.shift();
+            const von = wieder ? wieder.von : fr.auftrag;
+            const n = wieder ? wieder.n : Math.min(ende, von + F.scheibe) - von;
+            if (!wieder) fr.auftrag = von + n >= ende ? fr.totalVerts : von + n;
             fr.flug++;
             const gen = fr.gen | 0;
             this._fernRingBestellen(
@@ -3370,7 +3374,7 @@ class AnazhRealm_gelaende_fern {
                     if (!fr.flug && fr.auftrag >= fr.totalVerts) fr._alleDaT = performance.now(); // die letzte Antwort (der Halter)
                 })
                 .catch((e) => {
-                    if (this.state.fernRing === fr && (fr.gen | 0) === gen) fr.flug--;
+                    if (this.state.fernRing === fr && (fr.gen | 0) === gen) (fr.flug--, fr.verloren.push({ von, n }));
                     this._stoffBruch("der Fern-Ring (der Fern-Faden)", e);
                 });
         }
@@ -3524,6 +3528,7 @@ class AnazhRealm_gelaende_fern {
         fr.auftrag = 0;
         fr.flug = 0;
         fr.einhaengen.length = 0;
+        fr.verloren.length = 0;
         fr.gen = (fr.gen || 0) + 1;
         fr.nachEdit.length = 0;
         fr.editFlug = 0;
