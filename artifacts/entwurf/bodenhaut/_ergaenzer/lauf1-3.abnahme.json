@@ -1,0 +1,173 @@
+{
+ "bild": "C:\\Users\\micha\\AnazhRealm-giesserei1\\artifacts\\entwurf\\bodenhaut\\_ergaenzer\\lauf1-3.png",
+ "neben": null,
+ "wann": "2026-12-17T02:14:36.500Z",
+ "luma": {
+  "mittel": 94.88,
+  "max": 176,
+  "n": 2073600,
+  "nullN": 0
+ },
+ "zug": {
+  "nr": 6,
+  "grund": "öffnen",
+  "studio": "huelle.skelett",
+  "wann": "2026-12-17T02:14:12.035Z",
+  "gespeichert": 1797473651971,
+  "getauscht": [],
+  "fehler": [],
+  "schritte": {
+   "laden": 7223,
+   "nach": 4152,
+   "last": 8,
+   "sichten": 343,
+   "mass": 0,
+   "referenz": 8,
+   "fahrt": 0,
+   "bogen": 181
+  },
+  "welt": null,
+  "kalt": [
+   {
+    "datei": "-",
+    "grund": "öffnen: die Seite entsteht neu"
+   }
+  ],
+  "url": "http://127.0.0.1:56688/worlds/huelle/skelett.html?g=bodenhaut&reise=47,8&ort=120,-80&uhr=0.5&jahr=0.375",
+  "ladeMs": 7158,
+  "bruecke": true,
+  "huelle": true,
+  "weg": "laden",
+  "gegenstand": null,
+  "nach": {
+   "object3d": "Group",
+   "kinder": 1
+  },
+  "last": {
+   "werk": "entwurf bodenhaut Same ?",
+   "art": {
+    "kind": "entwurf",
+    "preset": "bodenhaut"
+   },
+   "von": "--nach gab das Object3D",
+   "stufen": [
+    {
+     "stufe": 0,
+     "zeile": null,
+     "ms": null,
+     "buehne": true,
+     "tris": 862506,
+     "meshes": 7
+    }
+   ]
+  },
+  "lastVor": {
+   "werk": null,
+   "unbekannt": "Werk der Reihe unbekannt — --nach gab kein Werk { kind, preset, seed } und kein Object3D, legte nichts Neues mit Dreiecken in die Bühne, und window.__g.userData.werk fehlt"
+  },
+  "referenz": [],
+  "entwurf": "ENTWURF keiner: die Wahl der Seite (bodenhaut 5dfc5f106efa+88c39676d946) nennt keinen der Entwürfe (archiv · aufzug · bodenhaut · dichte · eis · erde · felswand · fluss · fremde-atmosphaeren · galaxien · groesse · jahreslauf · lebenslauf · maschinenwesen · mikroben · moos · moos-b · motorrad · sprache · sukzession · vulkan · vulkanausbruch-b · wolken · zerfall) — die Sicht wird gesucht",
+  "bedingung": {
+   "stunde": 0.5,
+   "phase": null,
+   "wahl": {
+    "werk": "entwurf bodenhaut Same ?",
+    "query": "g=bodenhaut&reise=47,8&ort=120,-80",
+    "worte": []
+   },
+   "sicht": {},
+   "licht": {}
+  },
+  "baum": "AnazhRealm-giesserei1 b53a3a520a",
+  "schmutzig": [
+   "gelaende-core.js",
+   "samen-core.js",
+   "worlds/huelle/skelett.js"
+  ],
+  "massZeile": "",
+  "massRot": false,
+  "lastZeile": "LAST entwurf bodenhaut Same ? (--nach gab das Object3D) · Stufe 0 862 506 Dreiecke · 7 Meshes · gegossen von der Bühne · GRÜN · erstes Laden, kein Vorher",
+  "vorherZug": 2,
+  "speichernBisBildS": 11.9,
+  "gleich": {
+   "vorherZug": 2,
+   "abweichung": [
+    "WAHL"
+   ],
+   "zeile": "VORHER ≠ NACHHER (Vorher Zug 2): WAHL VERSCHIEDEN entwurf bodenhaut Same ? ↔ entwurf bodenhaut Same ? g=bodenhaut&reise=47,8&ort=120,-80 — keine Zahl gegen das Vorher"
+  },
+  "bild": "C:\\Users\\micha\\AnazhRealm-giesserei1\\artifacts\\werkbank\\studio-4478-huelle.skelett-6.jpg",
+  "zugMs": 11917,
+  "urteil": "GRÜN",
+  "abnahme": {
+   "art": "studio",
+   "studio": "huelle.skelett",
+   "tuer": 4478,
+   "zug": 6,
+   "wann": "2026-12-17T02:14:12.035Z",
+   "lebt": true,
+   "urteil": "GRÜN",
+   "zugMs": 11917,
+   "studioCode": {
+    "gelaende-core.js": "4f5b3c92503b2295fa010c23e4a12eb3c64cebe4",
+    "samen-core.js": "7a624fa476032cf28aea8a6922a1cd23b8740b1d",
+    "worlds/huelle/skelett.js": "06af9193f084b094b0a37d3086e8269e962a00a9",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/aus.txt": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-1.abnahme.json": "96bdb7fcd0b7cf059703e76655ce5a1e97976ff0",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-1.png": "9bb4c87da73a0409889076af13ceb155c54466bd",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-2.abnahme.json": "b04e87b0274678fe41b1b0ca9b031d82dbd3bcec",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-2.png": "ab99009f0f058d075aed34831eec72b1b7060f84",
+    "artifacts/entwurf/bodenhaut/index.html": "3c92bbe40d54bdbbd4ade1294faf29d496da9534"
+   },
+   "patch": {
+    "gelaende-core.js": "7d800f0489474698c531af14bf3fbad49a487b00",
+    "samen-core.js": "998dbfd01e9bf3377793529eb124e4960e85e842",
+    "worlds/huelle/skelett.js": "e51c810a09adc5495a78bcd52b9dd168004c110b",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-1.abnahme.json": "a4e1820e07ab7e26be26ea750ea33ca46cd6b433",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-1.png": "e772b363dfeb8ba372ae796e266a97c61499d61c",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-2.abnahme.json": "49bb7715b0140cae30f3d4c58687bb799af43c5e",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-2.png": "b3ce0db3310c0c39eb93cab8e4c92b6fb6021c44",
+    "artifacts/entwurf/bodenhaut/index.html": "5acf9e65d2ab18edb23304097fcf57a296b7881c"
+   }
+  }
+ },
+ "seitLadenS": 14.7,
+ "studio": "huelle.skelett",
+ "query": "g=bodenhaut&reise=47,8&ort=120,-80",
+ "worte": [],
+ "gereicht": null,
+ "bruecke": true,
+ "reise": false,
+ "werk": null,
+ "mass": null,
+ "urteil": null,
+ "pose": {
+  "ort": [
+   0,
+   1.643,
+   0
+  ],
+  "blick": [
+   0.92,
+   -0.242,
+   0.308
+  ],
+  "fov": 36
+ },
+ "sichten": [],
+ "fenster": [
+  1896,
+  966
+ ],
+ "fehler": [],
+ "baum": "AnazhRealm-giesserei1 b53a3a520a",
+ "schmutzig": [
+  "gelaende-core.js",
+  "samen-core.js",
+  "worlds/huelle/skelett.js"
+ ],
+ "gleichNach": 2,
+ "buehne": {
+  "uhr": 0.5
+ }
+}

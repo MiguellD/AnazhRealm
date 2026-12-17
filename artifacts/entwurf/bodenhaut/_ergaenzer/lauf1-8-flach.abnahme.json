@@ -1,0 +1,50 @@
+{
+ "bild": "C:\\Users\\micha\\AnazhRealm-giesserei1\\artifacts\\entwurf\\bodenhaut\\_ergaenzer\\lauf1-8-flach.png",
+ "neben": null,
+ "wann": "2026-12-17T02:24:06.832Z",
+ "luma": {
+  "mittel": 112.63,
+  "max": 176,
+  "n": 2073600,
+  "nullN": 0
+ },
+ "seitLadenS": 101.9,
+ "studio": "huelle.skelett",
+ "query": "g=bodenhaut",
+ "worte": [],
+ "gereicht": null,
+ "bruecke": true,
+ "reise": false,
+ "werk": null,
+ "mass": null,
+ "urteil": null,
+ "pose": {
+  "ort": [
+   0,
+   1.643,
+   0
+  ],
+  "blick": [
+   0.92,
+   -0.242,
+   0.308
+  ],
+  "fov": 36
+ },
+ "sichten": [],
+ "fenster": [
+  1896,
+  966
+ ],
+ "fehler": [],
+ "baum": "AnazhRealm-giesserei1 b53a3a520a",
+ "schmutzig": [
+  "gelaende-core.js",
+  "samen-core.js",
+  "worlds/huelle/skelett.js"
+ ],
+ "gleichNach": 2,
+ "buehne": {
+  "uhr": 0.5
+ }
+}

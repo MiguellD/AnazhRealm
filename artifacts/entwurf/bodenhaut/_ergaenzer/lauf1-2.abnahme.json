@@ -1,0 +1,134 @@
+{
+ "bild": "C:\\Users\\micha\\AnazhRealm-giesserei1\\artifacts\\entwurf\\bodenhaut\\_ergaenzer\\lauf1-2.png",
+ "neben": null,
+ "wann": "2026-12-17T02:13:18.185Z",
+ "luma": {
+  "mittel": 168.11,
+  "max": 237,
+  "n": 2073600,
+  "nullN": 0
+ },
+ "zug": {
+  "nr": 5,
+  "grund": "öffnen",
+  "studio": "huelle.skelett",
+  "wann": "2026-12-17T02:12:22.227Z",
+  "gespeichert": 1797473542120,
+  "getauscht": [],
+  "fehler": [
+   "VERWEIGERT: Werk der Reihe unbekannt — --nach gab kein Werk { kind, preset, seed } und kein Object3D, legte nichts Neues mit Dreiecken in die Bühne, und window.__g.userData.werk fehlt — kein Bild neben die Referenz (das Bild zeigte das Werk der Brücke, nie das der Reihe); `--nach` gibt { kind, preset, seed } oder ein Object3D zurück, setzt window.__g oder legt sein Werk neu in die Bühne",
+   "studio: Page.navigate — der Browser antwortete nicht binnen 25 s",
+   "--nach: TypeError: Cannot read properties of undefined (reading 'zeige')"
+  ],
+  "schritte": {
+   "laden": 25381,
+   "nach": 6,
+   "last": 9,
+   "sichten": 37,
+   "mass": 0,
+   "referenz": 7,
+   "fahrt": 0,
+   "bogen": 18
+  },
+  "welt": null,
+  "kalt": [
+   {
+    "datei": "-",
+    "grund": "öffnen: die Seite entsteht neu"
+   }
+  ],
+  "weg": "laden",
+  "gegenstand": null,
+  "nachLeer": true,
+  "last": {
+   "werk": null,
+   "unbekannt": "Werk der Reihe unbekannt — --nach gab kein Werk { kind, preset, seed } und kein Object3D, legte nichts Neues mit Dreiecken in die Bühne, und window.__g.userData.werk fehlt"
+  },
+  "lastVor": null,
+  "referenz": [],
+  "bedingung": {
+   "stunde": null,
+   "phase": null,
+   "wahl": {
+    "werk": null,
+    "query": "g=bodenhaut&reise=47,8&ort=120,-80",
+    "worte": []
+   },
+   "sicht": {},
+   "licht": {}
+  },
+  "baum": "AnazhRealm-giesserei1 b53a3a520a",
+  "schmutzig": [
+   "gelaende-core.js",
+   "samen-core.js",
+   "worlds/huelle/skelett.js"
+  ],
+  "massZeile": "",
+  "massRot": false,
+  "lastZeile": "LAST Werk der Reihe unbekannt — --nach gab kein Werk { kind, preset, seed } und kein Object3D, legte nichts Neues mit Dreiecken in die Bühne, und window.__g.userData.werk fehlt",
+  "vorherZug": 2,
+  "speichernBisBildS": 25.5,
+  "gleich": {
+   "vorherZug": 2,
+   "abweichung": [
+    "STUNDE",
+    "WAHL"
+   ],
+   "zeile": "VORHER ≠ NACHHER (Vorher Zug 2): STUNDE VERSCHIEDEN 0,5 ↔ — · WAHL VERSCHIEDEN entwurf bodenhaut Same ? ↔ g=bodenhaut&reise=47,8&ort=120,-80 — keine Zahl gegen das Vorher"
+  },
+  "bild": null,
+  "zugMs": 25461,
+  "urteil": "ROT",
+  "abnahme": {
+   "art": "studio",
+   "studio": "huelle.skelett",
+   "tuer": 4478,
+   "zug": 5,
+   "wann": "2026-12-17T02:12:22.227Z",
+   "lebt": false,
+   "tot": "Studio gab kein Bild: VERWEIGERT: Werk der Reihe unbekannt — --nach gab kein Werk { kind, preset, seed } und kein Object3D, legte nichts Neues mit Dreiecken in die Bühne, und window.__g.userData.werk fehlt — kein Bild neben die Referenz (da",
+   "urteil": "ROT",
+   "zugMs": 25461,
+   "studioCode": {
+    "worlds/huelle/skelett.js": "06af9193f084b094b0a37d3086e8269e962a00a9",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/aus.txt": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-1.abnahme.json": "96bdb7fcd0b7cf059703e76655ce5a1e97976ff0",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-1.png": "9bb4c87da73a0409889076af13ceb155c54466bd",
+    "artifacts/entwurf/bodenhaut/index.html": "d6274d14155e2ed920f6d836a890ff0f048644fd"
+   },
+   "patch": {
+    "worlds/huelle/skelett.js": "e51c810a09adc5495a78bcd52b9dd168004c110b",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-1.abnahme.json": "a4e1820e07ab7e26be26ea750ea33ca46cd6b433",
+    "artifacts/entwurf/bodenhaut/_ergaenzer/lauf1-1.png": "e772b363dfeb8ba372ae796e266a97c61499d61c",
+    "artifacts/entwurf/bodenhaut/index.html": "49f2925325a43ff475b497ecf5b3e5b422e193cd"
+   }
+  }
+ },
+ "seitLadenS": 1797473579.4,
+ "studio": "huelle.skelett",
+ "query": "g=bodenhaut&reise=47,8&ort=120,-80",
+ "worte": [],
+ "gereicht": null,
+ "bruecke": false,
+ "reise": false,
+ "werk": null,
+ "mass": null,
+ "urteil": null,
+ "pose": null,
+ "sichten": [],
+ "fenster": [
+  1896,
+  966
+ ],
+ "fehler": [],
+ "baum": "AnazhRealm-giesserei1 b53a3a520a",
+ "schmutzig": [
+  "gelaende-core.js",
+  "samen-core.js",
+  "worlds/huelle/skelett.js"
+ ],
+ "gleichNach": 2,
+ "buehne": {
+  "uhr": 0.5
+ }
+}
