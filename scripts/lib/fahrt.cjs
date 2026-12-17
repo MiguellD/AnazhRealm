@@ -26,16 +26,66 @@ const FAHRT = Object.freeze({
 // DIE ACHSE (rein): „<name>=<von>><bis>:<n>“ — `abstand` (die Kamera auf der Linie Ort → Ziel, n Schritte gleich im Logarithmus),
 // `takt` (die Takt-Uhr des Studios in Sekunden: die Bewegung), `regler:<id>` (ein Regler der Hülle über seinen echten Weg), jeder andere
 // Name verlangt `--stelle "<code mit x>"`. → { name, art, ziel, von, bis, n, log }
+// (A241, Sockel S10) `zeit=<von>><bis>:<n>` mit Einheit (s · h · d · a · ka; fehlt sie am von, gilt die des bis) — die Welt-Uhr je
+// Schritt über die Fahrt der Zeit (A174), am Ende steht sie im Jetzt; `hoehe=<von>><bis>:<n>` — das Auge senkrecht über `--auf`, gleich im
+// Logarithmus wie der Abstand (vom Knien bis zur Karte). Beide geben den EINEN Streifen wie `abstand`
 function achse(text) {
     // zwischen von und bis auch „..“, „→“ oder ein Leerzeichen (schnee3 8.12.: `jahr=0 1:8` — ein „>“ ohne Anführung leitet die Shell um)
-    const m = /^\s*([\w:.-]+)\s*=\s*(-?\d+(?:\.\d+)?)\s*(?:>|\.\.|→|\s)\s*(-?\d+(?:\.\d+)?)\s*(?::\s*(\d+))?\s*$/.exec(String(text || "").replace(/,(?=\d)/g, "."));
-    if (!m) throw new Error(`fahrt: „${text}“ — erwartet <achse>=<von>><bis>:<n>, statt „>“ auch „..“ oder ein Leerzeichen — ein „>“ ohne Anführung leitet die Shell um (abstand=300>2:6 · takt=0>1:6 · regler:alter=0>1:6 · <name>=a>b:n mit --stelle)`); // prettier-ignore
-    const [name, von, bis, n] = [m[1], Number(m[2]), Number(m[3]), m[4] == null ? 6 : Number(m[4])];
+    const m = /^\s*([\w:.-]+)\s*=\s*(-?\d+(?:\.\d+)?)(ka|[shda])?\s*(?:>|\.\.|→|\s)\s*(-?\d+(?:\.\d+)?)(ka|[shda])?\s*(?::\s*(\d+))?\s*$/.exec(String(text || "").replace(/,(?=\d)/g, ".")); // prettier-ignore
+    if (!m) throw new Error(`fahrt: „${text}“ — erwartet <achse>=<von>><bis>:<n>, statt „>“ auch „..“ oder ein Leerzeichen — ein „>“ ohne Anführung leitet die Shell um (abstand=300>2:6 · takt=0>1:6 · zeit=0h>24h:6 · hoehe=2>9000:6 · regler:alter=0>1:6 · <name>=a>b:n mit --stelle)`); // prettier-ignore
+    const [name, von, bis, n] = [m[1], Number(m[2]), Number(m[4]), m[6] == null ? 6 : Number(m[6])];
     if (!(n >= 2 && n <= FAHRT.nMax)) throw new Error(`fahrt ${name}: ${n} Schritte — 2 bis ${FAHRT.nMax}`);
     if (von === bis) throw new Error(`fahrt ${name}: von = bis (${von}) — eine Achse ohne Weg`);
-    const art = name === "abstand" ? "abstand" : name === "takt" ? "takt" : /^regler:[\w-]+$/.test(name) ? "regler" : "stelle";
-    if (art === "abstand" && !(von > 0 && bis > 0)) throw new Error(`fahrt abstand: ${von} → ${bis} m — beide größer 0`);
-    return { name, art, ziel: art === "regler" ? name.slice(7) : null, von, bis, n, log: art === "abstand" };
+    const art = name === "abstand" || name === "hoehe" ? name : name === "takt" ? "takt" : name === "zeit" ? "zeit" : /^regler:[\w-]+$/.test(name) ? "regler" : "stelle"; // prettier-ignore
+    const einheit = m[5] || m[3] || null;
+    if (art === "zeit" && !(m[5] && (!m[3] || m[3] === m[5]))) throw new Error(`fahrt zeit: ${m[2]}${m[3] || ""} → ${m[4]}${m[5] || ""} — EINE Einheit am bis (s · h · d · a · ka), am von dieselbe oder keine (zeit=0h>24h:6)`); // prettier-ignore
+    if (art !== "zeit" && einheit) throw new Error(`fahrt ${name}: eine Einheit (${einheit}) trägt nur die Achse zeit`);
+    if ((art === "abstand" || art === "hoehe") && !(von > 0 && bis > 0)) throw new Error(`fahrt ${art}: ${von} → ${bis} m — beide größer 0`);
+    return { name, art, ziel: art === "regler" ? name.slice(7) : null, von, bis, n, log: art === "abstand" || art === "hoehe", ...(art === "zeit" ? { einheit } : {}) }; // prettier-ignore
+}
+
+// DIE TAGE DER WELT JE EINHEIT (rein, A241): s und h am Tag des Planeten (`tagStunden`), d der Tag, a das Jahr der Welt in ihrer
+// Raffung (`jahrK` Kalender-Zeit ÷ `normS` je Tag — dasselbe Jahr, das `_kalender` jedem Leser gibt), ka tausend davon
+function zeitTage(wert, einheit, K) {
+    const jahr = K.jahrK / K.normS;
+    const je = { s: 1 / (K.tagStunden * 3600), h: 1 / K.tagStunden, d: 1, a: jahr, ka: 1000 * jahr }[einheit];
+    if (!(je > 0 && Number.isFinite(wert))) throw new Error(`zeitTage: ${wert} ${einheit} — Einheit s · h · d · a · ka am Kalender ${JSON.stringify(K)}`); // prettier-ignore
+    return wert * je;
+}
+// DIE STUNDE DES SCHRITTS (rein, A241): die Bühne des Bilds zeigt ohne Wort Mittag (ausgabe-aufnahme `buehne`, `uhr` 0,5) — die Fahrt
+// der Zeit gibt ihr die Stunde des Starts plus den Bruchteil der gefahrenen Tage (0..1, derselbe Tag, den `_fahrtUhr` der Welt gibt)
+const zeitUhr = (stunde, dTage) => (((stunde / 24 + dTage) % 1) + 1) % 1;
+
+// DIE FAHRT DER ZEIT ALS STATIONEN (rein, A241): je Schritt zwei Stationen am selben Tag (`halteS` Film-Sekunden: das Bild steht in
+// einer Zeit, Fritsch-Carlson hält eine Strecke gleicher Werte flach), dazwischen `gehS` der Übergang — Auge, Blick und Öffnung
+// bleiben. `s0[i]` ist der Anfang der Halte-Strecke des Schritts i (die Tür stellt die Film-Uhr dorthin, `_fahrtUhr` liest den Tag)
+const ZEIT_FAHRT = Object.freeze({ halteS: 600, gehS: 1, inS: 0.5, warteMs: 4000, epsTag: 1e-6 });
+function zeitStationen(auge, blick, fov, tage) {
+    const Z = ZEIT_FAHRT;
+    const stationen = [];
+    const s0 = [];
+    for (const [i, weltTag] of tage.entries()) {
+        const s = i * (Z.halteS + Z.gehS);
+        s0.push(s);
+        for (const ds of [0, Z.halteS]) stationen.push({ s: s + ds, auge: auge.slice(), blick: blick.slice(), fov, weltTag });
+    }
+    return { fahrt: { stationen, dauer: stationen[stationen.length - 1].s }, s0 };
+}
+
+// WAS EIN BILD IN DER HÖHE BRAUCHT (rein, A241): eine Stufe der Ankunft hält das Bild nur, solange ihr Maß im Bild mindestens die
+// Schwelle der Profis trägt — Cesium (CesiumJS 1.57, `Cesium3DTileset.maximumScreenSpaceError` 16 px für Dinge; der Boden
+// verfeinert bis 2 px, `Globe.maximumScreenSpaceError`). Ein Pixel misst in der Höhe h bei senkrechtem Blick 2·h·tan(fov/2)/hPx.
+// Die Maße: Boden 1 m (die Kachel der Nähe), Bauten 8 m (ein Haus), Auge 4 m (ein Baum als Karte), Leute 1,8 m; die Werke (ein
+// Entwurf — der Vulkan, der Fluss) halten immer. Bis hier wartete das Bild aus 9 000 m auf die Ruhe der Nähe, die dort nie kommt
+const HOEHE_BRAUCHT = Object.freeze({ boden: [1, 2], bauten: [8, 16], auge: [4, 16], leute: [1.8, 16] });
+function hoeheBraucht(h, fovGrad, hPx) {
+    const px = (2 * h * Math.tan((fovGrad * Math.PI) / 360)) / hPx;
+    if (!(px > 0)) throw new Error(`hoeheBraucht: Höhe ${h} m · Öffnung ${fovGrad}° · ${hPx} px — kein Maß im Bild`);
+    return ["werke", ...Object.entries(HOEHE_BRAUCHT).filter(([, [m, tau]]) => m / px >= tau).map(([k]) => k)];
+}
+// das Auge senkrecht über dem Ziel (rein): ein Tausendstel der Höhe nach Süden, sonst ist „oben“ des Blicks nicht bestimmt
+function augeUeber(auf, h) {
+    return [auf[0], +(auf[1] + h).toFixed(3), +(auf[2] + Math.max(0.01, h * 1e-3)).toFixed(3)];
 }
 
 // DIE SCHRITTE (rein): n Werte von → bis, gleich im Logarithmus beim Abstand (300 → 2 m: 300 · 110 · 41 · 15 · 5,5 · 2 — jede
@@ -266,7 +316,21 @@ function fahrtSelbsttest() {
     if (schritte(achse("regler:alter=0>1:5")).join() !== "0,0.25,0.5,0.75,1") f.push("schritte linear");
     if (achse("regler:alter=0>1:5").ziel !== "alter" || achse("takt=0>2:4").art !== "takt" || achse("jahr=0>1").art !== "stelle") f.push("achse: Art falsch");
     for (const t of ["jahr=0 1:8", "jahr=0..1:8", "jahr=0→1:8", "jahr=0,5>1:8"]) if (achse(t).n !== 8 || achse(t).bis !== 1) f.push(`achse: „${t}“ liest sich nicht (der Trenner ohne Shell-Falle)`);
-    for (const t of ["abstand=0>2:4", "x=1>1:4", "x=0>1:30", "x"]) {
+    // (A241) zeit mit Einheit, hoehe im Logarithmus: 0h>24h:6 → 0 · 4,8 · … · 24 h; 2 > 9000 m: 2 · 10,8 · 57,9 · 311,1 · 1 673 · 9 000
+    const z = achse("zeit=0h>24h:6");
+    if (z.art !== "zeit" || z.einheit !== "h" || schritte(z).join() !== "0,4.8,9.6,14.4,19.2,24" || achse("zeit=0>3ka:4").einheit !== "ka") f.push(`achse zeit: ${JSON.stringify(z)}`); // prettier-ignore
+    const hh = schritte(achse("hoehe=2>9000:6"));
+    if (!achse("hoehe=2>9000:6").log || hh[0] !== 2 || hh[5] !== 9000 || Math.abs(hh[3] - 311.1) > 0.2) f.push(`schritte hoehe: ${hh}`);
+    const K = { tagStunden: 24, normS: 480, jahrK: 4.8 }; // ein Jahr = 0,01 Tage der Welt (die Raffung)
+    if (zeitTage(12, "h", K) !== 0.5 || zeitTage(2, "d", K) !== 2 || Math.abs(zeitTage(3, "ka", K) - 30) > 1e-9 || Math.abs(zeitTage(3600, "s", K) - 1 / 24) > 1e-12) f.push("zeitTage: die Einheiten rechnen falsch"); // prettier-ignore
+    if (Math.abs(zeitUhr(22, 0.2) - (22 / 24 + 0.2 - 1)) > 1e-12 || zeitUhr(6, 3) !== 0.25 || Math.abs(zeitUhr(12, -0.75) - 0.75) > 1e-12) f.push("zeitUhr: die Stunde des Schritts rechnet falsch"); // prettier-ignore
+    const ZS = zeitStationen([0, 10, 0], [0, 0, 0], 50, [5, 5.25, 5.5]);
+    if (ZS.fahrt.stationen.length !== 6 || ZS.s0[2] !== 2 * (ZEIT_FAHRT.halteS + ZEIT_FAHRT.gehS) || ZS.fahrt.stationen[3].weltTag !== 5.25 || ZS.fahrt.dauer !== ZS.s0[2] + ZEIT_FAHRT.halteS) f.push(`zeitStationen: ${JSON.stringify(ZS.s0)}`); // prettier-ignore
+    // die Höhe braucht (Cesium 16 px / 2 px): kniend alles, aus 9 000 m nur die Werke; wer die Schwelle fallen lässt, wartet oben auf die Nähe
+    if (hoeheBraucht(2, 60, 360).join() !== "werke,boden,bauten,auge,leute" || hoeheBraucht(9000, 60, 360).join() !== "werke") f.push(`hoeheBraucht: ${hoeheBraucht(2, 60, 360)} | ${hoeheBraucht(9000, 60, 360)}`); // prettier-ignore
+    const au = augeUeber([10, 85, -5], 9000);
+    if (au[0] !== 10 || au[1] !== 9085 || !(au[2] > -5 && au[2] - -5 < 10)) f.push(`augeUeber: ${au}`);
+    for (const t of ["abstand=0>2:4", "x=1>1:4", "x=0>1:30", "x", "zeit=0>24:6", "zeit=0d>24h:6", "hoehe=0>9000:6", "abstand=2h>9:3"]) {
         try {
             achse(t);
             f.push(`achse „${t}“ nimmt an`);
@@ -337,4 +401,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, pngRgb, fahrtSelbsttest };
+module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, pngRgb, fahrtSelbsttest };

@@ -142,6 +142,36 @@ async function gezeitSpringen(z, warteMs) {
         await new Promise((res) => setTimeout(res, 100));
     }
 }
+// (A241) DIE ZEIT IN DER SEITE: der Tag der Welt jetzt, der Kalender (Raffung des Jahrs) und das Auge des Starts
+function zeitVor() {
+    const K = r._kalender(); // eslint-disable-line no-undef
+    return { tag0: r._weltTag(), K: { tagStunden: K.tagStunden, normS: K.normS, jahrK: K.jahrK }, fov: st.camera.fov, stunde: st.timeOfDay * 24 }; // eslint-disable-line no-undef
+}
+// die EINE Tür der betrachteten Zeit (A174, koerper-bewegung `_fahrtLos`): die Film-Uhr der Fahrt auf die Rast des Schritts, dann warten,
+// bis ihr Takt den Tag der Welt dort stehen hat — die Welt-Uhr selbst setzt niemand, das Jetzt läuft weiter (`_fahrtHalt` führt zurück)
+async function zeitStellen(F, s, tag, Z) {
+    if (F) r._fahrtLos(F.fahrt, false, F.stunde); // eslint-disable-line no-undef
+    const t0 = performance.now();
+    for (;;) {
+        const f = r._fahrt; // eslint-disable-line no-undef
+        if (!f) return { fehler: "die Fahrt der Zeit ist fort (ein anderer hielt sie)" };
+        if (f.t0 !== null) f.t0 = performance.now() / 1000 - s;
+        if (f.t0 !== null && Math.abs(r._weltTag() - tag) < Z.epsTag) return { tag: +r._weltTag().toFixed(6), ms: Math.round(performance.now() - t0) }; // eslint-disable-line no-undef
+        if (performance.now() - t0 > Z.warteMs) return { fehler: `der Takt der Fahrt stellte den Tag ${tag.toFixed(4)} nicht in ${Z.warteMs} ms (steht ${r._weltTag().toFixed(4)})` }; // eslint-disable-line no-undef
+        // der ruhende Loop (dirigent-takt `_loopRuht`, die Werkbank zwischen ihren Befehlen) bringt keinen Takt: wer dann wartet, tickt selbst
+        if (r._loopRuht && r._loopRuht()) r._gameLoopTick(performance.now()); // eslint-disable-line no-undef
+        await new Promise((res) => setTimeout(res, 30));
+    }
+}
+async function zeitHalt(warteMs) {
+    r._fahrtHalt(); // eslint-disable-line no-undef
+    const t0 = performance.now();
+    for (; r._fahrt && performance.now() - t0 < warteMs; ) { // eslint-disable-line no-undef
+        if (r._loopRuht && r._loopRuht()) r._gameLoopTick(performance.now()); // eslint-disable-line no-undef
+        await new Promise((res) => setTimeout(res, 30));
+    }
+    return { zurueck: !r._fahrt, tag: +r._weltTag().toFixed(6) }; // eslint-disable-line no-undef
+}
 function gangRatschen(vor) {
     const KL = (typeof AnazhRealm !== "undefined" ? AnazhRealm : r.constructor)._leibTakt(); // eslint-disable-line no-undef
     const [A, N, p] = [r._leibAntwortZahl || {}, r._leibAmBodenZahl || {}, st.playerMesh.position]; // eslint-disable-line no-undef
@@ -357,7 +387,7 @@ async function fahrt(T, b) {
     } catch (e) {
         return { fehler: e.message };
     }
-    if (!["abstand", "uhr", "gezeit", "takt", "gang"].includes(a.name)) return { fehler: `fahrt ${a.name}: die Welt fährt abstand (die Kamera auf das Ziel), uhr (die Seh-Stunde 0–24), gezeit (Stunden nach dem nächsten Hochwasser: die Welt-Uhr springt vorwärts, das Meer folgt), takt mit Ziel (die Bahn eines Dings) und gang (echte Tasten, die Kamera im Abstand auf den Spieler); Regler und Alter fährt das Studio` }; // prettier-ignore
+    if (!["abstand", "hoehe", "zeit", "uhr", "gezeit", "takt", "gang"].includes(a.name)) return { fehler: `fahrt ${a.name}: die Welt fährt abstand (die Kamera auf das Ziel), hoehe (das Auge senkrecht über --auf, Meter im Logarithmus), zeit (die Zeit der Welt mit Einheit s h d a ka: zeit=0h>24h:6, durch die Tür der Fahrt, danach zurück ins Jetzt),uhr (die Seh-Stunde 0–24), gezeit (Stunden nach dem nächsten Hochwasser: die Welt-Uhr springt vorwärts, das Meer folgt), takt mit Ziel (die Bahn eines Dings) und gang (echte Tasten, die Kamera im Abstand auf den Spieler); Regler und Alter fährt das Studio` }; // prettier-ignore
     if (a.name === "gezeit" && !(a.von >= 0 && a.bis > a.von && a.bis <= F.GEZEIT_FAHRT.maxH)) return { fehler: `fahrt gezeit: Stunden nach dem nächsten Hochwasser, aufsteigend von 0 bis ${F.GEZEIT_FAHRT.maxH} — die Welt-Uhr geht nur vorwärts (Flut gegen Ebbe: gezeit=0>6.21:2)` }; // prettier-ignore
     if (a.name === "gang" && !(Math.min(a.von, a.bis) > 0)) return { fehler: "fahrt gang: die Achse ist der Abstand der Kamera zum Spieler in Metern (gang=12>3:3)" };
     if (a.name === "uhr" && !(Math.min(a.von, a.bis) >= 0 && Math.max(a.von, a.bis) <= 24)) return { fehler: "fahrt uhr: die Stunde gilt von 0 bis 24" };
@@ -366,7 +396,7 @@ async function fahrt(T, b) {
     let auf, von;
     try {
         auf = zahl3(b.auf, "--auf");
-        von = a.name === "takt" ? null : zahl3(b.von, "--von");
+        von = a.name === "takt" || a.name === "hoehe" ? null : zahl3(b.von, "--von");
     } catch (e) {
         return { fehler: `fahrt: ${e.message} — die Welt bleibt unberührt` };
     }
@@ -388,13 +418,19 @@ async function fahrt(T, b) {
     const schritte = [];
     // (platz8, B3d) `abstand` mit Ziel: die Kamera steht je Schritt im Abstand vor dem Ding, wo es JETZT ist (der Gehende läuft davon)
     const bahn = a.name === "takt" || (a.name === "abstand" && b.ziel) ? { ziel: String(b.ziel), id: null, lage: [], takt: [] } : null; // prettier-ignore
-    const uhrVor = a.name === "uhr" || a.name === "gezeit" ? await T.page.evaluate(() => (typeof window.__uhrVor === "function" ? window.__uhrVor() : null)) : null; // eslint-disable-line no-undef
+    const uhrVor = a.name === "uhr" || a.name === "gezeit" || a.name === "zeit" ? await T.page.evaluate(() => (typeof window.__uhrVor === "function" ? window.__uhrVor() : null)) : null; // eslint-disable-line no-undef
     // (platz5, B3d) `gang`: die Tasten gehen als Eingabe des Geräts (CDP, wie der Spieler sie drückt) — der Klick fängt den Zeiger
     const gang = a.name === "gang" ? { cdp: await T.page.target().createCDPSession(), vor: null, tasten: 0, treffer: 0, ohne: 0, unruhe: 0 } : null; // prettier-ignore
     // (A59) `gezeit`: die Stufen des Meers über eine M2-Periode ab jetzt → das nächste Hochwasser (rein, fahrt.cjs) → je Schritt die
     // Welt-Uhr vorwärts auf Hochwasser + x; die Seh-Stunde bleibt die des Starts (das Paar unterscheidet nur das Meer)
     const gez = a.name === "gezeit" ? await T.page.evaluate(gezeitVor, F.GEZEIT_FAHRT) : null;
     if (gez) gez.hochH = F.gezeitHochH(gez.k);
+    // (A241) `zeit`: die Stationen der Fahrt (je Schritt eine Rast am Tag tag0 + x) rein in node (fahrt.cjs `zeitStationen`), die Seite
+    // fährt sie durch die EINE Tür der betrachteten Zeit (A174) und kehrt am Ende ins Jetzt; `hoehe`: das Fenster der Kamera für das Braucht
+    const zt = a.name === "zeit" ? await T.page.evaluate(zeitVor) : null;
+    if (zt) zt.tage = werte.map((x) => zt.tag0 + F.zeitTage(x, a.einheit, zt.K));
+    if (zt) Object.assign(zt, F.zeitStationen(von, auf, zt.fov, zt.tage));
+    const fovH = a.name === "hoehe" ? await T.page.evaluate(() => st.camera.fov) : null; // eslint-disable-line no-undef
     let nichtGefahren = [];
     try {
         if (gang) {
@@ -429,8 +465,13 @@ async function fahrt(T, b) {
                 const P = await T.page.evaluate(() => { const p = st.playerMesh.position; return [p.x, p.y, p.z]; }); // eslint-disable-line no-undef
                 pose = await augeAuf(T, von, [P[0], P[1] + WEGE_BAND.dingHochM, P[2]], x);
             } else {
-                const ort = a.name === "abstand" ? F.ortImAbstand(von, auf, x) : von;
+                const ort = a.name === "abstand" ? F.ortImAbstand(von, auf, x) : a.name === "hoehe" ? F.augeUeber(auf, x) : von;
                 pose = { px: ort[0], py: ort[1], pz: ort[2], lx: auf[0], ly: auf[1], lz: auf[2] };
+                if (fovH) schritt.braucht = F.hoeheBraucht(x, fovH, Number(b.h) || 360);
+                if (zt) {
+                    schritt.zeit = await T.page.evaluate(zeitStellen, i ? null : { fahrt: zt.fahrt, stunde: zt.stunde }, zt.s0[i] + F.ZEIT_FAHRT.inS, zt.tage[i], F.ZEIT_FAHRT); // prettier-ignore
+                    if (schritt.zeit.fehler) throw new Error(`Schritt ${i + 1}: ${schritt.zeit.fehler}`);
+                }
                 if (gez) {
                     schritt.meer = await T.page.evaluate(gezeitSpringen, gez.z0 + F.gezeitSprungS(gez.hochH + x, gez.K), WEGE_BAND.gezeitWarteMs); // prettier-ignore
                     if (schritt.meer.fehler) throw new Error(`Schritt ${i + 1}: ${schritt.meer.fehler}`);
@@ -439,16 +480,22 @@ async function fahrt(T, b) {
                 // wurde die Stunde, die die Bühne als „vor“ las: nach `fahrt uhr=10>16:3` stand die OMEN auf 10 h statt in ihrer Nacht (reise1 9.12.)
             }
             const datei = T.ablage(`fahrt-${T.port}-${a.name}-${i}.png`);
-            const o = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", ...(a.name === "uhr" ? { uhr: x / 24 } : gez ? { uhr: gez.uhr } : {}) }); // prettier-ignore
+            // am fernen Ort ist `/bild` eine Schau (hin · innen · zurück): ihr Bild liegt in `innen` (wie `porträt` es liest) — bis hier
+            // stand der erste Schritt jeder Fahrt, deren Auge fern vom Spieler steht, ohne Bild („kein Bild“, A241 Vulkan 0/6 → 5/6)
+            const oo = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", ...(a.name === "uhr" ? { uhr: x / 24 } : gez ? { uhr: gez.uhr } : zt ? { uhr: F.zeitUhr(zt.stunde, zt.tage[i] - zt.tag0) } : {}), ...(schritt.braucht ? { braucht: schritt.braucht } : {}) }); // prettier-ignore
+            const o = oo && !oo.datei && !oo.fehler && oo.innen ? oo.innen : oo;
             // ein Bild, das die Abnahme der Tür ROT urteilt, ist in der Fahrt ein Bild wie jedes — das Urteil steht beim Schritt
             const rotBild = o && o.fehler ? (/ROT-Bild (\S+\.png)/.exec(String(o.fehler)) || [])[1] || null : null;
             Object.assign(schritt, { datei: rotBild || (o && o.datei) || null, s: +((Date.now() - ts) / 1000).toFixed(1), kamera: [pose.px, pose.py, pose.pz] }); // prettier-ignore
             if (o && o.fehler) schritt.rot = (/ABNAHME ROT \[([^\]]+)\]/.exec(String(o.fehler)) || [])[1] || String(o.fehler).slice(0, 200);
+            else if (!schritt.datei) schritt.rot = `kein Bild von /bild: ${JSON.stringify(o).slice(0, 200)}`;
             schritte.push(schritt);
         }
     } catch (e) {
         schritte.push({ fehler: String((e && e.message) || e) });
     } finally {
+        // erst ins Jetzt (die Fahrt der Zeit gibt die Welt-Uhr zurück), dann die Stunde, die ohne den Akt jetzt stünde (`__uhrZurueck`)
+        if (zt) zt.halt = await T.page.evaluate(zeitHalt, F.ZEIT_FAHRT.warteMs).catch((e) => ({ zurueck: false, fehler: String(e.message || e) })); // prettier-ignore
         if (uhrVor) await T.page.evaluate((v) => window.__uhrZurueck && window.__uhrZurueck(v), uhrVor).catch(() => {}); // eslint-disable-line no-undef
         if (gang) await gang.cdp.detach().catch(() => {});
     }
@@ -463,9 +510,9 @@ async function fahrt(T, b) {
     const m = F.fahrtMass(a, gefahren, bilder.map((p) => (p ? F.daumen(p.u8, p.W, p.H) : null)), []);
     const tuer = tuerName(T);
     const meer = schritte.filter((q) => q.meer).map((q) => q.meer.eta);
-    const zusatz = gang ? `\n  ${gangZeile(gang)}` : gez ? `\n  MEER (Welt-Uhr, Seh-Stunde ${(gez.uhr * 24).toFixed(2)} h gehalten): Hochwasser in ${gez.hochH} h · η ${meer.join(" → ")} m · |Δη| ${meer.length > 1 ? Math.abs(meer[meer.length - 1] - meer[0]).toFixed(2) : "–"} m (Faktor der Bucht ${gez.faktor})` : a.name === "uhr" ? "\n  uhr stellt nur die Seh-Stunde — das Meer folgt der Welt-Uhr (`_gezeitStunde`), Ebbe gegen Flut fährt `gezeit`" : ""; // prettier-ignore
+    const zusatz = zt ? `\n  ZEIT (die Tür der Fahrt, A174): Tag der Welt ${schritte.filter((q) => q.zeit).map((q) => q.zeit.tag.toFixed(3)).join(" → ")} · zurück im Jetzt ${zt.halt && zt.halt.zurueck ? `ja (Tag ${zt.halt.tag.toFixed(3)}, Start ${zt.tag0.toFixed(3)})` : `NEIN ${(zt.halt && zt.halt.fehler) || ""}`}` : fovH ? `\n  HÖHE (Braucht je Schritt, Cesium 16 px): ${schritte.filter((q) => q.braucht).map((q) => `${Math.round(q.x)} m ${q.braucht.join("+")}`).join(" · ")}` : gang ? `\n  ${gangZeile(gang)}` : gez ? `\n  MEER (Welt-Uhr, Seh-Stunde ${(gez.uhr * 24).toFixed(2)} h gehalten): Hochwasser in ${gez.hochH} h · η ${meer.join(" → ")} m · |Δη| ${meer.length > 1 ? Math.abs(meer[meer.length - 1] - meer[0]).toFixed(2) : "–"} m (Faktor der Bucht ${gez.faktor})` : a.name === "uhr" ? "\n  uhr stellt nur die Seh-Stunde — das Meer folgt der Welt-Uhr (`_gezeitStunde`), Ebbe gegen Flut fährt `gezeit`" : ""; // prettier-ignore
     const mass = { dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile + zusatz, fehlen: bilder.filter((p) => !p).length, tuer }; // prettier-ignore
-    return { datei: streifenAb(T, `fahrt-${T.port}-${a.name}-streifen.png`, bilder, new Set(m.spruenge.map((q) => q.i + 1))), tuer, fahrt: { achse: a, werte: gefahren, auf, von, schritte, ...(bahn ? { bahn } : {}), ...(gang ? { gang } : {}), ...(gez ? { gezeit: { hochH: gez.hochH, faktor: gez.faktor, uhr: gez.uhr, z0: gez.z0 } } : {}), s: sGesamt, deckelS, nichtGefahren, mass } }; // prettier-ignore
+    return { datei: streifenAb(T, `fahrt-${T.port}-${a.name}-streifen.png`, bilder, new Set(m.spruenge.map((q) => q.i + 1))), tuer, fahrt: { achse: a, werte: gefahren, auf, von, schritte, ...(bahn ? { bahn } : {}), ...(gang ? { gang } : {}), ...(gez ? { gezeit: { hochH: gez.hochH, faktor: gez.faktor, uhr: gez.uhr, z0: gez.z0 } } : {}), ...(zt ? { zeit: { tag0: zt.tag0, tage: zt.tage, einheit: a.einheit, halt: zt.halt } } : {}), s: sGesamt, deckelS, nichtGefahren, mass } }; // prettier-ignore
 }
 
 // ── /dsl ── DER INNERE AKT DER WELT (platz8 10.12., Schlange C8; Fund an raum-halter.cjs: kein Griff konnte über die Hand an einem

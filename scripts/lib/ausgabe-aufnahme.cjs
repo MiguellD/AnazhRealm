@@ -394,10 +394,14 @@ async function weltStehtWarten(max) {
         return W ? W.ereignis + W.linie + W.flaeche : 0;
     };
     const ruht = () => r._weltSteht() && !werke();
+    // (A241) WAS DAS BILD IN SEINER HÖHE BRAUCHT (`__ankunftBraucht`, gesetzt je Bild von der Fahrt `hoehe`, fahrt.cjs `hoeheBraucht`;
+    // Cesium 1.57: ein Stück verfeinert erst über 16 px Schirmfehler): über der Höhe, in der ein Haus unter einem Pixel liegt, wartet
+    // das Bild nicht auf Bauten, Leute und Karten-Dinge — die ruhen dort nie (9000 m: „ABNAHME ROT … die Ruhe-Frist schnitt“, ohne Datei)
+    const braucht = (k) => !Array.isArray(window.__ankunftBraucht) || window.__ankunftBraucht.includes(k);
     const angekommen = () => {
         if (ruht()) return true;
         const [o, A] = [r._weltOffen(), r._ankunftOffen()];
-        return !A.boden && !A.bauten && !o.auge && !o.leute && !netz() && !werke();
+        return (!braucht("boden") || (!A.boden && !netz())) && (!braucht("bauten") || !A.bauten) && (!braucht("auge") || !o.auge) && (!braucht("leute") || !o.leute) && !werke(); // prettier-ignore
     };
     // DAS IM BILD (Hülle 22; Probe 1078, 7.12.: das Bild im getauschten Zustand schoss nach 0 Takten — die Frist war vom Regler und
     // der Pose verbraucht —, und 19 Körper der Foundry backten noch; das Bild zeigte das alte Dach, der Beweis fehlte): ein Werk im
@@ -419,6 +423,8 @@ async function weltStehtWarten(max) {
         const [o, A] = [r._weltOffen(), r._ankunftOffen()];
         // die Werke tragen ihre Terme als Nachfüller (`entwurf.<art>`, `A.nach.werke`): der Vorhang wartet nie auf sie, nur der Schuss
         const z = { boden: (A.boden | 0) + netz(), bauten: A.bauten | 0, auge: o.auge | 0, leute: o.leute | 0, wald: A.wald | 0, werke: (A.nach && A.nach.werke) | 0 }; // prettier-ignore
+        // die Stufen, die das Bild in seiner Höhe nicht braucht, stehen als `fern` (gezählt, nie verschwiegen) und nicht im Blick
+        for (const k of ["boden", "bauten", "auge", "leute"]) if (!braucht(k)) [(ank.fern = ank.fern || {})[k], z[k], ank.braucht] = [z[k], 0, window.__ankunftBraucht]; // prettier-ignore
         const s = (performance.now() - t0) / 1000;
         for (const k of STUFEN) if (z[k] > 0) ank.s[k] = +s.toFixed(2);
         for (const [k, t] of Object.entries(Object.assign({}, A.terme, A.nach && A.nach.terme))) {
