@@ -244,7 +244,7 @@
       "vorschlag": "p.sio2, p.temp, p.gas, p.wuchs, p.wasser, p.g, p.luft, p.breite, p.buehne ← spawn_studio(what, ORT, …) — der Fuß des Werks an Breite/Länge der Welt",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 201,
+        "zahl": 207,
         "traeger": [
           "sio2",
           "temp",
@@ -256,7 +256,7 @@
           "breite",
           "buehne"
         ],
-        "grund": "p.sio2 bewegt 34 Größen, 4 Kanäle · p.temp bewegt 32 Größen, 4 Kanäle · p.gas bewegt 31 Größen, 4 Kanäle · p.wuchs bewegt 20 Größen, 4 Kanäle · p.wasser bewegt 26 Größen, 4 Kanäle · p.g bewegt 20 Größen, 3 Kanäle · p.luft bewegt 11 Größen, 2 Kanäle · p.breite bewegt 1 Größen, 0 Kanäle · p.buehne bewegt 1 Größen, 0 Kanäle"
+        "grund": "p.sio2 bewegt 35 Größen, 4 Kanäle · p.temp bewegt 33 Größen, 4 Kanäle · p.gas bewegt 32 Größen, 4 Kanäle · p.wuchs bewegt 20 Größen, 4 Kanäle · p.wasser bewegt 27 Größen, 4 Kanäle · p.g bewegt 21 Größen, 3 Kanäle · p.luft bewegt 12 Größen, 2 Kanäle · p.breite bewegt 1 Größen, 0 Kanäle · p.buehne bewegt 1 Größen, 0 Kanäle"
       }
     },
     "Kultur": {
@@ -284,13 +284,13 @@
       "vorschlag": "p.wasser, p.wind, p.windri ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 32,
+        "zahl": 33,
         "traeger": [
           "wasser",
           "wind",
           "windri"
         ],
-        "grund": "p.wasser bewegt 26 Größen, 4 Kanäle · p.wind bewegt 1 Größen, 0 Kanäle · p.windri bewegt 1 Größen, 0 Kanäle"
+        "grund": "p.wasser bewegt 27 Größen, 4 Kanäle · p.wind bewegt 1 Größen, 0 Kanäle · p.windri bewegt 1 Größen, 0 Kanäle"
       }
     },
     "Epoche": {
@@ -387,22 +387,24 @@
     }
   },
   "matrix": {
-    "ms": 1106,
-    "groessen": 55,
+    "ms": 1838,
+    "groessen": 57,
     "kanaele": 4,
     "heim": "gelaende-core.js",
     "zwilling": null,
     "naehe": null,
     "bau": {
       "gemessen": 0,
-      "von": 1
+      "von": 0
     },
     "rauschen": [],
-    "fehler": [],
+    "fehler": [
+      "build(p) build(p, Vorgabe des Werks) riss die Zeitgrenze 1500 ms — rechnete am meisten an unbekannter Zeile (Ruf ohne Profiler)"
+    ],
     "ursachen": {
       "sio2": {
         "stand": "formt",
-        "groessen": 34,
+        "groessen": 35,
         "kanaele": [
           0,
           1,
@@ -412,7 +414,7 @@
       },
       "temp": {
         "stand": "formt",
-        "groessen": 32,
+        "groessen": 33,
         "kanaele": [
           0,
           1,
@@ -422,7 +424,7 @@
       },
       "gas": {
         "stand": "formt",
-        "groessen": 31,
+        "groessen": 32,
         "kanaele": [
           0,
           1,
@@ -432,7 +434,7 @@
       },
       "rate": {
         "stand": "formt",
-        "groessen": 19,
+        "groessen": 20,
         "kanaele": [
           0
         ]
@@ -463,14 +465,13 @@
         ]
       },
       "t": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "build nicht ganz gemessen (Frist)"
+        "kanaele": []
       },
       "wasser": {
         "stand": "formt",
-        "groessen": 26,
+        "groessen": 27,
         "kanaele": [
           0,
           1,
@@ -480,7 +481,7 @@
       },
       "g": {
         "stand": "formt",
-        "groessen": 20,
+        "groessen": 21,
         "kanaele": [
           0,
           1,
@@ -489,7 +490,7 @@
       },
       "luft": {
         "stand": "formt",
-        "groessen": 11,
+        "groessen": 12,
         "kanaele": [
           0,
           3
@@ -577,9 +578,9 @@
     },
     "Ort": {
       "zustand": "trägt",
-      "zahl": 201,
+      "zahl": 207,
       "aus": "Achse Ort",
-      "grund": "p.sio2 bewegt 34 Größen, 4 Kanäle · p.temp bewegt 32 Größen, 4 Kanäle · p.gas bewegt 31 Größen, 4 Kanäle · p.wuchs bewegt 20 Größen, 4 Kanäle · p.wasser bewegt 26 Größen, 4 Kanäle · p.g bewegt 20 Größen, 3 Kanäle · p.luft bewegt 11 Größen, 2 Kanäle · p.breite bewegt 1 Größen, 0 Kanäle · p.buehne bewegt 1 Größen, 0 Kanäle"
+      "grund": "p.sio2 bewegt 35 Größen, 4 Kanäle · p.temp bewegt 33 Größen, 4 Kanäle · p.gas bewegt 32 Größen, 4 Kanäle · p.wuchs bewegt 20 Größen, 4 Kanäle · p.wasser bewegt 27 Größen, 4 Kanäle · p.g bewegt 21 Größen, 3 Kanäle · p.luft bewegt 12 Größen, 2 Kanäle · p.breite bewegt 1 Größen, 0 Kanäle · p.buehne bewegt 1 Größen, 0 Kanäle"
     },
     "Welt-Uhr t": {
       "zustand": "trägt",
@@ -609,7 +610,7 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sicht des Entwurfs Z.2733 `const camera = new THREE.PerspectiveCamera(35, RW / RH, 0.05, 2e6);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in d"
+      "grund": "die Sicht des Entwurfs Z.2758 `const camera = new THREE.PerspectiveCamera(35, RW / RH, 0.05, 2e6);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in d"
     },
     "Öffnung/Belichtung": {
       "zustand": "offen",

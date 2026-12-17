@@ -1755,10 +1755,38 @@ const WELT = (() => {
     // nie unter den Fuss: liegt der Meeresboden der Welt flacher als das Absinken (ihr eigener Kegel steht dort, Fund 2), bleibt der Fuss
     return Math.max(0, H - ueber * (1 - Math.exp(-Math.max(0, p.weltAlterMa - 1) / 3)));
   }
-  const weltWerte = (p) => p.weltTiefeM + '|' + p.weltAlterMa + '|' + p.weltSinkM + '|' + p.weltVerPraeg + '|' + p.weltRuht + '|' + p.weltSaeuleRate + '|' + p.weltPhaseB;
+  // ZWEI SCHLUESSEL, ZWEI GEDAECHTNISSE (17.12., Fund platz54: in der Flanke eines Paroxysmus wechselten Rate und Phase der Saeule je
+  // Bild, korrigiere rechnete darauf den rohen Kern, die Form und das Bett neu — 27 ms je Bild an bogen 1): die FORM (Kegel, Caldera,
+  // Versinken, Strom und damit das Bett) haengt nur an den Werten des Bauwerks (weltForm); die Uhr der Phase (weltSaeuleRate,
+  // weltPhaseB) bewegt allein die Saeule (5b) — sie wird aus dem gemerkten rohen Satz der Saeule (_saeuleRoh) neu gerechnet, die Form
+  // und das Bett bleiben. Dieselben Zeilen in derselben Folge: der Zustand ist byte-gleich zu einer kalt gerechneten Uhr
+  const weltForm = (p) => p.weltTiefeM + '|' + p.weltAlterMa + '|' + p.weltSinkM + '|' + p.weltVerPraeg + '|' + p.weltRuht;
+  const weltWerte = (p) => weltForm(p) + '|' + p.weltSaeuleRate + '|' + p.weltPhaseB;
+  // (5b) und (6) der Saeule: aus dem rohen Satz r und der Form n, in derselben Folge wie bisher in korrigiere
+  function saeuleKorr(p, r, n) {
+    n.Hsaeule = r.Hsaeule; n.saeuleStetig = r.saeuleStetig; n.explRate = r.explRate; n.explMini = r.explMini; n.fontaene = r.fontaene; n.Hfontaene = r.Hfontaene; n.gasFluss = r.gasFluss; n.Qf = r.Qf;
+    const rS = p.weltSaeuleRate > 0 ? p.weltSaeuleRate : 0;
+    if (rS > 0 && !r.vakuum) {
+      n.Hsaeule = 2000 * Math.pow(rS, 0.241) * Math.sqrt(r.X) * Math.pow(p.luft / 0.65, 0.12);
+      n.saeuleStetig = Math.max(sstep(100, 3000, rS), clamp(p.weltPhaseB || 0, 0, 1)) * r.X;
+      n.explRate = sstep(0.25, 0.6, r.X) * (1 / 260) * clamp(Math.pow(rS / 2, 0.35), 0.3, 8) * (1 - n.saeuleStetig);
+      n.explMini = sstep(0.15, 0.5, r.X) * (1 - sstep(0.88, 1, r.X)) * (1 / 40) * (1 - n.saeuleStetig);
+      n.fontaene = (1 - r.X) * sstep(1, 30, rS) * sstep(0.15, 0.6, p.gas);
+      n.Hfontaene = Math.min(600, 40 * Math.pow(rS, 0.3) * p.gas * (9.81 / p.g));
+      n.gasFluss = clamp(0.15 * p.gas * Math.pow(rS, 0.25), 0, 3);
+    }
+    if (p.weltRuht > 0) { n.Hsaeule = 0; n.saeuleStetig = 0; n.explRate = 0; n.explMini = 0; n.fontaene = 0; n.Hfontaene = 0; n.gasFluss = 0; n.Qf = 0; n.Lstrom = 0; }
+    return n;
+  }
   function korrigiere(p) {
     const d = KERN.D(p), wk = weltWerte(p);
     if (d._welt === wk) return d;
+    // nur die Uhr der Phase wechselte: die Saeule aus dem rohen Satz neu, Form und Bett bleiben (der Strom liest die Phase nie)
+    if (d._weltForm === weltForm(p) && d._saeuleRoh) {
+      const n = saeuleKorr(p, d._saeuleRoh, { Lstrom: d.Lstrom });
+      n.L = Math.max(2 * d.R, n.Hsaeule, 2 * (d.Rmaar + d.Rcal), 300);
+      Object.assign(d, n); d._welt = wk; return d;
+    }
     const r = d._welt === undefined ? d : KERN.derive(p);                  // roh: das Gedaechtnis, solange nichts darin korrigiert ist
     const n = {};
     // (1) SCHLACKENKEGEL SIND KLEIN: der Kern mischt Kegel und Strato ueber 0,3-30 km³ und baut „Kegel“ bis 1 km Hoehe; Schlackenkegel
@@ -1819,28 +1847,19 @@ const WELT = (() => {
     // (6) DER ERLOSCHENE VULKAN RUHT: der Kern kennt keinen Vulkan ohne Ausbruch — seine kleinste Foerderung (0,01 m³/s) stellte an den
     //     erloschenen Hotspots der Welt eine Saeule von 80 m und entgaste; erloschen (planetVulkane aktiv 0) gibt es keine Saeule,
     //     keine Explosion, keine Fontaene, kein Gas, keinen Strom
-    n.Hsaeule = r.Hsaeule; n.saeuleStetig = r.saeuleStetig; n.explRate = r.explRate; n.explMini = r.explMini; n.fontaene = r.fontaene; n.Hfontaene = r.Hfontaene; n.gasFluss = r.gasFluss; n.Qf = r.Qf;
     // (5b) DIE SAEULE LIEST DIE RATE DER PHASE (p.weltSaeuleRate, Mastin et al. 2009: H aus der Rate WAEHREND der Saeule), nicht das Mittel
-    //      ueber den Kalender: dieselben Gesetze des Kerns (Z. 188-197), nur mit rS statt p.rate — Strom und Schlot behalten das Mittel
-    const rS = p.weltSaeuleRate > 0 ? p.weltSaeuleRate : 0;
-    if (rS > 0 && !r.vakuum) {
-      n.Hsaeule = 2000 * Math.pow(rS, 0.241) * Math.sqrt(r.X) * Math.pow(p.luft / 0.65, 0.12);
-      // IM PAROXYSMUS STEHT DIE SAEULE: er ist ein anhaltender Auswurf ueber Stunden (Fuego: Lyons et al. 2010; Naismith et al. 2019),
-      // Hsaeule ist Mastins Gesetz der STEHENDEN Saeule — ihr Anteil ist der der Phase (b aus rateAm, p.weltPhaseB) mal X; ausserhalb
-      // traegt die Rate allein (sstep 100–3 000 m³/s) und es bleiben die Einzelexplosionen. Bis hier trugen am Hoehepunkt 99 von 150
-      // Bogen-Vulkanen der Welt saeuleStetig < 0,1 (Rate am Hoehepunkt Median 408 m³/s): ein loser Puff ueber dem Kegel
-      n.saeuleStetig = Math.max(sstep(100, 3000, rS), clamp(p.weltPhaseB || 0, 0, 1)) * r.X;
-      n.explRate = sstep(0.25, 0.6, r.X) * (1 / 260) * clamp(Math.pow(rS / 2, 0.35), 0.3, 8) * (1 - n.saeuleStetig);
-      n.explMini = sstep(0.15, 0.5, r.X) * (1 - sstep(0.88, 1, r.X)) * (1 / 40) * (1 - n.saeuleStetig);
-      n.fontaene = (1 - r.X) * sstep(1, 30, rS) * sstep(0.15, 0.6, p.gas);
-      n.Hfontaene = Math.min(600, 40 * Math.pow(rS, 0.3) * p.gas * (9.81 / p.g));
-      n.gasFluss = clamp(0.15 * p.gas * Math.pow(rS, 0.25), 0, 3);
-    }
-    if (p.weltRuht > 0) { n.Hsaeule = 0; n.saeuleStetig = 0; n.explRate = 0; n.explMini = 0; n.fontaene = 0; n.Hfontaene = 0; n.gasFluss = 0; n.Qf = 0; n.Lstrom = 0; }
+    //      ueber den Kalender: dieselben Gesetze des Kerns (Z. 188-197), nur mit rS statt p.rate — Strom und Schlot behalten das Mittel.
+    //      IM PAROXYSMUS STEHT DIE SAEULE: er ist ein anhaltender Auswurf ueber Stunden (Fuego: Lyons et al. 2010; Naismith et al. 2019),
+    //      Hsaeule ist Mastins Gesetz der STEHENDEN Saeule — ihr Anteil ist der der Phase (b aus rateAm, p.weltPhaseB) mal X; ausserhalb
+    //      traegt die Rate allein (sstep 100–3 000 m³/s) und es bleiben die Einzelexplosionen. Bis hier trugen am Hoehepunkt 99 von 150
+    //      Bogen-Vulkanen der Welt saeuleStetig < 0,1 (Rate am Hoehepunkt Median 408 m³/s): ein loser Puff ueber dem Kegel (saeuleKorr)
+    // der rohe Satz der Saeule, bevor n ihn im Gedaechtnis ueberschreibt: aus ihm rechnet ein Wechsel der Phase allein die Saeule neu
+    const roh = { Hsaeule: r.Hsaeule, saeuleStetig: r.saeuleStetig, explRate: r.explRate, explMini: r.explMini, fontaene: r.fontaene, Hfontaene: r.Hfontaene, gasFluss: r.gasFluss, Qf: r.Qf, vakuum: r.vakuum, X: r.X };
+    saeuleKorr(p, roh, n);
     n.schicht = clamp(n.H / 60, 4, 120);
     n.L = Math.max(2 * n.R, n.Hsaeule, 2 * (n.Rmaar + n.Rcal), 300);
     if (r !== d) Object.assign(d, r);
-    Object.assign(d, n); delete d._bett; d._welt = wk;
+    Object.assign(d, n); delete d._bett; d._welt = wk; d._weltForm = weltForm(p); d._saeuleRoh = roh;
     return d;
   }
   // (7) STROMLAENGE: die Lehre des Kerns misst jeden Strom an einem festen Band (zaeh: Fuego 0,5-3 km; hawaiianisch 2-50 km), gleich ob
@@ -2285,11 +2304,17 @@ fn pkBal(U: texture_2d<f32>, v0: vec3<f32>, r: f32, a: f32, vy: f32) -> vec3<f32
     };
     const ex = KERN.explosionen(p, t - 90, t);
     const fon = d.fontaene > 0.01, vf = Math.sqrt(2 * p.g * d.Hfontaene), flug = 2 * vf / p.g + 2;
-    const sig = `${u.MEMO.fuer}|${vy}|${p.luft}|${p.wind}|${p.windri}|${p.g}|${d.fontaene}|${d.Hfontaene}|${d.v0}|` + ex.map((e) => e.id).join(',');
+    // ZWEI SCHLUESSEL (17.12., dieselbe Wand wie das Bett): Fontaene und ihre Hoehe folgen der Rate der Phase und wechseln in der Flanke
+    // eines Paroxysmus je Bild — die Explosions-Teilchen lesen sie nicht (nur ihre Lage hinter den Fontaenen-Faechern, NB). Der Satz der
+    // Explosionen haengt an sig, die Fontaene allein an fsig: wechselt nur sie, werden ihre Faecher neu geschrieben, die Explosionen bleiben
+    const NB = fon ? Math.min(Math.ceil(flug / PK_DT) + 2, Math.floor(NS / 6)) : 0;
+    const sig = `${u.MEMO.fuer}|${vy}|${p.luft}|${p.wind}|${p.windri}|${p.g}|${NB}|${d.v0}|` + ex.map((e) => e.id).join(',');
+    const fsig = `${d.fontaene}|${d.Hfontaene}`;
     let neu = false;
+    if (sig === pk.sig && fsig !== pk.fsig && Math.abs(t - pk.base) <= 600) { pk.fsig = fsig; pk.bins.fill(NaN); for (let i = 0; i < pk.NB * 6; i++) a1[i * 4 + 3] = 0; neu = true; }
     if (sig !== pk.sig || Math.abs(t - pk.base) > 600) {
-      pk.sig = sig; pk.base = t; neu = true;
-      pk.NB = fon ? Math.min(Math.ceil(flug / PK_DT) + 2, Math.floor(NS / 6)) : 0;
+      pk.sig = sig; pk.fsig = fsig; pk.base = t; neu = true;
+      pk.NB = NB;
       pk.bins = new Float64Array(pk.NB).fill(NaN);
       let n = pk.NB * 6;
       for (let i = 0; i < n; i++) a1[i * 4 + 3] = 0;
