@@ -703,8 +703,8 @@ const KERN_MUTATIONEN = {
     "Edit-Radius": ["if (!(ed.r > 0)) return n;", "if (!(ed.r > 0)) return n;\n        ed = { ...ed, r: ed.r * 1.1 };"],
     "Dichte-Versatz": ["let d = surf - y;", "let d = surf - y + 0.25;"],
     "See-Spiegel": ["const y = h.water.waterY[i];", "const y = h.water.waterY[i] + 0.5;"],
-    // das Korn der Sohle (`kornBett`): die Quelle halbiert — jede Ufer-Farbe, die das Feld liest, zieht
-    Korn: ["const D = KORN.quelleMm * Math.exp(", "const D = 0.5 * KORN.quelleMm * Math.exp("],
+    // das Korn der Sohle (`kornBett`): das Korn halbiert — jede Ufer-Farbe, die das Feld liest, zieht
+    Korn: ["const D = Math.min(KORN.steinMm, 1000 * ", "const D = Math.min(KORN.steinMm, 500 * "],
     "Höhen-Versatz": ["let h = hoeheGrund(L, x, z, mitDetail, aus, fuss);", "let h = hoeheGrund(L, x, z, mitDetail, aus, fuss) + 0.01;"],
     // die Gezeit (`--gezeit`): der Hub des Meers fällt auf 0 — der Spiegel steht
     "Spiegel steht": ["return k * GEZEIT.stufe;", "return 0;"],

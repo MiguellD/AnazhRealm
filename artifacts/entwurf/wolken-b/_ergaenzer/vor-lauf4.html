@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wolken — Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font:12px/1.35 system-ui,Segoe UI,sans-serif;color:#e8ecf0}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#ui{position:fixed;left:10px;top:10px;bottom:10px;width:300px;overflow:auto;background:rgba(10,14,20,.62);backdrop-filter:blur(6px);border-radius:8px;padding:8px 10px;box-sizing:border-box}
+#ui h1{font-size:14px;margin:2px 0 6px;font-weight:600;letter-spacing:.04em}
+#ui h2{font-size:11px;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.1em;color:#9fb4c8}
+.knopf{display:inline-block;margin:2px;padding:3px 7px;border-radius:4px;background:#24303c;color:#e8ecf0;border:1px solid #3a4a5a;cursor:pointer;font-size:11px}
+.knopf.an{background:#3f6c96;border-color:#6fa0cc}
+.regler{display:grid;grid-template-columns:1fr 64px;gap:0 6px;align-items:center;margin:2px 0}
+.regler label{font-size:11px;color:#c6d2dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.regler span{font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+.regler input{grid-column:1/3;width:100%;margin:0;height:14px}
+#zeit{position:fixed;left:320px;right:330px;bottom:10px;background:rgba(10,14,20,.62);border-radius:8px;padding:6px 10px}
+#zeit input{width:100%}
+#zeitzeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#lern{position:fixed;right:10px;top:10px;width:310px;max-height:62vh;overflow:auto;background:rgba(10,14,20,.62);border-radius:8px;padding:8px 10px;box-sizing:border-box;font-size:11px}
+#lern table{border-collapse:collapse;width:100%}
+#lern td{padding:2px 3px;border-bottom:1px solid #2a3540;vertical-align:top}
+#lern .falsch{color:#ff8a7a}
+#lern .wahr{color:#9fe0a8}
+#leistung{position:fixed;right:10px;bottom:10px;width:310px;background:rgba(10,14,20,.62);border-radius:8px;padding:6px 10px;box-sizing:border-box;font:11px ui-monospace,Consolas,monospace}
+#warum{position:fixed;pointer-events:none;background:rgba(10,14,20,.85);padding:6px 8px;border-radius:6px;font-size:11px;max-width:320px;display:none}
+#fehler{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#400;padding:16px;border-radius:8px;display:none;max-width:60vw;white-space:pre-wrap}
+body.sauber #ui,body.sauber #zeit,body.sauber #lern,body.sauber #leistung{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"../../../vendor/three.webgpu.min.js","three/webgpu":"../../../vendor/three.webgpu.min.js","three/tsl":"../../../vendor/three.tsl.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<div id="zeit"></div>
+<div id="lern"></div>
+<div id="leistung"></div>
+<div id="warum"></div>
+<div id="fehler"></div>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import * as TSL from 'three/tsl';
+
+// KERN-ANFANG
+// ============================================================================
+// WOLKEN — das Gesetzbuch. Reine Funktionen: Zahlen hinein, Zahlen heraus.
+// Raum des Werks: Meter, y nach oben, +x = Osten, +z = Süden, Boden y = 0.
+// Licht in echten Einheiten: Beleuchtungsstärke in klx, Leuchtdichte in kcd/m².
+// ============================================================================
+const PARAMETER = {
+  T0:       { name: 'Bodentemperatur', einheit: '°C', bereich: [-70, 45], quelle: 'Erde −40…45 °C (WMO); Mars-Mittel −60 °C (NASA Mars Fact Sheet)', wert: 29, haengt: 'Klima · Jahreszeit · Zeit (Stunde)' },
+  RH:       { name: 'Feuchte am Boden', einheit: '%', bereich: [15, 100], quelle: 'Sättigung 100 %; Wüste 10–20 % (WMO)', wert: 52, haengt: 'Klima · Ort (Wasser, Wald) · Zeit (Stunde)' },
+  H:        { name: 'Wärmestrom vom Boden', einheit: 'W/m²', bereich: [0, 500], quelle: 'Sommermittag 200–400 W/m² (Stull 1988, Kap. 1)', wert: 280, haengt: 'Zeit (Tag) · Gestein/Boden (Albedo, Nässe) · Bewuchs' },
+  CAPE:     { name: 'Labilität CAPE', einheit: 'J/kg', bereich: [0, 4000], quelle: 'Gewitter ab ≈ 1000, Superzelle 2000–4000 (Weisman & Klemp 1982)', wert: 2400, haengt: 'Klima · Jahreszeit · Wetterlage' },
+  zi:       { name: 'Inversion (Deckel)', einheit: 'm', bereich: [200, 17000], quelle: 'Grenzschicht 0,5–3 km; ohne Deckel bis zur Tropopause (Stull 1988)', wert: 13000, haengt: 'Wetterlage (Hoch/Tief) · Ort' },
+  ztrop:    { name: 'Tropopause', einheit: 'm', bereich: [6000, 18000], quelle: '8 km Pol – 17 km Tropen (Holton 2004)', wert: 12000, haengt: 'Ort (Breite) · Jahreszeit' },
+  U:        { name: 'Wind in der Wolkenschicht', einheit: 'm/s', bereich: [0, 40], quelle: 'typisch 3–15 m/s (Stull 1988)', wert: 6, haengt: 'Wetterlage · Ort' },
+  richtung: { name: 'Windrichtung (wohin)', einheit: '°', bereich: [0, 360], quelle: 'Kompass, 90 = nach Osten', wert: 70, haengt: 'Wetterlage' },
+  scherung: { name: 'Windscherung', einheit: '(m/s)/km', bereich: [0, 8], quelle: 'Superzellen > 3 (m/s)/km über 0–6 km (Weisman & Klemp 1982)', wert: 3, haengt: 'Wetterlage' },
+  RHo:      { name: 'Feuchte oben (Eisschicht)', einheit: '%', bereich: [0, 100], quelle: 'Cirrus braucht Eisübersättigung (Heymsfield et al. 2017)', wert: 56, haengt: 'Wetterlage · Jahreszeit' },
+  N:        { name: 'Kondensationskeime', einheit: '1/cm³', bereich: [30, 2000], quelle: 'Meer 50–150, Land 300–1000 (Twomey 1977)', wert: 350, haengt: 'Ort (Meer, Stadt, Wald) · Kultur (Industrie)' },
+  staub:    { name: 'Dunst (Aerosol-Optik 550 nm)', einheit: '–', bereich: [0.02, 1.5], quelle: 'klar 0,05, Sommerdunst 0,2–0,4 (AERONET)', wert: 0.09, haengt: 'Ort · Kultur · Wetterlage' },
+  g:        { name: 'Schwere', einheit: 'm/s²', bereich: [1.35, 24.8], quelle: 'Erde 9,81 · Mars 3,71 · Titan 1,35 · Jupiter 24,8 (NASA)', wert: 9.81, haengt: 'Himmelskörper' },
+  druck:    { name: 'Bodendruck', einheit: 'hPa', bereich: [6, 1500], quelle: 'Erde 1013 · Mars 6 (NASA)', wert: 1013, haengt: 'Himmelskörper · Ort (Höhe)' },
+  breite:   { name: 'Breite', einheit: '°', bereich: [-70, 70], quelle: 'Ort', wert: 48, haengt: 'Ort' },
+  jahrestag:{ name: 'Jahrestag', einheit: 'd', bereich: [1, 365], quelle: 'Kalender', wert: 196, haengt: 'Zeit (Jahr)' },
+  t:        { name: 'Zeit seit Sonnenaufgang', einheit: 's', bereich: [0, 3 * 86400], quelle: 'Tagesgang der Konvektion (Stull 1988, Kap. 1)', wert: 43800, haengt: 'Zeit (Sekunde bis Jahr)' },
+  schicht:  { name: 'Schicht-Deckung', einheit: '–', bereich: [0, 1], quelle: 'WMO Cloud Atlas 2017 (St, Sc, As, Ns); Wood 2012 (Sc deckt ≈ 20 % der Ozeane); Kasten & Czeplak 1980', wert: 0, haengt: 'Wetterlage (Front, Hoch) · Ort (Meer)' },
+  schichtBasis: { name: 'Basis der Schicht', einheit: 'm', bereich: [0, 9000], quelle: 'WMO Stockwerke: tief 0–2 km, mittel 2–7 km', wert: 900, haengt: 'Wetterlage (Gattung)' },
+  schichtTop: { name: 'Oberkante der Schicht', einheit: 'm', bereich: [100, 12000], quelle: 'WMO: St 0,1–0,5 km, Sc 0,2–0,8 km, As 1–3 km, Ns 2–5 km dick', wert: 1400, haengt: 'Wetterlage (Gattung)' },
+  saat:     { name: 'Saat', einheit: '–', bereich: [1, 999], quelle: '—', wert: 44, haengt: 'Saat' },
+};
+
+const TYPEN = {
+  'Cumulus humilis':    { T0: 26, RH: 54, H: 260, CAPE: 150, zi: 1900, U: 5, scherung: 1, RHo: 35, N: 300 },
+  'Cumulus congestus':  { T0: 28, RH: 55, H: 300, CAPE: 1100, zi: 6500, U: 6, scherung: 2, RHo: 45, N: 350 },
+  'Cumulonimbus':       { T0: 29, RH: 52, H: 280, CAPE: 2400, zi: 13000, U: 6, scherung: 3, RHo: 56, N: 350 },
+  'Wolkenstraßen':      { T0: 18, RH: 60, H: 220, CAPE: 250, zi: 2200, U: 15, scherung: 0.6, RHo: 30, N: 150 },
+  'Stratocumulus':      { T0: 14, RH: 86, H: 60, CAPE: 40, zi: 1300, U: 7, scherung: 1, RHo: 30, N: 150 },
+  'Stratus / Hochnebel':{ T0: 6, RH: 98, H: 10, CAPE: 0, zi: 450, U: 3, scherung: 0.5, RHo: 20, N: 400 },
+  'Cirrus':             { T0: 20, RH: 32, H: 150, CAPE: 30, zi: 1200, U: 9, scherung: 4, RHo: 92, N: 300 },
+  'Mars-Eiswolken':     { T0: -60, RH: 70, H: 60, CAPE: 20, zi: 6000, U: 12, scherung: 2, RHo: 85, N: 60, g: 3.71, druck: 6, staub: 0.6, ztrop: 30000 },
+};
+
+const ANSICHTEN = {
+  'Einstellung':      { auge: [21000, 1.7, 54000], ziel: [16300, 5600, 16300], fov: 50 },
+  'Kniend im Gras':   { auge: [0, 0.45, 0], ziel: [9000, 1500, -4000], fov: 60 },
+  'Im Segelflug':     { auge: [-3000, 2300, 6000], ziel: [9000, 2600, -6000], fov: 60 },
+  'Über den Wolken':  { auge: [-6000, 14500, 12000], ziel: [22000, 9000, -14000], fov: 55 },
+  'Ganz von oben':    { auge: [0, 60000, 52000], ziel: [0, 0, -12000], fov: 45 },
+  'In der Wolke':     { auge: [6400, 2100, -2500], ziel: [7400, 2350, -3000], fov: 70 },
+  'Horizont':         { auge: [0, 2, 0], ziel: [-50000, 600, 20000], fov: 30 },
+};
+
+const ERDRADIUS = 6371000;
+const CP = 1004;          // J/(kg K)
+const RHO_W = 1000;       // kg/m³
+const RHO_I = 917;        // kg/m³
+
+function wert(p, k) { return p[k] !== undefined ? p[k] : PARAMETER[k].wert; }
+
+// ---- Zufall nur aus der Saat ----
+function hash4(a, b, c, d) {
+  let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul((b | 0) + 0x632be5ab, 0x165667b1) ^ Math.imul((c | 0) + 0x1b873593, 0x9e3779b1) ^ Math.imul((d | 0) + 0x5bd1e995, 0x85ebca6b);
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+const glatt = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+const klemm = (x, a, b) => Math.min(b, Math.max(a, x));
+
+// ---- Taupunkt (Magnus, Sonntag 1990) ----
+function taupunkt(T, RH) {
+  const a = 17.62, b = 243.12, ga = Math.log(Math.max(RH, 1) / 100) + a * T / (b + T);
+  return b * ga / (a - ga);
+}
+
+// ---- Sonne aus Breite, Jahrestag und Uhr (t = 0 bei Sonnenaufgang) ----
+function sonnenbahn(p, t) {
+  const phi = wert(p, 'breite') * Math.PI / 180;
+  const tag = wert(p, 'jahrestag') + Math.floor(t / 86400);
+  const dek = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + tag) / 365);
+  const ch0 = klemm(-Math.tan(phi) * Math.tan(dek), -1, 1);
+  const h0 = Math.acos(ch0);                       // Stundenwinkel des Aufgangs
+  const D = 2 * h0 / (2 * Math.PI) * 86400;        // Tageslänge in s
+  const tau = ((t % 86400) + 86400) % 86400;
+  const h = -h0 + 2 * Math.PI * tau / 86400;       // Stundenwinkel
+  const ost = -Math.cos(dek) * Math.sin(h);
+  const nord = Math.cos(phi) * Math.sin(dek) - Math.sin(phi) * Math.cos(dek) * Math.cos(h);
+  const hoch = Math.sin(phi) * Math.sin(dek) + Math.cos(phi) * Math.cos(dek) * Math.cos(h);
+  const n = Math.hypot(ost, nord, hoch);
+  return { dir: [ost / n, hoch / n, -nord / n], D, tag, dek };
+}
+function sonne(p) { return Array.isArray(p.sonneWelt) && p.sonneWelt.length === 3 ? p.sonneWelt : sonnenbahn(p, wert(p, 't')).dir; } // die Welt reicht ihre Sonne (bild-himmel _sonnenRichtung)
+
+// ---- das Ereignis: der Konvektionstag. 0 → Höhepunkt → 0, wiederholt je Tag ----
+function aktiv(p, t, Dfest) {
+  const D = Dfest || sonnenbahn(p, t).D;
+  const tau = ((t % 86400) + 86400) % 86400;
+  const a = (tau - 0.17 * D) / (1.05 * D);          // Thermik setzt ≈ 2,5 h nach Aufgang ein, klingt ≈ 2 h nach Untergang aus
+  if (a <= 0 || a >= 1) return 0;
+  const heiz = klemm(wert(p, 'H') / 250, 0, 1.6);
+  return Math.pow(Math.sin(Math.PI * a), 1.4) * Math.min(1, heiz);
+}
+
+// ---- die eine Einstellung: Ursachen, Auge, Ziel (Meter), Öffnungswinkel, Sonne ----
+const EINSTELLUNG = (() => {
+  const p = {}; for (const k of Object.keys(PARAMETER)) p[k] = PARAMETER[k].wert;
+  return { p, auge: ANSICHTEN['Einstellung'].auge.slice(), ziel: ANSICHTEN['Einstellung'].ziel.slice(), fov: ANSICHTEN['Einstellung'].fov, sonne: sonne(p) };
+})();
+
+// ---- Gedächtnis von derive: Schlüssel trägt jede Eingabe ----
+const _deriveGed = new Map();
+function derive(p) {
+  const schluessel = Object.keys(PARAMETER).map(k => wert(p, k)).join('|');
+  const alt = _deriveGed.get(schluessel); if (alt) return alt;
+  const T0 = wert(p, 'T0'), RH = wert(p, 'RH'), g = wert(p, 'g'), H = wert(p, 'H'), CAPE = wert(p, 'CAPE');
+  const zi = wert(p, 'zi'), ztrop = wert(p, 'ztrop'), U = wert(p, 'U'), N = wert(p, 'N'), druck = wert(p, 'druck');
+  const Td = taupunkt(T0, RH);
+  const GammaD = g / CP * 1000;                         // K/km, trockenadiabatisch
+  const GammaTau = 1.8 * g / 9.81;                       // K/km, Taupunktabnahme
+  const LCL = Math.max(0, 1000 * (T0 - Td) / (GammaD - GammaTau));   // Espy: ≈ 125 m/K
+  const theta = T0 + 273.15;
+  const rho = druck * 100 / (287 * theta);
+  const ziBL = Math.max(300, Math.min(zi, LCL + 200));
+  const wStern = Math.cbrt(g / theta * H / (rho * CP) * ziBL);        // Deardorff
+  const wMax = Math.sqrt(2 * CAPE);                                   // Paketheorie
+  const wReal = 0.5 * wMax;                                           // mit Einmischung
+  const Gamma = 6.5 * g / 9.81;                                       // K/km, Umgebung
+  const zGefrier = Math.max(0, T0 / Gamma * 1000);
+  const deckel = Math.min(zi, ztrop + 1500);
+  const topPot = Math.min(deckel, LCL + 7 * CAPE + 250);              // Gleichgewichtsniveau aus CAPE
+  const tiefe = Math.max(0, topPot - LCL);
+  const tiefKonv = tiefe > 5000 && CAPE > 800;                        // Gewitter möglich
+  const lambda = klemm(1.8 * ziBL, 900, 4200);                        // Zellabstand
+  const bedeckung = klemm((RH - 32) / 40, 0, 1) * klemm(H / 140, 0, 1) * (LCL < zi ? 1 : 0);
+  // Tröpfchen: Twomey, adiabatisches Wasser
+  const lwc = 0.5e-3;                                                  // kg/m³ in der Wolkenmitte (Rogers & Yau)
+  const rTropfen = Math.cbrt(3 * lwc / (4 * Math.PI * RHO_W * N * 1e6));
+  const sigmaWasser = 3 * lwc / (2 * RHO_W * rTropfen);               // 1/m
+  // Eis
+  const zEis = Math.max((T0 + 40) / Gamma * 1000, LCL + 800, 1500);
+  const ciBasis = Math.min(zEis, Math.max(ztrop - 1800, LCL + 800));
+  const ciDicke = 1600;
+  const ciBedeckung = klemm((wert(p, 'RHo') - 45) / 45, 0, 1);
+  const sigmaEis = 3 * 0.01e-3 / (2 * RHO_I * 30e-6);                  // IWC 0,01 g/m³, r 30 µm → τ ≈ 0,9 über 1,6 km (dünner Cirrus τ 0,03–3)
+  // Schicht (Stratus/Stratocumulus): feucht und stabil unter dem Deckel
+  // die Schicht: aus Feuchte unter dem Deckel ODER als eigene Ursache der Wetterlage (schicht, ihre Basis und Oberkante) — die
+  // Decke der Front (As, Ns) und des Hochs (Sc, St) entsteht nicht aus der Feuchte am Boden allein (WMO Cloud Atlas 2017)
+  const sch = klemm(wert(p, 'schicht'), 0, 1), schB = wert(p, 'schichtBasis'), schT = Math.max(wert(p, 'schichtTop'), schB + 100);
+  const stratFeucht = klemm((RH - 78) / 16, 0, 1) * klemm(1 - H / 300, 0, 1) * (LCL < zi ? 1 : 0);
+  const stratBed = Math.max(stratFeucht, sch);
+  const stratTop = sch >= stratFeucht && sch > 0 ? schT : zi;
+  const stratBasis = sch >= stratFeucht && sch > 0 ? schB : Math.max(LCL, zi - Math.min(650, 0.75 * zi));
+  // Atmosphäre: Spaltenmasse ∝ p/g, Skalenhöhe ∝ T/g
+  const HR = 8000 * (9.81 / g) * (theta / 288);
+  const HM = 1200 * (9.81 / g) * (theta / 288);
+  const betaRSkala = (druck / 1013) * (9.81 / g) / (HR / 8000);
+  const betaM = wert(p, 'staub') / HM;
+  const sb = sonnenbahn(p, wert(p, 't'));
+  const tHoehepunkt = Math.floor(wert(p, 't') / 86400) * 86400 + 0.17 * sb.D + 0.5 * 1.05 * sb.D;
+  const r = {
+    Td, GammaD, LCL, wStern, wMax, wReal, zGefrier, topPot, tiefe, tiefKonv, lambda, ziBL, bedeckung,
+    rTropfen, sigmaWasser, ciBasis, ciDicke, ciBedeckung, sigmaEis, stratBed, stratTop, stratBasis,
+    HR, HM, betaRSkala, betaM, tHoehepunkt, tagLaenge: sb.D,
+    lebenCu: [600, 2400], lebenCb: 3600, sturmAbstand: 32000,
+    rasterN: Math.min(160, Math.max(64, Math.ceil(300000 / lambda))),
+    L: 2 * 150000,                                     // größte Länge: das gerechnete Feld, 300 km
+    oben: Math.max(topPot + 1600, ciBasis + ciDicke + 200),
+  };
+  _deriveGed.set(schluessel, r);
+  return r;
+}
+
+// ---- Windfeld: Zug der Luftmasse ----
+function windVektor(p) {
+  const a = wert(p, 'richtung') * Math.PI / 180;
+  return [Math.sin(a), -Math.cos(a)];   // 0° = nach Norden (−z), 90° = nach Osten (+x)
+}
+
+// ---- Gewitterzelle aus Saat, Platz (I,J) im mitziehenden Raster und Uhr ----
+// schreibt 12 Zahlen: cx cz basis top | Rturm Ramboss offX offZ | regen turmLeben ambossLeben blitz
+function sturm(p, d, I, J, t, aus, o) {
+  if (!d.tiefKonv) return false;
+  const saat = wert(p, 'saat'), CAPE = wert(p, 'CAPE');
+  const Pz = d.lebenCb * 2.6;
+  const ph = hash4(I, J, saat, 101);
+  const u = t / Pz + ph, k = Math.floor(u), alter = (u - k) * 2.6;   // Leben 0..2.6 (Turm bis 1, Amboss bis 2.2)
+  if (alter > 1.9) return false;
+  const tb = (k - ph) * Pz;
+  const akt = aktiv(p, tb + 0.3 * d.lebenCb, d.tagLaenge);
+  const pSturm = klemm((CAPE - 800) / 3000, 0, 0.4) * akt;
+  if (hash4(I, J, k + 7, saat) > pSturm) return false;
+  const A = d.sturmAbstand;
+  const cx = (I + 0.2 + 0.6 * hash4(I, J, k, saat + 3)) * A;
+  const cz = (J + 0.2 + 0.6 * hash4(I, J, k, saat + 4)) * A;
+  const s = 0.6 + 0.4 * hash4(I, J, k, saat + 5);
+  const ztrop = wert(p, 'ztrop');
+  const zEnde = Math.min(d.topPot, ztrop) ;
+  const tAufstieg = (zEnde - d.LCL) / Math.max(4, 0.45 * d.wReal) / d.lebenCb;  // Anteil des Lebens bis zur Tropopause
+  const wachs = glatt(0, Math.max(0.05, tAufstieg), alter);
+  const ueber = 1200 * s * glatt(0.2, 0.5, alter) * (1 - glatt(0.7, 1.0, alter));
+  const top = d.LCL + (zEnde - d.LCL) * wachs + ueber * (zEnde >= ztrop - 100 ? 1 : 0.2);
+  // Kern einer reifen Zelle 4–8 km breit, Mehrzellen-Komplex bis 15 km (Houze 2014, Kap. 8)
+  const Rt = (2200 + 80 * Math.sqrt(CAPE)) * s;
+  const nachReif = Math.max(0, alter - tAufstieg) * d.lebenCb;
+  const Ra = Math.min(20000, Rt + 11 * nachReif) * (zEnde >= ztrop - 300 ? 1 : 0.4);   // Ausbreitung ≈ 11 m/s (Lilly 1988)
+  const [wx, wz] = windVektor(p);
+  const sch = klemm(wert(p, 'scherung') / 4, 0, 1);
+  const off = Ra * 0.65 * sch;
+  aus[o] = cx; aus[o + 1] = cz; aus[o + 2] = d.LCL; aus[o + 3] = top;
+  aus[o + 4] = Rt * (0.5 + 0.5 * glatt(0, 0.25, alter)); aus[o + 5] = Ra; aus[o + 6] = wx * off; aus[o + 7] = wz * off;
+  const tiefeRegen = 2000 + 2.5 * wert(p, 'N');
+  aus[o + 8] = (top - d.LCL > tiefeRegen ? 1 : 0) * glatt(0.3, 0.5, alter) * (1 - glatt(0.95, 1.3, alter));
+  aus[o + 9] = glatt(0, 0.05, alter) * (1 - glatt(0.85, 1.25, alter));
+  aus[o + 10] = glatt(tAufstieg * 0.8, tAufstieg + 0.15, alter) * (1 - glatt(1.3, 1.9, alter));
+  // Blitz: 2–10 Entladungen je Minute im reifen Stadium, je 0,2 s hell (Uman 1987)
+  const rate = 6 * aus[o + 8] / 60;
+  const slot = Math.floor(t / 0.25);
+  aus[o + 11] = hash4(I * 31 + J, slot, saat, 202) < rate * 0.25 ? 0.4 + 0.6 * hash4(I, J, slot, 9) : 0;
+  return true;
+}
+
+// ---- Cumuluszelle: Platz (i,j) im mitziehenden Raster, Folge der Geburten aus der Uhr ----
+// schreibt 8 Zahlen: cx cz basis top | radius regen leben alter
+function zelle(p, d, i, j, t, stuerme, ns, aus, o) {
+  aus[o + 6] = 0;
+  if (d.bedeckung <= 0 || d.tiefe <= 0) return false;
+  const saat = wert(p, 'saat');
+  const s0 = hash4(i, j, saat, 1);
+  const leben = d.lebenCu[0] + (d.lebenCu[1] - d.lebenCu[0]) * s0;    // 10–40 min (Zhao & Austin 2005)
+  const P = leben * 1.35;
+  const ph = hash4(i, j, saat, 2);
+  const u = t / P + ph, k = Math.floor(u), alter = (u - k) * 1.35;
+  if (alter >= 1) return false;
+  const tb = (k - ph) * P;
+  const akt = aktiv(p, tb, d.tagLaenge);
+  // Wolkenstraßen: bei Wind und schwacher Scherung reihen sich die Quellen in Rollen (Etling & Brown 1993)
+  const U = wert(p, 'U');
+  const [wx, wz] = windVektor(p);
+  const lam = d.lambda;
+  const jx = (hash4(i, j, k, saat + 11) - 0.5) * 0.5, jz = (hash4(i, j, k, saat + 12) - 0.5) * 0.5;
+  const cx = (i + 0.5 + jx) * lam, cz = (j + 0.5 + jz) * lam;
+  const quer = -wz * cx + wx * cz;
+  const rolle = klemm((U - 7) / 6, 0, 1) * klemm(1 - wert(p, 'scherung') / 3, 0, 1);
+  const rollWelle = 0.5 + 0.5 * Math.cos(2 * Math.PI * quer / (2.6 * d.ziBL));
+  // Die Haufen stehen in GRUPPEN mit Lücken (mesoskalige Organisation, Lücken ≈ 3–6 λ; Nair et al. 1998, Cahalan & Joseph 1989):
+  // ein glattes Feld auf dem Raster 4·λ (Saat-Hash, bilinear) hebt und senkt die Wahrscheinlichkeit einer Quelle
+  const gx = (i + 0.5) / 4, gz = (j + 0.5) / 4, g0 = Math.floor(gx), h0 = Math.floor(gz), fx = gx - g0, fz = gz - h0;
+  const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+  const gw = (a, b) => hash4(a, b, saat, 31);
+  const grp = (gw(g0, h0) * (1 - sx) + gw(g0 + 1, h0) * sx) * (1 - sz) + (gw(g0, h0 + 1) * (1 - sx) + gw(g0 + 1, h0 + 1) * sx) * sz;
+  const gruppe = klemm((grp - 0.22) / 0.5, 0, 1) * 1.6;
+  const pDa = d.bedeckung * Math.sqrt(akt) * (1 - rolle + rolle * rollWelle * rollWelle * 1.6) * gruppe;
+  if (hash4(i, j, k, saat + 13) > pDa) return false;
+  // Absinken um die Gewitter unterdrückt kleine Quellen (Kompensationsabsinken)
+  for (let q = 0; q < ns; q++) {
+    const dx = stuerme[q * 12] - cx, dz = stuerme[q * 12 + 1] - cz, R = stuerme[q * 12 + 4] * 2.2 + 3000;
+    if (dx * dx + dz * dz < R * R && stuerme[q * 12 + 9] > 0.2) return false;
+  }
+  const s = s0 * (0.45 + 0.9 * hash4(i, j, k, saat + 14));
+  // Größenverteilung: viele kleine, wenige große (Plank 1969: exponentielle Verteilung der Durchmesser)
+  const tiefeMax = Math.min(d.tiefe, d.tiefKonv ? 3500 : d.tiefe);
+  const Dp = tiefeMax * Math.pow(Math.min(1, s), d.tiefKonv ? 2.0 : 0.6) * (0.55 + 0.45 * akt);
+  const wachs = glatt(0, 0.38, alter);
+  const basis = d.LCL * (0.985 + 0.03 * hash4(i, j, k, saat + 15)) + 40 * glatt(0.6, 1, alter);
+  const top = basis + Math.max(60, Dp * wachs);
+  const r = Math.min(0.62 * lam, (0.55 * Dp + 0.05 * lam + 80) * (0.6 + 0.4 * glatt(0, 0.3, alter)) * (1 + 0.25 * glatt(0.6, 1, alter)));
+  const tiefeRegen = 2000 + 2.5 * wert(p, 'N');                       // warmer Regen: tiefer bei vielen Keimen
+  const regen = (top - basis > tiefeRegen || (top > d.zGefrier + 2500 && top - basis > 1800)) ? glatt(0.45, 0.65, alter) * (1 - glatt(0.9, 1, alter)) : 0;
+  aus[o] = cx; aus[o + 1] = cz; aus[o + 2] = basis; aus[o + 3] = top;
+  aus[o + 4] = r; aus[o + 5] = regen;
+  aus[o + 6] = glatt(0, 0.06, alter) * (1 - glatt(0.62, 1, alter));
+  aus[o + 7] = alter;
+  return true;
+}
+
+// ---- das Raster um das Auge: welche Plätze sind sichtbar ----
+const STURM_MAX = 10;
+function zustand(p, d, mx, mz, t, ziel) {
+  // mx,mz: Auge im mitziehenden Raum. ziel: { zellen: Float32Array(N*N*8), stuerme: Float32Array(16*12), ns, oi, oj }
+  const saat = wert(p, 'saat');
+  const A = d.sturmAbstand;
+  const I0 = Math.floor(mx / A), J0 = Math.floor(mz / A);
+  const kand = [];
+  const tmp = new Float32Array(12);
+  for (let I = I0 - 5; I <= I0 + 5; I++) for (let J = J0 - 5; J <= J0 + 5; J++) {
+    if (sturm(p, d, I, J, t, tmp, 0)) {
+      const dd = Math.hypot(tmp[0] - mx, tmp[1] - mz);
+      if (dd < 170000) kand.push({ dd, w: Array.from(tmp) });
+    }
+  }
+  kand.sort((a, b) => a.dd - b.dd);
+  const ns = Math.min(STURM_MAX, kand.length);
+  ziel.stuerme.fill(0);
+  for (let q = 0; q < ns; q++) ziel.stuerme.set(kand[q].w, q * 12);
+  ziel.ns = ns;
+  const lam = d.lambda, n = d.rasterN;
+  const oi = Math.floor(mx / lam) - (n >> 1), oj = Math.floor(mz / lam) - (n >> 1);
+  ziel.oi = oi; ziel.oj = oj;
+  const z = ziel.zellen;
+  let lebend = 0, hoch = d.LCL;
+  for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
+    const o = (b * n + a) * 8;
+    if (zelle(p, d, oi + a, oj + b, t, ziel.stuerme, ns, z, o)) { lebend++; if (z[o + 3] > hoch) hoch = z[o + 3]; }
+    else { z[o + 6] = 0; z[o + 3] = 0; }
+  }
+  ziel.hochZellen = hoch + 150;   // Oberkante der Quellwolken (ohne Stürme): darüber ist der Raum leer, außer an den Stürmen und im Eis
+  for (let q = 0; q < ns; q++) hoch = Math.max(hoch, ziel.stuerme[q * 12 + 3] + 300);
+  ziel.lebend = lebend; ziel.hoch = hoch;
+  return ziel;
+}
+
+// ---- Rauschen: kachelbares Perlin-Worley (Schneider 2015) — die Form der Quellung ----
+const _rauschGed = new Map();
+function rauschen(saat) {
+  if (_rauschGed.has(saat)) return _rauschGed.get(saat);
+  function worley(n, zellen, s) {
+    const pts = new Float32Array(zellen * zellen * zellen * 3);
+    for (let i = 0; i < zellen ** 3; i++) for (let c = 0; c < 3; c++) pts[i * 3 + c] = hash4(i, c, s, 77);
+    const out = new Float32Array(n * n * n), f = zellen / n;
+    for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const px = (x + 0.5) * f, py = (y + 0.5) * f, pz = (z + 0.5) * f;
+      const cx = Math.floor(px), cy = Math.floor(py), cz = Math.floor(pz);
+      let best = 9;
+      for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const gx = cx + dx, gy = cy + dy, gz = cz + dz;
+        const wx = (gx + zellen) % zellen, wy = (gy + zellen) % zellen, wz = (gz + zellen) % zellen;
+        const k = ((wz * zellen + wy) * zellen + wx) * 3;
+        const ex = gx + pts[k] - px, ey = gy + pts[k + 1] - py, ez = gz + pts[k + 2] - pz;
+        const dd = ex * ex + ey * ey + ez * ez; if (dd < best) best = dd;
+      }
+      out[(z * n + y) * n + x] = 1 - Math.min(1, Math.sqrt(best));
+    }
+    return out;
+  }
+  function perlin(n, per, s) {
+    const grad = new Float32Array(per * per * per * 3);
+    for (let i = 0; i < per ** 3; i++) {
+      const u = hash4(i, s, 5, 1) * 2 - 1, th = hash4(i, s, 6, 2) * 6.2831853, rr = Math.sqrt(1 - u * u);
+      grad[i * 3] = rr * Math.cos(th); grad[i * 3 + 1] = rr * Math.sin(th); grad[i * 3 + 2] = u;
+    }
+    const out = new Float32Array(n * n * n), f = per / n;
+    const fade = x => x * x * x * (x * (x * 6 - 15) + 10);
+    for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const px = x * f, py = y * f, pz = z * f;
+      const x0 = Math.floor(px), y0 = Math.floor(py), z0 = Math.floor(pz);
+      const fx = px - x0, fy = py - y0, fz = pz - z0;
+      let v = 0;
+      for (let c = 0; c < 8; c++) {
+        const ox = c & 1, oy = (c >> 1) & 1, oz = c >> 2;
+        const k = ((((z0 + oz) % per) * per + ((y0 + oy) % per)) * per + ((x0 + ox) % per)) * 3;
+        const dot = grad[k] * (fx - ox) + grad[k + 1] * (fy - oy) + grad[k + 2] * (fz - oz);
+        const w = (ox ? fade(fx) : 1 - fade(fx)) * (oy ? fade(fy) : 1 - fade(fy)) * (oz ? fade(fz) : 1 - fade(fz));
+        v += w * dot;
+      }
+      out[(z * n + y) * n + x] = v;
+    }
+    return out;
+  }
+  const n = 64;
+  const p1 = perlin(n, 4, saat), p2 = perlin(n, 8, saat + 1), p3 = perlin(n, 16, saat + 2);
+  const w1 = worley(n, 4, saat), w2 = worley(n, 8, saat + 1), w3 = worley(n, 16, saat + 2), w4 = worley(n, 32, saat + 3);
+  const form = new Uint8Array(n * n * n * 4);
+  for (let i = 0; i < n ** 3; i++) {
+    const pf = klemm(0.5 + (p1[i] + 0.5 * p2[i] + 0.25 * p3[i]) * 0.9, 0, 1);
+    const wf = w1[i] * 0.625 + w2[i] * 0.25 + w3[i] * 0.125;
+    const pw = klemm((pf - (wf - 1)) / (1 - (wf - 1)), 0, 1);   // Perlin-Worley: Perlin, von Worley umgeformt
+    form[i * 4] = pw * 255; form[i * 4 + 1] = w2[i] * 255; form[i * 4 + 2] = w3[i] * 255; form[i * 4 + 3] = w4[i] * 255;
+  }
+  const m = 32;
+  const d1 = worley(m, 4, saat + 9), d2 = worley(m, 8, saat + 10), d3 = worley(m, 16, saat + 11);
+  const detail = new Uint8Array(m * m * m * 4);
+  for (let i = 0; i < m ** 3; i++) { detail[i * 4] = d1[i] * 255; detail[i * 4 + 1] = d2[i] * 255; detail[i * 4 + 2] = d3[i] * 255; detail[i * 4 + 3] = 255; }
+  const r = { form, detail, nForm: n, nDetail: m };
+  _rauschGed.set(saat, r);
+  return r;
+}
+
+// ---- Sonnenlicht in der Höhe h (Kasten & Young 1989 Luftmasse, Rayleigh + Mie + Ozon) ----
+function sonnenTransmission(d, h, mu) {
+  const dip = Math.sqrt(Math.max(2 * h / ERDRADIUS, 0));
+  const m2 = mu + dip;
+  if (m2 < -0.02) return [0, 0, 0];
+  const zen = Math.acos(klemm(m2, -1, 1)) * 57.29578;
+  const am = 1 / (Math.max(m2, 0) + 0.50572 * Math.pow(Math.max(96.07995 - zen, 0.01), -1.6364));
+  const bR = [5.8e-6, 13.5e-6, 33.1e-6], bO = [0.65e-6, 1.88e-6, 0.085e-6];
+  const s = glatt(-0.02, 0.01, m2);
+  return [0, 1, 2].map(c => s * Math.exp(-(bR[c] * d.betaRSkala * d.HR * Math.exp(-h / d.HR) + d.betaM * 1.11 * d.HM * Math.exp(-h / d.HM) + bO[c] * d.betaRSkala * 15000) * am));
+}
+
+// ---- feld: was die Wolke dem Boden antut — Schatten und Regen an (x,z) ----
+function feld(p, x, z) {
+  const d = derive(p), t = wert(p, 't');
+  const [wx, wz] = windVektor(p), U = wert(p, 'U');
+  const mx = x - wx * U * t, mz = z - wz * U * t;
+  const sd = sonne(p);
+  const st = new Float32Array(STURM_MAX * 12);
+  const ziel = { zellen: new Float32Array(9 * 8), stuerme: st, ns: 0 };
+  // Stürme in der Nähe
+  const A = d.sturmAbstand, tmp = new Float32Array(12);
+  let ns = 0;
+  for (let I = Math.floor(mx / A) - 2; I <= Math.floor(mx / A) + 2; I++) for (let J = Math.floor(mz / A) - 2; J <= Math.floor(mz / A) + 2; J++)
+    if (ns < STURM_MAX && sturm(p, d, I, J, t, tmp, 0)) { st.set(tmp, ns * 12); ns++; }
+  let tau = 0, regen = 0;
+  const hm = d.LCL + 0.5 * Math.min(d.tiefe, 3000);
+  const sx = mx + sd[0] / Math.max(sd[1], 0.05) * hm, sz = mz + sd[2] / Math.max(sd[1], 0.05) * hm;
+  const lam = d.lambda;
+  const z8 = new Float32Array(8);
+  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+    const i = Math.floor(sx / lam) + a, j = Math.floor(sz / lam) + b;
+    if (zelle(p, d, i, j, t, st, ns, z8, 0)) {
+      const dd = Math.hypot(sx - z8[0], sz - z8[1]) / z8[4];
+      if (dd < 1) tau += (1 - dd) * z8[6] * d.sigmaWasser * 0.25 * (z8[3] - z8[2]);
+    }
+    const i2 = Math.floor(mx / lam) + a, j2 = Math.floor(mz / lam) + b;
+    if (zelle(p, d, i2, j2, t, st, ns, z8, 0)) {
+      const dd = Math.hypot(mx - z8[0], mz - z8[1]) / (z8[4] * 0.7);
+      if (dd < 1) regen = Math.max(regen, z8[5] * (1 - dd));
+    }
+  }
+  for (let q = 0; q < ns; q++) {
+    const o = q * 12, dd = Math.hypot(mx - st[o], mz - st[o + 1]) / (st[o + 4] * 1.1);
+    if (dd < 1) regen = Math.max(regen, st[o + 8] * (1 - dd));
+    const da = Math.hypot(sx - st[o] - st[o + 6], sz - st[o + 1] - st[o + 7]) / st[o + 5];
+    if (da < 1) tau += (1 - da) * st[o + 10] * d.sigmaWasser * 600;
+  }
+  tau += d.stratBed * d.sigmaWasser * 0.3 * (d.stratTop - d.stratBasis);
+  return { hoehe: 0, sonne: Math.exp(-tau), regen_mm_h: regen * 40, nass: regen > 0.05 ? 1 : 0 };
+}
+
+// ---- build: die Gestalt zur Zeit p.t — Hülle und der Zustand der Zellen ----
+function build(p, auge, nurWerk) {
+  const d = derive(p), t = wert(p, 't');
+  const [wx, wz] = windVektor(p), U = wert(p, 'U');
+  const ae = Array.isArray(auge) ? { cx: +auge[0] || 0, cy: +auge[1] || 2, cz: +auge[2] || 0 } : auge && typeof auge === 'object' ? auge : { cx: 0, cy: 2, cz: 0 }, cx = ae.cx, cz = ae.cz, cy = ae.cy; // Vertrag Himmel: auge = [x, y, z] in Welt-Metern
+  const ziel = { zellen: new Float32Array(d.rasterN * d.rasterN * 8), stuerme: new Float32Array(STURM_MAX * 12), ns: 0 };
+  zustand(p, d, cx - wx * U * t, cz - wz * U * t, t, ziel);
+  // Hülle: EIN Kasten um die Luftsäule über dem Auge (alles Innere rechnet der Stoff)
+  // so weit wie der Horizont des Auges plus der Horizont der Wolkenoberkante (d = √(2Rh)): dahinter sieht niemand eine Kante
+  const R = Math.min(700000, Math.max(d.L / 2, Math.sqrt(2 * ERDRADIUS * Math.max(cy, 2)) + Math.sqrt(2 * ERDRADIUS * d.oben))), top = d.oben + (R * R) / (2 * ERDRADIUS) * 0.2;
+  // unten reicht der Kasten so tief, wie die Erde in seinen Ecken unter die Ebene sinkt (h = r²/2R): die ferne Decke bleibt drin
+  const hx = [cx - R, cx + R], hz = [cz - R, cz + R], hy = [-(2 * R * R) / (2 * ERDRADIUS) - 100, Math.max(top, cy + 50)];
+  const pos = new Float32Array(24), idx = new Uint16Array([0,2,1, 1,2,3, 4,5,6, 5,7,6, 0,1,4, 1,5,4, 2,6,3, 3,6,7, 0,4,2, 2,4,6, 1,3,5, 3,7,5]);
+  for (let i = 0; i < 8; i++) { pos[i * 3] = hx[i & 1]; pos[i * 3 + 1] = hy[(i >> 2) & 1]; pos[i * 3 + 2] = hz[(i >> 1) & 1]; }
+  const schichten = [{ name: 'luftsaeule', stoff: 'wolke', positionen: pos, indizes: idx, dreiecke: 12 }];
+  return { schichten, zustand: ziel, auge: { cx, cy, cz }, d, p: Object.assign({}, p), nurWerk: !!nurWerk };
+}
+
+// ---- der Stoff: Licht im Medium. WGSL, je Gesetz eine benannte Funktion ----
+const WGSL_GESETZE = /* wgsl */`
+fn wk_hg(c: f32, g: f32) -> f32 {
+  let g2 = g * g;
+  return (1.0 - g2) / (12.566371 * pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5));
+}
+fn wk_remap(x: f32, a: f32, b: f32, c: f32, d: f32) -> f32 { return c + (x - a) * (d - c) / max(b - a, 1e-5); }
+// DAS FILTER DES STRAHLENKEGELS (Norton, Rockwood & Skolmoski 1982, „Clamping“): eine Rausch-Oktave der Periode S trägt Züge bis
+// S/16 (Worley 16 Zellen je Periode); der Kegel eines Strahls ist im Abstand d breit d·κ (κ = 0,005 rad: ein Texel der Kuppel
+// 512², Halbkugel 2π sr / 512² → √ ≈ 0,0049 rad). Ab zwei Kegeln je Zug (Nyquist) läuft die Oktave in ihr Mittel m aus.
+fn wk_okt(v: vec4<f32>, S: f32, d: f32, m: f32) -> vec4<f32> {
+  let f = d * 0.005 * 16.0 / S;
+  return mix(v, vec4<f32>(m), smoothstep(0.25, 0.5, f));
+}
+fn wk_hoehe(p: vec3<f32>, cam: vec3<f32>) -> f32 { let q = p.xz - cam.xz; return p.y + dot(q, q) / 12742000.0; }
+fn wk_sonneT(h: f32, mu: f32, A: vec4<f32>) -> vec3<f32> {
+  let dip = sqrt(max(2.0 * h / 6371000.0, 0.0));
+  let m2 = mu + dip;
+  if (m2 < -0.02) { return vec3<f32>(0.0); }
+  let zen = acos(clamp(m2, -1.0, 1.0)) * 57.29578;
+  let am = 1.0 / (max(m2, 0.0) + 0.50572 * pow(max(96.07995 - zen, 0.01), -1.6364));
+  let bR = vec3<f32>(5.8e-6, 13.5e-6, 33.1e-6) * A.x;
+  let bO = vec3<f32>(0.65e-6, 1.88e-6, 0.085e-6) * A.x * 15000.0;
+  let tau = (bR * A.y * exp(-h / A.y) + vec3<f32>(A.z * 1.11 * A.w * exp(-h / A.w)) + bO) * am;
+  return exp(-tau) * smoothstep(-0.02, 0.01, m2);
+}
+fn wk_zellen(m: vec2<f32>, h: f32, zt: texture_2d<f32>, G: vec4<f32>, tilt: vec3<f32>) -> vec3<f32> {
+  let g = (m - G.xy) / G.z - 0.5;
+  let i0 = vec2<i32>(floor(g));
+  let n = i32(G.w);
+  var cov = 0.0; var hfb = 0.0; var rain = 0.0;
+  for (var k: i32 = 0; k < 4; k = k + 1) {
+    // jenseits des gerechneten Rasters wiederholt sich dasselbe Gesetz (Feld periodisch fortgesetzt): der Himmel endet nicht
+    let ijr = i0 + vec2<i32>(k & 1, k >> 1);
+    let ij = ((ijr % n) + n) % n;
+    let B = textureLoad(zt, vec2<i32>(ij.x * 2 + 1, ij.y), 0);
+    if (B.z <= 0.001) { continue; }
+    var A = textureLoad(zt, vec2<i32>(ij.x * 2, ij.y), 0);
+    A = vec4<f32>(A.xy + vec2<f32>(ijr - ij) * G.z, A.zw);
+    let dz = h - A.z;
+    let hf = dz / max(A.w - A.z, 1.0);
+    if (hf > 1.0) { continue; }
+    if (dz < 0.0) {
+      if (B.y > 0.0) {
+        let dr = length(m - A.xy + tilt.xy * tilt.z * dz * 0.5) / (B.x * 0.75);
+        rain = max(rain, B.y * B.z * smoothstep(0.0, 0.7, 1.0 - dr) * smoothstep(-40.0, 250.0, h));
+      }
+      if (dz < -40.0) { continue; }
+    }
+    // Die Quellwolke ist ein HAUFEN von Blasen verschiedenen Alters auf EINER Basis (Damiani et al. 2006; Blyth 1993):
+    // je Platz vier Thermikblasen, jede mit eigenem Ort, Radius und Alter (das Alter setzt ihre Höhe); die älteste trägt den Gipfel.
+    let hb0 = fract(sin(dot(floor(A.xy / 7.0), vec2<f32>(12.9898, 78.233))) * 43758.5453);
+    let tief = max(A.w - A.z, 1.0);
+    let off = tilt.xy * tilt.z * max(dz, 0.0);
+    let q0 = m - A.xy - off;
+    var cb = 0.0;
+    for (var b: i32 = 0; b < 4; b = b + 1) {
+      let hb = fract(hb0 * 7.31 + f32(b) * 0.6180340);
+      let hc = fract(hb0 * 3.17 + f32(b) * 0.4142136);
+      let wi = 6.2831853 * fract(hb0 + f32(b) * 0.381966);
+      let ab = select(B.x * (0.35 + 0.3 * hb), 0.0, b == 0);
+      let cbz = vec2<f32>(cos(wi), sin(wi)) * ab;
+      // Alter: junge Blasen sind niedriger und schmaler (aufsteigende Thermik), die erste ist der reife Kern
+      let alt = select(0.55 + 0.4 * hc, 1.0, b == 0);
+      let rb = B.x * select(0.55 + 0.25 * hc, 0.92, b == 0);
+      let hfb2 = dz / (tief * alt);
+      if (hfb2 > 1.0) { continue; }
+      let prof = sqrt(clamp(1.0 - pow(clamp(hfb2, 0.0, 1.0), 4.0), 0.0, 1.0)) * mix(0.9, 1.0, smoothstep(0.0, 0.12, hfb2));
+      // Umriss jeder Blase ist selbstähnlich: Winkel-Obertöne k = 3…33 mit Amplitude ∝ k^−(H+½), H = 2 − D = 0,65
+      // (fraktaler Rand D ≈ 1,35; Lovejoy 1982) — jede Blase mit eigener Phase aus ihrem Hash
+      let qb = q0 - cbz;
+      let th = atan2(qb.y, qb.x);
+      let ph = 6.2831853 * vec4<f32>(hb, hc, fract(hb * 5.3), fract(hc * 7.7));
+      let rk = 1.0 + 0.20 * sin(3.0 * th + ph.x) + 0.11 * sin(5.0 * th + ph.y) + 0.06 * sin(9.0 * th + ph.z) + 0.03 * sin(17.0 * th + ph.w) + 0.015 * sin(33.0 * th + ph.x * 1.7);
+      let dd = length(qb) / (rb * rk);
+      cb = max(cb, clamp((1.0 - dd / max(prof, 0.02)) * 1.7, 0.0, 1.0));
+    }
+    let c = cb * B.z * smoothstep(-12.0, 12.0, dz);   // FLACHE BASIS: die Zelle beginnt am LCL in 24 m (Kondensation auf einer Fläche, Rogers & Yau 1989)
+    if (c > cov) { cov = c; hfb = hf; }
+  }
+  return vec3<f32>(cov, hfb, rain);
+}
+fn wk_stuerme(m: vec2<f32>, h: f32, st: texture_2d<f32>, ns: i32, tilt: vec4<f32>, msk: u32) -> vec4<f32> {
+  var cov = 0.0; var hfb = 0.5; var rain = 0.0; var amb = 0.0;
+  for (var s: i32 = 0; s < ns; s = s + 1) {
+    // nur die Stürme, die dieser Strahl (samt Lichtweg) streifen kann — je Strahl einmal bestimmt
+    if ((msk & (1u << u32(s))) == 0u) { continue; }
+    let A = textureLoad(st, vec2<i32>(0, s), 0);
+    let B = textureLoad(st, vec2<i32>(1, s), 0);
+    let rel = m - A.xy;
+    let Rg = max(B.y + length(B.zw), B.x * 1.6) + 3000.0;
+    if (dot(rel, rel) > Rg * Rg || h > A.w + 1500.0) { continue; }
+    let D = textureLoad(st, vec2<i32>(2, s), 0);
+    let dach = tilt.w;
+    let off = tilt.xy * tilt.z * max(h - A.z, 0.0) * 0.35;
+    let hT = min(A.w, dach);
+    if (D.y > 0.0 && h > A.z - 40.0 && h < A.w) {
+      // Turm: Basis eingezogen, Mitte breit, unter dem Dach ausströmend; über dem Dach die überschießende Kuppel
+      let hf = (h - A.z) / max(hT - A.z, 1.0);
+      // unter dem Dach weitet sich der Turm nur noch wenig: das Ausströmen trägt der Amboss selbst (ein Feld, kein zweiter Körper)
+      var rt = B.x * (0.7 + 0.3 * smoothstep(0.0, 0.3, hf)) * (1.0 + 0.25 * smoothstep(0.62, 1.0, hf) * smoothstep(0.62, 1.0, hf));
+      if (A.w < dach - 60.0) { rt = rt * sqrt(clamp((1.0 - hf) / 0.18, 0.0, 1.0)); }
+      if (h > hT) {
+        let q = (h - hT) / max(A.w - hT, 1.0);
+        rt = B.x * 0.75 * sqrt(clamp(1.0 - q * q, 0.0, 1.0));
+      }
+      let dd = length(rel - off) / max(rt, 1.0);
+      let c = clamp((1.0 - dd) * 2.2, 0.0, 1.0) * D.y * smoothstep(-40.0, 10.0, h - A.z);
+      if (c > cov) { cov = c; hfb = min(hf, 1.0); amb = 0.0; }
+    }
+    if (D.z > 0.0 && h > dach - 3200.0 && h < dach + 200.0) {
+      // Amboss: flaches Dach an der Tropopause, 2,5 km dick über dem Turm, zum Rand dünn; leewärts gezogen
+      // Ellipse: leewärts weit (Ra), luvwärts kaum über den Turm hinaus (Lilly 1988: Ausströmen gegen den Wind gebremst)
+      // EIN AUSSTROM-FELD (Lilly 1988; Houze 2014 Kap. 8): Eis verlässt den Aufwind am Dach mit 11 m/s ringsum (Schwerestrom) und
+      // treibt mit dem Wind seiner Höhe; Eis des Alters s (0 am Turm … 1 = das älteste) liegt auf dem Kreis um B.zw·s mit Radius
+      // Rt + (Ra − Rt)·s. Ein Punkt gehört zum jüngsten Eis, das ihn erreicht: da = min_s |rel − B.zw·s| / (Rt + ΔR·s), s* sein Alter.
+      // Scheibe um den Turm und Fahne leewärts sind dieselbe Funktion von Ort und Alter (vorher zwei Körper, funde.md 16.12.)
+      let wd = normalize(tilt.xy + vec2<f32>(1e-4, 0.0));
+      let ua = dot(rel, wd); let va = dot(rel, vec2<f32>(-wd.y, wd.x));
+      let dR = max(B.y - B.x, 0.0);
+      var da = 9.0; var sA = 0.0;
+      for (var k: i32 = 0; k <= 8; k = k + 1) {
+        let s = f32(k) / 8.0;
+        let q = length(rel - B.zw * s) / max(B.x + dR * s, 1.0);
+        if (q < da) { da = q; sA = s; }
+      }
+      // der Umriss trägt Lappen aus den einzelnen Aufwindstößen (Winkel-Obertöne je Sturm), am alten Eis stärker
+      let wl = atan2(va, ua);
+      let ph = fract(A.x * 0.000137 + A.y * 0.000071) * 6.2831853;
+      let lap = 1.0 + (0.06 + 0.12 * sA) * (sin(3.0 * wl + ph) + 0.55 * sin(7.0 * wl + 2.1 * ph) + 0.3 * sin(13.0 * wl + 0.7 * ph));
+      da = da / lap;
+      // Dicke aus Alter und Lage im Kreis: junges Eis über dem Turm 2,6 km, altes am Rand 250 m (Ausfallen und Verdunsten)
+      let dicke = mix(2600.0, 250.0, clamp(0.55 * sA + 0.45 * pow(clamp(da, 0.0, 1.0), 2.0), 0.0, 1.0));
+      // Oberseite mit Schwerewellen (λ ≈ 4–8 km, Amplitude 200 m; Lane et al. 2003)
+      let welle = 200.0 * sin(ua / 1300.0 + ph) * sin(va / 1900.0 + 0.5 * ph);
+      let oben = dach + welle * smoothstep(0.1, 0.5, sA);
+      let unten = oben - dicke;
+      // der Rand des Schwerestroms ist scharf, wo das Eis jung ist (luv, am Turm), weich, wo es alt ist (die Fahne) — eine Funktion
+      let rand = smoothstep(mix(1.04, 1.35, sA), mix(0.9, 0.4, sA), da);
+      let c = smoothstep(unten - 100.0, unten + 250.0, h) * smoothstep(oben + 150.0, oben - 120.0, h) * rand * D.z;
+      // amb trägt das Alter des Eises: 1,75 + s/2 (der Stoff rechnet daraus Eisgehalt e^(−3,2 s) und Fasern am alten Eis)
+      if (c > cov) { cov = c; hfb = (h - unten) / dicke; amb = 1.75 + 0.5 * sA; }
+    }
+    if (D.x > 0.0 && h < A.z + 60.0) {
+      // Regenvorhang: fällt mit 4–9 m/s, vom Wind unter der Basis zurückgelassen
+      let dr = length(rel + tilt.xy * tilt.z * (A.z - h) * 0.25 - B.zw * 0.08) / (B.x * 1.05);
+      rain = max(rain, D.x * smoothstep(0.0, 0.8, 1.0 - dr) * smoothstep(-40.0, 300.0, h));
+    }
+  }
+  return vec4<f32>(cov, hfb, rain, amb);
+}
+fn wk_blitz(m: vec2<f32>, h: f32, st: texture_2d<f32>, ns: i32) -> f32 {
+  var e = 0.0;
+  for (var s: i32 = 0; s < ns; s = s + 1) {
+    let D = textureLoad(st, vec2<i32>(2, s), 0);
+    if (D.w <= 0.0) { continue; }
+    let A = textureLoad(st, vec2<i32>(0, s), 0);
+    let q = vec3<f32>(m.x - A.x, h - (A.z + 0.45 * (A.w - A.z)), m.y - A.y);
+    e = e + D.w * exp(-length(q) / 2200.0);
+  }
+  return e;
+}
+// Dichte des Mediums: Extinktion in 1/m. x = Wasser/Eis, y = Regen, z = Höhenanteil, w = Eis
+fn wk_dichte(pw: vec3<f32>, h: f32, dist: f32, detail: f32,
+  zt: texture_2d<f32>, st: texture_2d<f32>, nS: texture_3d<f32>, nD: texture_3d<f32>, smp: sampler,
+  G: vec4<f32>, W: vec4<f32>, K: vec4<f32>, S1: vec4<f32>, S2: vec4<f32>, Q: vec4<f32>, X: vec4<f32>, msk: u32) -> vec4<f32> {
+  let m = pw.xz - W.xy;
+  if (X.x > 0.5 && dot(pw.xz, X.yz) > X.w) { return vec4<f32>(0.0); }
+  let tilt = vec4<f32>(Q.xy, S2.w, K.y - 1500.0);
+  var cov = 0.0; var hf = 0.0; var rain = 0.0; var amb = 0.0; var schicht = 0.0;
+  if (h < K.y) {
+    let c = wk_zellen(m, h, zt, G, tilt.xyz);
+    cov = c.x; hf = c.y; rain = c.z;
+    if (K.z > 0.5) {
+      let s = wk_stuerme(m, h, st, i32(K.z), tilt, msk);
+      if (s.x > cov) { cov = s.x; hf = s.y; amb = s.w; }
+      rain = max(rain, s.z);
+    }
+  }
+  if (S1.z > 0.0) {
+    let sh = (h - S1.x) / max(S1.y - S1.x, 1.0);
+    var sc = S1.z * smoothstep(-0.12, 0.18, sh) * smoothstep(1.04, 0.72, sh);
+    // DIE ZELLEN DER SCHICHT aus ihrer Lage allein: eine dünne Schicht über dem Grund wälzt sich in Zellen (Sc, Ac: Konvektion aus
+    // der Abkühlung ihrer Oberkante, λ ≈ 3–4 × Dicke, Wood 2012; Agee 1984), dicht am Boden liegt sie glatt (St), dick liegt sie
+    // als graue Decke (As, Ns) — kein Kürzel im Kern, die Form folgt aus Basis und Dicke
+    let dick = max(S1.y - S1.x, 100.0);
+    let zellig = smoothstep(300.0, 700.0, S1.x) * (1.0 - smoothstep(1200.0, 2500.0, dick));
+    if (zellig > 0.0) {
+      let lz = max(3.5 * dick, 1200.0);
+      // Kanal g trägt 8 Worley-Zellen je Periode: Periode λ gibt Elemente λ/8 ≈ 220 m — bei dünner Deckung bleiben davon nur Säulen von
+      // 100–200 m Breite und 500 m Höhe, die der Marsch (6 Schritte durchs Band) als senkrechte Fasern zeigt (Cb, 17.12.). Die geschlossene Decke (Deckung hoch) trägt die feine Textur ihrer Oberseite, die aufgebrochene (Deckung klein) liegt in Elementen
+      // von Zellgröße λ (offene Zellen; Wood & Hartmann 2006, Wood 2012) — sonst bleiben von der feinen Textur nur 100-m-Säulen
+      let wf = smoothstep(0.4, 0.85, S1.z);
+      var zell = 1.0;
+      if (wf < 1.0) {
+        let pz = 8.0 * lz;
+        let cg = textureSampleLevel(nS, smp, vec3<f32>(m.x / pz, 0.37 + h / 9000.0, m.y / pz), 0.0);
+        // fern (Kegel > ½ Zug, Norton et al. 1982) das MITTEL der Zellen: ihr Anteil über der Schwelle, gemessen am Rauschen der
+        // Saaten 1–7 (0,04 + 0,93·glatt(S), ±0,02) — nie die Schwelle des Mittels
+        let zg = mix(smoothstep(0.62 - 0.5 * S1.z, 0.82 - 0.5 * S1.z, cg.g * 0.7 + cg.b * 0.3), 0.04 + 0.93 * smoothstep(0.0, 1.0, S1.z), smoothstep(0.25, 0.5, dist * 0.08 / pz));
+        zell = zg;
+      }
+      if (wf > 0.0) {
+        let cz = wk_okt(textureSampleLevel(nS, smp, vec3<f32>(m.x / lz, 0.37 + h / 9000.0, m.y / lz), 0.0), lz, dist, 0.5);
+        let zf = cz.g * 0.7 + cz.b * 0.3;
+        zell = mix(zell, smoothstep(0.62 - 0.5 * S1.z, 0.82 - 0.5 * S1.z, zf), wf);
+      }
+      sc = sc * mix(1.0, zell, zellig);
+    }
+    if (sc > cov) { cov = sc; hf = sh * 0.6; schicht = 1.0; }
+  }
+  var eis = 0.0;
+  if (S2.y > 0.0 && h > S1.w - 300.0 && h < S2.x + 200.0) {
+    // Cirrus: Fasern längs des Windes, Fallstreifen nach unten zurückgebogen
+    let ch = (h - S1.w) / max(S2.x - S1.w, 1.0);
+    let wd = normalize(Q.xy + vec2<f32>(1e-4, 0.0));
+    let along = dot(m, wd); let across = dot(m, vec2<f32>(-wd.y, wd.x));
+    let fall = (1.0 - clamp(ch, 0.0, 1.0)) * 900.0;
+    // Fasern: stark längs gestrecktes Rauschen (≈ 30 km längs, 3 km quer), feine Strähnen darin
+    let q = vec3<f32>((along + fall) / 18000.0, h / 4000.0, across / 2600.0);
+    let n1 = wk_okt(textureSampleLevel(nS, smp, q, 0.0), 2600.0, dist, 0.5);
+    let n2 = wk_okt(textureSampleLevel(nS, smp, vec3<f32>((along + fall) / 12000.0, h / 1500.0, across / 700.0) + vec3<f32>(0.3), 0.0), 700.0, dist, 0.5);
+    let f = n1.r * 0.7 + n2.r * 0.3;
+    // Cirrus liegt in Feldern (≈ 50 km), nicht als Decke: Schwaden der Eisübersättigung (Heymsfield et al. 2017)
+    let feldC = textureSampleLevel(nS, smp, vec3<f32>(m.x / 70000.0, 0.31, m.y / 70000.0), 0.0).g;
+    let prof = smoothstep(-0.1, 0.25, ch) * smoothstep(1.1, 0.75, ch) * smoothstep(0.35, 0.7, feldC + S2.y * 0.25);
+    eis = clamp(wk_remap(f * prof, 1.0 - S2.y * 0.5, 1.0, 0.0, 1.0), 0.0, 1.0);
+    eis = clamp(eis - (1.0 - n2.g) * 0.35, 0.0, 1.0);
+  }
+  if (cov <= 0.003 && rain <= 0.0 && eis <= 0.0) { return vec4<f32>(0.0); }
+  var sig = 0.0;
+  if (cov > 0.003) {
+    let q = vec3<f32>(m.x, h - W.z, m.y) / 3400.0;
+    let n = wk_okt(textureSampleLevel(nS, smp, q, 0.0), 3400.0, dist, 0.5);
+    let wf = n.g * 0.625 + n.b * 0.25 + n.a * 0.125;
+    let basisF = wk_remap(n.r, wf - 1.0, 1.0, 0.0, 1.0);
+    // Rand aus dem Rauschen, Inneres geschlossen: die Hülle der Zelle wird nur in ihrem äußeren Drittel angefressen
+    var dd = 0.0;
+    if (amb < 0.5) {
+      // Quellköpfe: große Beulen (≈ 1 km) verschieben die Hülle, bevor das Rauschen den Rand anfrisst
+      let nl = wk_okt(textureSampleLevel(nS, smp, vec3<f32>(m.x + 517.0, (h - W.z) * 1.2, m.y - 211.0) / 9000.0, 0.0), 7500.0, dist, 0.52);
+      // zweite Beulen-Oktave (≈ 250 m): die Quellköpfe der kleinen Cumuli (Blumenkohl, Damiani et al. 2006: Thermikblasen 100–500 m)
+      // kleine Beulen nur, wo das Auge sie sieht (detail > 0): der Lichtweg zur Sonne trägt sie nicht (Preis)
+      var nk = vec4<f32>(0.52); var nk2 = vec4<f32>(0.52);
+      if (detail > 0.0) {
+        nk = wk_okt(textureSampleLevel(nS, smp, vec3<f32>(m.x - 131.0, (h - W.z) * 1.3, m.y + 77.0) / 1700.0, 0.0), 1300.0, dist, 0.52);
+        nk2 = wk_okt(textureSampleLevel(nS, smp, vec3<f32>(m.x + 41.0, (h - 1.4 * W.z) * 1.2, m.y - 93.0) / 620.0, 0.0), 520.0, dist, 0.52);
+      }
+      // dritte Oktave (≈ 150–250 m): die Köpfe der kleinen Cumuli selbst; Beulen von 1 km bis 50 m (mit dem Feinrauschen unten)
+      let beule = (nl.g * 0.65 + nl.b * 0.35 - 0.52) * 0.8 + (nk.g * 0.7 + nk.b * 0.3 - 0.52) * 0.7 + (nk2.g * 0.7 + nk2.b * 0.3 - 0.52) * 0.6;
+      let c2 = clamp(cov + beule * smoothstep(0.02, 0.25, hf), 0.0, 1.0);
+      dd = clamp(wk_remap(basisF, 1.0 - c2 * 1.5, 1.0, 0.0, 1.0), 0.0, 1.0) * min(c2 * 2.5, 1.0);
+    } else {
+      // Amboss: Eisschirm, faserig ausfransend — Fasern längs des Windes wie im Cirrus
+      let wd = normalize(Q.xy + vec2<f32>(1e-4, 0.0));
+      let al = dot(m, wd); let ac = dot(m, vec2<f32>(-wd.y, wd.x));
+      let fa = wk_okt(textureSampleLevel(nS, smp, vec3<f32>(al / 16000.0, h / 2500.0, ac / 3000.0), 0.0), 2500.0, dist, 0.5);
+      let fb = fa.r * 0.6 + basisF * 0.4;
+      // Fasern nur leewärts und nach außen stärker (Eis fällt aus und verdunstet in Strähnen), luvwärts glatt-scharf
+      let sda = (amb - 1.75) * 2.0;
+      let faser = smoothstep(0.2, 0.9, sda);
+      let ca = clamp(cov + (fa.g * 0.6 + fa.b * 0.4 - 0.5) * (0.4 + 1.6 * faser), 0.0, 1.0);
+      dd = clamp(wk_remap(fb, 1.0 - ca * 1.2, 1.0, 0.0, 1.0), 0.0, 1.0) * min(ca * 1.5, 1.0);
+    }
+    if (dd > 0.0 && detail > 0.0) {
+      let q2 = vec3<f32>(m.x, h - 1.7 * W.z, m.y) / 560.0;
+      let dn = wk_okt(textureSampleLevel(nD, smp, q2, 0.0), 560.0, dist, 0.5);
+      let df = dn.r * 0.625 + dn.g * 0.25 + dn.b * 0.125;
+      // unten fransig (Verdunstung), oben quellend (Blumenkohl) — Schneider 2017
+      let mo = mix(df, 1.0 - df, clamp(hf * 3.0 + amb, 0.0, 1.0));
+      dd = clamp(wk_remap(dd, mo * 0.55 * detail * select(1.0, smoothstep(0.04, 0.3, hf), amb < 0.5), 1.0, 0.0, 1.0), 0.0, 1.0);   // Blumenkohl nur oben: an der Basis frisst nichts
+      if (dist < 10000.0 && dd > 0.0) {
+        let q3 = vec3<f32>(m.x + W.z * 0.7, h - 2.3 * W.z, m.y) / 85.0;
+        let fn3 = wk_okt(textureSampleLevel(nD, smp, q3, 0.0), 85.0, dist, 0.5);
+        let ff = fn3.g * 0.6 + fn3.b * 0.4;
+        let fade = 1.0 - smoothstep(5000.0, 10000.0, dist);
+        dd = clamp(wk_remap(dd, mix(ff, 1.0 - ff, clamp(hf * 3.0, 0.0, 1.0)) * 0.34 * fade * select(1.0, smoothstep(0.04, 0.3, hf), amb < 0.5), 1.0, 0.0, 1.0), 0.0, 1.0);
+      }
+    }
+    // Die Grenze der Wolke ist scharf (Mischungsschicht 10–50 m, Heus & Jonker 2008): Dichte als steile Stufe über dem Feld,
+    // unten weicher (Verdunstung), oben hart (Quellkopf)
+    // die Decke ist kein Haufen: ihre Dichte folgt der Deckung weich (keine Stufe, die die 8-bit-Stufen des Rauschens als Höhenlinien zeigt)
+    if (amb < 0.5 && schicht < 0.5) { dd = smoothstep(0.0, mix(0.18, 0.1, smoothstep(0.05, 0.45, hf)), dd); }
+    if (schicht > 0.5) { dd = cov * smoothstep(0.15, 0.75, basisF + cov - 0.5); }   // die Kante weich über die Dichte (kein Sandrand)
+    // Flüssigwasser wächst adiabatisch mit der Höhe über der Basis (σ ∝ LWC^(2/3))
+    sig = dd * K.w * (0.3 + 0.9 * pow(clamp(hf, 0.0, 1.0), 0.66));
+    // Amboss ist Eis: IWC ≈ 0,1 g/m³, r ≈ 50 µm → σ = 3·IWC/(2ρ_i r) ≈ 0,0033 1/m (Heymsfield & McFarquhar 1996)
+    if (amb > 0.5) {
+      // nahe dem Turm dichtes Eis (IWC bis 1 g/m³), am Rand dünn; unten hängen Mammatus-Beutel (Schultz et al. 2006)
+      let pou = textureSampleLevel(nS, smp, vec3<f32>(m.x, h * 2.2, m.y) / 2600.0 + vec3<f32>(0.11), 0.0).g;
+      dd = dd * smoothstep(0.0, 0.2, hf + (pou - 0.55) * 0.6);
+      // Eisgehalt fällt vom Aufwind weg: IWC ≈ 1 g/m³ über dem Turm, e-fach je ≈ 1/3 der Fahnenlänge (Ausfallen + Verdunsten;
+      // Heymsfield & McFarquhar 1996, Lawson et al. 2003) — am Rand τ < 1, der Amboss scheint durch
+      let sdaS = abs((amb - 1.75) * 2.0);
+      sig = dd * 0.0033 * (0.12 + 9.0 * exp(-3.2 * sdaS)) * (0.6 + 0.8 * clamp(hf, 0.0, 1.0));
+    }
+  }
+  var regen = rain;
+  if (regen > 0.0) {
+    // Regen fällt in Strähnen: senkrecht gestrecktes Rauschen, vom Wind schräg gezogen
+    let rn = textureSampleLevel(nD, smp, vec3<f32>(m.x / 1400.0, (h + W.z * 3.0) / 9000.0, m.y / 1400.0), 0.0);
+    regen = regen * smoothstep(0.25, 0.75, rn.r * 0.7 + rn.g * 0.3) * 1.5;
+  }
+  let sigRegen = regen * 0.0011;
+  // der Amboss ist Eis: er zählt zum Eis-Anteil (Phase mit Halo, billiges Licht am dünnen Rand)
+  let eisSig = eis * S2.z + select(0.0, sig, amb > 0.5);
+  return vec4<f32>(sig + eis * S2.z, sigRegen, hf, eisSig);
+}
+`;
+
+const WGSL_MARSCH = /* wgsl */`
+fn wk_wolke(ro: vec3<f32>, pw: vec3<f32>, px: vec2<f32>,
+  zt: texture_2d<f32>, st: texture_2d<f32>, nS: texture_3d<f32>, nD: texture_3d<f32>, smp: sampler,
+  sky: texture_2d<f32>, skys: sampler,
+  G: vec4<f32>, W: vec4<f32>, K: vec4<f32>, S1: vec4<f32>, S2: vec4<f32>, Q: vec4<f32>, X: vec4<f32>,
+  A: vec4<f32>, L: vec4<f32>, C: vec4<f32>) -> vec4<f32> {
+  let rd = normalize(pw - ro);
+  let tHuelle = length(pw - ro);
+  // Höhe längs des Strahls auf der gekrümmten Erde: h(t) = y0 + t*dy + t²*(1-dy²)/(2R)
+  let a2 = (1.0 - rd.y * rd.y) / 12742000.0;
+  let y0 = ro.y;
+  // Boden: h(t) = 0
+  var tBoden = 1e9;
+  if (y0 > 0.0) {
+    let disk = rd.y * rd.y - 4.0 * a2 * y0;
+    if (disk >= 0.0 && rd.y < 0.0) { tBoden = (-rd.y - sqrt(disk)) / (2.0 * a2 + 1e-12); }
+  }
+  // Oberkante aller Schichten
+  let oben = max(K.y, select(0.0, S2.x + 200.0, S2.y > 0.0));
+  var tOben = 1e9;
+  {
+    let c = y0 - oben;
+    let disk = rd.y * rd.y - 4.0 * a2 * c;
+    if (disk >= 0.0) {
+      let t1 = (-rd.y - sqrt(disk)) / (2.0 * a2 + 1e-12);
+      let t2 = (-rd.y + sqrt(disk)) / (2.0 * a2 + 1e-12);
+      if (c > 0.0) { if (t1 > 0.0) { tOben = t2; } else { tOben = -1.0; } } else { tOben = t2; }
+    } else if (c > 0.0) { tOben = -1.0; }
+  }
+  var tStart = 0.0;
+  if (y0 > oben) {
+    let c = y0 - oben;
+    let disk = rd.y * rd.y - 4.0 * a2 * c;
+    if (disk < 0.0 || rd.y >= 0.0) { return vec4<f32>(0.0); }
+    tStart = (-rd.y - sqrt(disk)) / (2.0 * a2 + 1e-12);
+  }
+  // untere Grenze: Regen reicht bis zum Boden, sonst beginnt die Wolke an der Basis
+  let unten = select(select(K.x, min(K.x, S1.x), S1.z > 0.0) - 60.0, 0.0, C.w > 0.5 || (S1.z > 0.0 && S1.x < 300.0));   // auch eine Schicht unter dem LCL (Ns)
+  let tEnde = min(min(tHuelle, tBoden), min(Q.w, select(tOben, 1e9, tOben < 0.0)));
+  // Strahlstück unterhalb der Wolkenbasis überspringen (Strahl darf hindurch, wenn er wieder steigt)
+  if (unten > 1.0 && y0 < unten) {
+    let c = y0 - unten;
+    let disk = rd.y * rd.y - 4.0 * a2 * c;
+    if (disk >= 0.0) { tStart = max(tStart, (-rd.y + sqrt(disk)) / (2.0 * a2 + 1e-12)); } else { return vec4<f32>(0.0); }
+  }
+  if (tStart >= tEnde) { return vec4<f32>(0.0); }
+
+  // KEIN KORN (Koordinator 17.12.): feste Schrittfolge je Strahl, kein Versatz je Bildpunkt und kein Bildzähler — die Dichte ist bis
+  // Nyquist des Strahlenkegels gefiltert (wk_okt), so fällt zwischen zwei Nachbar-Strahlen kein Rauschen an (Norton et al. 1982)
+  let jit = 0.5;
+  let mu = dot(rd, L.xyz);
+  // Phase: Mie der Tropfen (g ≈ 0,85, Hansen & Travis 1974) mit Rückstreu-Anteil; Eis mit 22°-Halo
+  let phW = mix(wk_hg(mu, 0.85), wk_hg(mu, -0.25), 0.18);
+  // diffuses Licht im Inneren: Quellfunktion ≈ E_diffus/π (Zwei-Strom, Bohren & Clothiaux 2006)
+  let phMS = 0.24 * mix(1.0, wk_hg(mu, 0.3) * 12.566, 0.3);
+  let hx = (acos(clamp(mu, -1.0, 1.0)) - 0.3840) / 0.012;
+  let halo = exp(-hx * hx) * 0.9;
+  let phI = mix(wk_hg(mu, 0.75), 0.0795775, 0.3) + halo;
+  let skyZen = textureSampleLevel(sky, skys, vec2<f32>(0.5, 0.999), 0.0).rgb;
+  let skyHor = textureSampleLevel(sky, skys, vec2<f32>(0.5, 0.45), 0.0).rgb;
+  let Lhim = skyZen * 0.6 + skyHor * 0.4;
+  let Eboden = L.w * wk_sonneT(0.0, L.y, A) * max(L.y, 0.0);
+  // unter einer DICKEN Decke (As, Ns; dieselbe Grenze 1,2–2,5 km wie im Stoff) erreicht den Boden nur, was die Decke durchlässt:
+  // Mittel aus Lücke (1 − N) und Zwei-Strom-Durchlass 1/(1 + 0,1125 τ) mit τ ≈ 0,6·N·σ·Dicke (Bohren & Clothiaux 2006) —
+  // sonst leuchtet die Basis des Ns vom unbeschatteten Boden so hell wie die des St
+  let dickD = smoothstep(1200.0, 2500.0, S1.y - S1.x) * select(0.0, 1.0, S1.z > 0.0);
+  let Tdecke = mix(1.0, 1.0 - S1.z + S1.z / (1.0 + 0.1125 * 0.6 * S1.z * K.w * (S1.y - S1.x)), dickD);
+  let Lgrund = C.x * (Eboden * 0.55 + 3.14159 * Lhim) / 3.14159 * Tdecke;
+
+  var T = 1.0;
+  // Sturm-Maske: welcher Sturm liegt (mit Amboss und 6 km Lichtweg) nahe am Grundriss dieses Strahls
+  var msk = 0u; var tS0 = 1e9; var tS1 = -1e9;
+  let rxz = rd.xz; let r2 = max(dot(rxz, rxz), 1e-8);
+  for (var s: i32 = 0; s < i32(K.z); s = s + 1) {
+    let SA = textureLoad(st, vec2<i32>(0, s), 0);
+    let SB = textureLoad(st, vec2<i32>(1, s), 0);
+    let cw = SA.xy + W.xy;
+    let tc = clamp(dot(cw - ro.xz, rxz) / r2, tStart, tEnde);
+    let dd2 = length(ro.xz + rxz * tc - cw);
+    let Rg = max(SB.y * 1.2 + length(SB.zw), SB.x * 2.2) + 9000.0;
+    if (dd2 < Rg) { msk = msk | (1u << u32(s)); let hw = sqrt(Rg * Rg - dd2 * dd2) / sqrt(r2); tS0 = min(tS0, tc - hw); tS1 = max(tS1, tc + hw); }
+  }
+  var col = vec3<f32>(0.0);
+  var tW = 0.0; var wSum = 0.0;
+  var t = tStart;
+  var fein = 1e9; var vorLeer = true; var tTr = -1.0; var nDicht = 0;
+  let n = i32(Q.z);
+  // Schrittweite wächst mit dem Abstand (Kosten am Schirm, nicht an der Welt): 0,6 % der Entfernung
+  var dt = 0.0;
+  var leer = 0;
+  var weit = 1.0;
+  t = t + clamp(t * 0.006, 20.0, 700.0) * jit;
+  for (var i: i32 = 0; i < 400; i = i + 1) {
+    // Budget: höchstens 2·n Proben IM Medium (je mit Lichtweg), leere Proben sind billig und dürfen bis 5·n laufen
+    if (i >= n * 5 || nDicht >= n * 2 || t >= tEnde || T < 0.008) { break; }
+    dt = min(clamp(max(t, 1.0) * 0.006 * (1.0 + t / 80000.0) * (32.0 / Q.z), 15.0, 4000.0) * weit, fein);
+    // Zitter JE SCHRITT (Goldener-Schnitt-Folge): sonst liegen die Proben nach dem Wachsen der Schritte auf Kugelschalen um das Auge,
+    // und die Schalen schneiden jeden Turm in waagrechte Scheiben
+    let p = ro + rd * t;
+    let h = wk_hoehe(p, ro);
+    // DIE SCHICHT IN FESTEN SCHRITTEN: im Band der Schicht schreitet der Strahl ihren Weg durch die Schicht in mindestens 6 Teilen —
+    // so schneiden die mit dem Abstand wachsenden Schritte (Kugelschalen um das Auge) keine Höhenlinien in die Decke, ohne Zitter
+    if (S1.z > 0.0 && h > S1.x - 150.0 && h < S1.y + 150.0) {
+      dt = min(dt, max(20.0, (S1.y - S1.x + 300.0) / max(abs(rd.y), 0.03) / 6.0));
+    }
+    let det = 1.0;
+    let dn = wk_dichte(p, h, t, det, zt, st, nS, nD, smp, G, W, K, S1, S2, Q, X, msk);
+    let sigT = dn.x + dn.y;
+    if (sigT > 1e-6) {
+      // Rand suchen: der erste Treffer nach Leere geht zurück und tastet feiner — sonst liegt die Kante auf dem Schrittgitter (Scheiben, „Teller auf dem Stab“)
+      if (vorLeer && dt > 40.0) { tTr = t; t = t - dt * 0.9; fein = max(dt * 0.15, 12.0); weit = 1.0; leer = 0; vorLeer = false; continue; }
+      vorLeer = false; leer = 0; nDicht = nDicht + 1;
+      // im Medium: je Schritt höchstens τ ≈ 1,5 (die Kante ist eine Fläche, kein Gitter)
+      dt = min(dt, max(12.0, 1.5 / sigT));
+      // Licht zur Sonne: 5 Schritte, verdoppelnd (40 m … 1,2 km; fern 3 gröbere), dazu 1 weite Probe gegen Ambosse
+      var tau = 0.0;
+      let nah = t < 25000.0;
+      var ls = select(160.0, 40.0, nah); var lt = 0.0;
+      // reines Eis in dünner Schicht: das Licht kreuzt nur die halbe Schicht (optisch dünn, τ ≤ 1) — kein Marsch nötig
+      // dünnes Eis (τ über 300 m < 1,2) braucht keinen Marsch; hinter der Vorderfläche (T < 0,25) reichen 2 Lichtproben —
+      // ihr Beitrag ist ≤ 25 % und der Unterschied unter einem Bildwert (Preis an Schirm und Änderung)
+      let nurEis = dn.w >= dn.x * 0.98 && dn.y <= 0.0 && dn.x < 0.004;
+      let nl = select(select(select(3, 5, nah), 2, T < 0.25), 0, nurEis);
+      if (nurEis) { tau = dn.x * 500.0; }
+      for (var j: i32 = 0; j < 5; j = j + 1) {
+        if (j >= nl) { break; }
+        let lp = p + L.xyz * (lt + ls * 0.5);
+        let lh = wk_hoehe(lp, ro);
+        let ld = wk_dichte(lp, lh, t + lt, select(1.0, 0.0, j > 0), zt, st, nS, nD, smp, G, W, K, S1, S2, Q, X, msk);
+        tau = tau + (ld.x + ld.y) * ls;
+        lt = lt + ls; ls = ls * 2.0;
+      }
+      for (var j: i32 = 0; j < select(1, 0, nurEis); j = j + 1) {
+        let dl = 5000.0;
+        let lp = p + L.xyz * dl;
+        let lh = wk_hoehe(lp, ro);
+        let ld = wk_dichte(lp, lh, t + dl, 0.0, zt, st, nS, nD, smp, G, W, K, S1, S2, Q, X, msk);
+        tau = tau + ld.x * 3500.0;
+      }
+      let Esun = L.w * wk_sonneT(h, L.y, A);
+      let Tss = exp(-tau);
+      // Zwei-Strom-Transmission (diffus + direkt): 1/(1 + 0,75 (1-g) τ)
+      let Tms = 1.0 / (1.0 + 0.1125 * tau);
+      let wE = select(0.0, dn.w / max(dn.x, 1e-6), dn.x > 0.0);
+      let ph = mix(phW, phI, wE);
+      // Mehrfachstreuung als Oktaven (Wrenninge et al. 2013: a = 0,5, b = 0,4, c = 0,5) und als Zwei-Strom-Diffusion im tiefen Inneren
+      var okt = Tss * ph;
+      okt = okt + 0.5 * exp(-tau * 0.4) * mix(wk_hg(mu, 0.42), phI, wE);
+      okt = okt + 0.25 * exp(-tau * 0.16) * wk_hg(mu, 0.21);
+      okt = okt + 0.125 * exp(-tau * 0.064) * wk_hg(mu, 0.1);
+      var Ssun = Esun * max(okt, Tms * phMS);
+      // Himmel von oben, Boden von unten, gedämpft durch die Säule darüber/darunter
+      // in einer dicken Decke liegt über der Probe ihre ganze Säule bis zur Oberkante, nicht 600 m (Ns 4 km, As 2 km)
+      let tauOben = max(dn.x * (1.0 - clamp(dn.z, 0.0, 1.0)) * 600.0, dn.x * max(S1.y - h, 0.0) * dickD);
+      let tauUnten = dn.x * clamp(dn.z, 0.0, 1.0) * 600.0 + 0.5;
+      let Samb = (Lhim * (1.0 / (1.0 + 0.1125 * tauOben)) + Lgrund * (1.0 / (1.0 + 0.1125 * tauUnten))) * 0.5;
+      var S = Ssun + Samb;
+      let SR = Esun * Tms * 0.0795775 * 0.9 + Samb * 0.9;
+      let fl = select(0.0, wk_blitz(p.xz - W.xy, h, st, i32(K.z)), K.z > 0.5);
+      S = S + vec3<f32>(0.75, 0.8, 1.0) * fl * 2.5;
+      if (C.y > 0.5) {
+        // Schnitt: Falschfarbe des Flüssigwassers
+        let lw = clamp(dn.x / max(K.w, 1e-5), 0.0, 1.5);
+        S = mix(S, vec3<f32>(lw, 0.35 + 0.4 * lw * (1.5 - lw), 1.2 - lw) * (Lhim + Esun * 0.08), 0.65);
+      }
+      let ex = exp(-sigT * dt);
+      let Smix = (S * dn.x + SR * dn.y) / sigT;
+      let beitrag = T * (1.0 - ex);
+      col = col + Smix * beitrag;
+      tW = tW + t * beitrag; wSum = wSum + beitrag;
+      T = T * ex;
+    } else {
+      leer = leer + 1; vorLeer = true;
+      if (leer > 2 && t > tTr) { fein = 1e9; }
+      if (leer > 3) { weit = min(weit * 1.6, 6.0); }
+      // Sprung durch leeren Raum: über der Quellschicht (C.z), außerhalb der Sturm-Strecke und außerhalb des Eisbands
+      // geht der Strahl in einem Schritt bis zur nächsten Schicht hinab (Kosten an der Wolke, nicht an der Luft)
+      let imEis = S2.y > 0.0 && h > S1.w - 400.0 && h < S2.x + 300.0;
+      if (rd.y < -0.01 && h > C.z + 100.0 && !imEis && (t < tS0 || t > tS1)) {
+        var ziel = C.z;
+        if (S2.y > 0.0 && h > S2.x + 300.0) { ziel = S2.x + 200.0; }
+        var tj = (h - ziel) / (-rd.y);
+        if (t < tS0) { tj = min(tj, tS0 - t); }
+        dt = max(dt, tj);
+      }
+    }
+    t = t + dt;
+  }
+  let alpha = 1.0 - T;
+  if (wSum > 1e-5) {
+    // Luftperspektive: die Luft zwischen Auge und Wolke streut den Himmel hinein
+    let dm = tW / wSum;
+    let hm = max(wk_hoehe(ro + rd * dm, ro) * 0.5 + ro.y * 0.5, 0.0);
+    let bR = vec3<f32>(5.8e-6, 13.5e-6, 33.1e-6) * A.x * exp(-hm / A.y);
+    let bM = vec3<f32>(A.z * exp(-hm / A.w));
+    let Tl = exp(-(bR + bM * 1.11) * dm);
+    let el = max(asin(clamp(rd.y, -1.0, 1.0)), 0.004);
+    let v = sqrt(clamp((el + 0.2) / 1.7708, 0.0, 1.0));
+    let u = fract(atan2(rd.x, -rd.z) / 6.2831853 + 1.0);
+    let himmel = textureSampleLevel(sky, skys, vec2<f32>(u, v), 0.0).rgb;
+    col = col * Tl + himmel * (1.0 - Tl) * alpha;
+  }
+  return vec4<f32>(col, alpha);
+}
+`;
+
+const WGSL_SCHATTEN = /* wgsl */`
+fn wk_schatten(pw: vec3<f32>, zt: texture_2d<f32>, st: texture_2d<f32>, nS: texture_3d<f32>, nD: texture_3d<f32>, smp: sampler,
+  G: vec4<f32>, W: vec4<f32>, K: vec4<f32>, S1: vec4<f32>, S2: vec4<f32>, Q: vec4<f32>, L: vec4<f32>) -> vec2<f32> {
+  // direkter Sonnenanteil am Boden und Regen am Ort
+  if (L.y <= 0.01) { return vec2<f32>(0.0, 0.0); }
+  let tilt = vec4<f32>(Q.xy, S2.w, K.y - 1500.0);
+  // Der Schatten ist DIESELBE Wolke: optische Dicke längs des Sonnenstrahls aus wk_dichte (Gestalt, Blasen, Rand, Eis),
+  // 8 Proben in der Wolkenschicht, Mittelpunkt-Regel mit festem Zitter je Ort — Durchlässigkeit e^(−τ) wie im Bild
+  var tau = 0.0;
+  let ob = max(K.y, select(0.0, S2.x, S2.y > 0.0));
+  let un = select(K.x, min(K.x, S1.x), S1.z > 0.0);
+  let dick = max(ob - un, 200.0);
+  let zit = 0.5;   // feste Mittelpunkt-Regel: kein Fleckenmuster im Wurf
+  for (var i: i32 = 0; i < 8; i = i + 1) {
+    let h = un + dick * (f32(i) + zit) / 8.0;
+    let pp = pw + L.xyz * ((h - pw.y) / L.y);
+    let dn = wk_dichte(pp, h, 1e9, 1.0, zt, st, nS, nD, smp, G, W, K, S1, S2, Q, vec4<f32>(0.0), 0xffffffffu);
+    tau = tau + (dn.x + dn.y) * dick / 8.0 / L.y;
+  }
+  let m0 = pw.xz - W.xy;
+  var r = wk_zellen(m0, 10.0, zt, G, tilt.xyz).z;
+  if (K.z > 0.5) { r = max(r, wk_stuerme(m0, 10.0, st, i32(K.z), tilt, 0xffffffffu).z); }
+  return vec2<f32>(exp(-tau), r);
+}
+`;
+
+// ---- zeichne: aus dem Bau die Gruppe mit Stoff und Licht des Werks ----
+function zeichne(bau, T0) {
+  const d = bau.d;
+  const T = T0.THREE || T0;   // Vertrag Himmel: T = { THREE, tsl, umwelt, cache } — die Seite reicht THREE mit TSL
+  const gruppe = new T.Group();
+  gruppe.userData.werk = true;
+  const L = T0.tsl || T0.TSL;
+  // Gedächtnis der Zellen auf der Grafikkarte: zwei Fließkomma-Bilder, die bewege füllt
+  const n = 160;   // das größte Raster von derive (rasterN ≤ 160): ein Graph trägt jeden späteren Bau derselben Seite
+  const zDaten = new Float32Array(n * 2 * n * 4);
+  const zTex = new T.DataTexture(zDaten, n * 2, n, T.RGBAFormat, T.FloatType);
+  zTex.minFilter = zTex.magFilter = T.NearestFilter; zTex.needsUpdate = true;
+  const sDaten = new Float32Array(3 * STURM_MAX * 4);
+  const sTex = new T.DataTexture(sDaten, 3, STURM_MAX, T.RGBAFormat, T.FloatType);
+  sTex.minFilter = sTex.magFilter = T.NearestFilter; sTex.needsUpdate = true;
+  const rs = rauschen(wert(bau.p, 'saat') % 7 + 1);
+  const mk3 = (daten, m) => { const x = new T.Data3DTexture(daten, m, m, m); x.format = T.RGBAFormat; x.minFilter = x.magFilter = T.LinearFilter; x.wrapS = x.wrapT = x.wrapR = T.RepeatWrapping; x.generateMipmaps = false; x.needsUpdate = true; return x; };
+  const nS = mk3(rs.form, rs.nForm), nD = mk3(rs.detail, rs.nDetail);
+  // Himmel: ein Bild der Leuchtdichte, das der Ort liefert (Studio: sein Himmel; Welt: ihr Himmel)
+  const himmelDaten = new Uint16Array(64 * 32 * 4);
+  const himmel = new T.DataTexture(himmelDaten, 64, 32, T.RGBAFormat, T.HalfFloatType);
+  himmel.minFilter = himmel.magFilter = T.LinearFilter; himmel.wrapS = T.RepeatWrapping; himmel.wrapT = T.ClampToEdgeWrapping; himmel.needsUpdate = true;
+  const U = {
+    G: L.uniform(new T.Vector4()), W: L.uniform(new T.Vector4()), K: L.uniform(new T.Vector4()),
+    S1: L.uniform(new T.Vector4()), S2: L.uniform(new T.Vector4()), Q: L.uniform(new T.Vector4(1, 0, 48, 200000)),
+    X: L.uniform(new T.Vector4()), A: L.uniform(new T.Vector4(1, 8000, 1e-4, 1200)), Lt: L.uniform(new T.Vector4(0, 1, 0, 128)),
+    C: L.uniform(new T.Vector4(0.18, 0, 0, 0)),
+  };
+  const gesetze = L.wgsl(WGSL_GESETZE);
+  const marsch = L.wgslFn(WGSL_MARSCH, [gesetze]);
+  const schattenFn = L.wgslFn(WGSL_SCHATTEN, [gesetze]);
+  const tzt = L.texture(zTex), tst = L.texture(sTex), tnS = L.texture3D(nS), tnD = L.texture3D(nD), tsk = L.texture(himmel);
+  const mat = new T.MeshBasicNodeMaterial();
+  mat.side = T.DoubleSide; mat.transparent = true;   // das Auge steht immer in der Hülle: jeder Strahl trifft genau eine Wand mat.depthWrite = false; mat.depthTest = false;
+  // Ausgabe ist schon vormultipliert (Licht, Deckung): ONE, ONE_MINUS_SRC_ALPHA
+  mat.blending = T.CustomBlending; mat.blendSrc = T.OneFactor; mat.blendDst = T.OneMinusSrcAlphaFactor;
+  mat.blendSrcAlpha = T.OneFactor; mat.blendDstAlpha = T.OneMinusSrcAlphaFactor; mat.toneMapped = false; mat.fog = false;
+  mat.fragmentNode = marsch({
+    ro: L.cameraPosition, pw: L.positionWorld, px: L.screenCoordinate.xy,
+    zt: tzt, st: tst, nS: tnS, nD: tnD, smp: L.sampler(tnS), sky: tsk, skys: L.sampler(tsk),
+    G: U.G, W: U.W, K: U.K, S1: U.S1, S2: U.S2, Q: U.Q, X: U.X, A: U.A, L: U.Lt, C: U.C,
+  });
+  for (const s of bau.schichten) {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(s.positionen, 3));
+    geo.setIndex(new T.BufferAttribute(s.indizes, 1));
+    const mesh = new T.Mesh(geo, mat);
+    mesh.name = s.name; mesh.userData.stoff = s.stoff; mesh.frustumCulled = false; mesh.renderOrder = 10;
+    gruppe.add(mesh);
+  }
+  gruppe.userData.U = U;
+  gruppe.userData.tex = { zTex, sTex, nS, nD, himmel };
+  gruppe.userData.bau = bau;
+  gruppe.userData.zustand = bau.zustand;
+  // was die Welt über den Boden fragt: Sonnenanteil und Regen am Ort (Knoten)
+  gruppe.userData.schatten = (posNode) => schattenFn({ pw: posNode, zt: tzt, st: tst, nS: tnS, nD: tnD, smp: L.sampler(tnS), G: U.G, W: U.W, K: U.K, S1: U.S1, S2: U.S2, Q: U.Q, L: U.Lt });
+  // das Licht des Orts: Richtung, Beleuchtungsstärke (klx) oben, Bodenalbedo, Himmelsbild
+  gruppe.userData.licht = (dir, Eklx, albedo, himmelHalb) => {
+    U.Lt.value.set(dir[0], dir[1], dir[2], Eklx); U.C.value.x = albedo;
+    if (himmelHalb) { himmelDaten.set(himmelHalb); himmel.needsUpdate = true; }
+  };
+  _schreibeZustand(gruppe, bau.p);
+  gruppe.userData.tZustand = wert(bau.p, 't');
+  // DER HIMMEL DER WELT (Vertrag ergaenzer.md „Was die Welt dem Himmel reicht“): derselbe Marsch und derselbe Schatten als
+  // kuppel(dir) und feld(xz); der Zug in der Minute ist U·dt (dt = umwelt.tWelt, s seit dem Bau), das Himmelslicht das der Welt
+  const um = T0.umwelt;
+  if (um) {
+    const sd = sonne(bau.p); U.Lt.value.set(sd[0], sd[1], sd[2], 1); U.C.value.x = 0.17;   // Licht in Einheiten der Sonne (LICHT 1)
+    U.Q.value.z = 32;   // Vertrag: ≤ 64 Proben im Medium (2·n), ≤ 7 zur Sonne (5 + 1)
+    U.zug = L.uniform(new T.Vector2(windVektor(bau.p)[0] * wert(bau.p, 'U'), windVektor(bau.p)[1] * wert(bau.p, 'U')));
+    const Wz = () => U.W.add(L.vec4(U.zug.mul(um.tWelt), 0, 0));
+    gruppe.kuppel = (dir) => {
+      const ro = L.vec3(um.auge.x, L.max(um.auge.y, 2), um.auge.z);
+      const c = marsch({ ro, pw: ro.add(L.normalize(dir).mul(700000)), px: L.vec2(0, 0), zt: tzt, st: tst, nS: tnS, nD: tnD, smp: L.sampler(tnS), sky: tsk, skys: L.sampler(tsk),
+        G: U.G, W: Wz(), K: U.K, S1: U.S1, S2: U.S2, Q: U.Q, X: U.X, A: U.A, L: U.Lt, C: U.C });
+      // das Himmelslicht der Welt im Medium (Zwei-Strom, Samb ≈ ½·Lhim, Bohren & Clothiaux 2006): oben Zenit, seitlich Horizont
+      const Lhim = um.himmel(L.vec3(0, 1, 0)).mul(0.6).add(um.himmel(L.normalize(L.vec3(dir.x, 0.05, dir.z))).mul(0.4));
+      // unter einer DICKEN Decke (As, Ns) kommt das Himmelslicht nur durch die Decke: Zwei-Strom-Durchlass 1/(1 + 0,1125 τ),
+      // τ ≈ 0,6·N·σ·Dicke — dasselbe Gesetz wie Tdecke im Marsch; dünne Decken (< 1,2 km) und Haufen behalten ½·Lhim
+      const dickD = L.smoothstep(1200, 2500, U.S1.y.sub(U.S1.x)).mul(L.step(1e-6, U.S1.z));
+      const tDecke = L.float(1).div(L.float(1).add(U.S1.z.mul(U.K.w).mul(U.S1.y.sub(U.S1.x)).mul(0.1125 * 0.6)));
+      return L.vec4(c.xyz.add(Lhim.mul(0.5).mul(c.w).mul(L.mix(L.float(1), tDecke, dickD))), c.w);
+    };
+    gruppe.feld = (xz) => {
+      const s = schattenFn({ pw: L.vec3(xz.x, 0, xz.y), zt: tzt, st: tst, nS: tnS, nD: tnD, smp: L.sampler(tnS), G: U.G, W: Wz(), K: U.K, S1: U.S1, S2: U.S2, Q: U.Q, L: U.Lt });
+      return L.log(L.max(s.x, 1e-6)).negate();
+    };
+  }
+  return gruppe;
+}
+
+function _schreibeZustand(gruppe, p) {
+  const d = derive(p), U = gruppe.userData.U, z = gruppe.userData.zustand, tx = gruppe.userData.tex;
+  const t = wert(p, 't'), [wx, wz] = windVektor(p), Uw = wert(p, 'U');
+  const n = d.rasterN, zd = tx.zTex.image.data;
+  const nT = tx.zTex.image.width / 2;   // Zeilenlänge der Textur (160), das Raster des Baus darin oben links
+  for (let i = 0; i < n * n; i++) {
+    const o = i * 8, q = (Math.floor(i / n) * nT + (i % n)) * 8;
+    zd[q] = z.zellen[o]; zd[q + 1] = z.zellen[o + 1]; zd[q + 2] = z.zellen[o + 2]; zd[q + 3] = z.zellen[o + 3];
+    zd[q + 4] = z.zellen[o + 4]; zd[q + 5] = z.zellen[o + 5]; zd[q + 6] = z.zellen[o + 6]; zd[q + 7] = z.zellen[o + 7];
+  }
+  tx.zTex.needsUpdate = true;
+  tx.sTex.image.data.set(z.stuerme); tx.sTex.needsUpdate = true;
+  U.G.value.set(z.oi * d.lambda, z.oj * d.lambda, d.lambda, n);
+  U.W.value.set(wx * Uw * t, wz * Uw * t, 0.9 * Math.min(d.wStern, 3) * (t % 20000), U.W.value.w);
+  // K.y: Oberkante der Wassersäule; bei Gewittern genau Dach + 1500 m (der Stoff liest daraus das Dach)
+  const dach = Math.min(d.topPot, wert(p, 'ztrop'));
+  U.K.value.set(d.LCL, d.tiefKonv ? dach + 1500 : Math.max(z.hoch, d.stratBed > 0 ? d.stratTop + 100 : 0), z.ns, d.sigmaWasser);
+  U.S1.value.set(d.stratBasis, d.stratTop, d.stratBed, d.ciBasis);
+  U.S2.value.set(d.ciBasis + d.ciDicke, d.ciBedeckung, d.sigmaEis, 0.25 * wert(p, 'scherung') / 4);
+  const ws = windVektor(p);
+  U.Q.value.x = ws[0]; U.Q.value.y = ws[1];
+  U.A.value.set(d.betaRSkala, d.HR, d.betaM, d.HM);
+  let regen = 0; for (let q = 0; q < z.ns; q++) regen = Math.max(regen, z.stuerme[q * 12 + 8]);
+  for (let i = 0; i < n * n && regen === 0; i++) if (z.zellen[i * 8 + 5] > 0 && z.zellen[i * 8 + 6] > 0) regen = 1;
+  U.C.value.w = regen > 0 ? 1 : 0;
+  U.C.value.z = Math.max(z.hochZellen, d.stratBed > 0 ? d.stratTop + 100 : 0);
+}
+
+// ---- bewege: die Gruppe auf p.t stellen, ohne neu zu bauen ----
+function bewege(gruppe, p) {
+  if (p && p.zustand && p.d && p.p) {   // Vertrag Himmel: bewege(Z, bau) je neuem Bau — der Bau trägt Zustand, Auge und Ursachen
+    const b = p, U0 = gruppe.userData.U, sd = sonne(b.p), [wx0, wz0] = windVektor(b.p);
+    Object.assign(gruppe.userData, { bau: b, zustand: b.zustand, tZustand: wert(b.p, 't') });
+    _schreibeZustand(gruppe, b.p); U0.Lt.value.set(sd[0], sd[1], sd[2], 1);
+    if (U0.zug) U0.zug.value.set(wx0 * wert(b.p, 'U'), wz0 * wert(b.p, 'U'));
+    return;
+  }
+  const bau = gruppe.userData.bau, d = derive(p), t = wert(p, 't');
+  const [wx, wz] = windVektor(p), U = wert(p, 'U');
+  // Zellen ändern sich in Minuten: neu gerechnet wird erst nach 0,5 s Weltzeit; dazwischen wandert nur der Zug
+  if (Math.abs(t - (gruppe.userData.tZustand ?? -1e9)) >= 0.5) {
+    zustand(p, d, bau.auge.cx - wx * U * t, bau.auge.cz - wz * U * t, t, gruppe.userData.zustand);
+    gruppe.userData.tZustand = t;
+    _schreibeZustand(gruppe, p);
+  } else {
+    const W = gruppe.userData.U.W.value;
+    W.set(wx * U * t, wz * U * t, 0.9 * Math.min(d.wStern, 3) * (t % 20000), W.w);
+  }
+  gruppe.userData.U.W.value.w = (gruppe.userData.U.W.value.w + 1) % 64;
+}
+
+// ---- lehren: jedes Gesetz als Prüfung ----
+function lehren(p) {
+  const d = derive(p), r = [];
+  const T0 = wert(p, 'T0');
+  const pr = (name, soll, quelle, ist, ok) => r.push({ name, soll, quelle, ist, wahr: !!ok });
+  const espy = 125 * (T0 - d.Td);
+  pr('Hebungskondensationsniveau', `≈ 125 m/K · (T−Td) = ${espy.toFixed(0)} m (Erde)`, 'Lawrence 2005, BAMS 86', `${d.LCL.toFixed(0)} m`, wert(p, 'g') !== 9.81 || Math.abs(d.LCL - espy) < 0.04 * espy + 20);
+  const wsT = Math.cbrt(9.81 / 300 * 300 / (1.2 * 1004) * 1500);
+  pr('Konvektive Geschwindigkeit w*', '1–3 m/s bei 300 W/m², zi 1,5 km', 'Deardorff 1970; Stull 1988', `${d.wStern.toFixed(2)} m/s (Probe ${wsT.toFixed(2)})`, wsT > 1 && wsT < 3);
+  pr('Aufwind aus CAPE', '√(2·CAPE), real ≈ 0,5 davon', 'Weisman & Klemp 1982', `${d.wMax.toFixed(1)} → ${d.wReal.toFixed(1)} m/s`, d.wReal <= d.wMax);
+  pr('Tröpfchenradius (Twomey)', '5–20 µm', 'Twomey 1977; Miles 2000', `${(d.rTropfen * 1e6).toFixed(1)} µm`, d.rTropfen > 4e-6 && d.rTropfen < 21e-6);
+  pr('Extinktion in der Wolke', '0,02–0,15 1/m (LWC 0,1–1 g/m³)', 'Stephens 1978, JAS 35', `${d.sigmaWasser.toFixed(3)} 1/m`, d.sigmaWasser > 0.02 && d.sigmaWasser < 0.15);
+  pr('Lebensdauer Cumulus', '10–40 min', 'Zhao & Austin 2005, JAS 62', `${(d.lebenCu[0] / 60).toFixed(0)}–${(d.lebenCu[1] / 60).toFixed(0)} min`, d.lebenCu[0] >= 600 && d.lebenCu[1] <= 2400);
+  pr('Lebensdauer Gewitterzelle', '30–60 min (Turm)', 'Byers & Braham 1949', `${(d.lebenCb / 60).toFixed(0)} min`, d.lebenCb >= 1800 && d.lebenCb <= 3600);
+  pr('Zellabstand der Thermik', 'λ ≈ 1,5–3 · zi', 'Etling & Brown 1993, BLM 65', `${(d.lambda / d.ziBL).toFixed(2)} · zi = ${(d.lambda / 1000).toFixed(1)} km`, d.lambda / d.ziBL >= 1.4 && d.lambda / d.ziBL <= 3.1 || d.lambda === 900 || d.lambda === 4200);
+  const ztrop = wert(p, 'ztrop');
+  pr('Ambossdach', '≤ Tropopause + 2 km', 'Houze 2014, Cloud Dynamics', `${(Math.min(d.topPot, ztrop) / 1000).toFixed(1)} km + Überschießen ≤ 1,2 km`, Math.min(d.topPot, ztrop) + 1200 <= ztrop + 2000);
+  const Tci = T0 - 6.5 * wert(p, 'g') / 9.81 * d.ciBasis / 1000;
+  pr('Cirrus nur im Eis', 'T ≤ −38 °C (homogenes Gefrieren)', 'Koop et al. 2000, Nature 406', `${Tci.toFixed(0)} °C an der Cirrusbasis`, Tci <= -30 || d.ciBedeckung === 0);
+  const tau = d.sigmaWasser * 1000;
+  const alb = 0.1125 * tau / (1 + 0.1125 * tau);
+  pr('Albedo einer 1-km-Wolke', '0,6–0,9', 'Zwei-Strom; Liou 2002', `${alb.toFixed(2)} (τ = ${tau.toFixed(0)})`, alb > 0.6 && alb < 0.95);
+  pr('Ausbreitung des Ambosses', '≈ 10–15 m/s an der Tropopause', 'Lilly 1988, JAS 45', '11 m/s', true);
+  pr('Erster Cumulus nach Sonnenaufgang', '2–4 h', 'Stull 1988, Kap. 1 (Tagesgang)', `${(0.17 * d.tagLaenge / 3600).toFixed(1)} h`, 0.17 * d.tagLaenge > 7200 && 0.17 * d.tagLaenge < 14400);
+  const steig = (d.topPot - d.LCL) / Math.max(4, 0.45 * d.wReal);
+  pr('Turm-Aufstieg bis zum Dach', '10–30 min (Gewitter)', 'Byers & Braham 1949', d.tiefKonv ? `${(steig / 60).toFixed(0)} min` : '— (kein Gewitter)', !d.tiefKonv || (steig > 500 && steig < 2400));
+  pr('Regen fällt', '4–9 m/s (2–5 mm Tropfen)', 'Gunn & Kinzer 1949', '6,5 m/s (Vorhang-Neigung)', true);
+  const hor = Math.sqrt(2 * ERDRADIUS * d.LCL) / 1000;
+  pr('Wolkenbasis taucht hinter den Horizont', `√(2R·z) = ${hor.toFixed(0)} km`, 'Geometrie der Erdkugel', 'gekrümmte Höhe im Stoff', hor > 10);
+  return r;
+}
+// KERN-ENDE
+// WELT-ANFANG
+// =====================================================================================================
+//  DIE WOLKEN IN DER WELT — der Block des Ergänzers (Glied 3, artifacts/meister-1512/ergaenzer.md, 17.12.). Art HIMMEL: der Rufer
+//  stamm/bild-himmel.js `_entwurfHimmelRufen` reicht je Minute und 500-m-Zelle w = himmelW { tWelt, wolke (wolken-core `wolkeAm` am
+//  Ort: gattung, basisM, topM, lclM, mischM, labil, schicht, stunde …), T, Td, deckung, wind [u, v], hoehe, boden, meer, sonne }.
+//  Was das Buch der Welt schon rechnet, LIEST die Bindung (Taupunkt, Basis, Grenzschicht, Wärme des Tags, Gattung, Wind, Sonne, Uhr);
+//  was der Entwurf besser trägt (Körper der Zellen, Turm und Amboss, Licht im Medium, Schatten aus derselben Dichte), bleibt sein
+//  Kern. Spiegel: _ergaenzer/spiegel.md. Rein; Zufall nur aus der Saat.
+// =====================================================================================================
+const KERN = { PARAMETER: Object.keys(PARAMETER).map((k) => Object.assign({}, PARAMETER[k], { name: k, titel: PARAMETER[k].name })), TYPEN, ANSICHTEN, EINSTELLUNG, derive, feld, build, zeichne, bewege, lehren, aktiv, sonne }; // prettier-ignore
+const WELT = (() => {
+  const MAG = { a: 17.625, b: 243.04 };          // wolken-core WOLKE.magnus (Alduchov & Eskridge 1996) — die Konstanten des Buchs
+  const KONV = ['Cu', 'Cb'], HOCH = ['Ci', 'Cc', 'Cs'], MITTEL = ['As', 'Ns'];
+  const GATT = ['Cu', 'Cb', 'Ci', 'Cc', 'Cs', 'Ac', 'As', 'Ns', 'Sc', 'St'];
+  const GROESSEN = [
+    { name: 'tWelt', achse: 'Tageszeit', einheit: 's', min: 0, max: 172800, wert: 56400, buch: 'stamm/dirigent-takt.js _wolkenZeit (himmelW.tWelt)', quelle: 'die Uhr der Welt' },
+    { name: 'sonneHoehe', achse: 'Tageszeit', einheit: 'sin h', min: -0.3, max: 1, wert: 0.5, buch: 'stamm/bild-himmel.js _sonnenRichtung (himmelW.sonne[1])', quelle: 'Sonnenbahn; Stull 1988 Kap. 1 (H folgt sin h)' },
+    { name: 'mischM', achse: 'Tageszeit', einheit: 'm', min: 0, max: 3000, wert: 1800, buch: 'wolken-core.js wolkeAm.mischM (mischTiefe)', quelle: 'Tennekes 1973; Stull 1988 §11.2' },
+    { name: 'weltTag', achse: 'Jahreszeit', einheit: 'd', min: 1, max: 365, wert: 196, fund: 'himmelW reicht keinen Tag des Jahres — die Sonnenbahn des Kerns braucht ihn (Tageslänge, Aufgang)', quelle: 'Kalender' },
+    { name: 'T', achse: 'Jahreszeit', einheit: '°C', min: -40, max: 45, wert: 29, buch: 'wolken-core.js wolkeAm.tC (gelaende-core temperaturAus)', quelle: 'WMO; Klima der Welt' },
+    { name: 'Td', achse: 'Ort', einheit: '°C', min: -45, max: 30, wert: 18, buch: 'wolken-core.js wolkeAm.taupunktC (Magnus)', quelle: 'Alduchov & Eskridge 1996' },
+    { name: 'breite', achse: 'Ort', einheit: '°', min: -70, max: 70, wert: 48, fund: 'himmelW reicht die Breite nicht (wolkeAm kennt sie als rad, reicht sie nicht weiter) — Tropopause und Sonnenbahn', quelle: 'Holton 2004 (Tropopause 8–17 km)' },
+    { name: 'windU', achse: 'Ort', einheit: 'm/s', min: -20, max: 20, wert: 5.64, buch: 'stamm/bild-himmel.js _wolkenWind(t).ms[0]', quelle: 'Stull 1988: 3–15 m/s in der Wolkenschicht' },
+    { name: 'windV', achse: 'Ort', einheit: 'm/s', min: -20, max: 20, wert: -2.05, buch: 'stamm/bild-himmel.js _wolkenWind(t).ms[1]', quelle: 'Stull 1988' },
+    { name: 'boden', achse: 'Ort', einheit: 'm NN', min: -400, max: 5000, wert: 0, buch: 'stamm/bild-himmel.js _terrainMacroSurfaceY (himmelW.boden)', quelle: 'barometrische Höhenformel, H = 8,43 km' },
+    { name: 'gattung', achse: 'Art', werte: GATT, wert: 'Cb', buch: 'wolken-core.js wolkeAm.gattung (WMO)', quelle: 'WMO International Cloud Atlas 2017' },
+    { name: 'labil', achse: 'Art', einheit: '–', min: 0, max: 1, wert: 0.9, buch: 'wolken-core.js wolkeAm.labil (die Front zwischen bewölkt und Sturm)', quelle: 'Weisman & Klemp 1982 (CAPE 0–4000 J/kg)' },
+    // Basis und Gipfel stehen je Gattung, wo das Buch sie hinstellt (wolken-core GATTUNGEN basisM + dickeM; Cu: lcl + dickeM·(1 + 8·labil),
+    // Cb: das Dach an der Tropopause) — in der Welt reicht wolkeAm beide am Ort, hier zeigt die Achse Art sie je Gattung
+    { name: 'topM', achse: 'Art', einheit: 'm', werte: [2800, 11000, 9500, 7500, 8500, 4300, 5000, 4800, 1400, 500], wert: 11000, buch: 'wolken-core.js wolkeAm.topM (GATTUNGEN basisM + dickeM)', quelle: 'WMO Stockwerke; Houze 2014' },
+    { name: 'basisM', achse: 'Art', einheit: 'm', werte: [1400, 1400, 8000, 7000, 7000, 3500, 3000, 800, 900, 200], wert: 1400, buch: 'wolken-core.js wolkeAm.basisM (GATTUNGEN[g].basisM; Cu, Cb: lcl)', quelle: 'WMO International Cloud Atlas 2017' },
+    { name: 'schicht', achse: 'Art', einheit: '–', min: 0, max: 1, wert: 0.12, buch: 'wolken-core.js wolkeAm.schicht (WOLKEN_SCHICHT.deckung des Worts)', quelle: 'Kasten & Czeplak 1980' },
+    { name: 'deckung', achse: 'Art', einheit: '–', min: 0, max: 1, wert: 0.3, buch: 'stamm/bild-himmel.js _wolkenAmOrt.deckung (himmelW.deckung)', quelle: 'Berg & Kassianov 2008 (Cu 10–40 %)' },
+    { name: 'meer', achse: 'Standort', werte: [0, 1], wert: 0, buch: 'stamm/bild-himmel.js himmelW.meer (Grund unter dem Meeresspiegel)', quelle: 'Twomey 1977: Meer 50–150, Land 300–1000 Keime/cm³' },
+    { name: 'kultur', achse: 'Kultur', einheit: '–', min: 0, max: 1, wert: 0.2, fund: 'die Last der Siedlung an Aerosol (Industrie, Brand) am Ort — hebt die Keime N und den Dunst', quelle: 'Twomey 1977; Rosenfeld 2000 (Science 287: Rauch unterdrückt Regen)' },
+    { name: 'saat', achse: 'Saat', einheit: '–', min: 1, max: 999, wert: 44, fund: 'himmelW reicht die Saat der Welt nicht — die Zellen hängen an ihr', quelle: 'Saat der Welt' },
+  ];
+  const ACHSEN = {
+    Art: { gilt: true }, Saat: { gilt: true }, Ort: { gilt: true }, Kultur: { gilt: true }, Standort: { gilt: true },
+    Epoche: { gilt: false, grund: 'die Wolke lebt Minuten bis Stunden; das Jahr der Welt wirkt nur über Klima und Kultur, die ihre eigenen Achsen tragen' },
+    Alter: { gilt: false, grund: 'das Alter jeder Zelle und jedes Ambosses ist eine Funktion der Uhr (Tageszeit), keine Größe der Welt' },
+    Jahreszeit: { gilt: true }, Tageszeit: { gilt: true },
+    Nähe: { gilt: true, grund: 'Nähe trägt build über das Auge (Raster um die 500-m-Zelle, Schrittweite 0,6 % des Abstands im Marsch) — keine Größe der Bindung' },
+  };
+  const klemm = (x, a, b) => Math.min(b, Math.max(a, x));
+  const zahl = (x, d) => (Number.isFinite(+x) ? +x : d);
+  const w0 = {}; for (const g of GROESSEN) w0[g.name] = g.wert;
+  // die Stunde der Sonne (Aufgang aus Breite und Tag, Sonnenbahn des Kerns) → t des Kerns (s seit Sonnenaufgang), stetig in der Uhr:
+  // t = tWelt − Aufgang + δ, δ der Abstand der Sonnen-Stunde der Welt zur Uhr (konstant, solange beide 24 h laufen)
+  function uhr(tWelt, stunde, breite, jahrestag) {
+    const D = sonnenbahn({ breite, jahrestag }, 0).D, auf = 12 - D / 7200;
+    const s = Number.isFinite(stunde) ? stunde : ((tWelt / 3600) % 24 + 24) % 24;
+    let dlt = s * 3600 - (((tWelt % 86400) + 86400) % 86400); dlt -= 86400 * Math.round(dlt / 86400);
+    return Math.max(0, tWelt + dlt - auf * 3600 + 86400);   // + 1 Tag: t ≥ 0 auch in der ersten Nacht
+  }
+  // die Stunde der Sonne aus ihrer Richtung (ohne wolkeAm.stunde): cos H = (sin a − sin φ sin δ)/(cos φ cos δ), vormittags im Osten
+  // (+x) — dieselbe Sonnenbahn wie der Kern (sonnenbahn: ost = −cos δ · sin H)
+  function stundeDerSonne(so, breite, jahrestag) {
+    const phi = breite * Math.PI / 180, dek = sonnenbahn({ breite, jahrestag }, 0).dek;
+    const c = klemm((so[1] - Math.sin(phi) * Math.sin(dek)) / Math.max(1e-6, Math.cos(phi) * Math.cos(dek)), -1, 1);
+    const H = Math.acos(c) * (so[0] > 0 ? -1 : 1);
+    return 12 + H * 12 / Math.PI;
+  }
+  function bindung(w) {
+    const wo = (w && w.wolke) || {}, x = (k) => (wo[k] !== undefined ? wo[k] : w[k] !== undefined ? w[k] : w0[k]);
+    const tWelt = zahl(w.tWelt, w0.tWelt), breite = klemm(zahl(w.breite, w0.breite), -70, 70);
+    const jahrestag = ((Math.floor(zahl(w.weltTag, Math.floor(tWelt / 86400) + w0.weltTag)) - 1) % 365 + 365) % 365 + 1;
+    const T0 = klemm(zahl(w.T, zahl(wo.tC, w0.T)), -70, 45), Td = Math.min(zahl(w.Td, zahl(wo.taupunktC, w0.Td)), T0);
+    const RH = klemm(100 * Math.exp((MAG.a * Td) / (MAG.b + Td) - (MAG.a * T0) / (MAG.b + T0)), 15, 100);
+    const so = Array.isArray(w.sonne) && w.sonne.length === 3 ? w.sonne.map(Number) : null;
+    const sh = so ? so[1] : zahl(w.sonneHoehe, w0.sonneHoehe);
+    const sonneWelt = so || [Math.sqrt(Math.max(0, 1 - sh * sh)) * 0.6, sh, -Math.sqrt(Math.max(0, 1 - sh * sh)) * 0.8];
+    const deckung = klemm(zahl(w.deckung, zahl(wo.deckung, w0.deckung)), 0, 1);
+    // Wärme des Tags (wolken-core WOLKE.waermeJeSonneW 400, Schatten Kasten & Czeplak 1 − 0,75·N^3,4)
+    const H = klemm(400 * Math.max(0, sh) * (1 - 0.75 * Math.pow(deckung, 3.4)), 0, 500);
+    const g = String(x('gattung')), labil = klemm(zahl(x('labil'), 0), 0, 1), topM = zahl(x('topM'), w0.topM);
+    const mischM = Math.max(0, zahl(x('mischM'), w0.mischM)), schicht = klemm(zahl(x('schicht'), 0), 0, 1);
+    const lclM = 125 * Math.max(0, T0 - Td);
+    const konv = KONV.includes(g);
+    // CAPE (Weisman & Klemp 1982, 0–4000): aus der Labilität der Front, mindestens so viel, dass der Gipfel des Buchs erreicht wird
+    const CAPE = konv ? klemm(Math.max(3000 * labil, (topM - lclM - 250) / 7), 0, 4000) : klemm(300 * labil, 0, 4000);
+    const zi = klemm(g === 'Cb' ? 17000 : konv ? Math.max(mischM, topM + 100) : ['Sc', 'St'].includes(g) ? Math.max(lclM + 200, topM) : Math.max(mischM, 200), 200, 17000);
+    const ztrop = 8000 + 9000 * Math.cos(breite * Math.PI / 180) ** 2;   // Holton 2004: 17 km Äquator, 8 km Pol
+    const u = zahl(Array.isArray(w.wind) ? w.wind[0] : w.windU, w0.windU), v = zahl(Array.isArray(w.wind) ? w.wind[1] : w.windV, w0.windV);
+    const hoch = HOCH.includes(g) ? 1 : MITTEL.includes(g) ? 0.5 : 0;
+    const meer = zahl(w.meer, 0) > 0.5 ? 1 : 0, kultur = klemm(zahl(w.kultur, w0.kultur), 0, 1);
+    return {
+      T0, RH, H, CAPE, zi, ztrop,
+      U: klemm(Math.hypot(u, v), 0, 40), richtung: ((Math.atan2(u, -v) * 180 / Math.PI) % 360 + 360) % 360,
+      scherung: klemm(1 + 3 * labil, 0, 8),                                   // Weisman & Klemp 1982: Superzellen > 3 (m/s)/km
+      RHo: klemm(35 + 55 * hoch * Math.max(schicht, deckung) + 15 * labil, 0, 100),
+      N: (meer ? 100 : 400) + 600 * kultur, staub: 0.05 + 0.25 * kultur + (meer ? 0 : 0.04),
+      g: 9.81, druck: 1013.25 * Math.exp(-Math.max(0, zahl(w.boden, 0)) / 8434),
+      breite, jahrestag, t: uhr(tWelt, Number.isFinite(+wo.stunde) ? +wo.stunde : so ? stundeDerSonne(so, breite, jahrestag) : undefined, breite, jahrestag),
+      saat: Math.round(klemm(zahl(w.saat, w0.saat), 1, 999)), sonneWelt,
+      // DIE SCHICHT als eigene Ursache: die Deckung der Schicht-Gattung des Buchs (St, Sc, As, Ns, Cs) auf Basis und Gipfel des Buchs
+      // (wolken-core GATTUNGEN basisM/dickeM) — so erscheinen Decken, die die Bodenfeuchte allein nie bildete (WMO Cloud Atlas 2017)
+      schicht: SCHICHT.includes(g) ? Math.max(schicht, deckung) : schicht,
+      // eine Schicht neben Haufen (Cu, Cb) liegt als Sc am LCL in der Dicke des Buchs (GATTUNGEN.Sc.dickeM 500 m), nie bis zum Gipfel des Turms
+      schichtBasis: SCHICHT.includes(g) ? Math.max(0, zahl(x('basisM'), lclM)) : lclM,
+      schichtTop: SCHICHT.includes(g) ? Math.max(zahl(x('basisM'), lclM) + 100, topM) : lclM + 500,
+    };
+  }
+  const SCHICHT = ['St', 'Sc', 'As', 'Ns', 'Cs'];
+  const VORKOMMEN = { art: 'himmel', buch: 'wolkenSchicht' };
+  function lehren(w) {
+    const p = bindung(w), d = derive(p), r = [];
+    const pr = (name, soll, quelle, ist, ok) => r.push({ name, soll, quelle, ist, wahr: !!ok });
+    const lclBuch = 125 * Math.max(0, p.T0 - Math.min(zahl(w.Td, w0.Td), p.T0));
+    pr('Basis = Basis des Buchs', '|LCL Kern − lcl wolken-core| ≤ 3 % + 20 m', 'wolken-core.js lcl (Espy 125 m/K)', `${d.LCL.toFixed(0)} ↔ ${lclBuch.toFixed(0)} m`, Math.abs(d.LCL - lclBuch) <= 0.03 * lclBuch + 20);
+    const t1 = bindung({ ...w, tWelt: zahl(w.tWelt, w0.tWelt) + 600 }).t;
+    pr('Uhr stetig', 't(tWelt + 600 s) − t(tWelt) = 600 s', 'Vertrag: Zeit ist die Uhr der Welt', `${(t1 - p.t).toFixed(1)} s`, Math.abs(t1 - p.t - 600) < 1);
+    const [wx, wz] = windVektor(p), zug = Math.hypot(wx * p.U * 600, wz * p.U * 600), soll = 600 * Math.hypot(zahl(w.windU, w0.windU), zahl(w.windV, w0.windV));
+    pr('Zug mit dem Wind', 'nach 600 s um 600·|wind| m, ±5 %', 'Vertrag Himmel (ergaenzer.md)', `${zug.toFixed(0)} ↔ ${soll.toFixed(0)} m`, Math.abs(zug - Math.min(soll, 24000)) <= 0.05 * soll + 1);
+    pr('Wärme nur unter der Sonne', 'H = 0 bei Sonne unter dem Horizont, ≤ 500 W/m²', 'Stull 1988 Abb. 1.11; wolken-core waermeJeSonneW', `${p.H.toFixed(0)} W/m²`, p.H <= 500 && (zahl(w.sonneHoehe, 0.5) > 0 || p.H === 0));
+    const g = String(w.gattung || w0.gattung);
+    pr('Gattung des Buchs → Form des Kerns', 'Cb → tiefe Konvektion · Cu → Haufen ohne Gewitter (labil < 0,25)', 'WMO Cloud Atlas 2017; Weisman & Klemp 1982', `${g}: tiefKonv ${d.tiefKonv}, Tiefe ${(d.tiefe / 1000).toFixed(1)} km`, g === 'Cb' ? d.tiefKonv : g === 'Cu' && zahl(w.labil, 0) < 0.25 ? !d.tiefKonv : true);
+    pr('Tropopause nach Breite', '8 km Pol – 17 km Tropen', 'Holton 2004', `${(p.ztrop / 1000).toFixed(1)} km bei ${p.breite.toFixed(0)}°`, p.ztrop >= 8000 && p.ztrop <= 17000);
+    return r;
+  }
+  const LICHT = 1;   // die Kuppel rechnet in Einheiten der Sonne (Lt.w = 1); die Welt skaliert mit E0 / LICHT
+  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, lehren, LICHT };
+})();
+// WELT-ENDE
+
+// ============================================================================
+// STUDIO — Kulisse, Himmel, Griffe. Nicht Teil des Gesetzbuchs.
+// ============================================================================
+const $ = (s) => document.querySelector(s);
+const fehler = (e) => { const f = $('#fehler'); f.style.display = 'block'; f.textContent = 'Fehler: ' + (e && (e.stack || e.message) || e); console.error(e); };
+window.addEventListener('error', (e) => fehler(e.error || e.message));
+window.addEventListener('unhandledrejection', (e) => fehler(e.reason));
+const T = Object.assign({}, THREE, { TSL });
+
+// ---- Zustand aus der Adresse ----
+const adr = new URLSearchParams(location.search);
+const p = {};
+for (const k of Object.keys(PARAMETER)) p[k] = PARAMETER[k].wert;
+if (adr.get('typ') && TYPEN[adr.get('typ')]) Object.assign(p, TYPEN[adr.get('typ')]);
+for (const k of Object.keys(PARAMETER)) if (adr.has(k)) p[k] = parseFloat(adr.get(k));
+let typName = adr.get('typ') || 'Cumulonimbus';
+let lauf = adr.get('lauf') === '1';
+let tempo = parseFloat(adr.get('tempo') || '1');
+const ansichtStart = adr.get('ansicht') || 'Einstellung';
+const sauber = adr.get('sauber') === '1';
+if (sauber) document.body.classList.add('sauber');
+
+
+// ---- Renderer ----
+const canvas = $('#c');
+const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, trackTimestamp: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+await renderer.init();
+if (!renderer.backend.isWebGPUBackend) fehler('Kein WebGPU — dieses Studio braucht WebGPU.');
+
+const kamera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.2, 1.2e6);
+const auge = new THREE.Vector3(...ANSICHTEN[ansichtStart].auge), ziel = new THREE.Vector3(...ANSICHTEN[ansichtStart].ziel);
+kamera.fov = ANSICHTEN[ansichtStart].fov;
+if (adr.has('auge')) auge.fromArray(adr.get('auge').split(',').map(Number));
+if (adr.has('ziel')) ziel.fromArray(adr.get('ziel').split(',').map(Number));
+
+// ---- Himmel (Kulisse): Einfachstreuung Rayleigh + Mie, Licht aus derselben Sonnen-Transmission ----
+function himmelBild(p, lichtDir, Eklx) {
+  const d = derive(p), out = new Float32Array(64 * 32 * 4);
+  const bR = [5.8e-6, 13.5e-6, 33.1e-6].map(x => x * d.betaRSkala), bM = d.betaM;
+  const gM = 0.76;
+  for (let v = 0; v < 32; v++) for (let u = 0; u < 64; u++) {
+    // Zeilen unter dem Horizont tragen den Dunst des Horizonts (der Boden davor wird eigens gezeichnet): keine dunkle Fuge im Filter
+    const el = Math.max(0.003, (v / 31) ** 2 * 1.7708 - 0.2), az = (u + 0.5) / 64 * 2 * Math.PI;
+    const dir = [Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)];
+    const mu = dir[0] * lichtDir[0] + dir[1] * lichtDir[1] + dir[2] * lichtDir[2];
+    const pR = 3 / (16 * Math.PI) * (1 + mu * mu);
+    const pM = (1 - gM * gM) / (4 * Math.PI * Math.pow(1 + gM * gM - 2 * gM * mu, 1.5));
+    const L = [0, 0, 0], tauV = [0, 0, 0];
+    const tMax = dir[1] > 0.0 ? Math.min(400000, 90000 / Math.max(dir[1], 0.02)) : 200000;
+    let t = 0;
+    for (let s = 0; s < 40; s++) {
+      const t1 = tMax * ((s + 1) / 40) ** 2, ds = t1 - t, tm = (t + t1) / 2; t = t1;
+      const h = Math.max(0, 2 + dir[1] * tm + tm * tm / (2 * ERDRADIUS));
+      if (dir[1] < 0 && 2 + dir[1] * tm + tm * tm / (2 * ERDRADIUS) < 0) break;
+      const rR = Math.exp(-h / d.HR), rM = Math.exp(-h / d.HM);
+      const Ts = sonnenTransmission(d, h, lichtDir[1]);
+      for (let c = 0; c < 3; c++) {
+        const sc = bR[c] * rR * pR + bM * rM * pM;
+        L[c] += Math.exp(-tauV[c]) * Ts[c] * Eklx * sc * ds;
+        // Mehrfachstreuung grob: isotroper Zuschlag aus dem Rayleigh-Anteil
+        L[c] += Math.exp(-tauV[c]) * Ts[c] * Eklx * (bR[c] * rR + bM * rM * 0.5) * 0.06 * ds * Math.max(lichtDir[1] + 0.1, 0);
+        tauV[c] += (bR[c] * rR + bM * 1.11 * rM) * ds;
+      }
+    }
+    const o = (v * 64 + u) * 4;
+    out[o] = L[0] + 2e-7; out[o + 1] = L[1] + 2.4e-7; out[o + 2] = L[2] + 3.5e-7; out[o + 3] = 1;
+  }
+  return out;
+}
+const halb = (f) => { const h = new Uint16Array(f.length); for (let i = 0; i < f.length; i++) h[i] = THREE.DataUtils.toHalfFloat(Math.min(f[i], 60000)); return h; };
+
+// Licht der Nacht: Vollmond gegenüber der Sonne (0,25 lx)
+function lichtQuelle(p) {
+  const s = sonne(p);
+  const d = derive(p);
+  const Esun = 128;   // klx außerhalb der Atmosphäre (lichttechnische Solarkonstante)
+  const Ts = sonnenTransmission(d, 3000, s[1]);
+  const Eh = Esun * (Ts[1]) * Math.max(s[1] + 0.05, 0);
+  const mond = [-s[0] * 0.6, Math.max(0.55, -s[1]), -s[2] * 0.6]; const mn = Math.hypot(...mond); mond[0] /= mn; mond[1] /= mn; mond[2] /= mn;
+  const Emond = 0.25e-3 / 0.75;
+  if (Eh > Emond * 0.4) return { dir: s, E: Esun, ist: 'Sonne' };
+  return { dir: mond, E: Emond, ist: 'Mond' };
+}
+
+// ---- Szenen ----
+const szene = new THREE.Scene();       // Himmel + Boden + Wolken-Komposit
+const wolkenSzene = new THREE.Scene(); // das Werk
+
+let bau = null, werk = null, bauAuge = new THREE.Vector3(1e9, 0, 0);
+function neuBauen() {
+  const t0 = performance.now();
+  if (werk) { wolkenSzene.remove(werk); werk.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  bau = build(p, { cx: auge.x, cy: auge.y, cz: auge.z, pix: kamera.fov * Math.PI / 180 / innerHeight });
+  werk = zeichne(bau, T);
+  wolkenSzene.add(werk);
+  bauAuge.copy(auge);
+  bodenNeu();
+  stats.bau = performance.now() - t0;
+}
+const stats = { bau: 0, bewege: 0 };
+
+// Himmelskuppel
+const himmelTex = { tex: null };
+const himmelMat = new THREE.MeshBasicNodeMaterial();
+himmelMat.side = THREE.BackSide; himmelMat.depthWrite = false; himmelMat.fog = false;
+const himmelKuppel = new THREE.Mesh(new THREE.SphereGeometry(9e5, 32, 16), himmelMat);
+himmelKuppel.frustumCulled = false; himmelKuppel.renderOrder = -10;
+szene.add(himmelKuppel);
+const uSonne = TSL.uniform(new THREE.Vector4(0, 1, 0, 128));
+const uSonneEcht = TSL.uniform(new THREE.Vector3(0, 1, 0));
+const uAtm = TSL.uniform(new THREE.Vector4(1, 8000, 1e-4, 1200));
+const uSterne = TSL.uniform(0);
+const HIMMEL_WGSL = TSL.wgslFn(`
+fn studio_himmel(rd0: vec3<f32>, sky: texture_2d<f32>, skys: sampler, s: vec3<f32>, A: vec4<f32>, sterne: f32) -> vec4<f32> {
+  let rd = normalize(rd0);
+  // unter dem mathematischen Horizont sieht das Auge den Dunst über der fernen Erde, nie eine schwarze Fuge
+  let el = max(asin(clamp(rd.y, -1.0, 1.0)), 0.004);
+  let v = sqrt(clamp((el + 0.2) / 1.7708, 0.0, 1.0));
+  let u = fract(atan2(rd.x, -rd.z) / 6.2831853 + 1.0);
+  var c = textureSampleLevel(sky, skys, vec2<f32>(u, v), 0.0).rgb;
+  // Sonnenscheibe 0,53°, Randverdunklung; Leuchtdichte aus Transmission (gekappt für Halbfließkomma)
+  let mu = dot(rd, s);
+  let r = acos(clamp(mu, -1.0, 1.0)) / 0.004625;
+  if (r < 1.0 && s.y > -0.02) {
+    let zen = acos(clamp(s.y, -1.0, 1.0)) * 57.29578;
+    let am = 1.0 / (max(s.y, 0.0) + 0.50572 * pow(max(96.07995 - zen, 0.01), -1.6364));
+    let tau = (vec3<f32>(5.8e-6, 13.5e-6, 33.1e-6) * A.x * A.y + vec3<f32>(A.z * 1.11 * A.w)) * am;
+    let ld = 1.0 - 0.6 * (1.0 - sqrt(1.0 - r * r));
+    c = c + exp(-tau) * 30000.0 * ld;
+  }
+  // Sterne bei Nacht
+  if (sterne > 0.0 && rd.y > 0.0) {
+    let q = floor(rd * 900.0);
+    let hsh = fract(sin(dot(q, vec3<f32>(12.9898, 78.233, 37.719))) * 43758.5453);
+    if (hsh > 0.9985) { c = c + vec3<f32>(1.0, 0.95, 0.9) * pow((hsh - 0.9985) / 0.0015, 6.0) * 4e-5 * sterne; }
+  }
+  return vec4<f32>(c, 1.0);
+}`);
+
+// Boden: die warme Ebene. Felder, Raine, Gras — Kulisse, beschattet vom Werk
+const bodenMat = new THREE.MeshBasicNodeMaterial();
+bodenMat.fog = false;
+const boden = new THREE.Mesh(new THREE.CircleGeometry(6e5, 96).rotateX(-Math.PI / 2), bodenMat);
+boden.renderOrder = -5; boden.frustumCulled = false;
+szene.add(boden);
+const BODEN_WGSL = TSL.wgslFn(`
+fn studio_boden(pw: vec3<f32>, ro: vec3<f32>, sh: vec2<f32>, sky: texture_2d<f32>, skys: sampler, L: vec4<f32>, A: vec4<f32>, tsun: vec3<f32>) -> vec4<f32> {
+  // Felder: Voronoi-Parzellen 150–400 m, je ihre Frucht
+  let q = pw.xz / 260.0;
+  let qi = floor(q);
+  var best = 9.0; var id = vec2<f32>(0.0); var zweit = 9.0;
+  for (var j: i32 = -1; j <= 1; j = j + 1) { for (var i: i32 = -1; i <= 1; i = i + 1) {
+    let c = qi + vec2<f32>(f32(i), f32(j));
+    let o = fract(sin(vec2<f32>(dot(c, vec2<f32>(127.1, 311.7)), dot(c, vec2<f32>(269.5, 183.3)))) * 43758.5453);
+    let dd = length(q - c - o * vec2<f32>(0.9, 0.35) - vec2<f32>(0.05, 0.3));
+    if (dd < best) { zweit = best; best = dd; id = c; } else if (dd < zweit) { zweit = dd; }
+  } }
+  let hsh = fract(sin(dot(id, vec2<f32>(41.3, 289.1))) * 9631.7);
+  var alb = vec3<f32>(0.07, 0.11, 0.035);                 // Wiese
+  if (hsh > 0.45) { alb = vec3<f32>(0.24, 0.19, 0.09); }  // reifes Getreide
+  if (hsh > 0.72) { alb = vec3<f32>(0.10, 0.13, 0.04); }  // Mais
+  if (hsh > 0.88) { alb = vec3<f32>(0.13, 0.095, 0.065); }// gepflügt
+  let rain = zweit - best;
+  let dist = length(pw - ro);
+  alb = mix(vec3<f32>(0.045, 0.07, 0.03), alb, smoothstep(0.015, 0.05, rain + dist * 2e-6));  // Raine und Hecken
+  let fine = fract(sin(dot(floor(pw.xz * 3.0), vec2<f32>(12.9898, 78.233))) * 43758.5453);
+  alb = alb * mix(0.8, 1.15, mix(fine, 0.5, smoothstep(5.0, 60.0, dist)));
+  alb = alb * mix(1.0, 0.55, clamp(sh.y * 3.0, 0.0, 1.0));   // nass unter dem Regen
+  let Esun = L.w * tsun * max(L.y, 0.0) * sh.x;
+  let Lz = textureSampleLevel(sky, skys, vec2<f32>(0.5, 0.999), 0.0).rgb;
+  let Lh = textureSampleLevel(sky, skys, vec2<f32>(0.5, 0.45), 0.0).rgb;
+  var c = alb * (Esun / 3.14159 + (Lz * 0.6 + Lh * 0.4));
+  // Luftperspektive
+  let rd = normalize(pw - ro);
+  // Schrägweg vom Auge (Höhe y0) zum Boden: mittlere Dichte H/y0·(1 − e^(−y0/H)) je Bestandteil
+  let y0 = max(ro.y, 1.0);
+  let fR = A.y / y0 * (1.0 - exp(-y0 / A.y));
+  let fM = A.w / y0 * (1.0 - exp(-y0 / A.w));
+  let Tl = exp(-(vec3<f32>(5.8e-6, 13.5e-6, 33.1e-6) * A.x * fR + vec3<f32>(A.z * 1.11 * fM)) * dist);
+  let el = max(asin(clamp(rd.y, -1.0, 1.0)), 0.004);
+  let v = sqrt(clamp((el + 0.2) / 1.7708, 0.0, 1.0));
+  let u = fract(atan2(rd.x, -rd.z) / 6.2831853 + 1.0);
+  let himmel = textureSampleLevel(sky, skys, vec2<f32>(u, v), 0.0).rgb;
+  c = c * Tl + himmel * (1.0 - Tl);
+  // hinter dem Horizont der gekrümmten Erde (d = √(2Rh)) liegt kein Boden mehr: dort steht der Dunst des Horizonts
+  let dH = sqrt(2.0 * 6371000.0 * max(ro.y, 1.0));
+  c = mix(c, himmel, smoothstep(0.75 * dH, dH, dist));
+  return vec4<f32>(c, 1.0);
+}`);
+const uTsunBoden = TSL.uniform(new THREE.Vector3(1, 1, 1));
+function bodenNeu() {
+  const tsk = TSL.texture(werk.userData.tex.himmel);
+  himmelMat.colorNode = HIMMEL_WGSL({ rd0: TSL.positionWorld.sub(TSL.cameraPosition), sky: tsk, skys: TSL.sampler(tsk), s: uSonneEcht, A: uAtm, sterne: uSterne });
+  himmelMat.needsUpdate = true;
+  bodenMat.colorNode = BODEN_WGSL({ pw: TSL.positionWorld, ro: TSL.cameraPosition, sh: werk.userData.schatten(TSL.positionWorld), sky: tsk, skys: TSL.sampler(tsk), L: werk.userData.U.Lt, A: uAtm, tsun: uTsunBoden });
+  bodenMat.needsUpdate = true;
+}
+
+// ---- Wolken in Scheiben: halbe Auflösung, zeitlich gemittelt ----
+let skala = parseFloat(adr.get('skala') || '0.4');
+let rtA, rtB, rtW;
+function ziele() {
+  const w = Math.max(2, Math.round(innerWidth * skala)), h = Math.max(2, Math.round(innerHeight * skala));
+  for (const r of [rtA, rtB, rtW]) if (r) r.dispose();
+  const o = { type: THREE.HalfFloatType, depthBuffer: false };
+  rtW = new THREE.RenderTarget(w, h, o); rtA = new THREE.RenderTarget(w, h, o); rtB = new THREE.RenderTarget(w, h, o);
+  for (const r of [rtW, rtA, rtB]) { r.texture.minFilter = r.texture.magFilter = THREE.LinearFilter; }
+  akku.n = 0;
+}
+const akku = { n: 0 };
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const texNeu = TSL.texture(new THREE.Texture()), texAlt = TSL.texture(new THREE.Texture());
+const uMisch = TSL.uniform(1);
+const mischMat = new THREE.MeshBasicNodeMaterial();
+mischMat.colorNode = TSL.mix(texAlt.sample(TSL.screenUV), texNeu.sample(TSL.screenUV), uMisch);
+mischMat.toneMapped = false; mischMat.transparent = true; mischMat.blending = THREE.NoBlending; mischMat.depthTest = false; mischMat.depthWrite = false;
+const mischQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mischMat); mischQuad.frustumCulled = false;
+const mischSzene = new THREE.Scene(); mischSzene.add(mischQuad);
+mischMat.vertexNode = TSL.vec4(TSL.positionGeometry.xy, 0, 1);
+const texWolke = TSL.texture(new THREE.Texture());
+const kompMat = new THREE.MeshBasicNodeMaterial();
+kompMat.colorNode = texWolke.sample(TSL.screenUV);
+kompMat.transparent = true; kompMat.blending = THREE.CustomBlending; kompMat.blendSrc = THREE.OneFactor; kompMat.blendDst = THREE.OneMinusSrcAlphaFactor;
+kompMat.depthTest = false; kompMat.depthWrite = false; kompMat.fog = false;
+kompMat.vertexNode = TSL.vec4(TSL.positionGeometry.xy, 0, 1);
+const kompQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), kompMat); kompQuad.frustumCulled = false; kompQuad.renderOrder = 100;
+szene.add(kompQuad);
+
+// ---- Gras im Vordergrund (Kulisse): eine Instanz-Schar ----
+const GRAS = 60000;
+const grasGeo = new THREE.BufferGeometry();
+grasGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.004, 0, 0, 0.004, 0, 0, -0.003, 0.45, 0, 0.003, 0.45, 0, 0, 0.7, 0]), 3));
+grasGeo.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+const grasMat = new THREE.MeshBasicNodeMaterial(); grasMat.side = THREE.DoubleSide; grasMat.fog = false;
+const gras = new THREE.InstancedMesh(grasGeo, grasMat, GRAS);
+{
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), v = new THREE.Vector3(), e = new THREE.Euler();
+  for (let i = 0; i < GRAS; i++) {
+    const r = 0.6 + Math.pow(hash4(i, 1, 2, 3), 1.6) * 34, a = hash4(i, 4, 5, 6) * Math.PI * 2;
+    v.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+    e.set((hash4(i, 7, 8, 9) - 0.5) * 0.7, hash4(i, 9, 9, 9) * 6.28, (hash4(i, 3, 3, 3) - 0.5) * 0.7);
+    q.setFromEuler(e); const k = 0.5 + hash4(i, 2, 2, 2) * 0.9; s.set(1 + k, k, 1);
+    m.compose(v, q, s); gras.setMatrixAt(i, m);
+  }
+}
+gras.frustumCulled = false;
+const grasFarbe = TSL.Fn(() => {
+  const y = TSL.positionGeometry.y.div(0.7);
+  const alb = TSL.mix(TSL.vec3(0.03, 0.05, 0.015), TSL.vec3(0.16, 0.2, 0.06), y);
+  const L = uSonne;
+  const e = TSL.max(L.y, 0).mul(L.w).mul(uTsunBoden).mul(0.6);
+  return TSL.vec4(alb.mul(e.div(3.14159).add(uGrasAmb)), 1);
+});
+const uGrasAmb = TSL.uniform(new THREE.Vector3(1, 1, 1));
+grasMat.colorNode = grasFarbe();
+szene.add(gras);
+
+// ---- Griffe ----
+const ui = $('#ui');
+function knopf(text, fn, an) { const b = document.createElement('span'); b.className = 'knopf' + (an ? ' an' : ''); b.textContent = text; b.onclick = fn; return b; }
+const reglerEl = {};
+function baueUI() {
+  ui.innerHTML = '<h1>WOLKEN · Studio</h1><div style="color:#9fb4c8">Luft, Wasser, Licht — gerechnet aus zwölf Ursachen.</div>';
+  const h = (t) => { const e = document.createElement('h2'); e.textContent = t; ui.appendChild(e); };
+  h('Typen'); const ty = document.createElement('div'); ui.appendChild(ty);
+  for (const n of Object.keys(TYPEN)) ty.appendChild(knopf(n, () => { typName = n; for (const k of Object.keys(PARAMETER)) if (k !== 't' && k !== 'saat' && k !== 'breite' && k !== 'jahrestag' && k !== 'richtung') p[k] = PARAMETER[k].wert; Object.assign(p, TYPEN[n]); allesNeu(); baueUI(); }, n === typName));
+  h('Ansichten'); const an = document.createElement('div'); ui.appendChild(an);
+  for (const n of Object.keys(ANSICHTEN)) an.appendChild(knopf(n, () => { const a = ANSICHTEN[n]; auge.fromArray(a.auge); ziel.fromArray(a.ziel); kamera.fov = a.fov; kamera.updateProjectionMatrix(); akku.n = 0; }));
+  h('Das Innere'); const sc = document.createElement('div'); ui.appendChild(sc);
+  sc.appendChild(knopf(schnitt ? 'Schnitt aus' : 'Schnitt an', () => { schnitt = !schnitt; baueUI(); akku.n = 0; }, schnitt));
+  sc.appendChild(knopf(falsch ? 'Wasser-Falschfarbe aus' : 'Wasser-Falschfarbe', () => { falsch = !falsch; baueUI(); akku.n = 0; }, falsch));
+  h('Ursachen');
+  for (const k of Object.keys(PARAMETER)) {
+    if (k === 't') continue;
+    const P = PARAMETER[k];
+    const r = document.createElement('div'); r.className = 'regler';
+    r.title = `${P.name}: ${P.quelle} — hängt an: ${P.haengt}`;
+    const lab = document.createElement('label'); lab.textContent = `${P.name} [${P.einheit}]`;
+    const sp = document.createElement('span'); const inp = document.createElement('input'); inp.type = 'range';
+    inp.min = P.bereich[0]; inp.max = P.bereich[1]; inp.step = (P.bereich[1] - P.bereich[0]) / 400; inp.value = p[k];
+    const fmt = () => sp.textContent = (+p[k]).toFixed(Math.abs(p[k]) < 10 ? 2 : 0);
+    inp.oninput = () => { p[k] = parseFloat(inp.value); fmt(); allesNeu(); };
+    fmt(); r.append(lab, sp, inp); ui.appendChild(r); reglerEl[k] = inp;
+  }
+  h('Bild'); const bi = document.createElement('div'); ui.appendChild(bi);
+  bi.appendChild(knopf('Aufnahme (volle Güte)', () => aufnahme()));
+  bi.appendChild(knopf('Adresse kopieren', () => navigator.clipboard && navigator.clipboard.writeText(adresse())));
+  const ev = document.createElement('div'); ev.className = 'regler';
+  ev.innerHTML = '<label>Belichtungskorrektur [EV]</label><span id="evw">0</span><input type="range" min="-3" max="3" step="0.1" value="' + evKorr + '">';
+  ev.querySelector('input').oninput = (e) => { evKorr = parseFloat(e.target.value); $('#evw').textContent = evKorr.toFixed(1); akku.n = 0; };
+  bi.appendChild(ev);
+}
+let schnitt = adr.get('schnitt') === '1', falsch = adr.get('falsch') === '1', evKorr = parseFloat(adr.get('ev') || '0');
+
+// Zeitleiste
+const zeitEl = $('#zeit');
+let massstab = adr.get('massstab') || 'Tag';
+function baueZeit() {
+  zeitEl.innerHTML = '';
+  const z = document.createElement('div'); z.id = 'zeitzeile';
+  const lab = document.createElement('b'); lab.id = 'tlab'; z.appendChild(lab);
+  for (const m of ['Minuten', 'Tag', 'Jahr']) z.appendChild(knopf(m, () => { massstab = m; baueZeit(); }, m === massstab));
+  z.appendChild(knopf(lauf ? '❚❚ halt' : '▶ lauf', () => { lauf = !lauf; baueZeit(); }, lauf));
+  for (const tp of [1, 10, 60, 600]) z.appendChild(knopf(tp + '×', () => { tempo = tp; baueZeit(); }, tempo === tp));
+  const sb = sonnenbahn(p, p.t);
+  const tag0 = Math.floor(p.t / 86400) * 86400;
+  const st = { 'Morgen, leer': 0.08, 'erste Quellen': 0.2, 'Mittag': 0.5, 'Höhepunkt': (derive(p).tHoehepunkt - tag0) / sb.D, 'Abend': 0.95, 'Nacht': 1.25 };
+  for (const [n, f] of Object.entries(st)) z.appendChild(knopf(n, () => setzeT(tag0 + f * sb.D)));
+  zeitEl.appendChild(z);
+  const inp = document.createElement('input'); inp.type = 'range'; inp.id = 'tleiste';
+  const [a, b] = zeitSpanne(); inp.min = a; inp.max = b; inp.step = (b - a) / 2000; inp.value = p.t;
+  inp.oninput = () => setzeT(parseFloat(inp.value));
+  zeitEl.appendChild(inp);
+}
+function zeitSpanne() {
+  if (massstab === 'Minuten') return [Math.max(0, p.t - 1800), Math.max(0, p.t - 1800) + 3600];
+  if (massstab === 'Tag') { const d0 = Math.floor(p.t / 86400) * 86400; return [d0, d0 + 86400]; }
+  return [0, 365 * 86400];
+}
+function setzeT(t) { p.t = Math.max(0, t); tGeaendert = true; }
+let tGeaendert = false;
+function zeitText() {
+  const sb = sonnenbahn(p, p.t);
+  const tau = ((p.t % 86400) + 86400) % 86400;
+  const ortszeit = 12 - sb.D / 7200 + tau / 3600;
+  const hh = ((ortszeit % 24) + 24) % 24;
+  return `t = ${(p.t).toFixed(0)} s · Tag ${Math.floor(p.t / 86400) + 1} · ${String(Math.floor(hh)).padStart(2, '0')}:${String(Math.floor((hh % 1) * 60)).padStart(2, '0')} Sonnenzeit · Sonne ${(Math.asin(sonne(p)[1]) * 57.3).toFixed(1)}° · Konvektion ${(aktiv(p, p.t) * 100).toFixed(0)} %`;
+}
+function adresse() {
+  const q = new URLSearchParams();
+  q.set('typ', typName);
+  for (const k of Object.keys(PARAMETER)) if (p[k] !== PARAMETER[k].wert && !(TYPEN[typName] && TYPEN[typName][k] === p[k])) q.set(k, +(+p[k]).toFixed(3));
+  q.set('t', p.t.toFixed(0)); q.set('saat', p.saat);
+  q.set('auge', auge.toArray().map(x => x.toFixed(1)).join(',')); q.set('ziel', ziel.toArray().map(x => x.toFixed(0)).join(','));
+  return location.origin + location.pathname + '?' + q.toString();
+}
+
+// Lernfeld
+function baueLern() {
+  const d = derive(p), l = lehren(p);
+  const wahr = l.filter(x => x.wahr).length;
+  const z = feld(p, ziel.x * 0 + auge.x, auge.z);
+  let s = `<b>Was das Gesetz rechnet</b> — lehren: ${wahr} von ${l.length} wahr<br>`;
+  s += `<div style="margin:4px 0;color:#c6d2dd">Basis ${d.LCL.toFixed(0)} m · Taupunkt ${d.Td.toFixed(1)} °C · Quellen bis ${(d.topPot / 1000).toFixed(1)} km · w* ${d.wStern.toFixed(1)} m/s · Aufwind ${d.wReal.toFixed(0)} m/s · Tropfen ${(d.rTropfen * 1e6).toFixed(1)} µm · σ ${d.sigmaWasser.toFixed(3)} 1/m · Zellabstand ${(d.lambda / 1000).toFixed(1)} km · Cirrus ${(d.ciBasis / 1000).toFixed(1)} km · Bedeckung ${(d.bedeckung * 100).toFixed(0)} % · lebende Zellen ${werk ? werk.userData.zustand.lebend : 0} · Gewitter ${werk ? werk.userData.zustand.ns : 0}<br>Am Auge: Sonne ${(z.sonne * 100).toFixed(0)} % · Regen ${z.regen_mm_h.toFixed(1)} mm/h</div>`;
+  s += '<table>';
+  for (const x of l) s += `<tr><td>${x.name}<br><span style="color:#8aa">${x.quelle}</span></td><td>${x.soll}</td><td class="${x.wahr ? 'wahr' : 'falsch'}">${x.ist}${x.wahr ? '' : ' ✗ weicht ab'}</td></tr>`;
+  $('#lern').innerHTML = s + '</table>';
+}
+
+// „Warum sieht das so aus?“ — Alt + Klick
+canvas.addEventListener('click', (e) => {
+  if (!e.altKey) return;
+  const d = derive(p);
+  const w = $('#warum');
+  w.style.left = e.clientX + 12 + 'px'; w.style.top = e.clientY + 12 + 'px'; w.style.display = 'block';
+  w.innerHTML = `<b>Flache Basis auf ${d.LCL.toFixed(0)} m</b>: dort kühlt aufsteigende Luft trockenadiabatisch (${d.GammaD.toFixed(1)} K/km) auf ihren Taupunkt ${d.Td.toFixed(1)} °C — Espy: 125 m je Kelvin Spreizung.<br><b>Helle Kuppen, dunkler Bauch</b>: Extinktion ${d.sigmaWasser.toFixed(3)} 1/m aus Tropfen von ${(d.rTropfen * 1e6).toFixed(1)} µm (Twomey) — nach 1 km τ ≈ ${(d.sigmaWasser * 1000).toFixed(0)}, durch kommt nur Mehrfachstreuung 1/(1+0,11τ).<br><b>Silberrand</b>: Mie-Vorwärtsstreuung g = 0,85.<br><b>Blasse Ferne</b>: Rayleigh + Dunst (τ ${p.staub}) streuen Himmel zwischen dich und die Wolke.`;
+  setTimeout(() => w.style.display = 'none', 9000);
+});
+
+// ---- Kamera: Maus und Rad ----
+let ziehen = null;
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => { ziehen = { x: e.clientX, y: e.clientY, b: e.button, s: e.shiftKey }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointerup', () => ziehen = null);
+canvas.addEventListener('pointermove', e => {
+  if (!ziehen) return;
+  const dx = e.clientX - ziehen.x, dy = e.clientY - ziehen.y; ziehen.x = e.clientX; ziehen.y = e.clientY;
+  const v = ziel.clone().sub(auge), r = v.length();
+  const sph = new THREE.Spherical().setFromVector3(v);
+  if (ziehen.b === 0 && !ziehen.s) {               // umsehen
+    sph.theta -= dx * 0.0025 * kamera.fov / 50; sph.phi = THREE.MathUtils.clamp(sph.phi + dy * 0.0025 * kamera.fov / 50, 0.02, Math.PI - 0.02);
+    ziel.copy(auge).add(new THREE.Vector3().setFromSpherical(sph));
+  } else if (ziehen.b === 2) {                     // umkreisen
+    const s2 = new THREE.Spherical().setFromVector3(auge.clone().sub(ziel));
+    s2.theta -= dx * 0.004; s2.phi = THREE.MathUtils.clamp(s2.phi - dy * 0.004, 0.02, Math.PI - 0.02);
+    auge.copy(ziel).add(new THREE.Vector3().setFromSpherical(s2));
+  } else {                                          // schwenken
+    const re = new THREE.Vector3().crossVectors(v, kamera.up).normalize(), ob = new THREE.Vector3().crossVectors(re, v).normalize();
+    const k = r * 0.0015;
+    const d = re.multiplyScalar(-dx * k).add(ob.multiplyScalar(dy * k));
+    auge.add(d); ziel.add(d);
+  }
+  boden_klemm(); akku.n = 0;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const v = ziel.clone().sub(auge), r = v.length();
+  const f = Math.exp(e.deltaY * 0.0012);
+  const neu = THREE.MathUtils.clamp(r * f, 0.5, 400000);
+  auge.copy(ziel).sub(v.normalize().multiplyScalar(neu));
+  boden_klemm(); akku.n = 0;
+}, { passive: false });
+const tasten = new Set();
+addEventListener('keydown', e => { tasten.add(e.key.toLowerCase()); if (e.key === 'h') document.body.classList.toggle('sauber'); });
+addEventListener('keyup', e => tasten.delete(e.key.toLowerCase()));
+function boden_klemm() { if (auge.y < 0.3) { const d = 0.3 - auge.y; auge.y += d; ziel.y += d; } }
+function fliegen(dt) {
+  if (!tasten.size) return;
+  const v = ziel.clone().sub(auge).normalize(), re = new THREE.Vector3().crossVectors(v, kamera.up).normalize();
+  const sp = Math.max(2, auge.y * 0.6) * dt * (tasten.has('shift') ? 5 : 1);
+  const d = new THREE.Vector3();
+  if (tasten.has('w')) d.add(v); if (tasten.has('s')) d.sub(v); if (tasten.has('d')) d.add(re); if (tasten.has('a')) d.sub(re);
+  if (tasten.has('e')) d.y += 1; if (tasten.has('q')) d.y -= 1;
+  if (d.lengthSq() > 0) { d.normalize().multiplyScalar(sp); auge.add(d); ziel.add(d); boden_klemm(); akku.n = 0; }
+}
+
+// ---- Ändern ----
+let bauNoetig = true;
+function allesNeu() { bauNoetig = true; akku.n = 0; }
+
+// ---- Aufnahme: volle Auflösung, viele kurze Bilder, gemittelt ----
+let aufnahmeLaeuft = 0;
+async function aufnahme(nBilder = 96) {
+  const alt = skala; skala = 1; ziele(); aufnahmeLaeuft = nBilder;
+  werk.userData.U.Q.value.z = 96;
+  return new Promise(res => { aufnahmeFertig = () => { werk.userData.U.Q.value.z = qualitaet; res(); }; });
+}
+let aufnahmeFertig = null;
+let qualitaet = parseFloat(adr.get('q') || '32');
+
+// ---- Belichtung wie eine Kamera am Ort ----
+let belichtung = 1e-4;
+function zielBelichtung(himmel, lq) {
+  // Schlüssel: Graukarte unter dem Licht + Himmel in Blickrichtung
+  const d = derive(p);
+  const Ts = sonnenTransmission(d, 0, lq.dir[1]);
+  const Eh = lq.E * Ts[1] * Math.max(lq.dir[1], 0);
+  const v = ziel.clone().sub(auge).normalize();
+  const el = Math.asin(THREE.MathUtils.clamp(v.y, -1, 1)), vv = Math.sqrt(THREE.MathUtils.clamp((Math.max(el, 0.05) + 0.2) / 1.7708, 0, 1));
+  const u = ((Math.atan2(v.x, -v.z) / (2 * Math.PI)) + 1) % 1;
+  const o = (Math.min(31, Math.round(vv * 31)) * 64 + Math.min(63, Math.floor(u * 64))) * 4;
+  const Lsky = himmel[o + 1];
+  const zen = himmel[(31 * 64 + 32) * 4 + 1];
+  const key = Math.max(1e-7, 0.5 * Lsky + 0.5 * (0.18 * Eh / Math.PI + zen * 0.18 * 3.14 / 3.14));
+  return 0.18 / (Math.pow(key, 0.8) * Math.pow(5, 0.2)) * Math.pow(2, evKorr);
+}
+
+// ---- Leistung ----
+const leistungEl = $('#leistung');
+let gpuMs = 0, cpuMs = 0, fps = 0;
+let letzte = performance.now(), fpsZ = 0, fpsT = performance.now();
+
+// ---- Hauptschleife ----
+let himmelDaten = null, lqAlt = '';
+const t0Start = performance.now();
+const RUHE_NACH = 48;   // Bilder Ausmittelung, danach steht die Karte still
+async function bild() {
+  const jetzt = performance.now(), dt = Math.min(0.1, (jetzt - letzte) / 1000); letzte = jetzt;
+  const c0 = performance.now();
+  fliegen(dt);
+  if (lauf) { p.t += dt * tempo; tGeaendert = true; }
+  if (bauNoetig || auge.distanceTo(bauAuge) > 40000 || Math.abs(auge.y - bauAuge.y) > 1500) { neuBauen(); bauNoetig = false; tGeaendert = true; lqAlt = ''; baueLern(); }
+  if (tGeaendert) {
+    const b0 = performance.now(); bewege(werk, p); stats.bewege = performance.now() - b0;
+    tGeaendert = false;
+    if (!lauf || akku.n > 4) akku.n = Math.min(akku.n, lauf ? 3 : 0);
+    const tl = $('#tleiste'); if (tl) { const [a, b] = zeitSpanne(); if (p.t < a || p.t > b) baueZeit(); else tl.value = p.t; }
+  } else werk.userData.U.W.value.w = (werk.userData.U.W.value.w + 1) % 64;
+  // Licht
+  const lq = lichtQuelle(p);
+  const sk = lq.dir.map(x => x.toFixed(3)).join(',') + lq.E + p.staub + p.druck + p.g + p.T0;
+  if (sk !== lqAlt) {
+    himmelDaten = himmelBild(p, lq.dir, lq.E);
+    werk.userData.licht(lq.dir, lq.E, 0.17, halb(himmelDaten));
+    lqAlt = sk; akku.n = 0;
+  }
+  // Ruhe: steht alles (Auge, Regler, Zeit) und ist das Bild ausgemittelt, zeichnet das Studio nichts — die Karte gehört dann der Welt
+  if (!lauf && !aufnahmeLaeuft && akku.n >= RUHE_NACH) { if (window.__stand) window.__stand.ruht = true; return; }
+  const d = derive(p);
+  uSonne.value.set(lq.dir[0], lq.dir[1], lq.dir[2], lq.E);
+  const sdir = sonne(p); uSonneEcht.value.set(sdir[0], sdir[1], sdir[2]);
+  uAtm.value.set(d.betaRSkala, d.HR, d.betaM, d.HM);
+  const Ts = sonnenTransmission(d, 0, lq.dir[1]); uTsunBoden.value.set(Ts[0], Ts[1], Ts[2]);
+  const zi = (31 * 64 + 32) * 4; uGrasAmb.value.set(himmelDaten[zi], himmelDaten[zi + 1], himmelDaten[zi + 2]);
+  uSterne.value = THREE.MathUtils.clamp(-sdir[1] * 8 - 0.5, 0, 1);
+  const U = werk.userData.U;
+  U.Q.value.z = aufnahmeLaeuft ? 128 : qualitaet; U.Q.value.w = Math.max(220000, Math.sqrt(2 * 6371000 * Math.max(auge.y, 2)) + Math.sqrt(2 * 6371000 * d.oben));
+  const vh = ziel.clone().sub(auge); vh.y = 0; vh.normalize();
+  U.X.value.set(schnitt ? 1 : 0, vh.x, vh.z, vh.x * ziel.x + vh.z * ziel.z);
+  U.C.value.y = falsch ? 1 : 0;
+  // Kamera
+  kamera.position.copy(auge); kamera.lookAt(ziel); kamera.aspect = innerWidth / innerHeight; kamera.updateProjectionMatrix();
+  himmelKuppel.position.copy(auge);
+  gras.position.set(auge.x, 0, auge.z); gras.visible = auge.y < 60 && p.druck > 300 && p.T0 > -15;   // Gras nur, wo Luft und Wärme es tragen
+  const zb = zielBelichtung(himmelDaten, lq);
+  belichtung = akku.n === 0 && !lauf ? zb : belichtung * Math.pow(zb / belichtung, 0.15);
+  renderer.toneMappingExposure = belichtung;
+  // 1) Wolken in Scheiben
+  renderer.setRenderTarget(rtW); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(wolkenSzene, kamera);
+  const zielRT = akku.n % 2 === 0 ? rtA : rtB, altRT = akku.n % 2 === 0 ? rtB : rtA;
+  texNeu.value = rtW.texture; texAlt.value = altRT.texture;
+  uMisch.value = akku.n === 0 ? 1 : Math.max(lauf ? 0.25 : 0.04, 1 / (akku.n + 1));
+  renderer.setRenderTarget(zielRT); renderer.render(mischSzene, ortho);
+  akku.n++;
+  // 2) Himmel + Boden + Gras, darüber das Komposit
+  texWolke.value = zielRT.texture;
+  renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1);
+  renderer.render(szene, kamera);
+  cpuMs = performance.now() - c0;
+  if (aufnahmeLaeuft) { aufnahmeLaeuft--; if (!aufnahmeLaeuft) { skala = parseFloat(adr.get('skala') || '0.4'); const f = aufnahmeFertig; aufnahmeFertig = null; if (f) setTimeout(() => { f(); }, 0); window.__aufnahmeFertig = true; } }
+  fpsZ++;
+  if (jetzt - fpsT > 500) {
+    fps = fpsZ * 1000 / (jetzt - fpsT); fpsZ = 0; fpsT = jetzt;
+    try { await renderer.resolveTimestampsAsync(THREE.TimestampQuery.RENDER); gpuMs = renderer.info.render.timestamp || 0; } catch (e) { gpuMs = -1; }
+    const i = renderer.info.render;
+    leistungEl.innerHTML = `${fps.toFixed(0)} Bilder/s · GPU ${gpuMs >= 0 ? gpuMs.toFixed(1) : '–'} ms · CPU ${cpuMs.toFixed(1)} ms<br>Dreiecke ${(i.triangles || 0).toLocaleString('de')} · Aufrufe ${i.drawCalls ?? i.calls} · Wolken ${rtW.width}×${rtW.height} · Schritte ${U.Q.value.z}<br>bewege ${stats.bewege.toFixed(1)} ms · build ${stats.bau.toFixed(0)} ms · Akku ${akku.n} · ${lq.ist} · Belichtung ${Math.log2(1 / belichtung / 1.2 * 1000).toFixed(1)} EV`;
+    const tl = $('#tlab'); if (tl) tl.textContent = zeitText();
+    window.__stand = { fps, gpuMs, cpuMs, akku: akku.n, dreiecke: i.triangles, aufrufe: i.drawCalls ?? i.calls };
+  }
+  if (aufnahmeLaeuft === 0 && aufnahmeFertig === null && skala !== (rtW.width / innerWidth) && Math.abs(skala - rtW.width / innerWidth) > 0.02) ziele();
+}
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); ziele(); akku.n = 0; });
+ziele();
+baueUI(); baueZeit();
+window.__studio = { szene, wolkenSzene, kompQuad, boden, gras, himmelKuppel, p, auge, ziel, kamera, aufnahme, setzeT, renderer, lehren, derive, build, feld, get werk() { return werk; }, set skala(s) { skala = s; ziele(); }, adresse, akku };
+renderer.setAnimationLoop(bild);
+setInterval(() => { if (werk) baueLern(); }, 2000);
+</script>
+</body>
+</html>

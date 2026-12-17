@@ -358,20 +358,9 @@ function seeFinde(k, o) {
 
 // Der Ort der Reise WIE DIE WELT ihn baut: planetOrt mit dem Plan und das Feld des Groß-Terms (voxel-worker `planetOrtAuftrag`) gehen
 // in das Erbgut (stamm/gelaende-boden `_reiseSaat`: ortErbgut(Heimat, wildnis, gross)) → {teil, terme}
+// der Ort der Reise kommt aus dem Kern (gelaende-core `reiseTeil`), das Skelett-Studio liest dieselbe Funktion
 function ortTeil(k, plan, S, og, br, la) {
-    const { G, P, EINGANG } = k;
-    const o = P.planetOrt(S, br * RAD, la * RAD, og, undefined, plan);
-    // der Fels der Lagerstätte im Δ der Wildnis, wie der Wurf der Welt ihn legt (voxel-worker `wildnis.lager`): ohne ihn trug die
-    // Lage des Griffs lager 0, das Gelände der Welt die Art des Orts (B20, an lager:5 Welt 4 gegen Griff 0)
-    const delta = { ...o.delta, wildnis: { ...o.delta.wildnis, lager: P.planetLagerstaette(plan, br * RAD, la * RAD, 0).fels } };
-    const teil = { samen: EINGANG, version: P.VERSION, breite: br, laenge: la, zeitMa: 0, delta: { klima: delta.klima, meer: delta.meer, wetter: delta.wetter, wuchs: delta.wuchs, eis: delta.eis, wildnis: delta.wildnis } }; // prettier-ignore
-    // die Terme zahlt erst, wer sie liest: planetGrossFeld kostete 25,7 von 41,8 s in eis:0.5 (cpu-prof), die Probe des Meereises liest sie nie
-    return {
-        teil,
-        get terme() {
-            return G.erbgutNormal(G.ortErbgut(k.heim.erbgut.terme, delta.wildnis, P.planetGrossFeld(S, br * RAD, la * RAD, o.stauchung)));
-        },
-    };
+    return k.G.reiseTeil(k.P, { plan, S, og }, k.EINGANG, k.heim.erbgut.terme, br, la);
 }
 // die Lage der Reise-Welt mit ihrer Saat — dieselben Felder wie gelaende-core `ortSaatWahl`
 function ortLage(k, teil, terme, saat) {

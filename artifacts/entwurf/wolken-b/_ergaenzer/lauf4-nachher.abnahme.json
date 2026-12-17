@@ -1,0 +1,73 @@
+{
+ "bild": "C:\\Users\\micha\\AnazhRealm-platz3\\artifacts\\entwurf\\wolken-b\\_ergaenzer\\lauf4-nachher.png",
+ "neben": null,
+ "wann": "2026-12-17T02:26:12.496Z",
+ "luma": {
+  "mittel": 159.8,
+  "max": 234,
+  "n": 2073600,
+  "nullN": 0
+ },
+ "seitLadenS": 199.8,
+ "studio": "huelle.skelett",
+ "query": "g=wolken-b",
+ "worte": [],
+ "gereicht": null,
+ "bruecke": true,
+ "reise": false,
+ "werk": null,
+ "mass": null,
+ "urteil": null,
+ "pose": {
+  "ort": [
+   0,
+   1.7,
+   0
+  ],
+  "ziel": [
+   93,
+   18.7,
+   31
+  ],
+  "blick": [
+   0.935,
+   0.171,
+   0.312
+  ],
+  "fov": 36,
+  "gesetzt": true,
+  "durch": "Bühne"
+ },
+ "sichten": [],
+ "fenster": [
+  1896,
+  966
+ ],
+ "fehler": [
+  "[Auslieferung] /worlds/huelle/skelett.html: studio: Fetch.fulfillRequest — Invalid InterceptionId."
+ ],
+ "baum": "AnazhRealm-platz3 cda1c27e38",
+ "schmutzig": [
+  "artifacts/entwurf/INDEX.txt",
+  "artifacts/entwurf/felswand-b/_ergaenzer/funde.md",
+  "artifacts/entwurf/felswand-b/bild.jpg",
+  "artifacts/entwurf/felswand-b/bindung.json",
+  "artifacts/entwurf/felswand-b/index.html",
+  "artifacts/entwurf/felswand-b/rezept.md",
+  "artifacts/entwurf/felswand/index.html",
+  "artifacts/entwurf/fluss/index.html",
+  "gelaende-core.js",
+  "samen-core.js",
+  "scripts/diag-worker-dichte.cjs",
+  "scripts/lib/werkbank-ort.cjs",
+  "stamm/dirigent-takt.js",
+  "stamm/gelaende-boden.js",
+  "stamm/stoff-material.js",
+  "voxel-worker.js",
+  "worlds/huelle/skelett.js"
+ ],
+ "gleichNach": 3,
+ "buehne": {
+  "uhr": 0.5
+ }
+}

@@ -1,0 +1,525 @@
+{
+ "bild": "C:\\Users\\micha\\AnazhRealm-platz3\\artifacts\\entwurf\\wolken-b\\_ergaenzer\\lauf4-nach1.png",
+ "neben": null,
+ "wann": "2026-12-17T02:17:40.697Z",
+ "luma": {
+  "mittel": 195.6,
+  "max": 252,
+  "n": 2073600,
+  "nullN": 0
+ },
+ "zug": {
+  "nr": 113,
+  "grund": "Änderung",
+  "studio": "huelle.skelett",
+  "wann": "2026-12-17T02:15:21.613Z",
+  "gespeichert": 1797473643274.008,
+  "getauscht": [
+   "samen-core.js",
+   "worlds/huelle/skelett.js",
+   "gelaende-core.js",
+   "stamm/gelaende-boden.js",
+   "stamm/stoff-material.js",
+   "stamm/bild-kosten.js",
+   "stamm/dirigent-takt.js",
+   "artifacts/entwurf/INDEX.txt",
+   "artifacts/entwurf/felswand/index.html",
+   "artifacts/entwurf/fluss/index.html",
+   "artifacts/entwurf/felswand-b/index.html"
+  ],
+  "fehler": [],
+  "schritte": {
+   "laden": 4768,
+   "nach": 0,
+   "last": 5,
+   "sichten": 1313,
+   "mass": 0,
+   "referenz": 3014,
+   "fahrt": 0,
+   "bogen": 542
+  },
+  "welt": {
+   "zeilen": [
+    {
+     "text": "WELT nur auf Zuruf — der Zug hielt die Meister-Welt nicht an: `studio huelle.skelett welt` trägt samen-core.js, worlds/huelle/skelett.js, gelaende-core.js in ihre Probe",
+     "rot": false
+    }
+   ],
+   "rot": false,
+   "fertig": true,
+   "speichernBisWeltS": 213.2
+  },
+  "kalt": [
+   {
+    "datei": "artifacts/entwurf/INDEX.txt",
+    "grund": "kein Skript dieser Seite (die Seite las es beim Laden)"
+   },
+   {
+    "datei": "artifacts/entwurf/felswand/index.html",
+    "grund": "das Dokument der Seite"
+   },
+   {
+    "datei": "artifacts/entwurf/fluss/index.html",
+    "grund": "das Dokument der Seite"
+   },
+   {
+    "datei": "artifacts/entwurf/felswand-b/index.html",
+    "grund": "das Dokument der Seite"
+   }
+  ],
+  "url": "http://127.0.0.1:54919/worlds/huelle/skelett.html?g=wolken-b&uhr=0.5&jahr=0.375",
+  "ladeMs": 4581,
+  "bruecke": true,
+  "huelle": true,
+  "weg": "laden",
+  "gegenstand": null,
+  "mitte": {
+   "mittel": 167,
+   "hell": 237,
+   "dunkel": 108,
+   "schatten": 0
+  },
+  "referenz": [
+   {
+    "nr": 0,
+    "datei": "bild.jpg",
+    "rahmen": null,
+    "pose": {
+     "ort": [
+      -0.11,
+      32.08,
+      203.29
+     ],
+     "ziel": [
+      -0.11,
+      32.08,
+      0
+     ],
+     "fov": 45,
+     "az": 0,
+     "el": 0,
+     "zumWerk": 0
+    },
+    "blick": null,
+    "sicht": {
+     "az": 0,
+     "el": 0,
+     "fov": 45,
+     "d": 203.2871,
+     "sx": -0.1087,
+     "sy": -15.4226
+    },
+    "gemerkt": false,
+    "ausEntwurf": null,
+    "seite": {
+     "vorn": 1,
+     "kopf": null,
+     "ok": true,
+     "entschieden": false,
+     "jeSeite": {
+      "links": 0.82,
+      "rechts": 0.82
+     },
+     "besterUmriss": null
+    },
+    "merkbar": false,
+    "deckung": 0.77,
+    "deckungStudio": 0.99,
+    "deckungGestalt": 0.84,
+    "feld": {
+     "name": "unten mitte links",
+     "anteil": 0.28,
+     "fehlt": 0,
+     "zuviel": 724,
+     "kasten": [
+      0.29,
+      0.64,
+      0.5,
+      0.93
+     ]
+    },
+    "masse": {
+     "streckung": [
+      1.56,
+      1.78
+     ],
+     "ober": {
+      "d": -0.34,
+      "bei": 0
+     },
+     "fuell": {
+      "d": -0.57,
+      "bei": 0
+     }
+    },
+    "werkVon": "window.__g",
+    "umrissRef": 21560,
+    "umrissVon": "rahmen",
+    "ms": 537,
+    "geschwisterAus": 0,
+    "farbe": {
+     "gesamt": 21.3,
+     "drittel": [
+      31,
+      25.3,
+      15.7
+     ],
+     "werkL": 58.9,
+     "refL": 50.1,
+     "fotoL": 50.1,
+     "gegen": "foto",
+     "oben": null,
+     "korn": [
+      null,
+      null
+     ],
+     "obenFoto": null
+    },
+    "farbeBuehne": null,
+    "licht": null,
+    "poseRef": {
+     "name": "bild.jpg",
+     "licht": null,
+     "blick": null
+    }
+   }
+  ],
+  "entwurf": "ENTWURF wolken (Wahl: wolken-b 1752a808f4c0+fa15c7d60a5b) — bild.jpg ist Referenz 1, die Sicht steht aus seiner Bühne: Richtung undefined° · Höhe undefined° · fov 30.7°",
+  "rahmenMotiv": {
+   "flaeche": 1,
+   "von": "uniform",
+   "gegenstand": "wolken"
+  },
+  "fremdImRahmen": {
+   "vorher": 0,
+   "aus": 0,
+   "nachher": 0,
+   "werk": true
+  },
+  "bedingung": {
+   "stunde": 0.5,
+   "phase": null,
+   "wahl": {
+    "werk": null,
+    "query": "g=wolken-b",
+    "worte": []
+   },
+   "sicht": {
+    "bild.jpg": {
+     "az": 0,
+     "el": 0,
+     "fov": 45,
+     "d": 203.2871,
+     "sx": -0.1087,
+     "sy": -15.4226
+    }
+   },
+   "licht": {
+    "bild.jpg": null
+   }
+  },
+  "baum": "AnazhRealm-platz3 cda1c27e38",
+  "schmutzig": [
+   "artifacts/entwurf/INDEX.txt",
+   "artifacts/entwurf/felswand-b/_ergaenzer/funde.md",
+   "artifacts/entwurf/felswand-b/bild.jpg",
+   "artifacts/entwurf/felswand-b/bindung.json",
+   "artifacts/entwurf/felswand-b/index.html",
+   "artifacts/entwurf/felswand-b/rezept.md",
+   "artifacts/entwurf/felswand/index.html",
+   "artifacts/entwurf/fluss/index.html",
+   "gelaende-core.js",
+   "samen-core.js",
+   "scripts/diag-worker-dichte.cjs",
+   "scripts/lib/werkbank-ort.cjs",
+   "stamm/dirigent-takt.js",
+   "stamm/gelaende-boden.js",
+   "stamm/stoff-material.js",
+   "voxel-worker.js",
+   "worlds/huelle/skelett.js"
+  ],
+  "massZeile": "",
+  "massRot": false,
+  "lastZeile": "",
+  "vorherZug": 98,
+  "speichernBisBildS": 87.9,
+  "gleich": {
+   "vorherZug": 98,
+   "abweichung": [
+    "STUNDE",
+    "WAHL",
+    "SICHT bild.jpg"
+   ],
+   "zeile": "VORHER ≠ NACHHER (Vorher Zug 98): STUNDE VERSCHIEDEN 0,31 ↔ 0,5 · WAHL VERSCHIEDEN g=fluss-neu&paar=1 ↔ g=wolken-b · SICHT bild.jpg -102,99461679191651°/13,832151959691938° fov 60 ↔ 0°/0° fov 45 — keine Zahl gegen das Vorher"
+  },
+  "bild": "C:\\Users\\micha\\AnazhRealm-platz3\\artifacts\\werkbank\\studio-4473-huelle.skelett-113.jpg",
+  "zugMs": 9643,
+  "urteil": "GRÜN",
+  "abnahme": {
+   "art": "studio",
+   "studio": "huelle.skelett",
+   "tuer": 4473,
+   "zug": 113,
+   "wann": "2026-12-17T02:15:21.613Z",
+   "lebt": true,
+   "urteil": "GRÜN",
+   "zugMs": 9643,
+   "studioCode": {
+    "artifacts/entwurf/INDEX.txt": "81489e839b8e1fec86fcf43d4432ed9cb5f7f39e",
+    "artifacts/entwurf/felswand-b/_ergaenzer/funde.md": "8616ae2e6bd1795606f7488e0b3b0d4d80434dbf",
+    "artifacts/entwurf/felswand-b/bild.jpg": "21578072fc341fb34c71a52ec4811224b9bf6f86",
+    "artifacts/entwurf/felswand-b/bindung.json": "65bab29316f10d12c32b03fc01f40c03f1186196",
+    "artifacts/entwurf/felswand-b/index.html": "8ea8a2248a409b6b6104868af54cc4a6b4359e17",
+    "artifacts/entwurf/felswand-b/rezept.md": "5c9d9fb5d612ce38ca1bc6fa7208a02f4f542ac1",
+    "artifacts/entwurf/felswand/index.html": "3444af0e04d4790433c31b1cdd2fdcbb6ec1a877",
+    "artifacts/entwurf/fluss/index.html": "da3e8db4d158b41aebd19dd50ec1eaf4d5e22c7e",
+    "gelaende-core.js": "a040723741f6f10b4f4ee796c94614d323b60d9a",
+    "samen-core.js": "48321dd02ae58598549114d05e2fef351e191104",
+    "stamm/dirigent-takt.js": "5c73c1a4bdc76c4d6a5744273801d9b37c675dbc",
+    "stamm/gelaende-boden.js": "a171ca1e2b3d00b3a4f0b558b0685d7663e5c4ef",
+    "stamm/stoff-material.js": "5a65f47aaa76c7a462835a913782760463f3efba",
+    "worlds/huelle/skelett.js": "1fc28daf885a660dc1cfdd110dceaf43d22ee58f",
+    "artifacts/entwurf/felswand-b/_ergaenzer/0,05": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "artifacts/entwurf/felswand-b/_ergaenzer/basis.cjs": "dbc3fad79bc481368814a244b8467cf826338fab",
+    "artifacts/entwurf/felswand-b/_ergaenzer/diag.cjs": "742c0b5db7751d4357d30e9c1f490450aed06523",
+    "artifacts/entwurf/felswand-b/_ergaenzer/getragen-gang3.cjs": "8e63321cda44fa1290c941441f661a877ca1d147",
+    "artifacts/entwurf/felswand-b/_ergaenzer/getragen-gang4.cjs": "5bde93a992b50372468abecf706c80ecd643851a",
+    "artifacts/entwurf/felswand-b/_ergaenzer/getragen-vor-gang3.cjs": "fa5dfbdfc879f5782ffad9a8d4883108a5630f57",
+    "artifacts/entwurf/felswand-b/_ergaenzer/getragen.cjs": "b162e206fc5bab3d403c9ede7659cd79dedcd951",
+    "artifacts/entwurf/felswand-b/_ergaenzer/index-vor-ergaenzer.html": "3384faee7ee7868daabcfeaaf8a0fee7ddcb6c01",
+    "artifacts/entwurf/felswand-b/_ergaenzer/lade.cjs": "fdcf612715fb0eeeb533dd3bc3d9cbec73f5ae19",
+    "artifacts/entwurf/felswand-b/_ergaenzer/lauf.html": "7c0243432a0fc6503bbb04889ea3d4400e19ed02",
+    "artifacts/entwurf/felswand-b/_ergaenzer/lege.cjs": "8ee6989f08042d96773b04e98c795658279d94ad",
+    "artifacts/entwurf/felswand-b/_ergaenzer/nerv.cjs": "aab3f8ee5d11a099491920ef256114d754637393",
+    "artifacts/entwurf/felswand-b/_ergaenzer/ort.cjs": "b08304c9ce49c30b1a0f8d1c51922b034f871665",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang2/03-granit-pfeiler.jpg": "751ea08afa5fbde7712b4607b46641d8023ba52a",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang2/06-sandstein-tafel.jpg": "e582064275f7191bee8462ff6532fb7a71d6c282",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang2/reihe-nachher.jpg": "989b38c5f1e7c03ffd668701f9ca3e6476219fab",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang3/03-granit-pfeiler.jpg": "7dcab02cdd6dfd933ad25364b7ca1a528b73c90d",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang3/06-sandstein-tafel.jpg": "ad344d3493ebdcc1d72ef2d0a2472294eb97fe42",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang3/07-schiefer-schutthalde.jpg": "6356da8598ba2f5a56e23d64ff79c6683023ed32",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang3/reihe-nachher.jpg": "790d4e171f07785ecda3f1de56c222a304f24b6e",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang4/03-granit-pfeiler.jpg": "353c03d3b1ea338f69f501534dd46b0a386dc2af",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang4/06-sandstein-tafel.jpg": "66de9553c6a1a7b1d9f7a9c0e801b6fab535a093",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang4/reihe-nachher.jpg": "16f9e72e77a0dc793d0abbe007cfc201b6410efc",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher.jpg": "ad1e91501e4e79d741a6fbd4d25abc9c281ac1cb",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/01-saat.jpg": "418bacd27927bea1875420814645fdf1656d74f0",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/02-kalk-plattenwand.jpg": "4393ff145469e4205953d0d89db821693ff64176",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/03-granit-pfeiler.jpg": "f676133865cdc586fced074b25d2dfd54dab8e9a",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/04-basalt-saeulen.jpg": "35e68e37dbcf565d96019c84c253c0fd119fffc2",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/05-gneis-gefaltet.jpg": "68173aac19c85818c4decda338f34b5b0761a0f9",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/06-sandstein-tafel.jpg": "7fe68f7ea997897bee8bb385d53def2623f52548",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/07-schiefer-schutthalde.jpg": "e975b0f7789b5541a44e1e370580941de15e3827",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/08-abtrag-alt.jpg": "eaee7208e02a21b42c9441bacffe0a1fe5cb60ed",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/09-eiszeit-21ka.jpg": "cd91db3a1bf589a985fca1ac879d3ec9d853bebf",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/10-winter.jpg": "7e8d2ef135c01064a95ca23b0f9be84fcd9aa9e0",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/11-sturm.jpg": "3363aa52893ce4816d15c417965050efb6253dbd",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/12-abend.jpg": "9d8e1b99703d5061247e76636b258e6378895aac",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/13-mars.jpg": "87ca298c7a491c61d357b8acb86697b674da3fb7",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/14-nah.jpg": "7cfb88b9bbf294c6678e8dda8a9712bf0122cbaa",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/15-fern.jpg": "81645dd3807b4874ce58a0cf2c19189804e7e1a5",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/reihe-nachher.jpg": "ad1e91501e4e79d741a6fbd4d25abc9c281ac1cb",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/01-saat.json": "b06d34dee908afd6c40cfd6d5f97d432a3c5cfc7",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/02-kalk-plattenwand.json": "9e05d4862696ce3f7b18690f14604ecd376cc10d",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/03-granit-pfeiler.json": "82762085291fb3522ac60a1fa9a4d3184df40d9d",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/04-basalt-saeulen.json": "171af497d3364d55bc34f6fddddb1e84d0be99d8",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/05-gneis-gefaltet.json": "d9439b08fe4ba86917fe7b89b130632aaa6fd664",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/06-sandstein-tafel.json": "ec7287290fd05f444114c760c089d1e4ba8fb6cf",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/07-schiefer-schutthalde.json": "3346e06dfcb9a1ed1067abe96c19982525ce6948",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/08-abtrag-alt.json": "df321207244dd40bc8ad55fb2fdd116496d90f6c",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/09-eiszeit-21ka.json": "b6869eb3d210db8e31af3c69ee9237741a455e09",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/10-winter.json": "7dc22b05da73cf4dfa76fc20933f423b207f3fdf",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/11-sturm.json": "b1d0ecbd36490f6e96b4b13c6c4c441e84070121",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/12-abend.json": "b8779a9dd71e0511a5240aa03968cba38393a7ae",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/13-mars.json": "6a8f2321786c87ce059288d56b6cf463940813dd",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/14-nah.json": "6b2c5c3d2e92c0d7e9706796121f9c519cc69823",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/15-fern.json": "09a1f41d3bc3166e1c54bf564342c9686a810af9",
+    "artifacts/entwurf/felswand-b/_ergaenzer/welt-block-vor-gang3.js": "0f6284eafc18e1b6583efed4c5253a21a97df2af",
+    "artifacts/entwurf/felswand-b/_ergaenzer/welt-block.js": "a7a87b2bc3cd0501a93d70e13df91f87bd7ccf5e",
+    "artifacts/entwurf/felswand/paar/c1b09644fbec+76e1438b71c0.jpg": "9db1203feaecbbceefba797152f3b42f8e699fe0",
+    "artifacts/entwurf/fluss-neu/bild.jpg": "fc080d5128ed7e2d5f0ba3cfd565f0b216f154dc",
+    "artifacts/entwurf/fluss-neu/bindung.json": "88f24dc2a2a686f66cc763a2a0a27fdf797015db",
+    "artifacts/entwurf/fluss-neu/index.html": "da3e8db4d158b41aebd19dd50ec1eaf4d5e22c7e",
+    "artifacts/entwurf/fluss-neu/paar/c0982442bc76+61860b68e062.jpg": "72cb31b7a10cf72753490108eb24081770acb72d",
+    "artifacts/entwurf/fluss-neu/plan.md": "dc7d6893ceb88c1c96beabdc5c9b794fc9942e4e",
+    "artifacts/entwurf/fluss-neu/rezept.md": "d9033e2f70efeaa3d412ab545acf6ddd500225d9",
+    "artifacts/entwurf/fluss-neu/studio.jpg": "cf619cebef9f9850a70faeb829101784ddde5cbd",
+    "artifacts/entwurf/wolken-b/_ergaenzer/aus.txt": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "artifacts/entwurf/wolken-b/_ergaenzer/ausschnitt.cjs": "ce70eef3250ed7a1c49a08acc58a06fea0b9155b",
+    "artifacts/entwurf/wolken-b/_ergaenzer/funde.md": "f460c630fab2110d9f41d59af554bcadd491b4ec",
+    "artifacts/entwurf/wolken-b/_ergaenzer/lauf4-probe1.abnahme.json": "ce529183cf590ee34ccb2cd49167a3c8bd9efae4",
+    "artifacts/entwurf/wolken-b/_ergaenzer/lauf4-probe1.png": "09738ba26926bbec324d345bb8638b40c41a9376",
+    "artifacts/entwurf/wolken-b/_ergaenzer/px.cjs": "fe04830346de07a18b6c339170252ea80137e813",
+    "artifacts/entwurf/wolken-b/_ergaenzer/rotgruen.cjs": "579c297b71604d8fd4cc15cb2667f0456166ffe4",
+    "artifacts/entwurf/wolken-b/_ergaenzer/sicherung.html": "a0cde7a20e22d7ab93584d5335ca4652ff157002",
+    "artifacts/entwurf/wolken-b/_ergaenzer/spiegel.md": "a7fa06dd230479c5fdbbfb519ad0e20c1f9317b7",
+    "artifacts/entwurf/wolken-b/_ergaenzer/sprung.cjs": "5a606ab7f8b7eb679a94c92be5a656adfe8d1882",
+    "artifacts/entwurf/wolken-b/_ergaenzer/vor-lauf4.html": "2e1e5a2c2fbe695cac2c68cc4ea44fd0e6088534",
+    "artifacts/entwurf/wolken-b/_ergaenzer/zellen.cjs": "bf34a7b8aae152fed168797d6cb53dfd622a89b4",
+    "artifacts/entwurf/wolken-b/film/film.md": "4f61ab6dbd3bfdf6e569d4137cc34f901d14ff16",
+    "artifacts/entwurf/wolken-b/funde.md": "c096fe1091595c10d24ccaa6f2c3566865f37aea",
+    "artifacts/entwurf/wolken-b/index.html": "285f68566ae8e67dcba77fccd0f226fb83dc395c",
+    "artifacts/entwurf/wolken-b/plan.md": "172eb184b6ccdf1f6904c1d8c99006fee5c378a7",
+    "artifacts/entwurf/wolken-b/reihe/reihe.md": "4a4b36fe7283c7762cbed522b1251db8ccc167f7",
+    "artifacts/entwurf/wolken-b/rezept.md": "0d92dc0aadbaf0b0eeaba6b7f277cf23fbd35b44"
+   },
+   "patch": {
+    "artifacts/entwurf/INDEX.txt": "d726364caee6d2977045982fa075b4cc59c6718a",
+    "artifacts/entwurf/felswand-b/_ergaenzer/funde.md": "30059af196082b9260c5823125aa7a718ae72641",
+    "artifacts/entwurf/felswand-b/bild.jpg": "56337a6e7ca376e980def35e95839f7bac6216c4",
+    "artifacts/entwurf/felswand-b/bindung.json": "13d497929d470c078b4488b1a4e43d7391821afe",
+    "artifacts/entwurf/felswand-b/index.html": "c1034ef12b1e1c7ca176e96dbb01eb651a675dd8",
+    "artifacts/entwurf/felswand-b/rezept.md": "dbe49154ef13d5706a0d0218806bbc65c52bd109",
+    "artifacts/entwurf/felswand/index.html": "0364d650d8c6ee66c4af3ed16ba0d42ab1be7780",
+    "artifacts/entwurf/fluss/index.html": "ead5e53056793853d2ef7cea1fe2ebaf6a040f1a",
+    "gelaende-core.js": "022fdfb9e203ecd8e9e3122c974ddf91898a1fdb",
+    "samen-core.js": "f0cf1046e2b07988fc25558e0aff0df0b6f40da2",
+    "stamm/dirigent-takt.js": "98295b70bb01011988e57f1dd08cc86c7d0d6c8f",
+    "stamm/gelaende-boden.js": "eba3fa33b0406deb5249a81dff846cffaf22594d",
+    "stamm/stoff-material.js": "a24f3ddf24c7f9971bc49abb262d9c5fea799e79",
+    "worlds/huelle/skelett.js": "51c87751513e73220d1dd43f2bd317e31c17a993",
+    "artifacts/entwurf/felswand-b/_ergaenzer/basis.cjs": "84318e057d0c9a61c208e232db26ed15474d03b1",
+    "artifacts/entwurf/felswand-b/_ergaenzer/diag.cjs": "d87a311af3ea9dd205ea7a2e5ca1336e2ecf5af9",
+    "artifacts/entwurf/felswand-b/_ergaenzer/getragen-gang3.cjs": "1eff93c6be5f7a00d5086c01627a4a8a33a23748",
+    "artifacts/entwurf/felswand-b/_ergaenzer/getragen-gang4.cjs": "6d90385cde38a2fba82aab7a3abc4ef637ac77ea",
+    "artifacts/entwurf/felswand-b/_ergaenzer/getragen-vor-gang3.cjs": "0fba80edb62db73aecdc2b11e80b21a88d538470",
+    "artifacts/entwurf/felswand-b/_ergaenzer/getragen.cjs": "6773ab7bc7b88c619f1980f2413e87a581d141a2",
+    "artifacts/entwurf/felswand-b/_ergaenzer/index-vor-ergaenzer.html": "df4a41c5ec04cd2c5963a635cd3ba95b8e6c2800",
+    "artifacts/entwurf/felswand-b/_ergaenzer/lade.cjs": "3b7b2878180d1900aacc75a52d42bb84e34ee8a2",
+    "artifacts/entwurf/felswand-b/_ergaenzer/lauf.html": "ba5ba2eba0ca34e87c97d374de1247d7ddaddf91",
+    "artifacts/entwurf/felswand-b/_ergaenzer/lege.cjs": "f8c737dd98aa80dc79b9dd1fba6e6787ba927058",
+    "artifacts/entwurf/felswand-b/_ergaenzer/nerv.cjs": "3448558de2cf8c3063eb94c5d639497d3078b23e",
+    "artifacts/entwurf/felswand-b/_ergaenzer/ort.cjs": "66d799f849aa34834f57f2655b384dd18d30aa4c",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang2/03-granit-pfeiler.jpg": "26a86438a2686c9c79a010f729bce5d2cd3cef0c",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang2/06-sandstein-tafel.jpg": "53025ed0a42b140dc48febfabf11f8995a9647fb",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang2/reihe-nachher.jpg": "cdb61df41f48c4d21710358920a5e53574d391bb",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang3/03-granit-pfeiler.jpg": "05c27ca8a8045bfea906b41391fbf59b75614eec",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang3/06-sandstein-tafel.jpg": "75499910ee5f359c8419a03d8d70c2d82b886aa6",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang3/07-schiefer-schutthalde.jpg": "968de36d0824f1783aeb3b41b4a1bbd57f218fb5",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang3/reihe-nachher.jpg": "05c47b16b30ff17972dc51ddea0fef78a826f325",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang4/03-granit-pfeiler.jpg": "287373480f2aa4869d1630fbc06d52bc9e876920",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang4/06-sandstein-tafel.jpg": "9c464328931e79fddb4226acf2f107972aa0db98",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-gang4/reihe-nachher.jpg": "7be73dd24481f6b33e522a339e03b2954f7ca52d",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher.jpg": "69722ffb096f28294cc72558715ce428364ea235",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/01-saat.jpg": "b78e5ceb682678269abc13f7af17a7af89e0fc46",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/02-kalk-plattenwand.jpg": "d99015c9e6ad35406fc02643ca922af6f3b16578",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/03-granit-pfeiler.jpg": "eec28ad05f3ffb248b5d4ae10c3a13dea547fad5",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/04-basalt-saeulen.jpg": "612d6efb40b147984ff7ae1f27e6a0b66cc93e05",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/05-gneis-gefaltet.jpg": "57fa7fd7007a437807539a94722a6eceffef5a9d",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/06-sandstein-tafel.jpg": "3c993adab1d705dbfebe0c9eebd6b02b23dd0630",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/07-schiefer-schutthalde.jpg": "caf16f3bb80582eea77f1a423042b5e014862f77",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/08-abtrag-alt.jpg": "519ed4d42e524fe2954fe6c127903e55565d79a6",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/09-eiszeit-21ka.jpg": "2843d2247ce908a1b21c6a19d5a9f345a94c8918",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/10-winter.jpg": "ae41c17bdbff33b9fbb0bb081acb51f5ae989c0e",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/11-sturm.jpg": "b3523d32c0e0c735287c40a065e0491d8e85d513",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/12-abend.jpg": "c2906e93057d64b34a43fd10a2c0be0fc4b690d7",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/13-mars.jpg": "9b4682297bedfa23e71bc0ff3d8aa237ed8014b0",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/14-nah.jpg": "37ede3e18c5d7a66b5be7ccede1a9fcc5419947a",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/15-fern.jpg": "1f0524613dc66823dcc9753acb884b872c5556f9",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/reihe-nachher.jpg": "f677f9d84aa8cee3c4b5ace22cc7a328067ca383",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/01-saat.json": "e13005ddd8e31088538fd35b68781504faa7eb99",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/02-kalk-plattenwand.json": "bd4992f0c89d6c4910ff799ed88a7acfd2dac674",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/03-granit-pfeiler.json": "f7fe76f960ce645054863512aed8937738f558ac",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/04-basalt-saeulen.json": "2313878de4649d4830154d6873d171f7c550eb35",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/05-gneis-gefaltet.json": "6b01e54efcd496a18eb3936d292a77b22dbf98e3",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/06-sandstein-tafel.json": "51c16ec3808b0ac8ecfaa2c4f1beaa37957ea910",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/07-schiefer-schutthalde.json": "452ea50b671941461a30da4bbb2a9931a515f2eb",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/08-abtrag-alt.json": "9a3d38921fb7c5453b7304d58a74ff38e367beee",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/09-eiszeit-21ka.json": "53fa06efbcc57da2971d3daeb97b0e40eb1491f9",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/10-winter.json": "aa317975d869ec70e2b1f9076960c95dcf94a2d6",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/11-sturm.json": "89d4df5a58848db7b39819d1a8cc2c677b1bc12a",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/12-abend.json": "1a86219079a3bc1c842fddf279892a49f72034cd",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/13-mars.json": "7ede170dede3c49ad799df1a69fa4c6bed3726e8",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/14-nah.json": "e171e3e4cb9c8b04a75e8e983a4b4a7bd15a91d4",
+    "artifacts/entwurf/felswand-b/_ergaenzer/reihe-nachher/tmp/15-fern.json": "a27f66c9924401328ffd4d14aa7d693a03427efb",
+    "artifacts/entwurf/felswand-b/_ergaenzer/welt-block-vor-gang3.js": "e14a76cc9dc44fe4d219a6bc871c5f16d14c5547",
+    "artifacts/entwurf/felswand-b/_ergaenzer/welt-block.js": "72f06670ed9d6db38fb764aa92ba2bd6b3db2abb",
+    "artifacts/entwurf/felswand/paar/c1b09644fbec+76e1438b71c0.jpg": "b5ce02848c2ce9d145d0b80a5142eb55a9c70bc8",
+    "artifacts/entwurf/fluss-neu/bild.jpg": "13ca7dff801b625de11cb13c5ee52dc410f7a056",
+    "artifacts/entwurf/fluss-neu/bindung.json": "e31322808c79e82ec95af14de24bf4363531bf25",
+    "artifacts/entwurf/fluss-neu/index.html": "1c3231a8aada2cb8390ee4638d8ef850827b8bc8",
+    "artifacts/entwurf/fluss-neu/paar/c0982442bc76+61860b68e062.jpg": "548d467fedd58123f812ebfc629fc6f19c3905fc",
+    "artifacts/entwurf/fluss-neu/plan.md": "d401059433fcf932befdd10b26ea88cf26e52736",
+    "artifacts/entwurf/fluss-neu/rezept.md": "ab44087362d5399d793702a1b1008a818b8818c9",
+    "artifacts/entwurf/fluss-neu/studio.jpg": "f0e63b17c78bc0f199c1056d7c6bd79457a14ba0",
+    "artifacts/entwurf/wolken-b/_ergaenzer/ausschnitt.cjs": "b4d9412f90569d975911465cbd0ba7d78a235207",
+    "artifacts/entwurf/wolken-b/_ergaenzer/funde.md": "fa736ceb8f34b60d50ad4f66d7b3d6fb041096c1",
+    "artifacts/entwurf/wolken-b/_ergaenzer/lauf4-probe1.abnahme.json": "b342ae281acc3bf02a93f6a0b4b153bdcb447e84",
+    "artifacts/entwurf/wolken-b/_ergaenzer/lauf4-probe1.png": "397c1206089bd53f6f6c1abdcd88cd07cbf6f836",
+    "artifacts/entwurf/wolken-b/_ergaenzer/px.cjs": "39c5c886f5a12d54d72cb7ca8178d33e1d59b57c",
+    "artifacts/entwurf/wolken-b/_ergaenzer/rotgruen.cjs": "e186f2360434888a0cbbec9a20998b62f1a263f4",
+    "artifacts/entwurf/wolken-b/_ergaenzer/sicherung.html": "c2628c0c54cca9a77d2959e4ebc5d6b91f368a10",
+    "artifacts/entwurf/wolken-b/_ergaenzer/spiegel.md": "4ce066b6c2550250ef745334f017d8984332705f",
+    "artifacts/entwurf/wolken-b/_ergaenzer/sprung.cjs": "1de29c488f38eaa3eac13bde9228a1c5aa7ed627",
+    "artifacts/entwurf/wolken-b/_ergaenzer/vor-lauf4.html": "25669cdc5b1df3da631caa93f2f9ed945b4e08c3",
+    "artifacts/entwurf/wolken-b/_ergaenzer/zellen.cjs": "362e41f66e420c3eb13500449b5f9eedadab9a01",
+    "artifacts/entwurf/wolken-b/film/film.md": "1a1567e3ea7c0ab0dc1606f1bab7beac871ce4f0",
+    "artifacts/entwurf/wolken-b/funde.md": "814b092ce0fcdf6b3439b0dcae5c46ef5179511b",
+    "artifacts/entwurf/wolken-b/index.html": "c68f6febd6cfe7b0b5377f743018901b16417511",
+    "artifacts/entwurf/wolken-b/plan.md": "c578e08fa525d40aa73c039dd5503e257f787ffe",
+    "artifacts/entwurf/wolken-b/reihe/reihe.md": "8ba28d5347e0704a68aab19e6019fb630d2d7dc1",
+    "artifacts/entwurf/wolken-b/rezept.md": "115321f8b8217ae52f89394eaa9f975d14198f6c"
+   },
+   "rahmen": {
+    "flaeche": 1,
+    "von": "uniform",
+    "gegenstand": "wolken"
+   }
+  }
+ },
+ "seitLadenS": 131,
+ "studio": "huelle.skelett",
+ "query": "g=wolken-b",
+ "worte": [],
+ "gereicht": null,
+ "bruecke": true,
+ "reise": false,
+ "werk": null,
+ "mass": null,
+ "urteil": null,
+ "pose": {
+  "ort": [
+   0,
+   1.7,
+   0
+  ],
+  "blick": [
+   0.934,
+   0.174,
+   0.313
+  ],
+  "fov": 36
+ },
+ "sichten": [],
+ "fenster": [
+  1896,
+  966
+ ],
+ "fehler": [
+  "[Auslieferung] /worlds/huelle/skelett.html: studio: Fetch.fulfillRequest — Invalid InterceptionId."
+ ],
+ "baum": "AnazhRealm-platz3 cda1c27e38",
+ "schmutzig": [
+  "artifacts/entwurf/INDEX.txt",
+  "artifacts/entwurf/felswand-b/_ergaenzer/funde.md",
+  "artifacts/entwurf/felswand-b/bild.jpg",
+  "artifacts/entwurf/felswand-b/bindung.json",
+  "artifacts/entwurf/felswand-b/index.html",
+  "artifacts/entwurf/felswand-b/rezept.md",
+  "artifacts/entwurf/felswand/index.html",
+  "artifacts/entwurf/fluss/index.html",
+  "gelaende-core.js",
+  "samen-core.js",
+  "scripts/diag-worker-dichte.cjs",
+  "scripts/lib/werkbank-ort.cjs",
+  "stamm/dirigent-takt.js",
+  "stamm/gelaende-boden.js",
+  "stamm/stoff-material.js",
+  "voxel-worker.js",
+  "worlds/huelle/skelett.js"
+ ],
+ "gleichNach": 2,
+ "buehne": {
+  "uhr": 0.5
+ }
+}

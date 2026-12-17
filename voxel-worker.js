@@ -2218,10 +2218,7 @@ function planetOrtAuftrag(msg) {
             // der Fels der Lagerstätte (C26, planet-core LAGER_SETTING `fels` — die EINE Zeile, die auch der Orts-Griff liest): die
             // Genese wird der Stein des Orts — die Heimat trägt keinen (def 0), das Δ ist der Wert selbst; Leser gelaende-core
             // `felsGeologie` → `felsLagerStoff`; ebenso das Gestein der Wand (C14, gelaende-core `ortGestein` → `felsGeoGestein`)
-            wildnis: Object.assign({}, d.wildnis, {
-                lager: lagerstaette.fels,
-                gestein: G.ortGestein(p, o.krusteAlterMa),
-            }),
+            wildnis: G.ortWildnis(d.wildnis, lagerstaette, p, o.krusteAlterMa),
             // die Krater trägt das Δ nicht: sie sind eine Funktion des Teils (planet-core `kraterDesOrts`, B17)
         },
         // DER KOHLENSTOFF DER PFLANZEN am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`): t C je Hektar, die

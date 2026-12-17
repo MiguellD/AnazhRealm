@@ -1,0 +1,31 @@
+﻿WUNDEN 24 · AnazhRealm-platz3 · Blatt vor 0 s
+  BUCH gelaende: auch offen bei platz28@MiguellD · platz31@MiguellD (Hauptbuch)
+  BUCH samen: auch offen bei platz28@MiguellD (Hauptbuch)
+  BUCH worlds/huelle: auch offen bei platz28@MiguellD (Hauptbuch)
+  BUCH ko-akt.txt: auch offen bei platz31@MiguellD · platz27@MiguellD (Hauptbuch)
+  BUCH ko-ao.txt: auch offen bei platz31@MiguellD (Hauptbuch)
+  BUCH ko-b.txt: auch offen bei platz31@MiguellD · platz27@MiguellD · platz30-a213@MiguellD (Hauptbuch)
+  BUCH ko-l.txt: auch offen bei platz31@MiguellD · platz27@MiguellD (Hauptbuch)
+  BUCH ko-r.txt: auch offen bei platz31@MiguellD · platz27@MiguellD (Hauptbuch)
+  BUCH ko-s.txt: auch offen bei platz31@MiguellD · platz30-a213@MiguellD (Hauptbuch)
+  BUCH ko-t.txt: auch offen bei platz31@MiguellD · platz27@MiguellD (Hauptbuch)
+  BUCH ko-z.txt: auch offen bei platz31@MiguellD (Hauptbuch)
+  BUCH artifacts/entwurf/felswand-b/_ergaenzer/funde.md: auch offen bei platz25@MiguellD · platz30-a213@MiguellD (Hauptbuch)
+  BUCH artifacts/entwurf/felswand-b/_ergaenzer/lege.cjs: auch offen bei platz25@MiguellD · platz30-a213@MiguellD (Hauptbuch)
+  BUCH artifacts/entwurf/felswand-b/_ergaenzer/nerv.cjs: auch offen bei platz25@MiguellD · platz30-a213@MiguellD (Hauptbuch)
+  BUCH artifacts/entwurf/felswand-b/_ergaenzer/welt-block.js: auch offen bei platz25@MiguellD · platz30-a213@MiguellD (Hauptbuch)
+  BUCH artifacts/entwurf/felswand-b/bild.jpg: auch offen bei platz25@MiguellD · platz30-a213@MiguellD (Hauptbuch)
+  BUCH artifacts/entwurf/felswand-b/bindung.json: auch offen bei platz25@MiguellD · platz30-a213@MiguellD (Hauptbuch)
+  BUCH artifacts/entwurf/felswand-b/index.html: auch offen bei platz25@MiguellD · platz30-a213@MiguellD (Hauptbuch)
+  BUCH artifacts/entwurf/felswand-b/rezept.md: auch offen bei platz25@MiguellD · platz30-a213@MiguellD (Hauptbuch)
+  BUCH koord-b3.txt: auch offen bei platz25@MiguellD (Hauptbuch)
+  BUCH koord-b4.txt: auch offen bei platz25@MiguellD (Hauptbuch)
+  BUCH koord-t5.txt: auch offen bei platz25@MiguellD (Hauptbuch)
+  WÄCHTER: die Seite der Tür :4496 hielt keinen Raum (kein Wunsch im Profil) — neu beigetreten an ws://127.0.0.1:4313 · vor 13 min
+  TÜR: WELT rot: die Tür trägt 8e0a3154-593b-471a-bd59-6b42169a50fb, sie trug b539045c-ee17-43f4-bbd5-568ff12d2bf7 (Reise reise 30 120) · die Tür (Prozess 17836, seit 01:46:08) starb 02:34 ohne Ende durch Node (nativ oder von außen beendet) im Akt 419 (koordinator · schau, seit 4 s) — letzte Zeile: [tür] SCHAU koordinator Glied warten: boden+bauten nach 1.3 s · Fehlerausgabe: FREMD LEBT an :4496: samen-c · vor 44 min
+
+STUDIO huelle.skelett bild · Seite steht seit 199.8 s · ohne Werk · Pose gesetzt 0,1.7,0 → Ziel 93,18.7,31 fov 36 · 211216 ms
+  BILD C:\Users\micha\AnazhRealm-platz3\artifacts\entwurf\wolken-b\_ergaenzer\lauf4-nachher.png · steht nach 3 Bildern · Abnahme C:\Users\micha\AnazhRealm-platz3\artifacts\entwurf\wolken-b\_ergaenzer\lauf4-nachher.abnahme.json
+· 1 Zeilen wie in diesem Lauf schon gesagt ausgelassen (≈ 29 Tokens; WERKBANK_GANZ=1 zeigt alles)
+NERV haushaltTaktHaelt: kein Transkript trägt den Namen ergaenzer-wolken (Täter scripts/lib/haushalt.cjs transkriptSuche)
+ZEIT studio huelle.skelett bild --query g=wolken-b --kamera 0,1.7,0 --ziel 93,18.7,31 · 229,6 s: Laden 1,6 · Wunden 0,1 · Worte 0,0 · Wahl 0,0 · Ende 227,9 · der Faden des Rufers stand am Stück bis 0,1 s — das längste Glied: Ende
