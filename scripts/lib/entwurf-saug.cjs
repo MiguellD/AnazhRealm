@@ -4640,22 +4640,65 @@ function integriereArt(g, tagJetzt) {
     }
     const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
     const adresse = Object.entries(uhr.w).map(([n, v]) => n + "=" + r3(v)).join("&"); // prettier-ignore
-    return { g, art: V.art, buch: String(V.buch || ""), einstellung: (({ e, quelle, fehlt, abstand }) => ({ e, quelle, fehlt, abstand }))(globalThis.__samenCore.entwurfEinstellung(law)), adresse, sonne: sonneNamen(E.W.GROESSEN), uhr: { stunde: GELAENDE_ORT.stunde, eingang: uhr.w, traeger: an.traeger, nicht: an.nicht.concat(uhr.fehlt), keine: !uhr.namen.length }, ursachen: ursachenOrt(g, { seite: s }) }; // prettier-ignore
+    const ein = (({ e, quelle, fehlt, abstand }) => ({ e, quelle, fehlt, abstand }))(globalThis.__samenCore.entwurfEinstellung(law));
+    if (V.art === "linie" && ein.e) {
+        try {
+            ein.lauf = einstellungLauf(law.KERN, ein.e);
+        } catch (e) {
+            ein.lauf = { fehlt: `KERN.ansicht/feld der Seite wirft: ${String(e.message).split("\n")[0]}` };
+        }
+    }
+    return { g, art: V.art, buch: String(V.buch || ""), einstellung: ein, adresse, sonne: sonneNamen(E.W.GROESSEN), uhr: { stunde: GELAENDE_ORT.stunde, eingang: uhr.w, traeger: an.traeger, nicht: an.nicht.concat(uhr.fehlt), keine: !uhr.namen.length }, ursachen: ursachenOrt(g, { seite: s }) }; // prettier-ignore
 }
 // (rein; platz51 A239, Koordinator 17.12.: „EIN Weg für jede Senke — links bild.jpg selbst, rechts die Welt an entwurfEinstellung“)
 // DIE EINSTELLUNG AM ORT DES RUFERS: das Ziel der Seite steht auf dem Ort, den die Welt nennt (Fläche die tragende Zelle, Linie der
 // Spiegel der Bahn), das Auge im selben Abstand und derselben Richtung wie auf der Seite; Höhen über dem Nullpunkt der Seite liegen
 // über der Höhe des Orts (absolut — „+N“ über dem Grund lag am Ufer unter dem Spiegel, platz8 A159). Gedreht wird nichts: der Blick
 // gegen den Lauf der Welt steht als Zahl in der Zeile (`gegenLauf`, Grad)
-// e { auge, ziel, fov } · ort { x, y, z [, tx, tz] } → { welt: { px, py, pz, lx, ly, lz }, ueber, D, gegenLauf }
-function einstellungArtPose(e, ort, flaecheAuge) {
+// e { auge, ziel, fov } · ort { x, y, z [, tx, tz, breite] } [· lauf aus einstellungLauf] → { welt: { px, py, pz, lx, ly, lz }, ueber, D, gegenLauf }
+// MIT `lauf` (die Linie, Koordinator 17.12.: „Auge UND Ziel gehen durch DIESELBE Abbildung Werk → Welt“ — bis hier stand py 1,1 m
+// absolut neben ly 31 m am Lauf, das Auge unter dem Boden, 46° zum Lauf): Scheitel → Punkt der Bahn, Tangente → Lauf der Welt,
+// quer im Wasser ∝ Breite (Ufer → Ufer), an Land Meter ab dem Ufer; das Auge über dem Boden der Welt (flaecheAuge), das Ziel über
+// ihrem Spiegel — dieselbe Lesart wie der Einbau der Linie (fluss bauLinie: das Werk folgt der Bahn der Welt, Höhe aus ihrem Grund)
+function einstellungArtPose(e, ort, flaecheAuge, lauf) {
     const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
     if (!e || !ort) return null;
     const [ax, ay, az] = e.auge.map(Number), [zx, zy, zz] = e.ziel.map(Number), y0 = Number(ort.y) || 0; // prettier-ignore
-    const fA = Number.isFinite(flaecheAuge) ? flaecheAuge : y0, welt = { px: r3(ort.x + ax - zx), py: r3(fA + ay), pz: r3(ort.z + az - zz), lx: r3(ort.x), ly: r3(y0 + zy), lz: r3(ort.z) }; // prettier-ignore
-    const vx = zx - ax, vz = zz - az, tl = Math.hypot(ort.tx || 0, ort.tz || 0), vl = Math.hypot(vx, vz); // prettier-ignore
+    const fA = Number.isFinite(flaecheAuge) ? flaecheAuge : y0;
+    let welt, ueber = ay;
+    const tl = Math.hypot(ort.tx || 0, ort.tz || 0);
+    if (lauf && tl) {
+        const t = [ort.tx / tl, ort.tz / tl], nl = [-t[1], t[0]], b2 = Number(ort.breite) > 0 ? ort.breite / 2 : null; // prettier-ignore
+        const quer = (n) => { const u = n >= 0 ? lauf.ufer[0] : lauf.ufer[1]; return b2 == null || !(u > 0) ? n : Math.abs(n) <= u ? (n * b2) / u : Math.sign(n) * (Math.abs(n) - u + b2); }; // prettier-ignore
+        const an = (sn) => [ort.x + sn[0] * t[0] + quer(sn[1]) * nl[0], ort.z + sn[0] * t[1] + quer(sn[1]) * nl[1]];
+        const A = an(lauf.auge), Z = an(lauf.ziel);
+        ueber = lauf.ueberBoden;
+        welt = { px: r3(A[0]), py: r3(fA + lauf.ueberBoden), pz: r3(A[1]), lx: r3(Z[0]), ly: r3(y0 + lauf.ueberSpiegel), lz: r3(Z[1]) }; // prettier-ignore
+    } else welt = { px: r3(ort.x + ax - zx), py: r3(fA + ay), pz: r3(ort.z + az - zz), lx: r3(ort.x), ly: r3(y0 + zy), lz: r3(ort.z) }; // prettier-ignore
+    const vx = welt.lx - welt.px, vz = welt.lz - welt.pz, vl = Math.hypot(vx, vz);
     const gegenLauf = tl && vl ? Math.round((Math.acos(Math.max(-1, Math.min(1, (vx * ort.tx + vz * ort.tz) / (tl * vl)))) * 180) / Math.PI) : null; // prettier-ignore
-    return { welt, ueber: r3(ay), unter: r3(fA), D: r3(vl), gegenLauf };
+    return { welt, ueber: r3(ueber), unter: r3(fA), ueberSpiegel: r3(welt.py - y0), D: r3(Math.hypot(zx - ax, zz - az)), gegenLauf }; // prettier-ignore
+}
+// (rein; platz51 A239) DER RAHMEN DES LAUFS DER EINSTELLUNG: das Gesetz der Seite nennt den Lauf ihres Bilds (KERN.ansicht
+// „Einstellung“: Scheitel, Tangente — fluss: knien am Gleithang, Auge 0,85 m über dem Boden, Ziel über dem Spiegel). Die gepinnte
+// EINSTELLUNG stammt aus einem früheren Kern; sie liegt starr auf der Ansicht des Gesetzes (Drehung und Versatz von Auge → Ziel),
+// so trägt sie Scheitel und Tangente mit. Ausgabe in Metern des Laufs: (s längs stromab, n quer, links +), die Ufer am Scheitel
+// je Seite (trocken, sobald Boden > Spiegel + 0,02 m — dieselbe Suche wie das Gesetz), Auge über Boden, Ziel über Spiegel
+// → { auge: [s, n], ziel: [s, n], ufer: [links, rechts], ueberBoden, ueberSpiegel, drehung, rest } | { fehlt }
+function einstellungLauf(K, e) {
+    const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
+    if (!K || typeof K.ansicht !== "function" || typeof K.feld !== "function") return { fehlt: "das Gesetz der Seite nennt keine Ansicht ihres Laufs (KERN.ansicht, KERN.feld)" }; // prettier-ignore
+    if (!e || !e.p || !e.auge || !e.ziel) return { fehlt: "die EINSTELLUNG trägt keine Ursachen (p) zum Lauf" };
+    const A = K.ansicht(e.p, "Einstellung");
+    if (!A || !A.scheitel || !A.tangente || !A.auge || !A.ziel) return { fehlt: "KERN.ansicht „Einstellung“ nennt Scheitel und Tangente nicht" }; // prettier-ignore
+    const ang = (x, z) => Math.atan2(z, x), dc = [A.ziel[0] - A.auge[0], A.ziel[2] - A.auge[2]], dp = [e.ziel[0] - e.auge[0], e.ziel[2] - e.auge[2]]; // prettier-ignore
+    const th = ang(dp[0], dp[1]) - ang(dc[0], dc[1]), co = Math.cos(th), si = Math.sin(th), rot = (x, z) => [co * x - si * z, si * x + co * z]; // prettier-ignore
+    const t = rot(A.tangente[0], A.tangente[1]), nl = [-t[1], t[0]], cr = rot(A.scheitel[0] - A.auge[0], A.scheitel[1] - A.auge[2]), c = [e.auge[0] + cr[0], e.auge[2] + cr[1]]; // prettier-ignore
+    const sn = (P) => { const x = P[0] - c[0], z = P[2] - c[1]; return [r3(x * t[0] + z * t[1]), r3(x * nl[0] + z * nl[1])]; };
+    const nc = [-A.tangente[1], A.tangente[0]];
+    const ufer = (sg) => { for (let s = 0; s < 300; s += 0.1) { const f = K.feld(e.p, A.scheitel[0] + nc[0] * s * sg, A.scheitel[1] + nc[1] * s * sg); if (f.hoehe > f.wasser + 0.02) return r3(s); } return null; }; // prettier-ignore
+    const fa = K.feld(e.p, A.auge[0], A.auge[2]), fz = K.feld(e.p, A.ziel[0], A.ziel[2]);
+    return { auge: sn(e.auge), ziel: sn(e.ziel), ufer: [ufer(1), ufer(-1)], ueberBoden: r3(A.auge[1] - fa.hoehe), ueberSpiegel: r3(A.ziel[1] - fz.wasser), drehung: r3((th * 180) / Math.PI), rest: r3(Math.hypot(dp[0], dp[1]) - Math.hypot(dc[0], dc[1])) }; // prettier-ignore
 }
 
 // DER GRUND AM ORT (platz8 A159, Koordinator 16.12.: „heute fand ich beide von Hand mit fünf Rufen; ein Griff, der den Grund nennt,
@@ -4812,6 +4855,17 @@ function selbsttest() {
         pruef("Pose Art: ohne EINSTELLUNG keine Pose (kein Ersatz-Auge)", einstellungArtPose(null, oL) === null, "");
         const hang = einstellungArtPose(E, oL, 60);
         pruef("Pose Art: das Auge steht über der Fläche unter IHM (Hang 60 m), das Ziel über dem Ort", hang.welt.py === 61.1 && hang.welt.ly === 48.4 && hang.unter === 60, JSON.stringify(hang.welt)); // prettier-ignore
+        // DER LAUF DER LINIE: ein gerader Fluss der Seite (50 m Wasser, Ufer 0,2 m über dem Spiegel), die Ansicht des Gesetzes am Scheitel 0/0
+        // stromab +x; die gepinnte EINSTELLUNG liegt um 90° gedreht und versetzt — der Rahmen trägt sie zurück in Metern des Laufs
+        const KL = { feld: (p, x, z) => ({ hoehe: Math.abs(z) < 25 ? -1 : 0.2, wasser: 0 }), ansicht: () => ({ auge: [-3, 1.05, 28], ziel: [80, 0.4, -7], scheitel: [0, 0], tangente: [1, 0] }) }; // prettier-ignore
+        const EL = { p: {}, auge: [100, 1.1, 100], ziel: [135, 0.4, 183], fov: 62 };
+        const L = einstellungLauf(KL, EL);
+        pruef("Lauf: die EINSTELLUNG im Rahmen ihres Laufs (s, n), Ufer je Seite, Auge über Boden, Ziel über Spiegel", L.auge[0] === -3 && L.auge[1] === 28 && L.ziel[0] === 80 && L.ziel[1] === -7 && L.ufer[0] === 25 && L.ufer[1] === 25 && L.ueberBoden === 0.85 && L.ueberSpiegel === 0.4 && L.drehung === 90, JSON.stringify(L)); // prettier-ignore
+        pruef("Lauf: ohne Ansicht des Gesetzes nennt er, was fehlt (kein Ersatz-Rahmen)", !!einstellungLauf({ feld: KL.feld }, EL).fehlt, "");
+        const pL = einstellungArtPose(EL, { x: 10, y: 48, z: -4, tx: 1, tz: 0, breite: 2.6 }, 48.2, L);
+        pruef("Pose Linie: Auge 4,3 m links der Bahn (3 m hinter dem Ufer), 0,85 m über dem Boden der Welt, Ziel 80 m stromab über dem Spiegel", pL.welt.px === 7 && pL.welt.pz === 0.3 && pL.welt.py === 49.05 && pL.welt.lx === 90 && pL.welt.lz === -4.364 && pL.welt.ly === 48.4 && pL.ueberSpiegel === 1.05, JSON.stringify(pL)); // prettier-ignore
+        const pM = einstellungArtPose(EL, { x: 10, y: 48, z: -4, tx: 1, tz: 0, breite: 2.6 }, 48.2);
+        pruef("Pose Linie: mit dem Lauf schaut sie stromab (< 10°), die Mutante „ohne Drehung“ schräg dazu (> 30°)", pL.gegenLauf < 10 && pM.gegenLauf > 30, pL.gegenLauf + " / " + pM.gegenLauf); // prettier-ignore
     }
     {
         // DAS GEDÄCHTNIS DES PAARS trägt jede Eingabe: andere Tür, anderer Kopf, andere Stunde oder Skala → ein anderer Schlüssel; eine fehlende → keiner
@@ -5259,7 +5313,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, einstellungArtPose, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungStunde, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungStunde, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
