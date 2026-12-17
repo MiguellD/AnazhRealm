@@ -415,28 +415,92 @@
         zust.flaeche = { schl, x, y, z, reise: R, groessen: GK.flaecheGroessen(zust.Wb, R.L, y) };
         return zust.flaeche;
     }
+    // DIE WELT DER LINIE: die der Reise (?reise=B,L) oder die Heimat der Saat (?saat=, ohne: die der Ankunft) — EINE je Saat
+    function linieWelt() {
+        const q = new URLSearchParams(location.search),
+            reise = q.get("reise"),
+            saat = reise ? "reise " + reise : q.get("saat") || S.EINGANG;
+        if (zust.linieW && zust.linieW.saat === saat) return zust.linieW;
+        const GK = globalThis.__gelaendeCore,
+            g = GK.GRUND,
+            R = reise ? reiseLage(...reise.split(",").map(Number)) : null;
+        const L = R ? R.L : GK.lageAus({ seed: saat, baseHeight: g.basis, waterLevel: g.basis - g.meerUnterBasis, ort: null, erbgut: { terme: GK.erbgutNormal(undefined), wildnis: 1 }, regionSize: g.kachel }, globalThis.SimplexNoise); // prettier-ignore
+        L.hydroGesetz = GK.HYDRO_GESETZ;
+        zust.linieW = { saat, R, L };
+        return zust.linieW;
+    }
+    // DER LAUF DER SEITE IN DER WELT DER LINIE (A246, Koordinator 17.12.: „die eigene Lage des Paars fällt“): DERSELBE Griff wie
+    // der Einbau der Welt (werkbank `entwurf integriere`): die Breite der Seite aus ihrem Gesetz (samen-core einstellungLauf: die
+    // Ufer am Scheitel), die Läufe der Welt im Fenster (gelaende-core flussLaeufe — die Heimat ± halb um den Ursprung, eine Reise
+    // ± reiseHalb um ihre Landung), die Wahl samen-core laufWahl; das Gedächtnis trägt Saat und sha der Seite
+    function laufDerSeite(W) {
+        const E = S.entwurfEinstellung(zust.law),
+            schl = W.saat + "@" + zust.hash;
+        if (zust.laufSeite && zust.laufSeite.schl === schl) return zust.laufSeite;
+        if (!E.e) throw new Error("die Linie steht im Paar an keinem Lauf — der Seite fehlt " + E.fehlt.join(" · "));
+        const lauf = S.einstellungLauf(zust.kern, E.e);
+        if (lauf.fehlt) throw new Error("die Linie steht im Paar an keinem Lauf — " + lauf.fehlt);
+        if (!(lauf.ufer[0] > 0 && lauf.ufer[1] > 0)) throw new Error(`das Gesetz der Seite nennt am Scheitel kein Ufer (${lauf.ufer.join(" / ")})`);
+        const GK = globalThis.__gelaendeCore,
+            LDS = S.LAUF_DER_SEITE,
+            m = (W.R && W.R.landung) || { x: 0, z: 0 },
+            h = W.R ? LDS.reiseHalb : LDS.halb,
+            t0 = performance.now();
+        const wahl = S.laufWahl(GK.flussLaeufe(W.L, m.x - h, m.z - h, m.x + h, m.z + h, LDS.schritt), W.L.waterLevel, lauf.ufer[0] + lauf.ufer[1], LDS.liste); // prettier-ignore
+        if (!wahl.beste) throw new Error(`in ${W.saat} ± ${h} m um ${Math.round(m.x)}/${Math.round(m.z)} trägt kein Glied eines Laufs Wasser über dem Meer (${wahl.glieder} Glieder)`); // prettier-ignore
+        if (wahl.beste.guete < LDS.mind) melde(`${zust.g}: der Lauf der Welt trägt ${wahl.beste.breite} m, die Seite ${wahl.soll} m — Güte ${wahl.beste.guete} unter ${LDS.mind} (Leopold & Maddock 1953)`, true); // prettier-ignore
+        zust.laufSeite = { schl, lauf, wahl, fenster: { x: m.x, z: m.z, halb: h }, ms: Math.round(performance.now() - t0) };
+        return zust.laufSeite;
+    }
+    // DIE LAGE DER LINIE: im Paar am Lauf der Seite in der Welt (laufDerSeite, gerastert auf 32 m wie der Einbau), sonst ?ort=x,z
     function linieLage() {
         if (!vorkommen("linie")) return null;
         const q = new URLSearchParams(location.search),
-            o = (q.get("ort") || "-1408,128").split(",").map(Number),
-            reise = q.get("reise"),
-            saat = reise ? "reise " + reise : q.get("saat") || S.EINGANG,
-            schl = saat + "@" + o.join(",");
+            W = linieWelt(),
+            LS = stand.paarAn ? laufDerSeite(W) : null,
+            saat = W.saat,
+            raster = (e) => [Math.round(e.x / 32) * 32, Math.round(e.z / 32) * 32],
+            kandidaten = LS ? LS.wahl.liste.map(raster) : [(q.get("ort") || "-1408,128").split(",").map(Number)],
+            schl = saat + "@" + kandidaten.map((o) => o.join(",")).join(";");
         if (zust.linie && zust.linie.schl === schl) return zust.linie;
         const GK = globalThis.__gelaendeCore,
             g = GK.GRUND,
+            L = W.L,
+            half = g.kachel / 2,
             t0 = performance.now();
-        const L = reise ? reiseLage(...reise.split(",").map(Number)).L : GK.lageAus({ seed: saat, baseHeight: g.basis, waterLevel: g.basis - g.meerUnterBasis, ort: null, erbgut: { terme: GK.erbgutNormal(undefined), wildnis: 1 }, regionSize: g.kachel }, globalThis.SimplexNoise); // prettier-ignore
-        L.hydroGesetz = GK.HYDRO_GESETZ;
-        const half = g.kachel / 2,
-            kx = Math.floor((o[0] + half) / g.kachel),
-            kz = Math.floor((o[1] + half) / g.kachel);
-        L.hydroComputing = true;
-        L.hydrosphere = GK.hydrosphaere(L, L.hydroGesetz, (x, z) => GK.hoehe(L, x, z, true), kx || kz ? { x: kx * g.kachel - half, z: kz * g.kachel - half } : null); // prettier-ignore
-        L.hydroComputing = false;
-        const warum = {};
-        const lage = S.entwurfLinieLage(GK, L, { x: o[0], z: o[1], halb: LINIE_HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => GK.hoehe(L, x, z, true) }); // prettier-ignore
-        zust.linie = { schl, saat, x: o[0], z: o[1], L, lage, warum, ms: Math.round(performance.now() - t0) };
+        // die Lage am Ort o: die Hydrosphäre seiner Kachel, dann samen-core entwurfLinieLage — wie die Welt dort kalt lüde
+        // Gedächtnis der Hydrosphäre je Kachel (Schlüssel Saat und Kachel, wegwerfbar): zwei Läufe einer Kachel rechnen sie einmal
+        const hydro = zust.linieHydro && zust.linieHydro.saat === saat ? zust.linieHydro : (zust.linieHydro = { saat, je: new Map() }); // prettier-ignore
+        const uhr = { hydro: 0, lage: 0, kacheln: 0 };
+        const lageAm = (o) => {
+            const kx = Math.floor((o[0] + half) / g.kachel),
+                kz = Math.floor((o[1] + half) / g.kachel),
+                kk = kx + "," + kz;
+            let t = performance.now();
+            if (!hydro.je.has(kk)) {
+                L.hydroComputing = true;
+                hydro.je.set(kk, GK.hydrosphaere(L, L.hydroGesetz, (x, z) => GK.hoehe(L, x, z, true), kx || kz ? { x: kx * g.kachel - half, z: kz * g.kachel - half } : null)); // prettier-ignore
+                L.hydroComputing = false;
+                uhr.kacheln++;
+            }
+            L.hydrosphere = hydro.je.get(kk);
+            uhr.hydro += performance.now() - t;
+            t = performance.now();
+            const warum = {};
+            const lage = S.entwurfLinieLage(GK, L, { x: o[0], z: o[1], halb: LINIE_HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => GK.hoehe(L, x, z, true) }); // prettier-ignore
+            uhr.lage += performance.now() - t;
+            return { o, lage, warum };
+        };
+        // der Lauf der Seite ist das beste Glied der Wahl, das eine Bahn trägt: ein Glied, das ganz im Becken eines Sees liegt
+        // (entwurfLinieLage warum.see), ist dort kein Lauf — das nächste der Liste steht
+        const verworfen = [];
+        let A = null;
+        for (const o of kandidaten) {
+            A = lageAm(o);
+            if (A.lage && A.lage.bahn && A.lage.bahn.n > 2) break;
+            verworfen.push(o.join("/") + " " + JSON.stringify(A.warum));
+        }
+        zust.linie = { schl, saat, x: A.o[0], z: A.o[1], L, lage: A.lage && A.lage.bahn && A.lage.bahn.n > 2 ? A.lage : null, warum: A.warum, verworfen, rang: kandidaten.indexOf(A.o), seite: LS, ms: Math.round(performance.now() - t0), uhr: { hydro: Math.round(uhr.hydro), lage: Math.round(uhr.lage), kacheln: uhr.kacheln } }; // prettier-ignore // prettier-ignore
         return zust.linie;
     }
     // DIE LAGE DER WAND (Koordinator 17.12.; Schöpfer: „beim vulkan doch ein spiegelstudio, wieso nichtmehr?“): ein Wandkörper steht in
@@ -602,32 +666,33 @@
     }
     // DER WALD DES BUCHS (A243): die Arten wählt der Kern am Ort (phyto-wald planForestCell + forestStehende, wie der Wirt
     // `_forestCellDarts` stamm/vegetation-wiese.js 4163–4183) mit dem Klima der Reise (?reise=B,L: wuchs, Schnee, Waldstufe der
-    // gelaende-core) über dem Grund des Paars; jede Art gießt die Bühne aus dem Buch der Welt (`B.werk`). Der Ort des Paars liegt
-    // auf der Höhe des Orts (gelaende-core hoehe am Anker), das Bett trägt kein Holz (der Spiegel der Bahn ist dort das Wasser)
-    async function waldDesBuchs(wirt, lage, R, mutante = "") {
+    // gelaende-core) über dem Grund des Paars; jede Art gießt die Bühne aus dem Buch der Welt (`B.werk`). Der Grund ist der der
+    // Welt am Lauf (samen-core entwurfLinieLage: Höhen absolut, x/z um `mitte`): der Kern plant in Metern der Welt, die Bühne
+    // zeichnet um die Mitte; das Bett trägt kein Holz (der Spiegel der Bahn ist dort das Wasser)
+    async function waldDesBuchs(wirt, lage, L, mutante = "") {
         const T = buehne.T,
             A = wirt.constructor,
             GK = globalThis.__gelaendeCore,
-            PC = globalThis.__phytoCore,
-            L = R.L;
+            PC = globalThis.__phytoCore;
         if (!PC || typeof PC.planForestCell !== "function" || typeof PC.forestStehende !== "function") throw new Error("die Bühne lädt phyto-core ohne planForestCell/forestStehende"); // prettier-ignore
         if (!A.FOREST || !A.PLACEMENT_DENSITY) throw new Error("der Wirt trägt kein AnazhRealm.FOREST / PLACEMENT_DENSITY (stamm/vegetation-wiese.js 4869)");
+        if (!lage.mitte) throw new Error("die Lage der Linie nennt keine Mitte in der Welt (samen-core entwurfLinieLage)");
         const gr = lage.grund,
             bahn = lage.bahn,
-            y0 = GK.hoehe(L, 0, 0, true),
+            [mx, mz] = lage.mitte,
             F = A.FOREST;
-        const roh = (x, z) => {
-            const i = Math.min(gr.nx - 1, Math.max(0, Math.round((x - gr.x0) / gr.m))),
-                j = Math.min(gr.nz - 1, Math.max(0, Math.round((z - gr.z0) / gr.m)));
-            return gr.h[i + j * gr.nx] || 0;
+        // x/z der Welt → die Masche des Grunds um die Mitte
+        const h = (x, z) => {
+            const i = Math.min(gr.nx - 1, Math.max(0, Math.round((x - mx - gr.x0) / gr.m))),
+                j = Math.min(gr.nz - 1, Math.max(0, Math.round((z - mz - gr.z0) / gr.m)));
+            return gr.h[i + j * gr.nx];
         };
-        const h = (x, z) => roh(x, z) + y0;
-        // die nächste Zeile der Bahn → { d: Abstand zur Mitte, k }
+        // die nächste Zeile der Bahn (x/z der Welt) → { d: Abstand zur Mitte, k }
         const naechste = (x, z) => {
             let best = Infinity,
                 k = -1;
             for (let q = 0; q < bahn.n; q++) {
-                const d = (bahn.x[q] - x) ** 2 + (bahn.z[q] - z) ** 2;
+                const d = (bahn.x[q] + mx - x) ** 2 + (bahn.z[q] + mz - z) ** 2;
                 if (d < best) [best, k] = [d, q];
             }
             return { d: Math.sqrt(best), k };
@@ -635,7 +700,7 @@
         // der Spiegel der Bahn an der nächsten Zeile, im Bett (|quer| < halbe Breite) das Wasser des Laufs
         const lauf = (x, z) => {
             const r = naechste(x, z);
-            return r.k >= 0 && r.d < bahn.breite[r.k] / 2 ? bahn.spiegel[r.k] + y0 : -Infinity;
+            return r.k >= 0 && r.d < bahn.breite[r.k] / 2 ? bahn.spiegel[r.k] : -Infinity;
         };
         // DIE FEUCHTE DES ORTS SAMT FLUSS (A227): DASSELBE Gesetz wie der Wirt (`_feuchteAt` stamm/gelaende-boden.js 3231, die
         // Konstanten AnazhRealm.FEUCHTE) über dem Lauf des Paars — die Nähe: smoothstep vom Rand (Halbbreite ≥ 1 m) bis
@@ -655,7 +720,7 @@
                 const innen = Math.max(1, bahn.breite[r.k] / 2),
                     aussen = innen + FE.flussReichweite;
                 fluss = glatt((aussen - r.d) / (aussen - innen));
-                if (r.d < aussen) nieder = Math.max(nieder, ueberBand(sy - (bahn.spiegel[r.k] + y0)));
+                if (r.d < aussen) nieder = Math.max(nieder, ueberBand(sy - bahn.spiegel[r.k]));
             }
             return Math.max(0, Math.min(1, Math.max(fluss, nieder)));
         };
@@ -680,8 +745,8 @@
                 return geborenK.get(k);
             };
         const C = F.cell,
-            [c0, c1] = [Math.ceil(gr.x0 / C), Math.floor((gr.x0 + (gr.nx - 1) * gr.m) / C) - 1],
-            [d0, d1] = [Math.ceil(gr.z0 / C), Math.floor((gr.z0 + (gr.nz - 1) * gr.m) / C) - 1],
+            [c0, c1] = [Math.ceil((gr.x0 + mx) / C), Math.floor((gr.x0 + mx + (gr.nx - 1) * gr.m) / C) - 1],
+            [d0, d1] = [Math.ceil((gr.z0 + mz) / C), Math.floor((gr.z0 + mz + (gr.nz - 1) * gr.m) / C) - 1],
             stehen = [],
             t0 = performance.now();
         for (let cz = d0; cz <= d1; cz++) for (let cx = c0; cx <= c1; cx++) for (const d of PC.forestStehende(cx, cz, geboren, F.pack)) if (!d.gelichtet) stehen.push(d); // prettier-ignore
@@ -701,7 +766,7 @@
                 [ex, ez] = [bahn.x[e] - bahn.x[s], bahn.z[e] - bahn.z[s]],
                 l = Math.hypot(ex, ez) || 1,
                 w = Math.max(1, bahn.breite[q] / 2);
-            saum.rand = feuchte(bahn.x[q] - (ez / l) * w, bahn.z[q] + (ex / l) * w, bahn.spiegel[q] + y0 + FE.hoeheFern);
+            saum.rand = feuchte(bahn.x[q] + mx - (ez / l) * w, bahn.z[q] + mz + (ex / l) * w, bahn.spiegel[q] + FE.hoeheFern);
         }
         saum.schwelle = PC.FOREST_PACK && PC.FOREST_PACK.ufer;
         const G = new T.Group(),
@@ -738,7 +803,7 @@
                     I = new T.InstancedMesh(m.geometry, m.material, ds.length);
                 I.name = preset + " · " + (m.name || "teil");
                 ds.forEach((d, i) => {
-                    Mt.compose(new T.Vector3(d.x, d.surfaceY - y0, d.z), qd.setFromAxisAngle(yAchse, d.rotY || 0), new T.Vector3(d.s, d.s, d.s));
+                    Mt.compose(new T.Vector3(d.x - mx, d.surfaceY, d.z - mz), qd.setFromAxisAngle(yAchse, d.rotY || 0), new T.Vector3(d.s, d.s, d.s));
                     I.setMatrixAt(i, M.multiplyMatrices(Mt, teil));
                 });
                 I.castShadow = I.receiveShadow = true;
@@ -755,7 +820,7 @@
         };
         const tafel = {};
         for (const [sp, a] of Object.entries(arten)) tafel[sp] = { rezept: a.preset, n: a.length, hoehe: band(a.map((v) => v.h)), krone: band(a.map((v) => v.k)) };
-        return { G, tafel, msPlan, saum, baeume: stehen.length, zellen: (c1 - c0 + 1) * (d1 - d0 + 1), y0: +y0.toFixed(2), wuchs: L.ort && L.ort.wuchs }; // prettier-ignore
+        return { G, tafel, msPlan, saum, baeume: stehen.length, zellen: (c1 - c0 + 1) * (d1 - d0 + 1), mitte: [mx, mz], wuchs: L.ort && L.ort.wuchs }; // prettier-ignore
     }
     function linieGrundBei(gr, x, z) {
         const i = Math.round((x - gr.x0) / gr.m),
@@ -988,7 +1053,7 @@
         me.renderOrder = 10;
         return me;
     }
-    // paar: { kam, Li } — das Paar reicht sein Auge und die Lage aus der EINSTELLUNG (entwurfPaarLage), sonst Bühne und Welt-Lage
+    // paar: { kam, Li } — das Paar reicht sein Auge (die Pose des Einbaus) und die Lage am Lauf der Welt, sonst Bühne und Welt-Lage
     async function formBauen(p, naehe, paar) {
         const T = buehne.T,
             kern = zust.kern,
@@ -1071,9 +1136,9 @@
                         if (!q.get("reise")) rechts.ergaenzer.push("Bewuchs: ohne ?reise=B,L kein Klima eines Orts (gelaende-core reiseLage) — der Wald des Buchs wartet auf den Ort");
                         else {
                             const t1 = performance.now(),
-                                wald = await waldDesBuchs(wirt, Li.lage, reiseLage(...q.get("reise").split(",").map(Number)), q.get("mutante") || ""); // prettier-ignore
+                                wald = await waldDesBuchs(wirt, Li.lage, Li.L, q.get("mutante") || "");
                             g.add(wald.G);
-                            stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, saum: wald.saum, y0: wald.y0, wuchs: wald.wuchs, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
+                            stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, saum: wald.saum, mitte: wald.mitte, wuchs: wald.wuchs, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
                         }
                     }
                     if (rechts.zeichnet.some((z) => z.buch === "Wasser des Laufs") && zeige !== "entwurf") {
@@ -1497,14 +1562,64 @@
             g2.fillText(satz, 16, 28);
             return melde(satz, true);
         }
-        const { p: pE, auge, ziel, fov, sonne } = E.e;
-        await buehneAuf();
-        const { T, B, R, teller } = buehne;
-        const img = new Image();
+        let { p: pE, auge, ziel, fov, sonne } = E.e;
+        // die Uhr des Paars: ms seit seinem Beginn je Schritt (der Abzug liest sie auf der Tafel, die Seite hielt den Browser > 25 s)
+        const tP = performance.now(),
+            uhrP = (stand.paarUhr = { lauf: (stand.paarUhr ? stand.paarUhr.lauf : 0) + 1 }),
+            marke = (k) => {
+                uhrP[k] = Math.round(performance.now() - tP);
+                // die Uhr steht schon WÄHREND des Paars auf der Tafel, und jeder Schritt gibt den Browser frei (die Brücke antwortet)
+                const z = "Uhr des Paars " + Object.entries(uhrP).map(([a, b]) => a + " " + b).join(" · ");
+                [g2.fillStyle, g2.font] = ["#101418", "14px monospace"];
+                g2.fillRect(0, tafel.height - 22, tafel.width, 22);
+                [g2.fillStyle] = ["#9ad"];
+                g2.fillText(z, 8, tafel.height - 6);
+                g2.font = "18px monospace";
+                return new Promise((ok) => setTimeout(ok, 0));
+            };
+        // die Bühne und das Bild der Seite kommen, während der Faden die Lage rechnet (beide warten auf GPU und Netz, nicht auf ihn)
+        const buehneKommt = buehneAuf(),
+            img = new Image();
         img.src = ORDNER + zust.g + "/bild.jpg";
-        await img.decode().catch(() => {
-            throw new Error("das Paar trägt kein bild.jpg der Seite (" + img.src + ")");
-        });
+        const bildKommt = img.decode().then(
+            () => null,
+            () => new Error("das Paar trägt kein bild.jpg der Seite (" + img.src + ")")
+        );
+        // DIE LINIE STEHT AN EINEM LAUF DER WELT (A246): ihre Lage ist die der Welt am Lauf der Seite (linieLage → samen-core
+        // entwurfLinieLage), ihr Auge DIESELBE Pose wie der Einbau (werkbank `entwurf integriere`): der Ort die mittlere Zeile der
+        // Bahn (Spiegel, Tangente stromab, Breite), samen-core einstellungArtPose zweimal — erst ohne, dann mit dem Grund unter dem
+        // Auge (Fläche der Welt oder ihr Spiegel). Auge und Ziel liegen um die Mitte des Fensters wie Bahn und Grund
+        let Li = null,
+            pose = null;
+        if (vorkommen("linie")) {
+            Li = linieLage();
+            if (!Li.lage) throw new Error(`kein Lauf der Wahl trägt eine Bahn (${JSON.stringify(Li.uhr)}, laufWahl ${Li.seite.ms} ms): ${Li.verworfen.join(" · ")}`); // prettier-ignore
+            const Bh = Li.lage.bahn,
+                n = Bh.n,
+                i = n >> 1,
+                j = Math.min(n - 1, i + 1),
+                k = Math.max(0, i - 1),
+                ab = Bh.spiegel[n - 1] <= Bh.spiegel[0] ? 1 : -1;
+            if (n < 3) throw new Error(`die Bahn am Lauf der Welt ${Li.x} ${Li.z} trägt ${n} Zeilen`);
+            const ort = { x: Bh.x[i], z: Bh.z[i], y: Bh.spiegel[i], tx: ab * (Bh.x[j] - Bh.x[k]), tz: ab * (Bh.z[j] - Bh.z[k]), breite: Bh.breite[i] }; // prettier-ignore
+            const GK = globalThis.__gelaendeCore,
+                [mx, mz] = Li.lage.mitte,
+                unter = (P) => {
+                    const x = P.welt.px + mx,
+                        z = P.welt.pz + mz,
+                        h = GK.hoehe(Li.L, x, z, true);
+                    return Math.max(h, GK.landSpiegel(Li.L, x, z, h));
+                };
+            pose = S.einstellungArtPose(E.e, ort, unter(S.einstellungArtPose(E.e, ort, undefined, Li.seite.lauf)), Li.seite.lauf);
+            auge = [pose.welt.px, pose.welt.py, pose.welt.pz];
+            ziel = [pose.welt.lx, pose.welt.ly, pose.welt.lz];
+        }
+        await marke("lage");
+        await buehneKommt;
+        await marke("buehne");
+        const { T, B, R, teller } = buehne,
+            bildFehlt = await bildKommt;
+        if (bildFehlt) throw bildFehlt;
         const w = tafel.width / 2 - 12,
             h = Math.round((w * img.naturalHeight) / img.naturalWidth),
             y = 34;
@@ -1522,7 +1637,7 @@
             A = S.belagAuge(kam.fov, P.breite, P.hoehe),
             D = Math.max(0.05, E.abstand),
             t0 = performance.now();
-        let G, naehe, budget, bau, weg, teile, Li;
+        let G, naehe, budget, bau, weg, teile;
         buehne.auge = stand.paarKam = kam; // Pixelmaß, Futter des Werks und die Brücke (panorama) gehören dem Auge des Paars
         if (istFlaeche()) {
             const m = S.belagMass(kern, zust.Wb, p, null);
@@ -1539,22 +1654,14 @@
             weg = `EIN Werk der Fläche (build mit dem Auge des Paars · belagZeichne), H ${m.H.toFixed(4)} m R ${m.R.toFixed(4)} m`;
         } else {
             naehe = P.hoehe;
-            // eine Linie liegt im Paar in der Lage ihrer EINSTELLUNG (samen-core entwurfPaarLage: A aus Q und der Spende des Klimas,
-            // Breite und Tiefe aus flussForm der Welt), nie am Fenster der Welt-Saat — dort trüge sie den Bach der Ankunft
-            if (vorkommen("linie")) {
-                const gr = Array.isArray(zust.Wb.GROESSEN) ? zust.Wb.GROESSEN.find((q) => q && q.name === "spendeMm") : null;
-                const t1 = performance.now(),
-                    lage = S.entwurfPaarLage(globalThis.__gelaendeCore, E.e, { spendeMm: gr ? +gr.wert : NaN });
-                if (lage.fehlt) throw new Error("die Lage des Paars fehlt — " + lage.fehlt.join(" · "));
-                Li = { lage, saat: "Einstellung", x: lage.fenster.x, z: lage.fenster.z, ms: Math.round(performance.now() - t1) };
-            }
-            const form = await formBauen(p, naehe, { kam, Li: Li || null });
+            const form = await formBauen(p, naehe, { kam, Li });
             if (!form.weg) throw new Error("das Paar baut kein Werk — " + form.grund);
             G = form.g;
             weg = form.weg;
             teile = form.teile;
         }
         const msBau = performance.now() - t0;
+        await marke("bau");
         G.userData.werk = { kind: "entwurf", preset: zust.g };
         for (const c of [...teller.children]) (teller.remove(c), wegwerfen(c));
         teller.add(G);
@@ -1571,6 +1678,7 @@
         // der Wirt beim Bau zufällig schon `sunny`, setzte der nächste Stoß der Welt ihr Wetter über das Paar (Zug 51: Wolkendecke,
         // Graukarte L* 44,2, ΔE00 24,1 — Zug 46 unter derselben Seite mit Hand 2,9)
         if (B.wetter) (await B.wetter("sunny"), (stand.paarWetter = true));
+        await marke("grund");
         B.wahl(null);
         B.stelle(G);
         // NAH UND FERN AUS DEM WERK: das Auge des Vulkans steht 2 615 m vor dem Ziel — ein festes fern (1000 m) schnitt das ganze Werk
@@ -1599,6 +1707,7 @@
             if (!best) await B.uhr(0.5);
             else uhrWahl = `${best.u.toFixed(4)} (Sonne ${hoeheGrad.toFixed(1)}° hoch, Richtung der Bühne ${best.w.toFixed(1)}° daneben)`; // prettier-ignore
         }
+        await marke("uhr");
         // DAS AZIMUT AUS DER GIER DES HIMMELS (A246, samen-core `entwurfSonneGier`): die Uhr gab die Höhe, die Gier dreht Sonne, Himmel,
         // Grund und Schatten zusammen auf die Sonne der Einstellung — eine kopierte Richtung hielt nur bis zum nächsten Himmel
         if (B.himmel) {
@@ -1609,13 +1718,15 @@
         // DIE SICHT DER REFERENZ IST DAS AUGE DES PAARS (samen-core `entwurfSichtLicht`): der Bogen der Werkbank liest sie am Werk
         // (`userData.sicht`, im Raum des Werks) statt einer Kamera aus dem Quelltext; das Licht relativ zum Auge geht mit
         {
-            const SL = S.entwurfSichtLicht(E.e);
+            const SL = S.entwurfSichtLicht(Object.assign({}, E.e, { auge, ziel }));
             G.updateMatrixWorld(true);
             const lokal = (a) => G.worldToLocal(new T.Vector3(a[0], a[1], a[2])).toArray();
             G.userData.sicht = { ...SL, ort: lokal(SL.ort), ziel: lokal(SL.ziel) };
         }
+        await marke("himmel");
         B.sonneUeber(ziel[0], ziel[1], ziel[2]);
         await B.werkSteht(kam);
+        await marke("steht");
         // das Werk des Paars für den Abzug des Studios erst, wenn Grund, Wetter, Uhr, Gier und Sicht stehen — früher gelegt, nahm der
         // Abzug ein halbes Paar (Zug 44: Wolkenhimmel, Graukarte ungelesen, Drittel oben ΔE00 28 statt 14)
         window.__g = G;
@@ -1629,6 +1740,7 @@
         }
         if (!bilder) throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
         stand.paarFeld = [Math.round(tafel.width / 2 + 4), y, Math.round(w), Math.round(h)];
+        await marke("bild");
         // DIE GRAUKARTE IM LICHT DES PAARS (A246, das Glied Fläche → Auge): eine waagrechte matte Karte 18 % unter demselben Auge, das
         // Werk verborgen — ISO 2720 (Lagarde 2014, K 12,5): unter der Blende der Karte steht sie bei sRGB 118, L* 49,5; was das Werk
         // darüber trägt, ist Strahldichte der Fläche, nicht Blende
@@ -1664,6 +1776,7 @@
         // DAS WASSER IM AUSSCHNITT (A245): ein Gitter von 32 × 18 Strahlen durch den Ausschnitt des Paars (F) gegen die Haut des Laufs
         // ALLEIN (die ganze Bühne trägt ~10^8 Dreiecke, ein Strahl durch sie hielt die Seite über 30 s); ist das Buch gezeichnet und
         // trifft kein Strahl, liegt das Wasser nicht im Ausschnitt (Bruch, laut)
+        await marke("karte");
         const wa = stand.buecher && stand.buecher.wasser ? G.getObjectByName("wasser des laufs") : null;
         if (wa) {
             const rc = new T.Raycaster(),
@@ -1696,6 +1809,7 @@
         const nervSonne = S.entwurfSonneHaelt([sn.x, sn.y, sn.z], B.welt.richtung.toArray());
         const sonneHielt = nervSonne.winkel;
         if (nervSonne.grund) melde(`PAAR ${zust.g}: ${nervSonne.grund}`, true);
+        await marke("wasser");
         const z = zaehleForm(G);
         stand.paar = { sha: zust.hash, quelle: E.quelle, abstand: +E.abstand.toFixed(4), fov, fovBuehne: +kam.fov.toFixed(3), naehe: +naehe.toFixed(4), budget: budget || null, dreiecke: (bau && bau.dreiecke) || z.tris, pxProRad: +A.pxProRad.toFixed(1), msBau: Math.round(msBau), sonneAbweichung: +sonneHielt.toFixed(2), weg }; // prettier-ignore
         g2.fillStyle = "#ffffff";
@@ -1707,7 +1821,8 @@
             `Nähe ${naehe.toFixed(4)} (belagNaehe am Abstand ${D.toFixed(3)} m) · Budget der Welt (belagBudget): ${budget ? JSON.stringify(budget) : "keines (der Block trägt kein budgetBei)"}`, // prettier-ignore
             `gebaut: ${stand.paar.dreiecke} Dreiecke · ${z.tris} im Bild · ${Math.round(msBau)} ms · Vorkommen ${S.entwurfVorkommen(zust.Wb).map((v) => v.art).join(" + ") || "keines"}${(flaecheArt() || {}).art ? " als " + flaecheArt().art : ""} · Grund ${stand.paarGrund} · ${weg}`, // prettier-ignore
             `Sonne des Entwurfs ${sonne.map((v) => (+v).toFixed(3)).join(" ")} · im Bild ${sonneHielt.toFixed(2)}° daneben · Himmel und Blende auf der Uhr ${uhrWahl} · Graukarte 18 % L* ${stand.karteL != null ? stand.karteL : "ungelesen"} (49,5 am Messer der Karte, die hellste Luft im Ring senkt sie) · Blende k ${(+B.welt.belichtung).toFixed(4)}`, // prettier-ignore
-            `nah ${kam.near.toPrecision(3)} m · fern ${kam.far.toFixed(0)} m (aus der Kugel des Werks)${Li ? ` · Lage aus der EINSTELLUNG: Q ${Li.lage.form.Q} m³/s · S ${Li.lage.form.S} · A ${(Li.lage.form.A / 1e6).toFixed(1)} km² (Spende ${Li.lage.form.spende} mm) · Breite ${Li.lage.form.w.toFixed(1)} m · Tiefe ${Li.lage.form.h.toFixed(2)} m` : ""}`, // prettier-ignore
+            `nah ${kam.near.toPrecision(3)} m · fern ${kam.far.toFixed(0)} m (aus der Kugel des Werks)${Li ? ` · am Lauf der Welt ${Li.saat} ${Li.x}/${Li.z} (laufWahl ${Li.seite.ms} ms, Lage ${Li.ms} ms = Hydrosphäre ${Li.uhr.hydro} ms in ${Li.uhr.kacheln} Kacheln + entwurfLinieLage ${Li.uhr.lage} ms, Rang ${Li.rang + 1}${Li.verworfen.length ? `, im See ${Li.verworfen.length}` : ""}): Breite ${Li.seite.wahl.liste[Li.rang].breite} m zur Seite ${Li.seite.wahl.soll} m · Güte ${Li.seite.wahl.liste[Li.rang].guete} · A ${Li.seite.wahl.liste[Li.rang].Akm2} km² · Auge ${pose.ueberSpiegel} m über dem Spiegel${pose.gegenLauf ? " gegen den Lauf" : ""}` : ""}`, // prettier-ignore
+            `Uhr des Paars (ms seit Beginn, Lauf ${uhrP.lauf}): ${Object.entries(uhrP).filter(([k]) => k !== "lauf").map(([k, v]) => k + " " + v).join(" · ")}`, // prettier-ignore
         ];
         zeilen.forEach((s, i) => g2.fillText(s, 8, y + h + 42 + 18 * i));
         // DIE TEILE, DIE DER EINBAU VERBIRGT, stehen rot mit Grund — nie still „2 von 3 Teilen“

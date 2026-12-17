@@ -1334,7 +1334,9 @@ async function studioHalter() {
         // stehen kann: Ort und Ziel gehen in die Koordinaten des Werks, das EINPASSEN klont (__g, wo es Kinder trägt, sonst die Gruppe selbst)
         // (A246) die Kamera, die das Paar zeichnete (`userData.sicht` mit `quelle` EINSTELLUNG, skelett `paarZeichnen`), schlägt die aus
         // dem Quelltext geratene (fluss: „Flanke“ 239 m neben dem Auge der Einstellung) — nur die vermessene Seite (buehne.json) steht darüber
-        const seiteVermessen = !!(EB && EB.bild && fs.existsSync(path.join(path.dirname(EB.bild), "buehne.json")));
+        // — vermessen heißt: buehne.json stammt aus dem Zug des Fotos (entwurf-saug `entwurfBuehne` gibt az · el nur dann; ZWEI KAMERAS
+        // lassen sie fehlen, dann ist die Kamera des Paars die Sicht von bild.jpg)
+        const seiteVermessen = !!(EB && EB.bild && fs.existsSync(path.join(path.dirname(EB.bild), "buehne.json")) && EB.sicht && Number.isFinite(EB.sicht.az) && Number.isFinite(EB.sicht.el)); // prettier-ignore
         const sichtRoh = EB && !seiteVermessen ? await werte("(() => { const __s = window.__studio || {}, B = (__s.buehnen || [])[0], g = window.__g, hatG = !!(g && g.traverse && g.children && g.children.length); const wo = [hatG ? g : null, B && B.szene].filter(Boolean); let s = null, m0 = null; for (const o of wo) o.traverse((m) => { if (!s && m.userData && m.userData.sicht) (s = m.userData.sicht), (m0 = m); }); if (!s) return { leer: 'kein userData.sicht unter window.__g noch in der Szene der Bühne' }; const t = hatG ? g : m0; t.updateMatrixWorld(true); const V = m0.position.constructor, w = (a) => t.worldToLocal(m0.localToWorld(new V(a[0], a[1], a[2]))).toArray(); return { ort: w(s.ort), ziel: w(s.ziel), fov: s.fov, licht: s.licht || null, quelle: s.quelle || null }; })()").catch((e) => ({ leer: fehlerText(e).split("\n")[0] })) : null; // prettier-ignore
         const sichtLauf = sichtDerBuehne(sichtRoh);
         const sichtB = EB && (!EB.sicht || (sichtLauf && sichtLauf.quelle === "EINSTELLUNG")) ? sichtLauf : null; // prettier-ignore
