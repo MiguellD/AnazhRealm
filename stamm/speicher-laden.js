@@ -242,10 +242,11 @@ class AnazhRealm_speicher_laden {
         for (const [k, a] of werk) if (!da.has(k) && this._bauAusStand(a, S, null)) n++;
         // DIE WESEN kehren aus dem Stand wieder (ihr Alter wächst mit jedem Bild: gleich sind sie nur unberührt)
         const wesen = J(jetzt.creatures) !== J(S.creatures);
-        const headless = this.state.renderer && this.state.renderer._isHeadlessNull;
         // ein Grund ohne Wesen (vor dem Wurf des Boots) lässt keine: `spawnCreatures` ohne Stand würfelte neue
-        if (wesen && this.state._pendingCreatureSnapshots)
-            this._syncBauen(headless ? "naht" : null, () => this.spawnCreatures());
+        // Die Wiederkehr wartet wie die des Boots auf den Ofen-Vorrat (`_bootDeferCreatures`, w28-tiere-nach-bild): bis A162 goss
+        // die Reise jede Gattung des Stands am Stück auf dem Haupt-Faden (OMEN 17.12. reise 30 31: `bakeTierInstance` 7,1 s in
+        // EINER Aufgabe, das längste Bild 8,6 s); am Null-Renderer wirft sie sofort (die Naht des Gates)
+        if (wesen && this.state._pendingCreatureSnapshots) this._bootDeferCreatures();
         else if (wesen) this.clearCreatures();
         // GLEICHE WESEN BLEIBEN, WIE SIE STEHEN — auch die, die nach einem Neuladen noch im Stash auf ihre Wiederkehr warten
         // (`_bootDeferCreatures`): der Stash der Seite bleibt (DERSELBE Array, die Marke des Vorrats, `_ofenStandVorbau`), die

@@ -1219,8 +1219,9 @@ class AnazhRealm_koerper_bewegung {
             // Ausdauer, der Steig-Wert reist im koerperstudio-Gesetzbuch), sonst fällt der Leib, gedeckelt gegen das Tunneln
             vy = AnazhRealm._leibTakt().leibFall(s, vy, s.gravity, dt);
             // SOLANGE DER ORT DER REISE BAUT, RUHT DIE SCHWERE (A162): unter den Füßen steht noch kein Körper des Ziels, und der
-            // Griff `_spielerAufGrund` setzt ihn nach dem Boden auf sein Gesetz — bis hier fiel er im Bau (:4496 05:39, 30 m im Berg)
-            if (this._reiseLauf && vy < 0) vy = 0;
+            // Griff `_spielerAufGrund` setzt ihn nach dem Boden auf sein Gesetz — bis hier fiel er im Bau (:4496 05:39, 30 m im Berg),
+            // und bis der Boden unter ihm gezeichnet ist (`_reiseBaut`): zwischen Tausch und Netz fiel er 22 m (OMEN 17.12.)
+            if (this._reiseBaut() && vy < 0) vy = 0;
         }
         // IM SATTEL führt das Gefährt die Vertikale (Welle L, Q1 F-D10): der Reiter sitzt — kein Fall, kein Boden-Snap
         // (Schritt 8); den Sitz setzt `_rittSchritt` im selben Sim-Schritt aus der Ebene der Räder. Vorher fiel die

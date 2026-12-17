@@ -3224,10 +3224,20 @@ class AnazhRealm_gelaende_chunks {
         // die er mit jedem Leser des ersten Weltbilds teilt — keine eigene Uhr (bis B4-n1 trug er eigene LADE_TAKT_MS, ein
         // zweiter Lade-Frame im Frame), kein Boden ohne Frist (B4: der Ring-Boden in EINEM Zug, ein Block von 1,4–1,8 s hielt
         // Buch und Leib auf, Radeon kalt Leib 6,3 -> 8,3 s); läuft sie ab, gehört der Takt den Antworten von Buch und Leib.
-        const FRAME_BUDGET_MS = Number.isFinite(this.state._voxelStreamBudgetMs) ? this.state._voxelStreamBudgetMs : 4;
-        const MAX_PER_FRAME = Number.isFinite(this.state._voxelStreamMaxPerFrame)
-            ? this.state._voxelStreamMaxPerFrame
-            : 6;
+        // SOLANGE DER ORT DER REISE BAUT (`_reiseBaut`, A162), trägt der Strom den Lade-Frame des Vorhangs, den der Zoom ersetzt:
+        // REISE_STROM_MS je Bild ohne Stück-Kappe und ohne die Frist des Takts (RAIL: eine Aufgabe ≤ 50 ms, das Bild des Zooms
+        // fließt) — mit 4 ms je Bild standen nach dem Zoom 6 Chunks in 11,5 s (OMEN 17.12. reise 30 31)
+        const reise = this._reiseBaut();
+        const FRAME_BUDGET_MS = reise
+            ? AnazhRealm.REISE_STROM_MS
+            : Number.isFinite(this.state._voxelStreamBudgetMs)
+              ? this.state._voxelStreamBudgetMs
+              : 4;
+        const MAX_PER_FRAME = reise
+            ? Infinity
+            : Number.isFinite(this.state._voxelStreamMaxPerFrame)
+              ? this.state._voxelStreamMaxPerFrame
+              : 6;
         // DIE STAND-WACHE: steht der Ring (jede Zelle in ihrer Stufe, keiner wartet) und regt sich nichts, geht der Gang
         // nicht — Ring, Prune und Wasser-Weckruf lesen die Stufen-Zelle (`_stufenZelle`: die Spieler-Zelle und das Fach der
         // Lage zwischen den Stufen-Schwellen in Metern, K51-3) und die Chunk-Menge. Nachwuchs läuft weiter.
@@ -3261,7 +3271,7 @@ class AnazhRealm_gelaende_chunks {
         const weiter = (frist) =>
             this._kappeOffen(++n, MAX_PER_FRAME, frist) &&
             this._kappeOffen(performance.now() - t0, FRAME_BUDGET_MS, frist) &&
-            (lade || performance.now() < bauFrist);
+            (lade || reise || performance.now() < bauFrist);
         const leerlauf = lade && this._ringLeerlauf === true;
         this._ringLeerlauf = false;
         let [draussen, wartet] = [0, 0];
