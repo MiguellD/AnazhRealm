@@ -208,7 +208,7 @@
       "vorschlag": "p.zuwachs, p.aufrichtung, p.verzweigung, p.blattlaenge, p.schlankheit, p.glashaar, p.dichte, p.seta, p.fruchtrate, p.gattung ← _studioStampFor(blueprintName, ov) — die Art ist der Bauplan-Name",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 108,
+        "zahl": 110,
         "traeger": [
           "zuwachs",
           "aufrichtung",
@@ -220,7 +220,7 @@
           "seta",
           "fruchtrate"
         ],
-        "grund": "p.zuwachs bewegt 9 Größen, 1 Kanäle · p.aufrichtung bewegt 9 Größen, 1 Kanäle · p.verzweigung bewegt 19 Größen, 2 Kanäle · p.blattlaenge bewegt 16 Größen, 1 Kanäle · p.schlankheit bewegt 6 Größen, 0 Kanäle · p.glashaar bewegt 13 Größen, 1 Kanäle · p.dichte bewegt 20 Größen, 2 Kanäle · p.seta bewegt 7 Größen, 0 Kanäle · p.fruchtrate bewegt 1 Größen, 0 Kanäle"
+        "grund": "p.zuwachs bewegt 9 Größen, 1 Kanäle · p.aufrichtung bewegt 9 Größen, 1 Kanäle · p.verzweigung bewegt 19 Größen, 2 Kanäle · p.blattlaenge bewegt 18 Größen, 1 Kanäle · p.schlankheit bewegt 6 Größen, 0 Kanäle · p.glashaar bewegt 13 Größen, 1 Kanäle · p.dichte bewegt 20 Größen, 2 Kanäle · p.seta bewegt 7 Größen, 0 Kanäle · p.fruchtrate bewegt 1 Größen, 0 Kanäle"
       }
     },
     "Saat": {
@@ -284,13 +284,13 @@
       "vorschlag": "p.niederschlag, p.temperatur, p.luftfeuchte ← planetBiom(K, hoeheM) — Biom nach Whittaker aus Temperatur und Niederschlag",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 64,
+        "zahl": 62,
         "traeger": [
           "niederschlag",
           "temperatur",
           "luftfeuchte"
         ],
-        "grund": "p.niederschlag bewegt 14 Größen, 2 Kanäle · p.temperatur bewegt 26 Größen, 4 Kanäle · p.luftfeuchte bewegt 16 Größen, 2 Kanäle"
+        "grund": "p.niederschlag bewegt 14 Größen, 2 Kanäle · p.temperatur bewegt 26 Größen, 2 Kanäle · p.luftfeuchte bewegt 16 Größen, 2 Kanäle"
       }
     },
     "Epoche": {
@@ -342,7 +342,7 @@
     "Jahreszeit": {
       "zustand": "Lücke",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:1995",
+      "welt": "stamm/bild-himmel.js:2450",
       "entwurf": [],
       "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
       "gemessen": {
@@ -377,19 +377,19 @@
       "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel",
       "gemessen": {
         "zustand": "trägt",
-        "zahl": 1500890,
+        "zahl": 1211476,
         "traeger": [
           "build(p, naehe)"
         ],
-        "grund": "Dreiecke 156 → 1501046 (Nähe 0.05 → 1)"
+        "grund": "Dreiecke 12168 → 1223644 (Nähe 0.05 → 1)"
       }
     }
   },
   "matrix": {
-    "ms": 1523,
+    "ms": 433,
     "groessen": 69,
     "kanaele": 4,
-    "heim": "gelaende-core.js",
+    "heim": null,
     "zwilling": null,
     "naehe": {
       "stufen": [
@@ -397,8 +397,8 @@
         "1"
       ],
       "dreiecke": [
-        156,
-        1501046
+        12168,
+        1223644
       ]
     },
     "bau": {
@@ -422,7 +422,7 @@
         "stand": "formt",
         "groessen": 4,
         "kanaele": [
-          2,
+          0,
           3
         ]
       },
@@ -430,7 +430,7 @@
         "stand": "formt",
         "groessen": 14,
         "kanaele": [
-          2,
+          0,
           3
         ]
       },
@@ -439,8 +439,6 @@
         "groessen": 26,
         "kanaele": [
           0,
-          1,
-          2,
           3
         ]
       },
@@ -448,7 +446,7 @@
         "stand": "formt",
         "groessen": 16,
         "kanaele": [
-          2,
+          0,
           3
         ]
       },
@@ -456,23 +454,21 @@
         "stand": "formt",
         "groessen": 16,
         "kanaele": [
-          2
+          0
         ]
       },
       "wind": {
         "stand": "formt",
         "groessen": 14,
         "kanaele": [
-          2,
+          0,
           3
         ]
       },
       "schwere": {
         "stand": "formt",
         "groessen": 8,
-        "kanaele": [
-          2
-        ]
+        "kanaele": []
       },
       "druck": {
         "stand": "formt",
@@ -488,29 +484,29 @@
         "stand": "formt",
         "groessen": 9,
         "kanaele": [
-          2
+          0
         ]
       },
       "aufrichtung": {
         "stand": "formt",
         "groessen": 9,
         "kanaele": [
-          2
+          0
         ]
       },
       "verzweigung": {
         "stand": "formt",
         "groessen": 19,
         "kanaele": [
-          2,
+          0,
           3
         ]
       },
       "blattlaenge": {
         "stand": "formt",
-        "groessen": 16,
+        "groessen": 18,
         "kanaele": [
-          2
+          0
         ]
       },
       "schlankheit": {
@@ -522,14 +518,14 @@
         "stand": "formt",
         "groessen": 13,
         "kanaele": [
-          2
+          0
         ]
       },
       "dichte": {
         "stand": "formt",
         "groessen": 20,
         "kanaele": [
-          2,
+          0,
           3
         ]
       },
@@ -546,18 +542,11 @@
     }
   },
   "kern": {
-    "quelle": "WELT.KERN",
-    "sha": "0cc2ceab2737",
+    "quelle": "KERN",
+    "sha": "1f008c3f5f38",
     "welt": true,
-    "ueberschrieben": 6,
-    "namen": [
-      "derive",
-      "feld",
-      "build",
-      "zeichne",
-      "temperatur",
-      "lehren"
-    ]
+    "ueberschrieben": 0,
+    "namen": []
   },
   "pflichten": {
     "Saat": {
@@ -580,45 +569,598 @@
     },
     "Nähe": {
       "zustand": "trägt",
-      "zahl": 1500890,
+      "zahl": 1211476,
       "aus": "Achse Nähe",
-      "grund": "Dreiecke 156 → 1501046 (Nähe 0.05 → 1)"
+      "grund": "Dreiecke 12168 → 1223644 (Nähe 0.05 → 1)"
     },
     "Stoffnamen": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Stoffe Z.877 `const m = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide });` tragen Namen der STOFF-Tafel statt Farbwerten"
+      "grund": "die Stoffe Z.896 `const m = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide });` tragen Namen der STOFF-Tafel statt Farbwerten"
     },
     "spawn_studio-Tag": {
       "zustand": "trägt",
-      "zahl": 108,
+      "zahl": 110,
       "aus": "Achse Art",
-      "grund": "p.zuwachs bewegt 9 Größen, 1 Kanäle · p.aufrichtung bewegt 9 Größen, 1 Kanäle · p.verzweigung bewegt 19 Größen, 2 Kanäle · p.blattlaenge bewegt 16 Größen, 1 Kanäle · p.schlankheit bewegt 6 Größen, 0 Kanäle · p.glashaar bewegt 13 Größen, 1 Kanäle · p.dichte bewegt 20 Größen, 2 Kanäle · p.seta bewegt 7 Größen, 0 Kanäle · p.fruchtrate bewegt 1 Größen, 0 Kanäle"
+      "grund": "p.zuwachs bewegt 9 Größen, 1 Kanäle · p.aufrichtung bewegt 9 Größen, 1 Kanäle · p.verzweigung bewegt 19 Größen, 2 Kanäle · p.blattlaenge bewegt 18 Größen, 1 Kanäle · p.schlankheit bewegt 6 Größen, 0 Kanäle · p.glashaar bewegt 13 Größen, 1 Kanäle · p.dichte bewegt 20 Größen, 2 Kanäle · p.seta bewegt 7 Größen, 0 Kanäle · p.fruchtrate bewegt 1 Größen, 0 Kanäle"
     },
     "Kamera": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sicht des Entwurfs Z.2485 `const camera = new THREE.PerspectiveCamera(15, 16 / 9, 0.0004, 600);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in "
+      "grund": "die Sicht des Entwurfs Z.1511 `const camera = new THREE.PerspectiveCamera(15, 16 / 9, 0.0004, 600);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in "
     },
     "Öffnung/Belichtung": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Belichtung Z.2455 `float, Loop, vogelDiskSample, agxToneMapping, logarithmicDepthToViewZ, attribute, positionGeometry,` fällt — der Himmel der Welt führt si"
+      "grund": "die Belichtung Z.1481 `float, Loop, vogelDiskSample, agxToneMapping, logarithmicDepthToViewZ, attribute, positionGeometry,` fällt — der Himmel der Welt führt si"
     },
     "Sonne": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sonne Z.2629 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
+      "grund": "die Sonne Z.1655 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
     },
     "Boden": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "der Boden Z.273 `const k0 = Math.floor(t / STUNDE);`; das Werk steht mit dem Fuß auf y = 0"
+      "grund": "der Boden Z.280 `const k0 = Math.floor(t / STUNDE);`; das Werk steht mit dem Fuß auf y = 0"
     }
+  },
+  "spiegel": {
+    "genannt": 29,
+    "gemessen": 5,
+    "saetze": 64,
+    "teile": [
+      {
+        "gesetz": "WO das Moos steht (Deckung)",
+        "einheit": "1",
+        "buch": "gelaende-core.js moosKlima",
+        "urteil": "lesen",
+        "grund": "VORKOMMEN liest das Wo der Welt (moosDeckung Z. 11230, moosKlima Z. 9912); Zwilling moosKlima ↔ Φ an 248 von 360 Fels-Orten (LISTE 8)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Deckung der Zelle (offen → geschlossen)",
+        "einheit": "1",
+        "buch": "gelaende-core.js moosPolsterDichte",
+        "urteil": "lesen",
+        "grund": "MOOS.decke 0,15–0,65 (Bartels 2018); der Rufer der Fläche liest sie (studio-bruecke _entwurfBelagZelle)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Farbe der Decke aus der Ferne (am Fels)",
+        "einheit": "Leuchtdichte linear",
+        "buch": "gelaende-core.js MOOS_TRIEB",
+        "urteil": "heben",
+        "grund": "das Wo bleibt Buch (felsFarbe Z. 9018, moosTeppich Z. 9100); die Farbe rechnet zeichne des Kerns im Shader je Typ, Alter, Licht; ein JS-Zwilling (stoffFern) fiel mit EIN KERN JE SEITE — ohne Entwurf-Zahl",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Moos der Erde je Ecke (moosW)",
+        "einheit": "1",
+        "buch": "gelaende-core.js moosErde",
+        "urteil": "lesen",
+        "grund": "Gewicht der Decke am Boden (Z. 13812); der Entwurf zeichnet den Boden nicht",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Hub der Decke (Höhe des Polsters)",
+        "einheit": "m",
+        "buch": "gelaende-core.js MOOS_KUPPE",
+        "urteil": "heben",
+        "grund": "Hub fest 6,5 cm (Tesky 1992) gegen H_Werk je Typ, Alter, Klima (Clymo 1984, Belyea & Clymo 2001) — fällt: MOOS_KUPPE Z. 9758, MOOS_KUPPE_KLEIN Z. 9794 (LISTE 18)",
+        "stand": "gemessen",
+        "n": 64,
+        "von": 64,
+        "entwurf": {
+          "q05": 0.001,
+          "med": 0.13354185814040692,
+          "q95": 0.308994917550022
+        },
+        "welt": {
+          "q05": 0.065,
+          "med": 0.065,
+          "q95": 0.065
+        },
+        "verhaeltnis": {
+          "q05": 0.015384615384615384,
+          "med": 2.054490125237029,
+          "q95": 4.753767962308031
+        }
+      },
+      {
+        "gesetz": "Saum der Decke (Kante der Kolonie)",
+        "einheit": "m",
+        "buch": "gelaende-core.js MOOS_SAUM",
+        "urteil": "lesen",
+        "grund": "die Grenze des Flecks in der Welt (Z. 9813); im Werk ist die Kante formRand, Triebe und Körper aus EINER Quelle (siebter Gang: Alter ≥ h/v_Säule)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Art am Ort (Typ aus Grund, Klima, Licht)",
+        "einheit": "—",
+        "buch": "",
+        "urteil": "ergaenzen",
+        "grund": "die Welt kennt eine Moosart (Polytrichum, MOOS_TRIEB); typVon im Welt-Block",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Grund (Fels · Rohboden · Torf · Waldboden · Rinde)",
+        "einheit": "—",
+        "buch": "",
+        "urteil": "ergaenzen",
+        "grund": "Fund aus der Saat (grundErsatz); felsStoff/moosErde trennen nur Fels und Erde (LISTE 2)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Länge des lebenden Triebs (Zuwachs)",
+        "einheit": "m",
+        "buch": "gelaende-core.js MOOS_TRIEB",
+        "urteil": "heben",
+        "grund": "laenge 3,6 cm fest (Z. 9927) gegen v aus Klima × Lebensdauer (Clymo 1984, Longton 1988) — fällt (LISTE 19)",
+        "stand": "gemessen",
+        "n": 64,
+        "von": 64,
+        "entwurf": {
+          "q05": 0.0009122230492025615,
+          "med": 0.00886146168614646,
+          "q95": 0.030568482143993606
+        },
+        "welt": {
+          "q05": 0.036000000000000004,
+          "med": 0.036000000000000004,
+          "q95": 0.036000000000000004
+        },
+        "verhaeltnis": {
+          "q05": 0.025339529144515593,
+          "med": 0.24615171350406834,
+          "q95": 0.8491245039998223
+        }
+      },
+      {
+        "gesetz": "Radius des Polsters",
+        "einheit": "m",
+        "buch": "gelaende-core.js moosPolsterRadius",
+        "urteil": "heben",
+        "grund": "moosPolsterRadius in cm (polsterR 1,8–4 cm); Halbkugel fester Größe (moosPolsterHuelle Z. 10763, moosPolster Z. 11073) gegen Front der Gründer + Bult (Belyea & Clymo 2001) — fällt (LISTE 20)",
+        "stand": "gemessen",
+        "n": 64,
+        "von": 64,
+        "entwurf": {
+          "q05": 0.40690485156954026,
+          "med": 0.812654297050279,
+          "q95": 0.8584360175619512
+        },
+        "welt": {
+          "q05": 0.04507002015151773,
+          "med": 0.04507002015151773,
+          "q95": 0.04507002015151773
+        },
+        "verhaeltnis": {
+          "q05": 9.028281997691492,
+          "med": 18.03092819391413,
+          "q95": 19.046719186635276
+        }
+      },
+      {
+        "gesetz": "Licht in der Krone (Sichttiefe)",
+        "einheit": "m",
+        "buch": "gelaende-core.js MOOS_TRIEB",
+        "urteil": "heben",
+        "grund": "moosLicht Z. 10752: occK 1,35/cm ohne Sonne gegen G-Funktion, Sonnenhöhe, Hotspot (Ross 1981, Kuusk 1985); verglichen: z_Sicht gegen 1/occK — fällt (LISTE 21)",
+        "stand": "gemessen",
+        "n": 64,
+        "von": 64,
+        "entwurf": {
+          "q05": 0.0044405987994298336,
+          "med": 0.004787352601848543,
+          "q95": 0.008346251872680413
+        },
+        "welt": {
+          "q05": 0.007407407407407407,
+          "med": 0.007407407407407407,
+          "q95": 0.007407407407407407
+        },
+        "verhaeltnis": {
+          "q05": 0.5994808379230275,
+          "med": 0.6462926012495533,
+          "q95": 1.1267440028118558
+        }
+      },
+      {
+        "gesetz": "Durchlicht des einschichtigen Blatts",
+        "einheit": "1",
+        "buch": "gelaende-core.js moosDurchlass",
+        "urteil": "heben",
+        "grund": "Keule tau 1,1 · vor 2,6 · n 7 ohne Quelle (Z. 10824) gegen bi-Lambert Γ, τ = ρ (Shultis & Myneni 1988); moosDurchlass ist nicht exportiert (LISTE 22)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Farbe nach Alter",
+        "einheit": "—",
+        "buch": "gelaende-core.js moosAlterO",
+        "urteil": "heben",
+        "grund": "EINE Palette (moosAlterO Z. 9860, moosTonO Z. 9898) gegen das Farbgesetz je Typ mit Gold, Pigment, Nässe (LISTE 23)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Gestalt des Triebs",
+        "einheit": "—",
+        "buch": "gelaende-core.js MOOS_TRIEB",
+        "urteil": "heben",
+        "grund": "eine Gestalt (moosTriebGeometrie Z. 10944, 31–37 Blätter) gegen sieben Typen aus build (LISTE 24)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Länge der Seta",
+        "einheit": "m",
+        "buch": "gelaende-core.js MOOS_TRIEB",
+        "urteil": "heben",
+        "grund": "Seta 3–9 cm fest (moosSporophytGeometrie Z. 10871) gegen 6–80 mm je Typ, Jahrgang an der Uhr (Kern sporophyt) — fällt (LISTE 25)",
+        "stand": "gemessen",
+        "n": 64,
+        "von": 64,
+        "entwurf": {
+          "q05": 0.008,
+          "med": 0.008,
+          "q95": 0.026
+        },
+        "welt": {
+          "q05": 0.06,
+          "med": 0.06,
+          "q95": 0.06
+        },
+        "verhaeltnis": {
+          "q05": 0.13333333333333333,
+          "med": 0.13333333333333333,
+          "q95": 0.43333333333333335
+        }
+      },
+      {
+        "gesetz": "Stufen der Feinheit",
+        "einheit": "px",
+        "buch": "gelaende-core.js MOOS_TRIEB",
+        "urteil": "lesen",
+        "grund": "dieselbe Schranke 1–4 px (Luebke et al. 2002) auf beiden Seiten; der Rufer setzt Nähe und Budget (_belagNaehe, _belagBudget)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Nässe, Regen, Tau, Trocknung",
+        "einheit": "h",
+        "buch": "phyto-wetter.js wetterFeldAm",
+        "urteil": "lesen",
+        "grund": "der Kern führt einen eigenen Regen-Kalender aus der Saat (Zwilling des Kerns); die Welt reicht Regen und Feuchte nicht (studio-bruecke _entwurfFlaecheW)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Luftfeuchte",
+        "einheit": "%",
+        "buch": "",
+        "urteil": "ergaenzen",
+        "grund": "Fund rhPct aus P/PET und Nebel; planetKlima .feuchte ist keine RF (LISTE 3)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Licht unter Kronen",
+        "einheit": "1",
+        "buch": "phyto-wald.js forestKronenDeckung",
+        "urteil": "lesen",
+        "grund": "Bindung wald aus planetOrt().wuchs.wald, Monsi & Saeki",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Gras weicht dem Moos",
+        "einheit": "1",
+        "buch": "",
+        "urteil": "lesen",
+        "grund": "stamm/vegetation-wiese.js moosPolsterAm Z. 254, _wieseDeckungAt Z. 296 — Stamm, kein reiner Leser",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Streu",
+        "einheit": "—",
+        "buch": "gelaende-core.js streuSchicht",
+        "urteil": "lesen",
+        "grund": "der Entwurf zeichnet keine Streu (Z. 2246)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Körner des Bodens",
+        "einheit": "—",
+        "buch": "gelaende-core.js krumeZelleO",
+        "urteil": "lesen",
+        "grund": "ZEICHNET nennt keinen Boden (Z. 13098, schuttKornO Z. 8873)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Tropfen am Blatt",
+        "einheit": "m",
+        "buch": "",
+        "urteil": "ergaenzen",
+        "grund": "Glime Kap. 7 (Wasser außen am Blatt); kein Buch der Welt",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Wind an der Seta",
+        "einheit": "m/s",
+        "buch": "phyto-wetter.js wetterFeldAm",
+        "urteil": "lesen",
+        "grund": "die Größe windMs ist Buch; der Kragträger (Niklas 1992) ergänzt die Biegung",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Uhr: Jahresgang, Stunde",
+        "einheit": "a, h",
+        "buch": "",
+        "urteil": "lesen",
+        "grund": "stamm/bild-himmel.js state.seasonPhase, timeOfDay (studio-bruecke.js:6569)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Gestalt des Felsens unter der Kuppel (alter Entwurf)",
+        "einheit": "—",
+        "buch": "gelaende-core.js MOOS_KUPPE",
+        "urteil": "heben",
+        "grund": "ZWILLING des alten Entwurfs (MOOS_ENTWURF Z. 9985); fällt, wenn der Belag trägt (studio-bruecke.js:6814 _entwurfFlaecheTraegt)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Polster am Auge (Nahfeld der Welt)",
+        "einheit": "—",
+        "buch": "gelaende-core.js moosPolsterAm",
+        "urteil": "heben",
+        "grund": "ZWILLING: dieselbe Fläche zweimal (vegetation-wiese _tickMoosNah Z. 2513), solange _entwurfFlaecheTraegt falsch ist",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Ansicht: Schnitt",
+        "einheit": "—",
+        "buch": "samen-core.js entwurfWerkBauArgs",
+        "urteil": "lesen",
+        "grund": "naehe.schnitt, auge.schnitt (samen-core Z. 1513) → U.schnitt/schnittAn",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      },
+      {
+        "gesetz": "Ansichten: Typen, Massstäbe, Zeit läuft",
+        "einheit": "—",
+        "buch": "",
+        "urteil": "lesen",
+        "grund": "ANSICHTEN, einstellung, erklaere gehen ins Skelett-Studio (worlds/huelle/skelett.js)",
+        "stand": "ohne Entwurf",
+        "n": 0,
+        "von": 64,
+        "fehler": "entwurf(p, w) fehlt im Teil"
+      }
+    ],
+    "offen": []
+  },
+  "ort": {
+    "fein": "klima",
+    "soll": [
+      "niederschlagMm",
+      "tJahrC",
+      "tSommerC",
+      "tWinterC",
+      "nebel",
+      "hoeheM",
+      "g"
+    ],
+    "nirgends": [
+      "rhPct (Fund der Seite)",
+      "windMs (phyto-wetter.js wetterFeldAm)",
+      "wald (planet-core.js planetOrt)",
+      "nord (gelaende-core.js moosDeckung)",
+      "bodenDruckKPa (Fund der Seite)"
+    ],
+    "orte": [
+      {
+        "reise": "reise 32 -108",
+        "breite": 32,
+        "laenge": -108,
+        "x": 0,
+        "z": 0,
+        "abstand": 0.091,
+        "je": {
+          "niederschlagMm": {
+            "soll": 950,
+            "ist": 423,
+            "d": 0.165
+          },
+          "tJahrC": {
+            "soll": 9,
+            "ist": 11.1,
+            "d": 0.044
+          },
+          "tSommerC": {
+            "soll": 17,
+            "ist": 24.8,
+            "d": 0.097
+          },
+          "tWinterC": {
+            "soll": 1,
+            "ist": -1.96,
+            "d": 0.037
+          },
+          "nebel": {
+            "soll": 0,
+            "ist": 0.0342,
+            "d": 0.034
+          },
+          "hoeheM": {
+            "soll": 300,
+            "ist": 1080,
+            "d": 0.129
+          },
+          "g": {
+            "soll": 9.81,
+            "ist": 9.81,
+            "d": 0
+          }
+        }
+      },
+      {
+        "reise": "reise -12 -140",
+        "breite": -12,
+        "laenge": -140,
+        "x": 0,
+        "z": 0,
+        "abstand": 0.094,
+        "je": {
+          "niederschlagMm": {
+            "soll": 950,
+            "ist": 460,
+            "d": 0.148
+          },
+          "tJahrC": {
+            "soll": 9,
+            "ist": 15.4,
+            "d": 0.134
+          },
+          "tSommerC": {
+            "soll": 17,
+            "ist": 27.5,
+            "d": 0.131
+          },
+          "tWinterC": {
+            "soll": 1,
+            "ist": 2.52,
+            "d": 0.019
+          },
+          "nebel": {
+            "soll": 0,
+            "ist": 0.0457,
+            "d": 0.046
+          },
+          "hoeheM": {
+            "soll": 300,
+            "ist": 556,
+            "d": 0.043
+          },
+          "g": {
+            "soll": 9.81,
+            "ist": 9.81,
+            "d": 0
+          }
+        }
+      },
+      {
+        "reise": "reise 32 -64",
+        "breite": 32,
+        "laenge": -64,
+        "x": 0,
+        "z": 0,
+        "abstand": 0.096,
+        "je": {
+          "niederschlagMm": {
+            "soll": 950,
+            "ist": 405,
+            "d": 0.174
+          },
+          "tJahrC": {
+            "soll": 9,
+            "ist": 11.7,
+            "d": 0.057
+          },
+          "tSommerC": {
+            "soll": 17,
+            "ist": 26.4,
+            "d": 0.118
+          },
+          "tWinterC": {
+            "soll": 1,
+            "ist": -2.36,
+            "d": 0.042
+          },
+          "nebel": {
+            "soll": 0,
+            "ist": 0.0263,
+            "d": 0.026
+          },
+          "hoeheM": {
+            "soll": 300,
+            "ist": 1010,
+            "d": 0.119
+          },
+          "g": {
+            "soll": 9.81,
+            "ist": 9.81,
+            "d": 0
+          }
+        }
+      }
+    ]
   }
 }
