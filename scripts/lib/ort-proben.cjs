@@ -858,7 +858,7 @@ function fensterUrteil(m) {
 // Platz des Pools, der Fleck strahlt hinter die Wand (ohne Lambert)
 const FENSTER_TAETER = {
     "ohne Glas-Zweig": [["_leuchtQuellen", "if (fensterAn)", "if (false)"]],
-    "Glas auf dem Platz": [["_leuchtWahl", "if (!s.normale && pool.wahl.push(s)", "if (pool.wahl.push(s)"]],
+    "Glas auf dem Platz": [["_leuchtWahl", "if (!s.normale && (s.x", "if ((s.x"]],
     "ohne Lambert": [["_lichtKarteFleck", "const N = s.q.normale;", "const N = null;"]],
     // der Schub trägt die Summe E ohne ihren Schritt (nacht-licht-klasse: `schiebe(g.e)` — der Versatz NaN, das Band leer)
     "Schub ohne Schritt": [["_lichtKarteSchub", "e: schiebe(g.e, 1),", "e: schiebe(g.e),"]],

@@ -5534,9 +5534,9 @@ _stammZonen(AnazhRealm, [AnazhRealm_stoff_material]);
 // ===== ATLAS · Stoff/material — Außen-Konstanten =====
 // DER LICHT-POOL (K11, `_leuchtTakt`, `_leuchtStoff`): `plaetze` Punktlicht-Plätze ab dem Boot (eine feste Zahl geteilter
 // Uniforms — ein Wechsel der Quellen baut kein Programm) an den Leuchtquellen im `umkreisM` um das Auge, deren Reichweite ihm
-// am nächsten kommt (das Licht des Auges, ein Feuer 9 m, eine Laterne 12 m, ein Tor 14 m), neu gewählt je `wahlS` Sekunden
-// oder nach `wahlM` Metern Weg; ein Platz blendet in `blendeS` Sekunden aus und ein (kein Licht springt).
-AnazhRealm.LICHT_POOL = Object.freeze({ plaetze: 4, umkreisM: 56, wahlS: 0.25, wahlM: 1, blendeS: 0.5 });
+// am nächsten kommt (das Licht des Auges, ein Feuer 9 m, eine Laterne 12 m, ein Tor 14 m), neu gewählt, wenn ein Eingang der
+// Wahl wechselt (`_leuchtWahlLage`) oder nach `wahlM` Metern Weg; ein Platz blendet in `blendeS` Sekunden aus und ein (kein Licht springt).
+AnazhRealm.LICHT_POOL = Object.freeze({ plaetze: 4, umkreisM: 56, wahlM: 1, blendeS: 0.5 });
 // DER FUSSABDRUCK DER FEINEN OKTAVEN (`_substanceCharacter`, Quílez 2013 „filtering procedural textures“): |fwidth| der Rausch-Lage
 // in Zellen je Pixel — bis [0] trägt der Pixel die Oktave ganz, ab [1] nur ihr Mittel (die Zelle eine halbe Periode, Nyquist bei 1;
 // die Länge der Ableitung über drei Achsen schätzt bis √2 zu hoch, darum die Kante bei 1,4)

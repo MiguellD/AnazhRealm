@@ -1570,8 +1570,8 @@ class AnazhRealm {
 
     // DER LICHT-TAKT (K11) — der EINE Schreiber des Licht-Pools und der Fenster-Glut, je Bild vor dem Render (`_gameLoopTick`).
     // Die Plätze gehen an die Leuchtquellen, deren Reichweite dem Auge am nächsten kommt (`_leuchtQuellen`: das Licht des
-    // Auges, jede Glut und jede Quelle mit Datum im Verzeichnis (die Laternen der Pläne), das wache Tor; neu gewählt je `wahlS`
-    // oder nach `wahlM` Weg und nach jedem Sprung der Uhr, `_uhrSetzen`). Ein Platz hält seine Quelle, solange sie gewählt
+    // Auges, jede Glut und jede Quelle mit Datum im Verzeichnis (die Laternen der Pläne), das wache Tor; neu gewählt, wenn ein
+    // Eingang der Wahl wechselt (`_leuchtWahlLage`), nach `wahlM` Weg und nach jedem Sprung der Uhr, `_uhrSetzen`). Ein Platz hält seine Quelle, solange sie gewählt
     // ist; eine abgewählte blendet in `blendeS` aus, erst der freie Platz nimmt die nächste auf, und sie blendet ein — kein Licht springt. Die Stärke je Bild: das Emitter-
     // Datum in Candela ÷ die Einheit der EINEN Skala (`_leuchtStaerke`) × Masse (die Fläche der Glut) × Flackern auf der
     // Bild-Uhr (fachwerk `lichtFlackern`) × Schaltplan (`_lichtSchaltplan`) × Blende. Der Ort steht in der Welt (der Stoff rechnet
@@ -1635,7 +1635,14 @@ class AnazhRealm {
             const q = H[k];
             const lage = atmo.lichtLage[k].value;
             const farbe = atmo.lichtFarbe[k].value;
-            const I = q ? this._leuchtStaerke(q, t) * pool.blende[k] : 0;
+            const roh = q ? this._leuchtStaerke(q, t) : 0;
+            const I = roh * pool.blende[k];
+            // DER NERV DER WAHL (A210): die Wahl nimmt nur, was brennt (`_leuchtQuellen`) — ein gewählter Platz ohne Stärke ist
+            // ein Licht, das die gemerkte Wahl alt hält: ein Eingang fehlt in `_leuchtWahlLage` (EINMAL je Quelle laut)
+            if (q && !(roh > 0) && pool.wahl.includes(q) && !(pool.alt || (pool.alt = new Set())).has(q.id)) {
+                pool.alt.add(q.id);
+                this._bruchMelden(`LICHT ALT GEWÄHLT: ${q.quelle} bei ${(+q.x).toFixed(1)} ${(+q.z).toFixed(1)} steht im Platz ${k} mit Stärke ${roh} (Schwelle > 0, die Wahl nimmt nur Brennendes) — ein Eingang der Wahl fehlt im Schlüssel · Täter stamm/dirigent-kern.js _leuchtWahlLage (platz50)`); // prettier-ignore
+            }
             if (!(I > 0)) {
                 lage.set(0, 0, 0, 0);
                 farbe.set(0, 0, 0, 0);
@@ -2307,20 +2314,37 @@ class AnazhRealm {
 
     // DIE WAHL DES ORTS (der eine Schritt, den Licht-Takt, Lichtmesser und Licht-Karte teilen): jede brennende Quelle im Umkreis
     // nach ihrem Rang (`_leuchtQuellen`, `alle`) — die `plaetze` mit dem höchsten Rang tragen Glanz und Wurf (`wahl`), jede andere
-    // trägt ihr Licht in der Karte (`_lichtKarteTakt`): EIN Licht, nah und fern derselben Wahl — neu je `wahlS`, nach `wahlM` Weg
-    // und nach jedem Sprung der Uhr (`_uhrSetzen` setzt `t` auf −∞). DAS GLAS NIMMT NIE EINEN PLATZ (nacht-fenster-glas): eine Quelle mit
-    // Normale (das wache Fenster) trägt ihr Licht in der Karte — die Plätze (Glanz, Wurf) gehören den Leuchten.
+    // trägt ihr Licht in der Karte (`_lichtKarteTakt`): EIN Licht, nah und fern derselben Wahl — neu, wenn ein Eingang wechselt
+    // (`_leuchtWahlLage`), nach `wahlM` Weg und nach jedem Sprung der Uhr (`_uhrSetzen` setzt `t` auf −∞). DIE WAHL IST EIN
+    // GEDÄCHTNIS IHRER EINGÄNGE (A210): bis hier rechnete sie je 0,25 s Wanduhr neu (7 von 100 Bildern am stehenden Ort, 180 Quellen
+    // je Wahl, jede eine neue Liste — die Karte baute ihre Basis jedes Mal neu); ohne Änderung steht sie jetzt, bei einer genau
+    // einmal (Unity, Fall CullAllVisibleLights: 2–3 % der Bildzeit für eine Liste nur gebackener Lichter, die sich nie änderte;
+    // OpenMW 2015 c23609e2: die Licht-Liste gilt weiter, bis ihr Eingang wechselt — kein Takt). DAS GLAS NIMMT
+    // NIE EINEN PLATZ (nacht-fenster-glas): eine Quelle mit Normale (das wache Fenster) trägt ihr Licht in der Karte — die Plätze
+    // (Glanz, Wurf) gehören den Leuchten.
     _leuchtWahl(pool, cam, jetzt = performance.now() / 1000) {
         const LP = AnazhRealm.LICHT_POOL;
         const cp = this._lodAuge() || cam.position; // das EINE Auge der Stufen
-        if (jetzt - pool.t < LP.wahlS && Math.hypot(cp.x - pool.x, cp.y - pool.y, cp.z - pool.z) < LP.wahlM) return;
-        pool.t = jetzt;
-        pool.x = cp.x;
-        pool.y = cp.y;
-        pool.z = cp.z;
         // DIE WAHL REICHT SO WEIT WIE DIE KARTE (licht6): jede Quelle bis `LICHT_KARTE.umkreisM` trägt ihr Licht (die Karte), die
         // Plätze (Glanz, Wurf) nehmen nur die im Kreis des Pools — bis hier war `LICHT_POOL.umkreisM` die Grenze JEDER Wirkung
         const R = Math.max(LP.umkreisM, AnazhRealm.LICHT_KARTE.umkreisM);
+        const L = this._leuchtLage || (this._leuchtLage = new Float64Array(24));
+        const n = this._leuchtWahlLage(cam, cp.x, cp.z, R, L);
+        const liste = this._blockerMit("licht");
+        const A = pool.lage;
+        let gleich =
+            A &&
+            pool.t > -Infinity &&
+            pool.liste === liste &&
+            pool.plan === this._lichtZeitplan &&
+            Math.hypot(cp.x - pool.x, cp.y - pool.y, cp.z - pool.z) < LP.wahlM;
+        for (let i = 0; gleich && i < n; i++) gleich = A[i] === L[i];
+        if (gleich) return;
+        (pool.lage || (pool.lage = new Float64Array(L.length))).set(L);
+        [pool.liste, pool.plan, pool.t] = [liste, this._lichtZeitplan, jetzt];
+        pool.x = cp.x;
+        pool.y = cp.y;
+        pool.z = cp.z;
         const q = this._zeitplanFest(() => this._leuchtQuellen(cp.x, cp.y, cp.z, R, this._leuchtKegel(cam)));
         q.sort((a, b) => a.rang - b.rang);
         pool.wahl = [];
@@ -2328,6 +2352,54 @@ class AnazhRealm {
         for (const s of q)
             if (!s.normale && (s.x - cp.x) ** 2 + (s.z - cp.z) ** 2 <= nah && pool.wahl.push(s) >= LP.plaetze) break;
         pool.alle = q;
+    }
+
+    // DER SCHLÜSSEL DER WAHL (A210): jede Größe, die `_leuchtQuellen` liest und die nicht Auge (`wahlM`), Verzeichnis (die Liste
+    // „licht" wechselt mit jedem Eintritt) oder Zeitplan-Gesetz (`_lichtZeitplan`) ist, als Zahl in `L` — die Stunde (Nacht auf
+    // 1/64, brennt/brennt nicht, Abend), die Blickrichtung (1/20) und das Bildfeld (1/100) des Kegels, jeder Eintrag im Umkreis
+    // (Lage, Gier, Skala, Fenster der Hülle, Leitung), Brand und Lava je Schritt der Welt-Uhr, der Stahl an der Hand (10 K), Auge
+    // und Tor (da, ¼ EV, Ort). Rückgabe: die Zahl der Felder. Ein Feld, das fehlt, hält das Licht alt (der Nerv `_leuchtTakt`).
+    _leuchtWahlLage(cam, x, z, R, L) {
+        const zp = this._zeitplanJetzt();
+        const m = cam.matrixWorld.elements;
+        const p = cam.projectionMatrix.elements;
+        let [s, n] = [0, 0];
+        for (const e of this._blockerMit("licht")) {
+            const o = e.position;
+            if (!o || (o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) > R * R) continue;
+            const f = e._hausHuelle && Array.isArray(e._hausHuelle.fenster) ? e._hausHuelle.fenster.length : -1;
+            const ry = Number.isFinite(e.rotationY) ? e.rotationY : 0;
+            const sk = Number.isFinite(e.scale) ? e.scale : 1;
+            const tot = e._netz && this._laterneDunkel(e) ? 1 : 0;
+            s += ++n * (o.x * 0.7071 + o.y * 0.3183 + o.z * 1.4142 + ry * 2.7183 + sk * 3.1416 + f * 5.77 + tot * 7.39);
+        }
+        const bf = this.state.brandFeld;
+        const glut = bf && bf.size && bf.glutBlock ? bf.glutBlock.size : 0;
+        const lava = this._lavaGuesse().length;
+        const st = this._stahl;
+        const [au, tor] = [this._augenLeuchte, this._portalLeuchte];
+        const ev = (q) => (q ? Math.round(4 * Math.log2(q.L.cd + 1e-9)) : -1e9);
+        const W = [
+            Math.round(zp.nacht * 64),
+            zp.nacht > 0 ? 1 : 0,
+            zp.abend ? 1 : 0,
+            Math.round(m[8] * 20),
+            Math.round(m[9] * 20),
+            Math.round(m[10] * 20),
+            Math.round(p[0] * 100),
+            Math.round(p[5] * 100),
+            n,
+            s,
+            glut,
+            lava,
+            glut || lava ? Math.floor(this.state.spielZeit / AnazhRealm.BRAND.schrittS) : 0,
+            st && this.state.playerMesh ? Math.round(st.T / 10) : -1,
+            ev(au),
+            ev(tor),
+            tor ? tor.x * 0.7071 + tor.y * 0.3183 + tor.z * 1.4142 : 0,
+        ];
+        for (let i = 0; i < W.length; i++) L[i] = W[i];
+        return W.length;
     }
 
     // DIE LEUCHTDICHTE DER LEUCHTENDEN FLÄCHE eines Datums (cd/m², nacht-lichter): das Fenster trägt seine (`cdM2`, die Fläche
