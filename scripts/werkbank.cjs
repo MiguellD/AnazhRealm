@@ -920,8 +920,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         }
         if (!GF) throw new Absage(`INTEGRIERE ${g} · BILD · die Seite nennt keine Gelände-Form mit Buch — ${KE.BILD_GRIFF.gelaendeform} kennt nur diesen Zweig`); // prettier-ignore
         if (GF.fehler) throw new Absage(`INTEGRIERE ${g} · GELÄNDE-FORM · ${GF.fehler}`);
-        for (const s of GF.spaeter || []) console.log(`  RUHT ${s.name} ${s.id} bei ${s.breite} ${s.laenge}: bricht erst am Tag ${s.tag} aus (+${s.in}) — gerufen werden nur Orte, die am Tag der Welt ausbrechen`); // prettier-ignore
-        const orteWort = GF.orte.map((o) => `${o.name} ${o.id} bei ${o.breite} ${o.laenge} (R ${o.R} m, H ${o.H} m${o.in != null ? `, Ausbruch am Tag ${o.tag} in ${o.in} Tagen, Fenster bis +${o.bis}` : ""}${o.uhr ? `, Uhr ${JSON.stringify(o.uhr.eingang)} → ${o.uhr.traeger.join("/") || "keine Zahl"}${o.uhr.nicht.length ? " FEHLT " + o.uhr.nicht.join("/") : ""}` : ""})`).join(" · "); // prettier-ignore
+        for (const s of GF.spaeter || []) console.log(`  RUHT ${s.name} ${s.id} bei ${s.breite} ${s.laenge}: bricht erst am Tag ${s.tag} aus (+${s.in}) — gerufen werden ${GF.phaseSeite ? "zuerst die Orte nahe der Phase der Seite (der Akt springt die Welt-Uhr dorthin)" : "nur Orte, die am Tag der Welt ausbrechen"}`); // prettier-ignore
+        const orteWort = GF.orte.map((o) => `${o.name} ${o.id} bei ${o.breite} ${o.laenge} (R ${o.R} m, H ${o.H} m${o.phaseAbstand != null ? `, Phasen-Abstand ${o.phaseAbstand}` : ""}${o.in != null ? `, Ausbruch am Tag ${o.tag} in ${o.in} Tagen, Fenster bis +${o.bis}` : ""}${o.uhr ? `, Uhr ${JSON.stringify(o.uhr.eingang)} → ${o.uhr.traeger.join("/") || "keine Zahl"}${o.uhr.nicht.length ? " FEHLT " + o.uhr.nicht.join("/") : ""}` : ""})`).join(" · "); // prettier-ignore
         console.log(`GELÄNDE-FORM ${g} · Buch ${GF.buch}: ${GF.eintraege} Einträge, ${GF.gebunden} an Land gebunden${GF.ereignis ? ` · Ereignis: Fenster ab Tag ${Math.round(jetzt.tag * 10) / 10}` : ""} · Orte ${orteWort || "keiner"}`); // prettier-ignore
         // A216 die Orte der Ursachen des Bilds (entwurf-saug ursachenOrt, ≈ 20 s) stehen NACH dem Paar (platz51 A239), ohne Reise gleich hier
         const ursachenSagen = () => GF.ursachen && console.log(S.ursachenZeile(GF.ursachen));
@@ -1097,7 +1097,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             for (let d = o.in || 0; d <= Math.max(o.in || 0, o.bis == null ? 0 : o.bis); d++) tageF.push(d);
             const tWo = Date.now(), DW = await evalW(`const st = r.state, K = r._kalender(), Z = AnazhRealm.WETTER_ZUG_SEK, fr = (((${St.h} / 24 - st.timeOfDay) % 1) + 1) % 1; return ${JSON.stringify(tageF)}.map((d) => { const t = d > 0 ? st.spielZeit + (d + fr) * K.tagS : st.spielZeit, w = r._wolkenAmOrt(${nach.fx}, ${nach.fz}, t); return { tag: d, deckung: Math.round(Number(w.deckung) * 1000) / 1000, name: w.name, wort: r._wetterAmOrt(${nach.fx}, ${nach.fz}, Math.floor(t / Z) * Z), saat: AnazhRealm._saatJe(r), welttag: Math.floor(t / K.tagS), t: Math.round(t) }; });`, "integriere-wolke").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
             stopp("Decke", tWo);
-            const TW = Array.isArray(DW) ? S.einstellungTag(DW) : { wahl: null, n: 0, grund: (DW && DW.fehler) || "keine Antwort" }; // prettier-ignore
+            // DIE PHASE (Koordinator 17.12. 23:22: „gesucht ist der Abend gleicher Sonnenhöhe, an dem die Welt der Seite bei t 5024 s am
+            // nächsten steht (Säulenhöhe, Glut), dann das Wetter“): je Tag die Phase des Ausbruchs der Welt zur Stunde (GF.zurStunde, eine
+            // reine Funktion der Seite über die Welt-Zeit), gewählt unter den Tagen nahe der Phase der Seite der klarste
+            if (Array.isArray(DW)) for (const d of DW) { try { d.phase = GF.zurStunde(Object.assign({}, o, { in: d.tag }), St.h).phase; } catch (e) { d.phase = null; } } // prettier-ignore
+            const TW = Array.isArray(DW) ? (GF.phaseSeite ? S.einstellungPhaseTag(DW, GF.phaseSeite) : S.einstellungTag(DW)) : { wahl: null, n: 0, grund: (DW && DW.fehler) || "keine Antwort" }; // prettier-ignore
+            const PS = GF.phaseSeite, PW = TW.wahl && TW.wahl.phase, phaseWort = PS ? `Phase Seite (t ${PS.t} s) Säule ${PS.bildH} m, Glut ${PS.glut} ↔ Welt ${PW ? `(t ${PW.t} s) Säule ${PW.bildH} m, Glut ${PW.glut} · Säule Welt ÷ Seite ${Math.round((PW.bildH / Math.max(1, PS.bildH)) * 100) / 100} · Abstand ${TW.abstand} · ${TW.inPhase} von ${TW.n} Tagen in der Phase` : "ohne Zahl"}` : ""; // prettier-ignore
             // DER SCHLÜSSEL DES STANDS (Koordinator 17.12. 22:46: „bei gleicher Welt-Uhr muss derselbe Lauf denselben Stand geben — nenne
             // im RAHMEN den Schlüssel“): Saat der Welt, Ort des Schlots, Welt-Tag und Stunde des Schusses — jede Eingabe der Wahl
             const SK = TW.wahl || (Array.isArray(DW) ? DW[0] : null);
@@ -1105,8 +1110,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const tagW = TW.wahl ? TW.wahl.tag : o.in || 0, okta = (x) => (x ? `${x.wort}, ${x.name}, ${Math.round(x.deckung * 80) / 10}/8 Okta` : "ohne Zahl"); // prettier-ignore
             const deckeWort = `Decke am Schlot: ${TW.n} Tage des Ausbruchs (Tag +${o.in || 0} … +${Math.max(o.in || 0, o.bis || 0)}) zur Sonnen-Stunde geprüft, gewählt Tag +${tagW} (${okta(TW.wahl)}; am ersten Tag ${okta(Array.isArray(DW) ? DW[0] : null)})`; // prettier-ignore
             let sonneW = DR ? DR.winkel : St.winkel, sonneG = DR ? DR.grund : St.grund; // prettier-ignore
-            const sonneZeilen = () => [`SONNE ${o.name}: Stunde ${St.h} h (${St.quelle}) · vor dem Drehen ${St.winkel}° neben der Welt-Sonne · gedreht ${DR ? DR.gedrehtGrad : 0}° um das Lot des Ankers (der geschossene Stand) · danach ${sonneW}° · Höhe Seite ${St.hoehe}° ↔ Welt ${St.hoeheWelt}° · ${deckeWort} · Schlot der Welt x ${(nach.posen[k].schlotXZ || []).join(" z ")}`, ...(sonneG ? [`ROT ${o.name}: die Sonne der EINSTELLUNG steht zur Stunde der Welt (${St.h} h) am geschossenen Stand ${sonneW}° daneben — ${sonneG}`] : [])]; // prettier-ignore
-            if (TW.grund) zeilen.push(`ROT ${o.name}: der Abend der EINSTELLUNG ist klar — ${TW.grund}`);
+            const sonneZeilen = () => [`SONNE ${o.name}: Stunde ${St.h} h (${St.quelle}) · vor dem Drehen ${St.winkel}° neben der Welt-Sonne · gedreht ${DR ? DR.gedrehtGrad : 0}° um das Lot des Ankers (der geschossene Stand) · danach ${sonneW}° · Höhe Seite ${St.hoehe}° ↔ Welt ${St.hoeheWelt}° · ${phaseWort ? phaseWort + " · " : ""}${deckeWort} · Schlot der Welt x ${(nach.posen[k].schlotXZ || []).join(" z ")}`, ...(sonneG ? [`ROT ${o.name}: die Sonne der EINSTELLUNG steht zur Stunde der Welt (${St.h} h) am geschossenen Stand ${sonneW}° daneben — ${sonneG}`] : [])]; // prettier-ignore
+            if (TW.grund) zeilen.push(`ROT ${o.name}: der Abend der EINSTELLUNG ist nicht klar — ${TW.grund} · das Bild schießt in GLEICHER LUFT (wetter sunny), die Decke steht nicht im Paar`); // prettier-ignore
             // DIESELBEN URSACHEN: die Welt zur Stunde und am Tag des Paars neben der Seite an ihrer EINSTELLUNG (t und `aktiv`) — trägt die
             // Welt den Ausbruch nicht, steht es in der Zeile beim Namen; gestimmt wird nichts
             let zs;
@@ -1187,9 +1192,14 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (heimRot) zeilen.push(`ROT ${o.name}: Glied heim (Reise, nicht der Griff): ${heimRot}`);
             // IM BILD heißt: die Form des genannten Eintrags gelegt (`:id:`), das Ereignis läuft am Tag des Bilds (die Naht nennt „EREIGNIS g:
             // läuft“), die Welt ruft jedes Teil der Seite (n von m in der Naht), die Sonne hält, die Welt kam heil heim und das Paar liegt
-            const stand = String(nach.stand), naht = stand.match(/die Welt ruft (\d+) von (\d+) Teilen/); // prettier-ignore
-            const laeuft = !GF.ereignis || /EREIGNIS [^·]*: läuft/.test(stand), teile = naht ? +naht[1] === +naht[2] : !GF.ereignis; // prettier-ignore
-            if (!laeuft) zeilen.push(`ROT ${o.name}: das Ereignis läuft am Tag ${o.tag} nicht in der Welt — ${stand.split(" · EREIGNIS")[1] || "die Naht schweigt"}`); // prettier-ignore
+            // DER TAG DES BILDS, NICHT DER DER ANKUNFT (Koordinator 17.12. 23:50: „die Prüfung liest den Tag des Beginns, nicht den
+            // geschossenen“): die Naht sprach bei der Ankunft; springt der Schuss die Uhr um `tagW`, läuft das Ereignis dort, wo dasselbe
+            // Gesetz der Welt (`K.aktiv(p, p.t)`, studio-bruecke.js _entwurfEreignisRufen) zur Uhr des Schusses > 0 steht — `zs` ist es
+            const tagBild = Math.round(((o.tag || 0) - (o.in || 0) + tagW) * 10) / 10, amSchuss = tagW > 0 && !zs.fehler && zs.aktiv != null ? zs.aktiv > 0 : null; // prettier-ignore
+            const stand0 = String(nach.stand), naht = stand0.match(/die Welt ruft (\d+) von (\d+) Teilen/); // prettier-ignore
+            const stand = amSchuss == null ? stand0 : stand0.replace(/EREIGNIS ([^:·]*): [^·]*/, (m, g) => `EREIGNIS ${g} am Tag des Bilds ${tagBild} (+${tagW}): ${amSchuss ? "läuft" : "ruht"} (aktiv ${zs.aktiv}, t ${Math.round(zs.t / 3600)} h) — bei der Ankunft ${m.slice(m.indexOf(": ") + 2).trim()} `); // prettier-ignore
+            const laeuft = !GF.ereignis || (amSchuss == null ? /EREIGNIS [^·]*: läuft/.test(stand0) : amSchuss), teile = naht ? +naht[1] === +naht[2] : !GF.ereignis; // prettier-ignore
+            if (!laeuft) zeilen.push(`ROT ${o.name}: das Ereignis läuft am Tag ${amSchuss == null ? o.tag : tagBild} nicht in der Welt — ${amSchuss == null ? stand0.split(" · EREIGNIS")[1] || "die Naht schweigt" : `das Gesetz der Welt K.aktiv steht zur Uhr des Schusses auf ${zs.aktiv}`}`); // prettier-ignore
             // (Koordinator 17.12.) ein Paar mit ROT ist nie IM BILD — Pose, Auflösung, Belichtung eingeschlossen
             const ortGut = formDa && !GR.grund && laeuft && teile && !St.grund && !heimRot && !zeilen.slice(z0).some((z) => /^ROT /.test(z)); // prettier-ignore
             for (const x of neu) paare.push({ ort: `${o.name} ${o.id}`, pose: x.k, tag: o.tag, imBild: ortGut, motiv: x.M, paare: [x.d], vertrag: vertragVon(o, x.k), schluessel: x.schluessel, aufnahme: x.aufnahme }); // prettier-ignore

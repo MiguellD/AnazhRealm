@@ -4580,6 +4580,51 @@ function einstellungTag(tage) {
     const wahl = L.reduce((a, b) => (b.deckung < a.deckung - 1e-9 || (Math.abs(b.deckung - a.deckung) <= 1e-9 && b.tag < a.tag) ? b : a));
     return { wahl, n: L.length, grund: wahl.deckung > KLAR_DECKUNG ? `auch der klarste Tag trägt ${Math.round(wahl.deckung * 8 * 10) / 10}/8 Okta (Schwelle FEW ≤ 2/8, WMO/ICAO)` : null }; // prettier-ignore
 }
+// DIE PHASE DES AUSBRUCHS (rein, platz51 A239; Koordinator 17.12. 23:22: „links Paroxysmus mit Glut, Funken und großer Fahne, rechts
+// ein ruhiger Berg — die Welt steht in einer ANDEREN PHASE des Ausbruchs als die EINSTELLUNG“): was das Bild des Kerns zu p.t zeigt, aus
+// denselben Zahlen, die `zeichne` setzt — die stehende Säule Hsaeule · saeuleStetig · aktiv (Zeile 17), die Explosionen der letzten
+// zehn Minuten 600 · (explRate + explMini) · aktiv (Zeile 4–11, saeuleLeer) und die Fontäne fontaene · aktiv. K ist der Kern (WELT.KERN)
+function ausbruchPhase(K, p) {
+    const d = K.derive(p), A = Number(K.aktiv(p, p.t)) || 0; // prettier-ignore
+    const r = (x, n = 100) => Math.round((Number(x) || 0) * n) / n;
+    const stetig = (d.saeuleStetig || 0) * A, puffe = 600 * ((d.explRate || 0) + (d.explMini || 0)) * A, font = (d.fontaene || 0) * A; // prettier-ignore
+    // die Säule im Bild: über dem Krater steht in zehn Minuten eine stetige Säule oder der Kopf einer Explosion, der bis Hsaeule steigt
+    // (kopfDeckel der Seite) — Höhe H · max(stetig, min(1, Puffe)); die Glut: glühende Bomben je Explosion, die Fontäne als Dauerglut
+    const bildH = (d.Hsaeule || 0) * Math.max(stetig, Math.min(1, puffe));
+    return { t: Math.round(Number(p.t)), aktiv: r(A), bildH: Math.round(bildH), H: Math.round(d.Hsaeule || 0), stetig: r(stetig), puffe: r(puffe, 10), fontaene: r(font), glut: r(puffe + 10 * font, 10) }; // prettier-ignore
+}
+// DER ABSTAND ZWEIER PHASEN (rein): |ln| des Verhältnisses der Säule im Bild plus |ln| des Verhältnisses der Glut (+1 je Seite: eine
+// ruhige Glut ist kein Unendlich) — 0 heißt dasselbe Bild des Ausbruchs; Band der Zahl des Koordinators: Säule Welt ÷ Seite ≥ 0,7
+// (|ln 0,7| = 0,36). Ohne Säule auf einer Seite zählt die Säule als 1 m: kein Teilen durch 0
+function phaseAbstand(w, s) {
+    if (!w || !s) return Infinity;
+    const l = (a, b) => Math.abs(Math.log(a / b));
+    return l(Math.max(1, w.bildH), Math.max(1, s.bildH)) + l(1 + w.glut, 1 + s.glut);
+}
+// DER ABEND DER PHASE (rein, platz51 A239; Koordinator 17.12. 23:22: „gesucht ist der Abend gleicher Sonnenhöhe, an dem die Welt der
+// Seite am nächsten steht (Säulenhöhe, Glut), dann das Wetter“): unter den Tagen [{ tag, deckung, phase }] gelten die, deren Abstand
+// zur Phase der Seite höchstens PHASE_TOL über dem kleinsten liegt (0,1: ≈ 10 % der Säule), unter ihnen der klarste (einstellungTag)
+const PHASE_TOL = 0.1;
+// DER ORT DER PHASE (rein): die Orte [{ in, R, phaseAbstand }] — die im Band (Abstand ≤ kleinster + PHASE_TOL) zuerst, darin der frühste
+// Ausbruch, dann der kleinste Kegel; dahinter der Rest nach dem Abstand. Ohne Phase der Seite: nur der Ausbruch am Tag der Welt, nach
+// dem Kegel (der Weg vor A239)
+function ortePhase(L, mitPhase) {
+    if (!mitPhase) return L.filter((o) => !(o.in > 0)).sort((a, b) => a.R - b.R);
+    const ab = (o) => (Number.isFinite(o.phaseAbstand) ? o.phaseAbstand : Infinity);
+    const m = Math.min(...L.map(ab)), im = (o) => (ab(o) <= m + PHASE_TOL ? 0 : 1); // prettier-ignore
+    return [...L].sort((a, b) => im(a) - im(b) || (im(a) ? ab(a) - ab(b) : (a.in || 0) - (b.in || 0)) || a.R - b.R);
+}
+function einstellungPhaseTag(tage, seite) {
+    const L = (tage || []).filter((x) => x && Number.isFinite(x.tag));
+    const ab = L.map((x) => phaseAbstand(x.phase, seite)), m = Math.min(...ab); // prettier-ignore
+    if (!L.length || !Number.isFinite(m)) return Object.assign(einstellungTag(L), { abstand: null, inPhase: L.length });
+    const nah = L.filter((x, i) => ab[i] <= m + PHASE_TOL);
+    const T = einstellungTag(nah);
+    // (Koordinator 17.12. 23:50: „wenn die Phase nur einen Abend lässt, ist das Wetter keine Wahl mehr und das Rot nennt das so“) —
+    // die Decke ist wolken-core `wolkeAm` (bild-himmel.js _wolkenAmOrt: Front, Feuchte, Regen, Temperatur), die Fahne zählt sie nicht
+    if (T.grund && nah.length === 1) T.grund = `die Phase lässt nur 1 von ${L.length} Abenden, das Wetter ist keine Wahl — er trägt ${Math.round(T.wahl.deckung * 80) / 10}/8 Okta (Schwelle FEW ≤ 2/8, WMO/ICAO; die Decke des Wetters, ohne die Fahne)`; // prettier-ignore
+    return Object.assign(T, { abstand: T.wahl ? Math.round(phaseAbstand(T.wahl.phase, seite) * 100) / 100 : null, inPhase: nah.length, n: L.length }); // prettier-ignore
+}
 // DER SCHLÜSSEL DES PAARS (rein, platz51 A239; Koordinator 17.12.: „ein Gedächtnis, dessen Schlüssel nicht jede Eingabe trägt, ist die
 // Wand“, DENKWEISE Satz 8): das Paar bild.jpg | Welt ist ein Gedächtnis seiner Eingaben — Seite, Vertrag der EINSTELLUNG, Tür, Kopf des
 // Codes der Tür, Kopf ihrer Welt, die fremden lebenden Tausche, Stunde, Skala der Szene. Fehlt eine, gibt es keinen Schlüssel: kein
@@ -4842,6 +4887,14 @@ function integriereGelaende(g, tagJetzt) {
     const Kl = {}, grad = gradVon; // prettier-ignore
     let gebunden = 0;
     const orte = [], jetzt = [], spaeter = {}; // prettier-ignore
+    // (platz51 A239) DIE PHASE DER SEITE: was ihr Kern an der EINSTELLUNG zeigt (ausbruchPhase) — die Orte, die jetzt ausbrechen, stehen
+    // nach dem Abstand ihrer Phase zu ihr, dann nach dem kleinsten Kegel (bis hier nur nach dem Kegel: ein ruhiger Berg neben Glut)
+    let phaseSeite = null;
+    try {
+        phaseSeite = ereignis && ein.e ? ausbruchPhase(E.K, ein.e.p) : null;
+    } catch (e) {
+        phaseSeite = null;
+    }
     for (const [name, art] of Object.entries(GELAENDE_ORT.arten)) {
         let best = null;
         for (const v of liste) {
@@ -4881,6 +4934,7 @@ function integriereGelaende(g, tagJetzt) {
             const pBild = E.W.bindung(Object.assign({}, roh, uhr.w)), pGegen = E.W.bindung(Object.assign({}, roh, uhrEingang(E.W.GROESSEN, tagBild, (GELAENDE_ORT.stunde + 12) % 24).w)); // prettier-ignore
             const an = uhrKommtAn(src, law.KERN, pBild, pGegen, uhr.namen);
             e.uhr = { stunde: GELAENDE_ORT.stunde, eingang: uhr.w, traeger: an.traeger, nicht: an.nicht.concat(uhr.fehlt), keine: !uhr.namen.length }; // prettier-ignore
+            if (phaseSeite) (e.phase = ausbruchPhase(E.K, pBild)), (e.phaseAbstand = Math.round(phaseAbstand(e.phase, phaseSeite) * 100) / 100); // prettier-ignore
             Object.assign(e, seitePosen(law.KERN, pBild, d));
             // (platz51 A239) DAS PAAR IST DIE EINSTELLUNG: links bild.jpg, rechts die Welt aus dem Auge der Seite über ihrem eigenen Grund
             // (K.gelaende mit den Ursachen der EINSTELLUNG) — ohne Vertrag keine Pose, der Grund steht in `einstellung.fehlt`
@@ -4889,16 +4943,19 @@ function integriereGelaende(g, tagJetzt) {
             // DER BEWEIS EINES EREIGNISSES IST SEIN TAG (A159, 16.12.; Koordinator: „Form gezeichnet und Ereignis aktiv, an Ort und Tag, wo es
             // läuft“): mit Ereignis zählen die Orte, die am Tag der Welt ausbrechen (je Art beliebig viele, zusammen die `orteJetzt` kleinsten
             // Kegel); wer erst später ausbricht, ruht und wird beim Namen genannt, nie gerufen. Ohne Ereignis je Art der kleinste Kegel
-            if (ereignis && tag > 0) {
+            // (platz51 A239, Koordinator 17.12. 23:22: „wähle nach der PHASE“) — mit der Phase der Seite ist jeder Ort im Horizont ein Kandidat:
+            // ein späterer wird gerufen, wenn nur er der Phase der Seite nahe steht (der Akt springt die Welt-Uhr um `in` Tage, uhrHin)
+            if (ereignis && tag > 0 && !phaseSeite) {
                 if (!spaeter[name] || tag < spaeter[name].in) spaeter[name] = e;
                 continue;
             }
+            if (ereignis && tag > 0 && (!spaeter[name] || tag < spaeter[name].in)) spaeter[name] = e;
             if (ereignis) jetzt.push(e);
             else if (!best || d.R < best.R) best = e;
         }
         if (best) orte.push(best);
     }
-    if (ereignis) orte.push(...jetzt.sort((a, b) => a.R - b.R).slice(0, GELAENDE_ORT.orteJetzt));
+    if (ereignis) orte.push(...ortePhase(jetzt, !!phaseSeite).slice(0, GELAENDE_ORT.orteJetzt));
     // das Fenster rechnet nur, wer gerufen wird: ab `in` Tag für Tag, solange K.aktiv ≥ 0,9 (vorher je gebundenem Vulkan: +11 s im Lauf)
     if (ereignis)
         for (const o of orte)
@@ -4916,8 +4973,8 @@ function integriereGelaende(g, tagJetzt) {
     let ur;
     // DIE URSACHEN DER WELT ZUR STUNDE DER EINSTELLUNG (platz51 A239): derselbe Eintrag, derselbe Tag, die Stunde des Paars → p und
     // `aktiv` der Welt neben t und `aktiv` der Seite — trägt die Welt den Ausbruch nicht, steht es beim Namen, nie ein gestimmtes t
-    const zurStunde = (o, h) => { const p = E.W.bindung(Object.assign({}, o.roh, uhrEingang(E.W.GROESSEN, tagJetzt + (o.in || 0), h).w)); const a = (q) => (ereignis ? Math.round(E.K.aktiv(q, q.t) * 100) / 100 : null); return { p, t: Math.round(Number(p.t)), aktiv: a(p), seite: ein.e ? { t: Math.round(Number(ein.e.p.t)), aktiv: a(ein.e.p) } : null }; }; // prettier-ignore
-    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R, einstellung: { e: ein.e, quelle: ein.quelle, fehlt: ein.fehlt, abstand: ein.abstand, grund: ein.e && law.KERN ? grundDerSeite(law.KERN, ein.e.p) : null, uhr: ein.e ? einstellungUhr(ein.e, [law.KERN && law.KERN.PARAMETER, E.W.GROESSEN]) : null }, zurStunde, get ursachen() { return ur || (ur = ursachenOrt(g, { seite: s })); } }; // prettier-ignore
+    const zurStunde = (o, h) => { const p = E.W.bindung(Object.assign({}, o.roh, uhrEingang(E.W.GROESSEN, tagJetzt + (o.in || 0), h).w)); const a = (q) => (ereignis ? Math.round(E.K.aktiv(q, q.t) * 100) / 100 : null); return { p, t: Math.round(Number(p.t)), aktiv: a(p), phase: ereignis ? ausbruchPhase(E.K, p) : null, seite: ein.e ? { t: Math.round(Number(ein.e.p.t)), aktiv: a(ein.e.p), phase: ereignis ? ausbruchPhase(E.K, ein.e.p) : null } : null }; }; // prettier-ignore
+    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R, einstellung: { e: ein.e, quelle: ein.quelle, fehlt: ein.fehlt, abstand: ein.abstand, grund: ein.e && law.KERN ? grundDerSeite(law.KERN, ein.e.p) : null, uhr: ein.e ? einstellungUhr(ein.e, [law.KERN && law.KERN.PARAMETER, E.W.GROESSEN]) : null }, zurStunde, phaseSeite, get ursachen() { return ur || (ur = ursachenOrt(g, { seite: s })); } }; // prettier-ignore
 }
 
 // (platz8 A159, Koordinator 16.12.: „jede Art nennt ihren Ort — kein Sonderfall je Entwurf: der Rufer einer Art kennt seine Orte“)
@@ -5595,7 +5652,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufDerSeite, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungUhr, grundDerSeite, einstellungStunde, einstellungGedreht, einstellungImRahmen, vordergrundUnten, einstellungStand, einstellungReihe, strahlFrei, strahlTaster, STRAHL_TAST, imRahmen, standStrahl, STRAHL_SOLL, STAND_RINGE, kegelPunkte, kegelSichtbar, standDerWelt, KEGEL_SOLL, einstellungTag, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufDerSeite, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungUhr, grundDerSeite, einstellungStunde, einstellungGedreht, einstellungImRahmen, vordergrundUnten, einstellungStand, einstellungReihe, strahlFrei, strahlTaster, STRAHL_TAST, imRahmen, standStrahl, STRAHL_SOLL, STAND_RINGE, kegelPunkte, kegelSichtbar, standDerWelt, KEGEL_SOLL, einstellungTag, ausbruchPhase, phaseAbstand, einstellungPhaseTag, ortePhase, PHASE_TOL, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
