@@ -1245,7 +1245,9 @@ class AnazhRealm_speicher_welten {
                     if (G.himmel.rayleighTiefe.some((v, i) => v !== E.himmel.rayleighTiefe[i])) ab.himmel = G.himmel;
                     const wetter = Object.keys(E.wetter).filter((z) => G.wetter[z] !== E.wetter[z]);
                     if (wetter.length) ab.wetter = Object.fromEntries(wetter.map((z) => [z, G.wetter[z]]));
-                    for (const t of ["gelaende", "ort"]) if (G[t] != null) ab[t] = G[t]; // der Ort einer Reise-Welt reist mit (w28-reise-ort)
+                    for (const t of ["gelaende", "ort"])
+                        if (G[t] != null)
+                            ab[t] = t === "gelaende" ? this._standGesetzEingaben(G.gelaende, G.ort) : G[t]; // der Ort einer Reise-Welt reist mit (w28-reise-ort), vom Gelände nur die Eingaben (A179) // prettier-ignore
                     if (Object.keys(ab).length) wm.gesetz = ab;
                     else delete wm.gesetz;
                     if (stand) delete wm.voxelEdits;
