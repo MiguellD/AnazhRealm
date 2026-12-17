@@ -406,10 +406,12 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
         // WebGPU-Seite kam nach zwei Bildern, vor ihrem ersten render, und war leer)
         if (Array.isArray(w.__azHaken)) {
             // erklärt die Seite ihr Werk (`__azWerkSoll`, platz5 A102), zählt erst ein Bild MIT ihm — nie das erste (Umwelt, Schatten, alte Szene)
-            while (!(w.__azWerkSoll ? w.__azWerk : w.__azBilder) && !w.__sichtFehler && Date.now() < ende - 3000) await bild();
+            // sonst erst ein GEFÜLLTES Bild (`__azGefuellt`, ENTWURF_FANG: Leinwand, Renderer gebaut, Himmel oder Netz) — nie ein leeres
+            while (!(w.__azWerkSoll ? w.__azWerk : w.__azGefuellt) && !w.__sichtFehler && Date.now() < ende - 3000) await bild();
             const warf = (w.__azFehler || []).length ? ` — die Seite warf „${w.__azFehler.join(" | ").slice(0, 300)}“` : " — die Seite warf nichts, ihr Renderer wurde nie gebaut oder nie gerufen"; // prettier-ignore
             if (w.__azWerkSoll && !w.__azWerk && w.__azBilder) return { fehler: `die Seite erklärt ihr Werk (userData.werk), zeichnete binnen ${Math.round((a.frist - 3000) / 1000)} s aber keine Szene mit ihm (Bilder ${w.__azBilder}) — keine Maske ohne Werk${warf}` }; // prettier-ignore
             if (!w.__azBilder) return { fehler: `die Seite rief render ihres Renderers nicht binnen ${Math.round((a.frist - 3000) / 1000)} s nach dem Laden — kein gezeichnetes Bild, kein Foto, keine Maske${warf}` }; // prettier-ignore
+            if (!w.__azWerkSoll && !w.__azGefuellt) return { fehler: `die Seite zeichnete binnen ${Math.round((a.frist - 3000) / 1000)} s nur leere Bilder (Bilder ${w.__azBilder}, keines auf die Leinwand mit gebautem Renderer und Himmel oder sichtbarem Netz) — kein Foto einer leeren Seite${warf}` }; // prettier-ignore
             // die Seite steht, sobald EIN Bild nach dem Werk die Karte hält (OMEN 16.12.: Bild 3–5 hielten 1688 · 1112 · 1030 ms an Kachel
             // #0 in 11×11, 4×4 und 16×16 — der Preis fiel nicht mit der Kachel, er ist der Bau der Seite, nicht ihre Szene)
             K.bereit = true;
@@ -433,6 +435,7 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
                 const gb = w.getComputedStyle(d.body).backgroundColor, gh = w.getComputedStyle(d.documentElement).backgroundColor; // prettier-ignore
                 g.fillStyle = !leer(gb) ? gb : !leer(gh) ? gh : "#ffffff"; // der Grund, den der Browser unter eine Seite ohne Farbe legt
                 g.fillRect(0, 0, a.breit, a.hoch);
+                const grund = [...g.getImageData(0, 0, 1, 1).data];
                 // der Haken zeichnet das letzte Bild der Seite IM SELBEN TASK neu (`__azLetzt`): eine WebGPU-Leinwand trägt ihr Bild nur bis
                 // zum Ende des Tasks, in dem es entstand (W3C WebGPU, Canvas Rendering: „get a copy of the image contents of a context“) — danach ist sie schwarz
                 const gekachelt = K.g > 1 && K.leinwand; // die Kacheln liegen schon in der 2D-Leinwand des Studios, sie trägt ihr Bild über jeden Task
@@ -450,6 +453,19 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
                     n++;
                 }
                 if (!n) return ja({ fehler: "die Seite trägt keine sichtbare Leinwand" });
+                // DER NERV DES FOTOS (platz51 A239): trägt keine Leinwand ein Pixel bei, ist das Foto der Grund unter der Seite (bei laufender
+                // Welt kam vulkanausbruch-b weiß, Luma 255, σ 0) — dann kein Foto, sondern sein Halt mit Zustand
+                // — und ist es schwarz (Y' < 0,02 auf ≥ 90 % der Stellen, FFmpeg blackdetect wie `MOTIV` in mappe.cjs; derselbe Lauf kam
+                // nach dem Schnitt des Grunds als Film-Vignette über leerem rtScene, Ecke 2,4,8), ist es kein Foto des Werks
+                const px = g.getImageData(0, 0, a.breit, a.hoch).data;
+                let [anders, dunkel, stellen] = [0, 0, 0];
+                for (let i = 0; i < px.length; i += 4 * 97) {
+                    if (Math.abs(px[i] - grund[0]) + Math.abs(px[i + 1] - grund[1]) + Math.abs(px[i + 2] - grund[2]) > 3) anders = 1; // prettier-ignore
+                    if ((0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255 < 0.02) dunkel++;
+                    stellen++;
+                }
+                if (anders && dunkel >= 0.9 * stellen) return ja({ fehler: `das Foto ist schwarz (Y' < 0,02 auf ${Math.round((100 * dunkel) / stellen)} % der Stellen, Band ≥ 90 %, FFmpeg blackdetect): die Leinwand zeichnete, aber nicht das Werk — Kacheln ${K.g}×${K.g}, Runde ${K.seit || 0} Kacheln, gefüllt ab Bild ${w.__azGefuellt || "nie"} von ${w.__azBilder || 0}, Züge je Schicht ${K.zuege ? Object.entries(K.zuege).map(([m, z]) => `${m}:${z}`).join(" ") : "—"}, Ecke ${[...g.getImageData(1, 1, 1, 1).data].join(",")}` }); // prettier-ignore
+                if (!anders) return ja({ fehler: `das Foto ist der Grund unter der Seite (${grund.slice(0, 3).join(",")} überall): keine Leinwand trug ein Pixel bei — Kacheln ${K.g}×${K.g}, Runde ${K.seit || 0} Kacheln, gefüllt ab Bild ${w.__azGefuellt || "nie"} von ${w.__azBilder || 0}, Leinwände ${n}${(w.__azFehler || []).length ? ` · Fehler „${w.__azFehler.join(" | ").slice(0, 200)}“` : ""}` }); // prettier-ignore
                 window.__studioGross = c.toDataURL(a.art, 0.9);
                 const zustand = `Kacheln ${K.g}×${K.g}${K.schere ? " Schere" : ""} (${K.geraet ? `der längste Auftrag am Gerät ${Math.round(K.auftrag || 0)} ms${K.atop ? ` (${K.atop.join(", ")})` : ""}${K.vorlauf ? `, Vorlauf der Seite ${Math.round(K.vorlauf)} ms` : ""}${K.wn ? `, die Umgebung ${K.wn} Aufträge (je Seite ${K.wg}×${K.wg}), der längste ${Math.round(K.wuerfel || 0)} ms, ihr Bau davor ${Math.round(K.wbau || 0)} ms ohne Auftrag` : ""}${K.gwahl ? `, Gitter ${K.gwahl.join(" → ")}` : ""}, das längste Bild` : "längste"} ${Math.round(K.ms)} ms${K.rundeMs ? `, die Runde ${(K.rundeMs / 1000).toFixed(1)} s` : ""}${K.erst ? `, erstes Bild ${((K.erst - K.ab) / 1000).toFixed(1)} s` : ""}) · Züge je Schicht ${K.zuege ? Object.entries(K.zuege).map(([m, n]) => `${m}:${n}`).join(" ") : "—"}${(w.__azFehler || []).length ? ` · Fehler „${w.__azFehler.join(" | ").slice(0, 240)}“` : ""} · Bilder ${w.__azBilder || 0} · Haken ${(w.__azHaken || []).length} · Neuzeichnen ${w.__azLetzt ? "ja" : "nein"} · Leinwände ${markiert.map((cv) => { const q = cv.getBoundingClientRect(); return `${cv.width}x${cv.height}@${Math.round(q.left)},${Math.round(q.top)}/${Math.round(q.width)}x${Math.round(q.height)}/${w.getComputedStyle(cv).visibility}`; }).join(",") || "ohne Marke"} · Ecke ${[...g.getImageData(1, 1, 1, 1).data].join(",")} (je Leinwand ${spur.join(">")}) · Streifen-Ecke ${markiert.filter((cv) => cv.height <= 30).map((cv) => { const x = cv.getContext("2d"); return x ? [...x.getImageData(1, 1, 1, 1).data].join(",") : "kein 2d"; }).join(";") || "—"}`; // prettier-ignore
                 ja({ gross: window.__studioGross.length, leinwaende: n, seite: (w.__azFehler || []).slice(0, 3), zustand, karte: Math.round(lang) });
@@ -951,6 +967,9 @@ async function studioHalter() {
                 const u = setTimeout(() => ((geladenWarter = null), nein(new Error(`studio: ${url} lud nicht binnen 120 s`))), 120000);
                 geladenWarter = () => ((geladenWarter = null), clearTimeout(u), ja());
             });
+            // die Frist darf ablaufen, während `Page.navigate` noch hängt (platz51 A239, 17.12.: die Welt rechnete 202 s am Stück, die
+            // Frist fiel unbeachtet und riss den Halter ohne Grund-Zeile) — sie wird unten mit ihrem Grund geworfen, nie als Absturz
+            geladen.catch(() => {});
             const n = await cdp("Page.navigate", sr ? { url } : { url, frameId: rahmenId }, sr || S);
             if (n.errorText) throw new Error(`studio: ${url} — ${n.errorText}`);
             await geladen;
