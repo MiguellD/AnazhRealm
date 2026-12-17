@@ -552,6 +552,30 @@ function nachricht(e) {
                     self.__planetCore.sternEpoche(plan.koerper, msg.zeitMa)
                 )
             );
+        } else if (msg.type === "planet-kimm") {
+            // DIE KARTE DER KUGEL UM DEN ANKER (A208, planet-core `planetKimmKarte`): je Azimut und logarithmischem Ring Farbe und
+            // Meer bis zum Gegenpunkt — der Feld-Pass liest sie je Bildpunkt jenseits des Felds; die Kruste rechnet nur dieser Faden
+            const plan = planetPlanVon(msg.samen, msg.koerper);
+            const P = self.__planetCore;
+            const RAD = Math.PI / 180;
+            const A =
+                Number.isFinite(msg.breiteGrad) && Number.isFinite(msg.laengeGrad)
+                    ? { breite: msg.breiteGrad * RAD, laenge: msg.laengeGrad * RAD }
+                    : P.planetAnker(plan, 0, G.ortGesetz());
+            const r1 = Math.PI * plan.koerper.radiusKm * 1000 * 0.999;
+            const karte = P.planetKimmKarte(plan, msg.zeitMa || 0, A.breite, A.laenge, msg.az, msg.ringe, msg.r0M, r1);
+            self.postMessage(
+                {
+                    type: "planet-kimm-result",
+                    requestId: msg.requestId,
+                    az: msg.az,
+                    ringe: msg.ringe,
+                    r0M: msg.r0M,
+                    r1M: r1,
+                    karte,
+                },
+                [karte.buffer]
+            );
         } else if (msg.type === "planet-luft") {
             // DIE LUFT DES PLANETEN ÜBER DIE ÄONEN (karte2.leben.oeko.stoffe#6, planet-core `sauerstoffGeschichte`): nur der Plan des
             // Samens (kein Anker, keine Scheibe) — der Sprung, die Bändereisen und O₂ in PAL zur Zeit der Frage

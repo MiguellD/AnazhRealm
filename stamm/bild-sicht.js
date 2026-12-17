@@ -2116,6 +2116,16 @@ class AnazhRealm_bild_sicht {
         umrissTex.minFilter = THREE.NearestFilter;
         umrissTex.magFilter = THREE.NearestFilter;
         umrissTex.needsUpdate = true;
+        // DIE KARTE DER KUGEL (A208): der Planet-Faden backt um den Anker je Azimut und logarithmischem Ring Farbe und Meer
+        // (`planetKimmKarte`, planet-core); das Fragment liest je Bildpunkt jenseits des Felds, ob die Kugel dort Land oder Meer
+        // trägt — bis A208 trug jeder Bildpunkt EINEN Wasseranteil (kimm.w 0,526), die Kugel war überall halb Meer
+        const KK = AnazhRealm.KIMM_KARTE;
+        const karteDaten = new globalThis.Float16Array(KK.az * KK.ringe * 4);
+        const karteTex = new THREE.DataTexture(karteDaten, KK.az, KK.ringe, THREE.RGBAFormat, THREE.HalfFloatType);
+        karteTex.name = "feld-pass-kimm-karte";
+        karteTex.minFilter = THREE.NearestFilter;
+        karteTex.magFilter = THREE.NearestFilter;
+        karteTex.needsUpdate = true;
         const U = {
             camPos: TSL.uniform(new THREE.Vector3()),
             // Blick-Projektion (ohne TRAA-Versatz, je Takt aus der Kamera) und ihre Inverse: die Stellvertreter
@@ -2134,6 +2144,8 @@ class AnazhRealm_bild_sicht {
             // die Kugel je Pixel (C3, `feldPanorama`): (R, Meer, Feldrand rMax) und ihre Farbe (rgb, Teil mit Schnee) aus dem Bake
             kimm: TSL.uniform(new THREE.Vector4(0, 0, 0, 0)),
             kugel: TSL.uniform(new THREE.Vector4(0, 0, 0, 0)),
+            // die Karte der Kugel (A208): (r0 m, ln(r1/r0), gilt 0|1, –) — ohne Karte trägt die Kugel kein Meer
+            karteM: TSL.uniform(new THREE.Vector4(KK.r0M, 1, 0, 0)),
             // DAS AUGE DES BAKES (B14e): xyz, wo das Panorama gebacken wurde; w = 1, solange das Auge des Bilds im Schlüssel
             // steht (rebakeDist/rebakeHoehe) — sonst rechnet `feldPanorama` die Kugel-Funktion am Auge des Bilds
             panoAuge: TSL.uniform(new THREE.Vector4(0, 0, 0, 0)),
@@ -2527,19 +2539,43 @@ class AnazhRealm_bild_sicht {
         // DAS PANORAMA (Fragment): Richtung aus invVP → Azimut/Elevation → Panorama-Texel (quadratische Elevation-Umkehr)
         // → Farbe unter dem Licht der Welt; die Luft legt der Pass-Knoten auf. Rückgabe: rgb + Treffer-Distanz (0 =
         // Himmel → verworfen). textureDimensions braucht f32/i32-Casts (WGSL-Spec).
-        // DIE KUGEL (C3): ihre Farbe ist das Mittel des äußersten Rings (der Bake legt sie in `kugel`), der Schnee nach demselben
-        // Gesetz wie im Feld; t = 0 heißt Himmel
+        // DIE KARTE JE BILDPUNKT (A208): jenseits des Felds liest der Treffer die Karte der Kugel um den Anker (Spalte = Azimut
+        // atan2(z, x), Zeile = ln(d/r0)/ln(r1/r0)), bilinear über vier Texel, die Spalten im Kreis → (Albedo linear, nass 0…1);
+        // ohne Karte (gilt 0) trägt die Kugel nichts — nie ein Mittel
+        const kimmKarte = TSL.wgslFn(
+            "fn kimmKarte(karte: texture_2d<f32>, karteM: vec4<f32>, xz: vec2<f32>) -> vec4<f32> {\n" +
+                "    if (karteM.z < 0.5) { return vec4<f32>(0.0); }\n" +
+                "    let dim = textureDimensions(karte, 0);\n" +
+                "    let W = i32(dim.x);\n" +
+                "    let H = i32(dim.y);\n" +
+                "    let d = max(length(xz), karteM.x);\n" +
+                "    let fx = (atan2(xz.y, xz.x) / (2.0 * 3.14159265358979) + 0.5) * f32(W) - 0.5;\n" +
+                "    let fy = clamp(log(d / karteM.x) / karteM.y * f32(H) - 0.5, 0.0, f32(H - 1));\n" +
+                "    let ax = fx - floor(fx);\n" +
+                "    let ay = fy - floor(fy);\n" +
+                "    let xa = ((i32(floor(fx)) % W) + W) % W;\n" +
+                "    let xb = (xa + 1) % W;\n" +
+                "    let ya = i32(floor(fy));\n" +
+                "    let yb = min(ya + 1, H - 1);\n" +
+                "    let n0 = mix(textureLoad(karte, vec2<i32>(xa, ya), 0), textureLoad(karte, vec2<i32>(xb, ya), 0), ax);\n" +
+                "    let n1 = mix(textureLoad(karte, vec2<i32>(xa, yb), 0), textureLoad(karte, vec2<i32>(xb, yb), 0), ax);\n" +
+                "    return mix(n0, n1, ay);\n" +
+                "}"
+        );
+        // DIE KUGEL (C3): ihr LAND trägt je Bildpunkt die Albedo der Karte des Planeten (A208, `kimmKarte`: planet-core
+        // `planetKugelPunkt` am Treffer), ihr Meer legt `meerAuf` aus derselben Karte darüber, der Schnee nach demselben Gesetz wie im
+        // Feld (Teil mit Schnee `kugel.a` aus dem Bake); t = 0 heißt Himmel. Bis A208 trug jeder Bildpunkt EINE Farbe, das Mittel des Rands
         const kugelFarbe = TSL.wgslFn(
-            "fn kugelFarbe(camPos: vec3<f32>, dir: vec3<f32>, t: f32, kugel: vec4<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>) -> vec4<f32> {\n" +
+            "fn kugelFarbe(camPos: vec3<f32>, dir: vec3<f32>, t: f32, kugel: vec4<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>, karte: texture_2d<f32>, karteM: vec4<f32>) -> vec4<f32> {\n" +
                 "    if (t <= 0.0) { return vec4<f32>(0.0); }\n" +
                 "    let treffer = camPos + dir * t;\n" +
                 "    let decke = smoothstep(band.x, band.y, treffer.y + schneeZunge(zungeTafel, treffer.xz)) * kugel.a;\n" +
-                "    return vec4<f32>(mix(kugel.rgb, schnee, decke), t);\n" +
+                "    return vec4<f32>(mix(kimmKarte(karte, karteM, treffer.xz).rgb, schnee, decke), t);\n" +
                 "}",
-            [this._schneeZungeFn(TSL)]
+            [this._schneeZungeFn(TSL), kimmKarte]
         );
         const panorama = TSL.wgslFn(
-            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, elevMitte: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, umriss: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>, kimm: vec4<f32>, kugel: vec4<f32>, panoAuge: vec4<f32>) -> vec4<f32> {\n" +
+            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, elevMitte: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, umriss: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>, kimm: vec4<f32>, kugel: vec4<f32>, panoAuge: vec4<f32>, karte: texture_2d<f32>, karteM: vec4<f32>) -> vec4<f32> {\n" +
                 "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, 1.0, 1.0);\n" +
                 "    let fernP = fern4.xyz / fern4.w;\n" +
                 "    let dir = normalize(fernP - camPos);\n" +
@@ -2558,10 +2594,10 @@ class AnazhRealm_bild_sicht {
                 "    // DER SPEICHER GILT NUR AM SCHLÜSSEL (B14e): die Strecke des Texels zählt vom Auge des Bakes; steht das Auge des Bilds\n" +
                 "    // außerhalb (Sprung, Flug aus 10 km), trägt jeder Boden-Strahl die Kugel-Funktion mit seinem eigenen Weg — bis B14e\n" +
                 "    // lag der Texel-Weg vom Spieler-Auge am hohen Auge an (16 km Boden mit dem Dunst von 0,4 km), und unter 20° fiel er weg\n" +
-                "    if (panoAuge.w < 0.5) { return kugelFarbe(camPos, dir, kT, kugel, band, schnee, zungeTafel); }\n" +
+                "    if (panoAuge.w < 0.5) { return kugelFarbe(camPos, dir, kT, kugel, band, schnee, zungeTafel, karte, karteM); }\n" +
                 "    let kugelT = select(0.0, kT, kT > kimm.z);\n" +
                 "    let e = asin(clamp(dir.y, -1.0, 1.0)) - elevMitte;\n" +
-                "    if (abs(e) > elevMax) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel); }\n" +
+                "    if (abs(e) > elevMax) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel, karte, karteM); }\n" +
                 "    let dim = textureDimensions(pano, 0);\n" +
                 "    let a = atan2(dir.z, dir.x);\n" +
                 "    let u = clamp(a / (2.0 * PI) + 0.5, 0.0, 0.9999);\n" +
@@ -2581,7 +2617,7 @@ class AnazhRealm_bild_sicht {
                 "    let x0 = ((i32(floor(fx)) % W) + W) % W;\n" +
                 "    let x1 = (x0 + 1) % W;\n" +
                 "    let hor = mix(textureLoad(umriss, vec2<i32>(x0, 0), 0).r, textureLoad(umriss, vec2<i32>(x1, 0), 0).r, tx);\n" +
-                "    if (e > hor) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel); }\n" +
+                "    if (e > hor) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel, karte, karteM); }\n" +
                 "    // unter dem Umriss, die Zeilen darüber schon Himmel: die Farbe aus der nächsten Zeile darunter (höchstens drei)\n" +
                 "    let txW = clamp(tx, 0.001, 0.999);\n" +
                 "    let tyW = clamp(ty, 0.001, 0.999);\n" +
@@ -2610,7 +2646,7 @@ class AnazhRealm_bild_sicht {
                 "        deck = w00 + w10 + w01 + w11;\n" +
                 "        if (deck > 1e-4) { break; }\n" +
                 "    }\n" +
-                "    if (deck <= 1e-4) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel); }\n" +
+                "    if (deck <= 1e-4) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel, karte, karteM); }\n" +
                 "    let pT = (p00 * w00 + p10 * w10 + p01 * w01 + p11 * w11) / deck;\n" +
                 "    // DAS MEER OHNE TEXEL (A154 platz7): ein nasser Texel (Strecke negativ) trägt die Strecke des Pixels zur Kugel des Meers\n" +
                 "    // (kT), nie die seiner Texel-Mitte — die bilineare Strecke der Mitten lag bis hier über oder unter der Fläche, `meerAuf`\n" +
@@ -2694,7 +2730,7 @@ class AnazhRealm_bild_sicht {
         // Glanz), am Treffer des Strahls mit der Kugel des Meers (`meerKugelT`, dieselbe Kugel wie die Kimm des Bakes) — nie am
         // Texel. Bis hier malten beide die Albedo des Körpers × das diffuse Licht ohne Fresnel: das ferne Meer stand dunkel neben
         // dem hellen nahen, seine Farbe kam in Stufen aus den Zeilen des Bakes. Nass heißt: der Treffer des Felds liegt nicht über
-        // der Fläche (`MEER_FLAECHE.tolM`); jenseits des Felds trägt die Kugel den nassen Teil ihres äußersten Rings (`kimm.w`).
+        // der Fläche (`MEER_FLAECHE.tolM`); jenseits des Felds sagt die Karte der Kugel je Bildpunkt Land oder Meer (A208).
         const meerT = (() => {
             const hA = U.camPos.y.sub(U.kimm.y);
             const R = U.kimm.x;
@@ -2716,9 +2752,10 @@ class AnazhRealm_bild_sicht {
         const meerAuf = (rgb, t, punktF) => {
             const ueber = punktF(t).y.sub(U.kimm.y);
             const jenseits = TSL.step(U.kimm.z, dirN.xz.length().mul(t));
+            const karteNass = kimmKarte({ karte: TSL.texture(karteTex), karteM: U.karteM, xz: punktF(t).xz }).w;
             const nass = TSL.float(1.0)
                 .sub(TSL.smoothstep(0.0, AnazhRealm.MEER_FLAECHE.tolM, ueber))
-                .mul(TSL.mix(TSL.float(1.0), U.kimm.w, jenseits))
+                .mul(TSL.mix(TSL.float(1.0), karteNass, jenseits))
                 .mul(TSL.step(0.25, meerT))
                 .mul(TSL.step(0.25, t));
             // die Luft des nassen Pixels liegt am Treffer der Kugel (`meerT`), im March wie im Panorama — eine Strecke an der Kante
@@ -2780,6 +2817,8 @@ class AnazhRealm_bild_sicht {
             kimm: U.kimm,
             kugel: U.kugel,
             panoAuge: U.panoAuge,
+            karte: TSL.texture(karteTex),
+            karteM: U.karteM,
         });
         mat.outputNode = imDunst(
             meerAuf(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktKugel(pano.a))), pano.a, punktKugel),
@@ -2814,6 +2853,9 @@ class AnazhRealm_bild_sicht {
             panoSchnee,
             umrissTex,
             umrissDaten,
+            karteTex,
+            karteDaten,
+            karteSchluessel: null,
             U,
             anchorX: null,
             anchorZ: null,
@@ -3160,27 +3202,70 @@ class AnazhRealm_bild_sicht {
             "    let D = dir.y * dir.y - kK;\n" +
             "    if (D < 0.0) { return; }\n" +
             "    let tK = Rh * kK / (sqrt(D) - dir.y);\n" +
-            // die Farbe der Kugel ist das MITTEL des äußersten Rings (8 Azimute), nie der Ring in Strahlrichtung: der warf Wasser und Eis
-            // als Kacheln bis 357 km unter die Kimm (10 km Auge, platz5-C3-v2-10000.png: ein Band aus blauen Blöcken)
+            // die Farbe und das Meer der Kugel liest das Fragment je Bildpunkt aus der Karte des Planeten (A208, `kimmKarte`); das
+            // Mittel des Rands fiel (es mischte das Meer des Rands als Blau ins Land: Sprung Rot zu Blau an der Linie 1,67). Der Texel
+            // trägt jenseits des Rands nur die Marke der Kugel (rgb 1, Distanz 0 = kein Feld), diesseits die Kugel des Meers (−tK) mit
+            // der Farbe des Felds an ihrem Treffer, dazu den Teil mit Schnee des äußersten Rings (16 Azimute, Gesetz wie im Feld)
+            "    let relK = (camPos + dir * tK).xz - vec2<f32>(S.ankerX, S.ankerZ);\n" +
+            "    let cK = select(feldAn(relK, length(relK)).yzw, vec3<f32>(1.0), tK > S.rMax);\n" +
             "    let rA = S.rMax * 0.98;\n" +
-            "    var cK = vec3<f32>(0.0);\n" +
             "    var sK = 0.0;\n" +
-            "    for (var j: i32 = 0; j < 8; j = j + 1) {\n" +
-            "        let wJ = f32(j) * 0.785398163;\n" +
-            "        let relJ = vec2<f32>(cos(wJ), sin(wJ)) * rA;\n" +
-            "        cK = cK + feldAn(relJ, rA).yzw;\n" +
-            "        sK = sK + feldSchneeAn(relJ, rA);\n" +
+            "    for (var j: i32 = 0; j < 16; j = j + 1) {\n" +
+            "        let wJ = f32(j) * 0.392699082;\n" +
+            "        sK = sK + feldSchneeAn(vec2<f32>(cos(wJ), sin(wJ)) * rA, rA);\n" +
             "    }\n" +
-            // jenseits des Feldrands rechnet das Fragment die Strecke je Pixel: der Texel trägt nur die Farbe (Distanz 0 = kein Feld);
-            // diesseits ist er die Kugel des Meers, also nass (−tK)
-            "    pano[o] = cK.x * 0.125; pano[o + 1u] = cK.y * 0.125; pano[o + 2u] = cK.z * 0.125; pano[o + 3u] = select(-tK, 0.0, tK > S.rMax); pano[o + 4u] = sK * 0.125;\n" +
+            "    pano[o] = cK.x; pano[o + 1u] = cK.y; pano[o + 2u] = cK.z; pano[o + 3u] = select(-tK, 0.0, tK > S.rMax); pano[o + 4u] = sK * 0.0625;\n" +
             "}\n"
         );
+    }
+
+    // DIE KARTE DER KUGEL HOLEN (A208): ein GEDÄCHTNIS der Funktion `planetKimmKarte` — sein Schlüssel ist Samen, Lage und Zeit
+    // des Teils; der Planet-Faden backt sie (≈ 1 s, nie auf dem Hauptfaden), das Ergebnis liegt als Textur am Feld-Pass
+    _kimmKarteHolen(fp) {
+        const teil = this._gelaende().ort.teil;
+        const samen = this._planetSamen();
+        const schluessel = [samen, teil ? teil.breite : "anker", teil ? teil.laenge : "", teil ? teil.zeitMa : 0].join(
+            "|"
+        );
+        if (fp.karteSchluessel === schluessel) return fp.karteFrage;
+        const KK = AnazhRealm.KIMM_KARTE;
+        fp.karteSchluessel = schluessel;
+        fp.karteFrage = this._fadenQuelle()
+            .then(() =>
+                this._planetAuftrag(
+                    {
+                        type: "planet-kimm",
+                        samen,
+                        breiteGrad: teil ? teil.breite : null,
+                        laengeGrad: teil ? teil.laenge : null,
+                        zeitMa: teil ? teil.zeitMa : 0,
+                        az: KK.az,
+                        ringe: KK.ringe,
+                        r0M: KK.r0M,
+                    },
+                    "Kimm"
+                )
+            )
+            .then((m) => {
+                if (fp.karteSchluessel !== schluessel) return;
+                if (!(m.karte && m.karte.length === fp.karteDaten.length))
+                    throw new Error("KIMM-KARTE: der Planet-Faden gab keine Karte " + KK.az + "×" + KK.ringe);
+                const riss = AnazhRealm.kimmKarteRiss(m.karte);
+                if (riss)
+                    this._bruchMelden(
+                        `KIMM-KARTE (bild-sicht kimmKarteRiss, platz3 A208; planet-core planetKimmKarte): ${riss}`
+                    );
+                fp.karteDaten.set(m.karte);
+                fp.karteTex.needsUpdate = true;
+                fp.U.karteM.value.set(m.r0M, Math.log(m.r1M / m.r0M), 1, 0);
+            });
+        return fp.karteFrage;
     }
 
     // EIN Panorama-Bake-Lauf (raw Device, dieselbe Plumbing wie der Zeichner):
     // liest fp.daten (das Polar-Feld) als Storage, schreibt az×elev×4 zurück.
     async _feldPanoramaRechnen(fp, cx, cy, cz) {
+        await this._kimmKarteHolen(fp);
         const device = this._feldZeichnerDevice() || (await this._feldZeichnerEigenDevice());
         if (!device) return null;
         // die Puffer des Laufs fallen an JEDEM Ausgang (schnee6, `finally`); ein Fehler reist laut an `_feldPanoramaMal` (`_stoffBruch`)
@@ -3232,13 +3317,8 @@ class AnazhRealm_bild_sicht {
             );
             fp.panoElevBake = [uni[15], uni[8]]; // Band und Mitte gelten erst, wenn ihre Texel landen (`.then`)
             fp.U.kruemm.value = uni[13] > 0 ? 0.5 / uni[13] : 0;
-            // der nasse Teil des äußersten Rings (A154): jenseits des Felds trägt die Kugel das Meer nur, soweit ihr Rand es trägt
-            const fd = fp.daten;
-            const iyR = P.rad - 1;
-            let nassR = 0;
-            for (let ix = 0; ix < P.az; ix++)
-                if (fd[(iyR * P.az + ix) * 4] <= uni[14] + AnazhRealm.MEER_FLAECHE.tolM) nassR++;
-            fp.U.kimm.value.set(uni[13], uni[14], P.rMaxM, nassR / P.az);
+            // jenseits des Felds trägt die Kugel das Meer je Bildpunkt aus ihrer Karte (A208, `kimmNass`), kein Anteil des Rands
+            fp.U.kimm.value.set(uni[13], uni[14], P.rMaxM, 0);
             // DER NERV DER EINEN FLÄCHE (A154): der Strahl knapp unter der Kimm trifft das Meer auf der Kugel, nie auf einer Ebene
             const rissM =
                 uni[13] > 0 && cy > uni[14]
@@ -3886,6 +3966,19 @@ AnazhRealm.kimmHaelt = (eKugel, eHimmel, R, h) => {
 // Fern-Wasser liegt 0,35 m (`FAR_WATER.drop`) unter dem Spiegel, eine zweite Höhe über 1 m ist ein eigener Horizont
 // (eine Ebene statt der Kugel liegt aus 1 700 m Auge an der Kimm ≈ 390 m daneben — die zwei Höhen des Meers vor A154)
 AnazhRealm.MEER_FLAECHE = Object.freeze({ tolM: 1 });
+// DIE KARTE DER KUGEL (A208): 128 Azimute × 48 logarithmische Ringe von 20 km bis zum Gegenpunkt (Ring-Faktor ≈ 1,155,
+// ≈ 1 s im Planet-Faden, 165 µs je Punkt `planetKugelPunkt`); r0 liegt im Feld (40 km), die Kugel beginnt also immer gelesen
+AnazhRealm.KIMM_KARTE = Object.freeze({ az: 128, ringe: 48, r0M: 20000 });
+// DER NERV DER KARTE (A208): jeder Texel trägt Farbe linear in [0, 1] (IEC 61966-2-1) und Meer genau 0 oder 1 — ein Texel
+// daneben (NaN, Farbe roh 0–255, ein Mittel statt Land|Meer) meldet den ersten Ort; null = hält. Einmal je Karte, O(Texel)
+AnazhRealm.kimmKarteRiss = (karte) => {
+    for (let i = 0; i < karte.length; i += 4) {
+        const r = karte[i], g = karte[i + 1], b = karte[i + 2], w = karte[i + 3]; // prettier-ignore
+        if (!(r >= 0 && r <= 1 && g >= 0 && g <= 1 && b >= 0 && b <= 1) || (w !== 0 && w !== 1))
+            return `Texel ${i >> 2}: rgb ${r}, ${g}, ${b} · Meer ${w} — Soll rgb in [0, 1], Meer 0|1`;
+    }
+    return null;
+};
 AnazhRealm.meerKugelT = (hA, dirY, R) => {
     if (!(hA > 0 && dirY < 0)) return 0;
     if (!(R > 0)) return hA / -dirY;

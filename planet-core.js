@@ -4386,6 +4386,29 @@
     }
     return { rgba: out, land: landZiel || null, W, H, landAnteil: alleF > 0 ? landF / alleF : 0 };
   }
+  // DIE KUGEL UM DEN ORT (A208, Schöpfer 16.12.: „zoom auf den planeten“): dieselbe Kugel (`planetKugelPunkt`) als Polar-Karte um den
+  // Ort der Welt (Breite, Länge in rad) — Spalte i trägt den Winkel der Welt a = −π + 2π(i + ½)/az (x Ost, z Süd: a = atan2(z, x)),
+  // Zeile j den Bogen d = r0·(r1/r0)^((j + ½)/ringe) auf dem Großkreis (Peilung θ = atan2(cos a, −sin a) von Nord); je Texel die
+  // Albedo linear (IEC 61966-2-1: sRGB → linear) und der nasse Teil 1 − Land. Bis hier trug jenseits des Felds jeder Bildpunkt EINE
+  // mittlere Farbe und EINEN nassen Teil (0,526): die Kugel stand halb Meer hinter einem Land-Rand. → Float32Array az·ringe·4
+  function planetKimmKarte(plan, zeitMa, breite, laenge, az, ringe, r0M, r1M, ziel) {
+    const S = planetScheibe(plan, zeitMa), versatz = planetMeerVersatz(plan, zeitMa), R = plan.koerper.radiusKm * 1000;
+    if (!(az >= 4 && ringe >= 2 && r0M > 0 && r1M > r0M && R > 0)) throw new Error('planetKimmKarte: az, ringe oder r0 < r1 fehlt (K10)');
+    const out = ziel || new Float32Array(az * ringe * 4), p = {}, lnS = Math.log(r1M / r0M);
+    const s1 = ksin(breite), c1 = kcos(breite), lin = (c) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : kexp(2.4 * Math.log((v + 0.055) / 1.055)); };
+    for (let j = 0; j < ringe; j++) {
+      const dl = Math.min(PI, r0M * kexp(lnS * (j + 0.5) / ringe) / R), sd = ksin(dl), cd = kcos(dl);
+      for (let i = 0; i < az; i++) {
+        const a = -PI + TAU * (i + 0.5) / az, th = katan2(kcos(a), -ksin(a));
+        const s2 = s1 * cd + c1 * sd * kcos(th), phi = kasin(s2 < -1 ? -1 : (s2 > 1 ? 1 : s2));
+        const lam = laenge + katan2(ksin(th) * sd * c1, cd - s1 * s2), cp = kcos(phi);
+        planetKugelPunkt(S, cp * kcos(lam), ksin(phi), cp * ksin(lam), versatz, -1, p);
+        const q = 4 * (j * az + i);
+        out[q] = lin(p.r); out[q + 1] = lin(p.g); out[q + 2] = lin(p.b); out[q + 3] = p.land ? 0 : 1;
+      }
+    }
+    return out;
+  }
 
   // ── DIE WÄRME DER SEE IN JAHREN (für den Regen der Fernwirkung `wetterAt` und die Bleiche der Riffe) ───────────────────────────────
   // Die Schwingung des größten Beckens: ein ONI-artiger Index aus drei Schwingern der Saat mit Perioden 2–7 Jahre (NOAA: El Niño kehrt
@@ -5646,7 +5669,7 @@
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterTrocken, kraterZielHaelt, kraterPlan, kraterDesOrts, kraterOrtHaelt, vulkanMitteHaelt, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterSchutt, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
-    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetMeerVersatz, KUGEL, kugelHaelt, planetKugelPunkt, planetKugelBild, planetGrossFeld, GROSS, planetVulkanDesOrts, VULKAN_ORT_GESETZ, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
+    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetMeerVersatz, KUGEL, kugelHaelt, planetKugelPunkt, planetKugelBild, planetKimmKarte, planetGrossFeld, GROSS, planetVulkanDesOrts, VULKAN_ORT_GESETZ, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),

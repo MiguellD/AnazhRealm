@@ -5,14 +5,14 @@
 // fernes Ende (600 m) lässt jedes Werk der Szene fallen: im Bild steht nur der Himmel mit seinem Rand der Kugel. Das Gesetz der Linie ist
 // die Tangente acos(R/(R+h)) (Bowditch 2002, Tafel 22: 10 km → 3,209°); gelesen wird sie mit dem Leser des Kerns (planet-core
 // `horizontImBild`) am Bild der Werkbank (`studio kimm bild --datei …`).
-// Die Bedienung (`studio kimm eval "…"` oder `--nach`): window.__kimm.hoehe(km) · blick(azGrad, nickGrad) · uhr(u) · front(an) ·
+// Die Bedienung (`studio kimm eval "…"` oder `--nach`): window.__kimm.hoehe(km) · blick(azGrad, nickGrad) · uhr(u) · front(an) · beide(an) ·
 // stand() — jedes Op gibt die Zusage des Lichts zurück und hält die Höhe über jeden Neubau der Bühne (eine neue Stunde, ein Wetter).
 "use strict";
 (function () {
     const app = document.getElementById("app");
     const standEl = document.getElementById("stand");
     const FOV = 30; // das senkrechte Sichtfeld der Kamera (der Leser der Linie rechnet mit ihm)
-    const zustand = { hKm: 10, az: 0, nick: 0, uhr: 0.5, front: false, opMs: 0, kaltMs: 0 };
+    const zustand = { hKm: 10, az: 0, nick: 0, uhr: 0.5, front: false, opMs: 0, kaltMs: 0, beide: false };
     const t0 = performance.now();
     const rezeptDer = (wirt, art) => {
         const R = wirt._foundry.recipes;
@@ -66,9 +66,9 @@
     const kugel = { plan: null, S: null, versatz: 0, bild: null, tex: null, zeile: 0, ms: 0, ort: ORTE.heimat.slice(), klick: null, marken: [] };
     const G2R = Math.PI / 180;
     // der Rahmen des Fußpunkts im Kern (Ost e, Oben c, Nord n): Welt-Richtung d = (e·c, c0·c, −n·c) — Ost +x, Oben +y, Nord −z wie die Welt
-    const rahmen = () => {
-        const b = kugel.ort[0] * G2R,
-            l = kugel.ort[1] * G2R;
+    const rahmen = (ort = kugel.ort) => {
+        const b = ort[0] * G2R,
+            l = ort[1] * G2R;
         const cb = Math.cos(b),
             sb = Math.sin(b),
             cl = Math.cos(l),
@@ -79,12 +79,28 @@
         for (let k = 0; k < 3; k++) o[k] = F.e[k] * dx + F.c[k] * dy - F.n[k] * dz;
         return o;
     };
+    // DIE GANZE KUGEL (platz24 A208): im Modus `beide` liegt neben der Halbkugel um den Fußpunkt die um seinen Gegenpunkt (−b, l+180°)
+    // — dasselbe Bild des Kerns, dieselbe Rechnung der u/v, nur der Rahmen gedreht; A172 zeigte nur die eine Hälfte
+    const gegenOrt = () => [-kugel.ort[0], ((kugel.ort[1] + 360) % 360) - 180];
     const kugelUv = () => {
         if (!boden || !kugel.tex) return;
-        const F = rahmen(),
-            pos = boden.geometry.attributes.position,
+        uvAuf(boden.geometry, rahmen());
+        if (rueck) uvAuf(rueck.geometry, rahmen(gegenOrt()));
+        // die Marken der Orte (Heimat, Vulkan) an ihrer Welt-Stelle, 2 km über der Kugel
+        const F = rahmen();
+        kugel.marken.forEach((m) => {
+            const r3 = PC.planetRichtung(m.userData.ort[0] * G2R, m.userData.ort[1] * G2R);
+            const q = R_M + 2000;
+            const dot = (a) => a[0] * r3[0] + a[1] * r3[1] + a[2] * r3[2];
+            m.position.set(dot(F.e) * q + boden.position.x, dot(F.c) * q - R_M, -dot(F.n) * q);
+            m.visible = dot(F.c) > Math.cos(boden ? boden.userData.theta : Math.PI / 2); // jenseits der Kappe liegt kein Ort im Bild
+        });
+        STUDIO.wecke();
+    };
+    const uvAuf = (geom, F) => {
+        const pos = geom.attributes.position,
             n = pos.count,
-            uv = boden.geometry.attributes.uv.array,
+            uv = geom.attributes.uv.array,
             c = [0, 0, 0];
         for (let i = 0; i < n; i++) {
             kernVonWelt(F, pos.getX(i) / R_M, pos.getY(i) / R_M, pos.getZ(i) / R_M, c);
@@ -98,16 +114,7 @@
                 d = uv[2 * i + 4];
             if (Math.max(a, b, d) - Math.min(a, b, d) > 0.5) for (let j = 0; j < 3; j++) if (uv[2 * (i + j)] < 0.5) uv[2 * (i + j)] += 1;
         }
-        boden.geometry.attributes.uv.needsUpdate = true;
-        // die Marken der Orte (Heimat, Vulkan) an ihrer Welt-Stelle, 2 km über der Kugel
-        kugel.marken.forEach((m) => {
-            const r3 = PC.planetRichtung(m.userData.ort[0] * G2R, m.userData.ort[1] * G2R);
-            const q = R_M + 2000;
-            const dot = (a) => a[0] * r3[0] + a[1] * r3[1] + a[2] * r3[2];
-            m.position.set(dot(F.e) * q, dot(F.c) * q - R_M, -dot(F.n) * q);
-            m.visible = dot(F.c) > Math.cos(boden ? boden.userData.theta : Math.PI / 2); // jenseits der Kappe liegt kein Ort im Bild
-        });
-        STUDIO.wecke();
+        geom.attributes.uv.needsUpdate = true;
     };
     const kugelRechnen = () => {
         if (kugel.plan) return;
@@ -142,18 +149,22 @@
         };
         setTimeout(schritt, 0);
     };
-    let boden = null;
+    let boden = null,
+        rueck = null;
     const bodenStellen = () => {
         const T = window.THREE;
         if (!T || !STUDIO.szene) return;
         kugelRechnen();
-        const theta = Math.min(Math.PI / 2, 1.3 * Math.acos(R_M / (R_M + zustand.hKm * 1000)) + 0.01);
-        if (boden && boden.userData.theta === theta) return;
+        // im Modus `beide` die ganzen Kugeln (θ = π), die Hälfte des Fußpunkts links, die des Gegenpunkts rechts (je 1,1 R neben der Achse)
+        const theta = zustand.beide ? Math.PI : Math.min(Math.PI / 2, 1.3 * Math.acos(R_M / (R_M + zustand.hKm * 1000)) + 0.01);
+        if (boden && boden.userData.theta === theta && !!rueck === !!zustand.beide) return;
+        if (rueck) STUDIO.szene.remove(rueck), rueck.geometry.dispose(), (rueck = null);
         if (boden) STUDIO.szene.remove(boden), boden.geometry.dispose();
         else {
             // ein heißer Tausch baut __kimm neu: die Marken des alten Laufs gehen, bevor die neuen stehen
             for (const c of STUDIO.szene.children.filter((c) => c.userData.kimmMarke)) STUDIO.szene.remove(c);
             boden = new T.Mesh(undefined, new (T.MeshStandardNodeMaterial || T.MeshStandardMaterial)({ color: 0xffffff, map: kugel.tex, roughness: 0.95 }));
+            kugel.stoff = boden.material;
             kugel.marken = [
                 ["heimat", 0xff3030],
                 ["vulkan", 0xffd020],
@@ -169,8 +180,17 @@
         // die Kappe ohne Index: jedes Dreieck trägt seine eigenen u (die Naht der Länge)
         boden.geometry = new T.SphereGeometry(R_M, 512, 256, 0, Math.PI * 2, 0, theta).toNonIndexed();
         boden.userData.theta = theta;
+        boden.position.set(zustand.beide ? -1.1 * R_M : 0, -R_M, 0);
+        // die ganze Kugel zeigt das Bild des Kerns ohne Licht und Luft (in 45 000 km schluckte der Dunst der Bühne beide Scheiben schwarz)
+        if (zustand.beide && !kugel.roh) kugel.roh = new (T.MeshBasicNodeMaterial || T.MeshBasicMaterial)({ map: kugel.tex, fog: false });
+        if (kugel.roh) boden.material = zustand.beide ? kugel.roh : kugel.stoff || boden.material;
+        if (zustand.beide) {
+            rueck = new T.Mesh(new T.SphereGeometry(R_M, 512, 256).toNonIndexed(), kugel.roh);
+            rueck.position.set(1.1 * R_M, -R_M, 0);
+            rueck.frustumCulled = false;
+            STUDIO.szene.add(rueck);
+        }
         kugelUv();
-        boden.position.set(0, -R_M, 0);
         boden.frustumCulled = false;
         // DAS WERK DER REIHE (C3 11.12., Wand „die Reihe nennt kein Werk“): die Kappe ist das Werk dieses Studios — der Guss der Bühne
         // und `studio kimm reihe` finden es an `userData.werk` und `window.__g`, ohne dass ein `--nach` es legen muss
@@ -300,6 +320,8 @@
         uhr: (u) => op(() => ((zustand.uhr = Number(u)), STUDIO.buehne.uhr(zustand.uhr))),
         // der Fußpunkt der Kamera auf dem Planeten (Grad), Name eines Orts ("heimat", "vulkan") oder Breite/Länge
         ort: (b, l) => op(() => ((kugel.ort = typeof b === "string" ? ORTE[b].slice() : [Number(b), Number(l)]), kugelUv())),
+        // die ganze Kugel: beide Hälften nebeneinander aus 45 000 km senkrecht über der Achse (an = false kehrt zur Kappe zurück)
+        beide: (an = true) => op(() => ((zustand.beide = !!an), an && ((zustand.hKm = 45000), (zustand.nick = -89.9)), bodenStellen())),
         punkt: (b, l) => kugelPunktAn(Number(b), Number(l)),
         klick: (x, y) => klickAn(Number(x), Number(y)),
         // DIE FRONT: das Wort des Sturms (die Decke der Front über dem Auge) gegen den klaren Himmel — beide aus demselben Wetter-Wort der Hülle

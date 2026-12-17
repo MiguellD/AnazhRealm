@@ -4005,8 +4005,9 @@ AnazhRealm.FADEN_QUELLE = Object.freeze({
     }),
 });
 // DIE LESER DES PLANETEN (`_planetAuftrag`, `_planetAnker`): wer den Planet-Faden wecken darf — der Satz „reise“ der Konsole und
-// die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`). Ein Faden ohne einen von ihnen trägt `geweckt` null.
-AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung", "Gezeit", "Lage"]);
+// die Frage der Sonne nach dem Ort der Welt (`_sonnenAnkerFragen`), die Karte der Kugel des Feld-Passes (`_kimmKarteHolen`, A208).
+// Ein Faden ohne einen von ihnen trägt `geweckt` null.
+AnazhRealm.PLANET_LESER = Object.freeze(["Satz", "Sonne", "Bohrung", "Gezeit", "Lage", "Kimm"]);
 // Der Neubau der dirty Chunks (`_tickDirtyVoxelChunks`, K69-2): so viele der nächsten gehen je Takt als Auftrag an den
 // Worker voraus (er baut sie nacheinander, ~150 ms je Chunk) — eingebaut wird je Takt höchstens EINER, der nächste fertige.
 AnazhRealm.DIRTY_IM_FLUG = 3;
