@@ -4540,21 +4540,9 @@ function ursachenZeile(r) {
 // der, dessen Breite der Breite der Seite am nächsten kommt — Güte min(b/soll, soll/b), gleich gut der nähere zum Ursprung. Rein und
 // ohne Bezug nach außen: die Welt ruft dieselbe Funktion als Text (der Rufer der Linie), node mit der Heimat (`laufDerSeite`). Band:
 // Güte ≥ 0,5 (die Breite des Laufs ist mindestens die Hälfte der Seite; Leopold & Maddock 1953: Breite ∝ Abfluss^0,5, die Hälfte der
-// Breite ist ein Viertel des Abflusses — darunter steht ein anderes Gewässer im Bild)
-const LAUF_DER_SEITE = Object.freeze({ halb: 8000, schritt: 24, mind: 0.5, liste: 5 });
-function laufWahl(laeufe, wasser, soll, n) {
-    const je = new Map();
-    for (const lf of laeufe || [])
-        for (const gl of (lf && lf.glieder) || []) {
-            if (!(gl.bb > wasser) || !gl.bahn || !gl.bahn.length || !(gl.breite > 0)) continue;
-            const m = gl.bahn[gl.bahn.length >> 1], x = Math.round(m.x), z = Math.round(m.z), q = x + "/" + z; // prettier-ignore
-            const guete = Math.min(gl.breite / soll, soll / gl.breite), alt = je.get(q); // prettier-ignore
-            if (!alt || guete > alt.guete) je.set(q, { x, z, breite: Math.round(gl.breite * 100) / 100, Akm2: Math.round(gl.A / 1e4) / 100, sohle: Math.round((gl.bb - wasser) * 10) / 10, ab: Math.round(Math.hypot(x, z)), guete }); // prettier-ignore
-        }
-    const liste = [...je.values()].sort((a, b) => b.guete - a.guete || a.ab - b.ab).slice(0, n || 5); // prettier-ignore
-    for (const e of liste) (e.guete = Math.round(e.guete * 1000) / 1000), (e.zuSeite = Math.round((e.breite / soll) * 1000) / 1000);
-    return { soll: Math.round(soll * 10) / 10, glieder: je.size, beste: liste[0] || null, liste };
-}
+// Breite ist ein Viertel des Abflusses — darunter steht ein anderes Gewässer im Bild). Seit A246 wohnen LAUF_DER_SEITE, laufWahl,
+// einstellungArtPose und einstellungLauf im Samen-Kern: Welt, Werkbank und Skelett-Studio rufen DIESELBE Funktion
+const { LAUF_DER_SEITE, laufWahl, einstellungArtPose, einstellungLauf } = globalThis.__samenCore;
 // (node) der Lauf der Seite in der Heimat — derselbe Ruf wie der Rufer der Welt: flussLaeufe ± halb um den Ursprung, laufWahl
 function laufDerSeite(soll, o = {}) {
     const t0 = Date.now(), ORT = require("./werkbank-ort.cjs"); // prettier-ignore
@@ -4692,46 +4680,12 @@ function integriereArt(g, tagJetzt) {
 // absolut neben ly 31 m am Lauf, das Auge unter dem Boden, 46° zum Lauf): Scheitel → Punkt der Bahn, Tangente → Lauf der Welt,
 // quer im Wasser ∝ Breite (Ufer → Ufer), an Land Meter ab dem Ufer; das Auge über dem Boden der Welt (flaecheAuge), das Ziel über
 // ihrem Spiegel — dieselbe Lesart wie der Einbau der Linie (fluss bauLinie: das Werk folgt der Bahn der Welt, Höhe aus ihrem Grund)
-function einstellungArtPose(e, ort, flaecheAuge, lauf) {
-    const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
-    if (!e || !ort) return null;
-    const [ax, ay, az] = e.auge.map(Number), [zx, zy, zz] = e.ziel.map(Number), y0 = Number(ort.y) || 0; // prettier-ignore
-    const fA = Number.isFinite(flaecheAuge) ? flaecheAuge : y0;
-    let welt, ueber = ay;
-    const tl = Math.hypot(ort.tx || 0, ort.tz || 0);
-    if (lauf && tl) {
-        const t = [ort.tx / tl, ort.tz / tl], nl = [-t[1], t[0]], b2 = Number(ort.breite) > 0 ? ort.breite / 2 : null; // prettier-ignore
-        const quer = (n) => { const u = n >= 0 ? lauf.ufer[0] : lauf.ufer[1]; return b2 == null || !(u > 0) ? n : Math.abs(n) <= u ? (n * b2) / u : Math.sign(n) * (Math.abs(n) - u + b2); }; // prettier-ignore
-        const an = (sn) => [ort.x + sn[0] * t[0] + quer(sn[1]) * nl[0], ort.z + sn[0] * t[1] + quer(sn[1]) * nl[1]];
-        const A = an(lauf.auge), Z = an(lauf.ziel);
-        ueber = lauf.ueberBoden;
-        welt = { px: r3(A[0]), py: r3(fA + lauf.ueberBoden), pz: r3(A[1]), lx: r3(Z[0]), ly: r3(y0 + lauf.ueberSpiegel), lz: r3(Z[1]) }; // prettier-ignore
-    } else welt = { px: r3(ort.x + ax - zx), py: r3(fA + ay), pz: r3(ort.z + az - zz), lx: r3(ort.x), ly: r3(y0 + zy), lz: r3(ort.z) }; // prettier-ignore
-    const vx = welt.lx - welt.px, vz = welt.lz - welt.pz, vl = Math.hypot(vx, vz);
-    const gegenLauf = tl && vl ? Math.round((Math.acos(Math.max(-1, Math.min(1, (vx * ort.tx + vz * ort.tz) / (tl * vl)))) * 180) / Math.PI) : null; // prettier-ignore
-    return { welt, ueber: r3(ueber), unter: r3(fA), ueberSpiegel: r3(welt.py - y0), D: r3(Math.hypot(zx - ax, zz - az)), gegenLauf }; // prettier-ignore
-}
-// (rein; platz51 A239) DER RAHMEN DES LAUFS DER EINSTELLUNG: das Gesetz der Seite nennt den Lauf ihres Bilds (KERN.ansicht
+// (seit A246 im Samen-Kern: einstellungArtPose) — (rein; platz51 A239) DER RAHMEN DES LAUFS DER EINSTELLUNG: das Gesetz der Seite nennt den Lauf ihres Bilds (KERN.ansicht
 // „Einstellung“: Scheitel, Tangente — fluss: knien am Gleithang, Auge 0,85 m über dem Boden, Ziel über dem Spiegel). Die gepinnte
 // EINSTELLUNG stammt aus einem früheren Kern; sie liegt starr auf der Ansicht des Gesetzes (Drehung und Versatz von Auge → Ziel),
 // so trägt sie Scheitel und Tangente mit. Ausgabe in Metern des Laufs: (s längs stromab, n quer, links +), die Ufer am Scheitel
 // je Seite (trocken, sobald Boden > Spiegel + 0,02 m — dieselbe Suche wie das Gesetz), Auge über Boden, Ziel über Spiegel
-// → { auge: [s, n], ziel: [s, n], ufer: [links, rechts], ueberBoden, ueberSpiegel, drehung, rest } | { fehlt }
-function einstellungLauf(K, e) {
-    const r3 = (x) => Math.round(Number(x) * 1000) / 1000;
-    if (!K || typeof K.ansicht !== "function" || typeof K.feld !== "function") return { fehlt: "das Gesetz der Seite nennt keine Ansicht ihres Laufs (KERN.ansicht, KERN.feld)" }; // prettier-ignore
-    if (!e || !e.p || !e.auge || !e.ziel) return { fehlt: "die EINSTELLUNG trägt keine Ursachen (p) zum Lauf" };
-    const A = K.ansicht(e.p, "Einstellung");
-    if (!A || !A.scheitel || !A.tangente || !A.auge || !A.ziel) return { fehlt: "KERN.ansicht „Einstellung“ nennt Scheitel und Tangente nicht" }; // prettier-ignore
-    const ang = (x, z) => Math.atan2(z, x), dc = [A.ziel[0] - A.auge[0], A.ziel[2] - A.auge[2]], dp = [e.ziel[0] - e.auge[0], e.ziel[2] - e.auge[2]]; // prettier-ignore
-    const th = ang(dp[0], dp[1]) - ang(dc[0], dc[1]), co = Math.cos(th), si = Math.sin(th), rot = (x, z) => [co * x - si * z, si * x + co * z]; // prettier-ignore
-    const t = rot(A.tangente[0], A.tangente[1]), nl = [-t[1], t[0]], cr = rot(A.scheitel[0] - A.auge[0], A.scheitel[1] - A.auge[2]), c = [e.auge[0] + cr[0], e.auge[2] + cr[1]]; // prettier-ignore
-    const sn = (P) => { const x = P[0] - c[0], z = P[2] - c[1]; return [r3(x * t[0] + z * t[1]), r3(x * nl[0] + z * nl[1])]; };
-    const nc = [-A.tangente[1], A.tangente[0]];
-    const ufer = (sg) => { for (let s = 0; s < 300; s += 0.1) { const f = K.feld(e.p, A.scheitel[0] + nc[0] * s * sg, A.scheitel[1] + nc[1] * s * sg); if (f.hoehe > f.wasser + 0.02) return r3(s); } return null; }; // prettier-ignore
-    const fa = K.feld(e.p, A.auge[0], A.auge[2]), fz = K.feld(e.p, A.ziel[0], A.ziel[2]);
-    return { auge: sn(e.auge), ziel: sn(e.ziel), ufer: [ufer(1), ufer(-1)], ueberBoden: r3(A.auge[1] - fa.hoehe), ueberSpiegel: r3(A.ziel[1] - fz.wasser), drehung: r3((th * 180) / Math.PI), rest: r3(Math.hypot(dp[0], dp[1]) - Math.hypot(dc[0], dc[1])) }; // prettier-ignore
-}
+// → { auge: [s, n], ziel: [s, n], ufer: [links, rechts], ueberBoden, ueberSpiegel, drehung, rest } | { fehlt } — seit A246 im Samen-Kern
 
 // DER GRUND AM ORT (platz8 A159, Koordinator 16.12.: „heute fand ich beide von Hand mit fünf Rufen; ein Griff, der den Grund nennt,
 // spart sie“): aus dem, was der Ruf nach der Reise ohnehin zurückgibt (Stand, Form x/z in m vom Ort, Ort der Reise-Welt in Grad wie
