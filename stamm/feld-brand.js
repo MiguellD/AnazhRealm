@@ -77,8 +77,11 @@ class AnazhRealm_feld_brand {
     _brandZelle(cx, cz) {
         const I = this._tatIndex();
         let c = null;
+        // nur die Taten bis zur Stunde der Uhr (A190): fährt sie zurück vor die Stunde, zu der die Zelle ausbrannte, ist dort
+        // noch keine Asche (die Stunde trägt 4 Stellen, `_brandAschen`)
+        const jetzt = I.brand.length ? this._weltStunde() + 1e-4 : 0;
         for (const a of I.brand.length ? I.je.get(cx + "," + cz) || [] : []) {
-            if (a.tat !== "brand") continue;
+            if (a.tat !== "brand" || a.h > jetzt) continue;
             const s = this._sukzession(a);
             // die Asche liegt, wo das Bett lag (die Maske ihrer Tat, `_brandBettFn`; `_brandNarbeFn` liest `front`)
             const front = a.bett ? this._brandBettFn(a.bett, cx, cz) : undefined;
@@ -319,7 +322,8 @@ class AnazhRealm_feld_brand {
     _brandStoff(cx, cz, uhr) {
         const key = cx + "," + cz;
         const je = this._tatIndex().je.get(key);
-        if (je && je.some((a) => a.tat === "brand")) return null;
+        const h = je ? this._weltStunde(uhr) + 1e-4 : 0;
+        if (je && je.some((a) => a.tat === "brand" && a.h <= h)) return null;
         const M = this._brandBett || (this._brandBett = new Map());
         if (M.has(key)) return M.get(key);
         const cs = AnazhRealm.LIFE_FIELD.cell;
@@ -511,25 +515,31 @@ class AnazhRealm_feld_brand {
     // DER FUNKE AN EINER LADUNG (same.physik.reaktion#2): berührt er die Hülle eines Baus, dessen Stoff q trägt, setzt der mit
     // der Tat um (`_ladungZuenden` → `_tickDruck`: der Rufer mag sein Werk gleich abräumen, das Brennglas) — auch auf einer
     // Zelle, die schon brennt oder kein Bett trägt (dann → true: nichts fing, eine Ladung setzte um).
+    // DER FUNKE IST EIN EREIGNIS (A190): er legt seinen Herd { Ort, Beginn } in den Gang (`_brandRest`, `AnazhRealm.brandGang`),
+    // und die Front geht von ihm bis zu seiner Uhr. Liegt der Funke VOR dem, was der Gang schon ging (ein Stempel aus der
+    // Vergangenheit), fällt das Gedächtnis und der Gang geht aus allen Herden neu — es ist nie falsch, nur wegwerfbar.
     _brandFangen(x, z, ein, uhr = this.state.spielZeit) {
         const st = this.state;
-        const bf = st.brandFeld || (st.brandFeld = new Map());
+        if (!st.brandFeld) st.brandFeld = new Map();
         const cs = AnazhRealm.LIFE_FIELD.cell;
         const [cx, cz] = [Math.floor(x / cs), Math.floor(z / cs)];
-        const n = bf.get(cx + "," + cz);
-        if (n && n.t0 !== null) {
+        let G = this._brandRest;
+        const alt = G && G.zellen.get(cx + "," + cz);
+        if (G && G.zellen.has(cx + "," + cz) && (!alt || alt.an <= uhr)) {
             if (this._ladungZuenden(cx, cz, uhr, x, z, null)) this._tickDruck();
             return null;
         }
-        // ein neuer Brand misst sein Bett neu, und nichts eines alten wartet: die Aschen, die der erloschene noch trug, liegen
-        // zuerst (ohne Feld zündet der Rest nichts mehr) — bis w13-brand-takt fielen sie hier weg
-        if (!bf.size) {
-            if (this._brandRest) this._brandArbeit(Infinity);
-            [this._brandUhr, this._brandBett, this._brandRest, bf.glutBlock] = [uhr, null, null, null];
-        }
-        const zelle = this._brandZuenden(cx, cz, uhr, x, z, ein, uhr);
+        // ein neuer Brand nach dem Erlöschen misst sein Bett neu (das Gemessene des alten fällt, seine Zellen kennt der Gang)
+        if (!G) [G, this._brandBett, this._brandUhr] = [(this._brandRest = AnazhRealm.brandGangNeu()), null, null];
+        else if (G.ruht && uhr >= G.bis) this._brandBett = null;
+        G.ruht = false;
+        const herd = { an: uhr, cx, cz, ex: x, ez: z, ein, von: null };
+        G.herde.push(herd);
+        if (uhr < G.bis) AnazhRealm.brandGangZurueck(G);
+        else AnazhRealm.brandGangLegen(G, herd);
+        AnazhRealm.brandGang(G, Math.max(G.bis, uhr), (e) => this._brandZuenden(e));
         this._tickDruck();
-        return zelle;
+        return G.zellen.get(cx + "," + cz) || null;
     }
 
     // Die Front erreicht die Zelle zur Zeit t am Punkt (ex, ez) ihres Rands (der Herd: am Ort der Tat). Ihr Bett und ihr Tempo
@@ -543,16 +553,20 @@ class AnazhRealm_feld_brand {
     // ihr Brennen. Ohne Bett oder Tempo fällt sie aus dem Feld (null). DIE LADUNGEN DER ZELLE (same.physik.reaktion#2,
     // `_ladungZuenden`) tragen die Frist, zu der die Front ihren Ort erreicht; ohne Bett setzt nur die Ladung am Eintrittspunkt
     // um (→ true statt null).
-    _brandZuenden(cx, cz, t, ex, ez, ein = null, uhr = this.state.spielZeit) {
-        const bf = this.state.brandFeld;
-        const key = cx + "," + cz;
-        const f = this._brandStoff(cx, cz, uhr);
-        const T = f && this._brandTempo(f, t);
-        if (!T || !(T.R > 0)) {
-            bf.delete(key);
-            return this._ladungZuenden(cx, cz, t, ex, ez, null) ? true : null;
-        }
+    // Der Eintrag `e` { an, cx, cz, ex, ez, ein, von } des Gangs → { zelle, nachbarn } (die Ankunft je Nachbarin als Eintrag)
+    // oder null; die Uhr ist die Ankunft selbst, nie die Uhr des Bilds — so steht dieselbe Zelle zu jeder Zeit gleich. Erstickt
+    // die Feuchte ihr Bett zur Ankunft (über `mx`), fängt sie nicht.
+    _brandZuenden(e) {
+        const { cx, cz, an: t, ex, ez } = e;
+        const ein = e.ein || null;
         const cs = AnazhRealm.LIFE_FIELD.cell;
+        const f = this._brandStoff(cx, cz, t);
+        const T = f && this._brandTempo(f, t);
+        const nass = T && this._brandFeuchte(f.boden, (cx + 0.5) * cs, (cz + 0.5) * cs, t) >= f.zeile.brenn.mx;
+        if (!T || !(T.R > 0) || nass) {
+            this._ladungZuenden(cx, cz, t, ex, ez, null);
+            return null;
+        }
         const k = 1 / (T.R * (1 - T.ecc));
         const weg = this._brandWeg({ ex, ez, ein }, T.ecc, T.px, T.pz);
         const zeit = (x, z) => weg(x, z) * k;
@@ -588,10 +602,13 @@ class AnazhRealm_feld_brand {
         const ecken = [x0, x0 + cs].flatMap((x) => [z0, z0 + cs].map((z) => [x, z]));
         const quer = Math.max(...ecken.map(([x, z]) => (x - ex) * T.px + (z - ez) * T.pz));
         const last = f.zeile.brenn.last * Math.min(1, f.leb);
-        const zelle = Object.assign(bf.get(key) || { cx, cz, y: null }, {
+        const zelle = {
+            cx,
+            cz,
             t0: t,
             an: t,
             ende: t + Math.max(quer / T.R, ...ecken.map(([x, z]) => zeit(x, z))) + T.tr,
+            aus: Infinity, // die Zeit, zu der die Feuchte sie löschte (ein Ereignis, `_brandStand`)
             glut: 0,
             mx: f.zeile.brenn.mx,
             boden: f.boden,
@@ -613,103 +630,86 @@ class AnazhRealm_feld_brand {
             iw: (f.zeile.brenn.heiz / 1000) * last,
             kg: last * f.anteil * cs * cs,
             bett: f.bett, // die Maske ihres Betts (`_brandStoff`): Flammen, Front und Asche stehen auf ihr (`_brandBettFn`)
-        });
-        bf.set(key, zelle);
+        };
         this._ladungZuenden(cx, cz, t, ex, ez, zeit);
-        for (const [dx, dz] of AnazhRealm.BRAND.nachbarn) {
-            const nk = cx + dx + "," + (cz + dz);
-            const n = bf.get(nk);
-            if (n && n.t0 !== null) continue;
+        const nachbarn = AnazhRealm.BRAND.nachbarn.map(([dx, dz]) => {
             const [dt, ax, az] = ankunft(x0 + dx * cs, z0 + dz * cs);
-            if (n && n.an <= t + dt) continue;
-            const neu = n || { cx: cx + dx, cz: cz + dz, y: null, glut: 0, t0: null };
-            bf.set(nk, Object.assign(neu, { an: t + dt, ex: ax, ez: az, mx: zelle.mx, boden: zelle.boden, von: key }));
-        }
-        return zelle;
+            return { an: t + dt, cx: cx + dx, cz: cz + dz, ex: ax, ez: az, ein: null, von: cx + "," + cz };
+        });
+        return { zelle, nachbarn };
     }
 
-    // DER TAKT DES BRANDS: ohne Feuer kein Schritt und keine Arbeit (Ruhe ist Null); sonst je `schrittS` Spielzeit EIN Schritt
-    // über die Zellen des Feuers — es kostet, was brennt (Lehre 25), die Welt drumherum nie. DIE ARBEIT EINES SCHRITTS IST GETEILT
-    // (stoffe.K2#2): die Aschen und die Zündungen, die er findet (`_brandSchritt`), geht der Takt in seinem Budget je Bild
-    // (`BRAND.budgetMs`, mindestens `BRAND.mindestJeBild` Stück), den Rest im nächsten (`_brandArbeit`); der nächste Schritt beginnt
-    // erst, wenn der vorige ganz ist, und jede Zelle fängt zur Zeit ihrer Ankunft, nie zur Zeit des Bilds. Bis stoffe.K2#2 ging ein
-    // Schritt in einem Bild: 2 000 brennende Zellen kosteten 7,4 ms (headless, Radeon-Laptop), die Aschen eines Schritts zusammen.
-    // DER BRAND LEBT, solange sein Feld brennt oder sein Rest Arbeit trägt — die EINE Frage, ob er noch etwas tut (der Takt, die
-    // Linsen, die ihn bis zum Ende fahren)
+    // DER TAKT DES BRANDS (A190): ohne Feuer kein Schritt (Ruhe ist Null). Der Brand ist EREIGNIS und danach eine Funktion
+    // seines Alters: der Gang (`AnazhRealm.brandGang`, das Gedächtnis `_brandRest`) kennt je Zelle die Ankunft der Front, ihr
+    // Ende und ihr Erlöschen; was zur Uhr t brennt, glüht oder Asche ist, folgt aus t − Ankunft (`AnazhRealm.brandStandBei`) —
+    // vorwärts wie rückwärts dasselbe (die Fahrt der Uhr, `_fahrtUhr`). Der Gang geht im Budget je Bild (`BRAND.budgetMs`,
+    // mindestens `BRAND.mindestJeBild` Zellen), die Aschen schreibt der Takt ebenso. Bis A190 schrieb ein Schritt je `schrittS`
+    // die Front nur vorwärts: lief die Uhr zurück, blieb verbrannt, was noch gar nicht brannte.
+    // DER BRAND LEBT, solange sein Feld brennt oder sein Gang wach ist — die EINE Frage, ob er noch etwas tut
     _brandLebt() {
         const bf = this.state.brandFeld;
-        return !!(bf && bf.size) || !!this._brandRest;
+        return !!(bf && bf.size) || !!(this._brandRest && !this._brandRest.ruht);
     }
 
-    // DER REST NACH DEM ERLÖSCHEN: leert ein Schritt das Feld (der Regen löscht jede Zelle zugleich), trägt sein Rest die Aschen
-    // aller gelöschten Zellen — der Takt geht ihn weiter in seinem Budget, bis er ganz ist. Bis w13-brand-takt kehrte er am
-    // leeren Feld um: was die Frist des Bilds nicht schrieb, fiel (Mess-Wiese, Regen, CPU zweifach gedrosselt 1 von 9 Aschen,
-    // vierfach 2 von 10) — die Asche hing an der Wanduhr.
+    // Der Takt: der Gang folgt der Uhr vorwärts (nie zurück — was er ging, bleibt Gedächtnis), das Feld ist die Projektion zur
+    // Uhr `tp` (`_brandStand`), die Aschen schreibt das Budget. Ruht der Gang (nichts brennt, nichts wartet), kostet der Takt
+    // nichts, bis die Uhr in seine Zeit zurückfährt.
     _tickBrand() {
-        const bf = this.state.brandFeld;
+        const G = this._brandRest;
+        const t = this.state.spielZeit;
         // die Frage `_brandLebt` ohne ihren Ruf: in Ruhe kostet der Takt nichts (die Stand-Linse zählt jeden Ruf im Takt)
-        if (!bf || (!bf.size && !this._brandRest)) return;
+        if (!G || !this.state.brandFeld || (G.ruht && t >= G.bis)) return;
+        G.ruht = false;
         const B = AnazhRealm.BRAND;
         const frist = performance.now() + B.budgetMs;
-        // der Schritt fällt, sobald die Uhr ihn erreicht — im Gleitkomma mit einem Hauch (`(a + 1) − a` ist für ~0,1 % der Uhren
-        // 0,99999…: bis w3v-brand-bild hing jeder, der die Uhr auf `_brandUhr + schrittS` stellte, an dieser Uhr, und derselbe
-        // Herd trug 0 bis 95 Aschen)
-        // DER SPRUNG IST GESCHLOSSEN (w28-lava-nachlauf): liegt die Welt-Uhr mehr als `sprungS` vor (ein geladener Stand, der
-        // Mitspieler mit späterer Uhr: `_weltUhrNimm`), geht die Uhr des Brands von EREIGNIS zu Ereignis — zum nächsten Schritt,
-        // an dem eine wartende Zelle fängt (ihre Ankunft `an`, auf das Raster der Schritte gehoben), und ohne wartende Zelle in
-        // EINEM Schritt ans Ziel. Jede Zelle trägt Ankunft und Ende als Zeiten (`_brandZuenden`): dieselben Zellen fangen zur
-        // selben Zeit wie Schritt um Schritt, die leeren Schritte dazwischen fallen. Die Kosten tragen die Zellen, die fangen,
-        // im Budget je Bild — bis hier ging er `schrittS` um `schrittS` (ein Tag: 3 600 Schritte über alle Zellen des Felds).
-        while (this._brandArbeit(frist) && bf.size) {
-            const rueck = this.state.spielZeit - this._brandUhr;
-            if (rueck < B.schrittS - 1e-9) break;
-            let dt = B.schrittS;
-            if (rueck > B.sprungS) {
-                let an = Infinity;
-                for (const z of bf.values()) if (z.t0 === null && z.an < an) an = z.an;
-                const naechst = Math.ceil((an - this._brandUhr) / B.schrittS - 1e-9) * B.schrittS;
-                dt = Math.min(Math.floor(rueck / B.schrittS + 1e-9) * B.schrittS, Math.max(B.schrittS, naechst));
-            }
-            this._brandSchritt((this._brandUhr += dt));
-        }
+        if (t > G.bis) AnazhRealm.brandGang(G, t, (e) => this._brandZuenden(e), frist, B.mindestJeBild);
+        const tp = Math.min(t, G.bis);
+        if (tp !== this._brandUhr || G.neu) this._brandStand(G, tp);
+        this._brandAschen(G, frist);
         this._brandMalen();
-        if (!bf.size && !this._brandRest) this._brandBett = null; // erloschen: das Gemessene fällt
+        if (!this.state.brandFeld.size && !G.heap.length && G.i >= G.aschen.length && tp >= t) G.ruht = true;
     }
 
-    // Ein Schritt zur Spielzeit t: wo die Feuchte das Bett erstickt (die Feuchte am Ort der Zelle über ihrem `mx`, der Front die
-    // ihrer Quelle), erlischt das Feuer; jede brennende Zelle glüht auf (die glühenden lesen Licht, Rauch und Ohr: `glutBlock`) und
-    // fällt ausgebrannt als Asche; die Front erreicht die fälligen Zellen in der Folge ihrer Ankunft — die Arbeit (Aschen, Zündungen)
-    // liegt danach in `_brandRest`.
-    _brandSchritt(t) {
-        const bf = this.state.brandFeld;
-        const [aschen, faellig, glueht] = [[], [], []];
+    // DIE PROJEKTION ZUR UHR tp: jede Zelle des Gangs steht frei, brennt oder liegt als Asche (`AnazhRealm.brandStandBei`); die
+    // brennenden füllen das Feld (dieselben Objekte, ihre Glut aus tp − Ankunft), je Block von `blockZellen`² Zellen die
+    // glühenden für ihre Leser (`_brandGlutUm`). Neue Zeit (tp über dem, was die Feuchte schon prüfte, je `schrittS`): wo sie das
+    // Bett einer brennenden Zelle erstickt (über ihrem `mx`), erlischt sie — EIN Ereignis `aus` in ihrem Eintrag, kein gehaltener
+    // Stand. Wechselt eine Zelle ihren Stand, malt die Asche ihren Ort neu (die Tat `brand` gilt erst ab ihrer Stunde,
+    // `_brandZelle`); jede neue Asche wartet auf ihre Tat (`_brandAschen`).
+    _brandStand(G, tp) {
+        const B = AnazhRealm.BRAND;
         const cs = AnazhRealm.LIFE_FIELD.cell;
-        for (const [key, z] of bf) {
-            const M = this._brandFeuchte(z.boden, (z.cx + 0.5) * cs, (z.cz + 0.5) * cs, t);
-            if (M < z.mx && z.t0 === null) {
-                if (z.an <= t) faellig.push(z);
-                continue;
-            }
-            if (M < z.mx && t < z.ende) {
-                z.glut = Math.min(1, (t - z.t0) / AnazhRealm.BRAND.aufS);
+        const bf = this.state.brandFeld;
+        const pruefen = tp >= G.feuchteT + B.schrittS - 1e-9;
+        if (pruefen) G.feuchteT = tp;
+        bf.clear();
+        const [glueht, malen] = [[], []];
+        for (const [key, z] of G.zellen) {
+            if (!z) continue;
+            let s = AnazhRealm.brandStandBei(z, tp);
+            if (s === 1 && pruefen && this._brandFeuchte(z.boden, (z.cx + 0.5) * cs, (z.cz + 0.5) * cs, tp) >= z.mx)
+                [z.aus, s] = [tp, 2];
+            if (s === 1) {
+                z.glut = Math.min(1, (tp - z.t0) / B.aufS);
+                bf.set(key, z);
                 if (z.glut > 0) glueht.push(z);
-                continue;
-            }
-            bf.delete(key);
-            if (z.t0 !== null) aschen.push(z);
+            } else z.glut = 0;
+            const vor = G.stand.get(key) || 0;
+            if (s === vor) continue;
+            G.stand.set(key, s);
+            if (s === 2 && !G.geschrieben.has(key) && !G.wartet.has(key)) (G.wartet.add(key), G.aschen.push(z));
+            else if (vor === 2 || s === 2) malen.push(z);
         }
-        faellig.sort((a, b) => a.an - b.an);
-        // die glühenden je Block von `blockZellen`² Zellen: die Leser fragen nur die Blöcke um ihren Ort (`_brandGlutUm`)
-        const G = new Map();
-        const K = AnazhRealm.BRAND.blockZellen;
+        const M = new Map();
+        const K = B.blockZellen;
         for (const z of glueht) {
             const k = Math.floor(z.cx / K) + "," + Math.floor(z.cz / K);
-            const L = G.get(k);
+            const L = M.get(k);
             if (L) L.push(z);
-            else G.set(k, [z]);
+            else M.set(k, [z]);
         }
-        [bf.glutBlock, bf.glueht] = [G, glueht];
-        this._brandRest = { t, aschen, faellig, i: 0 };
+        [bf.glutBlock, bf.glueht, G.t, G.neu, this._brandUhr] = [M, glueht, tp, false, tp];
+        for (const z of malen) this._ascheMalen(z.cx, z.cz);
     }
 
     // Die glühenden Zellen des letzten Schritts in den Blöcken um (x, z) bis R — `fn(zelle)` je Zelle, die feine Prüfung trägt der
@@ -726,18 +726,22 @@ class AnazhRealm_feld_brand {
             }
     }
 
-    // Die Arbeit des angefangenen Schritts bis zur Frist (`performance.now`; mindestens `mindestJeBild` Stück): zuerst die Aschen
-    // (jede misst den Wuchs ihres Orts mit der Feuchte, die ihr Bett schon trägt — `_tatDauer` liest `w`), dann die Zündungen in
-    // der Folge ihrer Ankunft. Rückgabe: ob der Schritt ganz ist.
-    _brandArbeit(frist) {
-        const R = this._brandRest;
-        if (!R) return true;
-        const [B, cs, bf] = [AnazhRealm.BRAND, AnazhRealm.LIFE_FIELD.cell, this.state.brandFeld];
-        const n = R.aschen.length;
-        for (let k = 0; R.i < n + R.faellig.length; R.i++, k++) {
+    // Die Aschen des Gangs bis zur Frist (`performance.now`; mindestens `mindestJeBild` Stück): jede misst den Wuchs ihres Orts
+    // mit der Feuchte, die ihr Bett schon trägt (`_tatDauer` liest `w`), und schreibt EINMAL ihre Tat `brand` — zur Stunde, zu der
+    // die Zelle ausbrannte oder erlosch (`h`, nie die Stunde des Bilds): sie ist Geschichte, und die Fahrt der Uhr liest sie erst
+    // ab dort (`_brandZelle`). Rückgabe: ob alle geschrieben sind.
+    _brandAschen(G, frist) {
+        const [B, cs] = [AnazhRealm.BRAND, AnazhRealm.LIFE_FIELD.cell];
+        for (let k = 0; G.i < G.aschen.length; G.i++, k++) {
             if (k >= B.mindestJeBild && performance.now() > frist) return false;
-            if (R.i < n) {
-                const z = R.aschen[R.i];
+            {
+                const z = G.aschen[G.i];
+                const key = z.cx + "," + z.cz;
+                G.wartet.delete(key);
+                if (G.geschrieben.has(key) || G.zellen.get(key) !== z) continue;
+                G.geschrieben.add(key);
+                const ende = Math.min(z.ende, z.aus);
+                const h = Math.round(this._weltStunde(ende) * 1e4) / 1e4;
                 const [ax, az] = [(z.cx + 0.5) * cs, (z.cz + 0.5) * cs];
                 const w = Math.round(this._wuchsAt(ax, az, z.boden) * 1e3) / 1e3;
                 // die Maske des Betts reist mit der Tat (je vier Punkte eine Hex-Ziffer): die Asche liegt nach jedem Laden, wo es lag
@@ -752,14 +756,10 @@ class AnazhRealm_feld_brand {
                         ).toString(16)
                     ).join("");
                 // DIE ASCHE HAT MASSE (`_brandMasse`): der Mineral-Anteil dessen, was in der Zelle brannte, in kg (auf das Gramm)
-                const kg = Math.round(this._brandMasse(z, R.t).asche * 1e3) / 1e3;
-                this._tatSchreiben("brand", ax, az, hex ? { w, kg, bett: hex } : { w, kg });
-                continue;
+                const kg = Math.round(this._brandMasse(z, ende).asche * 1e3) / 1e3;
+                this._tatSchreiben("brand", ax, az, hex ? { w, kg, bett: hex, h } : { w, kg, h });
             }
-            const z = R.faellig[R.i - n];
-            if (z.t0 === null && bf.get(z.cx + "," + z.cz) === z) this._brandZuenden(z.cx, z.cz, z.an, z.ex, z.ez);
         }
-        this._brandRest = null;
         return true;
     }
 
@@ -2100,6 +2100,106 @@ AnazhRealm.BRAND = Object.freeze({
         ].map(Object.freeze)
     ),
 });
+
+// DER GANG DER FRONT (A190) — Dijkstra 1959 über die acht Nachbarn (Finney 2002, FARSITE: die Ankunft je Zelle ist die kürzeste
+// Lauf-Zeit; Rothermel 1972 das Tempo, Anderson 1983 die Ellipse je Zelle): das GEDÄCHTNIS einer Funktion der Herde. `G.zellen`
+// "cx,cz" → der Eintrag der Zelle (`an` Ankunft, `ende`, `aus`) oder null (fing nicht); alles mit Ankunft ≤ `G.bis` ist gegangen,
+// der Rest wartet im Haufen (`heap`, nach Ankunft, bei Gleichstand nach Folge). Der Gang geht nur vorwärts in seinem Wissen,
+// nie in der Zeit der Welt: den Stand zur Uhr t liest `brandStandBei` aus t − Ankunft.
+AnazhRealm.brandGangNeu = function () {
+    return {
+        herde: [],
+        heap: [],
+        seq: 0,
+        zellen: new Map(),
+        bis: -Infinity,
+        stand: new Map(),
+        geschrieben: new Set(),
+        wartet: new Set(),
+        aschen: [],
+        i: 0,
+        t: null,
+        feuchteT: -Infinity,
+        neu: false,
+        ruht: false,
+    };
+};
+AnazhRealm.brandGangLegen = function (G, e) {
+    const H = G.heap;
+    e.seq = G.seq++;
+    let i = H.push(e) - 1;
+    const vor = (a, b) => a.an < b.an || (a.an === b.an && a.seq < b.seq);
+    while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (!vor(H[i], H[p])) break;
+        [H[i], H[p]] = [H[p], H[i]];
+        i = p;
+    }
+};
+AnazhRealm.brandGangNimm = function (G) {
+    const H = G.heap;
+    const top = H[0];
+    const last = H.pop();
+    if (H.length) {
+        H[0] = last;
+        const vor = (a, b) => a.an < b.an || (a.an === b.an && a.seq < b.seq);
+        for (let i = 0; ;) {
+            const [l, r] = [2 * i + 1, 2 * i + 2];
+            let m = i;
+            if (l < H.length && vor(H[l], H[m])) m = l;
+            if (r < H.length && vor(H[r], H[m])) m = r;
+            if (m === i) break;
+            [H[i], H[m]] = [H[m], H[i]];
+            i = m;
+        }
+    }
+    return top;
+};
+// Ein Herd vor dem Gegangenen: das Gedächtnis fällt, der Gang beginnt aus allen Herden neu (was geschrieben ist, bleibt Geschichte).
+AnazhRealm.brandGangZurueck = function (G) {
+    [G.heap, G.seq, G.bis, G.aschen, G.i, G.neu] = [[], 0, -Infinity, [], 0, true];
+    G.zellen.clear();
+    G.wartet.clear();
+    for (const h of G.herde) AnazhRealm.brandGangLegen(G, h);
+};
+// Der Gang bis zur Ankunft `bis`: `zuenden(e)` → { zelle, nachbarn } oder null; ein Eintrag, dessen Quelle vor seiner Ankunft
+// erlosch (`aus`), fällt. Im Budget (`frist`, mindestens `mindest` Zellen) hält er vor der nächsten Ankunft. → ob er `bis` erreichte.
+AnazhRealm.brandGang = function (G, bis, zuenden, frist = Infinity, mindest = 0) {
+    const H = G.heap;
+    for (let k = 0; H.length && H[0].an <= bis;) {
+        if (k >= mindest && frist !== Infinity && performance.now() > frist) {
+            G.bis = Math.max(G.bis, Math.min(bis, H[0].an - 1e-9));
+            return false;
+        }
+        const e = AnazhRealm.brandGangNimm(G);
+        const key = e.cx + "," + e.cz;
+        if (G.zellen.has(key)) continue;
+        const q = e.von === null ? null : G.zellen.get(e.von);
+        if (q && e.an > q.aus) continue;
+        k++;
+        const r = zuenden(e);
+        G.zellen.set(key, r ? r.zelle : null);
+        G.neu = true;
+        if (r) for (const n of r.nachbarn) if (!G.zellen.has(n.cx + "," + n.cz)) AnazhRealm.brandGangLegen(G, n);
+    }
+    G.bis = Math.max(G.bis, bis);
+    return true;
+};
+// DER STAND EINER ZELLE ZUR UHR t (eine reine Funktion ihres Alters): 0 frei (keine Ankunft oder t davor), 1 brennt (bis zu
+// ihrem Ende oder Erlöschen), 2 Asche.
+AnazhRealm.brandStandBei = function (z, t) {
+    if (!z || !(t >= z.an)) return 0;
+    return t < Math.min(z.ende, z.aus) ? 1 : 2;
+};
+// DER NERV DER ZEIT (A190, Vorbild `zeitAbweichung`, kreatur-leben): die Zellen, deren Stand zu den Zeiten `zeiten` von hinten
+// angefahren (`hinten`, ein Stand je Zeit) anders ist als die Funktion ihres Alters → die Zahl; 0 heißt, die Uhr fährt frei.
+AnazhRealm.brandZeitAbweichung = function (G, zeiten, hinten) {
+    let n = 0;
+    zeiten.forEach((t, j) => {
+        for (const [key, z] of G.zellen) if ((hinten[j].get(key) || 0) !== AnazhRealm.brandStandBei(z, t)) n++;
+    });
+    return n;
+};
 
 // DIE DRUCKWELLE IM WIRT (same.physik.reaktion#2, `_druckWelle`): das Gesetz und seine Zahlen stehen im Kern (schmiede
 // `STOFF_GESETZ.DRUCK`); hier nur, was kein Stoff trägt — `funkeM`: so nah an der Hülle einer Ladung muss der Funke selbst
