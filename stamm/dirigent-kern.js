@@ -1849,32 +1849,34 @@ class AnazhRealm {
     }
 
     // DAS GEDÄCHTNIS DER WACHE (je Wurf): die Wahl, die Werfer des Würfels mit Spur, Seiten und Zahl je Seite, die Wesen je Seite,
-    // die offenen Seiten und seit wann, die Ruhe nach dem Preis einer Seite
+    // die offenen Seiten und seit wann, die Schuld. Ihr Schlüssel trägt den Code, der sie baute (`bau`, Satz 8 der Denkweise: ein
+    // Gedächtnis trägt jede Eingabe): nach einem Tausch dieses Buchs baut die neue Funktion ihre Wache neu, wie kalt geladen — bis
+    // bba1c201f5 lebte die Wache des alten Codes weiter (ohne `wesenNeu`), nachts warf `_lichtWurfSchau` in jedem Bild (Akt 219/220,
+    // 3572 Würfe, die Meister-Welt lud neu)
     _lichtWurfWache(W) {
+        if (W.wache && W.wache.bau === this._lichtWurfWache) return W.wache;
         const sechs = () => [0, 0, 0, 0, 0, 0];
-        return (
-            W.wache ||
-            (W.wache = {
-                sig: [],
-                neu: [],
-                werfer: [],
-                drin: new Set(),
-                zahl: [],
-                bezug: [],
-                nah: [],
-                maske: [],
-                zj: [],
-                bj: [],
-                nj: sechs(),
-                wesen: sechs(),
-                wesenNeu: sechs(),
-                offen: 0,
-                seit: sechs(),
-                bild: 0,
-                schuld: 0,
-                nach: 0,
-            })
-        );
+        return (W.wache = {
+            bau: this._lichtWurfWache,
+            sig: [],
+            neu: [],
+            werfer: [],
+            drin: new Set(),
+            zahl: [],
+            bezug: [],
+            nah: [],
+            maske: [],
+            zj: [],
+            bj: [],
+            nj: sechs(),
+            wesen: sechs(),
+            wesenNeu: sechs(),
+            offen: 0,
+            seit: sechs(),
+            bild: 0,
+            schuld: 0,
+            nach: 0,
+        });
     }
 
     // EIN RUF DES WURFS (`_lichtWurfWenn`): zieht er seinen Würfel, merkt die Wache, was er zeichnete — jeden Werfer mit seiner Spur,
