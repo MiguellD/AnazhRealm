@@ -15018,6 +15018,35 @@
         }
         return { saat: ortSaat(teil.samen, teil.breite, teil.laenge, teil.zeitMa, 0), k: 0, landung: null };
     }
+    // DER ORT EINER REISE als Teil der Welt (der Wurf des Planeten an Breite und Länge, `P` = planet-core, `Pl` = { plan, S, og } aus
+    // `reisePlanet`): die Werkbank (`ort`) und das Skelett-Studio lesen DIESELBE Lage wie die Welt nach `satz "reise B L"`. Die Terme
+    // zahlt erst, wer sie liest (planetGrossFeld kostet Sekunden). → { teil, terme }
+    function reisePlanet(P, samen) {
+        const plan = P.planetPlan(samen, P.PLANET_ERDE);
+        return { plan, S: P.planetScheibe(plan, 0), og: ortGesetz() };
+    }
+    function reiseTeil(P, Pl, samen, heimTerme, breite, laenge) {
+        const b = (breite * Math.PI) / 180,
+            l = (laenge * Math.PI) / 180;
+        const o = P.planetOrt(Pl.S, b, l, Pl.og, undefined, Pl.plan);
+        // der Fels der Lagerstätte im Δ der Wildnis, wie der Wurf der Welt ihn legt (voxel-worker `wildnis.lager`): ohne ihn trug die
+        // Lage des Griffs lager 0, das Gelände der Welt die Art des Orts (B20, an lager:5 Welt 4 gegen Griff 0)
+        const { klima, meer, wetter, wuchs, eis, wildnis } = o.delta;
+        const delta = { klima, meer, wetter, wuchs, eis, wildnis: { ...wildnis, lager: P.planetLagerstaette(Pl.plan, b, l, 0).fels } }; // prettier-ignore
+        return {
+            teil: { samen, version: P.VERSION, breite, laenge, zeitMa: 0, delta },
+            get terme() {
+                return erbgutNormal(ortErbgut(heimTerme, delta.wildnis, P.planetGrossFeld(Pl.S, b, l, o.stauchung)));
+            },
+        };
+    }
+    function reiseLage(P, samen, breite, laenge, Rausch) {
+        const T = reiseTeil(P, reisePlanet(P, samen), samen, lageGrund(samen, Rausch).erbgut.terme, breite, laenge),
+            terme = T.terme,
+            w = ortSaatWahl(T.teil, terme, Rausch);
+        const L = lageAus({ seed: w.saat, baseHeight: GRUND.basis, waterLevel: GRUND.basis - ortGesetz(T.teil).meerUnterBasisM, ort: T.teil, erbgut: { terme, wildnis: terme[0] && terme[0].art === "wildnis" ? 1 : 0 }, regionSize: GRUND.kachel }, Rausch); // prettier-ignore
+        return { teil: T.teil, saat: w.saat, landung: w.landung, L };
+    }
     // DER KAHLE GRUND (Reise, Welle 3): die Farbe des Bodens, den keine Krautschicht deckt — zwischen dem Fels der Palette (kalt:
     // Schutt und Frostboden) und ihrem Wüsten-Ocker (heiß), nach der Wärme des Orts (`wuchs.sand`) und dem Fleck des Lesers
     // (`fleck` ∈ [0, 1], sein Rauschen: Stein-Pflaster ↔ Sandfeld). `P` ist die Boden-Palette (linear, rock · wueste — fehlt eine,
@@ -20406,6 +20435,7 @@
         ortLandung: ortLandung,
         ortSaat: ortSaat,
         ortSaatWahl: ortSaatWahl,
+        reiseLage: reiseLage,
         ORT_SIEDLUNG: ORT_SIEDLUNG,
         ACKER_LAND: ACKER_LAND, // getreide-feld — die Land-Klasse des Ackers (Gefälle ≤ hangMax)
         ackerGefaelle: ackerGefaelle, // getreide-feld — das Gefälle eines Ackers über einer Höhe (Plan und Wirt)
