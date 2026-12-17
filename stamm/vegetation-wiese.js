@@ -3309,7 +3309,9 @@ class AnazhRealm_vegetation_wiese {
     // DER REST EINER TAT zur Welt-Stunde h ∈ [0, 1] über ihre Dauer d: linear von 1 auf 0 — der Brand folgt dem Gesetz der Zeit
     // seit dem Feuer (phyto-wald SUKZESSION.zeit, Turner 1997): sein Leben kehrt mit dem Gras zurück (`aufwuchs`), sein
     // Nährstoff geht mit der Kohle (`kohleRest`, e^(−t/0,9)). Leser: `_narbeAt` (stamm/feld-leben.js), `_bodenStoffeAt`.
+    // Eine Tat aus der Zukunft (die Uhr lief zurück vor ihre Stunde, A190) hat noch keinen Rest: keine Asche, keine Narbe.
     _tatRest(a, h, d, kanal = "aufwuchs") {
+        if (a.h > h + 1e-4) return 0;
         const s = d ? Math.max(0, (h - a.h) / d) : 1;
         if (a.tat !== "brand") return Math.min(1, Math.max(0, 1 - s));
         const Z = globalThis.__phytoCore.SUKZESSION.zeit(this._brandJahre(s));
