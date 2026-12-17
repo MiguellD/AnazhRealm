@@ -3932,6 +3932,7 @@ function buildWaterSheetGeometry(cx, cz, ctx) {
     const aMeer = [];
     // Mirror: DIE STREICHLÄNGE je Vertex (planet.wasser.seegang, `seegangStreich` des Kerns), nur wo die See wogt
     const aStreich = [];
+    const ECKE = { positions, aFlow, aWave, aStreich, aDepth, aSlope, aMeer };
     const MEER = {};
     const vmap = new Int32Array(NV * NV).fill(-1);
     const vertIsAnchor = [];
@@ -4000,22 +4001,28 @@ function buildWaterSheetGeometry(cx, cz, ctx) {
         const depthM = n > 0 ? dsum / n : 0;
         const id = positions.length / 3;
         vertIsAnchor[id] = n === 0;
-        positions.push(wx + _jdir, surfY, wz + _jdir2);
         // aFlow (V18.379) — Mittel der 4 geglätteten Nachbar-Spalten (sfx/sfz im wet-Loop).
         const flowN = n > 0 ? n : 1;
         const avFx = sfx / flowN;
         const avFz = sfz / flowN;
-        const heightRamp = Math.max(0, Math.min(1, 1 - (Math.abs(surfY - waterLevel) - 0.8) / 2.0));
-        const rt = Math.max(0, Math.min(1, (Math.hypot(avFx, avFz) - 0.04) / 0.46));
-        const riverness = rt * rt * (3 - 2 * rt);
-        const isLake = n > 0 && heightRamp > 0 && hydrosphereLakeAt(wx, wz);
-        const welle = isLake ? 0 : heightRamp * (1 - riverness);
-        aWave.push(welle);
-        aStreich.push(welle > 0 ? G.seegangStreich(state, wx, wz) : 1);
-        aDepth.push(depthM);
-        aSlope.push(n > 0 ? slopeMax : 0);
-        aMeer.push(meer);
-        aFlow.push(avFx, avFz);
+        // die Ecke schreibt das EINE Gesetz der Wasser-Haut (gelaende-core `wasserEcke`, A245) — Welt und Spiegel des Laufs
+        G.wasserEcke(
+            ECKE,
+            state,
+            waterLevel,
+            wx + _jdir,
+            surfY,
+            wz + _jdir2,
+            wx,
+            wz,
+            avFx,
+            avFz,
+            depthM,
+            n > 0 ? slopeMax : 0,
+            meer,
+            n > 0,
+            hydrosphereLakeAt
+        );
         vmap[vi] = id;
         return id;
     };

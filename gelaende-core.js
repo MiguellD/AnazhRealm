@@ -1770,6 +1770,112 @@
         const t0 = L && L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
         return (t0 && t0.quer && t0.quer.flussLaeufe) || flussQuerWelt(L);
     }
+    // DIE ECKE DER WASSER-HAUT (A245): das EINE Gesetz, mit dem jede Ecke des Wassers ihre Attribute trägt, die der Stoff des Wirts
+    // liest (stamm/bild-sicht.js `_ensureHydroSurfaceMaterial`: aFlow, aWave, aStreich, aDepth, aSlope, aMeer) — die Welt
+    // (stamm/wasser-zellen.js `_computeWaterSheetData`, voxel-worker `buildWaterSheetGeometry`) und der Spiegel (`laufWasserNetz`)
+    // schreiben durch diese Funktion. aWave = Höhen-Rampe zum Meer × (1 − riverness), riverness = smoothstep der Strömung
+    // 0,04 … 0,5; ein See (`see`, nur an nassen Ecken gefragt) wogt nicht; die Streichlänge nur, wo die See wogt (`seegangStreich`)
+    function wasserEcke(A, L, meerY, px, py, pz, wx, wz, fx, fz, tiefe, steil, meer, nass, see) {
+        const heightRamp = Math.max(0, Math.min(1, 1 - (Math.abs(py - meerY) - 0.8) / 2.0));
+        const rt = Math.max(0, Math.min(1, (Math.hypot(fx, fz) - 0.04) / 0.46));
+        const riverness = rt * rt * (3 - 2 * rt);
+        const welle = nass && heightRamp > 0 && see(wx, wz) ? 0 : heightRamp * (1 - riverness);
+        A.positions.push(px, py, pz);
+        A.aWave.push(welle);
+        A.aStreich.push(welle > 0 ? seegangStreich(L, wx, wz) : 1);
+        A.aDepth.push(tiefe);
+        A.aSlope.push(steil);
+        A.aMeer.push(meer);
+        A.aFlow.push(fx, fz);
+    }
+    // DAS WASSER EINES LAUFS (A245): die Haut über der Bahn einer Linie (samen-core `entwurfLinieLage`: x, z, spiegel, breite je
+    // Zeile) — quer waagrecht auf dem Spiegel der Zeile (Leopold & Maddock 1953: der Spiegel steht quer eben, längs fällt er), die
+    // Tiefe aus dem Quer-Profil des Bodens (`boden(x, z)`, der gezeichnete Grund mit der Rinne), die Strömung längs der Bahn
+    // stromab (der fallende Spiegel), das Gefälle |ΔSpiegel|/Δs als aSlope (wie die Welt |Δtop|/step); ein Anker-Rand eine Zeile
+    // weit jenseits der Breite taucht 0,5 m unter den Boden (wie die Anker-Ecke der Welt). Jede Ecke schreibt `wasserEcke`.
+    // o: { boden(x, z) → Höhe, L (Lage für die Streichlänge, nur wo die See wogt), meerY (Spiegel des Meers im Rahmen der Bahn,
+    // −Infinity: kein Meer), quer (nasse Spalten quer, ≥ 2) } → { positions, indices, aFlow, aWave, aStreich, aDepth, aSlope, aMeer, nass }
+    function laufWasserNetz(bahn, o) {
+        const Q = Math.max(2, (o && o.quer) | 0 || 6),
+            boden = o.boden,
+            meerY = o.meerY === undefined ? -Infinity : o.meerY,
+            n = bahn.n;
+        if (!(n >= 2) || typeof boden !== "function") throw new Error("laufWasserNetz: die Bahn trägt < 2 Zeilen oder kein boden(x, z)");
+        const A = { positions: [], indices: [], aFlow: [], aWave: [], aStreich: [], aDepth: [], aSlope: [], aMeer: [], nass: 0 };
+        const ab = bahn.spiegel[0] >= bahn.spiegel[n - 1] ? 1 : -1; // stromab: wohin der Spiegel fällt
+        const keinSee = () => false;
+        const W = Q + 3; // Anker · Q+1 nasse Ecken · Anker
+        for (let q = 0; q < n; q++) {
+            const a = Math.max(0, q - 1),
+                e = Math.min(n - 1, q + 1);
+            let tx = bahn.x[e] - bahn.x[a],
+                tz = bahn.z[e] - bahn.z[a];
+            const ds = Math.hypot(tx, tz) || 1;
+            [tx, tz] = [tx / ds, tz / ds];
+            const hb = bahn.breite[q] / 2,
+                y = bahn.spiegel[q],
+                steil = Math.abs(bahn.spiegel[e] - bahn.spiegel[a]) / ds,
+                rand = hb + ds / Math.max(1, e - a); // eine Zeile weit über die Breite
+            for (let j = 0; j < W; j++) {
+                const s = j === 0 ? -rand : j === W - 1 ? rand : -hb + ((j - 1) / Q) * 2 * hb,
+                    x = bahn.x[q] - tz * s,
+                    z = bahn.z[q] + tx * s,
+                    b0 = boden(x, z),
+                    b = Number.isFinite(b0) ? b0 : y; // jenseits des bekannten Grunds: keine Tiefe, der Anker taucht 0,5 m unter den Spiegel
+                if (j === 0 || j === W - 1) wasserEcke(A, o.L, meerY, x, Math.min(y, b) - 0.5, z, x, z, 0, 0, 0, 0, 0, false, keinSee);
+                else {
+                    wasserEcke(A, o.L, meerY, x, y, z, x, z, ab * tx, ab * tz, Math.max(0, y - b), steil, 0, true, keinSee);
+                    A.nass++;
+                }
+            }
+            if (q === 0) continue;
+            for (let j = 0; j + 1 < W; j++) {
+                const v0 = (q - 1) * W + j,
+                    v1 = v0 + 1,
+                    v2 = v0 + W,
+                    v3 = v2 + 1;
+                A.indices.push(v0, v1, v2, v1, v3, v2);
+            }
+        }
+        return A;
+    }
+    // DER NERV DES LAUF-WASSERS (A245): jede nasse Ecke steht quer waagrecht auf dem Spiegel ihrer Zeile und nie unter dem Boden
+    // (aDepth ≥ 0), ihre Strömung zeigt stromab (der Spiegel fällt längs aFlow). O(Ecken) auf Werten, die das Netz ohnehin trägt;
+    // → "" still, sonst der Bruch mit Zeile, Wert und Schwelle
+    function laufWasserHaelt(bahn, N, quer) {
+        const W = Math.max(2, quer | 0 || 6) + 3;
+        for (let q = 0; q < bahn.n; q++)
+            for (let j = 1; j < W - 1; j++) {
+                const v = q * W + j,
+                    y = N.positions[v * 3 + 1];
+                if (Math.abs(y - bahn.spiegel[q]) > 1e-6) return `Zeile ${q}: die nasse Ecke ${j} steht auf ${y.toFixed(3)} m, der Spiegel der Zeile auf ${bahn.spiegel[q].toFixed(3)} m (quer waagrecht, Leopold & Maddock 1953)`; // prettier-ignore
+                if (!(N.aDepth[v] >= 0)) return `Zeile ${q}: die Tiefe ${N.aDepth[v]} < 0`;
+                const k = Math.min(bahn.n - 1, q + 1),
+                    m = Math.max(0, q - 1),
+                    dy = (bahn.spiegel[k] - bahn.spiegel[m]) * ((bahn.x[k] - bahn.x[m]) * N.aFlow[v * 2] + (bahn.z[k] - bahn.z[m]) * N.aFlow[v * 2 + 1]); // prettier-ignore
+                if (dy > 1e-9) return `Zeile ${q}: die Strömung zeigt stromauf (der Spiegel steigt längs aFlow um ${dy.toExponential(2)})`;
+            }
+        return "";
+    }
+    // DER SELBSTTEST: ein gerader Lauf von 40 m, 8 m breit, Spiegel 2 → 1 m über einem flachen Boden 0 hält still (Tiefe 2 → 1 m,
+    // aWave 0, 5 Zeilen × 9 Ecken); die gehobene Ecke und die umgedrehte Strömung feuern
+    function laufWasserSelbsttest() {
+        const n = 5,
+            bahn = { n, x: new Float64Array(n), z: new Float64Array(n), spiegel: new Float64Array(n), breite: new Float64Array(n).fill(8) };
+        for (let q = 0; q < n; q++) [bahn.x[q], bahn.spiegel[q]] = [q * 10, 2 - q / 4];
+        const N = laufWasserNetz(bahn, { boden: () => 0 }),
+            riss = [];
+        if (N.positions.length !== n * 9 * 3 || N.indices.length !== (n - 1) * 8 * 6) riss.push(`Ecken ${N.positions.length / 3}, Dreiecke ${N.indices.length / 3}`);
+        if (laufWasserHaelt(bahn, N)) riss.push("der Nerv feuert ohne Bruch: " + laufWasserHaelt(bahn, N));
+        if (Math.abs(N.aDepth[1] - 2) > 1e-9 || N.aWave.some((w) => w !== 0)) riss.push(`Tiefe ${N.aDepth[1]}, Welle ${Math.max(...N.aWave)}`);
+        const hoch = Object.assign({}, N, { positions: N.positions.slice() });
+        hoch.positions[9 * 3 + 4] += 0.3;
+        if (!laufWasserHaelt(bahn, hoch)) riss.push("der Nerv schweigt bei der gehobenen Ecke");
+        const auf = Object.assign({}, N, { aFlow: N.aFlow.map((f) => -f) });
+        if (!laufWasserHaelt(bahn, auf)) riss.push("der Nerv schweigt bei der Strömung stromauf");
+        if (riss.length) throw new Error("gelaende-core.js: Selbsttest des Lauf-Wassers — " + riss.join(" · "));
+    }
+    laufWasserSelbsttest();
     // DIE RATSCHE DER FORM QUER: stromab wird ein Fluss nie schmaler — der Exponent b = dlnW/dlnA der Tafel liegt im Band der
     // hydraulischen Geometrie (Leopold & Maddock 1953, b ≈ 0,5 je Abfluss, mit Q ∝ A^0,7…1 also 0,1 … 0,7 je Fläche über die
     // ganze Tafel; je Stütze nur ≥ 0, denn das Rinnsal hat einen Boden und der Kornwechsel einen Knick). Leser der Monotonie:
@@ -20702,6 +20808,9 @@
         streichLaenge: streichLaenge,
         streichUvoll: streichUvoll,
         seegangStreich: seegangStreich,
+        wasserEcke: wasserEcke,
+        laufWasserNetz: laufWasserNetz,
+        laufWasserHaelt: laufWasserHaelt,
         WELT_FELD: WELT_FELD,
         weltFeldRausch: weltFeldRausch,
         weltFeld: weltFeld,

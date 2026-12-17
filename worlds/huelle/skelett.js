@@ -534,11 +534,11 @@
     const ZEICHNER_DES_WIRTS = [
         { name: "Bewuchs", fang: /phyto-wald|FOREST_PACK|Galerie-Wald/, zeichner: "phyto-wald planForestCell · forestStehende · B.werk je Art (das Klima des Orts ?reise)" }, // prettier-ignore
         { name: "Boden", fang: /^Grund unter dem Werk/, zeichner: "wirt._getVoxelChunkMaterial (worlds/gelaende/boden.js 62–76)" },
+        // A245: das Wasser des Laufs wohnt im Kern — die Welt schreibt jede Ecke ihrer Haut mit gelaende-core `wasserEcke`, der
+        // Spiegel baut die Haut über der Bahn mit `laufWasserNetz` (dieselbe Ecke) und malt sie mit dem Stoff des Wirts
+        { name: "Wasser des Laufs", fang: /^Spiegel und Sohle längs der Bahn/, zeichner: "gelaende-core laufWasserNetz · wasserEcke · wirt._ensureHydroSurfaceMaterial (stamm/bild-sicht.js 1470)" }, // prettier-ignore
     ];
-    const UNGESEHEN = [
-        { name: "Wasser-Haut des Wirts", wo: "stamm/wasser-zellen.js 978 _computeWaterSheetData liest state.voxelChunks 913–933 — ohne Kachel der Welt keine Haut im Studio" }, // prettier-ignore
-        { name: "Stoff des Wassers", wo: "stamm/bild-sicht.js 1470 _ensureHydroSurfaceMaterial · stamm/bild-kosten.js 128 _buehneWasser — der Stoff liest die Hydro-Kachel" }, // prettier-ignore
-    ];
+    const UNGESEHEN = [];
     // DER NERV DER BÜCHER RECHTS (A243): jedes Buch, das der Spiegel rechts dem Wirt lässt und das sein Zeichner im Studio sieht, zeichnet
     // dort mehr als nichts — der Wald des Orts ist nie leer, wo der Kern ihn an diesem Klima pflanzt (Wert: Bücher, die rechts zeichnen;
     // Mutante `?mutante=wald-leer` reißt ihn). Rein, O(Bücher), auf Werten, die das Paar ohnehin rechnet
@@ -563,11 +563,38 @@
         for (const z of S0) {
             if (!z || z.urteil !== "lesen") continue;
             const text = `${z.gesetz} ${z.buch || ""} ${z.grund || ""}`,
-                Z = ZEICHNER_DES_WIRTS.find((q) => q.fang.test(q.name === "Boden" ? z.gesetz : text));
+                Z = ZEICHNER_DES_WIRTS.find((q) => q.fang.test(q.name === "Bewuchs" ? text : z.gesetz));
             if (Z) zeichnet.push({ gesetz: z.gesetz, buch: Z.name, zeichner: Z.zeichner });
             else ergaenzer.push(`${z.gesetz} (${z.buch || "kein Buch"}) — der Spiegel trägt keinen Zeichner des Wirts`);
         }
         return { zeichnet, ergaenzer, ungesehen: UNGESEHEN.map((u) => `${u.name}: ${u.wo}`), zeichnetSeite: (W && W.ZEICHNET) || null };
+    }
+    // DAS WASSER DES LAUFS (A245): die Haut über der Bahn der Lage (samen-core entwurfLinieLage: x, z, Spiegel, Breite je Zeile) baut
+    // der Kern (`laufWasserNetz`, jede Ecke `wasserEcke` — dieselbe Funktion, mit der die Welt ihre Wasser-Haut schreibt), die Tiefe
+    // aus dem gezeichneten Grund des Fensters; gemalt mit dem Stoff des Wirts (`_ensureHydroSurfaceMaterial`, stamm/bild-sicht.js
+    // 1470). Der Nerv `laufWasserHaelt` prüft auf den Ecken, die das Bild ohnehin baut (Mutante `?mutante=wasser-steigt` reißt ihn)
+    function wasserDesLaufs(wirt, lage, mutante = "") {
+        const T = buehne.T,
+            GK = globalThis.__gelaendeCore;
+        if (!wirt || typeof wirt._ensureHydroSurfaceMaterial !== "function") throw new Error("die Bühne trägt keinen Wirt mit dem Stoff des Wassers (stamm/bild-sicht.js _ensureHydroSurfaceMaterial)"); // prettier-ignore
+        const N = GK.laufWasserNetz(lage.bahn, { boden: (x, z) => linieGrundBei(lage.grund, x, z) });
+        if (mutante === "wasser-steigt") N.positions[4] += 1; // die erste nasse Ecke steigt 1 m über den Spiegel
+        const bruch = GK.laufWasserHaelt(lage.bahn, N),
+            geo = new T.BufferGeometry(),
+            f32 = (a) => new Float32Array(a);
+        geo.setAttribute("position", new T.BufferAttribute(f32(N.positions), 3));
+        geo.setAttribute("aFlow", new T.BufferAttribute(f32(N.aFlow), 2));
+        for (const a of ["aWave", "aStreich", "aDepth", "aSlope", "aMeer"]) geo.setAttribute(a, new T.BufferAttribute(f32(N[a]), 1));
+        geo.setIndex(new T.BufferAttribute(Uint32Array.from(N.indices), 1));
+        const mat = wirt._ensureHydroSurfaceMaterial();
+        if (!mat) throw new Error("der Wirt gibt keinen Stoff des Wassers (stamm/bild-sicht.js _ensureHydroSurfaceMaterial → null)");
+        const me = new T.Mesh(geo, mat);
+        me.name = "wasser des laufs";
+        me.userData = { isHydrosphere: true, hydroKind: "lauf-wasser-netz" };
+        const G = new T.Group();
+        G.name = "wasser des buchs";
+        G.add(me);
+        return { G, ecken: N.positions.length / 3, nass: N.nass, bruch };
     }
     // DER WALD DES BUCHS (A243): die Arten wählt der Kern am Ort (phyto-wald planForestCell + forestStehende, wie der Wirt
     // `_forestCellDarts` stamm/vegetation-wiese.js 4163–4183) mit dem Klima der Reise (?reise=B,L: wuchs, Schnee, Waldstufe der
@@ -1043,6 +1070,13 @@
                             g.add(wald.G);
                             stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, saum: wald.saum, y0: wald.y0, wuchs: wald.wuchs, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
                         }
+                    }
+                    if (rechts.zeichnet.some((z) => z.buch === "Wasser des Laufs") && zeige !== "entwurf") {
+                        const t1 = performance.now(),
+                            w = wasserDesLaufs(wirt, Li.lage, q.get("mutante") || "");
+                        g.add(w.G);
+                        stand.buecher.wasser = { ecken: w.ecken, nass: w.nass, zeilen: Li.lage.bahn.n, ms: Math.round(performance.now() - t1) };
+                        if (w.bruch) melde(w.bruch, true);
                     }
                     if (zeige === "buch") werk.G.visible = false;
                     stand.buecher.zahl = new Set(rechts.zeichnet.map((z) => z.buch)).size;

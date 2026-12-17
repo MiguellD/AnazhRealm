@@ -1313,6 +1313,9 @@ class AnazhRealm_wasser_zellen {
         const aMeer = [];
         // DIE STREICHLÄNGE je Vertex (planet.wasser.seegang): f = √(F/fRef) des Kerns (`seegangStreich`), nur wo die See wogt
         const aStreich = [];
+        const ECKE = { positions, aFlow, aWave, aStreich, aDepth, aSlope, aMeer };
+        const GK = globalThis.__gelaendeCore;
+        const seeAt = (x, z) => this._hydrosphereLakeAt(x, z);
         const MEER = {};
         const vmap = new Int32Array(NV * NV).fill(-1);
         const vertIsAnchor = []; // V18.114 — pro Vertex: Anker (kein nasser Nachbar)?
@@ -1389,26 +1392,30 @@ class AnazhRealm_wasser_zellen {
             const depthM = n > 0 ? dsum / n : 0;
             const id = positions.length / 3;
             vertIsAnchor[id] = n === 0;
-            positions.push(wx + _jdir, surfY, wz + _jdir2);
             // aFlow: der Vertex mittelt die 4 geglätteten Nachbar-Spalten von flowXG/flowZG (sfx/sfz im
             // wet-Loop) → kein Regime-Patchwork, naht-exakt; der Blur trägt das Tapern zur Mündung/Bank.
             const flowN = n > 0 ? n : 1;
             const avFx = sfx / flowN;
             const avFz = sfz / flowN;
-            // aWave = Höhen-Rampe (Nähe zum Meeresspiegel) × Art-Dämpfung: die Fluss-Abdeckung fmag ist DIESELBE
-            // Rampe, mit der der Shader die Strähnen blendet (riverness) → Meeres-Wellen laufen sanft in die
-            // Mündung ein, wo die Strähnen ausfaden. Seen bleiben still (uLakeRipple trägt ihr Kräuseln).
-            const heightRamp = Math.max(0, Math.min(1, 1 - (Math.abs(surfY - waterLevel) - 0.8) / 2.0));
-            const rt = Math.max(0, Math.min(1, (Math.hypot(avFx, avFz) - 0.04) / 0.46));
-            const riverness = rt * rt * (3 - 2 * rt);
-            const isLake = n > 0 && heightRamp > 0 && this._hydrosphereLakeAt(wx, wz);
-            const welle = isLake ? 0 : heightRamp * (1 - riverness);
-            aWave.push(welle);
-            aStreich.push(welle > 0 ? globalThis.__gelaendeCore.seegangStreich(this._gelaende(), wx, wz) : 1);
-            aDepth.push(depthM);
-            aSlope.push(n > 0 ? slopeMax : 0);
-            aMeer.push(meer);
-            aFlow.push(avFx, avFz);
+            // die Ecke schreibt das EINE Gesetz der Wasser-Haut (gelaende-core `wasserEcke`, A245): Höhen-Rampe × Art-Dämpfung
+            // (aWave), Streichlänge, Tiefe, Gefälle, Gezeit, Strömung — dieselbe Funktion zeichnet den Lauf im Spiegel
+            GK.wasserEcke(
+                ECKE,
+                this._gelaende(),
+                waterLevel,
+                wx + _jdir,
+                surfY,
+                wz + _jdir2,
+                wx,
+                wz,
+                avFx,
+                avFz,
+                depthM,
+                n > 0 ? slopeMax : 0,
+                meer,
+                n > 0,
+                seeAt
+            );
             vmap[vi] = id;
             return id;
         };
