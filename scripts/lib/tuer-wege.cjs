@@ -738,7 +738,7 @@ async function profilAn(T) {
     };
 }
 // prettier-ignore
-const AUGE_LAGE = () => { const R = r, k = (R.state || {}).camera; return { y: k ? +k.position.y.toFixed(1) : null, lade: typeof R._ladeschirmSteht === "function" ? R._ladeschirmSteht() : null, zoom: !!(R.state || {})._reiseZoom }; }; // eslint-disable-line no-undef
+const AUGE_LAGE = () => { const R = r, S = R.state || {}, k = S.camera, pm = S.playerMesh; let g = null, bn = null; try { g = pm ? +globalThis.__gelaendeCore.hoehe(R._gelaende(null), pm.position.x, pm.position.z, true).toFixed(1) : null; const rr = Number.isFinite(S.architectureCullingRadius) ? S.architectureCullingRadius : 150, nR = rr * AnazhRealm.ANKUNFT_NAH_ANTEIL, a = []; R._blockerUmPlatz(pm.position.x, pm.position.z, rr, a); bn = 0; for (const e of a) if (e && e.position && Math.hypot(e.position.x - pm.position.x, e.position.z - pm.position.z) <= nR && R._archImBild(e)) bn++; } catch (e) { bn = bn == null ? "w" : bn; } return { bn, gier: k ? Math.round((k.rotation.y * 180) / Math.PI) : null, y: k ? +k.position.y.toFixed(1) : null, leib: pm ? +pm.position.y.toFixed(1) : null, grund: g, bau: typeof R._reiseBaut === "function" ? R._reiseBaut() : null, lade: typeof R._ladeschirmSteht === "function" ? R._ladeschirmSteht() : null, zoom: !!S._reiseZoom }; }; // eslint-disable-line no-undef
 // das Urteil des Auges (rein): je Bild { s, y, lade, zoom, warteMs } → Bilder, Bilder unter dem Ladeschirm (rot), Bilder hinter einem
 // langen Bild (gelb, `warteMs` > spaetMs), Höhe des Auges min → max → am Ende
 function augeUrteil(L, B = AUGE_BAND) {
@@ -746,7 +746,7 @@ function augeUrteil(L, B = AUGE_BAND) {
     const rot = new Set(L.map((q, i) => (q.lade ? i : -1)).filter((i) => i >= 0));
     const gelb = new Set(L.map((q, i) => (q.warteMs > B.spaetMs ? i : -1)).filter((i) => i >= 0));
     const halt = Math.max(0, ...L.map((q) => q.warteMs || 0));
-    const zeile = `AUGE ${L.length} Bilder je ${B.ms / 1000} s · hinter langem Bild ${gelb.size} (längstes ${(halt / 1000).toFixed(1)} s) · Ladeschirm in ${rot.size} · Auge y ${ys.length ? `${Math.min(...ys)} → ${Math.max(...ys)} → ${ys[ys.length - 1]}` : "—"} m · Zoom in ${L.filter((q) => q.zoom).length}`; // prettier-ignore
+    const zeile = `AUGE ${L.length} Bilder je ${B.ms / 1000} s · hinter langem Bild ${gelb.size} (längstes ${(halt / 1000).toFixed(1)} s) · Ladeschirm in ${rot.size} · Auge y ${ys.length ? `${Math.min(...ys)} → ${Math.max(...ys)} → ${ys[ys.length - 1]}` : "—"} m · Zoom in ${L.filter((q) => q.zoom).length} · je Bild s Auge/Leib/Grund/Bauten-nah°Gier${L.map((q) => ` ${q.s}:${q.y}/${q.leib}/${q.grund}/${q.bn}°${q.gier}${q.bau ? "b" : ""}${q.zoom ? "z" : ""}`).join("")}`; // prettier-ignore
     return { n: L.length, lade: rot.size, rot, gelb, haltMs: halt, zeile };
 }
 // das Raster des Auges (rein): die Kacheln zu `je` je Zeile, rot gerahmt unter dem Ladeschirm, gelb hinter einem langen Bild

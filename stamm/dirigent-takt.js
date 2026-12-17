@@ -3066,8 +3066,10 @@ class AnazhRealm_dirigent_takt {
         const r = this.state.renderer;
         // … und unter dem Vorhang des Sprungs (ankunft2, `_sprungVorhangWache`): der Sprung über den geladenen Ring ist eine Ankunft
         // wie das Laden — derselbe Schirm, derselbe Takt
+        // … und unter dem Zoom der Reise, solange er das Auge über dem Ort hält (`_reiseZoomOben`, netz-portal.js): er ist ihr Vorhang
         return (
-            (!this.state._weltbildDa || !!this._sprungVorhang) && !(r && r._isHeadlessNull) && this._ladeschirmSteht()
+            !(r && r._isHeadlessNull) &&
+            (((!this.state._weltbildDa || !!this._sprungVorhang) && this._ladeschirmSteht()) || this._reiseZoomOben())
         );
     }
 
