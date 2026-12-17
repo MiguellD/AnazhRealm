@@ -1510,7 +1510,11 @@ class AnazhRealm_gelaende_boden {
         // weg, solange kein neuerer lief — sonst nähme er das des neuen Orts
         const nr = (this._formLaufNr = (this._formLaufNr | 0) + 1);
         const wechselte = () => "der Ort wechselte" + (nr === this._formLaufNr ? this._entwurfEreignisRufen(null) : "");
-        const glieder =() => ` (Seiten ${Math.round(tS - t00)} [Zug ${Math.round(tZ - t00)} · Html ${Math.round(tH - tZ)} · Lage ${Math.round(tL - tZ)}] · Faden ${Math.round(tF - tS)} · Planet ${Math.round(tP - tF)} · Werker ${Math.round(tW - tP)} ms)`; // prettier-ignore
+        // die Glieder des Werkers aus seinen Stempeln (bereit · ein · derive · gitter, Uhr timeOrigin + now beider Fäden): Laden bis
+        // `__bereit`, Schlange bis zur Nachricht, Derive, Gitter, Rück — welches Glied die Werker-Zeit trägt, steht im Namen
+        this._formWerkerZeit = null;
+        const werker = () => { const z = this._formWerkerZeit, o = performance.timeOrigin, r = Math.round; return z ? ` [Laden ${r(Math.max(0, z[0] - o - tP))} · Schlange ${r(z[1] - Math.max(z[0], o + tP))} · Derive ${r(z[2] - z[1])} · Gitter ${r(z[3] - z[2])} · Rück ${r(o + tW - z[3])}]` : ""; }; // prettier-ignore
+        const glieder =() => ` (Seiten ${Math.round(tS - t00)} [Zug ${Math.round(tZ - t00)} · Html ${Math.round(tH - tZ)} · Lage ${Math.round(tL - tZ)}] · Faden ${Math.round(tF - tS)} · Planet ${Math.round(tP - tF)} · Werker ${Math.round(tW - tP)} ms${werker()})`; // prettier-ignore
         const GK = globalThis.__gelaendeCore;
         if (!this._entwurfSeiten && !this._entwurfSeitenZug) this._entwurfSeitenEin();
         // EINE SEITE AM SELBEN SHA IST EIN GEDÄCHTNIS (A162, OMEN 16.12.: Form 9 821 ms, davon 8 684 ms hinter dem Zug, der nach einem
@@ -1584,6 +1588,7 @@ class AnazhRealm_gelaende_boden {
                                 // Hauptfaden wartet nur auf die Antwort und rundet (RAIL 2015: ≤ 50 ms je Aufgabe)
                                 const a = await this._gelaendeFormWerker(sha, block, blockNamen, w);
                                 tW = performance.now();
+                                this._formWerkerZeit = a.z || null;
                                 const { WA, N, r0, rMax } = a;
                                 const stoff = { w: WA / 2, n: (N + 1) / 2, r0, rMax, frisch: Array.from(a.frisch), lava: Array.from(a.lava), bewuchs: Array.from(a.bewuchs) }; // prettier-ignore
                                 // der passive Zeuge des Felds: welche der 8 Ausgänge je einen Wert trugen (der Grund liest 0..3)
@@ -5440,7 +5445,8 @@ AnazhRealm.formWerkerQuelle = (block, namen, einKern) => {
     const T = namen.includes("T") ? "" : "\nconst T = { ...__TSL, THREE: __THREE };";
     return "const __THREE = {};\nconst __TSL = {};\n" + block + T + "\nconst __E = (" + einKern.toString() + ")({ " + namen.join(", ") + " });\n" + // prettier-ignore
         "const __gitter = " + AnazhRealm.formGitter.toString() + ";\n" + // prettier-ignore
-        "self.onmessage = (ev) => { const q = ev.data; try { const p = __E.W && __E.W.bindung ? __E.W.bindung(q.w) : q.w; const a = __gitter(__E.K, p, __E.K.derive(p)); a.id = q.id; self.postMessage(a, [a.h.buffer, a.frisch.buffer, a.lava.buffer, a.bewuchs.buffer]); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
+        "const __uhr = () => performance.timeOrigin + performance.now(), __bereit = __uhr();\n" + // prettier-ignore
+        "self.onmessage = (ev) => { const q = ev.data, ein = __uhr(); try { const p = __E.W && __E.W.bindung ? __E.W.bindung(q.w) : q.w; const d = __E.K.derive(p), td = __uhr(); const a = __gitter(__E.K, p, d); a.z = [__bereit, ein, td, __uhr()]; a.id = q.id; self.postMessage(a, [a.h.buffer, a.frisch.buffer, a.lava.buffer, a.bewuchs.buffer]); } catch (e) { self.postMessage({ id: q.id, fehler: String((e && e.stack) || e) }); } };\n"; // prettier-ignore
 };
 // DER NERV DES GITTERS (Ratsche, O(1)): die Antwort des Werkers trägt an JEDEM der WA·N Knoten eine endliche Höhe — eine Lücke der
 // Übergabe (ein Puffer, der nicht ankam, ein Feld, das NaN gab) setzte ein Loch in den Grund. `nichtEndlich` zählt der Leser beim
