@@ -794,7 +794,9 @@ async function entwurfTuer(port) {
         const t = Date.now(), o = require("child_process").spawnSync(process.execPath, [path.join(root, "scripts", "werkbank.cjs"), "studio", "huelle", "oeffne"], { cwd: root, env: process.env, encoding: "utf8", timeout: 90000 }); // prettier-ignore
         ({ akte, i } = await frei());
         if (i >= 0) return (entwurfTuer.geoeffnet = { tuer: tueren[i], s: Math.round((Date.now() - t) / 100) / 10 }), console.error(`WERKTISCH · der Griff öffnete :${tueren[i]} selbst (studio huelle oeffne, ${entwurfTuer.geoeffnet.s} s)`), tueren[i]; // prettier-ignore
-        console.error(`WERKTISCH · \`studio huelle oeffne\` öffnete keinen (Ausgang ${o.status}: ${String(o.stderr || o.stdout || "").trim().split("\n").pop()}) — der Entwurf geht an das Gerät des Studios`); // prettier-ignore
+        // der Grund ist die erste Zeile mit Absage oder Absturz, nie die letzte Zeile des Stapels („at processTicksAndRejections“, 17.12.)
+        const zz = `${o.stderr || ""}\n${o.stdout || ""}`.split("\n").map((z) => z.trim()).filter((z) => z && !/^at /.test(z)), grund = zz.find((z) => /ABSAGE|ABSTURZ|fehler|HEILT/i.test(z)) || zz[0] || "kein Wort"; // prettier-ignore
+        console.error(`WERKTISCH · \`studio huelle oeffne\` öffnete keinen (Ausgang ${o.status}: ${grund.slice(0, 400)}) — der Entwurf geht an das Gerät des Studios`); // prettier-ignore
     }
     throw new Absage(port ? entwurfTuerHaelt(Number(port), akte[0], baum, T) : `entwurf bild: kein Werktisch von ${baum} an :${T.von}–${T.bis} — erst \`node scripts/werkbank.cjs studio <name> reihe --tuer ${T.von + 1} …\`, das Bild eines Entwurfs zeichnet nie die Tür der Welt`); // prettier-ignore
 }

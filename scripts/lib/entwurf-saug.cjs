@@ -4368,7 +4368,13 @@ function vulkanKandidaten(P, plan, Sch, og) {
     const A = P.planetAnker(plan, 0, og);
     const liste = [];
     P.planetVulkane(Sch, A.breite, A.laenge, GELAENDE_ORT.radiusKm, liste);
-    return { liste, land: liste.filter((v) => v.hoeheKm > GELAENDE_ORT.landMinKm && v.hoeheKm < GELAENDE_ORT.landMaxKm) };
+    // AN LAND HEISST, WAS DIE REISE AN LAND NENNT (platz51 A239, OMEN 17.12.: der Bogen 9012750106 trug einen Gipfel von 0,3–4 km, die
+    // Reise sagte an 13.68 103.25 „liegt Meer, 133 km vor der Küste“ und das Paar hielt am Glied Reise): derselbe Punkt wie voxel-worker
+    // `planetOrtAuftrag` — die Höhe am Fuß 16 km an der auf 0,01° gerundeten Adresse des Satzes `reise B L`, Land über dem Meer der Zeit
+    // (planet-core planetKuesteDerZeit, Versatz planetMeerVersatz); ein Gipfel im Meer ist eine Insel ohne Ort und wird nie gerufen
+    const versatz = P.planetMeerVersatz(plan, Sch.zeitMa || 0), p = {}, r2 = (x) => (Math.round((x * 18000) / Math.PI) / 100) * (Math.PI / 180); // prettier-ignore
+    const amLand = (v) => (P.planetPunkt(Sch, r2(v.breite), r2(v.laenge), 16, p), P.planetKuesteDerZeit(p.hoeheM, p.kont, versatz).land);
+    return { liste, land: liste.filter((v) => v.hoeheKm > GELAENDE_ORT.landMinKm && v.hoeheKm < GELAENDE_ORT.landMaxKm && amLand(v)) };
 }
 let _ursachenGitter = null;
 // das Gitter des Planeten an Land mit dem Klima je Punkt — einmal je Prozess (eine Funktion des Plans, wegwerfbar)
@@ -4484,7 +4490,7 @@ function integriereGelaende(g, tagJetzt) {
     const P = require(path.join(WURZEL, "planet-core.js"));
     require(path.join(WURZEL, "gelaende-core.js"));
     const plan = P.planetPlan(globalThis.__samenCore.EINGANG, P.PLANET_ERDE), Sch = P.planetScheibe(plan, 0); // prettier-ignore
-    const { liste } = vulkanKandidaten(P, plan, Sch, globalThis.__gelaendeCore.ortGesetz());
+    const { land: liste } = vulkanKandidaten(P, plan, Sch, globalThis.__gelaendeCore.ortGesetz());
     const Kl = {}, grad = gradVon; // prettier-ignore
     let gebunden = 0;
     const orte = [], jetzt = [], spaeter = {}; // prettier-ignore
@@ -4539,7 +4545,9 @@ function integriereGelaende(g, tagJetzt) {
     }
     if (ereignis) orte.push(...jetzt.sort((a, b) => a.R - b.R).slice(0, GELAENDE_ORT.orteJetzt));
     const spaetNamen = Object.values(spaeter).filter((s) => !orte.some((o) => o.name === s.name));
-    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R, ursachen: ursachenOrt(g, { seite: s }) }; // prettier-ignore
+    // (platz51 A239) die Orte der Ursachen rechnet erst, wer sie liest: ≈ 20 s des Planeten-Gitters standen vor dem ersten Ort der Reise
+    let ur;
+    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R, get ursachen() { return ur || (ur = ursachenOrt(g, { seite: s })); } }; // prettier-ignore
 }
 
 // (platz8 A159, Koordinator 16.12.: „jede Art nennt ihren Ort — kein Sonderfall je Entwurf: der Rufer einer Art kennt seine Orte“)
