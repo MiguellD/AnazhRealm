@@ -665,17 +665,61 @@ function satzStandZeile(s, steht) {
     const was = T.length ? T.map(([k, t]) => `${k} ${t.n}${t.halter ? ` (${String(t.halter).slice(0, 60)})` : ""}`) : Object.keys(o).filter((k) => k !== "terme").map((k) => `${k} ${typeof o[k] === "number" ? o[k] : JSON.stringify(o[k]).slice(0, 40)}`); // prettier-ignore
     return `NOCH OFFEN nach ${s} s: ${was.join(" · ") || "ein Term ohne Namen"}`;
 }
+// DAS AUGE DER REISE (platz52 A162, Koordinator 17.12.: „die Reise legt in ihren Streifen ein Bild je halbe Sekunde vom Abheben bis
+// gestanden … steigt das Auge, steht unter ihm die Kugel oder ein Loch, sinkt es auf gebauten Boden?“): solange Satz und Stand laufen,
+// nimmt der Schirm MIT HUD (der Ladeschirm ist ein Element neben der Leinwand) je `ms` ein Bild und liest dazu die Höhe des Auges,
+// den Ladeschirm und den Zoom; der Streifen rahmt jedes Bild unter dem Ladeschirm rot. Ein Bild je 0,5 s: Muybridge 1878 (12 Kameras
+// über 0,5 s Galopp) — die Bewegung liest sich aus Kacheln, nie aus zwei Endbildern
+const AUGE_BAND = Object.freeze({ ms: 500, max: 48, kachelH: 120 });
+// prettier-ignore
+const AUGE_LAGE = () => { const R = r, k = (R.state || {}).camera; return { y: k ? +k.position.y.toFixed(1) : null, lade: typeof R._ladeschirmSteht === "function" ? R._ladeschirmSteht() : null, zoom: !!(R.state || {})._reiseZoom }; }; // eslint-disable-line no-undef
+// das Urteil des Auges (rein): je Bild { s, y, lade, zoom } → Bilder, Bilder unter dem Ladeschirm (ihre Kacheln rot), Höhe des Auges min → max
+function augeUrteil(L) {
+    const ys = L.map((q) => q.y).filter(Number.isFinite);
+    const rot = new Set(L.map((q, i) => (q.lade ? i : -1)).filter((i) => i >= 0));
+    const zeile = `AUGE ${L.length} Bilder je ${AUGE_BAND.ms / 1000} s · Ladeschirm in ${rot.size} · Auge y ${ys.length ? `${Math.min(...ys)} → ${Math.max(...ys)} → ${ys[ys.length - 1]}` : "—"} m · Zoom in ${L.filter((q) => q.zoom).length}`; // prettier-ignore
+    return { n: L.length, lade: rot.size, rot, zeile };
+}
+function augeDerReise(T, name) {
+    if (!T.ablage || !T.pngLesen) return async () => null; // ohne Ablage (der Selbsttest) kein Auge
+    const [t0, L] = [Date.now(), []];
+    let an = true;
+    const lauf = (async () => {
+        for (let i = 0; an && i < AUGE_BAND.max && !T.abgebrochen(); i++) {
+            const t = Date.now();
+            const lage = (await T.page.evaluate(AUGE_LAGE).catch(() => null)) || {};
+            const s = await T.innen("/schirm", { datei: T.ablage(`${name}-${i}.png`) }).catch(() => null);
+            L.push({ s: +((t - t0) / 1000).toFixed(1), ...lage, datei: (s && s.datei) || null });
+            await new Promise((ja) => require("timers").setTimeout(ja, Math.max(0, AUGE_BAND.ms - (Date.now() - t))));
+        }
+    })();
+    return async (behalten = true) => {
+        an = false;
+        await lauf;
+        const bilder = L.map((q) => pngAn(T, q.datei));
+        for (const q of L) if (q.datei) require("fs").rmSync(q.datei, { force: true });
+        if (!behalten || !L.length) return null;
+        const u = augeUrteil(L);
+        const d = T.ablage(`${name}-streifen.png`);
+        require("fs").writeFileSync(d, F.streifen(bilder, u.rot, AUGE_BAND.kachelH));
+        return { datei: d, zeile: u.zeile, n: u.n, lade: u.lade, bilder: L.map(({ s, y, lade, zoom }) => [s, y, lade ? 1 : 0, zoom ? 1 : 0]) };
+    };
+}
 async function satz(T, b) {
     const nein = satzPruefen(b.satz);
     if (nein) return { fehler: `satz: ${nein}` };
     const t0 = Date.now();
+    const auge = augeDerReise(T, `satz-${T.port}-auge`);
     const e = (await T.page.evaluate(SATZ_LAUF, [b.satz.trim(), 1000 * SATZ_BAND.laufS]).catch((x) => ({ fehler: String(x.message).split("\n")[0] }))) || { fehler: "die Seite antwortete nicht" }; // prettier-ignore
     if (e.fehler) {
+        await auge(false);
         T.log(`satz „${b.satz}“ → VERWEIGERT ${e.fehler}`);
         return { satz: e, fehler: `satz: ${e.fehler}` };
     }
     const absage = (e.zeilen || []).find((z) => SATZ_ABSAGE.test(z.k || ""));
     const steht = absage ? null : await reiseSteht(T, { datei: b.datei, warteS: Math.max(1, WEGE_BAND.warteMaxS - e.laufS) });
+    const A = await auge(!absage);
+    if (A) e.auge = { zeile: A.zeile, n: A.n, lade: A.lade, bilder: A.bilder };
     const n = steht ? await T.page.evaluate(SATZ_NACH).catch(() => null) : null; // die Zeilen nach der Frist (Ort und Akt) und die Lage am Stand
     if (n && "nachher" in n) Object.assign(e, { zeilen: n.zeilen, nachher: n.nachher }); // die stehende Welt ohne Spieler heißt null, nie die Lage mitten im Wechsel
     // (platz3 A162) STEHT NUR, WAS STEHT: am Deckel von `reiseSteht` ist ein Term noch offen — bis hier schrieb der Griff die verstrichene
@@ -685,8 +729,8 @@ async function satz(T, b) {
     const zeuge = absage ? `das Spiel sagte ab: ${absage.t}` : satzReisteNicht(e);
     const bleibt = (e.zeilen || []).find((z) => SATZ_BLEIBT.test(z.k || ""));
     if (bleibt) e.bleibt = bleibt.t;
-    T.log(`satz „${b.satz}“ → ${e.satz} · ${(e.vorher || ["-"]).join(",")} → ${(e.nachher || ["-"]).join(",")} · ${satzStandZeile(e.stehtS, steht)}${zeuge ? ` · ROT ${zeuge}` : bleibt ? ` · BLEIBT ${bleibt.t}` : ""}`); // prettier-ignore
-    return Object.assign({ satz: e }, zeuge ? { fehler: `satz: ${zeuge}` } : {});
+    T.log(`satz „${b.satz}“ → ${e.satz} · ${(e.vorher || ["-"]).join(",")} → ${(e.nachher || ["-"]).join(",")} · ${satzStandZeile(e.stehtS, steht)}${A ? ` · ${A.zeile}` : ""}${zeuge ? ` · ROT ${zeuge}` : bleibt ? ` · BLEIBT ${bleibt.t}` : ""}`); // prettier-ignore
+    return Object.assign({ satz: e }, A ? { datei: A.datei, tuer: tuerName(T) } : {}, zeuge ? { fehler: `satz: ${zeuge}` } : {});
 }
 
 // DIE PACHT DER TÜR (A48, GLIED D9/Schlange): das Paar eines Machers — Vorher, Tausch, Ankunft, Nachher, Zurück — ist EIN Glied der
@@ -1265,6 +1309,10 @@ async function satzSelbsttest(welt) {
     const stub = (antwort) => ({ log: () => {}, abgebrochen: () => false, innen: async (w, b) => (rufe.push(w), { datei: b.datei }), page: { evaluate: async (fn) => (fn === SATZ_LAUF ? antwort : {}) } }); // prettier-ignore
     const gut = await satz(stub({ satz: "krater", zeilen: [{ k: "chat.befehl.krater.weg", t: "Krater 3 km" }], vorher: [0, 0, 0], nachher: [9000, 40, 120], laufS: 4, frist: false }), { satz: "krater" }); // prettier-ignore
     if (gut.fehler || gut.satz.stehtS == null || rufe[0] !== "/schirm") f.push(`satz krater: ${JSON.stringify(gut).slice(0, 160)}`);
+    // (platz52 A162) das Auge der Reise: die Bilder unter dem Ladeschirm rahmen rot, die Zeile nennt sie und den Weg des Auges
+    const au = augeUrteil([{ s: 0, y: 2, lade: false }, { s: 0.5, y: 40, lade: true, zoom: true }, { s: 1, y: 900, lade: false, zoom: true }, { s: 1.5, y: 3, lade: false }]); // prettier-ignore
+    if (au.lade !== 1 || !au.rot.has(1) || au.rot.size !== 1 || !/Ladeschirm in 1 · Auge y 2 → 900 → 3 m · Zoom in 2/.test(au.zeile)) f.push(`das Auge der Reise: ${au.zeile}`); // prettier-ignore
+    if (augeUrteil([{ s: 0, y: 2, lade: false }]).lade !== 0) f.push("das Auge ohne Ladeschirm las einen");
     // (platz3 A162) am Deckel mit offenem Term nennt der Griff nie „steht“
     const offenZ = satzStandZeile(21.7, { deckel: true, offen: { boden: 18, terme: { boden: { n: 18, halter: "der Boden wächst" } } } });
     if (/steht nach/.test(offenZ) || !/NOCH OFFEN nach 21\.7 s: boden 18/.test(offenZ)) f.push(`der Griff nennt den offenen Boden steht: ${offenZ}`); // prettier-ignore
