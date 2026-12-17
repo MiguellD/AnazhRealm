@@ -2152,6 +2152,36 @@
         const typ = w && W && typeof W.satz === "function" ? W.satz(w).typ : "";
         return { w, H: d.Hwerk, R: d.Rwerk, kl: typ + ":" + Math.round(Math.log2(d.Hwerk / 0.001)) };
     }
+    // (rein) DIE FORM EINER FLÄCHE (A227, Ergänzer der Bodenhaut 17.12.): eine Art „flaeche“ ist ENTWEDER ein Belag — ein Werk mit
+    // Länge (derive: Hwerk, Rwerk > 0), gestreut in Zellen (belagMass) — ODER eine Haut des Grunds: kein Werk, das ein Raster trüge,
+    // sondern der Grund selbst, den `build(p, auge)` (Blatt-Form, entwurfRuf) um das Auge legt, bis L/2 (derive: L > 0, in m). Eine
+    // Fläche, die keines von beiden nennt, bricht laut mit dem, was fehlt — nie ein Ersatz-Maß. → { art: "belag", m } · { art: "haut",
+    // L } · { art: null, fehlt }
+    function flaecheForm(K, W, p) {
+        const m = belagMass(K, W, p, null);
+        if (m) return { art: "belag", m };
+        const d = K.derive(p),
+            fehlt = [];
+        if (!(d.L > 0)) fehlt.push("derive nennt weder Hwerk/Rwerk (Belag) noch L (Haut des Grunds)");
+        if (entwurfRuf(K).form !== "blatt") fehlt.push("eine Haut baut um das Auge: build(p, auge) (Blatt-Form, freier-entwurf.md Z. 25)");
+        return fehlt.length ? { art: null, fehlt } : { art: "haut", L: d.L };
+    }
+    // NERV (A227): die Haut liegt um das Auge bis L/2 — das Ziel der Einstellung muss auf ihr liegen, sonst schaut das Auge über ihren
+    // Rand ins Leere (das Bild trüge nur Himmel). Gerechnet auf den Zahlen, die das Paar ohnehin hält (Auge, Ziel, L) → Satz oder null
+    function flaecheHautHaelt(L, auge, ziel) {
+        const r = Math.hypot(ziel[0] - auge[0], ziel[2] - auge[2]);
+        return r <= L / 2 ? null : `die Haut des Grunds reicht ${(L / 2).toFixed(1)} m um das Auge, das Ziel der Einstellung liegt ${r.toFixed(1)} m weit — Täter die Seite (derive L) oder ihre EINSTELLUNG`; // prettier-ignore
+    }
+    {
+        // provoziert: ein Belag, eine Haut (Blatt-Form, L), eine Fläche ohne Maß und eine Haut in Altform je beim Namen; der Nerv still · feuert
+        const belag = { derive: () => ({ Hwerk: 0.05, Rwerk: 0.03 }), build(p, naehe) { return naehe; } }; // prettier-ignore
+        const haut = { derive: () => ({ L: 400 }), build(p, auge) { return auge; } }; // prettier-ignore
+        const leer = { derive: () => ({}), build(p, auge) { return auge; } }; // prettier-ignore
+        const alt = { derive: () => ({ L: 400 }), build(p, naehe) { return naehe; } }; // prettier-ignore
+        const r = [belag, haut, leer, alt].map((K) => flaecheForm(K, null, {})).map((f) => f.art || "fehlt:" + f.fehlt.length).join(" "); // prettier-ignore
+        const n = [flaecheHautHaelt(400, [0, 1.7, 0], [3, 0, 4]), flaecheHautHaelt(4, [0, 1.7, 0], [3, 0, 4])].map((s) => +!!s).join(""); // prettier-ignore
+        if (r !== "belag haut fehlt:1 fehlt:1" || n !== "01") throw new Error("samen-core.js: Selbsttest flaecheForm (Belag · Haut · leer · Altform | Nerv): " + r + " | " + n); // prettier-ignore
+    }
     // DER GUSS AN VIELEN ZELLEN: der Bau einer Stufe (`schar` = Vorlage × Instanz-Matrizen, `gitter` = Ecken und Index) je Platz auf
     // das Maß seiner Zelle (sy = H/H_Bezug, sr = R/R_Bezug), gedreht um die Hochachse, verschoben relativ zum Anker (ax, ay, az), dem
     // Hang angelegt (Scherung y += gx·x + gz·z; die Normale mit der inversen Transponierten); die Triebe einer Schar stehen lotrecht
@@ -2394,7 +2424,7 @@
         const invV = TS.uniform(new TH.Matrix4());
         // die TSL liegt auch flach in T (wie belagZeichne `TSL`): eine Seite, die `{ Fn, vec3, … } = T` liest, bekommt dieselben
         // Knoten im Raum des Werks
-        const T = Object.assign({}, tsl, { THREE: TH, tsl, umwelt: { E: TS.texture(texE), tiefe: F.tiefe, tiefeBei: F.tiefeBei, invP, invV }, cache: {} }); // prettier-ignore
+        const T = Object.assign({}, tsl, { THREE: TH, tsl, TSL: tsl, umwelt: { E: TS.texture(texE), tiefe: F.tiefe, tiefeBei: F.tiefeBei, invP, invV }, cache: {} }); // prettier-ignore
         const o = F.ort;
         const A = F.bau ? null : entwurfWerkBauArgs(F);
         let G = K.zeichne(F.bau || entwurfRuf(K).build(p, A.auge, A.lage, !F.schnitt), T);
@@ -2901,6 +2931,8 @@
         belagNaehe: belagNaehe,
         belagBudget: belagBudget,
         belagMass: belagMass,
+        flaecheForm: flaecheForm,
+        flaecheHautHaelt: flaecheHautHaelt,
         belagGuss: belagGuss,
         belagNahAuge: belagNahAuge,
         belagLegen: belagLegen,
