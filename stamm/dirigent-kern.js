@@ -1577,17 +1577,19 @@ class AnazhRealm {
     // Bild-Uhr (fachwerk `lichtFlackern`) × Schaltplan (`_lichtSchaltplan`) × Blende. Der Ort steht in der Welt (der Stoff rechnet
     // ihn mit der Kamera seines Renderers). Unabhängig vom Klang. Lesbar für Linsen: `_leuchtPool.plaetze` (Quelle, Welt-Ort,
     // Stärke, Reichweite, Abfall, Kern, lineare Farbe, Himmels-Ersatz, Blende). Die Farbe aus der Farbtemperatur (`_lichtLinear`).
+    // DER LICHT-TAKT IST EIN GANG DER STUNDE (A210, Paket 6): jeder Zeitplan in ihm (die Glut je Datum, die Wahl, die Stärke
+    // jedes Platzes, die Karte) liest EINE Lage der Zeitpläne (`_zeitplanFest`) — bis hier rechnete jeder Ruf die Sonne für sich
     _leuchtTakt() {
+        return this._zeitplanFest(() => this._leuchtTaktGang());
+    }
+
+    _leuchtTaktGang() {
         const st = this.state;
         const atmo = st.atmoUniforms;
         const cam = st.camera;
         if (!atmo || !cam) return; // vor der Welt: kein Stoff liest den Pool
         const LP = AnazhRealm.LICHT_POOL;
         const LG = globalThis.__fachwerkCore.LICHT_GESETZ;
-        for (const k in atmo.lichtGlut)
-            this._lichtLinear(LG[k], atmo.lichtGlut[k].value).multiplyScalar(
-                (this._leuchtFlaeche(LG[k]) / __weltLicht.EINHEIT_LX) * this._lichtSchaltplan(LG[k])
-            );
         const pool =
             this._leuchtPool ||
             (this._leuchtPool = {
@@ -1602,6 +1604,24 @@ class AnazhRealm {
                 blende: new Float32Array(LP.plaetze),
                 plaetze: [],
             });
+        // DIE GLUT IST EIN GEDÄCHTNIS (A210; Band: Epic UE 4.26 „Cached Shadow Maps“ (2020) — das Stehende einmal, nicht je Bild):
+        // ihre Farbe je Datum ist eine Funktion von Gesetz (`LICHT_GESETZ`, `EINHEIT_LX`) und Stunde (die Lage der Zeitpläne) — bei
+        // Tag und in tiefer Nacht steht sie, und die Bühne der Meister-Welt zahlte sie je Bild (17.12.: 0,11–0,29 ms bei Tag, nichts
+        // brannte). Sie rechnet nur, wenn ein Eingang wechselt oder ihr Wert nicht mehr der geschriebene ist (ein Tausch des Stoffs)
+        const zp = this._zeitplanJetzt();
+        const gl = pool.glut || (pool.glut = { LG: null, WL: null, nacht: NaN, abend: null, farbe: new Map() });
+        const glutGleich = gl.LG === LG && gl.WL === __weltLicht && gl.nacht === zp.nacht && gl.abend === zp.abend;
+        for (const k in atmo.lichtGlut) {
+            const v = atmo.lichtGlut[k].value;
+            const f = gl.farbe.get(k);
+            if (glutGleich && f && f[0] === v.r && f[1] === v.g && f[2] === v.b) continue;
+            this._lichtLinear(LG[k], v).multiplyScalar(
+                (this._leuchtFlaeche(LG[k]) / __weltLicht.EINHEIT_LX) * this._lichtSchaltplan(LG[k])
+            );
+            if (f) [f[0], f[1], f[2]] = [v.r, v.g, v.b];
+            else gl.farbe.set(k, [v.r, v.g, v.b]);
+        }
+        [gl.LG, gl.WL, gl.nacht, gl.abend] = [LG, __weltLicht, zp.nacht, zp.abend];
         const cp = cam.position;
         // Wahl-Takt und Blende sind ein GANG zu ihrem Fixpunkt (ein, aus), keine Phase des Bilds: sie gehen mit der Wanduhr
         // wie das Laden — unter der stehenden Bild-Uhr der Bühne (A9) blendete sonst keine Quelle je ein
