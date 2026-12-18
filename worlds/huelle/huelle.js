@@ -3641,6 +3641,14 @@
             sonne.target.updateMatrixWorld();
             if (B.welt) zielen();
         };
+        // das Fenster des Schattens über der Sicht eines Auges (samen-core schattenFensterSicht: Mitte von Auge und Ziel, Halbweite
+        // halb) statt über dem Werk (B.stelle: ±2,2 Radien) — der Nerv schattenFensterHaelt liest es beim Bild
+        B.schattenFenster = (mitte, halb) => {
+            Object.assign(sonne.shadow.camera, { left: -halb, right: halb, top: halb, bottom: -halb });
+            sonne.shadow.camera.updateProjectionMatrix();
+            B.sonneUeber(mitte[0], mitte[1], mitte[2]);
+            sonne.shadow.needsUpdate = true;
+        };
         // DAS CPU-RASTER ZEICHNET OHNE VIELFACH-ABTASTUNG (swiftshader, llvmpipe: wie three im Kompatibilitäts-Modus selbst)
         const software = (i) =>
             !!i && /swiftshader|llvmpipe|lavapipe|software|subzero/i.test([i.vendor, i.architecture, i.device, i.description].join(" "));

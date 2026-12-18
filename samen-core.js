@@ -1109,6 +1109,33 @@
         const el = Math.asin(Math.max(-1, Math.min(1, e.sonne[1] / (Math.hypot(...e.sonne) || 1)))) * g;
         return { ort: e.auge.map(Number), ziel: e.ziel.map(Number), fov: +e.fov, licht: { az: r1(az), el: r1(el) }, quelle: "EINSTELLUNG" };
     }
+    // (rein; A246) DAS SCHATTENFENSTER FOLGT DER SICHT, NICHT DEM WERK: die Bühne spannte den Schatten über ±2,2 Radien des Werks
+    // (ein Lauf von 100 m: 21 cm je Texel bei 2048²) — das Auge des Paars sieht aber nur von sich bis zum Ziel. Halbweite R =
+    // min(2,2 rad, max(25 m, min(1,4 · Abstand, 1200 m))) um die Mitte von Auge und Ziel: Unreal Engine CSM (Weite 200 m, 4 Kaskaden,
+    // Exponent 3 — die zweite endet bei 25 m) gibt das nahe Fenster 25 m, d. h. 2,4 cm je Texel an 2048² → { mitte, halb, texel }
+    const SCHATTEN_NAH_M = 25,
+        SCHATTEN_SICHT = 1.4,
+        SCHATTEN_FERN_M = 1200;
+    function schattenFensterSicht(auge, ziel, rad, karte = 2048) {
+        const abstand = Math.hypot(ziel[0] - auge[0], ziel[1] - auge[1], ziel[2] - auge[2]),
+            halb = Math.min(2.2 * rad, Math.max(SCHATTEN_NAH_M, Math.min(SCHATTEN_SICHT * abstand, SCHATTEN_FERN_M)));
+        return { mitte: [0, 1, 2].map((i) => (auge[i] + ziel[i]) / 2), halb, texel: (2 * halb) / karte };
+    }
+    // der NERV des Fensters: was die Kamera des Schattens beim Bild trägt (rechts − links, die Karte) gegen das Fenster der Sicht —
+    // weiter als 1 % heißt, ein Griff nach dem Setzen (B.stelle, das Werk wuchs) spannte es wieder über das Werk → Grund | null
+    function schattenFensterHaelt(links, rechts, karte, soll) {
+        const texel = (rechts - links) / karte;
+        return texel <= soll.texel * 1.01 ? null : `der Schatten des Bilds trägt ${(texel * 100).toFixed(1)} cm je Texel statt ${(soll.texel * 100).toFixed(1)} (Fenster der Sicht ±${soll.halb.toFixed(0)} m, Unreal CSM nah 25 m) · Täter: worlds/huelle/huelle.js B.stelle nach B.schattenFenster`; // prettier-ignore
+    }
+    {
+        // provoziert: kniend 3 m vor dem Ziel → das nahe Fenster 25 m (2,44 cm); der Lauf 94 m → 131,6 m; ein kleines Werk → 2,2 rad;
+        // der Nerv schweigt am gesetzten Fenster und feuert an der Mutante „das Werk spannt es wieder“ (±2,2 · 100 m)
+        const k = schattenFensterSicht([0, 0.4, 0], [0, 0, 3], 100),
+            l = schattenFensterSicht([30, 11, -11], [47.7, 9.7, -103.3], 100),
+            w = schattenFensterSicht([0, 1, 0], [0, 0, 50], 5);
+        if (k.halb !== 25 || Math.abs(k.texel - 0.0244) > 1e-4 || Math.abs(l.halb - 131.6) > 0.2 || w.halb !== 11 || Math.abs(l.mitte[2] + 57.15) > 1e-9) throw new Error("samen-core.js: Selbsttest schattenFensterSicht"); // prettier-ignore
+        if (schattenFensterHaelt(-l.halb, l.halb, 2048, l) || !schattenFensterHaelt(-220, 220, 2048, l)) throw new Error("samen-core.js: Selbsttest schattenFensterHaelt — der Nerv ist taub"); // prettier-ignore
+    }
     {
         // provoziert: Kern vor Welt, Welt ohne Kern, ein fehlendes Feld beim Namen, nichts → fehlt; der Rahmen eines breiten Bilds
         const E = { p: { t: 1 }, auge: [0.089, 0.034, -0.022], ziel: [0.067, 0.024, -0.226], fov: 15, sonne: [0.3, 0.8, 0.2] }; // prettier-ignore
@@ -3259,6 +3286,8 @@
         entwurfSonneHaelt: entwurfSonneHaelt,
         entwurfSonneDerBuehne: entwurfSonneDerBuehne,
         entwurfSichtLicht: entwurfSichtLicht,
+        schattenFensterSicht: schattenFensterSicht,
+        schattenFensterHaelt: schattenFensterHaelt,
         STANDPUNKT_SICHT: STANDPUNKT_SICHT,
         standpunkt: standpunkt,
         standpunktPruefe: standpunktPruefe,
