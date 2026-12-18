@@ -3396,7 +3396,9 @@
                         const fe = s.fenster;
                         const naehe = s.naehe != null ? s.naehe : fe && fe.halb > 0 ? entwurfLaufNaehe(fe.halb, Math.hypot(a.position.x - fe.x, a.position.z - fe.z), a.fov) : null; // prettier-ignore
                         if (naehe != null) F.naehe = naehe;
-                        const fenster = Number.isFinite(p.weltBeginnTag) ? Math.round(p.weltBeginnTag * 1e3) : fe ? `${fe.x}:${fe.z}` : 0;
+                        // A250: der Schlüssel trägt Fenster UND Stufe der Uhr (ein Gedächtnis trägt jede Eingabe) — sonst bliebe das Werk nach einem Fenster-Wechsel in derselben Stufe auf der alten Lage
+                        const beginn = Number.isFinite(p.weltBeginnTag) ? Math.round(p.weltBeginnTag * 1e3) : null;
+                        const fenster = fe ? (beginn == null ? `${fe.x}:${fe.z}` : `${fe.x}:${fe.z}@${beginn}`) : beginn == null ? 0 : beginn; // prettier-ignore
                         const E = an ? { ein: { g: S.g, sha: S.sha, id: s.id, fenster, stufe: naehe == null ? "-" : Math.floor(Math.log2(naehe) + 1e-9), schnitt: F.schnitt || 0, w: L.wText } } : { wartet: "ruht" }; // prettier-ignore
                         L.tat = entwurfLaufTat(L, E);
                         if (L.tat === "wartet") {
