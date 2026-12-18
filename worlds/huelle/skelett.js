@@ -1264,6 +1264,10 @@
         Object.defineProperty(werk.G.userData, "einbau", { value: werk, enumerable: false, configurable: true });
         werk.G.traverse((o) => {
             if (!(o.isMesh || o.isPoints)) return;
+            // DAS WERK WIRFT (Koordinator 18.12.: „in keinem der neun Felder wirft der Stein einen Schatten, er schwebt“): jedes Teil
+            // wirft und empfängt; was nach dem Wurf-Recht nie wirft (Fell-Schale, Glut, durchsichtiger Stoff), nimmt ihm die Bühne in
+            // jedem Bild (welt-licht.js stoffRecht · teilWirft, EIN Gesetz für Welt und Bühne) — bis hier warf kein Teil eines Entwurfs
+            if (o.isMesh) o.castShadow = o.receiveShadow = true;
             // DER HAKEN DER SEITE LÄUFT WEITER: sie setzt dort die Größe ihres eigenen Ziels (der Strahl in halber Auflösung) — ersetzt
             // blieb es 2 × 2, und die Säule war im Studio leer
             const derSeite = o.onBeforeRender;
@@ -1698,6 +1702,12 @@
             stand.schnittKiste = [k.min.toArray(), k.max.toArray()];
         }
         if (auge && !augeAnTeil(kam, form, auge)) augeStellen(kam, st, auge);
+        // steht das Werk am Ort (die neun Felder), spannt B.stelle den Schatten über den ganzen Ort: das Fenster liegt über der SICHT
+        // des Felds wie im Paar (samen-core schattenFensterSicht, nah 25 m = 2,4 cm je Texel)
+        if (form.sicht) {
+            form.schatten = S.schattenFensterSicht(form.sicht.auge, form.sicht.ziel, st.rad);
+            B.schattenFenster(form.schatten.mitte, form.schatten.halb);
+        }
         // der Belag legt sich am Auge DIESES Bilds (Sprosse, Preis, nahe Güsse): die erste Lage trägt das Bild, die weiteren zeichnen
         // dasselbe Auge nach, solange es das Bild der Bühne ist
         if (form.belag)
@@ -2451,13 +2461,62 @@
         const k = { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] }, s = feldAuge({}, "satellit", k), q = feldAuge({}, "ganz", k); // prettier-ignore
         if (Math.abs(s.auge[1] - 0.5 - 4.121) > 0.01 || Math.abs(Math.hypot(q.auge[0], q.auge[1] - 0.5, q.auge[2]) - 2.06) > 0.01) throw new Error("skelett.js: Selbsttest der Felder (feldAuge)"); // prettier-ignore
     }
-    // die Kiste des Werks ohne seinen Grund (die Schicht „grund“ reicht über den Rand des Bilds)
+    // die Kiste des Werks ohne seinen Grund (die Schicht „grund“ und alles darunter, der Ort der Felder, reicht über den Rand des Bilds)
+    const unterGrund = (o) => { for (let a = o; a; a = a.parent) if (a.name === "grund") return true; return false; }; // prettier-ignore
     function werkKiste(T, g) {
         const k = new T.Box3();
         g.updateMatrixWorld(true);
-        g.traverse((o) => o.isMesh && o.name !== "grund" && !(o.parent && o.parent.name === "grund") && k.expandByObject(o, true));
+        g.traverse((o) => o.isMesh && !unterGrund(o) && k.expandByObject(o, true));
         return k.isEmpty() ? null : { min: k.min.toArray(), max: k.max.toArray() };
     }
+    // DIE LEERE SEITE STEHT AM ORT (A246, Koordinator 18.12.: „der Findling liegt auf einer glatten grünen Ebene ohne Ort — genau die
+    // Leere, in die jeder Entwerfer bisher eigenen Boden, eigenen Wald, eigenes Wasser baute“): unter dem Werk der neun Felder
+    // zeichnet die Bühne, was die BÜCHER der Welt dort schon tragen — den Boden des Wirts am Ort (`linieBoden` → `wirtBoden`), den
+    // Bewuchs des Klimas (`waldDesBuchs`, phyto-wald) und das Wasser des Spiegels (gelaende-core landSpiegel je Ecke); ?reise=B,L,
+    // ohne sie der benannte Ort der leeren Seite. Das Werk steht auf der Landung der Reise, ihr Grund ist seine Null
+    const ORT_DER_LEEREN_SEITE = Object.freeze({ reise: "48,84", halb: 48, m: 1 });
+    async function ortDerFelder(wirt) {
+        const q = new URLSearchParams(location.search),
+            [br, la] = (q.get("reise") || ORT_DER_LEEREN_SEITE.reise).split(",").map(Number),
+            R = reiseLage(br, la),
+            GK = globalThis.__gelaendeCore,
+            { halb, m } = ORT_DER_LEEREN_SEITE,
+            n = Math.round((2 * halb) / m) + 1,
+            [lx, lz] = [R.landung.x, R.landung.z],
+            y0 = GK.hoehe(R.L, lx, lz, true),
+            h = new Float32Array(n * n),
+            t0 = performance.now();
+        let nass = 0;
+        for (let j = 0; j < n; j++)
+            for (let i = 0; i < n; i++) {
+                const [x, z] = [lx - halb + i * m, lz - halb + j * m],
+                    y = (h[i + j * n] = GK.hoehe(R.L, x, z, true));
+                if (GK.landSpiegel(R.L, x, z, y) > y) nass++;
+            }
+        const gr = { x0: -halb, z0: -halb, m, nx: n, nz: n, h },
+            G = new buehne.T.Group();
+        G.name = "grund";
+        G.position.y = -y0;
+        const boden = linieBoden(gr, wirt, { L: R.L, x: lx, y: 0, z: lz });
+        G.add(boden);
+        const wald = await waldDesBuchs(wirt, { grund: gr, bahn: { n: 0, x: [], z: [], breite: [], spiegel: [] }, mitte: [lx, lz] }, R.L, q.get("mutante") || "", null); // prettier-ignore
+        G.add(wald.G);
+        if (nass) melde(`${zust.g}: der Ort ${R.schl} trägt ${nass} nasse Ecken — die Haut des stehenden Wassers zeichnet die Bühne nicht (worlds/huelle/skelett.js ortDerFelder)`, true); // prettier-ignore
+        return { G, reise: R.schl, ecken: boden.geometry.attributes.position.count, nass, baeume: wald.baeume, wald: wald.wuchs ? +(+wald.wuchs.wald || 0).toFixed(2) : null, y0: +y0.toFixed(2), ms: Math.round(performance.now() - t0) }; // prettier-ignore
+    }
+    // die Teile des Werks, die werfen (über dem Ort, nach dem Wurf-Recht der Bühne)
+    const werfer = (g) => { let w = 0; g.traverse((o) => o.isMesh && o.castShadow && !unterGrund(o) && w++); return w; }; // prettier-ignore
+    // NERV feld-am-ort: ein Feld mit Werk steht am Ort, wenn der Boden der Bücher unter ihm Ecken trägt, sein Werk wirft und das
+    // Fenster des Schattens über seiner Sicht liegt (samen-core schattenFensterHaelt) — rein, O(1), auf Werten, die das Feld ohnehin
+    // zählt; Mutante `?mutante=werk-schwebt` (0 Werfer) reißt ihn
+    function feldAmOrtHaelt(f) {
+        if (!f || !f.weg) return null;
+        if (!(f.ecken > 0)) return `feldAmOrtHaelt: ${f.raum} · ${f.zeit} steht ohne Boden der Bücher (0 Ecken) — Täter worlds/huelle/skelett.js ortDerFelder`; // prettier-ignore
+        if (!(f.werfer > 0)) return `feldAmOrtHaelt: ${f.raum} · ${f.zeit}: das Werk wirft keinen Schatten, es schwebt (0 Werfer) — Täter worlds/huelle/skelett.js werkBinden`; // prettier-ignore
+        return f.fenster || null;
+    }
+    if (!feldAmOrtHaelt({ weg: "w", ecken: 9, werfer: 0 }) || !feldAmOrtHaelt({ weg: "w", ecken: 0, werfer: 3 }) || feldAmOrtHaelt({ weg: "w", ecken: 9, werfer: 3 }) || feldAmOrtHaelt({ weg: null })) // prettier-ignore
+        throw new Error("skelett.js: Selbsttest des Nervs feldAmOrtHaelt");
     // (rein) EIN FELD TRÄGT EIN BILD, wenn seine Pixel nicht eine Fläche sind (Luma-Streuung ≥ 4 von 255) — der Zähler der neun Felder
     function feldTraegtBild(px) {
         let s = 0, q = 0, n = 0; // prettier-ignore
@@ -2484,7 +2543,9 @@
         g.fillRect(0, 0, tafel.width, tafel.height);
         kam.aspect = fw / fh;
         const sprung0 = stand.uhrSprung || 0,
-            je = [];
+            je = [],
+            mutante = new URLSearchParams(location.search).get("mutante") || "",
+            ort = await ortDerFelder(await buehne.B.engine());
         const auge = (a) => {
             const vor = kam.position.clone();
             [kam.fov, kam.near] = [a.fov, 0.05];
@@ -2505,31 +2566,48 @@
                     // ganz und Satellit: das Auge folgt der Kiste des gebauten Werks; DER BAU GILT FÜR SEIN AUGE — ging es, baut er neu
                     const kiste = raum !== "kniend" && form.weg && werkKiste(T, form.g);
                     if (kiste && auge(feldAuge(K, raum, kiste)) > 0.05) form = await formBauen(p, fw);
-                    let bild = false;
+                    let bild = false,
+                        wirft = 0,
+                        fenster = null;
                     if (form.weg) {
                         window.__g = form.g;
+                        // der Ort zieht von Feld zu Feld mit (formZeigen wirft die alte Form weg, nie den Ort)
+                        ort.G.removeFromParent();
+                        form.g.add(ort.G);
+                        form.g.userData.grund = true; // die Platte der Bühne liegt unter dem Ort (huelle.js B.stelle)
+                        const ziel = new T.Vector3(0, 0, -1).applyQuaternion(kam.quaternion).add(kam.position);
+                        form.sicht = { auge: kam.position.toArray(), ziel: ziel.toArray() };
                         await formZeigen(form, kam, g, x, y, fw, fh, null);
                         bild = feldTraegtBild(g.getImageData(x, y, fw, fh).data);
+                        wirft = mutante === "werk-schwebt" ? 0 : werfer(form.g);
+                        const sc = buehne.B.sonne.shadow.camera;
+                        fenster = S.schattenFensterHaelt(sc.left, sc.right, buehne.B.sonne.shadow.mapSize.x, form.schatten);
                     } else {
                         g.fillStyle = "#ef9a9a";
                         g.font = "13px monospace";
                         g.fillText(String(form.grund).slice(0, 48), x + 6, y + 40);
                     }
-                    je.push({ raum, zeit, bild, t: Math.round(+p.t || 0), weg: form.weg || null });
+                    const f = { raum, zeit, bild, t: Math.round(+p.t || 0), weg: form.weg || null, ecken: ort.ecken, werfer: wirft, fenster }; // prettier-ignore
+                    f.bruch = feldAmOrtHaelt(f);
+                    f.amOrt = bild && !f.bruch;
+                    if (f.bruch) melde(zust.g + ": " + f.bruch, true);
+                    je.push(f);
                     g.font = "14px monospace";
                     g.fillStyle = "rgba(0,0,0,0.55)";
-                    g.fillRect(x, y, 300, 20);
-                    g.fillStyle = bild ? "#a5d6a7" : "#ef9a9a";
-                    g.fillText(`${raum} · ${zeit}${jahre ? " +" + jahre + " a" : ""} · ${bild ? "Bild" : "kein Bild"}`, x + 6, y + 15);
+                    g.fillRect(x, y, 360, 20);
+                    g.fillStyle = f.amOrt ? "#a5d6a7" : "#ef9a9a";
+                    g.fillText(`${raum} · ${zeit}${jahre ? " +" + jahre + " a" : ""} · ${bild ? "Bild" : "kein Bild"} · ${f.amOrt ? "am Ort, wirft" : "schwebt"}`, x + 6, y + 15); // prettier-ignore
                 }
         } finally {
             stand.uhrSprung = sprung0;
         }
-        const n = je.filter((f) => f.bild).length;
-        stand.felder = { n, von: 9, je, licht: stand.licht };
-        g.font = "15px monospace";
-        g.fillStyle = n === 9 ? "#a5d6a7" : "#ffe082";
-        g.fillText(`${zust.g} · Felder mit Bild ${n} von 9 · Licht-Einheiten der Seite ${stand.licht ? stand.licht.einheiten : "?"} (die Bühne${stand.licht && stand.licht.eigen ? " + " + stand.licht.namen.join(" · ") : ""}) · Uhr +0 · +2 a · +300 a`, 8, tafel.height - 14); // prettier-ignore
+        const n = je.filter((f) => f.bild).length,
+            amOrt = je.filter((f) => f.amOrt).length;
+        stand.felder = { n, von: 9, amOrt, je, licht: stand.licht, ort: Object.assign({}, ort, { G: undefined }) };
+        g.font = "13px monospace";
+        g.fillStyle = n === 9 && amOrt === 9 ? "#a5d6a7" : "#ffe082";
+        g.fillText(`${zust.g} · Felder mit Bild ${n} von 9 · am echten Ort mit Buch-Grund und Schatten ${amOrt} von 9 · Licht-Einheiten der Seite ${stand.licht ? stand.licht.einheiten : "?"} (die Bühne${stand.licht && stand.licht.eigen ? " + " + stand.licht.namen.join(" · ") : ""}) · Uhr +0 · +2 a · +300 a`, 8, tafel.height - 21); // prettier-ignore
+        g.fillText(`der Ort ${ort.reise}${new URLSearchParams(location.search).get("reise") ? "" : " (der Ort der leeren Seite)"}: Boden des Wirts ${ort.ecken} Ecken · Bewuchs ${ort.baeume} Bäume (Wald des Klimas ${ort.wald}) · Wasser ${ort.nass} nasse Ecken · ${ort.ms} ms`, 8, tafel.height - 5); // prettier-ignore
     }
     // rechts neben dem Bild: der Kopf der Matrix, die Achsen mit ihren Ursachen, die Lehren, die Kosten — Text der Tafel
     function tafelText(g, L, k, achse, sp) {
