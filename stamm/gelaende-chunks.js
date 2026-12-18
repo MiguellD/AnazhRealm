@@ -854,6 +854,12 @@ class AnazhRealm_gelaende_chunks {
             };
         }
         const stand = this._gauSaatStand();
+        // EIN AUFTRAG EINER GEGANGENEN WELT: hier trifft jeder Auftrag (der erste Ruf, der nach `_fadenQuelle` verspätete, die
+        // Nachbestellung nach einem Tausch) die Welt, die JETZT steht; nennt er einen anderen Samen, wurde er vor einem Sprung
+        // (`reise`, `heim`) gefasst — er fällt an seinen Besteller (der das Bild der gegangenen Welt ohnehin nie nimmt,
+        // `_gauAntwort`), statt den Faden mit fremder Saat zu treffen (19:20: „der Gau-Auftrag nennt den Samen …@44.00_152.00_0“)
+        if (msg.samen !== undefined && msg.samen !== stand.seed)
+            return Promise.reject(Object.assign(new Error(`der Gau-Auftrag gehört der Welt „${msg.samen}“, es steht „${stand.seed}“`), { welt: true })); // prettier-ignore
         const welt = stand.seed + "|" + stand.hydroWelt;
         if (f.welt !== welt) {
             f.welt = welt;
