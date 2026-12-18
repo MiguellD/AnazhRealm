@@ -3005,6 +3005,8 @@
                 if (geo) dreiecke += entwurfDreiecke(m);
                 if (m.material && !stoffe.includes(m.material)) stoffe.push(m.material);
                 if (m.material && vor.includes(k.name) && !m.material.polygonOffset) Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // prettier-ignore
+                // was auf dem Boden liegt (das Flussbett), misst jede Deckung wie den Boden (`userData.aufBoden`, kamera-nah `klasseVon`)
+                if (vor.includes(k.name)) m.userData.aufBoden = true;
             });
         }
         for (const mat of stoffe) {

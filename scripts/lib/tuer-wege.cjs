@@ -51,6 +51,10 @@ const WEGE_BAND = Object.freeze({
     // das Warten des gestandenen Bilds, bis die Ankunft nichts mehr offen hat: hin 3,5 + erst 1,5 + Warten der Schau ≤ 8 + dies + Schirm 1,5 +
     // zurück 2 + Warten ≤ 8 bleibt unter dem Deckel (gemessen an 4496 8.12.: Glieder hin 3,5 · schirm 1,4 · zurück 2)
     stehtS: 5,
+    // (platz51, Koordinator 18.12. 12:34) am Auge wartet der Weg bis an die Frist eines Akt-Warts (warteMaxS), bis die Stufen des Bilds
+    // stehen — Boden (Äcker, Wege), Bauten, Wald, Werke; bis hier schnitt er nach stehtS 5,2 s mit „offen wald“ und das Feld schoss
+    // ohne Galeriewald (abstieg17 kniend). Nielsen 1993 (5.5): über 10 s braucht der Wartende den Grund — der Deckel nennt den Halter
+    ankunftS: 20,
     augeNahM: 30, // (platz51 Abstieg) ferner als das steht der Spieler im Abstieg nicht vom Auge — er tritt in der Schau hin (SCHAU_NAH_M)
     stehtTaktMs: 250,
 });
@@ -351,13 +355,19 @@ async function reise(T, b) {
 // erste Bild (`_ankunftOffen`), höchstens `warteS` —, und nimmt dann den Schirm ohne HUD → { datei, offen, wartS, deckel }. Ein Feld
 // (`terme`: je Term sein Rest) ist offen, solange einer seiner Werte es ist (4496 8.12.: das leere Feld hielt das Bild bis an den Deckel)
 const ANKUNFT_OFFEN = () => Object.fromEntries(Object.entries((typeof r._ankunftOffen === "function" && r._ankunftOffen()) || {}).filter((e) => e[1] && (typeof e[1] !== "object" || Object.values(e[1]).some((v) => v && (typeof v !== "object" || Object.values(v).some(Boolean)))))); // eslint-disable-line no-undef
-// das Warten, bis die Ankunft nichts mehr offen hat (höchstens `warteS`) → { offen, wartS, deckel, zeugen } — die Reise und der Ort des Griffs
-async function stehtAm(T, warteS) {
+// DIE ANKUNFT AM AUGE (platz51, Koordinator 18.12. 12:34): die Stufen, die ein Bild trägt — Boden (mit den Äckern der Wege-Karte, Term
+// `wege`), Bauten, Wald, Werke (`nach.werke`, nicht aufzählbar) — je Stufe die offene Zahl; Leute, `sonst` und die Summen-Felder
+// `grund`/`terme` halten das Auge nicht (abstieg17: „offen wald, grund, terme“ las sich als drei Stufen); je offener Stufe ihr Halter
+// beim Namen (der Term mit der größten Zahl, ANKUNFT_TERME ordnet ihn der Stufe zu): „wald 196 (pflanzung.plan …)“
+const ANKUNFT_AM_AUGE = () => { const A = (typeof r._ankunftOffen === "function" && r._ankunftOffen()) || {}, T = (typeof AnazhRealm !== "undefined" && AnazhRealm.ANKUNFT_TERME) || {}, H = {}; for (const [k, t] of Object.entries(Object.assign({}, A.terme, A.nach && A.nach.terme))) { const st = T[k]; if (st && t && t.n > 0 && !(H[st] && H[st].n >= t.n)) H[st] = { n: t.n, halter: String(t.halter || k).slice(0, 100) }; } return Object.fromEntries(Object.entries({ boden: A.boden | 0, bauten: A.bauten | 0, wald: A.wald | 0, werke: (A.nach && A.nach.werke) | 0 }).filter((e) => e[1] > 0).map(([k, n]) => [k, H[k] ? `${n} (${H[k].halter})` : n])); }; // eslint-disable-line no-undef
+// das Warten, bis die Ankunft nichts mehr offen hat (höchstens `warteS`; `leser` der Zähler, sonst jedes offene Feld) → { offen, wartS,
+// deckel, zeugen } — die Reise und der Ort des Griffs
+async function stehtAm(T, warteS, leser = ANKUNFT_OFFEN) {
     const t0 = Date.now();
     const bisMs = 1000 * Math.min(WEGE_BAND.warteMaxS, Number(warteS) || WEGE_BAND.stehtS);
     let offen = {};
     for (;;) {
-        offen = (await T.page.evaluate(ANKUNFT_OFFEN).catch((e) => ({ fehler: String(e.message).split("\n")[0] }))) || {};
+        offen = (await T.page.evaluate(leser).catch((e) => ({ fehler: String(e.message).split("\n")[0] }))) || {};
         if (offen.fehler || !Object.keys(offen).length || Date.now() - t0 >= bisMs || T.abgebrochen()) break;
         await new Promise((ja) => require("timers").setTimeout(ja, WEGE_BAND.stehtTaktMs));
     }
@@ -397,9 +407,9 @@ async function fahrtOrt(T, b) {
         const innen = o.innen || {};
         return Object.assign({}, innen, { fehler: innen.fehler || o.fehler || (o.innen ? undefined : "die Schau gab keinen Schuss zurück"), schau: { heim: o.heim || null, glieder: o.glieder || null, schauS: o.schauS ?? null, fehler: o.fehler || null, zurueckRot: o.zurueckRot || null } }); // prettier-ignore
     }
-    const St = b.gereist ? await stehtAm(T, WEGE_BAND.stehtS) : { offen: {}, wartS: 0, deckel: false, zeugen: [] };
+    const St = b.gereist ? await stehtAm(T, WEGE_BAND.ankunftS, ANKUNFT_AM_AUGE) : { offen: {}, wartS: 0, deckel: false, zeugen: [] };
     const S = WEGE[b.weg] ? await WEGE[b.weg](T, last) : await T.innen(b.weg, last);
-    return Object.assign({}, S, { amOrt: { spielerM: vor.m ?? null, augeM: vor.augeM ?? null, ringM: vor.ringM ?? null, gereist: !!b.gereist, wartS: St.wartS, offen: St.offen, deckel: St.deckel } }); // prettier-ignore
+    return Object.assign({}, S, { amOrt: { spielerM: vor.m ?? null, augeM: vor.augeM ?? null, ringM: vor.ringM ?? null, gereist: !!b.gereist, wartS: St.wartS, offen: St.offen, deckel: St.deckel, zeugen: St.zeugen } }); // prettier-ignore
 }
 const ANKUNFT_ZEUGEN = () => Object.entries(((typeof r._ankunftOffen === "function" && r._ankunftOffen()) || {}).still || {}).filter((e) => e[1] && e[1].n > 0 && e[1].zeuge).slice(0, 3).map(([k, S]) => `${k} ${S.n}: ${JSON.stringify(S.zeuge).slice(0, 140)}`); // eslint-disable-line no-undef
 
@@ -479,12 +489,12 @@ async function fahrt(T, b) {
                     je[e.raum] = { fehler: `fahrt augen ${e.raum}: der Spieler trat nicht ans Auge (${u.fehler})` };
                     continue;
                 }
-                const St = await stehtAm(T, WEGE_BAND.stehtS);
-                tritt = { m: ring.augeM, s: +((Date.now() - t0) / 1000).toFixed(1), wartS: St.wartS, offen: St.offen, deckel: St.deckel };
+                const St = await stehtAm(T, WEGE_BAND.ankunftS, ANKUNFT_AM_AUGE);
+                tritt = { m: ring.augeM, s: +((Date.now() - t0) / 1000).toFixed(1), wartS: St.wartS, offen: St.offen, deckel: St.deckel, zeugen: St.zeugen }; // prettier-ignore
                 ring = (await spielerRing(T, e.von[0], e.von[2], e.von)) || {};
             }
             const o = await fahrt(T, { ...b, augen: null, amOrt: true, raum: e.raum, von: e.von.join(","), auf: e.auf.join(",") });
-            je[e.raum] = Object.assign({}, o, { amOrt: { spielerM: ring.m ?? null, augeM: ring.augeM ?? null, ringM: ring.ringM ?? null, gereist: false, getretenM: tritt ? tritt.m : 0, trittS: tritt ? tritt.s : 0, wartS: tritt ? tritt.wartS : 0, offen: tritt ? tritt.offen : {}, deckel: tritt ? tritt.deckel : false } }); // prettier-ignore
+            je[e.raum] = Object.assign({}, o, { amOrt: { spielerM: ring.m ?? null, augeM: ring.augeM ?? null, ringM: ring.ringM ?? null, gereist: false, getretenM: tritt ? tritt.m : 0, trittS: tritt ? tritt.s : 0, wartS: tritt ? tritt.wartS : 0, offen: tritt ? tritt.offen : {}, deckel: tritt ? tritt.deckel : false, zeugen: tritt ? tritt.zeugen : [] } }); // prettier-ignore
         }
         return { augen: je, folge: A.map((e) => e.raum) };
     }
