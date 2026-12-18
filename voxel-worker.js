@@ -4750,6 +4750,8 @@ function schneeZungen(positions) {
 const BODEN_FARBE_TMP = new Float64Array(3);
 const BODEN_FEUCHTE = { x: NaN, y: NaN, z: NaN, fussM: NaN, f: 0 };
 const KAHL_TMP = [0, 0, 0];
+const BODEN_HANG = { gx: 0, gz: 0 };
+let bodenGerodet = false; // trug der letzte Ruf von `bodenFarbe` eine gerodete Parzelle (der Ring liest es für sein Kronendach)
 function bodenFarbe(x, y, z, out, fussM) {
     if (!state.bodenPalette) throw new Error("bodenFarbe: die Boden-Palette fehlt im Worker-Zustand (bodenPalette)");
     // die Erde in der Farbe des Klimas (gelaende-core `ortErde`, gemerkt je Ort): DIESELBE Funktion wie der Main
@@ -4864,6 +4866,15 @@ function bodenFarbe(x, y, z, out, fussM) {
         const tc = (k) => WG.farbe[k] * (WG.tint[tj * 3 + k] + (WG.tint[tj * 3 + 3 + k] - WG.tint[tj * 3 + k]) * tf);
         mix([tc(0), tc(1), tc(2)], gruen * (0.5 + 0.5 * fleck));
     }
+    // DER BODEN DER GERODETEN PARZELLE IST IHRE NUTZUNG IN JEDER NÄHE (platz52, A162; Kaplan 2009 S. 3020: gerodet wird das
+    // nutzbare Land, Domesday Acker 35 % · Weide 25 %): bis hier malte nur der Ring die Rodung als Acker und Weide
+    // (`fernFarbeTeile`), die Ecke des Chunks trug den wilden Grund — um 1400/0 lagen 40 von 44 Ring-Ecken auf gerodetem Land,
+    // Grün-Index des Rings 0,0435 gegen das Mittel der nahen Ecken 0,0182: das graubraune Quadrat nach jeder Ankunft. Jetzt
+    // rufen Chunk und Ring DIESE Zeile; die Steile ist die der Ecke (ohne `fussM` ±2 m, mit ihr die der Masche).
+    const PC = self.__phytoCore;
+    const hang = () => (fussM > 0 ? fernSteilheit(x, z, fussM, BODEN_HANG) : bodenSteilheit(x, z));
+    bodenGerodet = !fernOhneRodung && PC.rodungFaktor(waldOrte(), x, z, hang) === 0;
+    if (bodenGerodet) fernFlurBoden(PC.rodungParzelle(x, z), c);
     // DER SCHNEE IST KEINE FARBE DES FADENS (schnee2 das Netz, schnee4 Ferne und Spiegel): die Schneegrenze ist Gesetz
     // (gelaende-core \`schnee\`) und liegt über allem, was der Grund trägt — jeder Stoff legt sie zuletzt mit dem Band der Welt
     // (`eisSchnee`) über die Zunge des Orts: der Boden je Ecke (`aZunge`), die Ferne je Punkt (`fernFarbeTeile` `schnee`).
@@ -5953,7 +5964,8 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) 
     )
         throw new Error("Fern-Farbe: phyto-core forestNische/forestBestand/forestKronenDeckung fehlen (KERN-PFLICHT)");
     if (!fernLaub) throw new Error("Fern-Farbe: die Studio-Laubfarbe der Arten fehlt im Auftrag (laub)");
-    bodenFarbe(x, y, z, out, fussM);
+    bodenFarbe(x, y, z, out, fussM); // trägt die Nutzung der gerodeten Parzelle selbst (`bodenGerodet`)
+    const gerodet = bodenGerodet;
     const steil = fernFelsStoff(x, y, z, out, fussM, schutt); // der Fels trägt den Stoff der Form im Kern (A187, `felsStoffPunkt`)
     if (schnee) {
         schnee[0] = G.schneeZunge(state, x, z);
@@ -5977,9 +5989,7 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) 
         FERN_KRONEN.C = C;
     }
     for (let i = 0; i < 5; i++) FERN_KRONEN[i][0] = w[i];
-    // die Rodung je Einwohner am Hang der Masche (ohne sie: das Bildpaar der Tat) — die gerodete Parzelle trägt ihre Nutzung
-    const gerodet = !fernOhneRodung && core.rodungFaktor(waldOrte(), x, z, () => steil) === 0;
-    if (gerodet) fernFlurBoden(core.rodungParzelle(x, z), out);
+    // die Rodung je Einwohner am Hang der Masche (ohne sie: das Bildpaar der Tat): ihren Boden legt `bodenFarbe`, hier fällt die Krone
     out[6] =
         core.forestKronenDeckung(
             sd,
