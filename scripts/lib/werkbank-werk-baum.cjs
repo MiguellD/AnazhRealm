@@ -829,7 +829,16 @@ async function entwurfBild(g, wahl = {}) {
     const vorFoto = !wahl.breit && !wahl.hoch && fs.existsSync(datei) ? ES.bildKopfMass(fs.readFileSync(datei)) : null;
     const breit = Math.round(Number(wahl.breit) || (vorFoto && vorFoto.W) || 1280), hoch = Math.round(Number(wahl.hoch) || (vorFoto && vorFoto.H) || 900); // prettier-ignore
     if (!(breit >= 320 && breit <= 3840 && hoch >= 240 && hoch <= 2160)) throw new Absage(`entwurf bild: das Fenster ${breit}x${hoch} liegt außerhalb 320x240 … 3840x2160`); // prettier-ignore
-    const seite = entwurfSeite(fs.readFileSync(quelle, "utf8"), wahl.sicht, !!wahl.ohneBoden, wahl.kamera || "", false, ES.einheitDerSeite(fs.readFileSync(quelle, "utf8")), false, wahl.adresse || ""); // prettier-ignore
+    const html0 = fs.readFileSync(quelle, "utf8");
+    const art = entwurfArt(html0);
+    // DIE MASKE ZEICHNET DIE BÜHNE DES PAARS, DAS FOTO BLEIBT DIE SEITE (platz51 A239 nach der Naht von platz53, A246 S9; Koordinator
+    // 18.12.): eine Seite mit three zeichnet ihre Maske durch `skelett.html?g=<g>&foto=maske` — dasselbe Auge wie das Paar, die Kiste
+    // ist das Werk, nie die Landschaft der Kopie (fluss 3774 m → 131 m); bild.jpg ist das Bild des Entwerfers und die Referenz, es wird
+    // nie aus der Bühne gezeichnet (sonst Kreis: das Foto der Bühne verlor Bäume, Bank und Steine). Eine Seite ohne three geht als Kopie
+    const durchBuehne = art !== "webgl2" && art !== "ohne";
+    const buehneWeg = (foto) => `worlds/huelle/skelett.html?g=${g}&foto=${foto}`;
+    if (durchBuehne && (wahl.sicht || wahl.kamera || wahl.ohneBoden || wahl.adresse)) throw new Absage(`entwurf bild ${g}: --sicht, --kamera, --ohne-boden und --adresse fielen für Seiten mit three (${art}) — die Maske zeichnet die Bühne des Paars mit dem Auge der Seite (EINSTELLUNG), ein Foto aus anderer Sicht träfe sie nicht`); // prettier-ignore
+    const seite = entwurfSeite(html0, wahl.sicht, !!wahl.ohneBoden, wahl.kamera || "", false, ES.einheitDerSeite(html0), false, wahl.adresse || ""); // prettier-ignore
     // DER WERKTISCH ZEICHNET (werkzeug1, A78): Foto, Maske und zweites Foto zeichnet der Studio-Halter DIESES Baums in seinem Reiter
     // (`entwurfZeichnen`, werkbank-studio-halter.cjs) — nie die Tür der Welt (ihr `/mappe`-Reiter hielt die Meister-Welt 6,6 s)
     // DAS GERÄT DES STUDIOS ZEICHNET (A78b): ohne Werktisch hier und mit einem fernen Gerät geht der Entwurf denselben Weg wie `studio reihe`
@@ -846,14 +855,16 @@ async function entwurfBild(g, wahl = {}) {
     // ein Reiter-Ruf: die Seite liegt im Ordner des Entwurfs (relative Pfade der Seite gelten), ihr WebGL behält den Puffer
     // (ENTWURF_PUFFER), der Halter setzt ihr Bild zusammen und schreibt es; die Kopie fällt nach dem Bild
     const reiterBild = async (s, ziel, was) => {
+        // die Bühne des Paars ist eine Adresse, keine Kopie: nichts wird geschrieben
+        const ab = s.startsWith("worlds/huelle/skelett.html?");
         const h = path.join(ordner, `_az-${was === "das Foto" ? "sicht" : "maske"}.html`);
         // der Halter liest die Seite aus SEINEM Baum — unter --gast-hier ist das gast-<baum> neben diesem (werkbank-reflex-start
         // studioGastBaum): die Kopie liegt am selben relativen Weg in beiden (platz5 A102: „zeichnete die Maske nicht … nicht _az-maske.html“)
         const gast = path.join(path.dirname(root), `gast-${path.basename(root)}`, path.relative(root, h));
-        const kopien = [h, ...(fs.existsSync(path.dirname(gast)) ? [gast] : [])];
+        const kopien = ab ? [] : [h, ...(fs.existsSync(path.dirname(gast)) ? [gast] : [])];
         for (const k of kopien) fs.writeFileSync(k, entwurfMitPuffer(s));
         try {
-            const r = await frist(werkbankRuf(tuer, "/", { verb: "entwurf", weg: path.relative(root, h).replace(/\\/g, "/"), datei: ziel, breit, hoch }, undefined, null, WERKBANK_NAMEN.STUDIO_HIER), was).catch((e) => ({ fehler: e.message })); // prettier-ignore
+            const r = await frist(werkbankRuf(tuer, "/", { verb: "entwurf", weg: ab ? s : path.relative(root, h).replace(/\\/g, "/"), datei: ziel, breit, hoch }, undefined, null, WERKBANK_NAMEN.STUDIO_HIER), was).catch((e) => ({ fehler: e.message })); // prettier-ignore
             if (!r || !r.datei || !fs.existsSync(r.datei)) throw new Absage(`entwurf bild ${g}: der Werktisch :${tuer} zeichnete ${was} nicht — ${(r && r.fehler) || "keine Datei"}`); // prettier-ignore
             return r;
         } finally {
@@ -876,14 +887,16 @@ async function entwurfBild(g, wahl = {}) {
     // Den Haken trägt die Kopie jeder Art (entwurfArt): globales THREE und Modul (Import-Map, auch WebGPU) zeichnen die Maske,
     // eine Seite mit eigenen Shadern legt ihre Uniforms als Bühne ohne Maske (ENTWURF_UNIFORM); die Kopie liegt im Ordner des Entwurfs,
     // damit relative Pfade ihrer Import-Map und Skripte gelten, und fällt nach dem Bild
-    const html0 = fs.readFileSync(quelle, "utf8");
-    const art = entwurfArt(html0);
     // DIE BÜHNE IST EIN GEDÄCHTNIS DES FOTOS (Satz 8 der DENKWEISE, platz5 A111): ihr Schlüssel ist der sha1 des Fotos, das sie trägt —
     // steht das Foto Byte für Byte und trägt die Bühne dort denselben sha1 (mit ihrer Maske und ihrem Welt-Bild), schreibt der Griff
     // nichts neu; eine neue Sicht, Kamera oder ein neues Fenster zeichnet das Foto neu und damit die Bühne. Der Schlüssel trägt JEDE
     // Eingabe der Maske (Satz 8): die Seite (ihre Werk-Erklärung `userData.werk`) und die Regel des Werks — platz2 A138: der Aufzug
     // erklärte gRoot zum Werk, das Foto blieb Byte für Byte, die Maske blieb das Gerippe ohne Platten (Umriss 38 %)
-    const werkSchluessel = require("crypto").createHash("sha1").update(html0).update(ENTWURF_WERK).update(ENTWURF_MASKE).digest("hex").slice(0, 12); // prettier-ignore
+    // — und für die Bühne des Paars ihr Gesetz der Maske (skelett.js `fotoZeichnen`): eine Bühne aus der Kopie der Seite zeichnet neu
+    // das Gesetz, das Foto und Maske zeichnet, ist eine Eingabe des Gedächtnisses: der git-Blob der Bühne (worlds/huelle/skelett.js
+    // fotoZeichnen) — nie ihr Quelltext im Leser (QUELLTEXT-WAND); jede Änderung der Bühne zeichnet die Maske neu
+    const fotoGesetz = durchBuehne ? require("child_process").execFileSync("git", ["-C", root, "hash-object", path.join(root, "worlds", "huelle", "skelett.js")], { encoding: "utf8", windowsHide: true }).trim() : ""; // prettier-ignore
+    const werkSchluessel = require("crypto").createHash("sha1").update(html0).update(ENTWURF_WERK).update(ENTWURF_MASKE).update(fotoGesetz).digest("hex").slice(0, 12); // prettier-ignore
     const bueAlt = (() => {
         const d = path.dirname(datei), b = path.join(d, "buehne.json"); // prettier-ignore
         if (fotoNeu || !fs.existsSync(b)) return null;
@@ -934,9 +947,8 @@ async function entwurfBild(g, wahl = {}) {
     // DIE ERKLÄRUNG DER SEITE (platz5 A102): nennt sie ihr Werk (`userData.werk =`), wartet der Halter auf ein Bild MIT ihm (`__azWerk`),
     // nie auf das erste Bild; ein Bild ohne das erklärte Werk zeichnet der Haken nicht weiß — eine Maske über das ganze Bild fällt
     const soll = /\.userData\.werk\s*=(?!=)/.test(html0);
-    const mRoh0 = entwurfSeite(html0, wahl.sicht, !!wahl.ohneBoden, wahl.kamera || "", true, em);
-    const mSeite = soll ? mRoh0.replace(/<script/i, "<script>window.__azWerkSoll=1</script>$&") : mRoh0;
-    const px = await zeichne(mSeite);
+    // die Maske zeichnet die Bühne des Paars (skelett `?foto=maske`): das Werk weiß auf schwarz, der Streifen im Format ENTWURF_MASKE
+    const px = await zeichne(buehneWeg("maske"));
     const st = streifen(px);
     if (soll && !st.daten.werk) throw new Absage(`entwurf bild ${g}: die Seite erklärt ihr Werk (userData.werk), der Streifen trägt es nicht — das gezeichnete Bild war eine andere Seite oder lag vor der Erklärung: ${JSON.stringify(st.daten).slice(0, 160)}`); // prettier-ignore
     const bue = entwurfBuehneAusStreifen(st.daten);

@@ -436,6 +436,60 @@ function KERN() {
         if (q >= 1 / MASS_FAKTOR && q <= MASS_FAKTOR) return null;
         return `NERV buehneMassHaelt: das Werk füllt ${p(s.anteilWerk)} der Bildhöhe, das Motiv im Entwurf ${p(s.anteilEntwurf)} — Faktor ${String(Math.round(q * 100) / 100).replace(".", ",")} jenseits ${MASS_FAKTOR} (Hartley & Zisserman 2004: Bildgröße ∝ Größe / Abstand) bei 1 E = ${String(s.k).replace(".", ",")} m — Täter K.buehneMass, scripts/lib/referenz-bogen.cjs`; // prettier-ignore
     };
+    // (rein) DER GEGENSTAND UNTER DER MASKE (A239, Koordinator 18.12.: fluss ΔE00 15,4 → 5,6, weil der Wald aus der Maske fiel): die Kiste,
+    // aus der maske.png gezeichnet ist, trägt das Werk in JEDER Achse — im gemeinsamen Maß r (dem geometrischen Mittel aus buehneMass) ragt
+    // das Werk in keiner Achse um mehr als MASS_FAKTOR aus ihr (Hartley & Zisserman 2004: ein Abgleich nur zwischen Ansichten DESSELBEN
+    // Objekts) — sonst vergleicht der Bogen einen Teil des Gegenstands, und was fehlt, fällt still aus jeder Zahl
+    const maskeTraegtWerk = (a) => {
+        const s = a && a.kiste, e = s && s.entwurf, w = s && s.werk; // prettier-ignore
+        if (!Array.isArray(e) || !Array.isArray(w) || e.length !== w.length || !(s.r > 0)) return null;
+        const q = e.map((v, i) => (v > 0 ? w[i] / (v * s.r) : Infinity)), i = q.indexOf(Math.max(...q)), z = (v) => String(Math.round(v * 100) / 100).replace(".", ","); // prettier-ignore
+        if (q[i] <= MASS_FAKTOR) return null;
+        const achse = (e.length === 3 ? ["Breite", "Höhe", "Tiefe"] : ["Breite", "Höhe"])[i];
+        return `NERV maskeTraegtWerk: das Werk ragt in der ${achse} ${z(q[i])}-fach aus der Kiste der Maske (Maske ${e.map(z).join(" × ")} E · Werk ${w.map(z).join(" × ")} m bei r = ${z(s.r)}), Schwelle ${MASS_FAKTOR} (Hartley & Zisserman 2004: derselbe Gegenstand) — unter der Maske liegt ${Math.round(100 / q[i])} % des Gegenstands; Täter das Werk, aus dem entwurf bild Kiste und Maske zieht (scripts/lib/werkbank-werk-baum.cjs)`; // prettier-ignore
+    };
+    // (rein) DIE FARBE JE BILDPUNKT (A239, Koordinator 18.12.: ΔE00 zweier Flächen-Mittel fraß jede Struktur — fluss Kiesbank je Punkt
+    // 19,8 → 23,5, als Mittel 16,9 → 3,9, weil dunkler Grund und helle Bank zum Grau des Kieses mitteln): beide Bilder je Maske geglättet
+    // (Kasten ≈ 1 % der Bildbreite, damit der Versatz der Einpassung nicht alles ist), dann CIEDE2000 je Punkt, wo Werk UND Foto den
+    // Gegenstand tragen, als Median (Sharma, Wu & Dalal 2005: ΔE00 ist ein Maß je Farbpaar, ≈ 1 eben sichtbar) — dazu der Kontrast
+    // σL* Werk ÷ Foto des Korns, das die Glättung nahm (L* − geglättetes L*, dieselben Punkte): die beiden Zahlen teilen die Skalen —
+    // über dem Kasten urteilt ΔE00, darunter der Kontrast (1 = gleiches Korn; platz54 an der Bank 1,81 gegen 6,46 → 0,28)
+    const farbeJePunkt = (pw, pr, mw, mr, w, h) => {
+        const r = Math.max(1, Math.round(w * 0.005)), W1 = w + 1, N = w * h; // prettier-ignore
+        const tafel = (px, m) => {
+            const S = [0, 1, 2, 3].map(() => new Float64Array(W1 * (h + 1))), L = new Float32Array(N); // prettier-ignore
+            for (let y = 0; y < h; y++)
+                for (let x = 0; x < w; x++) {
+                    const i = y * w + x, j = (y + 1) * W1 + x + 1, l = m[i] ? lab(px[4 * i], px[4 * i + 1], px[4 * i + 2]) : null; // prettier-ignore
+                    if (l) L[i] = l[0];
+                    for (let c = 0; c < 4; c++) S[c][j] = (l ? (c < 3 ? l[c] : 1) : 0) + S[c][j - 1] + S[c][j - W1] - S[c][j - W1 - 1];
+                }
+            const glatt = (x, y) => {
+                const a = Math.max(0, x - r), b = Math.min(w, x + r + 1), o = Math.max(0, y - r), u = Math.min(h, y + r + 1); // prettier-ignore
+                const q = (c) => S[c][u * W1 + b] - S[c][o * W1 + b] - S[c][u * W1 + a] + S[c][o * W1 + a];
+                const n = q(3);
+                return [q(0) / n, q(1) / n, q(2) / n];
+            };
+            return { L, glatt };
+        };
+        const A = tafel(pw, mw), B = tafel(pr, mr); // prettier-ignore
+        let x0 = w, x1 = -1; // prettier-ignore
+        for (let i = 0; i < N; i++) if (mw[i] && mr[i]) (x0 = Math.min(x0, i % w)), (x1 = Math.max(x1, i % w));
+        if (x1 < 0) return { gesamt: null, drittel: [null, null, null], kontrast: null, kontrastDrittel: [null, null, null], n: 0, r };
+        const d = [[], [], [], []], s = [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]); // je Teil: n · ΣLw · ΣLw² · ΣLr · ΣLr²
+        for (let y = 0; y < h; y++)
+            for (let x = x0; x <= x1; x++) {
+                const i = y * w + x;
+                if (!mw[i] || !mr[i]) continue;
+                const ga = A.glatt(x, y), gb = B.glatt(x, y), v = de00(ga, gb), k = Math.min(2, Math.floor(((x - x0) * 3) / (x1 - x0 + 1))); // prettier-ignore
+                const ra = A.L[i] - ga[0], rb = B.L[i] - gb[0]; // das Korn: was die Glättung nahm
+                for (const t of [3, k]) (d[t].push(v), (s[t][0] += 1), (s[t][1] += ra), (s[t][2] += ra * ra), (s[t][3] += rb), (s[t][4] += rb * rb)); // prettier-ignore
+            }
+        const median = (a) => (a.length ? +Float64Array.from(a).sort()[a.length >> 1].toFixed(1) : null);
+        const sig = (n, a, b) => Math.sqrt(Math.max(0, b / n - (a / n) ** 2));
+        const kon = (t) => (t[0] ? (sig(t[0], t[3], t[4]) > 0 ? +(sig(t[0], t[1], t[2]) / sig(t[0], t[3], t[4])).toFixed(2) : null) : null);
+        return { gesamt: median(d[3]), drittel: [0, 1, 2].map((k) => median(d[k])), kontrast: kon(s[3]), kontrastDrittel: [0, 1, 2].map((k) => kon(s[k])), n: d[3].length, r }; // prettier-ignore
+    };
     // (rein) WANN DER ABSTAND AM UMRISS EINGEPASST WIRD (A86; Strasdat, Montiel & Davison RSS 2010: monokular 7 Freiheitsgrade, der
     // Maßstab einer davon; Umeyama 1991): steht der Entwurf in Metern (Faktor ≤ 2), gilt 1 m = 1 m und nichts wird eingepasst (A71);
     // steht er in Einheiten, hat die Kiste keinen metrischen Anker — Richtung und Ziel der Bühne bleiben, der Abstand folgt dem Umriss
@@ -469,7 +523,7 @@ function KERN() {
     // (rein) DER ANKER DER SICHT: die Mitte der Kiste des Entwurfs, die auf die Mitte der Kiste des Werks gelegt wird — nur, wo die Seite
     // ihr Werk nennt (`werk`); ohne Werk ist `mitte` die der ganzen Szene (moos: Stamm 3,2 m, Mitte z −0,96 m) → null, die Sicht bleibt
     const buehneAnker = (b) => (b && b.werk && Array.isArray(b.mitte) && b.mitte.length === 3 && b.mitte.every(Number.isFinite) ? b.mitte : null); // prettier-ignore
-    return { lab, kameraSeite, buehneZielHaelt, buehneAnker, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, buehneEinpassen, buehneSichtFehlt }; // prettier-ignore
+    return { lab, kameraSeite, buehneZielHaelt, buehneAnker, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl, hoehengleich, ausschnitt, gitter, buehneMass, buehneMassHaelt, maskeTraegtWerk, farbeJePunkt, buehneEinpassen, buehneSichtFehlt }; // prettier-ignore
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -902,12 +956,16 @@ function ZEICHNEN(a, K) {
     };
     // A78 Farbe und L* gegen das Foto im Licht der Welt, wo es liegt; das L* des Fotos der Seite bleibt (`fotoL`, die Stütze der Glieder)
     const pw = lies(sicht), pf = lies(Z.bild), pr = Z.bildWelt ? lies(Z.bildWelt) : pf; // prettier-ignore
-    const Fw = K.flaeche(Z.werk, w, h), Fr = K.flaeche(Z.ref, w, h); // prettier-ignore
-    const drittel = (F, k) => [F.x0 + Math.floor(((F.x1 - F.x0 + 1) * k) / 3), F.x0 + Math.floor(((F.x1 - F.x0 + 1) * (k + 1)) / 3)];
     const de = (a_, b_) => (a_ && b_ ? +K.de00(a_, b_).toFixed(1) : null);
+    // A239 die Farbe je Bildpunkt (KERN farbeJePunkt): Median ΔE00 nach Glättung und Kontrast σL* Werk ÷ Foto, gesamt und je Drittel —
+    // das ΔE00 zweier Flächen-Mittel fiel (es fraß die Struktur)
+    const jp = K.farbeJePunkt(pw, pr, Z.werk, Z.ref, w, h);
     const farbe = {
-        gesamt: de(mittel(pw, Z.werk, 0, w), mittel(pr, Z.ref, 0, w)),
-        drittel: [0, 1, 2].map((k) => de(mittel(pw, Z.werk, ...drittel(Fw, k)), mittel(pr, Z.ref, ...drittel(Fr, k)))),
+        gesamt: jp.gesamt,
+        drittel: jp.drittel,
+        kontrast: jp.kontrast,
+        kontrastDrittel: jp.kontrastDrittel,
+        glatt: jp.r,
         werkL: +(mittel(pw, Z.werk, 0, w) || [0])[0].toFixed(1),
         refL: +(mittel(pr, Z.ref, 0, w) || [0])[0].toFixed(1),
         fotoL: +(mittel(pf, Z.ref, 0, w) || [0])[0].toFixed(1),
@@ -1157,7 +1215,7 @@ function zeile(r) {
         ...(r.ausEntwurf && r.ausEntwurf.luecken && r.ausEntwurf.luecken.length ? [`  BÜHNE-LÜCKE ${r.ausEntwurf.luecken.join(" · ")} — das Studio trägt sie nicht (Leser: worlds/huelle/huelle.js buehne)${glieder(r)}`] : []), // prettier-ignore
         `2 UMRISS ${p(r.deckung)} gedeckt${r.umrissVon ? ` gegen ${r.umrissVon}` : ""}${r.geschwisterAus ? ` · ${r.geschwisterAus} Geschwister ausgeblendet` : ""} (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
-        `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)}${f.oben == null ? "" : `; Grund oben ${z(f.oben)}${f.obenFoto ? ` (Foto L*a*b* ${f.obenFoto.map((v) => Math.round(v)).join("/")})` : ""}`}${f.korn && f.korn[0] != null ? `; Korn σL* ${z(f.korn[0])} ↔ ${z(f.korn[1])}` : ""})${gegenWelt(r)}`, // prettier-ignore
+        `4 FARBE ΔE00 je Punkt ${f.gesamt == null ? "—" : z(f.gesamt)} (Median, geglättet ${f.glatt == null ? "—" : f.glatt} px; Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}) · KONTRAST σL* Werk÷Foto ${f.kontrast == null ? "—" : z(f.kontrast)} (Drittel ${(f.kontrastDrittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L*${z(f.werkL)} ↔ ${z(f.refL)}${f.oben == null ? "" : `; Grund oben ${z(f.oben)}${f.obenFoto ? ` (Foto L*a*b* ${f.obenFoto.map((v) => Math.round(v)).join("/")})` : ""}`}${f.korn && f.korn[0] != null ? `; Korn σL* ${z(f.korn[0])} ↔ ${z(f.korn[1])}` : ""})${gegenWelt(r)}`, // prettier-ignore
         f.stoff ? `4b STOFF ΔE00 ${f.stoff.dE00 == null ? "—" : z(f.stoff.dE00)} (Lab ${f.stoff.werk ? f.stoff.werk.map(z).join("/") : "—"} ↔ ${f.stoff.ref.map(z).join("/")}; ${f.stoff.n} Px, ${f.stoff.traeger} Träger)${f.stoff.zweiwahl ? ` · 2AFC ${z(f.stoff.zweiwahl.pc)} % (Soll ≤ 85; d′ ${f.stoff.zweiwahl.d} = Farbe ${f.stoff.zweiwahl.dFarbe} ⊕ Korn ${f.stoff.zweiwahl.dKorn}${f.stoff.zweiwahl.gestalt ? ` ⊕ Umriss ${f.stoff.zweiwahl.gestalt.dUmriss} ⊕ Relief ${f.stoff.zweiwahl.gestalt.dRelief} · Gestalt ${Math.round(100 * f.stoff.zweiwahl.gestalt.anteil)} % von d′² (cs ${f.stoff.zweiwahl.gestalt.csUmriss}/${f.stoff.zweiwahl.gestalt.csRelief})` : ""}, σ ${f.stoff.zweiwahl.sigFarbe}/${f.stoff.zweiwahl.sigKorn}, σL* ${f.stoff.zweiwahl.korn.join("/")})` : ""}` : "", // prettier-ignore
         lichtZeile(r),
     ]
@@ -1872,6 +1930,20 @@ function selbsttest() {
     if (!/let G = !buSteht &&/.test(String(EINPASSEN)) || !/if \(buFehlt\.length\) return \{ fehlt:/.test(String(EINPASSEN))) f.push("C294 eine gemerkte Sicht schlägt die Bühne des Entwurfs, oder die Bühne ohne Kamera rät (Mutante „gemerkte Rate-Sicht 285°/0° statt 7,6°/64,7°“)"); // prettier-ignore
     if (K.buehneEinpassen({ d: 3 }, true, bm(1 / 30)) || K.buehneEinpassen({ d: 3 }, false, null)) f.push("A86 feste Kamera: das Einpassen überschreibt sie");
     if (K.buehneMassHaelt({ kiste: { k: 1, anteilWerk: 0.11, anteilEntwurf: 0.113 } }) !== null) f.push("A86 der Nerv buehneMassHaelt feuert im Band");
+    // A239 die Mutante „der Wald fällt aus der Maske“ (fluss Zug 6: Kiste der Maske 121 × 3,32 × 131 E gegen Werk 167 × 34,5 × 148 m) feuert in
+    // der Höhe; dieselbe Kiste im Maß (mo, alle Achsen ½) schweigt
+    const fl = K.buehneMass({ werk: true, groesse: [121.05, 3.32, 130.99] }, { raum: [167, 34.5, 148] });
+    if (!/ragt in der Höhe 4,1\d?-fach/.test(K.maskeTraegtWerk({ kiste: fl }) || "")) f.push(`A239 der Nerv maskeTraegtWerk schweigt, wo der Wald aus der Maske fiel (${K.maskeTraegtWerk({ kiste: fl })})`); // prettier-ignore
+    if (K.maskeTraegtWerk({ kiste: mo }) !== null || K.maskeTraegtWerk({ kiste: K.buehneMass(null, null) }) !== null) f.push("A239 der Nerv maskeTraegtWerk feuert bei der Kiste im Maß oder ohne Kiste"); // prettier-ignore
+    // A239 die Farbe je Punkt sieht die Struktur, die das Flächen-Mittel frisst: links ein flaches Grau gegen Streifen gleichen Mittels
+    // (Mittel-ΔE00 ≈ 1,6), rechts dasselbe Bild — links Median > 5 (gemessen 20,9) und Kontrast ≈ 0, rechts 0 und 1
+    {
+        const W = 200, H = 20, gr = (v) => [v, v, v, 255]; // prettier-ignore
+        const fo = new Uint8ClampedArray(W * H * 4), wk = new Uint8ClampedArray(W * H * 4), mk = new Uint8Array(W * H).fill(1); // prettier-ignore
+        for (let i = 0; i < W * H; i++) fo.set(gr((i % W) >> 2 & 1 ? 200 : 60), 4 * i), wk.set(i % W < 67 ? gr(130) : gr((i % W) >> 2 & 1 ? 200 : 60), 4 * i); // prettier-ignore
+        const jp = K.farbeJePunkt(wk, fo, mk, mk, W, H);
+        if (!(jp.drittel[0] > 5 && jp.drittel[2] === 0 && jp.kontrastDrittel[0] < 0.2 && Math.abs(jp.kontrastDrittel[2] - 1) < 0.05 && jp.r === 1)) f.push(`A239 farbeJePunkt sieht die Struktur nicht (Drittel ${jp.drittel.join("/")}, Kontrast ${jp.kontrastDrittel.join("/")}, r ${jp.r})`); // prettier-ignore
+    }
     // B15d die Kamera der Seite in Metern an den Zahlen von moos (CAM_BASE 4,12.2,14 → CAM_LOOK 0,8.6,−6 cm um die Mitte des Felsens):
     // Az 11,31°, El 10,01°, Auge 20,7 cm; die Mitte liegt unter dem Blick, das Auge steht über ihr (sy > 0)
     const ks = K.kameraSeite([0.04, 0.122, 0.14], [0, 0.086, -0.06], [0, 0.03, -0.05]);
@@ -2024,4 +2096,4 @@ function geschlossenHaelt(glieder, g) {
     if (!(g.far >= g.motiv + g.r)) return `NERV geschlossenHaelt: die Ferne ${g.far} schneidet das Werk (Abstand ${g.motiv} + Radius ${g.r}) — Täter scripts/lib/werkbank-studio-halter.cjs eingepasst`; // prettier-ignore
     return null;
 }
-module.exports = { selbsttest, seiteBautCode, geschlossenHaelt, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), buehneZielHaelt: (a) => KERN().buehneZielHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
+module.exports = { selbsttest, seiteBautCode, geschlossenHaelt, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), maskeTraegtWerk: (a) => KERN().maskeTraegtWerk(a), buehneZielHaelt: (a) => KERN().buehneZielHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore

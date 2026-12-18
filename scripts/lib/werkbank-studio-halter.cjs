@@ -398,6 +398,13 @@ const ENTWURF_RAHMEN_ZEICHNEN = String(async function (a, kachelGitter) {
             const frist = !K.warm || K.schere || K.geraet ? 1500 : a.karteMs;
             if (lang > frist) throw Object.assign(new Error(`die Seite hält die Karte ${Math.round(lang)} ms in einem Bild (Frist ${frist} ms) — das Studio weigert sie, bevor der Treiber fällt (TdrDelay 2 s)${K.top ? ` · die längsten: ${K.top.join(", ")}` : ""}${hakenFehlt(w)}`), { karte: true }); // prettier-ignore
         }));
+        // DIE BÜHNE DES PAARS (A246 S9, skelett `?foto=`): ihre Tafel `data-az` trägt das Bild, sobald `__azBuehne` steht — sie reißt mit
+        // dem Grund der Seite; die Zusage legt `start()` der Seite nach ihren Modulen, darum erst ihr Erscheinen, dann ihr Stehen
+        if (/[?&]foto=(bild|maske)(&|$)/.test(a.url)) {
+            while (!w.__azBuehne && Date.now() < ende - 3000) await new Promise((ja) => setTimeout(ja, 50));
+            if (!w.__azBuehne) return { fehler: `die Bühne des Paars meldete sich nicht binnen ${Math.round((a.frist - 3000) / 1000)} s (kein \`__azBuehne\` — ihr start() lief nicht: Samen-Kern oder Hülle fehlt)` }; // prettier-ignore
+            await warte(w.__azBuehne, "die Bühne des Paars (skelett ?foto)");
+        }
         await bild();
         await bild();
         // eine Seite mit Haken (ENTWURF_FANG) zeichnet nach `await renderer.init()` erst NACH ihrem load (WebGPU, platz5 A102): bis zu
@@ -1411,6 +1418,8 @@ async function studioHalter() {
                 if (nervMass) o.fehler.push(`REFERENZ ${path.basename(d)}: ${nervMass}`);
                 const nervZiel = RB_LIB().buehneZielHaelt(e && e.ausEntwurf); // C8: die Sicht des Entwurfs zielt auf die Kiste des Werks
                 if (nervZiel) o.fehler.push(`REFERENZ ${path.basename(d)}: ${nervZiel}`);
+                const nervMaske = RB_LIB().maskeTraegtWerk(e && e.ausEntwurf); // A239: die Maske trägt den ganzen Gegenstand, sonst fällt sein Rest aus jeder Zahl
+                if (nervMaske) o.fehler.push(`REFERENZ ${path.basename(d)}: ${nervMaske}`);
                 o.referenz.push({ nr: i, datei: path.basename(d), rahmen: R.rahmen || null, ...e, geschwisterAus: p.geschwister || 0, farbe, farbeBuehne, licht: L, poseRef: pr }); // prettier-ignore
             } catch (e) {
                 o.fehler.push(`REFERENZ ${path.basename(d)}: ${fehlerText(e).split("\n")[0]}`);
@@ -1757,7 +1766,8 @@ async function studioHalter() {
     // 1 px wie `/mappe`; der Streifen der Bühne ohne Glätten, damit seine Bytes tragen. Antwort wie `/mappe`: { datei, ms }
     const entwurfZeichnen = async (b) => {
         const weg = String(b.weg || "").replace(/\\/g, "/");
-        if (!/^artifacts\/entwurf\/[\w-]+\/[\w.-]+\.html$/.test(weg) || !fs.existsSync(path.join(root, weg)) || !/\.(png|jpe?g)$/i.test(String(b.datei || ""))) throw new Error(`entwurf: { weg: artifacts/entwurf/<g>/<seite>.html, datei: <bild.png|jpg>, breit, hoch } — nicht ${weg}`); // prettier-ignore
+        // die Kopie einer Seite ohne three oder die Bühne des Paars (skelett `?foto=bild|maske`, A246 S9: Auge der Seite, Licht der Welt)
+        if (!/^(artifacts\/entwurf\/[\w-]+\/[\w.-]+\.html|worlds\/huelle\/skelett\.html\?g=[\w-]+&foto=(bild|maske))$/.test(weg) || !fs.existsSync(path.join(root, weg.split("?")[0])) || !/\.(png|jpe?g)$/i.test(String(b.datei || ""))) throw new Error(`entwurf: { weg: artifacts/entwurf/<g>/<seite>.html | worlds/huelle/skelett.html?g=<g>&foto=bild|maske, datei: <bild.png|jpg>, breit, hoch } — nicht ${weg}`); // prettier-ignore
         if (!z.name) throw new Error(`entwurf: an der Tür :${STUDIO_TUER} steht kein Reiter (\`studio <name> reihe --tuer ${STUDIO_TUER} …\` öffnet ihn)`); // prettier-ignore
         const t0 = Date.now();
         const breit = Math.min(3840, Math.max(320, Math.round(Number(b.breit) || 1280))), hoch = Math.min(2160, Math.max(240, Math.round(Number(b.hoch) || 900))); // prettier-ignore
@@ -1769,7 +1779,7 @@ async function studioHalter() {
         WERKBANK_NAMEN.karteBuchen({ id: kid, fenster: `Studio :${STUDIO_TUER} · Entwurf ${weg}`, autor: autorName() || "studio", ab: t0 });
         let r;
         try {
-            r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}?az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 55000, karteMs: WERKBANK_NAMEN.KARTE_FRIST_MS })}, ${WERKBANK_NAMEN.kachelGitter})`, 60000)); // prettier-ignore
+            r = await wacheHaupt("entwurf", () => werte(`(${ENTWURF_RAHMEN_ZEICHNEN})(${JSON.stringify({ url: `${ORT}/${weg}${weg.includes("?") ? "&" : "?"}az=${t0}`, breit, hoch, art: jpg ? "image/jpeg" : "image/png", frist: 55000, karteMs: WERKBANK_NAMEN.KARTE_FRIST_MS })}, ${WERKBANK_NAMEN.kachelGitter})`, 60000)); // prettier-ignore
         } finally {
             // (platz8 A159) DIE KARTE NUR FÜR DAS BILD: der Rahmen der Seite fällt hier, auch wenn die Wache die Seite abbrach (terminateExecution
             // überspringt ihr eigenes `finally`, die Seite zeichnete im Reiter weiter — OMEN 16.12.: vulkan hielt die Karte, das Gerät fiel);
