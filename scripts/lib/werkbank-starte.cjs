@@ -3419,7 +3419,9 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         const ws = page.workers();
         const [k, ...faeden] = await Promise.all([kopf || frist(kopfCdp.send("Runtime.getHeapUsage")), ...ws.map((f) => frist(f.client.send("Runtime.getHeapUsage")))]); // prettier-ignore
         if (!k) return null;
-        for (const f of ws) if (/^blob:/.test(f.url()) && !fadenSelbst.has(f)) fadenSelbst.set(f, (await frist(f.evaluate(() => self.name || null))) || null); // prettier-ignore
+        // ein Faden, der in der Frist nicht antwortet (er rechnet gerade), wird beim nächsten Lesen wieder gefragt — gemerkt wird nur ein
+        // Name (21:16: 19 Fäden „blob OHNE NAMEN“ nach `reise heim` — eine im Ortswechsel verfallene Frage hielt den Namen für immer leer)
+        await Promise.all(ws.filter((f) => /^blob:/.test(f.url()) && !fadenSelbst.has(f)).map((f) => frist(f.evaluate(() => self.name || null)).then((n) => n && fadenSelbst.set(f, n)))); // prettier-ignore
         const namen = fadenNamen(ws.map((f) => f.url()), ws.map((f) => fadenSelbst.get(f)));
         const isolate = [{ name: "seite", mb: mb(k) }, ...ws.map((f, i) => ({ name: namen[i], mb: faeden[i] ? mb(faeden[i]) : null }))];
         // DAS NETZ JE ISOLAT (fluss 54): die gehaltene Lesung (die Reise) fragt jedes Isolat nach seinem Netz-Gedächtnis (gelaende-core

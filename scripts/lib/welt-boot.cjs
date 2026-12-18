@@ -1490,6 +1490,32 @@ const signalEnde = (s) => process.exit(128 + os.constants.signals[s]);
 // (Windows nennt den Code der Ausnahme, das Abbild des Linux-Läufers die Nummer des Signals: 5 SIGTRAP — so bricht V8 am Speicher-Ende
 // und jede Absicht —, 6 SIGABRT, 11 SIGSEGV)
 const ABSTURZ_CODE = { 0xe0000008: "Speicher erschöpft", 0xc0000005: "Zugriffsverletzung", 0x80000003: "Abbruch mit Absicht", 0x5: "Abbruch mit Absicht, SIGTRAP", 0x6: "Abbruch, SIGABRT", 0xb: "Zugriffsverletzung, SIGSEGV" }; // prettier-ignore
+// DAS ABBILD OHNE TOD (platz54 18.12.): Crashpad schreibt mit `DumpWithoutCrash` ein Abbild, ohne dass ein Prozess stirbt — der Code
+// ist kSimulatedExceptionCode 0x517a7ed (crashpad client/crashpad_client_win.cc), der Ort liegt in chrome_elf.dll; Chromiums HangWatcher
+// legt so seinen Hang-Bericht (Schlüssel `list-of-hung-threads`, ein Faden des Browsers stand über seiner Schwelle). Die Art des
+// Prozesses las die Wache aus der ERSTEN Befehlszeile im Speicher — im Browser-Prozess die eines Kindes („renderer“) —, und schloss
+// den Browser: 19 Abbilder 0x517a7ed in der Ablage, 5 davon als Tod der Seite gelesen (renderer oder ohne Art) — das um 21:16 bei
+// `reise heim` hieß „ABSTURZ der Seite: renderer“, und die Welt heilte, obwohl keine Seite starb
+const ABBILD_OHNE_TOD = 0x517a7ed;
+ABSTURZ_CODE[ABBILD_OHNE_TOD] = "Abbild ohne Tod: Hang-Bericht, der Prozess lebt";
+// ein Abbild tötet die Seite, wenn es nicht der Bericht ohne Tod ist und seine Art die Seite nennt (oder keine)
+const abbildToetet = (grund) => !String(grund).includes(`Ausnahme 0x${ABBILD_OHNE_TOD.toString(16)} `) && /^(renderer|Prozess unbekannt)/.test(grund); // prettier-ignore
+// der Selbsttest (werkbank schau --selbsttest): ein Minidump mit Ausnahme-Strom 6 und einer Kind-Befehlszeile im Speicher — der
+// Hang-Bericht 0x517a7ed lässt die Welt stehen, derselbe Rahmen mit 0xe0000008 (Speicher erschöpft) nennt den Tod der Seite
+function abbildSelbsttest(toetet = abbildToetet) {
+    const dump = (code, art) => {
+        const b = Buffer.alloc(212);
+        b.write("MDMP", 0, "latin1");
+        [[8, 1], [12, 32], [32, 6], [36, 168], [40, 44], [52, code]].forEach(([o, v]) => b.writeUInt32LE(v, o));
+        return Buffer.concat([b, Buffer.from(art ? `--type=${art} ` : "", "utf16le")]);
+    };
+    const f = [];
+    for (const [code, art, tot] of [[ABBILD_OHNE_TOD, "renderer", false], [ABBILD_OHNE_TOD, "", false], [0xe0000008, "renderer", true], [0xe0000008, "gpu-process", false]]) { // prettier-ignore
+        const g = abbildGrund(dump(code, art), "selbsttest-ohne-datei.dmp");
+        if (toetet(g) !== tot) f.push(`die Todes-Wache liest das Abbild 0x${code.toString(16)} ${art || "ohne Art"} als ${tot ? "lebend" : "Tod der Seite"} (${g})`); // prettier-ignore
+    }
+    return f;
+}
 function absturzGrund(datei) {
     let b;
     try {
@@ -1497,6 +1523,9 @@ function absturzGrund(datei) {
     } catch {
         return `Abbild ${path.basename(datei)} (nicht lesbar)`;
     }
+    return abbildGrund(b, datei);
+}
+function abbildGrund(b, datei) {
     const t = b.toString("latin1");
     // die Art des Prozesses aus seiner Befehlszeile (UTF-16), der Satz der V8-Wache, der Code des Ausnahme-Stroms (Minidump, Strom 6)
     // (Windows trägt sie als UTF-16, das Abbild des Linux-Läufers als Bytes)
@@ -1632,8 +1661,8 @@ function todesWache(browser, profil) {
             }
             gesehen.set(d, -1);
             const g = absturzGrund(d);
-            if (/^(renderer|Prozess unbekannt)/.test(g)) return g;
-            console.error(`[welt-boot] ABSTURZ im Browser (nicht die Seite): ${g}`);
+            if (abbildToetet(g)) return g;
+            console.error(`[welt-boot] ${g.includes(ABSTURZ_CODE[ABBILD_OHNE_TOD]) ? "HANG ohne Tod" : "ABSTURZ im Browser (nicht die Seite)"}: ${g}`); // prettier-ignore
         }
         return null;
     };
@@ -3108,6 +3137,9 @@ function frageJa() {
 }
 
 module.exports = {
+    abbildGrund,
+    abbildSelbsttest,
+    abbildToetet,
     linieVoraus,
     linieDesRufers,
     linieStummNerv,

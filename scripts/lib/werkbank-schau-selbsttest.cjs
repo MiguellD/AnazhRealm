@@ -117,6 +117,7 @@ function schauSelbsttest() {
     if (bildSprung("bild", { jahre: 10 }).jahre !== 10 || bildSprung("probe", { tage: 3 }).tage !== 3) f.push("bild/probe -- bild verschluckt --jahre/--tage auf dem Weg zur Tür"); // prettier-ignore
     if (stundeWort("0.5") !== 12 || stundeWort("18") !== 18 || stundeWort(undefined) !== null) f.push("--stunde 0.5 landet nicht auf 12 Uhr (der Bruch des Tags)");
     if (bildSprung("schau", { jahre: 10 }).jahre != null) f.push("schau -- bild trüge den Sprung zweimal (Schau und inneres Bild: +20 statt +10)");
+    f.push(...require("./welt-boot.cjs").abbildSelbsttest());
     // die Pose des Entwurfs am Werk (A76a GANZ UND FREI): die Bühne des Motorrads, um 90° gedreht an (100, 5, -40) — das Auge zielt auf
     // die Mitte der Kiste, der senkrechte Bildwinkel bleibt 36° an 16:9 (contain), jede der 8 Ecken steht im Rahmen; die alte Pose
     // (Ursprung + Bühnen-Ziel, 29,1°) schnitt die Kiste; eine Bau-Kiste in der Sicht dreht das Auge, bis die Strecke frei ist; der Nerv
