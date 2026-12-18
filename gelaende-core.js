@@ -17484,9 +17484,10 @@
     function bettAbstand(H, seg, o, t, x, z, dist, halfW) {
         const aS = seg[o + 12] + (seg[o + 13] - seg[o + 12]) * t;
         if (!aS || !(dist > halfW)) return dist;
-        const links = (x - seg[o]) * (seg[o + 3] - seg[o + 1]) - (z - seg[o + 1]) * (seg[o + 2] - seg[o]) > 0;
-        if ((links ? aS : -aS) >= 0) return dist;
-        return Math.max(halfW, dist - kiesBankBreite(H, halfW, aS));
+        const [ex, ez] = [seg[o + 2] - seg[o], seg[o + 3] - seg[o + 1]];
+        const a = bogenSeite(aS, (x - seg[o]) * ez - (z - seg[o + 1]) * ex, Math.hypot(ex, ez), dist, t > 0 && t < 1);
+        if (a >= 0) return dist;
+        return Math.max(halfW, dist - kiesBankBreite(H, halfW, a));
     }
     // DIE RATSCHE DER KIESBANK (A250): in einer Biegung mit k ≥ 0,2 liegt der Gleithang am Ende der Bank (W + Breite) TROCKEN über
     // dem Ruhe-Spiegel (Kikkawa, Ikeda & Kitagawa 1976: die Bank wächst bis über Mittelwasser) → null oder Text
@@ -17615,6 +17616,16 @@
         if (!laufArtHaelt(30, 2, 1, "fluss")) v.push("die Grenze 2 m feuert nicht");
         return v;
     }
+    // (rein) DIE BIEGUNG AUF DER SEITE (A250) eines Punkts mit Kreuzprodukt `c` zur Achse der Länge `len` im Abstand `dist`: neben
+    // der Achse (`neben`, 0 < t < 1) ganz, links + / rechts − (Prallhang a > 0); jenseits eines Achsen-Endes (die Kappe des
+    // Segments) nach dem Anteil quer zum Lauf c / (len · dist) — bis hier sprang dort die Biegung auf der verlängerten Achse von
+    // +a auf −a und die Kappe fräste den Talweg des Prallhangs 7 m hinter das Ende in den Lauf (Werk 0,20 m unter der Welt)
+    function bogenSeite(a, c, len, dist, neben) {
+        if (!a) return a;
+        if (neben) return c > 0 ? a : -a;
+        const n = len * dist;
+        return n > 0 ? a * Math.max(-1, Math.min(1, c / n)) : 0;
+    }
     // (rein) DIE BIEGUNG AM KNOTEN b zwischen a und c (A250): Menger-Krümmung κ = 2 · (e1 × e2) / (|e1| |e2| |c − a|), + links
     // herum; a = bogenFaktor · Breite · κ, gekappt auf ±bogenMax (Odgaard 1981: die Querneigung wächst mit Breite / Radius)
     function kanalBiegung(H, ax, az, bx, bz, cx, cz, breite) {
@@ -17623,6 +17634,28 @@
         if (!(n > 0)) return 0;
         const a = (H.bogenFaktor * breite * 2 * (e1x * e2z - e1z * e2x)) / n;
         return a > H.bogenMax ? H.bogenMax : a < -H.bogenMax ? -H.bogenMax : a;
+    }
+    // DIE BIEGUNG DES KANALS DER WELT an (x, z) in Laufrichtung (dx, dz) (A250): die Biegung `aS` des nächsten Segments (dieselbe
+    // Fräse wie `flussKanal`), im Sinn der gegebenen Richtung (gegen den Lauf: −aS) — der Leser, dem ein Nachbar-Knoten fehlt (das
+    // Ende einer Bahn im Fenster des Werks), liest hier statt 0; ohne Kanal an (x, z) ist die Welt gerade (0)
+    function kanalBiegungAm(L, x, z, dx, dz) {
+        const h = hydroRegion(L, x, z);
+        const kb = flussBucket(h, x, z);
+        if (kb < 0) return 0;
+        const { seg, idx, ab } = h.kanal;
+        let best = Infinity;
+        let a = 0;
+        for (let q = ab[kb]; q < ab[kb + 1]; q++) {
+            const o = idx[q] * KANAL_FELDER;
+            const [ax, az, ex, ez] = [seg[o], seg[o + 1], seg[o + 2] - seg[o], seg[o + 3] - seg[o + 1]];
+            const t = Math.min(1, Math.max(0, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)));
+            const d = Math.hypot(x - ax - ex * t, z - az - ez * t);
+            if (d >= best) continue;
+            best = d;
+            const aS = seg[o + 12] + (seg[o + 13] - seg[o + 12]) * t;
+            a = ex * dx + ez * dz < 0 ? -aS : aS;
+        }
+        return a;
     }
     // (rein) die Reichweite der Fräse (m) von der Achse — jenseits trägt `kanalQuer` Infinity
     function kanalWeite(H, halfW, D) {
@@ -17667,7 +17700,8 @@
             const spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
             // die Seite (A250): links der Achse heißt innen, wenn der Lauf links herum biegt — a > 0 am Prallhang
             const aS = seg[o + 12] + (seg[o + 13] - seg[o + 12]) * t;
-            const p = kanalQuer(H, dist, halfW, D, spiegel, aS && ((x - ax) * ez - (z - az) * ex > 0 ? aS : -aS));
+            const c = (x - ax) * ez - (z - az) * ex;
+            const p = kanalQuer(H, dist, halfW, D, spiegel, bogenSeite(aS, c, Math.sqrt(len2), dist, t > 0 && t < 1));
             const u = dist - dK;
             let l = spiegel + Math.max(H.spiegelFreibord * D, H.dammFreibord);
             const uL = u - kB;
@@ -22373,6 +22407,8 @@
         flussKanal: flussKanal,
         kanalQuer: kanalQuer,
         kanalBiegung: kanalBiegung,
+        kanalBiegungAm: kanalBiegungAm,
+        bogenSeite: bogenSeite,
         kanalWeite: kanalWeite,
         flussBank: flussBank,
         seeBecken: seeBecken,

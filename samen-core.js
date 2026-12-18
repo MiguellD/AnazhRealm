@@ -1863,8 +1863,12 @@
         const nass = new Uint8Array(nf * nf);
         const gezAt = (k) => {
             if (gez[k] !== gez[k]) {
-                const y = o.hoehe(cx - halb + (k % nf) * fein, cz - halb + Math.floor(k / nf) * fein);
-                gez[k] = y == null ? Infinity : y;
+                // der GEZEICHNETE Boden ist der der Welt: das Gelände in der Form des Kanals mit seinem Damm (`gewaesserForm`, wie
+                // `bodenY`) — das nackte Gelände lag am Damm bis 0,19 m unter der Nah-Kachel (A250)
+                const [x, z] = [cx - halb + (k % nf) * fein, cz - halb + Math.floor(k / nf) * fein];
+                const y = o.hoehe(x, z);
+                const R = y == null ? null : GK.flussKanal(L, x, z, fein);
+                gez[k] = y == null ? Infinity : R ? GK.gewaesserForm(y, 0, R, null) : y;
             }
             return gez[k];
         };
@@ -1877,7 +1881,9 @@
                 const k = ic + jc * nx;
                 let y = (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + nx] * (1 - u) + g[k + nx + 1] * u) * v;
                 const R = y === y ? GK.flussKanal(L, cx - halb + i * fein, cz - halb + j * fein, fein) : null;
-                if (R && R.P < y) y = R.P;
+                // dieselbe Form wie der Boden der Welt (gelaende-core `bodenY` → `gewaesserForm`: Damm und Fuß weich, A250) — mit dem
+                // harten Minimum lag das Werk am Fuß der Bank bis 0,19 m unter der Nah-Kachel
+                if (R) y = GK.gewaesserForm(y, 0, R, null);
                 h[i + j * nf] = y;
             }
         // DIE BAHN TRÄGT IHR BETT (A231, 17.12.): bis hier schnitt nur `flussKanal` — wo die Kachel der Hydrosphäre fehlt oder ihr
@@ -1887,6 +1893,14 @@
         const ruhe = (q) => bahn.spiegel[q] - bahn.hub[q];
         const tief = (q) => bahn.krone[q] - bahn.sohle[q];
         bahn.bogen = new Float64Array(bahn.n); // die Biegung je Zeile, die Haut liest sie (gelaende-core laufWasserNetz, A250)
+        // EINE FRÄSE JE ORT (A250, 18.12.): trägt der Kanal der Welt den Knoten (sein Bett liegt an der Achse unter dem Ruhe-Spiegel),
+        // gilt am Grund der Zeile SEINE Fräse (oben schon im Minimum) — die eigene Achse des Werks (Sehnen der Knoten, 7 m) lag am
+        // Ufer bis 0,45 m neben ihr, das Werk grub die Bank tiefer als die Nah-Kachel; die eigene Fräse gräbt nur, wo die Welt fehlt
+        const getragen = new Uint8Array(bahn.n);
+        for (let q = 0; q < bahn.n; q++) {
+            const R = GK.flussKanal(L, cx + bahn.x[q], cz + bahn.z[q], fein);
+            getragen[q] = R && R.P < ruhe(q) ? 1 : 0;
+        }
         for (let q = 0; q < bahn.n; q++, yield) {
             const e = q + 1 < bahn.n && Math.hypot(bahn.x[q + 1] - bahn.x[q], bahn.z[q + 1] - bahn.z[q]) <= 2 * o.schritt ? q + 1 : q; // prettier-ignore
             const [ax, az, ex, ez] = [bahn.x[q], bahn.z[q], bahn.x[e] - bahn.x[q], bahn.z[e] - bahn.z[q]];
@@ -1894,8 +1908,11 @@
             // die Biegung an beiden Enden der Zeile (A250, gelaende-core `kanalBiegung`): dieselbe Krümmung wie der Kanal der Welt
             const v = q > 0 && Math.hypot(bahn.x[q] - bahn.x[q - 1], bahn.z[q] - bahn.z[q - 1]) <= 2 * o.schritt ? q - 1 : q; // prettier-ignore
             const w = e + 1 < bahn.n && e > q && Math.hypot(bahn.x[e + 1] - bahn.x[e], bahn.z[e + 1] - bahn.z[e]) <= 2 * o.schritt ? e + 1 : e; // prettier-ignore
-            const aQ = v < q && e > q ? GK.kanalBiegung(H, bahn.x[v], bahn.z[v], ax, az, bahn.x[e], bahn.z[e], bahn.breite[q]) : 0; // prettier-ignore
-            const aE = w > e ? GK.kanalBiegung(H, ax, az, bahn.x[e], bahn.z[e], bahn.x[w], bahn.z[w], bahn.breite[e]) : 0; // prettier-ignore
+            // am ENDE der Bahn (Fensterrand, Lücke) fehlt der Nachbar-Knoten: dort gilt die Biegung des Kanals der Welt
+            // (gelaende-core `kanalBiegungAm`), nicht 0 — mit 0 fräste das Werk am Gleithang die volle Tiefe, 0,55 m unter die Welt (A250)
+            const [rx, rz] = e > q ? [ex, ez] : v < q ? [ax - bahn.x[v], az - bahn.z[v]] : [0, 0];
+            const aQ = v < q && e > q ? GK.kanalBiegung(H, bahn.x[v], bahn.z[v], ax, az, bahn.x[e], bahn.z[e], bahn.breite[q]) : GK.kanalBiegungAm(L, cx + ax, cz + az, rx, rz); // prettier-ignore
+            const aE = w > e ? GK.kanalBiegung(H, ax, az, bahn.x[e], bahn.z[e], bahn.x[w], bahn.z[w], bahn.breite[e]) : GK.kanalBiegungAm(L, cx + bahn.x[e], cz + bahn.z[e], rx, rz); // prettier-ignore
             bahn.bogen[q] = aQ;
             const weit = Math.max(GK.kanalWeite(H, bahn.breite[q] / 2, tief(q)), GK.kanalWeite(H, bahn.breite[e] / 2, tief(e))); // prettier-ignore
             const i0 = Math.max(0, Math.floor((Math.min(ax, ax + ex) - weit + halb) / fein));
@@ -1905,13 +1922,14 @@
             for (let j = j0; j <= j1; j++, yield)
                 for (let i = i0; i <= i1; i++) {
                     const [px, pz] = [i * fein - halb - ax, j * fein - halb - az];
-                    const t = len2 > 0 ? Math.min(1, Math.max(0, (px * ex + pz * ez) / len2)) : 0;
+                    const tR = len2 > 0 ? (px * ex + pz * ez) / len2 : 0;
+                    const t = Math.min(1, Math.max(0, tR));
                     const lerp = (A) => A[q] + (A[e] - A[q]) * t;
                     const rL = ruhe(q) + (ruhe(e) - ruhe(q)) * t;
                     const r = Math.hypot(px - ex * t, pz - ez * t);
-                    const p = GK.kanalQuer(H, r, lerp(bahn.breite) / 2, tief(q) + (tief(e) - tief(q)) * t, rL, (aQ + (aE - aQ) * t) * (px * ez - pz * ex > 0 ? 1 : -1)); // prettier-ignore
+                    const p = GK.kanalQuer(H, r, lerp(bahn.breite) / 2, tief(q) + (tief(e) - tief(q)) * t, rL, GK.bogenSeite(aQ + (aE - aQ) * t, px * rz - pz * rx, Math.hypot(rx, rz), r, tR > 0 && tR < 1)); // prettier-ignore
                     const k = i + j * nf;
-                    if (p < h[k]) h[k] = p;
+                    if (p < h[k] && !(getragen[q] && getragen[e])) h[k] = p;
                     if (p < rL) nass[k] = 1;
                     else if (r <= weit) gezAt(k); // das trockene Ufer der Fräse: dort steht die Naht
                 }
@@ -2551,6 +2569,9 @@
             kanalQuer: (H, d, hw, D, sp) => (d <= hw ? sp - (1 - H.spiegelFreibord) * D : Infinity),
             kanalWeite: (H, hw) => hw,
             kanalBiegung: () => 0,
+            kanalBiegungAm: () => 0,
+            bogenSeite: (a) => a,
+            gewaesserForm: (d, y, kn) => Math.min(d, kn.P),
             flussQuer: () => ({}),
             querWert: () => 2,
             flussTiefe: (H, p, m) => Math.min(H.kanalTiefe * (30 / m), p.hVoll * p.quelle),
