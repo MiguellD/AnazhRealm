@@ -1162,7 +1162,8 @@
             G = new T.Group(),
             m = S.belagMass(kern, zust.Wb, p, null);
         if (!m) throw new Error("derive gibt kein Maß des Werks (Hwerk, Rwerk) — der Belag trägt keine Länge");
-        G.add(wirtBoden(wirt, new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE, 10, 10).rotateX(-Math.PI / 2), "boden"));
+        const boden = wirtBoden(wirt, new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE, 10, 10).rotateX(-Math.PI / 2), "boden"); // bleibt, wenn lege1 die Lagen tauscht
+        G.add(boden);
         // A246: die Zellen RUFT der Spiegel bei der Welt (stamm/studio-bruecke.js `_entwurfBelagZelle`: Hash, Licht am Boden ≥ 0,24 nach
         // van der Wal 2005, Dichte der Moos-Decke, Maß, Hang, die Nerven Licht und Oberkante) — der Wirt sieht nur die Fläche des
         // Studios: der Boden eben auf 0, kein Wasser, keine Wiese (Deckung 0), das Gewicht 1, die Bindung der Regler (p), Saat 0
@@ -2482,10 +2483,10 @@
     // den Grund): ganz 1,5 L im Bild schräg aus 35°, Satellit 3 L senkrecht von oben. Die Zeit ist ein SPRUNG der Welt-Uhr (weltTag,
     // derselbe wie „Sprung +1 h“): das Werk entsteht aus seinen Ursachen am Ort neu, über der Bühne
     const FELDER = { raum: ["kniend", "ganz", "satellit"], zeit: [["Augenblick", 0], ["Jahre", 2], ["Jahrhunderte", 300]], ganzL: 1.5, satellitL: 3, ganzGrad: 35, fov: 40 }; // prettier-ignore
-    // (rein) das Auge eines Felds: kiste { min, max } des Werks in m → { auge, ziel, fov }
-    function feldAuge(K, raum, kiste) {
-        const a = raum === "kniend" ? (K.ANSICHTEN && K.ANSICHTEN.kniend) || K.EINSTELLUNG : null;
-        if (a && a.auge) return { auge: a.auge, ziel: a.ziel || [0, 0, 0], fov: a.fov || FELDER.fov };
+    // (rein) das Auge eines Felds: a das Auge der Seite (kniend), kiste { min, max } des Werks in m → { auge, ziel, fov }; kniend
+    // ohne Auge der Seite → null (das Feld nennt es, statt an einer fehlenden Kiste zu reißen: moos-b 0 von 9, platz51 18.12.)
+    function feldAuge(a, raum, kiste) {
+        if (raum === "kniend") return a && a.auge ? { auge: a.auge, ziel: a.ziel || [0, 0, 0], fov: a.fov || FELDER.fov } : null;
         const [lo, hi] = [kiste.min, kiste.max], m = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2); // prettier-ignore
         const L = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), tan = Math.tan(((FELDER.fov / 2) * Math.PI) / 180); // prettier-ignore
         if (raum === "satellit") return { auge: [m[0], m[1] + (FELDER.satellitL * L) / 2 / tan, m[2] + 0.001 * L], ziel: m, fov: FELDER.fov }; // prettier-ignore
@@ -2494,8 +2495,9 @@
     }
     // Selbsttest: ein Würfel von 1 m — Satellit steht 1,5 / tan 20° = 4,12 m über der Mitte, ganz 2,06 m von ihr unter 35°
     {
-        const k = { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] }, s = feldAuge({}, "satellit", k), q = feldAuge({}, "ganz", k); // prettier-ignore
+        const k = { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] }, s = feldAuge(null, "satellit", k), q = feldAuge(null, "ganz", k); // prettier-ignore
         if (Math.abs(s.auge[1] - 0.5 - 4.121) > 0.01 || Math.abs(Math.hypot(q.auge[0], q.auge[1] - 0.5, q.auge[2]) - 2.06) > 0.01) throw new Error("skelett.js: Selbsttest der Felder (feldAuge)"); // prettier-ignore
+        if (feldAuge(null, "kniend") !== null || feldAuge({ auge: [1, 2, 3] }, "kniend").fov !== FELDER.fov) throw new Error("skelett.js: Selbsttest der Felder (feldAuge kniend)"); // prettier-ignore
     }
     // die Kiste des Werks ohne seinen Grund (die Schicht „grund“ und alles darunter, der Ort der Felder, reicht über den Rand des Bilds)
     const unterGrund = (o) => { for (let a = o; a; a = a.parent) if (a.name === "grund") return true; return false; }; // prettier-ignore
@@ -2597,11 +2599,14 @@
                     stand.uhrSprung = sprung0 + jahre * 365.25;
                     const p = pAus(m);
                     if (K.derive) K.derive(p);
-                    if (raum === "kniend") auge(feldAuge(K, raum));
-                    let form = await formBauen(p, fw);
+                    // kniend steht im Auge der Seite: ANSICHTEN.kniend, sonst der Vertrag EINSTELLUNG (samen-core entwurfEinstellung,
+                    // derselbe Leser wie das Paar — Kern-Block, KERN oder WELT)
+                    const aK = raum === "kniend" && feldAuge((K.ANSICHTEN && K.ANSICHTEN.kniend) || S.entwurfEinstellung(zust.law).e, raum); // prettier-ignore
+                    if (aK) auge(aK);
+                    let form = raum === "kniend" && !aK ? { weg: null, grund: "der Seite fehlt ihr Auge (ANSICHTEN.kniend · EINSTELLUNG)" } : await formBauen(p, fw); // prettier-ignore
                     // ganz und Satellit: das Auge folgt der Kiste des gebauten Werks; DER BAU GILT FÜR SEIN AUGE — ging es, baut er neu
                     const kiste = raum !== "kniend" && form.weg && werkKiste(T, form.g);
-                    if (kiste && auge(feldAuge(K, raum, kiste)) > 0.05) form = await formBauen(p, fw);
+                    if (kiste && auge(feldAuge(null, raum, kiste)) > 0.05) form = await formBauen(p, fw);
                     let bild = false,
                         wirft = 0,
                         fenster = null;
