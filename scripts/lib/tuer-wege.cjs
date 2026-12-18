@@ -966,7 +966,12 @@ async function satz(T, b) {
     // (platz3 A162) STEHT NUR, WAS STEHT: am Deckel von `reiseSteht` ist ein Term noch offen — bis hier schrieb der Griff die verstrichene
     // Zeit als „steht nach 21.7 s“, während `_weltbildLuecken` boden 18 · reise · zeichnung 9 offen nannte (Koordinator :4496 16.12. 07:05)
     const stand = !!steht && !steht.deckel && !(steht.offen && steht.offen.fehler);
-    Object.assign(e, { stehtS: +((tSteht - t0) / 1000).toFixed(1), steht: stand, offen: steht ? steht.offen : null, bild: steht ? steht.datei || null : null }); // prettier-ignore
+    // (platz52 A162) DIE ZAHL DES STANDS TRÄGT NUR, WAS STAND: `stehtS` druckt jeder Leser als „steht nach n s“ (der Griff `satz`,
+    // werkbank-schau-selbsttest.cjs:82) — am Deckel hieß die Reise heim an OMEN 18.12. „steht nach 26,2 s“ bei boden 39 · pflanzung 79
+    // offen (Probe 250 ms, die Kacheln schlossen 29 s später). Offen heißt die Zeit `offenS`, und die Zeile nennt den Term beim Namen
+    const S = +((tSteht - t0) / 1000).toFixed(1);
+    Object.assign(e, { stehtS: stand ? S : null, offenS: stand ? null : S, steht: stand, offen: steht ? steht.offen : null, bild: steht ? steht.datei || null : null }); // prettier-ignore
+    if (steht && !stand) e.zeilen = [{ k: "stand", t: satzStandZeile(S, steht) }, ...(e.zeilen || [])];
     // der Streifen reist zum Rufer: der Griff druckt die Zeilen, `griffBild` liest das erste `BILD <pfad>` (wacheBefehl → rufDatei)
     if (A) e.zeilen = [...(e.zeilen || []), { k: "auge", t: `BILD ${A.datei} · ${A.zeile}` }];
     // die Glieder des Baus (`_reiseGlieder`, netz-portal.js `_ortTausch`) und ihr längstes Stück am Faden (`_uhr.gliedMax`): was in den
@@ -1615,6 +1620,12 @@ async function satzSelbsttest(welt) {
     const offenZ = satzStandZeile(21.7, { deckel: true, offen: { boden: 18, terme: { boden: { n: 18, halter: "der Boden wächst" } } } });
     if (/steht nach/.test(offenZ) || !/NOCH OFFEN nach 21\.7 s: boden 18/.test(offenZ)) f.push(`der Griff nennt den offenen Boden steht: ${offenZ}`); // prettier-ignore
     if (satzStandZeile(3, { deckel: false, offen: {} }) !== "steht nach 3 s") f.push("der stehende Satz heißt nicht steht");
+    // (platz52 A162) am Deckel trägt der Satz keine Zahl des Stands: der Griff druckte `stehtS` als „steht nach n s“ bei boden 39 offen
+    const ob = { boden: 39, terme: { boden: { n: 39, halter: "39 Kacheln im Neubau" } } };
+    const stubOffen = Object.assign(stub(null), { innen: async (w, b) => ({ datei: b.datei }) }); // eigene Tür: die Absage zählt die Rufe des geteilten Stubs
+    stubOffen.page = { evaluate: async (fn) => (fn === SATZ_LAUF ? { satz: "krater", zeilen: [], vorher: [0, 0, 0], nachher: [9000, 40, 120], laufS: 20, frist: false } : fn === ANKUNFT_OFFEN ? ob : {}) }; // prettier-ignore
+    const offenSatz = (await satz(stubOffen, { satz: "krater" })).satz || {};
+    if (offenSatz.stehtS != null || !(offenSatz.offenS > 0) || !/NOCH OFFEN nach [\d.]+ s: boden 39/.test(((offenSatz.zeilen || [])[0] || {}).t || "")) f.push(`der offene Satz trägt eine Zahl des Stands: ${JSON.stringify(offenSatz).slice(0, 160)}`); // prettier-ignore
     const still = await satz(stub({ satz: "krater", zeilen: [], vorher: [5, 0, 5], nachher: [5, 0, 5], laufS: 1, frist: false }), { satz: "krater" }); // prettier-ignore
     if (!/reist nicht/.test(still.fehler || "")) f.push(`der Zeuge schwieg: ${JSON.stringify(still).slice(0, 120)}`);
     for (const k of ["chat.befehl.spule", "chat.befehl.spule.nichts"]) if (satzReisteNicht({ satz: "spule 12 h", vorher: [0, 0, 0], nachher: [0, 0, 0], zeilen: [{ k }] })) f.push(`die Reise in der Zeit heißt rot (${k})`); // prettier-ignore
