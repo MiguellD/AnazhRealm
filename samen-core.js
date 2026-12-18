@@ -2263,6 +2263,33 @@
         if (gliedPoseHaelt({ glied: { A: 5e6 }, weit: 40 }, g, 8)) riss.push("40 m daneben still");
         if (riss.length) throw new Error("samen-core.js: Selbsttest der Pose am Glied — " + riss.join(" · "));
     }
+    // (rein, O(1); A250, Koordinator 18.12.: „der Rufer der Linie wartet am Reise-Ort auf das Wasser-Netz statt HALT laeufe 0“)
+    // DER ORT STEHT FÜR DIE POSE: die Pose (`entwurfGliedPose`) ist eine Funktion der Lage, das Netz des Wassers ein Gedächtnis
+    // ihres Erbguts (gelaende-core `netzNeu`: Schlüssel mit Form `|f` und Querschnitt `|q`) — die Lage ist erst die des Orts, wenn
+    // sein Gesetz ganz steht: die Reise (netz-portal `_ortTausch`) setzt Form → Querschnitt → Boden unter `_reiseLauf`. Bis hier
+    // fragte der Rufer, sobald das Gesetz den Ort nannte: das Netz trug Form und Querschnitt noch nicht, kein Lauf trug das Glied
+    // der Wahl (reise 44 152: HALT „laeufe 0“ nach 41,8 s, der zweite Ruf traf). s = { amOrt, gelaende, wechsel, tausch, reise
+    // (die fertigen Glieder der Reise oder null), formFehlt } → null (der Ort steht) oder der Name dessen, was fehlt
+    function reiseOrtFehlt(s) {
+        if (!s.amOrt) return "die Welt steht nicht am Ort";
+        if (!s.gelaende) return "das Gesetz des Orts trägt kein Gelände";
+        if (s.wechsel) return "der Welt-Wechsel läuft";
+        if (s.tausch) return "ein Tausch läuft";
+        if (s.reise != null) return `die Reise baut (fertig: ${s.reise || "kein Glied"})`;
+        if (s.formFehlt) return "die Form des Orts ist nicht gerufen";
+        return null;
+    }
+    // Selbsttest (Laden, O(1)): der stehende Ort → null; die laufende Reise, die fehlende Form, der fremde Ort halten beim Namen
+    {
+        const da = { amOrt: true, gelaende: true, wechsel: false, tausch: false, reise: null, formFehlt: false };
+        const riss = [];
+        if (reiseOrtFehlt(da) !== null) riss.push("der stehende Ort hält");
+        if (!/Reise baut \(fertig: Form\)/.test(reiseOrtFehlt(Object.assign({}, da, { reise: "Form" })) || "")) riss.push("die laufende Reise steht"); // prettier-ignore
+        if (!/Reise baut/.test(reiseOrtFehlt(Object.assign({}, da, { reise: "" })) || "")) riss.push("die Reise vor ihrem ersten Glied steht"); // prettier-ignore
+        if (!/Form/.test(reiseOrtFehlt(Object.assign({}, da, { formFehlt: true })) || "")) riss.push("die fehlende Form steht");
+        if (!/nicht am Ort/.test(reiseOrtFehlt(Object.assign({}, da, { amOrt: false })) || "")) riss.push("der fremde Ort steht");
+        if (riss.length) throw new Error("samen-core.js: Selbsttest des stehenden Orts — " + riss.join(" · "));
+    }
     // mit dem Bogen (`B` { seite, kap }): unter den Punkten, deren Anteil höchstens 0,1 unter dem besten liegt, der Scheitel des Bogens
     // zur Seite des Auges — sonst der Mitte nächste
     function laufAbschnitt(lf, gl, { frei, halb }, B) {
@@ -3818,6 +3845,7 @@
         entwurfOrtAusUrsachen: entwurfOrtAusUrsachen,
         entwurfGliedPose: entwurfGliedPose,
         gliedPoseHaelt: gliedPoseHaelt,
+        reiseOrtFehlt: reiseOrtFehlt,
         laufUrsachenDesOrts: laufUrsachenDesOrts,
         laufSchwachHaelt: laufSchwachHaelt,
         laufKlima: laufKlima,
