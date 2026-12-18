@@ -319,6 +319,9 @@
     // die Seite liest dasselbe `pix`, `breite`, `hoehe` wie in der Welt: der Ergänzer sieht, was die Welt zeigt
     const SKALA = +(frage.get("skala") || 1);
     const ZEICHNET = (fov) => S.entwurfPixel(BUEHNE_PX[0], BUEHNE_PX[1], fov, SKALA);
+    // DAS FOTO DER SEITE (A246, S9): `?foto=bild|maske` zeichnet die Seite durch DIESELBE Bühne, dasselbe Auge, Licht, Himmel und
+    // Grund wie das Paar — ganzes Fenster, ohne Tafel; die Maske weiß auf schwarz mit dem Streifen der Werkbank (ENTWURF_MASKE)
+    const FOTO = /^(bild|maske)$/.test(frage.get("foto") || "") ? frage.get("foto") : null;
     const buehne = { T: null, B: null, R: null, teller: null, kam: null, zug: null };
     function buehneAuf() {
         return (buehne.zug = buehne.zug || (async () => {
@@ -1102,7 +1105,7 @@
             if (offen && zeichne)
                 (async () => {
                     while (offen) {
-                        await new Promise((ok) => setTimeout(ok, 0));
+                        await H.abgeben(); // keine Uhr: der verdeckte Reiter weckt setTimeout je Sekunde (huelle.js abgeben)
                         if (bel.zug !== zug) return;
                         offen = bel.lege1(kam);
                         Object.assign(stand2, { lagen: ++lagen, msGanz: offen ? null : Math.round(performance.now() - t0) });
@@ -1738,13 +1741,13 @@
                 g2.fillText(z.slice(0, n), 8, tafel.height - 24);
                 g2.fillText(z.slice(n), 8, tafel.height - 6);
                 g2.font = "18px monospace";
-                return new Promise((ok) => setTimeout(ok, 0));
+                return H.abgeben(); // je Marke eine Aufgabe, nie eine Uhr (verdeckt: eine Sekunde je Marke)
             };
         // die Bühne und das Bild der Seite kommen, während der Faden die Lage rechnet (beide warten auf GPU und Netz, nicht auf ihn)
         const buehneKommt = buehneAuf(),
             img = new Image();
-        img.src = ORDNER + zust.g + "/bild.jpg";
-        const bildKommt = img.decode().then(
+        if (!FOTO) img.src = ORDNER + zust.g + "/bild.jpg";
+        const bildKommt = FOTO ? Promise.resolve(null) : img.decode().then(
             () => null,
             () => new Error("das Paar trägt kein bild.jpg der Seite (" + img.src + ")")
         );
@@ -1795,13 +1798,15 @@
         const { T, B, R, teller } = buehne,
             bildFehlt = await bildKommt;
         if (bildFehlt) throw bildFehlt;
-        const w = tafel.width / 2 - 12,
-            h = Math.round((w * img.naturalHeight) / img.naturalWidth),
+        // das Foto trägt das Seitenverhältnis des Fensters, das Paar das des Bilds der Seite
+        const bildA = FOTO ? innerWidth / innerHeight : img.naturalWidth / img.naturalHeight,
+            w = tafel.width / 2 - 12,
+            h = Math.round(w / bildA),
             y = 34;
-        g2.drawImage(img, 8, y, w, h);
+        if (!FOTO) g2.drawImage(img, 8, y, w, h);
         // rechts: dasselbe Seitenverhältnis wie das Bild (entwurfPaarRahmen schneidet aus dem Bild der Bühne, das fov bleibt senkrecht)
         const P0 = ZEICHNET(fov),
-            F = S.entwurfPaarRahmen(fov, img.naturalWidth / img.naturalHeight, P0.breite / P0.hoehe);
+            F = S.entwurfPaarRahmen(fov, bildA, P0.breite / P0.hoehe);
         const kam = new T.PerspectiveCamera(F.fov, P0.breite / P0.hoehe, Math.max(0.0005, E.abstand / 1000), 1000);
         kam.position.set(auge[0], auge[1], auge[2]);
         kam.lookAt(ziel[0], ziel[1], ziel[2]);
@@ -1905,11 +1910,14 @@
         await B.werkSteht(kam);
         // der Vorbau in der Uhr: je Vorbau seit dem Laden ms Faden/GPU · Pipelines · Objekte · Runden · Knoten-Bauten — wer „steht“ hält,
         // Bühne (ein Vorbau, lang) oder Seite (viele Vorbauten: ihr Werk wechselt Stoff oder Gestalt, solange es steht)
-        uhrP.vorbau = ((B.kalt && B.kalt.vorbauReihe) || []).map((v) => `${v[1]}/${v[2]}ms ${v[3]}p ${v[4]}o ${v[5]}r ${v[6]}k`).join(" ; "); // prettier-ignore
+        uhrP.vorbau = ((B.kalt && B.kalt.vorbauReihe) || []).map((v) => `${v[1]}/${v[2]}ms ${v[3]}p ${v[4]}o ${v[5]}r ${v[6]}k ${v[10]}a`).join(" ; "); // prettier-ignore
+        // der Nerv der Runden (huelle.js vorbauRundenHaelt): sein Selbsttest auf der Tafel des Paars — feuert die Mutante nicht, ist er taub
+        uhrP.runden = H.vorbauRundenSelbsttest() ? "Nerv hört" : "NERV TAUB";
         await marke("steht");
         // das Werk des Paars für den Abzug des Studios erst, wenn Grund, Wetter, Uhr, Gier und Sicht stehen — früher gelegt, nahm der
         // Abzug ein halbes Paar (Zug 44: Wolkenhimmel, Graukarte ungelesen, Drittel oben ΔE00 28 statt 14)
         window.__g = G;
+        if (FOTO) return fotoZeichnen(kam, F, G, fov, weg);
         // im selben Schritt wie `B.bild` kopiert: ohne preserveDrawingBuffer ist der Puffer nach dem Zusammensetzen leer (Khronos WebGL 1.0 §2.2)
         const Rw = R.domElement.width,
             Rh = R.domElement.height;
@@ -1995,15 +2003,19 @@
         if (nervSonne.grund) melde(`PAAR ${zust.g}: ${nervSonne.grund}`, true);
         await marke("wasser");
         const z = zaehleForm(G);
-        stand.paar = { sha: zust.hash, quelle: E.quelle, abstand: +E.abstand.toFixed(4), fov, fovBuehne: +kam.fov.toFixed(3), naehe: +naehe.toFixed(4), budget: budget || null, dreiecke: (bau && bau.dreiecke) || z.tris, pxProRad: +A.pxProRad.toFixed(1), msBau: Math.round(msBau), sonneAbweichung: +sonneHielt.toFixed(2), weg }; // prettier-ignore
+        // DAS WERK UND DIE BÜCHER GETRENNT (A246 S2): trägt der Bau der Seite kein Feld `dreiecke`, zählte das Paar die ganze Gruppe
+        // (fluss 1 505 294 — davon das Werk 282 532, der Rest die 99 Bäume des Walds) und das Budget richtete die Bücher der Welt
+        let buch = 0;
+        G.traverse((o) => (o !== G && /^buch:|des buchs$/.test(o.name) ? (buch += zaehleForm(o).tris) : 0));
+        stand.paar = { sha: zust.hash, quelle: E.quelle, abstand: +E.abstand.toFixed(4), fov, fovBuehne: +kam.fov.toFixed(3), naehe: +naehe.toFixed(4), budget: budget || null, dreiecke: (bau && bau.dreiecke) || z.tris - buch, dreieckeBuecher: buch, pxProRad: +A.pxProRad.toFixed(1), msBau: Math.round(msBau), sonneAbweichung: +sonneHielt.toFixed(2), weg }; // prettier-ignore
         g2.fillStyle = "#ffffff";
-        g2.fillText(`DAS PAAR · ${zust.g} · sha ${zust.hash} · Einstellung aus ${E.quelle}`, 8, 20);
+        g2.fillText(`DAS PAAR · ${zust.g} · sha ${zust.hash} · Einstellung aus ${E.quelle} · Werk ${stand.paar.dreiecke} Dreiecke · Bücher ${buch}`, 8, 20); // prettier-ignore
         g2.fillText("links: bild.jpg des Entwurfs", 8, y + h + 18);
         g2.fillText("rechts: der Einbau der Welt, dieselben Ursachen, dasselbe Auge", tafel.width / 2 + 4, y + h + 18);
         const zeilen = [
             `${Li ? `Bogen am Auge r/w ${Li.bogen == null ? "gerade" : Li.bogen} (Glied ${Li.seite.wahl.liste[Li.rang].bogen == null ? "gerade" : Li.seite.wahl.liste[Li.rang].bogen}; Band 2–3, Leopold & Wolman 1960) · Bahn dreht ${Li.dreh}° · Fenster ${Li.x}/${Li.z} · Zeile ${Li.zeile} · ` : ""}Auge ${auge.map((v) => v.toFixed(3)).join(" ")} → Ziel ${ziel.map((v) => v.toFixed(3)).join(" ")} · Abstand ${E.abstand.toFixed(3)} m · fov ${fov}° (Bühne ${kam.fov.toFixed(2)}°) · ${P.breite} × ${P.hoehe} px · ${A.pxProRad.toFixed(0)} px/rad`, // prettier-ignore
             `Nähe ${naehe.toFixed(4)} (belagNaehe am Abstand ${D.toFixed(3)} m) · Budget der Welt (belagBudget): ${budget ? JSON.stringify(budget) : "keines (der Block trägt kein budgetBei)"}`, // prettier-ignore
-            `gebaut: ${stand.paar.dreiecke} Dreiecke · ${z.tris} im Bild · ${Math.round(msBau)} ms · Vorkommen ${S.entwurfVorkommen(zust.Wb).map((v) => v.art).join(" + ") || "keines"}${(flaecheArt() || {}).art ? " als " + flaecheArt().art : ""} · Grund ${stand.paarGrund} · ${weg}`, // prettier-ignore
+            `gebaut: Werk ${stand.paar.dreiecke} Dreiecke · Bücher ${buch} · ${z.tris} im Bild · ${Math.round(msBau)} ms · Vorkommen ${S.entwurfVorkommen(zust.Wb).map((v) => v.art).join(" + ") || "keines"}${(flaecheArt() || {}).art ? " als " + flaecheArt().art : ""} · Grund ${stand.paarGrund} · ${weg}`, // prettier-ignore
             `Sonne des Entwurfs ${sonne.map((v) => (+v).toFixed(3)).join(" ")} · im Bild ${sonneHielt.toFixed(2)}° daneben · Himmel und Blende auf der Uhr ${uhrWahl} · Graukarte 18 % L* ${stand.karteL != null ? stand.karteL : "ungelesen"} (49,5 am Messer der Karte, die hellste Luft im Ring senkt sie) · Blende k ${(+B.welt.belichtung).toFixed(4)}`, // prettier-ignore
             `nah ${kam.near.toPrecision(3)} m · fern ${kam.far.toFixed(0)} m (aus der Kugel des Werks)${Li ? ` · am Lauf der Welt ${Li.saat} ${Li.x}/${Li.z} (laufWahl ${Li.seite.ms} ms, Lage ${Li.ms} ms = Hydrosphäre ${Li.uhr.hydro} ms in ${Li.uhr.kacheln} Kacheln + entwurfLinieLage ${Li.uhr.lage} ms, Rang ${Li.rang + 1}${Li.verworfen.length ? `, im See ${Li.verworfen.length}` : ""}): Breite ${Li.seite.wahl.liste[Li.rang].breite} m zur Seite ${Li.seite.wahl.soll} m · Güte ${Li.seite.wahl.liste[Li.rang].guete} · A ${Li.seite.wahl.liste[Li.rang].Akm2} km² · Auge ${pose.ueberSpiegel} m über dem Spiegel${pose.gegenLauf ? " gegen den Lauf" : ""}` : ""}`, // prettier-ignore
             `Uhr des Paars (ms seit Beginn, Lauf ${uhrP.lauf}): ${Object.entries(uhrP).filter(([k]) => k !== "lauf").map(([k, v]) => k + " " + v).join(" · ")}`, // prettier-ignore
@@ -2016,7 +2028,106 @@
             g2.fillStyle = "#ff6b6b";
             g2.fillText(`nicht im Bild: ${verborgen.join(" · ")}`, 8, y + h + 42 + 18 * zeilen.length);
         }
-        melde(`Paar ${zust.g} · ${stand.paar.dreiecke} Dreiecke · Nähe ${naehe.toFixed(4)} · Sonne ${sonneHielt.toFixed(2)}° daneben`, false); // prettier-ignore
+        melde(`Paar ${zust.g} · Werk ${stand.paar.dreiecke} Dreiecke · Bücher ${buch} · Nähe ${naehe.toFixed(4)} · Sonne ${sonneHielt.toFixed(2)}° daneben`, false); // prettier-ignore
+    }
+    // DAS FOTO (A246, S9): das Bild der Bühne im Rahmen der Seite (entwurfPaarRahmen) auf einer Tafel über dem ganzen Fenster, die der
+    // Rahmen der Werkbank als einzige nimmt (`data-az`) und die über die Aufgabe hinaus hält (2D) — die Maske zeichnet nur das Werk
+    // weiß auf schwarz, ohne Tonkurve, Nebel, Schatten und Grund, und trägt oben links den Streifen der Bühne im Format von
+    // ENTWURF_MASKE (werkbank-werk-baum: 65 90 · Länge · JSON · Summe, 3-px-Blöcke): Ort, Blick, fov der Seite, Kiste, Sonne
+    async function fotoZeichnen(kam, F, G, fov, weg) {
+        const { T, B, R } = buehne,
+            sc = buehne.szene,
+            W = innerWidth,
+            Hh = innerHeight,
+            c = stand.fotoTafel || document.createElement("canvas");
+        if (!stand.fotoTafel) {
+            c.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483646;pointer-events:none;background:#000";
+            c.dataset.az = 1;
+            document.body.appendChild((stand.fotoTafel = c));
+        }
+        [c.width, c.height] = [W, Hh];
+        const g = c.getContext("2d", { willReadFrequently: true }),
+            Rw = R.domElement.width,
+            Rh = R.domElement.height,
+            zieh = () => g.drawImage(R.domElement, F.sx * Rw, F.sy * Rh, F.sw * Rw, F.sh * Rh, 0, 0, W, Hh),
+            naechstes = () => new Promise((ok) => setTimeout(ok, 50));
+        let bilder = 0;
+        if (FOTO === "bild") {
+            for (let i = 0; i < 40 && bilder < 2; i++) {
+                if (B.bild(kam)) (bilder++, zieh());
+                else (await B.werkSteht(kam), await naechstes());
+            }
+            if (!bilder) throw new Error("die Bühne zeichnet kein Foto (" + (B.haelt || "das Licht liegt nicht") + ")");
+        } else {
+            // die Maske: alles außer dem Werk verborgen (Grund, Himmel, Wirt)
+            const imWerk = new Set();
+            G.traverse((o) => imWerk.add(o));
+            const verborgen = [],
+                stoffe = new Map();
+            sc.traverse((o) => {
+                const zeigt = o.isMesh || o.isPoints || o.isLine || o.isSprite;
+                if (zeigt && o.visible && !imWerk.has(o)) (verborgen.push(o), (o.visible = false));
+                else if (zeigt && o.visible) stoffe.set(o.material && o.material.type, (stoffe.get(o.material && o.material.type) || 0) + 1);
+            });
+            stand.fotoStoffe = [...stoffe].map(([a, n]) => a + " " + n).join(" · ");
+            // weiß wird der AUSGANG jedes Stoffs (NodeMaterial `outputNode`), nie ein Ersatz-Stoff: Lage (positionNode, Instanzen des Walds)
+            // und Schnitt (alphaTest der Blätter) bleiben die des Werks — ein `overrideMaterial` legte jede Instanz auf den Nullpunkt
+            const weiss = buehne.D.TSL.vec4(1, 1, 1, 1),
+                ersatz = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide }),
+                stoffAlt = new Map(),
+                fremd = [];
+            G.traverse((o) => {
+                if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+                // ein eigener `fragmentNode` (Bett, Wasser, Grund) übergeht `outputNode` — dort wird er selbst weiß
+                for (const m of [].concat(o.material)) if (m.isNodeMaterial && !stoffAlt.has(m)) (stoffAlt.set(m, [m.outputNode, m.fragmentNode]), m.fragmentNode ? (m.fragmentNode = weiss) : (m.outputNode = weiss), (m.needsUpdate = true)); // prettier-ignore
+                if (![].concat(o.material).every((m) => m.isNodeMaterial)) (fremd.push([o, o.material]), (o.material = ersatz));
+            });
+            const alt = { bg: sc.background, bgN: sc.backgroundNode, fog: sc.fog, fogN: sc.fogNode, tm: R.toneMapping, sm: R.shadowMap && R.shadowMap.enabled }; // prettier-ignore
+            [sc.background, sc.backgroundNode, sc.fog, sc.fogNode, R.toneMapping] = [new T.Color(0, 0, 0), null, null, null, T.NoToneMapping]; // prettier-ignore
+            if (R.shadowMap) R.shadowMap.enabled = false;
+            let hell = 0;
+            try {
+                // die weißen Stoffe bauen ihre Pipelines nebenläufig: ein Ding ohne fertige Pipeline fehlt im Bild still — erst alle bauen,
+                // dann zeichnen, bis zwei Bilder gleich viel Weiß tragen
+                await R.compileAsync(sc, kam);
+                for (let i = 0, vorher = -1; i < 20 && (hell === 0 || hell !== vorher); i++) {
+                    if (i) await naechstes();
+                    R.render(sc, kam);
+                    zieh(); // im selben Schritt wie render: der Puffer der Bühne hält nur bis zum Ende der Aufgabe
+                    const px = g.getImageData(0, 0, W, Hh).data;
+                    [vorher, hell] = [hell, 0];
+                    for (let k = 0; k < px.length; k += 16) if (px[k] > 127) hell++;
+                }
+            } finally {
+                [sc.background, sc.backgroundNode, sc.fog, sc.fogNode, R.toneMapping] = [alt.bg, alt.bgN, alt.fog, alt.fogN, alt.tm]; // prettier-ignore
+                if (R.shadowMap) R.shadowMap.enabled = alt.sm;
+                for (const o of verborgen) o.visible = true;
+                for (const [m, [a, f]] of stoffAlt) ((m.outputNode = a), (m.fragmentNode = f), (m.needsUpdate = true));
+                for (const [o, m] of fremd) o.material = m;
+                ersatz.dispose();
+            }
+            if (!hell) throw new Error("die Maske trägt kein Werk im Bild (Auge " + kam.position.toArray().map((v) => v.toFixed(2)).join(" ") + ")");
+            // der Streifen: derselbe Kanal wie ENTWURF_MASKE, das fov ist das der Seite (der Rahmen schnitt es senkrecht ungedehnt)
+            const r4 = (x) => Math.round(x * 1e4) / 1e4,
+                kb = new T.Box3().setFromObject(G),
+                u = kam.getWorldDirection(new T.Vector3());
+            let st = -1,
+                schau = Number.isFinite(G.userData.schau) ? G.userData.schau : null;
+            sc.traverse((o) => {
+                if (o.isDirectionalLight && o.intensity > st) st = o.intensity;
+                if (schau == null && o.userData && Number.isFinite(o.userData.schau)) schau = o.userData.schau;
+            });
+            const sn = sonneDerBuehne();
+            const d = JSON.stringify({ v: 1, ort: kam.position.toArray().map(r4), blick: [r4(u.x), r4(u.y), r4(u.z)], fov: r4(fov), aspect: r4(W / Hh), box: kb.isEmpty() ? null : [kb.min.toArray().map(r4), kb.max.toArray().map(r4)], sonne: [r4(sn[0]), r4(sn[1]), r4(sn[2]), r4(Math.max(0, st))], schau, werk: true, weg: verborgen.length, rahmen: 0, breit: W, hoch: Hh }); // prettier-ignore
+            const b = [...new TextEncoder().encode(d)],
+                n = b.length,
+                k = [65, 90, n >> 8, n & 255, ...b, b.reduce((a, x) => (a + x) & 255, 0)],
+                je = Math.floor(W / 3);
+            for (let i = 0; i < k.length; i++) ((g.fillStyle = `rgb(${k[i]},${k[i]},${k[i]})`), g.fillRect((i % je) * 3, Math.floor(i / je) * 3, 3, 3)); // prettier-ignore
+            bilder = hell;
+        }
+        stand.foto = { art: FOTO, g: zust.g, sha: zust.hash, breit: W, hoch: Hh, weg, licht: +(+B.welt.belichtung).toFixed(4) };
+        melde(`Foto ${FOTO} ${zust.g} · ${W} × ${Hh} · ${weg}${FOTO === "maske" ? ` · Werk ${stand.fotoStoffe} · weiß ${bilder} von ${(W * Hh) >> 2}` : ""}`, false); // prettier-ignore
     }
     let zeichnetZug = null,
         nochmal = false,
@@ -2035,6 +2146,7 @@
             } catch (e) {
                 stand.riss = "zeichnen riss — " + ((e && e.message) || e);
                 melde(zust.g + ": " + ((e && e.message) || e), true);
+                if (FOTO) stand.fotoRiss(new Error(zust.g + ": " + stand.riss)); // der Rahmen der Werkbank hört den Riss, nie die Frist
                 // im Paar steht der Riss auf der Tafel, die der Abzug speichert
                 if (stand.paarAn) {
                     const g2 = $("bild").getContext("2d");
@@ -2045,6 +2157,7 @@
                 zeichnetZug = null;
                 // das Paar steht: die Seite ist geladen und ihr Bild gezeichnet (der Abzug wartet darauf, nie auf die leere Bühne)
                 if (stand.paarAn && zust.law && !nochmal) paarStehtAuf();
+                if (FOTO && stand.foto && !nochmal) stand.fotoSteht(stand.foto);
             }
         })();
         return zeichnetZug;
@@ -2326,10 +2439,12 @@
         // DER SCHNITT: das Werk längs x offen, das Auge steht davor (`augeStellen`)
         stand.schneide = (an = !stand.schnitt) => ((stand.schnitt = an ? 1 : 0), zeichnen());
         stand.sprung = (h) => ((stand.uhrSprung = h ? (stand.uhrSprung || 0) + h / 24 : 0), zeichnen());
-        stand.paarAn = frage.get("paar") === "1";
+        stand.paarAn = frage.get("paar") === "1" || !!FOTO;
+        // das Foto meldet sich dem Rahmen der Werkbank: `__azBuehne` steht, wenn die Tafel das Bild trägt, und reißt mit dem Grund
+        if (FOTO) (window.__azBuehne = new Promise((ok, nein) => ((stand.fotoSteht = ok), (stand.fotoRiss = nein)))).catch(() => {});
         stand.zeigePaar = (an = !stand.paarAn) => ((stand.paarAn = !!an), zeichnen());
         for (const [wort, f] of [["Paar", () => stand.zeigePaar()], ["Schnitt", () => stand.schneide()], ["Tausch", () => stand.tausch()], ["Sprung +1 h", () => stand.sprung(1)], ["Uhr kalt", () => stand.sprung(0)]]) { const b = document.createElement("button"); b.textContent = wort; b.onclick = f; $("sha").after(b); } // prettier-ignore
-        H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), stand.paarAn && (await stand.paarSteht), stand.paarAn && zeichnetZug && (await zeichnetZug), { THREE: buehne.T, kamera: stand.paarAn ? stand.paarKam || null : buehne.kam, renderer: buehne.R, scene: buehne.szene, tafel: stand.paarAn ? $("bild") : null }) }); // prettier-ignore
+        H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), stand.paarAn && (await stand.paarSteht), stand.paarAn && zeichnetZug && (await zeichnetZug), { THREE: buehne.T, kamera: stand.paarAn ? stand.paarKam || null : buehne.kam, renderer: buehne.R, scene: buehne.szene, tafel: stand.paarAn ? stand.fotoTafel || $("bild") : null }) }); // prettier-ignore
         // im Paar ist die Tafel das Bild (panorama reicht sie als `tafel`, der Abzug speichert sie, nie die Bühne): breiter als die
         // Bühne, links Entwurf, rechts Einbau
         if (stand.paarAn) [$("bild").width, $("bild").height] = [BUEHNE_PX[0], BUEHNE_PX[1] + 120];

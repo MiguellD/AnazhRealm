@@ -1,4 +1,4 @@
-/* worlds/huelle/huelle.js — DIE STUDIO-HÜLLE (Studio-Welle 1, K41; Synthese §2.1, W4a).
+﻿/* worlds/huelle/huelle.js — DIE STUDIO-HÜLLE (Studio-Welle 1, K41; Synthese §2.1, W4a).
  *
  * EIN UI-Modul, das die Studio-Shells (worlds/<studio>/index.html, `<script src="../huelle/huelle.js">`) UND die
  * Welt-Werkstatt (index.html, stamm §23) laden. Es erzeugt nichts, was ein Gesetzbuch kann: es liest die Regler-Zeilen
@@ -165,6 +165,36 @@
     }
     function imBild(fn) {
         return wurzel.requestAnimationFrame ? wurzel.requestAnimationFrame(fn) : setTimeout(fn, 16);
+    }
+    // DER FADEN GEHT AB, OHNE AUF DIE UHR ZU WARTEN (A246 S2): ein verdeckter Reiter weckt `setTimeout` nur einmal je Sekunde
+    // (Chrome 88 Timer-Drosselung: verdeckt < 5 min Ausrichtung 1 s, danach Ketten ab 5 einmal je Minute), die Nachricht eines
+    // MessageChannel ist keine Uhr und kommt in der nächsten Aufgabe — der Vorbau einer Bühne in 31 Runden à `setTimeout(0)` stand
+    // im verdeckten Reiter 27–30 s statt 3,6 s (kalt, Gast-Baum). → ein Versprechen, erfüllt in der nächsten Aufgabe
+    var abgabe = null;
+    function abgeben() {
+        if (!abgabe) {
+            abgabe = { kanal: new MessageChannel(), wer: [] };
+            abgabe.kanal.port1.onmessage = function () {
+                var ok = abgabe.wer.shift();
+                if (ok) ok();
+            };
+        }
+        return new Promise(function (ok) {
+            abgabe.wer.push(ok);
+            abgabe.kanal.port2.postMessage(0);
+        });
+    }
+    // DER NERV DER RUNDEN (rein, O(1) auf Runden und Knoten, die der Vorbau ohnehin zählt): die Runde zeichnet die Kette, solange
+    // ein Bild einen Knoten baute und ihre Frist trägt — fällt sie auf EINEN Knoten je Runde zurück (die Sperre eine frameId je Bild,
+    // `_vorbauWahl`), stehen die Runden bei den Knoten (kalt gemessen: alt 31 auf 33 = 0,94; neu 16–20 auf 33 = 0,48–0,61, auch
+    // unter Last). Schwelle 0,8 ab 8 Knoten — null, solange sie hält
+    var RUNDEN_JE_KNOTEN_MAX = 0.8;
+    function vorbauRundenHaelt(runden, knoten) {
+        return knoten >= 8 && runden > RUNDEN_JE_KNOTEN_MAX * knoten ? "VORBAU EINEN KNOTEN JE RUNDE: " + runden + " Runden für " + knoten + " Knoten-Bauten (Schwelle " + RUNDEN_JE_KNOTEN_MAX + " je Knoten ab 8; vorher 31 auf 33) — Täter: die Runde zeichnet die Kette nicht mehr (huelle.js einBild) oder die Sperre eine frameId je Bild (stamm/bild-kosten.js _vorbauWahl)" : null; // prettier-ignore
+    }
+    // Selbsttest: die Mutante „eine Runde je Knoten“ (31 auf 33) feuert, die Kette (17 auf 33) und ein kleiner Vorbau (2 auf 2) bleiben still
+    function vorbauRundenSelbsttest() {
+        return !!vorbauRundenHaelt(31, 33) && vorbauRundenHaelt(17, 33) === null && vorbauRundenHaelt(2, 2) === null;
     }
     function gangGriff(z, t0) {
         gang.griffe.push({ id: z.id, uniform: !!z.uniform, t0: t0, hash: null, t1: null });
@@ -3962,16 +3992,17 @@
             // 4,6 s (467 Objekte, 69 Knoten-Bauten), die Wache der Tür brach ihn bei 1,75 s mitten im Szenen-Pass ab
             // (`terminateExecution`, kein finally): der Renderer blieb im Ziel des Passes stehen, das Ausgabe-Dreieck baute dort eine
             // Pipeline ohne Ausgang für `glanz` (Absage), jedes Bild danach brach an der Treue. Jetzt baut JEDE Runde, kalt wie heiß,
-            // die Frist EINES Lade-Frames der Welt (`LADE_TAKT_MS`, 100 ms) und gibt den Faden ab (`setTimeout`) — die Pipelines
+            // die Frist EINES Lade-Frames der Welt (`LADE_TAKT_MS`, 100 ms) und gibt den Faden ab (`abgeben`, keine Uhr) — die Pipelines
             // kommen in Raten auf DIE GPU, die die Welt teilt
             const wirtFrist = B.wirt && typeof B.wirt._fristStellen === "function" ? B.wirt : null;
             const kaltBau = !buehneGetauscht; // nur noch der Name im Nerv
             const einBild = () => {
                 let T = null;
+                const tRunde = jetzt();
                 if (wirtFrist) {
-                    T = wirtFrist._fristStellen(jetzt(), false);
+                    T = wirtFrist._fristStellen(tRunde, false);
                     T.ohne = false;
-                    T.bis = jetzt() + wirtFrist.constructor.LADE_TAKT_MS;
+                    T.bis = tRunde + wirtFrist.constructor.LADE_TAKT_MS;
                     wirtFrist._bauFristTakt = T;
                 }
                 try {
@@ -3984,8 +4015,20 @@
                     // wirft ein Bild der Kette, kehrt der Zustand des Renderers von vorher zurück (wie `_buehneBild`): bis hier blieb
                     // die Tonkurve der Ausgabe auf „keine“ stehen, und jedes Bild danach brach an der Treue („die Belichtung … statt …“)
                     const vor = B.wirt._renderZustandVor(R);
+                    // JE RUNDE, WAS IHRE FRIST TRÄGT (A246 S2): der Vorbau nach dem Bild baut höchstens EINEN Knoten je Bild
+                    // (`_vorbauWahl`, `E.vorbauBild` = nodeFrame.frameId) — das schützt das Bild des Spielers; das Bild der Bühne
+                    // sieht keiner, und seine frameId zählt nur der rAF der Welt. Je Runde fiel so EIN Knoten (kalt: 33 Knoten in
+                    // 31 Runden, 3,6 s sichtbar, 27 s im verdeckten Reiter, eine Sekunde je Runde). Jetzt zeichnet die Runde die Kette, solange ein
+                    // Bild einen Knoten baute und ihre Frist (ein Lade-Frame) nicht um ist. Band: UE5 PSO-Precaching (oben)
+                    const vbAlt = E ? E.vorbauBild : -1;
                     try {
-                        B.wirt._buehneKette(szene, K, B.welt).render();
+                        for (;;) {
+                            const b = E ? E.bauN : 0;
+                            if (E) E.vorbauBild = -1;
+                            B.wirt._buehneKette(szene, K, B.welt).render();
+                            if (!E || !T || E.bauN === b || jetzt() >= T.bis) break;
+                        }
+                        if (E && E.vorbauBild < 0) E.vorbauBild = vbAlt;
                     } catch (e) {
                         B.wirt._renderZustandZurueck(R, vor);
                         throw e;
@@ -4003,15 +4046,19 @@
             };
             const E = B.wirt ? B.wirt._erstZeichnung : null;
             const [bauN0, versch0] = E ? [E.bauN, E.verschoben] : [0, 0];
-            let runden = 1;
+            let runden = 1,
+                abgabeMax = 0;
             try {
                 einBild();
                 // DER BAU IN RATEN DER WELT: der Renderer der Welt baut einen Knoten-Graphen nie am Stück (`_knotenRate`
                 // unter der Frist einer Aufgabe, die Erst-Zeichnung zählt `verschoben`) — der Vorbau zeichnet weiter, je Bild in einer
                 // eigenen Aufgabe, bis kein Bau mehr wartet (höchstens VORBAU_RATEN_MS); erst dann steht das Werk im Bild
                 for (const t0 = jetzt(); E && jetzt() - t0 < VORBAU_RATEN_MS; runden++) {
-                    const v = E.verschoben;
-                    await new Promise((ok) => setTimeout(ok, 0));
+                    const v = E.verschoben,
+                        tA = jetzt();
+                    await abgeben();
+                    const dA = jetzt() - tA;
+                    if (dA > abgabeMax) abgabeMax = dA;
                     P.getForRender = function (ro) {
                         return eigen.call(this, ro, liste);
                     };
@@ -4035,7 +4082,9 @@
                 // der Nerv des Vorbaus (`B.kalt.vorbau`, je Vorbau neu): ms des Baus im Faden · bis die GPU jede Pipeline
                 // übersetzte · ihre Zahl; `bereit` das Ende des ersten (ab dann darf die Bühne zeichnen, wer immer sie fragt)
                 // … dazu die Objekte, die er sah, seine Runden, die Knoten-Bauten und die verschobenen Erst-Zeichnungen darin, kalt/heiß
-                B.kalt.vorbau = [Math.round(tJs - tVorbau), Math.round(jetzt() - tJs), roh.length, werk.length, runden, E ? E.bauN - bauN0 : 0, E ? E.verschoben - versch0 : 0, kaltBau ? "kalt" : "heiß", absagen.length]; // prettier-ignore
+                B.kalt.vorbau = [Math.round(tJs - tVorbau), Math.round(jetzt() - tJs), roh.length, werk.length, runden, E ? E.bauN - bauN0 : 0, E ? E.verschoben - versch0 : 0, kaltBau ? "kalt" : "heiß", absagen.length, Math.round(abgabeMax)]; // prettier-ignore
+                const bruchR = vorbauRundenHaelt(runden, E ? E.bauN - bauN0 : 0);
+                if (bruchR && B.wirt && typeof B.wirt._bruchMelden === "function") B.wirt._bruchMelden(bruchR);
                 (B.kalt.vorbauReihe = (B.kalt.vorbauReihe || []).slice(-7)).push([Math.round(tVorbau - t0Kalt), ...B.kalt.vorbau]);
                 if (B.kalt.bereit == null) B.kalt.bereit = Math.round(jetzt() - t0Kalt);
             } finally {
@@ -6342,6 +6391,9 @@
         werkUrteil: werkUrteil,
         panorama: panorama,
         panoramaBild: panoramaBild,
+        abgeben: abgeben,
+        vorbauRundenHaelt: vorbauRundenHaelt,
+        vorbauRundenSelbsttest: vorbauRundenSelbsttest,
         toast: toast,
         zeiger: zeiger,
         zufall: zufall,
