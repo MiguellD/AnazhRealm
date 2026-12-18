@@ -2530,7 +2530,13 @@ class AnazhRealm_gelaende_fern {
         const frei = AnazhRealm._ringFreiUeberLage(T.geteilt, [M.ver | 0, fr.xzGen | 0], T.frei.drawRange.count);
         if (frei && !T.freiGemeldet) this._bruchMelden(frei);
         T.freiGemeldet = !!frei;
-        if (!fr.ready || T.flug || T.schluessel === schluessel) return;
+        // DIE TEILUNG IST EINE FUNKTION DES SCHLÜSSELS (A239, `teilungLage`): bestellt wird, solange die Teilung zum Schlüssel fehlt
+        // und keine fliegt; ein Ring ohne Teilung bei leerem Flug über TEILUNG_FEHLT_TAKTE ist der Bruch (`teilungFehltNerv`)
+        const lage = AnazhRealm.teilungLage(fr.ready, T.flug, T.schluessel, T.geteilt, schluessel);
+        T.fehlt = lage === "fehlt" ? (T.fehlt | 0) + 1 : 0;
+        const fehlt = AnazhRealm.teilungFehltNerv(T.fehlt, schluessel, T.geteilt);
+        if (fehlt) this._bruchMelden(fehlt);
+        if (lage !== "bestelle") return;
         T.schluessel = schluessel;
         const stand = [M.ver | 0, fr.xzGen | 0]; // der Stand, den diese Teilung urteilt (`T.geteilt`, die Ankunft `_horizontOffen`)
         // DER TAKT KOSTET, WAS IHN BETRIFFT (K51-4, Lehre 25): regte sich nur die Maske (die Lage der Schale steht), urteilt die
@@ -2605,6 +2611,9 @@ class AnazhRealm_gelaende_fern {
             },
             (e) => {
                 T.flug = false;
+                // die verworfene Teilung bestellte nichts: der Schlüssel fällt, der nächste Takt bestellt sie zum Stand neu (vorher
+                // stand er auf dem Stand, die Teilung kam bis zur nächsten Regung nie, und `_fernRingGeteilt` sagte ja)
+                if (T.schluessel === `${stand[0]}|${stand[1]}`) T.schluessel = null;
                 this._bruchMelden(
                     `HORIZONT: der Teilungs-Faden teilte die Schale 0 nicht — ${e && e.message ? e.message : e}`,
                     e
@@ -3363,7 +3372,11 @@ class AnazhRealm_gelaende_fern {
             fr.stehtGanz = true;
             fr.formSteht = true; // die Form trägt ab hier ihr Gesetz über jeden Re-Anker
             if (this.state.stadtFerne) this._stadtMasseGrundFolgt(fr, []); // der Ring steht ganz: jede Masse steht neu auf ihm (A228)
+            const genVor = fr.gen | 0;
             this._fernRingUmEdits(fr); // vor der Deck-Wache: sie schreibt den Edit-Stand
+            fr.pendel = AnazhRealm.ringPendel(fr.pendel | 0, (fr.gen | 0) !== genVor); // der Nerv des Pendels (A239)
+            const pendelt = AnazhRealm.ringPendeltNerv(fr.pendel, fr.gen, fr.feldEditsN | 0);
+            if (pendelt) this._bruchMelden(pendelt, new Error("ring-pendel"));
             this._fernRingDeckWache(fr);
             this._fernDachAuge(fr);
             return done;
@@ -3505,8 +3518,10 @@ class AnazhRealm_gelaende_fern {
         // `editsNeuAb`) — er und die nach ihm, nie der ganze Ring
         const bis = Array.isArray(ed) ? ed.length : 0;
         const [von] = globalThis.__gelaendeCore.editsNeuAb(ed, fr.feldEditsN | 0, fr.feldEin);
-        if (fr.feldEdits === ed && von === bis) return;
-        if ((fr.feldEdits && fr.feldEdits !== ed) || bis < von) return this._fernRingNeuBestellen(fr);
+        const lage = AnazhRealm.ringEditLage(fr.feldEdits, ed, von, bis);
+        if (lage === "steht") return;
+        if (lage === "gleich") return void Object.assign(fr, AnazhRealm.ringEditStand(ed)); // nur die Identität zieht nach
+        if (lage === "ganz") return this._fernRingNeuBestellen(fr);
         const W = AnazhRealm.FERN_RING.winkel;
         const gs = new Set();
         for (let k = von; k < bis; k++) {
@@ -3569,6 +3584,10 @@ class AnazhRealm_gelaende_fern {
         fr.nachEdit.length = 0;
         fr.editFlug = 0;
         fr.editGen = (fr.editGen || 0) + 1;
+        // die volle Bestellung rechnet mit der Liste, die jetzt gilt: sie trägt ihren Stand (`ringEditStand`, A239) — sonst
+        // warf die Edit-Wache am nächsten Ganz-Stehen den Ring wieder weg (37 Generationen in 27 s)
+        if (!nurRing)
+            Object.assign(fr, AnazhRealm.ringEditStand(this.state.worldMeta && this.state.worldMeta.voxelEdits));
         fr.stehtGanz = false;
         fr.vollY.fill(NaN, 0, ende);
         fr.feldY.fill(NaN, 0, ende);

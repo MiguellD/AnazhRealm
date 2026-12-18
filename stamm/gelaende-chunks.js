@@ -3918,28 +3918,42 @@ class AnazhRealm_gelaende_chunks {
         const imFlug = worker ? AnazhRealm.DIRTY_IM_FLUG : 1;
         const strom = st._bodenEinbau; // die Ring-Distanz des Einbaus, den der Strom in diesem Frame schon tat
         let einbau = false;
-        for (let i = 0; i < reihe.length && i < imFlug; i++) {
-            const c = reihe[i];
-            if (einbau || (Number.isFinite(strom) && c.d >= strom)) {
-                // der Frame hat seinen Einbau: ein fertiger Chunk wartet (sein Netz liegt im Cache), ein offener fragt an
-                const e = this.state.voxelChunks.get(c.key);
-                const lod = e && Number.isFinite(e.lod) ? e.lod : 0;
-                if (st.voxelMeshCache && st.voxelMeshCache.has(`${c.cx},${c.cz},${lod}`)) continue;
+        const fertig = (c) => {
+            const e = this.state.voxelChunks.get(c.key);
+            const lod = e && Number.isFinite(e.lod) ? e.lod : 0;
+            return !!(st.voxelMeshCache && st.voxelMeshCache.has(`${c.cx},${c.cz},${lod}`));
+        };
+        // die Plätze im Flug vergibt EIN Gesetz (`flugReihe`): ein fertiger Chunk wartet ohne Platz, wenn der Frame seinen Einbau hat
+        const r = AnazhRealm.flugReihe(
+            reihe.length,
+            imFlug,
+            (i) => (einbau || (Number.isFinite(strom) && reihe[i].d >= strom)) && fertig(reihe[i]),
+            (i) => {
+                const c = reihe[i];
+                dirty.delete(c.key);
+                this._rebuildVoxelChunk(c.cx, c.cz);
+                const W = st._kachelWartet || (st._kachelWartet = new Map()); // der Zeuge der wartenden Kachel (`kachelWartetNerv`)
+                if (dirty.has(c.key)) {
+                    const n = (W.get(c.key) | 0) + 1;
+                    W.set(c.key, n);
+                    const nerv = AnazhRealm.kachelWartetNerv(n, c.d, this._voxelChunkConfig().ringRadius);
+                    if (nerv) this._bruchMelden(`KACHEL WARTET: ${c.key} ${nerv}`);
+                    return;
+                }
+                W.delete(c.key);
+                einbau = true; // eingebaut (oder aufgegeben)
+                if (spaet && spaet.has(c.key)) dirty.add(c.key); // spät eingetreten: der Bau zum jetzigen Stand folgt hinten
             }
-            dirty.delete(c.key);
-            this._rebuildVoxelChunk(c.cx, c.cz);
-            const W = st._kachelWartet || (st._kachelWartet = new Map()); // der Zeuge der wartenden Kachel (`kachelWartetNerv`)
-            if (dirty.has(c.key)) {
-                const n = (W.get(c.key) | 0) + 1;
-                W.set(c.key, n);
-                const nerv = AnazhRealm.kachelWartetNerv(n, c.d, this._voxelChunkConfig().ringRadius);
-                if (nerv) this._bruchMelden(`KACHEL WARTET: ${c.key} ${nerv}`);
-                continue;
-            }
-            W.delete(c.key);
-            einbau = true; // eingebaut (oder aufgegeben)
-            if (spaet && spaet.has(c.key)) dirty.add(c.key); // spät eingetreten: der Bau zum jetzigen Stand folgt hinten
+        );
+        // DER NERV DER GESPERRTEN REIHE (`reiheSperrtNerv`, O(1) im gesunden Takt: er sucht nur, wenn kein Auftrag ging und die
+        // Reihe nicht zu Ende lief — das Gesetz macht beides zusammen unmöglich)
+        let offen = null;
+        if (r.flug === 0 && r.i < reihe.length && !(st.voxelMeshPending && st.voxelMeshPending.size)) {
+            for (let j = r.i; j < reihe.length && !offen; j++) if (!fertig(reihe[j])) offen = reihe[j].key;
         }
+        st._reiheSperrt = offen ? (st._reiheSperrt | 0) + 1 : 0;
+        const sperrt = offen && AnazhRealm.reiheSperrtNerv(st._reiheSperrt, r.i, offen);
+        if (sperrt) this._bruchMelden(`REIHE SPERRT: ${sperrt}`);
     }
 
     // Test-Naht: rebuildet ALLE dirty Chunks sofort an der Sync-Stelle „drain" (sonst liefe der Drain
@@ -4113,6 +4127,179 @@ if (
     AnazhRealm.kachelWartetNerv(599, 500, 4) !== null
 )
     throw new Error("kachelWartetNerv: Selbsttest bricht");
+// DIE PLÄTZE IM FLUG (`_tickDirtyVoxelChunks`, A239; Griff und OMEN 18.12.: nach dem Sprung der Uhr standen 12/24 und 39 Kacheln im
+// Blick still, 0 Kacheln/s, „Faden 0“): `imFlug` Plätze je Takt gehen an die, die bestellt oder eingebaut werden — wer wartet (sein
+// Netz liegt im Cache, der Frame hat seinen Einbau), geht ohne Platz vorbei. Bis hier zählte die Reihe ihre ersten `imFlug` Einträge:
+// drei Wartende sperrten jede ungebaute Kachel dahinter. Little 1961 (L = λ·W): ein Platz, der nichts trägt, senkt den Durchsatz λ.
+// `wartet(i)` und `bestelle(i)` laufen in Reihe (der Einbau von i ändert `wartet(i+1)`). → { flug: vergebene Plätze, i: gesehene }
+AnazhRealm.flugReihe = (n, imFlug, wartet, bestelle) => {
+    let flug = 0;
+    let i = 0;
+    for (; i < n && flug < imFlug; i++) {
+        if (wartet(i)) continue;
+        flug++;
+        bestelle(i);
+    }
+    return { flug, i };
+};
+// DER NERV DER GESPERRTEN REIHE (A239, still bis zum Bruch): steht eine ungebaute Kachel in der Reihe, während der Takt keinen Auftrag
+// gab und der Faden leer ist, länger als einen Takt (REIHE_SPERRT_TAKTE), nennt er die Wartenden, die den Platz hielten, und den
+// Täter. → null (still) oder der Satz des Bruchs.
+AnazhRealm.REIHE_SPERRT_TAKTE = 2;
+AnazhRealm.reiheSperrtNerv = (n, gesehen, offen) => {
+    if (n !== AnazhRealm.REIHE_SPERRT_TAKTE) return null;
+    return `Kachel ${offen} ungebaut, der Faden leer, ${n} Takte ohne Auftrag — ${gesehen} wartende Kacheln (Netz im Cache) hielten die Plätze im Flug · Täter: die Zählung der Plätze (_tickDirtyVoxelChunks → flugReihe, gelaende-chunks.js)`;
+};
+// Selbsttest: drei Wartende vor zwei Ungebauten — das Gesetz bestellt beide; die Mutante (die alte Zählung: jeder gesehene Eintrag
+// kostet einen Platz) bestellt keinen, und am zweiten Takt feuert der Nerv; ohne Bruch schweigt er
+{
+    const wartet = (i) => i < 3;
+    const best = [];
+    const r = AnazhRealm.flugReihe(5, 3, wartet, (i) => best.push(i));
+    const alt = (n, imFlug) => {
+        let flug = 0;
+        let i = 0;
+        for (; i < n && i < imFlug; i++) if (!wartet(i)) flug++;
+        return { flug, i };
+    };
+    const m = alt(5, 3);
+    const sperrt = (x, n) => (x.flug === 0 && x.i < 5 ? AnazhRealm.reiheSperrtNerv(n, x.i, "3,0") : null);
+    if (
+        best.join() !== "3,4" ||
+        r.flug !== 2 ||
+        sperrt(r, 2) !== null ||
+        !/hielten die Plätze/.test(sperrt(m, 2)) ||
+        sperrt(m, 1) !== null
+    )
+        throw new Error("flugReihe/reiheSperrtNerv: Selbsttest bricht");
+}
+// DIE TEILUNG DER SCHALE 0 IST EINE FUNKTION IHRES SCHLÜSSELS (A239; `_fernRingTeilung`, gelaende-fern.js): `key` = Maske|Lage
+// jetzt, `bestellt` der Schlüssel des letzten Auftrags, `geteilt` [Maske, Lage] der letzten Antwort. → „still“ (nicht bereit oder im
+// Flug) · „bestelle“ (zum Schlüssel ging kein Auftrag) · „steht“ (die Teilung trägt ihn) · „fehlt“ (bestellt, gelandet, nicht
+// geteilt: der Auftrag ging verloren — der Bruch). Losasso & Hoppe 2004 (Geometry Clipmaps): jede Ebene trägt ihre Lage im selben Bild.
+AnazhRealm.teilungLage = (ready, flug, bestellt, geteilt, key) => {
+    if (!ready || flug) return "still";
+    if (bestellt !== key) return "bestelle";
+    return geteilt && `${geteilt[0]}|${geteilt[1]}` === key ? "steht" : "fehlt";
+};
+// DER NERV DER FEHLENDEN TEILUNG (still bis zum Bruch): ein bereiter Ring ohne Teilung zu seinem Schlüssel bei leerem Flug, länger
+// als einen Takt (TEILUNG_FEHLT_TAKTE) → der Satz des Bruchs mit Schlüssel und Stand der Teilung, sonst null
+AnazhRealm.TEILUNG_FEHLT_TAKTE = 2;
+AnazhRealm.teilungFehltNerv = (n, key, geteilt) => {
+    if (n !== AnazhRealm.TEILUNG_FEHLT_TAKTE) return null;
+    return `HORIZONT: der Ring steht ${n} Takte ohne Teilung zum Schlüssel ${key} (geteilt ${geteilt ? geteilt.join("|") : "nie"}), kein Auftrag fliegt · Täter: die Bestellung der Teilung (_fernRingTeilung, gelaende-fern.js)`;
+};
+// Selbsttest: ein verworfener Flug — das Gesetz (der Schlüssel fällt) bestellt neu und der Nerv schweigt; die Mutante (der Schlüssel
+// bleibt stehen) bestellt nie, und am zweiten Takt feuert der Nerv; ohne Bruch schweigt er
+{
+    const lauf = (verwirft) => {
+        const T = { flug: false, bestellt: null, geteilt: [3, 7], n: 0, auftraege: 0, bruch: null };
+        const key = "3|8";
+        for (let t = 0; t < 4; t++) {
+            const lage = AnazhRealm.teilungLage(true, T.flug, T.bestellt, T.geteilt, key);
+            T.n = lage === "fehlt" ? T.n + 1 : 0;
+            T.bruch = T.bruch || AnazhRealm.teilungFehltNerv(T.n, key, T.geteilt);
+            if (lage !== "bestelle") continue;
+            T.bestellt = key;
+            T.auftraege++;
+            if (T.auftraege === 1)
+                T.bestellt = verwirft ? null : key; // der erste Flug wird verworfen
+            else T.geteilt = [3, 8];
+        }
+        return T;
+    };
+    const neu = lauf(true);
+    const alt = lauf(false);
+    if (
+        neu.auftraege !== 2 ||
+        neu.bruch !== null ||
+        neu.geteilt.join() !== "3,8" ||
+        alt.auftraege !== 1 ||
+        !/ohne Teilung zum Schlüssel 3\|8/.test(alt.bruch) ||
+        AnazhRealm.teilungFehltNerv(1, "3|8", null) !== null ||
+        AnazhRealm.teilungLage(true, true, null, null, "3|8") !== "still"
+    )
+        throw new Error("teilungLage/teilungFehltNerv: Selbsttest bricht");
+}
+// DER RING IST EINE FUNKTION SEINER EDIT-LISTE (A239, Meister-Welt 18.12. 04:37: nach einer neuen Liste — Reise, Rücknahme,
+// Erdung — bestellte der ganze Ring sich bei JEDEM Ganz-Stehen neu, 37 Generationen in 27 s, „boden 13056 offen“ in 3 von 3
+// Bildern): die volle Bestellung rechnet den Ring mit der Liste, die jetzt gilt, also TRÄGT sie deren Stand (`ringEditStand`);
+// bis hier schrieb ihn nur die Deck-Wache am ganzen Ring, und die Edit-Wache davor warf ihn im selben Takt wieder weg.
+// Michie 1968 (Nature 218, „Memo functions“): derselbe Schlüssel rechnet 0-mal neu — Band: je Liste höchstens EINE volle Bestellung.
+AnazhRealm.ringEditStand = (ed) => ({
+    feldEdits: ed,
+    feldEditsN: Array.isArray(ed) ? ed.length : 0,
+    feldEin: ed && ed.einLog ? ed.einLog.length : 0,
+});
+// der Schlüssel des Stands ist der INHALT der Liste, nie ihre Identität: die Reise heim legt die Liste der Welt neu an (dieselben
+// 21 Edits, ein neues Feld) — gleich ist sie, wenn jeder Edit Feld für Feld gleich ist
+AnazhRealm.editGleich = (a, b) => {
+    if (a === b) return true;
+    if (!a || !b) return false;
+    const ka = Object.keys(a);
+    if (ka.length !== Object.keys(b).length) return false;
+    return ka.every(
+        (k) => a[k] === b[k] || (typeof a[k] === "object" && JSON.stringify(a[k]) === JSON.stringify(b[k]))
+    );
+};
+AnazhRealm.editsGleich = (a, b) =>
+    a === b ||
+    (Array.isArray(a) &&
+        Array.isArray(b) &&
+        a.length === b.length &&
+        a.every((e, i) => AnazhRealm.editGleich(e, b[i])));
+// die Lage der Edit-Wache (`_fernRingUmEdits`): "steht" (Liste und Stand gleich) · "gleich" (eine neue Liste mit demselben
+// Inhalt: nur die Identität zieht nach, kein Punkt rechnet neu) · "ganz" (eine Liste mit anderem Inhalt oder ein Edit vor dem
+// Stand: der Ring rechnet neu) · "anschluss" (die Liste wuchs: nur die Ecken der neuen Edits)
+AnazhRealm.ringEditLage = (feldEdits, ed, von, bis) => {
+    if (feldEdits === ed && von === bis) return "steht";
+    if (feldEdits && feldEdits !== ed && AnazhRealm.editsGleich(feldEdits, ed)) return "gleich";
+    return (feldEdits && feldEdits !== ed) || bis < von ? "ganz" : "anschluss";
+};
+// DER NERV DES PENDELS (still bis zum Bruch): `n` zählt die Takte in Folge, in denen der Ring ganz stand und im selben Takt neu
+// bestellt wurde; ab RING_PENDEL (Michie: ein Schlüssel, eine Rechnung — die zweite ist der Bruch) → der Satz, sonst null
+AnazhRealm.RING_PENDEL = 2;
+AnazhRealm.ringPendel = (n, neuBestellt) => (neuBestellt ? n + 1 : 0);
+AnazhRealm.ringPendeltNerv = (n, gen, edN) => {
+    if (n !== AnazhRealm.RING_PENDEL) return null;
+    return `HORIZONT: der Fern-Ring stand ${n}-mal in Folge ganz und fiel im selben Takt neu (gen ${gen}, ${edN} Edits) — die volle Bestellung trug den Edit-Stand nicht, die Edit-Wache warf sie wieder weg · Täter: stamm/gelaende-fern.js (_fernRingNeuBestellen, _fernRingUmEdits)`;
+};
+// Selbsttest: die Reise heim (gleicher Inhalt, neues Feld) bestellt 0-mal; die Erdung (anderer Inhalt) bestellt EINMAL, und der
+// Nerv schweigt; die Mutante (die Bestellung trägt den Stand nicht) bestellt bei jedem Ganz-Stehen neu, am zweiten feuert der Nerv
+{
+    const lauf = (traegt, y) => {
+        const ed = [{ x: 0, y, z: 0, mode: "carve", w: [1, 2] }];
+        const fr = { ...AnazhRealm.ringEditStand([{ x: 0, y: 0, z: 0, mode: "carve", w: [1, 2] }]) };
+        Object.assign(fr, { gen: 0, pendel: 0, bruch: null, bestellt: 0 });
+        for (let t = 0; t < 4; t++) {
+            const gen = fr.gen;
+            const lage = AnazhRealm.ringEditLage(fr.feldEdits, ed, ed.length, ed.length);
+            if (lage === "gleich") Object.assign(fr, AnazhRealm.ringEditStand(ed));
+            if (lage === "ganz") {
+                fr.gen++;
+                fr.bestellt++;
+                if (traegt) Object.assign(fr, AnazhRealm.ringEditStand(ed));
+            }
+            fr.pendel = AnazhRealm.ringPendel(fr.pendel, fr.gen !== gen);
+            fr.bruch = fr.bruch || AnazhRealm.ringPendeltNerv(fr.pendel, fr.gen, ed.length);
+        }
+        return fr;
+    };
+    const heim = lauf(true, 0); // die Reise heim: derselbe Inhalt, ein neues Feld
+    const neu = lauf(true, 3); // die Erdung: dieselben Edits auf neuem Grund
+    const alt = lauf(false, 3);
+    if (
+        heim.bestellt !== 0 ||
+        heim.bruch !== null ||
+        neu.bestellt !== 1 ||
+        neu.bruch !== null ||
+        alt.bestellt !== 4 ||
+        !/2-mal in Folge ganz/.test(alt.bruch) ||
+        AnazhRealm.ringEditLage(undefined, [], 0, 0) !== "anschluss" ||
+        AnazhRealm.ringPendeltNerv(1, 1, 0) !== null
+    )
+        throw new Error("ringEditStand/ringPendeltNerv: Selbsttest bricht");
+}
 // DER NERV DER MITTE (A162; Radeon 17.12.: nach `reise 46 11` → `reise heim` stand die Welt ohne Boden, Chunk 0,0 fehlte, der Strom
 // wartete still): fehlt die Zelle unter dem Spieler MITTE_FEHLT_MS, nennt er, wer das Warten hält — kein Faden, der Faden ohne den
 // Stand der Welt (`_voxelFadenTraegt`), ihr Auftrag im Faden ohne Antwort (`voxelMeshPending`) oder das volle Fenster. Nielsen 1993,

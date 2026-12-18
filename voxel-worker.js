@@ -934,9 +934,24 @@ function gauGeht(gx, gz) {
     for (const m of [gaue, gauFelder]) for (const k of [...m.keys()]) if (k.startsWith(vorn)) m.delete(k);
 }
 let gauWelt = null;
+// DER KERN VOR SEINEM LESER (A239, Koordinator 18.12.): wer ein spätes Buch liest, lädt es an EINER Stelle — `gauGeburtAm` las
+// `__lebenCore`, bevor `gauKern` es lud (der Lese-Pfad der Platte und `gauSpurTraegt` kommen vor dem ersten Kern), und der Faden
+// warf „reading 'gauGeburt'“ (seit 02:13 an :4496) → der Kern des Namens `ns`, geladen höchstens einmal
+function kernAm(wirt, ns, url, laden) {
+    if (!wirt[ns]) laden(url);
+    return wirt[ns];
+}
+{
+    let n = 0;
+    const w = {}, laden = (u) => (n++, (w.__lebenCore = { u })); // prettier-ignore
+    const k = kernAm(w, "__lebenCore", "leben", laden), k2 = kernAm(w, "__lebenCore", "leben", laden); // prettier-ignore
+    const mutante = ((x) => x.__lebenCore)({}); // der Leser ohne Laden: so stand gauGeburtAm vor dem ersten Kern
+    if (!k || k !== k2 || n !== 1 || mutante !== undefined) throw new Error("kernAm: Selbsttest bricht");
+}
+const spaetLaden = (u) => importScripts(u);
 function gauKern(wirt) {
-    if (!self.__tetrapodaCore) importScripts(QUELLE.spaet.tetrapoda);
-    if (!self.__lebenCore) importScripts(QUELLE.spaet.leben);
+    kernAm(self, "__tetrapodaCore", QUELLE.spaet.tetrapoda, spaetLaden);
+    kernAm(self, "__lebenCore", QUELLE.spaet.leben, spaetLaden);
     const key = JSON.stringify(wirt);
     let K = gauKerne.get(key);
     if (!K) {
@@ -954,7 +969,7 @@ function gauKern(wirt) {
 // DAS FELD EINES GAUS aus der Saat (EINMAL je Gau und Feld-Gesetz der Welt, `gauFelder`): S und LR je Zelle
 function gauFeldBauen(msg, zeit) {
     const { x0, z0, n, seite, zn } = msg;
-    const T = self.__tetrapodaCore;
+    const T = kernAm(self, "__tetrapodaCore", QUELLE.spaet.tetrapoda, spaetLaden);
     const L = T.LEBENSRAUM_GESETZ;
     // die stehende Hydro-Wahrheit über dem Gau, Kachel für Kachel (dieselbe Teilung wie `_ensureHydroTilesAround` des Stamms, die
     // Heimat „0,0“ als `heim`): der Faden hält die Heimat (ohne sie liest das Gesetzbuch keine Kachel, gelaende-core
@@ -1056,7 +1071,7 @@ function gauTraegt(msg, zeilen, takt, aktN, gewirkt) {
 // DIE GEBURT DES GAUS: ein Lauf ohne Punkt beginnt mit dem Gründer-Bestand höchstens zwei Spur-Längen vor dem Auftrag, nie nach
 // seinem ersten Akt — der erste Auftrag kostet ≤ 2·GAU_SPUR Takte statt des Welt-Alters (leben-core `gauGeburt`)
 function gauGeburtAm(msg) {
-    return self.__lebenCore.gauGeburt(msg.takt, msg.akte || [], GAU_SPUR);
+    return kernAm(self, "__lebenCore", QUELLE.spaet.leben, spaetLaden).gauGeburt(msg.takt, msg.akte || [], GAU_SPUR);
 }
 // DIE SPUR, die der Auftrag liest (`spurAb`), trägt ein Lauf, der sie Takt für Takt ab `spurErst` rechnete — oder der nicht später
 // geboren ist, als eine neue Geburt es wäre (vor der Geburt hat der Gau keine Spur); sonst rechnet der Faden ab der Geburt
@@ -2370,8 +2385,7 @@ function planktonAmOrt(breite, koerper, tiefeM, auftrieb) {
     const nacht = G.streuSchicht(breite, neigung, 0, 0, t, zufuhr, g);
     // DER FISCH FOLGT DER PRIMÄRPRODUKTION (karte2.leben.wasser.netz#3): das Netz des Orts aus der Produktion derselben Säule
     // (tetrapoda `fischNetz`, Ryther 1969) — Stufen, Transfer, Schwarm und Räuber; der Satz der Reise nennt sie
-    if (!self.__tetrapodaCore) importScripts(QUELLE.spaet.tetrapoda);
-    const T = self.__tetrapodaCore;
+    const T = kernAm(self, "__tetrapodaCore", QUELLE.spaet.tetrapoda, spaetLaden);
     const N = T.fischNetz(J.pp, T.FISCH_GESETZ);
     // DAS GRÖSSENSPEKTRUM DER SÄULE (karte2.leben.wasser.netz#4): vom Phytoplankton der Mischschicht bis zum Wal (tetrapoda
     // `fischSpektrum`) — [Masse g, Biomasse g/m²] je Stufe; der Satz der Reise nennt seine Klassen
