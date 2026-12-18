@@ -2081,7 +2081,10 @@ class AnazhRealm_wasser_hydro {
         ) {
             const warum = {};
             const tL = performance.now();
-            const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
+            // der Grund der Linie ist die FUNKTION des Geländes (gelaende-core hoehe, wie huelle/skelett.js und feld-leben.js), nicht
+            // die geladene Kachel unter dem Fenster: sie wartete auf das Netz (NaN) und die Linie stand leer; ein Graben des Spielers
+            // ist ein Ereignis, das in diese Funktion gehört, nicht in eine zweite Höhe
+            const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => GK.hoehe(this._gelaende(), x, z, true) }); // prettier-ignore
             M.msLage = performance.now() - tL; // was die Welt je Lage zahlt (die Naht liest ihre Bodenkarte), im Log LINIE-WERK
             // DER NERV DES LEEREN FENSTERS (linie-leeres-fenster): das Netz der Täler führt Läufe durchs Fenster, die Hydrosphäre trägt an keinem ihrer
             // Punkte einen Lauf — die Welt zeigt dort ihr Wasser ohne Werk (fluss6-9m, 16.12.: der 5-m-Lauf ohne einen Stein)
