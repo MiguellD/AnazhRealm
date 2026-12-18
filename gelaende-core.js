@@ -15572,11 +15572,12 @@
         bankRundung: 0.6, // m
         // DIE BIEGUNG (A250): die Krümmung a = bogenFaktor · Breite / Radius (≤ bogenMax, Vorzeichen: + außen am Prallhang) kippt
         // die Sohle quer zum Lauf — der Talweg rückt talwegVersatz · a nach außen und vertieft sich um bogenKolk · k, der Gleithang
-        // steigt flach zur Kiesbank (Odgaard 1981; Kikkawa, Ikeda & Kitagawa 1976: tan β ≈ 4 h / r_c; bei r_c = 2 w die Tiefe
-        // quer −0,9/−0,5/0/+0,5/+0,9 → 0,08/0,41/0,79/1,00/0,62 der größten)
+        // steigt flach zur Kiesbank (Odgaard 1981: bei r_c = 2 w die Tiefe quer −0,9/−0,5/0/+0,5/+0,9 → 0,08/0,41/0,79/1,00/0,62
+        // der größten). Der Kolk trägt die Querneigung: Kikkawa, Ikeda & Kitagawa 1976 tan β = A · h / r_c mit A 3,3 (die Quelle der
+        // Seite fluss) — bogenKolk 0,5 trug A 4,4 (am Paar tan β 0,0253 gegen 0,0208), 0,23 trägt 3,6 (0,0206; `bogenNeigungA`)
         bogenFaktor: 1.7,
         bogenMax: 0.85,
-        bogenKolk: 0.5,
+        bogenKolk: 0.23,
         talwegVersatz: 0.38,
         // DIE KIESBANK (A250): die Gleithang-Sohle wächst bis zur Bankvoll-Linie (Leopold & Wolman 1957), der Mittelwasser-Spiegel
         // schneidet sie — innen trocken, wo die Bankvoll-Tiefe unter Freibord · D liegt; hinter dem Querschnitt hält die Bank die
@@ -17292,9 +17293,9 @@
     // bei Freibord 0,25 liegt innen u < −0,79 trocken (Odgaard 1981: Tiefe 0,08 bei −0,9, 0,41 bei −0,5 der größten); bis hier hing
     // die Sohle am Spiegel, die Bank lag in jeder Biegung 0,04–0,17 m unter Mittelwasser. Hinter W innen die Bank auf Bankvoll.
     // Am Rand des Querschnitts trifft sie den Kasten an der Krone, stetig in Ort und Biegung.
-    // DIE QUERNEIGUNG FOLGT 1 / r_c (Kikkawa, Ikeda & Kitagawa 1976: tan β = A · h / r_c, A ≈ 4 — eine Zahl je Lauf, nicht je
+    // DIE QUERNEIGUNG FOLGT 1 / r_c (Kikkawa, Ikeda & Kitagawa 1976: tan β = A · h / r_c, A 3,3 — eine Zahl je Lauf, nicht je
     // Biegung): die Form steht, nur ihr Anteil k wächst mit der Krümmung. Bis hier wuchsen Form und Kolk zusätzlich mit k, die
-    // Neigung fiel wie r_c^−1,5: A an w = 30 m bei r_c = 2/3/5/8 w 3,45/2,87/2,22/1,77, jetzt 3,45 an jeder
+    // Neigung fiel wie r_c^−1,5: A an w = 30 m bei r_c = 2/3/5/8 w 3,45/2,87/2,22/1,77, dann an jeder gleich (`bogenNeigungA`)
     function kanalBogen(H, q, dist, halfW, D, spiegel, a) {
         const k = Math.min(1, Math.abs(a) / H.bogenMax);
         const aa = H.bogenMax;
@@ -17345,6 +17346,20 @@
         // trocken über dem Ruhe-Spiegel, nie über der Bankvoll-Linie, und ihr Grund ist das Korn der Sohle (`flussSohle`), nie Wiese
         return oben > spiegel && oben <= voll + 1e-9 && innen > spiegel && flussSohle(oben - spiegel) === 1 ? null : `die Kiesbank einer Biegung (a ${a.toFixed(2)}) liegt auf ${oben.toFixed(2)} m, im Querschnitt bei u −0,9 auf ${innen.toFixed(2)} m, der Ruhe-Spiegel auf ${spiegel.toFixed(2)} m, die Bankvoll-Linie auf ${voll.toFixed(2)} m, ihr Grund ${flussSohle(oben - spiegel) ? "Korn" : "Wiese"} (Schwelle: Spiegel < Bank ≤ Bankvoll, Korn, A250)`; // prettier-ignore
     }
+    // (rein, A250) DER KENNWERT DER QUERNEIGUNG: A = tan β · r_c / h eines Gesetzes `H` am Querschnitt halbe Breite 10 m, D 0,8,
+    // gemessen wie am Paar (Grund bei der halben nassen Breite innen und außen, h die Tiefe der Geraden, r_c = 2 · bogenFaktor ·
+    // halbe Breite / a). Soll 3,3 (Kikkawa, Ikeda & Kitagawa 1976) im Band 2,8–3,8: der Querschnitt misst um 11 % über dem Paar
+    function bogenNeigungA(H, a = 0.5) {
+        const [hw, D, sp] = [10, 0.8, 10];
+        const h = sp - kanalQuer(H, 0, hw, D, sp);
+        const tanB = (kanalQuer(H, hw / 2, hw, D, sp, -a) - kanalQuer(H, hw / 2, hw, D, sp, a)) / hw;
+        return (tanB * 2 * H.bogenFaktor * hw) / a / h;
+    }
+    // DER NERV DER QUERNEIGUNG (A250): A im Band 2,8–3,8 — Mutante „steil“ (bogenKolk 0,5, A 4,4) feuert
+    function bogenNeigungHaelt(H) {
+        const A = bogenNeigungA(H);
+        return A >= 2.8 && A <= 3.8;
+    }
     let _kiesBruch = false;
     // Der Selbsttest (A250): die Gerade ist byte-gleich der Kasten, die Tiefe quer bei r_c = 2 w trägt das Band, die Fräse ist am
     // Rand des bordvollen Querschnitts stetig, die Krümmung trägt Vorzeichen und Kappe; die Mutante „nass“ (die Sohle am Spiegel,
@@ -17366,6 +17381,8 @@
         // die Querneigung folgt 1 / r_c (Kikkawa et al. 1976): tan β / a ist bei r_c = 2 w und 5 w dieselbe (± 3 %)
         const neigungJeA = (a) => (kanalQuer(H, hw / 2, hw, D, sp, -a) - kanalQuer(H, hw / 2, hw, D, sp, a)) / hw / a;
         if (Math.abs(neigungJeA(0.34) / neigungJeA(0.85) - 1) > 0.03) v.push(`die Querneigung je Krümmung bei r_c = 5 w ist ${(neigungJeA(0.34) / neigungJeA(0.85)).toFixed(2)} der bei 2 w, Soll 1 ± 0,03 (tan β = A · h / r_c)`); // prettier-ignore
+        // ihr Kennwert A trägt die Quelle (3,3 im Band 2,8–3,8), der Nerv steht still und feuert an der Mutante „steil“
+        if (!bogenNeigungHaelt(H) || bogenNeigungHaelt(Object.assign({}, H, { bogenKolk: 0.5 }))) v.push(`die Querneigung trägt A ${bogenNeigungA(H).toFixed(2)}, Soll 2,8–3,8 (Kikkawa et al. 1976: 3,3), die Mutante „steil“ ${bogenNeigungA(Object.assign({}, H, { bogenKolk: 0.5 })).toFixed(2)} muss feuern`); // prettier-ignore
         for (const a of [-0.85, -0.3, 0.3, 0.85]) {
             const sprung = Math.abs(kanalQuer(H, W - 1e-6, hw, D, sp, a) - kanalQuer(H, W + 1e-6, hw, D, sp, a));
             if (sprung > 0.02) v.push(`die Fräse springt am Rand des nassen Querschnitts um ${sprung.toFixed(3)} m (a ${a})`);
@@ -21995,6 +22012,8 @@
         platteStempelSelbsttest: platteStempelSelbsttest,
         hydroKastenSelbsttest: hydroKastenSelbsttest,
         kanalBogenSelbsttest: kanalBogenSelbsttest,
+        bogenNeigungA: bogenNeigungA,
+        bogenNeigungHaelt: bogenNeigungHaelt,
         RELIEF_UNTER_SCHNEE: RELIEF_UNTER_SCHNEE,
         deckeTiefe: deckeTiefe,
         RELIEF_ZAHLEN: RELIEF_ZAHLEN,
