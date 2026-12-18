@@ -1411,8 +1411,8 @@ class AnazhRealm_siedlung_wege {
             // seine hinteren Puffer, nah zuerst; bis es ganz ist, steht das alte Bild mit SEINER Mitte — Shader und CPU-Leser
             // (Tritt, Wiese, Erholung) lesen nie ein halbes Fenster. Bis hier malte jeder Sprung jede Stufe am Stück: Wege,
             // Kronen und Flüsse von 1024² Texeln in EINEM Bild, 665 ms an der OMEN nach `reise 30 120`.
-            if (stufe.gang) {
-                if (stufe.grundNeu) (stufe.gang.geregt || (stufe.gang.geregt = new Set())).add("wege"); // die Welt regte sich: der Gang wird fertig, dann neu
+            if (this._wegeGangEigen(stufe)) {
+                if (stufe.grundNeu) stufe.gang.geregt.add("wege"); // die Welt regte sich: der Gang wird fertig, dann neu
             } else if (
                 !stufe.zentriert ||
                 Math.hypot(playerPos.x - stufe.mitteX, playerPos.z - stufe.mitteZ) >= S.umzugM
@@ -1472,8 +1472,22 @@ class AnazhRealm_siedlung_wege {
     _wegeGangRegt(art) {
         const wk = this.state.wegeKarte;
         if (wk)
-            for (const stufe of wk.stufen)
-                if (stufe.gang && !stufe.gang.klammer) (stufe.gang.geregt || (stufe.gang.geregt = new Set())).add(art);
+            for (const stufe of wk.stufen) {
+                const g = this._wegeGangEigen(stufe);
+                if (g && !g.klammer) g.geregt.add(art);
+            }
+    }
+
+    // DER GANG IST GEDÄCHTNIS (platz52, A162): er trägt seinen Bauer (`bauer`: die Methode `_wegeGangBeginn` der Fassung dieses
+    // Buchs, die ihn begann); ein heißer Tausch setzt eine neue. Ein Gang einer anderen Fassung (andere Felder — `geregt` ein
+    // Wahrwert statt der Menge der Arten, `teuer` eine Zahl statt je Art) fällt und beginnt NEU aus seinem Fenster, wie kalt
+    // geladen: bis hier lief er unter dem neuen Code weiter und warf (an der 4496 18.12. „g.geregt.has is not a function“, der
+    // Tausch nahm sich zurück). Jeder Schreiber des Gangs geht durch dieses Tor
+    _wegeGangEigen(stufe) {
+        const g = stufe.gang;
+        if (g && g.bauer !== AnazhRealm.prototype._wegeGangBeginn)
+            this._wegeGangBeginn(stufe, g.mitteX, g.mitteZ, this._flussKarteStand(), true);
+        return stufe.gang;
     }
 
     // DER GANG HÄLT DIE ANKUNFT (platz52, A162; Term `wege` der Stufe `boden`): solange eine Stufe im Gang malt, steht ihr altes
@@ -1488,7 +1502,7 @@ class AnazhRealm_siedlung_wege {
                     const rest = s.gang.aufgaben.length - s.gang.n + 1; // + 1: der Abschluss (`_wegeGangFertig`)
                     n += rest;
                     je.push(
-                        `Stufe ${s.S.texelM} m ${s.gang.n}/${s.gang.aufgaben.length}${s.gang.geregt ? " geregt" : ""}`
+                        `Stufe ${s.S.texelM} m ${s.gang.n}/${s.gang.aufgaben.length}${s.gang.geregt.size ? " geregt" : ""}`
                     );
                 }
         return { n, halter: `Wege-Karte im Gang ${je.join(" · ")} (siedlung-wege _wegeGangSchritt)` };
@@ -1510,8 +1524,17 @@ class AnazhRealm_siedlung_wege {
                 fluss: new Uint8Array(fl.daten.length),
                 summe: new kr.summe.constructor(kr.summe.length),
             });
-        const g = { mitteX: mx, mitteZ: mz, voll, wegeLeer: true, geregt: false, klammer: false, aufgaben: [], n: 0 };
-        g.t0 = performance.now();
+        const g = {
+            mitteX: mx,
+            mitteZ: mz,
+            voll,
+            wegeLeer: true,
+            geregt: new Set(),
+            klammer: false,
+            aufgaben: [],
+            n: 0,
+        };
+        [g.t0, g.teuer, g.bauer] = [performance.now(), {}, AnazhRealm.prototype._wegeGangBeginn]; // `bauer`: `_wegeGangEigen`
         g.regionen = regionen;
         // auch das Leeren der Puffer und die Zellen des Tritts sind Aufgaben unter der Frist, vor der ersten Kachel
         const viertel = hin.daten.length / 4;
@@ -1617,7 +1640,7 @@ class AnazhRealm_siedlung_wege {
         // eine Aufgabe beginnt nur, wenn die teuerste IHRER ART bisher noch vor der Frist endet (die erste des Takts immer) —
         // bis hier hielt EINE Wege-Kachel von 24 ms (OMEN, kalt) jede folgende Aufgabe, auch ein leeres Fluss-Segment, bei
         // einer je Bild (platz52, A162)
-        const teuer = typeof g.teuer === "object" ? g.teuer : (g.teuer = {}); // ein Gang vor dem Tausch trug eine Zahl
+        const teuer = g.teuer;
         this._wegeGangKlammer(stufe, () => {
             let t = performance.now();
             let art;
@@ -1675,7 +1698,7 @@ class AnazhRealm_siedlung_wege {
             this._bruchMelden(`WEGE-GANG ZU LANG: die Stufe ${stufe.S.texelM} m malte ihr Fenster ${g.mitteX},${g.mitteZ} in ${s.toFixed(1)} s — ${g.aufgaben.length} Aufgaben, die teuerste je Art ${JSON.stringify(g.teuer)} (Schwelle ${AnazhRealm.WEGE_GANG_MELDE_S} s; Cerny 2019: Schnellreise PS4 Pro 15 s; Täter: stamm/siedlung-wege.js _wegeGangBeginn)`); // prettier-ignore
         // DER NEUBEGINN AM SELBEN FENSTER malt nur, was sich regte (platz52, A162): eine Form, ein Grund → die Wege-Kacheln; eine
         // Krone → dazu die Kronen; die Flüsse tragen ihre Bytes (`flussDa`) — bis hier begann jeder Regen das volle Fenster von vorn
-        if (g.geregt)
+        if (g.geregt.size)
             this._wegeGangBeginn(stufe, g.mitteX, g.mitteZ, this._flussKarteStand(), g.geregt.has("kronen"), true);
     }
 
@@ -1918,7 +1941,8 @@ class AnazhRealm_siedlung_wege {
     // Schub trägt dieselben Bytes wie ein Neu-Malen, die Kosten binden an den Streifen statt an das Fenster.
     // `band` (A233, der Gang): nur diese Kachel, ohne Leeren und ohne Upload, der Tritt aus der Liste des Gangs — in der Klammer.
     _wegeStufeMalen(stufe, war, nurGruende, kasten, band) {
-        if (stufe.gang && !stufe.gang.klammer) (stufe.gang.geregt || (stufe.gang.geregt = new Set())).add("wege"); // das alte Bild ändert sich: der Gang beginnt danach neu
+        const g = this._wegeGangEigen(stufe);
+        if (g && !g.klammer) g.geregt.add("wege"); // das alte Bild ändert sich: der Gang beginnt danach neu
         const S = stufe.S;
         const N = stufe.N;
         const nul = AnazhRealm.WEGE_KARTE.null;
