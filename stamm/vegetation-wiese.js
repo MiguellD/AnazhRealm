@@ -2501,6 +2501,25 @@ class AnazhRealm_vegetation_wiese {
         if (!this._moosTrittHaelt(gw, tritt, x, z)) return 0;
         return gw;
     }
+    // DIE URSACHE DES MOOSES (der Leser `_ursache<Gesetz>`, den samen-core entwurfOrtAusUrsachen für den Ort einer Fläche über
+    // `entwurfWoGesetz` fragt): das Gewicht des Hangs mit der Feuchte seines Gewässers (`_moosPunkt`) auf dem GESETZ des Geländes
+    // (gelaende-core hoehe) — der gezeichnete Boden steht nur um den Spieler (18.12. an :4496: 16 von 1 681 Orten im Raster 100 m
+    // bis 2 km), die Ursache gilt an jedem Ort. Tritt, Licht der Wiese und Nord-Schatten eines Körpers sind Glieder am Ort und
+    // fragt erst `_woMoosDeckung` nach der Ankunft. Ohne die Wasser-Kachel (`_hydroKachelSteht`, hier ohne ihren Bruch) kennt die
+    // Feuchte kein Gewässer → null, nie die Heimat; unter dem Spiegel trägt kein Polster → 0. (x, z) → m ∈ [0, 1] oder null
+    _ursacheMoosDeckung(x, z) {
+        const GK = globalThis.__gelaendeCore;
+        const L = this._gelaende();
+        const h = this.state.hydrosphere;
+        const m = h && h.ready ? h.dim * h.cell : 0;
+        if (m && !(x >= h.originX && z >= h.originZ && x < h.originX + m && z < h.originZ + m)) {
+            const t = this.state.hydroTiles && this.state.hydroTiles.get(GK.kachelSchluessel(L, x, z));
+            if (!(t && t.ready)) return null;
+        }
+        const y = GK.hoehe(L, x, z);
+        if (this._koerperWasser(x, z, y) > y) return 0;
+        return this._moosPunkt(x, z, 0, (px, pz) => GK.hoehe(L, px, pz));
+    }
     // DER NERV DES TRITTS (Ratsche): ein Polster, das trägt, steht nie auf ganz getretenem Grund und nie über dem Rest, den der
     // Tritt dem Gewicht lässt (gw ≤ 1 − tritt; Cole 1990: nach 50 Tritten Deckung ≈ 0) — still bis zum Bruch, O(1) auf Werten,
     // die der Leser ohnehin rechnet. (gw, tritt) → Text des Risses oder null
@@ -2546,13 +2565,15 @@ class AnazhRealm_vegetation_wiese {
     }
     // das Moos-Gewicht AN EINEM PUNKT (der Knoten von `_moosGewichtAt` und der Ort einer Fläche): gelaende-core `felsStoffPunkt`
     // aus.moos mit der Normale aus den Nachbarn im Raster `zelleAugeM` — `schatten` (0 … 1) ist der Nord-Anteil, den ein Körper
-    // im Süden dem Punkt gibt (`_koerperSchattenNord`); es gilt der größere von Hang und Körper. → m ∈ [0, 1], null ohne Boden
-    _moosPunkt(px, pz, schatten) {
+    // im Süden dem Punkt gibt (`_koerperSchattenNord`); es gilt der größere von Hang und Körper; `hoehe(x, z)` ist der Boden
+    // (ohne: der gezeichnete, `_bodenSichtAt`). → m ∈ [0, 1], null ohne Boden
+    _moosPunkt(px, pz, schatten, hoehe) {
         const GK = globalThis.__gelaendeCore;
         const c = GK.MOOS_TRIEB.zelleAugeM;
-        const y = this._bodenSichtAt(px, pz);
-        const yx = this._bodenSichtAt(px + c, pz);
-        const yz = this._bodenSichtAt(px, pz + c);
+        const H = hoehe || ((x, z) => this._bodenSichtAt(x, z));
+        const y = H(px, pz);
+        const yx = H(px + c, pz);
+        const yz = H(px, pz + c);
         if (y === null || yx === null || yz === null) return null;
         // die Normale aus den Nachbarn des Rasters: (−∂y/∂x, 1, −∂y/∂z) normiert
         const gx = (yx - y) / c,

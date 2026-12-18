@@ -2126,6 +2126,7 @@
     // nächsten Orts erreicht, kann kein weiterer ihn schlagen; und sobald jede Ursache im Faktor 2 der Seite steht (LAUF_DER_SEITE.mind,
     // eine Holdridge-Zone), genügt der Ort (Anspruchsniveau, Simon 1955) — so lädt die Wahl Welten nach dem Bedarf, nicht nach der Liste
     function entwurfOrtAusUrsachen(GK, e, lauf, orte, o = {}) {
+        if (typeof o.wo === "function") return flaecheOrtAusUrsachen(o);
         const h = LAUF_DER_SEITE.halb, seite = lauf && Array.isArray(lauf.auge) ? Math.sign(lauf.auge[1]) : 0, je = []; // prettier-ignore
         const folge = (orte || []).map((c) => [c, laufSchranke(e, c.klima)]).sort((p, q) => q[1] - p[1]);
         let best = null, geladen = 0; // prettier-ignore
@@ -2148,6 +2149,59 @@
         je.sort((a, b) => b.wert - a.wert);
         const ort = best ? { b: best.b, l: best.l, x: best.wahl.beste.x, z: best.wahl.beste.z } : null;
         return { ort, wahl: best ? best.wahl : null, fenster: best ? best.fenster : null, W: best ? best.W : null, je, geladen, orte: folge.length };
+    }
+    // (rein; A250 der Fläche, Koordinator 18.12.: „die Fläche bekommt ihren Ort wie die Linie aus den URSACHEN … wo `_wo<Gesetz>`
+    // der Seite am stärksten trägt“) DER ORT EINER FLÄCHE: o.wo(x, z) ist die Ursache ihres Gesetzes (entwurfWoGesetz `ursache`,
+    // das Gewicht aus dem Gesetz des Orts; null, wo die Welt es nicht kennt). Jeder Ort des Rasters `schritt` (32 m) um o.mitte
+    // bis ±o.halb (2 048 m) trägt das Mittel seines Fensters 3 × 3 — die Menge um jeden Ort im gleitenden Fenster (Riitters et al.
+    // 2000, Conservation Ecology 4(2):3: 9 × 9 Pixel je Ort), hier 96 m: ein Feld, das ein Auge von Metern füllt, nie ein Einzelpunkt
+    // —; der stärkste gewinnt, bei Gleichstand der nächste an der Mitte, in seinem Fenster der Ort mit dem größten eigenen Gewicht.
+    // Ein Fenster mit einem Ort ohne Antwort zählt nicht. Nie die Heimat als Ersatz, nie ein fester Ort.
+    // → { ort: { x, z }, wert, eigen, je (die fünf besten [wert, x, z]), proben, ohne } oder { ort: null, fehlt, proben, ohne }
+    function flaecheOrtAusUrsachen(o) {
+        const S = o.schritt || 32, N = Math.round((o.halb || 2048) / S), D = 2 * N + 1, m = o.mitte || { x: 0, z: 0 }; // prettier-ignore
+        const V = new Float64Array(D * D);
+        let proben = 0, ohne = 0; // prettier-ignore
+        for (let i = 0; i < D; i++)
+            for (let k = 0; k < D; k++) {
+                const w = o.wo(m.x + (i - N) * S, m.z + (k - N) * S);
+                if (w == null || !Number.isFinite(w)) (V[i * D + k] = NaN), ohne++;
+                else (V[i * D + k] = w > 0 ? w : 0), proben++;
+            }
+        const je = [];
+        let best = null;
+        for (let i = 1; i < D - 1; i++)
+            for (let k = 1; k < D - 1; k++) {
+                let s = 0;
+                for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) s += V[(i + a) * D + k + b];
+                if (!(s > 0)) continue;
+                const d = Math.hypot(i - N, k - N);
+                const x = { wert: s / 9, d, i, k };
+                if (!best || x.wert > best.wert + 1e-9 || (Math.abs(x.wert - best.wert) <= 1e-9 && d < best.d)) best = x;
+                je.push(x);
+            }
+        if (!best) return { ort: null, fehlt: proben ? `das Gesetz trägt an keinem von ${proben} Orten im Raster ${S} m bis ±${N * S} m` : `kein Ort im Raster ${S} m bis ±${N * S} m antwortet (${ohne} ohne Antwort)`, proben, ohne }; // prettier-ignore
+        let e = null;
+        for (let a = -1; a <= 1; a++)
+            for (let b = -1; b <= 1; b++) {
+                const w = V[(best.i + a) * D + best.k + b];
+                if (!e || w > e.w || (w === e.w && Math.abs(a) + Math.abs(b) < e.r)) e = { w, a, b, r: Math.abs(a) + Math.abs(b) };
+            }
+        const xz = (i, k) => [m.x + (i - N) * S, m.z + (k - N) * S];
+        je.sort((p, q) => q.wert - p.wert || p.d - q.d);
+        const r3 = (v) => Math.round(v * 1000) / 1000;
+        const [x, z] = xz(best.i + e.a, best.k + e.b);
+        return { ort: { x, z }, wert: r3(best.wert), eigen: r3(e.w), je: je.slice(0, 5).map((p) => [r3(p.wert), ...xz(p.i, p.k)]), proben, ohne }; // prettier-ignore
+    }
+    // Selbsttest (Laden, ≈ 1 ms): ein Feld 3 × 3 um (−1 312, −608) schlägt einen Einzelpunkt 1 an der Mitte (Mutante „das größte
+    // eigene Gewicht“ wählte den nächsten Punkt, die Mitte), ein Ort ohne Antwort zählt nicht, kein tragender Ort → fehlt
+    {
+        const feld = (x, z) => (Math.abs(x + 1312) <= 32 && Math.abs(z + 608) <= 32 ? 0.8 : 0);
+        const a = flaecheOrtAusUrsachen({ halb: 1600, wo: (x, z) => (x === 0 && z === 0 ? 1 : feld(x, z)) });
+        const b = flaecheOrtAusUrsachen({ halb: 1600, wo: (x, z) => (x <= -1280 ? null : feld(x, z)) });
+        const c = flaecheOrtAusUrsachen({ halb: 256, wo: () => 0 });
+        if (!a.ort || a.ort.x !== -1312 || a.ort.z !== -608 || a.wert !== 0.8 || b.ort || !(b.ohne > 0) || c.ort || c.proben !== 289) // prettier-ignore
+            throw new Error("samen-core.js: Selbsttest des Orts einer Fläche aus den Ursachen (flaecheOrtAusUrsachen)");
     }
     // (rein, O(n)) DIE ZEILE DES GLIEDS: in der Bahn `B` (x, z relativ zur Mitte, A je Zeile) die Zeile mit A = `A` nächst der
     // Mitte — nie die einer anderen Zeile, auch wenn sie näher liegt; -1 ohne Zeile des Glieds
@@ -3332,11 +3386,13 @@
     // WO EINE FLÄCHE STEHT (S6): das Buch, das ihr VORKOMMEN nennt, trägt das Gesetz des Kerns beim Namen (gelaende-core.js
     // moosDeckung …); die Welt bietet je Gesetz EINEN Leser `_wo<Gesetz>(x, z, u)` in dem Buch, das es rechnet: u ∈ [0, 1) ist der
     // Wurf der Zelle, die Antwort das Gewicht, mit dem sie trägt, oder 0 — ob eine Zelle trägt, ist ein Gesetz des Buchs, nie des
-    // Rufers. → { gesetz, leser } für das erste Wort des Buchs, dessen Leser die Welt bietet, sonst null — keine Tafel im Stamm
+    // Rufers. → { gesetz, leser, ursache } für das erste Wort des Buchs, dessen Leser die Welt bietet, sonst null — keine Tafel im
+    // Stamm; `ursache` ist der Leser `_ursache<Gesetz>(x, z)` desselben Buchs (das Gewicht aus dem GESETZ des Ortes, nie aus dem
+    // gezeichneten Bild: der Ort der Fläche aus den Ursachen, entwurfOrtAusUrsachen) oder null, wo das Buch keinen bietet
     function entwurfWoGesetz(buch, welt) {
         for (const n of String(buch || "").match(/[A-Za-z_]\w*/g) || []) {
-            const f = welt && welt["_wo" + n[0].toUpperCase() + n.slice(1)];
-            if (typeof f === "function") return { gesetz: n, leser: (x, z, u) => f.call(welt, x, z, u) };
+            const N = n[0].toUpperCase() + n.slice(1), f = welt && welt["_wo" + N], u = welt && welt["_ursache" + N]; // prettier-ignore
+            if (typeof f === "function") return { gesetz: n, leser: (x, z, w) => f.call(welt, x, z, w), ursache: typeof u === "function" ? (x, z) => u.call(welt, x, z) : null }; // prettier-ignore
         }
         return null;
     }
@@ -3344,10 +3400,10 @@
     // gebotenen Leser findet keinen (Mutante „Leser-Tafel moosDeckung“: ein Buch, das das Gesetz nicht nennt, fände ihn über eine
     // feste Tafel)
     {
-        const welt = { _woMoosDeckung: (x, z, u) => (u < x / 10 ? x / 10 : 0) };
+        const welt = { _woMoosDeckung: (x, z, u) => (u < x / 10 ? x / 10 : 0), _ursacheMoosDeckung: (x) => x / 20 };
         const a = entwurfWoGesetz("gelaende-core.js moosDeckung × moosKlima", welt);
         const b = entwurfWoGesetz("gelaende-core.js flaecheGroessen (Boden)", Object.assign({ _woBoden: () => 1 }, welt));
-        if (!a || a.gesetz !== "moosDeckung" || a.leser(5, 0, 0.2) !== 0.5 || a.leser(5, 0, 0.7) !== 0 || !b || b.gesetz !== "Boden" || entwurfWoGesetz("gelaende-core.js flaecheGroessen (Boden)", welt) || entwurfWoGesetz("moosDeckung", null)) // prettier-ignore
+        if (!a || a.gesetz !== "moosDeckung" || a.leser(5, 0, 0.2) !== 0.5 || a.leser(5, 0, 0.7) !== 0 || !a.ursache || a.ursache(5, 0) !== 0.25 || !b || b.gesetz !== "Boden" || b.ursache !== null || entwurfWoGesetz("gelaende-core.js flaecheGroessen (Boden)", welt) || entwurfWoGesetz("moosDeckung", null)) // prettier-ignore
             throw new Error("samen-core.js: Selbsttest der Auskunft WO (entwurfWoGesetz)");
     }
     function entwurfLauf(wirt) {
