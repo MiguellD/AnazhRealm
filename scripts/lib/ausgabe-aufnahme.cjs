@@ -432,7 +432,8 @@ async function weltStehtWarten(max) {
             if (stufe && z[stufe] > 0 && t.n >= (ank.taeter[stufe]?.n | 0)) ank.taeter[stufe] = { n: t.n, halter: String(t.halter || k).slice(0, 120) }; // prettier-ignore
         }
         ank.offen = z;
-        const summe = z.boden + z.bauten + z.auge + z.werke;
+        // der Wald im Kegel hält den Schuss wie Boden und Bauten (platz51 18.12.: abstieg17 schoss am Schuss offen wald 196 als stehend)
+        const summe = z.boden + z.bauten + z.auge + z.wald + z.werke;
         if (imBlick >= 0 && summe < imBlick) [ohne, tFall] = [0, performance.now()];
         else if (imBlick >= 0) ohne++;
         if (imBlick >= 0 && summe < imBlick && window.__standRuheMs > 0 && !window.__ankunftUm) {
@@ -464,7 +465,7 @@ async function weltStehtWarten(max) {
         const still = () => window.__standUm && ohne >= ruheT;
         const grenze = () => window.__ankunftUm && abPose >= grenzeT && (!grenzeT || steht() || performance.now() - t0 >= kappe);
         while (!ruht() && !ankunft() && !still() && !grenze()) (await takt(), n++, abPose++);
-        ank.grund = ruht() || !(ank.offen.boden + ank.offen.bauten + ank.offen.auge + ank.offen.leute + ank.offen.werke) ? null : grenze() ? "grenze" : "still"; // prettier-ignore
+        ank.grund = ruht() || !(ank.offen.boden + ank.offen.bauten + ank.offen.auge + ank.offen.leute + ank.offen.wald + ank.offen.werke) ? null : grenze() ? "grenze" : "still"; // prettier-ignore
         ank.bilder = { ruhe: ruheT, grenze: grenzeT, ohne, abPose };
         // DER HALTER DES AUGES (A134): `_augeOffen` zählt ohne Namen, die Stufe trägt keinen Term — bleibt das Auge an der Frist offen,
         // fragt die Abnahme EINMAL mit `je` und nennt den ersten mit Art, Name und Abstand (Nielsen 1993: wer über 10 s wartet, braucht

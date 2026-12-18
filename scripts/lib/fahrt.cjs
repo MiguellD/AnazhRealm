@@ -95,6 +95,19 @@ function hoeheBraucht(h, fovGrad, hPx) {
     if (!(px > 0)) throw new Error(`hoeheBraucht: Höhe ${h} m · Öffnung ${fovGrad}° · ${hPx} px — kein Maß im Bild`);
     return ["werke", ...Object.entries(HOEHE_BRAUCHT).filter(([, [m, tau]]) => m / px >= tau).map(([k]) => k)];
 }
+// (platz51, Koordinator 18.12. 11:50: „ganz·augenblick schoss mit 5926 offenen Kacheln“) DAS BILD EINER ZEIT braucht den Boden in
+// JEDER Höhe: der Boden verfeinert seine Kacheln mit dem Abstand (Cesium `Globe.maximumScreenSpaceError` 2 px gilt auf jeder Stufe der
+// Kachel, nie nur in der Nähe) — die feste Kachel von 1 m oben ist nur das Maß der Nähe; Dinge (Bauten, Auge, Leute) folgen hoeheBraucht
+function zeitBraucht(abstand, fovGrad, hPx) {
+    const b = hoeheBraucht(abstand, fovGrad, hPx);
+    return b.includes("boden") ? b : [b[0], "boden", ...b.slice(1)];
+}
+// (rein) der Ort des Auges je Raum im ABSTIEG (Koordinator 18.12. 11:50: „das Grobe zuerst, das Auge SINKT“): fern → nah, dieselbe EINE
+// Ankunft trägt alle drei — der Kniende zuletzt, an seinem Auge steht der Spieler
+const ABSTIEG = Object.freeze(["satellit", "ganz", "kniend"]);
+function abstieg(raeume) {
+    return ABSTIEG.filter((r) => (raeume || []).includes(r)).concat((raeume || []).filter((r) => !ABSTIEG.includes(r)));
+}
 // das Auge senkrecht über dem Ziel (rein): ein Tausendstel der Höhe nach Süden, sonst ist „oben“ des Blicks nicht bestimmt
 function augeUeber(auf, h) {
     return [auf[0], +(auf[1] + h).toFixed(3), +(auf[2] + Math.max(0.01, h * 1e-3)).toFixed(3)];
@@ -221,7 +234,9 @@ function felderUrteil(felder, t0) {
         if (!f.seite) rot.push(`${wo}: die Seite trägt kein Feld`);
         else if (f.seiteFehlt) rot.push(`${wo}: das Bild der Seite steht nicht im Bogen (${f.seiteFehlt})`);
         else if (!f.welt) rot.push(`${wo}: kein Bild der Welt${f.fehler ? ` (${f.fehler})` : ""}`);
-        else if (!(f.um >= t0)) rot.push(`${wo}: das Bild der Welt ist älter als der Lauf (${f.um} < ${t0})`);
+        // (platz51 18.12.) ein Feld aus der Platte trägt im Schlüssel jede Eingabe (feldSchluessel mit dem Stand der Tür) — es ist das Feld;
+        // passt der Schlüssel nicht, fährt der Bogen, nie steht ein altes Bild rot im Paar
+        else if (!f.ausPlatte && !(f.um >= t0)) rot.push(`${wo}: das Bild der Welt ist älter als der Lauf (${f.um} < ${t0})`);
         else if (f.rot) rot.push(`${wo}: die Tür urteilt ROT [${f.rot}]`);
         else if (f.hell) rot.push(`${wo}: ${f.hell}`);
         else continue;
@@ -260,8 +275,20 @@ function feldRahmen(f, iS, iW) {
 // DAS GEDÄCHTNIS DES FELDS (Satz 8: ein Gedächtnis trägt im Schlüssel jede Eingabe, ist wegwerfbar und nie falsch): der Kopf der Welt,
 // die Seiten der Linie, die Seite, der Raum und die ganze Frage der Fahrt (Pose, Stunde, Öffnung, Jahreszeit, Zeiten, Auflösung) — ein
 // Bild auf der Platte mit gleichem Schlüssel IST das Feld; ohne Kopf kein Schlüssel (dann fährt der Bogen)
-function feldSchluessel(kopf, linie, g, raum, frage) {
-    return kopf ? JSON.stringify([String(kopf), linie || null, g, raum, frage]) : null;
+// (platz51 18.12., Koordinator 12:50: „der Schlüssel trägt weder den Stand der Tür-Dateien noch die fremden Tausche“ — abstieg19 setzte
+// unter seinem Tausch 9 Felder aus der Platte von 12:32 zusammen) dazu der STAND DER TÜR (`feldTuerStand`): ihr Kopf, der Stempel
+// ihres Codes (werkzeugStempel: abnahme-urteil, ausgabe-aufnahme, kamera-nah …) und jeder lebende fremde Blob (Welt und Wege der Tür)
+function feldSchluessel(kopf, linie, g, raum, frage, tuer = null) {
+    return kopf ? JSON.stringify([String(kopf), linie || null, g, raum, frage, tuer]) : null;
+}
+// (rein) `/akt` und `/status` der Tür → [Kopf der Tür, Stempel ihres Codes, [datei@blob jedes Tauschs seit dem Laden der Welt und jedes
+// fremden Texts ihrer Wege, sortiert]]; ohne Stempel null (dann trägt der Schlüssel keinen Stand und nichts kommt aus der Platte)
+function feldTuerStand(akt, status) {
+    const t = (akt && akt.tuer) || {};
+    if (!t.code) return null;
+    const welt = ((akt && akt.tausch) || []).map((x) => `${x.datei}@${x.blob || "nr" + x.nr}`);
+    const wege = ((status && status.wege && status.wege.fremd) || []).map((x) => `${x.datei}@${x.sha}`);
+    return [t.kopf || null, String(t.code), [...new Set([...welt, ...wege])].sort()];
 }
 // die Felder eines Raums aus der Platte (rein): `lies(j)` → { m: Gedächtnis | null, da: Bild vorhanden } je Zeit-Index; ganz oder nichts
 // → [Schritt mit datei] | null
@@ -810,6 +837,13 @@ function zeitImPaar(phaseSeite, phase0, Y) {
     if (!Number.isFinite(phaseSeite) || !Number.isFinite(phase0) || !(Y > 0)) return 0;
     return phase01(phaseSeite - phase0) * Y;
 }
+// (rein) die Phase des Jahrs, die ein Schritt der Zeit am Tag `tag` trägt: die Phase der Welt am Start + die Tage seither ÷ Tage je
+// Jahr (Y) — die Bühne jedes Bilds stellt GENAU sie (bis hier stellte sie „sommer“ = 0,375: nach dem ersten Bild las jeder Schritt um
+// ganze Jahre Sommer, die Seite zeigte Winter, Koordinator 18.12. 11:50)
+function phaseImSchritt(phase0, tag0, tag, Y) {
+    if (!Number.isFinite(phase0) || !Number.isFinite(tag0) || !Number.isFinite(tag) || !(Y > 0)) return null;
+    return +phase01(phase0 + (tag - tag0) / Y).toFixed(6);
+}
 // DER NERV DER ZEIT IM PAAR (rein, O(1)): Seite und Welt einer Spalte stehen höchstens einen Kalendertag auseinander (Band oben) —
 // still im Band, sonst { abTage, haelt: false } mit Ort, Wert und Schwelle; die Welt ohne Phase (kein Jahr gesetzt) reißt beim Namen
 function jahrImPaar(seite, welt) {
@@ -859,6 +893,10 @@ function fahrtSelbsttest() {
     if (ZS.fahrt.stationen.length !== 6 || ZS.s0[2] !== 2 * (ZEIT_FAHRT.halteS + ZEIT_FAHRT.gehS) || ZS.fahrt.stationen[3].weltTag !== 5.25 || ZS.fahrt.dauer !== ZS.s0[2] + ZEIT_FAHRT.halteS) f.push(`zeitStationen: ${JSON.stringify(ZS.s0)}`); // prettier-ignore
     // die Höhe braucht (Cesium 16 px / 2 px): kniend alles, aus 9 000 m nur die Werke; wer die Schwelle fallen lässt, wartet oben auf die Nähe
     if (hoeheBraucht(2, 60, 360).join() !== "werke,boden,bauten,auge,leute" || hoeheBraucht(9000, 60, 360).join() !== "werke") f.push(`hoeheBraucht: ${hoeheBraucht(2, 60, 360)} | ${hoeheBraucht(9000, 60, 360)}`); // prettier-ignore
+    if (zeitBraucht(2, 60, 360).join() !== "werke,boden,bauten,auge,leute" || zeitBraucht(9000, 60, 360).join() !== "werke,boden" || zeitBraucht(300, 60, 360).join() !== "werke,boden" || zeitBraucht(100, 60, 360).join() !== "werke,boden,bauten") f.push(`zeitBraucht: ${zeitBraucht(9000, 60, 360)} | ${zeitBraucht(300, 60, 360)}`); // prettier-ignore
+    if (abstieg(["kniend", "ganz", "satellit"]).join() !== "satellit,ganz,kniend" || abstieg(["kniend", "ganz"]).join() !== "ganz,kniend") f.push(`abstieg: ${abstieg(["kniend", "ganz", "satellit"])}`); // prettier-ignore
+    // die Phase je Schritt: Start 0,235, Versatz 0, 2 Jahre à 2,5 Tage → 0,235 (der Bruchteil hält); ein halbes Jahr → 0,735
+    if (phaseImSchritt(0.235, 100, 105, 2.5) !== 0.235 || phaseImSchritt(0.235, 100, 101.25, 2.5) !== 0.735 || phaseImSchritt(0.2, 0, 1, 0) !== null) f.push(`phaseImSchritt: ${phaseImSchritt(0.235, 100, 105, 2.5)} | ${phaseImSchritt(0.235, 100, 101.25, 2.5)}`); // prettier-ignore
     const au = augeUeber([10, 85, -5], 9000);
     if (au[0] !== 10 || au[1] !== 9085 || !(au[2] > -5 && au[2] - -5 < 10)) f.push(`augeUeber: ${au}`);
     // die Frist ist n · 10 s: 6 Schritte tragen 60 s (der feste Deckel 30 s schnitt die Höhe nach 3 von 6)
@@ -969,6 +1007,15 @@ function fahrtSelbsttest() {
         const lies = (sch, da) => (j) => ({ m: { schluessel: sch, s: { x: [0, 2, 50][j], s: 4 } }, da: da || j !== 1, datei: `f${j}.png`, um: 1 }); // prettier-ignore
         const ganz = feldAusPlatte(K, [0, 2, 50], lies(K, true)), fremd = feldAusPlatte(K, [0, 2, 50], lies(K2, true)), loch = feldAusPlatte(K, [0, 2, 50], lies(K)); // prettier-ignore
         if (!ganz || ganz.length !== 3 || ganz[2].datei !== "f2.png" || !ganz[0].ausPlatte || fremd || loch || feldSchluessel("", null, "fluss", "kniend", {}) !== null || K === K2) f.push(`feldAusPlatte: ganz ${ganz && ganz.length} · fremd ${!!fremd} · loch ${!!loch}`); // prettier-ignore
+        // abstieg19 (12:50): derselbe Kopf und dieselbe Pose, aber ein fremder Tausch auf tuer-wege lebt — der Schlüssel ist ein anderer
+        const akt = { tuer: { kopf: "1ac8c95655", code: "03f4efd6cacd" }, tausch: [] };
+        const T0 = feldTuerStand(akt, {}), T1 = feldTuerStand(akt, { wege: { fremd: [{ datei: "scripts/lib/tuer-wege.cjs", sha: "ab12" }] } }), T2 = feldTuerStand({ tuer: { kopf: "1ac8c95655", code: "aa" } }, {}); // prettier-ignore
+        const T3 = feldTuerStand(Object.assign({}, akt, { tausch: [{ nr: 7, datei: "samen-core.js", blob: "cd34" }] }), {});
+        const KT = (t) => feldSchluessel("3a09da53b7", null, "fluss", "kniend", { von: "1,2,3" }, t);
+        if (!T0 || new Set([T0, T1, T2, T3].map(KT)).size !== 4 || feldTuerStand({ tuer: {} }, {}) !== null || KT(T0) !== KT(feldTuerStand(akt, null))) f.push(`feldTuerStand: ${JSON.stringify([T0, T1, T2, T3])}`); // prettier-ignore
+        // das Feld aus der Platte ist älter als der Lauf und zählt (sein Schlüssel trug jede Eingabe), das gefahrene alte nicht
+        const FP = felderUrteil([{ raum: "kniend", zeit: "augenblick", seite: "a", welt: "b", um: 5, ausPlatte: true }, { raum: "ganz", zeit: "augenblick", seite: "a", welt: "b", um: 5 }], 9); // prettier-ignore
+        if (FP.n !== 1 || FP.rot.length !== 1 || !/^ganz/.test(FP.rot[0])) f.push(`felderUrteil Platte: ${JSON.stringify(FP.rot)}`);
     }
     // der Nerv der Felder: ohne Seite, ohne Welt, älter als der Lauf oder ROT der Tür zählt nie — provoziert feuert er, sonst still
     const FU = felderUrteil([{ raum: "kniend", zeit: "augenblick", seite: "a", welt: "b", um: 10 }, { raum: "ganz", zeit: "jahre", seite: "a", welt: "b", um: 5 }, { raum: "satellit", zeit: "jahre", seite: null, welt: "b", um: 10 }, { raum: "ganz", zeit: "augenblick", seite: "a", welt: "b", um: 10, rot: "Blickziel verdeckt" }], 9); // prettier-ignore
@@ -1117,4 +1164,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, zeitBraucht, ABSTIEG, abstieg, phaseImSchritt, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldTuerStand, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };

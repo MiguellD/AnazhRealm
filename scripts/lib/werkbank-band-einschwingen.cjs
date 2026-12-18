@@ -274,7 +274,9 @@ const START_ORT = argv[0] === "start" ? opt("--ort", null) : null;
 const START_MESSORT = START_ORT ? require("./welt-orte.cjs").messort(START_ORT) : null;
 // DAS FENSTER DER SITZUNG (`start --fenster <B>x<H>`, w28-probe-schirm): die Welt lebt ab dem Boot in dieser Größe; ohne Wort 640 × 360
 // DIE ÜBERGABE DER TÜR (`start --uebergabe --port P`, werk 7 5.12.): der neue Prozess übernimmt den LEBENDEN Browser der Werkbank an
-// Port P und ihre Ports, statt Browser und Welt neu zu gebären — neuer Tür-Code lebt ohne Neu-Laden der Seite (unten `starte`)
+// Port P und ihre Ports, statt Browser und Welt neu zu gebären — neuer Tür-Code lebt ohne Neu-Laden der Seite (unten `starte`).
+// DER RUF KEHRT NICHT ZURÜCK (Koordinator 18.12. 13:05, ein Lauf hing 20 min daran): dieser Prozess IST danach die Tür und läuft aus dem
+// Baum, aus dem er gerufen wurde — als Hintergrund rufen, nie im Vordergrund warten; zurück holt sie derselbe Ruf aus dem anderen Baum
 const UEBERGABE = argv[0] === "start" && hat("uebergabe");
 // DIE SEITE OHNE WELT (`start --ohne-welt`): die Tür über einer leeren Seite mit einem Zähler (`__seitenId`, `__ticks`) — der Beweis
 // der Übergabe an einer Wegwerf-Tür, ohne eine zweite Welt zu laden (7,8 GB); jedes Laden geht dorthin, nie zu `index.html`

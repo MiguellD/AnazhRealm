@@ -69,7 +69,10 @@ function augeUnterBoden(a, augeY) {
 function abnahmeUrteil(m, S) {
     // (rein; im Leib, weil die Seite die Funktion als Text erhält) das Ziel ist der ungenannte Blickpunkt der Pose (kamera-nah: Z.name
     // „Blickziel“, ohne Werk), und sein erster Verdecker ist das Gelände selbst (kamera-nah `sieht`: keine Hülle, kein Satz davor)
-    const zielSzene = (z) => !!z && z.frei === false && /^Blickziel( |$)/.test(String(z.name || "")) && z.benannt !== true && /^(an Punkt \d+ )?Gelände$/.test(String(z.vor || "")); // prettier-ignore
+    // (platz51, Koordinator 18.12. 11:50: „Blickziel verdeckt von wasser in 1158 m“ an allen drei Satellit-Feldern — „das Ziel eines Flusses
+    // IST Wasser“) die Fläche des Wassers ist Oberfläche wie das Gelände: trifft der Strahl des ungenannten Blickziels zuerst sie, ist sie die Szene
+    const zielSzene = (z) => !!z && z.frei === false && /^Blickziel( |$)/.test(String(z.name || "")) && z.benannt !== true && /^(an Punkt \d+ )?(Gelände|wasser)$/i.test(String(z.vor || "")); // prettier-ignore
+    const szeneArt = (z) => (/wasser$/i.test(String((z && z.vor) || "")) ? "Wasser" : "Gelände");
     const satz = m?.satz || "beweis";
     const regeln = (S && S[satz]) || null;
     const rot = [];
@@ -140,12 +143,14 @@ function abnahmeUrteil(m, S) {
     if (unter) rot.push({ feld: "pose.augeUeberBoden", grund: `${unter} — das Bild zeigt die Welt von unten` });
     if (a && Number.isFinite(a.unterWasser) && a.unterWasser > 0)
         rot.push({ feld: "pose.unterWasser", grund: `Auge ${a.unterWasser.toFixed(1)} m unter dem Wasser (Auge y ${a.kamera ? (+a.kamera[1]).toFixed(1) : "?"}) — das Bild zeigt den Grund durch den Spiegel` }); // prettier-ignore
-    // DIE ANKUNFT IM BLICK (A118, ausgabe-aufnahme `weltStehtWarten` → `buehne.ankunft`): was das Auge zeigt — Boden, Bauten, Auge —
-    // und beim Schuss noch ankommt, nimmt ROT ab mit Stufe, Sekunden und Täter; was außer Blick offen ist (Wald, Leute, Zellen hinter
-    // dem Rücken), bleibt Meldung. Grenze 10 s: Nielsen 1993, die Aufmerksamkeit hält 10 s, danach verlässt der Nutzer die Aufgabe
+    // DIE ANKUNFT IM BLICK (A118, ausgabe-aufnahme `weltStehtWarten` → `buehne.ankunft`): was das Auge zeigt — Boden mit den Äckern der
+    // Wege-Karte, Bauten, Wald, Auge — und beim Schuss noch ankommt, nimmt ROT ab mit Stufe, Sekunden und Täter; was außer Blick offen
+    // ist (Leute, Zellen hinter dem Rücken, `ank.fern`), bleibt Meldung. Grenze 10 s: Nielsen 1993, die Aufmerksamkeit hält 10 s
     const an = m && m.buehne && m.buehne.ankunft;
-    // die Werke der freien Entwürfe im Blick (A204: Ereignis · Linie · Fläche, Täter mit dem Namen des Entwurfs) wie Boden und Bauten
-    const IM_BLICK = ["boden", "bauten", "auge", "werke"];
+    // die Werke der freien Entwürfe im Blick (A204: Ereignis · Linie · Fläche, Täter mit dem Namen des Entwurfs) wie Boden und Bauten.
+    // DER WALD IST IM BLICK (platz51, Koordinator 18.12. 12:34): `_ankunftOffen().wald` zählt die Pflanzungen im Kegel des Auges
+    // (`_weltbildLuecken`), nicht hinter dem Rücken — abstieg17 satellit schoss „am Schuss offen wald 196“ GRÜN, kniend ohne Galeriewald
+    const IM_BLICK = ["boden", "bauten", "auge", "wald", "werke"];
     if (an && an.offen) {
         const offen = IM_BLICK.filter((k) => (an.offen[k] | 0) > 0);
         if (offen.length)
@@ -167,7 +172,7 @@ function abnahmeUrteil(m, S) {
     if (m?.leiber?.n) t.push(`Leiber näher als ${m.leiber.nahM} m: ${m.leiber.n - m.leiber.halb} von ${m.leiber.n} ganz (${m.leiber.teile} Teile)`);
     if (m?.ziel)
         t.push(
-            `Ziel ${m.ziel.name} ${m.ziel.imBild ? "im Bild" : "NICHT im Bild"} ${m.ziel.frei ? "frei" : zielSzene(m.ziel) ? `hinter Gelände in ${m.ziel.vorAbstand} m (Blickpunkt ohne Werk: das Gelände ist die Szene)` : "VERDECKT"} ${m.ziel.abstand} m` +
+            `Ziel ${m.ziel.name} ${m.ziel.imBild ? "im Bild" : "NICHT im Bild"} ${m.ziel.frei ? "frei" : zielSzene(m.ziel) ? `hinter ${szeneArt(m.ziel)} in ${m.ziel.vorAbstand} m (Blickpunkt ohne Werk: das ${szeneArt(m.ziel)} ist die Szene)` : "VERDECKT"} ${m.ziel.abstand} m` +
                 // der Leib ist nie Fläche der Linse (kamera-nah `sieht`, w27-ort-pose-voll): gezählt und gemeldet, nie geurteilt
                 (m.ziel.leiber
                     ? `, verdeckt nur von Leibern: ${m.ziel.leiber.n} Punkt${m.ziel.leiber.n > 1 ? "e" : ""}, nächster ${m.ziel.leiber.naechster} m (${m.ziel.leiber.name})`
@@ -427,7 +432,12 @@ function ankunftImBlickSelbsttest() {
     else if (!/bauten 3 seit 4\.1 s \(Täter siedlung\)/.test(r[0].grund)) v.push(`Fall 4496: der Grund nennt Stufe, Sekunden, Täter nicht („${r[0].grund}“)`); // prettier-ignore
     if (!rotAn(an({ boden: 2, bauten: 0, auge: 0 }, { boden: 10 }, "grenze")).length) v.push("Boden 2 an der Grenze: fälschlich GRÜN"); // prettier-ignore
     if (!rotAn(an({ auge: 1 }, { auge: 1 })).length) v.push("Auge 1 offen: fälschlich GRÜN");
-    if (rotAn(an({ boden: 0, bauten: 0, auge: 0, wald: 12, leute: 5 }, { wald: 6, leute: 6 })).length) v.push("nur außer Blick offen (Wald 12, Leute 5): fälschlich ROT"); // prettier-ignore
+    if (rotAn(an({ boden: 0, bauten: 0, auge: 0, leute: 5 }, { leute: 6 })).length) v.push("nur außer Blick offen (Leute 5): fälschlich ROT"); // prettier-ignore
+    // platz51 18.12., der Fall abstieg17 satellit: „am Schuss offen wald 196“ schoss GRÜN — der Wald im Kegel ist ROT mit seinem Halter
+    const wald = an({ boden: 0, bauten: 0, auge: 0, wald: 196 }, { wald: 6.2 });
+    wald.buehne.ankunft.taeter = { wald: "pflanzung.plan Galeriewald 3 Zellen" };
+    const rw = rotAn(wald);
+    if (!rw.length || !/wald 196 seit 6\.2 s \(Täter pflanzung\.plan Galeriewald/.test(rw[0].grund)) v.push(`Fall abstieg17 (Wald 196 im Blick offen am Schuss): fälschlich GRÜN oder ohne Halter („${rw[0] ? rw[0].grund : "grün"}“)`); // prettier-ignore
     if (rotAn(an({ boden: 0, bauten: 0, auge: 0 }, { bauten: 2.2 })).length) v.push("angekommen nach 2,2 s: fälschlich ROT");
     if (!/Ankunft bauten 2\.2 s/.test(abnahmeUrteil(an({ bauten: 0 }, { bauten: 2.2 }), S).zeile)) v.push("die Zeile nennt die Sekunden der Stufe nicht"); // prettier-ignore
     // A204, der Fall OMEN 16.12.: das Flusswerk baut im Werker an der Frist — ROT mit dem Namen des Entwurfs; die Zeile nennt die Teile
@@ -579,12 +589,15 @@ function abnahmeSelbsttest(fixtureDir) {
         ["Wolf hinter Gelände", { frei: false, vor: "Gelände", vorAbstand: 3.1 }, false],
         ["Blickziel hinter Satz", { name: "Blickziel", frei: false, vor: "Satz oder Gelände", vorAbstand: 24.2 }, false],
         ["Blickziel hinter Fels", { name: "Blickziel", frei: false, vor: "Natur stein_block", vorAbstand: 3.1 }, false],
+        // (platz51) der Satellit über dem Fluss: „Blickziel verdeckt von wasser in 1158 m“ — das Wasser ist die Szene; ein Werk hinter Wasser bleibt ROT
+        ["Blickziel hinter Wasser", { name: "Blickziel", frei: false, vor: "wasser", vorAbstand: 1158, abstand: 1160 }, true],
+        ["Wolf hinter Wasser", { frei: false, vor: "wasser", vorAbstand: 3.1 }, false],
     ]) {
         const m = gesund();
         Object.assign(m.ziel, z);
         const u = abnahmeUrteil(m, SCHWELLEN);
         if (u.ok !== soll) v.push(`${name}: ${u.ok ? "GRÜN" : "ROT"}, Soll ${soll ? "GRÜN" : "ROT"} — ${u.zeile}`);
-        else if (soll && !u.zeile.includes("das Gelände ist die Szene")) v.push(`${name}: GRÜN ohne Meldung — ${u.zeile}`);
+        else if (soll && !u.zeile.includes(`das ${/Wasser/.test(name) ? "Wasser" : "Gelände"} ist die Szene`)) v.push(`${name}: GRÜN ohne Meldung — ${u.zeile}`);
     }
     // DAS AUGE ÜBER DEM BODEN (A112): 1,7 m über dem Gelände (DIN 33402-2) und die Höhle (Luft am Auge) sind GRÜN, gemeldet
     for (const [name, a, wort] of [

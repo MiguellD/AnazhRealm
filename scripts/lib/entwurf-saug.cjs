@@ -3130,7 +3130,9 @@ function werkRegelDerMaske() {
     const seite = require("./werkbank-namen.cjs").entwurfSeite('<script src="three.min.js"></script>', "", false, "", true, 1);
     const m = /const wb=new THREE\.Box3\(\),[\s\S]*?return B\};/.exec(String(seite || ""));
     if (!m) return null;
-    const t = m[0].replace("window.__azWerkKiste=", "const __azWerkKiste=").replace("window.__azWerkAus=function", "const __azWerkAus=function").replace("window.__azBoden=function", "const __azBoden=function").replace(/\bTHREE\./g, "__THREE.").replace(/\s*\n\s*/g, " "); // prettier-ignore
+    const t = m[0].replace("window.__azWerkKiste=", "const __azWerkKiste=").replace("window.__azWerkAus=function", "const __azWerkAus=function").replace("window.__azBoden=function", "const __azBoden=function").replace(/\bTHREE\./g, "__THREE.").replace(/\s*\n\s*/g, "\n"); // prettier-ignore
+    // die Zeilen bleiben Zeilen (platz51 18.12., Fund d053b43a44): `bodenAb`/`grundTraegt` tragen `// prettier-ignore` im Text ihrer
+    // Funktion, und auf eine Zeile gezogen schluckte der Kommentar den Rest — „Unexpected token ')'“ im Selbsttest (1 von 168 rot)
     return /const __azWerkAus=function/.test(t) && /const __azBoden=function/.test(t) && !/\bwindow\./.test(t) ? t : null;
 }
 // DIE BÜHNE EINER LEINWAND-SEITE (A128): die Seite trägt kein three, sie zeichnet mit eigenem WebGL auf `<canvas id>` (Strahlen-Marsch,

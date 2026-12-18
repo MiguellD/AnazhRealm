@@ -837,7 +837,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // der Chunks steht, wartet die Ankunft ab und schießt dann — die Zeile nennt Spieler ↔ Auge gegen den Ring
             const sv = await schussVoll({ x: PZ.welt.px, z: PZ.welt.pz, weg: "/bild", last: Object.assign({ datei: dW }, PZ.welt, { fov: E0.fov, uhr: St.h / 24, stunde: St.h, wetter: "sunny", w: L.B, h: H, wahl: 0, fuss: "false" }) }, "/fahrt-ort"); // prettier-ignore
             const b = sv.b;
-            const amOrtWort = (o, wer) => (!o || !o.amOrt ? `${wer}: die Tür nennt keinen Spieler am Ort` : `${wer}: Spieler ↔ Auge ${o.amOrt.augeM} m (Ring ${o.amOrt.ringM} m)${o.amOrt.gereist ? `, gereist, gewartet ${o.amOrt.wartS} s${o.amOrt.deckel ? ` am Deckel, offen ${Object.keys(o.amOrt.offen || {}).join(", ")}` : ""}` : ", war schon da"}`); // prettier-ignore
+            // was am Deckel offen blieb, je Stufe mit Zahl und Halter (tuer-wege ANKUNFT_AM_AUGE: „wald 196 (pflanzung.plan …)“)
+            const offenWort = (of) => Object.entries(of || {}).map(([k, v]) => (v && typeof v !== "object" && v !== true ? `${k} ${v}` : k)).join(", "); // prettier-ignore
+            const amOrtWort = (o, wer) => (!o || !o.amOrt ? `${wer}: die Tür nennt keinen Spieler am Ort` : `${wer}: Spieler ↔ Auge ${o.amOrt.augeM} m (Ring ${o.amOrt.ringM} m)${o.amOrt.gereist ? `, die Ankunft des Bogens, gewartet ${o.amOrt.wartS} s${o.amOrt.deckel ? ` am Deckel, offen ${offenWort(o.amOrt.offen)}` : ""}` : o.amOrt.getretenM ? `, in der Schau ${o.amOrt.getretenM} m ans Auge getreten, gewartet ${o.amOrt.wartS} s${o.amOrt.deckel ? ` am Deckel, offen ${offenWort(o.amOrt.offen)}` : ""}` : ", war schon da"}`); // prettier-ignore
             const fernAuge = (o) => !!o && !!o.amOrt && !(o.amOrt.augeM <= o.amOrt.ringM);
             const spielerZeilen = [amOrtWort(b, "Welt-Bild")];
             if (fernAuge(b)) zeilen.push(`ROT ${AR.art}: das Welt-Bild stand ${b.amOrt.augeM} m vom Spieler, außerhalb seines Rings ${b.amOrt.ringM} m — Wald, Wasser und Stufen sind dort nicht geladen`); // prettier-ignore
@@ -913,27 +915,48 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // der Seite bleibt das ROT der Tür, wie es ist
             const PS = typeof EIN.grund === "function" ? FE.feldPosen(E0.auge.map(Number), E0.ziel.map(Number), LF, E0.fov) : null; // prettier-ignore
             if (!PS) console.log(`  VORDERGRUND DER SEITE: die Seite nennt keinen Grund im Rahmen der EINSTELLUNG (${AR.art}) — das ROT der Tür steht ohne Vergleich`); // prettier-ignore
+            // `augenblick` (tuer-wege fahrt): die Fahrt des Rests misst ihre Felder gegen das Maß der ersten Zeit (σ, fahrt.cjs feldTraegt)
+            const fahrQR = (raum, werte, augenblick) => ({ achse: `zeit=${werte[0]}a>${Math.max(werte[0] + 1, werte[werte.length - 1])}a:${Math.max(2, werte.length)}`, werte, von: PF[raum].von.join(","), auf: PF[raum].auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, ...(EIN && EIN.jahr ? { saison: EIN.jahr.phase } : {}), ...(augenblick !== undefined ? { augenblick } : {}) }); // prettier-ignore
+            // DAS GEDÄCHTNIS DES FELDS (Koordinator 18.12. 11:22: „ein Absturz beim Zusammensetzen darf keine Fahrt kosten“): trägt die
+            // Platte je Zeit das Bild mit dem Schlüssel aus Kopf der Welt, Seiten der Linie, Raum und ganzer Frage, setzt der Bogen daraus
+            // zusammen (fahrt.cjs feldAusPlatte, ganz oder nichts); sonst fährt er und legt neben jedes Bild sein Gedächtnis
+            const feldD = (raum, j) => ablage(`integriere-${g}-${raum}-${FE.FELDER.zeit[j]}.png`), gedD = (d) => d.replace(/\.png$/i, ".feld.json"); // prettier-ignore
+            // abstieg19 (Koordinator 18.12. 12:50): der Schlüssel trägt auch den Stand der Tür — ihren Code, jeden Tausch der Welt und jeden
+            // fremden Text ihrer Wege; ein Feld aus einem anderen Stand ist ein anderes Feld und wird gefahren
+            const stTuer = elA ? await rufe("/status").catch(() => null) : null;
+            const platte = {};
+            for (const raum of FE.FELDER.raum) {
+                const schl = FE.feldSchluessel(elA && elA.welt, elA && elA.entwurfLinie, g, raum, fahrQR(raum, zeitenA), FE.feldTuerStand(elA, stTuer)); // prettier-ignore
+                const ausPlatte = FE.feldAusPlatte(schl, zeitenA, (j) => { const d = feldD(raum, j); try { return { m: JSON.parse(fs.readFileSync(gedD(d), "utf8")), da: fs.existsSync(d), datei: d, um: fs.statSync(d).mtimeMs }; } catch (e) { return null; } }); // prettier-ignore
+                if (ausPlatte) console.log(`  AUS DER PLATTE ${raum}: ${ausPlatte.length} Felder zu Kopf ${String(elA.welt).slice(0, 10)} und dieser Pose — keine Fahrt`); // prettier-ignore
+                platte[raum] = { schl, ausPlatte };
+            }
+            // DER BOGEN IST EIN ABSTIEG (Koordinator 18.12. 11:50, Schöpfer 11:45: „du springst noch immer oft an orte … viele bilder ungeladen“):
+            // EINE Fahrt mit den Augen aller Räume — EINE Ankunft am Auge des ersten Raums, in derselben Schau tritt der Spieler an jedes
+            // weitere Auge: Satellit → ganz → kniend (fahrt.cjs abstieg, das Grobe zuerst, das Auge sinkt); bis hier fuhr jeder Raum seine
+            // eigene Fahrt, jede reiste hin und heim (Reisen je Bogen 3)
+            const augenRaum = (rs) => rs.map((r) => ({ raum: r, von: PF[r].von.join(","), auf: PF[r].auf.join(",") }));
+            const brauchen = FE.abstieg(FE.FELDER.raum.filter((r) => !platte[r].ausPlatte));
+            const tA0 = Date.now();
+            const top = brauchen.length ? await schussVoll(Object.assign(fahrQR(brauchen[0], zeitenA), { augen: augenRaum(brauchen) }), "/fahrt") : { b: null }; // prettier-ignore
+            const tAo = (top.b && top.b.amOrt) || {};
+            console.log(`  ABSTIEG: ${brauchen.join(" → ") || "kein Raum, alle aus der Platte"} · EINE Fahrt ${Math.round((Date.now() - tA0) / 100) / 10} s · Reisen je Bogen ${top.b && (tAo.gereist || top.b.schau) ? 1 : 0}${top.b && top.b.fehler ? ` · DIE TÜR: ${top.b.fehler}` : ""}`); // prettier-ignore
             for (const raum of FE.FELDER.raum) {
                 const po = PF[raum], tR0 = Date.now(); // prettier-ignore
                 const vS = PS ? FE.vordergrundSeite(EIN.grund, PS[raum].von, PS[raum].auf, E0.fov, L.bj.W / L.bj.H) : null; // prettier-ignore
                 if (vS) vorderSeite[raum] = vS.anteil;
-                // `augenblick` (tuer-wege fahrt): die Fahrt des Rests misst ihre Felder gegen das Maß der ersten Zeit (σ, fahrt.cjs feldTraegt)
-                const fahrQ = (werte, augenblick) => ({ achse: `zeit=${werte[0]}a>${Math.max(werte[0] + 1, werte[werte.length - 1])}a:${Math.max(2, werte.length)}`, werte, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, ...(EIN && EIN.jahr ? { saison: EIN.jahr.phase } : {}), ...(augenblick !== undefined ? { augenblick } : {}) }); // prettier-ignore
-                // DAS GEDÄCHTNIS DES FELDS (Koordinator 18.12. 11:22: „ein Absturz beim Zusammensetzen darf keine Fahrt kosten“): trägt die
-                // Platte je Zeit das Bild mit dem Schlüssel aus Kopf der Welt, Seiten der Linie, Raum und ganzer Frage, setzt der Bogen daraus
-                // zusammen (fahrt.cjs feldAusPlatte, ganz oder nichts); sonst fährt er und legt neben jedes Bild sein Gedächtnis
-                const feldD = (j) => ablage(`integriere-${g}-${raum}-${FE.FELDER.zeit[j]}.png`), gedD = (d) => d.replace(/\.png$/i, ".feld.json"); // prettier-ignore
-                const schl = FE.feldSchluessel(elA && elA.welt, elA && elA.entwurfLinie, g, raum, fahrQ(zeitenA));
-                const ausPlatte = FE.feldAusPlatte(schl, zeitenA, (j) => { const d = feldD(j); try { return { m: JSON.parse(fs.readFileSync(gedD(d), "utf8")), da: fs.existsSync(d), datei: d, um: fs.statSync(d).mtimeMs }; } catch (e) { return null; } }); // prettier-ignore
-                if (ausPlatte) console.log(`  AUS DER PLATTE ${raum}: ${ausPlatte.length} Felder zu Kopf ${String(elA.welt).slice(0, 10)} und dieser Pose — keine Fahrt`); // prettier-ignore
-                const fo = ausPlatte ? { b: null } : await schussVoll(fahrQ(zeitenA), "/fahrt");
+                const fahrQ = (werte, augenblick) => Object.assign(fahrQR(raum, werte, augenblick), { augen: augenRaum([raum]) });
+                const { schl, ausPlatte } = platte[raum];
+                const auge = top.b && top.b.augen && top.b.augen[raum];
+                // die Ankunft (Reise, Warten am Ort) trägt der erste Raum des Abstiegs, die anderen standen schon dort
+                const fo = ausPlatte ? { b: null } : auge ? { b: Object.assign({}, auge, { amOrt: Object.assign({}, auge.amOrt, raum === brauchen[0] ? { gereist: !!(tAo.gereist || top.b.schau), wartS: +tAo.wartS || 0, offen: tAo.offen || {}, deckel: !!tAo.deckel } : {}) }) } : { b: { fehler: (top.b && top.b.fehler) || `die Fahrt des Abstiegs gab kein Auge ${raum} zurück` } }; // prettier-ignore
                 const W = (fo.b && fo.b.fahrt) || {}, fehlerF = (fo.b && fo.b.fehler) || (fo.b && !fo.b.fahrt ? "die Tür gab keine Fahrt zurück" : ""); // prettier-ignore
                 // die Bilder sofort in die Ablage des Felds: die Tür überschreibt `fahrt-<port>-zeit-<i>.png` mit der nächsten Fahrt; die Zeit
                 // des Schritts (nicht sein Platz) nennt das Feld — ein gebrochener Schritt trägt seine Zeit und seinen Bruch
                 const sichern = (s) => {
                     const j = zeitenA.indexOf(s.x);
                     if (j < 0 || !s.datei || !fs.existsSync(s.datei)) return Object.assign({}, s, { datei: null, fehlt: s.fehler ? `den Bruch des Schritts: ${s.fehler}` : s.datei || "kein Bild" }); // prettier-ignore
-                    const d = feldD(j), um = fs.statSync(s.datei).mtimeMs; // prettier-ignore
+                    const d = feldD(raum, j), um = fs.statSync(s.datei).mtimeMs; // prettier-ignore
                     fs.copyFileSync(s.datei, d);
                     if (schl) fs.writeFileSync(gedD(d), JSON.stringify({ schluessel: schl, s: Object.assign({}, s, { datei: undefined, amOrtFahrt: (fo.b && fo.b.amOrt) || null }) }));
                     return Object.assign({}, s, { datei: d, um });
@@ -947,7 +970,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const augenblick = (sR.find((s) => s.x === zeitenA[0] && s.bild) || {}).bild || null;
                 const offenZ = () => zeitenA.filter((x) => !sR.some((s) => gefahren(s) && s.x === x));
                 for (let n = 0; sR.some(gefahren) && offenZ().length && n < zeitenA.length; n++) {
-                    const fr = await schussVoll(fahrQ(offenZ(), augenblick), "/fahrt");
+                    const frA = await schussVoll(fahrQ(offenZ(), augenblick), "/fahrt");
+                    const fr = { b: frA.b && frA.b.augen && frA.b.augen[raum] ? frA.b.augen[raum] : frA.b };
                     const sr = ((fr.b && fr.b.fahrt) || {}).schritte || [];
                     tuerRufe.push(fr.b || {});
                     if (!sr.some(gefahren)) break;
@@ -957,7 +981,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 // DIE UHR JE STATION (Koordinator 18.12.: „nenne im Bogen je Station die Sekunden“): Warten am Ort (Reise und Deckel der
                 // Tür, amOrt.wartS) · Schuss (die Schritte der Fahrt) · Tür (der Rest des Rufs) — die Seite misst der Bogen
                 const ao = (fo.b && fo.b.amOrt) || {}, r1 = (x) => Math.round(x * 10) / 10; // prettier-ignore
-                const uR = { gesamt: r1((Date.now() - tR0) / 1000), warten: ao.gereist ? r1(+ao.wartS || 0) : 0, schuss: r1(sR.reduce((a, s) => a + (+s.s || 0), 0)), seite: 0 }; // prettier-ignore
+                // (Abstieg) die Sekunden des Raums in der EINEN Fahrt sind Warten und seine Schüsse, dazu der Nachgang des Raums
+                const aoW = ao.gereist ? +ao.wartS || 0 : ao.getretenM ? +ao.trittS || 0 : 0; // die Ankunft oder der Tritt ans Auge in der Schau
+                const uR = { gesamt: r1((Date.now() - tR0) / 1000 + aoW + sR.filter((s) => !s.nachgefahren).reduce((a, s) => a + (+s.s || 0), 0)), warten: r1(aoW), schuss: r1(sR.reduce((a, s) => a + (+s.s || 0), 0)), seite: 0 }; // prettier-ignore
                 uR.tuer = r1(Math.max(0, uR.gesamt - uR.warten - uR.schuss));
                 uhrRaum[raum] = uR;
                 // (S11) kniend und ganz höchstens im Ring um den Spieler — der Satellit ist der Zoom über seinem Ort
@@ -973,7 +999,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                     const VU = vS && s && s.rot ? FE.vordergrundUrteil(String(s.rot), vS.anteil) : null; // prettier-ignore
                     if (VU && VU.zeile) vorderZeilen.push(`${raum}·${zeit}: ${VU.zeile}`);
                     const f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: [VU ? VU.rot || "" : s && s.rot ? String(s.rot) : "", rotFern || ""].filter(Boolean).join(" · ") || null, fehler: s ? "" : `nicht gefahren — ${tuerGrund || fehlerF || "die Tür nannte keinen Grund"}`, jahr: (s && s.jahr) || null }; // prettier-ignore
-                    if (s && s.datei) (f.um = s.um), (f.welt = s.datei);
+                    if (s && s.datei) (f.um = s.um), (f.welt = s.datei), (f.ausPlatte = !!s.ausPlatte);
                     else if (s) f.fehler = `die Tür nennt ${s.fehlt}`;
                     // (A239) das Warten des Felds beim Namen (fahrt.cjs schrittWarten, von der Tür je Schritt gerechnet)
                     if (s && s.warten) (f.warten = s.warten), console.log(`    WARTEN ${raum}·${zeit}: ${s.warten.zeile}`);
