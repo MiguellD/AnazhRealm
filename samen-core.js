@@ -1690,7 +1690,14 @@
         }
         return { fall, kante };
     }
+    // DIE LAGE IN SCHEIBEN (A250, Satz 8): die Lage ist die Funktion des Fensters — `entwurfLinieLageSchritte` rechnet sie als
+    // Folge kleiner Schritte (je Zeile des Gitters, je Punkt der Bahn, je Glied der Kette), der Rufer im Bild zieht Schritte, bis
+    // sein Budget steht (RAIL, Google 2015: eine Aufgabe ≤ 50 ms, ein Bild 16,7 ms) — am Stück zahlte jeder neue Fenster-Mittel
+    // 177–306 ms in EINEM Bild. `entwurfLinieLage` ist derselbe Lauf leer gezogen: byte-gleich, kein Zwilling
     function entwurfLinieLage(GK, L, o) {
+        return entwurfSchritteZiehen(entwurfLinieLageSchritte(GK, L, o));
+    }
+    function* entwurfLinieLageSchritte(GK, L, o) {
         const { x: cx, z: cz, halb, m: masche } = o;
         const H = L.hydroGesetz;
         if (!H || !(H.spiegelFreibord > 0) || !(H.kanalTiefe > 0) || !(H.quellBett > 0) || !(H.waterfallSlope > 0) || !(H.waterfallMinDrop > 0)) // prettier-ignore
@@ -1706,7 +1713,7 @@
         const istGlied = (gl) => Math.abs(gl.ax - kn[0]) < 0.5 && Math.abs(gl.az - kn[1]) < 0.5 && Math.abs(gl.bx - kn[2]) < 0.5 && Math.abs(gl.bz - kn[3]) < 0.5; // prettier-ignore
         const kand = [];
         let gA = 0;
-        for (const lf of GK.flussLaeufe(L, cx - halb, cz - halb, cx + halb, cz + halb, o.schritt)) {
+        for (const lf of yield* GK.flussLaeufeSchritte(L, cx - halb, cz - halb, cx + halb, cz + halb, o.schritt)) {
             const gG = kn ? lf.glieder.find(istGlied) : null;
             if (kn && !gG) continue;
             let a = 0;
@@ -1714,6 +1721,7 @@
             if (a > 0) kand.push([lf, a]);
             if (gG && a > 0) gA = gG.A;
         }
+        yield;
         kand.sort((p, q) => q[1] - p[1]);
         const warum = { laeufe: kand.length, punkte: 0, see: 0, aue: 0, flach: 0, trocken: 0 };
         const f = H.spiegelFreibord;
@@ -1722,7 +1730,7 @@
         let lA = 0;
         let Z = null;
         for (const [lf, a] of kand) {
-            Z = linieZeilen(lf);
+            Z = yield* linieZeilen(lf);
             if (Z.s.length) {
                 [lauf, lA] = [lf, a];
                 break;
@@ -1732,14 +1740,16 @@
         if (!lauf) return null;
         const bahn = { n: Z.s.length };
         for (const k in Z) bahn[k] = Float64Array.from(Z[k]);
-        const lage = linieGrund(lauf, lA, bahn);
+        const lage = yield* linieGrund(lauf, lA, bahn);
         if (kn) lage.lauf.glied = gA;
         return lage;
-        function linieZeilen(lauf) {
+        function* linieZeilen(lauf) {
         const Z = { s: [], x: [], z: [], sohle: [], spiegel: [], krone: [], A: [], breite: [], hub: [] };
         let weg = lauf.quelle ? 0 : Infinity;
-        const ab = lauf.k > 0 ? laufAb(lauf) : null;
-        lauf.glieder.forEach((gl, g) => {
+        const ab = lauf.k > 0 ? yield* laufAb(lauf) : null;
+        for (let g = 0; g < lauf.glieder.length; g++) {
+            const gl = lauf.glieder[g];
+            yield;
             const B = gl.bahn;
             const len = B[B.length - 1].s || 1;
             const wB = ab ? 0 : GK.talWeg(L, gl.bx, gl.bz).weg;
@@ -1749,6 +1759,7 @@
             for (let k = g > 0 ? 1 : 0; k < B.length; k++) {
                 const p = B[k];
                 if (!drin(p.x, p.z)) continue;
+                yield;
                 warum.punkte++;
                 // EIN NETZ (A181): Krone, Spiegel, Bett und Breite rechnet das Netz der Täler mit dem Gesetz, das die Hydrosphäre
                 // aus ihm schöpft (gelaende-core `hydroNetzFluesse`: die Sohle des Glieds ba → bb, das Rinnsal der Quelle
@@ -1790,7 +1801,7 @@
                 Z.breite.push(gl.breite * quelle);
             }
             weg += len;
-        });
+        }
         return Object.assign(Z, entwurfLinieFall(Z, H));
         }
         // DIE s EINES ZUFLUSSES (A246): `talWeg` kennt nur die Knoten der Ebene 0 — ein Glied der Ebene 1 rastete an beiden
@@ -1799,16 +1810,17 @@
         // die s an seinem Ende B, die Bögen der Unterlieger über `talWeg` der Mündung — endet der Lauf am Rand des Fensters, liest
         // die Kette am Ende weiter (`flussLaeufe` am Ende B: das Glied, das dort beginnt), bis zur Mündung, zum See, zum Meer
         // oder dorthin, wo der Lauf versiegt. Dieselbe s an jedem Fenster, streng fallend stromab
-        function laufAb(lauf) {
+        function* laufAb(lauf) {
             const lang = (gl) => gl.bahn[gl.bahn.length - 1].s;
             const G = lauf.glieder;
             let b = G[G.length - 1];
             let ende = lauf.ende;
             let wo = 0;
             for (let n = 0; ende === "rand"; n++) {
+                yield;
                 if (n > 256) throw new Error(`samen-core entwurfLinieLage: die Kette des Laufs endet nicht (${b.bx}, ${b.bz})`);
                 let nach = null;
-                for (const lf of GK.flussLaeufe(L, b.bx - 1, b.bz - 1, b.bx + 1, b.bz + 1, o.schritt)) {
+                for (const lf of yield* GK.flussLaeufeSchritte(L, b.bx - 1, b.bz - 1, b.bx + 1, b.bz + 1, o.schritt)) {
                     const i = lf.k === lauf.k ? lf.glieder.findIndex((q) => Math.abs(q.ax - b.bx) < 1e-6 && Math.abs(q.az - b.bz) < 1e-6) : -1; // prettier-ignore
                     if (i >= 0) {
                         nach = [lf, i];
@@ -1826,10 +1838,10 @@
             for (let g = G.length - 2; g >= 0; g--) ab[g] = ab[g + 1] + lang(G[g + 1]);
             return ab;
         }
-        function linieGrund(lauf, lA, bahn) {
+        function* linieGrund(lauf, lA, bahn) {
         const nx = Math.round((2 * halb) / masche) + 1;
         const g = new Float32Array(nx * nx);
-        for (let j = 0; j < nx; j++)
+        for (let j = 0; j < nx; j++, yield)
             for (let i = 0; i < nx; i++) {
                 const y = o.hoehe(cx - halb + i * masche, cz - halb + j * masche);
                 g[i + j * nx] = y == null ? NaN : y;
@@ -1855,7 +1867,7 @@
             }
             return gez[k];
         };
-        for (let j = 0; j < nf; j++)
+        for (let j = 0; j < nf; j++, yield)
             for (let i = 0; i < nf; i++) {
                 const ic = Math.min(nx - 2, Math.floor(i / t));
                 const jc = Math.min(nx - 2, Math.floor(j / t));
@@ -1874,7 +1886,7 @@
         const ruhe = (q) => bahn.spiegel[q] - bahn.hub[q];
         const tief = (q) => bahn.krone[q] - bahn.sohle[q];
         bahn.bogen = new Float64Array(bahn.n); // die Biegung je Zeile, die Haut liest sie (gelaende-core laufWasserNetz, A250)
-        for (let q = 0; q < bahn.n; q++) {
+        for (let q = 0; q < bahn.n; q++, yield) {
             const e = q + 1 < bahn.n && Math.hypot(bahn.x[q + 1] - bahn.x[q], bahn.z[q + 1] - bahn.z[q]) <= 2 * o.schritt ? q + 1 : q; // prettier-ignore
             const [ax, az, ex, ez] = [bahn.x[q], bahn.z[q], bahn.x[e] - bahn.x[q], bahn.z[e] - bahn.z[q]];
             const len2 = ex * ex + ez * ez;
@@ -1889,7 +1901,7 @@
             const i1 = Math.min(nf - 1, Math.ceil((Math.max(ax, ax + ex) + weit + halb) / fein));
             const j0 = Math.max(0, Math.floor((Math.min(az, az + ez) - weit + halb) / fein));
             const j1 = Math.min(nf - 1, Math.ceil((Math.max(az, az + ez) + weit + halb) / fein));
-            for (let j = j0; j <= j1; j++)
+            for (let j = j0; j <= j1; j++, yield)
                 for (let i = i0; i <= i1; i++) {
                     const [px, pz] = [i * fein - halb - ax, j * fein - halb - az];
                     const t = len2 > 0 ? Math.min(1, Math.max(0, (px * ex + pz * ez) / len2)) : 0;
@@ -2223,6 +2235,84 @@
         const nein = rv ? (rv.aue ? "aue" : !(rv.depth > 0) ? "flach" : null) : GK.seeBecken(L, x, z) ? "see" : null;
         return { rv, nein };
     }
+    // (rein; aus wasser-hydro `_linieFenster`, A250) DAS FENSTER DER LINIE GLEITET AM LAUF (A246): die Mitte ist ein Punkt der
+    // BAHN — je Glied der Läufe ums Auge (± 4·halb, über dem Meer) die Punkte bei s = j·Raster ab seinem Anfang (der Schlüssel
+    // Lauf · Glied · j, an jedem Ort und nach jedem Sprung derselbe), der nächste zum Auge, dessen Mitte fließt und dessen
+    // Fenster keinen Punkt einer Bahn im See trägt — DIESELBE Frei-Regel wie die freie Bahn der Wahl (`entwurfLinieStelle`).
+    // Steht das Auge fern jeder freien Bahn: null. In Scheiben wie die Lage (`entwurfLinieLageSchritte`): ein Schritt je Urteil
+    function* entwurfLinieFensterSchritte(GK, L, ax, az, halb, raster) {
+        const sicht = 4 * halb;
+        const glieder = new Map();
+        for (const lf of yield* GK.flussLaeufeSchritte(L, ax - sicht - halb, az - sicht - halb, ax + sicht + halb, az + sicht + halb, 8))
+            for (const gl of lf.glieder) {
+                const q = `${lf.k}:${Math.round(gl.ax)}/${Math.round(gl.az)}`;
+                if (gl.bb > L.waterLevel && gl.bahn && gl.bahn.length && !glieder.has(q)) glieder.set(q, gl);
+            }
+        yield;
+        const kand = [];
+        for (const [q, gl] of glieder) {
+            const B = gl.bahn;
+            for (let j = 0, i = 0; j * raster <= B[B.length - 1].s; j++) {
+                while (i + 1 < B.length && Math.abs(B[i + 1].s - j * raster) <= Math.abs(B[i].s - j * raster)) i++;
+                const d = Math.hypot(B[i].x - ax, B[i].z - az);
+                if (d <= sicht) kand.push({ x: Math.round(B[i].x), z: Math.round(B[i].z), d, schluessel: `${q}#${j}` });
+            }
+        }
+        kand.sort((a, b) => a.d - b.d || (a.schluessel < b.schluessel ? -1 : 1));
+        yield;
+        const urteil = new Map();
+        const drin = (p, c) => Math.abs(p.x - c.x) <= halb && Math.abs(p.z - c.z) <= halb;
+        for (const c of kand) {
+            if (!urteil.has(c)) (urteil.set(c, entwurfLinieStelle(GK, L, c.x, c.z).nein), yield);
+            if (urteil.get(c)) continue;
+            let see = false;
+            for (const gl of glieder.values())
+                for (const p of gl.bahn) {
+                    if (!drin(p, c)) continue;
+                    if (!urteil.has(p)) (urteil.set(p, entwurfLinieStelle(GK, L, p.x, p.z).nein), yield);
+                    if (urteil.get(p) === "see") {
+                        see = true;
+                        break;
+                    }
+                }
+            if (!see) return c;
+        }
+        return null;
+    }
+    // der Lauf der Schritte am Stück — DERSELBE Generator (Werkbank, Selbsttest, node)
+    function entwurfSchritteZiehen(it) {
+        for (;;) {
+            const r = it.next();
+            if (r.done) return r.value;
+        }
+    }
+    // DAS BUDGET DER SCHEIBEN (RAIL, Google 2015: ein Bild 16,7 ms bei 60 Hz, die Arbeit des Spiels darin ≈ 10 ms; v1.0 p95 ≤
+    // 33 ms): je Bild zieht der Rufer Schritte bis `budget` ms, die längste Arbeit im Haupt-Faden je Bild bleibt ≤ `soll` —
+    // der Nerv `linieScheibeHaelt` feuert, wenn EIN Schritt allein das Soll reißt (die Scheibe ist zu grob, nie das Budget)
+    const LINIE_SCHEIBE = Object.freeze({ budget: 3, soll: 4, vergessen: 0.9 });
+    function linieScheibeHaelt(ms) {
+        return ms > LINIE_SCHEIBE.soll
+            ? `ein Schritt der Lage/des Fensters ${ms.toFixed(1)} ms > Soll ${LINIE_SCHEIBE.soll} ms je Bild (RAIL 2015) · Täter samen-core entwurfLinieLageSchritte/entwurfLinieFensterSchritte` // prettier-ignore
+            : null;
+    }
+    // EINE SCHEIBE eines Laufs im Bild: job { it, ms, scheibe } wird bis `bis` (ms der Uhr `uhr`) gezogen — der erste Schritt
+    // immer (der Lauf kommt voran), jeder weitere nur, wenn die Schätzung des nächsten Schritts noch vor `bis` endet; so
+    // bleibt das Bild ≤ budget, solange kein Schritt länger ist als die vor ihm. Die Schätzung ist der GLEITENDE Größte (je
+    // Schritt × VERGESSEN): ein Ausreißer des Sammlers (8 ms an d5eb979b94) hielte als Größter für immer jedes Bild bei einem
+    // Schritt — 6 263 Schritte zu 0,06 ms in 2 790 statt ≈ 130 Bildern; job.max ist der längste je gemessene (der Nerv liest ihn).
+    // Fertig: job.fertig, job.wert
+    function entwurfSchritteScheibe(job, bis, uhr) {
+        for (let n = 0; ; n++) {
+            const t0 = uhr();
+            if (n && t0 + job.scheibe > bis) return job;
+            const r = job.it.next();
+            const d = uhr() - t0;
+            job.ms += d;
+            job.scheibe = Math.max(d, (job.scheibe || 0) * LINIE_SCHEIBE.vergessen);
+            if (!(d <= job.max)) job.max = d;
+            if (r.done) return ((job.fertig = true), (job.wert = r.value), job);
+        }
+    }
     // (rein; platz51) DIE POSE DER EINSTELLUNG AM ORT EINER ART: e { auge, ziel } · ort { x, y, z [, tx, tz, breite] } [· lauf aus
     // einstellungLauf] → { welt: { px, py, pz, lx, ly, lz }, ueber, unter, ueberSpiegel, D, gegenLauf }. MIT `lauf` (die Linie): Auge
     // UND Ziel gehen durch DIESELBE Abbildung Werk → Welt — Scheitel → Punkt der Bahn, Tangente → Lauf der Welt, quer im Wasser ∝
@@ -2390,6 +2480,10 @@
         };
         const L = { hydroGesetz: { spiegelFreibord: 0.25, kanalTiefe: 3, quellBett: 100, quellWeitung: 0.25, waterfallSlope: 0.4, waterfallMinDrop: 6 } }; // prettier-ignore
         const o = (x) => ({ x, z: 0, halb: 60, m: 4, schritt: 5, hoehe: (x, z) => x * 0.01 + z });
+        // die Attrappen tragen ihre Läufe als Liste; der Kern zieht sie als Scheiben (gelaende-core flussLaeufeSchritte) — die
+        // Lage dieses Tests gibt jeder Attrappe ihren Generator aus genau ihrer Liste
+        const stufen = (G) => Object.assign({}, G, { flussLaeufeSchritte: function* (...a) { return G.flussLaeufe(...a); } }); // prettier-ignore
+        const entwurfLinieLage = (G, L2, oo) => entwurfSchritteZiehen(entwurfLinieLageSchritte(stufen(G), L2, oo));
         const a = entwurfLinieLage(GK, L, o(100));
         const b = entwurfLinieLage(GK, L, o(130));
         const N = entwurfLinieNaht(a, 100, 0, b, 130, 0);
@@ -2397,6 +2491,14 @@
         if (!(N.zeilen >= 10) || !(N.naht <= 1e-3)) riss.push(`Naht ${N.naht} m über ${N.zeilen} Zeilen (Soll ≤ 1 mm)`);
         if (N.spiegelBruch) riss.push(`${N.spiegelBruch} Spiegel außerhalb Bett…Krone oder steigend`);
         if (Math.abs(a.grund.h[1] - (100 - 60 + 4) * 0.01 - -60) > 1e-4) riss.push(`Grund ${a.grund.h[1]} ≠ Boden des Rufers`);
+        // DIE LAGE IN SCHEIBEN (A250): Schritt für Schritt gezogen ist sie byte-gleich mit dem Lauf am Stück, in mehr als einem
+        // Zeilen-Schritt je Gitter; der Nerv der Scheibe feuert über dem Soll und schweigt darunter
+        const it = entwurfLinieLageSchritte(stufen(GK), L, o(100));
+        let schritte = 0;
+        for (let r = it.next(); !r.done; r = it.next()) schritte++;
+        const a2 = entwurfLinieLage(GK, L, o(100));
+        if (!(schritte > a.grund.nx) || a2.grund.h.some((v, k) => v !== a.grund.h[k]) || a2.bahn.n !== a.bahn.n) riss.push(`Scheiben: ${schritte} Schritte, Lage nicht byte-gleich`); // prettier-ignore
+        if (!linieScheibeHaelt(LINIE_SCHEIBE.soll + 1) || linieScheibeHaelt(LINIE_SCHEIBE.soll - 1)) riss.push("Nerv linieScheibeHaelt feuert nicht über dem Soll oder feuert darunter"); // prettier-ignore
         // DIE NAHT (A246): ein Boden mit Rippen von 1 m (die 4-m-Masche verliert sie) und ein trockenes Ufer 4 m breit — jeder
         // trockene Knoten des Ufers liegt unter dem Boden des Rufers, sein Nerv still
         const rippe = (x, z) => x * 0.01 + z + 0.5 * Math.abs(Math.sin(z * 3));
@@ -3533,6 +3635,12 @@
         entwurfHimmelRufer: entwurfHimmelRufer,
         entwurfHimmelNimm: entwurfHimmelNimm,
         entwurfLinieLage: entwurfLinieLage,
+        entwurfLinieLageSchritte: entwurfLinieLageSchritte,
+        entwurfLinieFensterSchritte: entwurfLinieFensterSchritte,
+        entwurfSchritteZiehen: entwurfSchritteZiehen,
+        entwurfSchritteScheibe: entwurfSchritteScheibe,
+        LINIE_SCHEIBE: LINIE_SCHEIBE,
+        linieScheibeHaelt: linieScheibeHaelt,
         LAUF_DER_SEITE: LAUF_DER_SEITE,
         NAHT: NAHT,
         nahtHaelt: nahtHaelt,
