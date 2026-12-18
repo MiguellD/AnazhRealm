@@ -549,7 +549,7 @@
             n = Math.ceil((2 * halb) / WAND_LAGE.m) + 1,
             hh = new Float32Array(n * n);
         for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) hh[i + j * n] = h(b.xF - halb + i * WAND_LAGE.m, b.zF - halb + j * WAND_LAGE.m) - b.yF; // prettier-ignore
-        const me = linieBoden({ x0: -halb, z0: -halb, m: WAND_LAGE.m, nx: n, nz: n, h: hh }, wirt, Wa.reise.L),
+        const me = linieBoden({ x0: -halb, z0: -halb, m: WAND_LAGE.m, nx: n, nz: n, h: hh }, wirt, { L: Wa.reise.L, x: b.xF, y: b.yF, z: b.zF }),
             P = me.geometry.attributes.position.array,
             sn = Math.sin(b.richtung),
             cs = Math.cos(b.richtung);
@@ -561,30 +561,57 @@
         me.geometry.attributes.aMorphTarget.array.set(P); // das Ziel des Geomorphs ist die gewichene Lage
         return me;
     }
-    // der Grund des Fensters (lage.grund, absolute Höhen) als Boden der Bühne: dieselbe Fläche, auf die die Welt das Werk legt
-    function linieBoden(gr, wirt, L) {
+    // der Grund des Fensters (lage.grund) als Boden der Bühne: dieselbe Fläche, auf die die Welt das Werk legt; `ort` = { L, x, y, z }
+    // die Lage der Welt und der Ursprung des Fensters in ihr (Welt = Fenster + Ursprung)
+    // A246: wo der Grund der Lage keine Höhe trägt (NaN), steht die Höhe der Welt am selben Ort (gelaende-core `hoehe` mit der
+    // Rinne, dieselbe Frage wie das Auge `unter`) statt eines Lochs; die Ecken trägt der Boden der Welt am Ort (`wirtBoden`)
+    function linieBoden(gr, wirt, ort) {
         const T = buehne.T,
+            GK = globalThis.__gelaendeCore,
             pos = new Float32Array(gr.nx * gr.nz * 3),
             idx = [];
+        let loch = 0;
         for (let j = 0; j < gr.nz; j++)
-            for (let i = 0; i < gr.nx; i++) pos.set([gr.x0 + i * gr.m, gr.h[i + j * gr.nx] || 0, gr.z0 + j * gr.m], (i + j * gr.nx) * 3);
+            for (let i = 0; i < gr.nx; i++) {
+                const x = gr.x0 + i * gr.m,
+                    z = gr.z0 + j * gr.m,
+                    h0 = gr.h[i + j * gr.nx],
+                    h = Number.isNaN(h0) && ort ? (loch++, GK.hoehe(ort.L, x + ort.x, z + ort.z, true) - (ort.y || 0)) : h0;
+                pos.set([x, h || 0, z], (i + j * gr.nx) * 3);
+            }
         for (let j = 0; j < gr.nz - 1; j++)
             for (let i = 0; i < gr.nx - 1; i++) {
                 const k = i + j * gr.nx;
-                if ([k, k + 1, k + gr.nx, k + gr.nx + 1].some((r) => Number.isNaN(gr.h[r]))) continue;
+                if ([k, k + 1, k + gr.nx, k + gr.nx + 1].some((r) => Number.isNaN(gr.h[r]) && !ort)) continue;
                 idx.push(k, k + gr.nx, k + 1, k + 1, k + gr.nx, k + gr.nx + 1);
             }
+        zust.bodenLoch = { loch, ecken: gr.nx * gr.nz };
         const geo = new T.BufferGeometry();
         geo.setAttribute("position", new T.BufferAttribute(pos, 3));
         geo.setIndex(new T.BufferAttribute(Uint32Array.from(idx), 1));
         geo.computeVertexNormals();
-        return wirtBoden(wirt, geo, "boden der welt", L);
+        return wirtBoden(wirt, geo, "boden der welt", ort);
+    }
+    // DIE WELT DES WIRTS AM ORT DER LAGE (A246): derselbe Wirt, dessen Gelände die Lage `L` ist (die Saat und die Genese der Welt
+    // aus ihr) — jede Methode der Welt, die `_gelaende()` liest (Ufer, Sohle, Korn, Bank, Feuchte, Feld), antwortet dort, wie die
+    // Welt an diesem Ort kalt lüde; das Gedächtnis trägt die Lage
+    function wirtAm(wirt, L) {
+        if (zust.wirtAm && zust.wirtAm.L === L && zust.wirtAm.wirt === wirt) return zust.wirtAm.welt;
+        const welt = Object.create(wirt);
+        welt._gelaende = () => L;
+        welt.state = Object.assign(Object.create(wirt.state), { worldMeta: { seed: String(L.seed), genVersion: 2 }, worldField: null }); // prettier-ignore
+        zust.wirtAm = { L, wirt, welt };
+        return welt;
     }
     // DER BODEN DES WIRTS (A243): jeder Boden des Studios ist der Stoff der Welt (`_getVoxelChunkMaterial`) mit den Attributen,
     // die er liest (worlds/gelaende/boden.js 62–76: Erde aus BODEN_FARBE.dirt, die Normale mit der Mulde 0, die Himmels-Sicht offen,
     // die Zunge der Schneegrenze je Ecke aus gelaende-core `schneeZunge`, kein Moos, das Ziel des Geomorphs die Lage selbst) — die
-    // Hand-Farben 0x5b6a3c und 0x4a3b2a fielen. `L` ist die Lage, deren Schneegrenze die Zunge legt (ohne: die des Wirts)
-    function wirtBoden(wirt, geo, name, L) {
+    // Hand-Farben 0x5b6a3c und 0x4a3b2a fielen. DER BODEN AM ORT (A246, Koordinator 18.12.: „der Spiegel färbt nichts selbst“): mit
+    // `ort` = { L, x, y, z } trägt jede Ecke, was das Boden-Gesetz der Welt am selben Ort gibt — die Welt selbst färbt sie
+    // (`_attachVoxelFieldColors` des Wirts an der Lage: `_bodenFarbeAt` mit Sohle, Ufer, Korn, Nässe, dazu `_felsStoff` mit dem Moos
+    // und dem Schutt, die Zunge der Schneegrenze), an den Ecken in Welt-Koordinaten; bis A246 malte der Spiegel jede Ecke trocken in
+    // BODEN_FARBE.dirt, ein Nachbau des Bodens. Ohne `ort` (die Fläche ohne Lage) die Erde der Palette
+    function wirtBoden(wirt, geo, name, ort) {
         const T = buehne.T,
             A = wirt && wirt.constructor;
         if (!wirt || typeof wirt._getVoxelChunkMaterial !== "function" || !A.BODEN_FARBE) throw new Error("die Bühne trägt keinen Wirt mit dem Boden-Stoff (huelle.js B.engine · stamm _getVoxelChunkMaterial)"); // prettier-ignore
@@ -599,15 +626,27 @@
             return new T.BufferAttribute(a, 4);
         };
         const nv = (i, w) => [N.getX(i), N.getY(i), N.getZ(i), w];
-        geo.setAttribute("color", vier(() => [erde[0], erde[1], erde[2], 0])); // Stufe 0, kein Geomorph
+        if (ort) {
+            const schieb = (s) => { for (let i = 0; i < P.array.length; i += 3) (P.array[i] += s * ort.x), (P.array[i + 1] += s * (ort.y || 0)), (P.array[i + 2] += s * ort.z); }; // prettier-ignore
+            schieb(1);
+            wirtAm(wirt, ort.L)._attachVoxelFieldColors(geo);
+            schieb(-1);
+            if (!geo.attributes.color || geo.attributes.color.itemSize !== 3 || !geo.attributes.aMoos) throw new Error("der Wirt färbte den Boden am Ort nicht (stamm/gelaende-boden.js _attachVoxelFieldColors)"); // prettier-ignore
+            const C = geo.attributes.color;
+            const farbe = (i) => [C.getX(i), C.getY(i), C.getZ(i), 0];
+            geo.setAttribute("color", vier(farbe)); // Stufe 0, kein Geomorph
+            geo.setAttribute("aFarbeZiel", vier(farbe));
+        } else {
+            geo.setAttribute("color", vier(() => [erde[0], erde[1], erde[2], 0])); // Stufe 0, kein Geomorph
+            geo.setAttribute("aFarbeZiel", vier(() => [erde[0], erde[1], erde[2], 0])); // kein Schutt
+            const Lz = wirt._gelaende(),
+                zunge = new Float32Array(n);
+            for (let i = 0; i < n; i++) zunge[i] = globalThis.__gelaendeCore.schneeZunge(Lz, P.getX(i), P.getZ(i));
+            geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
+            geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(n), 1)); // ohne felsStoff: kein Moos (B15)
+        }
         geo.setAttribute("normal", vier((i) => nv(i, 0))); // die Mulde 0
         geo.setAttribute("aNormalZiel", vier((i) => nv(i, 1))); // die Himmels-Sicht offen
-        geo.setAttribute("aFarbeZiel", vier(() => [erde[0], erde[1], erde[2], 0])); // kein Schutt
-        const Lz = L || wirt._gelaende(),
-            zunge = new Float32Array(n);
-        for (let i = 0; i < n; i++) zunge[i] = globalThis.__gelaendeCore.schneeZunge(Lz, P.getX(i), P.getZ(i));
-        geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
-        geo.setAttribute("aMoos", new T.BufferAttribute(new Float32Array(n), 1)); // ohne felsStoff: kein Moos (B15)
         geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(P.array), 3));
         const me = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
         me.name = name;
@@ -884,22 +923,24 @@
             m = S.belagMass(kern, zust.Wb, p, null);
         if (!m) throw new Error("derive gibt kein Maß des Werks (Hwerk, Rwerk) — der Belag trägt keine Länge");
         G.add(wirtBoden(wirt, new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE, 10, 10).rotateX(-Math.PI / 2), "boden"));
-        // die Zellen: dasselbe Raster und derselbe Hash wie die Welt (`_entwurfBelagZelle`, Saat 0), eben (gx = gz = 0)
+        // A246: die Zellen RUFT der Spiegel bei der Welt (stamm/studio-bruecke.js `_entwurfBelagZelle`: Hash, Licht am Boden ≥ 0,24 nach
+        // van der Wal 2005, Dichte der Moos-Decke, Maß, Hang, die Nerven Licht und Oberkante) — der Wirt sieht nur die Fläche des
+        // Studios: der Boden eben auf 0, kein Wasser, keine Wiese (Deckung 0), das Gewicht 1, die Bindung der Regler (p), Saat 0
         const b = 2 * m.R,
             n = Math.floor(BELAG_SEITE / 2 / b),
-            zellen = [];
+            zellen = [],
+            GK = globalThis.__gelaendeCore,
+            W1 = () => 1,
+            wb = Object.assign(Object.create(wirt), { _bodenSichtAt: () => 0, _koerperWasser: null, _wieseDeckungAt: () => 0, _entwurfFlaecheW: () => null, _belagKarte: () => 0 }), // prettier-ignore
+            R = { g: "spiegel", saat: 0, breite: m.R, K: kern, W: Object.assign(Object.create(zust.Wb || null), { bindung: () => p }) };
+        if (typeof wb._entwurfBelagZelle !== "function") throw new Error("der Wirt trägt keine Zelle des Belags (stamm/studio-bruecke.js _entwurfBelagZelle)"); // prettier-ignore
         if (n > 400) throw new Error(`das Raster ${b.toFixed(3)} m trägt ${(2 * n + 1) ** 2} Zellen auf ${BELAG_SEITE} m`);
         for (let i = -n; i <= n; i++)
             for (let j = -n; j <= n; j++) {
-                const h = (k) => {
-                    let v = Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791);
-                    v = Math.imul(v ^ (v >>> 13), 1274126177);
-                    return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
-                };
-                const x = (i + (h(1) - 0.5) * 0.5) * b,
-                    z = (j + (h(2) - 0.5) * 0.5) * b;
-                if (Math.abs(x) > BELAG_SEITE / 2 || Math.abs(z) > BELAG_SEITE / 2) continue;
-                zellen.push({ k: i + ":" + j, Z: { x, y: 0, z, dreh: h(3) * 2 * Math.PI, gx: 0, gz: 0, krumm: 0, w: null, H: m.H, R: m.R, kl: m.kl } }); // prettier-ignore
+                const Z = wb._entwurfBelagZelle(R, W1, GK, i, j);
+                if (R.tot) throw new Error("derive gibt an einer Zelle kein Maß des Werks (Hwerk, Rwerk)");
+                if (!Z || Math.abs(Z.x) > BELAG_SEITE / 2 || Math.abs(Z.z) > BELAG_SEITE / 2) continue;
+                zellen.push({ k: i + ":" + j, Z });
             }
         const guss = new Map(),
             stand2 = { zellen: zellen.length, H: +m.H.toFixed(4), R: +m.R.toFixed(4) };
@@ -1143,7 +1184,7 @@
                 if (!werk) throw new Error(st.fehler ? "build bricht im Werker — " + st.fehler : `der Lauf baut kein Werk (Tat ${st.tat})`);
                 lauf.takt(kam);
                 if (Wa) g.add(wandBoden(Wa, wirt));
-                if (Li) g.add(linieBoden(Li.lage.grund, wirt, null));
+                if (Li) g.add(linieBoden(Li.lage.grund, wirt, { L: Li.L, x: Li.x, y: 0, z: Li.z }));
                 g.userData.grund = !!(Wa || Li); // das Werk trägt seinen Grund: die Platte der Bühne liegt darunter (huelle.js B.stelle)
                 // DIE BÜCHER RECHTS (A243): im Paar zeichnet der Wirt, was der SPIEGEL der Seite dem Buch lässt — `?zeige=entwurf`
                 // nur das Teil der Seite, `?zeige=buch` nur das Werk des Buchs, sonst beide im Einbau (dieselben Ursachen, Auge, Sonne)
@@ -1826,7 +1867,7 @@
                     if (rc.intersectObject(wa, false).length) nass++;
                 }
             Object.assign(stand.buecher.wasser, { imBild: +((100 * nass) / 576).toFixed(1), msBild: Math.round(performance.now() - t2) });
-            if (stand.buecher.text) stand.buecher.text.splice(1, 0, `Fluss ${stand.buecher.wasser.fluss}/${stand.buecher.wasser.nass} nass · Wasser im Ausschnitt ${stand.buecher.wasser.imBild} % (${nass}/576)`); // prettier-ignore
+            if (stand.buecher.text) stand.buecher.text.splice(1, 0, `Fluss ${stand.buecher.wasser.fluss}/${stand.buecher.wasser.nass} nass · Wasser im Ausschnitt ${stand.buecher.wasser.imBild} % (${nass}/576)${zust.bodenLoch ? ` · Boden aus der Welt ${zust.bodenLoch.loch}/${zust.bodenLoch.ecken}` : ""}`); // prettier-ignore
             if (!nass) melde(`${zust.g}: das Wasser des Laufs ist gezeichnet (${stand.buecher.wasser.nass} nasse Ecken), aber kein Strahl des Paars trifft es`, true); // prettier-ignore
         }
         // die Bücher rechts stehen IM rechten Bild, OBEN im Himmel (lesbar in der verkleinerten Tafel; unten deckten sie Bank und Wasser,
