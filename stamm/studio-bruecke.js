@@ -6651,7 +6651,7 @@ class AnazhRealm_studio_bruecke {
         // nicht, er nennt die Seite als Täter, einmal je Rufer; kein Ersatz-Budget
         const bRiss = !R.budgetGemeldet && budget === undefined && SC.belagBudgetRiss(R.W);
         if (bRiss) ((R.budgetGemeldet = true), this._bruchMelden(`FLAECHE ${R.g}: ${bRiss}`));
-        const G = { g: R.g, key, zk, kl: Z.kl, w: Z.w, H: Z.H, R: Z.R, k, bau: null, baut: performance.now(), ms: 0 };
+        const G = { g: R.g, key, zk, kl: Z.kl, w: Z.w, H: Z.H, R: Z.R, k, D, naehe, budget, bau: null, baut: performance.now(), ms: 0 }; // prettier-ignore
         // die STELLE des Gusses im EINEN Lauf: das EINE Auge (samen-core entwurfRuf), die Nähe der Altform geht als auge.naehe mit
         const auge = { cx: pos[0], cy: pos[1], cz: pos[2], pix: 1 / R.pxProRad, dir, fov: R.fov, px: R.px, frei: true, budget, naehe }; // prettier-ignore
         if (R.teil) auge.teil = R.teil; // der Teil der Seite, den dieser Guss baut (S6: die Senke hängt am Teil)
@@ -6974,6 +6974,7 @@ class AnazhRealm_studio_bruecke {
         let imBlick = 0;
         let nah = [Infinity, 0, 0, 0, 0, 0]; // das nächste Werk: Abstand zum Auge · Fuß unter dem Auge · Höhe (m) · x · z · Sprosse
         let nahP = null;
+        const gusse = [];
         for (const [Gs, plaetze] of lagen) {
             let sicht = 0;
             for (const p of plaetze) {
@@ -6984,6 +6985,8 @@ class AnazhRealm_studio_bruecke {
                 if (ab < nah[0]) ((nahP = p), (nah = [+ab.toFixed(2), +(p.y - cam.position.y).toFixed(2), +p.H.toFixed(3), Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, Gs.k])); // prettier-ignore
             }
             imBlick += sicht;
+            // je Guss dieselben Größen wie der Spiegel (worlds/huelle/skelett.js stand.gusse): D · Nähe · Budget · Blätter, dazu im Blick
+            gusse.push({ k: Gs.k, D: Gs.D, naehe: +(+Gs.naehe || 0).toFixed(3), budget: Gs.budget || null, blaetter: Gs.bau.blaetter == null ? null : Gs.bau.blaetter, dreiecke: Gs.bau.dreiecke || 0, n: plaetze.length, sicht }); // prettier-ignore
             const g = globalThis.__samenCore.belagZeichne(R.K, Gs, plaetze, ax, ay, az, D, D.TSL, umwelt, vorher.get(Gs.kl)); // prettier-ignore
             g.userData.klBelag = Gs.kl;
             g.userData.wBelag = Gs.w;
@@ -7033,7 +7036,7 @@ class AnazhRealm_studio_bruecke {
         for (const o of leiber) this._sichtKoerper(o);
         R.minute = NaN;
         R.dreiecke = tri;
-        R.stand = { werke, imBlick, nah, je, teile, klassen: [...klassen], guesse: lagen.size, zellen: R.zellen.size, luecke: U.luecke, dreiecke: tri, msLege: +(performance.now() - t0).toFixed(1), msSuche: +U.ms.toFixed(1), msWerker, auge: [Math.round(cam.position.x), Math.round(cam.position.z)] }; // prettier-ignore
+        R.stand = { werke, imBlick, nah, je, teile, gusse, klassen: [...klassen], guesse: lagen.size, zellen: R.zellen.size, luecke: U.luecke, dreiecke: tri, msLege: +(performance.now() - t0).toFixed(1), msSuche: +U.ms.toFixed(1), msWerker, auge: [cam.position.x, cam.position.y, cam.position.z].map((v) => Math.round(v * 100) / 100) }; // prettier-ignore
         // die letzten sechs Stände mit ihrem Auge: ein Bild an fremder Pose lässt seine Teile lesbar, wenn das Auge heimkehrt
         (R.verlauf || (R.verlauf = [])).push(R.stand);
         if (R.verlauf.length > 6) R.verlauf.shift();

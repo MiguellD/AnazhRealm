@@ -851,7 +851,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 // die Höhe des Werks im Rahmen, vorhergesagt (Lochkamera: Fuß und Scheitel über dem Auge in seinem Abstand zum Fuß, Hecht 2002 §5.2)
                 const dF = Math.hypot(EP.auge[0], EP.auge[2]), eA = Number(EP.auge[1]) || 0, fovR = ((Number(E.fov) || 50) * Math.PI) / 180; // prettier-ignore
                 const imRahmen = Math.round((Math.min(fovR, Math.atan2(VK.H - eA, dF) + Math.atan2(eA, dF)) / fovR) * 100);
-                console.log(`  VORKOMMEN ${g}: Fuß ${VK.fuss.x} ${VK.fuss.y} ${VK.fuss.z} (${VK.ab} m vom Ort, ${VK.traeger} tragende von ${VK.zellen} Zellen, ${VK.luecke} ohne Boden, ${VK.leer} leer, ${VK.ms} ms) · Werk H ${VK.H} m R ${VK.R} m, Ziel ${Math.round(Math.hypot(EP.ziel[0], EP.ziel[2]) * 1000) / 1000} m vom Fuß · Drehung ${VK.abGrad}° neben dem Blick (Weite ± ${tolGrad}°), Sonne ${St.winkel}° → ${GV.winkel}° · Werk im Rahmen ≈ ${imRahmen} % (Soll 84 ± 10)`); // prettier-ignore
+                console.log(`  VORKOMMEN ${g}: Fuß ${VK.fuss.x} ${VK.fuss.y} ${VK.fuss.z} (${VK.ab} m vom Ort, ${VK.traeger} tragende von ${VK.zellen} Zellen, ${VK.luecke} ohne Boden, ${VK.leer} leer, ${VK.nass} unter dem Spiegel, ${VK.ms} ms) · Werk H ${VK.H} m R ${VK.R} m, Ziel ${Math.round(Math.hypot(EP.ziel[0], EP.ziel[2]) * 1000) / 1000} m vom Fuß · Drehung ${VK.abGrad}° neben dem Blick (Weite ± ${tolGrad}°), Sonne ${St.winkel}° → ${GV.winkel}° · Werk im Rahmen ≈ ${imRahmen} % (Soll 84 ± 10)`); // prettier-ignore
             }
             const p0 = S.einstellungArtPose(EP, ortP, undefined, EIN.lauf);
             const augeGrund = (b, w, u) => (Number.isFinite(w) && w > b + u - 0.1 ? w : b);
@@ -1046,6 +1046,13 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 // DIE ANTWORT DER TÜR (Koordinator 18.12. „ES FÄHRT NICHT“: „kein Schritt“ ohne Grund ist fail-soft) — je Ruf, was er sagte
                 const tuerGrund = tuerRufe.map((b, n) => FE.tuerAntwort(b, n + 1, raum)).filter(Boolean).join(" | ");
                 console.log(`  FAHRT ${raum}: ${amOrtWort(fo.b, "am Ort").replace(/^am Ort: /, "")} · ${raum === "kniend" ? (po.grad != null ? `die EINSTELLUNG ${po.grad > 0 ? "+" : ""}${po.grad}° um das Ziel` : "die EINSTELLUNG") : `${po.d} m vom Ziel`} · Zeiten ${zeitenA.join(" · ")} a · ${sR.filter((s) => !s.fehler).map((s) => `${s.s} s${s.rot ? " ROT" : ""}${s.nachgefahren ? " nach" : ""}${s.nachgeschossen ? ` zweiter Schuss ${s.nachgeschossen.wartS} s` : ""}${s.traegt && s.traegt.q != null ? ` σ-Quote ${s.traegt.q}` : ""}`).join(" · ") || "kein Schritt"}${tuerGrund ? ` · DIE TÜR: ${tuerGrund}` : ""}`); // prettier-ignore
+                // (A239) DIE GÜSSE DES KNIENDEN (Koordinator 18.12.: „der Bogen der Welt nennt dieselben vier“ wie der Spiegel, skelett.js
+                // stand.gusse): je Legen der Fläche am Auge des Felds D · Nähe · Budget · Blätter, gelegt und im Blick — baut der Guss am
+                // Auge nicht, gibt der Rufer Budget 0, oder steckt das Auge im Rasen (nah: Abstand · Fuß unter dem Auge · Höhe)
+                if (raum === "kniend" && !ausPlatte) {
+                    const GW = await evalW(`const a = ${JSON.stringify(po.von)}, aus = []; for (const R of (r._entwurfFlaeche || new Map()).values()) if (String(R.g).startsWith(${JSON.stringify(g)})) for (const s of R.verlauf || []) if (s.auge && s.auge.length === 3 && Math.hypot(s.auge[0] - a[0], s.auge[1] - a[1], s.auge[2] - a[2]) <= 0.25) aus.push({ g: R.g, werke: s.werke, imBlick: s.imBlick, nah: s.nah, gusse: s.gusse || null }); return { aus };`, "integriere-kniend-guesse").catch((e) => ({ fehler: e.message })); // prettier-ignore
+                    console.log(`  GÜSSE kniend (Welt): ${FE.guesseZeile(GW)}`);
+                }
                 FE.FELDER.zeit.forEach((zeit, j) => {
                     const sf = FE.seiteFeld(kd, raum, zeit), s = sR.find((x) => x.x === zeitenA[j] && x.datei) || sR.find((x) => x.x === zeitenA[j]) || null; // prettier-ignore
                     const VU = vS && s && s.rot ? FE.vordergrundUrteil(String(s.rot), vS.anteil) : null; // prettier-ignore

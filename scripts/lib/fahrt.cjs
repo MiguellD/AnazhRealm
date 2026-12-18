@@ -207,6 +207,21 @@ function kniendBogen(von, auf, grade = KNIEND_BOGEN) {
         return { grad: g, von: [r3(auf[0] + hx * c + hz * s), von[1], r3(auf[2] + hz * c - hx * s)] };
     });
 }
+// DIE GÜSSE DES KNIENDEN (rein, platz51 A239): die Stände der Fläche am Auge des Felds (studio-bruecke R.verlauf, je Legen) → EINE
+// Zeile mit denselben vier Größen wie der Spiegel (worlds/huelle/skelett.js stand.gusse: D · Nähe · Budget · Blätter), dazu die
+// Blättchen gelegt (Σ blaetter·n) und im Blick (Σ blaetter·sicht, ≥ 1 px im Kegel) und das nächste Werk (Abstand · Fuß unter dem Auge · Höhe)
+function guesseZeile(GW) {
+    if (!GW || GW.fehler) return `die Welt nannte keine Güsse (${(GW && GW.fehler) || "keine Antwort"})`;
+    const aus = GW.aus || [];
+    if (!aus.length) return "kein Legen der Fläche am Auge des Felds (0,25 m im Raum) — der Belag legte dort nie";
+    const s = aus[aus.length - 1], G = s.gusse || []; // prettier-ignore
+    if (!G.length) return `${s.g}: ${s.werke || 0} Werke, kein Guss gelegt`;
+    const bl = (x, n) => (x.blaetter == null ? NaN : x.blaetter * n);
+    const gelegt = G.reduce((a, x) => a + bl(x, x.n), 0), imBlick = G.reduce((a, x) => a + bl(x, x.sicht), 0); // prettier-ignore
+    const je = G.slice().sort((x, y) => x.k - y.k).slice(0, 4).map((x) => `k${x.k} D ${x.D == null ? "—" : +(+x.D).toFixed(2)} · Nähe ${x.naehe} · Budget ${x.budget == null ? "keins" : JSON.stringify(x.budget).slice(0, 40)} · Blätter ${x.blaetter == null ? "—" : x.blaetter} × ${x.n} (${x.sicht} im Blick)`); // prettier-ignore
+    const nah = s.nah && Number.isFinite(s.nah[0]) ? ` · nächstes Werk ${s.nah[0]} m, Fuß ${s.nah[1]} m unter dem Auge, Höhe ${s.nah[2]} m` : ""; // prettier-ignore
+    return `${s.g} (${aus.length} Legen am Auge): Blättchen gelegt ${Number.isFinite(gelegt) ? gelegt : "— (der Guss nennt keine Blätter)"} · im Blick ${Number.isFinite(imBlick) ? imBlick : "—"} · ${G.length} Güsse: ${je.join(" | ")}${nah}`; // prettier-ignore
+}
 // das Feld der Seite (rein): aus den Namen in kritik/ das Bild `<raum>-<zeit>[-…].jpg` — mit Jahres-Zahl die Zeit der Welt dazu
 // (die kleinste `<n>a`), sonst der kürzeste Name (kniend-augenblick.jpg vor kniend-augenblick-nah.jpg) → { datei, a } oder null
 function seiteFeld(dateien, raum, zeit) {
@@ -859,6 +874,12 @@ function jahrSpalten(felder, zeiten) {
 }
 function fahrtSelbsttest() {
     const f = [];
+    // DIE GÜSSE DES KNIENDEN: zwei Güsse (12 Blätter × 3, davon 2 im Blick · 4 × 5, 0 im Blick) → gelegt 56, im Blick 24; ohne Legen benannt
+    {
+        const z = guesseZeile({ aus: [{ g: "moos-b", werke: 8, nah: [0.04, -0.03, 0.012], gusse: [{ k: 0, D: 0.25, naehe: 0.51, budget: null, blaetter: 12, n: 3, sicht: 2 }, { k: 2, D: 1, naehe: 0.2, budget: { tri: 9 }, blaetter: 4, n: 5, sicht: 0 }] }] }); // prettier-ignore
+        if (!/gelegt 56 · im Blick 24/.test(z) || !/Budget keins/.test(z) || !/Fuß -0.03 m/.test(z)) f.push(`guesseZeile: ${z}`);
+        if (!/legte dort nie/.test(guesseZeile({ aus: [] })) || !/keine Güsse/.test(guesseZeile({ fehler: "x" }))) f.push("guesseZeile: leer");
+    }
     // DIE ZEIT IM PAAR: der Fluss (t = 14. Juni 06:35 im Jahr von 365,25 d) · der Tag im Jahr (felswand 201) · die Phase (moos-b 0,25)
     {
     const fl = jahrDerSeite({ p: { t: 164.274 * 86400, jahr: 365.25, tag: 24 } }, [{ name: "jahr", einheit: "d" }, { name: "tag", einheit: "h" }], [{ name: "saison", achse: "Jahreszeit", einheit: "0–1", max: 1 }]); // prettier-ignore
@@ -1164,4 +1185,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, zeitBraucht, ABSTIEG, abstieg, phaseImSchritt, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldTuerStand, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { guesseZeile, schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, zeitBraucht, ABSTIEG, abstieg, phaseImSchritt, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldTuerStand, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
