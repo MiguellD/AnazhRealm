@@ -148,14 +148,16 @@
             if (typeof u === "number" && Math.abs(u - ruheStelle(b)) > 1e-9) for (const x of b.u) if (!(w && x.name === "weltTag")) (w || p)[x.name] = wertAm(x, u);
         }
         // DER SPRUNG DER UHR (Knopf „Sprung +1 h“): die Welt-Uhr der Seite (Größe weltTag) springt, das Werk entsteht aus ihr neu
-        if (!w) return p;
+        // DER TYP DER SEITE (Griff „Typ“): ihr benannter Satz Ursachen liegt über den Reglern, die Welt-Größen bleiben
+        const typ = zust.typ && zust.K && zust.K.TYPEN && zust.K.TYPEN[zust.typ];
+        if (!w) return typ ? Object.assign(p, typ) : p;
         // die Tageszeit ist die STUNDE, nie der Tag: auf weltTag gelegt (0–3 650 d) sprang die Dämmerung in ein anderes Fenster
         // DIE UHR STEHT IM EREIGNIS (kette.md Glied 3): der Höhepunkt des Werks zur Stunde der Achse Tageszeit, EIN Gesetz im Kern
         w.weltTag = S.entwurfHoehepunkt(zust.W.bindung, w, ueber && ueber.achse === "Tageszeit" ? ueber.u : m.himmel.uhr);
         if (typeof w.weltTag === "number") w.weltTag += stand.uhrSprung || 0;
         // das rohe w behält der Himmel: sein Werker bindet selbst (samen-core entwurfWerkerQuelle), wie in der Welt
         zust.wZuletzt = w;
-        return Object.assign(p, zust.W.bindung(w));
+        return Object.assign(p, zust.W.bindung(w), typ || {});
     }
     // die Größen der Welt an ihrem Ruhewert (wert, sonst Mitte ihres Bereichs)
     const weltW0 = (W) => S.entwurfGroessenRuhe(W.GROESSEN);
@@ -1174,6 +1176,40 @@
         const w = [{ k: "0:0", Z: { x: 0.01, z: 0, dreh: 1.2 } }, { k: "1:0", Z: { x: 0.2, z: 0, dreh: 0.4 } }];
         if (zielZelleHaelt(w, 0.1) || !zielZelleHaelt(zellenAmZiel(w, w[0].Z, { R: 0.1 }), 0.1) || !zielZelleHaelt(zellenAmZiel(w, null, { R: 0.1 }), 0.1)) throw new Error("skelett.js: Selbsttest des Nervs zielZelleHaelt"); // prettier-ignore
     }
+    // (rein) DAS FREIE AUGE DER BÜHNE: auf der Kugel um das Ziel (Azimut, Höhe, Abstand), nie unter dem Grund — die Luft über ihm
+    // wächst mit dem Abstand, 2 % von r, mindestens 2 mm (Cesium ScreenSpaceCameraController 2024: minimumZoomDistance 1,0 m über
+    // dem Grund bei enableCollisionDetection; bei r 50 m sind 2 % genau dieser 1 m), die nahe Ebene ein Viertel davon, so schneidet
+    // ihr halbes Diagonal (≤ near bei fov ≤ 60°) den Grund nie
+    const FREI = { rMin: 0.005, rMax: 5e4, elMax: (89 * Math.PI) / 180, luft: 0.02, luftMin: 0.002 };
+    function freiAuge(f, boden) {
+        const r = Math.min(FREI.rMax, Math.max(FREI.rMin, f.r)),
+            el = Math.min(FREI.elMax, Math.max(-FREI.elMax, f.el)),
+            z = f.ziel,
+            auge = [z[0] + r * Math.cos(el) * Math.sin(f.az), z[1] + r * Math.sin(el), z[2] + r * Math.cos(el) * Math.cos(f.az)]; // prettier-ignore
+        const luft = Math.max(FREI.luftMin, FREI.luft * r),
+            b = boden(auge[0], auge[2], Math.max(auge[1], z[1]) + luft),
+            gehoben = Number.isFinite(b) && auge[1] < b + luft;
+        if (gehoben) auge[1] = b + luft;
+        return { auge, ziel: z.slice(), r, el, az: f.az, luft, boden: b, gehoben, near: luft / 4 };
+    }
+    function freiAus(auge, ziel) {
+        const d = [auge[0] - ziel[0], auge[1] - ziel[1], auge[2] - ziel[2]],
+            r = Math.hypot(d[0], d[1], d[2]) || 1;
+        return { ziel: ziel.slice(), r, az: Math.atan2(d[0], d[2]), el: Math.asin(Math.max(-1, Math.min(1, d[1] / r))) };
+    }
+    // NERV frei-über-grund: das freie Auge steht mindestens seine Luft über dem Grund unter ihm (auf den Werten, die freiAuge ohnehin
+    // rechnet) — sonst sieht die Bühne die Unterseite des Bodens; still bei true
+    const freiAugeHaelt = (a) => !Number.isFinite(a.boden) || a.auge[1] - a.boden >= a.luft - 1e-9;
+    // Selbsttest: die Mutante „Auge ohne Klemme unter den Grund“ feuert; Auge unter dem Hang gehoben schweigt; Rundweg az/el/r
+    {
+        const flach = () => 0,
+            unten = freiAuge({ ziel: [0, 0, 0], r: 2, az: 0.4, el: -0.5 }, flach),
+            rund = freiAus(freiAuge({ ziel: [1, 2, 3], r: 4, az: 1.1, el: 0.3 }, () => -1e9).auge, [1, 2, 3]);
+        const f = [];
+        if (freiAugeHaelt(Object.assign({}, unten, { auge: [0, -0.96, 1.75] })) || !freiAugeHaelt(unten) || !unten.gehoben) f.push("Klemme");
+        if (Math.abs(rund.r - 4) > 1e-9 || Math.abs(rund.az - 1.1) > 1e-9 || Math.abs(rund.el - 0.3) > 1e-9) f.push("Rundweg");
+        if (f.length) throw new Error("skelett.js: Selbsttest des Nervs freiAugeHaelt: " + f.join(" · "));
+    }
     // DIE KISTE EINER SCHAR (A246): eine Seite zeichnet Scharen als InstancedBufferGeometry, ihre Lagen stehen in den Spalten im0…im3
     // (moos-b: Blätter, Kapseln, Tropfen) — three kennt nur die Vorlage (−1 … 1 m), jede Kiste (Box3.setFromObject: Rahmen des Paars,
     // Umriss, Anker der Kamera) sah einen Würfel von 2 m statt eines Polsters von Zentimetern; die Kiste ist die der Vorlage unter jeder Lage
@@ -1771,6 +1807,70 @@
         stand.motiv = werk && gesetz ? gesetz.call({ _ereignisLage: { an: true, G: werk, x: 0, y0: 0, z: 0 } }, kam) : null;
         return B.welt.motivSetzen(stand.motiv);
     }
+    // DER GRUND UNTER DEM FREIEN AUGE: der Boden der Bühne im Rahmen des Werks (B.stelle `null`) und der höchste Treffer eines
+    // Strahls lotrecht nach unten auf die Netze des Werks (Vorderseite, keine Kopien — Halme und Blätter tragen kein Auge)
+    function bodenDer(form, st) {
+        const T = buehne.T;
+        if (!form.bodenNetze) {
+            const n = [];
+            form.g.traverse((o) => o.isMesh && !o.isInstancedMesh && o.visible && o.material && o.material.side === T.FrontSide && n.push(o)); // prettier-ignore
+            form.bodenNetze = n;
+        }
+        const strahl = new T.Raycaster(),
+            von = new T.Vector3(),
+            lot = new T.Vector3(0, -1, 0),
+            null0 = st && Number.isFinite(st.null) ? st.null : -Infinity;
+        return (x, z, y) => {
+            strahl.set(von.set(x, y, z), lot);
+            const t = form.bodenNetze.length ? strahl.intersectObjects(form.bodenNetze, false)[0] : null;
+            return Math.max(null0, t ? t.point.y : -Infinity);
+        };
+    }
+    function freiStellen(kam, form, st) {
+        const f = stand.frei;
+        if (f.imWerk) {
+            // eine Ansicht der Seite nennt Auge und Ziel in Metern des Werks: einmal in die Bühne gelegt, danach frei
+            form.g.updateWorldMatrix(true, false);
+            const T = buehne.T, w = (v) => form.g.localToWorld(new T.Vector3(...v)).toArray(); // prettier-ignore
+            Object.assign(f, freiAus(w(f.imWerk.auge), w(f.imWerk.ziel)), { imWerk: null });
+        }
+        const a = freiAuge(f, bodenDer(form, st));
+        if (a.gehoben) Object.assign(f, freiAus(a.auge, a.ziel)); // der Zug geht vom gehobenen Auge weiter, ohne tote Strecke
+        [kam.near, kam.far] = [a.near, Math.max(60000, 100 * a.r)];
+        if (f.fov) kam.fov = f.fov;
+        kam.position.set(a.auge[0], a.auge[1], a.auge[2]);
+        kam.lookAt(a.ziel[0], a.ziel[1], a.ziel[2]);
+        kam.updateProjectionMatrix();
+        kam.updateMatrixWorld(true);
+        const ueber = Number.isFinite(a.boden) ? a.auge[1] - a.boden : null;
+        stand.auge = { frei: true, abstandM: +a.r.toPrecision(3), ueberGrundM: ueber === null ? null : +ueber.toPrecision(3), luftM: +a.luft.toPrecision(3), gehoben: a.gehoben }; // prettier-ignore
+        if (!freiAugeHaelt(a)) console.warn(`NERV freiAugeHaelt: ${zust.g}: das freie Auge ${ueber} m über dem Grund (Soll ≥ ${a.luft}) · Täter skelett.js freiStellen`); // prettier-ignore
+    }
+    // DER ZUG DER HAND: Ziehen dreht um das Ziel, Umschalt oder rechts schwenkt das Ziel, das Rad zoomt (r · e^(0,0015 Δ)), der
+    // Doppelklick setzt das Ziel auf den Treffer — jedes Bild nur die Bühne neu (B.bild), der Bau des Werks erst nach 300 ms Ruhe
+    let freiTakt = 0,
+        freiRuhe = 0;
+    function freiZiehen() {
+        if (!freiTakt)
+            freiTakt = requestAnimationFrame(() => {
+                freiTakt = 0;
+                const z = zust.zeig,
+                    { B, R, kam, teller } = buehne;
+                if (!z || zeichnetZug || z.form.g.parent !== teller) return;
+                freiStellen(kam, z.form, z.st);
+                if (B.bild(kam)) $("bild").getContext("2d").drawImage(R.domElement, 0, 0, TAFEL.bild[0], TAFEL.bild[1]);
+            });
+        clearTimeout(freiRuhe);
+        freiRuhe = setTimeout(() => zeichnen(), 300);
+    }
+    function freiVomAuge() {
+        const { kam } = buehne,
+            st = zust.zeig && zust.zeig.st,
+            m = st && st.mitte ? (st.mitte.isVector3 ? st.mitte : new buehne.T.Vector3(...st.mitte)) : null,
+            d = m ? Math.max(FREI.rMin, kam.position.distanceTo(m)) : 10;
+        const ziel = kam.position.clone().add(kam.getWorldDirection(new buehne.T.Vector3()).multiplyScalar(d));
+        return freiAus(kam.position.toArray(), ziel.toArray());
+    }
     async function formZeigen(form, kam, g2, x, y, w, h, auge) {
         const { B, R, teller } = buehne;
         buehne.auge = kam; // das Auge des Bilds: Pixelmaß und Futter des Werks (werkBinden) gehören ihm
@@ -1787,7 +1887,8 @@
             st = Object.assign({}, st, { mitte: k.getCenter(new buehne.T.Vector3()), rad: Math.max(m.y, m.z / kam.aspect) / 2 });
             stand.schnittKiste = [k.min.toArray(), k.max.toArray()];
         }
-        if (auge && !augeAnTeil(kam, form, auge)) augeStellen(kam, st, auge);
+        if (auge && stand.frei && !stand.paarAn && !stand.felderAn) freiStellen(kam, form, st);
+        else if (auge && !augeAnTeil(kam, form, auge)) augeStellen(kam, st, auge);
         // steht das Werk am Ort (die neun Felder), spannt B.stelle den Schatten über den ganzen Ort: das Fenster liegt über der SICHT
         // des Felds wie im Paar (samen-core schattenFensterSicht, nah 25 m = 2,4 cm je Texel)
         if (form.sicht) {
@@ -2468,6 +2569,30 @@
         }
         el.value = stand.teilAuge && da.includes(stand.teilAuge.name) ? stand.teilAuge.name : "";
     }
+    // DIE GRIFFE DER SEITE: ihre ANSICHTEN und die EINSTELLUNG springen das freie Auge dorthin (Metern des Werks, ihr fov), „Werk“
+    // gibt das Auge dem Studio zurück; ihre TYPEN legen den benannten Satz Ursachen über p (pAus)
+    function griffeWahl() {
+        const K = zust.K || {},
+            E = zust.law && S.entwurfEinstellung(zust.law).e,
+            ans = Object.assign(E && E.auge && E.ziel ? { Einstellung: E } : {}, K.ANSICHTEN || {}),
+            typen = Object.keys(K.TYPEN || {});
+        zust.ansichten = ans;
+        for (const [id, namen, leer, wert] of [["griffAnsicht", Object.keys(ans), "Auge des Werks", stand.ansicht || ""], ["griffTyp", typen, "Typ der Regler", zust.typ || ""]]) { // prettier-ignore
+            const el = $(id),
+                soll = ["", ...namen].join("|");
+            if (el.dataset.namen !== soll) ((el.dataset.namen = soll), el.replaceChildren(...["", ...namen].map((n) => new Option(n || leer, n)))); // prettier-ignore
+            el.value = namen.includes(wert) ? wert : "";
+        }
+    }
+    // ein Griff: Ansicht (Name) → das freie Auge in ihr · "" → das Auge des Werks; Typ (Name) → p trägt ihn · "" → die Regler
+    stand.ansichtWahl = (n) => {
+        const a = n && zust.ansichten && zust.ansichten[n];
+        stand.ansicht = a ? n : "";
+        stand.frei = a ? { imWerk: { auge: a.auge, ziel: a.ziel }, fov: a.fov || null, ziel: a.ziel, r: 1, az: 0, el: 0 } : null;
+        if (!a) buehne.kam && (buehne.kam.fov = 36);
+        return zeichnen();
+    };
+    stand.typWahl = (n) => ((zust.typ = n && zust.K && zust.K.TYPEN && zust.K.TYPEN[n] ? n : ""), zeichnen());
     async function zeichnenEinmal() {
         const { K } = zust;
         if (!K) return;
@@ -2492,15 +2617,16 @@
         if (form.weg) {
             window.__g = form.g; // das Werk der Seite für den Abzug des Studios (userData.werk)
             const vor = kam.position.clone();
-            await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], p);
+            zust.zeig = { form, st: await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], p) }; // das stehende Werk für den Zug der Hand
             // DER BAU GILT FÜR SEIN AUGE: er entstand vor dem Schritt des Auges — ist es gegangen, baut dasselbe Werk neu, wo es jetzt steht
             // (der Boden auch: seine Maschen stehen fein um das Auge, A219)
             if ((form.teile || form.feld) && vor.distanceTo(kam.position) > 0.5) {
                 form = await formBauen(p, TAFEL.bild[0]);
                 window.__g = form.g;
-                await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], p);
+                zust.zeig = { form, st: await formZeigen(form, kam, g, 0, 0, TAFEL.bild[0], TAFEL.bild[1], p) };
             }
             teileWahl(form);
+            griffeWahl();
             Object.assign(k, zaehleForm(form.g), { zeit: await bildzeit(kam) });
         } else {
             g.fillStyle = "#ef9a9a";
@@ -2940,6 +3066,42 @@
         stand.tausch = () => ((zust.hash = null), laden(zust.g || $("wahl").value.trim(), "Tausch"));
         stand.teil = (name, stelle = 0.35, abstand = 30) => ((stand.teilAuge = name ? { name, stelle, abstand } : null), zeichnen());
         $("augeTeil").addEventListener("change", (ev) => stand.teil(ev.target.value));
+        // DIE GRIFFE DER SEITE (griffeWahl füllt sie): Ansicht · Typ, neben der Wahl des Teils
+        for (const [id, f] of [["griffTyp", (v) => stand.typWahl(v)], ["griffAnsicht", (v) => stand.ansichtWahl(v)]]) { const s = document.createElement("select"); s.id = id; s.addEventListener("change", (ev) => f(ev.target.value)); $("augeTeil").after(s); } // prettier-ignore
+        // DAS FREIE AUGE an der Hand (freiZiehen): nur im Hauptbild, nie im Paar und nie in den Feldern
+        const tafel = $("bild"),
+            hand = () => !stand.paarAn && !stand.felderAn && zust.zeig;
+        let zug = null;
+        tafel.addEventListener("pointerdown", (ev) => {
+            if (!hand()) return;
+            if (!stand.frei) stand.frei = freiVomAuge();
+            zug = { x: ev.clientX, y: ev.clientY, schwenk: ev.shiftKey || ev.button === 2 };
+            tafel.setPointerCapture(ev.pointerId);
+        });
+        tafel.addEventListener("pointermove", (ev) => {
+            if (!zug || !stand.frei) return;
+            const f = stand.frei,
+                [dx, dy] = [ev.clientX - zug.x, ev.clientY - zug.y];
+            [zug.x, zug.y] = [ev.clientX, ev.clientY];
+            if (zug.schwenk) {
+                const s = f.r * 0.0015, rechts = [Math.cos(f.az), 0, -Math.sin(f.az)]; // prettier-ignore
+                f.ziel = [f.ziel[0] - rechts[0] * dx * s, f.ziel[1] + dy * s, f.ziel[2] - rechts[2] * dx * s];
+            } else [f.az, f.el] = [f.az - dx * 0.008, f.el + dy * 0.008];
+            freiZiehen();
+        });
+        for (const t of ["pointerup", "pointercancel"]) tafel.addEventListener(t, () => (zug = null));
+        tafel.addEventListener("contextmenu", (ev) => hand() && ev.preventDefault());
+        tafel.addEventListener("wheel", (ev) => { if (!hand()) return; ev.preventDefault(); if (!stand.frei) stand.frei = freiVomAuge(); stand.frei.r *= Math.exp(ev.deltaY * 0.0015); freiZiehen(); }, { passive: false }); // prettier-ignore
+        tafel.addEventListener("dblclick", (ev) => {
+            if (!hand()) return;
+            const T = buehne.T, r = tafel.getBoundingClientRect(), strahl = new T.Raycaster(); // prettier-ignore
+            const [bx, by] = [((ev.clientX - r.left) * tafel.width) / r.width, ((ev.clientY - r.top) * tafel.height) / r.height]; // Pixel der Tafel, das Bild liegt bei 0,0 in TAFEL.bild
+            strahl.setFromCamera(new T.Vector2((bx / TAFEL.bild[0]) * 2 - 1, 1 - (by / TAFEL.bild[1]) * 2), buehne.kam);
+            const t = strahl.intersectObject(zust.zeig.form.g, true)[0];
+            if (!t) return;
+            stand.frei = freiAus(buehne.kam.position.toArray(), t.point.toArray());
+            freiZiehen();
+        });
         // DER SCHNITT: das Werk längs x offen, das Auge steht davor (`augeStellen`)
         stand.schneide = (an = !stand.schnitt) => ((stand.schnitt = an ? 1 : 0), zeichnen());
         stand.sprung = (h) => ((stand.uhrSprung = h ? (stand.uhrSprung || 0) + h / 24 : 0), zeichnen());
