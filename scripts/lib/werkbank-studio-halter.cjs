@@ -830,7 +830,8 @@ async function studioHalter() {
         if (r.exceptionDetails) throw new Error(studioCdpFehler(r.exceptionDetails));
         return r.result.value;
     };
-    const ruf = (f, arg) => werte(`(${f})(${arg === undefined ? "" : JSON.stringify(arg)})`);
+    // Werte reisen als JSON, Rechner als Quelltext im Ausdruck selbst (`fn`) — nie als Text, den die Seite nach einem `await` erst baut
+    const ruf = (f, arg, ...fn) => werte(`(${f})(${[arg === undefined ? "undefined" : JSON.stringify(arg), ...fn.map(String)].join(", ")})`);
     // DER SLAVE HÄLT DEN WIRT NIE AN (studio1 6.12.; Fund am OMEN: ein `--nach` baute 220 Häuser in der Seite, der Haupt-Faden der
     // Meister-Welt stand ≈ 22 s, die Werkbank erklärte sie für tot und lud sie für alle neu): der Rahmen des Studios rechnet im
     // Haupt-Faden der Welt (gleicher Ursprung) — Code des Machers (`--nach`, `--mass`, `eval`, `lesen`) steht darum unter DERSELBEN
@@ -1369,7 +1370,7 @@ async function studioHalter() {
                 if (!e.gemerkt && e.sicht && e.merkbar) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
                 // A89 die geschlossene Bühne des Entwurfs (entwurf-saug `buehneGlieder`): sein Grund statt Himmel, die Ferne endet hinter dem Werk
                 const zuFuer = (ort) => { const G = e.grundBuehne; if (!G) return null; const motiv = Math.hypot(...ort.map((v, k) => v - G.mitte[k])); const gl = ausEntwurf && ausEntwurf.glieder; return { nr: G.nr, motiv, r: G.r, far: motiv + 1.25 * G.r, schaerfe: gl && gl.traegt && gl.traegt.schaerfe ? gl.schaerfe : null, gobo: gl && gl.traegt && gl.traegt.gobo ? gl.gobo : null }; }; // prettier-ignore
-                const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}`, buehne: zuFuer(e.pose.ort), nurWerk: !!ausEntwurf, kiste: String(WERKBANK_NAMEN.werkKiste) }); // prettier-ignore
+                const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}`, buehne: zuFuer(e.pose.ort), nurWerk: !!ausEntwurf }, WERKBANK_NAMEN.werkKiste); // prettier-ignore
                 if (p.fehlt) throw new Error(p.fehlt);
                 // C8 in der Sicht des Entwurfs steht nur das Werk und sein Grund (STUDIO_POSE `nurWerk`): die Zeile nennt, was fiel
                 if (p.fremd) o.fremdImRahmen = { vorher: p.fremd.imRahmen, aus: p.fremd.aus, nachher: 0, werk: p.fremd.werk };
@@ -1389,7 +1390,7 @@ async function studioHalter() {
                     try {
                         L = await ruf(RB_LIB().LICHT_CODE, { licht, ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov });
                         if (!L.fehlt) {
-                            const pl = await ruf(STUDIO_POSE, { ort: L.ort, ziel: L.ziel, fov: e.pose.fov, merke: `eingepasst-${i}-licht`, buehne: zuFuer(L.ort), nurWerk: !!ausEntwurf, kiste: String(WERKBANK_NAMEN.werkKiste) }); // prettier-ignore
+                            const pl = await ruf(STUDIO_POSE, { ort: L.ort, ziel: L.ziel, fov: e.pose.fov, merke: `eingepasst-${i}-licht`, buehne: zuFuer(L.ort), nurWerk: !!ausEntwurf }, WERKBANK_NAMEN.werkKiste); // prettier-ignore
                             if (pl.fehlt) throw new Error(pl.fehlt);
                             const fl = await ruf(RB_LIB().ZEICHNEN_CODE, { nr: i, unter: "licht" });
                             if (fl.fehlt) throw new Error(fl.fehlt);

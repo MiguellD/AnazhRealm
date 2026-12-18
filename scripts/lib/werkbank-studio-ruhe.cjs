@@ -873,7 +873,8 @@ async function STUDIO_STEHT({ n, frist }) {
 // (`B.werkSteht` · `B.bild`, der Vorbau und die Treue der Welt), ohne Bühne durch `renderer.render` der Brücke; die Leinwand im selben
 // Takt gelesen. Wie Playwright `toHaveScreenshot`: das Bild gilt, wenn zwei Bilder nacheinander gleich sind (höchstens 12), sonst
 // steht es UNRUHIG beim Namen. Danach weckt ein `resize` die Seite, die wieder mit ihrer eigenen Kamera zeichnet
-async function STUDIO_POSE({ ort, ziel, fov, merke, buehne, nurWerk, kiste }) {
+async function STUDIO_POSE({ ort, ziel, fov, merke, buehne, nurWerk }, werkKiste) {
+    if (nurWerk && typeof werkKiste !== "function") return { fehlt: "STUDIO_POSE nurWerk ohne den Rechner der Kiste (ruf(STUDIO_POSE, a, werkKiste))" };
     const S = window.__studio || {}, b = S.bruecke; // prettier-ignore
     const q = b && b.panorama ? await b.panorama() : null;
     const T = (q && q.THREE) || window.THREE;
@@ -939,7 +940,9 @@ async function STUDIO_POSE({ ort, ziel, fov, merke, buehne, nurWerk, kiste }) {
         // UMRISS 73 → 8 %): eine Gestalt, deren Kiste die des Werks schneidet, trägt das Werk (Polster, Substrat, Saum) — in sie steigt der
         // Gang ab und nimmt nur ihre Teile außerhalb; das Lagerfeuer 3 m neben der Zehe berührt sie nie. Die Kiste rechnet EIN Rechner
         // für Rahmen, Maske und Sicht (`werkKiste`, scripts/lib/werkbank-werk-baum.cjs, platz8 A134) — das benannte Werk gibt die eigene
-        const kW = new Function(`return (${kiste})`)()(T, null, W0, null, null);
+        // KEIN CODE AUS TEXT IN DER SEITE (platz51 A239; CSP Level 3, W3C 2023: ohne 'unsafe-eval' wirft jeder Bau von Code aus Text — die
+        // Erlaubnis des Inspektors hält nur bis zum ersten `await`): der Rechner reist als Quelltext IM Ausdruck des Halters (`ruf(…, werkKiste)`)
+        const kW = werkKiste(T, null, W0, null, null);
         const geh = (o) => {
             for (const c of o.children) {
                 if (c === W0 || !c.visible || c.isLight || c.isCamera || grund(c)) continue;

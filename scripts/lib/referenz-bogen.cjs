@@ -1789,7 +1789,7 @@ const MASSE = {
         wozu: "spiegelTreue des Wassers an 12 Posen (4 Uhren × 3 Wetter, Soll ≥ 0,6), kleinste und Mittel, Wasser-Anteil des Bilds",
         get code() {
             const { ABNAHME_INSTALL } = require("./abnahme-urteil.cjs");
-            return `if (!window.__klassenMasse) (0, eval)(${JSON.stringify(ABNAHME_INSTALL)}); return await (${spiegelMassSeite})();`;
+            return `if (!window.__klassenMasse) { ${ABNAHME_INSTALL} } return await (${spiegelMassSeite})();`;
         },
     },
     // DIE STRÖMUNG IM BILD (werkzeug1 11.12., Schlange C76, planet.wasser.stroemung#2): optischer Fluss zweier Bilder 0,5 s auseinander
@@ -1818,6 +1818,14 @@ const MASSE = {
 };
 // `--mass` → { code (für die Seite), namen: [„@kasten“, „kopf (frei)“] } — ein freier Code ohne Namen fällt (er starb mit dem Fenster
 // seines Machers): `@name[,@name]` aus MASSE oder `name=<code>`
+// DER NERV DER CSP (rein, O(Länge)): die Seite des Studios trägt `script-src 'self' blob:` ohne 'unsafe-eval' (CSP Level 3, W3C 2023);
+// der Inspektor erlaubt den Bau von Code aus Text nur bis zum ersten `await` seines Ausdrucks — jeder Bau danach warf (A239: das Paar
+// des Entwurfs verlor seine untere Reihe, 1 von 3) · Täter ist der genannte Code
+function seiteBautCode(code, name) {
+    const m = /\bnew\s+Function\b|(?:^|[^.\w$])Function\s*\(|\(\s*0\s*,\s*eval\s*\)|(?:^|[^.\w$'"`])eval\s*\(/.exec(String(code || ""));
+    return m ? `NERV seiteBautCode: ${name} baut Code aus Text in der Seite („${m[0].trim()}“) — unter der CSP des Studios wirft das nach dem ersten await (EvalError 'unsafe-eval'); Rechner reisen als Quelltext im Ausdruck — Täter ${name}` : null; // prettier-ignore
+}
+
 function massPlan(text) {
     const t = String(text || "").trim();
     if (!t) return null;
@@ -1974,6 +1982,13 @@ function selbsttest() {
             f.push(`ein Code der Seite lässt sich nicht lesen: ${e.message}`);
         }
     }
+    // die Ratsche der CSP: jeder Code, den der Halter in die Seite reicht, baut keinen Code aus Text (Mutante: STUDIO_POSE vor A239)
+    // der Code, den der Halter reicht, ist die Funktion selbst (`ruf(STUDIO_POSE, …)` legt String(f) in den Ausdruck) — nie ihr Quelltext aus der Datei
+    const poseSeite = require("./werkbank-namen.cjs").STUDIO_POSE;
+    if (typeof poseSeite !== "function") f.push("die Ratsche der CSP findet STUDIO_POSE nicht in WERKBANK_NAMEN (werkbank-studio-ruhe.cjs)");
+    for (const [n, c] of [["EINPASSEN", EINPASSEN_CODE], ["ZEICHNEN", ZEICHNEN_CODE], ["LICHT", LICHT_CODE], ["SONNEN_UHR", SONNEN_UHR_CODE], ["ZURUECK", ZURUECK_CODE], ["spiegel", massPlan("@spiegel").code], ["STUDIO_POSE", poseSeite ? String(poseSeite) : ""]]) { const z = seiteBautCode(c, n); if (z) f.push(z); } // prettier-ignore
+    if (!/STUDIO_POSE/.test(seiteBautCode("async (a) => { await a.b(); const k = new Function(`return (${a.kiste})`)(); }", "STUDIO_POSE") || "")) f.push("die Ratsche der CSP schweigt bei new Function nach await"); // prettier-ignore
+    if (!/spiegel/.test(seiteBautCode("if (!x) (0, eval)(s);", "spiegel") || "")) f.push("die Ratsche der CSP schweigt bei (0, eval)");
     // A71 Lauf 6: ein Kreis von 1 m, 4 m vor der Kamera (fov 36° vertikal, 0,3 m rechts, 0,3 m unten), im Bild des Entwurfs und im Feld
     // des Werks gleicher Kamera — höhengleich eingepasst deckt die Maske das Werk bei JEDEM Seitenverhältnis ≥ 95 %, die Referenz hochkant
     // (0,75: Ränder links und rechts) wie breiter als das Feld (1,78 gegen 1: links und rechts fällt weg); der Rahmen um den Umriss mal 1,3
@@ -2009,4 +2024,4 @@ function geschlossenHaelt(glieder, g) {
     if (!(g.far >= g.motiv + g.r)) return `NERV geschlossenHaelt: die Ferne ${g.far} schneidet das Werk (Abstand ${g.motiv} + Radius ${g.r}) — Täter scripts/lib/werkbank-studio-halter.cjs eingepasst`; // prettier-ignore
     return null;
 }
-module.exports = { selbsttest, geschlossenHaelt, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), buehneZielHaelt: (a) => KERN().buehneZielHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
+module.exports = { selbsttest, seiteBautCode, geschlossenHaelt, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), buehneZielHaelt: (a) => KERN().buehneZielHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
