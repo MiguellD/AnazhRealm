@@ -6362,7 +6362,17 @@
     // BAHN (`bahnPunkte`: der Mäander, Punkte im Abstand ≤ `schritt` m — der Wirt legt Kanal und Spiegel darauf). Ohne
     // Wildnis-Term (eine Bühne): der Bach jeder Klamm (`rinne`), die das Fenster berührt — EIN Glied auf ihrer Achse, Quelle
     // in A, die Sohle der Klamm, Ende im Meer (`term` "rinne": der Lauf gehört der Bühne, kein Wurf des Feldes).
+    // Die Läufe IN SCHEIBEN (A250, Satz 8): `flussLaeufeSchritte` ist derselbe Gang als Generator — er gibt nach jedem Knoten
+    // und jedem Glied ab, damit der Rufer im Haupt-Faden ≤ 4 ms je Bild arbeitet (RAIL, Google 2015: Bild 16,7 ms);
+    // `flussLaeufe` zieht ihn am Stück leer — EIN Gang, byte-gleich.
     function flussLaeufe(L, x0, z0, x1, z1, schritt) {
+        const it = flussLaeufeSchritte(L, x0, z0, x1, z1, schritt);
+        for (;;) {
+            const r = it.next();
+            if (r.done) return r.value;
+        }
+    }
+    function* flussLaeufeSchritte(L, x0, z0, x1, z1, schritt) {
         if (!(schritt > 0)) throw new Error("gelaende-core flussLaeufe: der Abtast-Schritt der Bahn fehlt");
         const T = L.erbgut && L.erbgut.terme;
         if (!T || !T.length) return [];
@@ -6437,6 +6447,7 @@
             const S = N.S[k];
             for (let j = Math.floor((z0 - 2 * S) / S) - 1; j <= Math.floor((z1 + 2 * S) / S) + 1; j++)
                 for (let i = Math.floor((x0 - 2 * S) / S) - 1; i <= Math.floor((x1 + 2 * S) / S) + 1; i++) {
+                    yield;
                     const kn = knoten(N, k, i, j);
                     if (!drin(kn)) continue;
                     let oben = 0;
@@ -6469,6 +6480,7 @@
                             continue;
                         }
                         glieder.push(glied(c));
+                        yield;
                         if (!f) {
                             // die Mündung des Zuflusses auf der Rinne der Ebene 0 — oder die Senke selbst (keine Rinne in Reichweite)
                             ende = c.aus.von ? "muendung" : "see";                            break;
@@ -22317,6 +22329,7 @@
         talWeg: talWeg, // der Weg des Wassers eines Orts bis zur Senke (Leser: fachwerk mundartVon über den Wirt, die Station der Sprache)
         benannteSeen: benannteSeen,
         flussLaeufe: flussLaeufe,
+        flussLaeufeSchritte: flussLaeufeSchritte,
         netzKennzahlen: netzKennzahlen,
         netzSaaten: netzSaaten,
         abflussHaelt: abflussHaelt,
