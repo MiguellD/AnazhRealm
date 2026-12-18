@@ -3590,6 +3590,17 @@ class AnazhRealm_siedlung_ort {
         const g = this.state.worldMeta && this.state.worldMeta.genesisOrt;
         return g && Number.isFinite(g.x) && Number.isFinite(g.z) ? { x: g.x, z: g.z } : null;
     }
+    // DIE MITTE DES START-DORFS (S10 · 18.12., platz52): am Reise-Ort die Mitte der ZONE (gelaende-core `zoneLage`: der
+    // Planet-Punkt vx = 0, hier −vx) mit der Saat der Zone — jede Ankunft der Zone sieht dasselbe Dorf am selben Punkt; bis
+    // hier stand es am Genesis-Ort der Ankunft (aus 300 m ein Dorf, aus 16 km am selben Hang keins). Daheim der Genesis-Ort.
+    // {x, z, saat} oder null. Leser: `_startDorfFaellig`, `_autoSettlementStartInfo`
+    _startDorfMitte() {
+        const g = this._genesisMitte();
+        if (!g) return null;
+        const Z = globalThis.__gelaendeCore.zoneLage(this._gelaende());
+        if (!Z) return { x: g.x, z: g.z, saat: AnazhRealm._saatVon(this.state.worldMeta || {}) };
+        return { x: -Z.vx, z: -Z.vz, saat: Z.saat };
+    }
 
     // `mehrM` (siedlung.K2): so viel weiter als ein Dorf reicht der Ort — die Spawn-Klar-Wand zählt ab seinem Rand.
     _autoSettlementSiteOk(x, z, noSpawnClear, mehrM = 0) {
@@ -3870,10 +3881,9 @@ class AnazhRealm_siedlung_ort {
         const S = AnazhRealm._siedlungGesetz();
         const P = this._genesisPlan;
         const SO = this._gelaende().ort.siedlung;
-        const M = this._genesisMitte();
+        const [M, D] = [this._genesisMitte(), this._startDorfMitte()];
         if (!S || (!P && (SO.platz || !M))) return null;
-        const wm = this.state.worldMeta || {};
-        const s = `${AnazhRealm._saatVon(wm)}:startdorf`;
+        const s = `${D.saat}:startdorf`;
         let h = 2166136261 >>> 0;
         for (let i = 0; i < s.length; i++) {
             h ^= s.charCodeAt(i);
@@ -3881,7 +3891,7 @@ class AnazhRealm_siedlung_ort {
         }
         if (((h >>> 12) & 0xffff) / 65536 >= SO.bau) return null;
         const phase = (((h >>> 8) & 0xff) / 255) * 2 * Math.PI;
-        const W = P ? { x: P.ort.x + P.viertel.x, z: P.ort.z + P.viertel.z } : { x: M.x, z: M.z };
+        const W = P ? { x: P.ort.x + P.viertel.x, z: P.ort.z + P.viertel.z } : { x: D.x, z: D.z };
         const orte = P ? [W] : [];
         const reichVon = AnazhRealm.Gesetz("stadt:siedlungsReich");
         const R = reichVon(S, S.nHMin + S.nHSpan - 1);
@@ -3895,6 +3905,10 @@ class AnazhRealm_siedlung_ort {
         // Heimat nicht oder fehlt eine Kachel um die Ringe, ist sie bestellt, und das Start-Dorf ist OFFEN (undefined: kein Urteil,
         // nichts gemerkt). Bis hier urteilte es als einziges der Klasse über die halb geladene Welt: am Boot null, dieselbe Saat
         // nach dem Laden ein Dorf (gate:weltgrenze saat, 25.11., voll 13/18) — und ein früher Ruf merkte die Welt hoffnungslos.
+        // die Zonen-Mitte fern vom Spieler (S10): offen, ohne Wasser zu bestellen — keine Kachel 30 km hinter dem Rücken
+        const pm = this.state.playerMesh,
+            fern = AnazhRealm.AUTO_SETTLEMENT.nearM + Math.max(...ringe) + R;
+        if (!P && (!pm || (pm.position.x - W.x) ** 2 + (pm.position.z - W.z) ** 2 > fern * fern)) return undefined;
         const hs = this.state.hydrosphere;
         if (!hs || !hs.ready || this._ensureHydroTilesAround(W.x, W.z, Math.max(...ringe) + R)) return undefined;
         for (const r of ringe)
@@ -5083,7 +5097,7 @@ class AnazhRealm_siedlung_ort {
         const wm = this.state.worldMeta || {};
         const cells = wm.settlementCells && typeof wm.settlementCells === "object" ? wm.settlementCells : null;
         if ((cells && cells.start) || this._autoSettlementStartHopeless) return false;
-        const gM = this._genesisMitte();
+        const gM = this._startDorfMitte();
         const n = AnazhRealm.AUTO_SETTLEMENT.nearM;
         return !!gM && (playerPos.x - gM.x) ** 2 + (playerPos.z - gM.z) ** 2 <= n * n;
     }
