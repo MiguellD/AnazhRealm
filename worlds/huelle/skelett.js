@@ -659,11 +659,16 @@
     // der Kern (`laufWasserNetz`, jede Ecke `wasserEcke` — dieselbe Funktion, mit der die Welt ihre Wasser-Haut schreibt), die Tiefe
     // aus dem gezeichneten Grund des Fensters; gemalt mit dem Stoff des Wirts (`_ensureHydroSurfaceMaterial`, stamm/bild-sicht.js
     // 1470). Der Nerv `laufWasserHaelt` prüft auf den Ecken, die das Bild ohnehin baut (Mutante `?mutante=wasser-steigt` reißt ihn)
-    function wasserDesLaufs(wirt, lage, mutante = "") {
+    function wasserDesLaufs(wirt, Li, mutante = "") {
         const T = buehne.T,
-            GK = globalThis.__gelaendeCore;
+            GK = globalThis.__gelaendeCore,
+            [lage, ox, oz] = [Li.lage, Li.x, Li.z];
         if (!wirt || typeof wirt._ensureHydroSurfaceMaterial !== "function") throw new Error("die Bühne trägt keinen Wirt mit dem Stoff des Wassers (stamm/bild-sicht.js _ensureHydroSurfaceMaterial)"); // prettier-ignore
-        const N = GK.laufWasserNetz(lage.bahn, { boden: (x, z) => linieGrundBei(lage.grund, x, z) });
+        // die Ecke trägt die Art des Laufs wie in der Welt (A250 aFluss, gelaende-core `laufFlussAn` fragt `flussAm` am Ort der
+        // WELT): die Bahn der Lage steht im Fenster um (ox, oz) verschoben, das Netz rechnet in der Welt und kehrt ins Fenster
+        const bW = Object.assign({}, lage.bahn, { x: lage.bahn.x.map((v) => v + ox), z: lage.bahn.z.map((v) => v + oz) });
+        const N = GK.laufWasserNetz(bW, { L: Li.L, boden: (x, z) => linieGrundBei(lage.grund, x - ox, z - oz) });
+        for (let i = 0; i < N.positions.length; i += 3) [N.positions[i], N.positions[i + 2]] = [N.positions[i] - ox, N.positions[i + 2] - oz]; // prettier-ignore
         if (mutante === "wasser-steigt") N.positions[4] += 1; // die erste nasse Ecke steigt 1 m über den Spiegel
         const bruch = GK.laufWasserHaelt(lage.bahn, N),
             geo = new T.BufferGeometry();
@@ -678,7 +683,7 @@
         const G = new T.Group();
         G.name = "wasser des buchs";
         G.add(me);
-        return { G, ecken: N.positions.length / 3, nass: N.nass, bruch };
+        return { G, ecken: N.positions.length / 3, nass: N.nass, fluss: N.aFluss.filter((a) => a === 1).length, bruch };
     }
     // DER WALD DES BUCHS (A243): die Arten wählt der Kern am Ort (phyto-wald planForestCell + forestStehende, wie der Wirt
     // `_forestCellDarts` stamm/vegetation-wiese.js 4163–4183) mit dem Klima der Reise (?reise=B,L: wuchs, Schnee, Waldstufe der
@@ -1158,9 +1163,9 @@
                     }
                     if (rechts.zeichnet.some((z) => z.buch === "Wasser des Laufs") && zeige !== "entwurf") {
                         const t1 = performance.now(),
-                            w = wasserDesLaufs(wirt, Li.lage, q.get("mutante") || "");
+                            w = wasserDesLaufs(wirt, Li, q.get("mutante") || "");
                         g.add(w.G);
-                        stand.buecher.wasser = { ecken: w.ecken, nass: w.nass, zeilen: Li.lage.bahn.n, ms: Math.round(performance.now() - t1) };
+                        stand.buecher.wasser = { ecken: w.ecken, nass: w.nass, fluss: w.fluss, zeilen: Li.lage.bahn.n, ms: Math.round(performance.now() - t1) };
                         if (w.bruch) melde(w.bruch, true);
                     }
                     if (zeige === "buch") werk.G.visible = false;
@@ -1821,7 +1826,7 @@
                     if (rc.intersectObject(wa, false).length) nass++;
                 }
             Object.assign(stand.buecher.wasser, { imBild: +((100 * nass) / 576).toFixed(1), msBild: Math.round(performance.now() - t2) });
-            if (stand.buecher.text) stand.buecher.text.splice(1, 0, `Wasser des Laufs im Ausschnitt ${stand.buecher.wasser.imBild} % (${nass} von 576 Strahlen)`);
+            if (stand.buecher.text) stand.buecher.text.splice(1, 0, `Fluss ${stand.buecher.wasser.fluss}/${stand.buecher.wasser.nass} nass · Wasser im Ausschnitt ${stand.buecher.wasser.imBild} % (${nass}/576)`); // prettier-ignore
             if (!nass) melde(`${zust.g}: das Wasser des Laufs ist gezeichnet (${stand.buecher.wasser.nass} nasse Ecken), aber kein Strahl des Paars trifft es`, true); // prettier-ignore
         }
         // die Bücher rechts stehen IM rechten Bild, OBEN im Himmel (lesbar in der verkleinerten Tafel; unten deckten sie Bank und Wasser,
