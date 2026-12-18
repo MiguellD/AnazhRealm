@@ -46,8 +46,23 @@
         const welt = S.entwurfWeltBlock(html);
         // der sha des Studios ist der des Kerns (= der der Welt); der Welt-Block trägt seinen eigenen, der Schlüssel des Gedächtnisses beide
         const hash = await S.entwurfKernHash(block);
-        return { block: welt == null ? block : block + "\n" + welt, hash: welt == null ? hash : hash + "+" + (await S.entwurfKernHash(welt)), kernHash: hash, welt: welt != null }; // prettier-ignore
+        return { html, block: welt == null ? block : block + "\n" + welt, hash: welt == null ? hash : hash + "+" + (await S.entwurfKernHash(welt)), kernHash: hash, welt: welt != null }; // prettier-ignore
     }
+    // (rein) DIE LICHT-EINHEITEN EINER SEITE (Regel 13 der leeren Seite): eigener Renderer · Tonkurve · Belichtung · Sonne/Lampe neben
+    // der EINEN Einheit der Bühne des Wirts (Sonne 100 000 lx, Belichtung EV100 13–14: Unity HDRP Physical Light Units) — Soll 1
+    const LICHT_DER_SEITE = [
+        ["Renderer", /new\s+[\w.]*Renderer\s*\(/],
+        ["Tonkurve", /toneMapping\s*=/],
+        ["Belichtung", /toneMappingExposure|\bexposure\s*[:=]/i],
+        ["Sonne", /new\s+[\w.]*(Directional|Spot|Point|Hemisphere|Ambient|RectArea)Light\s*\(|\bsonne\s*:\s*\[/],
+    ];
+    function lichtDerSeite(html) {
+        const namen = LICHT_DER_SEITE.filter(([, re]) => re.test(String(html || ""))).map(([n]) => n);
+        return { namen, eigen: namen.length, einheiten: 1 + namen.length };
+    }
+    // Selbsttest: die Sonne der früheren Vorlage feuert, die Sonne, die die Welt reicht (welt.sonne), schweigt
+    if (lichtDerSeite("EINSTELLUNG = { fov: 40, sonne: [0.5, 0.7, 0.3] }").einheiten !== 2 || lichtDerSeite("if (welt.sonne) E.set(welt.sonne)").einheiten !== 1 || lichtDerSeite("new THREE.WebGPURenderer(); r.toneMapping = 4; r.toneMappingExposure = 1; new THREE.DirectionalLight()").einheiten !== 5) // prettier-ignore
+        throw new Error("skelett.js: Selbsttest der Licht-Einheiten (lichtDerSeite)");
     async function gesetzLaden(block) {
         const url = URL.createObjectURL(new Blob([S.entwurfModulQuelle(block, S.entwurfBlockNamen(block))], { type: "text/javascript" }));
         try {
@@ -2288,7 +2303,8 @@
     }
     let zeichnetZug = null,
         nochmal = false,
-        paarStehtAuf = () => {};
+        paarStehtAuf = () => {},
+        felderStehtAuf = () => {};
     stand.paarSteht = new Promise((ok) => (paarStehtAuf = ok));
     function zeichnen() {
         if (zeichnetZug) return ((nochmal = true), zeichnetZug);
@@ -2298,14 +2314,14 @@
                     nochmal = false;
                     // die Matrix, die das Paar ausließ, rechnet das erste Bild ohne Paar (sie hielte sonst den Faden, während die Brücke wartet)
                     if (!stand.paarAn && !zust.M) (Object.assign(zust, matrixRechnen(zust.K, zust.p0, zust.g)), (stand.matrixMs = zust.M.ms), matrixZeigen()); // prettier-ignore
-                    await (stand.paarAn ? paarZeichnen() : zeichnenEinmal());
+                    await (stand.paarAn ? paarZeichnen() : stand.felderAn ? felderZeichnen() : zeichnenEinmal());
                 } while (nochmal);
             } catch (e) {
                 stand.riss = "zeichnen riss — " + ((e && e.message) || e);
                 melde(zust.g + ": " + ((e && e.message) || e), true);
                 if (FOTO) stand.fotoRiss(new Error(zust.g + ": " + stand.riss)); // der Rahmen der Werkbank hört den Riss, nie die Frist
                 // im Paar steht der Riss auf der Tafel, die der Abzug speichert
-                if (stand.paarAn) {
+                if (stand.paarAn || stand.felderAn) {
                     const g2 = $("bild").getContext("2d");
                     [g2.fillStyle, g2.font] = ["#ff6b6b", "18px monospace"];
                     g2.fillText(zust.g + ": " + stand.riss, 8, $("bild").height - 12);
@@ -2314,6 +2330,7 @@
                 zeichnetZug = null;
                 // das Paar steht: die Seite ist geladen und ihr Bild gezeichnet (der Abzug wartet darauf, nie auf die leere Bühne)
                 if (stand.paarAn && zust.law && !nochmal) paarStehtAuf();
+                if (stand.felderAn && zust.law && !nochmal) felderStehtAuf(); // gezeichnet oder gerissen: der Riss steht auf der Tafel
                 if (FOTO && stand.foto && !nochmal) stand.fotoSteht(stand.foto);
             }
         })();
@@ -2412,6 +2429,107 @@
         kostenZeigen(k);
         tafelText(g, L, k, achse, sp);
     }
+    // DIE NEUN FELDER (?felder=1, kritiker.md · scripts/lib/fahrt.cjs FELDER — dieselbe Definition): Raum kniend · ganz · Satellit ×
+    // Zeit Augenblick · Jahre (+2 a, Leopold 1964) · Jahrhunderte (+300 a). Kniend ist das Auge der Seite (ANSICHTEN.kniend, sonst
+    // die EINSTELLUNG); ganz und Satellit rechnet die Bühne für jede Seite gleich aus der Größe L des Werks (seine größte Länge ohne
+    // den Grund): ganz 1,5 L im Bild schräg aus 35°, Satellit 3 L senkrecht von oben. Die Zeit ist ein SPRUNG der Welt-Uhr (weltTag,
+    // derselbe wie „Sprung +1 h“): das Werk entsteht aus seinen Ursachen am Ort neu, über der Bühne
+    const FELDER = { raum: ["kniend", "ganz", "satellit"], zeit: [["Augenblick", 0], ["Jahre", 2], ["Jahrhunderte", 300]], ganzL: 1.5, satellitL: 3, ganzGrad: 35, fov: 40 }; // prettier-ignore
+    // (rein) das Auge eines Felds: kiste { min, max } des Werks in m → { auge, ziel, fov }
+    function feldAuge(K, raum, kiste) {
+        const a = raum === "kniend" ? (K.ANSICHTEN && K.ANSICHTEN.kniend) || K.EINSTELLUNG : null;
+        if (a && a.auge) return { auge: a.auge, ziel: a.ziel || [0, 0, 0], fov: a.fov || FELDER.fov };
+        const [lo, hi] = [kiste.min, kiste.max], m = [0, 1, 2].map((i) => (lo[i] + hi[i]) / 2); // prettier-ignore
+        const L = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), tan = Math.tan(((FELDER.fov / 2) * Math.PI) / 180); // prettier-ignore
+        if (raum === "satellit") return { auge: [m[0], m[1] + (FELDER.satellitL * L) / 2 / tan, m[2] + 0.001 * L], ziel: m, fov: FELDER.fov }; // prettier-ignore
+        const d = (FELDER.ganzL * L) / 2 / tan, h = (FELDER.ganzGrad * Math.PI) / 180; // prettier-ignore
+        return { auge: [m[0] + d * Math.cos(h) * Math.SQRT1_2, m[1] + d * Math.sin(h), m[2] + d * Math.cos(h) * Math.SQRT1_2], ziel: m, fov: FELDER.fov }; // prettier-ignore
+    }
+    // Selbsttest: ein Würfel von 1 m — Satellit steht 1,5 / tan 20° = 4,12 m über der Mitte, ganz 2,06 m von ihr unter 35°
+    {
+        const k = { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] }, s = feldAuge({}, "satellit", k), q = feldAuge({}, "ganz", k); // prettier-ignore
+        if (Math.abs(s.auge[1] - 0.5 - 4.121) > 0.01 || Math.abs(Math.hypot(q.auge[0], q.auge[1] - 0.5, q.auge[2]) - 2.06) > 0.01) throw new Error("skelett.js: Selbsttest der Felder (feldAuge)"); // prettier-ignore
+    }
+    // die Kiste des Werks ohne seinen Grund (die Schicht „grund“ reicht über den Rand des Bilds)
+    function werkKiste(T, g) {
+        const k = new T.Box3();
+        g.updateMatrixWorld(true);
+        g.traverse((o) => o.isMesh && o.name !== "grund" && !(o.parent && o.parent.name === "grund") && k.expandByObject(o, true));
+        return k.isEmpty() ? null : { min: k.min.toArray(), max: k.max.toArray() };
+    }
+    // (rein) EIN FELD TRÄGT EIN BILD, wenn seine Pixel nicht eine Fläche sind (Luma-Streuung ≥ 4 von 255) — der Zähler der neun Felder
+    function feldTraegtBild(px) {
+        let s = 0, q = 0, n = 0; // prettier-ignore
+        for (let i = 0; i < px.length; i += 16) {
+            const y = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+            (s += y), (q += y * y), n++;
+        }
+        return n > 0 && Math.sqrt(Math.max(0, q / n - (s / n) ** 2)) >= 4;
+    }
+    if (feldTraegtBild(new Uint8ClampedArray(64).fill(90)) || !feldTraegtBild(Uint8ClampedArray.from({ length: 64 }, (_, i) => (i % 32 < 16 ? 20 : 200)))) // prettier-ignore
+        throw new Error("skelett.js: Selbsttest der Felder (feldTraegtBild)");
+    async function felderZeichnen() {
+        const { K } = zust;
+        if (!K) return;
+        const m = heimatAus(zust.werte);
+        await H.heimat(m);
+        await buehneAuf();
+        const tafel = $("bild"),
+            g = tafel.getContext("2d"),
+            kam = buehne.kam,
+            T = buehne.T;
+        const [fw, fh, rand] = [Math.floor((tafel.width - 8) / 3) - 4, Math.floor((tafel.height - 40) / 3) - 4, 4];
+        g.fillStyle = "#101418";
+        g.fillRect(0, 0, tafel.width, tafel.height);
+        kam.aspect = fw / fh;
+        const sprung0 = stand.uhrSprung || 0,
+            je = [];
+        const auge = (a) => {
+            const vor = kam.position.clone();
+            [kam.fov, kam.near] = [a.fov, 0.05];
+            kam.position.set(a.auge[0], a.auge[1], a.auge[2]);
+            kam.lookAt(a.ziel[0], a.ziel[1], a.ziel[2]);
+            kam.updateProjectionMatrix();
+            return vor.distanceTo(kam.position);
+        };
+        try {
+            for (const [r, raum] of FELDER.raum.entries())
+                for (const [z, [zeit, jahre]] of FELDER.zeit.entries()) {
+                    const x = rand + z * (fw + 4), y = rand + r * (fh + 4); // prettier-ignore
+                    stand.uhrSprung = sprung0 + jahre * 365.25;
+                    const p = pAus(m);
+                    if (K.derive) K.derive(p);
+                    if (raum === "kniend") auge(feldAuge(K, raum));
+                    let form = await formBauen(p, fw);
+                    // ganz und Satellit: das Auge folgt der Kiste des gebauten Werks; DER BAU GILT FÜR SEIN AUGE — ging es, baut er neu
+                    const kiste = raum !== "kniend" && form.weg && werkKiste(T, form.g);
+                    if (kiste && auge(feldAuge(K, raum, kiste)) > 0.05) form = await formBauen(p, fw);
+                    let bild = false;
+                    if (form.weg) {
+                        window.__g = form.g;
+                        await formZeigen(form, kam, g, x, y, fw, fh, null);
+                        bild = feldTraegtBild(g.getImageData(x, y, fw, fh).data);
+                    } else {
+                        g.fillStyle = "#ef9a9a";
+                        g.font = "13px monospace";
+                        g.fillText(String(form.grund).slice(0, 48), x + 6, y + 40);
+                    }
+                    je.push({ raum, zeit, bild, t: Math.round(+p.t || 0), weg: form.weg || null });
+                    g.font = "14px monospace";
+                    g.fillStyle = "rgba(0,0,0,0.55)";
+                    g.fillRect(x, y, 300, 20);
+                    g.fillStyle = bild ? "#a5d6a7" : "#ef9a9a";
+                    g.fillText(`${raum} · ${zeit}${jahre ? " +" + jahre + " a" : ""} · ${bild ? "Bild" : "kein Bild"}`, x + 6, y + 15);
+                }
+        } finally {
+            stand.uhrSprung = sprung0;
+        }
+        const n = je.filter((f) => f.bild).length;
+        stand.felder = { n, von: 9, je, licht: stand.licht };
+        g.font = "15px monospace";
+        g.fillStyle = n === 9 ? "#a5d6a7" : "#ffe082";
+        g.fillText(`${zust.g} · Felder mit Bild ${n} von 9 · Licht-Einheiten der Seite ${stand.licht ? stand.licht.einheiten : "?"} (die Bühne${stand.licht && stand.licht.eigen ? " + " + stand.licht.namen.join(" · ") : ""}) · Uhr +0 · +2 a · +300 a`, 8, tafel.height - 14); // prettier-ignore
+    }
     // rechts neben dem Bild: der Kopf der Matrix, die Achsen mit ihren Ursachen, die Lehren, die Kosten — Text der Tafel
     function tafelText(g, L, k, achse, sp) {
         const x = TAFEL.bild[0] + 12;
@@ -2450,6 +2568,12 @@
             if (s.hash === zust.hash && g === zust.g) return;
             const { K, law, kern, W, kernQuelle, ueberschrieben } = await gesetzLaden(s.block);
             vor("gesetz");
+            // die Orte des Bogens (bindung.json) trägt nur eine Linie: ihr Ruf läuft neben der Matrix, ein Gegenstand ruft nie (der Riss
+            // einer Linie steht laut in ortDerSeite, die denselben Ruf liest)
+            const fr = new URLSearchParams(location.search);
+            if (S.entwurfVorkommen(W || null).some((v) => v.art === "linie") && !fr.get("reise") && !fr.get("saat")) bogenOrte(g).catch(() => {}); // prettier-ignore
+            stand.licht = lichtDerSeite(s.html);
+            if (stand.licht.eigen) melde(`LICHT ${g}: die Seite bringt ${stand.licht.namen.join(" · ")} — Licht, Sonne, Belichtung und Tonkurve trägt die Bühne des Wirts (huelle.js buehne) · Täter die Seite`, true); // prettier-ignore
             const Wg = W && Array.isArray(W.GROESSEN) && typeof W.bindung === "function" ? W : null;
             const p0 = Object.assign(S.parameterP(K.PARAMETER, K), Wg ? Wg.bindung(weltW0(Wg)) : {});
             // DIE MATRIX NUR OHNE PAAR (A246, Bühne kalt 7,2 s vor dem Paar): die Tafel des Paars zeigt die Matrix nicht — im Paar rechnet
@@ -2598,11 +2722,13 @@
         stand.schneide = (an = !stand.schnitt) => ((stand.schnitt = an ? 1 : 0), zeichnen());
         stand.sprung = (h) => ((stand.uhrSprung = h ? (stand.uhrSprung || 0) + h / 24 : 0), zeichnen());
         stand.paarAn = frage.get("paar") === "1" || !!FOTO;
+        stand.felderAn = frage.get("felder") === "1"; // die neun Felder (felderZeichnen) statt Bild, Reihe und Tafel
+        stand.felderSteht = new Promise((ok) => (felderStehtAuf = ok)); // der Abzug wartet auf die gezeichneten Felder, nie auf die leere Bühne
         // das Foto meldet sich dem Rahmen der Werkbank: `__azBuehne` steht, wenn die Tafel das Bild trägt, und reißt mit dem Grund
         if (FOTO) (window.__azBuehne = new Promise((ok, nein) => ((stand.fotoSteht = ok), (stand.fotoRiss = nein)))).catch(() => {});
         stand.zeigePaar = (an = !stand.paarAn) => ((stand.paarAn = !!an), zeichnen());
         for (const [wort, f] of [["Paar", () => stand.zeigePaar()], ["Schnitt", () => stand.schneide()], ["Tausch", () => stand.tausch()], ["Sprung +1 h", () => stand.sprung(1)], ["Uhr kalt", () => stand.sprung(0)]]) { const b = document.createElement("button"); b.textContent = wort; b.onclick = f; $("sha").after(b); } // prettier-ignore
-        H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), stand.paarAn && (await stand.paarSteht), stand.paarAn && zeichnetZug && (await zeichnetZug), { THREE: buehne.T, kamera: stand.paarAn ? stand.paarKam || null : buehne.kam, renderer: buehne.R, scene: buehne.szene, tafel: stand.paarAn ? stand.fotoTafel || $("bild") : null }) }); // prettier-ignore
+        H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), stand.paarAn && (await stand.paarSteht), stand.felderAn && (await stand.felderSteht), (stand.paarAn || stand.felderAn) && zeichnetZug && (await zeichnetZug), { THREE: buehne.T, kamera: stand.paarAn ? stand.paarKam || null : buehne.kam, renderer: buehne.R, scene: buehne.szene, tafel: stand.paarAn ? stand.fotoTafel || $("bild") : stand.felderAn ? $("bild") : null }) }); // prettier-ignore
         // im Paar ist die Tafel das Bild (panorama reicht sie als `tafel`, der Abzug speichert sie, nie die Bühne): breiter als die
         // Bühne, links Entwurf, rechts Einbau
         if (stand.paarAn) [$("bild").width, $("bild").height] = [BUEHNE_PX[0], BUEHNE_PX[1] + 120];
@@ -2612,7 +2738,6 @@
         puls();
         // die Lagerstätte der Reise rechnet ab hier neben dem Faden (lagerVorher), die Seite lädt derweil
         if (frage.get("reise")) lagerVorher(...frage.get("reise").split(",").map(Number));
-        else if (g && !frage.get("saat")) bogenOrte(g).catch(() => {}); // der Riss steht laut in ortDerSeite, die denselben Ruf liest
         if (g) laden(g);
         else leer();
     }
