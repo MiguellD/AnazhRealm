@@ -2093,7 +2093,7 @@ class AnazhRealm_wasser_hydro {
             Object.assign(M, { fenster, ort, pegel });
             M.luecke = lage && lage.grund.h.some(Number.isNaN) ? jetzt : 0;
             M.lage = M.luecke ? null : lage;
-            M.lageAt = { x: fx, z: fz };
+            M.lageAt = { x: fx, z: fz, y: GK.hoehe(this._gelaende(), fx, fz, true) };
             if (M.lage) {
                 // die Größen der Welt AM LAUF: das Gefälle seines Betts über das Fenster (A198), nie die Formel über A
                 const namen = new Set((S.W.GROESSEN || []).map((x) => x && x.name));
@@ -2106,7 +2106,10 @@ class AnazhRealm_wasser_hydro {
         if (!L) return M.luecke && M.stelle ? [M.stelle] : ((M.stelle = null), []);
         const O = M.lageAt;
         const el = this.state.renderer.domElement;
-        const ab = Math.hypot(O.x - cam.position.x, O.z - cam.position.z);
+        // die Nähe misst den Abstand im RAUM (Williams 1983: eine Stufe = Faktor 2 der Schirmgröße): das Fenster folgt dem Auge
+        // waagrecht (Raster 32 m), waagrecht gemessen stand jedes Auge über dem Lauf bei Nähe 1 — aus 300 m Höhe das Werk der
+        // knienden Stufe (die weißen Balken im Naht-Quadrat); im Raum 64 / (300 · tan 30°) = 0,37, zwei Stufen gröber
+        const ab = Math.hypot(O.x - cam.position.x, O.z - cam.position.z, Number.isFinite(O.y) ? cam.position.y - O.y : 0); // prettier-ignore
         const naehe = Math.min(1, AnazhRealm.entwurfNaehe(2 * HALB, Math.max(1, ab), cam.fov, el.height) / el.height); // prettier-ignore
         if (M.naehe == null || AnazhRealm.entwurfNaeheNeu(M.naehe, naehe)) M.naehe = naehe;
         const s0 = M.stelle;
