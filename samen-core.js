@@ -1700,11 +1700,19 @@
         // hier galt der größte, auch wenn die Hydrosphäre an keinem seiner Punkte einen Lauf trug (See, Aue, außerhalb der Fräse):
         // das Werk baute ohne Zeile, der Lauf daneben stand ohne Werk. `o.warum` trägt die Zählung des Fensters (Punkte im
         // Fenster, ohne Lauf der Hydrosphäre, in der Aue, ohne Tiefe) — der Nerv des Rufers liest sie, wenn keiner Zeilen trägt
+        // DAS GLIED DER ORTSWAHL (A250, `o.knoten` [ax, az, bx, bz] = `laufWahl`.beste.knoten): nur der Lauf, der dieses Glied
+        // trägt (Enden im Netz auf 0,5 m) — sonst gewann der größte Lauf im Fenster, ein anderes Glied als das gewählte
+        const kn = Array.isArray(o.knoten) && o.knoten.length === 4 ? o.knoten : null;
+        const istGlied = (gl) => Math.abs(gl.ax - kn[0]) < 0.5 && Math.abs(gl.az - kn[1]) < 0.5 && Math.abs(gl.bx - kn[2]) < 0.5 && Math.abs(gl.bz - kn[3]) < 0.5; // prettier-ignore
         const kand = [];
+        let gA = 0;
         for (const lf of GK.flussLaeufe(L, cx - halb, cz - halb, cx + halb, cz + halb, o.schritt)) {
+            const gG = kn ? lf.glieder.find(istGlied) : null;
+            if (kn && !gG) continue;
             let a = 0;
             for (const gl of lf.glieder) if (gl.A > a && gl.bahn.some((p) => drin(p.x, p.z))) a = gl.A;
             if (a > 0) kand.push([lf, a]);
+            if (gG && a > 0) gA = gG.A;
         }
         kand.sort((p, q) => q[1] - p[1]);
         const warum = { laeufe: kand.length, punkte: 0, see: 0, aue: 0, flach: 0, trocken: 0 };
@@ -1724,7 +1732,9 @@
         if (!lauf) return null;
         const bahn = { n: Z.s.length };
         for (const k in Z) bahn[k] = Float64Array.from(Z[k]);
-        return linieGrund(lauf, lA, bahn);
+        const lage = linieGrund(lauf, lA, bahn);
+        if (kn) lage.lauf.glied = gA;
+        return lage;
         function linieZeilen(lauf) {
         const Z = { s: [], x: [], z: [], sohle: [], spiegel: [], krone: [], A: [], breite: [], hub: [] };
         let weg = lauf.quelle ? 0 : Infinity;
@@ -1917,7 +1927,8 @@
     // darunter steht ein anderes Gewässer im Bild). DAS EINE FENSTER (A250): ± halb um die Landung des Orts (die Heimat landet am
     // Ursprung) — Welt, Paar und Foto suchen im selben Fenster; bis hier ± 8000 in der Heimat und ± 2400 auf der Reise
     // `klima`: die Größen der Seite, die den Bewuchs am Ufer tragen (Holdridge 1947) — der Ort reicht sie dem Wert (laufKlima)
-    const LAUF_DER_SEITE = Object.freeze({ halb: 2400, schritt: 24, mind: 0.5, liste: 5, klima: Object.freeze(["tJahrC", "niederschlagMm"]) }); // prettier-ignore
+    // und den Abfluss (spendeMm: das Wasser, das den Fluss speist — ein Ort ohne Spende trägt keinen Fluss der Seite)
+    const LAUF_DER_SEITE = Object.freeze({ halb: 2400, schritt: 24, mind: 0.5, liste: 5, klima: Object.freeze(["tJahrC", "niederschlagMm", "spendeMm"]) }); // prettier-ignore
     // DIE NAHT WERK ↔ BODEN (A246): das trockene Ufer des Werks liegt `tief` unter dem gezeichneten Boden. Band: die Karte des
     // Bodens folgt dem Netz auf ≤ 2 cm im Median (daten.js BODEN_KARTE_TEILUNG), also tief > 2 cm; `tol` ist der Spielraum des
     // Nervs, bevor ein Werk-Knoten über dem Boden als Bruch zählt (ein Chunk, der nach der Lage seine Stufe wechselt)
@@ -1974,7 +1985,7 @@
                 const rang = (Math.abs(r[0]) <= Math.log(2) ? 1 : 0) + guete;
                 const bogen = kap ? rw(seite * kap[im], gl.breite) : undefined;
                 const ist = { breite: [r4(gl.breite), r4(u.breite)], S: u.S > 0 ? [r4(S), u.S] : undefined, D50: D > 0 ? [r4(D), u.D50] : undefined }; // prettier-ignore
-                if (!alt || rang > alt.rang) je.set(q, { x, z, breite: Math.round(gl.breite * 100) / 100, Akm2: Math.round(gl.A / 1e4) / 100, sohle: Math.round((gl.bb - wasser) * 10) / 10, ab: Math.round(Math.hypot(x, z)), guete, rang, bogen, je: ist }), wo.set(q, [lf, gl, kap ? { seite, kap } : null]); // prettier-ignore
+                if (!alt || rang > alt.rang) je.set(q, { x, z, breite: Math.round(gl.breite * 100) / 100, Akm2: Math.round(gl.A / 1e4) / 100, sohle: Math.round((gl.bb - wasser) * 10) / 10, ab: Math.round(Math.hypot(x, z)), guete, rang, bogen, je: ist, knoten: [gl.ax, gl.az, gl.bx, gl.bz] }), wo.set(q, [lf, gl, kap ? { seite, kap } : null]); // prettier-ignore
             }
         let liste = [...je.entries()].sort((a, b) => b[1].rang - a[1].rang || a[1].ab - b[1].ab).slice(0, n || 5); // prettier-ignore
         if (abschnitt) {
@@ -2050,9 +2061,46 @@
         const je = (Q && Q.je) || [], a = je[0]; // prettier-ignore
         return !a || !a.klima || a.klima.imBand || !je.some((x) => x.klima && x.klima.imBand && x.wahl && x.wahl.beste);
     }
+    // (rein, O(Ursachen); A250, Koordinator 18.12.: „sag je Ursache Ort ÷ Seite und nimm den Ort, an dem die SCHWÄCHSTE Ursache am
+    // besten ist“) DIE URSACHEN DES ORTS: { Name: [ist, soll, q = ist ÷ soll] } aus dem gewählten Glied (Breite, Gefälle, Korn) und
+    // dem Klima (Temperatur, Niederschlag, Abfluss) — dazu der BEWUCHS des Ufers: der der Seite (`veg`) × NPP(Ort) ÷ NPP(Seite),
+    // Miami-Modell (Lieth 1975, Primary Productivity of the Biosphere: NPP = min(3000/(1+e^(1,315−0,119·T)), 3000·(1−e^(−0,000664·N)))
+    // g/m²/a) aus DEM Buch planet-core pflanzenNpp. Ohne planet-core oder ohne T/N fehlt die Ursache Bewuchs, sie zählt dann nicht
+    function laufUrsachenDesOrts(e, b, klima) {
+        const U = {}, r3 = (v) => +(+v).toPrecision(3); // prettier-ignore
+        const mit = (n, ist, soll) => { if (soll > 0 && Number.isFinite(ist)) U[n] = [r3(ist), r3(soll), Math.round((Math.max(0, ist) / soll) * 1000) / 1000]; }; // prettier-ignore
+        for (const [n, v] of Object.entries((b && b.je) || {})) if (Array.isArray(v)) mit(n, v[0], v[1]);
+        for (const [n, v] of Object.entries(klima || {})) if (Array.isArray(v)) mit(n, v[0], v[1]);
+        const PC = typeof globalThis !== "undefined" ? globalThis.__planetCore : null, p = (e && e.p) || {}; // prettier-ignore
+        const t = klima && klima.tJahrC, N = klima && klima.niederschlagMm; // prettier-ignore
+        if (p.veg > 0 && PC && typeof PC.pflanzenNpp === "function" && t && N) {
+            const ns = PC.pflanzenNpp(t[1], N[1]);
+            if (ns > 0) mit("Bewuchs", (p.veg * PC.pflanzenNpp(t[0], N[0])) / ns, p.veg);
+        }
+        return U;
+    }
+    // (rein) DIE SCHWÄCHSTE URSACHE: je Ursache die Güte s = min(q, 1/q) (1 = wie die Seite, 0 = fehlt ganz); der Wert des Orts ist
+    // das Minimum (maximin: ein Fluss ohne Abfluss ist kein Fluss, gleich wie gut sein Korn ist), das geometrische Mittel trennt nur Gleiche
+    function laufSchwaechste(U) {
+        let min = Infinity, lg = 0, k = 0, schwach = null; // prettier-ignore
+        for (const [n, v] of Object.entries(U || {})) {
+            const s = v[2] > 0 ? Math.min(v[2], 1 / v[2]) : 0;
+            if (s < min) (min = s), (schwach = [n, Math.round(s * 1000) / 1000]);
+            (lg += Math.log(Math.max(s, 1e-9))), k++;
+        }
+        return k ? { min, geo: Math.exp(lg / k), schwach } : { min: 0, geo: 0, schwach: null };
+    }
+    // (rein, O(n) je Liste von ≤ 5 Orten; A250) DER NERV DER SCHWÄCHSTEN URSACHE: am gewählten Ort ist die schwächste Ursache
+    // (× frei) nicht schlechter als an einem anderen Ort der Liste (Toleranz 1e-3 = das Gewicht des Mittels). Mutante „alter Wert“
+    // (Summe Band + Klima + Güte) wählt reise 48 156 mit Abfluss 0 ÷ 328,5 und reißt ihn
+    function laufSchwachHaelt(Q) {
+        const je = ((Q && Q.je) || []).filter((x) => x.wahl && x.wahl.beste && x.wert >= 0 && x.schwach), a = (Q && Q.je && Q.je[0]) || null; // prettier-ignore
+        if (!a || !a.schwach || !je.length) return true;
+        const v = (x) => x.schwach[1] * (x.frei >= 0 ? x.frei : 1);
+        return je.every((x) => v(a) >= v(x) - 1e-3);
+    }
     function entwurfOrtAusUrsachen(GK, e, lauf, orte, o = {}) {
         const h = LAUF_DER_SEITE.halb, seite = lauf && Array.isArray(lauf.auge) ? Math.sign(lauf.auge[1]) : 0, je = []; // prettier-ignore
-        const imBand = (b) => b.zuSeite >= LAUF_DER_SEITE.mind && b.zuSeite <= 1 / LAUF_DER_SEITE.mind;
         let best = null;
         for (const c of orte || []) {
             const W = typeof c.welt === "function" ? c.welt() : c.welt;
@@ -2061,15 +2109,71 @@
             const U = laufUrsachen(e, lauf, (gl, s) => GK.kornBett(W.L, gl.A, s) / 1000);
             const ab = typeof o.abschnitt === "function" ? o.abschnitt(W) : null;
             const wahl = laufWahl(GK.flussLaeufe(W.L, m.x - h, m.z - h, m.x + h, m.z + h, LAUF_DER_SEITE.schritt), W.L.waterLevel, U, LAUF_DER_SEITE.liste, ab, seite || undefined); // prettier-ignore
-            const b = wahl.beste, kl = laufKlima(c.klima);
-            const wert = b ? ((imBand(b) ? 1 : 0) + (kl.imBand ? 1 : 0) + b.guete) * (b.frei >= 0 ? b.frei : 1) : -1;
-            const x = { b: c.b, l: c.l, wert: Math.round(wert * 1000) / 1000, wahl, klima: kl, fenster: { x: Math.round(m.x), z: Math.round(m.z), halb: h }, W }; // prettier-ignore
+            const b = wahl.beste, kl = laufKlima(c.klima), UO = laufUrsachenDesOrts(e, b, c.klima), SW = laufSchwaechste(UO); // prettier-ignore
+            const kahl = UO.Bewuchs && !(UO.Bewuchs[0] > 0);
+            const wert = b && !kahl ? (SW.min + 1e-3 * SW.geo) * (b.frei >= 0 ? b.frei : 1) : -1;
+            const x = { b: c.b, l: c.l, wert: Math.round(wert * 1e4) / 1e4, wahl, klima: kl, ursachen: UO, schwach: SW.schwach, frei: b && b.frei >= 0 ? b.frei : 1, fenster: { x: Math.round(m.x), z: Math.round(m.z), halb: h }, W }; // prettier-ignore
             je.push(x);
             if (b && (!best || wert > best.wert)) best = x;
         }
         je.sort((a, b) => b.wert - a.wert);
         const ort = best ? { b: best.b, l: best.l, x: best.wahl.beste.x, z: best.wahl.beste.z } : null;
         return { ort, wahl: best ? best.wahl : null, fenster: best ? best.fenster : null, W: best ? best.W : null, je };
+    }
+    // (rein, O(n)) DIE ZEILE DES GLIEDS: in der Bahn `B` (x, z relativ zur Mitte, A je Zeile) die Zeile mit A = `A` nächst der
+    // Mitte — nie die einer anderen Zeile, auch wenn sie näher liegt; -1 ohne Zeile des Glieds
+    function gliedZeile(B, A) {
+        let i = -1, d = Infinity; // prettier-ignore
+        for (let k = 0; B && k < B.x.length; k++) {
+            const dk = Math.hypot(B.x[k], B.z[k]);
+            if (B.A[k] === A && dk < d) [i, d] = [k, dk];
+        }
+        return i;
+    }
+    // (rein; A250, Koordinator 18.12.: „Ein Ort heißt: die Welt reist an das Glied, das die Ortswahl nannte, und die Pose steht
+    // dort; sonst HALT, nie ein anderes Glied“) DIE POSE AM GLIED: `g` ist das gewählte Glied der Ortswahl (`laufWahl`.beste,
+    // `knoten` = seine Enden im Netz — dieselbe Identität in jeder Welt desselben Gesetzes). Die Lage `entwurfLinieLage` steht
+    // um seinen Ort (g.x, g.z) und nimmt nur den Lauf, der dieses Glied trägt; die Pose ist die Zeile dieses Glieds nächst dem
+    // Ort, ihr Spiegel ist y, die Richtung stromab. Bis hier wählte der Rufer im Fenster neu (ohne Klima, ohne Abschnitt),
+    // rastete auf 32 m und nahm den Lauf mit dem größten Einzugsgebiet und dessen mittlere Zeile: die Ortswahl nannte 27,1 m,
+    // die Pose stand an 27,8 m eines anderen Glieds. o = { halb, m, fein, schritt, hoehe } wie entwurfLinieLage → { ort: { x,
+    // y, z, tx, tz, breite, grund }, punkte, weit (m vom Ort der Wahl), glied } oder { fehlt } (der Rufer hält)
+    function entwurfGliedPose(GK, L, g, o = {}) {
+        const kn = g && Array.isArray(g.knoten) && g.knoten.length === 4 ? g.knoten : null;
+        if (!kn || !Number.isFinite(g.x) || !Number.isFinite(g.z)) return { fehlt: "die Ortswahl nennt kein Glied (beste.knoten [ax, az, bx, bz], x, z)" }; // prettier-ignore
+        const halb = o.halb || 64, warum = {}; // prettier-ignore
+        const lage = entwurfLinieLage(GK, L, { x: g.x, z: g.z, halb, m: o.m || 2, fein: o.fein || 0.5, schritt: o.schritt || 8, warum, hoehe: o.hoehe, knoten: kn }); // prettier-ignore
+        const B = lage && lage.bahn, i = B ? gliedZeile(B, lage.lauf.glied) : -1; // prettier-ignore
+        if (i < 0) return { fehlt: `das Glied ${kn.map(Math.round).join("/")} der Ortswahl trägt im Fenster ±${halb} um ${g.x} ${g.z} keine Zeile der Welt (${JSON.stringify(warum)})` }; // prettier-ignore
+        // die Nachbarn derselben Glied-Zeilen tragen die Richtung, stromab = fallender Spiegel
+        const nb = (k) => (k >= 0 && k < B.x.length && B.A[k] === B.A[i] ? k : i);
+        const j = nb(i + 1), k = nb(i - 1), ab = B.spiegel[j] <= B.spiegel[k] ? 1 : -1; // prettier-ignore
+        const x = g.x + B.x[i], z = g.z + B.z[i], grund = typeof o.hoehe === "function" ? o.hoehe(x, z) : null; // prettier-ignore
+        let punkte = 0;
+        for (let q = 0; q < B.x.length; q++) if (B.A[q] === B.A[i]) punkte++;
+        const ort = { x, y: B.spiegel[i], z, tx: ab * (B.x[j] - B.x[k]), tz: ab * (B.z[j] - B.z[k]), breite: B.breite[i], grund };
+        return { ort, punkte, weit: Math.round(Math.hypot(B.x[i], B.z[i]) * 10) / 10, glied: { knoten: kn, A: B.A[i] } };
+    }
+    // (rein, O(1); A250) DER NERV DER POSE: die Pose steht am Glied der Wahl — ihr Einzugsgebiet ist das des Glieds (Akm2 auf
+    // 0,01 km², `laufWahl`) und sie liegt höchstens eine Breite plus einen Schritt der Bahn vom Ort der Wahl. Mutante „größter
+    // Lauf“ (die Lage ohne knoten, die mittlere Zeile) reißt ihn, sobald im Fenster ein größerer Lauf fließt
+    function gliedPoseHaelt(P, g, schritt) {
+        if (!P || P.fehlt || !g) return true;
+        const imA = Math.abs(P.glied.A / 1e6 - g.Akm2) <= 0.006;
+        return imA && P.weit <= (g.breite || 0) + (schritt || 8);
+    }
+    // Selbsttest (Laden, O(1)): zwei Glieder in einer Bahn — die Zeile des kleinen Glieds liegt der Mitte näher, gewählt ist die
+    // des genannten; ohne Zeile -1; der Nerv feuert am fremden Einzugsgebiet und in 40 m Abstand, still an der eigenen Zeile
+    {
+        const B = { x: [-30, -10, 2, 12, 24], z: [0, 0, 1, 0, 0], A: [5e6, 5e6, 9e5, 9e5, 9e5] };
+        const riss = [];
+        if (gliedZeile(B, 5e6) !== 1) riss.push("Zeile des genannten Glieds nicht gewählt");
+        if (gliedZeile(B, 7e6) !== -1) riss.push("ohne Zeile nicht -1");
+        const g = { Akm2: 5, breite: 27 };
+        if (!gliedPoseHaelt({ glied: { A: 5e6 }, weit: 10 }, g, 8)) riss.push("eigene Zeile feuert");
+        if (gliedPoseHaelt({ glied: { A: 9e5 }, weit: 2 }, g, 8)) riss.push("fremdes Glied still");
+        if (gliedPoseHaelt({ glied: { A: 5e6 }, weit: 40 }, g, 8)) riss.push("40 m daneben still");
+        if (riss.length) throw new Error("samen-core.js: Selbsttest der Pose am Glied — " + riss.join(" · "));
     }
     // mit dem Bogen (`B` { seite, kap }): unter den Punkten, deren Anteil höchstens 0,1 unter dem besten liegt, der Scheitel des Bogens
     // zur Seite des Auges — sonst der Mitte nächste
@@ -2380,6 +2484,18 @@
         const oK = entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, [kOrt("T", 1.25), kOrt("K", 7.5)]);
         const tz = { je: [oK.je[1], oK.je[0]] };
         if (!oK.ort || oK.ort.b !== "K" || !laufKlimaHaelt(oK) || laufKlimaHaelt(tz)) riss.push(`Klima im Wert: ${oK.ort && oK.ort.b}, Nerv ${laufKlimaHaelt(oK)}, „Tundra zuerst“ ${laufKlimaHaelt(tz)} (Soll K, still, feuert)`); // prettier-ignore
+        // (d5) DIE SCHWÄCHSTE URSACHE: W trägt Temperatur und Niederschlag der Seite, aber Abfluss 0 ÷ 328,5 (die Wüste), F Abfluss
+        // 82 ÷ 328,5 — der Kern wählt F, je Ursache steht ist ÷ soll, der Nerv schweigt; die Mutante „alter Wert“ (W zuerst) reißt ihn
+        const sOrt = (n, sp) => Object.assign(ortW(n, gF), { klima: { tJahrC: [7, 7], niederschlagMm: [550, 550], spendeMm: [sp, 328.5] } }); // prettier-ignore
+        const oS = entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, [sOrt("W", 0), sOrt("F", 82)]);
+        const aw = { je: [oS.je[1], oS.je[0]] };
+        if (!oS.ort || oS.ort.b !== "F" || !oS.je[0].ursachen.spendeMm || oS.je[0].schwach[0] !== "spendeMm" || !laufSchwachHaelt(oS) || laufSchwachHaelt(aw)) riss.push(`Schwächste Ursache: ${oS.ort && oS.ort.b}, ${JSON.stringify(oS.je[0] && oS.je[0].schwach)}, Nerv ${laufSchwachHaelt(oS)}, „alter Wert“ ${laufSchwachHaelt(aw)} (Soll F, spendeMm, still, feuert)`); // prettier-ignore
+        const PCs = typeof globalThis !== "undefined" ? globalThis.__planetCore : null;
+        if (PCs && typeof PCs.pflanzenNpp === "function") {
+            // ein Ort ohne Niederschlag trägt keinen Bewuchs (Miami: NPP 0 bei N = 0) und fällt aus der Wahl
+            const bk = laufUrsachenDesOrts({ p: { veg: 0.75 } }, null, { tJahrC: [7, 7], niederschlagMm: [0, 550] });
+            if (!bk.Bewuchs || bk.Bewuchs[0] !== 0) riss.push(`Bewuchs ohne Regen: ${JSON.stringify(bk.Bewuchs)} (Soll 0)`);
+        }
         // (e) eine Zeile ohne Grund ist eine Lücke, nie eine Tiefe: die kleinste Tiefe ist NaN
         const lu = { bahn: { n: 2, x: [0, 1], z: [0, 0], spiegel: [NaN, 5] }, grund: { x0: 0, z0: 0, m: 1, nx: 3, nz: 3, h: new Float32Array(9) } }; // prettier-ignore
         if (entwurfLinieTiefe(lu) === entwurfLinieTiefe(lu) ) riss.push(`Tiefe über eine Lücke ${entwurfLinieTiefe(lu)} (Soll NaN)`);
@@ -3394,6 +3510,10 @@
         laufUrsachen: laufUrsachen,
         laufUrsacheHaelt: laufUrsacheHaelt,
         entwurfOrtAusUrsachen: entwurfOrtAusUrsachen,
+        entwurfGliedPose: entwurfGliedPose,
+        gliedPoseHaelt: gliedPoseHaelt,
+        laufUrsachenDesOrts: laufUrsachenDesOrts,
+        laufSchwachHaelt: laufSchwachHaelt,
         laufKlima: laufKlima,
         laufKlimaHaelt: laufKlimaHaelt,
         laufBreiteImBand: laufBreiteImBand,
