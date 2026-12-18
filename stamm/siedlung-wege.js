@@ -1625,7 +1625,7 @@ class AnazhRealm_siedlung_wege {
         const h = stufe.S.fensterM / 2;
         for (const key in wm.tritt) {
             const [n, t] = wm.tritt[key];
-            const st = AnazhRealm._trittStufe(n * Math.exp(-(jetzt - t) / T.erholTage));
+            const st = AnazhRealm._trittStufe(AnazhRealm._trittErholt(n, t, jetzt));
             if (!(st > 0)) continue;
             const [i, j] = key.split(",").map(Number);
             const [x, z] = [(i + 0.5) * T.zelleM, (j + 0.5) * T.zelleM];
@@ -3037,8 +3037,15 @@ class AnazhRealm_siedlung_wege {
         const key = Math.floor(x / T.zelleM) + "," + Math.floor(z / T.zelleM);
         const wm = this.state.worldMeta;
         const alt = (wm && wm.tritt && wm.tritt[key]) || (this._trittSchwach && this._trittSchwach.get(key));
-        const n = alt ? alt[0] * Math.exp(-(this._trittJetzt() - alt[1]) / T.erholTage) : 0;
+        const n = alt ? AnazhRealm._trittErholt(alt[0], alt[1], this._trittJetzt()) : 0;
         return n >= T.vergessen ? n : 0;
+    }
+    // DIE ERHOLUNG EINER ZELLE (rein): n Tritte zur Zeit t, gelesen zur Uhr `jetzt` — n · e^(−Δt/erholTage) mit Δt ≥ 0. Ein Tritt
+    // aus der Zukunft der Uhr (die Uhr fuhr zurück, `fahrt zeit`) zählt voll, nie mehr: bis hier wuchs er um e^(−Δt/20) je Tritt
+    // (eine Zelle bei t = 775 Tagen, gelesen am Tag 9: × e^38), der Stand trug 36 von 36 Zellen bei 1,5e16 … 3,8e16 Tritten, und
+    // `_trittPacken` warf „kein Varint“ — jede Reise brach (`_ortTausch` packt den Stand). Leser: `_trittZahl`, `_trittWegeMalen`, `_trittErholen`.
+    static _trittErholt(n, t, jetzt) {
+        return n * Math.exp(-Math.max(0, jetzt - t) / AnazhRealm.TRITT.erholTage);
     }
     // DIE DURCHFAHRTEN an (x, z) (fahrzeug-medium-2): das Feld zählt in Tritten des Fußes, das Rad trägt `TRITT.rad` je Durchfahrt
     // (`_fahrRad`) — die Rinne liest die Zahl der Räder, die vor ihm gruben, ein Fuß zählt ein `TRITT.rad`-tel. Leser: `_fahrRad`
@@ -3087,7 +3094,7 @@ class AnazhRealm_siedlung_wege {
         const drin = (x, z, mx, mz) => Math.abs(x - mx) <= h && Math.abs(z - mz) <= h;
         for (const key in wm.tritt) {
             const [n, t] = wm.tritt[key];
-            const st = AnazhRealm._trittStufe(n * Math.exp(-(jetzt - t) / T.erholTage));
+            const st = AnazhRealm._trittStufe(AnazhRealm._trittErholt(n, t, jetzt));
             if (!(st > 0)) continue;
             const [i, j] = key.split(",").map(Number);
             const [x, z] = [(i + 0.5) * T.zelleM, (j + 0.5) * T.zelleM];
@@ -3114,7 +3121,7 @@ class AnazhRealm_siedlung_wege {
         let neu = false;
         for (const key of Object.keys(wm.tritt)) {
             const [n, t] = wm.tritt[key];
-            const st = AnazhRealm._trittStufe(n * Math.exp(-(jetzt - t) / T.erholTage));
+            const st = AnazhRealm._trittStufe(AnazhRealm._trittErholt(n, t, jetzt));
             if (!(st > 0)) {
                 (this._trittSchwach || (this._trittSchwach = new Map())).set(key, wm.tritt[key]);
                 delete wm.tritt[key];
@@ -3127,7 +3134,7 @@ class AnazhRealm_siedlung_wege {
         // das flüchtige Gedächtnis vergisst, was unter einem halben Tritt erholt ist
         if (this._trittSchwach)
             for (const [key, [n, t]] of this._trittSchwach)
-                if (n * Math.exp(-(jetzt - t) / T.erholTage) < T.vergessen) this._trittSchwach.delete(key);
+                if (AnazhRealm._trittErholt(n, t, jetzt) < T.vergessen) this._trittSchwach.delete(key);
         for (const key of wk.trittOffen) this._trittWiese(key);
         wk.trittOffen.clear();
         if (neu) wk.stufen[0].grundNeu = true;
