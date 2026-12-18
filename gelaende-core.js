@@ -2414,6 +2414,7 @@
     function laufBahn(N, x, z) {
         // der Welt-Ort (x, z) fragt im gebogenen Raum des Netzes (A199)
         const o = netzOrt(N, x, z, N.ort || (N.ort = { u: 0, v: 0 }));
+        const [wx, wz] = [x - o.u, z - o.v];
         x = o.u;
         z = o.v;
         let best = null;
@@ -2426,16 +2427,76 @@
                 const dz = z - s.az;
                 let t = (dx * s.ex + dz * s.ez) / s.len2;
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
-                const quer =
-                    s.mo && t > 0 && t < 1
-                        ? Math.abs((dz * s.ex - dx * s.ez) / Math.sqrt(s.len2) - bahnVersatz(s, t))
-                        : Math.hypot(dx - s.ex * t, dz - s.ez * t);
+                const mo = s.mo && t > 0 && t < 1;
+                // quer zur BAHN mit Vorzeichen (links positiv) — die Seite der Biegung trägt das Korn quer (`laufKornQuer`)
+                const p = mo ? (dz * s.ex - dx * s.ez) / Math.sqrt(s.len2) - bahnVersatz(s, t) : 0;
+                const quer = mo ? Math.abs(p) : Math.hypot(dx - s.ex * t, dz - s.ez * t);
                 const w = bettIm(N, s, t, quer);
+                if (mo) {
+                    w.seg = s;
+                    w.st = t;
+                    w.p = p;
+                    w.nah = segs;
+                    w.wx = wx;
+                    w.wz = wz;
+                    w.qx = x + wx;
+                    w.qz = z + wz;
+                }
                 if (!best || w.t < best.t) best = w;
                 if (best.t === 0) return best;
             }
         }
         return best;
+    }
+    // Der Ort der Bahn (Netz-Raum) am Sehnen-Anteil tt eines Segments s, über die Knoten hinaus: tt > 1 läuft auf dem Segment
+    // unterhalb weiter, tt < 0 auf dem größten Zufluss unter `nah`, der in den Knoten mündet; ohne Nachbar die Sehne geradeaus.
+    function bahnOrtUm(N, s, tt, nah) {
+        const Ls = Math.sqrt(s.len2);
+        let g = s;
+        if (tt > 1) {
+            const u = s.von.fluss ? segment(N, s.von.fluss) : null;
+            if (u && u.len2 > 0) (tt = ((tt - 1) * Ls) / Math.sqrt(u.len2)), (g = u);
+        } else if (tt < 0) {
+            let o = null;
+            for (let q = 0; q < nah.length; q++) {
+                const c = nah[q];
+                if (c.von.fluss === s.von && c.len2 > 0 && (!o || knotenA(N, c.von) > knotenA(N, o.von))) o = c;
+            }
+            if (o) (tt = 1 + (tt * Ls) / Math.sqrt(o.len2)), (g = o);
+        }
+        const L = Math.sqrt(g.len2);
+        const y = g.mo && tt > 0 && tt < 1 ? bahnVersatz(g, tt) : 0;
+        return [g.ax + g.ex * tt - (g.ez / L) * y, g.az + g.ez * tt + (g.ex / L) * y];
+    }
+    // DAS KORN QUER AM LAUF (A250) eines Betts `w` aus `laufBahn` (mit seg, st, p, nah, wx/wz): die Biegung der Bahn an st (Menger
+    // über ± eine Bett-Breite längs, `kanalBiegung`) im WELT-Raum — dasselbe Maß wie der Kanal der Hydrosphäre über seine
+    // Fluss-Punkte (`bahnWelt`): die Verbiegung des Netzes (A199) knickt die Bahn dort, wo sie im Netz gerade läuft, und über
+    // die Knoten hinweg ins nächste Segment —, die Seite (+ außen) und u = |p| / halbe Breite → `kornQuer`
+    const LAUF_KORN_WELT = [{ x: 0, z: 0 }, { x: 0, z: 0 }, { x: 0, z: 0 }]; // prettier-ignore
+    function laufKornQuer(N, w) {
+        const s = w.seg;
+        if (!s) return 1;
+        const H = HYDRO_GESETZ;
+        const Ls = Math.sqrt(s.len2);
+        const b = flussBreite(w.A, N.quer) / 2;
+        const h = (2 * b) / Ls;
+        const P = LAUF_KORN_WELT;
+        for (let q = 0; q < 3; q++) {
+            const [u, v] = bahnOrtUm(N, s, w.st + (q - 1) * h, w.nah);
+            netzWeltOrt(N, u, v, P[q], w.wx, w.wz, q > 0);
+        }
+        const a = kanalBiegung(H, P[0].x, P[0].z, P[1].x, P[1].z, P[2].x, P[2].z, 2 * b);
+        // wie `flussKanal`: rechts der Achse trägt die Biegung ihr Vorzeichen, links das umgekehrte (+ Prallhang, − Gleithang)
+        // die Lage quer in WELT-Metern (der Abstand zur Welt-Bahn, quer zur Sehne P0 → P2): die Verbiegung staucht das Bett im
+        // Netz, der Kanal der Hydrosphäre liegt in der Welt
+        const [tx, tz] = [P[2].x - P[0].x, P[2].z - P[0].z];
+        const pw = ((w.qz - P[1].z) * tx - (w.qx - P[1].x) * tz) / (Math.hypot(tx, tz) || 1);
+        w.a = pw < 0 ? a : -a;
+        w.u = (w.a > 0 ? 1 : -1) * (Math.abs(pw) / b);
+        // das Korn quer gilt im Bett der Welt (|u| ≤ 1) und klingt bis 1,2 aus: `bettIm` reicht im Netz weiter als die Welt-Breite,
+        // jenseits des Ufers trug die Bank sonst ihr Feines als Saum bis |u| 3,9 längs der Sehnen
+        const f = Math.min(1, Math.max(0, (1.2 - Math.abs(w.u)) / 0.2));
+        return f > 0 ? 1 + f * (kornQuer(H, w.u, w.a) - 1) : 1;
     }
     function korn(L, x, z, aus) {
         const T = L.erbgut && L.erbgut.terme;
@@ -2466,6 +2527,7 @@
         let D;
         let herkunft;
         let A = 0;
+        let kq = 1;
         // die Aue trägt ihr Netz, auch wo eine feinere Rinne sie nachher schneidet (die Rinne in der Aue liegt im Schotter der Aue);
         // ein LAUF (`laufBahn`: die Bahn, auf die die Hydrosphäre den Kanal legt) trägt sein eigenes Bett: wo der Ort näher an
         // seiner Sohle liegt (in Bett-Breiten) als an der der Aue, ist das Korn das des Laufs. Bis hier las die Sohle eines
@@ -2491,11 +2553,17 @@
         if (w && (seg || w.t < 1)) {
             A = w.A;
             const rand = seg ? [KORN.auelehmMm, "aue"] : hangKorn();
-            D = lnMisch(kornBett(L, A, w.S), rand[0], w.t);
+            // das Korn quer liest die Bahn des LAUFS, auch wo die Aue das Bett gibt (im Bett liegen beide bei t 0, die Aue gewinnt)
+            kq = lb && lb.t < 1 ? laufKornQuer(N, lb) : 1;
+            D = lnMisch(kornBett(L, A, w.S) * kq, rand[0], w.t);
             herkunft = w.t < 0.5 ? "bett" : rand[1];
         } else [D, herkunft] = hangKorn();
         if (aus) {
             aus.herkunft = herkunft;
+            // das Korn quer (A250): der Faktor des Gesetzes, die Biegung a und die Lage u im Bett (− Gleithang, + Prallhang)
+            aus.kornQuer = kq;
+            aus.bogen = lb && lb.a !== undefined ? lb.a : 0;
+            aus.bogenU = lb && lb.u !== undefined ? lb.u : 0;
             aus.einzug = A;
             aus.lauf = A > 0 ? hackLaenge(A) : 0;
             aus.hang = hang;
@@ -15619,6 +15687,11 @@
         bogenMax: 0.85,
         bogenKolk: 0.23,
         talwegVersatz: 0.38,
+        // DAS KORN QUER (A250, `kornQuer`): D ∝ (kornGrund + kornTiefe · r) · (1 − kornInnen · innen · (1 − r)), r die Tiefe quer
+        // (Parker & Andrews 1985; Bridge & Jarvis 1982 — das Gesetz der Seite fluss: Talweg 1,25, Gleithang-Bank 0,27)
+        kornGrund: 0.3,
+        kornTiefe: 0.95,
+        kornInnen: 0.35,
         // DIE KIESBANK (A250): die Gleithang-Sohle wächst bis zur Bankvoll-Linie (Leopold & Wolman 1957), der Mittelwasser-Spiegel
         // schneidet sie — innen trocken, wo die Bankvoll-Tiefe unter Freibord · D liegt; hinter dem Querschnitt hält die Bank die
         // Bankvoll-Linie kiesBreite · k · halbe Breite weit, höchstens kiesDecke m, dann mit doppelter Neigung zurück zur Krone
@@ -17338,24 +17411,44 @@
     // Neigung fiel wie r_c^−1,5: A an w = 30 m bei r_c = 2/3/5/8 w 3,45/2,87/2,22/1,77, dann an jeder gleich (`bogenNeigungA`)
     function kanalBogen(H, q, dist, halfW, D, spiegel, a) {
         const k = Math.min(1, Math.abs(a) / H.bogenMax);
-        const aa = H.bogenMax;
         const voll = spiegel + H.spiegelFreibord * D;
         const W = halfW + D / H.bankNeigung;
-        if (dist < W) {
-            const ut = H.talwegVersatz * aa;
-            const uu = a > 0 ? dist / W : -dist / W;
-            const d =
-                uu >= ut
-                    ? 1 - Math.pow((uu - ut) / (1 - ut), 2.6 + 4 * aa)
-                    : 1 - Math.pow(1 - (uu + 1) / (1 + ut), 1.35 - 0.3 * aa);
-            return q + k * (voll - D * (1 + H.bogenKolk) * d - q);
-        }
+        if (dist < W) return q + k * (voll - D * (1 + H.bogenKolk) * bogenTiefe(H, a > 0 ? dist / W : -dist / W) - q);
         if (a > 0) return q;
         const lb = kiesBankBreite(H, halfW, a);
         const x = dist - W;
         // die Bank hält die Bankvoll-Linie bis ans Ende: der Gleithang wächst bis zur Bankvoll-Stufe, nie darüber (Leopold & Wolman 1957)
         const bank = x <= lb ? voll : voll + 2 * H.bankNeigung * (x - lb);
         return bank < q ? bank : q;
+    }
+    // (rein) DIE TIEFE QUER IN VOLLER BIEGUNG (A250) an u ∈ [−1 Gleithang … +1 Prallhang] als Anteil der größten (0 … 1): der Talweg
+    // bei talwegVersatz · bogenMax, Gleithang 1 − (1 − s)^(1,35 − 0,3 · bogenMax), Prallhang 1 − s^(2,6 + 4 · bogenMax) — die EINE
+    // Form für die Fräse (`kanalBogen`) und das Korn quer (`kornQuer`)
+    function bogenTiefe(H, uu) {
+        const aa = H.bogenMax;
+        const ut = H.talwegVersatz * aa;
+        const u = uu < -1 ? -1 : uu > 1 ? 1 : uu;
+        return u >= ut ? 1 - Math.pow((u - ut) / (1 - ut), 2.6 + 4 * aa) : 1 - Math.pow(1 - (u + 1) / (1 + ut), 1.35 - 0.3 * aa);
+    }
+    // (rein) DAS KORN QUER IN DER BIEGUNG (A250): der Faktor auf das Korn der Sohle (`kornSohle`) an u (wie `bogenTiefe`) in einer
+    // Biegung `a` — r = 1 − k · (1 − Tiefe quer), D ∝ (kornGrund + kornTiefe · r) · (1 − kornInnen · innen · (1 − r)), innen = −u ≥ 0,
+    // auf den Talweg normiert (die Gerade, k = 0, trägt genau 1). Parker & Andrews 1985: das Grobe wandert in den Talweg, das Feine
+    // auf die Bank; Julien, Kawai & Anthony 1997 (Fall River): 16 mm zum Talweg, 0,125 mm auf die Gleithang-Bank, 20° Ablenkung am
+    // Scheitel. In voller Biegung Talweg ÷ Bank bei u −0,9 = 1,25 ÷ 0,27 = 4,6 (Band 4–8, `kornQuerHaelt`)
+    function kornQuer(H, uu, a) {
+        const k = Math.min(1, Math.abs(a) / H.bogenMax);
+        if (!(k > 0)) return 1;
+        const r = 1 - k * (1 - bogenTiefe(H, uu));
+        const innen = uu < 0 ? Math.min(1, -uu) : 0;
+        return ((H.kornGrund + H.kornTiefe * r) * (1 - H.kornInnen * innen * (1 - r))) / (H.kornGrund + H.kornTiefe);
+    }
+    // DER NERV DES KORNS QUER (A250): in voller Biegung Talweg ÷ Gleithang-Bank (u −0,9) im Band 4–8 → null oder Text; Mutante
+    // „gemischt“ (kornTiefe 0, kornInnen 0: das Korn quer überall gleich, die Welt bis A250) feuert
+    function kornQuerHaelt(H) {
+        const t = kornQuer(H, H.talwegVersatz * H.bogenMax, H.bogenMax);
+        const b = kornQuer(H, -0.9, -H.bogenMax);
+        const v = t / b;
+        return v >= 4 && v <= 8 ? null : `das Korn quer trägt Talweg ÷ Bank ${v.toFixed(2)} (Talweg ${t.toFixed(3)}, Bank ${b.toFixed(3)}), Soll 4–8 (Parker & Andrews 1985; Julien, Kawai & Anthony 1997, A250)`; // prettier-ignore
     }
     // (rein) DIE BREITE DER KIESBANK (A250) am Gleithang einer Biegung `a` (m): kiesBreite · k · halbe Breite, gekappt bei kiesDecke —
     // die EINE Quelle für die Fräse (`kanalBogen`), die Ratsche und die Reichweite des aktiven Betts (`flussAm`, Korn statt Wiese)
@@ -17436,6 +17529,11 @@
         if (!(kanalBiegung(H, p2[0], p2[1], p1[0], p1[1], p0[0], p0[1], 10) < 0)) v.push("die Biegung rechts herum ist nicht negativ");
         const bruch = kiesBankHaelt(H, hw, D, sp, 0.85);
         if (bruch) v.push(bruch);
+        // das Korn quer: die Gerade trägt genau das Korn der Sohle, die volle Biegung Talweg ÷ Bank im Band, die Mutante „gemischt“ feuert
+        for (const u of [-1, -0.5, 0, 0.7]) if (kornQuer(H, u, 0) !== 1 || kornQuer(H, u, -0) !== 1) v.push(`das Korn quer der Geraden bei u ${u} ist nicht 1`); // prettier-ignore
+        const kornBruch = kornQuerHaelt(H);
+        if (kornBruch) v.push(kornBruch);
+        if (!kornQuerHaelt(Object.assign({}, H, { kornTiefe: 0, kornInnen: 0 }))) v.push("die Mutante „gemischt“ (das Korn quer überall gleich) feuert den Nerv des Korns quer nicht"); // prettier-ignore
         // das aktive Bett (flussAm): am Gleithang (a < 0 links der Achse) reicht es um die Bank weiter, am Prallhang nicht
         if (SOHLE.linieM !== H0.kanalTiefe) v.push(`die Linie der Sohle ${SOHLE.linieM} m ist nicht die Bankvoll-Stufe über dem tiefsten Pegel (kanalTiefe ${H0.kanalTiefe})`); // prettier-ignore
         const segT = [0, 0, 10, 0, 10, 10, 0.8, 0.8, 10, 10, 0, 0, -0.85, -0.85];
@@ -22054,6 +22152,8 @@
         kanalBogenSelbsttest: kanalBogenSelbsttest,
         bogenNeigungA: bogenNeigungA,
         bogenNeigungHaelt: bogenNeigungHaelt,
+        kornQuer: kornQuer,
+        kornQuerHaelt: kornQuerHaelt,
         RELIEF_UNTER_SCHNEE: RELIEF_UNTER_SCHNEE,
         deckeTiefe: deckeTiefe,
         RELIEF_ZAHLEN: RELIEF_ZAHLEN,
