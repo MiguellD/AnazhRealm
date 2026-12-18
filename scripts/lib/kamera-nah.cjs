@@ -80,9 +80,11 @@ function nahDeckungInSeite(o) {
         const nm = obj.name || "";
         if (LEIB && leib(obj)) return { klasse: "Leib", name: leibName(obj) };
         if (nm === "bodenSatz") return { klasse: "Gelände", name: "Gelände" };
-        // EIN MASS (platz51 18.12., Fund kniend 37,5 % ↔ Seite 21,5 %): was ein Entwurf auf den Boden legt (`vorBoden`, das Flussbett;
-        // samen-core `userData.aufBoden`), ist Gelände und zählt erst über `ueber` — wie fahrt `vordergrundSeite` den Boden der Seite
-        if (obj.userData?.aufBoden) return { klasse: "Gelände", name: "Gelände " + (nm || "Bett") };
+        // EIN MASS (platz51 18.12., Fund kniend 37,5 % ↔ Seite 21,5 %): was ein Entwurf auf den Boden legt (`vorBoden`, das Flussbett —
+        // die Marke trägt das Werk schon: samen-core.js:3007 hebt vorBoden mit polygonOffsetFactor −2 über den Boden), ist Gelände und
+        // zählt erst über `ueber` — wie fahrt `vordergrundSeite` den Boden der Seite
+        const mt = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+        if (mt && mt.polygonOffset && mt.polygonOffsetFactor < 0) return { klasse: "Gelände", name: "Gelände " + (nm || "Bett") };
         if (nm === "bauSatz") return { klasse: "Bau", name: "bauSatz" };
         if (nm === "formationenSatz") return { klasse: "Fels", name: "Formation" };
         // die Halm-Senken der Nah-Wiese (`nahWiese:L<stufe>:…`, `_nahWieseSenken`) sind die Boden-Schicht wie die

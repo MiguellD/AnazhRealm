@@ -234,7 +234,9 @@ function felderUrteil(felder, t0) {
         if (!f.seite) rot.push(`${wo}: die Seite trägt kein Feld`);
         else if (f.seiteFehlt) rot.push(`${wo}: das Bild der Seite steht nicht im Bogen (${f.seiteFehlt})`);
         else if (!f.welt) rot.push(`${wo}: kein Bild der Welt${f.fehler ? ` (${f.fehler})` : ""}`);
-        else if (!(f.um >= t0)) rot.push(`${wo}: das Bild der Welt ist älter als der Lauf (${f.um} < ${t0})`);
+        // (platz51 18.12.) ein Feld aus der Platte trägt im Schlüssel jede Eingabe (feldSchluessel mit dem Stand der Tür) — es ist das Feld;
+        // passt der Schlüssel nicht, fährt der Bogen, nie steht ein altes Bild rot im Paar
+        else if (!f.ausPlatte && !(f.um >= t0)) rot.push(`${wo}: das Bild der Welt ist älter als der Lauf (${f.um} < ${t0})`);
         else if (f.rot) rot.push(`${wo}: die Tür urteilt ROT [${f.rot}]`);
         else if (f.hell) rot.push(`${wo}: ${f.hell}`);
         else continue;
@@ -273,8 +275,20 @@ function feldRahmen(f, iS, iW) {
 // DAS GEDÄCHTNIS DES FELDS (Satz 8: ein Gedächtnis trägt im Schlüssel jede Eingabe, ist wegwerfbar und nie falsch): der Kopf der Welt,
 // die Seiten der Linie, die Seite, der Raum und die ganze Frage der Fahrt (Pose, Stunde, Öffnung, Jahreszeit, Zeiten, Auflösung) — ein
 // Bild auf der Platte mit gleichem Schlüssel IST das Feld; ohne Kopf kein Schlüssel (dann fährt der Bogen)
-function feldSchluessel(kopf, linie, g, raum, frage) {
-    return kopf ? JSON.stringify([String(kopf), linie || null, g, raum, frage]) : null;
+// (platz51 18.12., Koordinator 12:50: „der Schlüssel trägt weder den Stand der Tür-Dateien noch die fremden Tausche“ — abstieg19 setzte
+// unter seinem Tausch 9 Felder aus der Platte von 12:32 zusammen) dazu der STAND DER TÜR (`feldTuerStand`): ihr Kopf, der Stempel
+// ihres Codes (werkzeugStempel: abnahme-urteil, ausgabe-aufnahme, kamera-nah …) und jeder lebende fremde Blob (Welt und Wege der Tür)
+function feldSchluessel(kopf, linie, g, raum, frage, tuer = null) {
+    return kopf ? JSON.stringify([String(kopf), linie || null, g, raum, frage, tuer]) : null;
+}
+// (rein) `/akt` und `/status` der Tür → [Kopf der Tür, Stempel ihres Codes, [datei@blob jedes Tauschs seit dem Laden der Welt und jedes
+// fremden Texts ihrer Wege, sortiert]]; ohne Stempel null (dann trägt der Schlüssel keinen Stand und nichts kommt aus der Platte)
+function feldTuerStand(akt, status) {
+    const t = (akt && akt.tuer) || {};
+    if (!t.code) return null;
+    const welt = ((akt && akt.tausch) || []).map((x) => `${x.datei}@${x.blob || "nr" + x.nr}`);
+    const wege = ((status && status.wege && status.wege.fremd) || []).map((x) => `${x.datei}@${x.sha}`);
+    return [t.kopf || null, String(t.code), [...new Set([...welt, ...wege])].sort()];
 }
 // die Felder eines Raums aus der Platte (rein): `lies(j)` → { m: Gedächtnis | null, da: Bild vorhanden } je Zeit-Index; ganz oder nichts
 // → [Schritt mit datei] | null
@@ -993,6 +1007,15 @@ function fahrtSelbsttest() {
         const lies = (sch, da) => (j) => ({ m: { schluessel: sch, s: { x: [0, 2, 50][j], s: 4 } }, da: da || j !== 1, datei: `f${j}.png`, um: 1 }); // prettier-ignore
         const ganz = feldAusPlatte(K, [0, 2, 50], lies(K, true)), fremd = feldAusPlatte(K, [0, 2, 50], lies(K2, true)), loch = feldAusPlatte(K, [0, 2, 50], lies(K)); // prettier-ignore
         if (!ganz || ganz.length !== 3 || ganz[2].datei !== "f2.png" || !ganz[0].ausPlatte || fremd || loch || feldSchluessel("", null, "fluss", "kniend", {}) !== null || K === K2) f.push(`feldAusPlatte: ganz ${ganz && ganz.length} · fremd ${!!fremd} · loch ${!!loch}`); // prettier-ignore
+        // abstieg19 (12:50): derselbe Kopf und dieselbe Pose, aber ein fremder Tausch auf tuer-wege lebt — der Schlüssel ist ein anderer
+        const akt = { tuer: { kopf: "1ac8c95655", code: "03f4efd6cacd" }, tausch: [] };
+        const T0 = feldTuerStand(akt, {}), T1 = feldTuerStand(akt, { wege: { fremd: [{ datei: "scripts/lib/tuer-wege.cjs", sha: "ab12" }] } }), T2 = feldTuerStand({ tuer: { kopf: "1ac8c95655", code: "aa" } }, {}); // prettier-ignore
+        const T3 = feldTuerStand(Object.assign({}, akt, { tausch: [{ nr: 7, datei: "samen-core.js", blob: "cd34" }] }), {});
+        const KT = (t) => feldSchluessel("3a09da53b7", null, "fluss", "kniend", { von: "1,2,3" }, t);
+        if (!T0 || new Set([T0, T1, T2, T3].map(KT)).size !== 4 || feldTuerStand({ tuer: {} }, {}) !== null || KT(T0) !== KT(feldTuerStand(akt, null))) f.push(`feldTuerStand: ${JSON.stringify([T0, T1, T2, T3])}`); // prettier-ignore
+        // das Feld aus der Platte ist älter als der Lauf und zählt (sein Schlüssel trug jede Eingabe), das gefahrene alte nicht
+        const FP = felderUrteil([{ raum: "kniend", zeit: "augenblick", seite: "a", welt: "b", um: 5, ausPlatte: true }, { raum: "ganz", zeit: "augenblick", seite: "a", welt: "b", um: 5 }], 9); // prettier-ignore
+        if (FP.n !== 1 || FP.rot.length !== 1 || !/^ganz/.test(FP.rot[0])) f.push(`felderUrteil Platte: ${JSON.stringify(FP.rot)}`);
     }
     // der Nerv der Felder: ohne Seite, ohne Welt, älter als der Lauf oder ROT der Tür zählt nie — provoziert feuert er, sonst still
     const FU = felderUrteil([{ raum: "kniend", zeit: "augenblick", seite: "a", welt: "b", um: 10 }, { raum: "ganz", zeit: "jahre", seite: "a", welt: "b", um: 5 }, { raum: "satellit", zeit: "jahre", seite: null, welt: "b", um: 10 }, { raum: "ganz", zeit: "augenblick", seite: "a", welt: "b", um: 10, rot: "Blickziel verdeckt" }], 9); // prettier-ignore
@@ -1141,4 +1164,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, zeitBraucht, ABSTIEG, abstieg, phaseImSchritt, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, zeitBraucht, ABSTIEG, abstieg, phaseImSchritt, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldTuerStand, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };

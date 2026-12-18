@@ -921,9 +921,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // Platte je Zeit das Bild mit dem Schlüssel aus Kopf der Welt, Seiten der Linie, Raum und ganzer Frage, setzt der Bogen daraus
             // zusammen (fahrt.cjs feldAusPlatte, ganz oder nichts); sonst fährt er und legt neben jedes Bild sein Gedächtnis
             const feldD = (raum, j) => ablage(`integriere-${g}-${raum}-${FE.FELDER.zeit[j]}.png`), gedD = (d) => d.replace(/\.png$/i, ".feld.json"); // prettier-ignore
+            // abstieg19 (Koordinator 18.12. 12:50): der Schlüssel trägt auch den Stand der Tür — ihren Code, jeden Tausch der Welt und jeden
+            // fremden Text ihrer Wege; ein Feld aus einem anderen Stand ist ein anderes Feld und wird gefahren
+            const stTuer = elA ? await rufe("/status").catch(() => null) : null;
             const platte = {};
             for (const raum of FE.FELDER.raum) {
-                const schl = FE.feldSchluessel(elA && elA.welt, elA && elA.entwurfLinie, g, raum, fahrQR(raum, zeitenA));
+                const schl = FE.feldSchluessel(elA && elA.welt, elA && elA.entwurfLinie, g, raum, fahrQR(raum, zeitenA), FE.feldTuerStand(elA, stTuer)); // prettier-ignore
                 const ausPlatte = FE.feldAusPlatte(schl, zeitenA, (j) => { const d = feldD(raum, j); try { return { m: JSON.parse(fs.readFileSync(gedD(d), "utf8")), da: fs.existsSync(d), datei: d, um: fs.statSync(d).mtimeMs }; } catch (e) { return null; } }); // prettier-ignore
                 if (ausPlatte) console.log(`  AUS DER PLATTE ${raum}: ${ausPlatte.length} Felder zu Kopf ${String(elA.welt).slice(0, 10)} und dieser Pose — keine Fahrt`); // prettier-ignore
                 platte[raum] = { schl, ausPlatte };
@@ -996,7 +999,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                     const VU = vS && s && s.rot ? FE.vordergrundUrteil(String(s.rot), vS.anteil) : null; // prettier-ignore
                     if (VU && VU.zeile) vorderZeilen.push(`${raum}·${zeit}: ${VU.zeile}`);
                     const f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: [VU ? VU.rot || "" : s && s.rot ? String(s.rot) : "", rotFern || ""].filter(Boolean).join(" · ") || null, fehler: s ? "" : `nicht gefahren — ${tuerGrund || fehlerF || "die Tür nannte keinen Grund"}`, jahr: (s && s.jahr) || null }; // prettier-ignore
-                    if (s && s.datei) (f.um = s.um), (f.welt = s.datei);
+                    if (s && s.datei) (f.um = s.um), (f.welt = s.datei), (f.ausPlatte = !!s.ausPlatte);
                     else if (s) f.fehler = `die Tür nennt ${s.fehlt}`;
                     // (A239) das Warten des Felds beim Namen (fahrt.cjs schrittWarten, von der Tür je Schritt gerechnet)
                     if (s && s.warten) (f.warten = s.warten), console.log(`    WARTEN ${raum}·${zeit}: ${s.warten.zeile}`);
