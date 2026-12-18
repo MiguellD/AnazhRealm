@@ -291,14 +291,14 @@
           "D50",
           "meer"
         ],
-        "grund": "das Heim rechnet flussAm schon (gelaende-core.js:18354) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle",
-        "ort": "gelaende-core.js:18354"
+        "grund": "das Heim rechnet flussAm schon (gelaende-core.js:18850) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle",
+        "ort": "gelaende-core.js:18850"
       }
     },
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
-      "welt": "worlds/huelle/huelle.js:5003",
+      "welt": "worlds/huelle/huelle.js:5060",
       "entwurf": [],
       "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts",
       "gemessen": {
@@ -346,7 +346,7 @@
         "zustand": "offen",
         "zahl": 0,
         "traeger": [],
-        "grund": "p.jahr nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
+        "grund": "p.jahr tot"
       }
     },
     "Alter": {
@@ -386,28 +386,30 @@
         "zustand": "offen",
         "zahl": 0,
         "traeger": [],
-        "grund": "p.tag nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
+        "grund": "p.tag tot"
       }
     },
     "Tageszeit": {
       "zustand": "trägt",
       "dwc": "eventTime",
-      "welt": "worlds/huelle/huelle.js:3600",
+      "welt": "worlds/huelle/huelle.js:3630",
       "entwurf": [
         "t"
       ],
       "vorschlag": "p.t ← weltUhr = heimatStand.uhr (0..1 Tag, B.weltStunde)",
       "gemessen": {
-        "zustand": "offen",
-        "zahl": 0,
-        "traeger": [],
-        "grund": "p.t nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
+        "zustand": "trägt",
+        "zahl": 3,
+        "traeger": [
+          "t"
+        ],
+        "grund": "p.t bewegt 0 Größen, 3 Kanäle"
       }
     },
     "Nähe": {
       "zustand": "Lücke",
       "dwc": "coordinateUncertaintyInMeters",
-      "welt": "worlds/huelle/huelle.js:3239",
+      "welt": "worlds/huelle/huelle.js:3269",
       "entwurf": [],
       "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel",
       "gemessen": {
@@ -419,19 +421,19 @@
     }
   },
   "matrix": {
-    "ms": 1933,
+    "ms": 1957,
     "groessen": 50,
     "kanaele": 4,
     "heim": "gelaende-core.js",
     "zwilling": {
       "name": "flussAm",
-      "ort": "gelaende-core.js:18354",
+      "ort": "gelaende-core.js:18850",
       "achse": "Ort"
     },
     "naehe": null,
     "bau": {
       "gemessen": 0,
-      "von": 4
+      "von": 0
     },
     "rauschen": [],
     "fehler": [],
@@ -502,22 +504,19 @@
         ]
       },
       "cs": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "build nicht ganz gemessen (Frist)"
+        "kanaele": []
       },
       "doc": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "build nicht ganz gemessen (Frist)"
+        "kanaele": []
       },
       "fe": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "build nicht ganz gemessen (Frist)"
+        "kanaele": []
       },
       "meer": {
         "stand": "formt",
@@ -554,52 +553,48 @@
         ]
       },
       "druck": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "build nicht ganz gemessen (Frist)"
+        "kanaele": []
       },
       "dunst": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "kanaele": []
       },
       "sonne": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "kanaele": []
       },
       "tag": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "kanaele": []
       },
       "jahr": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "kanaele": []
       },
       "achse": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "kanaele": []
       },
       "breite": {
-        "stand": "nicht gemessen",
+        "stand": "tot",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "kanaele": []
       },
       "t": {
-        "stand": "nicht gemessen",
+        "stand": "formt",
         "groessen": 0,
-        "kanaele": [],
-        "grund": "Frist 1650 ms des Rechnens verbraucht"
+        "kanaele": [
+          0,
+          1,
+          2
+        ]
       },
       "saat": {
         "stand": "nicht gemessen",
@@ -639,13 +634,13 @@
       "zustand": "Zwilling",
       "zahl": 96,
       "aus": "Achse Ort",
-      "grund": "das Heim rechnet flussAm schon (gelaende-core.js:18354) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle"
+      "grund": "das Heim rechnet flussAm schon (gelaende-core.js:18850) · p.Q bewegt 27 Größen, 3 Kanäle · p.S bewegt 23 Größen, 4 Kanäle · p.D50 bewegt 35 Größen, 3 Kanäle · p.meer bewegt 0 Größen, 1 Kanäle"
     },
     "Welt-Uhr t": {
-      "zustand": "offen",
-      "zahl": 0,
+      "zustand": "trägt",
+      "zahl": 3,
       "aus": "Achse Tageszeit",
-      "grund": "p.t nicht gemessen (Frist 1650 ms des Rechnens verbraucht)"
+      "grund": "p.t bewegt 0 Größen, 3 Kanäle"
     },
     "Nähe": {
       "zustand": "offen",
@@ -1169,28 +1164,13 @@
     ],
     "orte": [
       {
-        "reise": "reise 48 128",
+        "reise": "reise 48 84",
         "breite": 48,
-        "laenge": 128,
-        "x": 2024,
-        "z": -2014,
-        "abstand": 0.037,
+        "laenge": 84,
+        "x": -7470,
+        "z": 2238,
+        "abstand": 0.054,
         "je": {
-          "einzugKm2": {
-            "soll": 1.12,
-            "ist": 1.12,
-            "d": 0
-          },
-          "gefaelle": {
-            "soll": 0.0077,
-            "ist": 0.00868,
-            "d": 0.012
-          },
-          "sohleUeberMeerM": {
-            "soll": 40,
-            "ist": 60.1,
-            "d": 0.007
-          },
           "breite": {
             "soll": 48,
             "ist": 48,
@@ -1198,91 +1178,47 @@
           },
           "spendeMm": {
             "soll": 328.5,
-            "ist": 106,
-            "d": 0.074
+            "ist": 255,
+            "d": 0.025
           },
           "niederschlagMm": {
             "soll": 547.5,
-            "ist": 662,
-            "d": 0.029
-          },
-          "tJahrC": {
-            "soll": 7,
-            "ist": 4.01,
-            "d": 0.054
-          }
-        },
-        "breiteM": 1.7
-      },
-      {
-        "reise": "reise 40 -48",
-        "breite": 40,
-        "laenge": -48,
-        "x": 729,
-        "z": 2626,
-        "abstand": 0.037,
-        "je": {
-          "einzugKm2": {
-            "soll": 1.12,
-            "ist": 1.12,
-            "d": 0
-          },
-          "gefaelle": {
-            "soll": 0.0077,
-            "ist": 0.00746,
+            "ist": 537,
             "d": 0.003
           },
-          "sohleUeberMeerM": {
-            "soll": 40,
-            "ist": 46.6,
-            "d": 0.002
-          },
-          "breite": {
-            "soll": 48,
-            "ist": 40,
-            "d": 0.044
-          },
-          "spendeMm": {
-            "soll": 328.5,
-            "ist": 260,
-            "d": 0.023
-          },
-          "niederschlagMm": {
-            "soll": 547.5,
-            "ist": 565,
-            "d": 0.004
-          },
           "tJahrC": {
             "soll": 7,
-            "ist": 2.43,
-            "d": 0.083
+            "ist": 1.25,
+            "d": 0.105
+          },
+          "breiteM": {
+            "ist": 31.3,
+            "soll": 53.8
+          },
+          "S": {
+            "ist": 0.00151,
+            "soll": 0.0025
+          },
+          "D50": {
+            "ist": 0.023,
+            "soll": 0.035
           }
         },
-        "breiteM": 1.8
+        "wert": 1.612,
+        "fenster": {
+          "x": 0,
+          "z": 0,
+          "halb": 2400
+        }
       },
       {
         "reise": "reise 48 -92",
         "breite": 48,
         "laenge": -92,
-        "x": 1857,
-        "z": 2282,
-        "abstand": 0.038,
+        "x": 4577,
+        "z": 3607,
+        "abstand": 0.049,
         "je": {
-          "einzugKm2": {
-            "soll": 1.12,
-            "ist": 1.44,
-            "d": 0.013
-          },
-          "gefaelle": {
-            "soll": 0.0077,
-            "ist": 0.00713,
-            "d": 0.008
-          },
-          "sohleUeberMeerM": {
-            "soll": 40,
-            "ist": 80.5,
-            "d": 0.013
-          },
           "breite": {
             "soll": 48,
             "ist": 48,
@@ -1302,9 +1238,74 @@
             "soll": 7,
             "ist": 4.01,
             "d": 0.054
+          },
+          "breiteM": {
+            "ist": 29.9,
+            "soll": 53.8
+          },
+          "S": {
+            "ist": 0.000876,
+            "soll": 0.0025
+          },
+          "D50": {
+            "ist": 0.00264,
+            "soll": 0.035
           }
         },
-        "breiteM": 4.6
+        "wert": 1.193,
+        "fenster": {
+          "x": 0,
+          "z": 0,
+          "halb": 2400
+        }
+      },
+      {
+        "reise": "reise 56 -180",
+        "breite": 56,
+        "laenge": -180,
+        "x": 1145,
+        "z": -4857,
+        "abstand": 0.059,
+        "je": {
+          "breite": {
+            "soll": 48,
+            "ist": 56,
+            "d": 0.044
+          },
+          "spendeMm": {
+            "soll": 328.5,
+            "ist": 48.2,
+            "d": 0.093
+          },
+          "niederschlagMm": {
+            "soll": 547.5,
+            "ist": 320,
+            "d": 0.057
+          },
+          "tJahrC": {
+            "soll": 7,
+            "ist": 7.73,
+            "d": 0.013
+          },
+          "breiteM": {
+            "ist": 29.3,
+            "soll": 53.8
+          },
+          "S": {
+            "ist": 0.000865,
+            "soll": 0.0025
+          },
+          "D50": {
+            "ist": 0.00174,
+            "soll": 0.035
+          }
+        },
+        "wert": 1.154,
+        "fenster": {
+          "x": 0,
+          "z": 0,
+          "halb": 2400
+        }
       }
     ]
   }

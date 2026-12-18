@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Vorlage eines Entwurfs</title></head>
+<body style="margin:0;background:#101418;color:#cfd8dc;font:14px monospace">
+<p style="padding:16px">Die Bühne des Wirts lädt diese Seite …</p>
+<script type="module" id="kern">
+// KERN-ANFANG — DEIN GESETZ. Kopiere diesen Ordner, nenne ihn nach deinem Werk und ersetze den Block. Hier stehen nur Zahlen und
+// Körper: Bild, Licht und Auge gibt die Bühne des Wirts (worlds/huelle/skelett) in den neun Feldern (kniend · ganz · Satellit ×
+// Augenblick · Jahre · Jahrhunderte). Kein import: three liegt in zeichne als T. Der Zeuge hier: ein Block, auf dem Flechten wachsen.
+const JAHR = 365.25 * 86400, TAG = 86400;
+// PARAMETER: jede Ursache mit Einheit, Bereich, Vorgabe und Quelle — die Regler, die Matrix und die Lehren lesen sie. `t` ist die Uhr
+// der Seite in Sekunden (die Felder Jahre und Jahrhunderte rücken sie vor), `saat` macht jedes Stück einmalig.
+const PARAMETER = {
+  laenge: { name: 'Länge a', einheit: 'm', bereich: [0.26, 3], wert: 0.9, quelle: 'Block ab 256 mm (Wentworth 1922)', haengt: 'Größe' },
+  bzuA: { name: 'b/a', einheit: '1', bereich: [0.4, 1], wert: 0.75, quelle: 'Zingg 1935: Klassen an 2/3', haengt: 'Form' },
+  czuB: { name: 'c/b', einheit: '1', bereich: [0.3, 1], wert: 0.6, quelle: 'Zingg 1935: Klassen an 2/3', haengt: 'Form' },
+  albedo: { name: 'Albedo', einheit: '1', bereich: [0.08, 0.35], wert: 0.28, quelle: 'trockene Gesteine 0,08–0,35 (Post et al. 2000, SSSAJ 64:1027)', haengt: 'Helligkeit' },
+  flechte: { name: 'Flechten-Wachstum', einheit: 'mm/a', bereich: [0.1, 0.9], wert: 0.5, quelle: 'Rhizocarpon geographicum, Durchmesser 0,29–0,67 mm/a (Bradwell 2010)', haengt: 'Bewuchs' },
+  t: { name: 'Zeit', einheit: 's', bereich: [0, 1e4 * JAHR], wert: 200 * JAHR, quelle: 'Sekunden seit der Block frei liegt', haengt: 'Bewuchs' },
+  saat: { name: 'Saat', einheit: '–', bereich: [1, 9999], wert: 7, quelle: 'die Saat des Orts', haengt: 'Beulen, Lage der Flechten' },
+};
+// Beispiel-Zahlen ohne Quelle stehen als Konstante mit dem Wort Beispiel — ersetze sie durch Zahlen deiner Profis
+const ANSIEDLUNG = 20, RATE = 0.5, DMAX = 0.14, MAXT = 600; // Beispiel: erste Flechte nach 20 a · 0,5 Keime je m² und a · Thallus ≤ 140 mm
+// TYPEN: benannte Sätze von Ursachen — die Einstellung und die Regler springen dorthin
+const TYPEN = { klein: { laenge: 0.9, bzuA: 0.75, czuB: 0.6, albedo: 0.28, flechte: 0.5 }, gross: { laenge: 2.6, bzuA: 0.8, czuB: 0.7, albedo: 0.18, flechte: 0.29 } };
+// ANSICHTEN: die drei Augen der neun Felder in Metern im Raum des Werks (fehlt eine, rechnet die Bühne sie aus der Größe des Werks)
+const ANSICHTEN = {
+  kniend: { auge: [0.9, 0.35, 1.0], ziel: [0, 0.2, 0], fov: 50 },
+  ganz: { auge: [2.2, 1.5, 2.6], ziel: [0, 0.15, 0], fov: 40 },
+  satellit: { auge: [0, 12, 0.02], ziel: [0, 0, 0], fov: 40 },
+};
+// EINSTELLUNG: das erste Bild, das Paar und das Foto — Ursachen p, Auge und Ziel in m, fov senkrecht in Grad, die Richtung zur Sonne
+const EINSTELLUNG = { p: { ...TYPEN.klein, t: 200 * JAHR, saat: 7 }, auge: [2.2, 1.5, 2.6], ziel: [0, 0.15, 0], fov: 40, sonne: [0.5, 0.7, 0.3] };
+function zufall(s) { let x = (s * 2654435761) >>> 0 || 1; return () => ((x = (x ^ (x << 13)) >>> 0), (x = (x ^ (x >>> 17)) >>> 0), (x = (x ^ (x << 5)) >>> 0), x / 4294967296); }
+// Die Form: ein Superellipsoid mit den Achsen a ≥ b ≥ c (Zingg 1935), c steht senkrecht, ein Drittel von c liegt im Boden
+function form(D, u, w) {
+  const th = (u - 0.5) * 2 * Math.PI, ph = (w - 0.5) * Math.PI, s = (x) => Math.sign(x) * Math.pow(Math.abs(x), 0.7);
+  const beule = 1 + 0.04 * Math.sin(3 * th + D.ph[0]) * Math.cos(2 * ph + D.ph[1]) + 0.02 * Math.sin(5 * th + D.ph[2]) * Math.cos(3 * ph);
+  return [D.a * beule * s(Math.cos(ph)) * s(Math.cos(th)), D.c * beule * s(Math.sin(ph)) - D.c / 3, D.b * beule * s(Math.cos(ph)) * s(Math.sin(th))];
+}
+// derive: die Gesetze als reine Funktion von p (die Matrix rechnet hier). Die Flechten keimen nach der Ansiedlung mit RATE je m² Oberseite,
+// jeder Thallus wächst mit p.flechte (± 20 % je Saat) bis DMAX; die Bedeckung ist 1 − exp(−Σ Fläche / Oberseite) (Boolesches Modell)
+function derive(p) {
+  const R = zufall(p.saat), a = p.laenge / 2, b = a * p.bzuA, c = b * p.czuB, D = { a, b, c, ph: [R() * 6.28, R() * 6.28, R() * 6.28] };
+  const jahre = p.t / JAHR, oben = Math.PI * a * b, n = Math.min(MAXT, Math.max(0, Math.floor(RATE * oben * (jahre - ANSIEDLUNG))));
+  const thalli = [];
+  let summe = 0;
+  for (let i = 0; i < n; i++) {
+    let q = null;
+    for (let k = 0; k < 12 && !q; k++) {
+      const P = form(D, R(), 0.5 + 0.5 * R()), ny = (P[1] + c / 3) / (c * c), lang = Math.hypot(P[0] / (a * a), ny, P[2] / (b * b));
+      if (ny / lang > 0.25 && P[1] > 0) q = P; // nur die Oberseite über dem Boden
+    }
+    const d = Math.min(DMAX, (p.flechte / 1000) * (0.8 + 0.4 * R()) * (jahre - ANSIEDLUNG - i / (RATE * oben)));
+    if (q && d > 0) { thalli.push([q[0], q[1], q[2], d / 2]); summe += (Math.PI * d * d) / 4; }
+  }
+  return { ...D, thalli, deckung: 1 - Math.exp(-summe / oben), hell: p.albedo, groessterMm: thalli.reduce((m, t) => Math.max(m, 2000 * t[3]), 0) };
+}
+// build(p, auge, nurWerk): reine Zahlen, kein three — die Bühne ruft es im Werker (samen-core entwurfRuf, die Blatt-Form). auge
+// { cx, cy, cz, pix, … } in m des Werks: je näher das Auge, desto feiner das Netz. Zurück: Schichten mit Namen, Lage, Normale, Index.
+function build(p, auge, nurWerk) {
+  const D = derive(p), dist = auge && Number.isFinite(auge.cx) ? Math.hypot(auge.cx, auge.cy, auge.cz) : 3;
+  const n = Math.max(12, Math.min(96, Math.round((96 * p.laenge) / Math.max(0.3, dist))));
+  const koerper = netz(n * 2, n, (u, w) => form(D, u, w));
+  const schichten = [{ name: 'koerper', stoff: 'stein', ...koerper }];
+  if (!nurWerk) schichten.push({ name: 'grund', stoff: 'grund', ...netz(1, 1, (u, w) => [(u - 0.5) * 8 * D.a, 0, (w - 0.5) * 8 * D.a]) });
+  return { L: D, schichten, dreiecke: schichten.reduce((s, x) => s + x.dreiecke, 0), hell: D.hell, haut: haut(D, p) };
+}
+// haut: das Bild der Oberfläche (512 × 256 RGBA, sRGB) in den Koordinaten (u, w) des Netzes — Gestein mit Korn, darauf die Thalli
+// gelbgrün mit schwarzem Vorlager (Prothallus) am Rand
+function haut(D, p) {
+  const W = 512, H = 256, bild = new Uint8Array(W * H * 4), ton = 255 * Math.pow(p.albedo, 1 / 2.2), R = zufall(p.saat + 101);
+  const zelle = DMAX / 2, gitter = new Map(), key = (x, y, z) => ((x + 512) * 1024 + y + 512) * 1024 + z + 512;
+  for (const t of D.thalli) { const k = key(Math.floor(t[0] / zelle), Math.floor(t[1] / zelle), Math.floor(t[2] / zelle)); (gitter.get(k) || gitter.set(k, []).get(k)).push(t); }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const P = form(D, (i + 0.5) / W, (j + 0.5) / H), o = (j * W + i) * 4, korn = 0.88 + 0.24 * R();
+    let r = ton * korn, g = ton * korn, b = ton * korn * 0.96;
+    const gx = Math.floor(P[0] / zelle), gy = Math.floor(P[1] / zelle), gz = Math.floor(P[2] / zelle);
+    for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) for (const t of gitter.get(key(gx + x, gy + y, gz + z)) || []) {
+      const d = Math.hypot(P[0] - t[0], P[1] - t[1], P[2] - t[2]);
+      if (d < t[3]) [r, g, b] = d > t[3] - 0.002 ? [38, 36, 30] : [178 * korn, 190 * korn, 64 * korn];
+    }
+    bild.set([r, g, b, 255], o);
+  }
+  return { W, H, bild };
+}
+function netz(nu, nv, f) {
+  const position = new Float32Array((nu + 1) * (nv + 1) * 3), normal = new Float32Array(position.length), uv = new Float32Array((nu + 1) * (nv + 1) * 2), index = new Uint32Array(nu * nv * 6);
+  for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k++) { position.set(f(i / nu, j / nv), k * 3); uv.set([i / nu, j / nv], k * 2); }
+  for (let j = 0, k = 0; j < nv; j++) for (let i = 0; i < nu; i++, k += 6) { const a = j * (nu + 1) + i, b = a + nu + 1; index.set([a, b, a + 1, a + 1, b, b + 1], k); }
+  for (let k = 0; k < index.length; k += 3) { // die Normale aus den Flächen (jede Fläche gibt ihren Ecken ihr Gewicht)
+    const [A, B, C] = [index[k] * 3, index[k + 1] * 3, index[k + 2] * 3], e = [0, 1, 2].map((q) => position[B + q] - position[A + q]), f2 = [0, 1, 2].map((q) => position[C + q] - position[A + q]);
+    const nx = e[1] * f2[2] - e[2] * f2[1], ny = e[2] * f2[0] - e[0] * f2[2], nz = e[0] * f2[1] - e[1] * f2[0]; // e × f zeigt nach außen
+    for (const V of [A, B, C]) { normal[V] += nx; normal[V + 1] += ny; normal[V + 2] += nz; }
+  }
+  for (let k = 0; k < normal.length; k += 3) { const l = Math.hypot(normal[k], normal[k + 1], normal[k + 2]) || 1; normal[k] /= l; normal[k + 1] /= l; normal[k + 2] /= l; }
+  return { position, normal, uv, index, dreiecke: nu * nv * 2 };
+}
+// zeichne(bau, T): aus den Zahlen Körper — T.THREE ist three/webgpu der Bühne. Nur Körper und Stoffe; Licht und Auge gibt die Bühne.
+function zeichne(bau, T) {
+  const THREE = T.THREE, g = new THREE.Group(), h = bau.haut, tex = new THREE.DataTexture(h.bild, h.W, h.H, THREE.RGBAFormat);
+  g.userData.werk = true;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  const stoffe = { stein: new THREE.MeshStandardNodeMaterial({ map: tex, roughness: 0.92 }), grund: new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(0.12, 0.11, 0.09), roughness: 1 }) };
+  for (const s of bau.schichten) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(s.position, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(s.normal, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(s.uv, 2));
+    geo.setIndex(new THREE.BufferAttribute(s.index, 1));
+    const m = new THREE.Mesh(geo, stoffe[s.stoff]);
+    m.name = s.name;
+    g.add(m);
+  }
+  return g;
+}
+// bewege(gruppe, p, opt): was sich ohne neuen Bau ändert (Wind, Wasser; opt.tWelt die Welt-Uhr in s) — der Block steht still
+function bewege(gruppe, p, opt) {}
+// lehren(p): jedes Gesetz gegen seine Quelle — { name, soll, ist, ok, quelle }; das Studio zeigt sie grün oder rot
+function lehren(p) {
+  const jung = derive({ ...p, t: (ANSIEDLUNG - 1) * JAHR }), alt = derive({ ...p, t: 2000 * JAHR }), D = derive(p), zingg = (x) => (x > 2 / 3 ? 'hoch' : 'flach');
+  return [
+    { name: 'Albedo der frischen Fläche im Band der Gesteine', soll: '0,08–0,35', ist: p.albedo.toFixed(2), ok: p.albedo >= 0.08 && p.albedo <= 0.35, quelle: 'Post et al. 2000' },
+    { name: 'Flechten wachsen im Band von Rhizocarpon', soll: '0,29–0,67 mm/a', ist: p.flechte.toFixed(2) + ' mm/a', ok: p.flechte >= 0.29 && p.flechte <= 0.67, quelle: 'Bradwell 2010' },
+    { name: 'Form in einer Zingg-Klasse', soll: 'b/a und c/b an 2/3', ist: 'b/a ' + zingg(p.bzuA) + ' · c/b ' + zingg(p.czuB), ok: p.bzuA <= 1 && p.czuB <= 1, quelle: 'Zingg 1935' },
+    { name: 'Vor der Ansiedlung kahl', soll: '0', ist: jung.deckung.toFixed(3), ok: jung.deckung === 0, quelle: 'Beispiel 20 a' },
+    { name: 'Nach 2000 a bedeckt', soll: '≥ 0,9', ist: alt.deckung.toFixed(2) + ' (jetzt ' + D.deckung.toFixed(2) + ', größter ' + D.groessterMm.toFixed(0) + ' mm)', ok: alt.deckung >= 0.9, quelle: 'Beispiel: Boolesches Modell' },
+  ];
+}
+// KERN-ENDE
+// WELT-ANFANG — wie die Welt dein Werk an jedem Ort ruft: ihre Größen (je eine der zehn Achsen) → bindung → deine PARAMETER.
+const KERN = { PARAMETER: Object.keys(PARAMETER).map((k) => ({ ...PARAMETER[k], name: k, titel: PARAMETER[k].name, min: PARAMETER[k].bereich[0], max: PARAMETER[k].bereich[1] })), TYPEN, ANSICHTEN, EINSTELLUNG, derive, build, zeichne, bewege, lehren, JAHR, TAG };
+const WELT = (() => {
+  // GROESSEN: was die Welt am Ort reicht (buch: wer es reicht) oder noch nicht (fund: was fehlt) — mit Achse, Bereich, Quelle
+  const FUND = 'die Welt reicht diese Größe an einen Gegenstand noch nicht';
+  const GROESSEN = [
+    { name: 'ortSaat', achse: 'Saat', einheit: '–', min: 1, max: 9999, wert: 7, fund: FUND, quelle: 'die Saat des Orts → saat' },
+    { name: 'laengeM', achse: 'Art', einheit: 'm', min: 0.26, max: 3, wert: 0.9, fund: FUND, quelle: 'Länge des Blocks → laenge' },
+    { name: 'albedo', achse: 'Standort', einheit: '1', min: 0.08, max: 0.35, wert: 0.28, fund: FUND, quelle: 'Gestein des Orts → albedo (Post et al. 2000)' },
+    { name: 'flechteMmA', achse: 'Ort', einheit: 'mm/a', min: 0.1, max: 0.9, wert: 0.5, fund: FUND, quelle: 'Klima des Orts → flechte (Bradwell 2010: 0,29 und 0,67 mm/a an zwei Orten)' },
+    { name: 'alterA', achse: 'Alter', einheit: 'a', min: 0, max: 9000, wert: 200, fund: FUND, quelle: 'Jahre seit der Block frei liegt → t' },
+    { name: 'stunde', achse: 'Tageszeit', einheit: 'h', min: 0, max: 23.99, wert: 12, fund: FUND, quelle: 'Stunde des Tags → t' },
+  ];
+  // ACHSEN: alle zehn — gilt sie, sag wie; gilt sie nicht, sag warum
+  const ACHSEN = {
+    Art: { gilt: true, wie: 'laengeM → laenge' },
+    Saat: { gilt: true, wie: 'ortSaat → saat: Beulen und Lage der Thalli' },
+    Ort: { gilt: true, wie: 'flechteMmA → flechte: das Klima setzt das Wachstum' },
+    Kultur: { gilt: false, grund: 'keine Hand formt den Block' },
+    Standort: { gilt: true, wie: 'albedo → Helligkeit' },
+    Epoche: { gilt: false, grund: 'der Block kennt keine Zeit der Erdgeschichte' },
+    Alter: { gilt: true, wie: 'alterA → t: die Flechten' },
+    Jahreszeit: { gilt: false, grund: 'die Thalli wachsen übers Jahr gemittelt' },
+    Tageszeit: { gilt: true, wie: 'stunde → t' },
+    'Nähe': { gilt: true, wie: 'build(p, auge, nurWerk): je näher, desto feiner' },
+  };
+  const zahl = (w, g) => (w && Number.isFinite(+w[g.name]) ? +w[g.name] : g.wert);
+  function bindung(w) {
+    const G = {};
+    for (const g of GROESSEN) G[g.name] = zahl(w, g);
+    return { ...TYPEN.klein, laenge: G.laengeM, albedo: G.albedo, flechte: G.flechteMmA, t: Math.floor(G.alterA) * JAHR + (G.stunde / 24) * TAG, saat: (Math.abs(Math.round(G.ortSaat) - 1) % 9999) + 1 };
+  }
+  // VORKOMMEN: als was die Welt dein Werk ruft (gegenstand · gelaendeform · linie · flaeche · himmel · ereignis) und wer es ruft
+  const VORKOMMEN = { art: 'gegenstand', buch: 'samen-core.js entwurfLauf (die Stelle des Wirts)', wo: 'ein Stück am Ort' };
+  function lehren(w) {
+    const p = bindung(w);
+    return [{ name: 'Bindung trifft den Bereich', soll: 'Länge 0,26–3 m', ist: p.laenge + ' m', ok: p.laenge >= 0.26 && p.laenge <= 3, quelle: 'PARAMETER.laenge' }];
+  }
+  // ZEICHNET: welche Körper die Welt zeigt · LICHT: was selbst leuchtet, in der Einheit der Seite · UMWELT: was die Welt je Bild in die
+  // Zeilen der Umwelt (32 × RGBA) legt — hier die Richtung zum Tagesgestirn in Zeile 0
+  const ZEICHNET = ['koerper', 'grund'];
+  const LICHT = 1;
+  function UMWELT(E, p, G, welt) {
+    if (welt.sonne) E.set([welt.sonne[0], welt.sonne[1], welt.sonne[2], 1], 0);
+  }
+  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, lehren, ZEICHNET, LICHT, UMWELT, EINSTELLUNG: { ...EINSTELLUNG, p: { ...EINSTELLUNG.p } } };
+})(); // WELT-ENDE
+// DIE BÜHNE DES WIRTS (nicht anfassen): direkt geöffnet zeigt das Skelett-Studio diesen Ordner — ?paar=1 und &foto=bild|maske gehen mit
+location.replace('/worlds/huelle/skelett.html?' + location.pathname.replace(/^\/(.*)\/([^/]+)\/[^/]*$/, 'ordner=$1&g=$2') + location.search.replace('?', '&'));
+</script>
+</body>
+</html>

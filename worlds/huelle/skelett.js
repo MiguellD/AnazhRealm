@@ -422,16 +422,19 @@
     // Der Ort des Werks ist die Mitte des Fensters (die Welt: {fx, 0, fz}), die Höhen sind die der Welt
     const LINIE_HALB = 64;
     // DER ORT EINER REISE (?reise=B,L), für jede Art derselbe: die Lage der Welt nach `satz "reise B L"` (gelaende-core reiseLage)
+    // Gedächtnis je Ort (Schlüssel Breite, Länge; die Saat der Welt ist fest): der Ort aus den Ursachen wiegt mehrere Reisen
+    const reiseWelten = new Map();
     function reiseLage(br, la) {
         const schl = br + "," + la;
-        if (zust.reise && zust.reise.schl === schl) return zust.reise;
+        if (reiseWelten.has(schl)) return reiseWelten.get(schl);
         const P = planetMitLager(br, la);
-        zust.reise = Object.assign(globalThis.__gelaendeCore.reiseLage(P, S.EINGANG, br, la, globalThis.SimplexNoise), { schl }); // prettier-ignore
+        const R = Object.assign(globalThis.__gelaendeCore.reiseLage(P, S.EINGANG, br, la, globalThis.SimplexNoise), { schl }); // prettier-ignore
+        reiseWelten.set(schl, R);
         // der Selbsttest des Nervs: die Mutante „Treffer 0“ feuert, ein Treffer schweigt
         if (!lagerHaelt({ wert: {}, treffer: 0 }) || lagerHaelt({ wert: {}, treffer: 1 })) throw new Error("lagerHaelt: der Selbsttest des Nervs feuert nicht"); // prettier-ignore
         const bruch = lagerHaelt(P.lagerVorher);
         if (bruch) melde(zust.g + ": " + bruch, true);
-        return zust.reise;
+        return R;
     }
     // DER NERV DER LAGERSTÄTTE (A246): lag der Wert des Werkers vor, traf ihn der Ruf von gelaende-core reiseTeil genau einmal — sonst
     // zahlte der Faden die Geschichte der Platten selbst (der Schlüssel des Kerns wich: Zeit, Grad statt Bogenmaß, ein zweiter Ruf)
@@ -489,47 +492,62 @@
         zust.flaeche = { schl, x, y, z, reise: R, groessen: GK.flaecheGroessen(zust.Wb, R.L, y) };
         return zust.flaeche;
     }
-    // DIE WELT DER LINIE: die der Reise (?reise=B,L) oder die Heimat der Saat (?saat=, ohne: die der Ankunft) — EINE je Saat
-    function linieWelt() {
-        const q = new URLSearchParams(location.search),
-            reise = q.get("reise"),
-            saat = reise ? "reise " + reise : q.get("saat") || S.EINGANG;
-        if (zust.linieW && zust.linieW.saat === saat) return zust.linieW;
+    // DIE WELT EINER SAAT: die Heimat (?saat=) oder die einer Reise (reiseLage) — EINE je Saat, ihre Landung die Mitte des Fensters
+    const saatWelten = new Map();
+    function saatWelt(saat, br, la) {
+        if (saatWelten.has(saat)) return saatWelten.get(saat);
         const GK = globalThis.__gelaendeCore,
             g = GK.GRUND,
-            R = reise ? reiseLage(...reise.split(",").map(Number)) : null;
+            R = br == null ? null : reiseLage(br, la);
         const L = R ? R.L : GK.lageAus({ seed: saat, baseHeight: g.basis, waterLevel: g.basis - g.meerUnterBasis, ort: null, erbgut: { terme: GK.erbgutNormal(undefined), wildnis: 1 }, regionSize: g.kachel }, globalThis.SimplexNoise); // prettier-ignore
         L.hydroGesetz = GK.HYDRO_GESETZ;
-        zust.linieW = { saat, R, L };
-        return zust.linieW;
+        const W = { saat, R, L, landung: R ? R.landung : { x: 0, z: 0 } };
+        saatWelten.set(saat, W);
+        return W;
     }
-    // DER LAUF DER SEITE IN DER WELT DER LINIE (A246, Koordinator 17.12.: „die eigene Lage des Paars fällt“): DERSELBE Griff wie
-    // der Einbau der Welt (werkbank `entwurf integriere`): die Breite der Seite aus ihrem Gesetz (samen-core einstellungLauf: die
-    // Ufer am Scheitel), die Läufe der Welt im Fenster (gelaende-core flussLaeufe — die Heimat ± halb um den Ursprung, eine Reise
-    // ± reiseHalb um ihre Landung), die Wahl samen-core laufWahl; das Gedächtnis trägt Saat und sha der Seite
-    function laufDerSeite(W) {
-        const E = S.entwurfEinstellung(zust.law),
-            schl = W.saat + "@" + zust.hash;
-        if (zust.laufSeite && zust.laufSeite.schl === schl) return zust.laufSeite;
-        if (!E.e) throw new Error("die Linie steht im Paar an keinem Lauf — der Seite fehlt " + E.fehlt.join(" · "));
+    // DER ORT DER SEITE (A246/A250, Koordinator 18.12.: „der Spiegel ruft entwurfOrtAusUrsachen für Paar und Foto, kein fester
+    // Ort, ohne Ort laut“): DIESELBE Funktion wie der Welt-Bogen (samen-core entwurfOrtAusUrsachen — die Ursachen der Seite aus
+    // ihrem Bild, das EINE Fenster ± LAUF_DER_SEITE.halb um die Landung, laufWahl, Breite im Band nach Leopold & Maddock 1953,
+    // Faktor 2) über die Orte des Planeten, die der Bogen aus dem Klima wog (bindung.json `ort.orte`, entwurf-saug ursachenOrt).
+    // Die Hand: ?reise=B,L wiegt nur diesen Ort, ?saat= nur die Heimat dieser Saat. Ohne Ort reißt das Paar, nie ein fester
+    // Ersatz. Der Abschnitt freier Bahn (das Fenster LINIE_HALB am Glied, wo seine Bahn am meisten Lauf trägt) multipliziert den Wert
+    async function ortDerSeite() {
+        const q = new URLSearchParams(location.search),
+            reise = q.get("reise"),
+            saat = q.get("saat"),
+            schl = [zust.g, zust.hash, reise, saat].join("|");
+        if (zust.ortSeite && zust.ortSeite.schl === schl) return zust.ortSeite;
+        const E = S.entwurfEinstellung(zust.law);
+        if (!E.e) throw new Error("die Linie steht an keinem Lauf — der Seite fehlt " + E.fehlt.join(" · "));
         const lauf = S.einstellungLauf(zust.kern, E.e);
-        if (lauf.fehlt) throw new Error("die Linie steht im Paar an keinem Lauf — " + lauf.fehlt);
+        if (lauf.fehlt) throw new Error("die Linie steht an keinem Lauf — " + lauf.fehlt);
         if (!(lauf.ufer[0] > 0 && lauf.ufer[1] > 0)) throw new Error(`das Gesetz der Seite nennt am Scheitel kein Ufer (${lauf.ufer.join(" / ")})`);
+        let orte = null;
+        if (reise) orte = [reise.split(",").map(Number)];
+        else if (!saat) {
+            const a = await fetch(new URL(zust.g + "/bindung.json", ORDNER), { cache: "no-store" }),
+                j = a.ok ? await a.json() : null;
+            orte = ((j && j.ort && j.ort.orte) || []).map((o) => [o.breite, o.laenge]);
+            if (!orte.length) throw new Error(`kein Ort aus den Ursachen für ${zust.g}: bindung.json nennt keine Orte des Planeten (HTTP ${a.status}; entwurf-saug --matrix ${zust.g} wiegt sie) — ?reise=B,L nennt ihn von Hand`); // prettier-ignore
+        }
+        if (orte) await Promise.all(orte.map(([b, l]) => lagerVorher(b, l).fertig));
         const GK = globalThis.__gelaendeCore,
             LDS = S.LAUF_DER_SEITE,
-            m = (W.R && W.R.landung) || { x: 0, z: 0 },
-            h = W.R ? LDS.reiseHalb : LDS.halb,
             t0 = performance.now();
-        // der Abschnitt freier Bahn (A246): das Fenster LINIE_HALB steht dort am Glied, wo seine Bahn am meisten Lauf trägt
-        const frei = (x, z) => (kachelHydro(W, x, z), !S.entwurfLinieStelle(GK, W.L, x, z).nein);
-        // der Bogen (A246): das Fenster steht am Scheitel, dessen Gleithang die Seite des Auges der EINSTELLUNG trägt
-        // A250 die Ursachen der Seite (samen-core laufUrsachen: Breite, Gefälle, Korn) mit dem Korn-Leser der Welt (kornBett, Parker 2007, in m)
-        const U = S.laufUrsachen(E.e, lauf, (gl, s) => GK.kornBett(W.L, gl.A, s) / 1000);
-        const wahl = S.laufWahl(GK.flussLaeufe(W.L, m.x - h, m.z - h, m.x + h, m.z + h, LDS.schritt), W.L.waterLevel, U, LDS.liste, { frei, halb: LINIE_HALB }, Math.sign(lauf.auge[1])); // prettier-ignore
-        if (!wahl.beste) throw new Error(`in ${W.saat} ± ${h} m um ${Math.round(m.x)}/${Math.round(m.z)} trägt kein Glied eines Laufs Wasser über dem Meer (${wahl.glieder} Glieder)`); // prettier-ignore
+        const kand = orte ? orte.map(([b, l]) => ({ b, l, welt: () => saatWelt("reise " + b + "," + l, b, l) })) : [{ b: null, l: null, welt: () => saatWelt(saat) }]; // prettier-ignore
+        const abschnitt = (W) => ({ frei: (x, z) => (kachelHydro(W, x, z), !S.entwurfLinieStelle(GK, W.L, x, z).nein), halb: LINIE_HALB }); // prettier-ignore
+        const OU = S.entwurfOrtAusUrsachen(GK, E.e, lauf, kand, { abschnitt });
+        if (!OU.ort) throw new Error(`kein Ort aus den Ursachen für ${zust.g}: an ${kand.length} Orten trägt im Fenster ± ${LDS.halb} m kein Glied eines Laufs Wasser über dem Meer (${OU.je.map((j) => j.b + "/" + j.l + " " + j.wahl.glieder + " Glieder").join(" · ")})`); // prettier-ignore
+        const wahl = OU.wahl;
         if (wahl.beste.guete < LDS.mind) melde(`${zust.g}: der Lauf der Welt trägt ${wahl.beste.breite} m, die Seite ${wahl.soll} m — Güte ${wahl.beste.guete} unter ${LDS.mind} (Leopold & Maddock 1953)`, true); // prettier-ignore
-        zust.laufSeite = { schl, lauf, wahl, fenster: { x: m.x, z: m.z, halb: h }, ms: Math.round(performance.now() - t0) };
-        return zust.laufSeite;
+        zust.ortSeite = { schl, lauf, W: OU.W, wahl, fenster: OU.fenster, ort: OU.ort, je: OU.je.map(({ b, l, wert }) => ({ b, l, wert })), ms: Math.round(performance.now() - t0) }; // prettier-ignore
+        stand.ortSeite = { ort: OU.ort, je: zust.ortSeite.je, ms: zust.ortSeite.ms };
+        return zust.ortSeite;
+    }
+    // DIE WELT DER LINIE: die des Orts der Seite (ortDerSeite, beim Laden der Seite gewogen)
+    function linieWelt() {
+        if (!zust.ortSeite) throw new Error("der Ort der Seite steht nicht — laden wiegt ihn (ortDerSeite) vor dem ersten Bild");
+        return zust.ortSeite.W;
     }
     // die Hydrosphäre der Kachel um (x, z) in W.L — wie die Welt dort kalt lüde; Gedächtnis je Kachel (Schlüssel Saat und Kachel,
     // wegwerfbar): zwei Läufe einer Kachel rechnen sie einmal; → ms der Rechnung (0 aus dem Gedächtnis)
@@ -553,15 +571,16 @@
         L.hydrosphere = hydro.je.get(kk);
         return ms;
     }
-    // DIE LAGE DER LINIE: im Paar am Lauf der Seite in der Welt (laufDerSeite, gerastert auf 32 m wie der Einbau), sonst ?ort=x,z
+    // DIE LAGE DER LINIE: am Lauf der Seite am Ort aus den Ursachen (ortDerSeite, gerastert auf 32 m wie der Einbau); ohne Paar
+    // nennt ?ort=x,z die Stelle in dieser Welt von Hand
     function linieLage() {
         if (!vorkommen("linie")) return null;
         const q = new URLSearchParams(location.search),
             W = linieWelt(),
-            LS = stand.paarAn ? laufDerSeite(W) : null,
+            LS = zust.ortSeite,
             saat = W.saat,
             raster = (e) => [Math.round(e.x / 32) * 32, Math.round(e.z / 32) * 32],
-            kandidaten = LS ? LS.wahl.liste.map(raster) : [(q.get("ort") || "-1408,128").split(",").map(Number)],
+            kandidaten = !stand.paarAn && q.get("ort") ? [q.get("ort").split(",").map(Number)] : LS.wahl.liste.map(raster),
             schl = saat + "@" + kandidaten.map((o) => o.join(",")).join(";");
         if (zust.linie && zust.linie.schl === schl) return zust.linie;
         const GK = globalThis.__gelaendeCore,
@@ -1293,7 +1312,7 @@
                         rechts = spiegelRechts(zust.Wb);
                     stand.buecher = Object.assign({ zeige }, rechts);
                     if (rechts.zeichnet.some((z) => z.buch === "Bewuchs") && zeige !== "entwurf") {
-                        if (!q.get("reise")) rechts.ergaenzer.push("Bewuchs: ohne ?reise=B,L kein Klima eines Orts (gelaende-core reiseLage) — der Wald des Buchs wartet auf den Ort");
+                        if (!linieWelt().R) rechts.ergaenzer.push("Bewuchs: die Heimat einer ?saat= trägt kein Klima eines Orts (gelaende-core reiseLage) — der Wald des Buchs steht am Ort aus den Ursachen");
                         else {
                             const t1 = performance.now(),
                                 wald = await waldDesBuchs(wirt, Li.lage, Li.L, q.get("mutante") || "");
@@ -1761,9 +1780,7 @@
             pose = null;
         if (vorkommen("linie")) {
             // die Uhr trennt die Welt der Reise, den Lauf der Seite und die Lage (jeder Griff hat sein Gedächtnis)
-            if (frage.get("reise")) await marke("lagerstaette", await lagerVorher(...frage.get("reise").split(",").map(Number)).fertig); // prettier-ignore
-            await marke("welt", linieWelt());
-            await marke("seitenlauf", laufDerSeite(linieWelt())); // nicht „lauf“: der Schlüssel zählt die Läufe des Paars
+            await marke("ort", await ortDerSeite()); // die Lagerstätten, die Welten der Orte und ihr Lauf (samen-core entwurfOrtAusUrsachen)
             Li = linieLage();
             if (!Li.lage) throw new Error(`kein Lauf der Wahl trägt eine Bahn (${JSON.stringify(Li.uhr)}, laufWahl ${Li.seite.ms} ms): ${Li.verworfen.join(" · ")}`); // prettier-ignore
             // der Ort ist der Scheitel des Bogens in der mittleren Hälfte der Bahn, dessen Innenseite das Auge trägt (samen-core
@@ -2050,7 +2067,7 @@
             `Nähe ${naehe.toFixed(4)} (belagNaehe am Abstand ${D.toFixed(3)} m) · Budget der Welt (belagBudget): ${budget ? JSON.stringify(budget) : "keines (der Block trägt kein budgetBei)"}`, // prettier-ignore
             `gebaut: Werk ${stand.paar.dreiecke} Dreiecke · Bücher ${buch} · ${z.tris} im Bild · ${Math.round(msBau)} ms · Vorkommen ${S.entwurfVorkommen(zust.Wb).map((v) => v.art).join(" + ") || "keines"}${(flaecheArt() || {}).art ? " als " + flaecheArt().art : ""} · Grund ${stand.paarGrund} · ${stand.paarSchatten} · ${weg}`, // prettier-ignore
             `Sonne des Entwurfs ${sonne.map((v) => (+v).toFixed(3)).join(" ")} · im Bild ${sonneHielt.toFixed(2)}° daneben · Himmel und Blende auf der Uhr ${uhrWahl} · Graukarte 18 % L* ${stand.karteL != null ? stand.karteL : "ungelesen"} (49,5 am Messer der Karte, die hellste Luft im Ring senkt sie) · Blende k ${(+B.welt.belichtung).toFixed(4)}`, // prettier-ignore
-            `nah ${kam.near.toPrecision(3)} m · fern ${kam.far.toFixed(0)} m (aus der Kugel des Werks)${Li ? ` · am Lauf der Welt ${Li.saat} ${Li.x}/${Li.z} (laufWahl ${Li.seite.ms} ms, Lage ${Li.ms} ms = Hydrosphäre ${Li.uhr.hydro} ms in ${Li.uhr.kacheln} Kacheln + entwurfLinieLage ${Li.uhr.lage} ms, Rang ${Li.rang + 1}${Li.verworfen.length ? `, im See ${Li.verworfen.length}` : ""}): Breite ${Li.seite.wahl.liste[Li.rang].breite} m zur Seite ${Li.seite.wahl.soll} m · Güte ${Li.seite.wahl.liste[Li.rang].guete} · A ${Li.seite.wahl.liste[Li.rang].Akm2} km² · Auge ${pose.ueberSpiegel} m über dem Spiegel${pose.gegenLauf ? " gegen den Lauf" : ""}` : ""}`, // prettier-ignore
+            `nah ${kam.near.toPrecision(3)} m · fern ${kam.far.toFixed(0)} m (aus der Kugel des Werks)${Li ? ` · am Lauf der Welt ${Li.saat} ${Li.x}/${Li.z} (Ort aus den Ursachen ${Li.seite.je.map((j) => j.b + "/" + j.l + " " + j.wert).join(" > ")}, ${Li.seite.ms} ms, Lage ${Li.ms} ms = Hydrosphäre ${Li.uhr.hydro} ms in ${Li.uhr.kacheln} Kacheln + entwurfLinieLage ${Li.uhr.lage} ms, Rang ${Li.rang + 1}${Li.verworfen.length ? `, im See ${Li.verworfen.length}` : ""}): Breite ${Li.seite.wahl.liste[Li.rang].breite} m zur Seite ${Li.seite.wahl.soll} m · Güte ${Li.seite.wahl.liste[Li.rang].guete} · A ${Li.seite.wahl.liste[Li.rang].Akm2} km² · Auge ${pose.ueberSpiegel} m über dem Spiegel${pose.gegenLauf ? " gegen den Lauf" : ""}` : ""}`, // prettier-ignore
             `Scharen am Auge: ${stand.paarScharen.length ? stand.paarScharen.slice(0, 4).map((s) => `${s.name} ${s.n} (nächste ${s.min} m, ${s.nah} binnen 10 m)`).join(" · ") : "keine Schar im Werk"}`, // prettier-ignore
             `Uhr des Paars (ms seit Beginn, Lauf ${uhrP.lauf}): ${Object.entries(uhrP).filter(([k]) => k !== "lauf").map(([k, v]) => k + " " + v).join(" · ")}`, // prettier-ignore
         ];
@@ -2343,6 +2360,7 @@
             reglerBauen();
             if (M) matrixZeigen();
             vor("regler");
+            if (vorkommen("linie")) (await ortDerSeite(), vor("ort"));
             await zeichnen();
             const ms = Math.round(performance.now() - t0);
             if (warum) stand.wechselMs = ms;
