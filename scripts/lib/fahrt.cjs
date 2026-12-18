@@ -107,9 +107,14 @@ function augeUeber(auf, h) {
 // die Tür einen Umzug frisch lädt — die Meister-Welt lud neu, kein Bild): `restS` ist der Rest des Akts, die Fahrt endet `reserveS`
 // davor ROT mit Täter und die Welt bleibt; `gewuenschtS` (der Rufer nennt `--deckel`) ersetzt nur die Rechnung. Gray & Cheriton 1989:
 // eine Frist pflanzt sich in jeden inneren Ruf fort, sie wächst nie (die Reserve: BILD_FRIST_BAND.reserveMs 12 s, tuer-wege.cjs)
+// (platz51, Koordinator 18.12. 11:22) KENNT DIE TÜR DEN REST DES AKTS, SCHNEIDET NUR ER: die Schätzung n · (10 s + Schuss) ist kein Deckel —
+// am Fluss schnitt sie (3 · (10 + 80 · 0,09) = 51,7 s) nach dem ersten Schritt (39,4 s mit dem Boden der Ankunft) 2 a · 50 a, und jeder
+// Rest-Ruf reiste neu (Schau hin und heim, 28 s Boden): kniend 3 Rufe, Bogen 476 s. Ein Schnitt kostet eine ganze Ankunft, das Fertigfahren
+// im Akt nicht (Gray & Cheriton 1989: die Frist ist die des Rufers, sie pflanzt sich fort — keine zweite, engere erfunden)
 const fahrtFrist = (n, bildMs, restS, gewuenschtS) => {
     const voll = Number(gewuenschtS) > 0 ? +gewuenschtS : +(Math.max(1, n | 0) * (FAHRT.schrittS + (FAHRT.schussBilder * Math.max(0, Number(bildMs) || 0)) / 1000)).toFixed(1); // prettier-ignore
-    return restS == null || !Number.isFinite(+restS) ? voll : +Math.max(0, Math.min(voll, +restS - FAHRT.reserveS)).toFixed(1);
+    if (restS == null || !Number.isFinite(+restS)) return voll;
+    return +Math.max(0, Math.min(Number(gewuenschtS) > 0 ? +gewuenschtS : Infinity, +restS - FAHRT.reserveS)).toFixed(1);
 };
 // DER SCHRITT PASST (rein): er beginnt nur, wenn er im Mittel der Schritte davor (der erste: schrittS) vor dem Deckel endet — bis hier
 // prüfte die Fahrt erst den zweiten Schritt, der erste lief ohne Frage
@@ -863,7 +868,7 @@ function fahrtSelbsttest() {
     // Das Modell: jeder Schritt dauert 10 s + 80 Bilder · 1,2 s, sein Bild endet spätestens an der Frist, die die Tür ihm aus dem Rest des
     // Akts gibt (bildFrist: Rest − 12 s); ein Schritt beginnt nur, wenn er passt (`schrittPasst`)
     const AKT_S = 180;
-    if (fahrtFrist(3, 1200) !== 318 || fahrtFrist(3, 1200, AKT_S) !== 168 || fahrtFrist(3, 1200, 5) !== 0 || fahrtFrist(3, 160, AKT_S) !== 68.4 || fahrtFrist(3, 0, AKT_S, 400) !== 168) f.push(`fahrtFrist am Akt: ${fahrtFrist(3, 1200, AKT_S)} | ${fahrtFrist(3, 0, AKT_S, 400)}`); // prettier-ignore
+    if (fahrtFrist(3, 1200) !== 318 || fahrtFrist(3, 1200, AKT_S) !== 168 || fahrtFrist(3, 1200, 5) !== 0 || fahrtFrist(3, 160, AKT_S) !== 168 || fahrtFrist(3, 0, AKT_S, 40) !== 40 || fahrtFrist(3, 0, AKT_S, 400) !== 168) f.push(`fahrtFrist am Akt: ${fahrtFrist(3, 1200, AKT_S)} | ${fahrtFrist(3, 0, AKT_S, 400)}`); // prettier-ignore
     const fahrtAmAkt = (bildMs, n, restS) => {
         const deckel = fahrtFrist(n, bildMs, restS);
         let s = 0, i = 0; // prettier-ignore
@@ -875,6 +880,10 @@ function fahrtSelbsttest() {
     if (schrittPasst(0, 0, 9) || !schrittPasst(0, 0, 10) || deckelGrund(68.4, 68.4, AKT_S) !== null) f.push("schrittPasst/deckelGrund: der erste Schritt ohne Frage oder ein Grund ohne Schnitt"); // prettier-ignore
     const FB = fahrtAmAkt(160, 3, AKT_S);
     if (FB.gefahren !== 3 || FB.grund !== null) f.push(`die Fahrt bei 160 ms schnitt ohne Not: ${JSON.stringify(FB)}`);
+    // (Koordinator 18.12. 11:22) der Fluss kniend: Bildzeit 90 ms, Rest 140 s, der erste Schritt 39,4 s (Boden der Ankunft) — die Schätzung
+    // 51,7 s schnitt 2 a · 50 a und kostete zwei neue Reisen; im Akt fährt der Ruf alle drei Zeiten
+    const fl = fahrtFrist(3, 90, 140);
+    if (!schrittPasst(39.4, 1, fl) || !schrittPasst(49.4, 2, fl)) f.push(`die Schätzung schnitt den Fluss kniend nach dem ersten Schritt: Deckel ${fl} s`);
     // der Fall des Koordinators: Ziel y 60, Grund 34,67, Achse 2 m → das Auge 27,33 m über dem Grund, ohne Leute (1,8 m < 16 px)
     const HS = hoeheSchritt([200, 60, 0], 2, 34.67, 75, 360);
     if (HS.ueberGrund !== 27.33 || HS.braucht.includes("leute") || !HS.braucht.includes("boden") || HS.ort[1] !== 62) f.push(`hoeheSchritt: ${JSON.stringify(HS)}`); // prettier-ignore
