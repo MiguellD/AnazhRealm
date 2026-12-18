@@ -3219,7 +3219,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     // Sprossen, die jetzt ROT stehen (das Gedächtnis des fremden Rots, `/probe`). Ein Faden, der binnen SPEICHER.fristMs nicht antwortet
     // (er rechnet), zählt als still — nie wartet die Tür auf ihn
     const SPEICHER = Object.freeze({ kaefigMb: 4096, rotAnteil: 0.75, heilAnteil: 0.9, warnMs: 300e3, fristMs: 400, stichMs: 1500, stichByte: 4194304, gcMs: 5000, messMs: 500, messDeckelMs: 15 * 60e3, abschiedMs: 3000, reiseMs: 3000 }); // prettier-ignore
-    const speicher = { mb: null, je: new Map(), buecher: null, grenzeMb: null, isolate: null, isolateUm: 0, orte: [] };
+    const speicher = { mb: null, je: new Map(), buecher: null, grenzeMb: null, isolate: null, isolateUm: 0, orte: [], heap: null, wache: { stufe: 0, spur: [], spurNr: null, limitMb: 0 } }; // prettier-ignore
     // DAS BUCH, DAS LIEGEN LÄSST (takt 11; Koordinator 6.12.: „einheit8 · bild: +1728 MB in 10 Akten“ — gemessen 18:22 an fünf
     // Bild-Akten: die Seite hielt nach dem Collector +41 MB, die lebende Stichprobe 10 MB; der Stand-Hub (das Minimum von 60 s des
     // belegten Heaps, gebucht beim nächsten endenden Akt) buchte einem `puffer`-Akt, der zweimal aufräumt, +342 MB): je Akt die
@@ -3439,11 +3439,37 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
     // DER SPEICHER DES TAUSCHS (fluss 30): vor dem ersten Griff eine Lesung, während des Tauschs je SPEICHER.messMs eine (die Spitze), nach
     // dem ersten Takt die letzte — die Antwort trägt `speicher { vorMb, spitzeMb, nachMb, isolate }` (`speicherFalte`)
     // `abschied` (takt 12, `tauschAbschied`): was die Naht vor dem ersten Griff hergab — die Antwort nennt es in ihrer Zeile
-    let seiteNachSammeln = null; // {mb: {belegtMb, gehaltenMb}, um} — die Seite nach dem Collector des letzten Tauschs (A148)
+    let seiteNachSammeln = null; // {mb: {belegtMb, gehaltenMb}, kaefigMb, um} — Seite und Käfig nach dem Collector des letzten Tauschs (A148, A250)
+    // DIE WACHE DER GRENZE LIEST JEDE LESUNG (platz54 A250, Koordinator 18.12. 18:55: zwei V8-OOM an :4496 ohne Stoß davor — der freie
+    // Takt kehrte um, solange ein Akt die Tür hielt, und las die Seite allein, nie die Fäden im selben Käfig): jede Lesung des Heaps —
+    // der freie Takt alle 15 s auch unter einem Halter, der Messer des Tauschs alle SPEICHER.messMs, die Naht nach dem Collector — geht
+    // durch `heapLesungKaefig` → `heapGrenzeUrteil`; je Tausch EINE Spur mit dem Käfig nach dem Collector desselben Tauschs; über 85 %
+    // EIN Stoß je 5-%-Stufe. Band: V8 `AddNearHeapLimitCallback` — der Ruf VOR der Grenze. `/akt` → speicher.heap
+    const heapWache = (H) => {
+        const W8 = speicher.wache;
+        const lesung = WERKBANK_NAMEN.heapLesungKaefig(H, SPEICHER.kaefigMb, W8.limitMb);
+        if (!lesung) return;
+        if (lesung.mb < 0.7 * lesung.limitMb && W8.stufe) [W8.stufe, W8.spur] = [0, []]; // die Welt lud kalt
+        const t = tauschSeitLaden[tauschSeitLaden.length - 1];
+        const s = seiteNachSammeln;
+        if (t && W8.spurNr !== t.nr && s && s.um >= t.seit && s.kaefigMb > 0) (W8.spurNr = t.nr), W8.spur.push({ autor: t.autor, was: t.datei, mb: Math.round(s.kaefigMb) }); // prettier-ignore
+        speicher.heap = { ...lesung, prozent: Math.round((100 * lesung.mb) / lesung.limitMb), um: Date.now(), spur: W8.spur.slice(-8) };
+        const hg = WERKBANK_NAMEN.heapGrenzeUrteil(lesung, W8.spur);
+        if (!hg || W8.stufe >= hg.stufe) return;
+        W8.stufe = hg.stufe;
+        console.log(`[tür] ${hg.zeile}`);
+        try {
+            const W = require("./wort.cjs");
+            const g = W.geraetHier();
+            W.wortAnhaengen([{ w: W.wortNeu({ von: `tuer-${PORT}`, geraet: g, an: [`koordinator@${g}`], text: `:${PORT} ${hg.zeile}`, stoss: true }, Date.now()) }]); // prettier-ignore
+        } catch (e) {
+            console.log(`[werkbank] der Stoß der Heap-Grenze warf: ${fehlerText(e).split("\n")[0]}`);
+        }
+    };
     const speicherMesser = async (abschied = null) => {
         const L = [];
         let liest = null; // die laufende Lesung — nie zwei zugleich
-        const nimm = () => liest || (liest = heapLesen().catch(() => null).then((h) => ((liest = null), h && L.push(h)))); // prettier-ignore
+        const nimm = () => liest || (liest = heapLesen().catch(() => null).then((h) => ((liest = null), h && (L.push(h), heapWache(h))))); // prettier-ignore
         await nimm();
         const uhr = setInterval(() => void nimm(), SPEICHER.messMs);
         const deckel = setTimeout(() => clearInterval(uhr), SPEICHER.messDeckelMs);
@@ -3461,7 +3487,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 // die Seite nach dem Collector gegen die Seite nach dem Collector des VORIGEN Tauschs (A148): erst das ist, was ein Tausch
                 // liegen lässt — der Hub vor der Sammlung ist Müll, den die Grenze nie sieht
                 if (g) gesammelt = { mb: g.mb, isolate: g.isolate, ms: Date.now() - t, seite: g.seiteMb, seiteVorher: seiteNachSammeln && seiteNachSammeln.mb }; // prettier-ignore
-                if (g) seiteNachSammeln = { mb: g.seiteMb, um: Date.now() };
+                if (g) (seiteNachSammeln = { mb: g.seiteMb, kaefigMb: g.mb, um: Date.now() }), heapWache(g);
                 abschiedUm = Date.now(); // der nächste Griff desselben Zugs findet gesammelt vor
             },
             ende: () => (clearInterval(uhr), clearTimeout(deckel), speicherFalte(L, abschied, gesammelt)),
@@ -3934,26 +3960,11 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             W.wortAnhaengen([{ w: W.wortNeu({ von: `tuer-${PORT}`, geraet: g, an: [`koordinator@${g}`], text: `:${PORT} ${e.zeile}`, stoss: true }, Date.now()) }]); // prettier-ignore
         }
         // DIE WELT SIEHT IHRE GRENZE KOMMEN (`heapGrenzeUrteil`): im freien Takt der Heap der Seite, je neuem Tausch seit dem Laden EINE
-        // Spur {autor, was, mb}; über 85 % der Grenze EIN Stoß je 5-%-Stufe mit den Haltern — heute starb sie stumm
-        if (tuer.halter) return;
-        // A148: gelesen in den Einheiten der Grenze — der V8-Heap der Seite (CDP `usedSize`) gegen heap_size_limit; `performance.memory`
-        // trug die Puffer außerhalb des Heaps mit (OMEN :4851: 4 476 von 4 192 MB, der V8-Heap 1/3 davon) und den Müll vor dem Collector
-        if (!blobHalt.limitMb) blobHalt.limitMb = await page.evaluate(() => (performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1048576) : 0)).catch(() => 0); // prettier-ignore
-        const h = blobHalt.limitMb && kopfCdp ? await Promise.race([kopfCdp.send("Runtime.getHeapUsage").catch(() => null), sleep(SPEICHER.fristMs).then(() => null)]) : null; // prettier-ignore
-        if (!h) return;
-        const lesung = { mb: Math.round(h.usedSize / 1048576), limitMb: blobHalt.limitMb };
-        if (lesung.mb < 0.7 * lesung.limitMb && blobHalt.heapStufe) [blobHalt.heapStufe, blobHalt.spur] = [0, []]; // die Welt lud kalt
-        // je Tausch EINE Spur mit der Seite NACH dem Collector desselben Tauschs (`seiteNachSammeln`), nie der Hub davor
-        const t = tauschSeitLaden[tauschSeitLaden.length - 1];
-        const s = seiteNachSammeln;
-        if (t && blobHalt.spurNr !== t.nr && s && s.um >= t.seit) (blobHalt.spurNr = t.nr), (blobHalt.spur || (blobHalt.spur = [])).push({ autor: t.autor, was: t.datei, mb: Math.round(s.mb.belegtMb) }); // prettier-ignore
-        const hg = WERKBANK_NAMEN.heapGrenzeUrteil(lesung, blobHalt.spur);
-        if (!hg || (blobHalt.heapStufe | 0) >= hg.stufe) return;
-        blobHalt.heapStufe = hg.stufe;
-        console.log(`[tür] ${hg.zeile}`);
-        const W = require("./wort.cjs");
-        const g = W.geraetHier();
-        W.wortAnhaengen([{ w: W.wortNeu({ von: `tuer-${PORT}`, geraet: g, an: [`koordinator@${g}`], text: `:${PORT} ${hg.zeile}`, stoss: true }, Date.now()) }]); // prettier-ignore
+        // Spur {autor, was, mb}; über 85 % der Grenze EIN Stoß je 5-%-Stufe mit den Haltern. A250: der Takt liest AUCH unter einem
+        // Halter (`heapLesen` ist CDP allein, nie ein page.evaluate) und den Käfig aus Seite UND Fäden (`heapWache`) — zweimal starb
+        // :4496 an CALL_AND_RETRY_LAST, während ein Tausch die Tür hielt und die Wache umkehrte
+        if (!tuer.halter && !speicher.wache.limitMb) speicher.wache.limitMb = await page.evaluate(() => (performance.memory ? Math.round(performance.memory.jsHeapSizeLimit / 1048576) : 0)).catch(() => 0); // prettier-ignore
+        heapWache(await heapLesen().catch(() => null));
     };
     let linieStill = null;
     setInterval(() => {
@@ -4090,7 +4101,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
             // Autor · Befehl, was seine Akte am Speicher ließen (die größten zuerst — der Täter des Wachstums beim Namen)
             // `je`: je Autor · Griff, was seine Akte liegen ließen, mit den Büchern, die es halten; `buecher`: die lebenden Bytes je Buch
             // (die Stichprobe seit dem ersten Akt je Isolat), die größten zuerst
-            const speicherBild = () => ({ mb: speicher.mb == null ? null : Math.round(speicher.mb), grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? ((speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate || []).map((x) => (speicher.netz && speicher.netz.has(x.name) ? { ...x, knoten: speicher.netz.get(x.name).knoten, netze: speicher.netz.get(x.name).netze, erneuert: speicher.netz.get(x.name).erneuert } : x)) : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten${v.buch && buchZeile(v.buch) ? ` — ${buchZeile(v.buch)}` : ""}`), buecher: speicher.buecher ? [...speicher.buecher].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, x]) => [b, Math.round(x / 1048576)]) : null, orte: speicher.orte.map(ohneStand), platte: puls.platte || null }); // prettier-ignore
+            const speicherBild = () => ({ heap: speicher.heap ? { ...speicher.heap, vorS: Math.round((Date.now() - speicher.heap.um) / 1000) } : null, mb: speicher.mb == null ? null : Math.round(speicher.mb),grenzeMb: speicher.grenzeMb && Math.round(speicher.grenzeMb), faeden: speicher.isolate ? ((speicherFalte([{ mb: 0, isolate: speicher.isolate }]) || {}).isolate || []).map((x) => (speicher.netz && speicher.netz.has(x.name) ? { ...x, knoten: speicher.netz.get(x.name).knoten, netze: speicher.netz.get(x.name).netze, erneuert: speicher.netz.get(x.name).erneuert } : x)) : null, faedenVorS: speicher.isolateUm ? Math.round((Date.now() - speicher.isolateUm) / 1000) : null, je: [...speicher.je].sort((a, b) => b[1].mb - a[1].mb).slice(0, 8).map(([k, v]) => `${k}: ${v.mb >= 0 ? "+" : ""}${Math.round(v.mb)} MB in ${v.n} Akten${v.buch && buchZeile(v.buch) ? ` — ${buchZeile(v.buch)}` : ""}`), buecher: speicher.buecher ? [...speicher.buecher].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([b, x]) => [b, Math.round(x / 1048576)]) : null, orte: speicher.orte.map(ohneStand), platte: puls.platte || null }); // prettier-ignore
             const heiltBild = () => (heil.an ? { grund: heil.an.grund, seitS: Math.round((Date.now() - heil.an.seit) / 1000), n: heil.an.n } : null);
             // WAS DAS SYSTEM VERURSACHT (werk 14, `kachelStufe`): ein Akt in der Reihe hinter einem fremden wartet auf die Tür, eine
             // heilende Welt hält alle — die Kachel färbt „wartet“ mit der Ursache, nie den Stillstand des Machers
