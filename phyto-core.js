@@ -918,6 +918,8 @@
         forestLichtung,
         forestSchluss,
         forestWaldgrenze,
+        forestAuwald,
+        forestAuwaldHaelt,
         forestOrt,
         forestHangWald,
         forestOrtAbstand,
@@ -2081,6 +2083,8 @@
         forestSchluss: forestSchluss, // w16-wald-innen — der Kronen-Schluss des Bestands aus dem Stand (Mindestabstand × c)
         forestLichtung: forestLichtung, // w16-wald-innen — die Geburt des Walds am Stand (0 = Lichtung/Wiese)
         forestWaldgrenze: forestWaldgrenze, // w16-wald-innen-pm — die Geburt im Schnee des Sommers (gelaende-core `schnee`)
+        forestAuwald: forestAuwald, // A246 — der Wald-Anteil am Lauf: max(Klima, Decke × Grundwasser-Nähe der Feuchte)
+        forestAuwaldHaelt: forestAuwaldHaelt, // A246 — der Nerv des Auwalds (zwischen Klima und Decke, ohne Wasser das Klima)
         forestOrt: forestOrt, // w20-wald-kosten — die Geburt im Saum jenseits des Siedlungsrands (fachwerk `siedlungsReich`)
         forestOrtAbstand: forestOrtAbstand, // w20-wald-kosten — der Abstand jenseits des nächsten Siedlungsrands [x, z, rand]
         forestSchicht: forestSchicht, // w16-wald-innen — die Schicht eines Darts: 1 Dach, das Alter im Zwischen-/Unterstand, 0

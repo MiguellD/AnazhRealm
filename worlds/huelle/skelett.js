@@ -963,6 +963,7 @@
         for (const d of stehen) {
             const r = naechste(d.x, d.z);
             if (r.k >= 0 && r.d - bahn.breite[r.k] / 2 <= saum.m) [saum.baeume, saum.ufer] = [saum.baeume + 1, saum.ufer + (d.sp === "baum_erle")]; // prettier-ignore
+            if (r.k >= 0) (saum.band = saum.band || [0, 0, 0, 0, 0, 0])[Math.max(0, Math.min(5, Math.floor((r.d - bahn.breite[r.k] / 2) / 10)))]++; // prettier-ignore
         }
         if (bahn.n > 1) {
             const q = bahn.n >> 1,
@@ -1075,6 +1076,10 @@
             n = (2 * R) / st + 1;
         let staemme = 0,
             ufer = 0;
+        const bandS = [0, 0, 0, 0, 0, 0],
+            // der Nadel-Anteil der Seite (ihr Gesetz der Arten, St · Breite · Talbreite), der Rest ist Laub der Galerie
+            ss = (a, b, v) => ((v = Math.min(1, Math.max(0, (v - a) / (b - a)))), v * v * (3 - 2 * v)),
+            nadel = Math.min(1, Math.max(0, kern.derive(p).St * 1.4 + ss(52, 66, Math.abs(+p.breite)) + ss(4, 1.5, +p.btal) * 0.35)); // prettier-ignore
         const nass = new Uint8Array(n),
             wald = new Float64Array(n);
         for (let i = 0; i < n; i++) {
@@ -1086,12 +1091,13 @@
             }
             for (let j = 0; j < n; j++) {
                 if (nass[j]) continue;
-                let nah = false;
-                for (let k = 1; k * st <= m && !nah; k++) nah = (j - k >= 0 && nass[j - k]) || (j + k < n && nass[j + k]);
-                if (nah) staemme += (wald[j] * st * st) / 42.25;
+                let nah = 0;
+                for (let k = 1; k * st <= 60 && !nah; k++) nah = (j - k >= 0 && nass[j - k]) || (j + k < n && nass[j + k]) ? k * st : 0;
+                if (nah) bandS[Math.min(5, Math.floor((nah - 1) / 10))] += (wald[j] * st * st) / 42.25;
+                if (nah && nah <= m) staemme += (wald[j] * st * st) / 42.25;
             }
         }
-        return { staemme, ufer100: ufer / 100, jeHundert: ufer > 0 ? staemme / (ufer / 100) : NaN };
+        return { staemme, ufer100: ufer / 100, jeHundert: ufer > 0 ? staemme / (ufer / 100) : NaN, band: bandS.map((v) => Math.round(v)).join("/"), laub: 1 - nadel }; // prettier-ignore
     }
     function linieGrundBei(gr, x, z) {
         const i = Math.round((x - gr.x0) / gr.m),
@@ -1436,7 +1442,7 @@
                     if (nerv.bruch) melde(nerv.bruch, true);
                     stand.buecher.text = [
                         `Bücher ${stand.buecher.zahl}: ${[...new Set(rechts.zeichnet.map((z) => z.buch))].join("·")} · ${zeige}${wa ? ` · ${wa.baeume} Bäume (L0/L1/L2 ${wa.stufen.join("/")}) in ${wa.zellen} Zellen, Wald des Klimas ${wa.wuchs ? wa.wuchs.wald.toFixed(2) : "?"} ·${wa.ms} ms (Plan ${wa.msPlan} ms) · Saum ${wa.saum.m} m: Ufer ${wa.saum.ufer} von ${wa.saum.baeume}, Feuchte am Rand ${wa.saum.rand.toFixed(2)}` : ""} · ungesehen ${rechts.ungesehen.length}`, // prettier-ignore
-                        ...(wa ? [`Auwald: Stämme je 100 m Ufer Welt ${wa.saum.jeHundert.toFixed(1)} (${wa.saum.baeume} an ${Math.round(wa.saum.ufer100 * 100)} m) · Seite ${wa.seite ? `${wa.seite.jeHundert.toFixed(1)} (${Math.round(wa.seite.staemme)} an ${Math.round(wa.seite.ufer100 * 100)} m) · Welt ÷ Seite ${(wa.saum.jeHundert / wa.seite.jeHundert).toFixed(2)}` : "ohne Feld"}`] : []), // prettier-ignore
+                        ...(wa ? [`Auwald: Stämme je 100 m Ufer Welt ${wa.saum.jeHundert.toFixed(1)} (${wa.saum.baeume} an ${Math.round(wa.saum.ufer100 * 100)} m) · Seite ${wa.seite ? `${wa.seite.jeHundert.toFixed(1)} (${Math.round(wa.seite.staemme)} an ${Math.round(wa.seite.ufer100 * 100)} m) · Welt ÷ Seite ${(wa.saum.jeHundert / wa.seite.jeHundert).toFixed(2)}` : "ohne Feld"}`, `Auwald je 10 m vom Rand bis 60 m: Welt ${(wa.saum.band || []).join("/")} · Seite ${wa.seite ? wa.seite.band : "—"}`, `Ufer-Art in ${wa.saum.m} m Welt ${Math.round((100 * wa.saum.ufer) / Math.max(1, wa.saum.baeume))} % · Seite Laub ${wa.seite ? Math.round(100 * wa.seite.laub) : "—"} %`] : []), // prettier-ignore
                         ...(wa ? Object.entries(wa.arten).map(([sp, a]) => `${a.rezept} ${a.n}× H ${a.hoehe.mittel}m±${a.hoehe.streuung}% K ${a.krone.mittel}m±${a.krone.streuung}%`) : []), // prettier-ignore
                     ];
                 }

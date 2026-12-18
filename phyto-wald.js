@@ -1146,11 +1146,13 @@
         const hi = FOREST_PACK.auwald[1];
         const top = decke > wald ? decke : wald;
         const ort = `Wald ${wald} · Decke ${decke} · Feuchte ${feu}`;
-        const taeter = "(Ränder feu 0,25 / 0,69 ≈ Flurabstand 5 / 3 m, Stromberg et al. 1996) — Täter: phyto-wald.js (forestAuwald)";
+        const taeter =
+            "(Ränder feu 0,25 / 0,69 ≈ Flurabstand 5 / 3 m, Stromberg et al. 1996) — Täter: phyto-wald.js (forestAuwald)";
         if (!(wert >= wald - 1e-12) || !(wert <= top + 1e-12))
             return `AUWALD: ${ort}: Wald-Anteil ${wald} → ${wert} liegt nicht zwischen Klima und Decke ${taeter}`;
         if (feu <= lo && wert !== wald) return `AUWALD: ${ort}: ohne Wasser ${wald} → ${wert} ${taeter}`;
-        if (feu >= hi && Math.abs(wert - top) > 1e-12) return `AUWALD: ${ort}: im nassen Saum ${top} → ${wert} ${taeter}`;
+        if (feu >= hi && Math.abs(wert - top) > 1e-12)
+            return `AUWALD: ${ort}: im nassen Saum ${top} → ${wert} ${taeter}`;
         return null;
     }
     // der Selbsttest des Nervs beim Laden: die Mutante feuert, das Gesetz schweigt
@@ -1803,13 +1805,15 @@
             // die Waldgrenze (`forestWaldgrenze`): derselbe Wurf gegen die Geburt im Schnee des Sommers am Boden des Darts —
             // ohne Schnee bleibt jeder Wurf, wie er war
             const schnee = ctx.schnee(x, z, surfaceY);
-            const grenze = geburt * forestWaldgrenze(schnee, wuchs.wald);
+            let grenze = geburt * forestWaldgrenze(schnee, wuchs.wald);
             if (wurf > grenze) {
                 // DER AUWALD (`forestAuwald`): nimmt das Klima den Wurf, trinkt der Dart am Lauf das Grundwasser — derselbe Wurf
                 // gegen die Decke des Orts nach der Feuchte des Darts; kein neuer rng-Ruf, eine Zelle ohne Wasser bleibt byte-gleich
                 if (!(wuchs.wald < 1)) continue;
                 if (!Number.isFinite(wuchs.decke))
-                    throw new Error("phyto-core planForestCell: die Decke des Orts fehlt im Wuchs (KERN-PFLICHT, der Auwald)");
+                    throw new Error(
+                        "phyto-core planForestCell: die Decke des Orts fehlt im Wuchs (KERN-PFLICHT, der Auwald)"
+                    );
                 if (!(wuchs.decke > wuchs.wald)) continue;
                 if (typeof ctx.feuchteAt !== "function")
                     throw new Error("phyto-core planForestCell: ctx.feuchteAt fehlt (KERN-PFLICHT, der Auwald)");
@@ -1818,10 +1822,13 @@
                 if (au === wuchs.wald) continue;
                 const nerv = forestAuwaldHaelt(wuchs.wald, wuchs.decke, feu, au);
                 if (nerv && !out.bruch) out.bruch = nerv;
-                if (wurf > geburt * forestWaldgrenze(schnee, au)) continue;
+                grenze = geburt * forestWaldgrenze(schnee, au); // die Grenze des Darts trägt den Auwald bis zum Ort (gOrt, unten)
+                if (wurf > grenze) continue;
             }
             const above = surfaceY - waterY;
-            if (above <= 0.4) continue; // im offenen/flachen Wasser wächst NICHTS (Vorlage _de<-0.2)
+            // im offenen/flachen Wasser wächst NICHTS (Vorlage _de < −0,2; die Seite des Laufs: wald nur bei tiefe < −0,2 m) — bis hier
+            // 0,4 m: die Kies-Ebene am Lauf liegt 0,2–0,4 m über dem Spiegel, und der Auwald stand dort nie
+            if (above <= 0.2) continue;
             // SLOPE-Grundierung (die Voxelwelt hat Klippen, die die Vorlage nicht kennt).
             const slope = ctx.slopeAt(x, z);
             if (rng() > 1 - ss(F.slopeLo, F.slopeHi, slope)) continue;
