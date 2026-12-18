@@ -1272,7 +1272,7 @@
                 const D = 0.25 * 2 ** k,
                     naehe = S.belagNaehe(D, Z.H),
                     budget = S.belagBudget(zust.Wb, naehe, D, Z.R, A.pxProRad, A.schirmPx);
-                const Gs = { key, kl: Z.kl, H: Z.H, R: Z.R, k, bau: kern.build(p, naehe, true, { pos, dir, fov: A.fov, px: A.px, frei: true, budget }) }; // prettier-ignore
+                const Gs = { key, kl: Z.kl, H: Z.H, R: Z.R, k, D, naehe, budget, bau: kern.build(p, naehe, true, { pos, dir, fov: A.fov, px: A.px, frei: true, budget }) }; // prettier-ignore
                 guss.set(key, Gs);
                 return Gs;
             };
@@ -1298,6 +1298,7 @@
             let tri = 0,
                 werke = 0;
             const je = {};
+            stand2.gusse = [...gelegt.lagen].map(([Gs, pl]) => ({ k: Gs.k, D: Gs.D, naehe: +Gs.naehe.toFixed(3), budget: Gs.budget || null, blaetter: Gs.bau.blaetter, dreiecke: Gs.bau.dreiecke, n: pl.length, pos: pl[0] && [pl[0].x, pl[0].z], px: A.px, fov: A.fov })); // prettier-ignore
             for (const [Gs, plaetze] of gelegt.lagen) {
                 G.add(S.belagZeichne(kern, Gs, plaetze, 0, 0, 0, buehne.D, buehne.D.TSL, umwelt, null));
                 tri += (Gs.bau.dreiecke || 0) * plaetze.length;
@@ -2692,7 +2693,7 @@
         try {
             for (const [r, raum] of FELDER.raum.entries())
                 for (const [z, [zeit, jahre]] of FELDER.zeit.entries()) {
-                    const x = rand + z * (fw + 4), y = rand + r * (fh + 4); // prettier-ignore
+                    const x = rand + z * (fw + 4), y = rand + r * (fh + 4), t0 = performance.now(); // prettier-ignore
                     stand.uhrSprung = sprung0 + jahre * 365.25;
                     const p = pAus(m);
                     if (K.derive) K.derive(p);
@@ -2727,6 +2728,8 @@
                         g.fillText(String(form.grund).slice(0, 48), x + 6, y + 40);
                     }
                     const f = { raum, zeit, bild, t: Math.round(+p.t || 0), weg: form.weg || null, ecken: ort.ecken, werfer: wirft, fenster, werkImRahmen: form.weg ? werkImRahmen(T, kam, form.g) : 0 }; // prettier-ignore
+                    f.ms = Math.round(performance.now() - t0);
+                    if (raum === "kniend") Object.assign(f, { gusse: stand.belag && stand.belag.gusse, auge: { pos: kam.position.toArray(), dir: kam.getWorldDirection(new T.Vector3()).toArray(), fov: kam.fov } }); // prettier-ignore
                     f.bruch = feldAmOrtHaelt(f);
                     f.amOrt = bild && !f.bruch;
                     if (f.bruch) melde(zust.g + ": " + f.bruch, true);
@@ -2745,7 +2748,7 @@
         stand.felder = { n, von: 9, amOrt, je, licht: stand.licht, ort: Object.assign({}, ort, { G: undefined }) };
         g.font = "13px monospace";
         g.fillStyle = n === 9 && amOrt === 9 ? "#a5d6a7" : "#ffe082";
-        g.fillText(`${zust.g} · Felder mit Bild ${n} von 9 · am echten Ort mit Buch-Grund und Schatten ${amOrt} von 9 · kniend mit Werk im Rahmen ${je.filter((f) => f.raum === "kniend" && f.werkImRahmen >= 1 / 3).length} von 3 (${je.filter((f) => f.raum === "kniend").map((f) => Math.round(100 * f.werkImRahmen) + " %").join(" · ")}) · Licht-Stellen im Text der Seite ${stand.licht ? stand.licht.einheiten : "?"} (Zähler des Studios: die Bühne${stand.licht && stand.licht.eigen ? " + " + stand.licht.namen.join(" · ") : ""}) · Uhr +0 · +2 a · +300 a`, 8, tafel.height - 21); // prettier-ignore
+        g.fillText(`${zust.g} · Felder mit Bild ${n} von 9 · am echten Ort mit Buch-Grund und Schatten ${amOrt} von 9 · kniend mit Werk im Rahmen ${je.filter((f) => f.raum === "kniend" && f.werkImRahmen >= 0.33).length} von 3 (${je.filter((f) => f.raum === "kniend").map((f) => Math.round(100 * f.werkImRahmen) + " %").join(" · ")}) · Licht-Stellen im Text der Seite ${stand.licht ? stand.licht.einheiten : "?"} (Zähler des Studios: die Bühne${stand.licht && stand.licht.eigen ? " + " + stand.licht.namen.join(" · ") : ""}) · Uhr +0 · +2 a · +300 a`, 8, tafel.height - 21); // prettier-ignore
         g.fillText(`der Ort ${ort.reise}${new URLSearchParams(location.search).get("reise") ? "" : " (der Ort der leeren Seite)"}: Boden des Wirts ${ort.ecken} Ecken · Bewuchs ${ort.baeume} Bäume (Wald des Klimas ${ort.wald}) · Wasser ${ort.nass} nasse Ecken · ${ort.ms} ms`, 8, tafel.height - 5); // prettier-ignore
     }
     // rechts neben dem Bild: der Kopf der Matrix, die Achsen mit ihren Ursachen, die Lehren, die Kosten — Text der Tafel
