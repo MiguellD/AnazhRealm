@@ -393,7 +393,24 @@ async function reiseSteht(T, b) {
 const SPIELER_RING = (x, z, ax, az) => { const p = st.playerMesh.position, c = r._voxelChunkConfig(0); return { m: Math.round(Math.hypot(p.x - x, p.z - z)), augeM: Number.isFinite(ax) ? Math.round(Math.hypot(p.x - ax, p.z - az)) : null, ringM: Math.round(Math.max(1, c.ringRadius) * c.span) }; }; // eslint-disable-line no-undef
 const spielerRing = (T, x, z, auge) => T.page.evaluate(SPIELER_RING, x, z, auge && Number.isFinite(auge[0]) ? auge[0] : null, auge && Number.isFinite(auge[2]) ? auge[2] : null); // prettier-ignore
 const augeImRing = (r) => r.augeM <= r.ringM; // das Auge steht in der Welt, die um den Spieler geladen ist
-const ORT_SCHUESSE = ["/bild", "/fahrt"];
+const ORT_SCHUESSE = ["/bild", "/fahrt", "/vorkommen"];
+// ── /vorkommen ── (platz51, Koordinator 18.12. 17:20: „das Auge der EINSTELLUNG steht 3,4 cm über dem Boden des ORTS, aber vor KEINEM
+// Vorkommen … die Pose muss an EINEM gegossenen Polster hängen, Anker = sein Fuss“): die Zellen des Belags um x z in der Folge ihres
+// Abstands (`_belagSpirale`), je Zelle DIESELBE Funktion, mit der die Welt gießt (`_entwurfBelagZelle`: Fuß, Drehung, Maß, Gewicht) —
+// kein Zwilling. Gewählt wird die NÄCHSTE tragende Zelle ≤ weitM, deren Drehung in der Weite `tol` um die Drehung `phi` des Blicks zur
+// Sonne liegt (einstellungDrehWeite: dort hält die Sonne 14° UND die EINSTELLUNG blickt im Rahmen DIESES Werks); trägt keine, die mit
+// der nächsten Drehung, bei Gleichstand die nähere (der Rest der Sonne steht dann ROT in der Zeile). Am gewählten Werk das Auge der
+// Seite an SEINEM p (samen-core entwurfAugeAmP, Koordinator
+// 18.12. 18:44: die Pose der Seite gilt für IHR p, das Werk der Welt ist grösser) — null, wo die Seite kein einstellung(p) trägt
+// → { fuss: {x,y,z}, dreh, einstellung, einstellungMs, abGrad, ab, H, R, gw, zellen, traeger, luecke, leer, ms } | { fehlt }
+// prettier-ignore
+const VORKOMMEN = (g, x, z, phi, weitM, fristMs, tol) => { const R = r._entwurfFlaeche && r._entwurfFlaeche.get(g); if (!R) return { fehlt: `der Rufer der Fläche trägt ${g} nicht` }; if (typeof R.wo !== "function" || !(R.breite > 0)) return { fehlt: `das Werk ${g} trägt keinen Leser seines Orts (wo) oder keine Breite` }; const b = 2 * R.breite, S = AnazhRealm._belagSpirale(Math.ceil(weitM / b)), i0 = Math.round(x / b), j0 = Math.round(z / b), GK = globalThis.__gelaendeCore, t0 = performance.now(), wrap = (a) => ((((a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI, r3 = (v) => Math.round(v * 1000) / 1000; let q = 0, luecke = 0, leer = 0, traeger = 0, best = null; for (; q < S.length / 2 && performance.now() - t0 < fristMs; q++) { const Z = r._entwurfBelagZelle(R, R.wo, GK, i0 + S[2 * q], j0 + S[2 * q + 1]); if (Z === undefined) { luecke++; continue; } if (!Z) { leer++; continue; } const ab = Math.hypot(Z.x - x, Z.z - z); if (ab > weitM) continue; traeger++; const d = Math.abs(wrap(Z.dreh - phi)); if (d <= tol) { best = { Z, ab, d }; break; } if (!best || d < best.d - 1e-6 || (d <= best.d + 1e-6 && ab < best.ab)) best = { Z, ab, d }; } const ms = Math.round(performance.now() - t0); if (!best) return { fehlt: `keine tragende Zelle von ${g} in ${weitM} m um ${Math.round(x)} ${Math.round(z)} (${q} Zellen, ${luecke} ohne gezeichneten Boden, ${leer} ohne Gewicht, ${ms} ms)` }; const Z = best.Z, tE = performance.now(), E = globalThis.__samenCore.entwurfAugeAmP(R.K, (R.W.bindung || R.K.bindung)(Z.w)); return { fuss: { x: r3(Z.x), y: r3(Z.y), z: r3(Z.z) }, dreh: Z.dreh, einstellung: E, einstellungMs: Math.round(performance.now() - tE), abGrad: Math.round((best.d * 1800) / Math.PI) / 10, ab: Math.round(best.ab * 10) / 10, H: r3(Z.H), R: r3(Z.R), gw: r3(Z.gw), zellen: q, traeger, luecke, leer, ms }; }; // eslint-disable-line no-undef
+async function vorkommen(T, b) {
+    const [x, z, phi] = [Number(b.x), Number(b.z), Number(b.phi) || 0];
+    if (!b.g || !Number.isFinite(x) || !Number.isFinite(z)) return { fehler: "vorkommen: g, x, z fehlen — die Welt bleibt unberührt" };
+    const V = await T.page.evaluate(VORKOMMEN, String(b.g), x, z, phi, Math.min(60, Number(b.weitM) || 30), Math.min(4000, Number(b.fristMs) || 2000), Math.max(0.002, ((Number(b.tolGrad) || 0) * Math.PI) / 180)); // prettier-ignore
+    return { vorkommen: V || { fehlt: "die Seite gab nichts zurück" } };
+}
 async function fahrtOrt(T, b) {
     const [x, z] = [Number(b.x), Number(b.z)];
     if (!Number.isFinite(x) || !Number.isFinite(z)) return { fehler: "fahrt-ort: der Ort fehlt oder ist keine Zahl (x, z) — die Welt bleibt unberührt" };
@@ -1483,7 +1500,7 @@ function paarSelbsttest() {
     return { ok: !f.length, fehler: f, ohne, mit, mutante };
 }
 
-const WEGE = Object.freeze({ "/reise": reise, "/reise-erst": reiseErst, "/reise-steht": reiseSteht, "/fahrt": fahrt, "/fahrt-ort": fahrtOrt, "/dsl": dsl, "/satz": satz, "/paar": paar }); // prettier-ignore
+const WEGE = Object.freeze({ "/reise": reise, "/reise-erst": reiseErst, "/reise-steht": reiseSteht, "/fahrt": fahrt, "/fahrt-ort": fahrtOrt, "/vorkommen": vorkommen, "/dsl": dsl, "/satz": satz, "/paar": paar }); // prettier-ignore
 
 // DER SELBSTTEST (node, Millisekunden): die Wege gegen eine gestellte Tür — die Reise ist EINE Schau mit zwei Schirmen ohne HUD, die
 // Fahrt am Ort je Schritt EIN Bild im Akt und keine Schau, am fernen Ort EINE Schau mit der Fahrt in ihr; das Ding der Bahn ist Text,
@@ -1617,6 +1634,24 @@ async function wegeSelbsttest() {
         if (ow !== soll || ob.datei !== "w.png" || !ob.amOrt || ob.amOrt.gereist === nah || !(ob.amOrt.augeM <= ob.amOrt.ringM)) f.push(`fahrt-ort ${nah ? "nah" : "fern"}: ${ow} ${JSON.stringify(ob)}`); // prettier-ignore
     }
     if (!(await fahrtOrt(tuer(true).T, { x: 1, z: 2, weg: "/schirm" })).fehler) f.push("fahrt-ort schoss einen fremden Weg");
+    // (platz51 18.12.) das Vorkommen: unter den tragenden Zellen die, deren Drehung der des Blicks am nächsten steht, bei Gleichstand die
+    // nähere; Lücken und leere Zellen gezählt. Die Mutante — die nächste Zelle ohne Blick auf die Drehung (0:0) — fällt am Fuß
+    {
+        const zellen = { "0:0": { x: 0, y: 1, z: 0, dreh: 3, H: 0.1, R: 0.2, gw: 1 }, "1:0": { x: 0.8, y: 1, z: 0, dreh: 1, H: 0.1, R: 0.2, gw: 1 }, "-1:0": undefined, "0:1": null, "2:0": { x: 1.6, y: 1, z: 0, dreh: 1.02, H: 0.1, R: 0.2, gw: 1 } }; // prettier-ignore
+        if (!globalThis.__samenCore) require("../../samen-core.js");
+        const K = { einstellung: () => ({ auge: [0.1, 0.03, 0], ziel: [0, 0.01, 0], fov: 15 }), feld: () => ({ hoehe: 0.02 }) };
+        const welt = { _entwurfFlaeche: new Map([["m", { breite: 0.4, wo: () => 1, K, W: { bindung: (w) => w } }]]), _entwurfBelagZelle: (R, W, GK, i, j) => (`${i}:${j}` in zellen ? zellen[`${i}:${j}`] : null) }; // prettier-ignore
+        const spirale = { _belagSpirale: () => Int16Array.from([0, 0, 1, 0, -1, 0, 0, 1, 2, 0]) };
+        const V = new Function("r", "AnazhRealm", `return (${VORKOMMEN.toString()})("m", 0, 0, 1.01, 30, 500, 0.002)`)(welt, spirale);
+        if (!V || V.fuss.x !== 0.8 || V.traeger !== 3 || V.luecke !== 1 || V.leer !== 1 || V.abGrad !== 0.6 || !V.einstellung || V.einstellung.ueberWerk !== 0.01) f.push(`vorkommen: ${JSON.stringify(V)}`); // prettier-ignore
+        // in der Weite (0,03 rad) hält die nächste Zelle, deren Drehung trägt, und die Suche endet dort; ohne Weite die mit der nächsten Drehung (1,6)
+        const VW = new Function("r", "AnazhRealm", `return (${VORKOMMEN.toString()})("m", 0, 0, 1.02, 30, 500, 0.03)`)(welt, spirale);
+        const V0 = new Function("r", "AnazhRealm", `return (${VORKOMMEN.toString()})("m", 0, 0, 1.02, 30, 500, 0.002)`)(welt, spirale);
+        if (!VW || VW.fuss.x !== 0.8 || VW.traeger !== 2 || !V0 || V0.fuss.x !== 1.6) f.push(`vorkommen Weite: ${JSON.stringify(VW)} · ${JSON.stringify(V0)}`); // prettier-ignore
+        const O = tuer(true);
+        const ov = await fahrtOrt(O.T, { x: 1, z: 2, weg: "/vorkommen", last: { g: "m", x: 1, z: 2 } });
+        if (O.rufe.length || !ov.vorkommen || !ov.amOrt) f.push(`fahrt-ort vorkommen: ${JSON.stringify(ov)}`);
+    }
     // (platz51 Abstieg, Koordinator 18.12. 12:13) die Augen aller Räume in EINER Schau: Ankunft am Auge des ersten Raums im Abstieg,
     // der Spieler tritt in der Schau an jedes ferne Auge, jedes Auge steht am Schuss im Ring. Die Mutante — kein Tritt — ließ ganz und
     // kniend 384 m vom Spieler (ganz 3 von 3 rot an 4496) und fällt am Abstand

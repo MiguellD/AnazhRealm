@@ -812,12 +812,51 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // Liegt der GEZEICHNETE Boden über dem Gesetz, steht das Auge über ihm (Koordinator 18.12.: bei -1320 -649 Boden 74,68 m,
             // gezeichnet 75,52 m — das kniende Auge stand 0,85 m unter dem Bild des Bodens, das Feld zeigte Himmel und Laub): nie
             // unter dem, was die Welt zeichnet, nie unter dem Gesetz (der kalte Ort ohne Kachel liest null oder 0 und hebt nichts)
-            const p0 = S.einstellungArtPose(EA, ruf.ort, undefined, EIN.lauf);
+            // DIE POSE HÄNGT AN EINEM VORKOMMEN (Koordinator 18.12. 17:20: „das Auge … 3,4 cm über dem Boden des ORTS, aber vor KEINEM
+            // Vorkommen … Anker = sein Fuss, Auge/Ziel der EINSTELLUNG relativ dazu“): die Tür sucht am Ort aus den Ursachen die gegossene
+            // Zelle, deren Drehung der des Blicks zur Sonne am nächsten steht (tuer-wege /vorkommen über `_entwurfBelagZelle`, dieselbe
+            // Funktion, mit der die Welt gießt); Auge und Ziel stehen im Rahmen DIESES Werks — um seine Drehung gedreht wie belagGuss es
+            // legt (x' = c·x + s·z), der Rest der Sonne steht in der Zeile
+            let EP = EA, ortP = ruf.ort;
+            if (AR.art === "flaeche") {
+                const sw = Array.isArray(E0.sonne) && Array.isArray(St.welt) ? [E0.sonne, St.welt] : [[0, 0, 1], [0, 0, 1]]; // prettier-ignore
+                // Werk UND Sonne (Koordinator 18.12. 18:06): das nächste Vorkommen, dessen Drehung in der Weite liegt, in der die Sonne
+                // noch hält (einstellungDrehWeite, 14° Koenderink 2004) — in 30 m trugen 9 Zellen, die beste 58,9° daneben; 60 m tragen ≈ 4×.
+                // DAS AUGE AM p DES WERKS (Koordinator 18.12. 18:44: die statische EINSTELLUNG — Auge 9 cm neben der Mitte, 3,4 cm hoch —
+                // stand am Werk der Welt, R 0,463 m, IM Werk): trägt die Seite einstellung(p), stellt sie das Auge am p des gewählten Werks
+                // (samen-core entwurfAugeAmP, dieselbe Funktion wie der Spiegel); dessen Blick zur Sonne wählt das Werk neu, höchstens dreimal
+                let E = E0, phi = 0, tolGrad = 0, VK = null, quelleE = "Vertrag EINSTELLUNG der Seite";
+                for (let n = 0; n < 3; n++) {
+                    phi = S.einstellungGedreht(E, sw[0], sw[1]).phi;
+                    tolGrad = S.einstellungDrehWeite(E, sw[0], sw[1]);
+                    const vk = await rufe("/fahrt-ort", { x: ruf.ort.x, z: ruf.ort.z, weg: "/vorkommen", last: { g, x: ruf.ort.x, z: ruf.ort.z, phi, tolGrad, weitM: 60 } }).catch((e) => ({ fehler: e.message })); // prettier-ignore
+                    VK = vk && vk.vorkommen;
+                    if (!VK || VK.fehlt) return uhrAbS("Rufer", tR), halt(`Glied Vorkommen: ${(VK && VK.fehlt) || (vk && vk.fehler) || "die Tür nennt kein Vorkommen"}`); // prettier-ignore
+                    if (!VK.einstellung) break;
+                    E = Object.assign({}, E0, { auge: VK.einstellung.auge, ziel: VK.einstellung.ziel, fov: VK.einstellung.fov || E0.fov });
+                    quelleE = `einstellung(p) der Seite am p des Werks (${VK.einstellungMs} ms, Lauf ${n + 1})`;
+                    const phiE = S.einstellungGedreht(E, sw[0], sw[1]).phi, dE = Math.abs(((((VK.dreh - phiE + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI); // prettier-ignore
+                    if ((dE * 180) / Math.PI <= S.einstellungDrehWeite(E, sw[0], sw[1])) break;
+                }
+                phi = S.einstellungGedreht(E, sw[0], sw[1]).phi;
+                tolGrad = S.einstellungDrehWeite(E, sw[0], sw[1]);
+                console.log(`  AUGE ${g}: ${quelleE} · Auge ${JSON.stringify(E.auge)} → Ziel ${JSON.stringify(E.ziel)}${VK.einstellung ? ` · ${VK.einstellung.ueberWerk} m über der Fläche der Seite` : ""}`); // prettier-ignore
+                if (VK.einstellung && !(VK.einstellung.ueberWerk >= 0)) zeilen.push(`ROT ${AR.art}: einstellung(p) der Seite stellt das Auge am p des Werks ${VK.einstellung.ueberWerk} m unter ihre Fläche, IN das Werk — Mangel der Seite (artifacts/entwurf/${g}/index.html einstellung) · Befund an den Ergänzer`); // prettier-ignore
+                const GV = S.einstellungGedreht(E, sw[0], sw[1], VK.dreh - phi);
+                EP = Object.assign({}, GV.pose, { sonne: GV.sonne });
+                ortP = { x: VK.fuss.x + EP.ziel[0], y: VK.fuss.y, z: VK.fuss.z + EP.ziel[2] };
+                if (GV.grund && !St.grund) zeilen.push(`ROT ${AR.art}: am Vorkommen steht die Sonne ${GV.winkel}° daneben — ${GV.grund}`); // prettier-ignore
+                // die Höhe des Werks im Rahmen, vorhergesagt (Lochkamera: Fuß und Scheitel über dem Auge in seinem Abstand zum Fuß, Hecht 2002 §5.2)
+                const dF = Math.hypot(EP.auge[0], EP.auge[2]), eA = Number(EP.auge[1]) || 0, fovR = ((Number(E.fov) || 50) * Math.PI) / 180; // prettier-ignore
+                const imRahmen = Math.round((Math.min(fovR, Math.atan2(VK.H - eA, dF) + Math.atan2(eA, dF)) / fovR) * 100);
+                console.log(`  VORKOMMEN ${g}: Fuß ${VK.fuss.x} ${VK.fuss.y} ${VK.fuss.z} (${VK.ab} m vom Ort, ${VK.traeger} tragende von ${VK.zellen} Zellen, ${VK.luecke} ohne Boden, ${VK.leer} leer, ${VK.ms} ms) · Werk H ${VK.H} m R ${VK.R} m, Ziel ${Math.round(Math.hypot(EP.ziel[0], EP.ziel[2]) * 1000) / 1000} m vom Fuß · Drehung ${VK.abGrad}° neben dem Blick (Weite ± ${tolGrad}°), Sonne ${St.winkel}° → ${GV.winkel}° · Werk im Rahmen ≈ ${imRahmen} % (Soll 84 ± 10)`); // prettier-ignore
+            }
+            const p0 = S.einstellungArtPose(EP, ortP, undefined, EIN.lauf);
             const augeGrund = (b, w, u) => (Number.isFinite(w) && w > b + u - 0.1 ? w : b);
             const unter = await evalW(`const x = ${p0.welt.px}, z = ${p0.welt.pz}, g = globalThis.__gelaendeCore.hoehe(r._gelaende(), x, z), d = r._bodenSichtAt(x, z), b = Number.isFinite(d) && d > g ? d : g, w = r._koerperWasser(x, z, b); return { y: (${augeGrund.toString()})(b, w, ${+p0.ueber || 0}), boden: g, bild: b > g, wasser: Number.isFinite(w) ? Math.round(w * 100) / 100 : null, gezeichnet: Number.isFinite(d) ? Math.round(d * 100) / 100 : null };`, "integriere-unter").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
             uhrAbS("Rufer", tR);
             if (!Number.isFinite(+unter.y)) return halt(`der Boden der Welt unter dem Auge (${p0.welt.px} ${p0.welt.pz}): ${unter.fehler || "das Gesetz des Geländes nennt keine Höhe"}`); // prettier-ignore
-            const PZ = S.einstellungArtPose(EA, ruf.ort, +unter.y, EIN.lauf);
+            const PZ = S.einstellungArtPose(EP, ortP, +unter.y, EIN.lauf);
             const hoehenWort = `Seite ${seiteJetzt} (artifacts/entwurf/${g} dieses Baums, ${root}) · Auge ${PZ.ueber} m über dem ${+unter.y > +unter.boden ? `Spiegel der Welt (${unter.wasser} m, das Auge stünde unter ihm)` : "Boden der Welt"} (Boden ${Math.round(unter.boden * 100) / 100} m${unter.wasser == null ? "" : `, Spiegel ${unter.wasser} m`}, gezeichnet ${unter.gezeichnet == null ? "?" : unter.gezeichnet} m), ${PZ.ueberSpiegel} m über dem Spiegel des Laufs (${Math.round(ruf.ort.y * 100) / 100} m)`; // prettier-ignore
             console.log(`  POSE ${AR.art}: ${hoehenWort}${EIN.lauf && !EIN.lauf.fehlt ? ` · im Rahmen des Laufs: Auge s ${EIN.lauf.auge[0]} n ${EIN.lauf.auge[1]} m, Ziel s ${EIN.lauf.ziel[0]} n ${EIN.lauf.ziel[1]} m, Ufer der Seite ${EIN.lauf.ufer.join("/")} m, gedreht ${EIN.lauf.drehung}°` : ""}`); // prettier-ignore
             const ortWort = `${AR.art} bei ${Math.round(ruf.ort.x)} ${Math.round(ruf.ort.z)}${ruf.zellen ? ` (${ruf.zellen} Zellen im Fenster)` : ""}${ruf.weit ? ` (${AR.art === "linie" ? "die Lage des Laufs" : `der Ort aus den Ursachen von ${ruf.ursachen.gesetz}, Mittel ${ruf.ursachen.wert}, eigen ${ruf.ursachen.eigen}`}, ${ruf.weit} m vom Auge daheim, vor der Reise)` : ""}${ruf.punkte ? ` (Bahn ${ruf.punkte} Punkte, Breite ${ruf.ort.breite == null ? "?" : Math.round(ruf.ort.breite * 10) / 10} m)` : ""}`; // prettier-ignore

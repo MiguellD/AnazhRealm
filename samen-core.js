@@ -2881,7 +2881,7 @@
     // (stamm/bild-tiefe.js), gezeichnet wird nur, was sichtbar und unverdeckt ist
     const BELAG_SCHIRM = FLAECHE_DREIECKE_MAX * 1e6;
     // DER PREIS AM SCHIRM: die eine Grenze × der Anteil der Scheibe des Werks am Schirm (höchstens der ganze); Karis 2021
-    // (Nanite, SIGGRAPH): über ≈ 1 Dreieck je Pixel zeigt Geometrie nichts mehr. Geteilt nach dem Verhältnis der Seite (budgetBei), nie über ihr Budget; ein Tropfen 80 Dreiecke; ohne budgetBei trägt die Seite ihr eigenes
+    // (Nanite, SIGGRAPH): über ≈ 1 Dreieck je Pixel zeigt Geometrie nichts mehr. Geteilt nach dem Verhältnis der Seite (budgetBei), nie über ihr Budget; ein Tropfen 80 Dreiecke; ohne budgetBei undefined, der Rufer meldet die Seite (belagBudgetRiss)
     function belagBudget(W, naehe, D, Rw, pxProRad, schirmPx) {
         if (!W || typeof W.budgetBei !== "function") return undefined;
         const B = W.budgetBei(naehe);
@@ -2891,6 +2891,23 @@
         const o = {};
         for (const k in B) o[k] = Math.max(1, Math.round(B[k] * s));
         return o;
+    }
+    // NERV (A161, platz53 18.12.: moos-b ohne budgetBei baute 0,26 seiner Blätter): ein Belag teilt den Preis am Schirm nach dem
+    // Verhältnis seiner Seite (budgetBei, Karis 2021 ≈ 1 Dreieck je Pixel); fehlt es oder nennt es an den Enden der Nähe (0,005 · 1)
+    // keine Zahlen, baut build mit dem eigenen Budget der Seite — Täter die Seite, nie ein Ersatz-Budget im Kern → Satz oder null
+    function belagBudgetRiss(W) {
+        if (!W || typeof W.budgetBei !== "function") return "die Seite trägt kein WELT.budgetBei(naehe) → { blatt, huelle, … }: belagBudget gibt undefined, build baut mit seinem eigenen Budget statt dem Anteil des Werks am Schirm · Täter die Seite"; // prettier-ignore
+        for (const n of [0.005, 1]) {
+            let B;
+            try { B = W.budgetBei(n); } catch (e) { return `WELT.budgetBei(${n}) wirft: ${String(e && e.message).slice(0, 80)} · Täter die Seite`; } // prettier-ignore
+            const z = B && typeof B === "object" ? Object.values(B) : [];
+            if (!z.length || z.some((v) => !(Number.isFinite(v) && v >= 0)) || !z.some((v) => v > 0)) return `WELT.budgetBei(${n}) nennt keine Dreieck-Zahlen (${JSON.stringify(B)}) · Täter die Seite`; // prettier-ignore
+        }
+        return null;
+    }
+    {
+        const gut = { budgetBei: (n) => ({ blatt: 1e5 * n, tropfen: 9 }) };
+        if (!belagBudgetRiss({}) || belagBudgetRiss(gut) || !belagBudgetRiss({ budgetBei: () => ({ blatt: NaN }) })) throw new Error("samen-core.js: Selbsttest belagBudgetRiss"); // prettier-ignore
     }
     // DAS MASS EINES WERKS AN SEINER WELT: Hwerk und Rwerk aus derive(p), die Klasse des Gusses = Typ der Seite (satz am w, ohne w
     // leer) × Stufe von Hwerk in Faktor 2 (innerhalb der Klasse 0,71–1,41 des Bezugs)
@@ -3009,10 +3026,87 @@
         if (n !== 3 || still !== 0 || belagGrundRiss(still) || !belagGrundRiss(n)) throw new Error("samen-core.js: Selbsttest belagGrundDreiecke (" + n + " · " + still + ")"); // prettier-ignore
     }
     // das Auge im Rahmen des Werks einer nahen Zelle (Sprosse k ≤ 2): die Drehung der Zelle zurück (belagGuss dreht x' = c·x + s·z,
-    // z' = c·z − s·x), auf ein Raster der halben Sprosse — je Zelle und Rasterpunkt höchstens ein Guss
+    // z' = c·z − s·x), auf ein Raster von einem Achtel seines Abstands (2er-Potenz, 2 mm bis zur halben Sprosse) — je Zelle und
+    // Rasterpunkt höchstens ein Guss. Das feste Raster der halben Sprosse (12,5 cm bei k 0) hob ein Auge 3,4 cm über dem Moos auf 12,5 cm
     function belagNahAuge(Z, k, auge) {
-        const q = 0.125 * 2 ** k, c = Math.cos(Z.dreh), s = Math.sin(Z.dreh), wx = auge[0] - Z.x, wz = auge[2] - Z.z; // prettier-ignore
-        return [Math.round((c * wx - s * wz) / q) * q, Math.max(q, Math.round((auge[1] - Z.y) / q) * q), Math.round((s * wx + c * wz) / q) * q]; // prettier-ignore
+        const c = Math.cos(Z.dreh), s = Math.sin(Z.dreh), wx = auge[0] - Z.x, wy = auge[1] - Z.y, wz = auge[2] - Z.z; // prettier-ignore
+        const q = Math.min(0.125 * 2 ** k, 2 ** Math.floor(Math.log2(Math.max(1 / 512, Math.hypot(wx, wy, wz) / 8))));
+        return [Math.round((c * wx - s * wz) / q) * q, Math.max(q, Math.round(wy / q) * q), Math.round((s * wx + c * wz) / q) * q]; // prettier-ignore
+    }
+    // DER ABSTAND AUGE ↔ WERK, den die Nähe und der Preis eines Gusses lesen: die Seite stellt ihr Auge über die MITTE ihres Fusses
+    // (build: pos [0, dN, 0], dN = 0,05 · n^−2,2 + Hwerk), also ist D der Abstand des Auges im Rahmen des Werks zum Ursprung — nie
+    // die Sprosse 0,25 · 2^k, die ein Auge 10 cm vor dem Polster auf 25 cm stellte (Nähe 0,48 statt 0,87). Welt und Skelett rufen sie
+    function belagNahD(lokal) {
+        return Math.max(0.005, Math.hypot(lokal[0], lokal[1], lokal[2]));
+    }
+    {
+        // provoziert: ein Auge 3,4 cm über dem Moos und 9 cm daneben bleibt unter 5 cm Höhe und unter 11 cm Abstand; ein Klassen-Auge über der Mitte in D_k trägt D_k
+        const L = belagNahAuge({ x: 0, y: 0, z: 0, dreh: 0 }, 0, [0.089, 0.034, -0.022]);
+        if (!(L[1] < 0.05 && belagNahD(L) < 0.11 && Math.abs(belagNahD([0, 2, 0.0001]) - 2) < 1e-6)) throw new Error("samen-core.js: Selbsttest belagNahD (" + L.join(",") + ")"); // prettier-ignore
+    }
+    // DIE NAHE EBENE IST EINE FUNKTION DES AUGES (platz51, Koordinator 18.12.): die Kamera der Welt stand fest auf 0,1 m (dirigent-
+    // ankunft), die der Bühne ebenso — das kniende Auge der Moos-Einstellung 1,4 cm über dem Polster sah es zerrissen, alles näher als
+    // die Ebene fiel weg. Sie steht auf einem Zehntel der Höhe h des Auges über seinem Grund (die Form der Werkstatt-Vorschau
+    // `min(0.1, R/10)`), nie über 0,1 m (der Spieler im Stand bleibt byte-gleich), nie unter 1 mm, abgerundet auf Viertel-Oktaven
+    // (ein Schreiber schreibt nur beim Wechsel). Welt (`_kamFov`) und Bühne lesen sie. Der Preis beim Namen (Reed 2015, NVIDIA „Depth
+    // Precision Visualized“: d linear in 1/z, Δz ≈ z²·2⁻²⁴/near): am Moos-Auge (3,4 cm über dem Grund) 3,3 mm statt 0,1 m — die
+    // Tiefe 100 m weit trennt 18 cm statt 6 mm.
+    const KAMERA_NAH = Object.freeze({ maxM: 0.1, minM: 0.001, anteil: 0.1 });
+    function kameraNah(h) {
+        const roh = Number.isFinite(h) && h > 0 ? h * KAMERA_NAH.anteil : KAMERA_NAH.maxM;
+        return roh >= KAMERA_NAH.maxM ? KAMERA_NAH.maxM : Math.max(KAMERA_NAH.minM, 2 ** (Math.floor(Math.log2(roh) * 4) / 4));
+    }
+    // DER NERV DER NAHEN EBENE: "" oder der Grund, warum sie hinter dem Grund unter dem Auge steht (near > h: der Boden zu Füßen fiele
+    // aus dem Bild) — eine fremde Hand setzte near nach dem Gesetz; unter dem Grund (h ≤ 0) schweigt er
+    function kameraNahRiss(near, h) {
+        return Number.isFinite(h) && h > 0 && near > h ? "near " + near.toFixed(3) + " m > Auge über dem Grund " + h.toFixed(2) + " m" : ""; // prettier-ignore
+    }
+    {
+        // provoziert: Stand 1,7 m → 0,1 (byte-gleich), Moos-Auge 3,4 cm → ≤ 3,4 mm, Grund 0,5 mm → 1 mm; gereizt feuert der Nerv, am Gesetz schweigt er
+        const n = kameraNah, m = kameraNah(0.034); // prettier-ignore
+        if (n(1.7) !== 0.1 || !(m <= 0.0034 && m > 0.0024) || n(0.005) !== 0.001 || n(NaN) !== 0.1) throw new Error("samen-core.js: Selbsttest kameraNah (" + m + ")"); // prettier-ignore
+        if (kameraNahRiss(m, 0.034) || !kameraNahRiss(0.1, 0.034) || kameraNahRiss(0.1, -1)) throw new Error("samen-core.js: Selbsttest kameraNahRiss"); // prettier-ignore
+    }
+    // DER BLICK DES NAHEN GUSSES im Rahmen des Werks (platz51; Koordinator 18.12. 18:06: „der nahe Guss gehört ans ZIEL der EINSTELLUNG,
+    // nicht an ein Raster neben dem Blick“): die Seite baut „den Blick zuerst“ (moos-b build: im Kegel von auge.dir zum Abstand, sonst
+    // ×16) — ein Auge mit dir [0, −1, 0] gab das Budget dem Fleck unter dem Auge, die Mitte des Bilds blieb Teppich. Der Blick zielt vom
+    // gerasterten Auge `lokal` auf den Punkt, an dem der Strahl der Kamera (auge, v) den Fuß der Zelle trifft, höchstens 0,5 · 2^k weit;
+    // gedreht wie belagNahAuge, je Achse auf ein Achtel (je Zelle wenige Güsse). Dasselbe Gesetz trug das Skelett-Studio (skelett.js `blick`)
+    function belagNahBlick(Z, k, auge, v, lokal) {
+        const L = Math.min(v[1] < -1e-3 ? (auge[1] - (Z.y || 0)) / -v[1] : 1e9, 0.5 * 2 ** k), w = [auge[0] + v[0] * L - Z.x, auge[1] + v[1] * L - (Z.y || 0), auge[2] + v[2] * L - Z.z]; // prettier-ignore
+        const c = Math.cos(Z.dreh || 0), s = Math.sin(Z.dreh || 0), q = (x) => Math.round(x * 8) / 8; // prettier-ignore
+        const d = [c * w[0] - s * w[2] - lokal[0], w[1] - lokal[1], s * w[0] + c * w[2] - lokal[2]], l0 = Math.hypot(d[0], d[1], d[2]) || 1; // prettier-ignore
+        const dq = d.map((x) => q(x / l0)), l = Math.hypot(dq[0], dq[1], dq[2]);
+        if (!(l > 0.1)) throw new Error("samen-core belagNahBlick: kein Blick (" + v.join(",") + ")");
+        return dq.map((x) => x / l);
+    }
+    {
+        // provoziert: das Auge der EINSTELLUNG von moos-b (3,4 cm über dem Fuß, Ziel 20 cm voraus) blickt im Rahmen des Werks zum Ziel
+        // (cos ≥ 0,97), auch in einer um 90° gedrehten Zelle; die Mutante dir [0, −1, 0] trägt cos 0,05
+        const a = [0.089, 0.034, -0.022], zl = [0.067, 0.024, -0.226], n = Math.hypot(zl[0] - a[0], zl[1] - a[1], zl[2] - a[2]), v = [(zl[0] - a[0]) / n, (zl[1] - a[1]) / n, (zl[2] - a[2]) / n]; // prettier-ignore
+        const cos = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+        const b0 = belagNahBlick({ x: 0, y: 0, z: 0, dreh: 0 }, 0, a, v, belagNahAuge({ x: 0, y: 0, z: 0, dreh: 0 }, 0, a));
+        // gedreht um π/2: Welt (x, z) = Werk (−z, x) wie belagGuss legt; Auge und Blick der Welt gedreht, im Rahmen wieder der Blick zum Ziel
+        const Zd = { x: 0, y: 0, z: 0, dreh: Math.PI / 2 }, aw = [a[2], a[1], -a[0]], vw = [v[2], v[1], -v[0]];
+        const b1 = belagNahBlick(Zd, 0, aw, vw, belagNahAuge(Zd, 0, aw));
+        if (!(cos(b0, v) >= 0.97 && cos(b1, v) >= 0.97 && cos([0, -1, 0], v) < 0.1)) throw new Error("samen-core.js: Selbsttest belagNahBlick (" + b0.join(",") + " · " + b1.join(",") + ")"); // prettier-ignore
+    }
+    // (rein) DAS AUGE DER SEITE AM p DER WELT (Koordinator 18.12. 18:44: „die Pose der Seite gilt für IHR p, das Werk der Welt ist
+    // grösser … EINE Quelle für beide“): trägt der Kern `einstellung(p)` (die Eröffnung als Funktion der Ursachen), steht das Auge
+    // dort, wo die Seite es an DIESEM p stellt — dieselbe Funktion, die der Spiegel ruft (skelett.js 072846d514); sonst null (der
+    // Vertrag EINSTELLUNG gilt). `ueberWerk` = Auge über der Fläche der Seite unter ihm (feld(p, x, z).hoehe, m): < 0 steht das Auge
+    // IM Werk — ein Mangel der Seite, nie des Griffs. → { auge, ziel, fov, ueberWerk } | null
+    function entwurfAugeAmP(K, p) {
+        if (!K || typeof K.einstellung !== "function") return null;
+        const e = K.einstellung(p);
+        if (!e || !Array.isArray(e.auge) || !Array.isArray(e.ziel)) throw new Error("samen-core entwurfAugeAmP: einstellung(p) der Seite gibt kein Auge und Ziel");
+        const f = typeof K.feld === "function" ? K.feld(p, e.auge[0], e.auge[2]) : null;
+        const ueberWerk = f && Number.isFinite(f.hoehe) ? Math.round((e.auge[1] - f.hoehe) * 10000) / 10000 : null;
+        return { auge: e.auge.slice(), ziel: e.ziel.slice(), fov: e.fov, ueberWerk };
+    }
+    {
+        const K = { einstellung: (p) => ({ auge: [0.1, p.h, 0], ziel: [0, 0.01, 0], fov: 15 }), feld: () => ({ hoehe: 0.02 }) };
+        if (entwurfAugeAmP({}, {}) !== null || entwurfAugeAmP(K, { h: 0.05 }).ueberWerk !== 0.03 || !(entwurfAugeAmP(K, { h: 0.01 }).ueberWerk < 0)) throw new Error("samen-core.js: Selbsttest entwurfAugeAmP"); // prettier-ignore
     }
     // DAS LEGEN: jede tragende Zelle (liste nach Abstand, e = { k: Schlüssel, Z: Zelle }) an den Guss ihrer Sprosse am Abstand des
     // Auges zum nächsten Punkt des Werks — bis 1 m (k ≤ 2) der Guss DIESER Zelle mit dem Auge in ihrem Rahmen (`wahl.nah(e, k, lokal)`),
@@ -3833,6 +3927,7 @@
         belagSprosse: belagSprosse,
         belagNaehe: belagNaehe,
         belagBudget: belagBudget,
+        belagBudgetRiss: belagBudgetRiss,
         belagMass: belagMass,
         flaecheForm: flaecheForm,
         flaecheHautHaelt: flaecheHautHaelt,
@@ -3840,6 +3935,12 @@
         belagGrundDreiecke: belagGrundDreiecke,
         belagGrundRiss: belagGrundRiss,
         belagNahAuge: belagNahAuge,
+        KAMERA_NAH: KAMERA_NAH,
+        kameraNah: kameraNah,
+        kameraNahRiss: kameraNahRiss,
+        belagNahBlick: belagNahBlick,
+        entwurfAugeAmP: entwurfAugeAmP,
+        belagNahD: belagNahD,
         belagLegen: belagLegen,
         belagZeichne: belagZeichne,
         belagAuge: belagAuge,

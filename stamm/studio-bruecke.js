@@ -6642,14 +6642,18 @@ class AnazhRealm_studio_bruecke {
     }
     // EIN GUSS AN SEINER SPROSSE k: beim Werker bestellt an der Welt der Zelle, die ihn zuerst trägt — ihr Maß (H, R) ist der Bezug,
     // an dem jedes gelegte Werk auf dem Maß seiner eigenen Zelle steht (samen-core `belagGuss` sy, sr); das Auge im Rahmen des Werks
-    _entwurfBelagBestelle(R, key, Z, k, pos, zk) {
-        const D = 0.25 * 2 ** k;
+    _entwurfBelagBestelle(R, key, Z, k, pos, zk, dir) {
         const SC = globalThis.__samenCore;
+        const D = SC.belagNahD(pos); // der Abstand des Auges zur Mitte des Werks (Klasse: D_k über der Mitte), nie die Sprosse
         const naehe = SC.belagNaehe(D, Z.H);
         const budget = SC.belagBudget(R.W, naehe, D, Z.R, R.pxProRad, R.schirmPx);
+        // DER NERV DES BUDGETS (samen-core belagBudgetRiss): ohne budgetBei baut die Seite mit ihrem eigenen Budget — der Rufer schweigt
+        // nicht, er nennt die Seite als Täter, einmal je Rufer; kein Ersatz-Budget
+        const bRiss = !R.budgetGemeldet && budget === undefined && SC.belagBudgetRiss(R.W);
+        if (bRiss) ((R.budgetGemeldet = true), this._bruchMelden(`FLAECHE ${R.g}: ${bRiss}`));
         const G = { g: R.g, key, zk, kl: Z.kl, w: Z.w, H: Z.H, R: Z.R, k, bau: null, baut: performance.now(), ms: 0 };
         // die STELLE des Gusses im EINEN Lauf: das EINE Auge (samen-core entwurfRuf), die Nähe der Altform geht als auge.naehe mit
-        const auge = { cx: pos[0], cy: pos[1], cz: pos[2], pix: 1 / R.pxProRad, dir: [0, -1, 0], fov: R.fov, px: R.px, frei: true, budget, naehe }; // prettier-ignore
+        const auge = { cx: pos[0], cy: pos[1], cz: pos[2], pix: 1 / R.pxProRad, dir, fov: R.fov, px: R.px, frei: true, budget, naehe }; // prettier-ignore
         if (R.teil) auge.teil = R.teil; // der Teil der Seite, den dieser Guss baut (S6: die Senke hängt am Teil)
         G.stelle = { id: key, w: Z.w, naehe, auge, G };
         R.guss.set(key, G);
@@ -6660,7 +6664,7 @@ class AnazhRealm_studio_bruecke {
     // bis er steht, trägt die nächste fertige Sprosse derselben Klasse
     _entwurfBelagKlasse(R, Z, k) {
         const key = Z.kl + "@" + k;
-        if (!R.guss.has(key)) this._entwurfBelagBestelle(R, key, Z, k, [0, 0.25 * 2 ** k, 0.0001], null);
+        if (!R.guss.has(key)) this._entwurfBelagBestelle(R, key, Z, k, [0, 0.25 * 2 ** k, 0.0001], null, [0, -1, 0]);
         for (let i = 0; i < 5; i++)
             for (const j of [k + i, k - i]) {
                 const G = j >= 3 && j <= 7 ? R.guss.get(Z.kl + "@" + j) : null;
@@ -6902,14 +6906,18 @@ class AnazhRealm_studio_bruecke {
         R.belagNeu = false;
         const SC = globalThis.__samenCore;
         const aktuell = new Map();
+        // der Blick des nahen Gusses zielt, wohin die Kamera blickt (samen-core belagNahBlick) — er ist Teil des Schlüssels
+        const augeW = [cam.position.x, cam.position.y, cam.position.z];
+        const vW = cam.getWorldDirection(this._belagBlickV || (this._belagBlickV = cam.position.clone()));
         const wahl = {
             nah: (e, k, [lx, ly, lz]) => {
-                const key = `${e.k}|${k}|${lx.toFixed(3)},${ly.toFixed(3)},${lz.toFixed(3)}`;
+                const b = SC.belagNahBlick(e.Z, k, augeW, [vW.x, vW.y, vW.z], [lx, ly, lz]);
+                const key = `${e.k}|${k}|${lx.toFixed(3)},${ly.toFixed(3)},${lz.toFixed(3)}|${b.map((x) => x.toFixed(2))}`;
                 aktuell.set(e.k, key);
                 let G = R.guss.get(key) || null;
                 if (!G && !R.zelleWartet.has(e.k)) {
                     R.zelleWartet.set(e.k, key);
-                    G = this._entwurfBelagBestelle(R, key, e.Z, k, [lx, ly, lz + 0.0001], e.k);
+                    G = this._entwurfBelagBestelle(R, key, e.Z, k, [lx, ly, lz + 0.0001], e.k, b);
                 }
                 if (G && G.bau) R.zelleGuss.set(e.k, G);
                 else G = R.zelleGuss.get(e.k) || null;
@@ -6918,7 +6926,7 @@ class AnazhRealm_studio_bruecke {
             klasse: (Z, k) => this._entwurfBelagKlasse(R, Z, k),
             fertig: (Z, j) => R.guss.get(Z.kl + "@" + j),
         };
-        const gelegt = SC.belagLegen(U.liste, [cam.position.x, cam.position.y, cam.position.z], wahl);
+        const gelegt = SC.belagLegen(U.liste, augeW, wahl);
         const lagen = gelegt.lagen;
         const erst = gelegt.erst;
         const sig = R.gussAdr + "|" + gelegt.sig;

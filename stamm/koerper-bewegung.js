@@ -3026,10 +3026,30 @@ class AnazhRealm_koerper_bewegung {
             roh += g.f;
         }
         const soll = Math.round(roh * 100) / 100;
-        if (soll === this._kamFovSoll) return;
-        this._kamFovSoll = st.camera.fov = soll;
+        const nahNeu = this._kamNah();
+        if (soll === this._kamFovSoll && !nahNeu) return;
+        if (soll !== this._kamFovSoll) this._kamFovSoll = st.camera.fov = soll;
         st.camera.updateProjectionMatrix();
         if (st.csmNode && st.csmNode.camera) st.csmNode.updateFrustums();
+    }
+    // DIE NAHE EBENE (samen-core `kameraNah`, platz51; die Bühne liest dieselbe): derselbe Schreiber der Projektion setzt sie aus der Höhe des Auges über seinem Grund —
+    // dem gezeichneten am Auge (`_standSicht`: Karte, Eis, Schnee), ohne Karte dem Gesetz des Geländes; gilt für Spieler und Tür
+    // gleich (beide Rigs rufen `_kamFov`). Er schreibt nur, wenn ihr Soll sich ändert (true), eine Sonde behält ihr near; danach
+    // prüft der Nerv (`kameraNahRiss`), ob die Ebene hinter dem Grund unter dem Auge steht.
+    _kamNah() {
+        const cam = this.state.camera;
+        const p = cam.position;
+        let g = this._standSicht(p.x, p.z, NaN, false);
+        if (!Number.isFinite(g) && globalThis.__gelaendeCore && this._gelaende)
+            g = globalThis.__gelaendeCore.hoehe(this._gelaende(), p.x, p.z);
+        const h = p.y - g;
+        const S = globalThis.__samenCore;
+        const soll = S.kameraNah(h);
+        const neu = soll !== this._kamNahSoll;
+        if (neu) this._kamNahSoll = cam.near = soll;
+        const riss = S.kameraNahRiss(cam.near, h);
+        if (riss) this._bruchMelden(`KAMERA NAH HINTER DEM GRUND (koerper-bewegung kameraNahRiss, platz51): ${riss}`);
+        return neu;
     }
 
     // DIE SÄULE DES DREHPUNKTS (leib.K4 Staffel 2): die Kugel (r) zwischen y0 und y1 über (x, z). Der Leib des Gangs hält jede Box

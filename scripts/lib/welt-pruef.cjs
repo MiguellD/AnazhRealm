@@ -118,6 +118,12 @@ async function budget() {
         else if (!fs.existsSync(datei)) rot.push(`kein Bildpaar für sha ${paarSha} — legen: node scripts/werkbank.cjs studio huelle.skelett reihe --query 'g=${g}&paar=1', dann das Bild nach ${path.relative(process.cwd(), datei)}`); // prettier-ignore
         console.log(`Paar: Einstellung aus ${E.quelle || "—"}${E.abstand ? " · Abstand " + E.abstand.toFixed(3) + " m · fov " + E.e.fov + "°" : ""} · sha ${paarSha} · ${fs.existsSync(datei) ? "Bildpaar liegt" : "KEIN Bildpaar"}`); // prettier-ignore
     }
+    // DAS BUDGET EINES BELAGS (samen-core belagBudgetRiss, derselbe Nerv wie der Rufer der Welt): ein Belag ohne budgetBei baut in der
+    // Welt mit dem eigenen Budget der Seite statt dem Anteil am Schirm (moos-b 18.12.: 0,26 der Blätter) — die Aufnahme hält es HIER
+    if (VK.some((v) => v.art === "flaeche") && typeof SC.flaecheForm === "function" && SC.flaecheForm(K, W, p0).art === "belag") {
+        const riss = typeof SC.belagBudgetRiss === "function" ? SC.belagBudgetRiss(W) : "samen-core von " + woher + " trägt kein belagBudgetRiss"; // prettier-ignore
+        if (riss) rot.push("Fläche ohne budgetBei: " + riss);
+    }
     const block = SC.entwurfKernBlock(S) + "\n" + SC.entwurfWeltBlock(S);
     const quelle = SC.entwurfWerkerQuelle(block, SC.entwurfBlockNamen(block));
     let antwort = null;
