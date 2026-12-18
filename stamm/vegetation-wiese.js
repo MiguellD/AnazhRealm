@@ -4135,6 +4135,19 @@ class AnazhRealm_vegetation_wiese {
         if (K && K.karte.size) jede(Z0, (gx, gz) => K.karte.delete(gx + "," + gz));
         const memo = this._forestDartMemo;
         if (!memo || !memo.size) return kasten;
+        // DER NERV DES LANDS (A162, Zeuge): kam das Land eines Orts in der Ankunft, stand darauf kein geplanter Baum
+        // (`_waldPlanListe` plant jede Zelle EINMAL, nach ihren Orten) — sonst stand der Wald im ersten Bild und fiel im Land.
+        if (land.length && performance.now() - (this._waldReiseT ?? -Infinity) < AnazhRealm.WALD_LAND_ANKUNFT_MS) {
+            let [zn, dn] = [0, 0];
+            for (const [x0, x1, z0, z1] of land)
+                for (let gz = Math.floor(z0 / C); gz <= Math.floor(z1 / C); gz++)
+                    for (let gx = Math.floor(x0 / C); gx <= Math.floor(x1 / C); gx++) {
+                        const d = memo.get(gx + "," + gz);
+                        if (d && d.length) [zn, dn] = [zn + 1, dn + d.length];
+                    }
+            const grund = AnazhRealm.waldLandHaelt(zn, dn);
+            if (grund) this._bruchMelden(`WALD: ${grund} — Täter: stamm/vegetation-wiese.js _waldPlanListe (offen) / stamm/siedlung-wege.js _ortLandOffen`, new Error("wald-land")); // prettier-ignore
+        }
         let n = 0;
         jede(ZU, (gx, gz) => memo.delete(gx + "," + gz) && n++);
         if (n) this._forestDartFall = (this._forestDartFall | 0) + 1; // kein stehender Kasten gilt mehr (`_waldPlanSteht`)
@@ -4434,10 +4447,14 @@ class AnazhRealm_vegetation_wiese {
         const C = AnazhRealm.FOREST.cell;
         const liste = [];
         const halter = new Map(); // der Blick je wartendem Chunk, einmal je Liste (`_waldHalterBlick`)
+        // JEDE ZELLE EINMAL, NACH IHREN ORTEN (A162): erreicht das Land eines Orts im Flug die Zelle (`_ortLandOffen`), wartet sie
+        // in der Schlange — ihr Plan liest seine Rodung, ein Plan davor fiele mit seiner Ankunft (`_forestDartsFallen`)
+        const offen = this._ortLandOffen();
         for (const [k, g] of Q) {
             if (memo.has(k)) Q.delete(k);
             else if (!flug || !flug.has(k)) {
                 const [x, z] = [(g[0] + 0.5) * C, (g[1] + 0.5) * C];
+                if (offen.some((o) => (o[0] - x) ** 2 + (o[1] - z) ** 2 <= o[2] * o[2])) continue;
                 let h = Infinity;
                 if (g[2]) {
                     h = halter.get(g[2]);
@@ -4965,6 +4982,18 @@ if (
     AnazhRealm.waldRangBasis(false, 0, 0, 0, 48) === AnazhRealm.waldRangBasis(false, 837, 0, 0, 48)
 )
     throw new Error("vegetation-wiese: der Selbsttest der Reihe des Walds (waldReiheHaelt/waldRangBasis) bricht");
+// DER NERV DES LANDS (A162; rein, O(1)): die Rodung des Orts räumt jeden Baum in seinem Rand (phyto-core `planForestCell`,
+// `orte`); eine Zelle, die VOR ihrem Ort geplant wurde, trägt Bäume ins Land, die in der Ankunft fallen — Schwelle 0 Zellen.
+// Gemessen heim (:4851): 151 Bäume standen und fielen nach 24 s auf dem Land des Dorfs, mit dem Sprung der offenen Orte 0.
+AnazhRealm.WALD_LAND_ANKUNFT_MS = 60000;
+AnazhRealm.waldLandHaelt = (zellen, baeume) =>
+    zellen > 0
+        ? `${zellen} geplante Zellen mit ${baeume} Bäumen standen auf dem Land eines Orts, der erst in der Ankunft kam`
+        : "";
+if (AnazhRealm.waldLandHaelt(0, 0) || !AnazhRealm.waldLandHaelt(3, 17))
+    throw new Error(
+        "vegetation-wiese: der Selbsttest des Nervs des Lands bricht (Mutante „geplant vor dem Ort“ schweigt)"
+    );
 // DER NERV DER STANGE (A139, Zeuge): Thomas et al. 1979 (USDA Handb. 553, Snag-Klasse 3–4): der Brand-Stamm nach Jahren ist kahl
 // (Ast-Rest `totAst` < 1: der Schaft allein, keine Wurzel über dem Boden) und steht aufrecht (`trop` ≤ 0) — sonst bauen Äste,
 // Wurzel-Teller und Bogen die Tentakel. → "" (hält) oder der Grund.

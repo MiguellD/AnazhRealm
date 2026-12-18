@@ -3725,12 +3725,15 @@ class AnazhRealm_siedlung_wege {
                 if (!o) continue;
                 const d = Math.hypot(o.x - playerPos.x, o.z - playerPos.z);
                 const dp = gemerkt ? () => this._ortDp(k, c) : () => ({ seed: info.seed, nH: info.nH, ...this._zellEingang(k, info.seed), ort: { x: o.x, z: o.z } }); // prettier-ignore
-                if (d <= A.strassenM || (saaten && saaten.has(k)) || (blick && blick.has(k))) L.push({ k, dp, o, d });
+                if (d <= A.strassenM || (saaten && saaten.has(k)) || (blick && blick.has(k)))
+                    L.push({ k, dp, o, d, nH: gemerkt ? c.nH : info.nH });
             }
             L.sort((a, b) => a.d - b.d);
-            for (const { k, dp, o } of L.slice(0, 2 * this._foundryFaedenZahl()))
-                this._ortMelden(k, dp(), o, `der Nachbar ${k} im Netz`);
-        }
+            const n = 2 * this._foundryFaedenZahl();
+            for (const { k, dp, o } of L.slice(0, n)) this._ortMelden(k, dp(), o, `der Nachbar ${k} im Netz`);
+            // die Orte, die der nächste Takt meldet: ihr Land ist offen wie das der Meldung im Flug (`_ortLandOffen`)
+            B.landWartet = L.slice(n).map((e) => [e.o.x, e.o.z, e.nH]);
+        } else if (B) B.landWartet = null;
         // JEDE KACHEL OHNE PLAN BESTELLT IHN (stadt-zehntausend-5): die Kacheln ohne Plan melden sich (`_ortMelden`), die nächsten
         // zuerst — die EINE Schlange der Foundry ordnet ihre Exporte nach der Dringlichkeit (`_foundryAuftragD2`: der Plan bringt
         // seine Häuser an den Schirm), keine Kappe der Ferne hält sie zurück. Je Takt fragen höchstens zwei je Werk-Faden nach
@@ -3957,9 +3960,52 @@ class AnazhRealm_siedlung_wege {
                 if (!b.roh) this._ortRandMelden(AnazhRealm._ortSchluessel(b.plan, b.ort));
             })
             .catch((e) => this._stoffBruch(`der Plan: ${wer}`, e))
-            .finally(() => flug.get(k) === zug && flug.delete(k));
+            .finally(() => flug.get(k) === zug && (flug.delete(k), B.land && B.land.delete(k)));
         flug.set(k, zug);
+        // die Kachel einer Stadt (`wo`) legt keinen Rand; jeder andere Ort im Flug hält das Land seiner Rodung offen (`_ortLandOffen`)
+        if (!wo) (B.land || (B.land = new Map())).set(k, [ort.x, ort.z, dp && dp.nH]);
         return zug;
+    }
+    // DAS LAND IM FLUG (A162, Koordinator 18.12.: „jede Zelle des Plans EINMAL, nach ihren Orten“): der Plan einer Wald-Zelle liest
+    // die Rodung jedes Orts, dessen Land sie trägt (phyto-core `rodungAnteil`, ctx.orte) — solange ein Ort, dessen Land sie
+    // erreichen kann, gemeldet wird (`B.land`, die Meldung im Flug) oder im nächsten Takt gemeldet würde (`B.landWartet`), wartet sie
+    // in der Schlange (`_waldPlanListe`). Bis hier plante sie sofort, und jeder Ort, der danach kam, warf sein ganzes Land
+    // (`_forestDartsFallen`, rodungFall ≈ 1,1 km): OMEN :4851 reise 4.5 101.5 fiel die Scheibe in 32 s dreimal auf 0 (2 062 → 0),
+    // je Fall eine Welle neuer Bäume im Bild. Die Reichweite ist die des Gesetzes (phyto-core `rodungReichweite` am Rand
+    // `siedlungsReich` seiner Häuser — ohne Zahl die des größten Dorfs), dazu der Saum des Falls (Böschung, Krone, Urteil).
+    // → Liste [x, z, w] (leer, wenn kein Ort offen ist)
+    // Das Land eines KOMMENDEN Dorfs liest dieselben Quellen wie das Wort „dorf“ der Ankunft (dirigent-ankunft.js:1129): der
+    // bestellte Ort (`_autoSettlementPendingOrt`), die wiederkehrende Zelle (`_stlWegePending`, `_dorfWiederkehrZelle`) und der
+    // Zug, dessen Erdbau `_dorfErwachen` erst legt — OMEN :4851 stand das Start-Dorf 217 s als `_stlWegePending` ohne Rand,
+    // der Plan hatte 3 341 Zellen auf seinem Land, und sein Erdbau warf sie in einem Fall
+    _ortLandOffen() {
+        const B = this._bewohnerSiedlungen;
+        const SG = AnazhRealm._siedlungGesetz();
+        if (!SG) return [];
+        const roh = [...(B && B.land ? B.land.values() : []), ...((B && B.landWartet) || [])];
+        for (const o of [this._autoSettlementPendingOrt, this._stlWegePending]) if (o) roh.push([o.x, o.z, o.nH]);
+        const wm = this.state.worldMods;
+        const p = this.state.playerMesh && this.state.playerMesh.position;
+        const wz = p && this._autoSettlementChannelLive() ? this._dorfWiederkehrZelle(p) : null;
+        if (wz && wz[1]) roh.push([wz[1].x, wz[1].z, wz[1].nH]);
+        const q = this._autoSettlementQueue;
+        const qc = q && wm && wm.settlementCells && wm.settlementCells[q.cellKey];
+        if (qc && !(wm.erdbau && qc.ort && wm.erdbau[qc.ort])) roh.push([qc.x, qc.z, qc.nH]);
+        if (!roh.length) return [];
+        const [P, reich, C] = [
+            globalThis.__phytoCore,
+            AnazhRealm.Gesetz("stadt:siedlungsReich"),
+            AnazhRealm.FOREST.cell,
+        ];
+        const saum = Math.max(globalThis.__gelaendeCore.ERDBAU.reichweiteM + 2, AnazhRealm.KRONE_MAX_M) + (AnazhRealm.WALD_PLAN.urteil + 1) * C; // prettier-ignore
+        const nHMax = SG.nHMin + SG.nHSpan - 1;
+        const L = [];
+        for (const e of roh) {
+            if (!Number.isFinite(e[0]) || !Number.isFinite(e[1])) continue;
+            const nH = Number.isInteger(e[2]) && e[2] > 0 ? e[2] : nHMax;
+            L.push([e[0], e[1], P.rodungReichweite([e[0], e[1], nH, reich(SG, nH)]) + saum]);
+        }
+        return L;
     }
     // der Stand der Ferne (je Welt): die zwei Pools, je Kachel ihr Eintrag, die Lose der Stufe 2 nach ihrem Ort (`los`), je
     // gebundenem Haus seine Masse (`von`) und die Häuser, deren Bild wechselte (`schmutz`)

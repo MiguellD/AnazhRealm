@@ -1039,6 +1039,8 @@ class AnazhRealm_netz_portal {
         if (!Z.A) Z.A = (this._ankuenfte || []).findLast((u) => u.t0 >= Z.G.t0 && u.art !== "tausch") || null;
         const S = Z.A && Z.A.stufen;
         const offen = Z.A && Z.A.steht != null ? [] : AnazhRealm.REISE_ZOOM.blick.filter((k) => !S || S[k] == null);
+        // die Krone der Mitte gehört zum Blick: der Zoom gießt sie für das Auge am Ziel (`_kronenFeldGegossen`, gelaende-fern)
+        if (!this._kronenFeldGegossen()) offen.push("Krone");
         const t = (jetzt - Z.t0) / 1000;
         if (offen.length && !AnazhRealm.reiseZoomBruch(t, null)) return true;
         Z.ab = jetzt;
@@ -1142,6 +1144,13 @@ class AnazhRealm_netz_portal {
         // reise 47 8: `_voxelSurfaceY` 58,9 m statt des Gesetzes 135 m, der Spieler stand 77 m im Fels und fiel bis −81 m
         this.state.hydrosphere = null;
         this._computeHydroBand();
+        // DIE ORTE DES WALDS GEHÖREN DER ADRESSE (A162): die Ränder gingen mit dem Gedächtnis (WELT_GRENZE.gedaechtnis), der Faden und
+        // das Gedächtnis der Fälle (`_waldFallOrte`) hielten die der Heimat — der Faden plante das Ziel um ihre Rodung, und der erste
+        // Ort am Ziel warf ihr Land über ihm (OMEN :4851 reise 4.5 101.5: nach 8 s 9 Orte der Heimat gegen 1, die Scheibe 320 → 0)
+        this._ortRandGemeldet = this._ortRaender();
+        [this._waldFallVorher, this._waldFallOrte] = [null, this._rodungOrte(this._ortRandGemeldet)];
+        this._waldReiseT = performance.now(); // der Nerv des Lands (`waldLandHaelt`) zeugt in der Ankunft
+        this._voxelZustandPost({ type: "state-update", delta: { orte: this._ortRandGemeldet } });
         const quer = () => {
             if (!this._linieSetzen) return null;
             return Promise.resolve(this._linieSeiten || this._linieSeitenLesen()).then(() => {
