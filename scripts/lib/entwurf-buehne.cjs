@@ -55,6 +55,18 @@ async function lausche(root) {
     return s;
 }
 
+// die leere Seite (`entwurf-buehne.cjs neu <g>`): der Ordner des Entwerfers beginnt als Kopie der Vorlage der LINIE, im Heim, wo `entwurf
+// hebe` ihn findet — nie über einen Ordner, der schon steht (im Heim oder auf der Linie) → { ordner, adresse } | { fehler }
+const VORLAGE = "worlds/huelle/vorlage-entwurf/index.html";
+function neueSeite(g, { heim, baum, port = BUEHNE_PORT }) {
+    if (!/^[a-z0-9][a-z0-9-]{1,47}$/.test(String(g || ""))) return { fehler: `der Name „${g}“ — klein, Ziffern, Bindestrich, 2–48 Zeichen` };
+    const ordner = path.join(heim, HEIM_WEG, g);
+    for (const w of [ordner, path.join(baum, HEIM_WEG, g)]) if (fs.existsSync(w)) return { fehler: `der Ordner steht schon: ${w}` };
+    fs.mkdirSync(ordner, { recursive: true });
+    fs.copyFileSync(path.join(baum, VORLAGE), path.join(ordner, "index.html"));
+    return { ordner, adresse: `http://localhost:${port}${HEIM_WEG}${g}/index.html` };
+}
+
 // Selbsttest: das Heim trägt die Seite und eine falsche Bühne, der Baum die echte Bühne und eine gehobene Seite
 function buehneSelbsttest() {
     const os = require("os");
@@ -66,6 +78,8 @@ function buehneSelbsttest() {
     leg(baum, "artifacts/entwurf/neu/index.html", "baum-alt");
     leg(heim, "worlds/huelle/skelett.js", "heim-buehne");
     leg(baum, "worlds/huelle/skelett.js", "linie-buehne");
+    leg(baum, VORLAGE, "vorlage-der-linie");
+    const leer = neueSeite("stumpf", { heim, baum });
     const lies = (w) => {
         for (const f of wurzelnDesWegs(w, { heim, baum }))
             try {
@@ -78,17 +92,29 @@ function buehneSelbsttest() {
         ["die Bühne aus dem Baum der Welt", lies("/worlds/huelle/skelett.js") === "linie-buehne"],
         ["kein Weg über die Wurzel hinaus", wurzelnDesWegs("/artifacts/entwurf/../../x", { heim, baum }).every((f) => f.startsWith(t))],
         ["der Nerv still am heilen Gesetz", heimZuerst(heim, baum) === 1],
+        ["die leere Seite ist die Vorlage der Linie, unter der Adresse", lies("/artifacts/entwurf/stumpf/index.html") === "vorlage-der-linie" && /:7883\/artifacts\/entwurf\/stumpf\/index\.html$/.test(leer.adresse || "")], // prettier-ignore
+        ["nie über einen stehenden Ordner", !!neueSeite("stumpf", { heim, baum }).fehler && !!neueSeite("neu", { heim, baum }).fehler && !!neueSeite("../x", { heim, baum }).fehler], // prettier-ignore
     ];
     fs.rmSync(t, { recursive: true, force: true });
     return r;
 }
 
-module.exports = { HEIM_WEG, BUEHNE_PORT, wurzelnDesWegs, heimZuerst, buehneDesEntwerfers, lausche, buehneSelbsttest };
+// der Griff der leeren Seite (`werkbank.cjs entwurf neu <g>`): Heim und Baum der Welt wie `lausche`
+function seiteGriff(root, g) {
+    const WB = require("./welt-boot.cjs");
+    const heim = path.dirname(WB.klonOrt(root) || root);
+    const r = neueSeite(g, { heim, baum: WB.klonWert(root, "werkbank.weltbaum") || root });
+    console.log(r.fehler ? `KEINE SEITE: ${r.fehler}` : `DEINE SEITE ${r.ordner}${path.sep}index.html · sieh sie unter ${r.adresse} (neun Felder: ?felder=1)`); // prettier-ignore
+    return r;
+}
+
+module.exports = { HEIM_WEG, BUEHNE_PORT, VORLAGE, wurzelnDesWegs, heimZuerst, neueSeite, seiteGriff, buehneDesEntwerfers, lausche, buehneSelbsttest }; // prettier-ignore
 
 if (require.main === module) {
     if (process.argv.includes("--selbsttest")) {
         const r = buehneSelbsttest();
         for (const [n, ok] of r) console.log(`${ok ? "OK  " : "ROT "} ${n}`);
         process.exitCode = r.every((x) => x[1]) ? 0 : 1;
-    } else lausche(process.cwd());
+    } else if (process.argv[2] === "neu") process.exitCode = seiteGriff(process.cwd(), process.argv[3]).fehler ? 1 : 0;
+    else lausche(process.cwd());
 }

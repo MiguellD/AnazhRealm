@@ -125,7 +125,7 @@ function ahnenKette(pid, liste) {
 }
 
 // ── DIE DIENSTE DES GERÄTS ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-// der Dienst eines Prozesses aus seiner Befehlszeile (rein) → "folge" | "wache" | "tuer" | "signal" | "save" | null — `port` die Welt
+// der Dienst eines Prozesses aus seiner Befehlszeile (rein) → "folge" | "wache" | "tuer" | "signal" | "save" | "buehne" | null — `port` die Welt
 function dienstVon(cmd, port) {
     const c = String(cmd || "");
     const p = new RegExp(`--port\\s+${port}(\\s|$)`);
@@ -134,6 +134,7 @@ function dienstVon(cmd, port) {
     if (/werkbank\.cjs"?\s+start\b/.test(c) && p.test(c)) return "tuer";
     if (/signaling-server\.js/.test(c)) return "signal";
     if (/save-server\.js/.test(c)) return "save";
+    if (/entwurf-buehne\.cjs/.test(c)) return "buehne";
     return null;
 }
 // die Grenze der Hebungen (rein): Zeiten je Dienst in `fensterMs` → { darf, n }
@@ -417,6 +418,13 @@ async function erwachen(ctx) {
             const sp = da ? { pid: lauscher(4313) || (je("signal")[0] || {}).pid } : null;
             sag("Signal :4313", da ? `lebt${sp && sp.pid ? ` · Prozess ${sp.pid} · ${ahn(sp.pid)}` : ""}` : "TOT — die Folge hebt ihn (`raumDa`)", !da || (sp && inSitzung(sp.pid))); // prettier-ignore
         }
+        // (e) die Bühne des freien Entwerfers (platz53 18.12., A246): EIN Ursprung trägt seinen Ordner im Heim und die Bühne der Linie —
+        // ein Entwerfer, der nach einem Neustart kommt, findet seine Adresse, ohne eine Hand (RFC 6454: Ursprung = Schema, Host, Port)
+        const { BUEHNE_PORT } = require("./entwurf-buehne.cjs");
+        if (await klopf(BUEHNE_PORT)) {
+            const p = lauscher(BUEHNE_PORT) || (je("buehne")[0] || {}).pid;
+            sag(`Bühne :${BUEHNE_PORT}`, `lebt${p ? ` · Prozess ${p} · ${ahn(p)}` : ""}`, p && inSitzung(p));
+        } else await heben(`Bühne :${BUEHNE_PORT}`, { datei: path.join(baum, "scripts", "lib", "entwurf-buehne.cjs"), argv: [], cwd: baum, log: path.join(ablage, `buehne-${BUEHNE_PORT}.log`) }); // prettier-ignore
         // der Halter des Halters wird GELESEN, nie eingetragen (`erwachen plan an` ist der einzige Ort, an dem er entsteht)
         let letzt = null;
         try {
@@ -474,6 +482,7 @@ function erwachenSelbsttest() {
     if (c("node C:\\x\\scripts\\werkbank.cjs buch --wache --port 4496 --broker ws://127.0.0.1:4313") !== "wache") f.push("die Wache wird nicht erkannt");
     if (c("node C:\\x\\scripts\\werkbank.cjs start --echt --seite http://localhost:4396 --port 4496") !== "tuer") f.push("die Tür wird nicht erkannt");
     if (c("node scripts/werkbank.cjs schritt I x --port 4496") !== null) f.push("ein Ruf zählt als Dienst");
+    if (c('"C:\\node.exe" "C:\\x\\scripts\\lib\\entwurf-buehne.cjs"') !== "buehne") f.push("die Bühne des Entwerfers wird nicht erkannt");
     // die Grenze: 3 Hebungen binnen 10 min halten, die vierte nach dem Fenster darf (Mutante „nie liegen“)
     const j = 1e9;
     if (!hebungDarf([j - 1e3, j - 2e3], j).darf || hebungDarf([j - 1e3, j - 2e3, j - 3e3], j).darf || !hebungDarf([j - 601e3, j - 700e3, j - 800e3], j).darf) f.push("die Grenze der Hebungen (3 je 10 min)"); // prettier-ignore
