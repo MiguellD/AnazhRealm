@@ -971,11 +971,12 @@ class AnazhRealm_wasser_hydro {
     // Jahrs (`seasonPhase`) und der Säule an (x, z) (Spiegel über dem Bett; `art` allein: die Säule des Typs) — der See blüht im
     // Sommer, das Meer im Frühjahr; Bach und Fluss tragen keins. Je Klasse des Chlorophylls (2 %) EIN Objekt. Bis plankton-gesetz
     // war die Trübe des Sees über vier Jahreszeiten dieselbe (1,061 1/m am Null-Renderer, 0,47 an der GTX 1060).
-    _wasserMedium(x, z, art) {
+    _wasserMedium(x, z, art, boden) {
         const K = globalThis.__gelaendeCore;
-        // ohne `art` der Grund der Stelle (der Leser ist die Kamera unter Wasser): das Gewässer über DIESEM Grund (`gewaesserAm`
-        // `boden`); trägt der Kern dort keinen Körper, der Körper der Welt aber Wasser (`_koerperWasser`), steht es still — „see"
-        const grund = art ? null : this._voxelSurfaceY(x, z);
+        // ohne `art` der Grund der Stelle (`boden`, den der Leser schon urteilte — das Auge, `_wasserAmAuge` —, sonst der gezeichnete):
+        // das Gewässer über DIESEM Grund (`gewaesserAm` `boden`); trägt der Kern dort keinen Körper, der Körper der Welt aber Wasser
+        // (`_koerperWasser`), steht es still — „see"
+        const grund = art ? null : Number.isFinite(boden) ? boden : this._voxelSurfaceY(x, z);
         let g = art ? { art, abfluss: 1 } : K.gewaesserAm(this._gelaende(), x, z, grund);
         if (!g.art && this._koerperWasser(x, z, grund) > grund) g = { art: "see", abfluss: 1 };
         if (!g.art) return null;
@@ -1401,6 +1402,23 @@ class AnazhRealm_wasser_hydro {
             boden = this._voxelSurfaceY(x, z);
         } else boden = this._rinneUnter(x, z, boden);
         return boden !== null && Number.isFinite(boden) && boden < this._koerperWasser(x, z, boden) + marge;
+    }
+
+    // DAS WASSER AM AUGE (A246-Rot 18.12.): EIN Urteil trägt „nass am Auge“ und „das Medium am Auge“ — das Auge ist im Wasser,
+    // wenn ES unter dem Spiegel über seinem Grund liegt (der Grund: die Rinne unter ihm, `_rinneUnter`), und das Medium liest
+    // DENSELBEN Grund. Bis hier urteilte `_nassAt(x, z, 0, y)` über den in die Rinne gesunkenen Grund (ob die SOHLE unter Wasser
+    // liegt, nie das Auge) und `_wasserMedium` las den gezeichneten Voxel-Grund: am Moos-Bogen −1824 −608 sank das Auge 1,4 cm
+    // über dem Polster (keine 0,1 m über der Krone des Damms) auf die nasse Sohle, das erste nannte „unter Wasser“, das zweite
+    // null — der Loop warf je Bild, das Auge blieb auf 41,7 m stehen (reise heim: Leib 147,5 m), 6 693 Würfe bis Ladung 12.
+    // Rückgabe: null (Luft) oder { medium, spiegel } (ein gehaltenes Objekt je Welt; das Medium ist nie null, wo das Auge nass ist)
+    _wasserAmAuge(x, z, y) {
+        const grund = this._rinneUnter(x, z, y);
+        const spiegel = Number.isFinite(grund) ? this._koerperWasser(x, z, grund) : -Infinity;
+        if (!(y < spiegel)) return null;
+        const A = this._wasserAmAugeStand || (this._wasserAmAugeStand = { medium: null, spiegel: 0 });
+        A.medium = this._wasserMedium(x, z, undefined, grund);
+        A.spiegel = spiegel;
+        return A;
     }
 
     // DIE RINNE UNTER DEM GEZEICHNETEN BODEN (A157, 16.12.): das Netz des Bodens (Masche ≈ 2 m) verliert ein Bett schmaler als zwei

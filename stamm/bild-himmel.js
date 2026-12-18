@@ -5459,8 +5459,10 @@ class AnazhRealm_bild_himmel {
         // des Körpers (bis V18.531: eine Kamera 20 m über dem Ufer zeigte Voll-Bild-Unterwasser, solange die Augen des
         // Körpers in der Ufer-Flut lagen; die Verfolger-Kamera am Seegrund sah klare Luft). Die Kamera-Höhe ist ihr
         // eigener Grund-Bezug: liegt sie unter dem Spiegel, der ihre Spalte füllt, ist sie im Wasser.
+        // Urteil und Medium aus EINER Funktion (`_wasserAmAuge`): wo das Auge nass ist, steht sein Medium
         const cam = this.state.camera;
-        const kameraUnterWasser = !!cam && this._nassAt(cam.position.x, cam.position.z, 0, cam.position.y);
+        const amAuge = cam ? this._wasserAmAuge(cam.position.x, cam.position.z, cam.position.y) : null;
+        const kameraUnterWasser = !!amAuge;
         this.state.kameraUnterWasser = kameraUnterWasser;
         this._wasserTypTakt();
         const luft = this._luftEnsure();
@@ -5484,8 +5486,8 @@ class AnazhRealm_bild_himmel {
                 // trug die Farbe die festen ersten 0,3 m (Radeon: Szenen-Luma 2,5 m ÷ 0,5 m = 1,24, kein Abfall) und β eine
                 // Stamm-Sichtweite von 30 m (`LUFT.unterwasserM`): ein blauer Filter vor klarer Sicht auf Berge und Himmel.
                 const p = cam.position;
-                const WK = this._wasserMedium(p.x, p.z);
-                const tiefe = Math.max(0, this._koerperWasser(p.x, p.z, p.y) - p.y);
+                const WK = amAuge.medium;
+                const tiefe = Math.max(0, amAuge.spiegel - p.y);
                 const e = this._himmelsIrradianz();
                 const tagesLicht = e ? 0.2126 * e.mitte[0] + 0.7152 * e.mitte[1] + 0.0722 * e.mitte[2] : 0;
                 U.farbe.value.setRGB(
