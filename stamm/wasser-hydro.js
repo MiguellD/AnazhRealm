@@ -2010,9 +2010,21 @@ class AnazhRealm_wasser_hydro {
         }
         if (cam && seiten.length) lauf.takt(cam);
         // das Loch steht, solange ein Werk der Linie steht: der Lauf räumt ein Werk ohne Stelle weg, das Loch geht im selben Bild zu
-        if (this._linieLochAn && !lauf.stand().some((v) => v.G)) {
+        const steht = this._linieLochAn ? lauf.stand().filter((v) => v.G) : [];
+        if (this._linieLochAn && !steht.length) {
             this._linieLochAn = false;
             this._linieLochSetzen(null);
+        }
+        // DER NERV DER NAHT VON OBEN an der Stelle, die zeichnet (samen-core entwurfLinieTraegt, A250): je Bild, solange ein Werk
+        // der Linie in der Szene steht, die Nähe seines Fensters am Auge von jetzt — trägt sie keine 2 Bildpunkte je Meter, steht
+        // ein Werk, das der Lauf hätte räumen müssen (ein Takt ohne Seiten, ein Lauf ohne Stelle); einmal je Nähe gemeldet
+        const hS = cam && this.state.renderer ? this.state.renderer.domElement.height : 0;
+        for (const v of hS ? steht : []) {
+            const R = M.get(v.g);
+            const naehe = R && R.lageAt ? this._linieNaehe(R.lageAt, cam, 64) : null;
+            if (naehe == null || SC.entwurfLinieTraegt(naehe, 128, hS, 1) || R.nahtOben === naehe) continue;
+            R.nahtOben = naehe;
+            this._bruchMelden(`LINIE-WERK ${v.g} am Fenster ${R.lageAt.x}:${R.lageAt.z}: steht bei Nähe ${naehe.toFixed(3)} unter ${SC.LINIE_STUFE_PX} px je Meter (Schirm ${hS} px, Seiten ${seiten.length}) · Täter stamm/wasser-hydro.js _linieTakt (der Lauf räumte nicht) oder _linieStelle`); // prettier-ignore
         }
         // DER NERV DER NAHT (samen-core nahtHaelt, A246): je Bild EIN Knoten des stehenden Grunds gegen den gezeichneten Boden —
         // ein Chunk, der nach der Lage seine Stufe wechselt, hebt den Boden über das Werk oder senkt ihn darunter
@@ -2027,6 +2039,14 @@ class AnazhRealm_wasser_hydro {
                 this._bruchMelden(`NAHT: das trockene Ufer der Linie ${N.g} steht an ${x.toFixed(1)}:${z.toFixed(1)} ${(G.h[k] - b).toFixed(3)} m über dem gezeichneten Boden (vorher ${(-SC.NAHT.tief).toFixed(3)} beim Bau, Schwelle ${(SC.NAHT.tol - SC.NAHT.tief).toFixed(3)}) · Täter samen-core entwurfLinieLage linieGrund oder der Chunk dort`); // prettier-ignore
             }
         }
+    }
+    // die Nähe des Fensters (Mitte O, halbe Seite halb) am Auge: der Abstand im RAUM (Williams 1983: eine Stufe = Faktor 2 der
+    // Schirmgröße) — waagrecht gemessen stand jedes Auge über dem Lauf bei Nähe 1, aus 300 m Höhe das Werk der knienden Stufe;
+    // im Raum 64 / (300 · tan 30°) = 0,37, zwei Stufen gröber
+    _linieNaehe(O, cam, halb) {
+        const H = this.state.renderer.domElement.height;
+        const ab = Math.hypot(O.x - cam.position.x, O.z - cam.position.z, Number.isFinite(O.y) ? cam.position.y - O.y : 0); // prettier-ignore
+        return Math.min(1, AnazhRealm.entwurfNaehe(2 * halb, Math.max(1, ab), cam.fov, H) / H);
     }
     // die Quellen der Welt für den EINEN Lauf (der Vertrag steht über samen-core `entwurfLauf`)
     _linieWirt() {
@@ -2105,16 +2125,11 @@ class AnazhRealm_wasser_hydro {
         const L = M.lage;
         if (!L) return M.luecke && M.stelle ? [M.stelle] : ((M.stelle = null), []);
         const O = M.lageAt;
-        const el = this.state.renderer.domElement;
-        // die Nähe misst den Abstand im RAUM (Williams 1983: eine Stufe = Faktor 2 der Schirmgröße): das Fenster folgt dem Auge
-        // waagrecht (Raster 32 m), waagrecht gemessen stand jedes Auge über dem Lauf bei Nähe 1 — aus 300 m Höhe das Werk der
-        // knienden Stufe (die weißen Balken im Naht-Quadrat); im Raum 64 / (300 · tan 30°) = 0,37, zwei Stufen gröber
-        const ab = Math.hypot(O.x - cam.position.x, O.z - cam.position.z, Number.isFinite(O.y) ? cam.position.y - O.y : 0); // prettier-ignore
-        const naehe = Math.min(1, AnazhRealm.entwurfNaehe(2 * HALB, Math.max(1, ab), cam.fov, el.height) / el.height); // prettier-ignore
+        const naehe = this._linieNaehe(O, cam, HALB);
         // DIE NAHT VON OBEN (samen-core entwurfLinieTraegt, A250): unter 2 Bildpunkten je Meter trägt das Werk nichts, was das Buch
         // nicht trägt — keine Stelle, der Lauf räumt das Werk, das Loch geht zu (oben, `_linieLochAn`), der Fluss des Buchs läuft
         // durch; M.naehe fällt mit, beim Sinken baut das Werk in der Nähe von jetzt
-        if (!SC.entwurfLinieTraegt(naehe, 2 * HALB, el.height, 1)) return ((M.stelle = null), (M.naehe = null), []);
+        if (!SC.entwurfLinieTraegt(naehe, 2 * HALB, this.state.renderer.domElement.height, 1)) return ((M.stelle = null), (M.naehe = null), []); // prettier-ignore
         if (M.naehe == null || AnazhRealm.entwurfNaeheNeu(M.naehe, naehe)) M.naehe = naehe;
         const s0 = M.stelle;
         if (!s0 || s0.L !== L || s0.naehe !== M.naehe)
@@ -2181,14 +2196,15 @@ class AnazhRealm_wasser_hydro {
         const M = (this._linieLage && this._linieLage.get(s.g)) || {};
         const L = s.L;
         const O = s.ort;
-        // DER NERV DER LINIE (samen-core entwurfLinieHaelt): die Lage dieses Werks gegen die vorige — Naht ≤ 1 mm, Spiegel im Bett
-        const riss = SC.entwurfLinieHaelt(M.lageAlt, M.OAlt && M.OAlt.x, M.OAlt && M.OAlt.z, L, O.x, O.z); // prettier-ignore
+        // DER NERV DER LINIE (samen-core entwurfLinieHaelt): die Lage dieses Werks gegen die vorige — Naht ≤ 1 mm, Spiegel im Bett.
+        // Die Naht gilt zwischen zwei Fenstern DERSELBEN Welt (Ort und Pegel gleich): nach einem Sprung der Uhr trägt die Tafel
+        // einen anderen Pegel, die Zeilen fallen trocken oder lesen ein anderes Glied des Kanals (gelaende-core `flussAm`, das Band
+        // der Flut) — das ist die Welt von dann, keine Naht (FOLGE ROT 81b514627c: 7,3 mm über 19 Zeilen am Bogen 0 · 2 · 50 a,
+        // dieselbe Lage im Knoten an Nachbar-Fenstern 0 mm); dann prüft der Nerv die neue Lage allein (Spiegel, Tiefe, Fall)
+        const gleich = M.lageAlt && M.pegelAlt === M.pegel && M.ortAlt === M.ort;
+        const riss = SC.entwurfLinieHaelt(gleich ? M.lageAlt : null, M.OAlt && M.OAlt.x, M.OAlt && M.OAlt.z, L, O.x, O.z); // prettier-ignore
         if (riss && M.riss !== riss) this._bruchMelden(`LINIE-WERK ${s.g} am Fenster ${O.x}:${O.z}: ${riss} · Täter samen-core entwurfLinieLage über stamm/wasser-hydro.js _linieStelle`); // prettier-ignore
-        Object.assign(M, { riss, lageAlt: L, OAlt: O });
-        // DER NERV DER NAHT VON OBEN: ein Werk steht nur, wo die Nähe seiner Stelle es trägt (≥ 2 px je Meter, entwurfLinieTraegt)
-        const h = this.state.renderer.domElement.height;
-        if (!SC.entwurfLinieTraegt(s.naehe, 128, h, 1) && M.naht !== s.naehe) this._bruchMelden(`LINIE-WERK ${s.g} am Fenster ${O.x}:${O.z}: steht bei Nähe ${s.naehe} unter ${SC.LINIE_STUFE_PX} px je Meter (Schirm ${h} px) · Täter samen-core entwurfLinieTraegt über stamm/wasser-hydro.js _linieStelle`); // prettier-ignore
-        M.naht = s.naehe;
+        Object.assign(M, { riss, lageAlt: L, OAlt: O, pegelAlt: M.pegel, ortAlt: M.ort });
         this._linieLochSetzen(L, O);
         this._linieLochAn = true;
         if (L.grund && L.mitte) this._linieNaht = { L, g: s.g, k: 0, riss: false };
