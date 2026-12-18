@@ -243,6 +243,31 @@ function rahmenGleich(iS, iW) {
     const n = schneide(iW, aS);
     return { iS, iW: n, schnitt: `Welt ${iW.W}×${iW.H} → ${n.W}×${n.H}` };
 }
+// DER RUFER DES RAHMENS (Koordinator 18.12. 11:22: „ein Selbsttest, der die Funktion ruft statt den Rufer, beweist den Rufer nicht“ —
+// FE.rahmenGleich fehlte im Export, der Bogen brach nach 476 s): der Bogen ruft je Feld NUR dies, der Selbsttest ruft es über
+// require wie der Bogen, mit zwei PNG von der Platte → f mit iS, iW im EINEN Rahmen und `rahmen` beim Schnitt
+function feldRahmen(f, iS, iW) {
+    const RG = rahmenGleich(iS, iW);
+    (f.iS = RG.iS), (f.iW = RG.iW);
+    if (RG.schnitt) f.rahmen = RG.schnitt;
+    return f;
+}
+// DAS GEDÄCHTNIS DES FELDS (Satz 8: ein Gedächtnis trägt im Schlüssel jede Eingabe, ist wegwerfbar und nie falsch): der Kopf der Welt,
+// die Seiten der Linie, die Seite, der Raum und die ganze Frage der Fahrt (Pose, Stunde, Öffnung, Jahreszeit, Zeiten, Auflösung) — ein
+// Bild auf der Platte mit gleichem Schlüssel IST das Feld; ohne Kopf kein Schlüssel (dann fährt der Bogen)
+function feldSchluessel(kopf, linie, g, raum, frage) {
+    return kopf ? JSON.stringify([String(kopf), linie || null, g, raum, frage]) : null;
+}
+// die Felder eines Raums aus der Platte (rein): `lies(j)` → { m: Gedächtnis | null, da: Bild vorhanden } je Zeit-Index; ganz oder nichts
+// → [Schritt mit datei] | null
+function feldAusPlatte(schluessel, zeiten, lies) {
+    if (!schluessel || !zeiten.length) return null;
+    const sR = zeiten.map((x, j) => {
+        const L = lies(j) || {};
+        return L.m && L.da && L.m.schluessel === schluessel && L.m.s && L.m.s.x === x ? Object.assign({}, L.m.s, { datei: L.datei, um: L.um, ausPlatte: true }) : null; // prettier-ignore
+    });
+    return sR.every(Boolean) ? sR : null;
+}
 // DIE HELLIGKEIT DER FELDER (rein; Koordinator 18.12. 03:20: „kniend·augenblick Luma 57,1 gegen 122,5 der Seite und gegen die hellen
 // Geschwister … ein Ankunftsbild als grün gezählt“): ein Welt-Feld, das die Belichtung gegen seine Seite bricht (`belichtung(lumaS,
 // lumaW)`, der EINE Nerv entwurf-saug belichtungZeile), oder das um mehr als eine Blendenstufe (Faktor 2, ISO 2720) vom Mittel seiner
@@ -914,6 +939,28 @@ function fahrtSelbsttest() {
     const bildV = (W, H) => { const u8 = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) u8[4 * i] = i % W; return { W, H, u8 }; }; // prettier-ignore
     const RG1 = rahmenGleich(bildV(939, 1063), bildV(640, 360)), RG2 = rahmenGleich(bildV(1280, 720), bildV(640, 360)), RG3 = rahmenGleich(bildV(800, 360), bildV(640, 360)); // prettier-ignore
     if (RG1.iW.W !== 318 || RG1.iW.H !== 360 || RG1.iW.u8[0] !== 161 || RG1.iW.u8[4 * 318] !== 161 || RG2.schnitt !== null || RG3.iS.W !== 640 || !/^Seite/.test(RG3.schnitt || "")) f.push(`rahmenGleich: ${RG1.schnitt} · ${RG2.schnitt} · ${RG3.schnitt} · Spalte ${RG1.iW.u8[0]}`); // prettier-ignore
+    // DER WEG DES BOGENS, nicht die lokale Funktion (Koordinator 18.12. 11:22): über require wie werkbank.cjs, zwei PNG von der Platte
+    // (das Welt-Feld kniend·augenblick und ein hochkantes Seitenbild des Flusses, 1800×1990, im Baum getragen) durch denselben pngLesen — fehlt die Platte (frischer Baum), gehen
+    // zwei kodierte PNG verschiedenen Verhältnisses denselben Weg
+    {
+        const FX = require(__filename), fsx = require("fs"), px = require("path"), lesePng = require("./abnahme-urteil.cjs").pngLesen; // prettier-ignore
+        const wurzel = px.join(__dirname, "..", ".."), dW = px.join(wurzel, "artifacts", "werkbank", "integriere-fluss-kniend-augenblick.png"), dS = px.join(wurzel, "artifacts", "entwurf", "fluss", "_ergaenzer", "bahn-tafel.png"); // prettier-ignore
+        const platte = fsx.existsSync(dW) && fsx.existsSync(dS);
+        const [bS, bW] = platte ? [dS, dW].map((d) => lesePng(fsx.readFileSync(d))) : [lesePng(streifen([bildV(9, 12)], new Set(), 1)), lesePng(streifen([bildV(32, 18)], new Set(), 1))]; // prettier-ignore
+        const fR = ["rahmenGleich", "feldRahmen", "feldSchluessel", "feldAusPlatte", "felderUrteil", "feldHelligkeit", "jahrSpalten", "seiteFeld", "feldZeiten", "feldPosen", "feldLaenge", "kniendBogen", "vordergrundSeite", "vordergrundUrteil", "tuerAntwort"].filter((n) => typeof FX[n] !== "function"); // prettier-ignore
+        if (fR.length) f.push(`der Bogen ruft über require, was fahrt.cjs nicht ausführt: ${fR.join(", ")}`);
+        else {
+            const fd = FX.feldRahmen({}, bS, bW), aS = fd.iS.W / fd.iS.H, aW = fd.iW.W / fd.iW.H; // prettier-ignore
+            if (Math.abs(aS / aW - 1) > 0.01 || fd.iS.H !== bS.H || fd.iW.H !== bW.H || !/^Welt/.test(fd.rahmen || "")) f.push(`feldRahmen über require (${platte ? "Platte" : "kodiert"}): Seite ${bS.W}×${bS.H} · Welt ${bW.W}×${bW.H} → ${fd.iS.W}×${fd.iS.H} · ${fd.iW.W}×${fd.iW.H} · ${fd.rahmen}`); // prettier-ignore
+        }
+    }
+    // das Gedächtnis des Felds: gleicher Schlüssel und Bild da → ganz aus der Platte; ein Feld fremder Pose oder ohne Bild → der Bogen fährt
+    {
+        const K = feldSchluessel("3a09da53b7", null, "fluss", "kniend", { von: "1,2,3" }), K2 = feldSchluessel("3a09da53b7", null, "fluss", "kniend", { von: "1,2,4" }); // prettier-ignore
+        const lies = (sch, da) => (j) => ({ m: { schluessel: sch, s: { x: [0, 2, 50][j], s: 4 } }, da: da || j !== 1, datei: `f${j}.png`, um: 1 }); // prettier-ignore
+        const ganz = feldAusPlatte(K, [0, 2, 50], lies(K, true)), fremd = feldAusPlatte(K, [0, 2, 50], lies(K2, true)), loch = feldAusPlatte(K, [0, 2, 50], lies(K)); // prettier-ignore
+        if (!ganz || ganz.length !== 3 || ganz[2].datei !== "f2.png" || !ganz[0].ausPlatte || fremd || loch || feldSchluessel("", null, "fluss", "kniend", {}) !== null || K === K2) f.push(`feldAusPlatte: ganz ${ganz && ganz.length} · fremd ${!!fremd} · loch ${!!loch}`); // prettier-ignore
+    }
     // der Nerv der Felder: ohne Seite, ohne Welt, älter als der Lauf oder ROT der Tür zählt nie — provoziert feuert er, sonst still
     const FU = felderUrteil([{ raum: "kniend", zeit: "augenblick", seite: "a", welt: "b", um: 10 }, { raum: "ganz", zeit: "jahre", seite: "a", welt: "b", um: 5 }, { raum: "satellit", zeit: "jahre", seite: null, welt: "b", um: 10 }, { raum: "ganz", zeit: "augenblick", seite: "a", welt: "b", um: 10, rot: "Blickziel verdeckt" }], 9); // prettier-ignore
     if (FU.n !== 1 || FU.rot.length !== 3 || !/älter als der Lauf/.test(FU.rot[0]) || FU.von !== 9) f.push(`felderUrteil: ${JSON.stringify(FU.rot)}`);
@@ -1061,4 +1108,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };

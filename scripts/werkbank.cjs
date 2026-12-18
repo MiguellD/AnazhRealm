@@ -919,22 +919,30 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 if (vS) vorderSeite[raum] = vS.anteil;
                 // `augenblick` (tuer-wege fahrt): die Fahrt des Rests misst ihre Felder gegen das Maß der ersten Zeit (σ, fahrt.cjs feldTraegt)
                 const fahrQ = (werte, augenblick) => ({ achse: `zeit=${werte[0]}a>${Math.max(werte[0] + 1, werte[werte.length - 1])}a:${Math.max(2, werte.length)}`, werte, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, ...(EIN && EIN.jahr ? { saison: EIN.jahr.phase } : {}), ...(augenblick !== undefined ? { augenblick } : {}) }); // prettier-ignore
-                const fo = await schussVoll(fahrQ(zeitenA), "/fahrt");
+                // DAS GEDÄCHTNIS DES FELDS (Koordinator 18.12. 11:22: „ein Absturz beim Zusammensetzen darf keine Fahrt kosten“): trägt die
+                // Platte je Zeit das Bild mit dem Schlüssel aus Kopf der Welt, Seiten der Linie, Raum und ganzer Frage, setzt der Bogen daraus
+                // zusammen (fahrt.cjs feldAusPlatte, ganz oder nichts); sonst fährt er und legt neben jedes Bild sein Gedächtnis
+                const feldD = (j) => ablage(`integriere-${g}-${raum}-${FE.FELDER.zeit[j]}.png`), gedD = (d) => d.replace(/\.png$/i, ".feld.json"); // prettier-ignore
+                const schl = FE.feldSchluessel(elA && elA.welt, elA && elA.entwurfLinie, g, raum, fahrQ(zeitenA));
+                const ausPlatte = FE.feldAusPlatte(schl, zeitenA, (j) => { const d = feldD(j); try { return { m: JSON.parse(fs.readFileSync(gedD(d), "utf8")), da: fs.existsSync(d), datei: d, um: fs.statSync(d).mtimeMs }; } catch (e) { return null; } }); // prettier-ignore
+                if (ausPlatte) console.log(`  AUS DER PLATTE ${raum}: ${ausPlatte.length} Felder zu Kopf ${String(elA.welt).slice(0, 10)} und dieser Pose — keine Fahrt`); // prettier-ignore
+                const fo = ausPlatte ? { b: null } : await schussVoll(fahrQ(zeitenA), "/fahrt");
                 const W = (fo.b && fo.b.fahrt) || {}, fehlerF = (fo.b && fo.b.fehler) || (fo.b && !fo.b.fahrt ? "die Tür gab keine Fahrt zurück" : ""); // prettier-ignore
                 // die Bilder sofort in die Ablage des Felds: die Tür überschreibt `fahrt-<port>-zeit-<i>.png` mit der nächsten Fahrt; die Zeit
                 // des Schritts (nicht sein Platz) nennt das Feld — ein gebrochener Schritt trägt seine Zeit und seinen Bruch
                 const sichern = (s) => {
                     const j = zeitenA.indexOf(s.x);
                     if (j < 0 || !s.datei || !fs.existsSync(s.datei)) return Object.assign({}, s, { datei: null, fehlt: s.fehler ? `den Bruch des Schritts: ${s.fehler}` : s.datei || "kein Bild" }); // prettier-ignore
-                    const d = ablage(`integriere-${g}-${raum}-${FE.FELDER.zeit[j]}.png`), um = fs.statSync(s.datei).mtimeMs; // prettier-ignore
+                    const d = feldD(j), um = fs.statSync(s.datei).mtimeMs; // prettier-ignore
                     fs.copyFileSync(s.datei, d);
+                    if (schl) fs.writeFileSync(gedD(d), JSON.stringify({ schluessel: schl, s: Object.assign({}, s, { datei: undefined, amOrtFahrt: (fo.b && fo.b.amOrt) || null }) }));
                     return Object.assign({}, s, { datei: d, um });
                 };
-                const sR = (W.schritte || []).map(sichern);
+                const sR = ausPlatte || (W.schritte || []).map(sichern);
                 // JEDES FELD WIRD GEFAHREN (Koordinator 17.12.: „dein Griff fährt das Feld trotzdem und legt das rote Bild“): schneidet der
                 // Deckel der Tür (30 s) die Fahrt, fährt der Griff den Rest als eigene Fahrt ab derselben Uhr — kein höherer Deckel; das
                 // Rote des Schritts bleibt stehen; nachgefahren wird nur, was die Tür schon fahren konnte
-                const tuerRufe = [fo.b || {}];
+                const tuerRufe = ausPlatte ? [] : [fo.b || {}];
                 const gefahren = (s) => !s.fehler;
                 const augenblick = (sR.find((s) => s.x === zeitenA[0] && s.bild) || {}).bild || null;
                 const offenZ = () => zeitenA.filter((x) => !sR.some((s) => gefahren(s) && s.x === x));
@@ -953,8 +961,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 uR.tuer = r1(Math.max(0, uR.gesamt - uR.warten - uR.schuss));
                 uhrRaum[raum] = uR;
                 // (S11) kniend und ganz höchstens im Ring um den Spieler — der Satellit ist der Zoom über seinem Ort
-                spielerZeilen.push(amOrtWort(fo.b, `Feld ${raum}`));
-                const rotFern = raum !== "satellit" && fernAuge(fo.b) ? `das Auge stand ${fo.b.amOrt.augeM} m vom Spieler, außerhalb seines Rings ${fo.b.amOrt.ringM} m` : null; // prettier-ignore
+                spielerZeilen.push(ausPlatte ? `Feld ${raum}: aus der Platte, kein Weg der Tür` : amOrtWort(fo.b, `Feld ${raum}`));
+                const oF = ausPlatte ? { amOrt: ausPlatte[0].amOrtFahrt } : fo.b;
+                const rotFern = raum !== "satellit" && fernAuge(oF) ? `das Auge stand ${oF.amOrt.augeM} m vom Spieler, außerhalb seines Rings ${oF.amOrt.ringM} m` : null; // prettier-ignore
                 if (rotFern) console.log(`  ROT ${raum}: ${rotFern}`);
                 // DIE ANTWORT DER TÜR (Koordinator 18.12. „ES FÄHRT NICHT“: „kein Schritt“ ohne Grund ist fail-soft) — je Ruf, was er sagte
                 const tuerGrund = tuerRufe.map((b, n) => FE.tuerAntwort(b, n + 1, raum)).filter(Boolean).join(" | ");
@@ -977,11 +986,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             for (const f of felder) {
                 const tS = Date.now(), sL = f.seite ? await bildLinks(g, kachelH, `kritik/${f.seite}`) : null; // prettier-ignore
                 uhrRaum[f.raum].seite = Math.round((uhrRaum[f.raum].seite + (Date.now() - tS) / 1000) * 10) / 10;
-                f.iS = sL && sL.iS ? sL.iS : null;
-                f.iW = f.welt ? pngVon(f.welt) : null;
-                // Seite und Welt im EINEN Rahmen (fahrt.cjs rahmenGleich): das breitere Bild mittig auf das Verhältnis des schmaleren
-                const RG = FE.rahmenGleich(f.iS, f.iW);
-                (f.iS = RG.iS), (f.iW = RG.iW), RG.schnitt && (f.rahmen = RG.schnitt);
+                // Seite und Welt im EINEN Rahmen (fahrt.cjs feldRahmen, der Selbsttest ruft denselben Weg über require)
+                FE.feldRahmen(f, sL && sL.iS ? sL.iS : null, f.welt ? pngVon(f.welt) : null);
                 if (f.seite && !f.iS) f.seiteFehlt = sL.grund || "die Welt reichte es nicht";
                 (f.lumaS = S.lumaMittel(f.iS)), (f.lumaW = S.lumaMittel(f.iW));
             }
