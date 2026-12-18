@@ -2187,7 +2187,13 @@ class AnazhRealm_wasser_hydro {
     // innerhalb des Betts der Seite, halbe Breite + 2 m), Rand 0, außen 0
     _linieLochU() {
         const st = this.state;
-        if (st.linieLochU) return st.linieLochU;
+        // DAS GEDÄCHTNIS TRÄGT DIE FORM DES GESETZES: ein Tausch dieses Buchs behält `state` — das Loch der vorigen Form (ohne
+        // `wasser`) ließ `r.mul(undefined)` als WGSL `null` im Stoff des Wassers (15:27, :4496 fragment_wasser). Textur und Uniformen
+        // bleiben dieselben Knoten (der Boden-Stoff hält sie), nur das fehlende Glied kommt dazu
+        if (st.linieLochU) {
+            if (!st.linieLochU.wasser) st.linieLochU.wasser = THREE.TSL.uniform(1);
+            return st.linieLochU;
+        }
         const N = 129;
         const tex = new THREE.DataTexture(new Uint8Array(N * N * 4), N, N, THREE.RGBAFormat);
         tex.magFilter = tex.minFilter = THREE.LinearFilter;
