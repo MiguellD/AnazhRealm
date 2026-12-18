@@ -2003,11 +2003,14 @@
         if (nervSonne.grund) melde(`PAAR ${zust.g}: ${nervSonne.grund}`, true);
         await marke("wasser");
         const z = zaehleForm(G);
-        // DAS WERK UND DIE BÜCHER GETRENNT (A246 S2): trägt der Bau der Seite kein Feld `dreiecke`, zählte das Paar die ganze Gruppe
-        // (fluss 1 505 294 — davon das Werk 282 532, der Rest die 99 Bäume des Walds) und das Budget richtete die Bücher der Welt
-        let buch = 0;
-        G.traverse((o) => (o !== G && /^buch:|des buchs$/.test(o.name) ? (buch += zaehleForm(o).tris) : 0));
-        stand.paar = { sha: zust.hash, quelle: E.quelle, abstand: +E.abstand.toFixed(4), fov, fovBuehne: +kam.fov.toFixed(3), naehe: +naehe.toFixed(4), budget: budget || null, dreiecke: (bau && bau.dreiecke) || z.tris - buch, dreieckeBuecher: buch, pxProRad: +A.pxProRad.toFixed(1), msBau: Math.round(msBau), sonneAbweichung: +sonneHielt.toFixed(2), weg }; // prettier-ignore
+        // DAS WERK UND DIE BÜCHER GETRENNT (A246 S2): das Werk ist, was der Lauf der Seite baute (`werkBinden`: userData.einbau) —
+        // sonst das Feld `dreiecke` ihres Baus; die Bücher sind der Rest der Gruppe (Grund der Linie, Wald, Wasser, Platte). Gezählt
+        // als Gruppe minus benannte Bücher nannte der Kopf den Grund der Linie Werk (fluss 372 410 statt 282 532 an reise=60,120)
+        let werkT = 0;
+        G.traverse((o) => (o.userData && o.userData.einbau ? (werkT += zaehleForm(o).tris) : 0));
+        const werkDr = werkT || (bau && bau.dreiecke) || z.tris,
+            buch = z.tris - werkDr;
+        stand.paar = { sha: zust.hash, quelle: E.quelle, abstand: +E.abstand.toFixed(4), fov, fovBuehne: +kam.fov.toFixed(3), naehe: +naehe.toFixed(4), budget: budget || null, dreiecke: werkDr, dreieckeBuecher: buch, pxProRad: +A.pxProRad.toFixed(1), msBau: Math.round(msBau), sonneAbweichung: +sonneHielt.toFixed(2), weg }; // prettier-ignore
         g2.fillStyle = "#ffffff";
         g2.fillText(`DAS PAAR · ${zust.g} · sha ${zust.hash} · Einstellung aus ${E.quelle} · Werk ${stand.paar.dreiecke} Dreiecke · Bücher ${buch}`, 8, 20); // prettier-ignore
         g2.fillText("links: bild.jpg des Entwurfs", 8, y + h + 18);
