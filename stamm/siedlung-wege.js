@@ -158,7 +158,8 @@ class AnazhRealm_siedlung_wege {
         zelle.set(schluessel, c);
         wk.kronenRandMax = Math.max(wk.kronenRandMax, radius * AnazhRealm.LAUB_STREU.rand);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._kronenStreuMale(stufe, x, z, radius, null, 1);
-        this._wegeGangRegt("kronen");
+        const rand = radius * AnazhRealm.LAUB_STREU.rand;
+        this._wegeGangRegt("kronen", x - rand, z - rand, x + rand, z + rand);
         // Die erste Krone zentriert die Karte sofort (wie die erste Siedlung), sonst läse der Neubau der Wiese noch 0.
         const pm = this.state.playerMesh;
         if (pm && wk.stufen.some((s) => !s.zentriert)) this._tickWegeKarte(pm.position);
@@ -176,7 +177,8 @@ class AnazhRealm_siedlung_wege {
         const zelle = wk.kronenZellen.get(zk);
         if (zelle && zelle.delete(schluessel) && zelle.size === 0) wk.kronenZellen.delete(zk);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._kronenStreuMale(stufe, c[0], c[1], c[2], null, -1);
-        this._wegeGangRegt("kronen");
+        const rand = c[2] * AnazhRealm.LAUB_STREU.rand;
+        this._wegeGangRegt("kronen", c[0] - rand, c[1] - rand, c[0] + rand, c[1] + rand);
         this._kronenStreuWiese(c[0], c[1], c[2]);
     }
 
@@ -1468,13 +1470,21 @@ class AnazhRealm_siedlung_wege {
 
     // Die Welt regte sich während eines Gangs (eine Form, eine Krone, ein Grund kam oder fiel): sein Fenster trüge sie nicht —
     // er wird fertig und beginnt dann EINMAL neu (`_wegeGangFertig`), nie endlos von vorn — und nur mit dem Teil, der sich regte
-    // (`art` "wege": Formen und Gründe · "kronen": die Kronen-Streu; platz52, A162)
-    _wegeGangRegt(art) {
+    // (`art` "wege": Formen und Gründe · "kronen": die Kronen-Streu; platz52, A162). NUR der Gang, der eine Kachel seiner Art
+    // in der Hülle (x0, z0)–(x1, z1) des Geregten SCHON gemalt hat (`g.fertig`): eine Kachel danach liest die Welt erst, wenn sie
+    // dran ist, ein Ort jenseits des Fensters malt sie nie. Bis 18.12. regte jede Form jedes fernen Dorfs jeden Gang — die kalte
+    // Ankunft an der 4496 hielt den Boden „Wege-Karte im Gang … geregt“, beide Stufen malten ihr Fenster zweimal. `nur`: eine Stufe
+    _wegeGangRegt(art, x0, z0, x1, z1, nur) {
         const wk = this.state.wegeKarte;
         if (wk)
-            for (const stufe of wk.stufen) {
+            for (const stufe of nur ? [nur] : wk.stufen) {
                 const g = this._wegeGangEigen(stufe);
-                if (g && !g.klammer) g.geregt.add(art);
+                if (!g || g.klammer) continue;
+                const hk = stufe.S.fensterM / 2;
+                if (x1 < g.mitteX - hk || x0 > g.mitteX + hk || z1 < g.mitteZ - hk || z0 > g.mitteZ + hk) continue;
+                const fertig = g.fertig[art]; // null: der Gang malt diese Art nicht (die Kronen eines Gangs nur der Wege)
+                if (fertig && !fertig.some((k) => !(x1 < k[0] || x0 > k[1] || z1 < k[2] || z0 > k[3]))) continue;
+                g.geregt.add(art);
             }
     }
 
@@ -1530,6 +1540,7 @@ class AnazhRealm_siedlung_wege {
             voll,
             wegeLeer: true,
             geregt: new Set(),
+            fertig: { wege: [], kronen: voll ? [] : null }, // die schon gemalten Kacheln je Art, in Welt-Metern (`_wegeGangRegt`)
             klammer: false,
             aufgaben: [],
             n: 0,
@@ -1553,11 +1564,28 @@ class AnazhRealm_siedlung_wege {
             const d = (q) => Math.hypot((q[0] + q[1]) / 2 - m, (q[2] + q[3]) / 2 - m);
             return out.sort((p, q) => d(p) - d(q));
         };
+        // die Kachel q (Texel i0..i1 × j0..j1 einer Kante von n Texeln) in Welt-Metern des neuen Fensters
+        const welt = (q, n) => {
+            const t = stufe.S.fensterM / n;
+            const [x0, z0] = [mx - stufe.S.fensterM / 2, mz - stufe.S.fensterM / 2];
+            return [x0 + q[0] * t, x0 + (q[1] + 1) * t, z0 + q[2] * t, z0 + (q[3] + 1) * t];
+        };
         for (const q of kacheln(1, N - 2, 64, N))
-            g.aufgaben.push(() => this._wegeStufeMalen(stufe, null, null, null, q));
+            g.aufgaben.push(() => {
+                this._wegeStufeMalen(stufe, null, null, null, q);
+                g.fertig.wege.push(welt(q, N));
+            });
         if (voll) {
             for (const q of kacheln(0, kr.N - 1, 32, kr.N))
-                g.aufgaben.push(Object.assign(() => this._kronenStreifenMalen(stufe, [q]), { art: "kronen" }));
+                g.aufgaben.push(
+                    Object.assign(
+                        () => {
+                            this._kronenStreifenMalen(stufe, [q]);
+                            g.fertig.kronen.push(welt(q, kr.N));
+                        },
+                        { art: "kronen" }
+                    )
+                );
             // NUR DIE SEGMENTE IM FENSTER (platz52, A162): bis hier ging JEDES Segment jeder Region als Aufgabe in den Gang —
             // kalt an der OMEN 50 328 von 60 092 Aufgaben, davon 451 im Fenster; der Gang hielt Äcker und Fluss-Band ≈ 490 s fern
             const F = globalThis.__gelaendeCore.KANAL_FELDER;
@@ -1942,7 +1970,10 @@ class AnazhRealm_siedlung_wege {
     // `band` (A233, der Gang): nur diese Kachel, ohne Leeren und ohne Upload, der Tritt aus der Liste des Gangs — in der Klammer.
     _wegeStufeMalen(stufe, war, nurGruende, kasten, band) {
         const g = this._wegeGangEigen(stufe);
-        if (g && !g.klammer) g.geregt.add("wege"); // das alte Bild ändert sich: der Gang beginnt danach neu
+        // das alte Bild ändert sich: der Gang beginnt danach neu, wenn er den Kasten (sonst das Fenster) schon gemalt hat
+        if (g && !g.klammer)
+            if (kasten) this._wegeGangRegt("wege", kasten.x0, kasten.z0, kasten.x1, kasten.z1, stufe);
+            else this._wegeGangRegt("wege", -Infinity, -Infinity, Infinity, Infinity, stufe);
         const S = stufe.S;
         const N = stufe.N;
         const nul = AnazhRealm.WEGE_KARTE.null;
@@ -3223,7 +3254,7 @@ class AnazhRealm_siedlung_wege {
                 this._wegeKarteMale(stufe, form);
                 this._wegeSchichtHoch(stufe.tex, stufe.schicht);
             }
-        this._wegeGangRegt("wege");
+        this._wegeGangRegt("wege", box.x0, box.z0, box.x1, box.z1);
         const pm = this.state.playerMesh;
         if (pm && wk.stufen.some((st) => !st.zentriert)) this._tickWegeKarte(pm.position);
         this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
@@ -4441,7 +4472,7 @@ class AnazhRealm_siedlung_wege {
                 for (const f of box.formen) this._wegeKarteMale(stufe, f);
                 this._wegeSchichtHoch(stufe.tex, stufe.schicht);
             }
-        this._wegeGangRegt("wege");
+        this._wegeGangRegt("wege", box.x0, box.z0, box.x1, box.z1);
         wk.raeumen.push(box);
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
         this._setzerBucht(box, 1);
@@ -4646,12 +4677,16 @@ class AnazhRealm_siedlung_wege {
         const form = (f) => {
             box.formen.push(f);
             for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeKarteMale(stufe, f);
-            this._wegeGangRegt("wege");
             const r = AnazhRealm._wegeFormRadius(f);
-            box.x0 = Math.min(box.x0, f.ax - r, f.bx - r);
-            box.x1 = Math.max(box.x1, f.ax + r, f.bx + r);
-            box.z0 = Math.min(box.z0, f.az - r, f.bz - r);
-            box.z1 = Math.max(box.z1, f.az + r, f.bz + r);
+            const fx0 = Math.min(f.ax, f.bx) - r;
+            const fx1 = Math.max(f.ax, f.bx) + r;
+            const fz0 = Math.min(f.az, f.bz) - r;
+            const fz1 = Math.max(f.az, f.bz) + r;
+            this._wegeGangRegt("wege", fx0, fz0, fx1, fz1);
+            box.x0 = Math.min(box.x0, fx0);
+            box.x1 = Math.max(box.x1, fx1);
+            box.z0 = Math.min(box.z0, fz0);
+            box.z1 = Math.max(box.z1, fz1);
             n++;
         };
         // DER BELAG DER GASSE (fachwerk BELAG_GESETZ: Rang × Größe × Jahr): die Gasse trägt Kanal und Vorzeichen ihres Belags wie die
