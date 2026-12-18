@@ -19,6 +19,7 @@ const FAHRT = Object.freeze({
     nMax: 12, // mehr Kacheln als zwölf zeigt kein Bogen lesbar (Muybridge: 12 Kameras)
     weltMax: 8, // in der geteilten Welt höchstens acht Schritte je Fahrt (der Koordinator 8.12.: „höchstens 8 Schritte, zusammen ≤ 30 s Tür“)
     schrittS: 10, // die Frist je Schritt (Nielsen 1993: 10 s Grenze der Aufmerksamkeit) — die Frist der Fahrt ist n · (schrittS + Schuss) (`fahrtFrist`)
+    reserveS: 12, // so lange vor dem Ende des Akts endet die Fahrt (Antwort, Streifen, Rückgabe der Uhr) — BILD_FRIST_BAND.reserveMs
     schussBilder: 80, // so viele Bilder rechnet die Bühne von der Pose zum Schuss (Abnahme buehne.ankunft.bilder.abPose 80, Fluss 18.12.) — × gemessene Bildzeit
     klar: "sunny", // das Wort klarer Sicht (WOLKEN_SCHICHT.deckung klar 0,12 gegen Regen 0,9): nur darunter urteilt der Anteil der Welt den Boden
     blindSchwarz: 0.6, // ein Bild, dessen Anteil unter pix_th schwarz darüber liegt, zeigt nichts (schrittWarten: dasselbe Maß) — die Fahrt urteilt dort nicht
@@ -102,7 +103,19 @@ function augeUeber(auf, h) {
 // Höhe nach 3 von 6 Schritten und der halbe Streifen ging mit exit 0 durch (`nicht gefahren` stand nur in der Zeile der Tür); `bildMs` ist
 // die gemessene Bildzeit der Welt (st.perfSense.frameMs): je Schritt kommen schussBilder Bilder dazu — bei 160 ms schnitten feste 30 s
 // zwei von drei Schritten (Koordinator 18.12.), jetzt 3 · (10 + 80 · 0,16) = 68,4 s
-const fahrtFrist = (n, bildMs) => +(Math.max(1, n | 0) * (FAHRT.schrittS + (FAHRT.schussBilder * Math.max(0, Number(bildMs) || 0)) / 1000)).toFixed(1); // prettier-ignore
+// DIE FRIST WÄCHST NIE ÜBER DIE DES AKTS (platz51, Koordinator 18.12. 08:46: 3 · (10 + 80 · 1,2) = 318 s gegen die 180 s, nach denen
+// die Tür einen Umzug frisch lädt — die Meister-Welt lud neu, kein Bild): `restS` ist der Rest des Akts, die Fahrt endet `reserveS`
+// davor ROT mit Täter und die Welt bleibt; `gewuenschtS` (der Rufer nennt `--deckel`) ersetzt nur die Rechnung. Gray & Cheriton 1989:
+// eine Frist pflanzt sich in jeden inneren Ruf fort, sie wächst nie (die Reserve: BILD_FRIST_BAND.reserveMs 12 s, tuer-wege.cjs)
+const fahrtFrist = (n, bildMs, restS, gewuenschtS) => {
+    const voll = Number(gewuenschtS) > 0 ? +gewuenschtS : +(Math.max(1, n | 0) * (FAHRT.schrittS + (FAHRT.schussBilder * Math.max(0, Number(bildMs) || 0)) / 1000)).toFixed(1); // prettier-ignore
+    return restS == null || !Number.isFinite(+restS) ? voll : +Math.max(0, Math.min(voll, +restS - FAHRT.reserveS)).toFixed(1);
+};
+// DER SCHRITT PASST (rein): er beginnt nur, wenn er im Mittel der Schritte davor (der erste: schrittS) vor dem Deckel endet — bis hier
+// prüfte die Fahrt erst den zweiten Schritt, der erste lief ohne Frage
+const schrittPasst = (s, i, deckelS) => s + (i > 0 ? s / i : FAHRT.schrittS) <= deckelS;
+// der Täter eines Deckels, den der Akt schnitt — die Zeile beim Rufer nennt ihn statt einer stummen Zahl
+const deckelGrund = (voll, deckelS, restS) => (restS != null && Number.isFinite(+restS) && deckelS < voll ? `die Frist des Akts: Rest ${(+restS).toFixed(1)} s − Reserve ${FAHRT.reserveS} s < ${voll} s der Fahrt (werkbank-starte ZUG_HART_MS, Umzug)` : null); // prettier-ignore
 // DER SCHRITT DER HÖHE (rein): das Auge x über dem Ziel, das Braucht aus der Höhe über dem GRUND unter dem Ziel — bis hier rechnete
 // es mit dem Wert der Achse: „2 m“ stand 27,3 m über dem Grund (Ziel y 60, Grund 34,7), das Braucht forderte Leute (Cesium 16 px gilt
 // bis ≈ 26 m) und Schritt 1 und 2 warteten je ≈ 5 s auf 1 131 Leute, die am fernen Ziel nie kommen
@@ -309,7 +322,7 @@ function tuerAntwort(b, n, raum) {
     if (sc.fehler) w.push(`Schau ${t(sc.fehler)}`);
     if (sc.zurueckRot) w.push(`Heimkehr ${t(sc.zurueckRot)}`);
     // mit mehreren Augen nennt der Deckel Zeit und Raum („50 a ganz“), sonst die Zeiten
-    if (Fa && (Fa.nichtGefahren || []).length) w.push(`der Deckel ${Fa.deckelS} s schnitt ${Fa.nichtGefahren.map((q) => (typeof q === "number" ? `${q} a` : String(q))).join(" · ")} nach ${Fa.s} s`); // prettier-ignore
+    if (Fa && (Fa.nichtGefahren || []).length) w.push(`der Deckel ${Fa.deckelS} s${Fa.deckelGrund ? ` (${Fa.deckelGrund})` : ""} schnitt ${Fa.nichtGefahren.map((q) => (typeof q === "number" ? `${q} a` : String(q))).join(" · ")} nach ${Fa.s} s`); // prettier-ignore
     if (!Fa && !B.fehler) w.push(`keine Fahrt in der Antwort (${Object.keys(B).slice(0, 8).join(", ") || "leer"})`);
     const traf = raum ? S.filter((s) => s && s.raum === raum && s.datei).length : S.filter((s) => s && s.datei).length;
     if (!w.length && Fa && !(raum && traf)) w.push(`${S.length} Schritte, ${traf} mit Bild${raum ? ` für ${raum}` : ""}, kein Fehler`);
@@ -732,6 +745,22 @@ function fahrtSelbsttest() {
     // die Frist ist n · 10 s: 6 Schritte tragen 60 s (der feste Deckel 30 s schnitt die Höhe nach 3 von 6)
     if (fahrtFrist(6) !== 60 || fahrtFrist(8) !== 80 || fahrtFrist(0) !== 10) f.push(`fahrtFrist: ${fahrtFrist(6)}`);
     if (fahrtFrist(3, 160) !== 68.4 || fahrtFrist(3, "x") !== 30) f.push(`fahrtFrist Bildzeit: ${fahrtFrist(3, 160)}`); // 160 ms je Bild: 30 s schnitten 2 von 3
+    // Bildzeit 1 200 ms → die Fahrt endet vor der Akt-Frist, die Welt bleibt (Koordinator 18.12. 08:46: 318 s gegen 180 s, die Welt lud neu).
+    // Das Modell: jeder Schritt dauert 10 s + 80 Bilder · 1,2 s, sein Bild endet spätestens an der Frist, die die Tür ihm aus dem Rest des
+    // Akts gibt (bildFrist: Rest − 12 s); ein Schritt beginnt nur, wenn er passt (`schrittPasst`)
+    const AKT_S = 180;
+    if (fahrtFrist(3, 1200) !== 318 || fahrtFrist(3, 1200, AKT_S) !== 168 || fahrtFrist(3, 1200, 5) !== 0 || fahrtFrist(3, 160, AKT_S) !== 68.4 || fahrtFrist(3, 0, AKT_S, 400) !== 168) f.push(`fahrtFrist am Akt: ${fahrtFrist(3, 1200, AKT_S)} | ${fahrtFrist(3, 0, AKT_S, 400)}`); // prettier-ignore
+    const fahrtAmAkt = (bildMs, n, restS) => {
+        const deckel = fahrtFrist(n, bildMs, restS);
+        let s = 0, i = 0; // prettier-ignore
+        for (; i < n && schrittPasst(s, i, deckel); i++) s += Math.min(FAHRT.schrittS + (FAHRT.schussBilder * bildMs) / 1000, Math.max(1, restS - s - FAHRT.reserveS)); // prettier-ignore
+        return { s, gefahren: i, nicht: n - i, deckel, grund: deckelGrund(fahrtFrist(n, bildMs), deckel, restS) };
+    };
+    const FA = fahrtAmAkt(1200, 3, AKT_S);
+    if (!(FA.s < AKT_S && FA.gefahren >= 1 && FA.nicht >= 1 && /ZUG_HART_MS/.test(FA.grund || ""))) f.push(`die Fahrt bei 1 200 ms je Bild lief über die Akt-Frist: ${JSON.stringify(FA)}`); // prettier-ignore
+    if (schrittPasst(0, 0, 9) || !schrittPasst(0, 0, 10) || deckelGrund(68.4, 68.4, AKT_S) !== null) f.push("schrittPasst/deckelGrund: der erste Schritt ohne Frage oder ein Grund ohne Schnitt"); // prettier-ignore
+    const FB = fahrtAmAkt(160, 3, AKT_S);
+    if (FB.gefahren !== 3 || FB.grund !== null) f.push(`die Fahrt bei 160 ms schnitt ohne Not: ${JSON.stringify(FB)}`);
     // der Fall des Koordinators: Ziel y 60, Grund 34,67, Achse 2 m → das Auge 27,33 m über dem Grund, ohne Leute (1,8 m < 16 px)
     const HS = hoeheSchritt([200, 60, 0], 2, 34.67, 75, 360);
     if (HS.ueberGrund !== 27.33 || HS.braucht.includes("leute") || !HS.braucht.includes("boden") || HS.ort[1] !== 62) f.push(`hoeheSchritt: ${JSON.stringify(HS)}`); // prettier-ignore
@@ -916,4 +945,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };

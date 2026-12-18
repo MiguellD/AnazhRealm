@@ -429,7 +429,7 @@ async function reiseErst(T, b) {
 }
 
 // ── /fahrt ── → { fahrt: { achse, werte, schritte: [{ x, datei, s, ort, ding?, rot? }], bahn?, s, deckelS, nichtGefahren } }
-const FAHRT_GLIEDER = Object.freeze(["achse", "schritte", "zeitTage", "zeitStationen", "zeitStunde", "hoeheBraucht", "ortImAbstand", "augeUeber", "schrittWarten", "schrittBlind", "nahKacheln", "bildFeinheit", "feldTraegt", "fahrtMass", "daumen"]); // prettier-ignore
+const FAHRT_GLIEDER = Object.freeze(["achse", "schritte", "zeitTage", "zeitStationen", "zeitStunde", "hoeheBraucht", "ortImAbstand", "augeUeber", "schrittWarten", "schrittBlind", "nahKacheln", "bildFeinheit", "feldTraegt", "fahrtMass", "daumen", "fahrtFrist", "schrittPasst", "deckelGrund"]); // prettier-ignore
 async function fahrt(T, b) {
     let a;
     try {
@@ -452,7 +452,9 @@ async function fahrt(T, b) {
         auf = zahl3(b.auf, "--auf");
         von = a.name === "takt" || a.name === "hoehe" ? null : zahl3(b.von, "--von");
     } catch (e) {
-        return { fehler: `fahrt: ${e.message} — die Welt bleibt unberührt` };
+        // (Koordinator 18.12.) ohne `--auf` nennt die Tür den Griff, nicht „undefined“: einen „Ort des Spielers“ als Ziel gibt es nicht
+        const griff = b.auf == null ? " — `--auf x,y,z` ist der Ort, auf den die Kamera schaut, `--von x,y,z` das Auge (fahrt abstand=300>2:3 --auf 200,60,0 --von 0,62,0; hoehe und takt ohne --von)" : ""; // prettier-ignore
+        return { fehler: `fahrt: ${e.message}${griff} — die Welt bleibt unberührt` };
     }
     // DER FERNE ORT: EINE Schau dorthin, die Fahrt läuft in ihr (im Akt gerufen, `amOrt`) — nie eine Schau je Schritt
     // (platz3, B3d) DIE BAHN SUCHT AM ZIEL: ein Ding mit Ziel (`abstand`, `takt`) wird am Ort `--auf` gesucht, nicht am Spieler, und
@@ -474,7 +476,12 @@ async function fahrt(T, b) {
     // (A239 S10) die Frist ist eine Funktion der Schritte UND der gemessenen Bildzeit der Welt (fahrt.cjs fahrtFrist, n · (10 s + 80 Bilder ·
     // frameMs)) — fest n · 10 s schnitt bei 160 ms je Bild 2 von 3 Schritten (Koordinator 18.12.)
     const bildMs = await T.page.evaluate(() => (st.perfSense && Number.isFinite(st.perfSense.frameMs) ? st.perfSense.frameMs : null)); // eslint-disable-line no-undef
-    const deckelS = Number(b.deckelS) || F.fahrtFrist(werte.length, bildMs);
+    // (platz51, Koordinator 18.12. 08:46) und NIE über den Rest des Akts: die Tür reicht ihn (`T.restMs`, Umzug 180 s) — ohne ihn fährt die
+    // Fahrt nicht (eine alte Tür lädt die Welt nach 180 s frisch, die Fahrt bei 1 200 ms je Bild brauchte 318 s)
+    if (typeof T.restMs !== "function") return { fehler: "fahrt: die Tür reicht den Rest des Akts nicht (T.restMs) — ohne ihn liefe die Fahrt über die Frist des Umzugs und die Welt lüde frisch; `uebergabe` an der Tür, die Welt bleibt unberührt" }; // prettier-ignore
+    const restS = T.restMs() / 1000;
+    const deckelS = F.fahrtFrist(werte.length, bildMs, restS, Number(b.deckelS) || null);
+    const deckelWarum = F.deckelGrund(F.fahrtFrist(werte.length, bildMs, null, Number(b.deckelS) || null), deckelS, restS);
     const t0 = Date.now();
     const schritte = [];
     const masken = new Map(); // je Schritt die Kacheln des Bilds im Fußabdruck der Voxel und des Rings (fahrt.cjs nahKacheln) — nicht im Bericht
@@ -522,7 +529,7 @@ async function fahrt(T, b) {
         let augenblick = b.augenblick !== undefined ? b.augenblick || null : undefined;
         for (const [i, x] of werte.entries()) {
             const s = (Date.now() - t0) / 1000;
-            if (i && s + s / i > deckelS) {
+            if (!F.schrittPasst(s, i, deckelS)) {
                 nichtGefahren = werte.slice(i);
                 break;
             }
@@ -641,7 +648,7 @@ async function fahrt(T, b) {
     const meer = schritte.filter((q) => q.meer).map((q) => q.meer.eta);
     const zusatz = zt ? `\n  ZEIT (die Tür der Fahrt, A174): Tag der Welt ${schritte.filter((q) => q.zeit).map((q) => q.zeit.tag.toFixed(3)).join(" → ")} · zurück im Jetzt ${zt.halt && zt.halt.zurueck ? `ja (Tag ${zt.halt.tag.toFixed(3)}, Start ${zt.tag0.toFixed(3)})` : `NEIN ${(zt.halt && zt.halt.fehler) || ""}`}` : fovH ? `\n  HÖHE (Braucht je Schritt über dem Grund ${lage && lage.grund != null ? lage.grund.toFixed(1) : "–"} m, Cesium 16 px; Welt = Kacheln ${lage && lage.nah ? `${Math.round(lage.nah.x1 - lage.nah.x0)} m` : "–"} + ferner Ring r ${lage && lage.scheibe ? lage.scheibe.r : "–"} m): ${schritte.filter((q) => q.braucht).map((q) => `${Math.round(q.x)} m (Auge ${q.ueberGrund} m über Grund) ${q.braucht.join("+")} · Geometrie ${Math.round(q.anteil * 100)} % (Nähe ${Math.round(q.nah * 100)} %)`).join(" · ")} — die Zeile „Ferne ÷ Nähe“ urteilt am Bild (bildFeinheit: Kontrast der Kacheln außerhalb ÷ innerhalb des Fußabdrucks)` : gang ? `\n  ${gangZeile(gang)}` : gez ? `\n  MEER (Welt-Uhr, Seh-Stunde ${(gez.uhr * 24).toFixed(2)} h gehalten): Hochwasser in ${gez.hochH} h · η ${meer.join(" → ")} m · |Δη| ${meer.length > 1 ? Math.abs(meer[meer.length - 1] - meer[0]).toFixed(2) : "–"} m (Faktor der Bucht ${gez.faktor})` : a.name === "uhr" ? "\n  uhr stellt nur die Seh-Stunde — das Meer folgt der Welt-Uhr (`_gezeitStunde`), Ebbe gegen Flut fährt `gezeit`" : ""; // prettier-ignore
     const mass = { dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile + zusatz, fehlen: bilder.filter((p) => !p).length + nichtGefahren.length, tuer }; // prettier-ignore
-    return { datei: streifenAb(T, `fahrt-${T.port}-${a.name}-streifen.png`, bilder, new Set(m.spruenge.map((q) => q.i + 1))), tuer, fahrt: { achse: a, werte: gefahren, auf, von, schritte, ...(bahn ? { bahn } : {}), ...(gang ? { gang } : {}), ...(gez ? { gezeit: { hochH: gez.hochH, faktor: gez.faktor, uhr: gez.uhr, z0: gez.z0 } } : {}), ...(zt ? { zeit: { tag0: zt.tag0, tage: zt.tage, einheit: a.einheit, halt: zt.halt } } : {}), s: sGesamt, deckelS, nichtGefahren, mass } }; // prettier-ignore
+    return { datei: streifenAb(T, `fahrt-${T.port}-${a.name}-streifen.png`, bilder, new Set(m.spruenge.map((q) => q.i + 1))), tuer, fahrt: { achse: a, werte: gefahren, auf, von, schritte, ...(bahn ? { bahn } : {}), ...(gang ? { gang } : {}), ...(gez ? { gezeit: { hochH: gez.hochH, faktor: gez.faktor, uhr: gez.uhr, z0: gez.z0 } } : {}), ...(zt ? { zeit: { tag0: zt.tag0, tage: zt.tage, einheit: a.einheit, halt: zt.halt } } : {}), s: sGesamt, deckelS, ...(deckelWarum && nichtGefahren.length ? { deckelGrund: deckelWarum } : {}), restS: +restS.toFixed(1), nichtGefahren, mass } }; // prettier-ignore
 }
 
 // ── /dsl ── DER INNERE AKT DER WELT (platz8 10.12., Schlange C8; Fund an raum-halter.cjs: kein Griff konnte über die Hand an einem
@@ -1403,7 +1410,7 @@ const WEGE = Object.freeze({ "/reise": reise, "/reise-erst": reiseErst, "/reise-
 // der in der Seite eine Funktion wird, und es hebt das Auge über den Boden. Die Mutante (eine Schau je Schritt) fällt
 async function wegeSelbsttest() {
     const f = [];
-    const tuer = (geladen, ding) => {
+    const tuer = (geladen, ding, restMs = 180000) => {
         const rufe = [];
         let dort = !!geladen; // der Spieler steht im Ring um den Ort, oder die Schau trug ihn hin
         const T = {
@@ -1411,6 +1418,7 @@ async function wegeSelbsttest() {
             ablage: (n) => `/tmp/${n}`,
             log: () => {},
             abgebrochen: () => false,
+            ...(restMs === false ? {} : { restMs: () => restMs }), // der Rest des Akts, den die Tür reicht (Umzug 180 s)
             page: { evaluate: async (fn, ...a) => (typeof fn === "string" ? ding(rufe.length) : fn === taktLaufen ? a[0] : fn === SPIELER_RING ? (dort ? { m: 0, augeM: 40, ringM: 173 } : { m: 11881, augeM: 11881, ringM: 173 }) : fn === ANKUNFT_OFFEN ? {} : null) }, // prettier-ignore
             innen: async (weg, last) => {
                 rufe.push([weg, last]);
@@ -1489,6 +1497,13 @@ async function wegeSelbsttest() {
     const N = tuer(true);
     const fo = await fahrt(N.T, { achse: "abstand=40>5:4", auf: [0, 90, 0], von: [0, 95, 40] });
     if (N.rufe.length !== 4 || N.rufe.some(([w]) => w !== "/bild") || fo.fahrt.schritte.length !== 4) f.push(`fahrt am Ort: ${N.rufe.map(([w]) => w).join(" ")}`);
+    // (Koordinator 18.12. 08:46) die Fahrt endet vor der Akt-Frist ROT mit Täter, kein Bild über sie hinaus; ohne den Rest fährt sie nicht
+    const Ak = tuer(true, undefined, 20000);
+    const fk = await fahrt(Ak.T, { achse: "abstand=40>5:3", auf: [0, 90, 0], von: [0, 95, 40] });
+    if (Ak.rufe.length || !fk.fahrt || fk.fahrt.nichtGefahren.length !== 3 || !/ZUG_HART_MS/.test(fk.fahrt.deckelGrund || "")) f.push(`fahrt am Ende des Akts: ${Ak.rufe.length} Bilder, ${JSON.stringify(fk.fahrt && { d: fk.fahrt.deckelS, g: fk.fahrt.deckelGrund })}`); // prettier-ignore
+    const Ao = tuer(true, undefined, false);
+    if (!/uebergabe/.test((await fahrt(Ao.T, { achse: "abstand=40>5:3", auf: [0, 90, 0], von: [0, 95, 40] })).fehler || "") || Ao.rufe.length) f.push("fahrt ohne den Rest des Akts lief");
+    if (!/--auf x,y,z` ist der Ort/.test((await fahrt(N.T, { achse: "abstand=300>2:3", von: [0, 62, 0] })).fehler || "")) f.push("fahrt ohne --auf nennt den Griff nicht");
     const Fe = tuer(false);
     const ff = await fahrt(Fe.T, { achse: "abstand=40>5:3", auf: [0, 90, 0], von: [0, 95, 40] });
     const wege = Fe.rufe.map(([w]) => w).join(" ");

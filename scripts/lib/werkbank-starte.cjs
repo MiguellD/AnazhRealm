@@ -5152,10 +5152,11 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                     // Schuss Erst-Zeichnung und Geschichte, wo sie stehen, und schreibt es ins Bild (`__bildKurz` → `buehne.stroemte`) —
                     // ein Bild mit ehrlichem Vermerk statt keines. Nach dem Akt fällt jede Frist (`__standFrist` aus), kein fremder Schuss erbt sie
                     // DIE EINE FRIST (A60, `bildFrist` in scripts/lib/tuer-wege.cjs): aus der Restfrist des Halters abgeleitet — der eigene Akt
-                    // hat TUER_HALT_MS, das Bild im Umzug (Schau, Reise) keinen Rest — und an JEDER Welt scharf; bis hier stand der Schuss nur
+                    // hat TUER_HALT_MS, das Bild im Umzug (Schau, Reise, Fahrt) den Rest von ZUG_HART_MS (platz51 18.12.: ohne Rest kappte es erst nach
+                    // 5 min, die Fahrt bei 1 200 ms je Bild lief über 180 s und die Tür lud die Meister-Welt frisch) — und an JEDER Welt scharf; bis hier stand der Schuss nur
                     // an der lebenden Welt unter Frist, an der Tür-Welt wartete die Erst-Zeichnung 120 s und die Tür beendete ihn bei 60 s
                     const fh = akt || (imAkt ? tuer.halter : null);
-                    const frist = tuerWege().modul().bildFrist({ lebt: welt.lebt, ist: !!b.ist, getragen: !!b.getragen, restMs: fh && fh.seit && !UMZUG_WEG.test(fh.weg || "") ? aktRestMs(fh, Date.now(), TUER_HALT_MS) : null }); // prettier-ignore
+                    const frist = tuerWege().modul().bildFrist({ lebt: welt.lebt, ist: !!b.ist, getragen: !!b.getragen, restMs: fh && fh.seit ? aktRestMs(fh, Date.now(), UMZUG_WEG.test(fh.weg || "") ? ZUG_HART_MS : TUER_HALT_MS) : null }); // prettier-ignore
                     if (akt) akt.frist = frist;
                     // A118: `__standRuheMs` spannt die Ruhe-Frist nach jedem Fortschritt im Blick neu, `__ankunftUm` ist die Grenze der Ankunft (Nielsen 10 s)
                     await page.evaluate((f, fs, fa, ft, br) => { window.__ankunftBraucht = br; clearTimeout(window.__standUhr), clearTimeout(window.__bildBisUhr), clearTimeout(window.__ankunftUhr); window.__standFrist = !!f; window.__standUm = window.__bildBisUm = window.__ankunftUm = false; [window.__standRuheMs, window.__ankunftMs, window.__standRuheTakte, window.__ankunftTakte, window.__ankunftKappeMs] = [f, fa, ...ft]; if (f) (window.__standUhr = setTimeout(() => (window.__standUm = true), f)), (window.__ankunftUhr = setTimeout(() => (window.__ankunftUm = true), fa)); window.__bildBisUhr = setTimeout(() => (window.__bildBisUm = true), fs); window.__standStroemte = window.__bildKurz = window.__standAnkunft = null; }, frist.ruheMs, frist.schussMs, frist.ankunftMs, [frist.ruheTakte, frist.ankunftTakte, frist.kappeMs], Array.isArray(b.braucht) ? b.braucht.map(String) : null); // (A241) je Bild neu: kein Bild erbt das Braucht der Fahrt `hoehe` // prettier-ignore
@@ -7047,7 +7048,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                 if (Object.prototype.hasOwnProperty.call(W, req.url)) {
                     const wa = akt || (imAkt ? tuer.halter : null);
                     if (!wa) return send({ fehler: `${req.url}: ein Weg der Tür läuft nur als Akt` });
-                    const kontext = { page, akt: wa, port: PORT, root, innen: (weg, last) => imAktRuf(wa, weg, last), ablage, dingText: SCHAU_DING_TEXT, nahM: SCHAU_NAH_M, pngLesen: AU.pngLesen, abgebrochen: () => !!lauf.tot, log: (z) => console.log(`[tür] Akt ${wa.nr} (${wa.autor} · ${req.url.slice(1)}) ${z}`) }; // prettier-ignore
+                    const kontext = { page, akt: wa, port: PORT, root, innen: (weg, last) => imAktRuf(wa, weg, last), restMs: () => aktRestMs(wa, Date.now(), UMZUG_WEG.test(wa.weg || "") ? ZUG_HART_MS : TUER_HALT_MS), ablage, dingText: SCHAU_DING_TEXT, nahM: SCHAU_NAH_M, pngLesen: AU.pngLesen, abgebrochen: () => !!lauf.tot, log: (z) => console.log(`[tür] Akt ${wa.nr} (${wa.autor} · ${req.url.slice(1)}) ${z}`) }; // prettier-ignore
                     return send(Object.assign(await W[req.url](kontext, b), { tuerWege: tuerWege().bild() }));
                 }
                 send({ fehler: "unbekannter Weg " + req.url });
