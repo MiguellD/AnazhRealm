@@ -918,7 +918,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const vS = PS ? FE.vordergrundSeite(EIN.grund, PS[raum].von, PS[raum].auf, E0.fov, L.bj.W / L.bj.H) : null; // prettier-ignore
                 if (vS) vorderSeite[raum] = vS.anteil;
                 // `augenblick` (tuer-wege fahrt): die Fahrt des Rests misst ihre Felder gegen das Maß der ersten Zeit (σ, fahrt.cjs feldTraegt)
-                const fahrQ = (werte, augenblick) => ({ achse: `zeit=${werte[0]}a>${Math.max(werte[0] + 1, werte[werte.length - 1])}a:${Math.max(2, werte.length)}`, werte, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, ...(augenblick !== undefined ? { augenblick } : {}) }); // prettier-ignore
+                const fahrQ = (werte, augenblick) => ({ achse: `zeit=${werte[0]}a>${Math.max(werte[0] + 1, werte[werte.length - 1])}a:${Math.max(2, werte.length)}`, werte, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, ...(EIN && EIN.jahr ? { saison: EIN.jahr.phase } : {}), ...(augenblick !== undefined ? { augenblick } : {}) }); // prettier-ignore
                 const fo = await schussVoll(fahrQ(zeitenA), "/fahrt");
                 const W = (fo.b && fo.b.fahrt) || {}, fehlerF = (fo.b && fo.b.fehler) || (fo.b && !fo.b.fahrt ? "die Tür gab keine Fahrt zurück" : ""); // prettier-ignore
                 // die Bilder sofort in die Ablage des Felds: die Tür überschreibt `fahrt-<port>-zeit-<i>.png` mit der nächsten Fahrt; die Zeit
@@ -963,7 +963,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                     const sf = FE.seiteFeld(kd, raum, zeit), s = sR.find((x) => x.x === zeitenA[j] && x.datei) || sR.find((x) => x.x === zeitenA[j]) || null; // prettier-ignore
                     const VU = vS && s && s.rot ? FE.vordergrundUrteil(String(s.rot), vS.anteil) : null; // prettier-ignore
                     if (VU && VU.zeile) vorderZeilen.push(`${raum}·${zeit}: ${VU.zeile}`);
-                    const f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: [VU ? VU.rot || "" : s && s.rot ? String(s.rot) : "", rotFern || ""].filter(Boolean).join(" · ") || null, fehler: s ? "" : `nicht gefahren — ${tuerGrund || fehlerF || "die Tür nannte keinen Grund"}` }; // prettier-ignore
+                    const f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: [VU ? VU.rot || "" : s && s.rot ? String(s.rot) : "", rotFern || ""].filter(Boolean).join(" · ") || null, fehler: s ? "" : `nicht gefahren — ${tuerGrund || fehlerF || "die Tür nannte keinen Grund"}`, jahr: (s && s.jahr) || null }; // prettier-ignore
                     if (s && s.datei) (f.um = s.um), (f.welt = s.datei);
                     else if (s) f.fehler = `die Tür nennt ${s.fehlt}`;
                     // (A239) das Warten des Felds beim Namen (fahrt.cjs schrittWarten, von der Tür je Schritt gerechnet)
@@ -983,6 +983,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 (f.lumaS = S.lumaMittel(f.iS)), (f.lumaW = S.lumaMittel(f.iW));
             }
             FE.feldHelligkeit(felder, (s, w) => S.belichtungZeile(s, w, !St.grund));
+            // (platz51 A239) DIE ZEIT IM PAAR: je Spalte der Jahres-Bruchteil der Welt gegen den der Seite (fahrt.cjs jahrImPaar, ein Kalendertag)
+            const JS = FE.jahrSpalten(felder.map((f) => ({ x: f.a, jahr: f.jahr })), zeitenA);
+            console.log(`  JAHR IM PAAR: ${EIN && EIN.jahr ? `Seite φ ${EIN.jahr.phase} (${EIN.jahr.quelle}) · ${zeitenA.map((z) => { const j = (felder.find((f) => f.a === z && f.jahr) || {}).jahr; return `${z} a ${j ? `Welt φ ${j.welt} (${j.abTage} d${j.haelt ? "" : " ROT"})` : "—"}`; }).join(" · ")} → ${JS.halten} von ${JS.von} Spalten im selben Bruchteil` : "die Seite nennt kein Jahr (weder t mit Jahreslänge noch Tag im Jahr noch eine Größe der Jahreszeit) — die Welt fährt in ihrem Bruchteil"}`); // prettier-ignore
             const FU = FE.felderUrteil(felder, tF - 2000);
             // der Bogen: je Raum eine Reihe, je Zeit Seite | Welt; ein Feld außerhalb des Paars rot umrandet an seiner Welt-Kachel
             const reihen = [], rotF = new Set(), inschrift = {}; // prettier-ignore

@@ -162,7 +162,7 @@ function hoeheLage(auf) {
 // (A241) DIE ZEIT IN DER SEITE: der Tag der Welt jetzt, der Kalender (Raffung des Jahrs) und das Auge des Starts
 function zeitVor() {
     const K = r._kalender(); // eslint-disable-line no-undef
-    return { tag0: r._weltTag(), K: { tagStunden: K.tagStunden, normS: K.normS, jahrK: K.jahrK }, fov: st.camera.fov, stunde: st.timeOfDay * 24 }; // eslint-disable-line no-undef
+    return { tag0: r._weltTag(), K: { tagStunden: K.tagStunden, normS: K.normS, jahrK: K.jahrK }, fov: st.camera.fov, stunde: st.timeOfDay * 24, phase0: r._saisonPhaseZu(st.spielZeit) }; // eslint-disable-line no-undef
 }
 // die EINE Tür der betrachteten Zeit (A174, koerper-bewegung `_fahrtLos`): die Film-Uhr der Fahrt auf die Rast des Schritts, dann warten,
 // bis ihr Takt den Tag der Welt dort stehen hat — die Welt-Uhr selbst setzt niemand, das Jetzt läuft weiter (`_fahrtHalt` führt zurück)
@@ -173,7 +173,7 @@ async function zeitStellen(F, s, tag, Z) {
         const f = r._fahrt; // eslint-disable-line no-undef
         if (!f) return { fehler: "die Fahrt der Zeit ist fort (ein anderer hielt sie)" };
         if (f.t0 !== null) f.t0 = performance.now() / 1000 - s;
-        if (f.t0 !== null && Math.abs(r._weltTag() - tag) < Z.epsTag) return { tag: +r._weltTag().toFixed(6), ms: Math.round(performance.now() - t0) }; // eslint-disable-line no-undef
+        if (f.t0 !== null && Math.abs(r._weltTag() - tag) < Z.epsTag) return { tag: +r._weltTag().toFixed(6), ms: Math.round(performance.now() - t0), phase: r._saisonPhaseZu(st.spielZeit) }; // eslint-disable-line no-undef
         if (performance.now() - t0 > Z.warteMs) return { fehler: `der Takt der Fahrt stellte den Tag ${tag.toFixed(4)} nicht in ${Z.warteMs} ms (steht ${r._weltTag().toFixed(4)})` }; // eslint-disable-line no-undef
         // der ruhende Loop (dirigent-takt `_loopRuht`, die Werkbank zwischen ihren Befehlen) bringt keinen Takt: wer dann wartet, tickt selbst
         if (r._loopRuht && r._loopRuht()) r._gameLoopTick(performance.now()); // eslint-disable-line no-undef
@@ -501,7 +501,12 @@ async function fahrt(T, b) {
     // (der Fluss 17.12. 20:31: beide Bilder Nacht); ohne Wort bleibt es die Stunde der Welt
     if (zt && b.stunde != null && Number.isFinite(+b.stunde)) zt.stunde = +b.stunde;
     if (zt && Number(b.fov) > 0) zt.fov = +b.fov;
-    if (zt) zt.tage = werte.map((x) => zt.tag0 + F.zeitTage(x, a.einheit, zt.K));
+    // (platz51 A239) DIE ZEIT IM PAAR: nennt der Rufer den Jahres-Bruchteil der Seite (`saison`, Phase der Welt, fahrt.cjs jahrDerSeite),
+    // steht die Uhr der Welt vor der ersten Spalte um den Versatz vorwärts, der ihre Phase dorthin stellt — die ganzen Jahre danach halten
+    // ihn (bis hier stand die Welt im Bruchteil ihres Jetzt: Sommer der Seite neben Winter der Welt)
+    if (zt) zt.saison = Number.isFinite(+b.saison) && b.saison !== null && b.saison !== "" ? +b.saison : null;
+    if (zt) zt.versatz = zt.saison === null ? 0 : F.zeitImPaar(zt.saison, zt.phase0, zt.K.jahrK / zt.K.normS);
+    if (zt) zt.tage = werte.map((x) => zt.tag0 + zt.versatz + F.zeitTage(x, a.einheit, zt.K));
     if (zt) Object.assign(zt, F.zeitStationen(von, auf, zt.fov, zt.tage));
     const fovH = a.name === "hoehe" ? await T.page.evaluate(() => st.camera.fov) : null; // eslint-disable-line no-undef
     // (A239 S10) `hoehe`: der Grund unter dem Ziel (das Braucht rechnet über ihm, nie über der Achse) und der Ring der Nähe um den
@@ -565,6 +570,7 @@ async function fahrt(T, b) {
                     // je Zeit EIN Sprung der Uhr; die erste Zeit startet die Fahrt der Stationen
                     schritt.zeit = await T.page.evaluate(zeitStellen, i ? null : { fahrt: zt.fahrt, stunde: zt.stunde }, zt.s0[i] + F.ZEIT_FAHRT.inS, zt.tage[i], F.ZEIT_FAHRT); // prettier-ignore
                     if (schritt.zeit && schritt.zeit.fehler) throw new Error(`Schritt ${i + 1}: ${schritt.zeit.fehler}`);
+                    if (zt.saison !== null) schritt.jahr = Object.assign(F.jahrImPaar(zt.saison, schritt.zeit.phase), { versatzTage: +zt.versatz.toFixed(4) }); // prettier-ignore
                 }
                 if (gez) {
                     schritt.meer = await T.page.evaluate(gezeitSpringen, gez.z0 + F.gezeitSprungS(gez.hochH + x, gez.K), WEGE_BAND.gezeitWarteMs); // prettier-ignore

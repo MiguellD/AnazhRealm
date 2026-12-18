@@ -4983,7 +4983,7 @@ function integriereGelaende(g, tagJetzt) {
     // DIE URSACHEN DER WELT ZUR STUNDE DER EINSTELLUNG (platz51 A239): derselbe Eintrag, derselbe Tag, die Stunde des Paars → p und
     // `aktiv` der Welt neben t und `aktiv` der Seite — trägt die Welt den Ausbruch nicht, steht es beim Namen, nie ein gestimmtes t
     const zurStunde = (o, h) => { const p = E.W.bindung(Object.assign({}, o.roh, uhrEingang(E.W.GROESSEN, tagJetzt + (o.in || 0), h).w)); const a = (q) => (ereignis ? Math.round(E.K.aktiv(q, q.t) * 100) / 100 : null); return { p, t: Math.round(Number(p.t)), aktiv: a(p), phase: ereignis ? ausbruchPhase(E.K, p) : null, seite: ein.e ? { t: Math.round(Number(ein.e.p.t)), aktiv: a(ein.e.p), phase: ereignis ? ausbruchPhase(E.K, ein.e.p) : null } : null }; }; // prettier-ignore
-    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R, einstellung: { e: ein.e, quelle: ein.quelle, fehlt: ein.fehlt, abstand: ein.abstand, grund: ein.e && law.KERN ? grundDerSeite(law.KERN, ein.e.p) : null, uhr: ein.e ? einstellungUhr(ein.e, [law.KERN && law.KERN.PARAMETER, E.W.GROESSEN]) : null }, zurStunde, phaseSeite, get ursachen() { return ur || (ur = ursachenOrt(g, { seite: s })); } }; // prettier-ignore
+    return { g, buch: String(V.buch), eintraege: liste.length, gebunden, orte, ereignis, tagJetzt, spaeter: spaetNamen, rKm: Sch.R, einstellung: { e: ein.e, quelle: ein.quelle, fehlt: ein.fehlt, abstand: ein.abstand, grund: ein.e && law.KERN ? grundDerSeite(law.KERN, ein.e.p) : null, uhr: ein.e ? einstellungUhr(ein.e, [law.KERN && law.KERN.PARAMETER, E.W.GROESSEN]) : null, jahr: ein.e ? require("./fahrt.cjs").jahrDerSeite(ein.e, law.KERN && law.KERN.PARAMETER, E.W.GROESSEN) : null }, zurStunde, phaseSeite, get ursachen() { return ur || (ur = ursachenOrt(g, { seite: s })); } }; // prettier-ignore
 }
 
 // (platz8 A159, Koordinator 16.12.: „jede Art nennt ihren Ort — kein Sonderfall je Entwurf: der Rufer einer Art kennt seine Orte“)
@@ -5011,6 +5011,7 @@ function integriereArt(g, tagJetzt) {
     const adresse = Object.entries(uhr.w).map(([n, v]) => n + "=" + r3(v)).join("&"); // prettier-ignore
     const ein = (({ e, quelle, fehlt, abstand }) => ({ e, quelle, fehlt, abstand }))(globalThis.__samenCore.entwurfEinstellung(law));
     ein.uhr = ein.e ? einstellungUhr(ein.e, [law.KERN && law.KERN.PARAMETER, E.W.GROESSEN]) : null;
+    ein.jahr = ein.e ? require("./fahrt.cjs").jahrDerSeite(ein.e, law.KERN && law.KERN.PARAMETER, E.W.GROESSEN) : null; // die Zeit im Paar: der Jahres-Bruchteil der Seite (fahrt.cjs)
     if (V.art === "linie" && ein.e) {
         try {
             ein.lauf = einstellungLauf(law.KERN, ein.e);

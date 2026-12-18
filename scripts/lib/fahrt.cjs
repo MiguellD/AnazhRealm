@@ -730,8 +730,69 @@ function blickSerie({ serie = [], gegen = null, dauerS = 0 } = {}) {
     return { urteil, dBild, flaechen: fl, gegen: fg, dauerS, zeile: `SERIE ${urteil} · ${serie.length} Bilder über ${dauerS.toFixed(1)} s · ΔBild ${dz || "—"} · σ ${sig}${fg ? ` · Gegen-Blick σ ${fg.sigma}` : ""} — ${grund}` }; // prettier-ignore
 }
 
+// (platz51 A239, Koordinator 18.12.: „Seite und Welt stehen in jeder Zeit-Spalte im selben Augenblick: derselbe Bruchteil des Jahrs“)
+// DIE ZEIT IM PAAR — die SEITE führt das Jahr (ihre Bilder sind zu IHRER Jahreszeit gerechnet), die Welt-Uhr folgt. Die Phase in der
+// Rechnung der Welt (0 = Frühlingspunkt, bild-himmel `_saisonPhaseZu`); der Frühlingspunkt ≈ 20. März 09 h = 78,4 d nach Neujahr,
+// das tropische Jahr 365,2422 d (Meeus 1998, Astronomical Algorithms Kap. 27); Band: ein Kalendertag (|Δφ|·365,2422 ≤ 1)
+const JAHR_PAAR = { jahrD: 365.2422, fruehlingD: 78.4, tolTage: 1 };
+const phase01 = (x) => ((x % 1) + 1) % 1;
+// (rein) der Jahres-Bruchteil der EINSTELLUNG `e` (e.p, e.t) aus der Rechnung der Seite: ihr `t` (s) im Jahr ihrer Länge (`jahr`, d) ·
+// ihr Tag im Jahr (1…365) · ihre Größe der Jahreszeit (achse „Jahreszeit“, 0–1, Phase der Welt) — in dieser Folge, denn die ersten
+// beiden zeichnet die Seite, die dritte ist nur ihr Regler → { phase, quelle } | null (die Seite nennt kein Jahr)
+function jahrDerSeite(e, kern, groessen) {
+    const p = (e && e.p) || {},
+        L = [].concat(Array.isArray(kern) ? kern : [], Array.isArray(groessen) ? groessen : []).filter((q) => q && typeof q.name === "string");
+    const bis = (q) => (Array.isArray(q.bereich) ? +q.bereich[1] : +q.max);
+    const J = L.find((q) => q.name === "jahr" && /^d$|^Tag/.test(String(q.einheit || "")) && +p.jahr > 0);
+    const t = Number(e && e.t != null ? e.t : p.t);
+    if (J && Number.isFinite(t)) {
+        const tage = phase01(t / 86400 / +p.jahr) * +p.jahr;
+        return { phase: +phase01((tage - JAHR_PAAR.fruehlingD) / +p.jahr).toFixed(6), quelle: `t ${Math.round(t)} s im Jahr von ${+p.jahr} d (Tag ${tage.toFixed(1)})` }; // prettier-ignore
+    }
+    const N = L.find((q) => Number.isFinite(+p[q.name]) && !/^h$|Stunde/.test(String(q.einheit || "")) && (/Tag im Jahr|Tag d\. ?J/.test(String(q.einheit || "")) || (/^(doy|tagImJahr|tag)$/.test(q.name) && Math.abs(bis(q) - 365) < 2))); // prettier-ignore
+    if (N) return { phase: +phase01((+p[N.name] - 0.5 - JAHR_PAAR.fruehlingD) / JAHR_PAAR.jahrD).toFixed(6), quelle: `${N.name} ${+p[N.name]}` }; // prettier-ignore
+    // die Größe der Jahreszeit: ihr Wert an der EINSTELLUNG (p), sonst der Wert, mit dem die Seite sie nennt (bodenhaut 0,75 = ihr t)
+    const S = L.find((q) => q.achse === "Jahreszeit" && (Number.isFinite(+p[q.name]) || Number.isFinite(+q.wert)) && (+q.max === 1 || +q.max === 0.999 || /0\s*(–|-|\.\.|…)\s*1|^1$/.test(String(q.einheit || "")))); // prettier-ignore
+    if (S) return Number.isFinite(+p[S.name]) ? { phase: +phase01(+p[S.name]).toFixed(6), quelle: `${S.name} ${+p[S.name]}` } : { phase: +phase01(+S.wert).toFixed(6), quelle: `Größe ${S.name} ${+S.wert} (ihr Wert)` }; // prettier-ignore
+    return null;
+}
+// (rein) der Versatz der Welt-Uhr in Tagen der Welt (Y = Tage der Welt je Jahr, jahrK/normS), der die Phase `phase0` der Welt jetzt
+// auf die der Seite stellt — immer vorwärts, kleiner als ein Jahr; ganze Jahre (2 a · 50 a) danach halten den Bruchteil
+function zeitImPaar(phaseSeite, phase0, Y) {
+    if (!Number.isFinite(phaseSeite) || !Number.isFinite(phase0) || !(Y > 0)) return 0;
+    return phase01(phaseSeite - phase0) * Y;
+}
+// DER NERV DER ZEIT IM PAAR (rein, O(1)): Seite und Welt einer Spalte stehen höchstens einen Kalendertag auseinander (Band oben) —
+// still im Band, sonst { abTage, haelt: false } mit Ort, Wert und Schwelle; die Welt ohne Phase (kein Jahr gesetzt) reißt beim Namen
+function jahrImPaar(seite, welt) {
+    if (!Number.isFinite(seite)) return { seite: null, welt, abTage: null, haelt: true };
+    if (!Number.isFinite(welt)) return { seite, welt: null, abTage: null, haelt: false, grund: "die Welt trägt keine Phase des Jahrs (seasonPhase)" };
+    const d = Math.abs(phase01(welt - seite + 0.5) - 0.5) * JAHR_PAAR.jahrD;
+    return { seite, welt: +welt.toFixed(6), abTage: +d.toFixed(2), haelt: d <= JAHR_PAAR.tolTage };
+}
+// (rein) wie viele Spalten der Zeit Seite und Welt im selben Bruchteil zeigen: eine Spalte hält, wenn jedes ihrer Felder hält
+function jahrSpalten(felder, zeiten) {
+    const sp = (zeiten || []).map((z) => (felder || []).filter((f) => f && f.x === z && f.jahr));
+    return { halten: sp.filter((s) => s.length && s.every((f) => f.jahr.haelt)).length, von: sp.length };
+}
 function fahrtSelbsttest() {
     const f = [];
+    // DIE ZEIT IM PAAR: der Fluss (t = 14. Juni 06:35 im Jahr von 365,25 d) · der Tag im Jahr (felswand 201) · die Phase (moos-b 0,25)
+    {
+    const fl = jahrDerSeite({ p: { t: 164.274 * 86400, jahr: 365.25, tag: 24 } }, [{ name: "jahr", einheit: "d" }, { name: "tag", einheit: "h" }], [{ name: "saison", achse: "Jahreszeit", einheit: "0–1", max: 1 }]); // prettier-ignore
+    const fw = jahrDerSeite({ p: { tagImJahr: 201, saison: 0.55 } }, [{ name: "tagImJahr", bereich: [1, 365] }], [{ name: "saison", achse: "Jahreszeit", max: 1 }]); // prettier-ignore
+    const mo = jahrDerSeite({ p: { saison: 0.25, tag: 7 } }, [{ name: "tag", einheit: "h", max: 24 }], [{ name: "saison", achse: "Jahreszeit", einheit: "0..1", max: 1 }]); // prettier-ignore
+    if (!fl || Math.abs(fl.phase - 85.874 / 365.25) > 1e-3 || !fw || Math.abs(fw.phase - (200.5 - 78.4) / 365.2422) > 1e-4 || !mo || mo.phase !== 0.25 || jahrDerSeite({ p: { t: 5024 } }, [], []) !== null || jahrDerSeite({ p: {} }, [], [{ name: "saison", achse: "Jahreszeit", einheit: "1", max: 0.999, wert: 0.75 }]).phase !== 0.75) f.push(`jahrDerSeite: ${JSON.stringify([fl, fw, mo])}`); // prettier-ignore
+    // drei Spalten 0 · 2 a · 50 a in einer Welt, deren Jahr 10 Tage dauert und die jetzt im Winter steht (0,8): vorher hält 1 von 3 nur,
+    // wenn sie zufällig passt (hier 0), mit dem Versatz 3 von 3
+    const Y = 10, ph0 = 0.8, tage = [0, 2, 50].map((a) => a * Y);
+    const spalte = (dv) => tage.map((d, i) => ({ x: [0, 2, 50][i], jahr: jahrImPaar(mo.phase, phase01(ph0 + (d + dv) / Y)) }));
+    const vorher = jahrSpalten(spalte(0), [0, 2, 50]),
+        nachher = jahrSpalten(spalte(zeitImPaar(mo.phase, ph0, Y)), [0, 2, 50]);
+    if (vorher.halten !== 0 || nachher.halten !== 3 || nachher.von !== 3) f.push(`zeitImPaar: vorher ${vorher.halten}, nachher ${nachher.halten} von ${nachher.von}`);
+    // der Nerv: Winter neben Sommer feuert (Mutante „die Welt bleibt im Winter“), zwei Stunden daneben schweigt, die Welt ohne Phase reißt
+    if (jahrImPaar(0.25, 0.75).haelt || !jahrImPaar(0.25, 0.25 + 2 / 24 / 365.2422).haelt || jahrImPaar(0.25, undefined).haelt || !jahrImPaar(0.999, 0.0005).haelt) f.push("jahrImPaarHaelt: feuert nicht oder falsch"); // prettier-ignore
+    }
     const a = achse("abstand=300>2:6");
     const w = schritte(a);
     if (w[0] !== 300 || w[5] !== 2 || !(w[2] > 35 && w[2] < 45)) f.push(`schritte abstand log: ${w}`);
@@ -977,4 +1038,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
