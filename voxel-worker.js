@@ -2207,7 +2207,7 @@ function planetOrtAuftrag(msg) {
         lagerstaette,
         // DER GROSS-TERM (gelaende-core `grossTerm`): das Feld der Planeten-Höhe um den Ort, nur auf Wunsch der Geburt (`gross: true`,
         // die Reise) — 4 225 Punkte, kein Frager einer Station zahlt es
-        ...(msg.gross === true ? { gross: P.planetGrossFeld(S, msg.breite * RAD, msg.laenge * RAD, o.stauchung) } : {}),
+        ...(msg.gross === true ? { gross: G.zoneGross(P, S, G.ortGesetz(), plan, msg.breite, msg.laenge, o) } : {}),
         // DER VULKAN DES ORTS (A145, planet-core `planetVulkanDesOrts`): der Eintrag von `planetVulkane` am Ort mit seiner Mitte in m —
         // nur auf Wunsch des Rufers der Gelände-Form (stamm/feld-dsl.js `_gelaendeFormRufen`)
         ...(msg.vulkan === true ? { vulkan: P.planetVulkanDesOrts(S, msg.breite * RAD, msg.laenge * RAD) } : {}),
@@ -2230,8 +2230,8 @@ function planetOrtAuftrag(msg) {
             // der Fels der Lagerstätte (C26, planet-core LAGER_SETTING `fels` — die EINE Zeile, die auch der Orts-Griff liest): die
             // Genese wird der Stein des Orts — die Heimat trägt keinen (def 0), das Δ ist der Wert selbst; Leser gelaende-core
             // `felsGeologie` → `felsLagerStoff`; ebenso das Gestein der Wand (C14, gelaende-core `ortGestein` → `felsGeoGestein`)
-            // das Streichen der Zone (A162, gelaende-core `zoneStreichen`): dieselbe Zeile, die die Lage des Griffs trägt
-            wildnis: G.ortWildnis(d.wildnis, lagerstaette, p, o.krusteAlterMa, G.zoneStreichen(P, S, G.ortGesetz(), plan, msg.breite, msg.laenge, o)), // prettier-ignore
+            // die Regler des Reliefs sind die der Zone (A162 · S10, gelaende-core `zoneWildnis`): dieselbe Zeile, die die Lage des Griffs trägt
+            wildnis: G.ortWildnis(G.zoneWildnis(P, S, G.ortGesetz(), plan, msg.breite, msg.laenge, o), lagerstaette, p, o.krusteAlterMa), // prettier-ignore
             // die Krater trägt das Δ nicht: sie sind eine Funktion des Teils (planet-core `kraterDesOrts`, B17)
         },
         // DER KOHLENSTOFF DER PFLANZEN am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`): t C je Hektar, die

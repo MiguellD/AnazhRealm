@@ -755,7 +755,7 @@
     // Der Term an (x, z): das Fenster mal Catmull-Rom über das Gitter (C¹ längs jeder Achse) — Leser: `grossform`.
     function grossTerm(G, x, z, ab) {
         const r = Math.sqrt(x * x + z * z);
-        if (r <= GROSS_FENSTER.innenM) return 0;   // die Ankunft selbst (r = 0): das Gewicht ist 0
+        if (r <= GROSS_FENSTER.innenM) return 0;   // die Mitte des Felds (r = 0, am Reise-Ort die der Zone, `zoneGross`): das Gewicht ist 0
         const w = glatt(GROSS_FENSTER.innenM, GROSS_FENSTER.innenM + GROSS_FENSTER.rampeM, r);
         const n = G.n;
         const m = (n - 1) / 2;
@@ -1219,7 +1219,8 @@
         const rel0 = spline(RELIEF_SPLINE, e) * P.hoehe * (0.15 + 0.85 * kueste);
         // A235: die Küste des PLANETEN dämpft das Relief wie die eigene (`kueste`), sonst stiege das Relief einer im Planeten-Meer
         // versunkenen Grundhöhe als Inseln über waterLevel (22/124,5: Gipfel bis 0,9·rel über K, Feld Land / Planet Meer 18 %)
-        const rel = N.gross ? rel0 * grossKuesteDaempft(N.gross, x, z) : rel0;
+        // das Feld des Planeten liegt um die Mitte der Zone (`zoneGross`): es liest den Ort der Zone (X, Z) wie das Rauschen
+        const rel = N.gross ? rel0 * grossKuesteDaempft(N.gross, X, Z) : rel0;
         // Das Tafelland ist ein Ort, kein Schleier: scharfe Grenze (0,05 im Stil-Feld), volle Kraft ab 45 m Relief. Unter 18 m
         // und über 195 m Relief ist es null — dort fragt die Spalte das Stil-Feld nie (die Ebene zahlt kein Rauschen, das sie
         // nicht trägt; dieselbe Höhe bis aufs Bit, `gate:worker-dichte`).
@@ -1237,7 +1238,7 @@
                   reliefDecke;
         // DER GROSS-TERM (oben): auf die Grundhöhe — der Lauf und die Senken der Ebene 0 folgen dem Planeten; ohne Feld dieselben Bytes
         // A235: die Null liegt am Meer des Planeten — der Abstieg je Punkt auf SEINE Grundhöhe über waterLevel (`grossAbstiegAus`)
-        const g = N.gross ? grossTerm(N.gross, x, z, grossAbstiegAus(-N.gross.meer, N.base + off + 0.3 * rel - N.wl, _grossAb)) : 0;
+        const g = N.gross ? grossTerm(N.gross, X, Z, grossAbstiegAus(-N.gross.meer, N.base + off + 0.3 * rel - N.wl, _grossAb)) : 0;
         return {
             off,
             rel,
@@ -15959,17 +15960,29 @@
     }
     // DAS Δ DER WILDNIS AM ORT, eine Quelle für den Wurf der Welt (voxel-worker) und die Lage des Studios: der Fels der Lagerstätte und das
     // Gestein der Wand. Bis 17.12. legte nur der Werker das Gestein: an reise 30 120 stand die Welt auf Granit, der Spiegel auf Kalk
-    // DAS STREICHEN DER ZONE (A162, platz52): die Streckung des Reliefs ist linear um die Mitte der Zone (`grossform`), ihr Tensor ist
-    // der des Planeten an dieser Mitte — jede Ankunft der Zone streckt dasselbe Rauschen gleich (vorher das Streichen der Ankunft: 6 km
-    // weiter ΔS 0,15, die Naht 62 m an 20 Punkten); Davis, Suppe & Dahlen 1983 tragen es (`streichenAmOrt`). `o` = planetOrt des Orts
-    function zoneStreichen(P, S, og, plan, breite, laenge, o) {
+    // DAS Δ DER WILDNIS DER ZONE (A162 · S10, platz52): die Regler des Reliefs (Streichen, Land, Höhe, ks, Trog, Tafel …) sind die des
+    // Planeten an der Mitte der Zone — jede Ankunft der Zone formt dasselbe Rauschen gleich (vorher die Regler der Ankunft: das
+    // Streichen 6 km weiter ΔS 0,15, die Naht 62 m; ks 11,9 ↔ 8,1 und Höhe 0,99 ↔ 0,67 zweier Ankünfte 48 km auseinander, die Naht 14,5 m);
+    // Davis, Suppe & Dahlen 1983 tragen das Streichen (`streichenAmOrt`). Der Stoff (Lager, Gestein) bleibt der des Orts. `o` = planetOrt
+    function zoneWildnis(P, S, og, plan, breite, laenge, o) {
         const bz = Math.round(breite / ZONE.grad) * ZONE.grad,
             lz = Math.round(laenge / ZONE.grad) * ZONE.grad;
-        const w = (bz === breite && lz === laenge ? o : P.planetOrt(S, (bz * Math.PI) / 180, (lz * Math.PI) / 180, og, undefined, plan)).delta.wildnis; // prettier-ignore
-        return { streichC: w.streichC, streichS: w.streichS };
+        return (bz === breite && lz === laenge ? o : P.planetOrt(S, (bz * Math.PI) / 180, (lz * Math.PI) / 180, og, undefined, plan)).delta.wildnis; // prettier-ignore
     }
-    const ortWildnis = (wildnis, lagerstaette, p, krusteAlterMa, zone) =>
-        Object.assign({}, wildnis, { lager: lagerstaette.fels, gestein: ortGestein(p, krusteAlterMa), streichC: zone.streichC, streichS: zone.streichS }); // prettier-ignore
+    // DAS GROSSFELD DER ZONE (S10, platz52): das Feld der Planeten-Höhe (planet-core `planetGrossFeld`) und sein Fenster liegen um
+    // die Mitte der Zone mit deren Stauchung, `grossform` liest es am Ort der Zone — vorher um jede Ankunft: zwei Ankünfte lasen am
+    // selben Punkt zwei Großwerte (6,4 km 3 m, 16 km 60 m, 24 km 118 m), die Naht an 20 Punkten bis 131,5 m. Leser: `reiseTeil`
+    // und der Wurf der Welt (voxel-worker `gross`). `o` = planetOrt der Ankunft
+    function zoneGross(P, S, og, plan, breite, laenge, o) {
+        const bz = Math.round(breite / ZONE.grad) * ZONE.grad,
+            lz = Math.round(laenge / ZONE.grad) * ZONE.grad;
+        const b = (bz * Math.PI) / 180,
+            l = (lz * Math.PI) / 180;
+        const oz = bz === breite && lz === laenge ? o : P.planetOrt(S, b, l, og, undefined, plan);
+        return P.planetGrossFeld(S, b, l, oz.stauchung);
+    }
+    const ortWildnis = (zone, lagerstaette, p, krusteAlterMa) =>
+        Object.assign({}, zone, { lager: lagerstaette.fels, gestein: ortGestein(p, krusteAlterMa) });
     function reiseTeil(P, Pl, samen, heimTerme, breite, laenge) {
         const b = (breite * Math.PI) / 180,
             l = (laenge * Math.PI) / 180;
@@ -15979,12 +15992,12 @@
         // der Fels der Lagerstätte im Δ der Wildnis, wie der Wurf der Welt ihn legt (voxel-worker `wildnis.lager`): ohne ihn trug die
         // Lage des Griffs lager 0, das Gelände der Welt die Art des Orts (B20, an lager:5 Welt 4 gegen Griff 0)
         const { klima, meer, wetter, wuchs, eis } = o.delta;
-        const zone = zoneStreichen(P, Pl.S, Pl.og, Pl.plan, breite, laenge, o);
-        const delta = { klima, meer, wetter, wuchs, eis, wildnis: ortWildnis(o.delta.wildnis, P.planetLagerstaette(Pl.plan, b, l, 0), p, o.krusteAlterMa, zone) }; // prettier-ignore
+        const zone = zoneWildnis(P, Pl.S, Pl.og, Pl.plan, breite, laenge, o);
+        const delta = { klima, meer, wetter, wuchs, eis, wildnis: ortWildnis(zone, P.planetLagerstaette(Pl.plan, b, l, 0), p, o.krusteAlterMa) }; // prettier-ignore
         return {
             teil: { samen, version: P.VERSION, breite, laenge, zeitMa: 0, delta },
             get terme() {
-                return erbgutNormal(ortErbgut(heimTerme, delta.wildnis, P.planetGrossFeld(Pl.S, b, l, o.stauchung)));
+                return erbgutNormal(ortErbgut(heimTerme, delta.wildnis, zoneGross(P, Pl.S, Pl.og, Pl.plan, breite, laenge, o)));
             },
         };
     }
@@ -22028,7 +22041,8 @@
         felsGeoGestein,
         ortGestein,
         ortWildnis,
-        zoneStreichen, // A162 (platz52): das Streichen eines Reise-Orts ist das seiner Zone (Welt-Wurf und Lage des Griffs aus EINER Zeile)
+        zoneWildnis, // A162 · S10 (platz52): die Regler des Reliefs eines Reise-Orts sind die seiner Zone (Welt-Wurf und Lage des Griffs aus EINER Zeile)
+        zoneGross, // S10 (platz52): das Großfeld eines Reise-Orts liegt um die Mitte seiner Zone (Welt-Wurf und Lage des Griffs aus EINER Zeile)
         GESTEIN_HEIMAT,
         WAND_KOERPER,
         FORM_BUECHER,
