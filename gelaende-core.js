@@ -15576,10 +15576,10 @@
         bogenMax: 0.85,
         bogenKolk: 0.5,
         talwegVersatz: 0.38,
-        // DIE KIESBANK (A250): innen über Mittelwasser trocken, kiesBreite · k · halbe Breite weit, mit kiesNeigung (4 h / r_c bei
-        // h ≈ 0,6 m, r_c ≈ 50 m), höchstens kiesDecke m, dann die Bank mit doppelter Neigung zurück zur Krone
+        // DIE KIESBANK (A250): die Gleithang-Sohle wächst bis zur Bankvoll-Linie (Leopold & Wolman 1957), der Mittelwasser-Spiegel
+        // schneidet sie — innen trocken, wo die Bankvoll-Tiefe unter Freibord · D liegt; hinter dem Querschnitt hält die Bank die
+        // Bankvoll-Linie kiesBreite · k · halbe Breite weit, höchstens kiesDecke m, dann mit doppelter Neigung zurück zur Krone
         kiesBreite: 1,
-        kiesNeigung: 0.05,
         kiesDecke: 9,
         // DIE DAMM-KRONE (Gegenprüfung 07.10., Runde 4): dammBreite hinter der Krone eben auf Spiegel + max(Freibord · Tiefe,
         // dammFreibord) — die äußere Ecke einer an der Krone flutenden Spalte (1,8 m · √2)
@@ -17283,18 +17283,21 @@
         const q = u > 0 ? p + H.bankKruemmung * u * u : p;
         return a ? kanalBogen(H, q, dist, halfW, D, spiegel, a) : q;
     }
-    // (rein) DIE SOHLE IN DER BIEGUNG (A250; Konstanten bogenFaktor ff.): im nassen Querschnitt (bis zur Linie des Ruhe-Spiegels auf
-    // der Bank, W) die schiefe Sohle der vollen Biegung (r_c = 2 w) — der Talweg bei talwegVersatz · bogenMax nach außen, Gleithang
+    // (rein) DIE SOHLE IN DER BIEGUNG (A250; Konstanten bogenFaktor ff.): im bordvollen Querschnitt (bis zur Krone, W) die schiefe
+    // Sohle der vollen Biegung (r_c = 2 w), Tiefen ab der Bankvoll-Linie — der Talweg bei talwegVersatz · bogenMax nach außen, Gleithang
     // 1 − (1 − s)^(1,35 − 0,3 · bogenMax), Prallhang 1 − s^(2,6 + 4 · bogenMax), der Kolk ganz —, gemischt mit dem Kasten nach
-    // k = |a| / bogenMax; innen hinter W die trockene Kiesbank. Am Rand des Querschnitts trifft sie den Kasten, stetig in Ort und Biegung.
+    // k = |a| / bogenMax. Die Gleithang-Bank wächst bis zur Bankvoll-Linie (Leopold & Wolman 1957), der Ruhe-Spiegel schneidet sie:
+    // bei Freibord 0,25 liegt innen u < −0,79 trocken (Odgaard 1981: Tiefe 0,08 bei −0,9, 0,41 bei −0,5 der größten); bis hier hing
+    // die Sohle am Spiegel, die Bank lag in jeder Biegung 0,04–0,17 m unter Mittelwasser. Hinter W innen die Bank auf Bankvoll.
+    // Am Rand des Querschnitts trifft sie den Kasten an der Krone, stetig in Ort und Biegung.
     // DIE QUERNEIGUNG FOLGT 1 / r_c (Kikkawa, Ikeda & Kitagawa 1976: tan β = A · h / r_c, A ≈ 4 — eine Zahl je Lauf, nicht je
     // Biegung): die Form steht, nur ihr Anteil k wächst mit der Krümmung. Bis hier wuchsen Form und Kolk zusätzlich mit k, die
     // Neigung fiel wie r_c^−1,5: A an w = 30 m bei r_c = 2/3/5/8 w 3,45/2,87/2,22/1,77, jetzt 3,45 an jeder
     function kanalBogen(H, q, dist, halfW, D, spiegel, a) {
         const k = Math.min(1, Math.abs(a) / H.bogenMax);
         const aa = H.bogenMax;
-        const tief = (1 - H.spiegelFreibord) * D;
-        const W = halfW + tief / H.bankNeigung;
+        const voll = spiegel + H.spiegelFreibord * D;
+        const W = halfW + D / H.bankNeigung;
         if (dist < W) {
             const ut = H.talwegVersatz * aa;
             const uu = a > 0 ? dist / W : -dist / W;
@@ -17302,15 +17305,13 @@
                 uu >= ut
                     ? 1 - Math.pow((uu - ut) / (1 - ut), 2.6 + 4 * aa)
                     : 1 - Math.pow(1 - (uu + 1) / (1 + ut), 1.35 - 0.3 * aa);
-            return q + k * (spiegel - tief * (1 + H.bogenKolk) * d - q);
+            return q + k * (voll - D * (1 + H.bogenKolk) * d - q);
         }
         if (a > 0) return q;
         const lb = kiesBankBreite(H, halfW, a);
         const x = dist - W;
-        // die Bank steigt mit kiesNeigung bis zur Bankvoll-Linie (Spiegel + Freibord · D) und hält sie bis ans Ende: der Gleithang
-        // wächst bis zur Bankvoll-Stufe, nie darüber (Leopold & Wolman 1957; bis hier 0,45 m über dem Spiegel, 0,25 über der Krone)
-        const top = Math.min(H.kiesNeigung * lb, H.spiegelFreibord * D);
-        const bank = x <= lb ? spiegel + Math.min(H.kiesNeigung * x, top) : spiegel + top + 2 * H.bankNeigung * (x - lb);
+        // die Bank hält die Bankvoll-Linie bis ans Ende: der Gleithang wächst bis zur Bankvoll-Stufe, nie darüber (Leopold & Wolman 1957)
+        const bank = x <= lb ? voll : voll + 2 * H.bankNeigung * (x - lb);
         return bank < q ? bank : q;
     }
     // (rein) DIE BREITE DER KIESBANK (A250) am Gleithang einer Biegung `a` (m): kiesBreite · k · halbe Breite, gekappt bei kiesDecke —
@@ -17334,28 +17335,30 @@
         const k = Math.min(1, Math.abs(a) / H.bogenMax);
         const lb = kiesBankBreite(H, halfW, a);
         if (k < 0.2 || lb < 0.5) return null;
-        const W = halfW + ((1 - H.spiegelFreibord) * D) / H.bankNeigung;
+        const W = halfW + D / H.bankNeigung;
         const oben = kanalQuer(H, W + lb, halfW, D, spiegel, -Math.abs(a));
         const voll = spiegel + H.spiegelFreibord * D;
+        // in voller Biegung liegt der Gleithang schon IM Querschnitt bei u = −0,9 trocken (Bankvoll-Tiefe 0,08 · 1,5 D < Freibord · D)
+        const innen = k < 1 ? Infinity : kanalQuer(H, 0.9 * W, halfW, D, spiegel, -Math.abs(a));
         // trocken über dem Ruhe-Spiegel, nie über der Bankvoll-Linie, und ihr Grund ist das Korn der Sohle (`flussSohle`), nie Wiese
-        return oben > spiegel && oben <= voll + 1e-9 && flussSohle(oben - spiegel) === 1 ? null : `die Kiesbank einer Biegung (a ${a.toFixed(2)}) liegt auf ${oben.toFixed(2)} m, der Ruhe-Spiegel auf ${spiegel.toFixed(2)} m, die Bankvoll-Linie auf ${voll.toFixed(2)} m, ihr Grund ${flussSohle(oben - spiegel) ? "Korn" : "Wiese"} (Schwelle: Spiegel < Bank ≤ Bankvoll, Korn, A250)`; // prettier-ignore
+        return oben > spiegel && oben <= voll + 1e-9 && innen > spiegel && flussSohle(oben - spiegel) === 1 ? null : `die Kiesbank einer Biegung (a ${a.toFixed(2)}) liegt auf ${oben.toFixed(2)} m, im Querschnitt bei u −0,9 auf ${innen.toFixed(2)} m, der Ruhe-Spiegel auf ${spiegel.toFixed(2)} m, die Bankvoll-Linie auf ${voll.toFixed(2)} m, ihr Grund ${flussSohle(oben - spiegel) ? "Korn" : "Wiese"} (Schwelle: Spiegel < Bank ≤ Bankvoll, Korn, A250)`; // prettier-ignore
     }
     let _kiesBruch = false;
     // Der Selbsttest (A250): die Gerade ist byte-gleich der Kasten, die Tiefe quer bei r_c = 2 w trägt das Band, die Fräse ist am
-    // Rand des nassen Querschnitts stetig, die Krümmung trägt Vorzeichen und Kappe; die Mutante „nass“ (kiesNeigung 0) feuert die
-    // Ratsche der Kiesbank
+    // Rand des bordvollen Querschnitts stetig, die Krümmung trägt Vorzeichen und Kappe; die Mutante „nass“ (die Sohle am Spiegel,
+    // spiegelFreibord 0 — die alte Naht) feuert die Ratsche der Kiesbank
     function kanalBogenSelbsttest(mutante) {
         const v = [];
         const H0 = HYDRO_GESETZ;
-        const H = mutante === "nass" ? Object.assign({}, H0, { kiesNeigung: 0 }) : H0;
+        const H = mutante === "nass" ? Object.assign({}, H0, { spiegelFreibord: 0 }) : H0;
         for (const [d, hw, D] of [[0, 6, 0.8], [5.9, 6, 0.8], [6.3, 6, 0.8], [7.5, 6, 0.5], [20, 12, 0.8], [40, 3, 0.3]]) // prettier-ignore
             for (const a of [0, -0]) if (!Object.is(kanalQuer(H, d, hw, D, 10), kanalQuer(H, d, hw, D, 10, a))) v.push(`die Gerade (a ${a}) ist nicht byte-gleich der Kasten bei ${d} m`); // prettier-ignore
         const [hw, D, sp] = [10, 0.8, 10];
-        const tief = (1 - H.spiegelFreibord) * D;
-        const W = hw + tief / H.bankNeigung;
+        const voll = sp + H.spiegelFreibord * D;
+        const W = hw + D / H.bankNeigung;
         const soll = [[-0.9, 0.08], [-0.5, 0.41], [0, 0.79], [0.5, 1], [0.9, 0.62]];
         for (const [u, s] of soll) {
-            const ist = (sp - kanalQuer(H, Math.abs(u) * W, hw, D, sp, u < 0 ? -H.bogenMax : H.bogenMax)) / (tief * (1 + H.bogenKolk)); // prettier-ignore
+            const ist = (voll - kanalQuer(H, Math.abs(u) * W, hw, D, sp, u < 0 ? -H.bogenMax : H.bogenMax)) / (D * (1 + H.bogenKolk)); // prettier-ignore
             if (Math.abs(ist - s) > 0.03) v.push(`die Tiefe quer bei u ${u} ist ${ist.toFixed(2)}, Soll ${s} ± 0,03 (Odgaard 1981)`);
         }
         // die Querneigung folgt 1 / r_c (Kikkawa et al. 1976): tan β / a ist bei r_c = 2 w und 5 w dieselbe (± 3 %)
