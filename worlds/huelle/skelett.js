@@ -566,6 +566,7 @@
             orte = [[bogen.breite, bogen.laenge]];
         }
         if (orte) await Promise.all(orte.map(([b, l]) => lagerVorher(b, l).fertig));
+        stand.vorUhr.lager = Math.round(performance.now()); // die Lagerstätte des Werkers steht (ms seit dem Laden der Seite)
         const GK = globalThis.__gelaendeCore,
             LDS = S.LAUF_DER_SEITE,
             t0 = performance.now();
@@ -1063,11 +1064,17 @@
                 const teil = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld),
                     I = new T.InstancedMesh(m.geometry, m.material, ds.length);
                 I.name = preset + " · L" + st + " · " + (m.name || "teil");
+                // die Farbe des Teils (die Slot-Farbe der Welt, B.werk schreibt sie als Instanz 0) trägt jeder Stamm der Schar
+                const farbe = m.isInstancedMesh && m.instanceColor ? new T.Color().fromArray(m.instanceColor.array, 0) : null;
                 ds.forEach((d, i) => {
                     Mt.compose(new T.Vector3(d.x - mx, d.surfaceY, d.z - mz), qd.setFromAxisAngle(yAchse, d.rotY || 0), new T.Vector3(d.s, d.s, d.s));
                     I.setMatrixAt(i, M.multiplyMatrices(Mt, teil));
+                    if (farbe) I.setColorAt(i, farbe);
                 });
-                I.castShadow = I.receiveShadow = true;
+                // der Wurf je Teil wie die Welt (`lf.teilWirft`, vegetation-baum: der Schatten-Zwilling ist der EINZIGE Kronen-Werfer,
+                // die Karten werfen nicht) — jedes werfende Teil baut seinen Knoten ein zweites Mal für den Schatten
+                I.castShadow = m.castShadow;
+                I.receiveShadow = true;
                 I.frustumCulled = false;
                 G.add(I);
             });
@@ -1416,6 +1423,15 @@
                 Object.defineProperty(g.userData, "lauf", { value: lauf, enumerable: false, configurable: true });
                 lauf.stoss([{ g: zust.g, sha: zust.hash, K: kern, W: zust.Wb, block: zust.block }]);
                 lauf.takt(kam);
+                // DER WALD DES BUCHS GIESST NEBEN DEM WERKER (A246): seine Güsse laufen im Faden der Bühne, der Werker der Seite in
+                // seinem eigenen, der Boden auf dem Haupt-Faden — nacheinander standen Werker 1,1 + Boden 2,1 + Wald 2,3 s vor der
+                // Frist der Brücke (30 s); seine Eingaben (Wirt, Lage, Auge, Spiegel) stehen vor dem Werker, sein Bild nach ihm
+                const qP = new URLSearchParams(location.search),
+                    zeigeP = qP.get("zeige") || "beide",
+                    rechtsP = paar && Li ? spiegelRechts(zust.Wb) : null,
+                    t1Wald = performance.now(),
+                    waldKommt = rechtsP && zeigeP !== "entwurf" && rechtsP.zeichnet.some((z) => z.buch === "Bewuchs") && linieWelt().R ? waldDesBuchs(wirt, Li.lage, Li.L, qP.get("mutante") || "", kam) : null; // prettier-ignore
+                if (waldKommt) waldKommt.catch(() => {}); // bricht der Werker zuerst, trägt sein Fehler; der des Walds reißt beim Warten
                 await lauf.warte();
                 // die Uhr des Paars teilt den Bau: Werker · Boden · Wald · Nass (die Stufe, die die Frist der Bühne frisst)
                 const teil = (k) => (paar && paar.marke ? paar.marke(k) : null);
@@ -1430,17 +1446,16 @@
                 // DIE BÜCHER RECHTS (A243): im Paar zeichnet der Wirt, was der SPIEGEL der Seite dem Buch lässt — `?zeige=entwurf`
                 // nur das Teil der Seite, `?zeige=buch` nur das Werk des Buchs, sonst beide im Einbau (dieselben Ursachen, Auge, Sonne)
                 if (paar && Li) {
-                    const q = new URLSearchParams(location.search),
-                        zeige = q.get("zeige") || "beide",
-                        rechts = spiegelRechts(zust.Wb);
+                    const q = qP,
+                        zeige = zeigeP,
+                        rechts = rechtsP;
                     stand.buecher = Object.assign({ zeige }, rechts);
                     if (rechts.zeichnet.some((z) => z.buch === "Bewuchs") && zeige !== "entwurf") {
-                        if (!linieWelt().R) rechts.ergaenzer.push("Bewuchs: die Heimat einer ?saat= trägt kein Klima eines Orts (gelaende-core reiseLage) — der Wald des Buchs steht am Ort aus den Ursachen");
+                        if (!waldKommt) rechts.ergaenzer.push("Bewuchs: die Heimat einer ?saat= trägt kein Klima eines Orts (gelaende-core reiseLage) — der Wald des Buchs steht am Ort aus den Ursachen");
                         else {
-                            const t1 = performance.now(),
-                                wald = await waldDesBuchs(wirt, Li.lage, Li.L, q.get("mutante") || "", kam);
+                            const wald = await waldKommt;
                             g.add(wald.G);
-                            stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, saum: wald.saum, mitte: wald.mitte, wuchs: wald.wuchs, stufen: wald.stufen, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
+                            stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, saum: wald.saum, mitte: wald.mitte, wuchs: wald.wuchs, stufen: wald.stufen, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1Wald) }; // prettier-ignore
                             stand.buecher.wald.seite = saumDerSeite(kern, p, wald.saum.m);
                             if (wald.saum.bruch) melde(wald.saum.bruch, true);
                             await teil("wald");
@@ -1852,6 +1867,48 @@
 
     // ── das Zeichnen nach jedem Zug: die Heimat, das Bild, die Reihe, die Lehren, die Kosten ──
     // ein Zug zur Zeit: die Bühne ist EINE, ein Regler-Zug während des Bilds rechnet danach einmal neu
+    // WETTER UND UHR DER BÜHNE STELLEN SICH, WÄHREND DER FADEN DIE LAGERSTÄTTE RECHNET (A246): sie lesen nur die Sonne der
+    // Einstellung (E.e), nie den Ort — seriell lagen Bühne und Uhr hinter Lager und Ort (Fluss kalt: der Faden 4,0–6,2 s, die Hand
+    // leer, danach Bühne 0,8 s und Uhr 1,0–1,8 s); das Laden der Seite stellt sie jetzt neben dem Faden (uhrVorher)
+    function uhrStellen(sonne) {
+        return buehneAuf().then(async () => {
+            const { T, B } = buehne;
+            // DAS WETTER DER EINSTELLUNG: ihre Sonne steht über dem Horizont und wirft Schatten — der Himmel ist klar (das Wort `sunny`,
+            // wie das Licht der Referenz der Werkbank), nie das Wetter der Heimat, das je Laden wechselte (Schatten-Licht 1,4 · 2,6 · 3
+            // bei derselben Seite, das Werk L* 54 · 69 · 13 unter dem Licht der Bühne). Immer als HAND (`B.wetter` hält gegen die
+            // Heimat): trug der Wirt beim Bau zufällig schon `sunny`, setzte der nächste Stoß der Welt ihr Wetter über das Paar (Zug 51:
+            // Wolkendecke, Graukarte L* 44,2, ΔE00 24,1 — Zug 46 unter derselben Seite mit Hand 2,9)
+            if (B.wetter) (await B.wetter("sunny"), (stand.paarWetter = true));
+            // DIE SONNE DES ENTWURFS: die Richtung der Bühne (B.welt.richtung) und ihr Ziel über dem Blickpunkt
+            const sn = new T.Vector3(sonne[0], sonne[1], sonne[2]).normalize();
+            // HIMMEL UND BLENDE AUS DERSELBEN STUNDE: die Uhr der Bühne geht auf die Stunde, in der ihre Sonne so hoch steht wie die
+            // des Entwurfs (B.stunden, tagStunden der Welt) — von früh und spät die, deren Richtung näher liegt; nie die eigene Uhr 0,5.
+            // Uhr und Gier stehen VOR dem Bau: das Werk liest die Sonne der Bühne beim Bau (`quelle` → F.sonne), sonst trug es die
+            // Sonne der Stunde davor (Vulkan in der Dämmerung: der Kegel taghell orange unter einem Himmel 2,7° unter dem Horizont)
+            const hoeheGrad = (Math.asin(Math.max(-1, Math.min(1, sn.y))) * 180) / Math.PI;
+            let uhrWahl = "0,5 (die Sonne des Entwurfs steht höher, als die Bühne sie je trägt)";
+            if (B.stunden && B.uhr) {
+                const st = B.stunden(hoeheGrad),
+                    kandidat = [st.frueh, st.spaet].filter((u) => Number.isFinite(u));
+                let best = null;
+                for (const u of kandidat) {
+                    await B.uhr(u);
+                    const w = S.entwurfSonneHaelt([sn.x, sn.y, sn.z], sonneDerBuehne()).winkel;
+                    if (!best || w < best.w) best = { u, w };
+                }
+                if (best && B.uhrIst() !== best.u) await B.uhr(best.u);
+                if (!best) await B.uhr(0.5);
+                else uhrWahl = `${best.u.toFixed(4)} (Sonne ${hoeheGrad.toFixed(1)}° hoch, Richtung der Bühne ${best.w.toFixed(1)}° daneben)`; // prettier-ignore
+            }
+            return { sn, uhrWahl };
+        });
+    }
+    function uhrVorher() {
+        const E = stand.paarAn && zust.law ? S.entwurfEinstellung(zust.law) : null;
+        if (!E || !E.e) return;
+        stand.uhrVor = { hash: zust.hash, zug: uhrStellen(E.e.sonne) };
+        stand.uhrVor.zug.catch(() => {}); // ihr Fehler reißt im Paar, das auf sie wartet
+    }
     // DAS PAAR (A196, `?paar=1` oder der Knopf „Paar“): links das Bild des Entwurfs (`bild.jpg`), rechts EIN Werk aus DENSELBEN
     // Ursachen im Einbau der Welt, aus DEMSELBEN Auge, mit derselben Brennweite und Sonne — der Vertrag EINSTELLUNG = { p, auge,
     // ziel, fov, sonne } im Kern-Block, sonst WELT.EINSTELLUNG (samen-core entwurfEinstellung). Das Auge nimmt jeden Abstand ab
@@ -1904,6 +1961,11 @@
             () => null,
             () => new Error("das Paar trägt kein bild.jpg der Seite (" + img.src + ")")
         );
+        // die Uhr, die das Laden der Seite schon stellte (uhrVorher), gilt einmal für dieses Paar derselben Seite
+        const uhrV = stand.uhrVor && stand.uhrVor.hash === zust.hash ? stand.uhrVor.zug : null;
+        stand.uhrVor = null;
+        const uhrKommt = uhrV || uhrStellen(sonne);
+        uhrKommt.catch(() => {}); // bricht die Lage zuerst, trägt ihr Fehler; der der Uhr reißt beim Warten
         // DIE LINIE STEHT AN EINEM LAUF DER WELT (A246): ihre Lage ist die der Welt am Lauf der Seite (linieLage → samen-core
         // entwurfLinieLage), ihr Auge DIESELBE Pose wie der Einbau (werkbank `entwurf integriere`): der Ort die mittlere Zeile der
         // Bahn (Spiegel, Tangente stromab, Breite), samen-core einstellungArtPose zweimal — erst ohne, dann mit dem Grund unter dem
@@ -1962,33 +2024,7 @@
         kam.position.set(auge[0], auge[1], auge[2]);
         kam.lookAt(ziel[0], ziel[1], ziel[2]);
         kam.updateMatrixWorld();
-        // DAS WETTER DER EINSTELLUNG: ihre Sonne steht über dem Horizont und wirft Schatten — der Himmel ist klar (das Wort `sunny`, wie
-        // das Licht der Referenz der Werkbank), nie das Wetter der Heimat, das je Laden wechselte (Schatten-Licht 1,4 · 2,6 · 3 bei
-        // derselben Seite, das Werk L* 54 · 69 · 13 unter dem Licht der Bühne). Immer als HAND (`B.wetter` hält gegen die Heimat): trug
-        // der Wirt beim Bau zufällig schon `sunny`, setzte der nächste Stoß der Welt ihr Wetter über das Paar (Zug 51: Wolkendecke,
-        // Graukarte L* 44,2, ΔE00 24,1 — Zug 46 unter derselben Seite mit Hand 2,9)
-        if (B.wetter) (await B.wetter("sunny"), (stand.paarWetter = true));
-        // DIE SONNE DES ENTWURFS: die Richtung der Bühne (B.welt.richtung) und ihr Ziel über dem Blickpunkt
-        const sn = new T.Vector3(sonne[0], sonne[1], sonne[2]).normalize();
-        // HIMMEL UND BLENDE AUS DERSELBEN STUNDE: die Uhr der Bühne geht auf die Stunde, in der ihre Sonne so hoch steht wie die des
-        // Entwurfs (B.stunden, tagStunden der Welt) — von früh und spät die, deren Richtung näher liegt; nie die eigene Uhr 0,5.
-        // Uhr und Gier stehen VOR dem Bau: das Werk liest die Sonne der Bühne beim Bau (`quelle` → F.sonne), sonst trug es die Sonne
-        // der Stunde davor (Vulkan in der Dämmerung: der Kegel taghell orange unter einem Himmel 2,7° unter dem Horizont)
-        const hoeheGrad = (Math.asin(Math.max(-1, Math.min(1, sn.y))) * 180) / Math.PI;
-        let uhrWahl = "0,5 (die Sonne des Entwurfs steht höher, als die Bühne sie je trägt)";
-        if (B.stunden && B.uhr) {
-            const st = B.stunden(hoeheGrad),
-                kandidat = [st.frueh, st.spaet].filter((u) => Number.isFinite(u));
-            let best = null;
-            for (const u of kandidat) {
-                await B.uhr(u);
-                const w = S.entwurfSonneHaelt([sn.x, sn.y, sn.z], sonneDerBuehne()).winkel;
-                if (!best || w < best.w) best = { u, w };
-            }
-            if (best && B.uhrIst() !== best.u) await B.uhr(best.u);
-            if (!best) await B.uhr(0.5);
-            else uhrWahl = `${best.u.toFixed(4)} (Sonne ${hoeheGrad.toFixed(1)}° hoch, Richtung der Bühne ${best.w.toFixed(1)}° daneben)`; // prettier-ignore
-        }
+        const { sn, uhrWahl } = await uhrKommt;
         await marke("uhr");
         // DAS AZIMUT AUS DER GIER DES HIMMELS (A246, samen-core `entwurfSonneGier`): die Uhr gab die Höhe, die Gier dreht Sonne, Himmel,
         // Grund und Schatten zusammen auf die Sonne der Einstellung — eine kopierte Richtung hielt nur bis zum nächsten Himmel
@@ -2070,7 +2106,7 @@
         }
         // der Vorbau in der Uhr: je Vorbau seit dem Laden ms Faden/GPU · Pipelines · Objekte · Runden · Knoten-Bauten — wer „steht“ hält,
         // Bühne (ein Vorbau, lang) oder Seite (viele Vorbauten: ihr Werk wechselt Stoff oder Gestalt, solange es steht)
-        uhrP.vorbau = ((B.kalt && B.kalt.vorbauReihe) || []).map((v) => `${v[1]}/${v[2]}ms ${v[3]}p ${v[4]}o ${v[5]}r ${v[6]}k ${v[10]}a`).join(" ; "); // prettier-ignore
+        uhrP.vorbau = ((B.kalt && B.kalt.vorbauReihe) || []).map((v) => `${v[1]}/${v[2]}ms ${v[3]}p ${v[4]}o ${v[5]}r ${v[6]}k ${v[10]}a ${v[11]}b`).join(" ; "); // prettier-ignore
         // der Nerv der Runden (huelle.js vorbauRundenHaelt): sein Selbsttest auf der Tafel des Paars — feuert die Mutante nicht, ist er taub
         uhrP.runden = H.vorbauRundenSelbsttest() ? "Nerv hört" : "NERV TAUB";
         await marke("steht");
@@ -2669,6 +2705,7 @@
             reglerBauen();
             if (M) matrixZeigen();
             vor("regler");
+            uhrVorher(); // Bühne, Wetter und Uhr des Paars stellen sich, während ortDerSeite auf die Lagerstätte des Fadens wartet
             if (vorkommen("linie")) (await ortDerSeite(), vor("ort"));
             await zeichnen();
             const ms = Math.round(performance.now() - t0);

@@ -4053,7 +4053,7 @@
                 }
             };
             const E = B.wirt ? B.wirt._erstZeichnung : null;
-            const [bauN0, versch0] = E ? [E.bauN, E.verschoben] : [0, 0];
+            const [bauN0, versch0, bauMs0] = E ? [E.bauN, E.verschoben, E.bauMs] : [0, 0, 0];
             let runden = 1,
                 abgabeMax = 0;
             try {
@@ -4090,7 +4090,7 @@
                 // der Nerv des Vorbaus (`B.kalt.vorbau`, je Vorbau neu): ms des Baus im Faden · bis die GPU jede Pipeline
                 // übersetzte · ihre Zahl; `bereit` das Ende des ersten (ab dann darf die Bühne zeichnen, wer immer sie fragt)
                 // … dazu die Objekte, die er sah, seine Runden, die Knoten-Bauten und die verschobenen Erst-Zeichnungen darin, kalt/heiß
-                B.kalt.vorbau = [Math.round(tJs - tVorbau), Math.round(jetzt() - tJs), roh.length, werk.length, runden, E ? E.bauN - bauN0 : 0, E ? E.verschoben - versch0 : 0, kaltBau ? "kalt" : "heiß", absagen.length, Math.round(abgabeMax)]; // prettier-ignore
+                B.kalt.vorbau = [Math.round(tJs - tVorbau), Math.round(jetzt() - tJs), roh.length, werk.length, runden, E ? E.bauN - bauN0 : 0, E ? E.verschoben - versch0 : 0, kaltBau ? "kalt" : "heiß", absagen.length, Math.round(abgabeMax), E ? Math.round(E.bauMs - bauMs0) : 0]; // prettier-ignore
                 const bruchR = vorbauRundenHaelt(runden, E ? E.bauN - bauN0 : 0);
                 if (bruchR && B.wirt && typeof B.wirt._bruchMelden === "function") B.wirt._bruchMelden(bruchR);
                 (B.kalt.vorbauReihe = (B.kalt.vorbauReihe || []).slice(-7)).push([Math.round(tVorbau - t0Kalt), ...B.kalt.vorbau]);
