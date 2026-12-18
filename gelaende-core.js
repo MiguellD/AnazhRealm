@@ -21839,6 +21839,12 @@
         return { SIGMA, K0, PARAMETER, werte, hash3, glatt, rausch3, fbm3, fbm2, smooth, VO, _vc, voronoi3, V2, _v2, voronoi2, krusteDicke, krusteWiderstand, oberflaechenTemp, bilanzRest, planck, g1, cie, DRAPER_C, glut, glutRoh, LUT_LG0, glutTabelle, lutLies, hulmeHoehe, lobusProfil, bruchGroesse, szene, feld, GM, grundMakro, grund, derive, kante, standardNaehe, lobusBau, feldBau, scherbenBau, himmelSicht, build, lichtquellen, lehren, LUT_LG1, LUT_N, ENTWURF: "vulkan", SHA: "f2d77fce551c" };
     })();
     // VULKAN-ENDE
+    // DER TAUSCH LÄSST DIE NETZE DER ALTEN FASSUNG FALLEN (A250, Koordinator 18.12.: „MB je Tausch-Paar → 0“): wer die alte
+    // Fassung noch hält (ein Leser, der sie beim Laden griff; die Lage in ihrer WeakMap), hielt mit ihr jedes Netz ihrer Orte —
+    // Knoten, Zellen, Talgründe (an :4496 +72 · +92 · +52 MB je Reise, A162). Die neue Fassung ist ihr EINZIGER Nachfolger: sie
+    // ruft den Wurf der alten (`netzLassen`), bevor sie sich setzt; die alte rechnet, wenn je gefragt, rein aus dem Schlüssel neu.
+    const vorgaenger = root.__gelaendeCore;
+    if (vorgaenger && typeof vorgaenger.netzLassen === "function") vorgaenger.netzLassen();
     root.__gelaendeCore = Object.freeze({
         VULKAN: VULKAN,
         MOOS_ENTWURF: MOOS_ENTWURF,
