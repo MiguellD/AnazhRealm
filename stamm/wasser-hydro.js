@@ -2219,12 +2219,11 @@ class AnazhRealm_wasser_hydro {
         // in ±2 m um den Rand, die lineare Filterung legt die Kante dann auf die Kurve der Bahn statt auf den Meter-Takt des Gitters
         // (Green 2007, Valve SIGGRAPH: ein Abstandsfeld von 64² Texeln in 8 bit trägt bilinear am Wert 0,5 die Kante eines Bilds von 4096²).
         // Jedes Glied schreibt nur in sein Rechteck um (größte halbe Breite + 1 m + 2 m): weiter weg ist der Wert 0 für jedes Glied.
-        // DIE BANK IST IM LOCH (A246): je Seite reicht es bis zur Kiesbank des Werks (samen-core `linieGrund` bankL/bankR, Korn unter
-        // der Bankvoll-Linie), sonst deckte der Boden der Welt sie mit Wiese und Schilf
+        // Die Kiesbank liegt NICHT im Loch (A246): dort zeichnet der Boden der Welt sein eigenes Korn (gelaende-boden `_bodenFarbeAt`
+        // flussSohle · ufer), 0,09–0,27 m über der Fräse des Werks — ein Loch bis zur Bank ließ das Bett der Seite als Platte stehen
         const saum = 2;
-        const randAt = (k, l) => Math.max(B.breite[k] / 2 + 1, (l ? B.bankL : B.bankR)[k - 1]);
         let rand = 0;
-        for (let k = 1; k < B.n; k++) rand = Math.max(rand, randAt(k, 1), randAt(k, 0));
+        for (let k = 1; k < B.n; k++) rand = Math.max(rand, B.breite[k] / 2 + 1);
         rand += saum;
         const best = U.best || (U.best = new Float32Array(N * N));
         const halbA = U.halb || (U.halb = new Float32Array(N * N));
@@ -2236,8 +2235,7 @@ class AnazhRealm_wasser_hydro {
             const dx = B.x[k] - ax;
             const dz = B.z[k] - az;
             const ll = dx * dx + dz * dz || 1;
-            const halbL = randAt(k, 1);
-            const halbR = randAt(k, 0);
+            const halb = B.breite[k] / 2 + 1;
             const i0 = Math.max(1, fx(Math.min(ax, B.x[k]) - rand) - 1);
             const i1 = Math.min(N - 2, fx(Math.max(ax, B.x[k]) + rand) + 1);
             const j0 = Math.max(1, Math.round((Math.min(az, B.z[k]) - rand - G.z0) / s) - 1);
@@ -2249,7 +2247,7 @@ class AnazhRealm_wasser_hydro {
                     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / ll));
                     const e = Math.hypot(x - ax - t * dx, z - az - t * dz);
                     const q = j * N + i;
-                    if (e < best[q]) ((best[q] = e), (halbA[q] = (x - ax) * dz - (z - az) * dx > 0 ? halbL : halbR));
+                    if (e < best[q]) ((best[q] = e), (halbA[q] = halb));
                 }
         }
         for (let q = 0; q < N * N; q++) {

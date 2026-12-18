@@ -1811,12 +1811,6 @@
         // mal unter dem Boden der Welt, Sägezähne stachen durch (kniend 4)
         const gez = new Float32Array(nf * nf).fill(NaN);
         const nass = new Uint8Array(nf * nf);
-        // je Knoten die nächste Zeile der Bahn: ihr Abstand, ihr Ruhe-Spiegel, ihre Seite (links = +, wie die Biegung)
-        const naeh = new Float32Array(nf * nf).fill(Infinity);
-        const ruheK = new Float32Array(nf * nf);
-        const zeile = new Int32Array(nf * nf);
-        const links = new Uint8Array(nf * nf);
-        const schnitt = new Uint8Array(nf * nf);
         const gezAt = (k) => {
             if (gez[k] !== gez[k]) {
                 const y = o.hoehe(cx - halb + (k % nf) * fein, cz - halb + Math.floor(k / nf) * fein);
@@ -1867,39 +1861,26 @@
                     const r = Math.hypot(px - ex * t, pz - ez * t);
                     const p = GK.kanalQuer(H, r, lerp(bahn.breite) / 2, tief(q) + (tief(e) - tief(q)) * t, rL, (aQ + (aE - aQ) * t) * (px * ez - pz * ex > 0 ? 1 : -1)); // prettier-ignore
                     const k = i + j * nf;
-                    if (p < h[k] + NAHT.tol) schnitt[k] = 1; // die Fräse trägt den Knoten (sonst der Boden: Aue, Wiese)
                     if (p < h[k]) h[k] = p;
                     if (p < rL) nass[k] = 1;
                     else if (r <= weit) gezAt(k); // das trockene Ufer der Fräse: dort steht die Naht
-                    if (r < naeh[k]) ((naeh[k] = r), (ruheK[k] = rL), (zeile[k] = q), (links[k] = px * ez - pz * ex > 0 ? 1 : 0)); // prettier-ignore
                 }
         }
-        // DIE BANK GEHÖRT DEM WERK (A246): trocken über dem Ruhe-Spiegel der nächsten Zeile, aber unter ihrer Bankvoll-Linie liegt das
-        // Korn der Sohle (gelaende-core `flussSohle`, Ellenberg & Leuschner 2010: dort wurzelt keine Landpflanze) — die Kiesbank im
-        // Gleithang. Dort bleibt das Bett des Werks (keine Naht), und die Bahn trägt je Zeile und Seite, wie weit die Bank reicht:
-        // das Loch der Welt (wasser-hydro `_linieLochSetzen`) öffnet sich bis dahin, sonst deckte der Boden der Welt sie mit Schilf
-        const bank = new Uint8Array(nf * nf);
-        bahn.bankL = new Float64Array(bahn.n);
-        bahn.bankR = new Float64Array(bahn.n);
-        for (let k = 0; k < nf * nf; k++) {
-            const ueber = h[k] - ruheK[k];
-            if (nass[k] || !schnitt[k] || !(gez[k] < Infinity) || !(ueber >= 0) || GK.flussSohle(ueber) !== 1) continue; // prettier-ignore
-            bank[k] = 1;
-            const A = links[k] ? bahn.bankL : bahn.bankR;
-            A[zeile[k]] = Math.max(A[zeile[k]], naeh[k] + fein);
-        }
+        // DIE KIESBANK IST DER BODEN DER WELT (A246): trocken unter der Bankvoll-Linie (gelaende-core `flussSohle`, Ellenberg &
+        // Leuschner 2010) liegt der gezeichnete Boden 0,09–0,27 m über der Fräse und trägt dort selbst das Korn der Sohle (node an
+        // zwei Orten: 95 % der 3 520 Bank-Knoten mit flussSohle · ufer = 1) — das Werk legt auch dort die Naht, kein zweiter Kies
         // das trockene Ufer liegt NAHT.tief unter dem gezeichneten Boden: dort zeichnet die Welt ihr Korn (A250), das Werk bleibt
         // unter Wasser Herr seines Betts — zwei gleich hohe Flächen streiten sonst um jedes Pixel (Straßenbau-Werkzeuge senken das
         // Gelände unter die Fahrbahn aus demselben Grund, RoadArchitect „terrain subtraction“)
         // `ufer` trägt die Knoten, an denen die Naht gelegt ist — nur dort gilt ihr Nerv (jenseits der Fräse bleibt der Grund bilinear)
         const ufer = new Uint8Array(nf * nf);
         for (let k = 0; k < nf * nf; k++)
-            if (!nass[k] && !bank[k] && gez[k] < Infinity) {
+            if (!nass[k] && gez[k] < Infinity) {
                 ufer[k] = 1;
                 if (h[k] > gez[k] - NAHT.tief) h[k] = gez[k] - NAHT.tief;
             }
         // `mitte` ist der Anker des Fensters in der Welt (A183): die Seite hängt die Muster ihrer Stoffe an den Ort, nie ans Fenster
-        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, mitte: [cx, cz], bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h, nass, ufer, bank } }; // prettier-ignore
+        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, mitte: [cx, cz], bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h, nass, ufer } }; // prettier-ignore
         }
     }
     // (rein; platz51 A216, hierher A246, damit Welt, Werkbank und Studio EINE Funktion rufen) DER LAUF DER SEITE: aus den Gliedern
