@@ -2669,10 +2669,8 @@ class AnazhRealm_gelaende_fern {
         const JT = globalThis.__phytoCore.KRONE_JAHR.teile;
         // DER NERV trockener-Punkt-traegt-Teile: Faden und Feld teilen den Spiegel an EINER Grenze (`gezeitGrenzeK`); spart der
         // Faden einem Punkt die Teile, den das Feld trocken sieht, wirft das Bild (OMEN :4851 18.12.: 1802 Würfe vor dem Schnitt)
-        if (!wet && !(fr.teile[o] === fr.teile[o])) {
-            const gz = this._gezeitGilt();
-            throw new Error(`Fern-Ring: der trockene Punkt ${p.g} trägt keine Teile aus dem Fern-Faden (y ${nass.y.toFixed(2)} über Spiegel ${nass.spiegel.toFixed(2)} · Faden-y ${fr.nassY[p.g].toFixed(2)} · Schale ${p.s} rad ${Math.round(p.rad)}/${Math.round(fr.bauZoneRad)} · Rand ${fr.teilung && fr.teilung.randV ? fr.teilung.randV[p.li] | 0 : "-"} · Stufe ${gz && gz.k} Faktor ${gz && gz.faktor})`); // prettier-ignore
-        }
+        if (!wet && !(fr.teile[o] === fr.teile[o]))
+            throw new Error("Fern-Ring: der trockene Punkt " + p.g + " trägt keine Teile aus dem Fern-Faden");
         AnazhRealm._fernRingSchreibe(
             geo,
             p.li,
