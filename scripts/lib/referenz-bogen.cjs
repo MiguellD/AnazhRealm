@@ -1883,6 +1883,14 @@ function seiteBautCode(code, name) {
     const m = /\bnew\s+Function\b|(?:^|[^.\w$])Function\s*\(|\(\s*0\s*,\s*eval\s*\)|(?:^|[^.\w$'"`])eval\s*\(/.exec(String(code || ""));
     return m ? `NERV seiteBautCode: ${name} baut Code aus Text in der Seite („${m[0].trim()}“) — unter der CSP des Studios wirft das nach dem ersten await (EvalError 'unsafe-eval'); Rechner reisen als Quelltext im Ausdruck — Täter ${name}` : null; // prettier-ignore
 }
+// DAS TOR DER SEITE (rein, O(Länge)): jeder Ausdruck (`Runtime.evaluate`) und jedes Skript vor dem ersten Dokument, das der Halter
+// reicht, geht durch diese Ratsche — nur ein Code mit `await` kann nach dem Ruf bauen; der Name ist seine `sourceURL`, sonst die Methode
+function torDerSeite(methode, p, name) {
+    const code = String((p && (p.expression || p.source)) || "");
+    if (!/\bawait\b/.test(code)) return null;
+    const q = /\/\/# sourceURL=(\S+)/.exec(code);
+    return seiteBautCode(code, name || (q ? q[1] : `${methode} „${code.slice(0, 60).replace(/\s+/g, " ")}…“`));
+}
 
 function massPlan(text) {
     const t = String(text || "").trim();
@@ -2054,13 +2062,18 @@ function selbsttest() {
             f.push(`ein Code der Seite lässt sich nicht lesen: ${e.message}`);
         }
     }
-    // die Ratsche der CSP: jeder Code, den der Halter in die Seite reicht, baut keinen Code aus Text (Mutante: STUDIO_POSE vor A239)
-    // der Code, den der Halter reicht, ist die Funktion selbst (`ruf(STUDIO_POSE, …)` legt String(f) in den Ausdruck) — nie ihr Quelltext aus der Datei
-    const poseSeite = require("./werkbank-namen.cjs").STUDIO_POSE;
-    if (typeof poseSeite !== "function") f.push("die Ratsche der CSP findet STUDIO_POSE nicht in WERKBANK_NAMEN (werkbank-studio-ruhe.cjs)");
-    for (const [n, c] of [["EINPASSEN", EINPASSEN_CODE], ["ZEICHNEN", ZEICHNEN_CODE], ["LICHT", LICHT_CODE], ["SONNEN_UHR", SONNEN_UHR_CODE], ["ZURUECK", ZURUECK_CODE], ["spiegel", massPlan("@spiegel").code], ["STUDIO_POSE", poseSeite ? String(poseSeite) : ""]]) { const z = seiteBautCode(c, n); if (z) f.push(z); } // prettier-ignore
+    // die Ratsche der CSP sitzt am EINEN Tor in die Seite (`cdp` des Halters, torDerSeite) — hier ihr Vorrat ohne Liste beim Namen: jeder
+    // Code dieses Buchs (`*_CODE`), jedes Maß aus MASSE und jeder Rechner der Werkbank (`STUDIO_*`, der Code ist die Funktion selbst)
+    const NAMEN = require("./werkbank-namen.cjs");
+    const vorrat = [...Object.entries(module.exports).filter(([k, v]) => /_CODE$/.test(k) && typeof v === "string"), ...Object.keys(MASSE).map((k) => [`@${k}`, massPlan(`@${k}`).code]), ...Object.entries(NAMEN).filter(([k, v]) => /^STUDIO_[A-Z_]+$/.test(k) && (typeof v === "function" || typeof v === "string")).map(([k, v]) => [k, /_CODE$/.test(k) && typeof v === "function" ? v() : String(v)])]; // prettier-ignore
+    if (vorrat.length < 12) f.push(`die Ratsche der CSP fasst nur ${vorrat.length} Codes (Buch, MASSE, STUDIO_* der Werkbank)`);
+    for (const [n, c] of vorrat) { const z = torDerSeite("Runtime.evaluate", { expression: c }, n); if (z) f.push(z); } // prettier-ignore
     if (!/STUDIO_POSE/.test(seiteBautCode("async (a) => { await a.b(); const k = new Function(`return (${a.kiste})`)(); }", "STUDIO_POSE") || "")) f.push("die Ratsche der CSP schweigt bei new Function nach await"); // prettier-ignore
     if (!/spiegel/.test(seiteBautCode("if (!x) (0, eval)(s);", "spiegel") || "")) f.push("die Ratsche der CSP schweigt bei (0, eval)");
+    // Mutante „ein Ausdruck mit await baut Code aus Text am Tor“ feuert mit seinem Quell-Namen, derselbe Bau ohne await und ein Ping schweigen
+    if (!/Täter werkbank\/studio\/mutante-nach\.js/.test(torDerSeite("Runtime.evaluate", { expression: "(async () => { await 0; return new Function('return 1')(); })()\n//# sourceURL=werkbank/studio/mutante-nach.js" }) || "")) f.push("die Ratsche am Tor schweigt bei einem Bau nach await"); // prettier-ignore
+    if (torDerSeite("Runtime.evaluate", { expression: "(() => new Function('return 1')())()" }) || torDerSeite("Runtime.evaluate", { expression: "0" })) f.push("die Ratsche am Tor feuert ohne await"); // prettier-ignore
+    if (!/Page\.addScriptToEvaluateOnNewDocument/.test(torDerSeite("Page.addScriptToEvaluateOnNewDocument", { source: "addEventListener('load', async () => { await 0; eval(s); })" }) || "")) f.push("die Ratsche am Tor schweigt am Haken vor dem ersten Skript"); // prettier-ignore
     // A71 Lauf 6: ein Kreis von 1 m, 4 m vor der Kamera (fov 36° vertikal, 0,3 m rechts, 0,3 m unten), im Bild des Entwurfs und im Feld
     // des Werks gleicher Kamera — höhengleich eingepasst deckt die Maske das Werk bei JEDEM Seitenverhältnis ≥ 95 %, die Referenz hochkant
     // (0,75: Ränder links und rechts) wie breiter als das Feld (1,78 gegen 1: links und rechts fällt weg); der Rahmen um den Umriss mal 1,3
@@ -2096,4 +2109,4 @@ function geschlossenHaelt(glieder, g) {
     if (!(g.far >= g.motiv + g.r)) return `NERV geschlossenHaelt: die Ferne ${g.far} schneidet das Werk (Abstand ${g.motiv} + Radius ${g.r}) — Täter scripts/lib/werkbank-studio-halter.cjs eingepasst`; // prettier-ignore
     return null;
 }
-module.exports = { selbsttest, seiteBautCode, geschlossenHaelt, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), maskeTraegtWerk: (a) => KERN().maskeTraegtWerk(a), buehneZielHaelt: (a) => KERN().buehneZielHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
+module.exports = { selbsttest, seiteBautCode, torDerSeite,geschlossenHaelt, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, lichtSeiteHaelt, buehneMassHaelt: (a) => KERN().buehneMassHaelt(a), maskeTraegtWerk: (a) => KERN().maskeTraegtWerk(a), buehneZielHaelt: (a) => KERN().buehneZielHaelt(a), massZeile,LICHT_AZ_TOL, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore

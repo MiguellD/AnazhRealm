@@ -580,7 +580,13 @@ async function studioHalter() {
     let ursprung = null;
     let weltZiel = null;
     const verbindung = { steht: false, seit: Date.now(), grund: "noch nicht verbunden", wieder: 0 };
-    const cdp = (m, p, s, frist) => (A ? A.cdp(m, p, s, frist) : Promise.reject(new Error(`studio: ${m} ohne Verbindung — ${verbindung.grund}`))); // prettier-ignore
+    // DAS EINE TOR IN DIE SEITE (A239): jeder Code, den der Halter reicht, geht durch die Ratsche der CSP (referenz-bogen torDerSeite) —
+    // ein Bau aus Text nach dem ersten await steht ROT mit seinem Namen, bevor die Seite ihn als EvalError ohne Täter verschluckt
+    const cdp = (m, p, s, frist) => {
+        const nerv = m === "Runtime.evaluate" || m === "Page.addScriptToEvaluateOnNewDocument" ? RB_LIB().torDerSeite(m, p) : null;
+        if (nerv) return Promise.reject(new Error(nerv));
+        return A ? A.cdp(m, p, s, frist) : Promise.reject(new Error(`studio: ${m} ohne Verbindung — ${verbindung.grund}`)); // prettier-ignore
+    };
     // der Haken vor dem ersten Skript — nur im obersten Dokument der Rahmen-Sitzung (`SR`), nie in einem Rahmen des Studios
     const nurImRahmen = (code) => `if (window.name === ${JSON.stringify(RAHMEN)}) { ${code} }`;
     // DIE SITZUNG DES RAHMENS (`Target.attachedToTarget` an der Welt-Seite, angehalten): ist es unser Rahmen (die Kennung des Ziels
@@ -1354,7 +1360,8 @@ async function studioHalter() {
         for (const [i, d] of (ohneWerk || eingepasstOhne || fremdNeben ? [] : nebenListe).slice(0, 3).entries()) {
             try {
                 // eine Bühne ohne Kamera reist leer: der Bogen hält mit den fehlenden Feldern beim Namen (referenz-bogen `buehneSichtFehlt`)
-                const ausEntwurf = EB && d === path.resolve(EB.bild) ? sichtB || EB.sicht || {} : null;
+                // die Kamera der EINSTELLUNG ersetzt nur die Kamera: Maske und Welt-Foto gehören zu bild.jpg und gehen mit (platz53: „maske.png keine Datei“)
+                const ausEntwurf = EB && d === path.resolve(EB.bild) ? (sichtB ? { ...sichtB, maske: EB.sicht && EB.sicht.maske, welt: EB.sicht && EB.sicht.welt } : EB.sicht || {}) : null; // prettier-ignore
                 const roh = fs.readFileSync(d);
                 const ref = { b64: roh.toString("base64"), art: studioBildArt(d) };
                 // DIE POSE DER REFERENZ (pose1 8.12., scripts/lib/referenz.cjs `poseZumBild`: die Spalten licht · blick ihres INDEX, gefunden
