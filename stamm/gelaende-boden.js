@@ -2391,8 +2391,18 @@ class AnazhRealm_gelaende_boden {
         );
         this._voxelZustandPost({ type: "state-update", delta: { waldFall, orte: raender } });
         for (const r of wechsel) this._saumRaeumen(r);
+        this._fernRingLandNeu();
+    }
+    // DER RING TRÄGT DAS LAND DES ORTS (A162, Hin und zurück: Äcker der Fern-Felder 0 von 6, kalt 6 von 6): kam oder ging ein Ort,
+    // ändert sich die Fern-Farbe im GANZEN Land seiner Rodung (phyto-core `rodungFall`, `rodungReichweite` — bei 40 Häusern ≈ 1,1 km,
+    // Kaplan 2009 jeKopfM2), nicht nur unter Rand und Saum; der Ring bestellt die Ecken darin neu, NACH dem Zustand mit den Orten
+    // (derselbe Fall wie der Wald, `_forestDartsFallen`). Bis hier bestellte nur der Rand ohne Erdbau rand + saum neu, der Erdbau
+    // nichts: wer heimkehrte, sah die Felder in der Farbe des Walds, die der Ring vor dem Dorf goss.
+    _fernRingLandNeu() {
         const fr = this.state.fernRing;
-        if (fr) for (const r of wechsel) this._fernRingUmKreis(fr, r[0], r[1], w(r), "Rand");
+        if (!fr) return;
+        for (const k of globalThis.__phytoCore.rodungFall(this._waldFallVorher, this._waldFallOrte))
+            this._fernRingUmKreis(fr, (k[0] + k[1]) / 2, (k[2] + k[3]) / 2, (k[1] - k[0]) / 2, "Land");
     }
     // DER GRUND FÄLLT MIT DEM BAU (S4, Lehre 3): der Erdbau `grund` eines Hauses — der eigene Schlüssel des gesetzten Hauses
     // (`haus:`, `_hausGrundSetzen`) oder ein Splat im Erdbau seines Orts (`ortPlan`) — liegt mit der Mitte auf dem Eintrag;
@@ -2564,6 +2574,7 @@ class AnazhRealm_gelaende_boden {
         this._voxelZustandPost({ type: "state-update", delta: { waldFall, orte: raender } });
         // der gepflanzte Wald im Saum folgt dem neuen Plan (`_saumRaeumen`), nachdem jeder Faden Ränder und Fall trägt
         for (const r of wechsel) this._saumRaeumen(r);
+        this._fernRingLandNeu();
         const cx = (x0 + x1) / 2;
         const cz = (z0 + z1) / 2;
         const rad = Math.hypot(x1 - x0, z1 - z0) / 2 + R;
