@@ -1379,6 +1379,7 @@ class AnazhRealm_gelaende_chunks {
         const mat = this._getVoxelChunkMaterial();
         const mesh = new THREE.Mesh(geom, mat);
         mesh.userData = { voxelChunkX: cx, voxelChunkZ: cz };
+        this._flurSpiegelHaelt(meshData, cx, cz); // der Nerv: Faden und Haupt färben den Acker gleich
         // Kein Chunk-BVH (~9 ms/Chunk Lauf-Freeze): die Kollision liest das Dichtefeld direkt
         // (`_stepCharacter`, `_creatureGroundY`), der Mesh ist nur Visual. `hasBVH` bleibt false,
         // bis die letzten Leser entfallen.

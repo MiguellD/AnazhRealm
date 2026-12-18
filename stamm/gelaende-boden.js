@@ -4463,6 +4463,15 @@ class AnazhRealm_gelaende_boden {
                 WG.farbe[k] * (WG.tint[tj * 3 + k] + (WG.tint[tj * 3 + 3 + k] - WG.tint[tj * 3 + k]) * tf);
             mix([tc(0), tc(1), tc(2)], gruen * (0.5 + 0.5 * fleck));
         }
+        // DER BODEN DER GERODETEN PARZELLE IST IHRE NUTZUNG IN JEDER NÄHE (platz52, A162; Kaplan 2009 S. 3020, Domesday Acker 35 % ·
+        // Weide 25 %): dieselbe Zeile wie der Faden (voxel-worker `bodenFarbe` → `fernFlurBoden`) an der Steile ±2 m der Ecke
+        // — die Orte der Rodung sind ein Gedächtnis der Ränder (`_ortRaender` trägt Erdbau, Meldung und Pläne in seinem Schlüssel)
+        const PC = globalThis.__phytoCore,
+            R = this._ortRaender();
+        let RO = this._bodenRodungMerk;
+        if (!RO || RO.R !== R) RO = this._bodenRodungMerk = { R, orte: this._rodungOrte(R) };
+        const hang = () => this._slopeAt(x, z, null, 2);
+        if (PC.rodungFaktor(RO.orte, x, z, hang) === 0) this._flurBodenFarbe(PC.rodungParzelle(x, z), c);
         // DER SCHNEE DECKT ZULETZT (schnee2): die Schneegrenze ist Gesetz (gelaende-core `schnee`: die Höhe über dem Meer, dieselbe
         // Funktion ruft der Worker in `bodenFarbe`) und liest den Pegel des Schnees (stoffe.K3-2): den Versatz der Welt
         // (`_schneeGilt`). Er liegt über allem, was der Grund trägt. Das Netz des Bodens trägt ihn nicht (`ohneSchnee`): sein Stoff
@@ -4472,6 +4481,105 @@ class AnazhRealm_gelaende_boden {
         out[1] = c[1];
         out[2] = c[2];
         return out;
+    }
+
+    // DIE NUTZUNG DER GERODETEN PARZELLE `h` (phyto `rodungParzelle`) als Boden-Farbe in `out` — der Spiegel des Fadens
+    // (voxel-worker `fernFlurBoden`, Zahl für Zahl): Acker im Anteil des Domesday-Lands (flur-core `anteilAcker` gegen Weide 25 %)
+    // im Mittel seiner Zelge über das Jahr (fachwerk `flurZelge`, phyto `ackerStand`), sonst die Weide als Rasen der Gemarkung
+    // (`WIESEN_GRUND` nach dem Wuchs des Orts). Das Jahresmittel ist ein Gedächtnis seiner Eingaben (Kerne, Grund, Erde, Jahr).
+    _flurBodenFarbe(h, out) {
+        const P = globalThis.__phytoCore,
+            FL = globalThis.__flurCore,
+            WG = AnazhRealm.WIESEN_GRUND,
+            erde = AnazhRealm._ackerErde(),
+            L = this._gelaende(),
+            jt = L.ort.klimaHeute.jahrTage;
+        if (!P || typeof P.ackerStand !== "function" || !P.ACKER_GESETZ || !FL || typeof FL.flurZelge !== "function")
+            throw new Error("_flurBodenFarbe: phyto `ackerStand` oder flur `flurZelge` fehlen (KERN-PFLICHT)");
+        let M = this._flurBodenMerk;
+        if (!M || M.WG !== WG || M.e0 !== erde[0] || M.e1 !== erde[1] || M.e2 !== erde[2] || M.jt !== jt || M.P !== P) {
+            const AG = P.ACKER_GESETZ,
+                wg = WG.farbe,
+                lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)),
+                ernte = { sommer: AG.frucht.ernteTag, winter: AG.winter.ernteTag },
+                zelgen = [0, 1, 2].map((k) => {
+                    const m = [0, 0, 0];
+                    for (let t = 0; t < jt; t++) {
+                        const r = FL.flurZelge(k, 0, t, jt, ernte);
+                        const st = r.weide ? null : P.ackerStand(r.tage, r.frucht === "winter" ? AG.winter : undefined);
+                        const s = st ? [16, 8, 0].map((b) => lin(((st.farbe >> b) & 255) / 255)) : wg;
+                        const d = st ? st.deckung : 0,
+                            dg = d + (1 - d) * (r.gruen || 0);
+                        for (let i = 0; i < 3; i++) m[i] += (erde[i] * (1 - dg) + s[i] * d + wg[i] * (dg - d)) / jt;
+                    }
+                    return m;
+                });
+            M = this._flurBodenMerk = { WG, e0: erde[0], e1: erde[1], e2: erde[2], jt, P, zelgen };
+        }
+        const F = FL.FLUR_GESETZ,
+            A = F.anteilAcker / (F.anteilAcker + 0.25),
+            u = (h * 65536) % 1;
+        if (u < A) {
+            const z = M.zelgen[Math.min(2, Math.floor((3 * u) / A))];
+            [out[0], out[1], out[2]] = [z[0], z[1], z[2]];
+            return out;
+        }
+        const W = L.ort.wuchs,
+            k = W.decke * W.gras,
+            wg = WG.farbe;
+        for (let i = 0; i < 3; i++) out[i] += (wg[i] - out[i]) * k;
+        return out;
+    }
+
+    // DER NERV DES SPIEGELS (platz52, A162): der Faden färbt die Ecke, der Haupt-Faden rechnet dieselbe Zeile (`_flurBodenFarbe`)
+    // — an flachen Ecken des Chunks (Normale über 0,97, ohne Schutt und Moos), wo die Parzelle gerodeter Acker ist, MUSS die
+    // Farbe der Ecke die Zelge sein (der Acker setzt sie ganz). Der Stoff des Fadens legt danach Erdbau und Anschnitt über
+    // einzelne Ecken (gemessen 12 % der flachen), darum urteilt der Nerv über bis zu sechs Ecken: trägt KEINE die Zelge (über
+    // 1e-4, das Raster der Float32-Ecke), lag in der Nähe wieder ein anderer Grund als in der Ferne (bis A162: Grün-Index fern
+    // 0,0435 gegen nah 0,0182). Höchstens 64 Proben je Bau eines Chunks, still bis zum Bruch.
+    static _flurSpiegelBruch(paare) {
+        if (paare.length < 4) return 0;
+        let min = Infinity;
+        for (const [soll, ist] of paare) {
+            const d = Math.max(Math.abs(soll[0] - ist[0]), Math.abs(soll[1] - ist[1]), Math.abs(soll[2] - ist[2]));
+            if (d <= 1e-4) return 0;
+            if (d < min) min = d;
+        }
+        return min;
+    }
+    _flurSpiegelHaelt(M, cx, cz) {
+        const P = M.positions,
+            C = M.colors,
+            N = M.normals,
+            S = M.schutt,
+            Mo = M.moos;
+        if (!P || !C || !N || !S || !Mo) return;
+        const PC = globalThis.__phytoCore,
+            F = globalThis.__flurCore.FLUR_GESETZ,
+            A = F.anteilAcker / (F.anteilAcker + 0.25),
+            R = this._ortRaender(),
+            nV = P.length / 3,
+            schritt = Math.max(1, Math.floor(nV / 64)),
+            paare = [];
+        let RO = this._bodenRodungMerk;
+        if (!RO || RO.R !== R) RO = this._bodenRodungMerk = { R, orte: this._rodungOrte(R) };
+        for (let i = 0; i < nV && paare.length < 6; i += schritt) {
+            if (N[i * 3 + 1] < 0.97 || S[i] !== 0 || Mo[i] !== 0) continue;
+            const x = P[i * 3],
+                z = P[i * 3 + 2];
+            if (PC.rodungFaktor(RO.orte, x, z, () => this._slopeAt(x, z, null, 2)) !== 0) continue;
+            const h = PC.rodungParzelle(x, z);
+            if ((h * 65536) % 1 >= A) continue; // die Weide mischt, nur der Acker setzt ganz
+            paare.push([this._flurBodenFarbe(h, [0, 0, 0]), [C[i * 3], C[i * 3 + 1], C[i * 3 + 2]], x, z]);
+        }
+        const d = AnazhRealm._flurSpiegelBruch(paare);
+        if (d)
+            this._bruchMelden(
+                `FLUR-SPIEGEL: Chunk ${cx},${cz} — ${paare.length} flache Ecken gerodeter Acker, keine trägt die Zelge: Faden ` +
+                    `${paare[0][1].map((v) => v.toFixed(4))} ≠ Haupt ${paare[0][0].map((v) => v.toFixed(4))} (Δ min ${d.toFixed(4)}, ` +
+                    `Schwelle 1e-4) — Täter voxel-worker \`bodenFarbe\` ↔ gelaende-boden \`_flurBodenFarbe\` (platz52)`
+            );
+        return d;
     }
 
     // DAS GRÜN DES GESETZES AM PUNKT (w28-pop-treue): die Wiesen-Wache (`gruenSchwelle`: smoothstep(0, gs, g − (r+b)/2), dieselbe
