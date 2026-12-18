@@ -1157,12 +1157,64 @@
         kam.updateProjectionMatrix();
         kam.updateMatrixWorld(true);
     }
+    // (rein) DIE ZELLE AM ZIEL (A246, Senke FLÄCHE): die Zelle der Welt im Ursprung — oder, hat die Dichte sie gelichtet, ihr Maß —
+    // steht fest auf (0, 0) mit dreh 0, keine Nachbarin näher als 2 R; der Spiegel urteilt so am Werk, das die Seite zeichnet
+    function zellenAmZiel(zellen, Z0, m) {
+        const Z = Object.assign({ y: 0, gw: 1, licht: 1, gx: 0, gz: 0, krumm: 0, w: m.w, H: m.H, R: m.R, kl: m.kl, karte: 0 }, Z0 || {}, { x: 0, z: 0, dreh: 0 }); // prettier-ignore
+        return [{ k: "ziel", Z }, ...zellen.filter((c) => Math.hypot(c.Z.x, c.Z.z) >= 2 * m.R)];
+    }
+    // NERV zelle-am-ziel: genau eine Zelle liegt näher als 2 R am Ziel, und sie steht dort mit dreh 0 — sonst urteilt das Paar an
+    // einer gedrehten, versetzten oder fehlenden Zelle (Moos am Baum, Koordinator 18.12.); still bei true
+    function zielZelleHaelt(zellen, R) {
+        const nah = zellen.filter((c) => Math.hypot(c.Z.x, c.Z.z) < 2 * R);
+        return nah.length === 1 && nah[0].Z.x === 0 && nah[0].Z.z === 0 && nah[0].Z.dreh === 0;
+    }
+    // Selbsttest: die Mutante „Zelle der Welt am Ziel gedreht“ (dreh 1,2, versetzt 0,1 R) feuert, die Zelle am Ziel schweigt
+    {
+        const w = [{ k: "0:0", Z: { x: 0.01, z: 0, dreh: 1.2 } }, { k: "1:0", Z: { x: 0.2, z: 0, dreh: 0.4 } }];
+        if (zielZelleHaelt(w, 0.1) || !zielZelleHaelt(zellenAmZiel(w, w[0].Z, { R: 0.1 }), 0.1) || !zielZelleHaelt(zellenAmZiel(w, null, { R: 0.1 }), 0.1)) throw new Error("skelett.js: Selbsttest des Nervs zielZelleHaelt"); // prettier-ignore
+    }
+    // DIE KISTE EINER SCHAR (A246): eine Seite zeichnet Scharen als InstancedBufferGeometry, ihre Lagen stehen in den Spalten im0…im3
+    // (moos-b: Blätter, Kapseln, Tropfen) — three kennt nur die Vorlage (−1 … 1 m), jede Kiste (Box3.setFromObject: Rahmen des Paars,
+    // Umriss, Anker der Kamera) sah einen Würfel von 2 m statt eines Polsters von Zentimetern; die Kiste ist die der Vorlage unter jeder Lage
+    function kisteDerScharen(T, g) {
+        const M = new T.Matrix4(),
+            b = new T.Box3(),
+            e = new Array(16);
+        let n = 0;
+        g.traverse((o) => {
+            const geo = o.geometry,
+                s = geo && geo.isInstancedBufferGeometry && [0, 1, 2, 3].map((k) => geo.getAttribute("im" + k));
+            // ein Netz, dessen Index nur einen Teil seiner Ecken zeichnet (moos-b: das Polster, 17 556 Indizes auf einem Raster von
+            // 25 281 Ecken über 92 cm), trägt die Kiste seiner GEZEICHNETEN Ecken — three nimmt alle
+            if (geo && !s && geo.index && geo.getAttribute("position")) {
+                const P = geo.getAttribute("position"),
+                    I = geo.index,
+                    v = new T.Vector3(),
+                    k = new T.Box3();
+                for (let i = 0; i < I.count; i++) k.expandByPoint(v.fromBufferAttribute(P, I.getX(i)));
+                if (!k.isEmpty()) ((geo.boundingBox = k), (geo.boundingSphere = k.getBoundingSphere(new T.Sphere())), n++);
+                return;
+            }
+            if (!s || !s.every(Boolean)) return;
+            if (!geo.boundingBox) geo.computeBoundingBox();
+            const v = geo.boundingBox.clone(),
+                k = new T.Box3();
+            for (let i = 0; i < geo.instanceCount; i++) {
+                for (let c = 0; c < 4; c++) [e[4 * c], e[4 * c + 1], e[4 * c + 2], e[4 * c + 3]] = [s[c].getX(i), s[c].getY(i), s[c].getZ(i), s[c].getW(i)]; // prettier-ignore
+                k.union(b.copy(v).applyMatrix4(M.fromArray(e)));
+            }
+            if (!k.isEmpty()) ((geo.boundingBox = k), (geo.boundingSphere = k.getBoundingSphere(new T.Sphere())), n++);
+        });
+        return n;
+    }
     function belagBauen(kern, p, wirt) {
         const T = buehne.T,
             G = new T.Group(),
             m = S.belagMass(kern, zust.Wb, p, null);
         if (!m) throw new Error("derive gibt kein Maß des Werks (Hwerk, Rwerk) — der Belag trägt keine Länge");
         const boden = wirtBoden(wirt, new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE, 10, 10).rotateX(-Math.PI / 2), "boden"); // bleibt, wenn lege1 die Lagen tauscht
+        boden.userData.grund = true; // der Boden der Bühne ist nicht das Werk: er fällt aus dem Umriss des Paars (referenz-bogen)
         G.add(boden);
         // A246: die Zellen RUFT der Spiegel bei der Welt (stamm/studio-bruecke.js `_entwurfBelagZelle`: Hash, Licht am Boden ≥ 0,24 nach
         // van der Wal 2005, Dichte der Moos-Decke, Maß, Hang, die Nerven Licht und Oberkante) — der Wirt sieht nur die Fläche des
@@ -1183,6 +1235,11 @@
                 if (!Z || Math.abs(Z.x) > BELAG_SEITE / 2 || Math.abs(Z.z) > BELAG_SEITE / 2) continue;
                 zellen.push({ k: i + ":" + j, Z });
             }
+        // DAS ZIEL DER EINSTELLUNG TRÄGT DAS WERK: die Seite sieht auf ihr Werk im Ursprung, gerichtet wie gezeichnet (dreh 0, die Sonne
+        // der Seite fällt so auf es wie auf bild.jpg) — die Welt jittert, dreht und lichtet ihre Zellen, der Spiegel stellt die eine
+        // Zelle am Ziel fest und räumt ihr den Platz (keine Nachbarin näher als 2 R)
+        zellen.splice(0, zellen.length, ...zellenAmZiel(zellen, wb._entwurfBelagZelle(R, W1, GK, 0, 0), m));
+        if (!zielZelleHaelt(zellen, m.R)) console.warn(`NERV zielZelleHaelt: ${zust.g}: am Ziel der Einstellung steht nicht genau eine Zelle mit dreh 0 · Täter skelett.js belagBauen`); // prettier-ignore
         const guss = new Map(),
             stand2 = { zellen: zellen.length, H: +m.H.toFixed(4), R: +m.R.toFixed(4) };
         const bel = { G, zellen, guss, stand: stand2, sig: null };
@@ -1190,10 +1247,22 @@
             const P = ZEICHNET(kam.fov),
                 A = S.belagAuge(kam.fov, P.breite, P.hoehe),
                 e = [kam.position.x, kam.position.y, kam.position.z],
+                v = kam.getWorldDirection(new T.Vector3()),
                 t0 = performance.now();
+            // DER BLICK DES NAHEN GUSSES ist der des Auges im Rahmen der Zelle (gedreht wie belagNahAuge, auf ein Achtel): die Seite legt
+            // ihr Budget zuerst in den Kegel des Blicks (build `imK`) — ein Guss mit dem Blick nach unten legt es unter das Auge, und das
+            // Polster, auf das die kniende Einstellung 24 cm voraus sieht, steht als glatter Körper (Koordinator 18.12.: „kein Kissen“)
+            // — vom Rasterpunkt des Gusses (pos, Höhe ≥ eine Sprosse) auf den Punkt, den das Auge am Grund der Zelle trifft
+            const blick = (Z, k, pos) => {
+                const L = Math.min(v.y < -1e-3 ? (e[1] - (Z.y || 0)) / -v.y : 1e9, 0.5 * 2 ** k), w = [e[0] + v.x * L - Z.x, e[1] + v.y * L - (Z.y || 0), e[2] + v.z * L - Z.z]; // prettier-ignore
+                const c = Math.cos(Z.dreh || 0), s = Math.sin(Z.dreh || 0), q = (x) => Math.round(x * 8) / 8; // prettier-ignore
+                const d = [c * w[0] - s * w[2] - pos[0], w[1] - pos[1], s * w[0] + c * w[2] - pos[2]], l0 = Math.hypot(...d) || 1; // prettier-ignore
+                const dq = d.map((x) => q(x / l0)), l = Math.hypot(...dq);
+                return l > 0.1 ? dq.map((x) => x / l) : [0, -1, 0];
+            };
             let neu = 0,
                 fehlt = false;
-            const bestelle = (key, Z, k, pos) => {
+            const bestelle = (key, Z, k, pos, dir = [0, -1, 0]) => {
                 const da = guss.get(key);
                 if (da) return da;
                 // EIN Guss je Lage im Hauptfaden (die Welt gießt im Werker): ein Guss trägt bis 3 s, die nächste Lage folgt im
@@ -1203,7 +1272,7 @@
                 const D = 0.25 * 2 ** k,
                     naehe = S.belagNaehe(D, Z.H),
                     budget = S.belagBudget(zust.Wb, naehe, D, Z.R, A.pxProRad, A.schirmPx);
-                const Gs = { key, kl: Z.kl, H: Z.H, R: Z.R, k, bau: kern.build(p, naehe, true, { pos, dir: [0, -1, 0], fov: A.fov, px: A.px, frei: true, budget }) }; // prettier-ignore
+                const Gs = { key, kl: Z.kl, H: Z.H, R: Z.R, k, bau: kern.build(p, naehe, true, { pos, dir, fov: A.fov, px: A.px, frei: true, budget }) }; // prettier-ignore
                 guss.set(key, Gs);
                 return Gs;
             };
@@ -1212,7 +1281,7 @@
                 .sort((a, c) => a[0] - c[0])
                 .map((a) => a[1]);
             const gelegt = S.belagLegen(liste, e, {
-                nah: (c, k, [lx, ly, lz]) => bestelle(`${c.k}|${k}|${lx.toFixed(3)},${ly.toFixed(3)},${lz.toFixed(3)}`, c.Z, k, [lx, ly, lz + 0.0001]), // prettier-ignore
+                nah: (c, k, [lx, ly, lz], b = blick(c.Z, k, [lx, ly, lz])) => bestelle(`${c.k}|${k}|${lx.toFixed(3)},${ly.toFixed(3)},${lz.toFixed(3)}|${b.map((x) => x.toFixed(2))}`, c.Z, k, [lx, ly, lz + 0.0001], b), // prettier-ignore
                 klasse: (Z, k) => {
                     for (let i = 0; i < 5; i++)
                         for (const j of [k + i, k - i]) {
@@ -2051,7 +2120,9 @@
                 n = Math.hypot(...d);
             bau = kern.build(p, naehe, true, { pos: auge.slice(), dir: d.map((x) => x / n), fov: A.fov, px: A.px, frei: true, budget }); // prettier-ignore
             G = new T.Group();
-            G.add(wirtBoden(await B.engine(), new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE, 10, 10).rotateX(-Math.PI / 2), "boden"));
+            const boden = wirtBoden(await B.engine(), new T.PlaneGeometry(BELAG_SEITE, BELAG_SEITE, 10, 10).rotateX(-Math.PI / 2), "boden");
+            boden.userData.grund = true; // der Boden ist nicht das Werk: der Rahmen des Paars misst das Polster (84 % der Bildhöhe in bild.jpg)
+            G.add(boden);
             const Gs = { key: "paar", kl: m.kl, H: m.H, R: m.R, k: 0, bau };
             G.add(S.belagZeichne(kern, Gs, [{ x: 0, y: 0, z: 0, H: m.H, R: m.R, dreh: 0 }], 0, 0, 0, buehne.D, buehne.D.TSL, { licht: 1, sonne }, null)); // prettier-ignore
             weg = `EIN Werk der Fläche (build mit dem Auge des Paars · belagZeichne), H ${m.H.toFixed(4)} m R ${m.R.toFixed(4)} m`;
@@ -2113,6 +2184,7 @@
         await marke("steht");
         // das Werk des Paars für den Abzug des Studios erst, wenn Grund, Wetter, Uhr, Gier und Sicht stehen — früher gelegt, nahm der
         // Abzug ein halbes Paar (Zug 44: Wolkenhimmel, Graukarte ungelesen, Drittel oben ΔE00 28 statt 14)
+        stand.scharKiste = kisteDerScharen(T, G);
         window.__g = G;
         if (FOTO) return fotoZeichnen(kam, F, G, fov, weg);
         // im selben Schritt wie `B.bild` kopiert: ohne preserveDrawingBuffer ist der Puffer nach dem Zusammensetzen leer (Khronos WebGL 1.0 §2.2)
@@ -2493,6 +2565,16 @@
         const d = (FELDER.ganzL * L) / 2 / tan, h = (FELDER.ganzGrad * Math.PI) / 180; // prettier-ignore
         return { auge: [m[0] + d * Math.cos(h) * Math.SQRT1_2, m[1] + d * Math.sin(h), m[2] + d * Math.cos(h) * Math.SQRT1_2], ziel: m, fov: FELDER.fov }; // prettier-ignore
     }
+    // (rein) DAS AUGE AUS DEN URSACHEN (A246, Koordinator 18.12.: „kniend nur unscharfes Grün, kein Kissen“): die EINSTELLUNG
+    // rahmt das Polster ihres p (Hornzahnmoos); am Ort wächst das Werk aus den Ursachen DES ORTS und der Uhr, seine Gründer stehen
+    // anderswo — trägt der Kern `einstellung(p)` (die Eröffnung als Funktion der Ursachen: welches Polster, von wo), sieht das Feld
+    // dorthin, sonst auf die EINSTELLUNG. Moos am Ort −1313 −617: H 3,2 cm, R 0,60 m statt 6,5 cm, 0,79 m — das feste Auge sah Grund
+    const v3 = (a) => Array.isArray(a) && a.length === 3 && a.every((x) => Number.isFinite(+x));
+    function augeDerUrsachen(K, p, e) {
+        const a = K && typeof K.einstellung === "function" ? K.einstellung(p) : null;
+        return a && v3(a.auge) && v3(a.ziel) && a.fov > 0 ? { auge: a.auge, ziel: a.ziel, fov: a.fov } : e;
+    }
+    if (augeDerUrsachen({ einstellung: () => ({ auge: [1, 0, 0], ziel: [0, 0, 0], fov: 15 }) }, {}, null).auge[0] !== 1 || augeDerUrsachen({}, {}, "e") !== "e") throw new Error("skelett.js: Selbsttest augeDerUrsachen"); // prettier-ignore
     // Selbsttest: ein Würfel von 1 m — Satellit steht 1,5 / tan 20° = 4,12 m über der Mitte, ganz 2,06 m von ihr unter 35°
     {
         const k = { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] }, s = feldAuge(null, "satellit", k), q = feldAuge(null, "ganz", k); // prettier-ignore
@@ -2566,6 +2648,21 @@
     }
     if (feldTraegtBild(new Uint8ClampedArray(64).fill(90)) || !feldTraegtBild(Uint8ClampedArray.from({ length: 64 }, (_, i) => (i % 32 < 16 ? 20 : 200)))) // prettier-ignore
         throw new Error("skelett.js: Selbsttest der Felder (feldTraegtBild)");
+    // DAS WERK IM RAHMEN (Koordinator 18.12.: „kniende Felder mit Polster 0 → 3 von 3“): der Anteil von neun Strahlen des Auges
+    // (±0,6 des Rahmens), deren ERSTER Treffer das Werk der Seite ist, nicht Grund und Wald des Orts (`userData.grund` unter g)
+    function werkImRahmen(T, kam, g) {
+        const rc = new T.Raycaster();
+        let n = 0;
+        for (const px of [-0.6, 0, 0.6])
+            for (const py of [-0.6, 0, 0.6]) {
+                rc.setFromCamera(new T.Vector2(px, py), kam);
+                let o = (rc.intersectObject(g, true)[0] || {}).object;
+                const werk = !!o;
+                while (o && o !== g && !o.userData.grund) o = o.parent;
+                if (werk && o === g) n++;
+            }
+        return +(n / 9).toFixed(2);
+    }
     async function felderZeichnen() {
         const { K } = zust;
         if (!K) return;
@@ -2599,9 +2696,9 @@
                     stand.uhrSprung = sprung0 + jahre * 365.25;
                     const p = pAus(m);
                     if (K.derive) K.derive(p);
-                    // kniend steht im Auge der Seite: ANSICHTEN.kniend, sonst der Vertrag EINSTELLUNG (samen-core entwurfEinstellung,
-                    // derselbe Leser wie das Paar — Kern-Block, KERN oder WELT)
-                    const aK = raum === "kniend" && feldAuge((K.ANSICHTEN && K.ANSICHTEN.kniend) || S.entwurfEinstellung(zust.law).e, raum); // prettier-ignore
+                    // kniend steht im Auge der Seite: ANSICHTEN.kniend, sonst ihre Einstellung aus den Ursachen DIESES Orts und dieser
+                    // Uhr (`einstellung(p)`), sonst der Vertrag EINSTELLUNG (samen-core entwurfEinstellung, derselbe Leser wie das Paar)
+                    const aK = raum === "kniend" && feldAuge((K.ANSICHTEN && K.ANSICHTEN.kniend) || augeDerUrsachen(K, p, S.entwurfEinstellung(zust.law).e), raum); // prettier-ignore
                     if (aK) auge(aK);
                     let form = raum === "kniend" && !aK ? { weg: null, grund: "der Seite fehlt ihr Auge (ANSICHTEN.kniend · EINSTELLUNG)" } : await formBauen(p, fw); // prettier-ignore
                     // ganz und Satellit: das Auge folgt der Kiste des gebauten Werks; DER BAU GILT FÜR SEIN AUGE — ging es, baut er neu
@@ -2614,6 +2711,7 @@
                         window.__g = form.g;
                         // der Ort zieht von Feld zu Feld mit (formZeigen wirft die alte Form weg, nie den Ort)
                         ort.G.removeFromParent();
+                        ort.G.userData.grund = true; // Boden und Bäume des Orts sind nicht das Werk der Seite: sie fallen aus seinem Umriss
                         form.g.add(ort.G);
                         form.g.userData.grund = true; // die Platte der Bühne liegt unter dem Ort (huelle.js B.stelle)
                         const ziel = new T.Vector3(0, 0, -1).applyQuaternion(kam.quaternion).add(kam.position);
@@ -2628,7 +2726,7 @@
                         g.font = "13px monospace";
                         g.fillText(String(form.grund).slice(0, 48), x + 6, y + 40);
                     }
-                    const f = { raum, zeit, bild, t: Math.round(+p.t || 0), weg: form.weg || null, ecken: ort.ecken, werfer: wirft, fenster }; // prettier-ignore
+                    const f = { raum, zeit, bild, t: Math.round(+p.t || 0), weg: form.weg || null, ecken: ort.ecken, werfer: wirft, fenster, werkImRahmen: form.weg ? werkImRahmen(T, kam, form.g) : 0 }; // prettier-ignore
                     f.bruch = feldAmOrtHaelt(f);
                     f.amOrt = bild && !f.bruch;
                     if (f.bruch) melde(zust.g + ": " + f.bruch, true);
@@ -2647,7 +2745,7 @@
         stand.felder = { n, von: 9, amOrt, je, licht: stand.licht, ort: Object.assign({}, ort, { G: undefined }) };
         g.font = "13px monospace";
         g.fillStyle = n === 9 && amOrt === 9 ? "#a5d6a7" : "#ffe082";
-        g.fillText(`${zust.g} · Felder mit Bild ${n} von 9 · am echten Ort mit Buch-Grund und Schatten ${amOrt} von 9 · Licht-Einheiten der Seite ${stand.licht ? stand.licht.einheiten : "?"} (die Bühne${stand.licht && stand.licht.eigen ? " + " + stand.licht.namen.join(" · ") : ""}) · Uhr +0 · +2 a · +300 a`, 8, tafel.height - 21); // prettier-ignore
+        g.fillText(`${zust.g} · Felder mit Bild ${n} von 9 · am echten Ort mit Buch-Grund und Schatten ${amOrt} von 9 · kniend mit Werk im Rahmen ${je.filter((f) => f.raum === "kniend" && f.werkImRahmen >= 1 / 3).length} von 3 (${je.filter((f) => f.raum === "kniend").map((f) => Math.round(100 * f.werkImRahmen) + " %").join(" · ")}) · Licht-Stellen im Text der Seite ${stand.licht ? stand.licht.einheiten : "?"} (Zähler des Studios: die Bühne${stand.licht && stand.licht.eigen ? " + " + stand.licht.namen.join(" · ") : ""}) · Uhr +0 · +2 a · +300 a`, 8, tafel.height - 21); // prettier-ignore
         g.fillText(`der Ort ${ort.reise}${new URLSearchParams(location.search).get("reise") ? "" : " (der Ort der leeren Seite)"}: Boden des Wirts ${ort.ecken} Ecken · Bewuchs ${ort.baeume} Bäume (Wald des Klimas ${ort.wald}) · Wasser ${ort.nass} nasse Ecken · ${ort.ms} ms`, 8, tafel.height - 5); // prettier-ignore
     }
     // rechts neben dem Bild: der Kopf der Matrix, die Achsen mit ihren Ursachen, die Lehren, die Kosten — Text der Tafel
