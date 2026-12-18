@@ -860,6 +860,31 @@ class AnazhRealm_netz_portal {
         if (!abgelegt) return "die Geschichte der verlassenen Adresse liegt nicht im Gedächtnis";
         return null;
     }
+    // (rein) DER PLAN DES ORTS REIST MIT SEINER ADRESSE (A162, Ankunft heim :4851 18.12.: der Ort „start“ fiel mit der Welt aus
+    // `_ortPlaene`/`_ortRandVon`, der Wald pflanzte ohne Rodung, nach 23 s kam der Plan wieder und warf 260 Pflanzungen und 39
+    // Kacheln seines Lands; Ankunft heim Boden 59 s): der Plan v2 ist Gedächtnis einer Funktion (Saat, Gesetz, Mitte) — sein
+    // Schlüssel trägt Saat und Mitte, der Stand der Pläne (`_ortPlanStand`) die Fassung des Gesetzes. `E` das Erdbau der Adresse,
+    // `P` Schlüssel → Plan v2, `M` Schlüssel → Rand. Das LEBENDE Erdbau, nie das des Stands: der Stand trägt die Orte nicht (sie
+    // sind Funktion, `ort:`-Schlüssel und `settlementCells[].ort` fallen beim Schreiben). → {liste: [[Schlüssel, Plan, Rand]], stand}
+    // `V` Schlüssel → Plan der gemeldeten Orte ohne Erdbau (die fernen Dörfer, `_ortRandMelden`): sie reisen mit, wenn ihr Plan gilt
+    static reiseOrtPlanTeil(E, P, M, stand, V) {
+        const liste = [];
+        const keys = new Set([...Object.keys(E || {}).filter((k) => /^ort:/.test(k)), ...[...(V || new Map())].filter(([k, v]) => P && P.get(k) === v).map(([k]) => k)]); // prettier-ignore
+        if (P && M) for (const k of keys) if (P.has(k) && M.has(k)) liste.push([k, P.get(k), M.get(k)]);
+        return { liste, stand: stand | 0 };
+    }
+    // (rein) DER NERV DER MITGEREISTEN PLÄNE: ein Gedächtnis ist nie falsch — der Rand, den der mitgereiste Plan am Ziel legt
+    // (`_ortRandSetzen` aus Plan und Gesetz), ist der Rand, mit dem er ging; jede Abweichung über 0,5 m oder ein fehlender Rand
+    // nennt den Schlüssel mit vorher → jetzt. `M` Schlüssel → Rand nach dem Eintritt → null | Text
+    static reiseOrtPlanBruch(teil, M) {
+        const weg = (a, b) =>
+            !b || Math.abs(a[0] - b[0]) > 0.5 || Math.abs(a[1] - b[1]) > 0.5 || Math.abs(a[2] - b[2]) > 0.5;
+        const riss = teil ? teil.liste.filter(([k, , r]) => weg(r, M && M.get(k))) : [];
+        if (!riss.length) return null;
+        const [k, , r] = riss[0];
+        const j = M && M.get(k);
+        return `${riss.length} mitgereiste Pläne legen einen anderen Rand (${k}: ${r.map(Math.round).join(",")} → ${j ? j.map(Math.round).join(",") : "keiner"})`; // prettier-ignore
+    }
     // (rein) DIE GEDÄCHTNISSE DES ORTS nach der Reise: `je` {name: Schlüssel, unter dem der Rufer zuletzt lief} — jeder trägt `ortK`
     // (worldId@Adresse), sonst nennt der Nerv ihn beim Namen (:4496 02:55: die Form trug die worldId und lief am Ziel nie); `flug`
     // {name: Feld} die Flüge des Dorfs direkt nach dem Tausch (Export, Wiederkehr, Wachstum) — einer, der noch steht, gehört der
@@ -960,6 +985,17 @@ class AnazhRealm_netz_portal {
             if (wirft(geboren)) f.push("ein Rand mit bei der Geburt gemerktem Plan wirft ohne Plan");
             if (!wirft(roh)) f.push("ein Rand ohne gesehenen Plan wirft nicht");
         }
+        // der Plan reist mit seiner Adresse (`reiseOrtPlanTeil`): nur Orte mit Erdbau, Plan und Rand; am fremden Ziel feuert der Nerv
+        const pt = AnazhRealm.reiseOrtPlanTeil({ "ort:1:0,0": {}, "haus:2": {}, "ort:3:5,5": {} }, new Map([["ort:1:0,0", { slots: [] }], ["ort:3:5,5", {}]]), new Map([["ort:1:0,0", [0, 0, 90]]]), 4); // prettier-ignore
+        if (pt.liste.length !== 1 || pt.stand !== 4)
+            f.push("der mitreisende Plan nimmt mehr als Orte mit Erdbau, Plan und Rand");
+        const vg = { slots: [1] };
+        const pv = AnazhRealm.reiseOrtPlanTeil({}, new Map([["ort:5:1,1", vg]]), new Map([["ort:5:1,1", [1, 1, 50]]]), 4, new Map([["ort:5:1,1", vg], ["ort:6:2,2", {}]])); // prettier-ignore
+        if (pv.liste.length !== 1) f.push("der gemeldete Ort mit geltendem Plan reist nicht mit");
+        if (AnazhRealm.reiseOrtPlanBruch(pt, new Map([["ort:1:0,0", [0, 0, 90.2]]])))
+            f.push("derselbe Rand am Ziel feuert");
+        if (!AnazhRealm.reiseOrtPlanBruch(pt, new Map([["ort:1:0,0", [0, 0, 120]]]))) f.push("ein anderer Rand am Ziel feuert nicht"); // prettier-ignore
+        if (!AnazhRealm.reiseOrtPlanBruch(pt, new Map())) f.push("ein fehlender Rand am Ziel feuert nicht");
         // die Leiber der alten Adresse (A167, `reiseOrtFremde`, siedlung-wege.js): ein Haus der Heimat am Ziel zählt, das eigene nie
         if (AnazhRealm.reiseOrtFremde("w@ort_b", [{ ort: "w@heim" }], [{ ort: "w@ort_b" }], null) !== 1)
             f.push("ein Leib der alten Adresse zählt nicht");
@@ -1079,6 +1115,9 @@ class AnazhRealm_netz_portal {
         const S = { ...jetzt, ...teil, worldMeta: meta };
         // DER WALD DER VERLASSENEN ADRESSE (die Würfe des Felds, `feldWurf`) ist Gedächtnis ihrer Saat wie die übrigen Werke des Gesetzes
         const altWald = this.state.architectures.filter((e) => e && e._ausGesetz === true && e.feldWurf === true);
+        // die Pläne der verlassenen Adresse gehen mit ihr ins Gedächtnis der Reise (`reiseOrtPlanTeil`, Schlüssel worldId@Adresse)
+        const planJe = this._ortPlanJe || (this._ortPlanJe = new Map());
+        planJe.set(this._ortPlatzKey(von), AnazhRealm.reiseOrtPlanTeil((this.state.worldMeta || {}).erdbau, this._ortPlaene, this._ortRandVon, this._ortPlanStand, this._ortRandGemeldeteOrte)); // prettier-ignore
         const r = this._standRueckspielen(S);
         if (!r.ok) {
             this._bruchMelden(`REISE: die Adresse ${adresse} kam nicht an Ort und Stelle — ${r.grund}`);
@@ -1089,6 +1128,24 @@ class AnazhRealm_netz_portal {
         const flug = AnazhRealm.reiseOrtGedaechtnisBruch(adresse, {}, { _stlWegePending: this._stlWegePending, _autoSettlementPendingKey: this._autoSettlementPendingKey, _autoSettlementPendingOrt: this._autoSettlementPendingOrt, _ortWachsFlug: this._ortWachsFlug, _ortWachsHaeuser: this._ortWachsHaeuser && this._ortWachsHaeuser.size, _ortRandVon: this._ortRandVon && this._ortRandVon.size }); // prettier-ignore
         if (flug)
             this._bruchMelden(`REISE: ${flug} (${von} → ${adresse}; Täter speicher-welten.js WELT_GRENZE.gedaechtnis)`);
+        // DER PLAN DES ORTS IST EINE STUFE VOR DEM WALD (A162): die Pläne und Ränder der Ziel-Adresse treten wieder ein, bevor ein
+        // Wald-Plan sie liest (`_ortRaender` → `_rodungOrte`); eine Fassung des Gesetzes, die seit dem Verlassen wechselte, macht
+        // sie alt (`_ortPlanAltStand`: die Wahl rechnet neu, der alte bleibt bis dahin). Bis die Wiederkehr sein Erdbau legt, steht
+        // der Ort als GEMELDETER (`_ortRandMelden`: derselbe Eintrag, die Liste `_ortRaender` trägt ihn ohne Erdbau); legt sie es, ist
+        // der Rand derselbe Eintrag (`_ortRandSetzen` vergleicht die Zahlen) — kein Wald fällt nach der Ankunft
+        const mit = planJe.get(this._ortPlatzKey(adresse));
+        if (mit && mit.liste.length) {
+            const P = this._ortPlaene || (this._ortPlaene = new Map());
+            const A = mit.stand !== (this._ortPlanStand | 0) ? this._ortPlanAltStand() : null;
+            for (const [k, v2] of mit.liste) {
+                P.set(k, v2);
+                if (A) A.set(k, this._ortPlanStand | 0);
+                this._ortRandMelden(k);
+            }
+            const planRiss = AnazhRealm.reiseOrtPlanBruch(mit, this._ortRandVon);
+            if (planRiss)
+                this._bruchMelden(`REISE: ${planRiss} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
+        }
         // die Werke des Gesetzes am alten Ort (Orte, Ring der Genesis — `_ausGesetz` ohne `feldWurf`) sind Gedächtnis seiner Saat: sie
         // fallen still, der Strom wirft die des neuen Orts aus dessen Saat (die Würfe des Felds tauscht `_pflanzenNeu`)
         let gesetzWeg = 0;
