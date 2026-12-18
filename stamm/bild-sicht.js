@@ -1987,7 +1987,8 @@ class AnazhRealm_bild_sicht {
         // mat.alphaTest weg. Bei uMinDepth = 0 unverändert; tiefes Wasser bleibt.
         // DAS WASSER WEICHT DER LINIE (A157): wo das Werk der Linie steht (`_linieLoch`, dasselbe Band wie der Boden in
         // wasser-zellen), trägt sein eigenes Wasser den Lauf — bis hier lag die Hydrosphäre darunter als Rechteck mit harter Kante.
-        const alphaCulled = cond(wegM.lessThan(uMinDepth).or(this._linieLoch(THREE.TSL, vWorldPos)), float(0.0), alpha);
+        // Nur wo die Seite Wasser zeichnet (A250, `_linieLoch` „wasser“): sonst läuft das Wasser des Buchs auf ihrem Bett durch.
+        const alphaCulled = cond(wegM.lessThan(uMinDepth).or(this._linieLoch(THREE.TSL, vWorldPos, "wasser")), float(0.0), alpha); // prettier-ignore
 
         const mat = new THREE.MeshBasicNodeMaterial();
         mat.name = "wasser"; // die Art (A143b): der EINE Stoff aller Wasser-Sätze
