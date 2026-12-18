@@ -2187,6 +2187,15 @@ class AnazhRealm_wasser_hydro {
         Object.assign(M, { riss, lageAlt: L, OAlt: O, pegelAlt: M.pegel, ortAlt: M.ort });
         this._linieLochSetzen(L, O);
         this._linieLochAn = true;
+        // DAS LOCH FOLGT DEM, WAS DIE SEITE ZEICHNET (A250, samen-core entwurfLinieWasser): zeichnet das Werk kein `wasser` (WELT.ZEICHNET
+        // der Seite), läuft das Wasser des Buchs durch das Fenster auf dem Bett der Seite — sein Spiegel je Zeile aus der Hydrosphäre
+        const W = SC.entwurfLinieWasser(werk.teile.da, L.bahn, (k) => {
+            const rv = this._hydroRiverAt(O.x + L.bahn.x[k], O.z + L.bahn.z[k]);
+            return rv ? rv.surfaceY : NaN;
+        });
+        this._linieLochU().wasser.value = W.weicht ? 1 : 0;
+        if (W.riss && M.wasserRiss !== W.riss) this._bruchMelden(`LINIE-WASSER ${s.g} am Fenster ${O.x}:${O.z}: ${W.riss} · Täter gelaende-core flussAm (der Spiegel des Buchs) gegen samen-core entwurfLinieLage (das Bett der Seite)`); // prettier-ignore
+        M.wasserRiss = W.riss;
         if (L.grund && L.mitte) this._linieNaht = { L, g: s.g, k: 0, riss: false };
         const T = werk.teile;
         this.log(`LINIE-WERK ${s.g}: ${werk.schluessel} · Lauf A ${(L.lauf.A / 1e6).toFixed(2)} km² · ${L.bahn.n} Zeilen · Teile ${T.n} von ${T.m}${T.ohne.length ? ` (nicht gebaut: ${T.ohne.join(", ")})` : ""} · ${Math.round(werk.dreiecke)} Dreiecke · Werker ${Math.round(werk.msWerker)} ms · Lage ${Math.round(M.msLage || 0)} ms`, "INFO"); // prettier-ignore
@@ -2204,12 +2213,21 @@ class AnazhRealm_wasser_hydro {
         tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
         tex.needsUpdate = true;
         const uniform = THREE.TSL.uniform;
-        st.linieLochU = { N, tex, ecke: uniform(new THREE.Vector2(1e6, 1e6)), groesse: uniform(128) };
+        // `wasser` 1, wo das Werk der Seite sein Wasser zeichnet — dann weicht auch das des Buchs; 0 lässt es durch (`_linieGebaut`)
+        st.linieLochU = {
+            N,
+            tex,
+            ecke: uniform(new THREE.Vector2(1e6, 1e6)),
+            groesse: uniform(128),
+            wasser: uniform(1),
+        };
         return st.linieLochU;
     }
-    _linieLoch(TSL, pos) {
+    // das Loch für einen Körper der Welt: der Boden weicht immer dem Bett der Seite, das Wasser nur, wo die Seite Wasser zeichnet
+    _linieLoch(TSL, pos, koerper) {
         const U = this._linieLochU();
-        return TSL.texture(U.tex, pos.xz.sub(U.ecke).div(U.groesse)).r.greaterThan(0.5);
+        const r = TSL.texture(U.tex, pos.xz.sub(U.ecke).div(U.groesse)).r;
+        return (koerper === "wasser" ? r.mul(U.wasser) : r).greaterThan(0.5);
     }
     _linieLochSetzen(lage, O) {
         const U = this._linieLochU();
