@@ -6462,42 +6462,61 @@ class AnazhRealm_studio_bruecke {
             const SC = globalThis.__samenCore;
             const N = this.state.entwurfNaht || (this.state.entwurfNaht = {});
             const F = this._entwurfFlaeche || (this._entwurfFlaeche = new Map());
+            // DIE SENKE HÄNGT AM TEIL (S6, Koordinator 18.12.: das Kiesbett des Flusses ist ein Guss auf Zellen, sein Lauf eine Linie):
+            // jedes Vorkommen der Art flaeche einer Seite ist EIN Guss im Lauf — ein Vorkommen mit `teil` heißt g#teil, sein WO gibt
+            // SEIN buch, und die Seite hört den Teil in jedem Ruf (w.teil in bindung/derive, auge.teil in build)
+            const da = new Set();
             for (const s of seiten) {
                 N[s.g] = Object.assign({ sha: s.sha }, SC.entwurfTeile({ K: s.K, W: s.W }));
-                const alt = F.get(s.g);
-                if (alt && alt.sha === s.sha) continue;
-                if (alt) this._entwurfFlaecheWeg(s.g);
-                F.set(s.g, { g: s.g, sha: s.sha, K: s.K, W: s.W, buch: String(s.V.buch), block: s.block, namen: s.namen, werker: null, G: null, stelle: null, naehe: 0, baut: 0, minute: NaN, id: 0 }); // prettier-ignore
-                this.log(`FLAECHE ${s.g}: Seite ${s.sha} am Rufer, die Welt ruft ${N[s.g].n} von ${N[s.g].m} Teilen${N[s.g].fehlt.length ? " (fehlt: " + N[s.g].fehlt.join(", ") + ")" : ""}${N[s.g].ohne.length ? " · die Seite trägt nicht: " + N[s.g].ohne.join(", ") : ""}`); // prettier-ignore
+                for (const V of s.Vs) {
+                    const teil = V.teil ? String(V.teil) : null;
+                    const g = teil ? s.g + "#" + teil : s.g;
+                    da.add(g);
+                    const alt = F.get(g);
+                    if (alt && alt.sha === s.sha) continue;
+                    if (alt) this._entwurfFlaecheWeg(g);
+                    F.set(g, { g, seite: s.g, teil, sha: s.sha, K: s.K, W: s.W, buch: String(V.buch), block: s.block, namen: s.namen, G: null, lauf: null, minute: NaN }); // prettier-ignore
+                    this.log(`FLAECHE ${g}: Seite ${s.sha} am Rufer, die Welt ruft ${N[s.g].n} von ${N[s.g].m} Teilen${N[s.g].fehlt.length ? " (fehlt: " + N[s.g].fehlt.join(", ") + ")" : ""}${N[s.g].ohne.length ? " · die Seite trägt nicht: " + N[s.g].ohne.join(", ") : ""}`); // prettier-ignore
+                }
             }
-            for (const g of [...F.keys()]) if (!seiten.some((s) => s.g === g)) this._entwurfFlaecheWeg(g);
+            for (const g of [...F.keys()]) if (!da.has(g)) this._entwurfFlaecheWeg(g);
+            if (this._flaecheEinLauf) this._flaecheEinLauf.stoss([...F.values()]);
             // ohne freigegebene Seite ruft der Rufer nichts und sagt es laut — einmal je Wechsel, nie je Lesung
             if (!seiten.length && !this._entwurfFlaecheLeer) this.log(`FLAECHE: keine freigegebene Seite trägt die Art flaeche im Welt-Block — der Rufer ruft nichts (${this._entwurfSeiten ? this._entwurfSeiten.size : 0} Seiten gelesen)`); // prettier-ignore
             this._entwurfFlaecheLeer = !seiten.length;
         });
     }
-    // WO eine Fläche steht, liest der Rufer im Buch der Welt, das das VORKOMMEN nennt: die Tafel bildet den Namen des Gesetzes im
-    // Kern (gelaende-core) auf seinen Leser im Stamm ab, (x, z) → Gewicht 0..1; ein Buch ohne Leser ist ein Bruch, nie ein Ersatz
-    // moosDeckung: das Gewicht des Hangs (`_moosGewichtAt`) und am Fuß eines Körpers sein Nord-Schatten (`_koerperSchattenNord`:
-    // Mauerfuß, Nordseite eines Steins, Stubben) als Nord-Anteil desselben Gesetzes (`_moosPunkt`) — der größere gilt
-    _entwurfFlaecheWo(buch) {
-        const moos = (x, z) => {
-            const m = this._moosGewichtAt(x, z);
-            const y = this._bodenSichtAt(x, z);
-            const s = y === null ? 0 : this._koerperSchattenNord(x, z, y);
-            if (!(s > 0)) return m;
-            const p = this._moosPunkt(x, z, s);
-            return p !== null && p > m ? p : m;
-        };
-        const LESER = { moosDeckung: moos };
-        for (const n in LESER) if (buch.includes(n)) return LESER[n];
-        return null;
+    // DER LAUF DER FLÄCHE (S6, kette.md §2): Werker, Lebenslauf und Gedächtnis jedes Gusses hält samen-core `entwurfLauf` mit der
+    // Senke „guss“ — EIN Lauf für N Flächen-Seiten; die Welt reicht nur Quellen: je Seite die bestellten Güsse als Stellen, und was
+    // gebaut ist, nimmt `_entwurfFlaecheGebaut` an. Ein heisser Tausch des Buchs oder des Kerns: der Lauf geht ganz und kehrt neu
+    _flaecheLauf() {
+        const SC = globalThis.__samenCore;
+        let L = this._flaecheEinLauf;
+        if (L && (L.takt0 !== this._entwurfFlaecheTakt || L.kern !== SC)) (L.weg(), (L = null));
+        if (L) return L;
+        const F = this._entwurfFlaeche;
+        L = this._flaecheEinLauf = SC.entwurfLauf({
+            senke: "guss",
+            stellen: (S) => {
+                const R = F.get(S.g);
+                return R && R.guss && R.lauf === L ? [...R.guss.values()].map((G) => G.stelle) : [];
+            },
+            melde: (t) => {
+                const R = F.get(String(t).slice(5, t.indexOf(":")));
+                if (R) R.tot = true;
+                this._bruchMelden(`FLAECHE ${t} · der Lauf der Fläche (samen-core entwurfLauf, Senke guss)`);
+            },
+            gebaut: (werk, s) => this._entwurfFlaecheGebaut(werk, s),
+        });
+        Object.assign(L, { takt0: this._entwurfFlaecheTakt, kern: SC });
+        L.stoss([...F.values()]);
+        return L;
     }
     _entwurfFlaecheWeg(g) {
         const R = this._entwurfFlaeche && this._entwurfFlaeche.get(g);
         if (!R) return;
         this._entwurfFlaeche.delete(g);
-        if (R.werker) (R.werker.terminate(), URL.revokeObjectURL(R.url));
+        if (this._flaecheEinLauf) this._flaecheEinLauf.stoss([...this._entwurfFlaeche.values()]);
         if (!R.G) return;
         this.state.scene.remove(R.G);
         R.G.traverse(
@@ -6519,12 +6538,14 @@ class AnazhRealm_studio_bruecke {
         this._entwurfFlaecheAdr = { m, o, f, s };
         return s;
     }
-    _entwurfFlaecheW(x, y, z, nord, W) {
+    _entwurfFlaecheW(x, y, z, nord, W, teil = null) {
         const L = this._gelaende();
         const o = L.ort;
         let saat = AnazhRealm._saatVon(this.state.worldMeta || {}) | 0;
         for (const c of String(o.marke || "")) saat = Math.imul(saat ^ c.charCodeAt(0), 16777619);
         return {
+            // der Teil der Seite (S6): eine Seite mit zwei Senken hört in bindung und derive, welchen Teil die Zelle trägt
+            ...(teil ? { teil } : {}),
             ortSaat:
                 1 + ((((saat * 73856093) ^ (Math.round(x) * 19349663) ^ (Math.round(z) * 83492791)) >>> 0) % 999983),
             // das Klima am Fuß, die Höhe und das Gestein: EIN Gesetz mit dem Skelett-Studio (gelaende-core `flaecheGroessen`)
@@ -6547,46 +6568,34 @@ class AnazhRealm_studio_bruecke {
     // Liste der tragenden Zellen sich ändert oder das Auge einen Dezimeter geht; bewegen, wenn die Uhr eine Minute geht
     // DIE NÄHE IST EINE FUNKTION DES ABSTANDS (A161), DER PREIS HÄNGT AM SCHIRM: Sprosse, Nähe, Budget, Maß, Guss und Legen sind
     // reine Funktionen im Kern (samen-core belagSprosse · belagNaehe · belagBudget · belagMass · belagGuss · belagLegen, A189) — das
-    // Skelett-Studio legt denselben Belag mit denselben; hier hält die Welt nur WO (Zellen) und WANN (Werker, Gedächtnis)
+    // Skelett-Studio legt denselben Belag mit denselben; hier hält die Welt nur die Zellen — WO gibt das Buch (`R.wo`, samen-core
+    // entwurfWoGesetz), Werker und Gedächtnis der Güsse der EINE Lauf (`_flaecheLauf`, samen-core entwurfLauf Senke guss)
     _entwurfFlaecheTakt(cam) {
         const F = this._entwurfFlaeche;
         if (!F || !F.size || !cam) return;
         const SC = globalThis.__samenCore;
+        const lauf = this._flaecheLauf();
         for (const R of F.values()) {
             if (R.tot) continue;
-            // ein Werk aus dem Guss vor dem heissen Tausch trägt den Werker und die Stufen des alten Takts: es geht ganz und kehrt neu
-            if (R.werker && R.takt !== this._entwurfFlaecheTakt) {
-                R.werker.terminate();
-                if (R.url) URL.revokeObjectURL(R.url);
-                R.werker = null;
+            // ein Werk aus dem Guss vor dem heissen Tausch trägt die Stufen des alten Laufs: es geht ganz und kehrt neu
+            if (R.lauf !== lauf) {
+                R.lauf = lauf;
                 R.gussAdr = null;
-            }
-            if (!R.werker) {
-                if (!this._entwurfFlaecheWo(R.buch)) {
+                // WO die Fläche steht, gibt das Buch, das ihr VORKOMMEN nennt (samen-core entwurfWoGesetz); ohne Leser ein Bruch
+                const wo = SC.entwurfWoGesetz(R.buch, this);
+                if (!wo) {
                     R.tot = true;
-                    this._bruchMelden(`FLAECHE ${R.g}: das Buch „${R.buch}“ hat keinen Leser in der Welt (studio-bruecke _entwurfFlaecheWo) — WO die Fläche steht, rechnet niemand · Täter das VORKOMMEN der Seite oder der Rufer`); // prettier-ignore
+                    this._bruchMelden(`FLAECHE ${R.g}: das Buch „${R.buch}“ nennt kein Gesetz, dessen Leser _wo<Gesetz>(x, z) die Welt bietet (samen-core entwurfWoGesetz) — WO die Fläche steht, rechnet niemand · Täter das VORKOMMEN der Seite oder das Buch`); // prettier-ignore
                     continue;
                 }
-                R.url = URL.createObjectURL(new Blob([SC.entwurfWerkerQuelle(R.block, R.namen)], { type: "text/javascript" })); // prettier-ignore
-                R.werker = new Worker(R.url, { type: "module" });
-                R.takt = this._entwurfFlaecheTakt;
-                R.wartet = new Map();
+                R.wo = wo.leser;
+                R.gesetz = wo.gesetz;
                 R.zellen = new Map();
                 R.zelleWartet = new Map();
                 R.zelleGuss = new Map();
-                // wirft das Zeichnen der Antwort, geht das Werk laut — nie still bestellen, bis die Uhr der Welt steht
-                R.werker.onmessage = (ev) => {
-                    try {
-                        this._entwurfFlaecheAntwort(R, ev.data);
-                    } catch (e) {
-                        R.tot = true;
-                        this._bruchMelden(`FLAECHE ${R.g}: zeichne warf (${(e && e.message) || e}) — das Werk geht · Täter die Seite (zeichne) oder der Namensraum _entwurfDrei`, e); // prettier-ignore
-                    }
-                };
-                R.werker.onerror = (ev) => ((R.tot = true), this._bruchMelden(`FLAECHE ${R.g}: der Werker brach (${ev.message}) · Täter samen-core entwurfWerkerQuelle oder die Seite`)); // prettier-ignore
                 // DIE EINHEIT DES RASTERS: die Breite des Werks im Gesetz der Art ohne Ort (derive der Vorgaben der Seite) — eine Zahl
                 // der Art, nie des Nullpunkts der Welt; Höhe und Breite jedes gelegten Werks trägt seine Zelle
-                const d = R.K.derive({});
+                const d = R.K.derive(R.teil ? { teil: R.teil } : {});
                 R.breite = 2 * d.Rwerk;
                 if (!(R.breite > 0)) {
                     R.tot = true;
@@ -6600,7 +6609,7 @@ class AnazhRealm_studio_bruecke {
             if (R.gussAdr !== adr) {
                 R.gussAdr = adr;
                 R.guss = new Map();
-                R.wartet.clear();
+                this._flaecheStellenNeu = true;
                 R.zellen.clear();
                 R.zelleWartet.clear();
                 R.zelleGuss.clear();
@@ -6625,6 +6634,11 @@ class AnazhRealm_studio_bruecke {
                 for (const g of R.G.children) R.K.bewege(g, (R.W.bindung || R.K.bindung)(Object.assign({}, g.userData.wBelag, uhr))); // prettier-ignore
             }
         }
+        // der EINE Lauf (samen-core entwurfLauf, Senke guss) sieht die Güsse aller Seiten erst, wenn ihre Menge sich änderte
+        if (this._flaecheStellenNeu) {
+            this._flaecheStellenNeu = false;
+            lauf.takt(cam);
+        }
     }
     // EIN GUSS AN SEINER SPROSSE k: beim Werker bestellt an der Welt der Zelle, die ihn zuerst trägt — ihr Maß (H, R) ist der Bezug,
     // an dem jedes gelegte Werk auf dem Maß seiner eigenen Zelle steht (samen-core `belagGuss` sy, sr); das Auge im Rahmen des Werks
@@ -6633,11 +6647,13 @@ class AnazhRealm_studio_bruecke {
         const SC = globalThis.__samenCore;
         const naehe = SC.belagNaehe(D, Z.H);
         const budget = SC.belagBudget(R.W, naehe, D, Z.R, R.pxProRad, R.schirmPx);
-        const G = { key, zk, kl: Z.kl, w: Z.w, H: Z.H, R: Z.R, k, bau: null, baut: performance.now(), ms: 0 };
+        const G = { g: R.g, key, zk, kl: Z.kl, w: Z.w, H: Z.H, R: Z.R, k, bau: null, baut: performance.now(), ms: 0 };
+        // die STELLE des Gusses im EINEN Lauf: das EINE Auge (samen-core entwurfRuf), die Nähe der Altform geht als auge.naehe mit
+        const auge = { cx: pos[0], cy: pos[1], cz: pos[2], pix: 1 / R.pxProRad, dir: [0, -1, 0], fov: R.fov, px: R.px, frei: true, budget, naehe }; // prettier-ignore
+        if (R.teil) auge.teil = R.teil; // der Teil der Seite, den dieser Guss baut (S6: die Senke hängt am Teil)
+        G.stelle = { id: key, w: Z.w, naehe, auge, G };
         R.guss.set(key, G);
-        R.wartet.set(++R.id, { G, zk });
-        // das EINE Auge (samen-core entwurfRuf); die Nähe der Altform geht als auge.naehe mit
-        R.werker.postMessage({ id: R.id, w: Z.w, auge: { cx: pos[0], cy: pos[1], cz: pos[2], pix: 1 / R.pxProRad, dir: [0, -1, 0], fov: R.fov, px: R.px, frei: true, budget, naehe } }); // prettier-ignore
+        this._flaecheStellenNeu = true;
         return G;
     }
     // der Guss der KLASSE an der fernen Sprosse k (≥ 3, ab 2 m: das Auge über der Mitte in D_k) — fehlt er, wird er bestellt, und
@@ -6689,7 +6705,7 @@ class AnazhRealm_studio_bruecke {
             return;
         }
         if (R.zellen.size > 40000) R.zellen.clear();
-        const W = this._entwurfFlaecheWo(R.buch);
+        const W = R.wo;
         const GK = globalThis.__gelaendeCore;
         // DIE SUCHE GEHT VOM AUGE NACH AUSSEN (Satz 8: nach dem Sprung steht im ersten Bild die feine Sprosse): die Zellen in der
         // Folge ihres Abstands (`_belagSpirale`); ist der Kreis der nahen Sprossen (k ≤ 2 bis 2 m, mit der Werk-Breite und dem Schritt
@@ -6751,16 +6767,13 @@ class AnazhRealm_studio_bruecke {
         if (y === null) return undefined;
         // unter dem Spiegel trägt kein Polster der Decke (Fund platz8 16.12.: eine Zelle 32,9 m unter Wasser bei -6793 3879)
         if (this._koerperWasser && this._koerperWasser(x, z, y) > y) return null;
-        const wo = W(x, z);
-        // das Licht nimmt dem Gewicht nur (≤ 1): trägt die Zelle schon ohne Wiese nicht, fragt sie die Wiese nie (43 µs je Frage, OMEN)
-        if (!(wo > 0) || !(h(0) < GK.moosPolsterDichte(wo))) return null;
-        const licht = 1 - this._wieseDeckungAt(x, z);
-        if (!(licht >= 0.24)) return null;
-        const gw = wo * licht;
-        if (!(h(0) < GK.moosPolsterDichte(gw))) return null;
+        // OB DIE ZELLE TRÄGT, sagt das Buch (S6): sein Leser `_wo<Gesetz>(x, z, u)` nimmt den Wurf u der Zelle und gibt das Gewicht,
+        // mit dem sie trägt, oder 0 — die Dichte der Decke und das Licht unter der Wiese sind Gesetze des Mooses, nie des Rufers
+        const gw = W(x, z, h(0));
+        if (!(gw > 0)) return null;
         // DAS MASS DES WERKS IST EINE FUNKTION DER ZELLE (Satz 8, Koordinator 16.12.): die Welt am Fuß — Klima mit der Kühlung der
         // Höhe, Saat des Orts — durch bindung und derive der Seite zu Hwerk und Rwerk, nie das Auge beim ersten Besuch
-        const fw = this._entwurfFlaecheW(x, y, z, 0, R.W);
+        const fw = this._entwurfFlaecheW(x, y, z, 0, R.W, R.teil);
         const m = globalThis.__samenCore.belagMass(R.K, R.W, (R.W.bindung || R.K.bindung)(fw), fw);
         if (!m) {
             R.tot = true;
@@ -6777,8 +6790,7 @@ class AnazhRealm_studio_bruecke {
         if (yO === null || yW === null || yN === null || yS === null) return undefined;
         const gx = (yO - yW) / (2 * r);
         const gz = (yN - yS) / (2 * r);
-        const S = { x, y, z, gw, licht, dreh: h(3) * 2 * Math.PI, gx, gz, krumm: (yO + yW + yN + yS) / 4 - y, w: m.w, H: m.H, R: m.R, kl: m.kl, karte: this._belagKarte(x, z) }; // prettier-ignore
-        this._flaecheLichtHaelt(R, S);
+        const S = { x, y, z, gw, dreh: h(3) * 2 * Math.PI, gx, gz, krumm: (yO + yW + yN + yS) / 4 - y, w: m.w, H: m.H, R: m.R, kl: m.kl, karte: this._belagKarte(x, z) }; // prettier-ignore
         this._flaecheObenHaelt(R, S);
         return S;
     }
@@ -6854,15 +6866,6 @@ class AnazhRealm_studio_bruecke {
         this._bruchMelden(`FLAECHE ${R.g}: Polster an ${S.x.toFixed(1)} ${S.z.toFixed(1)} — ${riss} · Täter stamm/studio-bruecke.js _entwurfBelagZelle oder die Seite (derive Hwerk)`); // prettier-ignore
         return false;
     }
-    // DER NERV DES LICHTS (A161, passiv, O(1) auf der gewählten Zelle): eine Fläche steht nie, wo das Licht am Boden unter
-    // LICHT_MIN liegt (van der Wal 2005, 0,24) — reißt es, legt der Rufer ein Polster unter dichte Wiese
-    _flaecheLichtHaelt(R, S) {
-        if (S.licht >= 0.24) return true;
-        this._bruchMelden(
-            `FLAECHE ${R.g}: Polster unter dichter Wiese an ${S.x.toFixed(1)} ${S.z.toFixed(1)} — Licht am Boden ${S.licht.toFixed(2)} (Schwelle 0,24, van der Wal 2005) · Täter stamm/studio-bruecke.js _entwurfBelagZelle`
-        );
-        return false;
-    }
     // trägt der Rufer einer Fläche das Moos? — liegt sein Belag, rechnet die Welt die Größe des Mooses nur noch im Gesetz der Seite:
     // die alten Polster der Decke (`_tickMoosNah`, gelaende-core moosPolster) stellen keine Stelle mehr, EIN Rechner der Größe
     _entwurfFlaecheTraegt() {
@@ -6870,22 +6873,21 @@ class AnazhRealm_studio_bruecke {
         for (const R of this._entwurfFlaeche.values()) if (!R.tot && R.G) return true;
         return false;
     }
-    // die Antwort des Werkers: ein Guss je Klasse und Stufe, gemerkt an der Klasse unter der Adresse; gelegt wird er in `_entwurfBelagLege`
-    _entwurfFlaecheAntwort(R, a) {
-        if (!this._entwurfFlaeche || this._entwurfFlaeche.get(R.g) !== R) return;
-        const auf = R.wartet.get(a.id);
-        R.wartet.delete(a.id);
-        if (auf && auf.zk && R.zelleWartet.get(auf.zk) === auf.G.key) R.zelleWartet.delete(auf.zk);
-        if (!auf || R.guss.get(auf.G.key) !== auf.G) return;
-        if (a.fehler) {
-            R.tot = true;
-            this._bruchMelden(
-                `FLAECHE ${R.g}: build warf im Werker — ${a.fehler.split("\n")[0]} · Täter die Seite (build)`
-            );
-            return;
-        }
-        auf.G.bau = a.bau;
-        auf.G.ms = Math.round(performance.now() - auf.G.baut);
+    // das Werk des EINEN Laufs an seiner Stelle: ein Guss je Klasse und Stufe, gemerkt an der Klasse unter der Adresse; gelegt wird
+    // er in `_entwurfBelagLege` (ein Fehler des Werkers ging laut über wirt.melde des Laufs)
+    _entwurfFlaecheGebaut(werk, s) {
+        const G = s && s.G;
+        const R = G && this._entwurfFlaeche && this._entwurfFlaeche.get(G.g);
+        if (!R) return;
+        if (R.zelleWartet.get(G.zk) === G.key) R.zelleWartet.delete(G.zk);
+        if (R.guss.get(G.key) !== G) return;
+        // DER NERV DES GRUNDS (samen-core belagGrundDreiecke): der Belag liegt auf dem Grund der Welt; zeichnet die Seite bei nurWerk
+        // ihren eigenen Grund (die Platte), meldet er die Seite als Täter — einmal je Rufer, die Welt schneidet nie still nach
+        const SC = globalThis.__samenCore;
+        const riss = !R.grundGemeldet && SC.belagGrundRiss(SC.belagGrundDreiecke(werk.bau));
+        if (riss) ((R.grundGemeldet = true), this._bruchMelden(`FLAECHE ${R.g}: ${riss}`));
+        G.bau = werk.bau;
+        G.ms = Math.round(werk.msWerker);
         R.belagSig = null;
         R.belagNeu = true;
     }

@@ -2929,6 +2929,31 @@
         });
         return Object.assign({}, bau, { schichten });
     }
+    // (rein) DER GRUND DER SEITE IM WERK (A161, Koordinator 18.12.: „Grundplatten der Seite im Guss“): ein Belag liegt auf dem Grund der
+    // Welt; was ein Werk bei nurWerk unter seinem eigenen Grund zeichnet (die höchste Ecke eines gitter-Dreiecks y < 0 im Rahmen des
+    // Werks), ist der Boden der Seite — den lässt die SEITE bei nurWerk weg (freier-entwurf.md Z. 25, kette §2: das EINE Mittel), die
+    // Welt schneidet nie still nach. moos-b hielt es 16.12. selbst (7614331847: Platten-Dreiecke je Werk 11719 → 76) und verlor es mit
+    // 409e32c7c1. → die Zahl der Dreiecke ganz unter dem Grund
+    function belagGrundDreiecke(bau) {
+        let n = 0;
+        for (const S of bau && Array.isArray(bau.schichten) ? bau.schichten : []) {
+            if (S.art !== "gitter" || !S.index || !S.position) continue;
+            const pos = S.position, idx = S.index; // prettier-ignore
+            for (let k = 0; k < idx.length; k += 3) if (Math.max(pos[idx[k] * 3 + 1], pos[idx[k + 1] * 3 + 1], pos[idx[k + 2] * 3 + 1]) < 0) n++; // prettier-ignore
+        }
+        return n;
+    }
+    // NERV (A161): zeichnet die Seite bei nurWerk Grund, steht ihre Platte im Bild der Welt — Täter die Seite → Satz oder null
+    function belagGrundRiss(n) {
+        return n > 0 ? `die Seite zeichnet bei nurWerk Grund: ${n} Dreiecke unter ihrem Grund, build liest nurWerk nicht · Täter die Seite (build, Vertrag freier-entwurf.md Z. 25)` : null; // prettier-ignore
+    }
+    {
+        // provoziert: ein Viereck halb über dem Grund (eine Ecke > 0), eines ganz unter ihm, eine Schar unberührt — 3 Dreiecke von 4
+        const P = new Float32Array([0, -0.001, 0, 1, -0.001, 0, 0, -0.001, 1, 1, 0.01, 1, 2, -0.001, 0, 3, -0.001, 0, 2, -0.001, 1]); // prettier-ignore
+        const bau = { schichten: [{ art: "gitter", position: P, index: new Uint32Array([0, 2, 1, 1, 2, 3, 4, 6, 5, 4, 5, 6]) }, { art: "schar", anzahl: 1 }] }; // prettier-ignore
+        const n = belagGrundDreiecke(bau), still = belagGrundDreiecke({ schichten: [{ art: "gitter", position: P, index: new Uint32Array([1, 2, 3]) }] }); // prettier-ignore
+        if (n !== 3 || still !== 0 || belagGrundRiss(still) || !belagGrundRiss(n)) throw new Error("samen-core.js: Selbsttest belagGrundDreiecke (" + n + " · " + still + ")"); // prettier-ignore
+    }
     // das Auge im Rahmen des Werks einer nahen Zelle (Sprosse k ≤ 2): die Drehung der Zelle zurück (belagGuss dreht x' = c·x + s·z,
     // z' = c·z − s·x), auf ein Raster der halben Sprosse — je Zelle und Rasterpunkt höchstens ein Guss
     function belagNahAuge(Z, k, auge) {
@@ -3298,12 +3323,40 @@
         w.terminate = () => (ende(), URL.revokeObjectURL(url));
         return w;
     }
+    // DIE SENKE „GUSS AUF N ZELLEN“ (S6, kette.md §2): mit `wirt.senke === "guss"` ist ein Vorkommen ein GUSS (Klasse@Stufe oder
+    // Zelle|Stufe|Auge), seine Stelle { id, w, auge, lage, naehe } — das Auge im Rahmen des Werks reicht die Stelle; der Lauf merkt
+    // nur den Bau (`werk.bau`), kein Einbau, kein Setzen: legen tut der Wirt (samen-core belagLegen). Werker, Lebenslauf und
+    // Gedächtnis bleiben die des Laufs — die Welt und das Skelett-Studio tragen keinen eigenen. DIE SENKE HÄNGT AM TEIL (S6,
+    // Koordinator 18.12.): jedes Vorkommen einer Seite geht in den Lauf seiner Art — ein Vorkommen { art: "flaeche", teil, buch }
+    // einer Seite, deren Lauf eine Linie ist (das Kiesbett des Flusses), ist ein Guss wie das Moos; der Teil reist als auge.teil
+    // WO EINE FLÄCHE STEHT (S6): das Buch, das ihr VORKOMMEN nennt, trägt das Gesetz des Kerns beim Namen (gelaende-core.js
+    // moosDeckung …); die Welt bietet je Gesetz EINEN Leser `_wo<Gesetz>(x, z, u)` in dem Buch, das es rechnet: u ∈ [0, 1) ist der
+    // Wurf der Zelle, die Antwort das Gewicht, mit dem sie trägt, oder 0 — ob eine Zelle trägt, ist ein Gesetz des Buchs, nie des
+    // Rufers. → { gesetz, leser } für das erste Wort des Buchs, dessen Leser die Welt bietet, sonst null — keine Tafel im Stamm
+    function entwurfWoGesetz(buch, welt) {
+        for (const n of String(buch || "").match(/[A-Za-z_]\w*/g) || []) {
+            const f = welt && welt["_wo" + n[0].toUpperCase() + n.slice(1)];
+            if (typeof f === "function") return { gesetz: n, leser: (x, z, u) => f.call(welt, x, z, u) };
+        }
+        return null;
+    }
+    // Selbsttest (Laden, O(1)): das Buch der Moos-Seite findet den Leser seines Gesetzes und reicht ihm den Wurf, ein Buch ohne
+    // gebotenen Leser findet keinen (Mutante „Leser-Tafel moosDeckung“: ein Buch, das das Gesetz nicht nennt, fände ihn über eine
+    // feste Tafel)
+    {
+        const welt = { _woMoosDeckung: (x, z, u) => (u < x / 10 ? x / 10 : 0) };
+        const a = entwurfWoGesetz("gelaende-core.js moosDeckung × moosKlima", welt);
+        const b = entwurfWoGesetz("gelaende-core.js flaecheGroessen (Boden)", Object.assign({ _woBoden: () => 1 }, welt));
+        if (!a || a.gesetz !== "moosDeckung" || a.leser(5, 0, 0.2) !== 0.5 || a.leser(5, 0, 0.7) !== 0 || !b || b.gesetz !== "Boden" || entwurfWoGesetz("gelaende-core.js flaecheGroessen (Boden)", welt) || entwurfWoGesetz("moosDeckung", null)) // prettier-ignore
+            throw new Error("samen-core.js: Selbsttest der Auskunft WO (entwurfWoGesetz)");
+    }
     function entwurfLauf(wirt) {
         const seiten = new Map(), vork = new Map(); // prettier-ignore
+        const guss = wirt.senke === "guss";
         let auge = null;
         const jetzt = () => (globalThis.performance || Date).now();
         const werkWeg = (L) => {
-            if (L.werk) entwurfWerkWeg(L.werk, wirt.szene);
+            if (L.werk && !guss) entwurfWerkWeg(L.werk, wirt.szene);
             L.werk = null;
             L.bestellt = null;
         };
@@ -3320,7 +3373,15 @@
                 if (m.fehler !== "die Seite ging") wirt.melde(`LAUF ${S.g}:${L.id}: build warf im Werker — ${L.fehler} · Täter die Seite (build)`); // prettier-ignore
                 return;
             }
-            const s = L.s, O = typeof s.legen === "function" ? s.legen(m.bau) : null; // prettier-ignore
+            const s = L.s;
+            if (guss) {
+                L.werk = { bau: m.bau, schluessel: schl, msWerker: jetzt() - L.seit, bauMs: 0, teile: null, G: null };
+                L.fehler = null;
+                L.bauten++;
+                if (typeof wirt.gebaut === "function") wirt.gebaut(L.werk, s);
+                return;
+            }
+            const O = typeof s.legen === "function" ? s.legen(m.bau) : null;
             // NERV (A240): eine Stelle mit festen Ursachen bekommt einen Bau aus genau ihnen — ein Werker, der `p` überhört (ein
             // Werker-Blob eines älteren Kerns), baut aus `bindung(w)`, und das Paar zeigt still die Welt statt der Seite
             if (entwurfLaufUrsacheReisst(s, m)) wirt.melde(`LAUF ${S.g}:${L.id}: der Werker baute aus bindung(w) (ursache ${m.ursache || "—"}), die Stelle trägt feste Ursachen p · Täter der Werker (entwurfWerkerQuelle)`); // prettier-ignore
@@ -3392,7 +3453,7 @@
                         const w = L.w;
                         const p = L.p;
                         const an = typeof S.K.aktiv !== "function" || S.K.aktiv(p, p.t) > 1e-6;
-                        const F = Object.assign(wirt.quelle(a, false), { auge: a, ort: s.ort, lage: s.lage || null });
+                        const F = Object.assign(guss ? {} : wirt.quelle(a, false), { auge: a, ort: s.ort, lage: s.lage || null }); // prettier-ignore
                         const fe = s.fenster;
                         const naehe = s.naehe != null ? s.naehe : fe && fe.halb > 0 ? entwurfLaufNaehe(fe.halb, Math.hypot(a.position.x - fe.x, a.position.z - fe.z), a.fov) : null; // prettier-ignore
                         if (naehe != null) F.naehe = naehe;
@@ -3405,12 +3466,12 @@
                         }
                         const schl = E.ein && entwurfLaufSchluessel(E.ein);
                         if (L.tat === "baue" && L.bestellt !== schl) {
-                            const A = entwurfWerkBauArgs(F), id = ++S.id; // prettier-ignore
+                            const A = guss ? s : entwurfWerkBauArgs(F), id = ++S.id; // prettier-ignore
                             Object.assign(L, { bestellt: schl, baut: id, seit: jetzt() });
                             L.zug = new Promise((ok) => S.antwort.set(id, (m) => ok(antwort(L, S, schl, p, m))));
                             S.werker.postMessage({ id, w, p: s.p ? p : null, auge: A.auge, lage: A.lage, nurWerk: !F.schnitt });
                         }
-                        if (!L.werk) continue;
+                        if (!L.werk || guss) continue;
                         // der Fuß der Stelle ist eine Funktion des Bodens (A249, das Ereignis): wandert er, wandert das Werk im selben Bild
                         if (s.ort && Number.isFinite(s.ort.y)) entwurfWerkOrt(L.werk, s.ort.y);
                         if (Number.isFinite(U.tWelt)) F.tWelt = U.tWelt;
@@ -3697,6 +3758,8 @@
         flaecheForm: flaecheForm,
         flaecheHautHaelt: flaecheHautHaelt,
         belagGuss: belagGuss,
+        belagGrundDreiecke: belagGrundDreiecke,
+        belagGrundRiss: belagGrundRiss,
         belagNahAuge: belagNahAuge,
         belagLegen: belagLegen,
         belagZeichne: belagZeichne,
@@ -3709,6 +3772,7 @@
         entwurfLaufUrsacheReisst: entwurfLaufUrsacheReisst,
         entwurfLaufBindungReisst: entwurfLaufBindungReisst,
         entwurfLauf: entwurfLauf,
+        entwurfWoGesetz: entwurfWoGesetz,
         entwurfLaufNaehe: entwurfLaufNaehe,
         entwurfHoehepunkt: entwurfHoehepunkt,
         entwurfKernHash: entwurfKernHash,

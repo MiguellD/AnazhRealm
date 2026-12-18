@@ -160,16 +160,17 @@ async function budget() {
         const m = name.match(/^[\w$]+$/) ? S.split("\n").findIndex((z) => new RegExp("function\\s+" + name.replace(/\$/g, "\\$") + "\\s*\\(|\\b" + name.replace(/\$/g, "\\$") + "\\s*[:=]\\s*(function|\\()").test(z)) : -1; // prettier-ignore
         return `${name}${m >= 0 ? " (Seite Z. " + (m + 1) + ")" : ""} ${summe ? Math.round((us / summe) * 100) : 0} % der Eigenzeit`;
     };
-    const stufe = async (st) => {
+    const stufe = async (st, nurWerk = true) => {
         // das EINE Auge des Werkers (samen-core entwurfRuf, A238); die Nähe der Stufe geht als auge.naehe an die Altform
         const auge = { cx: 0, cy: 1.6, cz: st.naehe, dir: [0, 0, -1], fov: 75, px: 1080, aspekt: 16 / 9, frei: true, naehe: st.naehe };
         await post("Profiler.start");
         const t0 = performance.now();
         antwort = null;
-        self.onmessage({ data: { id: 1, w: w0, auge, lage: null } });
+        self.onmessage({ data: { id: 1, w: w0, auge, lage: null, nurWerk } });
         const ms = performance.now() - t0, { profile } = await post("Profiler.stop");
         if (!antwort || antwort.fehler) return { ms, fehler: String((antwort && antwort.fehler) || "keine Antwort").split("\n")[0].slice(0, 120) }; // prettier-ignore
-        return { ms, ...masse(antwort.bau), teuer: teuerste(profile) };
+        const grund = typeof SC.belagGrundDreiecke === "function" ? SC.belagGrundDreiecke(antwort.bau) : null;
+        return { ms, ...masse(antwort.bau), grund, teuer: teuerste(profile) };
     };
     const zeile = (wort, st, r) => console.log(`  ${wort.padEnd(7)} Nähe ${String(st.naehe).padStart(3)} m · ${(r.ms / 1000).toFixed(2)} s (Budget ${st.ms / 1000} s) · ${r.fehler ? "WIRFT " + r.fehler : `${r.tri.toLocaleString("de")} Dreiecke${r.sagt && Math.abs(r.sagt - r.tri) > 1 ? " (Seite sagt " + r.sagt.toLocaleString("de") + ")" : ""} · ${r.teile} Durchgänge · ${r.instArt} ${r.inst.toLocaleString("de")}`} · teuerste ${r.teuer || "—"}`); // prettier-ignore
     console.log(`Budget der Nähe-Stufen (Werker aus ${woher}, Art ${VK.map((v) => v.art).join(" + ")}):`);
@@ -179,6 +180,15 @@ async function budget() {
     if (e.fehler) rot.push("build wirft bei Nähe " + BUDGET.erster.naehe + " m: " + e.fehler);
     else if (e.ms > BUDGET.fein.ms) console.log(`  fein    nicht gefahren: schon der erste Bau braucht ${(e.ms / 1000).toFixed(1)} s > ${BUDGET.fein.ms / 1000} s`);
     else (f = await stufe(BUDGET.fein)), zeile("fein", BUDGET.fein, f);
+    // NURWERK (S12, Vertrag freier-entwurf.md Z. 25 `build(p, auge, nurWerk, lage)`): die Welt ruft jede Seite mit nurWerk — dann zeichnet
+    // sie nur ihr Werk, nie ihren eigenen Grund (der Grund ist die Welt). Gibt build mit nurWerk nicht weniger als ohne, liest die Seite
+    // das EINE Mittel des Vertrags nicht, und die Welt erbte ihre Bühne als Platte (moos-b 18.12.: 37 023 Grund-Dreiecke bei Nähe 0,5)
+    if (!e.fehler) {
+        const o = await stufe(BUDGET.erster, false);
+        console.log(`  nurWerk Nähe ${String(BUDGET.erster.naehe).padStart(3)} m · ${o.fehler ? "ohne nurWerk WIRFT " + o.fehler : `mit ${e.tri.toLocaleString("de")} · ohne ${o.tri.toLocaleString("de")} Dreiecke`}${e.grund != null ? " · Grund-Dreiecke bei nurWerk " + e.grund.toLocaleString("de") : ""}`); // prettier-ignore
+        if (!o.fehler && o.tri > 0 && e.tri >= o.tri) rot.push(`nurWerk ungelesen: build gibt mit nurWerk ${e.tri.toLocaleString("de")} Dreiecke, ohne ${o.tri.toLocaleString("de")} — die Seite liest das Mittel des Vertrags nicht (freier-entwurf.md Z. 25)`); // prettier-ignore
+        if (e.grund) rot.push(`die Seite zeichnet bei nurWerk Grund: ${e.grund.toLocaleString("de")} Dreiecke unter ihrem Grund`);
+    }
     if (!e.fehler && e.ms > BUDGET.erster.ms) rot.push(`erster Bau ${(e.ms / 1000).toFixed(2)} s > ${BUDGET.erster.ms / 1000} s — teuerste ${e.teuer}`);
     if (f && f.fehler) rot.push("build wirft bei Nähe " + BUDGET.fein.naehe + " m: " + f.fehler);
     if (f && !f.fehler && f.ms > BUDGET.fein.ms) rot.push(`feiner Bau ${(f.ms / 1000).toFixed(1)} s > ${BUDGET.fein.ms / 1000} s — teuerste ${f.teuer}`);

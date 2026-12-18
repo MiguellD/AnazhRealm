@@ -2469,6 +2469,81 @@ class AnazhRealm_vegetation_wiese {
         const b = knoten(i, j + 1) + (knoten(i + 1, j + 1) - knoten(i, j + 1)) * fu;
         return a + (b - a) * fv;
     }
+    // WO DAS MOOS DECKT (der Leser des Gesetzes moosDeckung, gefragt über samen-core `entwurfWoGesetz` von jeder Seite, deren
+    // VORKOMMEN.buch es nennt): das Gewicht des Hangs (`_moosGewichtAt`) und am Fuß eines Körpers sein Nord-Schatten
+    // (`_koerperSchattenNord`: Mauerfuß, Nordseite eines Steins, Stubben) als Nord-Anteil desselben Gesetzes (`_moosPunkt`) — der
+    // größere gilt. Ob die Zelle mit dem Wurf u ∈ [0, 1) ein Polster trägt, sagt die Dichte der Decke (gelaende-core
+    // moosPolsterDichte, dieselbe Zahl, die die Polster der Decke stellt) zweimal: am Gewicht des Hangs und am Gewicht unter dem Licht
+    // der Wiese (1 − `_wieseDeckungAt`) — van der Wal, Pearce & Brooker 2005 (Oecologia 142:159): unter dichter Grasnarbe fällt das
+    // Licht der Moosschicht auf ≈ ein Viertel, die Biomasse des Polsters um bis zu 76 % → unter Licht 0,24 kein Polster. Das Licht
+    // nimmt dem Gewicht nur (≤ 1): trägt die Zelle ohne Wiese nicht, fragt sie die Wiese nie (43 µs je Frage, OMEN).
+    // Der GETRETENE GRUND trägt kein Polster: das EINE Pfad-Feld der Wiese (`_pfadFeldAt`: Trampelpfad, Weg, Pflaster des Markts)
+    // nimmt dem Gewicht ganz — Cole 1990 (Great Basin Naturalist 50:321): die Kryptogamen-Kruste ist nach 15 Tritten zerstört, ihre
+    // Deckung nach 50 Tritten ≈ 0; ein Markt trägt Tausende im Jahr (bis hier stand am Nordfuß eines Wagens Moos auf dem Pflaster).
+    // (x, z, u) → Gewicht, mit dem die Zelle trägt, oder 0
+    _woMoosDeckung(x, z, u) {
+        const GK = globalThis.__gelaendeCore;
+        let wo = this._moosGewichtAt(x, z);
+        const y = this._bodenSichtAt(x, z);
+        if (y === null) return 0;
+        const s = this._koerperSchattenNord(x, z, y);
+        if (s > 0) {
+            const p = this._moosPunkt(x, z, s);
+            if (p !== null && p > wo) wo = p;
+        }
+        if (!(wo > 0) || !(u < GK.moosPolsterDichte(wo))) return 0;
+        const tritt = this._pfadFeldAt(x, z, y);
+        if (!(tritt < 1)) return 0;
+        const licht = 1 - this._wieseDeckungAt(x, z);
+        if (!(licht >= 0.24)) return 0;
+        const gw = wo * licht * (1 - tritt);
+        if (!(u < GK.moosPolsterDichte(gw))) return 0;
+        if (!this._moosTrittHaelt(gw, tritt, x, z)) return 0;
+        return gw;
+    }
+    // DER NERV DES TRITTS (Ratsche): ein Polster, das trägt, steht nie auf ganz getretenem Grund und nie über dem Rest, den der
+    // Tritt dem Gewicht lässt (gw ≤ 1 − tritt; Cole 1990: nach 50 Tritten Deckung ≈ 0) — still bis zum Bruch, O(1) auf Werten,
+    // die der Leser ohnehin rechnet. (gw, tritt) → Text des Risses oder null
+    static _moosTrittRiss(gw, tritt) {
+        if (!(gw > 0)) return null;
+        if (!(tritt >= 0 && tritt < 1))
+            return `Polster ${gw.toFixed(2)} auf getretenem Grund ${tritt} (Schwelle < 1, Cole 1990)`;
+        if (gw > 1 - tritt + 1e-9) return `Polster ${gw.toFixed(2)} über dem Rest ${(1 - tritt).toFixed(2)} des Tritts ${tritt.toFixed(2)} (Cole 1990)`; // prettier-ignore
+        return null;
+    }
+    // der Selbsttest des Nervs: provoziert feuert er, ohne Bruch schweigt er (Mutante „gw ohne (1 − tritt)“: Pflaster trägt 0,5)
+    static _moosTrittSelbsttest() {
+        const f = [];
+        if (!AnazhRealm._moosTrittRiss(0.5, 1)) f.push("ein Polster 0,5 auf Pflaster schweigt");
+        if (!AnazhRealm._moosTrittRiss(0.6, 0.5)) f.push("ein Polster 0,6 über dem Rest 0,5 schweigt");
+        if (AnazhRealm._moosTrittRiss(0.4, 0.5)) f.push("ein Polster 0,4 am halben Pfad feuert");
+        if (AnazhRealm._moosTrittRiss(0, 1)) f.push("eine leere Zelle auf Pflaster feuert");
+        return f;
+    }
+    _moosTrittHaelt(gw, tritt, x, z) {
+        if (!AnazhRealm._moosTrittGeprueft) {
+            AnazhRealm._moosTrittGeprueft = true;
+            const f = AnazhRealm._moosTrittSelbsttest();
+            if (f.length) this._bruchMelden(`MOOS: der Nerv _moosTrittHaelt trägt nicht — ${f.join(" · ")} · Täter stamm/vegetation-wiese.js _moosTrittRiss`); // prettier-ignore
+        }
+        const riss = AnazhRealm._moosTrittRiss(gw, tritt);
+        if (!riss) return true;
+        this._bruchMelden(`MOOS an ${x.toFixed(1)} ${z.toFixed(1)}: ${riss} · Täter stamm/vegetation-wiese.js _woMoosDeckung`); // prettier-ignore
+        return false;
+    }
+    // WO OFFENER BODEN LIEGT (der Leser des Gesetzes Boden, gefragt über samen-core `entwurfWoGesetz` von jeder Seite, deren
+    // VORKOMMEN.buch es nennt): Boden ohne Wald und ohne Wasser. Kein Boden (`_bodenSichtAt` null) oder das gezeichnete Wasser
+    // (`_nassAt`) → 0; der Wald ist die Deckung der Kronen C = 1 − L aus dem EINEN Kronenlicht (`_bodenLichtFeld`).
+    // FAO FRA 2020 Terms and Definitions: Wald ab 10 % Kronendeckung, darunter 5 % kein Baumland — Gewicht 1 bis C 0,05, 0 ab C 0,10,
+    // linear dazwischen; die Zelle mit dem Wurf u ∈ [0, 1) trägt, wenn u unter dem Gewicht liegt (Deckung = Gewicht).
+    // (x, z, u) → Gewicht, mit dem die Zelle trägt, oder 0
+    _woBoden(x, z, u) {
+        const y = this._bodenSichtAt(x, z);
+        if (y === null || this._nassAt(x, z, -0.05, y)) return 0;
+        const c = 1 - this._bodenLichtFeld(x, z, x, z)(x, z);
+        const gw = c <= 0.05 ? 1 : c >= 0.1 ? 0 : (0.1 - c) / 0.05;
+        return u < gw ? gw : 0;
+    }
     // das Moos-Gewicht AN EINEM PUNKT (der Knoten von `_moosGewichtAt` und der Ort einer Fläche): gelaende-core `felsStoffPunkt`
     // aus.moos mit der Normale aus den Nachbarn im Raster `zelleAugeM` — `schatten` (0 … 1) ist der Nord-Anteil, den ein Körper
     // im Süden dem Punkt gibt (`_koerperSchattenNord`); es gilt der größere von Hang und Körper. → m ∈ [0, 1], null ohne Boden
@@ -2542,7 +2617,7 @@ class AnazhRealm_vegetation_wiese {
         let R0 = null;
         if (this._entwurfFlaeche)
             for (const R of this._entwurfFlaeche.values())
-                if (!R.tot && R.G && R.suche && R.suche.liste.length) {
+                if (!R.tot && R.G && R.gesetz === "moosDeckung" && R.suche && R.suche.liste.length) {
                     Z = R.suche.liste[0].Z;
                     R0 = R;
                     break;
