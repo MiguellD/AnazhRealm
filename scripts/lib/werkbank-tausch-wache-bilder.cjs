@@ -536,7 +536,7 @@ const heapGrenzeUrteil = (lesung, liste, mutante = null) => {
     }
     const halter = [...je.values()].sort((a, b) => b.mb - a.mb).slice(0, 3);
     const stufe = Math.floor(anteil * 20);
-    return { stufe, zeile: `HEAP AN DER GRENZE: ${lesung.mb} von ${lesung.limitMb} MB (${Math.round(anteil * 100)} %, Schwelle 85 % — V8 near-heap-limit)${lesung.seiteMb != null ? ` — Seite ${lesung.seiteMb} MB, Fäden ${lesung.mb - lesung.seiteMb} MB` : ""} — ${halter.length ? `der Heap stieg seit dem Laden nach ${halter.map((e) => `${e.k} +${e.mb} MB × ${e.n}`).join(" · ")}` : "kein Tausch seit dem Laden trug ihn"} — ein Gedächtnis hält alte Fassungen; die Welt stirbt am nächsten Paar, wenn es nicht fällt` }; // prettier-ignore
+    return { stufe, zeile: `HEAP AN DER GRENZE: ${lesung.mb} von ${lesung.limitMb} MB (${Math.round(anteil * 100)} %, Schwelle 85 % — V8 near-heap-limit)${lesung.seiteMb != null ? ` — Seite ${lesung.seiteMb} MB, Fäden ${lesung.mb - lesung.seiteMb} MB${lesung.faeden && lesung.faeden.length ? ` (${heapFaedenZeile(lesung.faeden)})` : ""}` : ""} — ${halter.length ? `der Heap stieg seit dem Laden nach ${halter.map((e) => `${e.k} +${e.mb} MB × ${e.n}`).join(" · ")}` : "kein Tausch seit dem Laden trug ihn"} — ein Gedächtnis hält alte Fassungen; die Welt stirbt am nächsten Paar, wenn es nicht fällt` }; // prettier-ignore
 };
 // DER KÄFIG, NICHT DIE SEITE (platz54 A250, Koordinator 18.12. 18:55: zwei V8-OOM an :4496 ohne Stoß davor, `CALL_AND_RETRY_LAST`
 // im Abbild): die Lesung der Grenze ist die Summe der Heaps ALLER Isolate (Seite und jeder Faden — EIN Käfig von 4 GiB, V8 9.2
@@ -548,8 +548,27 @@ const heapLesungKaefig = (H, kaefigMb, limitMb, mutante = null) => {
     const seiteMb = H.seiteMb && H.seiteMb.belegtMb > 0 ? Math.round(H.seiteMb.belegtMb) : null;
     const grenze = Math.round(Math.min(kaefigMb, limitMb > 0 ? limitMb : kaefigMb));
     if (mutante === "Seite allein") return seiteMb ? { mb: seiteMb, limitMb: grenze } : null;
-    return { mb: Math.round(H.mb), limitMb: grenze, seiteMb };
+    return { mb: Math.round(H.mb), limitMb: grenze, seiteMb, faeden: heapFaedenJe(H.isolate, mutante) };
 };
+// DIE FÄDEN BEIM NAMEN (platz54 A250, Koordinator 18.12.: am Reise-Ort 2,9 × des Heims, das Gedächtnis eines Fadens nur 1,07 × — der
+// Rest hängt an der Zahl der Fäden oder am Bau-Stoß; die Zeile nannte die Summe der Fäden, nie wer sie hält): die Isolate aus `heapLesen`
+// ([{ name: "seite" | "voxel" | "gau #2" | "blob", mb }]) → je Name (ohne „#k“) MB und Zahl, die größten zuerst; ein Faden ohne
+// `new Worker(url, { name })` heißt „blob“ (`fadenNamen`) und trägt `ohneName`. Band: Chromium `Runtime.getHeapUsage` je Ziel (CDP 2024,
+// je Worker ein eigenes Isolat im selben Käfig). (rein) → [{ name, mb, n, ohneName }] | null. Mutante „Fäden namenlos“: die Summe allein
+const heapFaedenJe = (isolate, mutante = null) => {
+    if (mutante === "Fäden namenlos" || !Array.isArray(isolate)) return null;
+    const je = new Map();
+    for (const x of isolate) {
+        if (!x || x.name === "seite" || !(x.mb >= 0)) continue;
+        const name = String(x.name || "blob").replace(/ #\d+$/, "");
+        const e = je.get(name) || { name, mb: 0, n: 0, ohneName: /^(blob|faden)$/.test(name) };
+        [e.mb, e.n] = [e.mb + x.mb, e.n + 1];
+        je.set(name, e);
+    }
+    return [...je.values()].map((e) => ({ ...e, mb: Math.round(e.mb) })).sort((a, b) => b.mb - a.mb);
+};
+// die Fäden in einer Zeile (rein, Leser die Grenz-Zeile und `akt` HEAP): „voxel 1400 · gau 700 × 2 · blob 300 OHNE NAMEN“
+const heapFaedenZeile = (faeden) => (faeden || []).map((e) => `${e.name} ${e.mb}${e.n > 1 ? ` × ${e.n}` : ""}${e.ohneName ? " OHNE NAMEN" : ""}`).join(" · "); // prettier-ignore
 // DAS KRANKE VORHER (A160, Koordinator 16.12.: die Heilung der leeren Welt fiel am eigenen Rückzug, 31,3 → 85,5 ms bei 607 000 Dreiecken
 // danach): die Bildzeit vergleicht nur zwei gesunde Bilder — trug das Vorher GPU-Fehler in seinen Bildern (`gpu`, die Meldungen der
 // GPU-Wache, `_gpuWache.n` über dem Fenster) oder zeichnete es nichts (`rufe` 0), verwarf die GPU seine Befehlspuffer (W3C WebGPU
@@ -621,5 +640,5 @@ const raumUhr = (u) => {
     return ` · Uhr der Seite: HTML ${u.html} → erster Skript-Abruf ${u.skript} s${h} · Stau ${u.stau[0]} ${u.stau[1]} s · zuletzt da ${u.da[0]} ${u.da[1]} s (zuletzt angefragt ${u.spaet[0]} ${u.spaet[1]} s) · quelle ${u.quelle} s`; // prettier-ignore
 };
 
-Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, schwarzUhr, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, heapGrenzeUrteil, heapLesungKaefig, vorherKrank, dreieckeZeile, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, schwarzUhr, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, heapGrenzeUrteil, heapLesungKaefig, heapFaedenZeile, vorherKrank, dreieckeZeile, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
 module.exports = { binden: () => { ({ WIRKUNG_DURCH_MS, fs, gitRuf, liegenZeile, path, raumZeile, root, rufe, stichSeiteNerv, stichSeiteWahl, stichSeiteZeile } = WERKBANK_NAMEN); } }; // prettier-ignore

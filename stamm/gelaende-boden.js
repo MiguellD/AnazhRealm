@@ -1791,7 +1791,7 @@ class AnazhRealm_gelaende_boden {
             const G =
                 (F =
                 this._formWerker =
-                    { sha, url, w: new Worker(url, { type: "module" }), n: 0, offen: new Map() });
+                    { sha, url, w: new Worker(url, { type: "module", name: "form" }), n: 0, offen: new Map() });
             G.w.onmessage = (ev) => {
                 const f = G.offen.get(ev.data.id);
                 if (!f) return;

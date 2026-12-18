@@ -846,7 +846,7 @@ class AnazhRealm_bild_himmel {
             { faden: false, um }
         );
         H.url = URL.createObjectURL(new Blob([H.quelle], { type: "text/javascript" }));
-        H.werker = new Worker(H.url, { type: "module" });
+        H.werker = new Worker(H.url, { type: "module", name: "himmel" });
         H.werker.onmessage = (ev) => {
             try {
                 this._entwurfHimmelAntwort(H, ev.data);

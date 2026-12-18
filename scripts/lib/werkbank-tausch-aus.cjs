@@ -744,6 +744,10 @@ function tauschAusSelbsttest(mutante = null) {
     const HK = WERKBANK_NAMEN.heapLesungKaefig({ mb: 3700, seiteMb: { belegtMb: 1100 } }, 4096, 4192, mutante);
     const hk = HG(HK, spur);
     if (!hk || !/HEAP AN DER GRENZE: 3700 von 4096 MB \(90 %.*Seite 1100 MB, Fäden 2600 MB/.test(hk.zeile)) f.push(`die Fäden füllten den Käfig (3 700 von 4 096 MB), die Wache las die Seite allein und schwieg: ${hk && hk.zeile}`); // prettier-ignore
+    // die Fäden beim Namen (A250): je Name MB und Zahl, die größten zuerst; ein Faden ohne `name` trägt OHNE NAMEN
+    const iso = [{ name: "seite", mb: 1100 }, { name: "voxel", mb: 1400 }, { name: "gau", mb: 400 }, { name: "gau #2", mb: 300 }, { name: "blob", mb: 500 }]; // prettier-ignore
+    const hn = HG(WERKBANK_NAMEN.heapLesungKaefig({ mb: 3700, seiteMb: { belegtMb: 1100 }, isolate: iso }, 4096, 4192, mutante), spur);
+    if (!hn || !/Fäden 2600 MB \(voxel 1400 · gau 700 × 2 · blob 500 OHNE NAMEN\)/.test(hn.zeile)) f.push(`die Fäden füllten den Käfig, die Zeile nannte sie nicht beim Namen: ${hn && hn.zeile}`); // prettier-ignore
     if (BH([blob(), blob({ nr: 8, fremd: null })], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100000]] }).length) f.push("ein zurückgetauschter Blob meldete sich"); // prettier-ignore
     // gelandet = gefahren (A250): den Blob trägt die Linie — er hält die Tür nicht, ein anderer Blob derselben Datei schon
     const aufLinie = BH([blob({ blob: "abc1234567" })], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100000]], linie: () => "abc1234567890def" }, mutante); // prettier-ignore
