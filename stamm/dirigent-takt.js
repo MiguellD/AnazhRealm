@@ -823,13 +823,17 @@ class AnazhRealm_dirigent_takt {
         // bis hier lief nach einem Tausch die Uhr der alten Ankunft weiter — an der 4496 nannte `/akt.ankunft` um 06:59 für das Laden
         // von 06:42:33 „steht 838,7 s“ und Stufen 779–832 s, die Löcher, die der Tausch riss, standen auf der Uhr des Ladens
         const T = this._tauschAnkunft || null;
+        // DIE REISE IST EIN SPRUNG IM UNIVERSUM (A162): sie tauscht den Ort unter derselben Lage (`_ortTausch`, OMEN 18.12. reise heim:
+        // 0, 50, 0 → 0, 61, 0) — der Wechsel der Reise (`_reiseGlieder.wechsel`) ist ein Sprung wie der über einen Chunk; ohne ihn
+        // trug die Reise keine Ankunft, und der Zoom (`_reiseZoomOben`) hielt ohne Stufen bis zu seinem Deckel
+        const reise = (this._reiseGlieder && this._reiseGlieder.wechsel) || 0;
         const art = AnazhRealm.ankunftArt(U, {
             weltbildDa: !!st._weltbildDa,
             welt,
-            sprung: !!U && Math.hypot(p.x - U.px, p.z - U.pz) > span,
+            sprung: !!U && (Math.hypot(p.x - U.px, p.z - U.pz) > span || (U.reise != null && U.reise !== reise)),
             tausch: T,
         });
-        if (U) [U.px, U.pz] = [p.x, p.z];
+        if (U) [U.px, U.pz, U.reise] = [p.x, p.z, reise];
         // DAS LADEN SCHLUCKT SEINE TAUSCHE (platz4 9.12.): ein Tausch, solange die Seite noch nicht steht, gehört zum Boot — er zählt
         // an ihm (`tausche`), seine Marke ist gelesen
         if (U && !art && T !== U.tausch) [U.tausch, U.tausche] = [T, (U.tausche | 0) + 1];
@@ -842,7 +846,7 @@ class AnazhRealm_dirigent_takt {
                 this._bruchMelden(`LADUNG ABGELÖST: das Laden fiel nach ${U.abgeloest} s an den Tausch ${(T && T.was) || "?"}, ohne dass die Seite stand — der Boot trägt keine Zahl (Schwelle 0, Cerny 2019: das Ladebild hält, bis der Ort steht; Täter: stamm/dirigent-takt.js ankunftArt)`); // prettier-ignore
             // die Uhr der Ankunft (`ankunftUhr`): das Laden ab der Herkunft der Welt (`_weltAnfang`), jede andere ab diesem Takt
             const uhr0 = AnazhRealm.ankunftUhr(art, jetzt, this._weltAnfang, performance.timeOrigin, Date.now());
-            A = { art, welt, um: uhr0.um, t0: uhr0.t0, x: p.x, z: p.z, px: p.x, pz: p.z, stufen: {}, max: {}, steht: null, tausch: T, ...(art === "tausch" && T ? { was: T.was } : {}) }; // prettier-ignore
+            A = { art, welt, um: uhr0.um, t0: uhr0.t0, x: p.x, z: p.z, px: p.x, pz: p.z, reise, stufen: {}, max: {}, steht: null, tausch: T, ...(art === "tausch" && T ? { was: T.was } : {}) }; // prettier-ignore
             // DER NERV DER UHR (A17): der Ladeschirm, den ein Wechsel am Ort hob, trägt dessen Zeit — beginnt das Laden davor, misst es eine
             // Welt, die es nicht mehr gibt
             const zeuge = typeof document !== "undefined" && document.getElementById("ladeschirm");
@@ -975,11 +979,12 @@ class AnazhRealm_dirigent_takt {
     _ankunftWaldOffen() {
         return this._ankunftStufeOffen("wald");
     }
-    // ist die Stufe `stufe` der letzten Ankunft (Sprung oder Welt) noch offen?
+    // ist die Stufe `stufe` der letzten Ankunft (Laden, Sprung, Reise oder Welt — jede außer dem Tausch, dieselbe Wahl wie der Zoom
+    // `_reiseZoomOben`) noch offen? Bis A162 fragte sie das Laden nie: der Blick des ersten Bilds wartete hinter dem Ring
     _ankunftStufeOffen(stufe) {
         const L = this._ankuenfte;
         const A = L && L[L.length - 1];
-        return !!A && (A.art === "sprung" || A.art === "welt") && A.steht == null && A.stufen[stufe] == null;
+        return !!A && A.art !== "tausch" && A.steht == null && A.stufen[stufe] == null;
     }
     // ist die Stufe `stufe` offen und jede vor ihr (ANKUNFT_STUFEN) geschlossen? Ihr Blick-Bauer baut erst dann ohne Frist — sonst
     // nimmt er dem Boden den Lade-Takt (OMEN 13.12., kalter Sprung 0 0: boden 2,8 s ohne, 7–8,3 s mit den Bauten ohne Frist)
