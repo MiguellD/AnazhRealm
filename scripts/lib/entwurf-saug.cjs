@@ -4875,17 +4875,24 @@ function ursachenOrt(g, o = {}) {
                 const welt = (c) => () => { const W = ORT.reiseWelt(k, plan, S, og, c.b, c.l, 0); return { L: W.lage, landung: W.landung }; }; // prettier-ignore
                 // das Klima des Orts (die Größen der Seite, die LAUF_DER_SEITE.klima nennt, ist/soll aus planetKlima) zählt im Wert
                 const klima = (c) => { const j = mass(c).je; return Object.fromEntries(LAUF_DER_SEITE.klima.filter((n) => j[n]).map((n) => [n, [j[n].ist, j[n].soll]])); }; // prettier-ignore
+                // der Bewuchs des Ufers ist der der Welt (phyto forestAuwald über dem Wuchs der Lage), derselbe Kern wie Spiegel und Studio
+                require("./welt-boot.cjs").kernRequire("phyto-core.js");
                 const OU = entwurfOrtAusUrsachen(G, ein.e, lauf, grob.map(([c]) => ({ b: c.b, l: c.l, klima: klima(c), welt: welt(c) })));
+                if (OU.halt) nirgends.push(`ORT HÄLT: ${OU.halt} (samen-core entwurfOrtAusUrsachen, LAUF_DER_SEITE.mind)`);
                 if (!laufKlimaHaelt(OU)) nirgends.push(`NERV laufKlimaHaelt: gewählt ${OU.je[0].b}/${OU.je[0].l} Klima ${JSON.stringify(OU.je[0].klima.je)} außer Band 0,5–2, ein Ort der Liste trägt es (Holdridge 1947; samen-core entwurfOrtAusUrsachen)`); // prettier-ignore
                 const c0 = OU.ort && grob.find(([q]) => q.b === OU.ort.b && q.l === OU.ort.l);
                 const kh0 = OU.W && OU.W.L && OU.W.L.ort && OU.W.L.ort.klimaHeute;
                 if (c0 && !klimaWieWelt(c0[0].Kl, kh0)) nirgends.push(`NERV klimaWieWelt: gewählt ${OU.ort.b}/${OU.ort.l} liest ${c0[0].Kl.tJahrC} °C ${c0[0].Kl.niederschlagMm} mm, die Welt ${(kh0.sommer + kh0.winter) / 2} °C ${kh0.niederschlagMm} mm (entwurf-saug klimaDerWelt)`); // prettier-ignore
                 kand = [];
+                const haelt = [];
                 for (const j of OU.je) {
                     const c = grob.find(([q]) => q.b === j.b && q.l === j.l)[0];
                     if (!j.wahl.beste) nirgends.push(`kein Lauf über dem Spiegel in ± ${j.fenster.halb} m um die Landung bei ${c.b}/${c.l}`);
-                    else kand.push(Object.assign({}, c, { x: j.wahl.beste.x, z: j.wahl.beste.z, wert: j.wert, wahl: Object.assign({}, j.wahl, { halb: j.fenster.halb, ort: `reise ${c.b} ${c.l}` }), fenster: j.fenster })); // prettier-ignore
+                    else if (!(j.wert >= LAUF_DER_SEITE.mind)) haelt.push(`reise ${c.b} ${c.l} hält: ${j.schwach ? j.schwach.join(" Güte ") : "kahl"} (Wert ${j.wert})`);
+                    else kand.push(Object.assign({}, c, { x: j.wahl.beste.x, z: j.wahl.beste.z, wert: j.wert, bewuchs: j.ursachen.Bewuchs, wahl: Object.assign({}, j.wahl, { halb: j.fenster.halb, ort: `reise ${c.b} ${c.l}` }), fenster: j.fenster })); // prettier-ignore
                 }
+                // die nächsten drei, die unter der Güte der Seite halten, mit ihrer schwächsten Ursache — der Rest als Zahl
+                nirgends.push(...haelt.slice(0, 3), ...(haelt.length > 3 ? [`${haelt.length - 3} weitere Orte halten unter ${LAUF_DER_SEITE.mind}`] : [])); // prettier-ignore
             }
         }
     }
@@ -4895,7 +4902,7 @@ function ursachenOrt(g, o = {}) {
         .map((c) => [c, mass(c)])
         .sort((p, q) => (p[0].wert != null && q[0].wert != null ? q[0].wert - p[0].wert : p[1].d - q[1].d))
         .slice(0, URSACHEN_ORT.orte)
-        .map(([c, m]) => Object.assign({ reise: `reise ${c.b} ${c.l}`, breite: c.b, laenge: c.l, x: c.x == null ? null : c.x, z: c.z == null ? null : c.z, abstand: +m.d.toFixed(3), je: Object.assign({}, m.je, bild(c.wahl)) }, c.wahl ? { wert: c.wert, fenster: c.fenster } : {}, c.v ? { vulkan: c.v.id } : {})); // prettier-ignore
+        .map(([c, m]) => Object.assign({ reise: `reise ${c.b} ${c.l}`, breite: c.b, laenge: c.l, x: c.x == null ? null : c.x, z: c.z == null ? null : c.z, abstand: +m.d.toFixed(3), je: Object.assign({}, m.je, bild(c.wahl), c.bewuchs ? { Bewuchs: { ist: c.bewuchs[0], soll: c.bewuchs[1] } } : {}) }, c.wahl ? { wert: c.wert, fenster: c.fenster } : {}, c.v ? { vulkan: c.v.id } : {})); // prettier-ignore
     // x, z eines Orts ohne Glied: die Landung der Reise-Welt, dieselbe wie `reise B L`
     for (const e of orte) if (e.x == null) { const W = ORT.reiseWelt(k, plan, S, og, e.breite, e.laenge, 0); (e.x = Math.round(W.landung.x)), (e.z = Math.round(W.landung.z)); } // prettier-ignore
     // der Ort des Paars (A250): der erste, sein Glied und sein Fenster — Paar und Foto fahren dorthin
