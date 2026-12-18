@@ -2219,6 +2219,17 @@
         const nein = rv ? (rv.aue ? "aue" : !(rv.depth > 0) ? "flach" : null) : GK.seeBecken(L, x, z) ? "see" : null;
         return { rv, nein };
     }
+    // (rein) DIE NAHT VON OBEN (A250): das Werk der Linie trägt nur, wo sein feinstes Teil, das das Buch nicht trägt, am Schirm
+    // auflöst — die Masche quer zum Lauf und das Gitter des Lochs (maschM, 1 m), ab LINIE_STUFE_PX Bildpunkten (Lindstrom &
+    // Pascucci 2001: 2 px, Luebke et al. 2002: 1–4 px; dasselbe Band wie gelaende-core moos stufePx). Darunter gibt der Lauf den
+    // Ort dem Buch zurück: kein Werk, kein Loch, der Fluss des Buchs läuft durch. naehe = Anteil der Schirmhöhe hoehePx, den das
+    // Fenster (fensterM) füllt (entwurfNaehe / Höhe) → Bildpunkte je Meter = naehe · hoehePx / fensterM
+    const LINIE_STUFE_PX = 2;
+    function entwurfLinieTraegt(naehe, fensterM, hoehePx, maschM) {
+        return (naehe * hoehePx) / fensterM >= LINIE_STUFE_PX / (maschM || 1);
+    }
+    if (entwurfLinieTraegt(0.19, 128, 1080, 1) || !entwurfLinieTraegt(1, 128, 1080, 1) || !entwurfLinieTraegt(0.24, 128, 1080, 1))
+        throw new Error("samen-core.js: Selbsttest entwurfLinieTraegt (Naht von oben) gebrochen");
     // (rein; platz51) DIE POSE DER EINSTELLUNG AM ORT EINER ART: e { auge, ziel } · ort { x, y, z [, tx, tz, breite] } [· lauf aus
     // einstellungLauf] → { welt: { px, py, pz, lx, ly, lz }, ueber, unter, ueberSpiegel, D, gegenLauf }. MIT `lauf` (die Linie): Auge
     // UND Ziel gehen durch DIESELBE Abbildung Werk → Welt — Scheitel → Punkt der Bahn, Tangente → Lauf der Welt, quer im Wasser ∝
@@ -3519,6 +3530,8 @@
         laufBreiteImBand: laufBreiteImBand,
         bahnKruemmung: bahnKruemmung,
         entwurfLinieStelle: entwurfLinieStelle,
+        entwurfLinieTraegt: entwurfLinieTraegt,
+        LINIE_STUFE_PX: LINIE_STUFE_PX,
         einstellungArtPose: einstellungArtPose,
         einstellungLauf: einstellungLauf,
         entwurfLinieNaht: entwurfLinieNaht,

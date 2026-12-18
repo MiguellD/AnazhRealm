@@ -2111,6 +2111,10 @@ class AnazhRealm_wasser_hydro {
         // knienden Stufe (die weißen Balken im Naht-Quadrat); im Raum 64 / (300 · tan 30°) = 0,37, zwei Stufen gröber
         const ab = Math.hypot(O.x - cam.position.x, O.z - cam.position.z, Number.isFinite(O.y) ? cam.position.y - O.y : 0); // prettier-ignore
         const naehe = Math.min(1, AnazhRealm.entwurfNaehe(2 * HALB, Math.max(1, ab), cam.fov, el.height) / el.height); // prettier-ignore
+        // DIE NAHT VON OBEN (samen-core entwurfLinieTraegt, A250): unter 2 Bildpunkten je Meter trägt das Werk nichts, was das Buch
+        // nicht trägt — keine Stelle, der Lauf räumt das Werk, das Loch geht zu (oben, `_linieLochAn`), der Fluss des Buchs läuft
+        // durch; M.naehe fällt mit, beim Sinken baut das Werk in der Nähe von jetzt
+        if (!SC.entwurfLinieTraegt(naehe, 2 * HALB, el.height, 1)) return ((M.stelle = null), (M.naehe = null), []);
         if (M.naehe == null || AnazhRealm.entwurfNaeheNeu(M.naehe, naehe)) M.naehe = naehe;
         const s0 = M.stelle;
         if (!s0 || s0.L !== L || s0.naehe !== M.naehe)
@@ -2181,6 +2185,10 @@ class AnazhRealm_wasser_hydro {
         const riss = SC.entwurfLinieHaelt(M.lageAlt, M.OAlt && M.OAlt.x, M.OAlt && M.OAlt.z, L, O.x, O.z); // prettier-ignore
         if (riss && M.riss !== riss) this._bruchMelden(`LINIE-WERK ${s.g} am Fenster ${O.x}:${O.z}: ${riss} · Täter samen-core entwurfLinieLage über stamm/wasser-hydro.js _linieStelle`); // prettier-ignore
         Object.assign(M, { riss, lageAlt: L, OAlt: O });
+        // DER NERV DER NAHT VON OBEN: ein Werk steht nur, wo die Nähe seiner Stelle es trägt (≥ 2 px je Meter, entwurfLinieTraegt)
+        const h = this.state.renderer.domElement.height;
+        if (!SC.entwurfLinieTraegt(s.naehe, 128, h, 1) && M.naht !== s.naehe) this._bruchMelden(`LINIE-WERK ${s.g} am Fenster ${O.x}:${O.z}: steht bei Nähe ${s.naehe} unter ${SC.LINIE_STUFE_PX} px je Meter (Schirm ${h} px) · Täter samen-core entwurfLinieTraegt über stamm/wasser-hydro.js _linieStelle`); // prettier-ignore
+        M.naht = s.naehe;
         this._linieLochSetzen(L, O);
         this._linieLochAn = true;
         if (L.grund && L.mitte) this._linieNaht = { L, g: s.g, k: 0, riss: false };
