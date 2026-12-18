@@ -3909,7 +3909,12 @@
                 himmel = z;
                 luftLegen();
                 if (neu) return B.uhr(uhr);
-                return Promise.resolve(B.welt.himmelSetzen(z)).then(() => (B.welt.lichtJetzt(), zielen(), B));
+                // die Zusage des Lichts nimmt die Hand in IHREM Zug (wie `B.himmel`): erst `lichtJetzt`, dann warten — umgekehrt wartete
+                // `himmelSetzen` auf den Takt, den erst `lichtJetzt` gibt (skelett: Paar aus → das Hauptbild stand 4 min in `B.wetter(null)`)
+                const steht = B.welt.himmelSetzen(z);
+                B.welt.lichtJetzt();
+                zielen();
+                return Promise.resolve(steht).then(() => B);
             });
         // DIE PHASE DES JAHRS (oben, `jahrLegen`): die Stoffe der Bühne tragen sie im nächsten Bild, kein Werk baut neu
         B.jahrIst = () => (B.wirt && Number.isFinite(B.wirt.state.seasonPhase) ? B.wirt.state.seasonPhase : null);
@@ -4730,6 +4735,11 @@
                     stoff.normalNode = det.abs().mul(n).sub(det.sign().mul(kipp.div(t.mul(t).add(1).sqrt()))).normalize();
                     B.wirt._leuchtStoff(stoff, null);
                 }
+                // der Grund liegt UNTER jedem Boden, der auf seiner Höhe liegt (Belag, Erde der Seite): seine Tiefe weicht um eine Stufe
+                // zurück (glPolygonOffset: Versatz = factor · ∂z + units · r, Khronos OpenGL 4.6 §14.6.5) — sonst rang er mit dem Boden des
+                // Belags in derselben Ebene und gewann je Abstand des Auges ein anderes Mal (Flug der Aufnahme: 41 m Grund, 27 m Belag)
+                stoff.polygonOffset = true;
+                [stoff.polygonOffsetFactor, stoff.polygonOffsetUnits] = [4, 256];
                 grund = new T.Mesh(new T.PlaneGeometry(1, 1), stoff);
                 grund.rotation.x = -Math.PI / 2;
                 grund.receiveShadow = true;

@@ -1210,6 +1210,35 @@
         if (Math.abs(rund.r - 4) > 1e-9 || Math.abs(rund.az - 1.1) > 1e-9 || Math.abs(rund.el - 0.3) > 1e-9) f.push("Rundweg");
         if (f.length) throw new Error("skelett.js: Selbsttest des Nervs freiAugeHaelt: " + f.join(" · "));
     }
+    // DIE AUFNAHME (freier-entwurf: der Griff „Aufnahme“ rechnet die volle Güte der Einstellung in SCHEIBEN): das Bild `mal`-fach in
+    // Kacheln, jede Kachel `durch` Durchgänge mit Halton(2,3)-Versatz unter einem Bildpunkt gemittelt (Karis 2014, High Quality
+    // Temporal Supersampling: 8 Halton-Proben) — eine Scheibe ist EIN Bild der Bühne. Windows setzt den Treiber nach 2 s an EINEM
+    // Auftrag zurück (Microsoft Learn, TDR registry keys: TdrDelay 2 s) und das Gerät teilt die Bühne mit einer laufenden Welt: ≤ 0,3 s
+    // · der Film ist ehrlicher Zeitraffer: `filmStunden` der Uhr der Bühne in `filmS` Sekunden, ab der Stunde der Einstellung
+    const AUFNAHME = { mal: 2, durch: 8, scheibeMs: 300, filmS: 10, filmFps: 30, filmBilder: 12, filmStunden: 2, jpg: 0.92 };
+    const halton = (i, b) => { let f = 1, r = 0; for (let n = i; n > 0; n = Math.floor(n / b)) ((f /= b), (r += f * (n % b))); return r; }; // prettier-ignore
+    function aufnahmePlan(w, h, mal, durch) {
+        const s = [];
+        for (let k = 0; k < durch; k++) {
+            const [jx, jy] = [halton(k + 1, 2) - 0.5, halton(k + 1, 3) - 0.5];
+            for (let ty = 0; ty < mal; ty++) for (let tx = 0; tx < mal; tx++) s.push({ k, x: tx * w, y: ty * h, w, h, jx, jy });
+        }
+        return { breit: w * mal, hoch: h * mal, scheiben: s };
+    }
+    // NERV scheibe-unter-dem-treiber: keine Scheibe hält die Grafikkarte länger als AUFNAHME.scheibeMs (auf der Zeit, die die Aufnahme
+    // je Scheibe ohnehin misst); still bei true
+    const aufnahmeScheibeHaelt = (ms) => !(ms > AUFNAHME.scheibeMs);
+    // Selbsttest: der Plan deckt das Bild je Durchgang genau einmal, der Versatz mittelt um die Mitte des Bildpunkts; die Mutante
+    // „eine Scheibe 350 ms“ feuert, 120 ms schweigt
+    {
+        const P = aufnahmePlan(4, 3, 2, 8),
+            f = [],
+            mitte = (k) => P.scheiben.reduce((a, s) => a + s[k], 0) / P.scheiben.length;
+        if (P.scheiben.reduce((a, s) => a + s.w * s.h, 0) !== P.breit * P.hoch * 8 || new Set(P.scheiben.map((s) => `${s.k}:${s.x}:${s.y}`)).size !== 32) f.push("Deckung"); // prettier-ignore
+        if (Math.abs(mitte("jx")) > 0.06 || Math.abs(mitte("jy")) > 0.06) f.push("Versatz");
+        if (aufnahmeScheibeHaelt(350) || !aufnahmeScheibeHaelt(120)) f.push("Nerv");
+        if (f.length) throw new Error("skelett.js: Selbsttest des Nervs aufnahmeScheibeHaelt: " + f.join(" · "));
+    }
     // DIE KISTE EINER SCHAR (A246): eine Seite zeichnet Scharen als InstancedBufferGeometry, ihre Lagen stehen in den Spalten im0…im3
     // (moos-b: Blätter, Kapseln, Tropfen) — three kennt nur die Vorlage (−1 … 1 m), jede Kiste (Box3.setFromObject: Rahmen des Paars,
     // Umriss, Anker der Kamera) sah einen Würfel von 2 m statt eines Polsters von Zentimetern; die Kiste ist die der Vorlage unter jeder Lage
@@ -1877,7 +1906,8 @@
         for (const c of [...teller.children]) (teller.remove(c), wegwerfen(c));
         teller.add(form.g);
         if (B.welt) B.grundSetzen(undefined, null, null); // der Grund des Paars (die Erde seiner EINSTELLUNG) gilt nur im Paar
-        if (stand.paarWetter && B.wetter) ((stand.paarWetter = false), await B.wetter(null)); // ebenso sein Wetter
+        // ebenso sein Wetter — außer im Hauptbild an der Einstellung: dort gilt ihre Sonne (einstellungOeffnen)
+        if (stand.paarWetter && B.wetter && !(stand.ansicht === "Einstellung" && !stand.felderAn)) ((stand.paarWetter = false), (stand.einLicht = null), await B.wetter(null)); // prettier-ignore
         B.wahl(form.wahl);
         let st = B.stelle(form.g);
         // im Schnitt rahmt das Auge die offene Fläche (Teil „schnitt“ der Seite), nie den Boden, der bis zum Horizont reicht
@@ -1899,6 +1929,7 @@
         // dasselbe Auge nach, solange es das Bild der Bühne ist
         if (form.belag)
             form.belag.legen(kam, async () => {
+                while (stand.nimmtAuf) await stand.nimmtAuf; // die Aufnahme hält das Auge versetzt (Scheiben): die Lage zeichnet danach
                 if (buehne.auge !== kam || form.g.parent !== teller) return false;
                 await B.werkSteht(kam);
                 if (buehne.auge !== kam || form.g.parent !== teller) return false;
@@ -2075,6 +2106,15 @@
             return { sn, uhrWahl };
         });
     }
+    // DAS AZIMUT AUS DER GIER DES HIMMELS (A246, samen-core `entwurfSonneGier`): die Uhr gab die Höhe, die Gier dreht Sonne, Himmel,
+    // Grund und Schatten zusammen auf die Sonne der Einstellung — eine kopierte Richtung hielt nur bis zum nächsten Himmel
+    // — gedreht wird die Sonne des Himmels, nie das Richtlicht (`B.welt.richtung`): unter dem Horizont ist es der Mond
+    async function gierStellen(sn) {
+        const { B } = buehne;
+        if (!B.himmel) return;
+        const h = B.welt.wort.himmel || B.welt.himmel || {};
+        await B.himmel({ ...h, gier: S.entwurfSonneGier([sn.x, sn.y, sn.z], sonneDerBuehne(), +(B.welt.himmel && B.welt.himmel.gier) || 0) }, true); // prettier-ignore
+    }
     function uhrVorher() {
         const E = stand.paarAn && zust.law ? S.entwurfEinstellung(zust.law) : null;
         if (!E || !E.e) return;
@@ -2198,13 +2238,7 @@
         kam.updateMatrixWorld();
         const { sn, uhrWahl } = await uhrKommt;
         await marke("uhr");
-        // DAS AZIMUT AUS DER GIER DES HIMMELS (A246, samen-core `entwurfSonneGier`): die Uhr gab die Höhe, die Gier dreht Sonne, Himmel,
-        // Grund und Schatten zusammen auf die Sonne der Einstellung — eine kopierte Richtung hielt nur bis zum nächsten Himmel
-        // — gedreht wird die Sonne des Himmels, nie das Richtlicht (`B.welt.richtung`): unter dem Horizont ist es der Mond
-        if (B.himmel) {
-            const h = B.welt.wort.himmel || B.welt.himmel || {};
-            await B.himmel({ ...h, gier: S.entwurfSonneGier([sn.x, sn.y, sn.z], sonneDerBuehne(), +(B.welt.himmel && B.welt.himmel.gier) || 0) }, true); // prettier-ignore
-        }
+        await gierStellen(sn);
         const p = Object.assign({}, pE),
             kern = zust.kern,
             P = ZEICHNET(kam.fov),
@@ -2585,20 +2619,35 @@
         }
     }
     // ein Griff: Ansicht (Name) → das freie Auge in ihr · "" → das Auge des Werks; Typ (Name) → p trägt ihn · "" → die Regler
+    const freiIn = (a) => ({ imWerk: { auge: a.auge, ziel: a.ziel }, fov: a.fov || null, ziel: a.ziel, r: 1, az: 0, el: 0 });
     stand.ansichtWahl = (n) => {
         const a = n && zust.ansichten && zust.ansichten[n];
         stand.ansicht = a ? n : "";
-        stand.frei = a ? { imWerk: { auge: a.auge, ziel: a.ziel }, fov: a.fov || null, ziel: a.ziel, r: 1, az: 0, el: 0 } : null;
+        stand.frei = a ? freiIn(a) : null;
         if (!a) buehne.kam && (buehne.kam.fov = 36);
         return zeichnen();
     };
+    // DAS STUDIO ÖFFNET IN DER EINEN EINSTELLUNG (freier-entwurf: „das Studio öffnet in EINER Einstellung“): beim ersten Bild einer
+    // Seite steht das freie Auge an ihrem Auge, Ziel und fov, Sonne und Stunde der Bühne an ihrer Sonne (uhrStellen · gierStellen, wie
+    // im Paar) — der Regler der Tageszeit trägt die Stunde, die das Licht gab. Das Licht gilt, solange die Einstellung gewählt ist
+    async function einstellungOeffnen(m) {
+        const E = !FOTO && zust.law && S.entwurfEinstellung(zust.law).e;
+        if (!E || !E.auge || !E.ziel) return m;
+        if (stand.offenFuer !== zust.g) ((stand.offenFuer = zust.g), (stand.ansicht = "Einstellung"), (stand.frei = freiIn(E)));
+        if (stand.ansicht !== "Einstellung" || !E.sonne || (stand.einLicht && stand.einLicht.g === zust.g)) return m;
+        const { sn, uhrWahl } = await uhrStellen(E.sonne);
+        await gierStellen(sn);
+        stand.einLicht = { g: zust.g, uhr: buehne.B.uhrIst(), wahl: uhrWahl };
+        zust.R.setzen({ achse_t: stand.einLicht.uhr }, true);
+        return heimatAus(zust.werte);
+    }
     stand.typWahl = (n) => ((zust.typ = n && zust.K && zust.K.TYPEN && zust.K.TYPEN[n] ? n : ""), zeichnen());
     async function zeichnenEinmal() {
         const { K } = zust;
         if (!K) return;
-        const m = heimatAus(zust.werte);
-        await H.heimat(m);
         await buehneAuf();
+        const m = await einstellungOeffnen(heimatAus(zust.werte));
+        await H.heimat(m);
         const p = pAus(m);
         const t0 = performance.now();
         if (K.derive) K.derive(p);
@@ -2639,7 +2688,7 @@
         if (form.teile) {
             g.font = "14px monospace";
             g.fillStyle = form.teile.ohne.length ? "#ffe082" : "#a5d6a7";
-            g.fillText(`Teile ${form.teile.da.join(" · ")}${form.teile.ohne.length ? " · nicht gebaut: " + form.teile.ohne.join(" · ") : ""} · Uhr ${stand.uhrSprung ? "+" + Math.round(stand.uhrSprung * 24) + " h" : "kalt"} · t ${Math.round(+p.t || 0)} s`, 8, TAFEL.bild[1] - 28); // prettier-ignore
+            g.fillText(`Teile ${form.teile.da.join(" · ")}${form.teile.ohne.length ? " · nicht gebaut: " + form.teile.ohne.join(" · ") : ""} · Uhr ${stand.uhrSprung ? "+" + Math.round(stand.uhrSprung * 24) + " h" : "kalt"} · t ${Math.round(+p.t || 0)} s${stand.einLicht && stand.ansicht === "Einstellung" ? " · Licht der Einstellung, Uhr " + stand.einLicht.wahl : ""}`, 8, TAFEL.bild[1] - 28); // prettier-ignore
         }
         stand.form = { weg: form.weg, grund: form.grund, teile: form.teile, uhrSprung: stand.uhrSprung || 0, t: +p.t || 0, tris: k.tris, aufrufe: k.aufrufe, gpu: k.zeit, bauMs: Math.round(form.ms), px: [ZEICHNET(60).breite, ZEICHNET(60).hoehe], skala: SKALA }; // prettier-ignore
         const achse = $("reiheAchse").value;
@@ -2877,6 +2926,208 @@
         g.fillText(`${zust.g} · Felder mit Bild ${n} von 9 · am echten Ort mit Buch-Grund und Schatten ${amOrt} von 9 · kniend mit Werk im Rahmen ${je.filter((f) => f.raum === "kniend" && f.werkImRahmen >= 0.33).length} von 3 (${je.filter((f) => f.raum === "kniend").map((f) => Math.round(100 * f.werkImRahmen) + " %").join(" · ")}) · Licht-Stellen im Text der Seite ${stand.licht ? stand.licht.einheiten : "?"} (Zähler des Studios: die Bühne${stand.licht && stand.licht.eigen ? " + " + stand.licht.namen.join(" · ") : ""}) · Uhr +0 · +2 a · +300 a`, 8, tafel.height - 21); // prettier-ignore
         g.fillText(`der Ort ${ort.reise}${new URLSearchParams(location.search).get("reise") ? "" : " (der Ort der leeren Seite)"}: Boden des Wirts ${ort.ecken} Ecken · Bewuchs ${ort.baeume} Bäume (Wald des Klimas ${ort.wald}) · Wasser ${ort.nass} nasse Ecken · ${ort.ms} ms`, 8, tafel.height - 5); // prettier-ignore
     }
+    // DER GRIFF „AUFNAHME“ (freier-entwurf: bild.jpg · film/ · felder.jpg aus dem Studio): das stehende Auge des Hauptbilds in voller
+    // Güte — bild.jpg in Scheiben (aufnahmePlan, Nerv aufnahmeScheibeHaelt), der Film in echter Geschwindigkeit (die Bühne zeichnet
+    // je Takt, MediaRecorder) mit zwölf Augenblicken, der Flug vom Ganzen (feldAuge „ganz“) ans Auge ohne Schnitt, die neun Felder
+    const zuJpg = (c) => new Promise((ok) => c.toBlob(ok, "image/jpeg", AUFNAHME.jpg));
+    const leinwand = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+    const takt = () => new Promise((ok) => requestAnimationFrame(ok));
+    // ein Schlag ohne den Takt des Schirms: im Reiter hinter der Werkbank gibt requestAnimationFrame nur 1 Bild/s (der Film stand bei 1,1)
+    const schlag = () => new Promise((ok) => { const m = new MessageChannel(); m.port1.onmessage = () => ok(); m.port2.postMessage(0); }); // prettier-ignore
+    // wie formZeigen: liegt das Licht noch nicht, wartet das Bild auf das Werk und den nächsten Takt; gezählt wird nur das Bild selbst
+    async function bildGewiss(kam, wort) {
+        const B = buehne.B;
+        for (let i = 0; ; i++) {
+            const t0 = performance.now();
+            if (B.bild(kam)) return performance.now() - t0;
+            if (i >= 40) throw new Error(`die Bühne zeichnet ${wort} nicht (${B.haelt || "das Licht liegt nicht"})`);
+            (await B.werkSteht(kam), await takt());
+        }
+    }
+    // das Auge der Aufnahme: bild.jpg ist die EINSTELLUNG der Seite (freier-entwurf) — ihr Auge und Ziel in Metern des Werks, in die
+    // Bühne gelegt wie freiStellen (über dem Grund gehoben); eine eigene Kamera, das Auge der Hand bleibt, wo es steht
+    function aufnahmeAuge() {
+        const { T } = buehne,
+            K = buehne.kam.clone(),
+            form = zust.zeig.form,
+            E = !FOTO && zust.law && S.entwurfEinstellung(zust.law).e;
+        if (!E || !v3(E.auge) || !v3(E.ziel)) return { K, wo: "das Auge der Hand" };
+        form.g.updateWorldMatrix(true, false);
+        const w = (v) => form.g.localToWorld(new T.Vector3(...v)).toArray(),
+            a = freiAuge(freiAus(w(E.auge), w(E.ziel)), bodenDer(form, null));
+        [K.near, K.far, K.fov] = [a.near, Math.max(60000, 100 * a.r), E.fov > 0 ? E.fov : K.fov];
+        K.position.set(...a.auge);
+        K.lookAt(...a.ziel);
+        (K.updateProjectionMatrix(), K.updateMatrixWorld(true));
+        return { K, wo: "die Einstellung" };
+    }
+    async function aufnahmeBild(kam) {
+        const { R } = buehne,
+            [w, h] = [R.domElement.width, R.domElement.height],
+            P = aufnahmePlan(w, h, AUFNAHME.mal, AUFNAHME.durch),
+            c = leinwand(P.breit, P.hoch),
+            g = c.getContext("2d"),
+            dev = R.backend && R.backend.device,
+            ms = [];
+        const asp = kam.aspect;
+        kam.aspect = w / h;
+        try {
+            for (const s of P.scheiben) {
+                kam.setViewOffset(P.breit, P.hoch, s.x + s.jx, s.y + s.jy, s.w, s.h);
+                const zeichnen = await bildGewiss(kam, `Scheibe ${ms.length + 1}`),
+                    t0 = performance.now();
+                g.globalAlpha = 1 / (s.k + 1); // das gleitende Mittel der Durchgänge: alt · k/(k+1) + neu · 1/(k+1)
+                g.drawImage(R.domElement, s.x, s.y, s.w, s.h);
+                if (dev) await dev.queue.onSubmittedWorkDone();
+                const d = zeichnen + performance.now() - t0;
+                ms.push(d);
+                if (!aufnahmeScheibeHaelt(d)) console.warn(`NERV scheibe-unter-dem-treiber: Scheibe ${ms.length} von ${P.scheiben.length} hielt die Grafikkarte ${Math.round(d)} ms (Schwelle ${AUFNAHME.scheibeMs} ms; Windows TdrDelay 2 s) · Täter skelett.js aufnahmeBild`); // prettier-ignore
+                await H.abgeben(); // zwischen zwei Scheiben gehört die Karte der Welt daneben
+            }
+        } finally {
+            kam.clearViewOffset();
+            kam.aspect = asp;
+            kam.updateProjectionMatrix();
+        }
+        const z = { breit: P.breit, hoch: P.hoch, scheiben: ms.length, durch: AUFNAHME.durch, maxMs: Math.round(Math.max(...ms)), mittelMs: Math.round(ms.reduce((a, b) => a + b, 0) / ms.length) }; // prettier-ignore
+        return { c, z };
+    }
+    async function aufnahmeFilm(kam) {
+        const { B, R, T } = buehne,
+            [w, h] = [R.domElement.width, R.domElement.height],
+            c = leinwand(w, h),
+            g = c.getContext("2d"),
+            [bw, bh, kopf] = [480, Math.round((480 * h) / w), 22],
+            bogen = leinwand(4 * bw, 3 * (bh + kopf)),
+            gb = bogen.getContext("2d"),
+            dauer = AUFNAHME.filmS * 1000;
+        gb.fillStyle = "#101418";
+        gb.fillRect(0, 0, bogen.width, bogen.height);
+        const art = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)); // prettier-ignore
+        // die Spur nimmt jedes Bild auf Zuruf (captureStream(0) + requestFrame): der Film hängt nicht am Takt des Schirms
+        const spur = art ? c.captureStream(0).getVideoTracks()[0] : null,
+            dev = R.backend && R.backend.device,
+            rec = spur ? new MediaRecorder(new MediaStream([spur]), { mimeType: art, videoBitsPerSecond: 12e6 }) : null,
+            teile = [],
+            halt = rec && new Promise((ok) => (rec.onstop = ok));
+        if (rec) ((rec.ondataavailable = (e) => e.data.size && teile.push(e.data)), rec.start(1000));
+        const augenblick = (cv, ctx, i, wort) => {
+            const [x, y] = [(i % 4) * bw, Math.floor(i / 4) * (bh + kopf)];
+            ctx.drawImage(cv, x, y, bw, bh);
+            [ctx.fillStyle, ctx.font] = ["#e0e0e0", "15px monospace"];
+            ctx.fillText(wort, x + 6, y + bh + 16);
+        };
+        const t0 = performance.now();
+        let bilder = 0,
+            i = 0,
+            maxMs = 0,
+            uhrMs = 0;
+        // der Zeitraffer an der Wand-Uhr: Bild n steht zur Zeit n / fps und trägt die Stunde u0 + Spanne · t / Dauer; die Aufnahme ist
+        // ein Werkzeug und nimmt jede Stunde ganz in ihrem Zug (`B.uhr` ohne `laufend` → `lichtJetzt`), sonst wartete jedes Bild auf
+        // den Takt des verdeckten Reiters (≈ 1 s); dazwischen gibt die Schleife den Faden ab (schlag) — danach steht die Stunde wieder
+        const u0 = B.uhrIst(),
+            uhrzeit = (u) => { const m = Math.round(u * 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; }; // prettier-ignore
+        try {
+            for (let n = 0, t = 0; t <= dauer; n++) {
+                while (performance.now() - t0 < (n * 1000) / AUFNAHME.filmFps) await schlag();
+                t = performance.now() - t0;
+                const u = (u0 + (AUFNAHME.filmStunden / 24) * Math.min(1, t / dauer)) % 1,
+                    au = performance.now();
+                await B.uhr(u);
+                const a = performance.now();
+                uhrMs = Math.max(uhrMs, a - au);
+                if (B.bild(kam)) (g.drawImage(R.domElement, 0, 0, w, h), spur && spur.requestFrame && spur.requestFrame(), bilder++); // prettier-ignore
+                if (dev) await dev.queue.onSubmittedWorkDone();
+                maxMs = Math.max(maxMs, performance.now() - a);
+                if (i < AUFNAHME.filmBilder && t >= (i * dauer) / (AUFNAHME.filmBilder - 1) - 1e-6) (augenblick(c, gb, i, `t ${(t / 1000).toFixed(1)} s · ${uhrzeit(u)}`), i++); // prettier-ignore
+            }
+        } finally {
+            await B.uhr(u0);
+        }
+        if (rec) (rec.stop(), await halt);
+        // die Bewegung im Film: mittlere Abweichung des ersten vom letzten Augenblick (0–255 je Kanal) — 0 hieße ein Standbild
+        const d0 = gb.getImageData(0, 0, bw, bh).data,
+            d1 = gb.getImageData(3 * bw, 2 * (bh + kopf), bw, bh).data;
+        let bewegung = 0;
+        for (let k = 0; k < d0.length; k += 4) bewegung += Math.abs(d0[k] - d1[k]) + Math.abs(d0[k + 1] - d1[k + 1]) + Math.abs(d0[k + 2] - d1[k + 2]); // prettier-ignore
+        bewegung = Math.round((100 * bewegung) / ((3 * d0.length) / 4)) / 100;
+        // der Flug: zwölf Augenblicke EINES Wegs vom Ganzen (das Auge der Felder „satellit“ über der Kiste des Werks) ins Kleinste
+        // (das Auge der Aufnahme) — der Abstand fällt geometrisch (ein Zoom, kein Sturz), Richtung und Brennweite gleiten weich
+        const flug = leinwand(bogen.width, bogen.height),
+            gf = flug.getContext("2d"),
+            kiste = werkKiste(T, zust.zeig.form.g);
+        gf.fillStyle = "#101418";
+        gf.fillRect(0, 0, flug.width, flug.height);
+        if (kiste) {
+            const F = kam.clone(),
+                mitte = new T.Vector3(...kiste.min).add(new T.Vector3(...kiste.max)).multiplyScalar(0.5),
+                zielEnd = kam.getWorldDirection(new T.Vector3()).multiplyScalar(kam.position.distanceTo(mitte)).add(kam.position),
+                G = feldAuge(null, "satellit", kiste),
+                [vonA, vonZ] = [new T.Vector3(...G.auge), new T.Vector3(...G.ziel)],
+                [rA, rE] = [vonA.distanceTo(vonZ), Math.max(1e-3, kam.position.distanceTo(zielEnd))],
+                [dA, dE] = [vonA.clone().sub(vonZ).normalize(), kam.position.clone().sub(zielEnd).normalize()];
+            for (let k = 0; k < AUFNAHME.filmBilder; k++) {
+                const s = k / (AUFNAHME.filmBilder - 1),
+                    e = s * s * (3 - 2 * s), // weich an beiden Enden, ohne Schnitt
+                    ziel = new T.Vector3().lerpVectors(vonZ, zielEnd, e),
+                    r = rA * Math.pow(rE / rA, s);
+                F.position.copy(new T.Vector3().lerpVectors(dA, dE, e).normalize().multiplyScalar(r).add(ziel));
+                F.fov = G.fov + (kam.fov - G.fov) * e;
+                [F.near, F.far] = [Math.max(0.002, 0.02 * r) / 4, Math.max(60000, 100 * r)]; // die Nähe der Hand (freiAuge: luft / 4)
+                F.lookAt(ziel);
+                (F.updateProjectionMatrix(), F.updateMatrixWorld(true), (buehne.auge = F));
+                await bildGewiss(F, `Flug ${k + 1}`);
+                g.drawImage(R.domElement, 0, 0, w, h);
+                augenblick(c, gf, k, `Flug ${k + 1}/${AUFNAHME.filmBilder} · ${r < 10 ? r.toFixed(2) : Math.round(r)} m`);
+                await H.abgeben();
+            }
+        }
+        const film = rec && teile.length ? new Blob(teile, { type: art }) : null;
+        return { film, bogen, flug, z: { s: AUFNAHME.filmS, bilder, fps: Math.round((10 * bilder) / AUFNAHME.filmS) / 10, art: art || "kein MediaRecorder", bytes: film ? film.size : 0, maxMs: Math.round(maxMs), uhrMs: Math.round(uhrMs), stunden: AUFNAHME.filmStunden, bewegung, flug: !!kiste } }; // prettier-ignore
+    }
+    // die ganze Aufnahme in EINEM Zug der Bühne (kein Regler zeichnet dazwischen); laden → jede Datei als Download der Seite
+    stand.aufnahme = async (laden = false) => {
+        while (zeichnetZug) await zeichnetZug;
+        if (stand.paarAn || !zust.zeig || !zust.zeig.form.weg) throw new Error("die Aufnahme nimmt das stehende Hauptbild (nicht im Paar, mit gebautem Werk)");
+        let fertig;
+        stand.nimmtAuf = new Promise((ok) => (fertig = ok));
+        zeichnetZug = (async () => {
+            const { K: kam, wo } = aufnahmeAuge(),
+                t0 = performance.now(),
+                dateien = {};
+            buehne.auge = kam; // Pixelmaß und Futter des Werks gehören dem Auge der Aufnahme (zeichnen gibt es danach der Hand zurück)
+            await buehne.B.werkSteht(kam);
+            const B1 = await aufnahmeBild(kam);
+            B1.z.auge = wo;
+            dateien["bild.jpg"] = await zuJpg(B1.c);
+            const F = await aufnahmeFilm(kam);
+            if (F.film) dateien["film.webm"] = F.film;
+            [dateien["film.jpg"], dateien["flug.jpg"]] = [await zuJpg(F.bogen), await zuJpg(F.flug)];
+            stand.felderAn = true;
+            try {
+                await felderZeichnen();
+                dateien["felder.jpg"] = await zuJpg($("bild"));
+            } finally {
+                stand.felderAn = false;
+            }
+            stand.aufnahmeDateien = dateien;
+            stand.aufnahmeStand = { bild: B1.z, film: F.z, felder: stand.felder && { n: stand.felder.n, amOrt: stand.felder.amOrt }, ms: Math.round(performance.now() - t0), bytes: Object.fromEntries(Object.entries(dateien).map(([n, b]) => [n, b.size])) }; // prettier-ignore
+            if (laden)
+                for (const [n, b] of Object.entries(dateien)) {
+                    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(b), download: `${zust.g}-${n}` });
+                    (a.click(), setTimeout(() => URL.revokeObjectURL(a.href), 60000));
+                }
+            const A = stand.aufnahmeStand;
+            melde(`AUFNAHME ${zust.g} am Auge ${A.bild.auge}: bild.jpg ${A.bild.breit} × ${A.bild.hoch} aus ${A.bild.scheiben} Scheiben (${A.bild.durch} Durchgänge), längste ${A.bild.maxMs} ms (Soll ≤ ${AUFNAHME.scheibeMs}) · Film ${A.film.s} s ${A.film.fps} Bilder/s ${Math.round(A.film.bytes / 1024)} kB, Bewegung ${A.film.bewegung} · Felder ${A.felder ? A.felder.n : "?"} von 9 · ${Math.round(A.ms / 1000)} s`, A.bild.maxMs > AUFNAHME.scheibeMs); // prettier-ignore
+        })();
+        try {
+            await zeichnetZug;
+        } finally {
+            ((zeichnetZug = null), (stand.nimmtAuf = null), fertig());
+            await zeichnen(); // das Hauptbild steht wieder am Auge der Hand (Aufnahme und Felder zogen Auge und Tafel)
+        }
+        return stand.aufnahmeStand;
+    };
     // rechts neben dem Bild: der Kopf der Matrix, die Achsen mit ihren Ursachen, die Lehren, die Kosten — Text der Tafel
     function tafelText(g, L, k, achse, sp) {
         const x = TAFEL.bild[0] + 12;
@@ -3070,7 +3321,7 @@
         for (const [id, f] of [["griffTyp", (v) => stand.typWahl(v)], ["griffAnsicht", (v) => stand.ansichtWahl(v)]]) { const s = document.createElement("select"); s.id = id; s.addEventListener("change", (ev) => f(ev.target.value)); $("augeTeil").after(s); } // prettier-ignore
         // DAS FREIE AUGE an der Hand (freiZiehen): nur im Hauptbild, nie im Paar und nie in den Feldern
         const tafel = $("bild"),
-            hand = () => !stand.paarAn && !stand.felderAn && zust.zeig;
+            hand = () => !stand.paarAn && !stand.felderAn && !stand.nimmtAuf && zust.zeig;
         let zug = null;
         tafel.addEventListener("pointerdown", (ev) => {
             if (!hand()) return;
@@ -3111,7 +3362,7 @@
         // das Foto meldet sich dem Rahmen der Werkbank: `__azBuehne` steht, wenn die Tafel das Bild trägt, und reißt mit dem Grund
         if (FOTO) (window.__azBuehne = new Promise((ok, nein) => ((stand.fotoSteht = ok), (stand.fotoRiss = nein)))).catch(() => {});
         stand.zeigePaar = (an = !stand.paarAn) => ((stand.paarAn = !!an), zeichnen());
-        for (const [wort, f] of [["Paar", () => stand.zeigePaar()], ["Schnitt", () => stand.schneide()], ["Tausch", () => stand.tausch()], ["Sprung +1 h", () => stand.sprung(1)], ["Uhr kalt", () => stand.sprung(0)]]) { const b = document.createElement("button"); b.textContent = wort; b.onclick = f; $("sha").after(b); } // prettier-ignore
+        for (const [wort, f] of [["Paar", () => stand.zeigePaar()], ["Schnitt", () => stand.schneide()], ["Tausch", () => stand.tausch()], ["Sprung +1 h", () => stand.sprung(1)], ["Uhr kalt", () => stand.sprung(0)], ["Aufnahme", () => stand.aufnahme(true).catch((e) => melde("AUFNAHME " + zust.g + ": " + e.message, true))]]) { const b = document.createElement("button"); b.textContent = wort; b.onclick = f; $("sha").after(b); } // prettier-ignore
         H.bruecke({ welt: "huelle-skelett", label: "Skelett-Studio" + (g ? " · " + g : ""), werkOrt: $("bild"), panorama: async () => (await buehneAuf(), stand.paarAn && (await stand.paarSteht), stand.felderAn && (await stand.felderSteht), (stand.paarAn || stand.felderAn) && zeichnetZug && (await zeichnetZug), { THREE: buehne.T, kamera: stand.paarAn ? stand.paarKam || null : buehne.kam, renderer: buehne.R, scene: buehne.szene, tafel: stand.paarAn ? stand.fotoTafel || $("bild") : stand.felderAn ? $("bild") : null }) }); // prettier-ignore
         // im Paar ist die Tafel das Bild (panorama reicht sie als `tafel`, der Abzug speichert sie, nie die Bühne): breiter als die
         // Bühne, links Entwurf, rechts Einbau
