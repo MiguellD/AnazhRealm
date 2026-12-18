@@ -6849,20 +6849,51 @@
     // nur eine Gruppe trägt, steht hier und geht unverändert durch — das Maul der Rinder (kopf.maul · maulB · stirn · ohrKipp) und
     // ihre Röhre (bein.roehreD), der tiefe Ansatz und die Ruhe-Neigung ihres Kopfs (kopf.tief · senke). Eine Art ohne das Feld bleibt Bit für Bit, wie sie war.
     var ART_GESTALT_EIGEN = Object.freeze({ kopf: Object.freeze(["maul", "maulB", "stirn", "ohrKipp", "tief", "senke"]), bein: Object.freeze(["roehreD", "spur"]) });
+    // (rein) DIE MISCHUNG DER ARTEN: Σ w · v mit Σ w = 1 ist konvex — ihr Wert liegt in der Hülle [min v, max v] der Arten, die
+    // Gewicht tragen (Rockafellar 1970, Convex Analysis Thm. 2.3: die konvexe Kombination liegt in der konvexen Hülle). Die Summe in
+    // Gleitkomma rundet aus ihr heraus — vier Einsen mit den Gewichten 0,1 · 0,1 · 0,7 · 0,1 normiert geben 1 + 2⁻⁵² (18.12.: der Fuchs am neuen Ort trug
+    // fell.band 1.0000000000000002, der Ofen warf, drei Heilungen fielen, die Welt lud neu; 381 von 118 098 Dials im Gitter). Die
+    // Summe läuft wie bisher in derselben Folge (Bit für Bit in der Hülle), nur ihr Rundungs-Überschuss fällt an die Hülle zurück.
+    // `offen` (die Mutante): die rohe Summe
+    function artMischung(werte, gewichte, offen) {
+        var s = 0,
+            lo = Infinity,
+            hi = -Infinity;
+        for (var i = 0; i < werte.length; i++) {
+            s += gewichte[i] * werte[i];
+            if (gewichte[i] > 0) {
+                if (werte[i] < lo) lo = werte[i];
+                if (werte[i] > hi) hi = werte[i];
+            }
+        }
+        return offen || !(lo <= hi) ? s : s < lo ? lo : s > hi ? hi : s;
+    }
+    // DER SELBSTTEST DER MISCHUNG (beim Laden): vier Arten mit Band 1, Gewichte 0,1 · 0,1 · 0,7 · 0,1 durch ihre Gleitkomma-Summe
+    // normiert wie artGewichte, mischen
+    // genau 1; die Mutante „offen“ (die rohe Summe, der Stand bis 18.12.) liegt darüber
+    var _amW = [0.10000000000000002, 0.10000000000000002, 0.7000000000000001, 0.10000000000000002], _am1 = [1, 1, 1, 1]; // prettier-ignore
+    if (artMischung(_am1, _amW) !== 1 || !(artMischung(_am1, _amW, true) > 1)) throw new Error("artMischung: vier Einsen mischen " + artMischung(_am1, _amW) + ", die rohe Summe " + artMischung(_am1, _amW, true) + " (Soll genau 1, die Mutante > 1)"); // prettier-ignore
     function artGestalt(P) {
         var g = artGewichte(P);
         var mische = function (pfad) {
-            var erst = null;
+            var werte = [],
+                gew = [];
             for (var id in g.w) {
                 var v = ART_GESTALT[id];
                 for (var i = 0; i < pfad.length; i++) v = v[pfad[i]];
                 if (typeof v === "string") return ART_GESTALT[g.art][pfad[0]][pfad[1]];
-                if (Array.isArray(v)) {
-                    if (!erst) erst = v.map(function () { return 0; });
-                    for (var j = 0; j < v.length; j++) erst[j] += g.w[id] * v[j];
-                } else erst = (erst || 0) + g.w[id] * v;
+                werte.push(v);
+                gew.push(g.w[id]);
             }
-            return erst;
+            var reihe = werte.find(Array.isArray);
+            if (!reihe) return artMischung(werte, gew);
+            // eine Reihe mischt Glied für Glied; eine Art ohne die Reihe oder mit kürzerer Reihe trägt dort nichts bei
+            return reihe.map(function (_v, j) {
+                var wj = [],
+                    gj = [];
+                for (var k = 0; k < werte.length; k++) if (Array.isArray(werte[k]) && j < werte[k].length) wj.push(werte[k][j]), gj.push(gew[k]); // prettier-ignore
+                return artMischung(wj, gj);
+            });
         };
         var out = { art: g.art, gewichte: g.w };
         // die Felder der Vorlage der Gruppe (die Zugtiere tragen mehr Felder als die alten Arten, `ART_ZUG`)
