@@ -3734,28 +3734,40 @@ class AnazhRealm_siedlung_wege {
             else if (!(e.wege && e.band) && wegeDarf) {
                 wegeDarf = false;
                 const wk = this._wegeKarteEnsure();
-                const i0 = wk.siedlungen.length;
                 const mk =
                     "ferne:" + key + ":" + (S0.plan.seed >>> 0) + ":" + Math.round(S0.ox) + "," + Math.round(S0.oz);
-                if (!e.wege) this._stlWegeBuild(S0.plan, { x: S0.ox, z: S0.oz }, mk, true);
-                if (wk.siedlungen[i0] && wk.siedlungen[i0].plan === S0.plan) wk.siedlungen[i0].ferneWege = mk;
-                e.wege = { mk, box: wk.siedlungen.find((b) => b.ferneWege === mk) || null }; // auch ein früherer Eintrag desselben Orts
-                // DAS BAND DER GASSEN (wie die ferne Kachel, `_stadtFerneBand`): die Wege-Karte malt jenseits ihres nahen Fensters je
-                // 2 m einen Texel — die Gasse von 3 m liest sich aus 650 m nicht. Je Stück jeder Gasse und jedes Feldwegs des Plans
-                // (fachwerk `wegQuerschnitt`: Fahrbahn, Gehweg, Belag, Art) EINE Kiste im Pool der Ferne, EIN Draw für alle.
-                const FC = globalThis.__fachwerkCore;
-                e.strassen = [];
-                for (const [L, feld] of [
-                    [S0.plan.roads || [], false],
-                    [S0.plan.feldwege || [], true],
-                ])
-                    for (const rd of L) {
-                        const Q = FC.wegQuerschnitt(S0.plan, rd, feld);
-                        const P = (rd && rd.pts) || [];
-                        for (let j = 0; j + 1 < P.length; j++)
+                // DIE WEGE DER FERNE IN RATEN (A162 2, OMEN :4851 18.12.: der Anstrich eines Orts von 282 Häusern hielt
+                // `_stadtFerneTakt` 4 462 ms in EINEM Bild): der Bau läuft als Gang (`_stlWegeRaten`), je Takt `wegeMsJeTakt`;
+                // der Gang hängt am Schlüssel des Anstrichs, ein neu gebauter Eintrag desselben Orts setzt ihn fort.
+                const G = F.wegeGang || (F.wegeGang = new Map());
+                if (!e.wege && !G.has(mk))
+                    G.set(mk, { g: this._stlWegeRaten(S0.plan, { x: S0.ox, z: S0.oz }, mk, true), n: wk.siedlungen.length }); // prettier-ignore
+                const gang = G.get(mk);
+                const offen = !!gang && !this._gangRate(gang.g, A.wegeMsJeTakt);
+                if (gang && !offen) {
+                    G.delete(mk);
+                    const b0 = wk.siedlungen.find((b, j) => j >= gang.n && b.plan === S0.plan && !b.ferneWege);
+                    if (b0) b0.ferneWege = mk;
+                }
+                if (!offen) {
+                    e.wege = { mk, box: wk.siedlungen.find((b) => b.ferneWege === mk) || null }; // auch ein früherer Eintrag desselben Orts
+                    // DAS BAND DER GASSEN (wie die ferne Kachel, `_stadtFerneBand`): die Wege-Karte malt jenseits ihres nahen Fensters je
+                    // 2 m einen Texel — die Gasse von 3 m liest sich aus 650 m nicht. Je Stück jeder Gasse und jedes Feldwegs des Plans
+                    // (fachwerk `wegQuerschnitt`: Fahrbahn, Gehweg, Belag, Art) EINE Kiste im Pool der Ferne, EIN Draw für alle.
+                    const FC = globalThis.__fachwerkCore;
+                    e.strassen = [];
+                    for (const [L, feld] of [
+                        [S0.plan.roads || [], false],
+                        [S0.plan.feldwege || [], true],
+                    ])
+                        for (const rd of L) {
+                            const Q = FC.wegQuerschnitt(S0.plan, rd, feld);
+                            const P = (rd && rd.pts) || [];
+                            for (let j = 0; j + 1 < P.length; j++)
                             e.strassen.push({ p: [P[j].x, P[j].z, P[j + 1].x, P[j + 1].z], w: Q.fahrM, saum: Q.gehM, belag: Q.belag, art: Q.art }); // prettier-ignore
-                    }
-                this._stadtFerneBand(F, e, true, S0.ox, S0.oz, this._ortGrundY(S0)); // die Gasse auf dem Grund ihres Plans
+                        }
+                    this._stadtFerneBand(F, e, true, S0.ox, S0.oz, this._ortGrundY(S0)); // die Gasse auf dem Grund ihres Plans
+                }
             }
             // die Bänke seiner Flur liegen in der Welt (`_ferneBankTakt`, flur5): EINE Rate je Takt für alle gemeldeten Orte
             if (S0.gemeldet && e.wege && bankDarf && this._ferneBankTakt(S0, e)) bankDarf = false;
@@ -4609,8 +4621,15 @@ class AnazhRealm_siedlung_wege {
             if (s.done) return s.value;
         }
     }
-    // DER WEGE-BAU IN RATEN (w28-stadt-netz, Lehre 14): derselbe Bau als Gang — nach je `rate` Gassen eine Rate (`yield`), der
-    // Rest (Flächen, Platz, Vorplätze, Zäune, Mauer) in der letzten; die Siedlung steht von der ersten Form an im Register der
+    // eine Rate eines Gangs unter der Frist `ms` (mindestens ein Schritt): true, wenn der Gang durch ist
+    _gangRate(g, ms) {
+        const t0 = performance.now();
+        do if (g.next().done) return true;
+        while (performance.now() - t0 < ms);
+        return false;
+    }
+    // DER WEGE-BAU IN RATEN (w28-stadt-netz, Lehre 14): derselbe Bau als Gang — nach jedem Stück (Gasse, Fläche, Tafel, Vorplatz,
+    // Front, Acker) eine Rate (`yield` mit dem Namen des Stücks), der Abschluss in der letzten; die Siedlung steht von der ersten Form an im Register der
     // Karte (ein Umzug des Fensters zwischen zwei Raten malt, was schon liegt). Leser: der Gang des Erlebnisses (`_dorfErlebnis`:
     // je Zug-Schritt eine Rate) und `_stlWegeBuild` (alle Raten in einem Zug — jeder andere Rufer). Bis hier legte das Erwachen
     // die Wege eines Orts in EINEM Stück: die Kachel einer Stadt trägt rund 2 000 Formen, 227–257 ms in einem Bild (GTX, 15.11.).
@@ -4660,15 +4679,18 @@ class AnazhRealm_siedlung_wege {
                 form(AnazhRealm._wegStueck(B, ax, az, bx, bz, w, saum, art));
             }
         };
-        let gassen = 0;
+        // DIE RATE IST EIN STÜCK (A162 2, OMEN :4851 18.12.: je 12 Gassen eine Rate hielt der Bau eines fernen Orts noch 130 ms
+        // in EINER Rate — Flächen, Tafeln, Äcker und der Abschluss liefen ohne): nach jedem Stück eine Rate, der Treiber misst die
+        // Zeit (`_gangRate`, der Gang des Orts, die Fahrbahn) — eine Rate kostet ein Stück, nie einen Ort
         for (const rd of plan.roads || []) {
             const Q = FC.wegQuerschnitt(plan, rd);
             strasse(rd.pts, Q.fahrM, Q.belag, Q.gehM, Q.art);
-            if (++gassen % AnazhRealm.WEGE_KARTE.bauRate === 0) yield;
+            yield "gasse";
         }
         for (const fw of plan.feldwege || []) {
             const Q = FC.wegQuerschnitt(plan, fw, true);
             strasse(fw.pts, Q.fahrM, Q.belag, Q.gehM, Q.art);
+            yield "feldweg";
         }
         // DIE FLÄCHEN EINES PLANS (fachwerk `zonen`, der Genesis-Ort): jede Fläche mit Belag in ihrem Kanal und Vorzeichen
         // (`WEGE_KARTE.belag`), gemalt mit dem Rand ihres Gesetzbuchs (`zone`, `genesisZoneRand`) — eine Art, die die Karte nicht
@@ -4682,11 +4704,12 @@ class AnazhRealm_siedlung_wege {
         // Feld lag der Waldboden der Geologie ohne Grün — am Genesis-Ort 19 von 100 Rasterzellen nackte Erde im Gürtel (Ankunft:
         // das halbe Bild braune Rausch-Erde bis an die Baumreihe).
         const zonen = plan.zonen || [];
-        zonen.forEach((q, i) => {
+        for (let i = 0; i < zonen.length; i++) {
+            const q = zonen[i];
             // jede Zone, die einen Belag erklärt — die Fläche wie das Gehege und sein Graben (w28-gehege: bis hier malte der Maler
             // nur die Art `flaeche`; Gehege und Graben lagen unter dem Schau-Rasen des Zoos, der Graben war im Bild nicht zu lesen)
             const belag = q.art === "feld" ? "gras" : q.belag || null;
-            if (!belag) return;
+            if (!belag) continue;
             const B = AnazhRealm.WEGE_KARTE.belag[belag];
             if (!B)
                 throw new Error(
@@ -4698,7 +4721,7 @@ class AnazhRealm_siedlung_wege {
             const rasen = B.kanal === 0 && B.wert < 0;
             const WO = this._gelaende().ort.wuchs;
             const anteil = rasen ? WO.decke * WO.gras : 1;
-            if (!(anteil > 0)) return;
+            if (!(anteil > 0)) continue;
             const h = q.huelle;
             const ohne = zonen
                 .slice(i + 1)
@@ -4729,7 +4752,11 @@ class AnazhRealm_siedlung_wege {
                     ...(rasen ? { sperr: -Infinity } : {}),
                 });
             };
-            if (q.form !== "band" || q.pts.length < 3) return zoneForm(q, h);
+            if (q.form !== "band" || q.pts.length < 3) {
+                zoneForm(q, h);
+                yield "flaeche";
+                continue;
+            }
             // DAS BAND JE STÜCK (die Kosten am Weg, nie an seiner Hülle): sein Rand ist das Minimum der Ränder seiner Stücke
             // (fachwerk `laufAbstand` − w/2, je Stück dieselbe Rechnung), das Gewicht fällt mit dem Rand, und der Maler nimmt je
             // Texel das stärkste — je Stück eine Form mit seiner eigenen Hülle malt dieselben Bytes. Bis hier malte das Band
@@ -4744,8 +4771,9 @@ class AnazhRealm_siedlung_wege {
                     Math.max(a.z, b.z) + q.w / 2,
                 ];
                 zoneForm({ ...q, pts: [a, b], huelle: zh }, zh);
+                yield "band";
             }
-        });
+        }
         // Der PLATZ (Anger/Markt) — ein gedrehtes Rechteck im Belag seines Gesetzes (fachwerk `platzBelag`: Erde, oder Pflaster
         // ab dem Markt seiner Zeit); ein Gras-Anger bleibt Wiese: er malt keinen Boden-Kanal (`kanal` −1), und die Natur-Wand
         // hält sein Inneres frei wie das Gesetzbuch des Dorfs (fachwerk-core: kein Baum tiefer als 1 m im Anger, `sperr` −1
@@ -4785,8 +4813,10 @@ class AnazhRealm_siedlung_wege {
                 const tz = origin.z + t.z;
                 if (!this._landAt(tx, tz, 0.2)) continue;
                 form({ typ: "kasten", kanal: TB.kanal, wert: TB.wert, ax: tx, az: tz, bx: tx, bz: tz, ex: TF.hu + RT, ez: TF.hw + RT, phi: t.th, halb: 0 }); // prettier-ignore
+                yield "tafel";
             }
         }
+        yield "platz";
         // DIE VORPLÄTZE (K66, Augen-Runde 15.10.: Gras wuchs über die Türtreppe): vor jedem Eingang liegt getretene Erde bis an den Weg —
         // Grundriss gegen Natur gilt für Treppe und Vorplatz wie für den Weg. Die Fläche ist die Erdbau-Platte des Vorplatzes selbst (fachwerk
         // `ortPlan`, Marke `vorplatz`, im Erdbau der Welt, `_erdbauRoh`) samt dem Saum der Gasse (`vorplatzBoden`) — Akt, Dorf-Zug und
@@ -4824,6 +4854,7 @@ class AnazhRealm_siedlung_wege {
         const RW = AnazhRealm.WEGE_KARTE.randM;
         for (const p of this._erdbauRoh())
             if (p.vorplatz != null && Math.hypot(p.cx - origin.x, p.cz - origin.z) <= reich) {
+                yield "vorplatz";
                 const b = FC.vorplatzBoden(p);
                 const sn = Math.sin(b.phi);
                 const cs = Math.cos(b.phi);
@@ -4850,21 +4881,34 @@ class AnazhRealm_siedlung_wege {
                     ex: st.ex + RW,
                     ez: st.ez + RW,
                 });
+            yield "hof";
         }
         // DIE FRONT BIS ZUR FAHRBAHN (omen-b 4.12., Markt Lusi: vor dem Block rechts lag zwischen Sockel und Pflaster ein Grasstreifen,
         // die Stufe endete auf ihm): steht die Fassade hinter der Bauflucht ihres Wegs, malt die ganze Front (Breite `tuer.W`) den
         // Belag des Wegs, den sie trifft (`belagAm`), von der Wand bis an ihn — je Ecke und Tür die Tiefe, die größte gilt.
+        // DIE GASSEN AN DER FRONT (A162 2, OMEN :4851 18.12.: `belagAm` misst jeden Punkt gegen jede Gasse des Plans, die Front
+        // fragt je Haus bis 69-mal — ein Ort von 282 Häusern hielt den Wege-Bau 4 462 ms in einem Bild): die Front fragt einen
+        // Plan, der nur die Gassen trägt, deren Bauflucht ihre Punkte erreichen kann (Abstand zur Mitte des Hauses ≤ Reichweite
+        // der Front + größte halbe Gassenbreite) — dasselbe Urteil, dieselbe Reihenfolge der Gassen, der Rest des Plans geerbt.
+        let halbMax = 0;
+        for (const rd of plan.roads || []) halbMax = Math.max(halbMax, FC.gassenBreite(plan, rd) / 2);
+        const planAm = (x, z, r) => {
+            const roads = (plan.roads || []).filter((rd) => AnazhRealm.wegNaheAm(rd.pts, x, z, r + halbMax));
+            return Object.create(plan, { roads: { value: roads } }); // auch am gefrorenen Plan
+        };
         for (const sl of plan.slots || []) {
             const tu = sl.tuer;
             if (!tu || !Number.isFinite(tu.W) || !Number.isFinite(tu.z) || FC.eingangVon(sl).hof) continue;
+            yield "front";
             const c = Math.cos(sl.phi || 0);
             const s = Math.sin(sl.phi || 0);
             let tief = -1;
             let belag = null;
+            const vorn = planAm(sl.x, sl.z, Math.hypot(tu.W / 2, Math.abs(tu.x || 0), Math.abs(tu.z) + 4.4) + 0.01);
             for (const lx of [-tu.W / 2, tu.x || 0, tu.W / 2]) {
                 for (let t = 0; t <= 4.4; t += 0.2) {
                     const lz = tu.z - t;
-                    const b = FC.belagAm(plan, sl.x + lx * c + lz * s, sl.z - lx * s + lz * c, 0);
+                    const b = FC.belagAm(vorn, sl.x + lx * c + lz * s, sl.z - lx * s + lz * c, 0);
                     if (b) {
                         if (t > tief) tief = t;
                         belag = belag || b;
@@ -4914,22 +4958,30 @@ class AnazhRealm_siedlung_wege {
             // DER ACKER GEHÖRT SEINEM PLAN (der Körper des Ackers, `_ackerKoerperTakt`; das Verb `bestellen`, `_ackerAt`): er steht
             // in der Form-Liste seines Plans in der Wege-Karte (`box.aecker`, gelesen über `_aecker`) und fällt mit ihr
             (box.aecker || (box.aecker = [])).push({ x: wx, z: wz, phi: fd.phi || 0, ex: fd.ex, ez: fd.ez, keil: fd.keil, zelge: fd.zelge, los }); // prettier-ignore
+            yield "acker";
         }
         const weide = this._gemarkungWeide(plan, origin, box.aecker);
         if (weide) form(weide);
+        yield "weide";
         // die Flur des Orts nennt ihre Sprosse (mensch.nahrung.flur S2) — JEDE gelegte Fläche misst, auch die neu abgeleitete ohne Schlüssel
         if (plan.flur) this._flurSprosse(plan, origin, key, box);
+        yield "flur";
         if (key) this._gartenSprosse(plan, origin, key); // der Garten des Orts nennt seine (mensch.nahrung.jenseits S1)
+        yield "garten";
         if (key && Array.isArray(plan.slots)) {
             this._flotteSprosse(plan); // die Flotte des Orts nennt ihre (mensch.fahrzeug.gestalt S1)
+            yield "flotte";
             this._werkeSprosse(origin, key); // seine Werke, Gleiter und Floß (mensch.fahrzeug.form S3 · S4)
         }
+        yield "sprossen";
         if (box.formen.length) {
             wk.raeumen.push(box); // was schon auf Weg, Platz und Acker wuchs, räumt der Takt (`_wegeRaeumen`)
             this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1); // die Natur-Wand kennt die neue Fläche (`_aufWeg`)
         } else wk.siedlungen.splice(wk.siedlungen.indexOf(box), 1); // ein Plan ohne Form steht nicht im Register
+        yield "grundriss";
         // der Feldweg zwischen den Orten weicht dem, was jetzt im Register steht (`_wegenetzWeicht`, flur16): Acker und Grundriss
         if (box.formen.length && (box.aecker || Array.isArray(plan.slots))) this._wegenetzWeicht(box);
+        yield "wegenetz";
         // der Acker weicht dem Weg eines fremden Plans (`_flurWeicht`, flur17): wer über fremdem Acker liegt, plant ihn neu
         if (box.formen.length && (Array.isArray(plan.slots) || Array.isArray(plan.zonen))) this._flurWeicht(box);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeSchichtHoch(stufe.tex, stufe.schicht);
@@ -6173,7 +6225,6 @@ AnazhRealm.WEGE_KARTE = Object.freeze({
     // Rampe (randM 0,6) ist die Zone des Tritts 2 m breit (Dale & Weaver 1974); die Wiese dünnt und kürzt sich in ihr
     // (`NAH_WIESE.trittKuerzt`). Bis hier kippte der Rand über ±0,6 m.
     saum: Object.freeze({ amp: 0.75, freq: 0.7, schicht: 3.3, kern: 0.9, aussenM: 1.4 }),
-    bauRate: 12, // der Wege-Bau eines Orts in Raten: je so viele Gassen eine Rate des Gangs (`_stlWegeRaten`, w28-stadt-netz)
     voll: 127,
     null: 127,
     belag: Object.freeze({
@@ -6244,11 +6295,41 @@ AnazhRealm.STADT_FERNE = Object.freeze({
     sockelM: 2.5,
     ueberM: 0.5,
     jeTakte: 6,
+    // die Wege eines fernen Orts in Raten: so viele ms je Takt (RAIL, Google 2015: 10 ms Arbeit je Bild bei 60 Hz — das Buch nimmt ein Drittel)
+    wegeMsJeTakt: 3,
     wachM: 300,
     kegelAbM: 30,
     kegelRandGrad: 15,
     kegelHausM: 12,
 });
+// liegt ein Stück des Linienzugs `pts` (plan-lokal) binnen `r` um (x, z)? (der Abstand Punkt–Strecke wie fachwerk `belagAm`)
+AnazhRealm.wegNaheAm = (pts, x, z, r) => {
+    if (!Array.isArray(pts)) return false;
+    for (let i = 0; i + 1 < pts.length; i++) {
+        const [a, b] = [pts[i], pts[i + 1]];
+        const [dx, dz] = [b.x - a.x, b.z - a.z];
+        const ll = dx * dx + dz * dz;
+        const h = ll > 1e-9 ? Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / ll)) : 0;
+        if (Math.hypot(x - (a.x + dx * h), z - (a.z + dz * h)) <= r) return true;
+    }
+    return false;
+};
+{
+    const L = [
+        { x: 0, z: 0 },
+        { x: 10, z: 0 },
+    ];
+    const f = AnazhRealm.wegNaheAm;
+    if (
+        !f(L, 5, 3, 3) ||
+        f(L, 5, 3.1, 3) ||
+        !f(L, 12, 0, 2) ||
+        f(L, 12.5, 0, 2) ||
+        f(null, 0, 0, 9) ||
+        f([L[0]], 0, 0, 9)
+    )
+        throw new Error("wegNaheAm Selbsttest: der Abstand zur Strecke trägt nicht");
+}
 // DER KÖRPER DES ACKERS (`_ackerKoerperTakt`; das Maß der Furche und der Frucht trägt phyto-core ACKER_GESETZ): der Takt des
 // Neulegens in Bild-Sekunden, der Kreis um das Auge, die Länge einer Strecke, die Sohle des Kamms im Grund, die Stufe des
 // Stands in Tagen (darunter legt nichts neu), das Stück einer Hand (längs seiner Reihen · quer: vier Furchen) und die Streuung
