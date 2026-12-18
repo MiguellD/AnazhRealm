@@ -140,7 +140,7 @@ async function buehneSelbsttest() {
     const get = await (await fetch(url("/artifacts/entwurf/stumpf/bild.jpg"))).text();
     await new Promise((ok) => s.close(ok));
     r.push(["fünf Dateien der Aufnahme, je ein PUT → 201 an ihrem Platz im Ordner", codes.every((c) => c === 201) && liegt === 5, `${liegt} von 5 · ${codes.join(" ")}`]); // prettier-ignore
-    r.push(["Absage für fremden Namen, fehlenden Ordner, Weg hinaus", ab.every((c) => c === 403) && fs.readFileSync(path.join(heim, HEIM_WEG, "stumpf", "index.html"), "utf8") === "vorlage-der-linie" && !fs.existsSync(path.join(heim, HEIM_WEG, "fehlt")), ab.join(" ")]); // prettier-ignore
+    r.push(["Absage für fremden Namen, fehlenden Ordner, Weg hinaus", ab.every((c) => c === 403) && lies("/artifacts/entwurf/stumpf/index.html") === "vorlage-der-linie" && !fs.existsSync(path.join(heim, HEIM_WEG, "fehlt")), ab.join(" ")]); // prettier-ignore
     r.push(["die abgelegte Datei liest dieselbe Adresse wieder", get === "aufnahme:bild.jpg"]);
     fs.rmSync(t, { recursive: true, force: true });
     return r;
