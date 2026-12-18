@@ -19548,14 +19548,22 @@
     }
     // der niedrigste Spiegel aus diesen Teilen über den Hub der Gezeit: zum niedrigsten Niedrigwasser — oder zur Stufe, ab der das
     // Meer die Zelle trägt (darunter trägt sie ihren Rand, der einen See höher halten kann); nass darunter heißt nass zu jeder Stunde
-    function spiegelNiedrigst(t, o, terrainTopY, wl) {
-        const K = GEZEIT_HOCH.k;
+    // DIE GRENZE IST DIE DER BUCHT (C70, `gezeitHoch`): der Träger einer Bucht mit dem Faktor A steigt und fällt bis A · `hoch` —
+    // mit der Grenze der offenen Küste (±35 Stufen) sparte der Faden die Teile eines Punkts, den die Springebbe der Bucht (A 1,33:
+    // Stufe −37) freilegt, und jedes Bild warf (OMEN :4851 18.12., Ring-Punkt 10331: Spiegel −4,85 m unter dem Boden −4,75 m);
+    // Mutante „gezeitGrenzeK fest GEZEIT_HOCH.k“ (der alte Rand): der Nerv trockener-Punkt-traegt-Teile (gelaende-fern) wirft
+    function gezeitGrenzeK(faktor) {
+        return faktor > 0 && faktor !== 1 ? Math.round(gezeitHoch(faktor) / GEZEIT.stufe) : GEZEIT_HOCH.k;
+    }
+    function spiegelNiedrigst(t, o, terrainTopY, wl, faktor) {
+        const K = gezeitGrenzeK(faktor);
         const tief = spiegelZurStufe(t, o, -K, terrainTopY, wl);
         return t[o] > -K && t[o] <= K ? Math.min(tief, spiegelZurStufe(t, o, t[o], terrainTopY, wl)) : tief;
     }
     // trägt der Spiegel aus diesen Teilen die Gezeit? (eine Schwelle des Meers in ihrem Hub, oder ein Meer am Rand)
-    function spiegelMitGezeit(t, o) {
-        return t[o] <= GEZEIT_HOCH.k || t[o + 4] > -Infinity || t[o + 5] <= GEZEIT_HOCH.k;
+    function spiegelMitGezeit(t, o, faktor) {
+        const K = gezeitGrenzeK(faktor);
+        return t[o] <= K || t[o + 4] > -Infinity || t[o + 5] <= K;
     }
     // DER SPIEGEL DES WASSERS an (x, z) über dem Boden `terrainTopY` (−Infinity = hier nie Wasser): der Körper der Zelle (Meer,
     // See) voll in jeder Tiefe; Land neben einem Körper (3×3) dessen Spiegel, wenn der Boden darunter liegt — nur bei ENDLICHEM

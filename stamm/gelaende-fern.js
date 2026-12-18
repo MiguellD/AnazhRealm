@@ -2652,6 +2652,8 @@ class AnazhRealm_gelaende_fern {
         fr.nass[p.g] = wet ? 1 : 0;
         const o = p.g * 8;
         const JT = globalThis.__phytoCore.KRONE_JAHR.teile;
+        // DER NERV trockener-Punkt-traegt-Teile: Faden und Feld teilen den Spiegel an EINER Grenze (`gezeitGrenzeK`); spart der
+        // Faden einem Punkt die Teile, den das Feld trocken sieht, wirft das Bild (OMEN :4851 18.12.: 1802 Würfe vor dem Schnitt)
         if (!wet && !(fr.teile[o] === fr.teile[o]))
             throw new Error("Fern-Ring: der trockene Punkt " + p.g + " trägt keine Teile aus dem Fern-Faden");
         AnazhRealm._fernRingSchreibe(
@@ -3643,10 +3645,12 @@ class AnazhRealm_gelaende_fern {
         const G = globalThis.__gelaendeCore;
         const TS = G.SPIEGEL_TEILE;
         const JT = globalThis.__phytoCore.KRONE_JAHR.teile;
+        const gz = this._gezeitGilt();
+        const faktor = gz ? gz.faktor : 1; // die Grenze der Gezeit ist die der Bucht (gelaende-core `gezeitGrenzeK`)
         const setze = (g, a, k) => {
             for (const f of ["law", "schutt", "nassY", "flussC", "flussSp", "krone", "dach"]) fr[f][g] = a[f][k];
             fr.spiegelTeile.set(a.spiegelTeile.subarray(k * TS, k * TS + TS), g * TS);
-            fr.gezeitPunkt[g] = G.spiegelMitGezeit(a.spiegelTeile, k * TS) ? 1 : 0;
+            fr.gezeitPunkt[g] = G.spiegelMitGezeit(a.spiegelTeile, k * TS, faktor) ? 1 : 0;
             fr.teile.set(a.teile.subarray(k * 8, k * 8 + 8), g * 8);
             fr.jahr.set(a.jahr.subarray(k * JT, k * JT + JT), g * JT);
             fr.schnee.set(a.schnee.subarray(k * 2, k * 2 + 2), g * 2);

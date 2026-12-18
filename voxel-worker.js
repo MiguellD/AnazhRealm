@@ -6597,7 +6597,7 @@ function fernAuftrag(msg) {
             flussSp[k] = fl.spiegel;
             lap(2);
             // die Farbe des Bodens trägt jeder Punkt, den eine Stunde der Gezeit freilegt (nur der immer nasse spart sie)
-            if (!zone && nass.y < G.spiegelNiedrigst(spiegelTeile, k * TS, nass.y, wl)) continue;
+            if (!zone && nass.y < G.spiegelNiedrigst(spiegelTeile, k * TS, nass.y, wl, state.gezeit && state.gezeit.faktor)) continue; // prettier-ignore
             const f = fernRingTeile(x, z, L, fuss, sh, msg.memo | 0);
             teile.set(f.subarray(0, 8), k * 8);
             jahr.set(f.subarray(8, 8 + FERN_JAHR_T), k * FERN_JAHR_T);
