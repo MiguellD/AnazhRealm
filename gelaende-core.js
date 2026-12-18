@@ -2079,7 +2079,7 @@
     function laufFlussAn(L, wx, wz) {
         const rv = flussAm(L, wx, wz);
         if (!rv) return 0;
-        const grenze = flussBreite(GEWAESSER_ART.bachBisKm2 * 1e6, flussQuer(L));
+        const grenze = laufFlussGrenze(L);
         const fluss = rv.breite >= grenze ? 1 : 0;
         const bruch = _laufArtBruch ? null : laufArtHaelt(rv.breite, grenze, fluss, gewaesserArt(rv.breite, flussQuer(L)));
         if (bruch) {
@@ -2087,6 +2087,11 @@
             root.console.error(`[nerv laufart] ${bruch} bei ${wx.toFixed(0)}/${wz.toFixed(0)} — Täter: gelaende-core laufFlussAn (A250)`);
         }
         return fluss;
+    }
+    // die Grenze Bach/Fluss am Ort L in Metern Breite (LAWA 100 km² durch Parkers Tafel des Orts): die EINE Schwelle der Art, die
+    // die Ecke (`laufFlussAn`) und der Maler der Fluss-Karte des Rings (stamm/siedlung-wege.js `_flussRegionMalen`) lesen
+    function laufFlussGrenze(L) {
+        return flussBreite(GEWAESSER_ART.bachBisKm2 * 1e6, flussQuer(L));
     }
     // DIE RATSCHE DER ART (A250): die Ecke trägt die Art, die die Kamera unter dem Spiegel liest (`gewaesserArt`), und die Grenze
     // der Breite steht in Parkers Band eines Laufs von 100 km² (Parker et al. 2007: w = 4,63 · Q̂^0,0667 · Q^0,4 / g^0,2, bei
@@ -2173,18 +2178,33 @@
     // o: { boden(x, z) → Höhe, L (Lage für die Streichlänge, nur wo die See wogt), meerY (Spiegel des Meers im Rahmen der Bahn,
     // −Infinity: kein Meer), quer (nasse Spalten quer, ≥ 2) } → { positions, indices, aFlow, aWave, aStreich, aDepth, aSlope, aMeer, aFluss, nass }
     // (rein) die nasse Kante quer: vom Talweg (x, z) in Richtung (dx, dz) die erste Stelle ≤ hb, an der boden den Spiegel y
-    // erreicht (linear zwischen den Proben, hb/16), sonst hb; ein Boden ohne Zahl zählt als nass
-    function nasseKante(boden, x, z, dx, dz, hb, y) {
-        let s0 = 0,
-            d0 = y - boden(x, z);
-        if (!(d0 > 0) && Number.isFinite(d0)) return 0;
-        for (let i = 1; i <= 16; i++) {
-            const s = (hb * i) / 16,
-                d = y - boden(x + dx * s, z + dz * s);
-            if (Number.isFinite(d) && d <= 0) return s0 + ((s - s0) * (Number.isFinite(d0) ? d0 : 1)) / ((Number.isFinite(d0) ? d0 : 1) - d); // prettier-ignore
-            [s0, d0] = [s, d];
+    // erreicht, sonst hb; ein Boden ohne Zahl zählt als nass. Die Proben (hb/n) klammern den Übergang, die Halbierung am Boden
+    // selbst (12 Schritte, hb/n/4096) legt die Kante auf seine trockene Seite: Tiefe dort 0 — die lineare Schätzung zwischen
+    // zwei Proben stand am gezeichneten Grund des Fluss-Paars (Rinne, Bank nicht linear) bis dahin über Wasser
+    function nasseKante(boden, x, z, dx, dz, hb, y, n = 16) {
+        const d = (s) => y - boden(x + dx * s, z + dz * s),
+            nass = (v) => !Number.isFinite(v) || v > 0;
+        if (!nass(d(0))) return 0;
+        for (let i = 1; i <= n; i++) {
+            let [a, b] = [(hb * (i - 1)) / n, (hb * i) / n];
+            if (nass(d(b))) continue;
+            for (let k = 0; k < 12; k++) {
+                const m = (a + b) / 2;
+                if (nass(d(m))) a = m;
+                else b = m;
+            }
+            return b;
         }
         return hb;
+    }
+    // DAS UFER DER HAUT (A250): wie weit die Haut der Zeile q quer höchstens reicht — der nasse Querschnitt des Betts, die Linie
+    // des Ruhe-Spiegels auf der Bank (`kanalQuer`/`kanalBogen`: W = halbe Breite + (Spiegel − Sohle) / bankNeigung, dort trifft
+    // die Fräse den Spiegel in der Geraden wie in der Biegung). Jenseits steht Wasser nur, wenn der Pegel den Uferwall
+    // überströmt — ein Ereignis, kein Dauerzustand; bis hier reichte sie die volle Breite je Seite, in einer Aue unter dem Pegel
+    // legte sie sich als Körper über die Niederung
+    function hautUfer(bahn, q) {
+        if (!bahn.sohle) throw new Error("laufWasserNetz: die Bahn trägt keine Sohle je Zeile (samen-core entwurfLinieLage `sohle`)");
+        return bahn.breite[q] / 2 + Math.max(0, bahn.spiegel[q] - bahn.sohle[q]) / HYDRO_GESETZ.bankNeigung;
     }
     function laufWasserNetz(bahn, o) {
         const Q = Math.max(2, (o && o.quer) | 0 || 6),
@@ -2207,13 +2227,16 @@
                 y = bahn.spiegel[q],
                 steil = Math.abs(bahn.spiegel[e] - bahn.spiegel[a]) / ds,
                 rand = hb + ds / Math.max(1, e - a); // eine Zeile weit über die Breite
-            // DIE NASSE KANTE DER BIEGUNG (A250): wo die Zeile biegt (`bahn.bogen`, gelaende-core `kanalBiegung`, + links), endet die
-            // Haut am Gleithang dort, wo der Boden den Spiegel erreicht — die Kiesbank taucht auf (Kikkawa, Ikeda & Kitagawa 1976:
-            // tan β ≈ 4 h / r_c, die Sohle steigt innen flach); der Prallhang und die gerade Zeile bleiben ±breite/2, byte-gleich
-            const ag = bahn.bogen ? bahn.bogen[q] : 0,
-                kante = ag ? nasseKante(boden, bahn.x[q], bahn.z[q], ag > 0 ? -tz : tz, ag > 0 ? tx : -tx, hb, y) : hb,
-                [sL, sR] = ag > 0 ? [-hb, kante] : ag < 0 ? [-kante, hb] : [-hb, hb], // s > 0 trägt px·ez − pz·ex < 0: −a, der Gleithang
-                [r0, r1] = ag ? [sL - (rand - hb), sR + (rand - hb)] : [-rand, rand];
+            // DIE NASSE KANTE (A250): die Haut endet quer zu BEIDEN Seiten dort, wo der Boden den Spiegel erreicht (Tiefe = Spiegel −
+            // Grund = 0, dieselbe Größe wie aDepth) — in der Geraden wie in der Biegung, am Gleithang taucht die Kiesbank auf
+            // (Kikkawa, Ikeda & Kitagawa 1976: tan β ≈ 4 h / r_c). Höchstens bis ans Ufer des Betts (`hautUfer`); bis A250 endete
+            // die Gerade und der Prallhang fest bei ±breite/2, wo der Grund dort noch unter dem Spiegel lag, brach die Haut als
+            // senkrechte Naht im Kies ab (platz53, Sonden-Stoff im Spiegel des Fluss-Paars, 61 % der Bildbreite)
+            const weit = hautUfer(bahn, q),
+                kL = nasseKante(boden, bahn.x[q], bahn.z[q], tz, -tx, weit, y, 32),
+                kR = nasseKante(boden, bahn.x[q], bahn.z[q], -tz, tx, weit, y, 32),
+                [sL, sR] = [-kL, kR], // s > 0 trägt px·ez − pz·ex < 0
+                [r0, r1] = [sL - (rand - hb), sR + (rand - hb)];
             for (let j = 0; j < W; j++) {
                 const s = j === 0 ? r0 : j === W - 1 ? r1 : sL + ((j - 1) / Q) * (sR - sL),
                     x = bahn.x[q] - tz * s,
@@ -2251,6 +2274,15 @@
                 ny = (P[b + 2] - P[a + 2]) * (P[c] - P[a]) - (P[b] - P[a]) * (P[c + 2] - P[a + 2]);
             if (!(ny < 0)) return `die Wicklung trägt die Normale y ${ny.toExponential(2)} ≥ 0 — der Stoff der Welt (BackSide) zeigt von oben nichts (wasser-zellen 1459: −Y)`; // prettier-ignore
         }
+        // die nasse Kante: die äußerste nasse Ecke jeder Seite steht trocken (Tiefe ≤ 5 cm) oder an der Reichweite der Haut —
+        // sonst endet die Haut als Naht über Grund unter dem Spiegel
+        for (let q = 0; q < bahn.n; q++)
+            for (const j of [1, W - 2]) {
+                const v = q * W + j,
+                    s = Math.hypot(N.positions[v * 3] - bahn.x[q], N.positions[v * 3 + 2] - bahn.z[q]);
+                if (N.aDepth[v] > 0.05 && s < hautUfer(bahn, q) - 1e-6) return `Zeile ${q}: die Haut endet ${s.toFixed(2)} m quer über ${N.aDepth[v].toFixed(2)} m Wasser — die Kante liegt, wo der Grund den Spiegel erreicht (Ufer des Betts ${hautUfer(bahn, q).toFixed(2)} m)`; // prettier-ignore
+                if (s > hautUfer(bahn, q) + 1e-6) return `Zeile ${q}: die Haut reicht ${s.toFixed(2)} m quer, über das Ufer des Betts (${hautUfer(bahn, q).toFixed(2)} m) — sie legt sich über die Aue`; // prettier-ignore
+            }
         for (let q = 0; q < bahn.n; q++)
             for (let j = 1; j < W - 1; j++) {
                 const v = q * W + j,
@@ -2268,7 +2300,7 @@
     // aWave 0, 5 Zeilen × 9 Ecken); die gehobene Ecke und die umgedrehte Strömung feuern
     function laufWasserSelbsttest() {
         const n = 5,
-            bahn = { n, x: new Float64Array(n), z: new Float64Array(n), spiegel: new Float64Array(n), breite: new Float64Array(n).fill(8) };
+            bahn = { n, x: new Float64Array(n), z: new Float64Array(n), spiegel: new Float64Array(n), sohle: new Float64Array(n), breite: new Float64Array(n).fill(8) }; // prettier-ignore
         for (let q = 0; q < n; q++) [bahn.x[q], bahn.spiegel[q]] = [q * 10, 2 - q / 4];
         const N = laufWasserNetz(bahn, { boden: () => 0 }),
             riss = [];
@@ -2284,7 +2316,6 @@
         if (!laufWasserHaelt(bahn, kehr)) riss.push("der Nerv schweigt bei der +Y-Wicklung");
         if (riss.length) throw new Error("gelaende-core.js: Selbsttest des Lauf-Wassers — " + riss.join(" · "));
     }
-    laufWasserSelbsttest();
     // DIE RATSCHE DER FORM QUER: stromab wird ein Fluss nie schmaler — der Exponent b = dlnW/dlnA der Tafel liegt im Band der
     // hydraulischen Geometrie (Leopold & Maddock 1953, b ≈ 0,5 je Abfluss, mit Q ∝ A^0,7…1 also 0,1 … 0,7 je Fläche über die
     // ganze Tafel; je Stütze nur ≥ 0, denn das Rinnsal hat einen Boden und der Kornwechsel einen Knick). Leser der Monotonie:
@@ -2901,7 +2932,7 @@
     // der Schwelle des Auges (C ≈ 0,8 %) — die Sicht der Welt liest dieselbe Größe an ihrer Schwelle (`kontrast`, Koschmieder
     // −ln C/c): der Anker liegt in der Mitte beider Schwellen, √(Ψ · −ln C), und das Band gilt in beiden Lesarten. Der Schwebstoff SS₀
     // ist, was nach reiner Phase und CDOM fehlt. Der Strom trägt ihn: im Lauf SS = SS₀ · (Q/Q̄)^β (die Abfluss-Kurve C = a·Q^b,
-    // Syvitski 2000: b 0,2–2,0; gemäßigt-humid 1,4–2,5, Reid & Frostick 1987 — β die untere Grenze, in beiden Bändern) — der Regen
+    // Syvitski 2000: b 0,2–2,0; gemäßigt-humid 1,4–2,5, Reid & Frostick 1987 — β = `rating`, in beiden Bändern) — der Regen
     // trübt den Bach, die Dürre klärt ihn. Die Absorption der Partikel fällt (keine belegte Zahl je Masse; mineralischer
     // Schwebstoff: c ≈ b, Davies-Colley 2024 c* ≈ 0,5 m²/g, Babin 2003 b_p* 0,5).
     const GEWAESSER_OPTIK = Object.freeze({
@@ -2935,7 +2966,9 @@
         bpSpez: 0.5, // m²/g bei 555 nm, mineralisch (Babin 2003, Case 2)
         bpExp: 0, // große Partikel streuen grau (Morel & Prieur 1977 rechnen n = 0; Mobley 2013: n 0–1)
         bpRueck: 0.0183, // B_p, das Petzold-Mittel (Mobley 2002; gemessen 0,005–0,035, Boss 2004)
-        rating: 1.4,
+        // die Schwebstoff-Kurve c_s = c_s,bf · (Q/Q_bf)^b, verankert bei Q̄ (c_s,bf = ss0 · (Q_bf/Q̄)^b ist ein Punkt derselben
+        // Kurve): b 1,8 (Walling 1977, die Seite fluss `cs · q^1,8`; Band 1,4–2,5 im humiden gemäßigten Lauf, Syvitski et al. 2000)
+        rating: 1.8,
         kirk: Object.freeze({ mu0: 0.856, G: 0.162 }), // K_d(av) im diffusen Licht (Kirk 1984)
         // das Phytoplankton (Plankton-Gesetz): a_ph(440) = 0,0654 · Chl^0,728 (Bricaud 1998), â(λ)/â(440) (Prieur &
         // Sathyendranath 1981), b_p(550) = 0,416 · Chl^0,766 (Loisel & Morel 1998)
@@ -2994,6 +3027,26 @@
         const c = aG.map((a, k) => a + b[k]);
         const kd = aG.map((a, k) => Math.sqrt(a * a + G.kirk.G * a * b[k]) / G.kirk.mu0);
         return { a: aG, b, bb, c, kd, ss };
+    }
+    // DAS WASSER VON OBEN (A250 H1, die Seite fluss `durchsicht`/`medium`): was eine Säule der Tiefe H über ihrem Grund (Albedo A je
+    // Kanal) dem Himmel zurückgibt — der Grund durch die Säule, die Säule selbst, wo sie ihn deckt. Maritorena, Morel & Gentili
+    // 1994 (L&O 39:1689): R(H) = R∞ + (A − R∞) · e^(−(K_d,↓ + K_d,↑) H); R∞ = 0,33 b_b/(a + b_b) (Gordon 1975); K_d,↓ der Sonne
+    // nach Kirk 1984 am gebrochenen Strahl (μ_w = cos θ_w, Snell, n 1,333), K_d,↑ diffus (μ 0,856). Über dem Spiegel um n²
+    // verdünnt (L/n² über die Grenze, wie `_wasserKoerper`). → { r (über dem Spiegel, je Kanal), rTief (R∞/n²), k (1/m, der
+    // Exponent je Meter Säule) }. `M` die Optik eines Gewässers (`gewaesserOptik`), `sonneSin` der Sinus der Sonnenhöhe;
+    // `blickSin` (optional) der Sinus des Blicks über dem Spiegel: das Licht zum Auge steigt am gebrochenen Blick (K_d · μ̄ / μ_w,
+    // wie die Sonne), ohne ihn diffus (K_d). Der Stoff des Wassers rechnet denselben Exponenten (bild-sicht `_wasserDurchlass`).
+    function wasserAufsicht(M, tiefe, grund, sonneSin, n, blickSin) {
+        if (!(tiefe >= 0)) throw new Error("gelaende-core wasserAufsicht: keine Tiefe der Säule");
+        if (!(sonneSin > 0)) throw new Error("gelaende-core wasserAufsicht: keine Sonne über dem Spiegel (sonneSin)");
+        const nn = n || 1.333;
+        const muW = (s) => Math.sqrt(1 - (1 - s * s) / (nn * nn));
+        const mu0 = GEWAESSER_OPTIK.kirk.mu0;
+        const auf = blickSin > 0 ? mu0 / muW(blickSin) : 1;
+        const k = M.kd.map((kd) => (kd * mu0) / muW(sonneSin) + kd * auf);
+        const rTief = M.a.map((a, i) => (0.33 * M.bb[i]) / (a + M.bb[i]) / (nn * nn));
+        const r = rTief.map((rt, i) => rt + (grund[i] / (nn * nn) - rt) * Math.exp(-k[i] * tiefe));
+        return { r, rTief, k };
     }
     // die Form des Phytoplanktons â(λ)/â(440) (Prieur & Sathyendranath 1981), linear zwischen den Stützstellen
     function phytoForm(F, l) {
@@ -15538,6 +15591,7 @@
         carveLakeBedDepth: 8, // m — der See-Boden liegt ~so weit unter dem Spiegel
         carveBucketSize: 32, // m — Kantenlänge einer Fluss-Index-Bucket-Zelle
     });
+    laufWasserSelbsttest(); // erst hier: das Ufer der Haut (`hautUfer`) liest die Bank-Neigung dieser Tafel
     // DAS ORT-GESETZ DER HEIMAT (Reise, Schnitt 1) — EINE Tafel: was am Ort dieser Welt gilt, in der Form, die der Planet als
     // sein Ort-Gesetz liest (planet-core `planetAnker`, `planetOrt`: an seinem Anker sind genau diese Zahlen wahr). Die Kühlung
     // je Meter legt die Null-Grad-Linie des Sommer-Mittels auf die Mitte der Schneegrenze (dieselbe Rechnung wie in
@@ -17325,16 +17379,32 @@
         const segT = [0, 0, 10, 0, 10, 10, 0.8, 0.8, 10, 10, 0, 0, -0.85, -0.85];
         const [dI, dA] = [bettAbstand(H, segT, 0, 0.5, 5, -15, 15, 10), bettAbstand(H, segT, 0, 0.5, 5, 15, 15, 10)];
         if (dI !== 10 || dA !== 15) v.push(`das aktive Bett am Gleithang steht bei ${dI} (Soll 10), am Prallhang bei ${dA} (Soll 15)`);
-        // die Haut (laufWasserNetz): bogen 0 byte-gleich ohne bogen; am Gleithang (s > 0 bei + Biegung) endet sie, wo der Boden
-        // (innen ab dem Talweg 1 m je m steigend, 2 m unter dem Spiegel) den Spiegel erreicht: bei 2 m statt der halben Breite 4 m
-        const bahnT = (bogen) => ({ n: 3, x: [0, 8, 16], z: [0, 0, 0], spiegel: [1, 1, 1], breite: [8, 8, 8], bogen });
+        // die Haut (laufWasserNetz): sie endet in der Geraden wie in der Biegung, wo der Boden (zu + ab dem Talweg 1 m je m
+        // steigend, 2 m unter dem Spiegel) den Spiegel erreicht: bei 2 m; zu − bleibt der Grund unter dem Spiegel, sie endet am
+        // Ufer des Betts (4 + 2 / bankNeigung m); die alte Naht (die Gerade fest bei 4 m über 2 m Wasser) feuert den Nerv
+        const bahnT = (bogen) => ({ n: 3, x: [0, 8, 16], z: [0, 0, 0], spiegel: [1, 1, 1], sohle: [-1, -1, -1], breite: [8, 8, 8], bogen }); // prettier-ignore
         const bodenT = (x, z) => (z > 0 ? -1 + z : -1);
-        const [N0, N1, N2] = [undefined, [0, 0, 0], [0, 0.5, 0]].map((b) => laufWasserNetz(bahnT(b), { boden: bodenT }));
-        if (N0.positions.some((p, i) => !Object.is(p, N1.positions[i]))) v.push("die Haut der Geraden (bogen 0) ist nicht byte-gleich");
-        const kante = (N, q) => N.positions[(q * 9 + 7) * 3 + 2]; // quer 6: 9 Ecken je Zeile, die letzte nasse ist die 8.
-        if (Math.abs(kante(N2, 1) - 2) > 0.01 || kante(N2, 0) !== 4) v.push(`die nasse Kante am Gleithang steht bei ${kante(N2, 1).toFixed(2)} m (gerade ${kante(N2, 0)}), Soll 2 (Boden = Spiegel) und 4`); // prettier-ignore
+        const [N0, N2] = [undefined, [0, 0.5, 0]].map((b) => laufWasserNetz(bahnT(b), { boden: bodenT }));
+        const kante = (N, q, j) => N.positions[(q * 9 + j) * 3 + 2]; // quer 6: 9 Ecken je Zeile, die nassen sind die 2. bis 8.
+        const uferT = 4 + 2 / H0.bankNeigung;
+        if ([0, 1].some((q) => Math.abs(kante(N0, q, 7) - 2) > 0.01 || Math.abs(kante(N0, q, 1) + uferT) > 1e-9)) v.push(`die nasse Kante steht bei ${kante(N0, 0, 1)} … ${kante(N0, 0, 7).toFixed(2)} m, Soll −${uferT.toFixed(2)} (Ufer des Betts) … 2 (Boden = Spiegel)`); // prettier-ignore
         const haut = laufWasserHaelt(bahnT([0, 0.5, 0]), N2);
         if (haut) v.push(haut);
+        const naht = Object.assign({}, N0, { positions: N0.positions.slice(), aDepth: N0.aDepth.slice() });
+        [naht.positions[7 * 3 + 2], naht.aDepth[7]] = [4, 2]; // die Gerade der alten Haut: fest bei 4 m über 2 m Wasser
+        if (!laufWasserHaelt(bahnT(undefined), naht)) v.push("die Naht über Grund unter dem Spiegel feuert den Nerv nicht");
+        // DIE TIEFE AUE: ein 30-m-Lauf (Säule 0,6 m) in einer Niederung, deren Grund 0,5 m unter dem Pegel bis 300 m seitlich
+        // liegt — die Haut endet beidseits am Ufer des Betts (15 + 0,6 / bankNeigung m), nie in der Aue; die Haut der vollen
+        // Breite je Seite (bis hier) feuert den Nerv
+        const bahnA = { n: 3, x: [0, 30, 60], z: [0, 0, 0], spiegel: [1, 1, 1], sohle: [0.4, 0.4, 0.4], breite: [30, 30, 30] };
+        const NA = laufWasserNetz(bahnA, { boden: (x, z) => (Math.abs(z) < 15 ? 0.4 : Math.abs(z) <= 300 ? 0.5 : 2) });
+        const uferA = 15 + 0.6 / H0.bankNeigung;
+        if ([0, 1, 2].some((q) => Math.abs(Math.abs(kante(NA, q, 1)) - uferA) > 1e-6 || Math.abs(kante(NA, q, 7) - uferA) > 1e-6)) v.push(`in der tiefen Aue endet die Haut bei ${kante(NA, 0, 1).toFixed(2)} … ${kante(NA, 0, 7).toFixed(2)} m, Soll ±${uferA.toFixed(2)} (Ufer des Betts)`); // prettier-ignore
+        const aue = laufWasserHaelt(bahnA, NA);
+        if (aue) v.push(aue);
+        const weitA = Object.assign({}, NA, { positions: NA.positions.slice() });
+        weitA.positions[7 * 3 + 2] = 30; // die Haut der vollen Breite je Seite über der Aue
+        if (!laufWasserHaelt(bahnA, weitA)) v.push("die Haut über der Aue jenseits des Ufers feuert den Nerv nicht");
         // die Art des Laufs (aFluss): je Ecke eine Zahl, ohne Lage 0; die Ratsche still bei der Art der Kamera, sie feuert beim
         // 30-m-Lauf mit dem Körper des Bachs (die Welt bis hier) und bei einer Grenze außerhalb Parkers Band
         if (N2.aFluss.length * 3 !== N2.positions.length || N2.aFluss.some((f) => f !== 0)) v.push("die Haut ohne Lage trägt nicht je Ecke aFluss 0"); // prettier-ignore
@@ -21513,6 +21583,7 @@
         wasserEckeLegen: wasserEckeLegen,
         wasserFlaecheHaelt: wasserFlaecheHaelt,
         laufFlussAn: laufFlussAn,
+        laufFlussGrenze: laufFlussGrenze,
         laufWasserNetz: laufWasserNetz,
         laufWasserHaelt: laufWasserHaelt,
         WELT_FELD: WELT_FELD,
@@ -21775,6 +21846,7 @@
         laufAbfluss: laufAbfluss,
         GEWAESSER_OPTIK: GEWAESSER_OPTIK,
         gewaesserOptik: gewaesserOptik,
+        wasserAufsicht: wasserAufsicht,
         PLANKTON_GESETZ: PLANKTON_GESETZ,
         planktonJahr: planktonJahr,
         plankton: plankton,
