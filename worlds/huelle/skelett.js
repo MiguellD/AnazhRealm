@@ -150,14 +150,22 @@
         // DER SPRUNG DER UHR (Knopf „Sprung +1 h“): die Welt-Uhr der Seite (Größe weltTag) springt, das Werk entsteht aus ihr neu
         // DER TYP DER SEITE (Griff „Typ“): ihr benannter Satz Ursachen liegt über den Reglern, die Welt-Größen bleiben
         const typ = zust.typ && zust.K && zust.K.TYPEN && zust.K.TYPEN[zust.typ];
-        if (!w) return typ ? Object.assign(p, typ) : p;
+        // DIE HAND DER ADRESSE (?<ursache>=<wert>): ein Wert, den keine Achse genau trifft, liegt zuletzt — über Typ und Reglern
+        const hand = zust.hand || {};
+        if (!w) return Object.assign(p, typ || {}, hand);
+        for (const [k, v] of Object.entries(hand)) if (k in w) w[k] = v;
         // die Tageszeit ist die STUNDE, nie der Tag: auf weltTag gelegt (0–3 650 d) sprang die Dämmerung in ein anderes Fenster
         // DIE UHR STEHT IM EREIGNIS (kette.md Glied 3): der Höhepunkt des Werks zur Stunde der Achse Tageszeit, EIN Gesetz im Kern
         w.weltTag = S.entwurfHoehepunkt(zust.W.bindung, w, ueber && ueber.achse === "Tageszeit" ? ueber.u : m.himmel.uhr);
         if (typeof w.weltTag === "number") w.weltTag += stand.uhrSprung || 0;
         // das rohe w behält der Himmel: sein Werker bindet selbst (samen-core entwurfWerkerQuelle), wie in der Welt
         zust.wZuletzt = w;
-        return Object.assign(p, zust.W.bindung(w), typ || {});
+        // die Hand gilt am Ende für jede Ursache der Seite (auch wo eine Welt-Größe denselben Namen trägt), die reine Welt-Größe nur in w
+        return Object.assign(p, zust.W.bindung(w), typ || {}, Object.fromEntries(Object.entries(hand).filter(([k]) => !(k in w) || istParameter(k)))); // prettier-ignore
+    }
+    function istParameter(k) {
+        const P = (zust.K && zust.K.PARAMETER) || {};
+        return Array.isArray(P) ? P.some((x) => x.name === k) : Object.prototype.hasOwnProperty.call(P, k);
     }
     // die Größen der Welt an ihrem Ruhewert (wert, sonst Mitte ihres Bereichs)
     const weltW0 = (W) => S.entwurfGroessenRuhe(W.GROESSEN);
@@ -1178,8 +1186,8 @@
     }
     // (rein) DAS FREIE AUGE DER BÜHNE: auf der Kugel um das Ziel (Azimut, Höhe, Abstand), nie unter dem Grund — die Luft über ihm
     // wächst mit dem Abstand, 2 % von r, mindestens 2 mm (Cesium ScreenSpaceCameraController 2024: minimumZoomDistance 1,0 m über
-    // dem Grund bei enableCollisionDetection; bei r 50 m sind 2 % genau dieser 1 m), die nahe Ebene ein Viertel davon, so schneidet
-    // ihr halbes Diagonal (≤ near bei fov ≤ 60°) den Grund nie
+    // dem Grund bei enableCollisionDetection; bei r 50 m sind 2 % genau dieser 1 m); die nahe Ebene rechnet die Bühne nicht selbst:
+    // sie ist die der Welt aus der Höhe des Auges über dem Grund (samen-core kameraNah, Reed 2015: Δz ≈ z²·2⁻²⁴/near)
     const FREI = { rMin: 0.005, rMax: 5e4, elMax: (89 * Math.PI) / 180, luft: 0.02, luftMin: 0.002 };
     function freiAuge(f, boden) {
         const r = Math.min(FREI.rMax, Math.max(FREI.rMin, f.r)),
@@ -1190,7 +1198,7 @@
             b = boden(auge[0], auge[2], Math.max(auge[1], z[1]) + luft),
             gehoben = Number.isFinite(b) && auge[1] < b + luft;
         if (gehoben) auge[1] = b + luft;
-        return { auge, ziel: z.slice(), r, el, az: f.az, luft, boden: b, gehoben, near: luft / 4 };
+        return { auge, ziel: z.slice(), r, el, az: f.az, luft, boden: b, gehoben, near: S.kameraNah(Number.isFinite(b) ? auge[1] - b : NaN) };
     }
     function freiAus(auge, ziel) {
         const d = [auge[0] - ziel[0], auge[1] - ziel[1], auge[2] - ziel[2]],
@@ -1215,7 +1223,7 @@
     // Temporal Supersampling: 8 Halton-Proben) — eine Scheibe ist EIN Bild der Bühne. Windows setzt den Treiber nach 2 s an EINEM
     // Auftrag zurück (Microsoft Learn, TDR registry keys: TdrDelay 2 s) und das Gerät teilt die Bühne mit einer laufenden Welt: ≤ 0,3 s
     // · der Film ist ehrlicher Zeitraffer: `filmStunden` der Uhr der Bühne in `filmS` Sekunden, ab der Stunde der Einstellung
-    const AUFNAHME = { mal: 2, durch: 8, scheibeMs: 300, filmS: 10, filmFps: 30, filmBilder: 12, filmStunden: 2, jpg: 0.92 };
+    const AUFNAHME = { mal: 2, durch: 8, scheibeMs: 300, filmS: 10, filmFps: 30, filmBilder: 12, filmStunden: 2, jpg: 0.92, ablage: { "bild.jpg": "bild.jpg", "film.webm": "film/film.webm", "film.jpg": "film/film.jpg", "flug.jpg": "film/flug.jpg", "felder.jpg": "reihe/felder.jpg" } }; // prettier-ignore
     const halton = (i, b) => { let f = 1, r = 0; for (let n = i; n > 0; n = Math.floor(n / b)) ((f /= b), (r += f * (n % b))); return r; }; // prettier-ignore
     function aufnahmePlan(w, h, mal, durch) {
         const s = [];
@@ -2563,6 +2571,8 @@
         felderStehtAuf = () => {};
     stand.paarSteht = new Promise((ok) => (paarStehtAuf = ok));
     function zeichnen() {
+        // vor der Seite kein Bild: die Sitzung (H.sitzung anwenden) ruft vor laden — ihr Riss schluckte sonst das erste Bild von laden
+        if (!zust.K) return Promise.resolve();
         if (zeichnetZug) return ((nochmal = true), zeichnetZug);
         zeichnetZug = (async () => {
             try {
@@ -2574,6 +2584,7 @@
                 } while (nochmal);
             } catch (e) {
                 stand.riss = "zeichnen riss — " + ((e && e.message) || e);
+                stand.rissStapel = String((e && e.stack) || "").split("\n").slice(0, 4).join(" | ");
                 melde(zust.g + ": " + ((e && e.message) || e), true);
                 if (FOTO) stand.fotoRiss(new Error(zust.g + ": " + stand.riss)); // der Rahmen der Werkbank hört den Riss, nie die Frist
                 // im Paar steht der Riss auf der Tafel, die der Abzug speichert
@@ -2606,11 +2617,8 @@
     // DIE GRIFFE DER SEITE: ihre ANSICHTEN und die EINSTELLUNG springen das freie Auge dorthin (Metern des Werks, ihr fov), „Werk“
     // gibt das Auge dem Studio zurück; ihre TYPEN legen den benannten Satz Ursachen über p (pAus)
     function griffeWahl() {
-        const K = zust.K || {},
-            E = zust.law && S.entwurfEinstellung(zust.law).e,
-            ans = Object.assign(E && E.auge && E.ziel ? { Einstellung: E } : {}, K.ANSICHTEN || {}),
-            typen = Object.keys(K.TYPEN || {});
-        zust.ansichten = ans;
+        const ans = (zust.ansichten = ansichtenDerSeite()),
+            typen = Object.keys((zust.K && zust.K.TYPEN) || {});
         for (const [id, namen, leer, wert] of [["griffAnsicht", Object.keys(ans), "Auge des Werks", stand.ansicht || ""], ["griffTyp", typen, "Typ der Regler", zust.typ || ""]]) { // prettier-ignore
             const el = $(id),
                 soll = ["", ...namen].join("|");
@@ -2620,13 +2628,17 @@
     }
     // ein Griff: Ansicht (Name) → das freie Auge in ihr · "" → das Auge des Werks; Typ (Name) → p trägt ihn · "" → die Regler
     const freiIn = (a) => ({ imWerk: { auge: a.auge, ziel: a.ziel }, fov: a.fov || null, ziel: a.ziel, r: 1, az: 0, el: 0 });
-    stand.ansichtWahl = (n) => {
-        const a = n && zust.ansichten && zust.ansichten[n];
+    function ansichtenDerSeite() {
+        const E = zust.law && S.entwurfEinstellung(zust.law).e;
+        return Object.assign(E && E.auge && E.ziel ? { Einstellung: E } : {}, (zust.K && zust.K.ANSICHTEN) || {});
+    }
+    function ansichtSetzen(n) {
+        const a = n && (zust.ansichten = ansichtenDerSeite())[n];
         stand.ansicht = a ? n : "";
         stand.frei = a ? freiIn(a) : null;
         if (!a) buehne.kam && (buehne.kam.fov = 36);
-        return zeichnen();
-    };
+    }
+    stand.ansichtWahl = (n) => (ansichtSetzen(n), zeichnen());
     // DAS STUDIO ÖFFNET IN DER EINEN EINSTELLUNG (freier-entwurf: „das Studio öffnet in EINER Einstellung“): beim ersten Bild einer
     // Seite steht das freie Auge an ihrem Auge, Ziel und fov, Sonne und Stunde der Bühne an ihrer Sonne (uhrStellen · gierStellen, wie
     // im Paar) — der Regler der Tageszeit trägt die Stunde, die das Licht gab. Das Licht gilt, solange die Einstellung gewählt ist
@@ -2641,14 +2653,107 @@
         zust.R.setzen({ achse_t: stand.einLicht.uhr }, true);
         return heimatAus(zust.werte);
     }
-    stand.typWahl = (n) => ((zust.typ = n && zust.K && zust.K.TYPEN && zust.K.TYPEN[n] ? n : ""), zeichnen());
+    stand.typWahl = (n) => ((zust.typ = n && zust.K && zust.K.TYPEN && zust.K.TYPEN[n] ? n : ""), (zust.hand = {}), zeichnen());
+    // DIE ADRESSE IST DER STAND (WHATWG URL Standard URLSearchParams; HTML history.replaceState ersetzt den Eintrag, kein Schritt
+    // zurück): typ · jede Ursache · ansicht stehen in `?…`, derselbe Bau öffnet sie wieder. Beim ersten Bild jeder neuen Regler-Sitzung
+    // LIEST die Bühne: eine Achse, deren Ursachen alle genannt sind und an EINER Reglerstelle stehen, setzt ihren Regler; jede andere
+    // genannte Ursache liegt als Hand über p (pAus). Danach SCHREIBT jedes Bild den Stand zurück: Ursachen der verstellten Achsen
+    // (Wert, 7 Stellen), die Hand, typ, ansicht („werk“ = das Auge des Werks); eine gezogene Achse löst die Hand ihrer Ursachen.
+    const ADRESSE_FREMD = ["ordner", "skala", "foto", "uhr", "reihe", "g", "paar", "felder", "reise", "mutante", "ort", "lauf", "typ", "ansicht"]; // prettier-ignore
+    function ursacheDef(k) {
+        if (ADRESSE_FREMD.includes(k)) return null;
+        const P = (zust.K && zust.K.PARAMETER) || {};
+        return (zust.W && zust.W.GROESSEN.find((x) => x.name === k)) || (Array.isArray(P) ? P.find((x) => x.name === k) : Object.prototype.hasOwnProperty.call(P, k) ? P[k] : null) || null; // prettier-ignore
+    }
+    const ursacheLesen = (d, s) => (Array.isArray(d.werte) ? d.werte.find((w) => String(w) === s) : s.trim() !== "" && Number.isFinite(+s) ? +s : undefined); // prettier-ignore
+    const ursacheSchreiben = (v) => (typeof v === "number" ? String(+v.toPrecision(7)) : String(v));
+    // NERV adresseHaelt: der geschriebene Wert einer Ursache liest sich als derselbe Wert wieder (rel ≤ 1e-6 — die Regler-Stelle trifft
+    // mit 1e-6, WHATWG URLSearchParams trägt den Text verlustfrei) — sonst öffnet die Adresse einen anderen Zustand als den gezeigten;
+    // der Selbsttest feuert an der Mutante „Wert mit 3 Stellen geschrieben“ und schweigt am Schreiber mit 7 Stellen
+    function adresseHaelt(d, v, schreib = ursacheSchreiben) {
+        const w = ursacheLesen(d, schreib(v));
+        return typeof v === "number" ? (typeof w === "number" ? Math.abs(w - v) / Math.max(1e-12, Math.abs(v)) : 1) : w === v ? 0 : 1;
+    }
+    if (adresseHaelt({}, 6.69781234) > 1e-6 || adresseHaelt({}, 6.69781234, (v) => String(+v.toPrecision(3))) <= 1e-6) throw new Error("adresseHaelt: der Selbsttest des Nervs feuert nicht"); // prettier-ignore
+    // die Ursachen einer Achse, die die Adresse trägt (die Welt-Uhr weltTag nie: sie folgt der Stunde, pAus; ein Name der Adresse
+    // selbst nie — die Ursache g des Orts überschrieb die Seite g) — trägt sie keine, die Stelle
+    const schreibbar = (b) => b.u.filter((x) => !(zust.W && x.name === "weltTag") && !ADRESSE_FREMD.includes(x.name));
+    // die Reglerstelle (Schritt 0,01), an der die erste Ursache ihren Wert zeigt (auch log ab 0, wo uVon die Mitte gäbe)
+    const fehlerAm = (x, u, v) => { const w = wertAm(x, u); return typeof v === "number" ? Math.abs(w - v) / Math.max(1e-12, Math.abs(v)) : w === v ? 0 : 1; }; // prettier-ignore
+    function stelleVon(x, v) {
+        let best = 0;
+        for (let i = 1; i <= 100; i++) if (fehlerAm(x, i / 100, v) < fehlerAm(x, best, v)) best = i / 100;
+        return best;
+    }
+    function adresseFolgen(m) {
+        const q = new URLSearchParams(location.search);
+        if (zust.adresseR !== zust.R) {
+            ((zust.adresseR = zust.R), (zust.hand = {}));
+            if (!q.get("g") || q.get("g") === zust.g) {
+                const typ = q.get("typ"), an = q.get("ansicht"), gelesen = {}; // prettier-ignore
+                if (typ != null) zust.typ = zust.K.TYPEN && zust.K.TYPEN[typ] ? typ : "";
+                if (an != null) ansichtSetzen(an === "werk" ? "" : an);
+                for (const [k, s] of q) {
+                    const d = ursacheDef(k), v = d && ursacheLesen(d, s); // prettier-ignore
+                    if (v !== undefined && d) gelesen[k] = v;
+                }
+                const regler = {}, hand = Object.assign({}, gelesen); // prettier-ignore
+                for (const b of zust.bindung) {
+                    const xs = schreibbar(b);
+                    if (!xs.length) {
+                        if (q.has(b.id) && Number.isFinite(+q.get(b.id))) regler[b.id] = Math.min(1, Math.max(0, +q.get(b.id)));
+                        continue;
+                    }
+                    if (!xs.every((x) => x.name in gelesen)) continue;
+                    const u = stelleVon(xs[0], gelesen[xs[0].name]);
+                    if (xs.every((x) => fehlerAm(x, u, gelesen[x.name]) <= 1e-6)) ((regler[b.id] = u), xs.forEach((x) => delete hand[x.name])); // prettier-ignore
+                }
+                if (Object.keys(regler).length) zust.R.setzen(regler, true);
+                zust.hand = hand;
+                stand.adresseGelesen = { typ: zust.typ || null, ansicht: stand.ansicht || null, regler: Object.keys(regler).length, hand: Object.keys(hand) }; // prettier-ignore
+                m = heimatAus(zust.werte);
+            }
+        } else if (zust.adresseWerte && zust.hand)
+            for (const b of zust.bindung) if (zust.werte[b.id] !== zust.adresseWerte[b.id]) b.u.forEach((x) => delete zust.hand[x.name]); // prettier-ignore
+        zust.adresseWerte = Object.assign({}, zust.werte);
+        if (FOTO) return m;
+        // schreiben: die Schlüssel der Seite (Ursachen, Achsen ohne Ursache, typ, ansicht) fallen, der Stand legt sie neu
+        for (const k of [...q.keys()]) if (k === "typ" || k === "ansicht" || /^achse_/.test(k) || ursacheDef(k)) q.delete(k);
+        q.set("g", zust.g);
+        if (zust.typ) q.set("typ", zust.typ);
+        q.set("ansicht", stand.ansicht || "werk");
+        const hand = zust.hand || {};
+        for (const b of zust.bindung) {
+            const u = zust.werte[b.id];
+            if (typeof u !== "number" || Math.abs(u - ruheStelle(b)) <= 1e-9) continue;
+            const xs = schreibbar(b);
+            if (!xs.length) q.set(b.id, String(u));
+            for (const x of xs) if (!(x.name in hand)) q.set(x.name, ursacheSchreiben(wertAm(x, u)));
+        }
+        for (const [k, v] of Object.entries(hand)) q.set(k, ursacheSchreiben(v));
+        const neu = "?" + q.toString();
+        if (neu !== location.search) {
+            let schlimm = null;
+            for (const b of zust.bindung)
+                for (const x of schreibbar(b)) {
+                    const v = x.name in hand ? hand[x.name] : wertAm(x, zust.werte[b.id]), f = typeof zust.werte[b.id] === "number" ? adresseHaelt(x, v) : 0; // prettier-ignore
+                    if (f > 1e-6 && (!schlimm || f > schlimm.f)) schlimm = { x: x.name, v, f };
+                }
+            stand.adresseNerv = schlimm ? `NERV adresseHaelt: ${zust.g}: ${schlimm.x} ${schlimm.v} liest sich mit Fehler ${schlimm.f.toExponential(2)} wieder (Soll ≤ 1e-6) — Täter worlds/huelle/skelett.js ursacheSchreiben/ursacheLesen` : null; // prettier-ignore
+            if (schlimm) console.warn(stand.adresseNerv);
+        }
+        if (neu !== location.search) history.replaceState(history.state, "", neu + location.hash);
+        stand.adresse = neu;
+        return m;
+    }
     async function zeichnenEinmal() {
         const { K } = zust;
         if (!K) return;
         await buehneAuf();
-        const m = await einstellungOeffnen(heimatAus(zust.werte));
+        const m = adresseFolgen(await einstellungOeffnen(heimatAus(zust.werte)));
         await H.heimat(m);
         const p = pAus(m);
+        stand.pBild = p;
         const t0 = performance.now();
         if (K.derive) K.derive(p);
         const t1 = performance.now();
@@ -2856,7 +2961,7 @@
         const sprung0 = stand.uhrSprung || 0,
             je = [],
             mutante = new URLSearchParams(location.search).get("mutante") || "",
-            ort = await ortDerFelder(await buehne.B.engine());
+            ort = ((stand.felderSchritt = "ort"), await ortDerFelder(await buehne.B.engine()));
         const auge = (a) => {
             const vor = kam.position.clone();
             [kam.fov, kam.near] = [a.fov, 0.05];
@@ -2870,6 +2975,7 @@
                 for (const [z, [zeit, jahre]] of FELDER.zeit.entries()) {
                     const x = rand + z * (fw + 4), y = rand + r * (fh + 4), t0 = performance.now(); // prettier-ignore
                     stand.uhrSprung = sprung0 + jahre * 365.25;
+                    stand.felderSchritt = raum + "/" + zeit; // das Feld, an dem die Reihe steht (die Aufnahme nennt es, wenn sie hält)
                     const p = pAus(m);
                     if (K.derive) K.derive(p);
                     // kniend steht im Auge der Seite: ANSICHTEN.kniend, sonst ihre Einstellung aus den Ursachen DIESES Orts und dieser
@@ -3065,7 +3171,8 @@
                 G = feldAuge(null, "satellit", kiste),
                 [vonA, vonZ] = [new T.Vector3(...G.auge), new T.Vector3(...G.ziel)],
                 [rA, rE] = [vonA.distanceTo(vonZ), Math.max(1e-3, kam.position.distanceTo(zielEnd))],
-                [dA, dE] = [vonA.clone().sub(vonZ).normalize(), kam.position.clone().sub(zielEnd).normalize()];
+                [dA, dE] = [vonA.clone().sub(vonZ).normalize(), kam.position.clone().sub(zielEnd).normalize()],
+                grund = bodenDer(zust.zeig.form, null);
             for (let k = 0; k < AUFNAHME.filmBilder; k++) {
                 const s = k / (AUFNAHME.filmBilder - 1),
                     e = s * s * (3 - 2 * s), // weich an beiden Enden, ohne Schnitt
@@ -3073,7 +3180,8 @@
                     r = rA * Math.pow(rE / rA, s);
                 F.position.copy(new T.Vector3().lerpVectors(dA, dE, e).normalize().multiplyScalar(r).add(ziel));
                 F.fov = G.fov + (kam.fov - G.fov) * e;
-                [F.near, F.far] = [Math.max(0.002, 0.02 * r) / 4, Math.max(60000, 100 * r)]; // die Nähe der Hand (freiAuge: luft / 4)
+                const b = grund(F.position.x, F.position.z, F.position.y + r); // die nahe Ebene der Welt aus der Höhe über dem Grund (kameraNah)
+                [F.near, F.far] = [S.kameraNah(Number.isFinite(b) ? F.position.y - b : NaN), Math.max(60000, 100 * r)];
                 F.lookAt(ziel);
                 (F.updateProjectionMatrix(), F.updateMatrixWorld(true), (buehne.auge = F));
                 await bildGewiss(F, `Flug ${k + 1}`);
@@ -3085,7 +3193,7 @@
         const film = rec && teile.length ? new Blob(teile, { type: art }) : null;
         return { film, bogen, flug, z: { s: AUFNAHME.filmS, bilder, fps: Math.round((10 * bilder) / AUFNAHME.filmS) / 10, art: art || "kein MediaRecorder", bytes: film ? film.size : 0, maxMs: Math.round(maxMs), uhrMs: Math.round(uhrMs), stunden: AUFNAHME.filmStunden, bewegung, flug: !!kiste } }; // prettier-ignore
     }
-    // die ganze Aufnahme in EINEM Zug der Bühne (kein Regler zeichnet dazwischen); laden → jede Datei als Download der Seite
+    // die ganze Aufnahme in EINEM Zug der Bühne (kein Regler zeichnet dazwischen); laden → jede Datei an ihren Platz im ORDNER
     stand.aufnahme = async (laden = false) => {
         while (zeichnetZug) await zeichnetZug;
         if (stand.paarAn || !zust.zeig || !zust.zeig.form.weg) throw new Error("die Aufnahme nimmt das stehende Hauptbild (nicht im Paar, mit gebautem Werk)");
@@ -3112,11 +3220,17 @@
             }
             stand.aufnahmeDateien = dateien;
             stand.aufnahmeStand = { bild: B1.z, film: F.z, felder: stand.felder && { n: stand.felder.n, amOrt: stand.felder.amOrt }, ms: Math.round(performance.now() - t0), bytes: Object.fromEntries(Object.entries(dateien).map(([n, b]) => [n, b.size])) }; // prettier-ignore
-            if (laden)
+            // DIE ABLAGE (RFC 9110 §9.3.4 PUT, 201 Created): jede Datei geht über den Dienst des Entwerfers (entwurf-buehne.cjs) an ihren
+            // Platz im ORDNER des Entwurfs — bild.jpg · film/ · reihe/felder.jpg; eine Absage ist rot, kein Download daneben
+            if (laden) {
+                const abgelegt = [];
                 for (const [n, b] of Object.entries(dateien)) {
-                    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(b), download: `${zust.g}-${n}` });
-                    (a.click(), setTimeout(() => URL.revokeObjectURL(a.href), 60000));
+                    const weg = AUFNAHME.ablage[n], r = await fetch(new URL(zust.g + "/" + weg, ORDNER), { method: "PUT", body: b }); // prettier-ignore
+                    if (r.status !== 201) throw new Error(`${weg} nicht abgelegt — ${r.status} ${(await r.text()).slice(0, 160)} (der Dienst des Entwerfers entwurf-buehne.cjs legt ab; ein Studio ohne ihn nimmt nicht auf)`); // prettier-ignore
+                    abgelegt.push(weg);
                 }
+                stand.aufnahmeStand.abgelegt = abgelegt;
+            }
             const A = stand.aufnahmeStand;
             melde(`AUFNAHME ${zust.g} am Auge ${A.bild.auge}: bild.jpg ${A.bild.breit} × ${A.bild.hoch} aus ${A.bild.scheiben} Scheiben (${A.bild.durch} Durchgänge), längste ${A.bild.maxMs} ms (Soll ≤ ${AUFNAHME.scheibeMs}) · Film ${A.film.s} s ${A.film.fps} Bilder/s ${Math.round(A.film.bytes / 1024)} kB, Bewegung ${A.film.bewegung} · Felder ${A.felder ? A.felder.n : "?"} von 9 · ${Math.round(A.ms / 1000)} s`, A.bild.maxMs > AUFNAHME.scheibeMs); // prettier-ignore
         })();
