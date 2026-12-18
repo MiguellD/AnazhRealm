@@ -1888,6 +1888,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // (platz8, A159) DER NERV DER SEITEN: jede Entwurf-Seite im Gedächtnis der Welt an einem anderen sha als die Linie, an der sie steht —
         // Seite, Soll, Ist; leer = jede Seite trägt die Linie
         o.entwurfLinie = t.entwurfLinie || [];
+        // (platz54, A250) DER HEAP DER WELT: der Käfig aus Seite und Fäden gegen seine Grenze, die Seite allein, die Spur je Tausch seit dem
+        // Laden (nach dem Collector desselben Tauschs) — die Wache liest ihn in jedem Takt, auch während ein Akt die Tür hält
+        o.heap = (t.speicher && t.speicher.heap) || null;
+        if (o.heap && o.heap.mb > 0) console.error(`HEAP :${PORT} ${o.heap.mb} von ${o.heap.limitMb} MB (${o.heap.prozent} %${o.heap.seiteMb != null ? `, Seite ${o.heap.seiteMb}` : ""}) vor ${o.heap.vorS} s · Spur je Tausch: ${(o.heap.spur || []).map((s) => `${s.was} (${s.autor}) ${s.mb}`).join(" → ") || "keine"}`); // prettier-ignore
         const el = WERKBANK_NAMEN.entwurfLinieZeile(o.entwurfLinie, t.welt);
         if (el) console.error(el);
         // (platz5, A207) DIE ZEIT-TAFEL der Welt als Text (stamm/dirigent-regler.js `zeitTafel`): wohin ein Bild seine Zeit gibt, je Spalte
@@ -2230,6 +2234,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (!tauschAusSelbsttest("Rest ab Probe").length) f.push("die Mutante „Rest ab Probe“ (der Schuss erbt die Frist, die Hin und Boden verbrauchten) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("Blob ewig").length) f.push("die Mutante „Blob ewig“ (ein nackter Tausch hält die geteilte Tür still) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("Heap stumm").length) f.push("die Mutante „Heap stumm“ (die Welt stirbt an ihrer Grenze, ohne sie zu nennen) bleibt grün — der Fall misst nichts"); // prettier-ignore
+            if (!tauschAusSelbsttest("Seite allein").length) f.push("die Mutante „Seite allein“ (die Fäden füllen den Käfig, die Wache liest nur die Seite) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("landet nie").length) f.push("die Mutante „landet nie“ (ein gelandeter Blob bleibt fremd) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("Rücktausch blind").length) f.push("die Mutante „Rücktausch blind“ (ein Rücktausch beim Namen nimmt den fremden lebenden Blob mit) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("überschreibt").length) f.push("die Mutante „überschreibt“ (die Tür sieht keinen lebenden Halter) bleibt grün — der Fall misst nichts"); // prettier-ignore

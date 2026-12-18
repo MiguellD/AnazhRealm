@@ -740,6 +740,10 @@ function tauschAusSelbsttest(mutante = null) {
     const hg = HG({ mb: 3600, limitMb: 4192 }, spur, mutante);
     if (!hg || hg.stufe !== 17 || !/HEAP AN DER GRENZE: 3600 von 4192 MB \(86 %.*stamm\/x\.js \(platzX\) \+2680 MB × 2/.test(hg.zeile)) f.push(`die Welt bei 86 % ihrer Grenze nannte ihren Halter nicht: ${hg && hg.zeile}`); // prettier-ignore
     if (HG({ mb: 3336, limitMb: 4192 }, spur) !== null || HG(null, spur) !== null) f.push("die Welt unter 85 % ihrer Grenze meldete sich");
+    // der Käfig, nicht die Seite (A250): die Seite 1 100 MB, die Fäden 2 600 MB — die Summe steht über 85 % des Käfigs, die Seite allein nie
+    const HK = WERKBANK_NAMEN.heapLesungKaefig({ mb: 3700, seiteMb: { belegtMb: 1100 } }, 4096, 4192, mutante);
+    const hk = HG(HK, spur);
+    if (!hk || !/HEAP AN DER GRENZE: 3700 von 4096 MB \(90 %.*Seite 1100 MB, Fäden 2600 MB/.test(hk.zeile)) f.push(`die Fäden füllten den Käfig (3 700 von 4 096 MB), die Wache las die Seite allein und schwieg: ${hk && hk.zeile}`); // prettier-ignore
     if (BH([blob(), blob({ nr: 8, fremd: null })], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100000]] }).length) f.push("ein zurückgetauschter Blob meldete sich"); // prettier-ignore
     // die Ankunft am Ort (werk24): der Boden baut neu und das Bild ist langsam — kein Rückzug; ein Wurf bleibt ein Grund
     const anOrt = (w) => tauschRueckGrund(vor, Object.assign({}, gut, w), hell, TAUSCH_BAND, true);

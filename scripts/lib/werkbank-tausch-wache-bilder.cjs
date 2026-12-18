@@ -530,7 +530,19 @@ const heapGrenzeUrteil = (lesung, liste, mutante = null) => {
     }
     const halter = [...je.values()].sort((a, b) => b.mb - a.mb).slice(0, 3);
     const stufe = Math.floor(anteil * 20);
-    return { stufe, zeile: `HEAP AN DER GRENZE: ${lesung.mb} von ${lesung.limitMb} MB (${Math.round(anteil * 100)} %, Schwelle 85 % — V8 near-heap-limit) — ${halter.length ? `der Heap stieg seit dem Laden nach ${halter.map((e) => `${e.k} +${e.mb} MB × ${e.n}`).join(" · ")}` : "kein Tausch seit dem Laden trug ihn"} — ein Gedächtnis hält alte Fassungen; die Welt stirbt am nächsten Paar, wenn es nicht fällt` }; // prettier-ignore
+    return { stufe, zeile: `HEAP AN DER GRENZE: ${lesung.mb} von ${lesung.limitMb} MB (${Math.round(anteil * 100)} %, Schwelle 85 % — V8 near-heap-limit)${lesung.seiteMb != null ? ` — Seite ${lesung.seiteMb} MB, Fäden ${lesung.mb - lesung.seiteMb} MB` : ""} — ${halter.length ? `der Heap stieg seit dem Laden nach ${halter.map((e) => `${e.k} +${e.mb} MB × ${e.n}`).join(" · ")}` : "kein Tausch seit dem Laden trug ihn"} — ein Gedächtnis hält alte Fassungen; die Welt stirbt am nächsten Paar, wenn es nicht fällt` }; // prettier-ignore
+};
+// DER KÄFIG, NICHT DIE SEITE (platz54 A250, Koordinator 18.12. 18:55: zwei V8-OOM an :4496 ohne Stoß davor, `CALL_AND_RETRY_LAST`
+// im Abbild): die Lesung der Grenze ist die Summe der Heaps ALLER Isolate (Seite und jeder Faden — EIN Käfig von 4 GiB, V8 9.2
+// pointer-compression cage) gegen das Kleinere aus Käfig und `jsHeapSizeLimit`; die Seite allein (`usedSize`) sah die Fäden nie, in
+// denen die Gelände-Bücher ihren Guss neu bauen. `H` aus `heapLesen` ({ mb, seiteMb: { belegtMb } }), `kaefigMb` die Decke, `limitMb`
+// die Grenze der Seite oder 0 (ungelesen). (rein) → { mb, limitMb, seiteMb } | null. Mutante „Seite allein“: die Lesung vor A250
+const heapLesungKaefig = (H, kaefigMb, limitMb, mutante = null) => {
+    if (!H || !(H.mb > 0) || !(kaefigMb > 0)) return null;
+    const seiteMb = H.seiteMb && H.seiteMb.belegtMb > 0 ? Math.round(H.seiteMb.belegtMb) : null;
+    const grenze = Math.round(Math.min(kaefigMb, limitMb > 0 ? limitMb : kaefigMb));
+    if (mutante === "Seite allein") return seiteMb ? { mb: seiteMb, limitMb: grenze } : null;
+    return { mb: Math.round(H.mb), limitMb: grenze, seiteMb };
 };
 // DAS KRANKE VORHER (A160, Koordinator 16.12.: die Heilung der leeren Welt fiel am eigenen Rückzug, 31,3 → 85,5 ms bei 607 000 Dreiecken
 // danach): die Bildzeit vergleicht nur zwei gesunde Bilder — trug das Vorher GPU-Fehler in seinen Bildern (`gpu`, die Meldungen der
@@ -603,5 +615,5 @@ const raumUhr = (u) => {
     return ` · Uhr der Seite: HTML ${u.html} → erster Skript-Abruf ${u.skript} s${h} · Stau ${u.stau[0]} ${u.stau[1]} s · zuletzt da ${u.da[0]} ${u.da[1]} s (zuletzt angefragt ${u.spaet[0]} ${u.spaet[1]} s) · quelle ${u.quelle} s`; // prettier-ignore
 };
 
-Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, schwarzUhr, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, heapGrenzeUrteil, vorherKrank, dreieckeZeile, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { stichSeiteSelbsttest, GPU_BAND, GPU_DES_AKTS, gpuUrteil, gpuSelbsttestAlle, gpuSelbsttest, GPU_TOD, gpuTodZeit, gpuTodArt, gpuTodZuordnen, gpuTodSelbsttest, gpuTodLesen, gpuTodLog, SCHWARZ, schnappWahl, kleinStufe, schwarzUrteil, schwarzUhr, TAUSCH_BAND, bildUhrSeite, BILD_ART, mitte, bildZeitUrteil, wacheGroesse, tauschRueckzug, TAUSCH_ABLEITUNG, bildNachAbleitung, wacheNachAbleitung, wacheFrist, tauschWacheBilder, ableitungOffenSeite, ableitungFortschritt, ableitungWartet, ableitungZeile, stoffBruchSeite, stoffBruchUrteil, aktRestMs, blobHaltUrteil, heapGrenzeUrteil, heapLesungKaefig, vorherKrank, dreieckeZeile, tauschRueckGrund,mitteWert, mitteZeile, wacheZeile, wirkungZeile, RAUM_LEER_MB, raumProzess, raumGehen, raumUhr }); // prettier-ignore
 module.exports = { binden: () => { ({ WIRKUNG_DURCH_MS, fs, gitRuf, liegenZeile, path, raumZeile, root, rufe, stichSeiteNerv, stichSeiteWahl, stichSeiteZeile } = WERKBANK_NAMEN); } }; // prettier-ignore
