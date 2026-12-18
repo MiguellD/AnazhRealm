@@ -159,6 +159,13 @@ class AnazhRealm_gelaende_chunks {
                             });
                         pending.resolve(msg);
                     }
+                } else if (msg.type === "chunk-wasser-result" && msg.requestId) {
+                    // DIE ZELLEN NUR DES WASSERS (`_chunkWasserNeu`, der Takt des Pegels): zero-copy per Transfer
+                    const pending = this.state.voxelWorkerPending.get(msg.requestId);
+                    if (pending) {
+                        this.state.voxelWorkerPending.delete(msg.requestId);
+                        pending.resolve({ waterCells: new Uint8Array(msg.waterCells), zid: msg.zid || null });
+                    }
                 } else if (msg.type === "tuch-gitter-result" && msg.requestId) {
                     // DAS GITTER DES TUCHS AUS DEM FADEN (`_tuchVorbau`, Schnitt 3)
                     const pending = this.state.voxelWorkerPending.get(msg.requestId);
@@ -1302,6 +1309,81 @@ class AnazhRealm_gelaende_chunks {
         return null;
     }
 
+    // Die Zellen eines Chunks aus dem Faden, wie der Main sie trägt: der Architektur-Stempel (Main-only, der Worker kennt keine
+    // Architekturen; die Zellen sind IMMER LOD 0 → Stempel-Indizierung mit lod=0), die Nummer des Fadens (`zellenId`, das
+    // Wasser-Sheet nimmt sie per Verweis, Karte hydro-faden) samt der Zellen, die der Stempel fest machte (`zellenFest`). Leser:
+    // der Bau des Chunks (`_buildVoxelChunkDataFromWorkerMesh`) und der Bau nur seines Wassers (`_chunkWasserNeu`).
+    _wasserZellenStempel(cx, cz, cells, zid) {
+        if (!cells || !cells.length) return { waterCells: null, zellenId: null, zellenFest: null };
+        const lod0Cfg = this._voxelChunkConfig(0);
+        const fest = [];
+        const oy = this._voxelKachelOy(cx, cz, lod0Cfg);
+        this._stampArchitectureSolidCellsInto(cells, cx * lod0Cfg.span, oy, cz * lod0Cfg.span, 0, fest);
+        return { waterCells: cells, zellenId: zid || null, zellenFest: fest.length ? new Int32Array(fest) : null };
+    }
+
+    // DER PEGEL BAUT NUR DAS WASSER (platz52, A162 — der Sprung der Uhr): wechselt die Marke des Pegels oder der Gezeit eines
+    // gezeichneten Chunks (`_pegelTakt`), rechnet der Faden nur seine Zellen neu (`chunk-wasser`, dieselbe Rechnung wie im Bau des
+    // Chunks: `chunkWasserZellen`); der Boden liest die Uhr nicht (sein Stand `_voxelStand`: Edit, Chunk, Erdbau), sein Netz bleibt.
+    // Die neuen Zellen tragen das Gesetz wie nach einem Neubau (Kappe und Quellen des Automaten fallen, `_finalizeVoxelChunkBuild`),
+    // das Wasser des Chunks und seiner nassen Nachbarn baut neu (`_enqueueWaterIso`). Bis hier legte der Takt den ganzen Chunk in
+    // `dirtyVoxelChunks`: am Bach 20–22 Chunks und 8,6–12,3 s Boden je Zeit-Schritt (fahrt zeit=0a>50a:3, OMEN, Kopf 3b5f6852).
+    // Ohne Faden (`_voxelFadenTraegt`) baut die Kaskade den Chunk, wie sie jeden baut (Stufe 3, der Sync-Bau).
+    _chunkWasserNeu(key) {
+        const st = this.state;
+        const e = st.voxelChunks.get(key);
+        if (!e) return;
+        const worker = this._voxelFadenTraegt() ? st.voxelWorker : null;
+        if (!worker) {
+            if (!st.dirtyVoxelChunks) st.dirtyVoxelChunks = new Set();
+            st.dirtyVoxelChunks.add(key);
+            return;
+        }
+        const [cx, cz] = key.split(",").map(Number);
+        const nr = (e._wasserNr = (e._wasserNr | 0) + 1);
+        const frei = (zid) =>
+            zid && st.voxelWorker && st.voxelWorker.postMessage({ type: "zellen-frei", keys: [key], zids: [zid] });
+        const auftrag = { type: "chunk-wasser", cx, cz, lod: e.lod | 0, saat: this._flutSaat(cx, cz) };
+        this._voxelFadenAuftrag(worker, auftrag).then(
+            (r) => {
+                // überholt: der Chunk fiel, ein Neubau ersetzte ihn (er trug den Stand schon) oder ein jüngerer Auftrag läuft
+                if (st.voxelChunks.get(key) !== e || e._wasserNr !== nr) return void frei(r.zid);
+                const alt = e.waterCells;
+                const s = this._wasserZellenStempel(cx, cz, r.waterCells, worker === st.voxelWorker ? r.zid : null);
+                const d = AnazhRealm._wasserNurBruch(alt ? alt.length : 0, s.waterCells ? s.waterCells.length : 0);
+                if (d)
+                    this._bruchMelden(
+                        `WASSER-NUR: Chunk ${key} (LOD ${e.lod | 0}) — der Bau nur des Wassers liefert ${d} Zellen, der Bau des ` +
+                            `Chunks ${alt.length} (Schwelle: gleich, beide im Gitter der LOD 0) — Täter voxel-worker ` +
+                            `\`chunkWasserZellen\` ↔ gelaende-chunks \`_chunkWasserNeu\` (platz52)`
+                    );
+                frei(e.zellenId);
+                e.waterCells = s.waterCells;
+                e.zellenId = s.zellenId;
+                e.zellenFest = s.zellenFest;
+                e._nass = undefined; // die Marke „nass“ des Pegel-Takts (`_pegelTakt`) gilt den alten Zellen
+                if (st.waterCapJ) st.waterCapJ.delete(key);
+                if (st.waterSourceCols) st.waterSourceCols.delete(key);
+                for (let dz = -1; dz <= 1; dz++)
+                    for (let dx = -1; dx <= 1; dx++) {
+                        const nb = st.voxelChunks.get(`${cx + dx},${cz + dz}`);
+                        if (nb && (nb.waterCells || (dx === 0 && dz === 0))) this._enqueueWaterIso(cx + dx, cz + dz);
+                    }
+            },
+            (err) =>
+                this._bruchMelden(
+                    `WASSER-NUR: Chunk ${key} — der Faden warf (${(err && err.message) || err}) — Täter voxel-worker \`chunk-wasser\``,
+                    err
+                )
+        );
+    }
+    // DER NERV DES WASSER-BAUS (platz52, A162): die Zellen aus dem Bau nur des Wassers und die aus dem Bau des Chunks liegen im
+    // selben Gitter der LOD 0 (Zellen je Chunk gleich, wo beide Wasser tragen) — wich der Bau des Wassers ins Gitter der Stufe des
+    // Chunks aus, griffen Iso-Wasser, Automat und Stempel in fremde Zellen. 0 heißt still, sonst die Zahl der neuen Zellen.
+    static _wasserNurBruch(altN, neuN) {
+        return altN && neuN && altN !== neuN ? neuN : 0;
+    }
+
     // Synchroner Build aus Worker-Mesh-Data: BufferGeometry, Material-Singleton, Architektur-Stempel auf
     // waterCells (Main-only), kein BVH. Returns `{mesh, kind, waterCells, lod, …}` wie
     // `_buildVoxelChunkData`.
@@ -1387,20 +1469,12 @@ class AnazhRealm_gelaende_chunks {
         // Architektur-Stempel auf waterCells (Main-only, der Worker kennt keine Architekturen);
         // Cells sind IMMER LOD 0 → Stempel-Indizierung mit lod=0. Die Zellen des Chunks sind die des Fadens (`zellenId`) samt
         // der Zellen, die der Stempel fest machte (`zellenFest`): das Wasser-Sheet nimmt sie per Verweis (Karte hydro-faden).
-        let waterCells = null;
-        let zellenId = null;
-        let zellenFest = null;
-        if (meshData.waterCells && meshData.waterCells.length > 0) {
-            waterCells = meshData.waterCells;
-            const lod0Cfg = this._voxelChunkConfig(0);
-            const ox = cx * lod0Cfg.span;
-            const oz = cz * lod0Cfg.span;
-            const oy = this._voxelKachelOy(cx, cz, lod0Cfg);
-            const fest = [];
-            this._stampArchitectureSolidCellsInto(waterCells, ox, oy, oz, 0, fest);
-            zellenId = (!meshData.altFaden && meshData.zid) || null;
-            if (fest.length) zellenFest = new Int32Array(fest);
-        }
+        const { waterCells, zellenId, zellenFest } = this._wasserZellenStempel(
+            cx,
+            cz,
+            meshData.waterCells,
+            (!meshData.altFaden && meshData.zid) || null
+        );
         // die Karte liest die FERTIGE Farbe (nach dem Stein unter Fels), wie der synchrone Bau — vorher die rohe des
         // Workers: am Spawn-Chunk 27 Grün-Zellen anders als der Sync-Bau (playtest Perf-3.c Boden-Karte)
         // über der Naht (`_bodenKarteNaht`): die Basis des Inneren bleibt für jeden Naht-Morph der Geometrie.

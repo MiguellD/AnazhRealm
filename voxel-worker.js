@@ -329,6 +329,16 @@ function nachricht(e) {
                 if (l.length) zellen.set(k, l);
                 else zellen.delete(k);
             });
+        } else if (msg.type === "chunk-wasser") {
+            // DER PEGEL BAUT NUR DAS WASSER (A162, der Sprung der Uhr): wechselt die Marke des Pegels oder der Gezeit eines Chunks
+            // (`_pegelTakt`, die Änderung des Stands kam davor in der Reihe), rechnet der Faden nur seine Zellen neu — der Boden liest
+            // die Uhr nicht, sein Netz bleibt. Bis hier baute jeder Zeit-Schritt den ganzen Chunk neu (Dichte, Netz, Farbe, Karte):
+            // am Bach 20–22 Chunks, 8,6–12,3 s Boden je Schritt der Uhr.
+            const cells = chunkWasserZellen(msg.cx, msg.cz, msg.lod | 0, msg.saat || null);
+            const zid = cells.byteLength ? zellenHalten(msg.cx, msg.cz, cells) : null;
+            self.postMessage({ type: "chunk-wasser-result", requestId: msg.requestId, waterCells: cells.buffer, zid }, [
+                cells.buffer,
+            ]);
         } else if (msg.type === "water-sheet") {
             // B1 (V18.345) — der Wasser-Sheet OFF-THREAD (Streaming, CA-frei). Der Main
             // sendet den 3×3-Zell-Block (eigener Chunk + 8 Nachbarn, je Verweis, eigene
@@ -1373,17 +1383,20 @@ function chunkPost(msg, a, an) {
         antwort.teil = bodenSelbst(boeden.get(antwort.bid));
     }
     const transfer = puffer(antwort);
-    if (antwort.waterCells && antwort.waterCells.byteLength) {
-        antwort.zid = ++zellenNr;
-        const k = msg.cx + "," + msg.cz;
-        const l = (zellen.get(k) || []).concat({
-            zid: antwort.zid,
-            cells: new Uint8Array(antwort.waterCells.slice(0)),
-        });
-        zellen.set(k, l.slice(-ZELLEN_JE_CHUNK));
-    }
+    if (antwort.waterCells && antwort.waterCells.byteLength)
+        antwort.zid = zellenHalten(msg.cx, msg.cz, antwort.waterCells);
     antwort.requestId = msg.requestId;
     self.postMessage(antwort, transfer);
+}
+
+// der Faden behält eine Kopie der Zellen eines Baus unter einer neuen Nummer (`zid`) — der Bau des Chunks und der Bau nur
+// seines Wassers (`chunk-wasser`) legen sie hier ab, das Wasser-Sheet nimmt sie per Verweis
+function zellenHalten(cx, cz, waterCells) {
+    const zid = ++zellenNr;
+    const k = cx + "," + cz;
+    const l = (zellen.get(k) || []).concat({ zid, cells: new Uint8Array(waterCells.slice(0)) });
+    zellen.set(k, l.slice(-ZELLEN_JE_CHUNK));
+    return zid;
 }
 
 // DIE PUFFER EINER ANTWORT (Lehre 24): jeder ArrayBuffer in ihr, auch in verschachtelten Feldern (Naht, Satz, Teile) — je
@@ -5374,6 +5387,24 @@ function stufeZielNetz(fein, feinNormal, feinFarbe, ox, oy, oz, grobLod) {
 
 // das Gedächtnis der Höhen des Mulden-Gitters (gelaende-core `muldeEcken`; der Kern leert es je Lage)
 const muldeMemo = new Map();
+// DIE ZELLEN DES WASSERS EINES CHUNKS — die EINE Rechnung für den Bau des Chunks und den Bau nur seines Wassers (`chunk-wasser`,
+// der Takt des Pegels und der Gezeit): immer im Gitter der LOD 0 (naht-frei über die Stufen), in LOD 0 aus dem Gitter des
+// Bodens (`density`, falls der Bau es schon hat), sonst aus einem eigenen LOD-0-Gitter derselben Band-Skip-Quelle; ohne Wasser
+// im Chunk das leere Zeichen (`Uint8Array(0)`).
+function chunkWasserZellen(cx, cz, lod, saat, density) {
+    if (!chunkHasAnyWater(cx, cz, lod)) return new Uint8Array(0);
+    const cfg = voxelChunkConfig(lod);
+    const c0 = voxelChunkConfig(0);
+    const ox = cx * cfg.span;
+    const oz = cz * cfg.span;
+    const oy = kachelOy(cx, cz, cfg);
+    const d =
+        lod === 0 && density
+            ? density
+            : computeDensityGrid(ox - c0.step, oy, oz - c0.step, c0.dim + 3, c0.dimY, c0.dim + 3, c0.step);
+    return buildChunkWaterCells(ox, oy, oz, c0.step, 0, d, saat);
+}
+
 function buildChunkMesh(cx, cz, lod, saat = null) {
     const cfg = voxelChunkConfig(lod);
     const { dim, step, span, dimY } = cfg;
@@ -5511,32 +5542,7 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
     // LOD-1-Chunks samplen wir ein zweites Density-Grid bei LOD 0 (98k
     // Vertices statt 16k) — Mehrkosten bounded durch V9.87-Atlas-Strict-
     // Gate (Hochland-LOD-1-Chunks haben kein Wasser, kein Mehraufwand).
-    let waterCells;
-    if (chunkHasAnyWater(cx, cz, lod)) {
-        if (lod === 0) {
-            waterCells = buildChunkWaterCells(ox, oy, oz, step, 0, density, saat);
-        } else {
-            const lod0Cfg = voxelChunkConfig(0);
-            const lod0SampleDimX = lod0Cfg.dim + 3;
-            const lod0SampleDimY = lod0Cfg.dimY;
-            const lod0SampleDimZ = lod0Cfg.dim + 3;
-            const lod0Ox = ox - lod0Cfg.step;
-            const lod0Oz = oz - lod0Cfg.step;
-            // Dieselbe Band-Skip-Quelle (s.o.) — byte-identisch, ~3× weniger Noise-Calls.
-            const lod0Density = computeDensityGrid(
-                lod0Ox,
-                oy,
-                lod0Oz,
-                lod0SampleDimX,
-                lod0SampleDimY,
-                lod0SampleDimZ,
-                lod0Cfg.step
-            );
-            waterCells = buildChunkWaterCells(ox, oy, oz, lod0Cfg.step, 0, lod0Density, saat);
-        }
-    } else {
-        waterCells = new Uint8Array(0); // sentinel: chunk has no water
-    }
+    const waterCells = chunkWasserZellen(cx, cz, lod, saat, density);
     return {
         empty: false,
         positions: positionsF32,
