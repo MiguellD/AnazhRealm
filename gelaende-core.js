@@ -2201,10 +2201,12 @@
     // des Ruhe-Spiegels auf der Bank (`kanalQuer`/`kanalBogen`: W = halbe Breite + (Spiegel − Sohle) / bankNeigung, dort trifft
     // die Fräse den Spiegel in der Geraden wie in der Biegung). Jenseits steht Wasser nur, wenn der Pegel den Uferwall
     // überströmt — ein Ereignis, kein Dauerzustand; bis hier reichte sie die volle Breite je Seite, in einer Aue unter dem Pegel
-    // legte sie sich als Körper über die Niederung
+    // legte sie sich als Körper über die Niederung. Steht der Pegel über der Krone (Hub der Flut), endet sie an der Krone: die
+    // Flut über der Aue ist das Bild der Hydrosphäre (`flussAm` jenseits der Krone), nie die Haut des Betts — bis hier wuchs die
+    // Haut mit jedem Hub um Hub / bankNeigung je Seite über die Aue (1 m Hub: 1,0 → 4,0 m Haut am Bach)
     function hautUfer(bahn, q) {
-        if (!bahn.sohle) throw new Error("laufWasserNetz: die Bahn trägt keine Sohle je Zeile (samen-core entwurfLinieLage `sohle`)");
-        return bahn.breite[q] / 2 + Math.max(0, bahn.spiegel[q] - bahn.sohle[q]) / HYDRO_GESETZ.bankNeigung;
+        if (!bahn.sohle || !bahn.krone) throw new Error("laufWasserNetz: die Bahn trägt keine Sohle oder Krone je Zeile (samen-core entwurfLinieLage `sohle`, `krone`)"); // prettier-ignore
+        return bahn.breite[q] / 2 + Math.max(0, Math.min(bahn.spiegel[q], bahn.krone[q]) - bahn.sohle[q]) / HYDRO_GESETZ.bankNeigung;
     }
     function laufWasserNetz(bahn, o) {
         const Q = Math.max(2, (o && o.quer) | 0 || 6),
@@ -2300,7 +2302,7 @@
     // aWave 0, 5 Zeilen × 9 Ecken); die gehobene Ecke und die umgedrehte Strömung feuern
     function laufWasserSelbsttest() {
         const n = 5,
-            bahn = { n, x: new Float64Array(n), z: new Float64Array(n), spiegel: new Float64Array(n), sohle: new Float64Array(n), breite: new Float64Array(n).fill(8) }; // prettier-ignore
+            bahn = { n, x: new Float64Array(n), z: new Float64Array(n), spiegel: new Float64Array(n), sohle: new Float64Array(n), krone: new Float64Array(n).fill(9), breite: new Float64Array(n).fill(8) }; // prettier-ignore
         for (let q = 0; q < n; q++) [bahn.x[q], bahn.spiegel[q]] = [q * 10, 2 - q / 4];
         const N = laufWasserNetz(bahn, { boden: () => 0 }),
             riss = [];
@@ -17382,7 +17384,7 @@
         // die Haut (laufWasserNetz): sie endet in der Geraden wie in der Biegung, wo der Boden (zu + ab dem Talweg 1 m je m
         // steigend, 2 m unter dem Spiegel) den Spiegel erreicht: bei 2 m; zu − bleibt der Grund unter dem Spiegel, sie endet am
         // Ufer des Betts (4 + 2 / bankNeigung m); die alte Naht (die Gerade fest bei 4 m über 2 m Wasser) feuert den Nerv
-        const bahnT = (bogen) => ({ n: 3, x: [0, 8, 16], z: [0, 0, 0], spiegel: [1, 1, 1], sohle: [-1, -1, -1], breite: [8, 8, 8], bogen }); // prettier-ignore
+        const bahnT = (bogen) => ({ n: 3, x: [0, 8, 16], z: [0, 0, 0], spiegel: [1, 1, 1], sohle: [-1, -1, -1], krone: [1.5, 1.5, 1.5], breite: [8, 8, 8], bogen }); // prettier-ignore
         const bodenT = (x, z) => (z > 0 ? -1 + z : -1);
         const [N0, N2] = [undefined, [0, 0.5, 0]].map((b) => laufWasserNetz(bahnT(b), { boden: bodenT }));
         const kante = (N, q, j) => N.positions[(q * 9 + j) * 3 + 2]; // quer 6: 9 Ecken je Zeile, die nassen sind die 2. bis 8.
@@ -17396,12 +17398,19 @@
         // DIE TIEFE AUE: ein 30-m-Lauf (Säule 0,6 m) in einer Niederung, deren Grund 0,5 m unter dem Pegel bis 300 m seitlich
         // liegt — die Haut endet beidseits am Ufer des Betts (15 + 0,6 / bankNeigung m), nie in der Aue; die Haut der vollen
         // Breite je Seite (bis hier) feuert den Nerv
-        const bahnA = { n: 3, x: [0, 30, 60], z: [0, 0, 0], spiegel: [1, 1, 1], sohle: [0.4, 0.4, 0.4], breite: [30, 30, 30] };
-        const NA = laufWasserNetz(bahnA, { boden: (x, z) => (Math.abs(z) < 15 ? 0.4 : Math.abs(z) <= 300 ? 0.5 : 2) });
+        const bahnA = { n: 3, x: [0, 30, 60], z: [0, 0, 0], spiegel: [1, 1, 1], sohle: [0.4, 0.4, 0.4], krone: [1.15, 1.15, 1.15], breite: [30, 30, 30] }; // prettier-ignore
+        const bodenA = (x, z) => (Math.abs(z) < 15 ? 0.4 : Math.abs(z) <= 300 ? 0.5 : 2);
+        const NA = laufWasserNetz(bahnA, { boden: bodenA });
         const uferA = 15 + 0.6 / H0.bankNeigung;
         if ([0, 1, 2].some((q) => Math.abs(Math.abs(kante(NA, q, 1)) - uferA) > 1e-6 || Math.abs(kante(NA, q, 7) - uferA) > 1e-6)) v.push(`in der tiefen Aue endet die Haut bei ${kante(NA, 0, 1).toFixed(2)} … ${kante(NA, 0, 7).toFixed(2)} m, Soll ±${uferA.toFixed(2)} (Ufer des Betts)`); // prettier-ignore
         const aue = laufWasserHaelt(bahnA, NA);
         if (aue) v.push(aue);
+        // DIE FLUT: derselbe Lauf mit 1 m Hub über dem Ruhe-Spiegel (0,85 m über der Krone) — die Haut endet an der Krone
+        // (15 + 0,75 / bankNeigung m), nie mit dem Hub in der Aue (15 + 1,6 / bankNeigung m)
+        const bahnF = Object.assign({}, bahnA, { spiegel: [2, 2, 2] });
+        const NF = laufWasserNetz(bahnF, { boden: bodenA });
+        const uferF = 15 + 0.75 / H0.bankNeigung;
+        if (Math.abs(kante(NF, 1, 7) - uferF) > 1e-6) v.push(`bei der Flut (Hub über der Krone) endet die Haut bei ${kante(NF, 1, 7).toFixed(2)} m, Soll ${uferF.toFixed(2)} (die Krone) — sie wächst mit dem Hub über die Aue`); // prettier-ignore
         const weitA = Object.assign({}, NA, { positions: NA.positions.slice() });
         weitA.positions[7 * 3 + 2] = 30; // die Haut der vollen Breite je Seite über der Aue
         if (!laufWasserHaelt(bahnA, weitA)) v.push("die Haut über der Aue jenseits des Ufers feuert den Nerv nicht");
