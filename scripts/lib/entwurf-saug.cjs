@@ -4860,12 +4860,16 @@ const { LAUF_DER_SEITE, laufWahl, einstellungArtPose, einstellungLauf } = global
 function laufDerSeite(soll, o = {}) {
     const t0 = Date.now(), ORT = require("./werkbank-ort.cjs"); // prettier-ignore
     const k = ORT.kerne(WURZEL), L = k.heim, h = o.halb || LAUF_DER_SEITE.halb; // prettier-ignore
-    return Object.assign(laufWahl(k.G.flussLaeufe(L, -h, -h, h, h, LAUF_DER_SEITE.schritt), L.waterLevel, soll, LAUF_DER_SEITE.liste), { halb: h, ms: Date.now() - t0 }); // prettier-ignore
+    // A250 die Ursachen der Seite (samen-core laufUrsachen) mit dem Korn-Leser dieser Welt (kornBett, Parker 2007, in m)
+    const u = soll && typeof soll === "object" ? Object.assign({}, soll, { korn: (gl, s) => k.G.kornBett(L, gl.A, s) / 1000 }) : soll; // prettier-ignore
+    return Object.assign(laufWahl(k.G.flussLaeufe(L, -h, -h, h, h, LAUF_DER_SEITE.schritt), L.waterLevel, u, LAUF_DER_SEITE.liste), { halb: h, ms: Date.now() - t0 }); // prettier-ignore
 }
-// (rein) die Zeile der Wahl: Soll, der Gewählte mit Breite zur Seite, die fünf Besten mit Breite, Einzug und Abstand vom Ursprung
+// (rein) die Zeile der Wahl: Soll, der Gewählte mit Breite zur Seite, die fünf Besten mit Breite, Einzug und Abstand vom Ursprung;
+// trägt die Wahl die Ursachen (A250), je Glied Gefälle und Korn ist/soll und die Güte
 function laufWahlZeile(w) {
     if (!w) return "LAUF DER SEITE: nicht gerechnet";
-    const e = (x) => x.breite + " m (" + x.zuSeite + ", A " + x.Akm2 + " km², " + x.x + "/" + x.z + ", " + x.ab + " m vom Ursprung)";
+    const u = (x) => (x.je && x.je.S ? ", S " + x.je.S[0] + "/" + x.je.S[1] : "") + (x.je && x.je.D50 ? ", D50 " + x.je.D50[0] + "/" + x.je.D50[1] + " m" : "") + (x.je && x.je.S ? ", Güte " + x.guete : ""); // prettier-ignore
+    const e = (x) => x.breite + " m (" + x.zuSeite + u(x) + ", A " + x.Akm2 + " km², " + x.x + "/" + x.z + ", " + x.ab + " m vom Ursprung)";
     return "LAUF DER SEITE: Soll " + w.soll + " m · " + w.glieder + " Glieder über dem Spiegel" + (w.halb ? " in ±" + w.halb + " m" : "") + " · gewählt " + (w.beste ? e(w.beste) : "keiner") + " · die " + w.liste.length + " besten: " + w.liste.map(e).join(" · ") + (w.ms != null ? " · " + w.ms + " ms" : ""); // prettier-ignore
 }
 

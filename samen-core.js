@@ -1917,9 +1917,14 @@
     // DER BOGEN DER EINSTELLUNG (A246, `seite` ±1 = die Seite des Auges, links +): der Ort eines Glieds ist der Scheitel seines
     // Bogens, dessen Innenseite (Gleithang) das Auge trägt — bis hier die Mitte des Glieds, oft eine Gerade (Reise 60,120: die
     // Bank kniend gerade ≈ 60 m bis zum Horizont, die Seite kniet auf einem Gleithang). Ohne `seite` die Mitte wie bisher
+    // DIE URSACHEN DER SEITE (A250): `soll` ist die Breite (Zahl) oder { breite, S, D50, korn(gl, S) → m } aus `laufUrsachen`.
+    // Die Güte ist exp(−RMS der log-Abstände je Ursache) — Breite allein ergibt wie bisher min(b/soll, soll/b); das Band mind 0,5
+    // ist der Faktor 2 je Ursache. Bis hier las die Wahl nur die Breite: die Seite Fluss (S 0,0025) kniete am Glied mit 5,7e-4
     function laufWahl(laeufe, wasser, soll, n, abschnitt, seite) {
+        const u = soll && typeof soll === "object" ? soll : { breite: soll };
         const je = new Map();
         const wo = new Map();
+        const r4 = (v) => (v == null ? null : Number(v.toPrecision(3)));
         // der Radius des Bogens in Breiten (null: keine Biegung zur Seite des Auges)
         const rw = (v, b) => (v > 0 ? Math.round(10 / v / b) / 10 : null);
         for (const lf of laeufe || [])
@@ -1928,29 +1933,56 @@
                 const kap = seite ? bahnKruemmung(gl.bahn.map((p) => p.x), gl.bahn.map((p) => p.z), gl.breite) : null;
                 const im = kap ? kap.reduce((b, v, k) => (seite * v > seite * kap[b] ? k : b), gl.bahn.length >> 1) : gl.bahn.length >> 1; // prettier-ignore
                 const m = gl.bahn[im], x = Math.round(m.x), z = Math.round(m.z), q = x + "/" + z; // prettier-ignore
-                const guete = Math.min(gl.breite / soll, soll / gl.breite), alt = je.get(q); // prettier-ignore
+                // das Gefälle des Glieds: Sohle oben − unten über die Länge seiner Bahn (Boden 1e-5: ein flaches Glied ist kein Hang)
+                const len = gl.bahn.length > 1 && gl.bahn[gl.bahn.length - 1].s > gl.bahn[0].s ? gl.bahn[gl.bahn.length - 1].s - gl.bahn[0].s : Math.hypot(gl.bx - gl.ax, gl.bz - gl.az); // prettier-ignore
+                const S = Math.max(1e-5, len > 0 ? (gl.ba - gl.bb) / len : 0);
+                const D = u.korn && u.D50 > 0 ? u.korn(gl, S) : null;
+                const r = [Math.log(gl.breite / u.breite)];
+                if (u.S > 0) r.push(Math.log(S / u.S));
+                if (D > 0) r.push(Math.log(D / u.D50));
+                const guete = Math.exp(-Math.sqrt(r.reduce((a, v) => a + v * v, 0) / r.length)), alt = je.get(q); // prettier-ignore
+                // der Rang: zuerst die Breite im Band (Faktor 2 = LAUF_DER_SEITE.mind; als Text ohne Bindung, daher die Zahl) — die
+                // Breite ist der Maßstab des Bilds, ein 7-m-Bach mit dem Gefälle der Seite ist kein 54-m-Fluss —, dann die Güte
+                const rang = (Math.abs(r[0]) <= Math.log(2) ? 1 : 0) + guete;
                 const bogen = kap ? rw(seite * kap[im], gl.breite) : undefined;
-                if (!alt || guete > alt.guete) je.set(q, { x, z, breite: Math.round(gl.breite * 100) / 100, Akm2: Math.round(gl.A / 1e4) / 100, sohle: Math.round((gl.bb - wasser) * 10) / 10, ab: Math.round(Math.hypot(x, z)), guete, bogen }), wo.set(q, [lf, gl, kap ? { seite, kap } : null]); // prettier-ignore
+                const ist = { breite: [r4(gl.breite), r4(u.breite)], S: u.S > 0 ? [r4(S), u.S] : undefined, D50: D > 0 ? [r4(D), u.D50] : undefined }; // prettier-ignore
+                if (!alt || rang > alt.rang) je.set(q, { x, z, breite: Math.round(gl.breite * 100) / 100, Akm2: Math.round(gl.A / 1e4) / 100, sohle: Math.round((gl.bb - wasser) * 10) / 10, ab: Math.round(Math.hypot(x, z)), guete, rang, bogen, je: ist }), wo.set(q, [lf, gl, kap ? { seite, kap } : null]); // prettier-ignore
             }
-        let liste = [...je.entries()].sort((a, b) => b[1].guete - a[1].guete || a[1].ab - b[1].ab).slice(0, n || 5); // prettier-ignore
+        let liste = [...je.entries()].sort((a, b) => b[1].rang - a[1].rang || a[1].ab - b[1].ab).slice(0, n || 5); // prettier-ignore
         if (abschnitt) {
-            // der Anteil kostet den Rufer (je Kachel seine Hydrosphäre): gefragt wird in Güte-Folge, bis kein weiteres Glied mehr
-            // schlagen kann (Güte ≤ der besten Güte · frei); die ungefragten folgen in Güte-Folge
+            // der Anteil kostet den Rufer (je Kachel seine Hydrosphäre): gefragt wird in Rang-Folge, bis kein weiteres Glied mehr
+            // schlagen kann (Rang ≤ dem besten Rang · frei); die ungefragten folgen in Rang-Folge
             let best = 0;
             for (const [q, e] of liste) {
-                if (e.guete <= best) break;
+                if (e.rang <= best) break;
                 const [lf, gl, B] = wo.get(q);
                 Object.assign(e, laufAbschnitt(lf, gl, abschnitt, B));
                 if (B) e.bogen = rw(B.seite * B.kap[e.k], gl.breite);
                 delete e.k;
-                best = Math.max(best, e.guete * e.frei);
+                best = Math.max(best, e.rang * e.frei);
             }
-            const wert = (e) => (e.frei > 0 ? e.guete * e.frei : e.frei === 0 ? -2 : -1 / (1 + e.guete));
+            const wert = (e) => (e.frei > 0 ? e.rang * e.frei : e.frei === 0 ? -2 : -1 / (1 + e.rang));
             liste.sort((a, b) => wert(b[1]) - wert(a[1]) || a[1].ab - b[1].ab);
         }
         liste = liste.map((p) => p[1]);
-        for (const e of liste) (e.guete = Math.round(e.guete * 1000) / 1000), (e.zuSeite = Math.round((e.breite / soll) * 1000) / 1000);
-        return { soll: Math.round(soll * 10) / 10, glieder: je.size, beste: liste[0] || null, liste };
+        for (const e of liste) (e.guete = Math.round(e.guete * 1000) / 1000), (e.zuSeite = Math.round((e.breite / u.breite) * 1000) / 1000), delete e.rang; // prettier-ignore
+        return { soll: Math.round(u.breite * 10) / 10, glieder: je.size, beste: liste[0] || null, liste };
+    }
+    // (rein; A250) DIE URSACHEN DER SEITE für `laufWahl`: die Breite der Einstellung (Ufer links + rechts, `einstellungLauf`), das
+    // Gefälle S und das Korn D50 (m) ihrer Ursachen (EINSTELLUNG.p, KERN.standard), `korn(gl, S)` der Leser der Welt (gelaende-core
+    // kornBett/1000, Parker 2007) — Welt, Paar und Foto rufen dieselbe; ohne Ursache fällt sie aus der Güte, nie still auf 0
+    function laufUrsachen(e, lauf, korn) {
+        const p = (e && e.p) || {};
+        const breite = lauf && Array.isArray(lauf.ufer) ? lauf.ufer[0] + lauf.ufer[1] : null;
+        return { breite, S: p.S > 0 ? p.S : null, D50: p.D50 > 0 ? p.D50 : null, korn: typeof korn === "function" ? korn : null };
+    }
+    // (rein, O(1) je Liste; A250) DER NERV DER WAHL: die Ursachen ordnen nur INNERHALB des Breiten-Bands (Faktor 2 =
+    // LAUF_DER_SEITE.mind; Leopold & Maddock 1953) — das gewählte Glied steht im Band, sobald eines der Liste darin steht. Die
+    // Mutante „nur Gefälle“ (Güte ohne Rang) wählt am Ort des Paars den 6,8-m-Bach (Breite 0,127) und reißt ihn. Ob der ORT
+    // das Gefälle der Seite trägt, misst die Wahl nicht: das nennt `beste.je.S` als Befund für den Ort der Seite.
+    function laufUrsacheHaelt(wahl) {
+        const b = wahl && wahl.beste, imBand = (e) => e.zuSeite >= LAUF_DER_SEITE.mind && e.zuSeite <= 1 / LAUF_DER_SEITE.mind; // prettier-ignore
+        return !b || imBand(b) || !(wahl.liste || []).some(imBand);
     }
     // mit dem Bogen (`B` { seite, kap }): unter den Punkten, deren Anteil höchstens 0,1 unter dem besten liegt, der Scheitel des Bogens
     // zur Seite des Auges — sonst der Mitte nächste
@@ -2237,6 +2269,14 @@
         const ohneA = laufWahl([{ glieder: [gW] }], 0, 10, 5);
         const mitA = laufWahl([{ glieder: [gW] }], 0, 10, 5, { frei: (x) => x >= 120, halb: 40 });
         if (ohneA.beste.x !== 100 || mitA.beste.x !== 160 || mitA.beste.frei !== 1) riss.push(`Abschnitt: ohne ${ohneA.beste.x}, mit ${mitA.beste.x} frei ${mitA.beste.frei} (Soll 100, 160 frei 1)`); // prettier-ignore
+        // (d2) DIE URSACHEN (A250): zwei Glieder gleicher Breite, das nähere fällt 0,01, das fernere 0,001 — die Breite allein wählt
+        // das nähere, die Ursachen der Seite (S 0,001, Korn ∝ S) das fernere; der Nerv steht still, die Mutante „nur Gefälle“
+        // (ein Bach außer Band gewählt, während die Liste ein Glied im Band trägt) feuert
+        const gF = glied(300, 500, 10.2, 10);
+        const nurB = laufWahl([{ glieder: [gW, gF] }], 0, 10, 5);
+        const mitU = laufWahl([{ glieder: [gW, gF] }], 0, laufUrsachen({ p: { S: 0.001, D50: 0.01 } }, { ufer: [4, 6] }, (g, S) => S * 10), 5); // prettier-ignore
+        const nurS = { beste: Object.assign({}, mitU.beste, { zuSeite: 0.127 }), liste: mitU.liste };
+        if (nurB.beste.x !== 100 || mitU.beste.x !== 400 || !(mitU.beste.guete > 0.9) || !laufUrsacheHaelt(mitU) || laufUrsacheHaelt(nurS)) riss.push(`Ursachen: Breite ${nurB.beste.x}, Ursachen ${mitU.beste.x} Güte ${mitU.beste.guete} (Soll 100, 400 > 0,9, Nerv still, „nur Gefälle“ feuert)`); // prettier-ignore
         // (e) eine Zeile ohne Grund ist eine Lücke, nie eine Tiefe: die kleinste Tiefe ist NaN
         const lu = { bahn: { n: 2, x: [0, 1], z: [0, 0], spiegel: [NaN, 5] }, grund: { x0: 0, z0: 0, m: 1, nx: 3, nz: 3, h: new Float32Array(9) } }; // prettier-ignore
         if (entwurfLinieTiefe(lu) === entwurfLinieTiefe(lu) ) riss.push(`Tiefe über eine Lücke ${entwurfLinieTiefe(lu)} (Soll NaN)`);
@@ -3246,6 +3286,8 @@
         NAHT: NAHT,
         nahtHaelt: nahtHaelt,
         laufWahl: laufWahl,
+        laufUrsachen: laufUrsachen,
+        laufUrsacheHaelt: laufUrsacheHaelt,
         bahnKruemmung: bahnKruemmung,
         entwurfLinieStelle: entwurfLinieStelle,
         einstellungArtPose: einstellungArtPose,
