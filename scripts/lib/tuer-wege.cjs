@@ -429,7 +429,7 @@ async function reiseErst(T, b) {
 }
 
 // ── /fahrt ── → { fahrt: { achse, werte, schritte: [{ x, datei, s, ort, ding?, rot? }], bahn?, s, deckelS, nichtGefahren } }
-const FAHRT_GLIEDER = Object.freeze(["achse", "schritte", "zeitTage", "zeitStationen", "zeitStunde", "hoeheBraucht", "ortImAbstand", "augeUeber", "schrittWarten", "schrittBlind", "nahKacheln", "bildFeinheit", "feldTraegt", "fahrtMass", "daumen", "fahrtFrist", "schrittPasst", "deckelGrund"]); // prettier-ignore
+const FAHRT_GLIEDER = Object.freeze(["achse", "schritte", "zeitTage", "zeitStationen", "zeitStunde", "hoeheBraucht", "ortImAbstand", "augeUeber", "schrittWarten", "schrittBlind", "nahKacheln", "bildFeinheit", "feldTraegt", "fahrtMass", "daumen", "fahrtFrist", "schrittPasst", "schrittBis", "schrittFristRiss", "deckelGrund"]); // prettier-ignore
 async function fahrt(T, b) {
     let a;
     try {
@@ -574,12 +574,16 @@ async function fahrt(T, b) {
                 // wurde die Stunde, die die Bühne als „vor“ las: nach `fahrt uhr=10>16:3` stand die OMEN auf 10 h statt in ihrer Nacht (reise1 9.12.)
             }
             const datei = T.ablage(`fahrt-${T.port}-${a.name}-${i}.png`);
+            // (platz51, Koordinator 18.12. 09:13) DIE FRIST DES SCHRITTS geht ins Bild (`bisUm`, fahrt.cjs schrittBis): bis hier trug das Bild
+            // den Rest des AKTS als Kappe seiner Ankunft, der erste Schritt wartete 127,9 s auf einen rieselnden Boden, 2 von 3 nicht gefahren
+            const bisUm = F.schrittBis(t0, deckelS, i, werte.length, ts);
+            schritt.bisS = +((bisUm - ts) / 1000).toFixed(1);
             // der Schuss mit seinem Braucht → die Felder des Schritts (Bild, Urteil, Warten, Maß des Bilds); ein zweiter Schuss ersetzt sie
             const schuss = async (braucht) => {
                 // am fernen Ort ist `/bild` eine Schau (hin · innen · zurück): ihr Bild liegt in `innen` (wie `porträt` es liest) — bis hier
                 // stand der erste Schritt jeder Fahrt, deren Auge fern vom Spieler steht, ohne Bild („kein Bild“, A241 Vulkan 0/6 → 5/6)
                 const tB = Date.now();
-                const oo = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", ...(a.name === "uhr" ? { uhr: x / 24 } : gez ? { uhr: gez.uhr } : zt ? { uhr: F.zeitStunde(zt.stunde, a.einheit, zt.tage[i] - zt.tag0) } : {}), ...(braucht ? { braucht } : {}), ...(Number(b.fov) > 0 ? { fov: +b.fov } : {}), ...(wetterBild ? { wetter: wetterBild } : {}), ...(b.fuss != null ? { fuss: String(b.fuss) } : {}) }); // prettier-ignore
+                const oo = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", bisUm, ...(a.name === "uhr" ? { uhr: x / 24 } : gez ? { uhr: gez.uhr } : zt ? { uhr: F.zeitStunde(zt.stunde, a.einheit, zt.tage[i] - zt.tag0) } : {}), ...(braucht ? { braucht } : {}), ...(Number(b.fov) > 0 ? { fov: +b.fov } : {}), ...(wetterBild ? { wetter: wetterBild } : {}), ...(b.fuss != null ? { fuss: String(b.fuss) } : {}) }); // prettier-ignore
                 const o = oo && !oo.datei && !oo.fehler && oo.innen ? oo.innen : oo;
                 // ein Bild, das die Abnahme der Tür ROT urteilt, ist in der Fahrt ein Bild wie jedes — das Urteil steht beim Schritt
                 const rotBild = o && o.fehler ? (/ROT-Bild (\S+\.png)/.exec(String(o.fehler)) || [])[1] || null : null;
@@ -602,6 +606,9 @@ async function fahrt(T, b) {
                 return q;
             };
             Object.assign(schritt, await schuss(schritt.braucht));
+            // NERV (fahrt.cjs schrittFristRiss): lief der Schritt über seine Frist + Reserve, las das Bild sie nicht — ROT beim Schritt
+            const riss = F.schrittFristRiss(schritt.s, bisUm, ts);
+            if (riss) (schritt.rot = [schritt.rot, riss].filter(Boolean).join(" · ")), T.log && T.log(`NERV ${riss}`);
             // (A239, Koordinator 18.12. 01:30) EIN FELD DER JAHRE GILT ERST, WENN ES TRÄGT, WAS SEIN AUGENBLICK TRÄGT: ein leereres ist nicht
             // geladen — warten, bis die Ankunft steht, und noch einmal mit dem Boden im Braucht; trägt es dann nicht, ROT mit dem Halter. Bis
             // hier zählte die leere grüne Fläche des Satelliten nach 3,8 s „im Paar“ (σ 7,5 gegen 26,6; das Bild wartete nur auf die Werke)
@@ -1071,17 +1078,22 @@ const LESE_SCHAU = /^schau auto-ziel\b/;
 // (die Restfrist des Rufers abzüglich Reserve, Gray & Cheriton 1989). Band: Android vitals (Google 2019, „frozen frames“: ein Bild über
 // 700 ms ist eingefroren — darüber trägt keine Frist in ms) · Nielsen 1993 (10 s an der Referenz) · Takte im Verhältnis 4 : 10 der ms
 const BILD_FRIST_BAND = Object.freeze({ ruheMs: 4000, schussMs: 8000, ankunftMs: 10000, reserveMs: 12000, mindestMs: 1000, getragenMs: 1, ruheTakte: 10, ankunftTakte: 25, kappeOhneRestMs: 5 * 60000 }); // prettier-ignore
-function bildFrist({ lebt, ist, restMs, getragen } = {}) {
+// DIE FRIST DES RUFERS (platz51, Koordinator 18.12. 09:13; gRPC Deadlines: Rest − verstrichene Zeit in jeden inneren Ruf): `bisMs` ist der
+// Rest bis zur Frist, die der Rufer dem Bild gab (die Fahrt je Schritt, fahrt.cjs schrittBis) — es gilt der kleinere Rest; bis hier kappte
+// der Rest des AKTS die Ankunft eines Schritts der Fahrt (127,9 s auf einen rieselnden Boden, 2 von 3 Schritten nicht gefahren)
+function bildFrist({ lebt, ist, restMs, getragen, bisMs } = {}) {
     const B = BILD_FRIST_BAND;
     const rest = Number.isFinite(restMs) ? Math.max(0, restMs) : Infinity;
     const grenze = Math.max(B.mindestMs, rest - B.reserveMs);
     const schussMs = Math.round(ist ? (Number.isFinite(grenze) ? grenze : B.kappeOhneRestMs) : Math.min(B.schussMs, grenze));
+    // die Ankunft endet so, dass der Schuss noch vor der Frist des Rufers steht (bisMs − Schuss); die Reserve des Akts gilt nur dem Akt
+    const kappe = Math.min(grenze, Number.isFinite(bisMs) ? Math.max(B.mindestMs, bisMs - schussMs) : Infinity);
     const ruheMs = getragen && !ist ? B.getragenMs : lebt && !ist ? Math.min(B.ruheMs, schussMs) : 0;
     const wartet = !!(lebt && !ist && !getragen);
-    const ankunftMs = wartet ? Math.round(Math.max(ruheMs, Math.min(B.ankunftMs, grenze))) : ruheMs;
+    const ankunftMs = wartet ? Math.round(Math.max(ruheMs, Math.min(B.ankunftMs, kappe))) : ruheMs;
     const [ruheTakte, ankunftTakte] = wartet ? [B.ruheTakte, B.ankunftTakte] : [0, 0];
-    const kappeMs = Math.round(Number.isFinite(grenze) ? grenze : B.kappeOhneRestMs);
-    return { ruheMs, schussMs, ankunftMs, ruheTakte, ankunftTakte, kappeMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null };
+    const kappeMs = Math.round(Number.isFinite(kappe) ? kappe : B.kappeOhneRestMs);
+    return { ruheMs, schussMs, ankunftMs, ruheTakte, ankunftTakte, kappeMs, restMs: Number.isFinite(rest) ? Math.round(rest) : null, bisMs: Number.isFinite(bisMs) ? Math.round(bisMs) : null }; // prettier-ignore
 }
 // DIE ANKUNFT DER SCHAU IST DAS AUGE (platz3 12.12., Schlange B3d, Glied D9 Ankunft/Schlange): `bild` an der Hang-Pose kehrte nach
 // 27,4 s zurück — hin 12,3 s wartete `umstellen` den GANZEN Ring (bis 12) und die Ruhe der Welt, danach wartete die Schau ihr Plateau
@@ -1380,6 +1392,9 @@ function paarSelbsttest() {
     const tafel = bildFrist({ ist: true, restMs: 60000 });
     if (tafel.schussMs !== 48000 || tafel.ruheMs !== 0) f.push(`die Tafel (--ist): ${JSON.stringify(tafel)} (Soll 48000/0 — sie endet vor der Tür)`);
     if (bildFrist({ lebt: false }).schussMs !== 8000) f.push("im Umzug (ohne Rest) fiel die Frist des Schusses");
+    // die Frist des Rufers (Koordinator 18.12. 09:13: Ankunft 127,9 s am Akt-Rest 158 s): ein Schritt mit 13 s bis zur Frist kappt die Ankunft bei 5 s, der Schuss bleibt 8 s
+    const schritt = bildFrist({ lebt: true, restMs: 158000, bisMs: 13000 });
+    if (schritt.kappeMs !== 5000 || schritt.schussMs !== 8000 || schritt.ankunftMs !== 5000 || bildFrist({ lebt: true, restMs: 158000 }).kappeMs !== 146000) f.push(`die Frist des Rufers kappt die Ankunft nicht: ${JSON.stringify(schritt)}`); // prettier-ignore
     const fa = { nr: 1, autor: "platz1", weg: "/bild", frist: tuerWelt };
     if (!bildFristHaelt(fa, 60800)) f.push("die Mutante (der Schuss hielt 60,8 s, wie an B20) und bildFristHaelt schweigt");
     if (bildFristHaelt(fa, 14000) || bildFristHaelt({ ...fa, weg: "/tausch" }, 60800)) f.push("bildFristHaelt feuerte ohne Bruch");

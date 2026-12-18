@@ -114,6 +114,15 @@ const fahrtFrist = (n, bildMs, restS, gewuenschtS) => {
 // DER SCHRITT PASST (rein): er beginnt nur, wenn er im Mittel der Schritte davor (der erste: schrittS) vor dem Deckel endet — bis hier
 // prüfte die Fahrt erst den zweiten Schritt, der erste lief ohne Frage
 const schrittPasst = (s, i, deckelS) => s + (i > 0 ? s / i : FAHRT.schrittS) <= deckelS;
+// DIE FRIST DES SCHRITTS (rein; platz51, Koordinator 18.12. 09:13: der erste Schritt der Fahrt aß 154,1 s des Akts, 131,3 davon ohne Namen —
+// die Ankunft im Blick wartete auf einen Boden, der Kachel um Kachel fiel (nie „steht“), bis an ihre Kappe = den Rest des AKTS − 12 s;
+// 2 von 3 Schritten nicht gefahren): jeder Schritt bekommt seinen Teil des Rests der Fahrt als Frist (Zeitpunkt, ms seit Epoche), das
+// Bild leitet Boden, Ankunft und Schuss daraus ab (bildFrist). gRPC Deadlines (grpc.io 2024): die Frist geht als Rest − verstrichene Zeit
+// in jeden inneren Ruf (2 s Budget, 0,5 s verbraucht → 1,5 s); Gray & Cheriton 1989: eine Frist wächst nie → Zeitpunkt (ms)
+const schrittBis = (t0Ms, deckelS, i, n, jetztMs) => Math.round(jetztMs + Math.max(0, t0Ms + deckelS * 1000 - jetztMs) / Math.max(1, (n | 0) - (i | 0))); // prettier-ignore
+// DER NERV DER FRIST (rein, O(1) auf den Sekunden, die der Schritt ohnehin trägt): ein Schritt, der über seine Frist + Reserve lief, reißt —
+// die Frist erreichte das Bild nicht (ein Ruf ohne `bisUm`, eine Tür, die sie nicht liest) → Text mit Ort, Wert und Schwelle, sonst null
+const schrittFristRiss = (sS, bisUm, tsMs) => (Number.isFinite(bisUm) && Number.isFinite(sS) && sS > (bisUm - tsMs) / 1000 + FAHRT.reserveS ? `die Frist des Schritts riss: ${(+sS).toFixed(1)} s gegen ${((bisUm - tsMs) / 1000).toFixed(1)} s + Reserve ${FAHRT.reserveS} s — das Bild las \`bisUm\` nicht (werkbank-starte bildFrist, tuer-wege fahrt; Täter platz51)` : null); // prettier-ignore
 // der Täter eines Deckels, den der Akt schnitt — die Zeile beim Rufer nennt ihn statt einer stummen Zahl
 const deckelGrund = (voll, deckelS, restS) => (restS != null && Number.isFinite(+restS) && deckelS < voll ? `die Frist des Akts: Rest ${(+restS).toFixed(1)} s − Reserve ${FAHRT.reserveS} s < ${voll} s der Fahrt (werkbank-starte ZUG_HART_MS, Umzug)` : null); // prettier-ignore
 // DER SCHRITT DER HÖHE (rein): das Auge x über dem Ziel, das Braucht aus der Höhe über dem GRUND unter dem Ziel — bis hier rechnete
@@ -297,8 +306,9 @@ function schrittWarten(q) {
     // der Stillstand des Bodens aus dem Urteil der Abnahme („der Boden im Blick hat nach 22.1 s noch 8 offene Kacheln (vorher 9, 0 Kacheln/s“)
     const st = String((q && (q.abnahme || q.rot)) || "").match(/Boden im Blick hat nach ([\d.]+) s noch (\d+) offene Kacheln \(vorher (\d+), (-?[\d.]+) Kacheln\/s/); // prettier-ignore
     const stillstand = st ? `Boden steht nach ${st[1]} s bei ${st[2]} Kacheln (vorher ${st[3]}, ${st[4]}/s)` : null;
-    // der Stillstand trägt die Ankunft des Bodens in sich (sie wartete auf dieselben Kacheln) — nie doppelt gezählt
-    const bodenG = stillstand ? Math.max(bodenS, r1(+st[1])) : bodenS, stufeG = stillstand && stufe === "boden" ? 0 : r1(stufeS); // prettier-ignore
+    // Boden und Ankunft sind NACHEINANDER (werkbank-starte: `bodenAbwarten` vor `bild()`, die Ankunft zählt ab der Pose in `bild()`) — bis
+    // hier strich der Stillstand die Ankunft des Bodens als „in sich getragen“, und ihre 127,9 s fielen ohne Namen in den Rest (131,3 s)
+    const bodenG = stillstand ? Math.max(bodenS, r1(+st[1])) : bodenS, stufeG = r1(stufeS); // prettier-ignore
     const restS = r1(Math.max(0, s - zeitS - bodenG - stufeG - bildS));
     const glieder = [["zeit", zeitS, WARTEN_HALTER.zeit, "zeitStellen"], ["boden", bodenG, stillstand ? `${stillstand} — ${WARTEN_HALTER.boden}` : WARTEN_HALTER.boden, stillstand ? "Boden-Stillstand" : "_tickDirtyVoxelChunks"], [stufe ? `ankunft ${stufe}` : "ankunft", stufeG, halter || "nichts offen", String(halter || "").split(/[ (]/)[0]], ["bild", bildS, bildHalter, erstOffen ? "Erst-Zeichnung" : "Bild nach Sprung"], ["rest", restS, WARTEN_HALTER.rest, "/bild"]]; // prettier-ignore
     const t = glieder.reduce((m, g) => (g[1] > m[1] ? g : m));
@@ -939,10 +949,32 @@ function fahrtSelbsttest() {
     if (!/keine Fahrt in der Antwort \(amOrt\)/.test(tuerAntwort({ amOrt: {} }, 1))) f.push("tuerAntwort: eine Antwort ohne Fahrt schweigt");
     if (!/3 Schritte, 0 mit Bild für satellit, kein Fehler/.test(tuerAntwort({ fahrt: { schritte: [{ raum: "kniend", datei: "a" }, { raum: "ganz", datei: "b" }, { raum: "ganz", datei: "c" }] } }, 1, "satellit"))) f.push("tuerAntwort: ein leerer Raum ohne Fehler schweigt"); // prettier-ignore
     if (tuerAntwort({ fahrt: { schritte: [{ raum: "ganz", datei: "b" }] } }, 1, "ganz") !== "") f.push("MUTANTE: ein getragener Raum meldet einen Grund");
-    // der Stillstand des Bodens (kniend·jahre): 22,1 s bei 8 Kacheln trägt die Ankunft boden 9,8 s in sich
+    // der Stillstand des Bodens (kniend·jahre): 22,1 s bei 8 Kacheln, DANACH die Ankunft boden 9,8 s — 32,3 s = 22,1 + 9,8 + 0,4
     const wT = schrittWarten({ s: 32.3, abnahme: "ABNAHME ROT [bild: der Boden im Blick hat nach 22.1 s noch 8 offene Kacheln (vorher 9, 0 Kacheln/s; 10 s ohne Fall", ankunft: { s: { boden: 9.8 } } }); // prettier-ignore
-    if (!/^boden 22\.1 s — Boden steht nach 22\.1 s bei 8 Kacheln \(vorher 9, 0\/s\)/.test(wT.taeter) || wT.restS !== 10.2) f.push(`schrittWarten: der Boden-Stillstand fehlt (${wT.zeile})`); // prettier-ignore
+    if (!/^boden 22\.1 s — Boden steht nach 22\.1 s bei 8 Kacheln \(vorher 9, 0\/s\)/.test(wT.taeter) || wT.restS !== 0.4) f.push(`schrittWarten: der Boden-Stillstand fehlt (${wT.zeile})`); // prettier-ignore
+    // der Fall des Koordinators (18.12. 09:13, :4496): 154,1 s = Boden 22,1 + Ankunft boden 127,9 + Rest — der Rest ≤ 5 s, Täter die Ankunft
+    const wK = schrittWarten({ s: 154.1, boden: { wartS: 22.1 }, rot: "bild: der Boden im Blick hat nach 22.1 s noch 604 offene Kacheln (vorher 4097, 158.1 Kacheln/s; 10 s ohne Fall", ankunft: { s: { boden: 127.9, werke: 127.9 }, taeter: { boden: "Wege-Karte im Gang" }, offen: { boden: 240, werke: 1 }, grund: "grenze" } }); // prettier-ignore
+    if (!(wK.restS <= 5) || !/^ankunft boden 127\.9 s — Wege-Karte/.test(wK.taeter)) f.push(`MUTANTE: der Stillstand strich die Ankunft, der Rest trug sie (${wK.zeile})`); // prettier-ignore
+    // DIE FRIST DES SCHRITTS: der Boden fällt Kachel um Kachel (die Ankunft „steht“ nie), sie wartet bis an ihre Kappe = bildFrist(Rest)
+    // − 12 s. Mit der Frist des Akts als Kappe aß der erste Schritt den Deckel (Mutante), mit `schrittBis` fahren alle drei
+    const fahrtRiesel = (mitBis) => {
+        const [deckel, n, boden, schuss] = [105.7, 3, 22.1, 0.7];
+        let s = 0, i = 0; // prettier-ignore
+        for (; i < n && schrittPasst(s, i, deckel); i++) {
+            const bisS = mitBis ? (schrittBis(0, deckel, i, n, s * 1000) / 1000) - s : AKT_S - s; // prettier-ignore
+            // wie tuer-wege bildFrist nach dem Boden: Kappe = min(Akt-Rest − 12 s Reserve, Frist des Schritts − 8 s Schuss)
+            const kappe = Math.min(Math.max(1, AKT_S - s - boden - 12), mitBis ? Math.max(1, bisS - boden - 8) : Infinity); // prettier-ignore
+            const q = boden + kappe + schuss;
+            if (mitBis && schrittFristRiss(q, s * 1000 + bisS * 1000, s * 1000)) return { i, s, riss: true };
+            s += q;
+        }
+        return { i, s: +s.toFixed(1), riss: false };
+    };
+    const [R1, R0] = [fahrtRiesel(true), fahrtRiesel(false)];
+    if (R1.i !== 3 || R1.riss || !(R1.s <= 105.7 + FAHRT.reserveS) || R0.i !== 1) f.push(`MUTANTE „die Ankunft wartet bis an die Frist des Akts, ein Schritt isst die Fahrt“: mit Frist ${JSON.stringify(R1)} · ohne ${JSON.stringify(R0)}`); // prettier-ignore
+    if (schrittBis(0, 90, 0, 3, 0) !== 30000 || schrittBis(0, 90, 2, 3, 80000) !== 90000 || schrittBis(0, 10, 1, 3, 20000) !== 20000) f.push(`schrittBis: ${schrittBis(0, 90, 0, 3, 0)}`); // prettier-ignore
+    if (schrittFristRiss(20, 30000, 0) !== null || !/riss: 154\.1 s gegen 35\.2 s/.test(schrittFristRiss(154.1, 35200, 0) || "")) f.push("NERV schrittFristRiss: still am Bruch oder laut ohne ihn"); // prettier-ignore
     return f;
 }
 
-module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
