@@ -1064,6 +1064,8 @@
         streuRang,
         streuRangDerZelle,
         streuDeckelNachRangBricht,
+        streuZoneHaelt,
+        streuZoneSelbsttest,
         streuRegion,
         DICHTE,
         dichteHaelt,
@@ -2003,6 +2005,8 @@
         streuRang: streuRang,
         streuRangDerZelle: streuRangDerZelle,
         streuDeckelNachRangBricht: streuDeckelNachRangBricht,
+        streuZoneHaelt: streuZoneHaelt, // S10 (platz52): der Nerv der Zone der Streu (Leser: der Host, `_scatterPass`)
+        streuZoneSelbsttest: streuZoneSelbsttest,
         STREU_WURF: STREU_WURF,
         vn2: vn2,
         fbm2: fbm2,

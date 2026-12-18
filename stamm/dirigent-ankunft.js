@@ -1625,7 +1625,7 @@ class AnazhRealm_dirigent_ankunft {
         const warten = this._streuWartet(
             p,
             streuGrund,
-            (rx, rz) => imBlick((rx + 0.5) * SC.regionM, (rz + 0.5) * SC.regionM, SC.regionM * Math.SQRT1_2),
+            (rx, rz) => imBlick(...this._streuRegionMitte(rx, rz), SC.regionM * Math.SQRT1_2),
             !rundum
         );
         if (uhr) this._perfSenseLap("_streuWartet");

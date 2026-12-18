@@ -1097,6 +1097,23 @@
     }
     // der Ort in der Zone: Versatz in Metern (vx, vz) und je Ebene im Index (di, dj) — mx, mz zählen Kanten der Ebene 0 (S₀)
     const zoneVersatz = (mx, mz, S0) => ({ vx: mx * S0, vz: mz * S0, di: NETZ_KANTE.map((s) => (mx * NETZ_KANTE[0]) / s), dj: NETZ_KANTE.map((s) => (mz * NETZ_KANTE[0]) / s) }); // prettier-ignore
+    // DIE LAGE IN DER ZONE (S10 · 18.12., platz52): Saat und Versatz (m, auf die Kante S₀ der Ebene 0 gerastet) der Zone einer
+    // Lage — null in der Heimat (dieselben Bytes). EINE Zeile für das Netz des Reliefs (`netzNeu`), das Feld des Lebens (`weltFeld`
+    // am Planet-Punkt x + vx) und die Streu (phyto-wald `streuRegion` ox/oz): jede Ankunft der Zone liest denselben Punkt gleich
+    const ZONE_LAGE = new WeakMap();
+    function zoneLage(L) {
+        const Z = ortDer(L).zone;
+        if (!Z) return null;
+        const t0 = L.erbgut && L.erbgut.terme && L.erbgut.terme[0]; // der Regler wie `landformRegler`, ohne Tafel je Frage
+        const S0 = NETZ_KANTE[0] / (t0 && typeof t0.netzDichte === "number" ? t0.netzDichte : landformRegler(L).netzDichte);
+        const da = ZONE_LAGE.get(Z);
+        if (da && da.S0 === S0) return da;
+        const mx = Math.round(Z.x / S0),
+            mz = Math.round(Z.z / S0);
+        const r = Object.freeze({ saat: Z.saat, S0, mx, mz, vx: mx * S0, vz: mz * S0 });
+        ZONE_LAGE.set(Z, r);
+        return r;
+    }
     // DER NERV DER ZONE (A162, platz52; O(1) beim Bau des Netzes): der Ort ist ein Ausschnitt des Netzes der Zone nur, wenn sein
     // Versatz auf die Kante der Ebene 0 rastet — jeder Index-Versatz ganz, der Rest zur wahren Lage ≤ S₀/2 → null still, sonst der
     // Satz mit Wert und Schwelle (sonst stünde derselbe Punkt des Planeten aus zwei Ankünften auf zwei Höhen: vor der Zone 75 m)
@@ -1122,9 +1139,10 @@
         // die Zone des Reise-Orts (`ortZone`): das Netz ist das der Zone, der Ort sein Ausschnitt — der Versatz rastet auf die Kante
         // der Ebene 0 (S₀ = 1600 m / netzDichte), so liegt jeder Knoten des Orts auf einem Knoten der Zone (Ebene k: Index + m·4ᵏ)
         const Z = ortDer(L).zone,
+            ZL = zoneLage(L),
             S0 = NETZ_KANTE[0] / P.netzDichte;
-        const mx = Z ? Math.round(Z.x / S0) : 0,
-            mz = Z ? Math.round(Z.z / S0) : 0;
+        const mx = ZL ? ZL.mx : 0,
+            mz = ZL ? ZL.mz : 0;
         let schl = (Z ? Z.saat + "|" + mx + "," + mz : L.seed) + "|" + base + "|" + wl;
         for (const r of LANDFORM_REGLER) schl += "|" + P[r.id];
         const t0 = L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
@@ -15964,21 +15982,22 @@
     // Planeten an der Mitte der Zone — jede Ankunft der Zone formt dasselbe Rauschen gleich (vorher die Regler der Ankunft: das
     // Streichen 6 km weiter ΔS 0,15, die Naht 62 m; ks 11,9 ↔ 8,1 und Höhe 0,99 ↔ 0,67 zweier Ankünfte 48 km auseinander, die Naht 14,5 m);
     // Davis, Suppe & Dahlen 1983 tragen das Streichen (`streichenAmOrt`). Der Stoff (Lager, Gestein) bleibt der des Orts. `o` = planetOrt
-    function zoneWildnis(P, S, og, plan, breite, laenge, o) {
+    // DAS GESETZ DES ORTS IST DAS DER ZONE (S10 · 18.12., platz52): Klima, Meer, Wetter, Wuchs, Eis und die Wildnis eines Reise-Orts
+    // sind die des Planeten an der Mitte seiner Zone — vorher las jede Ankunft ihren eigenen Punkt: aus 16 km Abstand trug derselbe
+    // Hang zwei Wuchs-Tafeln, die Streu zog andere Wahl, Steine und Büsche (Fund 827d8cb4f4). Der Stoff (Lager, Gestein) bleibt
+    // der des Orts. `o` = planetOrt der Ankunft; liegt sie auf der Mitte, ist es dieser. Leser: `reiseTeil`, der Wurf der Welt
+    function zoneOrt(P, S, og, plan, breite, laenge, o) {
         const bz = Math.round(breite / ZONE.grad) * ZONE.grad,
             lz = Math.round(laenge / ZONE.grad) * ZONE.grad;
-        return (bz === breite && lz === laenge ? o : P.planetOrt(S, (bz * Math.PI) / 180, (lz * Math.PI) / 180, og, undefined, plan)).delta.wildnis; // prettier-ignore
+        return bz === breite && lz === laenge ? o : P.planetOrt(S, (bz * Math.PI) / 180, (lz * Math.PI) / 180, og, undefined, plan);
     }
     // DAS GROSSFELD DER ZONE (S10, platz52): das Feld der Planeten-Höhe (planet-core `planetGrossFeld`) und sein Fenster liegen um
     // die Mitte der Zone mit deren Stauchung, `grossform` liest es am Ort der Zone — vorher um jede Ankunft: zwei Ankünfte lasen am
     // selben Punkt zwei Großwerte (6,4 km 3 m, 16 km 60 m, 24 km 118 m), die Naht an 20 Punkten bis 131,5 m. Leser: `reiseTeil`
-    // und der Wurf der Welt (voxel-worker `gross`). `o` = planetOrt der Ankunft
-    function zoneGross(P, S, og, plan, breite, laenge, o) {
-        const bz = Math.round(breite / ZONE.grad) * ZONE.grad,
-            lz = Math.round(laenge / ZONE.grad) * ZONE.grad;
-        const b = (bz * Math.PI) / 180,
-            l = (lz * Math.PI) / 180;
-        const oz = bz === breite && lz === laenge ? o : P.planetOrt(S, b, l, og, undefined, plan);
+    // und der Wurf der Welt (voxel-worker `gross`). `oz` = der Ort der Zone (`zoneOrt`)
+    function zoneGross(P, S, breite, laenge, oz) {
+        const b = ((Math.round(breite / ZONE.grad) * ZONE.grad) * Math.PI) / 180,
+            l = ((Math.round(laenge / ZONE.grad) * ZONE.grad) * Math.PI) / 180;
         return P.planetGrossFeld(S, b, l, oz.stauchung);
     }
     const ortWildnis = (zone, lagerstaette, p, krusteAlterMa) =>
@@ -15991,13 +16010,13 @@
         P.planetPunkt(Pl.S, b, l, 16, p);
         // der Fels der Lagerstätte im Δ der Wildnis, wie der Wurf der Welt ihn legt (voxel-worker `wildnis.lager`): ohne ihn trug die
         // Lage des Griffs lager 0, das Gelände der Welt die Art des Orts (B20, an lager:5 Welt 4 gegen Griff 0)
-        const { klima, meer, wetter, wuchs, eis } = o.delta;
-        const zone = zoneWildnis(P, Pl.S, Pl.og, Pl.plan, breite, laenge, o);
-        const delta = { klima, meer, wetter, wuchs, eis, wildnis: ortWildnis(zone, P.planetLagerstaette(Pl.plan, b, l, 0), p, o.krusteAlterMa) }; // prettier-ignore
+        const oz = zoneOrt(P, Pl.S, Pl.og, Pl.plan, breite, laenge, o);
+        const { klima, meer, wetter, wuchs, eis } = oz.delta;
+        const delta = { klima, meer, wetter, wuchs, eis, wildnis: ortWildnis(oz.delta.wildnis, P.planetLagerstaette(Pl.plan, b, l, 0), p, o.krusteAlterMa) }; // prettier-ignore
         return {
             teil: { samen, version: P.VERSION, breite, laenge, zeitMa: 0, delta },
             get terme() {
-                return erbgutNormal(ortErbgut(heimTerme, delta.wildnis, zoneGross(P, Pl.S, Pl.og, Pl.plan, breite, laenge, o)));
+                return erbgutNormal(ortErbgut(heimTerme, delta.wildnis, zoneGross(P, Pl.S, breite, laenge, oz)));
             },
         };
     }
@@ -22041,7 +22060,8 @@
         felsGeoGestein,
         ortGestein,
         ortWildnis,
-        zoneWildnis, // A162 · S10 (platz52): die Regler des Reliefs eines Reise-Orts sind die seiner Zone (Welt-Wurf und Lage des Griffs aus EINER Zeile)
+        zoneOrt, // S10 (platz52): das Gesetz eines Reise-Orts (Klima, Wuchs, Wildnis …) ist das seiner Zone (Welt-Wurf und Lage des Griffs aus EINER Zeile)
+        zoneLage, // S10 (platz52): Saat und Versatz der Zone einer Lage — das Relief, das Feld des Lebens und die Streu lesen den Planet-Punkt
         zoneGross, // S10 (platz52): das Großfeld eines Reise-Orts liegt um die Mitte seiner Zone (Welt-Wurf und Lage des Griffs aus EINER Zeile)
         GESTEIN_HEIMAT,
         WAND_KOERPER,

@@ -1438,10 +1438,11 @@ class AnazhRealm_dirigent_takt {
         const t0 = je ? 0 : performance.now();
         let n = 0;
         const SC = AnazhRealm.SCATTER;
-        const [pr, regM] = [SC.promoteM, SC.regionM];
+        const pr = SC.promoteM;
         const map = st.scatterRegions;
-        for (let rx = Math.floor((a.x - pr) / regM); map && rx <= Math.floor((a.x + pr) / regM); rx++)
-            for (let rz = Math.floor((a.z - pr) / regM); rz <= Math.floor((a.z + pr) / regM); rz++) {
+        const [ra, rb] = [this._streuRegionAn(a.x - pr, a.z - pr), this._streuRegionAn(a.x + pr, a.z + pr)];
+        for (let rx = ra[0]; map && rx <= rb[0]; rx++)
+            for (let rz = ra[1]; rz <= rb[1]; rz++) {
                 const reg = map.get(`${rx},${rz}`);
                 for (const c of reg && Array.isArray(reg.cells) ? reg.cells : []) {
                     if (!c || !c.slots || !c.promotable || (c.x - a.x) ** 2 + (c.z - a.z) ** 2 > pr * pr) continue;

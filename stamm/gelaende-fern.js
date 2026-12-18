@@ -136,7 +136,7 @@ class AnazhRealm_gelaende_fern {
             if (e && e.mesh) bb += netz(e.mesh.geometry);
         }
         const SC = AnazhRealm.SCATTER;
-        const [prx, prz, hrx, hrz] = [pm.x, pm.z, H.x, H.z].map((v) => Math.floor(v / SC.regionM));
+        const [[prx, prz], [hrx, hrz]] = [this._streuRegionAn(pm.x, pm.z), this._streuRegionAn(H.x, H.z)];
         const D = SC.ringRegions + 1;
         let [nr, np] = [0, 0];
         for (const r of st.scatterRegions ? st.scatterRegions.values() : []) {

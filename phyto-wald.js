@@ -2049,11 +2049,44 @@
     }
     // der Rang der Zelle `cellX`,`cellZ` (Welt-Zellen der Schicht `layer`: name, cellM) in der Region `regX`,`regZ` — dieselbe Zahl, nach
     // der `streuRegion` ihre Würfe reiht (Leser: der Nerv des Deckels im Host, `_scatterPass`)
-    function streuRangDerZelle(cellX, cellZ, regX, regZ, layer, regionM) {
+    // `ox`,`oz` der Ursprung der Zone (wie `streuRegion`): die Zellen sind die der Zone, die Region die lokale
+    function streuRangDerZelle(cellX, cellZ, regX, regZ, layer, regionM, ox, oz) {
         const n = Math.round(regionM / layer.cellM);
         let salt = 0;
         for (let i = 0; i < layer.name.length; i++) salt = (salt * 131 + layer.name.charCodeAt(i)) >>> 0;
-        return streuRang(cellX - Math.round((regX * regionM) / layer.cellM), cellZ - Math.round((regZ * regionM) / layer.cellM), n, salt); // prettier-ignore
+        const zx = regX + Math.round(ox / regionM),
+            zz = regZ + Math.round(oz / regionM);
+        return streuRang(cellX - Math.round((zx * regionM) / layer.cellM), cellZ - Math.round((zz * regionM) / layer.cellM), n, salt); // prettier-ignore
+    }
+    // DER NERV DER ZONE DER STREU (S10 · 18.12., platz52; O(1) je Region, auf dem ersten Wurf, den `streuRegion` ohnehin rechnet):
+    // die Streu ist eine Funktion des Planet-Punkts nur, wenn ihr Wurf in der Zone liegt — die Zelle des Wurfs ist die Zelle seines
+    // Planet-Punkts (x + ox) und seine Region die der Zone (|Rest| ≤ eine Region). Sonst zöge jede Ankunft eine andere Wahl am
+    // selben Hang (vor der Zone aus 16 km: 0 von 20 Punkten gleich). → null still, sonst der Satz mit Wert und Schwelle
+    function streuZoneHaelt(wurf, regX, regZ, layer, regionM, ox, oz) {
+        if (!wurf || wurf.length < STREU_WURF) return null;
+        const cm = layer.cellM;
+        const ix = Math.floor((wurf[2] + ox) / cm - 0.15 + 1e-6),
+            iz = Math.floor((wurf[3] + oz) / cm - 0.15 + 1e-6);
+        if (ix !== wurf[0] || iz !== wurf[1])
+            return `phyto-core streuZone: der Wurf bei ${wurf[2].toFixed(2)}, ${wurf[3].toFixed(2)} liegt in der Zelle ${ix}, ${iz} des Planet-Punkts, nicht in ${wurf[0]}, ${wurf[1]} (Ursprung der Zone ${ox}, ${oz}; Schwelle: dieselbe Zelle)`; // prettier-ignore
+        const r = Math.max(
+            Math.abs(wurf[2] - regX * regionM - regionM / 2),
+            Math.abs(wurf[3] - regZ * regionM - regionM / 2)
+        );
+        return r > regionM ? `phyto-core streuZone: der Wurf liegt ${r.toFixed(1)} m von der Mitte seiner Region (Schwelle ${regionM} m)` : null; // prettier-ignore
+    }
+    // (rein) der Selbsttest des Nervs: eine Region 16 km im Osten der Mitte (ox 16 000 m) → [] · die Mutante „lokal“ (die Zellen der
+    // Ankunft, wie vor dem Schnitt) → [Verstoß]
+    function streuZoneSelbsttest(mutante) {
+        const layer = { name: "tree", cellM: 3.4, scaleBase: 1, scaleVar: 0 },
+            ox = 16000,
+            R = 256;
+        const cellX = Math.round(((1 + Math.round(ox / R)) * R) / layer.cellM) + 7,
+            cellZ = 11;
+        const tf = streuZelle(cellX, cellZ, layer.cellM, 1, 0);
+        const x = mutante === "lokal" ? tf.x : tf.x - ox;
+        const s = streuZoneHaelt([cellX, cellZ, x, tf.z, 0, 1, 0, 0, 0], 1, 0, layer, R, ox, 0);
+        return s ? [s] : [];
     }
     // DER NERV DES DECKELS (ankunft2 9.12.): ein Pass, der Plätze setzt, nimmt die Würfe in steigendem Rang — `vorher` der Rang des
     // letzten gesetzten Platzes, `jetzt` der des neuen. Fällt der Rang, bricht der Deckel eine andere Reihe ab als die des Rangs
@@ -2061,7 +2094,9 @@
     function streuDeckelNachRangBricht(vorher, jetzt) {
         return Number.isFinite(vorher) && Number.isFinite(jetzt) && jetzt < vorher;
     }
-    function streuFelder(B, L) {
+    // die Felder liegen im Rahmen der Zone (x, z ihr Planet-Punkt, die Kacheln auf Vielfachen von `sizeM` der Zone), der Leser fragt
+    // den Ort der Ankunft (t − ox): jede Ankunft der Zone backt dieselbe Kachel aus denselben Texeln
+    function streuFelder(B, L, ox, oz) {
         const R = B.res;
         const felder = new Map();
         return (x, z) => {
@@ -2075,8 +2110,8 @@
             const texel = (i, j) => {
                 const n = j * R + i;
                 if (!e.da[n]) {
-                    const tx = e.ox + (i + 0.5) * B.texelM;
-                    const tz = e.oz + (j + 0.5) * B.texelM;
+                    const tx = e.ox + (i + 0.5) * B.texelM - ox;
+                    const tz = e.oz + (j + 0.5) * B.texelM - oz;
                     const f = L.fieldAt(tx, tz);
                     e.d[n * 3] = L.slopeAt(tx, tz);
                     e.d[n * 3 + 1] = L.feuchteAt(tx, tz, L.surfaceYAt(tx, tz));
@@ -2104,6 +2139,10 @@
     // DER WUCHS DES ORTS (Reise, Welle 3 — `a.wuchs`, Pflicht: gelaende-core `ortGesetz(teil).wuchs`): der Wurf der Baum-Schicht
     // trägt den Wald-Anteil des Orts (`wald`), der der Kraut- und Strauch-Schicht den der Krautschicht (`decke`), der Fels keinen —
     // in der Heimat 1, jeder Wurf wie zuvor.
+    // DIE STREU DER ZONE (S10 · 18.12., platz52; `a.ox`,`a.oz` Pflicht: der Versatz des Orts in seiner Zone, gelaende-core `zoneLage`,
+    // die Heimat 0): Zellen, Rang, Saat und Felder sind die des Planet-Punkts (x + ox), die lokale Region `regX` trägt den Block der
+    // Zone regX + round(ox / regionM) — vorher die Zellen der Ankunft: derselbe Hang aus zwei Ankünften 16 km auseinander trug andere
+    // Steine und Büsche (an 20 Punkten 0 gleich). Die Würfe kommen im Rahmen des Orts (x − ox) zurück.
     function streuRegion(a) {
         const SC = a.SC;
         const W = a.wuchs;
@@ -2111,7 +2150,15 @@
             throw new Error(
                 "phyto-core streuRegion: der Wuchs des Orts fehlt im Auftrag (wuchs: wald · decke, KERN-PFLICHT)"
             );
-        const feld = streuFelder(a.bake, a.leser);
+        if (!Number.isFinite(a.ox) || !Number.isFinite(a.oz))
+            throw new Error(
+                "phyto-core streuRegion: der Versatz der Zone fehlt im Auftrag (ox · oz, die Heimat 0, KERN-PFLICHT)"
+            );
+        const ox = a.ox,
+            oz = a.oz;
+        const zx = a.regX + Math.round(ox / SC.regionM),
+            zz = a.regZ + Math.round(oz / SC.regionM);
+        const feld = streuFelder(a.bake, a.leser, ox, oz);
         return a.layers.map((layer) => {
             const roh = [];
             const klima = layer.kind === "rock" ? 1 : layer.kind === "tree" ? W.wald : W.decke;
@@ -2120,8 +2167,8 @@
             const stufen = Math.max(1, Math.ceil(Math.log2(Math.max(2, n))));
             const mischTafel = new Int8Array(2 * 4 ** (stufen - 1)).fill(-1);
             const fach = new Int32Array(4 ** stufen).fill(-1); // je Rang der Ort seines Wurfs in `roh`
-            const bx = Math.round((a.regX * SC.regionM) / cellM);
-            const bz = Math.round((a.regZ * SC.regionM) / cellM);
+            const bx = Math.round((zx * SC.regionM) / cellM);
+            const bz = Math.round((zz * SC.regionM) / cellM);
             const slopeMax = Number.isFinite(layer.slopeMax) ? layer.slopeMax : SC.slopeMax;
             const floor = Number.isFinite(layer.floor) ? layer.floor : SC.densityFloor;
             const dScale = Number.isFinite(layer.densityScale) ? layer.densityScale : SC.densityScale;
@@ -2132,7 +2179,9 @@
                     const cellX = bx + cx;
                     const cellZ = bz + cz;
                     const tf = streuZelle(cellX, cellZ, cellM, layer.scaleBase, layer.scaleVar);
-                    const dist = Math.sqrt((tf.x - a.px) * (tf.x - a.px) + (tf.z - a.pz) * (tf.z - a.pz));
+                    const lx = tf.x - ox,
+                        lz = tf.z - oz;
+                    const dist = Math.sqrt((lx - a.px) * (lx - a.px) + (lz - a.pz) * (lz - a.pz));
                     if (dist < SC.innerM || dist > SC.outerM) continue;
                     const f = feld(tf.x, tf.z);
                     if (f.slope > slopeMax) continue;
@@ -2148,7 +2197,7 @@
                             : Math.min(0.95, floor + f.lebendig * SC.densityScale);
                     if (streuPcgFloat(cellX ^ salt, cellZ, 9) >= prob * a.fdScale * klima) continue;
                     const h = streuPcg((cellX ^ a.seedHash ^ salt) >>> 0, (cellZ * 2654435761) >>> 0);
-                    roh.push(cellX, cellZ, tf.x, tf.z, tf.yaw, tf.scale, h, f.lebendig, f.moisture);
+                    roh.push(cellX, cellZ, lx, lz, tf.yaw, tf.scale, h, f.lebendig, f.moisture);
                     fach[streuRang(cx, cz, n, salt, mischTafel)] = roh.length - STREU_WURF;
                 }
             // die Würfe in der Reihe ihres Rangs (`streuRang`, je Zelle der Region ein anderer): ein Fach je Rang, gelesen in
@@ -4386,6 +4435,8 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         streuRang,
         streuRangDerZelle,
         streuDeckelNachRangBricht,
+        streuZoneHaelt,
+        streuZoneSelbsttest,
         streuRegion,
     });
 })(typeof self !== "undefined" ? self : typeof globalThis !== "undefined" ? globalThis : this);

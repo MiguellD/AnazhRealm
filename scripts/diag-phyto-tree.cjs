@@ -807,12 +807,12 @@ if (process.argv.includes("--silhouetten")) {
     const SC = { regionM: 256, innerM: 64, outerM: 384, slopeMax: 0.9, densityFloor: 0.05, densityScale: 1.5 };
     const baum = { name: "tree", cellM: 3.4, floor: 0.05, scaleBase: 1, scaleVar: 0.5, slopeMax: 0.9, kind: "tree" };
     const leser = { surfaceYAt: () => 0, slopeAt: () => 0.1, feuchteAt: () => 0.5, fieldAt: (x, z) => ({ lebendig: 0.3 + 0.2 * Math.sin(x / 40) * Math.cos(z / 55) }) }; // prettier-ignore
-    const [d] = C.streuRegion({ regX: 2, regZ: 2, px: 896, pz: 640, fdScale: 1, wuchs: { wald: 1, decke: 1 }, seedHash: 12345, layers: [baum], bake: { res: 32, sizeM: 256, texelM: 8 }, SC, leser }); // prettier-ignore
+    const [d] = C.streuRegion({ regX: 2, regZ: 2, px: 896, pz: 640, fdScale: 1, wuchs: { wald: 1, decke: 1 }, seedHash: 12345, layers: [baum], bake: { res: 32, sizeM: 256, texelM: 8 }, SC, leser, ox: 0, oz: 0 }); // prettier-ignore
     const pts = [];
     let faellt = 0;
     let rang0;
     for (let i = 0; i < d.length; i += W) {
-        const r = C.streuRangDerZelle(d[i], d[i + 1], 2, 2, baum, 256);
+        const r = C.streuRangDerZelle(d[i], d[i + 1], 2, 2, baum, 256, 0, 0);
         if (C.streuDeckelNachRangBricht(rang0, r)) faellt++;
         rang0 = r;
         if (pts.length < 55) pts.push([d[i + 2], d[i + 3]]);
@@ -829,10 +829,23 @@ if (process.argv.includes("--silhouetten")) {
     const zeilen = Array.from({ length: d.length / W }, (_, k) => [d[k * W + 1], d[k * W]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); // prettier-ignore
     let feuert = false;
     for (let k = 1; k < zeilen.length && !feuert; k++)
-        feuert = C.streuDeckelNachRangBricht(C.streuRangDerZelle(zeilen[k - 1][1], zeilen[k - 1][0], 2, 2, baum, 256), C.streuRangDerZelle(zeilen[k][1], zeilen[k][0], 2, 2, baum, 256)); // prettier-ignore
+        feuert = C.streuDeckelNachRangBricht(C.streuRangDerZelle(zeilen[k - 1][1], zeilen[k - 1][0], 2, 2, baum, 256, 0, 0), C.streuRangDerZelle(zeilen[k][1], zeilen[k][0], 2, 2, baum, 256, 0, 0)); // prettier-ignore
     console.log(`      STREU-DECKEL: ${d.length / W} Würfe, Cap 55 → Clark-Evans R ${R.toFixed(2)} · Z-Ausdehnung ${ausd.toFixed(2)} · Rang fällt ${faellt}× · Nerv auf Zeilen-Reihe ${feuert ? "feuert" : "still"}`); // prettier-ignore
     ok("Streu-Deckel: die Vorsilbe des Rangs liegt gleichmäßig (Clark-Evans R 0,9–1,6, Z-Ausdehnung ≥ 0,8)", R >= 0.9 && R <= 1.6 && ausd >= 0.8, `R ${R.toFixed(2)} · Z ${ausd.toFixed(2)}`); // prettier-ignore
     ok("Streu-Deckel: der Nerv schweigt auf der Reihe des Rangs und feuert auf der Zeilen-Reihe", faellt === 0 && feuert, `fällt ${faellt} · Zeilen ${feuert}`); // prettier-ignore
+    // DIE STREU DER ZONE (S10 · 18.12., platz52): derselbe Planet-Punkt aus zwei Ankünften trägt dieselben Würfe — die Region
+    // 63 Regionen im Osten (ox 16 128 m) aus der Ankunft dort ist die Region der Mitte, um ox verschoben; der Nerv schweigt, die
+    // Mutante „lokal“ (die Zellen der Ankunft) feuert
+    const ox = 63 * 256;
+    const lesA = { ...leser, fieldAt: (x, z) => leser.fieldAt(x + ox, z) };
+    const [dB] = C.streuRegion({ regX: 2, regZ: 2, px: 896, pz: 640, fdScale: 1, wuchs: { wald: 1, decke: 1 }, seedHash: 12345, layers: [baum], bake: { res: 32, sizeM: 256, texelM: 8 }, SC, leser: lesA, ox, oz: 0 }); // prettier-ignore
+    const [dM] = C.streuRegion({ regX: 65, regZ: 2, px: 896 + ox, pz: 640, fdScale: 1, wuchs: { wald: 1, decke: 1 }, seedHash: 12345, layers: [baum], bake: { res: 32, sizeM: 256, texelM: 8 }, SC, leser, ox: 0, oz: 0 }); // prettier-ignore
+    let gleich = dB.length === dM.length ? 0 : -1;
+    for (let i = 0; gleich >= 0 && i < dB.length; i += W) if (dB[i] === dM[i] && Math.abs(dB[i + 2] + ox - dM[i + 2]) < 1e-6 && dB[i + 3] === dM[i + 3]) gleich++; // prettier-ignore
+    const nerv = C.streuZoneHaelt(dB.subarray(0, W), 2, 2, baum, 256, ox, 0);
+    const mut = C.streuZoneSelbsttest("lokal");
+    console.log(`      STREU-ZONE: ${gleich} von ${dB.length / W} Würfen aus der Ankunft 16 km östlich gleich denen der Mitte · Nerv ${nerv || "still"} · Mutante ${mut.length ? "feuert" : "still"}`); // prettier-ignore
+    ok("Streu der Zone: derselbe Planet-Punkt aus zwei Ankünften trägt dieselben Würfe, der Nerv schweigt, die Mutante feuert", gleich === dB.length / W && gleich > 0 && !nerv && C.streuZoneSelbsttest().length === 0 && mut.length === 1, `${gleich} von ${dB.length / W}`); // prettier-ignore
 }
 
 // (r) DERSELBE ORT, DERSELBE WALD, GLEICH IN WELCHER REIHE GELADEN (A157, Fund Meister-Welt 16.12.: Pose -915 53.5 -634 trug um

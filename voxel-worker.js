@@ -2167,7 +2167,9 @@ function planetOrtAuftrag(msg) {
     const o = P.planetOrt(S, msg.breite * RAD, msg.laenge * RAD, G.ortGesetz(), undefined, plan);
     const p = {};
     P.planetPunkt(S, msg.breite * RAD, msg.laenge * RAD, 16, p);
-    const d = o.delta;
+    // das Gesetz des Orts ist das der Zone (gelaende-core `zoneOrt`, S10): Klima, Meer, Wetter, Wuchs, Eis und Wildnis der Mitte
+    const oz = G.zoneOrt(P, S, G.ortGesetz(), plan, msg.breite, msg.laenge, o);
+    const d = oz.delta;
     // die Küste der Zeit (planet-core `planetKuesteDerZeit`): Land und Küste am Meer der Zeit (Eis der Bahn + Treibhaus), nie am Meer der Scheibe
     const k = P.planetKuesteDerZeit(p.hoeheM, p.kont, o.meer.versatzErdM);
     const lagerstaette = P.planetLagerstaette(plan, msg.breite * RAD, msg.laenge * RAD, msg.zeitMa);
@@ -2207,7 +2209,7 @@ function planetOrtAuftrag(msg) {
         lagerstaette,
         // DER GROSS-TERM (gelaende-core `grossTerm`): das Feld der Planeten-Höhe um den Ort, nur auf Wunsch der Geburt (`gross: true`,
         // die Reise) — 4 225 Punkte, kein Frager einer Station zahlt es
-        ...(msg.gross === true ? { gross: G.zoneGross(P, S, G.ortGesetz(), plan, msg.breite, msg.laenge, o) } : {}),
+        ...(msg.gross === true ? { gross: G.zoneGross(P, S, msg.breite, msg.laenge, oz) } : {}),
         // DER VULKAN DES ORTS (A145, planet-core `planetVulkanDesOrts`): der Eintrag von `planetVulkane` am Ort mit seiner Mitte in m —
         // nur auf Wunsch des Rufers der Gelände-Form (stamm/feld-dsl.js `_gelaendeFormRufen`)
         ...(msg.vulkan === true ? { vulkan: P.planetVulkanDesOrts(S, msg.breite * RAD, msg.laenge * RAD) } : {}),
@@ -2230,8 +2232,8 @@ function planetOrtAuftrag(msg) {
             // der Fels der Lagerstätte (C26, planet-core LAGER_SETTING `fels` — die EINE Zeile, die auch der Orts-Griff liest): die
             // Genese wird der Stein des Orts — die Heimat trägt keinen (def 0), das Δ ist der Wert selbst; Leser gelaende-core
             // `felsGeologie` → `felsLagerStoff`; ebenso das Gestein der Wand (C14, gelaende-core `ortGestein` → `felsGeoGestein`)
-            // die Regler des Reliefs sind die der Zone (A162 · S10, gelaende-core `zoneWildnis`): dieselbe Zeile, die die Lage des Griffs trägt
-            wildnis: G.ortWildnis(G.zoneWildnis(P, S, G.ortGesetz(), plan, msg.breite, msg.laenge, o), lagerstaette, p, o.krusteAlterMa), // prettier-ignore
+            // die Regler des Reliefs sind die der Zone (A162 · S10, gelaende-core `zoneOrt`): dieselbe Zeile, die die Lage des Griffs trägt
+            wildnis: G.ortWildnis(d.wildnis, lagerstaette, p, o.krusteAlterMa),
             // die Krater trägt das Δ nicht: sie sind eine Funktion des Teils (planet-core `kraterDesOrts`, B17)
         },
         // DER KOHLENSTOFF DER PFLANZEN am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`): t C je Hektar, die
@@ -3481,12 +3483,17 @@ function kachelOy(cx, cz, cfg = voxelChunkConfig(0), L = state) {
 }
 
 // DAS WELT-FELD an (x, z) am Samen dieses Fadens: die Ströme und die Formel sind Kern (gelaende-core `weltFeldRausch` ·
-// `weltFeld` — dieselben, die der Stamm ruft, `worldFieldAt`).
+// `weltFeld` — dieselben, die der Stamm ruft, `worldFieldAt`). Am Reise-Ort liest es den Planet-Punkt der Zone (gelaende-core
+// `zoneLage`: ihre Saat, x + vx), so trägt jede Ankunft der Zone dasselbe Leben am selben Hang (S10, platz52)
 let worldField = null;
 function worldFieldAt(x, z) {
     if (!state.seed) return { lebendig: 0, dichte: 0, glut: 0, magieleitung: 0 };
-    if (!worldField || worldField.seed !== state.seed) worldField = G.weltFeldRausch(SimplexNoise, state.seed);
-    return G.weltFeld(worldField, state.genVersion, x, z);
+    const Z = G.zoneLage(state),
+        saat = Z ? Z.saat : state.seed;
+    if (!worldField || worldField.seed !== saat) worldField = G.weltFeldRausch(SimplexNoise, saat);
+    return Z
+        ? G.weltFeld(worldField, state.genVersion, x + Z.vx, z + Z.vz)
+        : G.weltFeld(worldField, state.genVersion, x, z);
 }
 
 // Der Fluss an (x, z), der Spiegel quer, der nächste Fluss-Rand, der Bezug der Ufer-Bänder und der Spiegel des Wassers: das

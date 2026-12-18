@@ -22,12 +22,46 @@ class AnazhRealm_vegetation_streu {
         );
     }
 
+    // DIE STREU DER ZONE (S10 · 18.12., platz52): am Reise-Ort trägt die Streu die Saat und den Versatz der Zone (gelaende-core
+    // `zoneLage`) — `ox`,`oz` der Ort in der Zone, `ex`,`ez` der Rest zum Raster der Regionen (die lokale Region r trägt den Block
+    // der Zone r + round(ox / regionM), um ex verschoben); die Heimat 0, dieselben Bytes
+    _streuZone() {
+        const Z = globalThis.__gelaendeCore.zoneLage(this._gelaende());
+        const R = AnazhRealm.SCATTER.regionM;
+        if (!Z) return { saat: AnazhRealm._saatJe(this), ox: 0, oz: 0, ex: 0, ez: 0 };
+        return {
+            saat: Z.saat,
+            ox: Z.vx,
+            oz: Z.vz,
+            ex: Z.vx - Math.round(Z.vx / R) * R,
+            ez: Z.vz - Math.round(Z.vz / R) * R,
+        };
+    }
+    // die Region der Streu am lokalen Ort x, z (die Raster der Zone, um ex verschoben) — der EINE Index aller Ringe
+    _streuRegionAn(x, z) {
+        const Z = this._streuZone();
+        const R = AnazhRealm.SCATTER.regionM;
+        return [Math.floor((x + Z.ex) / R), Math.floor((z + Z.ez) / R)];
+    }
+    // der Kasten der Region rx, rz im lokalen Rahmen: [x0, x1, z0, z1]
+    _streuRegionKasten(rx, rz) {
+        const Z = this._streuZone();
+        const R = AnazhRealm.SCATTER.regionM;
+        return [rx * R - Z.ex, (rx + 1) * R - Z.ex, rz * R - Z.ez, (rz + 1) * R - Z.ez];
+    }
+    // die Mitte der Region rx, rz im lokalen Rahmen
+    _streuRegionMitte(rx, rz) {
+        const Z = this._streuZone();
+        const R = AnazhRealm.SCATTER.regionM;
+        return [(rx + 0.5) * R - Z.ex, (rz + 0.5) * R - Z.ez];
+    }
+
     // Der Auftrag einer Region an die EINE Regel: Schichten, Same der Welt, Ort des Spielers und Dichte beim Bau.
     _streuAuftrag(regX, regZ, px, pz, fdScale) {
         const SC = AnazhRealm.SCATTER;
-        const worldSeed = AnazhRealm._saatJe(this);
+        const Z = this._streuZone();
         let seedHash = 2166136261 >>> 0;
-        for (let i = 0; i < worldSeed.length; i++) seedHash = ((seedHash ^ worldSeed.charCodeAt(i)) * 16777619) >>> 0;
+        for (let i = 0; i < Z.saat.length; i++) seedHash = ((seedHash ^ Z.saat.charCodeAt(i)) * 16777619) >>> 0;
         const { regionM, innerM, outerM, slopeMax, densityFloor, densityScale } = SC;
         const W = this._gelaende().ort.wuchs; // der Wuchs des Orts (Reise: die Tafel `ortGesetz`; die Heimat 1) — reine Zahlen, sie reisen
         return {
@@ -36,6 +70,8 @@ class AnazhRealm_vegetation_streu {
             px,
             pz,
             fdScale,
+            ox: Z.ox,
+            oz: Z.oz,
             wuchs: { wald: W.wald, decke: W.decke },
             seedHash,
             layers: SC.layers,
@@ -58,7 +94,7 @@ class AnazhRealm_vegetation_streu {
             cont.darts = globalThis.__phytoCore.streuRegion(Object.assign(a, { leser: this._streuLeser() }));
             return;
         }
-        const [mx, mz] = [(region.regX + 0.5) * SC.regionM, (region.regZ + 0.5) * SC.regionM];
+        const [mx, mz] = this._streuRegionMitte(region.regX, region.regZ);
         if (this._ensureHydroTilesAround(mx, mz, SC.regionM / 2 + 16)) return;
         cont.flug = true;
         cont.flugT0 = performance.now(); // der Nerv STREU-AUFTRAG HÄNGT (`_tickScatterStreaming`) liest sie
@@ -264,14 +300,17 @@ class AnazhRealm_vegetation_streu {
     // Deterministische Cell-Transform — EINE Quelle für Streu UND Promotion, damit der promovierte Baum
     // bit-genau auf der Deko-Position landet. Je Schicht parametrisiert (cellM, scaleBase/scaleVar);
     // Default = Baum-Schicht (SCATTER.cellM).
+    // Die Zellen sind die der Zone (`_streuZone`): der Platz kommt im Rahmen des Orts zurück (x − ox), wie der Wurf des Kerns.
     _scatterCellTransform(cellX, cellZ, cellM, scaleBase, scaleVar) {
-        return globalThis.__phytoCore.streuZelle(
+        const tf = globalThis.__phytoCore.streuZelle(
             cellX,
             cellZ,
             Number.isFinite(cellM) ? cellM : AnazhRealm.SCATTER.cellM,
             Number.isFinite(scaleBase) ? scaleBase : 0.7,
             Number.isFinite(scaleVar) ? scaleVar : 0.66
         );
+        const Z = this._streuZone();
+        return Z.ox || Z.oz ? { ...tf, x: tf.x - Z.ox, z: tf.z - Z.oz } : tf;
     }
 
     // Deko-Instanz in die GETEILTEN HISM-Gruppen (kein Architektur-Eintrag): derselbe
@@ -587,7 +626,8 @@ class AnazhRealm_vegetation_streu {
         const layer = SC.layers[li];
         const S = region._schicht[li] || (region._schicht[li] = { i: 0, w: 0, plaetze: [] });
         // Die Streu-Zelle ist ein Wurf des Feldes: trägt die Wildnis die Region nicht, entsteht keine (und keine Promotion).
-        if (!this._wildnisTraegt((regX + 0.5) * SC.regionM, (regZ + 0.5) * SC.regionM)) return;
+        const Z = this._streuZone();
+        if (!this._wildnisTraegt(...this._streuRegionMitte(regX, regZ))) return;
         // im Scheiben-Modus der SNAPSHOT (cont.px/pz), nie die Live-Position — derselbe Ort, für den die Würfe fielen
         const px = cont ? cont.px : playerPos ? playerPos.x : 0;
         const pz = cont ? cont.pz : playerPos ? playerPos.z : 0;
@@ -633,7 +673,13 @@ class AnazhRealm_vegetation_streu {
             const r = this._streuWurf(region, layer, layerSalt, darts, S.i, regX, regZ, auge);
             if (r === false) continue;
             // DER NERV DES DECKELS (`streuDeckelNachRangBricht`): der neue Platz trägt keinen kleineren Rang als der letzte
-            const rang = P.streuRangDerZelle(darts[S.i], darts[S.i + 1], regX, regZ, layer, SC.regionM);
+            const rang = P.streuRangDerZelle(darts[S.i], darts[S.i + 1], regX, regZ, layer, SC.regionM, Z.ox, Z.oz);
+            // DER NERV DER ZONE (`streuZoneHaelt`): der erste Platz der Schicht liegt in seiner Zone-Zelle und ihrer Region
+            if (!S.zoneGeprueft) {
+                S.zoneGeprueft = true;
+                const z = P.streuZoneHaelt(darts.subarray(S.i, S.i + W), regX, regZ, layer, SC.regionM, Z.ox, Z.oz);
+                if (z) this._bruchMelden(`STREU-ZONE: Region ${regX},${regZ} Schicht ${layer.name} — ${z} (Täter: phyto-wald.js streuRegion)`); // prettier-ignore
+            }
             if (P.streuDeckelNachRangBricht(S.rang, rang) && !region._deckelGemeldet)
                 (region._deckelGemeldet = true), this._bruchMelden(`STREU-DECKEL NICHT NACH RANG: Region ${regX},${regZ} Schicht ${layer.name} setzt Platz ${S.plaetze.length} mit Rang ${rang} nach Rang ${S.rang} — der Cap ${cap} bricht eine andere Reihe ab als die des Rangs, die Streu hängt an der Reihenfolge statt an Saat und Ort (Schwelle: der Rang fällt; Täter: phyto-wald.js streuRegion)`); // prettier-ignore
             S.rang = rang;
@@ -866,7 +912,6 @@ class AnazhRealm_vegetation_streu {
         const R = this.state.scatterRegions;
         if (!R || !R.size) return 0;
         const C = this._voxelChunkConfig(0);
-        const SC = AnazhRealm.SCATTER;
         const [x0, z0, x1, z1] = [
             cx * C.span,
             cz * C.span,
@@ -874,9 +919,9 @@ class AnazhRealm_vegetation_streu {
             (cz + 1) * C.span + 2 * C.step,
         ];
         const regionen = [];
-        for (let rx = Math.floor(x0 / SC.regionM); rx <= Math.floor(x1 / SC.regionM); rx++)
-            for (let rz = Math.floor(z0 / SC.regionM); rz <= Math.floor(z1 / SC.regionM); rz++)
-                regionen.push(R.get(rx + "," + rz));
+        const [ra, rb] = [this._streuRegionAn(x0, z0), this._streuRegionAn(x1, z1)];
+        for (let rx = ra[0]; rx <= rb[0]; rx++)
+            for (let rz = ra[1]; rz <= rb[1]; rz++) regionen.push(R.get(rx + "," + rz));
         return this._streuFussRuecken(regionen, (c) => c.x >= x0 && c.x < x1 && c.z >= z0 && c.z < z1, true);
     }
     // DAS AUGE DER STUFEN RÜCKT (`_stufeAugeTakt`, ≥ 0,1 m): jede Instanz im Übergangs-Band ihrer Stufe (am alten oder neuen
@@ -1693,9 +1738,8 @@ class AnazhRealm_vegetation_streu {
     // in Reichweite liegt (`_bedarfKasten`, der EINE Rang; bis w14-strom-tempo an ihren Endpunkten) — sie streut, bevor die
     // Bahn ankommt.
     _streuRegionInReichweite(rx, rz, p, bahn) {
-        const SC = AnazhRealm.SCATTER;
         const R = this._laubRand();
-        const [x0, x1, z0, z1] = [rx * SC.regionM, (rx + 1) * SC.regionM, rz * SC.regionM, (rz + 1) * SC.regionM];
+        const [x0, x1, z0, z1] = this._streuRegionKasten(rx, rz);
         if (Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1)) <= R) return true;
         return !!bahn && this._bedarfKasten(x0, x1, z0, z1, p, true) <= R;
     }
@@ -1715,8 +1759,7 @@ class AnazhRealm_vegetation_streu {
             if (liste) liste.push("kein Spieler-Ort");
             return 1;
         }
-        const rx0 = Math.floor(p.x / SC.regionM);
-        const rz0 = Math.floor(p.z / SC.regionM);
+        const [rx0, rz0] = this._streuRegionAn(p.x, p.z);
         let warten = 0;
         for (let dz = -SC.ringRegions; dz <= SC.ringRegions; dz++)
             for (let dx = -SC.ringRegions; dx <= SC.ringRegions; dx++) {
@@ -2199,8 +2242,7 @@ class AnazhRealm_vegetation_streu {
         this._rodungSprosse();
         const SC = AnazhRealm.SCATTER;
         const map = this._ensureScatterRegionMap();
-        const pRegX = Math.floor(playerPos.x / SC.regionM);
-        const pRegZ = Math.floor(playerPos.z / SC.regionM);
+        const [pRegX, pRegZ] = this._streuRegionAn(playerPos.x, playerPos.z);
         let work = 0;
         // Finish-first: offene Scheiben-Fortsetzungen zuerst vollenden (Region für Region, kein Stau); steht
         // danach noch eine (Deadline erschöpft), beginnt dieser Frame keine neue.
@@ -2251,7 +2293,7 @@ class AnazhRealm_vegetation_streu {
         // wie der Ring des Bodens) — bis w14-strom-tempo nur um den Spieler: im GT lag die Region, die die Bahn binnen des
         // Vorlaufs erreicht, zwei Regionen voraus und streute erst, als der Spieler die Grenze kreuzte, im Kegel.
         const vb = this._bedarfVoraus(playerPos);
-        const [vRegX, vRegZ] = [Math.floor(vb.x / SC.regionM), Math.floor(vb.z / SC.regionM)];
+        const [vRegX, vRegZ] = this._streuRegionAn(vb.x, vb.z);
         const neu = [];
         const gesehen = new Set();
         for (const [ax, az] of vRegX !== pRegX || vRegZ !== pRegZ
@@ -2266,7 +2308,7 @@ class AnazhRealm_vegetation_streu {
                     const rk = `${rx},${rz}`;
                     if (gesehen.has(rk)) continue;
                     gesehen.add(rk);
-                    const [mx, mz] = [(rx + 0.5) * SC.regionM, (rz + 0.5) * SC.regionM];
+                    const [mx, mz] = this._streuRegionMitte(rx, rz);
                     // vor dem ersten Weltbild nur die Region im Blick (`_blickDerAnkunft`), die übrigen streut der Nachlauf
                     if (
                         !map.has(rk) &&
@@ -2301,7 +2343,7 @@ class AnazhRealm_vegetation_streu {
         // 25 600 cm bei Zellen von 12 800 cm); eine Zelle unter mehreren Quellen trägt den höchsten verlangten Stand
         const disposeR = SC.ringRegions + 1;
         const H = this._stromHalt();
-        const [hRegX, hRegZ] = H ? [Math.floor(H.x / SC.regionM), Math.floor(H.z / SC.regionM)] : [NaN, NaN];
+        const [hRegX, hRegZ] = H ? this._streuRegionAn(H.x, H.z) : [NaN, NaN];
         for (const rk of Array.from(map.keys())) {
             const region = map.get(rk);
             if (!region) continue;
@@ -2379,7 +2421,6 @@ class AnazhRealm_vegetation_streu {
         const map = st.scatterRegions;
         if (!map || map.size === 0 || !playerPos) return 0;
         const scale = this._effectiveFoliageDensity();
-        const SC = AnazhRealm.SCATTER;
         // die NÄCHSTE deutlich-zu-dichte Region finden (Margin 0.12 → kein Thrash am Ziel).
         let bestKey = null,
             bestReg = null,
@@ -2387,8 +2428,7 @@ class AnazhRealm_vegetation_streu {
         for (const [key, region] of map) {
             if (!region || region.builtDensity == null) continue;
             if (region.builtDensity <= scale + 0.12) continue;
-            const rcx = (region.regX + 0.5) * SC.regionM,
-                rcz = (region.regZ + 0.5) * SC.regionM;
+            const [rcx, rcz] = this._streuRegionMitte(region.regX, region.regZ);
             const d = (rcx - playerPos.x) ** 2 + (rcz - playerPos.z) ** 2;
             if (d < bestDist) {
                 bestDist = d;
@@ -2415,7 +2455,6 @@ class AnazhRealm_vegetation_streu {
         const baut = this._streuNeuBaut && map && map.get(this._streuNeuBaut);
         if (O && (!O.size || !map)) this._streuNeuOffen = this._streuNeuBaut = null;
         else if (O && playerPos && !(baut && baut._cont)) {
-            const SC = AnazhRealm.SCATTER;
             let bestKey = null,
                 bestDist = Infinity;
             for (const key of O) {
@@ -2425,8 +2464,8 @@ class AnazhRealm_vegetation_streu {
                     continue;
                 }
                 if (r._cont) continue; // sie baut noch — ihr Bau liest schon das neue Buch
-                const d =
-                    ((r.regX + 0.5) * SC.regionM - playerPos.x) ** 2 + ((r.regZ + 0.5) * SC.regionM - playerPos.z) ** 2;
+                const [mx, mz] = this._streuRegionMitte(r.regX, r.regZ);
+                const d = (mx - playerPos.x) ** 2 + (mz - playerPos.z) ** 2;
                 if (d < bestDist) {
                     bestDist = d;
                     bestKey = key;

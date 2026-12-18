@@ -639,8 +639,7 @@ class AnazhRealm_bild_sicht {
         if (regionen instanceof Map)
             for (const region of regionen.values()) {
                 // eine Region, die das Rechteck samt Rand nicht berührt, fragt keine Zelle
-                const rx = region.regX * regM,
-                    rz = region.regZ * regM;
+                const [rx, , rz] = this._streuRegionKasten(region.regX, region.regZ);
                 if (rx > x0 + w + 2 * R || rx + regM < x0 - 2 * R || rz > z0 + h + 2 * R || rz + regM < z0 - 2 * R)
                     continue;
                 for (const zelle of region.cells || []) {

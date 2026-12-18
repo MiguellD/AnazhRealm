@@ -2423,12 +2423,15 @@ class AnazhRealm_feld_leben {
     // `FELD_WURF`; die Felsbögen und -türme folgen dem Gesetz des Orts, `_landmarkeChunk`). Seltenheit emergiert aus
     // dem Noise. state.worldMeta.seed fließt in die Noise → jede Welt eigen, Multi-User-deterministisch.
     worldFieldAt(x, z) {
-        const seed = AnazhRealm._saatJe(this);
         // die Ströme je Welt (`state.worldField`; ein anderer Samen baut sie neu) und die Formel sind Kern: gelaende-core
-        // `weltFeldRausch` · `weltFeld` — dieselbe Quelle liest jeder Faden (voxel-worker `worldFieldAt`, das Feld des Gaus)
+        // `weltFeldRausch` · `weltFeld` — dieselbe Quelle liest jeder Faden (voxel-worker `worldFieldAt`, das Feld des Gaus); am
+        // Reise-Ort der Planet-Punkt der Zone (`zoneLage`: ihre Saat, x + vx — jede Ankunft liest denselben Hang gleich, S10)
         const G = globalThis.__gelaendeCore;
+        const Z = G.zoneLage(this._gelaende()),
+            seed = Z ? Z.saat : AnazhRealm._saatJe(this);
         if (!this.state.worldField || this.state.worldField.seed !== seed)
             this.state.worldField = G.weltFeldRausch(SimplexNoise, seed);
+        if (Z) return G.weltFeld(this.state.worldField, this._genVersion(), x + Z.vx, z + Z.vz);
         return G.weltFeld(this.state.worldField, this._genVersion(), x, z);
     }
 
