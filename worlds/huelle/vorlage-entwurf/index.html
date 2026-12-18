@@ -142,7 +142,7 @@ const WELT = (() => {
     { name: 'albedo', achse: 'Standort', einheit: '1', min: 0.08, max: 0.35, wert: 0.28, fund: FUND, quelle: 'Gestein des Orts → albedo (Post et al. 2000)' },
     { name: 'flechteMmA', achse: 'Ort', einheit: 'mm/a', min: 0.1, max: 0.9, wert: 0.5, fund: FUND, quelle: 'Klima des Orts → flechte (Bradwell 2010: 0,29 und 0,67 mm/a an zwei Orten)' },
     { name: 'alterA', achse: 'Alter', einheit: 'a', min: 0, max: 9000, wert: 200, fund: FUND, quelle: 'Jahre seit der Block frei liegt → t' },
-    { name: 'weltTag', achse: 'Tageszeit', einheit: 'd', min: 0, max: 3650, wert: 0.5, buch: 'stamm/feld-leben.js _weltTag (die Welt-Uhr; ihr Bruchteil ist die Stunde)', quelle: 'Tage der Welt-Uhr → t: die neun Felder springen sie um 2 a und 300 a' },
+    { name: 'weltTag', achse: 'Tageszeit', einheit: 'd', min: 0, max: 3650, wert: 0.5, buch: 'stamm/feld-leben.js _weltTag (die Welt-Uhr; ihr Bruchteil ist die Stunde)', quelle: 'Tage der Welt-Uhr → t in Stufen eines Jahrs (weltBeginnTag): die neun Felder springen sie um 2 a und 300 a' },
   ];
   // ACHSEN: alle zehn — gilt sie, sag wie; gilt sie nicht, sag warum
   const ACHSEN = {
@@ -161,7 +161,10 @@ const WELT = (() => {
   function bindung(w) {
     const G = {};
     for (const g of GROESSEN) G[g.name] = zahl(w, g);
-    return { ...TYPEN.klein, laenge: G.laengeM, albedo: G.albedo, flechte: G.flechteMmA, t: Math.floor(G.alterA) * JAHR + G.weltTag * TAG, saat: (Math.abs(Math.round(G.ortSaat) - 1) % 9999) + 1 };
+    // DIE STUFE DER UHR: die Welt baut dein Werk nur neu, wenn sein Schlüssel wechselt, und der trägt die Uhr nur als weltBeginnTag
+    // (samen-core entwurfLauf) — nenne den Tag, an dem die Stufe beginnt, und rechne t aus ihm: die Flechte wächst in Jahren
+    const stufe = Math.floor(G.weltTag / (JAHR / TAG)) * (JAHR / TAG);
+    return { ...TYPEN.klein, laenge: G.laengeM, albedo: G.albedo, flechte: G.flechteMmA, t: Math.floor(G.alterA) * JAHR + stufe * TAG, weltBeginnTag: stufe, saat: (Math.abs(Math.round(G.ortSaat) - 1) % 9999) + 1 };
   }
   // VORKOMMEN: als was die Welt dein Werk ruft (gegenstand · gelaendeform · linie · flaeche · himmel · ereignis) und wer es ruft
   const VORKOMMEN = { art: 'gegenstand', buch: 'samen-core.js entwurfLauf (die Stelle des Wirts)', wo: 'ein Stück am Ort' };
