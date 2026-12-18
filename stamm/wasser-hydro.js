@@ -2067,25 +2067,52 @@ class AnazhRealm_wasser_hydro {
         let M = MM.get(S.g);
         if (!M) MM.set(S.g, (M = { g: S.g, buch: S.buch, lage: null, lageAt: null, stelle: null }));
         // DAS FENSTER AN DER BAHN (A246): die Mitte ist der Punkt der Bahn am Auge, nie das Auge — eine Funktion aus Auge (Raster),
-        // Ort und Pegel (`_linieFenster`); steht das Auge fern jeder freien Bahn, steht kein Werk
-        const wahlAn = `${ax}:${az}|${ort}|${pegel}`;
-        if (M.wahlAn !== wahlAn) [M.wahlAn, M.wahl] = [wahlAn, this._linieFenster(SC, GK, ax, az, HALB, RASTER)];
+        // Ort und Pegel (samen-core `entwurfLinieFensterSchritte`); steht das Auge fern jeder freien Bahn, steht kein Werk
+        // FENSTER UND LAGE IN SCHEIBEN (A250, Satz 8): beide sind GEDÄCHTNIS einer Funktion, ihr Schlüssel trägt jede Eingabe
+        // (Raster des Auges · Ort · Pegel; Fenster · Ort · Pegel; die Seite ist S.g) — gerechnet in Schritten des Kerns
+        // (samen-core `entwurfLinieFensterSchritte`, `entwurfLinieLageSchritte`), je Bild bis `LINIE_SCHEIBE.budget`; bis der Lauf
+        // steht, steht die vorige Stelle; EIN Lauf je Bild (`entwurfSchritteScheibe`). Am Stück zahlte jeder Fenster-Wechsel
+        // 177–306 ms in EINEM Bild
+        const bis = jetzt + SC.LINIE_SCHEIBE.budget;
+        const ziehe = (job) => SC.entwurfSchritteScheibe(job, bis, () => performance.now());
+        let gezogen = false;
+        const wahlAn = `${ax}:${az}|${ort}`;
+        if (M.wahlAn !== wahlAn || M.wahlPegel !== pegel) {
+            const J = M.fJob && M.fJob.an === wahlAn && M.fJob.pegel === pegel ? M.fJob : (M.fJob = { an: wahlAn, pegel, it: SC.entwurfLinieFensterSchritte(GK, this._gelaende(), ax, az, HALB, RASTER), ms: 0, scheibe: 0 }); // prettier-ignore
+            gezogen = true;
+            if (ziehe(J).fertig) [M.wahlAn, M.wahlPegel, M.wahl, M.fJob] = [wahlAn, pegel, J.wert, null];
+            else if (M.wahlAn === undefined) return [];
+        }
         if (!M.wahl) {
-            Object.assign(M, { fenster: null, lage: null, luecke: 0, leerAm: null });
+            Object.assign(M, { fenster: null, lage: null, luecke: 0, leerAm: null, lJob: null });
             return ((M.stelle = null), []);
         }
         const { x: fx, z: fz, schluessel: fenster } = M.wahl;
+        let lage;
+        let warum = null;
         if (
             (M.fenster !== fenster || M.ort !== ort || M.pegel !== pegel || M.luecke) &&
-            !(M.luecke && jetzt - M.luecke < 1000)
+            !(M.luecke && jetzt - M.luecke < 1000) &&
+            !gezogen
         ) {
-            const warum = {};
-            const tL = performance.now();
-            // der Grund der Linie ist die FUNKTION des Geländes (gelaende-core hoehe, wie huelle/skelett.js und feld-leben.js), nicht
-            // die geladene Kachel unter dem Fenster: sie wartete auf das Netz (NaN) und die Linie stand leer; ein Graben des Spielers
-            // ist ein Ereignis, das in diese Funktion gehört, nicht in eine zweite Höhe
-            const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => GK.hoehe(this._gelaende(), x, z, true) }); // prettier-ignore
-            M.msLage = performance.now() - tL; // was die Welt je Lage zahlt (die Naht liest ihre Bodenkarte), im Log LINIE-WERK
+            const lageAn = `${fenster}|${ort}`;
+            if (!(M.lJob && M.lJob.an === lageAn && M.lJob.pegel === pegel)) {
+                const warum = {};
+                // der Grund der Linie ist die FUNKTION des Geländes (gelaende-core hoehe, wie huelle/skelett.js und feld-leben.js), nicht
+                // die geladene Kachel unter dem Fenster: sie wartete auf das Netz (NaN) und die Linie stand leer; ein Graben des Spielers
+                // ist ein Ereignis, das in diese Funktion gehört, nicht in eine zweite Höhe
+                const it = SC.entwurfLinieLageSchritte(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => GK.hoehe(this._gelaende(), x, z, true) }); // prettier-ignore
+                M.lJob = { an: lageAn, pegel, it, warum, ms: 0, scheibe: 0 };
+            }
+            const J = ziehe(M.lJob);
+            if (J.fertig) [lage, warum, M.lJob] = [J.wert, J.warum, null];
+            // DER NERV DER SCHEIBE (linie-scheibe): ein Schritt des Kerns über dem Soll des Bilds — die Scheibe ist zu grob
+            const bruch = SC.linieScheibeHaelt(J.scheibe);
+            if (bruch && !J.gemeldet) ((J.gemeldet = true), this._bruchMelden(`LINIE-WERK ${S.g} am Fenster ${fenster}: ${bruch}`)); // prettier-ignore
+            M.msLage = J.ms; // was die Welt je Lage zahlt, über alle Scheiben (die Naht liest ihre Bodenkarte), im Log LINIE-WERK
+            M.msScheibe = J.scheibe;
+        }
+        if (warum) {
             // DER NERV DES LEEREN FENSTERS (linie-leeres-fenster): das Netz der Täler führt Läufe durchs Fenster, die Hydrosphäre trägt an keinem ihrer
             // Punkte einen Lauf — die Welt zeigt dort ihr Wasser ohne Werk (fluss6-9m, 16.12.: der 5-m-Lauf ohne einen Stein)
             if (!lage && warum.laeufe > 0 && M.leerAm !== fenster) this._bruchMelden(`LINIE-WERK ${S.g} am Fenster ${fenster}: ${warum.laeufe} Läufe des Netzes mit ${warum.punkte} Punkten, keine Zeile (See ${warum.see}, Aue ${warum.aue}, ohne Tiefe ${warum.flach}) · Täter samen-core entwurfLinieLage gegen flussLaeufe`); // prettier-ignore
@@ -2116,52 +2143,6 @@ class AnazhRealm_wasser_hydro {
         if (!s0 || s0.L !== L || s0.naehe !== M.naehe)
             M.stelle = { id: `${ort}/${L.lauf.k}`, g: S.g, ort: { x: O.x, y: 0, z: O.z }, w: M.w, lage: { bahn: L.bahn, grund: L.grund }, fenster: { x: O.x, z: O.z, halb: HALB }, naehe: M.naehe, vorBoden: ["bett"], L }; // prettier-ignore
         return [M.stelle];
-    }
-    // DAS FENSTER DER LINIE GLEITET AM LAUF (A246): bis hier stand die Mitte am Auge (Raster 32 m) — stand das Auge am See, stand
-    // das Werk auf dem See, ein grüner Kasten am Ufer. Jetzt ist die Mitte ein Punkt der BAHN: je Glied der Läufe ums Auge (±
-    // 4·halb, über dem Meer) die Punkte bei s = j·Raster ab seinem Anfang (der Schlüssel Lauf · Glied · j, an jedem Ort und nach
-    // jedem Sprung derselbe), der nächste zum Auge, dessen Mitte fließt und dessen Fenster keinen Punkt einer Bahn im See trägt —
-    // DIESELBE Frei-Regel wie die freie Bahn der Wahl im Spiegel (samen-core `entwurfLinieStelle`, `laufWahl` abschnitt). Ein See
-    // ist kein Fluss: steht das Auge fern jeder freien Bahn, gibt es kein Fenster und kein Werk
-    _linieFenster(SC, GK, ax, az, halb, raster) {
-        const L = this._gelaende();
-        const sicht = 4 * halb;
-        const glieder = new Map();
-        for (const lf of GK.flussLaeufe(
-            L,
-            ax - sicht - halb,
-            az - sicht - halb,
-            ax + sicht + halb,
-            az + sicht + halb,
-            8
-        ))
-            for (const gl of lf.glieder) {
-                const q = `${lf.k}:${Math.round(gl.ax)}/${Math.round(gl.az)}`;
-                if (gl.bb > L.waterLevel && gl.bahn && gl.bahn.length && !glieder.has(q)) glieder.set(q, gl);
-            }
-        const kand = [];
-        for (const [q, gl] of glieder) {
-            const B = gl.bahn;
-            for (let j = 0, i = 0; j * raster <= B[B.length - 1].s; j++) {
-                while (i + 1 < B.length && Math.abs(B[i + 1].s - j * raster) <= Math.abs(B[i].s - j * raster)) i++;
-                const d = Math.hypot(B[i].x - ax, B[i].z - az);
-                if (d <= sicht) kand.push({ x: Math.round(B[i].x), z: Math.round(B[i].z), d, schluessel: `${q}#${j}` });
-            }
-        }
-        kand.sort((a, b) => a.d - b.d || (a.schluessel < b.schluessel ? -1 : 1));
-        const urteil = new Map();
-        const nein = (p) => (
-            urteil.has(p) || urteil.set(p, SC.entwurfLinieStelle(GK, L, p.x, p.z).nein),
-            urteil.get(p)
-        );
-        const drin = (p, c) => Math.abs(p.x - c.x) <= halb && Math.abs(p.z - c.z) <= halb;
-        for (const c of kand) {
-            if (nein(c)) continue;
-            let see = false;
-            for (const gl of glieder.values()) if (gl.bahn.some((p) => drin(p, c) && nein(p) === "see")) see = true;
-            if (!see) return c;
-        }
-        return null;
     }
     // fehlende Eingabe = wartet: trägt der geladene samen-core den EINEN Lauf (entwurfLauf) noch nicht — ein Tausch, der wasser-hydro
     // vor samen-core bringt —, ruht die Linie und nennt es EINMAL, nie ein Wurf je Bild
