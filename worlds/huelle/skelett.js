@@ -192,12 +192,7 @@
         }
     }
 
-    // ── das Bild: Relief aus dem Kanal 0 des Felds, die Kanäle 1–3 darüber (Schlacke · Lava · Bewuchs, wie sie das Form-Gitter der Welt liest: stamm/gelaende-boden.js `formGitter`) ──
-    const TINTE = [
-        [70, 66, 72],
-        [255, 116, 28],
-        [74, 142, 62],
-    ];
+    // ── das Bild: Relief aus dem Kanal 0 des Felds; die Kanäle 1–3 (Schlacke · Lava · Bewuchs) färbt der Boden der Welt (`gelaende`) ──
     // DIE MASCHEN DES BODENS (A219): Losasso & Hoppe 2004 (Geometry Clipmaps) — die Maschenweite wächst mit dem Abstand vom Brennpunkt
     // (Auge, Werk), je Ring verdoppelt bei 255 Maschen ≈ 0,8 % des Abstands; hier je Achse s(d) = max(S0, RHO · d) über den nächsten
     // Brennpunkt, ein Gitter ohne Fugen (Spalten × Zeilen). Vorher 93 m Masche überall — der Boden stand vor der Felswand
@@ -234,9 +229,45 @@
         const i = h.findIndex((y, k) => k > 0 && Math.abs(y - fern) < 0.05 * spanne);
         return Math.min(30000, Math.max(500, (i > 0 ? r[i] : 6000) * 1.3));
     }
-    // DAS FELD ALS GELÄNDE UNTER DEM AUGE (nicht die Karte von oben): Kanal 0 ist die Höhe in Metern, die Kanäle 1–3 tönen die Krume;
-    // fs: die Brennpunkte [[x, z], …] (Auge, Werk), um die die Maschen fein stehen
-    function gelaende(K, p, ext, fs) {
+    // DIE LAGE MIT DEM STOFF DER FORM (A246): die Lage des Wirts, deren Wildnis-Term die Form der Seite am Ursprung trägt — gebaut wie
+    // die Welt sie baut (stamm/gelaende-boden.js `_gelaendeFormRufen`: `formGitter` des Wirts, der Stoff in Hundertsteln unter
+    // `formPolar`, normalisiert von gelaende-core `erbgutNormal`); der Boden der Welt liest ihren Stoff
+    // (`formStoffMisch`: Asche · Lava · Schlacke · Bewuchs mit der Albedo nach Essack, Seager & Pajusalu 2020, 0,02–0,11). Eine Seite,
+    // deren derive keinen Radius R trägt, baut in der Welt keine polare Form: dort steht der Boden der Welt ohne Stoff
+    function lageMitForm(wirt, K, p) {
+        const GK = globalThis.__gelaendeCore,
+            A = wirt.constructor,
+            L0 = wirt._gelaende(),
+            d = K.derive ? K.derive(p) : null;
+        if (!(d && d.R > 0)) return { L: L0, form: null };
+        const a = A.formGitter(K, p, d),
+            { WA, N, r0, rMax } = a;
+        const form = {
+            quelle: `${zust.g}:studio`.slice(0, 160),
+            x: 0,
+            z: 0,
+            // das Relief trägt die Bühne selbst (Kanal 0 des Felds in den Ecken); die Gestalt der Lage bleibt flach, sonst höbe die Form am
+            // Ursprung der Heimat deren Flüsse, wo die Welt sie nie hinlegt (nerv sohle, gelaende-core knotenSohle: 6,01 m unter 43,52 m)
+            gitter: { w: WA, n: N, r0, rMax, h: new Array(WA * N).fill(0) },
+            stoff: { w: WA / 2, n: (N + 1) / 2, r0, rMax, frisch: Array.from(a.frisch), lava: Array.from(a.lava), bewuchs: Array.from(a.bewuchs) }, // prettier-ignore
+        };
+        const F = GK.erbgutNormal({ terme: [{ art: "wildnis", formPolar: form }] })[0].form,
+            E0 = L0.erbgut,
+            L = Object.create(L0);
+        Object.defineProperty(L, "erbgut", { value: Object.assign({}, E0, { terme: [Object.assign({}, E0.terme[0], { form: F })].concat(E0.terme.slice(1)), hash: E0.hash + ":" + form.quelle }) }); // prettier-ignore
+        return { L, form };
+    }
+    // DER NERV DES FELDS (A246): trägt die Seite eine Form, deckt ihr Stoff den Boden der Welt am Schlot ganz (`formStoffMisch` → 1);
+    // 0 heißt, die Lage des Bodens trägt die Form nicht (der Getter der Lage gewann) — das Feld stünde in der Erde der Heimat
+    function feldStoffHaelt(L, form) {
+        if (!form) return null;
+        const deck = globalThis.__gelaendeCore.formStoffMisch(L, form.x, form.z, [0, 0, 0]);
+        return deck >= 0.999 ? null : `der Boden des Felds trägt den Stoff der Form nicht: Deckung am Schlot ${deck.toFixed(3)} (Soll 1) · Täter worlds/huelle/skelett.js lageMitForm`; // prettier-ignore
+    }
+    // DAS FELD ALS GELÄNDE UNTER DEM AUGE (nicht die Karte von oben): Kanal 0 ist die Höhe in Metern; die Krume färbt der Boden der Welt
+    // an der Lage mit dem Stoff der Form (`wirtBoden`, `lageMitForm`) — bis A246 tönte eine Palette des Spiegels Relief und Stoff, ein
+    // Nachbau des Bodens; fs: die Brennpunkte [[x, z], …] (Auge, Werk), um die die Maschen fein stehen
+    function gelaende(K, p, ext, fs, wirt) {
         const T = buehne.T;
         const xs = brueche(ext, fs.map((q) => q[0])),
             zs = brueche(ext, fs.map((q) => q[1])); // prettier-ignore
@@ -244,28 +275,14 @@
             m = zs.length;
         const f = feldRaster(K, p, xs, zs);
         const pos = new Float32Array(n * m * 3),
-            col = new Float32Array(n * m * 3),
             idx = new Uint32Array((n - 1) * (m - 1) * 6);
         let lo = Infinity,
             hi = -Infinity;
-        const max = [0, 0, 0];
         for (const w of f) {
             lo = Math.min(lo, w[0]);
             hi = Math.max(hi, w[0]);
-            for (let c = 1; c < 4; c++) max[c - 1] = Math.max(max[c - 1], Math.abs(w[c] || 0));
         }
-        for (let j = 0; j < m; j++)
-            for (let i = 0; i < n; i++) {
-                const k = j * n + i;
-                pos.set([xs[i], f[k][0], zs[j]], 3 * k);
-                const t = hi > lo ? (f[k][0] - lo) / (hi - lo) : 0.5;
-                let rgb = [72 + 110 * t, 86 + 70 * t, 58 + 80 * t];
-                for (let c = 0; c < 3; c++) {
-                    const a = max[c] > 0 ? Math.min(1, Math.abs(f[k][c + 1] || 0) / max[c]) * 0.8 : 0;
-                    rgb = rgb.map((v, q) => v * (1 - a) + TINTE[c][q] * a);
-                }
-                col.set(rgb.map((v) => Math.pow(v / 255, 2.2)), 3 * k);
-            }
+        for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) pos.set([xs[i], f[j * n + i][0], zs[j]], 3 * (j * n + i));
         let q = 0;
         for (let j = 0; j + 1 < m; j++)
             for (let i = 0; i + 1 < n; i++) {
@@ -275,11 +292,15 @@
             }
         const geo = new T.BufferGeometry();
         geo.setAttribute("position", new T.BufferAttribute(pos, 3));
-        geo.setAttribute("color", new T.BufferAttribute(col, 3));
         geo.setIndex(new T.BufferAttribute(idx, 1));
-        geo.computeVertexNormals();
-        const me = new T.Mesh(geo, new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
-        me.name = "feld";
+        const t1 = performance.now(),
+            lf = lageMitForm(wirt, K, p);
+        // der Selbsttest des Nervs: die Lage der Heimat ohne die Form feuert, die Lage mit ihr schweigt
+        if (lf.form && !feldStoffHaelt(wirt._gelaende(), lf.form)) throw new Error("feldStoffHaelt: der Selbsttest des Nervs feuert nicht");
+        const bruch = feldStoffHaelt(lf.L, lf.form);
+        if (bruch) melde(zust.g + ": " + bruch, true);
+        const me = wirtBoden(wirt, geo, "feld", { L: lf.L, x: 0, y: 0, z: 0 });
+        stand.feldStoff = { form: !!lf.form, ms: Math.round(performance.now() - t1) };
         const weit = (b) => b.reduce((w, x, i) => (i ? Math.max(w, x - b[i - 1]) : w), 0);
         const nah = (b, c) => b.reduce((w, x, i) => (i && x >= c && b[i - 1] <= c ? x - b[i - 1] : w), 0);
         return { me, orte: n * m, hoch: hi - lo, masche: { nah: Math.max(nah(xs, fs[0][0]), nah(zs, fs[0][1])), weit: Math.max(weit(xs), weit(zs)) } }; // prettier-ignore
@@ -1270,9 +1291,9 @@
         // (stamm/studio-bruecke.js `_entwurfFlaecheRufen`): der Spiegel zeigt kein Gelände, das die Welt dort nicht baut (A246)
         if (typeof kern.feld === "function" && !belag && !linie && !istHaut() && !istHimmel() && !(zust.wand && !paar) && !(stand.schnitt && weg) && !(grund && / riss — /.test(grund))) { // prettier-ignore
             const auge = (paar && paar.kam) || buehne.kam;
-            feld = gelaende(zust.K, p, zust.ext, [auge ? [auge.position.x, auge.position.z] : [0, 0], [0, 0]]);
+            feld = gelaende(zust.K, p, zust.ext, [auge ? [auge.position.x, auge.position.z] : [0, 0], [0, 0]], await buehne.B.engine());
             g.add(feld.me);
-            weg = (weg ? weg + " · " : "") + `Feld als Gelände ${feld.orte} Orte · Masche ${feld.masche.nah.toFixed(1)} m am Auge, ${Math.round(feld.masche.weit)} m am Rand`; // prettier-ignore
+            weg = (weg ? weg + " · " : "") + `Feld als Gelände ${feld.orte} Orte · Masche ${feld.masche.nah.toFixed(1)} m am Auge, ${Math.round(feld.masche.weit)} m am Rand · Boden der Welt ${stand.feldStoff.form ? "mit dem Stoff der Form" : "ohne Form"} (${stand.feldStoff.ms} ms)`; // prettier-ignore
         }
         return { g, weg, grund, wahl, feld, teile, belag, ms: performance.now() - t0 };
     }
