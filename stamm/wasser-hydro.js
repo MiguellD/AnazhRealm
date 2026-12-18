@@ -652,8 +652,8 @@ class AnazhRealm_wasser_hydro {
     }
 
     // DER TAKT DES PEGELS (stoffe.K3-2, wetter.K3): ändert der neue Tag, der Lauf des Regens oder die Dürre den Hub, trägt die Welt
-    // die neue Tafel — der Faden bekommt sie als Änderung (`_voxelZustandPost`), neu gebaut werden genau die gezeichneten Chunks mit
-    // Wasser, deren Marke wechselt (ihr Lauf, ihr See, ihre Höhen), und die Netze im Vorrat mit Wasser und gewechselter Marke
+    // die neue Tafel — der Faden bekommt sie als Änderung (`_voxelZustandPost`), neu gebaut wird das WASSER der gezeichneten Chunks
+    // mit Wasser, deren Marke wechselt (ihr Lauf, ihr See, ihre Höhen), und die Netze im Vorrat mit Wasser und gewechselter Marke
     // fallen. Es kostet, was der Hub überstreicht (Gebot 7): kein Chunk ohne Wasser, kein Wasser eines anderen Laufs.
     // DIE GEZEIT GEHT DENSELBEN TAKT (planet.wasser.gezeiten): wechselt die Stufe des Meers, trägt die Welt den neuen Träger (der
     // Faden bekommt ihn als Änderung), neu gebaut werden die gezeichneten Chunks, deren Marke der Gezeit wechselt — Meer und
@@ -691,10 +691,10 @@ class AnazhRealm_wasser_hydro {
             const flut = (T) => !!(T && T.flut && this._pegelAue && this._pegelAue.get(T)?.has(key));
             return wechselt && (e._nass || flut(alt) || flut(neu));
         };
-        if (st.voxelChunks && st.voxelChunks.size) {
-            if (!st.dirtyVoxelChunks) st.dirtyVoxelChunks = new Set();
-            for (const [key, ch] of st.voxelChunks) if (trifft(ch, key)) st.dirtyVoxelChunks.add(key);
-        }
+        // DER PEGEL BAUT NUR DAS WASSER (A162): der Boden der Kachel liest weder Pegel noch Gezeit (`_voxelStand`), also baut der
+        // Takt nur ihre Wasser-Zellen neu (`_chunkWasserNeu`), nie ihr Netz — am Bach vorher 20–22 Kacheln je Schritt der Uhr.
+        if (st.voxelChunks && st.voxelChunks.size)
+            for (const [key, ch] of st.voxelChunks) if (trifft(ch, key)) this._chunkWasserNeu(key);
         if (st.voxelMeshCache)
             for (const [key, m] of st.voxelMeshCache) if (trifft(m, key)) st.voxelMeshCache.delete(key);
     }
