@@ -7020,10 +7020,15 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
                             clearInterval(heil.abgabeUhr);
                             if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, erst wenn der Stand ging; der Nachfolger schreibt ihn weiter
                             seiten.close();
-                            steuer.close();
-                            steuer.closeAllConnections();
+                            // (platz51 18.12., A239) DER DRAIN: die Tür lauscht nicht mehr (der Nachfolger bindet den Port), doch wer schon
+                            // drin ist, bekommt seine Zeile der Brücke (`heil.abgegeben` → `abgabeLaut`), bevor die Leitungen fallen — vorher
+                            // riss `closeAllConnections` sie im selben Takt (integriere fluss 09:27: `/fahrt` ECONNRESET nach 44 ms, drei
+                            // Felder ROT). Band: Envoy hot restart (2024) — der alte Prozess leert seine Leitungen, statt sie zu kappen; ≤ 2 s
+                            const leer = new Promise((ja) => steuer.close(() => ja()));
+                            steuer.closeIdleConnections();
                             tod(`ÜBERGABE an den Prozess ${b.pid}: Tür und Seiten-Server zu, der Browser lebt bei ihm weiter`);
-                            browserAbgeben(browser).finally(() => process.exit(0));
+                            const drain = Promise.race([leer, new Promise((ja) => setTimeout(ja, 2000))]);
+                            Promise.all([browserAbgeben(browser).catch(() => {}), drain]).finally(() => (steuer.closeAllConnections(), process.exit(0))); // prettier-ignore
                         });
                         return send({ uebergabe: stand });
                     } catch (e) {
