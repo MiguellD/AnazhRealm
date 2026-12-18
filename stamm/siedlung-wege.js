@@ -1918,7 +1918,7 @@ class AnazhRealm_siedlung_wege {
     // Schub trägt dieselben Bytes wie ein Neu-Malen, die Kosten binden an den Streifen statt an das Fenster.
     // `band` (A233, der Gang): nur diese Kachel, ohne Leeren und ohne Upload, der Tritt aus der Liste des Gangs — in der Klammer.
     _wegeStufeMalen(stufe, war, nurGruende, kasten, band) {
-        if (stufe.gang && !stufe.gang.klammer) stufe.gang.geregt = true; // das alte Bild ändert sich: der Gang beginnt danach neu
+        if (stufe.gang && !stufe.gang.klammer) (stufe.gang.geregt || (stufe.gang.geregt = new Set())).add("wege"); // das alte Bild ändert sich: der Gang beginnt danach neu
         const S = stufe.S;
         const N = stufe.N;
         const nul = AnazhRealm.WEGE_KARTE.null;
