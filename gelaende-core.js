@@ -17150,12 +17150,15 @@
         return a ? kanalBogen(H, q, dist, halfW, D, spiegel, a) : q;
     }
     // (rein) DIE SOHLE IN DER BIEGUNG (A250; Konstanten bogenFaktor ff.): im nassen Querschnitt (bis zur Linie des Ruhe-Spiegels auf
-    // der Bank, W) die schiefe Sohle — der Talweg bei talwegVersatz · |a| nach außen, Gleithang 1 − (1 − s)^(1,35 − 0,3|a|),
-    // Prallhang 1 − s^(2,6 + 4|a|) —, gemischt mit dem Kasten nach k = |a| / bogenMax; innen hinter W die trockene Kiesbank.
-    // Am Rand des Querschnitts trifft sie den Kasten (Tiefe 0 auf dem Spiegel), stetig in Ort und Biegung.
+    // der Bank, W) die schiefe Sohle der vollen Biegung (r_c = 2 w) — der Talweg bei talwegVersatz · bogenMax nach außen, Gleithang
+    // 1 − (1 − s)^(1,35 − 0,3 · bogenMax), Prallhang 1 − s^(2,6 + 4 · bogenMax), der Kolk ganz —, gemischt mit dem Kasten nach
+    // k = |a| / bogenMax; innen hinter W die trockene Kiesbank. Am Rand des Querschnitts trifft sie den Kasten, stetig in Ort und Biegung.
+    // DIE QUERNEIGUNG FOLGT 1 / r_c (Kikkawa, Ikeda & Kitagawa 1976: tan β = A · h / r_c, A ≈ 4 — eine Zahl je Lauf, nicht je
+    // Biegung): die Form steht, nur ihr Anteil k wächst mit der Krümmung. Bis hier wuchsen Form und Kolk zusätzlich mit k, die
+    // Neigung fiel wie r_c^−1,5: A an w = 30 m bei r_c = 2/3/5/8 w 3,45/2,87/2,22/1,77, jetzt 3,45 an jeder
     function kanalBogen(H, q, dist, halfW, D, spiegel, a) {
         const k = Math.min(1, Math.abs(a) / H.bogenMax);
-        const aa = k * H.bogenMax;
+        const aa = H.bogenMax;
         const tief = (1 - H.spiegelFreibord) * D;
         const W = halfW + tief / H.bankNeigung;
         if (dist < W) {
@@ -17165,7 +17168,7 @@
                 uu >= ut
                     ? 1 - Math.pow((uu - ut) / (1 - ut), 2.6 + 4 * aa)
                     : 1 - Math.pow(1 - (uu + 1) / (1 + ut), 1.35 - 0.3 * aa);
-            return q + k * (spiegel - tief * (1 + H.bogenKolk * k) * d - q);
+            return q + k * (spiegel - tief * (1 + H.bogenKolk) * d - q);
         }
         if (a > 0) return q;
         const lb = kiesBankBreite(H, halfW, a);
@@ -17221,6 +17224,9 @@
             const ist = (sp - kanalQuer(H, Math.abs(u) * W, hw, D, sp, u < 0 ? -H.bogenMax : H.bogenMax)) / (tief * (1 + H.bogenKolk)); // prettier-ignore
             if (Math.abs(ist - s) > 0.03) v.push(`die Tiefe quer bei u ${u} ist ${ist.toFixed(2)}, Soll ${s} ± 0,03 (Odgaard 1981)`);
         }
+        // die Querneigung folgt 1 / r_c (Kikkawa et al. 1976): tan β / a ist bei r_c = 2 w und 5 w dieselbe (± 3 %)
+        const neigungJeA = (a) => (kanalQuer(H, hw / 2, hw, D, sp, -a) - kanalQuer(H, hw / 2, hw, D, sp, a)) / hw / a;
+        if (Math.abs(neigungJeA(0.34) / neigungJeA(0.85) - 1) > 0.03) v.push(`die Querneigung je Krümmung bei r_c = 5 w ist ${(neigungJeA(0.34) / neigungJeA(0.85)).toFixed(2)} der bei 2 w, Soll 1 ± 0,03 (tan β = A · h / r_c)`); // prettier-ignore
         for (const a of [-0.85, -0.3, 0.3, 0.85]) {
             const sprung = Math.abs(kanalQuer(H, W - 1e-6, hw, D, sp, a) - kanalQuer(H, W + 1e-6, hw, D, sp, a));
             if (sprung > 0.02) v.push(`die Fräse springt am Rand des nassen Querschnitts um ${sprung.toFixed(3)} m (a ${a})`);
