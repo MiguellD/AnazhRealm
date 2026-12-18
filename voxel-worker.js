@@ -5898,6 +5898,7 @@ let fernOhneRodung = false;
 // Orts, siedlung-wege `_gemarkungWeide`). Bis hier lag unter der gerodeten Parzelle dieselbe Boden-Farbe wie unter dem Wald
 // (bodenΔ 0,00): das Bildpaar der Tat trug nur die fehlenden Kronen, wo der Wald dünn stand ΔE 4,2–4,56 (Soll ≥ 5).
 let fernFlurMerk = null;
+let fernZelgeZiel = null; // S10: wohin `fernFlurBoden` die Zelge des Ackers schreibt (nur im Ruf von `fernFarbeTeile`)
 function fernFlurBoden(h, out) {
     const P = self.__phytoCore,
         WG = state.wiesenGrund,
@@ -5942,8 +5943,10 @@ function fernFlurBoden(h, out) {
         A = F.anteilAcker / (F.anteilAcker + 0.25),
         u = (h * 65536) % 1;
     if (u < A) {
-        const c = fernFlurMerk.zelgen[Math.min(2, Math.floor((3 * u) / A))];
+        const z = Math.min(2, Math.floor((3 * u) / A));
+        const c = fernFlurMerk.zelgen[z];
         [out[0], out[1], out[2]] = [c[0], c[1], c[2]];
+        if (fernZelgeZiel) fernZelgeZiel[z] = 1; // S10: der Ring trägt die Zelge als Wert, der Tag liegt im Stoff
         return out;
     }
     const W = state.ort.wuchs,
@@ -5955,12 +5958,19 @@ function fernFlurBoden(h, out) {
 // `schnee` (optional, schnee4): DER SCHNEE DES PUNKTS ALS WERT, nie als Farbe — [die Zunge der Grenze (gelaende-core
 // `schneeZunge`, m), der Teil des Grunds, der ihn trägt (1 − Schutt, `fernFelsStoff`)]; der Stoff legt ihn mit dem Band der
 // Welt darüber (`eisSchnee`: glatt(Band, y + Zunge) × frei, Stamm `_schneeAufFarbe`) — ein Sprung der Jahreszeit bestellt nichts.
-function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) {
+// `zelge` (optional, S10): DER ACKER DES PUNKTS JE ZELGE ALS WERT — der Teil seines Bodens, den eine Parzelle der Zelge k deckt;
+// seine Farbe trägt das Jahresmittel, der Stoff legt den Tag der Welt darüber (`_fernZelgenUniform`: heute − Mittel, `_zelgenTakt`).
+function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee, zelge) {
     if (schutt == null) schutt = fernSchutthangAt(x, z);
     if (fuss)
-        return fernFlussTeil(x, z, fernFarbeMasche(x, z, out, fuss, jahr, dicht, schnee), Math.max(fuss.ht, fuss.hr));
+        return fernFlussTeil(
+            x,
+            z,
+            fernFarbeMasche(x, z, out, fuss, jahr, dicht, schnee, zelge),
+            Math.max(fuss.ht, fuss.hr)
+        );
     if (fussM === undefined)
-        return fernFlussTeil(x, z, fernFarbeTeile(x, y, z, out, null, 0, schutt, jahr, dicht, schnee), 0);
+        return fernFlussTeil(x, z, fernFarbeTeile(x, y, z, out, null, 0, schutt, jahr, dicht, schnee, zelge), 0);
     const core = self.__phytoCore;
     if (
         !core ||
@@ -5970,9 +5980,19 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) 
     )
         throw new Error("Fern-Farbe: phyto-core forestNische/forestBestand/forestKronenDeckung fehlen (KERN-PFLICHT)");
     if (!fernLaub) throw new Error("Fern-Farbe: die Studio-Laubfarbe der Arten fehlt im Auftrag (laub)");
+    if (zelge) zelge.fill(0);
+    fernZelgeZiel = zelge || null;
     bodenFarbe(x, y, z, out, fussM); // trägt die Nutzung der gerodeten Parzelle selbst (`bodenGerodet`)
+    fernZelgeZiel = null;
     const gerodet = bodenGerodet;
     const steil = fernFelsStoff(x, y, z, out, fussM, schutt); // der Fels trägt den Stoff der Form im Kern (A187, `felsStoffPunkt`)
+    // der Fels und sein Moos decken den Acker wie seine Farbe (`felsStoffPunkt`: C += (t − C)·w, Moos × (1 − Moos)); die Rodung
+    // liegt nur am sanften Hang (phyto `rodungFaktor`), dort ist w ≈ 0
+    if (zelge && (zelge[0] || zelge[1] || zelge[2])) {
+        const A = FERN_FELS_AUS;
+        const frei = Math.max(0, A.frei - A.fels) * (1 - Math.min(1, A.moos));
+        for (let c = 0; c < 3; c++) zelge[c] *= frei;
+    }
     if (schnee) {
         schnee[0] = G.schneeZunge(state, x, z);
         schnee[1] = FERN_FELS_AUS.frei;
@@ -6053,6 +6073,7 @@ const FERN_MASCHE_S = new Float64Array(10);
 const FERN_MASCHE_JS = new Float64Array(FERN_JAHR_T);
 const FERN_MASCHE_DS = new Float64Array(5);
 const FERN_MASCHE_SNS = new Float64Array(4);
+const FERN_MASCHE_ZS = new Float64Array(3);
 const FERN_GITTER_OUT = {
     stufe: 0,
     L: 0,
@@ -6092,7 +6113,7 @@ function fernGitterKnoten(ix, iz, L, stufe) {
         // die Höhe des Knotens mit seinem Fuß (2 L): Ebenen des Netzes unter der Kante der Box trägt der Knoten nicht (`netzStufe`)
         const y = G.hoehe(state, x, z, false, FERN_KNOTEN_AUS, 2 * L);
         const J = 8 + FERN_JAHR_T;
-        f = new Float32Array(J + 7);
+        f = new Float32Array(J + 10);
         fernFarbeTeile(
             x,
             y,
@@ -6103,7 +6124,8 @@ function fernGitterKnoten(ix, iz, L, stufe) {
             fernSchutthang(FERN_KNOTEN_AUS),
             f.subarray(8, J),
             f.subarray(J, J + 5),
-            f.subarray(J + 5, J + 7)
+            f.subarray(J + 5, J + 7),
+            f.subarray(J + 7, J + 10)
         );
         fernGitterProben++;
     }
@@ -6114,15 +6136,17 @@ function fernGitterKnoten(ix, iz, L, stufe) {
     G2.neu.set(key, f);
     return f;
 }
-function fernFarbeMasche(x, z, out, fuss, jahr, dicht, schnee) {
+function fernFarbeMasche(x, z, out, fuss, jahr, dicht, schnee, zelge) {
     const S = FERN_MASCHE_S;
     const SJ = FERN_MASCHE_JS;
     const SD = FERN_MASCHE_DS;
     const SN = FERN_MASCHE_SNS;
+    const SZ = FERN_MASCHE_ZS;
     S.fill(0);
     SJ.fill(0);
     SD.fill(0);
     SN.fill(0);
+    SZ.fill(0);
     const g = G.fernMaschenGitter(x, z, fuss.ht, fuss.hr, FERN_GITTER_OUT);
     const J = 8 + FERN_JAHR_T;
     for (let i = 0; i < g.nx; i++) {
@@ -6139,6 +6163,7 @@ function fernFarbeMasche(x, z, out, fuss, jahr, dicht, schnee) {
                 SN[2 + c] += w * t[J + 5 + c];
             }
             for (let c = 0; c < 3; c++) {
+                SZ[c] += w * t[J + 7 + c] * (1 - a); // die Zelgen sind ein Teil des Bodens: ihr Mittel wie seine Farbe
                 S[c] += w * t[c];
                 S[3 + c] += w * t[c] * a;
                 S[6 + c] += w * t[3 + c] * a;
@@ -6159,6 +6184,7 @@ function fernFarbeMasche(x, z, out, fuss, jahr, dicht, schnee) {
     if (jahr) for (let c = 0; c < FERN_JAHR_T; c++) jahr[c] = a > 1e-6 ? SJ[c] / a : 0;
     if (dicht) for (let c = 0; c < 5; c++) dicht[c] = SD[c];
     if (schnee) for (let c = 0; c < 2; c++) schnee[c] = frei > 1e-6 ? SN[c] / frei : SN[2 + c];
+    if (zelge) for (let c = 0; c < 3; c++) zelge[c] = frei > 1e-6 ? SZ[c] / frei : 0;
     return out;
 }
 
@@ -6182,7 +6208,7 @@ function fernRingTeile(x, z, law, fuss, schutt, gen) {
     if (f) return f;
     if (!(f = fernMemo.alt.get(key))) {
         const J = 8 + FERN_JAHR_T;
-        f = new Float32Array(J + 7);
+        f = new Float32Array(J + 10);
         fernFarbeTeile(
             x,
             law,
@@ -6193,7 +6219,8 @@ function fernRingTeile(x, z, law, fuss, schutt, gen) {
             schutt,
             f.subarray(8, J),
             f.subarray(J, J + 5),
-            f.subarray(J + 5, J + 7)
+            f.subarray(J + 5, J + 7),
+            f.subarray(J + 7, J + 10)
         );
         fernRingGefaerbt++;
     }
@@ -6565,6 +6592,7 @@ function fernAuftrag(msg) {
         const teile = new Float32Array(n * 8).fill(NaN);
         const jahr = new Float32Array(n * FERN_JAHR_T); // die Teile des Jahrs je Punkt (`fernFarbeTeile` `jahr`)
         const schnee = new Float32Array(n * 2); // der Schnee je Punkt als Wert (`fernFarbeTeile` `schnee`: Zunge, frei)
+        const zelge = new Float32Array(n * 3); // der Acker je Zelge als Wert (S10, `fernFarbeTeile` `zelge`)
         const krone = new Float64Array(n);
         // DAS DACH DES PUNKTS (B6, `fernDachImBlick`): die Höhe des Walds gegen den Himmel vom Auge (`augeY`) — der Stoff des Rings
         // hebt ihn um sie, wo kein echter Wald zeichnet (`_fernDachLift`), `law` bleibt das Gesetz des Bodens. `dachTol`: um so viele
@@ -6633,6 +6661,7 @@ function fernAuftrag(msg) {
             teile.set(f.subarray(0, 8), k * 8);
             jahr.set(f.subarray(8, 8 + FERN_JAHR_T), k * FERN_JAHR_T);
             schnee.set(f.subarray(13 + FERN_JAHR_T, 15 + FERN_JAHR_T), k * 2);
+            zelge.set(f.subarray(15 + FERN_JAHR_T, 18 + FERN_JAHR_T), k * 3);
             fernDachImBlick(
                 f.subarray(8 + FERN_JAHR_T, 13 + FERN_JAHR_T),
                 msg.weit[k], // der Abstand zum Auge (in der Schale einer Form nicht ihr Radius)
@@ -6666,6 +6695,7 @@ function fernAuftrag(msg) {
             teile,
             jahr,
             schnee,
+            zelge,
             krone,
             dach,
             dachTol,

@@ -4488,14 +4488,35 @@ class AnazhRealm_gelaende_boden {
     // im Mittel seiner Zelge über das Jahr (fachwerk `flurZelge`, phyto `ackerStand`), sonst die Weide als Rasen der Gemarkung
     // (`WIESEN_GRUND` nach dem Wuchs des Orts). Das Jahresmittel ist ein Gedächtnis seiner Eingaben (Kerne, Grund, Erde, Jahr).
     _flurBodenFarbe(h, out) {
+        const FL = globalThis.__flurCore,
+            L = this._gelaende(),
+            M = this._flurZelgenJahr();
+        const F = FL.FLUR_GESETZ,
+            A = F.anteilAcker / (F.anteilAcker + 0.25),
+            u = (h * 65536) % 1;
+        if (u < A) {
+            const z = M.zelgen[Math.min(2, Math.floor((3 * u) / A))];
+            [out[0], out[1], out[2]] = [z[0], z[1], z[2]];
+            return out;
+        }
+        const W = L.ort.wuchs,
+            k = W.decke * W.gras,
+            wg = AnazhRealm.WIESEN_GRUND.farbe;
+        for (let i = 0; i < 3; i++) out[i] += (wg[i] - out[i]) * k;
+        return out;
+    }
+
+    // DAS JAHRESMITTEL JE ZELGE (linear) — die Farbe, die die Ferne trägt (voxel-worker `fernFlurMerk.zelgen`, Zahl für Zahl);
+    // der Takt der Zelgen legt den Tag als Abstand darüber (siedlung-wege `_zelgenTakt` → stoff `_fernZelgenUniform`, S10).
+    // Ein Gedächtnis seiner Eingaben (Kerne, Grund, Erde, Jahr). → { zelgen: [[r,g,b] ×3], … }
+    _flurZelgenJahr() {
         const P = globalThis.__phytoCore,
             FL = globalThis.__flurCore,
             WG = AnazhRealm.WIESEN_GRUND,
             erde = AnazhRealm._ackerErde(),
-            L = this._gelaende(),
-            jt = L.ort.klimaHeute.jahrTage;
+            jt = this._gelaende().ort.klimaHeute.jahrTage;
         if (!P || typeof P.ackerStand !== "function" || !P.ACKER_GESETZ || !FL || typeof FL.flurZelge !== "function")
-            throw new Error("_flurBodenFarbe: phyto `ackerStand` oder flur `flurZelge` fehlen (KERN-PFLICHT)");
+            throw new Error("_flurZelgenJahr: phyto `ackerStand` oder flur `flurZelge` fehlen (KERN-PFLICHT)");
         let M = this._flurBodenMerk;
         if (!M || M.WG !== WG || M.e0 !== erde[0] || M.e1 !== erde[1] || M.e2 !== erde[2] || M.jt !== jt || M.P !== P) {
             const AG = P.ACKER_GESETZ,
@@ -4516,19 +4537,7 @@ class AnazhRealm_gelaende_boden {
                 });
             M = this._flurBodenMerk = { WG, e0: erde[0], e1: erde[1], e2: erde[2], jt, P, zelgen };
         }
-        const F = FL.FLUR_GESETZ,
-            A = F.anteilAcker / (F.anteilAcker + 0.25),
-            u = (h * 65536) % 1;
-        if (u < A) {
-            const z = M.zelgen[Math.min(2, Math.floor((3 * u) / A))];
-            [out[0], out[1], out[2]] = [z[0], z[1], z[2]];
-            return out;
-        }
-        const W = L.ort.wuchs,
-            k = W.decke * W.gras,
-            wg = WG.farbe;
-        for (let i = 0; i < 3; i++) out[i] += (wg[i] - out[i]) * k;
-        return out;
+        return M;
     }
 
     // DER NERV DES SPIEGELS (platz52, A162): der Faden färbt die Ecke, der Haupt-Faden rechnet dieselbe Zeile (`_flurBodenFarbe`)

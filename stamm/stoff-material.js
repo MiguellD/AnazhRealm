@@ -865,6 +865,18 @@ class AnazhRealm_stoff_material {
         return this.state.windUniforms;
     }
 
+    // DER TAG DER ZELGEN FÜR DIE FERNE (S10): je Zelge heute − Jahresmittel (linear), gesetzt vom Takt der Zelgen
+    // (siedlung-wege `_zelgenTakt`), gelesen vom Fern-Ring (`opts.zelgeVertex`); vor dem ersten Takt 0 = das Jahresmittel.
+    _fernZelgenUniform() {
+        if (!this.state.fernZelgen) {
+            const { uniform } = THREE.TSL;
+            this.state.fernZelgen = this._uniformHeimatTeilen({
+                d: [0, 1, 2].map(() => uniform(new THREE.Vector3(0, 0, 0))),
+            });
+        }
+        return this.state.fernZelgen;
+    }
+
     _uniformHeimatTeilen(satz) {
         const rg = THREE.TSL.renderGroup;
         if (!satz) return satz;
@@ -1270,6 +1282,15 @@ class AnazhRealm_stoff_material {
                     // Multi-Klassen-Geologie, als Füll-Licht-Albedo UND als colorNode.
                     // der Boden (K51-2): die Stoff-Farbe wandert im Übergangs-Band mit der Lage zur Farbe der gröberen Stufe
                     albedoNode = opts.geomorph ? this._bodenStufenKnoten().farbe : _Ta.attribute("color", "vec3");
+                    // DER ACKER DES TAGES IN DER FERNE (S10): der Ring trägt je Ecke das Jahresmittel jeder Zelge und ihren Anteil
+                    // (`opts.zelgeVertex`), der Stoff legt den Tag der Welt darüber — Σ Anteil·(heute − Jahresmittel), dieselbe
+                    // Farbe, die die Nähe heute malt (`_zelgenTakt`). Bis hier stand die Ferne im Jahresmittel: über der Kante
+                    // nah ↔ fern 2,8 L* heller, das Korn der Felder σL 6,3 → 2,6 (Mahy 1994: Schwelle ΔE ≈ 2,3).
+                    if (opts.zelgeVertex) {
+                        const D = this._fernZelgenUniform().d;
+                        const z = opts.zelgeVertex;
+                        albedoNode = albedoNode.add(D[0].mul(z.x).add(D[1].mul(z.y)).add(D[2].mul(z.z))).max(0);
+                    }
                     // DER SCHNEE LIEGT ÜBER DEM BELAG (schnee7): die Decke als Gewicht — am Chunk das des Boden-Stoffs
                     // (`_bodenStufenKnoten().schnee`), am Fern-Ring der Wert je Ecke (schnee4, `opts.schneeVertex`: Zunge, frei;
                     // `_schneeDecke`, der Ring liegt in Welt-Lage). Er deckt, was die Wege-Karte malt — Rasen, Pfad, Acker, Stein —,

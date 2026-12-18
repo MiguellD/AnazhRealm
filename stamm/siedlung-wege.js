@@ -5660,11 +5660,26 @@ class AnazhRealm_siedlung_wege {
         const wg = AnazhRealm.WIESEN_GRUND.farbe;
         const AG = P.ACKER_GESETZ;
         const ernte = { sommer: AG.frucht.ernteTag, winter: AG.winter.ernteTag };
+        // DER TAG IN DER FERNE (S10): je Zelge das Mittel ihrer Stufen, wie der Boden-Stoff es nah über der Erde malt (Erde unter der
+        // offenen Decke, Frucht und Grün in ihrer Fläche) minus das Jahresmittel, das der Ring trägt (`_flurZelgenJahr`) — der Stoff
+        // der Ferne legt den Abstand je Anteil der Zelge darüber (`_fernZelgenUniform`). Bis hier blieb die Ferne im Jahresmittel.
+        const erde = AnazhRealm._ackerErde();
+        const jahrM = this._flurZelgenJahr().zelgen;
+        const fernD = this._fernZelgenUniform().d;
         const aus = [0, 1, 2].map((k) => {
             const je = [];
+            const heute = [0, 0, 0];
             for (let j = 0; j < S; j++) {
                 const r = FL.flurStreifenZelge(k, jahr, dorf, jahrTage, ernte, j / (S - 1));
                 const stand = r.weide ? null : P.ackerStand(r.tage, r.frucht === "winter" ? AG.winter : undefined);
+                {
+                    const s = stand ? AnazhRealm._srgbHexLinear(stand.farbe) : wg;
+                    const d = stand ? stand.deckung : 0;
+                    const dg = d + (1 - d) * (r.gruen || 0);
+                    for (let i = 0; i < 3; i++) heute[i] += (erde[i] * (1 - dg) + s[i] * d + wg[i] * (dg - d)) / S;
+                }
+                if (j === S - 1)
+                    fernD[k].value.set(heute[0] - jahrM[k][0], heute[1] - jahrM[k][1], heute[2] - jahrM[k][2]);
                 // DIE STOPPELWEIDE (flur-core `flurZelge` gruen): zwischen den Halmen der Stoppel deckt das Grün des Aufwuchses seinen
                 // Anteil des Grunds (nah unter dem Körper wie fern), seine Farbe die der Wiese — die Decke der Stoppel steigt mit ihm,
                 // ihre Farbe mischt Stroh und Grün nach ihrer Fläche; die Weide der Brache trägt kein Stroh, nur ihr Grün über der Erde
@@ -5791,12 +5806,15 @@ class AnazhRealm_siedlung_wege {
     _ackerKoerperTakt(p) {
         const st = this.state;
         const alle = [...this._aecker()];
-        if (!st.scene || (!alle.length && !st.ackerKoerper)) return; // ohne Acker kein Körper; fiel der letzte, leert er sich
+        if (!st.scene) return;
+        // ohne Acker kein Körper (fiel der letzte, leert er sich) — die Zelgen gehen dennoch im Takt: die Ferne trägt ihren Tag (S10)
+        const ohne = !alle.length && !st.ackerKoerper;
         const AK = AnazhRealm.ACKER_KOERPER;
         const t = st.spielZeit || 0;
-        const K =
-            st.ackerKoerper ||
-            (st.ackerKoerper = { mesh: null, cap: 0, n: 0, takt: null, schluessel: null, fehlt: 0, je: new Map() });
+        const K = ohne
+            ? st.zelgenOhneAcker || (st.zelgenOhneAcker = { takt: null })
+            : st.ackerKoerper ||
+              (st.ackerKoerper = { mesh: null, cap: 0, n: 0, takt: null, schluessel: null, fehlt: 0, je: new Map() });
         if (K.takt != null && t - K.takt < AK.taktS) return;
         K.takt = t;
         const P = globalThis.__phytoCore;
@@ -5805,6 +5823,7 @@ class AnazhRealm_siedlung_wege {
         const jahrTage = this._gelaende().ort.klimaHeute.jahrTage;
         const dorf = P.ackerTage(st.seasonPhase || 0, jahrTage);
         const zelgen = this._zelgenTakt(P, dorf, jahrTage); // je Zelge Rolle und Stand (die Farben des Bodens im selben Takt)
+        if (ohne) return;
         const h = this._weltStunde();
         const taten = this._tatIndex().bestellen;
         const nah = alle.filter((a) => Math.hypot(a.x - p.x, a.z - p.z) < AK.nahM + Math.max(a.ex, a.ez));

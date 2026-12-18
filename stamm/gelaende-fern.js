@@ -899,6 +899,8 @@ class AnazhRealm_gelaende_fern {
                 dachVertex: TSL.attribute("aDach", "float"),
                 // der Schnee des Punkts als Wert (schnee4): Zunge und freier Grund, das Band der Welt legt ihn darüber
                 schneeVertex: TSL.attribute("aSchnee", "vec2"),
+                // der Acker je Zelge (S10): der Tag der Welt über dem Jahresmittel, wie der nahe Acker (`_zelgenTakt`)
+                zelgeVertex: TSL.attribute("aZelge", "vec3"),
                 fernNeigung: m,
                 fernOrt: t,
             });
@@ -1199,6 +1201,8 @@ class AnazhRealm_gelaende_fern {
             jahr: new Float32Array(off * globalThis.__phytoCore.KRONE_JAHR.teile),
             // der Schnee je Punkt als Wert (schnee4, der Fern-Faden `fernFarbeTeile` `schnee`): die Zunge der Grenze, der freie Grund
             schnee: new Float32Array(off * 2),
+            // der Acker je Zelge als Wert (S10, `fernFarbeTeile` `zelge`): der Stoff legt den Tag der Welt darüber
+            zelge: new Float32Array(off * 3),
             krone: new Float64Array(off).fill(-Infinity), // die Krone der Füll-Edits in der Masche (`fernKrone`, bauen.K4)
             dach: new Float64Array(off), // das Dach des Walds je Punkt (B6: die Höhe des Walds im Blick, der Fern-Faden)
             dachFenster: [-Infinity, Infinity], // das Fenster des Auges, in dem jedes Dach am Schirm ≤ 1 px wandert (`_fernDachAuge`)
@@ -2685,13 +2689,25 @@ class AnazhRealm_gelaende_fern {
         // Faden einem Punkt die Teile, den das Feld trocken sieht, wirft das Bild (OMEN :4851 18.12.: 1802 Würfe vor dem Schnitt)
         if (!wet && !(fr.teile[o] === fr.teile[o]))
             throw new Error("Fern-Ring: der trockene Punkt " + p.g + " trägt keine Teile aus dem Fern-Faden");
+        // DER NERV zelge-teilt-den-acker (S10): je Parzelle EINE Zelge — die Werte eines Punkts teilen den Acker seines Bodens
+        // (jeder 0 … 1, die Summe ≤ 1); reißt es, malt der Stoff den Tag einer Zelge mehrfach über das Jahresmittel
+        const ze = wet ? AnazhRealm.FERN_ZELGE_LEER : fr.zelge.subarray(p.g * 3, p.g * 3 + 3);
+        const riss = AnazhRealm.fernZelgeHaelt(ze);
+        if (riss && !fr.zelgeRiss) {
+            fr.zelgeRiss = riss; // einmal je Ring — der Bruch ist eine Klasse des Fadens, nicht des Punkts
+            this._bruchMelden(
+                `FERNE: der Punkt ${p.g} bei ${p.x.toFixed(0)},${p.z.toFixed(0)} teilt den Acker nicht (${riss}; Soll je Zelge 0 … 1, Summe ≤ 1) · Täter: voxel-worker.js \`fernFarbeTeile\` zelge`,
+                new Error("zelge")
+            );
+        }
         AnazhRealm._fernRingSchreibe(
             geo,
             p.li,
             wet ? this._fernRingWasserTeile() : fr.teile.subarray(o, o + 8),
             wet ? AnazhRealm.FERN_JAHR_LEER : fr.jahr.subarray(p.g * JT, p.g * JT + JT),
             wet ? 0 : fr.dach[p.g],
-            wet ? AnazhRealm.FERN_SCHNEE_LEER : fr.schnee.subarray(p.g * 2, p.g * 2 + 2)
+            wet ? AnazhRealm.FERN_SCHNEE_LEER : fr.schnee.subarray(p.g * 2, p.g * 2 + 2),
+            ze
         );
     }
 
@@ -3065,7 +3081,9 @@ class AnazhRealm_gelaende_fern {
     // aKahl = ihre Rinde × Anteil, aHerbst = ihr Laub in der Tönung des Herbsts ihrer Art (jahreslauf#2) — der Ring-Stoff legt Präsenz und Tönung darüber (`_fernKroneNahMisch`, `kroneImJahr`).
     // `dach` das Dach im Blick des Punkts (B6, m; der Stoff hebt die Ecke um es, `_fernDachLift`). `sn` der Schnee des Punkts als
     // Wert (schnee4: Zunge, frei — der Stoff legt ihn mit dem Band der Welt über den Boden, `_schneeAufFarbe`).
-    static _fernRingSchreibe(geo, li, t, j, dach, sn) {
+    // `ze` der Acker des Punkts je Zelge (S10): der Stoff legt den Tag der Welt über das Jahresmittel (`_fernZelgenUniform`).
+    static _fernRingSchreibe(geo, li, t, j, dach, sn, ze) {
+        geo.attributes.aZelge.setXYZ(li, ze[0], ze[1], ze[2]);
         geo.attributes.color.setXYZ(li, t[0], t[1], t[2]);
         geo.attributes.aKrone.setXYZW(li, t[3], t[4], t[5], t[6]);
         geo.attributes.aNass.setX(li, t[7]);
@@ -3716,6 +3734,7 @@ class AnazhRealm_gelaende_fern {
             fr.teile.set(a.teile.subarray(k * 8, k * 8 + 8), g * 8);
             fr.jahr.set(a.jahr.subarray(k * JT, k * JT + JT), g * JT);
             fr.schnee.set(a.schnee.subarray(k * 2, k * 2 + 2), g * 2);
+            fr.zelge.set(a.zelge.subarray(k * 3, k * 3 + 3), g * 3);
             const v = a.voll[k];
             if (v === v) fr.vollY[g] = v;
             const p = this._fernRingPunkt(fr, g);
@@ -3922,7 +3941,7 @@ AnazhRealm.FAR_WATER = Object.freeze({
 // DIE ZEILE DER ECKE (der Bild-Satz der Ferne, `_fernRingEnsure`): je Attribut [Breite, Versatz] in EINEM verschränkten Puffer
 // von `stride` Floats — die Pipeline des Rings zieht 4 Puffer statt 9 (WebGPU maxVertexBuffers = 8)
 AnazhRealm.FERN_RING_ZEILE = Object.freeze({
-    stride: 18,
+    stride: 21,
     felder: Object.freeze({
         aKrone: [4, 0],
         aLaub: [4, 4],
@@ -3931,8 +3950,21 @@ AnazhRealm.FERN_RING_ZEILE = Object.freeze({
         aNass: [1, 14],
         aDach: [1, 15],
         aSchnee: [2, 16], // der Schnee des Punkts als Wert (schnee4): die Zunge der Grenze, der freie Grund
+        aZelge: [3, 18], // der Acker je Zelge als Wert (S10): der Stoff legt den Tag der Welt darüber
     }),
 });
+AnazhRealm.FERN_ZELGE_LEER = Object.freeze([0, 0, 0]);
+// DER NERV zelge-teilt-den-acker (S10): null, wenn die drei Werte den Acker eines Punkts teilen (je endlich, 0 … 1, Summe ≤ 1 +
+// 1e-4) — sonst der Grund. O(1) auf den Werten, die der Ring ohnehin schreibt; Selbsttest: [.8 .5 0] → Bruch, [.2 .3 .1] → still.
+AnazhRealm.fernZelgeHaelt = (ze) => {
+    let s = 0;
+    for (let k = 0; k < 3; k++) {
+        const v = ze[k];
+        if (!(v >= -1e-6 && v <= 1 + 1e-6)) return `Zelge ${k} = ${v}`;
+        s += v;
+    }
+    return s > 1 + 1e-4 ? `Summe ${s.toFixed(4)}` : null;
+};
 // DER SCHNEE EINES NASSEN PUNKTS (schnee4): das Wasser trägt den Schnee seines Eises im eigenen Stoff (`_eisSchneeDeckung`)
 AnazhRealm.FERN_SCHNEE_LEER = Object.freeze([0, 0]);
 // DIE BAHNEN DES RINGS AUS DEN KERNEN (ankunft2 10.12., B1b; Unity Manual 2025 Job System: Arbeiter = Kerne − 1, unter dem Ladeschirm
