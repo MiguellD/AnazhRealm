@@ -808,7 +808,9 @@
     function spiegelBuecherHaelt(b) {
         if (!b || b.zeige === "entwurf") return { zeichnen: 0, bruch: "" };
         const genannt = [...new Set(b.zeichnet.map((z) => z.buch))],
-            leer = genannt.filter((n) => n === "Bewuchs" && b.wald && !(b.wald.baeume > 0)),
+            // leer heißt: das Klima des Orts trägt Wald (wuchs.wald > 0, gelaende-core ortWuchs) und der Spiegel zeichnet 0 — trägt es
+            // keinen (48/84: Niederschlag 208 mm, wald 0), sind 0 Bäume das Gesetz des Orts, kein Bruch des Spiegels
+            leer = genannt.filter((n) => n === "Bewuchs" && b.wald && b.wald.wuchs && b.wald.wuchs.wald > 0 && !(b.wald.baeume > 0)), // prettier-ignore
             s = b.wald && b.wald.saum,
             // A227: am Rand des Laufs ist der Boden nass — die Feuchte, die der Spiegel dem Wald reicht, trägt dort die Ufer-Nische
             // (FOREST_PACK.ufer, phyto-wald 711; Mutante `?mutante=ufer-trocken` nimmt dem Spiegel den Lauf)
@@ -818,6 +820,11 @@
             trocken ? `spiegelBuecherHaelt: die Feuchte am Rand des Laufs ${s.rand.toFixed(2)} < FOREST_PACK.ufer ${s.schwelle} — der Spiegel reicht dem Wald den Lauf nicht (Saum ${s.m} m: Ufer ${s.ufer} von ${s.baeume}) — Täter worlds/huelle/skelett.js waldDesBuchs feuchte` : "", // prettier-ignore
         ].filter(Boolean);
         return { zeichnen: genannt.length - leer.length, bruch: bruch.join(" · ") };
+    }
+    {
+        // der Selbsttest des Nervs: Mutante „Wald des Klimas 0,8, 0 Bäume“ feuert; 0 Bäume bei Wald 0 und 5 Bäume bei 0,8 schweigen
+        const b = (wald, baeume) => ({ zeichnet: [{ buch: "Bewuchs" }], wald: { baeume, zellen: 100, wuchs: { wald } } });
+        if (!spiegelBuecherHaelt(b(0.8, 0)).bruch || spiegelBuecherHaelt(b(0, 0)).bruch || spiegelBuecherHaelt(b(0.8, 5)).bruch) throw new Error("spiegelBuecherHaelt: der Selbsttest des Nervs feuert nicht"); // prettier-ignore
     }
     function spiegelRechts(W) {
         const S0 = Array.isArray(W && W.SPIEGEL) ? W.SPIEGEL : [],
@@ -867,7 +874,7 @@
     // gelaende-core) über dem Grund des Paars; jede Art gießt die Bühne aus dem Buch der Welt (`B.werk`). Der Grund ist der der
     // Welt am Lauf (samen-core entwurfLinieLage: Höhen absolut, x/z um `mitte`): der Kern plant in Metern der Welt, die Bühne
     // zeichnet um die Mitte; das Bett trägt kein Holz (der Spiegel der Bahn ist dort das Wasser)
-    async function waldDesBuchs(wirt, lage, L, mutante = "") {
+    async function waldDesBuchs(wirt, lage, L, mutante = "", auge = null) {
         const T = buehne.T,
             A = wirt.constructor,
             GK = globalThis.__gelaendeCore,
@@ -979,27 +986,56 @@
             yAchse = new T.Vector3(0, 1, 0);
         // die Art des Walds heißt im Buch der Welt wie ihre Studio-Art (`_foundryPresetFor`, AnazhRealm.STREU_NAMEN); alle Arten
         // gießt die Bühne zugleich (die Seite steht sonst nach der Summe der Güsse, über der Frist der Brücke)
+        const guss = (preset, lod) => buehne.B.werk({ preset, seed: 1, lod });
         const gegossen = new Map(
             await Promise.all(
                 [...jeArt.keys()].map(async (sp) => {
                     const preset = wirt._foundryPresetFor(sp);
                     if (!preset) throw new Error(`der Wirt löst die Art „${sp}“ des Walds in kein Rezept (studio-bruecke _foundryPresetFor)`);
-                    return [sp, { preset, w: await buehne.B.werk({ preset, seed: 1, lod: 0 }) }];
+                    return [sp, { preset, w: await guss(preset, 0) }];
                 }),
             ),
         );
+        // DIE STUFE JE STAMM AM AUGE DES PAARS (der Ruf der Welt, vegetation-streu `_chooseLODForDistance`: die Bänder des Baums
+        // am Schirm, foundry-core `baumBaenderAmAuge`, im Abstand der Wahrnehmung aus der Sichthöhe der L0 × Größe) — Karis 2021
+        // (Nanite: der Wechsel unter 1 px Fehler); die L0 kostet am Schirm 1080 bis 384 912 Dreiecke (LOD_AUGE.haushalt), jeder
+        // Stamm in L0 trug bei 2 400 Stämmen ≈ 9·10⁸ Dreiecke samt Wurf in EIN Bild
+        const ort = auge ? auge.position : null,
+            stufen = [0, 0, 0],
+            TK = globalThis.__terrainCore,
+            KS = TK && TK.LOD_AUGE,
+            D = A.LOD_DISTANCES;
+        if (ort && !(KS && typeof TK.baumBaenderAmAuge === "function" && D && A.LOD_SCHIRM)) throw new Error("der Wald des Spiegels: die Stufe am Auge fehlt (foundry-core LOD_AUGE · baumBaenderAmAuge, Wirt LOD_DISTANCES · LOD_SCHIRM)"); // prettier-ignore
+        // die Bänder am Schirm des Paars (Zeilen der Leinwand, Sichtfeld des Auges) wie die Welt `_stufenSchirm`; der Abstand der
+        // Wahrnehmung wie `_lodPerceptionDistance` (Abstand × min(ref ÷ Sichthöhe, 1)) in der stehenden Welt (Ferne der Ankunft 1)
+        const Z = ort ? TK.baumBaenderAmAuge(A.LOD_SCHIRM, D.buch, D.lodRef, KS.brennweite(A.LOD_SCHIRM, buehne.R.domElement.height, auge.fov), KS.brennweite(A.LOD_SCHIRM, A.LOD_SCHIRM.zeilen, auge.fov)) : null, // prettier-ignore
+            grenzen = Z ? { erste: 0, h: Z.hyst / Z.d0, grenzen: [Z.d0, Z.d1].map((ab, i) => ({ stufe: i + 1, ab, h: Z.hyst / ab })) } : null;
+        const stufeAmAuge = (d, sichtH) => (Z ? KS.stufe(Math.hypot(d.x - mx - ort.x, d.z - mz - ort.z) * Math.min(D.lodRef / Math.max(sichtH, 1e-4), 1), undefined, grenzen, 1) : 0); // prettier-ignore
+        const jeStufe = new Map();
         for (const [sp, ds] of jeArt) {
             const { preset, w } = gegossen.get(sp);
             w.updateMatrixWorld(true);
             const bx = new T.Box3().setFromObject(w),
                 hoch = bx.max.y - bx.min.y,
-                weit = Math.max(bx.max.x - bx.min.x, bx.max.z - bx.min.z),
-                inv = new T.Matrix4().copy(w.matrixWorld).invert();
+                weit = Math.max(bx.max.x - bx.min.x, bx.max.z - bx.min.z);
+            for (const d of ds) {
+                const st = stufeAmAuge(d, hoch * d.s);
+                stufen[st]++;
+                const k = sp + "|" + st;
+                (jeStufe.get(k) || jeStufe.set(k, { sp, preset, st, ds: [] }).get(k)).ds.push(d);
+            }
+            arten[sp] = ds.map((d) => ({ h: hoch * d.s, k: weit * d.s }));
+            arten[sp].preset = preset;
+        }
+        const stufig = await Promise.all([...jeStufe.values()].map(async (e) => Object.assign(e, { w: e.st === 0 ? gegossen.get(e.sp).w : await guss(e.preset, e.st) }))); // prettier-ignore
+        for (const { preset, st, ds, w } of stufig) {
+            w.updateMatrixWorld(true);
+            const inv = new T.Matrix4().copy(w.matrixWorld).invert();
             w.traverse((m) => {
                 if (!m.isMesh || !m.geometry) return;
                 const teil = new T.Matrix4().multiplyMatrices(inv, m.matrixWorld),
                     I = new T.InstancedMesh(m.geometry, m.material, ds.length);
-                I.name = preset + " · " + (m.name || "teil");
+                I.name = preset + " · L" + st + " · " + (m.name || "teil");
                 ds.forEach((d, i) => {
                     Mt.compose(new T.Vector3(d.x - mx, d.surfaceY, d.z - mz), qd.setFromAxisAngle(yAchse, d.rotY || 0), new T.Vector3(d.s, d.s, d.s));
                     I.setMatrixAt(i, M.multiplyMatrices(Mt, teil));
@@ -1008,8 +1044,6 @@
                 I.frustumCulled = false;
                 G.add(I);
             });
-            arten[sp] = ds.map((d) => ({ h: hoch * d.s, k: weit * d.s }));
-            arten[sp].preset = preset;
         }
         const band = (a) => {
             const m = a.reduce((s, v) => s + v, 0) / a.length,
@@ -1018,7 +1052,7 @@
         };
         const tafel = {};
         for (const [sp, a] of Object.entries(arten)) tafel[sp] = { rezept: a.preset, n: a.length, hoehe: band(a.map((v) => v.h)), krone: band(a.map((v) => v.k)) };
-        return { G, tafel, msPlan, saum, baeume: stehen.length, zellen: (c1 - c0 + 1) * (d1 - d0 + 1), mitte: [mx, mz], wuchs: L.ort && L.ort.wuchs }; // prettier-ignore
+        return { G, tafel, msPlan, saum, stufen, baeume: stehen.length, zellen: (c1 - c0 + 1) * (d1 - d0 + 1), mitte: [mx, mz], wuchs: L.ort && L.ort.wuchs }; // prettier-ignore
     }
     function linieGrundBei(gr, x, z) {
         const i = Math.round((x - gr.x0) / gr.m),
@@ -1339,9 +1373,9 @@
                         if (!linieWelt().R) rechts.ergaenzer.push("Bewuchs: die Heimat einer ?saat= trägt kein Klima eines Orts (gelaende-core reiseLage) — der Wald des Buchs steht am Ort aus den Ursachen");
                         else {
                             const t1 = performance.now(),
-                                wald = await waldDesBuchs(wirt, Li.lage, Li.L, q.get("mutante") || "");
+                                wald = await waldDesBuchs(wirt, Li.lage, Li.L, q.get("mutante") || "", kam);
                             g.add(wald.G);
-                            stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, saum: wald.saum, mitte: wald.mitte, wuchs: wald.wuchs, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
+                            stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, saum: wald.saum, mitte: wald.mitte, wuchs: wald.wuchs, stufen: wald.stufen, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
                             await teil("wald");
                         }
                     }
@@ -1360,7 +1394,7 @@
                     stand.buecher.zeichnen = nerv.zeichnen;
                     if (nerv.bruch) melde(nerv.bruch, true);
                     stand.buecher.text = [
-                        `Bücher ${stand.buecher.zahl}: ${[...new Set(rechts.zeichnet.map((z) => z.buch))].join("·")} · ${zeige}${wa ? ` · ${wa.baeume} Bäume ${wa.ms} ms (Plan ${wa.msPlan}) · Saum ${wa.saum.m} m: Ufer ${wa.saum.ufer} von ${wa.saum.baeume}, Feuchte am Rand ${wa.saum.rand.toFixed(2)}` : ""} · ungesehen ${rechts.ungesehen.length}`, // prettier-ignore
+                        `Bücher ${stand.buecher.zahl}: ${[...new Set(rechts.zeichnet.map((z) => z.buch))].join("·")} · ${zeige}${wa ? ` · ${wa.baeume} Bäume (L0/L1/L2 ${wa.stufen.join("/")}) in ${wa.zellen} Zellen, Wald des Klimas ${wa.wuchs ? wa.wuchs.wald.toFixed(2) : "?"} ·${wa.ms} ms (Plan ${wa.msPlan} ms) · Saum ${wa.saum.m} m: Ufer ${wa.saum.ufer} von ${wa.saum.baeume}, Feuchte am Rand ${wa.saum.rand.toFixed(2)}` : ""} · ungesehen ${rechts.ungesehen.length}`, // prettier-ignore
                         ...(wa ? Object.entries(wa.arten).map(([sp, a]) => `${a.rezept} ${a.n}× H ${a.hoehe.mittel}m±${a.hoehe.streuung}% K ${a.krone.mittel}m±${a.krone.streuung}%`) : []), // prettier-ignore
                     ];
                 }
