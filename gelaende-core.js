@@ -10447,14 +10447,17 @@
         // B20 DER KÖRPER: das Lager ist eine Zone im Nebengestein — steil quer zum Streichen (Gang, Scherzone, Gossan über der
         // Sulfid-Linse) oder längs der Bank (Lager, Schliere); je Körper Mächtigkeit × 0,6–1,4, der Kontakt gewellt, außen der Hof.
         // GNS 2024 Orogenic (San Albino): Scherzonen bis 8 m mächtig · Barnes 2025 UG1: ≈ 2 m · USGS: Salband 0,1–1 m.
+        // Die Mächtigkeit × 1,4 bleibt in der Quelle (B20, 18.12.: der Gang trug 3–7 m gegen 0,3–3 m, das Streifen-Quadrat 48/84).
         koerper: Object.freeze([
             null,
-            { steil: 1, maechtig: 6, abstand: 26, saum: 0.35, hof: [0.155, 0.061, 0.017], welle: 0.8, welleL: 9, rand: 0.15, kern: 0 },
-            // der Gang: milchiger Gangquarz in der Mitte (USGS Gunsight 2012: Quarzgang mit Salband 0,1–1 m)
-            { steil: 1, maechtig: 5, abstand: 24, saum: 0.8, hof: [0.06, 0.058, 0.052], welle: 0.8, welleL: 9, rand: 0.15, kern: 0.6, kernFarbe: [0.56, 0.55, 0.52] },
+            // die Scherzone mit Eisenhut: × 0,6–1,4 → 3,3–7,7 m ≤ 8 m (GNS 2024)
+            { steil: 1, maechtig: 5.5, abstand: 26, saum: 0.35, hof: [0.155, 0.061, 0.017], welle: 0.8, welleL: 9, rand: 0.15, kern: 0 },
+            // der Gang: milchiger Gangquarz in der Mitte (USGS Gunsight 2012: Quarzgang mit Salband 0,1–1 m) · × 0,6–1,4 → 0,4–1 m
+            // (Johnston 1940, USGS PP 194 Grass Valley: Gänge meist 1–10 ft = 0,3–3 m; Silliman: im Mittel 2 ft = 0,6 m)
+            { steil: 1, maechtig: 0.7, abstand: 24, saum: 0.8, hof: [0.06, 0.058, 0.052], welle: 0.8, welleL: 9, rand: 0.15, kern: 0.6, kernFarbe: [0.56, 0.55, 0.52] },
             { steil: 0, maechtig: 5, abstand: 16, saum: 0, hof: [0, 0, 0], welle: 0.4, welleL: 12, rand: 0.15, kern: 1, kernFarbe: [0.262, 0.061, 0.026] },
-            // der Flöz: massiver Chromitit bis 2 m (Barnes 2025 UG1)
-            { steil: 0, maechtig: 2.5, abstand: 14, saum: 0, hof: [0, 0, 0], welle: 0.3, welleL: 8, rand: 0.1, kern: 0.05, kernFarbe: [0.038, 0.043, 0.05] },
+            // der Flöz: massiver Chromitit bis 2 m (Barnes 2025 UG1) · × 0,6–1,4 → 0,8–2 m
+            { steil: 0, maechtig: 1.4, abstand: 14, saum: 0, hof: [0, 0, 0], welle: 0.3, welleL: 8, rand: 0.1, kern: 0.05, kernFarbe: [0.038, 0.043, 0.05] },
             // der Porphyr-Hut: ein Stockwerk von Hunderten Metern (Sillitoe 2010) — im Schirm ein breiter steiler Körper, außen der
             // argillische Hof
             { steil: 1, maechtig: 10, abstand: 30, saum: 0.6, hof: [0.42, 0.37, 0.28], welle: 1.2, welleL: 11, rand: 0.2, kern: 0 },
@@ -10463,7 +10466,10 @@
             // der Skarn am Kontakt: steil, innen Granat, außen der Marmor-Hof
             { steil: 1, maechtig: 7, abstand: 26, saum: 0.6, hof: [0.62, 0.62, 0.6], welle: 1, welleL: 8, rand: 0.15, kern: 0.35, kernFarbe: [0.16, 0.06, 0.02] },
         ]),
-        koerperAnteil: [0.08, 0.6], // der Anteil des Körpers längs einer Querung: es gibt ihn, und es gibt Nebengestein
+        // der Anteil des Körpers längs einer Querung je Mächtigkeit/Abstand (gehäuft: im Mittel ein Körper je Fach) × 0,5–2,
+        // höchstens 0,6, die Mächtigkeit nie unter 0,3 m (Johnston 1940: der dünnste Gang 1 ft): es gibt ihn in der Stärke der
+        // Quelle, und es gibt Nebengestein
+        koerperAnteil: [0.5, 2, 0.6, 0.3],
         // der Ausbiss (B20 `lagerAusbiss`): der Erzkörper steht auch in der Ebene bloß — Eisenhut und Gangquarz verwittern
         // langsamer als ihr Nebengestein und tragen keinen Boden (USGS OF 1984-0096: Gossan-Ausbisse ohne Boden und Bewuchs)
         frei: 0.9,
@@ -10625,14 +10631,21 @@
     // lag er in den Schichtstufen (lager:2, Welt-Paar mittel |ΔL| 10,5, nur Bandversatz) und war im Bild stumm.
     // Im Rechenwerk (`ZAHL` hier, TSL im Stoff): EIN Gesetz für Ecke, Punkt und Fragment — die Welle des Kontakts aus EINER Probe
     // des Rausch-Raums (`o.rausch`, der Atlas im Shader), die Mächtigkeit je Körper aus `o.zufall`.
+    // Der steile Körper sitzt nicht im Takt: Gang-Abstände folgen einer negativen Exponential- oder Potenz-Verteilung (Jackson,
+    // Univ. Southampton; Hauraki 1994: gehäuft, Cv ≥ 1), nie dem Kamm Cv 0 — das Streifen-Muster 48/84. Je Abstand n Fächer der
+    // Breite Abstand/n (n so, dass der Körper mit Hof ins Fach passt), jedes belegt mit 1/n: Mittel Abstand und Anteil wie zuvor,
+    // die Lücken geometrisch (Cv = √(1 − 1/n), Gang n 4 → 0,87). Die flache Lage bleibt im Takt (rhythmische Lagen, Chromitit).
     function lagerKontaktO(o, K, x, sy, z, cs, sn) {
         const xs = o.add(o.mul(x, cs), o.mul(z, sn)),
             q = o.fest(o.wahl(K.steil, xs, sy)),
             u = o.wahl(K.steil, o.sub(o.mul(z, cs), o.mul(x, sn)), xs),
             s = o.fest(o.add(q, o.mul(K.welle, o.rausch(o.div(u, K.welleL), o.div(q, K.welleL), 0.37)))),
-            i = o.floor(o.div(s, K.abstand)),
+            n = o.fest(o.wahl(K.steil, o.max(1, o.floor(o.div(K.abstand, o.add(o.mul(1.6, K.maechtig), 2)))), 1)),
+            a = o.fest(o.div(K.abstand, n)),
+            i = o.floor(o.div(s, a)),
+            belegt = o.step(o.zufall(LAGER_SAAT, i, 8, 0), o.div(1, n)),
             m = o.mul(o.mul(0.5, K.maechtig), o.add(0.6, o.mul(0.8, o.zufall(LAGER_SAAT, i, 7, 0))));
-        return o.sub(o.abs(o.sub(s, o.mul(o.add(i, 0.5), K.abstand))), m);
+        return o.add(o.sub(o.abs(o.sub(s, o.mul(o.add(i, 0.5), a))), o.mul(belegt, m)), o.mul(o.sub(1, belegt), K.abstand));
     }
     function lagerKontakt(K, x, sy, z, cs, sn) {
         return lagerKontaktO(ZAHL, K, x, sy, z, cs, sn);
@@ -10655,9 +10668,17 @@
     // wr = max(Steile, Ausbiss)); der Bewuchs liest ihn als `felsBoden` (Rasen-Maler, Grün der Nah-Wiese). Innen voll, über Hof
     // und Rand (saum + rand) zum Nebengestein auf 0; ohne Lagerstätte 0. Quelle: USGS OF 1984-0096 (Gossan ohne Boden, Goethit 13 %
     // Reflexion bei 0,75 µm). (x, y, z) der Punkt in Welt-Metern.
-    function lagerAusbiss(G, x, y, z) {
+    // `fuss` (optional, m): die Kante des Netzes, das den Ausbiss trägt — trägt es den Körper nicht (zwei Proben über seine
+    // Breite w = Mächtigkeit + Hof + Rand, `traegt(2w)`), trägt es sein Flächenmittel frei · w / Abstand: nah und fern EINE
+    // Funktion, die Ferne nie 0 neben dem Nah-Streifen (B20, das Streifen-Quadrat 48/84).
+    function lagerAusbiss(G, x, y, z, fuss) {
         if (!G || !G.lager) return 0;
-        return lagerAusbissO(ZAHL, G, lagerKoerperU(G), x, y, z);
+        const K = lagerKoerperU(G);
+        if (!(fuss > 0)) return lagerAusbissO(ZAHL, G, K, x, y, z);
+        const w = K.maechtig + K.aus,
+            t = traegt(2 * w, fuss),
+            m = LAGER_FELS.frei * Math.min(1, w / K.abstand);
+        return t > 0 ? m + t * (lagerAusbissO(ZAHL, G, K, x, y, z) - m) : m;
     }
     // DER BODEN ÜBER DEM FELS (B20, GLIED D1/Boden): der Anteil der Fläche, der Boden und Bewuchs trägt — 1 − glatt(0, ½, wr)
     // mit wr = max(Steile `felsFrei(st)`, Ausbiss), demselben Fels-Gewicht, das `felsStoffPunkt` als Farbe mischt: wo der Fels
@@ -10693,7 +10714,7 @@
     function lagerFelsHaelt(G, stoff, koerper, ausbiss, boden) {
         const art = G && G.lager;
         if (!art) return null;
-        // B20 der Körper: längs einer Querung von vier Abständen (240 Proben) liegt Körper UND Nebengestein
+        // B20 der Körper: längs einer Querung von 16 Abständen (960 Proben) liegt Körper UND Nebengestein
         const K = koerper || LAGER_FELS.koerper[art],
             KA = LAGER_FELS.koerperAnteil,
             ab = ausbiss || lagerAusbiss,
@@ -10701,9 +10722,13 @@
         let innen = 0,
             bloss = 0,
             gedeckt = 0,
-            bewachsen = 0;
-        for (let i = 0; i < 240; i++) {
-            const q = (i / 240) * 4 * K.abstand,
+            bewachsen = 0,
+            summe = 0;
+        // die Querung trägt 16 Abstände (960 Proben, Schritt Abstand/60): der steile Körper sitzt gehäuft (`lagerKontaktO`), sein
+        // Anteil gilt erst über viele Fächer — vier Abstände lasen bei Gang n 4 im Mittel vier belegte Fächer, oft eines
+        const N = 960;
+        for (let i = 0; i < N; i++) {
+            const q = (i / N) * 16 * K.abstand,
                 x = K.steil ? q * G.cs : 0,
                 z = K.steil ? q * G.sn : 0;
             const drin = lagerKontakt(K, x, K.steil ? 0 : q, z, G.cs, G.sn) <= 0;
@@ -10715,14 +10740,21 @@
                 if (!drin && a < 0.5) gedeckt++;
                 // B20 der Boden: wo der Fels bloß liegt, trägt die Fläche keinen Bewuchs (`felsBoden` = 0)
                 if (a >= 0.5 && bo(G, 0, x, 0, z) > 0.01) bewachsen++;
+                summe += a;
             }
         }
-        if (!(innen / 240 >= KA[0] && innen / 240 <= KA[1]))
-            return `LAGER-KÖRPER (B20 lagerKontakt) ${art}: ${((100 * innen) / 240).toFixed(0)} % der Querung im Erzkörper, außerhalb ${100 * KA[0]}–${100 * KA[1]} % (GNS 2024: Scherzone ≤ 8 m im Nebengestein)`;
-        if (K.steil && !koerper && !(bloss === innen && gedeckt >= 0.5 * (240 - innen)))
-            return `LAGER-AUSBISS (B20 lagerAusbiss) ${art}: ${bloss} von ${innen} Proben im Körper bloß, ${gedeckt} von ${240 - innen} im Nebengestein gedeckt — Soll alle bloß, ≥ die Hälfte gedeckt (USGS OF 1984-0096: Gossan ohne Boden)`;
+        const von = (KA[0] * Math.max(K.maechtig, KA[3])) / K.abstand,
+            bis = Math.min((KA[1] * K.maechtig) / K.abstand, KA[2]);
+        if (!(innen / N >= von && innen / N <= bis))
+            return `LAGER-KÖRPER (B20 lagerKontakt) ${art}: ${((100 * innen) / N).toFixed(1)} % der Querung im Erzkörper, außerhalb ${(100 * von).toFixed(1)}–${(100 * bis).toFixed(1)} % (Johnston 1940: Gang 0,3–3 m · GNS 2024: Scherzone ≤ 8 m im Nebengestein)`;
+        if (K.steil && !koerper && !(bloss === innen && gedeckt >= 0.5 * (N - innen)))
+            return `LAGER-AUSBISS (B20 lagerAusbiss) ${art}: ${bloss} von ${innen} Proben im Körper bloß, ${gedeckt} von ${N - innen} im Nebengestein gedeckt — Soll alle bloß, ≥ die Hälfte gedeckt (USGS OF 1984-0096: Gossan ohne Boden)`;
         if (bewachsen)
             return `LAGER-BODEN (B20 felsBoden) ${art}: ${bewachsen} von ${innen} Proben im Körper tragen Boden > 0,01 — Soll 0 (USGS OF 1984-0096: Gossan-Ausbiss ohne Bewuchs, Deckung 0 %)`;
+        // B20 die Ferne: das Netz der Kante 1 km trägt das Mittel derselben Querung — nah und fern EINE Funktion
+        const fern = K.steil && !koerper ? ab(G, 0, 0, 0, 1e3) : 0;
+        if (K.steil && !koerper && !(Math.abs(fern - summe / N) <= 0.05))
+            return `LAGER-FERNE (B20 lagerAusbiss) ${art}: das Mittel an der Kante 1 km ${fern.toFixed(3)} gegen ${(summe / N).toFixed(3)} längs der Querung — Soll |Δ| ≤ 0,05 (fern 0 neben dem Nah-Streifen war das Streifen-Quadrat 48/84)`;
         const fn = stoff || felsLagerStoff,
             o = [0, 0, 0],
             cs = G.cs,
@@ -10806,6 +10838,8 @@
         if (!lagerFelsHaelt(G(2), null, null, () => 0)) v.push("ein Gang unter Rasen feuert nicht");
         if (!lagerFelsHaelt(G(1), null, null, () => LAGER_FELS.frei)) v.push("ein Hang ohne Boden feuert nicht");
         if (!lagerFelsHaelt(G(2), null, null, null, () => 0.1)) v.push("ein Gang unter Gras feuert nicht");
+        if (!/LAGER-FERNE/.test(lagerFelsHaelt(G(2), null, null, (g, x, y, z, f) => (f > 0 ? 0 : lagerAusbiss(g, x, y, z))) || ""))
+            v.push("eine Ferne ohne Ausbiss neben dem Nah-Streifen feuert nicht");
         if (felsBoden(FELS_GEO_HEIMAT, 0, 3, 0, 5) !== 1) v.push("die flache Heimat trägt keinen Boden");
         if (felsBoden(FELS_GEO_HEIMAT, 1, 3, 0, 5) !== 0) v.push("eine senkrechte Wand trägt Boden");
         if (lagerAusbiss(FELS_GEO_HEIMAT, 3, 0, 5) !== 0) v.push("die Heimat trägt einen Ausbiss");
@@ -14153,7 +14187,7 @@
             const st = 1 - N[3 * i + 1];
             const wf = felsFrei(st);
             // der Fels liegt an der Steile UND am Ausbiss des Erzkörpers bloß (B20 `lagerAusbiss`)
-            const wr = G.lager ? Math.max(wf, lagerAusbiss(G, P[3 * i], P[3 * i + 1], P[3 * i + 2])) : wf;
+            const wr = G.lager ? Math.max(wf, lagerAusbiss(G, P[3 * i], P[3 * i + 1], P[3 * i + 2], o.fuss)) : wf;
             if (st >= FELS_FREI_BAND.st && (!H || H[i] >= 1)) {
                 frei[0]++;
                 if (wf >= 0.99) frei[1]++;
@@ -15275,7 +15309,8 @@
             C[1] += (M[1] - C[1]) * wm;
             C[2] += (M[2] - C[2]) * wm;
         }
-        const wr = istFern ? 0 : Math.max(felsFrei(st), lagerAusbiss(felsGeologie(L), x, y, z));
+        // der Ausbiss trägt nah und fern DIESELBE Funktion an der Kante der Abtastung (B20: fern 0 war das Streifen-Quadrat)
+        const wr = Math.max(istFern ? 0 : felsFrei(st), lagerAusbiss(felsGeologie(L), x, y, z, o.fuss));
         if (!istFern) hoehe(L, x, z, false, _felsPunktAus);
         const sh = istFern ? fern : _felsPunktAus.schutt > 0 ? _felsPunktAus.schutt : 0;
         // der Fächer unter der Wand (`schuttFaecher`), wie am Vertex nur steiler als `schuttKandidat` — und nur, wo die Kante der
