@@ -1806,6 +1806,24 @@
         const t = Math.round(masche / fein);
         const nf = (nx - 1) * t + 1;
         const h = new Float32Array(nf * nf);
+        // DIE NAHT GEHÖRT DEM BODEN (A246): am Ufer liest der Grund den gezeichneten Boden je feinem Knoten selbst (`gez`), nicht
+        // bilinear aus der 2-m-Masche — deren Fehler h²·|f''|/8 wuchs an der Stufe der Bank auf Dezimeter, das Werk lag mal über,
+        // mal unter dem Boden der Welt, Sägezähne stachen durch (kniend 4)
+        const gez = new Float32Array(nf * nf).fill(NaN);
+        const nass = new Uint8Array(nf * nf);
+        // je Knoten die nächste Zeile der Bahn: ihr Abstand, ihr Ruhe-Spiegel, ihre Seite (links = +, wie die Biegung)
+        const naeh = new Float32Array(nf * nf).fill(Infinity);
+        const ruheK = new Float32Array(nf * nf);
+        const zeile = new Int32Array(nf * nf);
+        const links = new Uint8Array(nf * nf);
+        const schnitt = new Uint8Array(nf * nf);
+        const gezAt = (k) => {
+            if (gez[k] !== gez[k]) {
+                const y = o.hoehe(cx - halb + (k % nf) * fein, cz - halb + Math.floor(k / nf) * fein);
+                gez[k] = y == null ? Infinity : y;
+            }
+            return gez[k];
+        };
         for (let j = 0; j < nf; j++)
             for (let i = 0; i < nf; i++) {
                 const ic = Math.min(nx - 2, Math.floor(i / t));
@@ -1845,12 +1863,43 @@
                     const [px, pz] = [i * fein - halb - ax, j * fein - halb - az];
                     const t = len2 > 0 ? Math.min(1, Math.max(0, (px * ex + pz * ez) / len2)) : 0;
                     const lerp = (A) => A[q] + (A[e] - A[q]) * t;
-                    const p = GK.kanalQuer(H, Math.hypot(px - ex * t, pz - ez * t), lerp(bahn.breite) / 2, tief(q) + (tief(e) - tief(q)) * t, ruhe(q) + (ruhe(e) - ruhe(q)) * t, (aQ + (aE - aQ) * t) * (px * ez - pz * ex > 0 ? 1 : -1)); // prettier-ignore
-                    if (p < h[i + j * nf]) h[i + j * nf] = p;
+                    const rL = ruhe(q) + (ruhe(e) - ruhe(q)) * t;
+                    const r = Math.hypot(px - ex * t, pz - ez * t);
+                    const p = GK.kanalQuer(H, r, lerp(bahn.breite) / 2, tief(q) + (tief(e) - tief(q)) * t, rL, (aQ + (aE - aQ) * t) * (px * ez - pz * ex > 0 ? 1 : -1)); // prettier-ignore
+                    const k = i + j * nf;
+                    if (p < h[k] + NAHT.tol) schnitt[k] = 1; // die Fräse trägt den Knoten (sonst der Boden: Aue, Wiese)
+                    if (p < h[k]) h[k] = p;
+                    if (p < rL) nass[k] = 1;
+                    else if (r <= weit) gezAt(k); // das trockene Ufer der Fräse: dort steht die Naht
+                    if (r < naeh[k]) ((naeh[k] = r), (ruheK[k] = rL), (zeile[k] = q), (links[k] = px * ez - pz * ex > 0 ? 1 : 0)); // prettier-ignore
                 }
         }
+        // DIE BANK GEHÖRT DEM WERK (A246): trocken über dem Ruhe-Spiegel der nächsten Zeile, aber unter ihrer Bankvoll-Linie liegt das
+        // Korn der Sohle (gelaende-core `flussSohle`, Ellenberg & Leuschner 2010: dort wurzelt keine Landpflanze) — die Kiesbank im
+        // Gleithang. Dort bleibt das Bett des Werks (keine Naht), und die Bahn trägt je Zeile und Seite, wie weit die Bank reicht:
+        // das Loch der Welt (wasser-hydro `_linieLochSetzen`) öffnet sich bis dahin, sonst deckte der Boden der Welt sie mit Schilf
+        const bank = new Uint8Array(nf * nf);
+        bahn.bankL = new Float64Array(bahn.n);
+        bahn.bankR = new Float64Array(bahn.n);
+        for (let k = 0; k < nf * nf; k++) {
+            const ueber = h[k] - ruheK[k];
+            if (nass[k] || !schnitt[k] || !(gez[k] < Infinity) || !(ueber >= 0) || GK.flussSohle(ueber) !== 1) continue; // prettier-ignore
+            bank[k] = 1;
+            const A = links[k] ? bahn.bankL : bahn.bankR;
+            A[zeile[k]] = Math.max(A[zeile[k]], naeh[k] + fein);
+        }
+        // das trockene Ufer liegt NAHT.tief unter dem gezeichneten Boden: dort zeichnet die Welt ihr Korn (A250), das Werk bleibt
+        // unter Wasser Herr seines Betts — zwei gleich hohe Flächen streiten sonst um jedes Pixel (Straßenbau-Werkzeuge senken das
+        // Gelände unter die Fahrbahn aus demselben Grund, RoadArchitect „terrain subtraction“)
+        // `ufer` trägt die Knoten, an denen die Naht gelegt ist — nur dort gilt ihr Nerv (jenseits der Fräse bleibt der Grund bilinear)
+        const ufer = new Uint8Array(nf * nf);
+        for (let k = 0; k < nf * nf; k++)
+            if (!nass[k] && !bank[k] && gez[k] < Infinity) {
+                ufer[k] = 1;
+                if (h[k] > gez[k] - NAHT.tief) h[k] = gez[k] - NAHT.tief;
+            }
         // `mitte` ist der Anker des Fensters in der Welt (A183): die Seite hängt die Muster ihrer Stoffe an den Ort, nie ans Fenster
-        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, mitte: [cx, cz], bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h } }; // prettier-ignore
+        return { lauf: { k: lauf.k, A: lA, ende: lauf.ende }, mitte: [cx, cz], bahn, grund: { x0: -halb, z0: -halb, m: fein, nx: nf, nz: nf, h, nass, ufer, bank } }; // prettier-ignore
         }
     }
     // (rein; platz51 A216, hierher A246, damit Welt, Werkbank und Studio EINE Funktion rufen) DER LAUF DER SEITE: aus den Gliedern
@@ -1860,20 +1909,47 @@
     // darunter steht ein anderes Gewässer im Bild). Das Fenster: die Heimat ± halb um den Ursprung (der Rufer der Welt), eine Reise
     // ± reiseHalb um ihre Landung (das Fenster, in dem die Ursachen der Seite ihren Ort fanden, entwurf-saug URSACHEN_ORT.feinHalb)
     const LAUF_DER_SEITE = Object.freeze({ halb: 8000, reiseHalb: 2400, schritt: 24, mind: 0.5, liste: 5 });
+    // DIE NAHT WERK ↔ BODEN (A246): das trockene Ufer des Werks liegt `tief` unter dem gezeichneten Boden. Band: die Karte des
+    // Bodens folgt dem Netz auf ≤ 2 cm im Median (daten.js BODEN_KARTE_TEILUNG), also tief > 2 cm; `tol` ist der Spielraum des
+    // Nervs, bevor ein Werk-Knoten über dem Boden als Bruch zählt (ein Chunk, der nach der Lage seine Stufe wechselt)
+    const NAHT = Object.freeze({ tief: 0.05, tol: 0.03 });
+    // (rein, O(1)) DER NERV DER NAHT: hält das trockene Werk unter dem gezeichneten Boden? `werk` die Höhe des Grunds der Lage,
+    // `boden` der gezeichnete Boden am selben Ort (null: nicht gezeichnet, still), `nass` 1 wenn der Knoten im Bett liegt (still)
+    function nahtHaelt(werk, boden, nass) {
+        if (nass || boden == null || !(werk === werk)) return true;
+        return werk <= boden - NAHT.tief + NAHT.tol;
+    }
+    // Selbsttest (Laden, O(1)): ein Werk 10 cm über dem Boden feuert, eines NAHT.tief darunter, eines im Bett und eines ohne Boden
+    // stehen still
+    {
+        const riss = [];
+        if (nahtHaelt(10.1, 10, 0)) riss.push("Werk über dem Boden still");
+        if (!nahtHaelt(10 - NAHT.tief, 10, 0)) riss.push("Werk unter dem Boden feuert");
+        if (!nahtHaelt(10.1, 10, 1) || !nahtHaelt(10.1, null, 0)) riss.push("Bett oder ohne Boden feuert");
+        if (riss.length) throw new Error("samen-core.js: Selbsttest der Naht — " + riss.join(" · "));
+    }
     // DER ABSCHNITT FREIER BAHN (A246; `abschnitt` { frei(x, z), halb }, sonst die Mitte des Glieds): das Fenster ± halb steht
     // an dem Punkt der Bahn des Glieds, an dem der größte Anteil der Bahn seines Laufs im Fenster einen Lauf trägt
     // (`entwurfLinieStelle` ohne See, Aue, Tiefe) — bis hier stand es an der Mitte, auch wenn sie im See lag (Reise 60,120:
     // 13 von 20 Punkten im See, die Linie las sich nie als Fluss). Gleich frei der Punkt näher an der Mitte; die Wahl ordnet nach
     // Güte · Anteil frei (ein Lauf, der zu 35 % fließt, zählt ein Drittel)
-    function laufWahl(laeufe, wasser, soll, n, abschnitt) {
+    // DER BOGEN DER EINSTELLUNG (A246, `seite` ±1 = die Seite des Auges, links +): der Ort eines Glieds ist der Scheitel seines
+    // Bogens, dessen Innenseite (Gleithang) das Auge trägt — bis hier die Mitte des Glieds, oft eine Gerade (Reise 60,120: die
+    // Bank kniend gerade ≈ 60 m bis zum Horizont, die Seite kniet auf einem Gleithang). Ohne `seite` die Mitte wie bisher
+    function laufWahl(laeufe, wasser, soll, n, abschnitt, seite) {
         const je = new Map();
         const wo = new Map();
+        // der Radius des Bogens in Breiten (null: keine Biegung zur Seite des Auges)
+        const rw = (v, b) => (v > 0 ? Math.round(10 / v / b) / 10 : null);
         for (const lf of laeufe || [])
             for (const gl of (lf && lf.glieder) || []) {
                 if (!(gl.bb > wasser) || !gl.bahn || !gl.bahn.length || !(gl.breite > 0)) continue;
-                const m = gl.bahn[gl.bahn.length >> 1], x = Math.round(m.x), z = Math.round(m.z), q = x + "/" + z; // prettier-ignore
+                const kap = seite ? bahnKruemmung(gl.bahn.map((p) => p.x), gl.bahn.map((p) => p.z), gl.breite) : null;
+                const im = kap ? kap.reduce((b, v, k) => (seite * v > seite * kap[b] ? k : b), gl.bahn.length >> 1) : gl.bahn.length >> 1; // prettier-ignore
+                const m = gl.bahn[im], x = Math.round(m.x), z = Math.round(m.z), q = x + "/" + z; // prettier-ignore
                 const guete = Math.min(gl.breite / soll, soll / gl.breite), alt = je.get(q); // prettier-ignore
-                if (!alt || guete > alt.guete) je.set(q, { x, z, breite: Math.round(gl.breite * 100) / 100, Akm2: Math.round(gl.A / 1e4) / 100, sohle: Math.round((gl.bb - wasser) * 10) / 10, ab: Math.round(Math.hypot(x, z)), guete }), wo.set(q, [lf, gl]); // prettier-ignore
+                const bogen = kap ? rw(seite * kap[im], gl.breite) : undefined;
+                if (!alt || guete > alt.guete) je.set(q, { x, z, breite: Math.round(gl.breite * 100) / 100, Akm2: Math.round(gl.A / 1e4) / 100, sohle: Math.round((gl.bb - wasser) * 10) / 10, ab: Math.round(Math.hypot(x, z)), guete, bogen }), wo.set(q, [lf, gl, kap ? { seite, kap } : null]); // prettier-ignore
             }
         let liste = [...je.entries()].sort((a, b) => b[1].guete - a[1].guete || a[1].ab - b[1].ab).slice(0, n || 5); // prettier-ignore
         if (abschnitt) {
@@ -1882,7 +1958,10 @@
             let best = 0;
             for (const [q, e] of liste) {
                 if (e.guete <= best) break;
-                Object.assign(e, laufAbschnitt(...wo.get(q), abschnitt));
+                const [lf, gl, B] = wo.get(q);
+                Object.assign(e, laufAbschnitt(lf, gl, abschnitt, B));
+                if (B) e.bogen = rw(B.seite * B.kap[e.k], gl.breite);
+                delete e.k;
                 best = Math.max(best, e.guete * e.frei);
             }
             const wert = (e) => (e.frei > 0 ? e.guete * e.frei : e.frei === 0 ? -2 : -1 / (1 + e.guete));
@@ -1892,22 +1971,41 @@
         for (const e of liste) (e.guete = Math.round(e.guete * 1000) / 1000), (e.zuSeite = Math.round((e.breite / soll) * 1000) / 1000);
         return { soll: Math.round(soll * 10) / 10, glieder: je.size, beste: liste[0] || null, liste };
     }
-    function laufAbschnitt(lf, gl, { frei, halb }) {
+    // mit dem Bogen (`B` { seite, kap }): unter den Punkten, deren Anteil höchstens 0,1 unter dem besten liegt, der Scheitel des Bogens
+    // zur Seite des Auges — sonst der Mitte nächste
+    function laufAbschnitt(lf, gl, { frei, halb }, B) {
         const P = [];
         for (const g of lf.glieder) for (const p of g.bahn) P.push(p);
         const [x0, x1, z0, z1] = gl.bahn.reduce((r, p) => [Math.min(r[0], p.x), Math.max(r[1], p.x), Math.min(r[2], p.z), Math.max(r[3], p.z)], [Infinity, -Infinity, Infinity, -Infinity]); // prettier-ignore
         const F = P.map((p) => p.x >= x0 - halb && p.x <= x1 + halb && p.z >= z0 - halb && p.z <= z1 + halb && !!frei(p.x, p.z)); // prettier-ignore
         const mitte = gl.bahn.length >> 1;
-        let best = null;
-        gl.bahn.forEach((c, k) => {
+        const an = gl.bahn.map((c) => {
             let [alle, ja] = [0, 0];
             P.forEach((p, i) => Math.abs(p.x - c.x) <= halb && Math.abs(p.z - c.z) <= halb && (alle++, F[i] && ja++));
-            const anteil = alle ? ja / alle : 0;
-            const d = Math.abs(k - mitte);
-            if (!best || anteil > best.anteil + 1e-9 || (Math.abs(anteil - best.anteil) <= 1e-9 && d < best.d)) best = { anteil, d, c }; // prettier-ignore
+            return alle ? ja / alle : 0;
         });
-        const [x, z] = [Math.round(best.c.x), Math.round(best.c.z)];
-        return { x, z, ab: Math.round(Math.hypot(x, z)), frei: Math.round(best.anteil * 1000) / 1000 };
+        const oben = Math.max(...an), band = B ? 0.1 : 1e-9; // prettier-ignore
+        const wert = (k) => (B ? B.seite * B.kap[k] : -Math.abs(k - mitte));
+        let k = -1;
+        an.forEach((a, j) => a >= oben - band && (k < 0 || wert(j) > wert(k)) && (k = j));
+        const c = gl.bahn[k], [x, z] = [Math.round(c.x), Math.round(c.z)]; // prettier-ignore
+        return { x, z, ab: Math.round(Math.hypot(x, z)), frei: Math.round(an[k] * 1000) / 1000, k };
+    }
+    // (rein; A246) DIE KRÜMMUNG DER BAHN: je Punkt (x[k], z[k], stromab geordnet) die vorzeichenbehaftete Krümmung 1/m des Kreises
+    // durch die Punkte eine Breite `h` davor und danach (Menger) — > 0 biegt nach links (+n), die Innenseite des Bogens ist dort
+    // links; an den Enden 0. Band des Scheitels: Krümmungsradius 2–3 Breiten (Leopold & Wolman 1960, die meisten Bögen)
+    function bahnKruemmung(x, z, h) {
+        const n = x.length, s = new Float64Array(n), kap = new Float64Array(n); // prettier-ignore
+        for (let k = 1; k < n; k++) s[k] = s[k - 1] + Math.hypot(x[k] - x[k - 1], z[k] - z[k - 1]);
+        for (let k = 0, a = 0, b = 0; k < n; k++) {
+            while (a + 1 < k && s[k] - s[a + 1] >= h) a++;
+            while (b < n - 1 && (b <= k || s[b] - s[k] < h)) b++;
+            if (a >= k || b <= k || s[k] - s[a] < h || s[b] - s[k] < h) continue;
+            const ax = x[k] - x[a], az = z[k] - z[a], bx = x[b] - x[k], bz = z[b] - z[k]; // prettier-ignore
+            const d = Math.hypot(ax, az) * Math.hypot(bx, bz) * Math.hypot(x[b] - x[a], z[b] - z[a]);
+            if (d > 0) kap[k] = (2 * (ax * bz - az * bx)) / d;
+        }
+        return kap;
     }
     // (rein) DIE STELLE DER LINIE: trägt die Hydrosphäre an (x, z) einen Lauf, auf dem eine Zeile des Werks steht? → { rv (der
     // Lauf `flussAm` oder null), nein: null · "see" (kein Lauf, das Becken eines Sees) · "aue" · "flach" (ohne Tiefe) } — EIN
@@ -2072,6 +2170,21 @@
         if (!(N.zeilen >= 10) || !(N.naht <= 1e-3)) riss.push(`Naht ${N.naht} m über ${N.zeilen} Zeilen (Soll ≤ 1 mm)`);
         if (N.spiegelBruch) riss.push(`${N.spiegelBruch} Spiegel außerhalb Bett…Krone oder steigend`);
         if (Math.abs(a.grund.h[1] - (100 - 60 + 4) * 0.01 - -60) > 1e-4) riss.push(`Grund ${a.grund.h[1]} ≠ Boden des Rufers`);
+        // DIE NAHT (A246): ein Boden mit Rippen von 1 m (die 4-m-Masche verliert sie) und ein trockenes Ufer 4 m breit — jeder
+        // trockene Knoten des Ufers liegt unter dem Boden des Rufers, sein Nerv still
+        const rippe = (x, z) => x * 0.01 + z + 0.5 * Math.abs(Math.sin(z * 3));
+        const GN = Object.assign({}, GK, { kanalWeite: (H, hw) => hw + 4 });
+        const n = entwurfLinieLage(GN, L, Object.assign(o(100), { fein: 1, hoehe: rippe }));
+        let [ufer, ueber] = [0, 0];
+        for (let k = 0; n && k < n.grund.h.length; k++) {
+            const [x, z] = [n.grund.x0 + (k % n.grund.nx), n.grund.z0 + Math.floor(k / n.grund.nx)];
+            let r = Infinity;
+            for (let q = 0; q < n.bahn.n; q++) r = Math.min(r, Math.hypot(x - n.bahn.x[q], z - n.bahn.z[q]));
+            if (n.grund.nass[k] || r > n.bahn.breite[0] / 2 + 1.5) continue;
+            ufer++;
+            if (!nahtHaelt(n.grund.h[k], rippe(100 + x, z), 0) || !n.grund.ufer[k]) ueber++; // der Nerv der Welt liest `ufer`
+        }
+        if (!(ufer > 0) || ueber) riss.push(`Naht: ${ueber} von ${ufer} trockenen Knoten des Ufers über dem Boden (Soll 0 von > 0)`); // prettier-ignore
         const T = entwurfTeile({ K: { bindung() {}, derive() {}, feld() {}, build() {}, zeichne() {}, bewege() {} }, W: { VORKOMMEN: { art: "linie" } } }); // prettier-ignore
         if (T.m !== T.n || T.fehlt.length || !T.gelassen.includes("feld")) riss.push(`Linie Teile ${T.n} von ${T.m}, fehlt ${T.fehlt}`);
         // der Nerv: still am Gesetz; Mutante: der Spiegel über der Krone → er feuert
@@ -3149,7 +3262,10 @@
         entwurfHimmelNimm: entwurfHimmelNimm,
         entwurfLinieLage: entwurfLinieLage,
         LAUF_DER_SEITE: LAUF_DER_SEITE,
+        NAHT: NAHT,
+        nahtHaelt: nahtHaelt,
         laufWahl: laufWahl,
+        bahnKruemmung: bahnKruemmung,
         entwurfLinieStelle: entwurfLinieStelle,
         einstellungArtPose: einstellungArtPose,
         einstellungLauf: einstellungLauf,

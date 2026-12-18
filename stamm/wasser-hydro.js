@@ -2014,6 +2014,19 @@ class AnazhRealm_wasser_hydro {
             this._linieLochAn = false;
             this._linieLochSetzen(null);
         }
+        // DER NERV DER NAHT (samen-core nahtHaelt, A246): je Bild EIN Knoten des stehenden Grunds gegen den gezeichneten Boden —
+        // ein Chunk, der nach der Lage seine Stufe wechselt, hebt den Boden über das Werk oder senkt ihn darunter
+        const N = this._linieLochAn && this._linieNaht;
+        if (N) {
+            const G = N.L.grund;
+            const k = (N.k = (N.k + 7919) % (G.nx * G.nz));
+            const [x, z] = [N.L.mitte[0] + G.x0 + (k % G.nx) * G.m, N.L.mitte[1] + G.z0 + Math.floor(k / G.nx) * G.m];
+            const b = G.ufer && G.ufer[k] ? this._bodenSichtAt(x, z) : null; // nur das Ufer der Fräse trägt die Naht (`grund.ufer`)
+            if (!SC.nahtHaelt(G.h[k], b, 0) && !N.riss) {
+                N.riss = true;
+                this._bruchMelden(`NAHT: das trockene Ufer der Linie ${N.g} steht an ${x.toFixed(1)}:${z.toFixed(1)} ${(G.h[k] - b).toFixed(3)} m über dem gezeichneten Boden (vorher ${(-SC.NAHT.tief).toFixed(3)} beim Bau, Schwelle ${(SC.NAHT.tol - SC.NAHT.tief).toFixed(3)}) · Täter samen-core entwurfLinieLage linieGrund oder der Chunk dort`); // prettier-ignore
+            }
+        }
     }
     // die Quellen der Welt für den EINEN Lauf (der Vertrag steht über samen-core `entwurfLauf`)
     _linieWirt() {
@@ -2067,7 +2080,9 @@ class AnazhRealm_wasser_hydro {
             !(M.luecke && jetzt - M.luecke < 1000)
         ) {
             const warum = {};
+            const tL = performance.now();
             const lage = SC.entwurfLinieLage(GK, this._gelaende(), { x: fx, z: fz, halb: HALB, m: 2, fein: 0.5, schritt: 8, warum, hoehe: (x, z) => this._bodenSichtAt(x, z) }); // prettier-ignore
+            M.msLage = performance.now() - tL; // was die Welt je Lage zahlt (die Naht liest ihre Bodenkarte), im Log LINIE-WERK
             // DER NERV DES LEEREN FENSTERS (linie-leeres-fenster): das Netz der Täler führt Läufe durchs Fenster, die Hydrosphäre trägt an keinem ihrer
             // Punkte einen Lauf — die Welt zeigt dort ihr Wasser ohne Werk (fluss6-9m, 16.12.: der 5-m-Lauf ohne einen Stein)
             if (!lage && warum.laeufe > 0 && M.leerAm !== fenster) this._bruchMelden(`LINIE-WERK ${S.g} am Fenster ${fenster}: ${warum.laeufe} Läufe des Netzes mit ${warum.punkte} Punkten, keine Zeile (See ${warum.see}, Aue ${warum.aue}, ohne Tiefe ${warum.flach}) · Täter samen-core entwurfLinieLage gegen flussLaeufe`); // prettier-ignore
@@ -2162,8 +2177,9 @@ class AnazhRealm_wasser_hydro {
         Object.assign(M, { riss, lageAlt: L, OAlt: O });
         this._linieLochSetzen(L, O);
         this._linieLochAn = true;
+        if (L.grund && L.mitte) this._linieNaht = { L, g: s.g, k: 0, riss: false };
         const T = werk.teile;
-        this.log(`LINIE-WERK ${s.g}: ${werk.schluessel} · Lauf A ${(L.lauf.A / 1e6).toFixed(2)} km² · ${L.bahn.n} Zeilen · Teile ${T.n} von ${T.m}${T.ohne.length ? ` (nicht gebaut: ${T.ohne.join(", ")})` : ""} · ${Math.round(werk.dreiecke)} Dreiecke · Werker ${Math.round(werk.msWerker)} ms`, "INFO"); // prettier-ignore
+        this.log(`LINIE-WERK ${s.g}: ${werk.schluessel} · Lauf A ${(L.lauf.A / 1e6).toFixed(2)} km² · ${L.bahn.n} Zeilen · Teile ${T.n} von ${T.m}${T.ohne.length ? ` (nicht gebaut: ${T.ohne.join(", ")})` : ""} · ${Math.round(werk.dreiecke)} Dreiecke · Werker ${Math.round(werk.msWerker)} ms · Lage ${Math.round(M.msLage || 0)} ms`, "INFO"); // prettier-ignore
     }
     // DAS LOCH DER LINIE (EIN Baustein: der Boden-Stoff wasser-zellen `_getVoxelChunkMaterial` verwirft dort, das Wasser der
     // Hydrosphäre bild-sicht `alphaCulled`): 1, wo das Werk der Linie steht — das Band um seine Bahn (halbe Breite + 1 m Ufer) auf
@@ -2203,9 +2219,12 @@ class AnazhRealm_wasser_hydro {
         // in ±2 m um den Rand, die lineare Filterung legt die Kante dann auf die Kurve der Bahn statt auf den Meter-Takt des Gitters
         // (Green 2007, Valve SIGGRAPH: ein Abstandsfeld von 64² Texeln in 8 bit trägt bilinear am Wert 0,5 die Kante eines Bilds von 4096²).
         // Jedes Glied schreibt nur in sein Rechteck um (größte halbe Breite + 1 m + 2 m): weiter weg ist der Wert 0 für jedes Glied.
+        // DIE BANK IST IM LOCH (A246): je Seite reicht es bis zur Kiesbank des Werks (samen-core `linieGrund` bankL/bankR, Korn unter
+        // der Bankvoll-Linie), sonst deckte der Boden der Welt sie mit Wiese und Schilf
         const saum = 2;
+        const randAt = (k, l) => Math.max(B.breite[k] / 2 + 1, (l ? B.bankL : B.bankR)[k - 1]);
         let rand = 0;
-        for (let k = 1; k < B.n; k++) rand = Math.max(rand, B.breite[k] / 2 + 1);
+        for (let k = 1; k < B.n; k++) rand = Math.max(rand, randAt(k, 1), randAt(k, 0));
         rand += saum;
         const best = U.best || (U.best = new Float32Array(N * N));
         const halbA = U.halb || (U.halb = new Float32Array(N * N));
@@ -2217,7 +2236,8 @@ class AnazhRealm_wasser_hydro {
             const dx = B.x[k] - ax;
             const dz = B.z[k] - az;
             const ll = dx * dx + dz * dz || 1;
-            const halb = B.breite[k] / 2 + 1;
+            const halbL = randAt(k, 1);
+            const halbR = randAt(k, 0);
             const i0 = Math.max(1, fx(Math.min(ax, B.x[k]) - rand) - 1);
             const i1 = Math.min(N - 2, fx(Math.max(ax, B.x[k]) + rand) + 1);
             const j0 = Math.max(1, Math.round((Math.min(az, B.z[k]) - rand - G.z0) / s) - 1);
@@ -2229,7 +2249,7 @@ class AnazhRealm_wasser_hydro {
                     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / ll));
                     const e = Math.hypot(x - ax - t * dx, z - az - t * dz);
                     const q = j * N + i;
-                    if (e < best[q]) ((best[q] = e), (halbA[q] = halb));
+                    if (e < best[q]) ((best[q] = e), (halbA[q] = (x - ax) * dz - (z - az) * dx > 0 ? halbL : halbR));
                 }
         }
         for (let q = 0; q < N * N; q++) {

@@ -454,7 +454,8 @@
             t0 = performance.now();
         // der Abschnitt freier Bahn (A246): das Fenster LINIE_HALB steht dort am Glied, wo seine Bahn am meisten Lauf trägt
         const frei = (x, z) => (kachelHydro(W, x, z), !S.entwurfLinieStelle(GK, W.L, x, z).nein);
-        const wahl = S.laufWahl(GK.flussLaeufe(W.L, m.x - h, m.z - h, m.x + h, m.z + h, LDS.schritt), W.L.waterLevel, lauf.ufer[0] + lauf.ufer[1], LDS.liste, { frei, halb: LINIE_HALB }); // prettier-ignore
+        // der Bogen (A246): das Fenster steht am Scheitel, dessen Gleithang die Seite des Auges der EINSTELLUNG trägt
+        const wahl = S.laufWahl(GK.flussLaeufe(W.L, m.x - h, m.z - h, m.x + h, m.z + h, LDS.schritt), W.L.waterLevel, lauf.ufer[0] + lauf.ufer[1], LDS.liste, { frei, halb: LINIE_HALB }, Math.sign(lauf.auge[1])); // prettier-ignore
         if (!wahl.beste) throw new Error(`in ${W.saat} ± ${h} m um ${Math.round(m.x)}/${Math.round(m.z)} trägt kein Glied eines Laufs Wasser über dem Meer (${wahl.glieder} Glieder)`); // prettier-ignore
         if (wahl.beste.guete < LDS.mind) melde(`${zust.g}: der Lauf der Welt trägt ${wahl.beste.breite} m, die Seite ${wahl.soll} m — Güte ${wahl.beste.guete} unter ${LDS.mind} (Leopold & Maddock 1953)`, true); // prettier-ignore
         zust.laufSeite = { schl, lauf, wahl, fenster: { x: m.x, z: m.z, halb: h }, ms: Math.round(performance.now() - t0) };
@@ -1608,14 +1609,25 @@
         let Li = null,
             pose = null;
         if (vorkommen("linie")) {
+            // die Uhr trennt die Welt der Reise, den Lauf der Seite und die Lage (jeder Griff hat sein Gedächtnis)
+            await marke("welt", linieWelt());
+            await marke("lauf", laufDerSeite(linieWelt()));
             Li = linieLage();
             if (!Li.lage) throw new Error(`kein Lauf der Wahl trägt eine Bahn (${JSON.stringify(Li.uhr)}, laufWahl ${Li.seite.ms} ms): ${Li.verworfen.join(" · ")}`); // prettier-ignore
+            // der Ort ist der Scheitel des Bogens in der mittleren Hälfte der Bahn, dessen Innenseite das Auge trägt (samen-core
+            // bahnKruemmung, stromab gerechnet) — bis hier die mittlere Zeile, die auf einer Geraden stand
             const Bh = Li.lage.bahn,
                 n = Bh.n,
-                i = n >> 1,
-                j = Math.min(n - 1, i + 1),
-                k = Math.max(0, i - 1),
-                ab = Bh.spiegel[n - 1] <= Bh.spiegel[0] ? 1 : -1;
+                ab = Bh.spiegel[n - 1] <= Bh.spiegel[0] ? 1 : -1,
+                kap = S.bahnKruemmung(Bh.x, Bh.z, Bh.breite[n >> 1]),
+                sg = ab * Math.sign(Li.seite.lauf.auge[1]);
+            let i = n >> 1;
+            for (let q = n >> 2; sg && q <= (3 * n) >> 2; q++) if (sg * kap[q] > sg * kap[i]) i = q;
+            const j = Math.min(n - 1, i + 1),
+                k = Math.max(0, i - 1);
+            Li.bogen = sg * kap[i] > 0 ? Math.round(10 / (sg * kap[i]) / Bh.breite[i]) / 10 : null;
+            Li.dreh = Math.round((Math.atan2(Bh.z[n - 1] - Bh.z[n - 2], Bh.x[n - 1] - Bh.x[n - 2]) - Math.atan2(Bh.z[1] - Bh.z[0], Bh.x[1] - Bh.x[0])) * 57.3); // prettier-ignore
+            Li.zeile = `${i} von ${n}, ${kap.filter((v) => Math.abs(v) * Bh.breite[i] < 1 / 6).length} ohne Bogen (r > 6 w)`;
             if (n < 3) throw new Error(`die Bahn am Lauf der Welt ${Li.x} ${Li.z} trägt ${n} Zeilen`);
             const ort = { x: Bh.x[i], z: Bh.z[i], y: Bh.spiegel[i], tx: ab * (Bh.x[j] - Bh.x[k]), tz: ab * (Bh.z[j] - Bh.z[k]), breite: Bh.breite[i] }; // prettier-ignore
             const GK = globalThis.__gelaendeCore,
@@ -1750,10 +1762,14 @@
         // im selben Schritt wie `B.bild` kopiert: ohne preserveDrawingBuffer ist der Puffer nach dem Zusammensetzen leer (Khronos WebGL 1.0 §2.2)
         const Rw = R.domElement.width,
             Rh = R.domElement.height;
+        // das Paar zeichnet SELBST durch das EINE Tor (`B.bild`; false = Vorbau, Licht oder Leine — 50 ms später neu), nie im Takt des
+        // Reiters: der verdeckte Reiter der Werkstatt gibt rAF mit ≈ 1 Hz (huelle.js Lehre steht1, 1 Bild in 1,4 s) — drei rAF hier
+        // kosteten das Paar ≈ 4 s und hoben es über die Frist der Bühne (30 s, werkbank STUDIO_STEHT)
+        const naechstes = () => new Promise((ok) => setTimeout(ok, 50));
         let bilder = 0;
         for (let i = 0; i < 40 && bilder < 2; i++) {
             if (B.bild(kam)) (bilder++, g2.drawImage(R.domElement, F.sx * Rw, F.sy * Rh, F.sw * Rw, F.sh * Rh, tafel.width / 2 + 4, y, w, h)); // prettier-ignore
-            await new Promise((ok) => requestAnimationFrame(ok));
+            else await naechstes();
         }
         if (!bilder) throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
         stand.paarFeld = [Math.round(tafel.width / 2 + 4), y, Math.round(w), Math.round(h)];
@@ -1775,7 +1791,7 @@
             stand.karteL = null;
             for (let i = 0; i < 20 && !gelesen; i++) {
                 if (B.bild(kam)) (g3.drawImage(R.domElement, 0.4 * Rw, 0.85 * Rh, 0.2 * Rw, 0.1 * Rh, 0, 0, 16, 16), (gelesen = true));
-                await new Promise((ok) => requestAnimationFrame(ok));
+                else await naechstes();
             }
             ort.remove(karte);
             karte.geometry.dispose();
@@ -1834,7 +1850,7 @@
         g2.fillText("links: bild.jpg des Entwurfs", 8, y + h + 18);
         g2.fillText("rechts: der Einbau der Welt, dieselben Ursachen, dasselbe Auge", tafel.width / 2 + 4, y + h + 18);
         const zeilen = [
-            `Auge ${auge.map((v) => v.toFixed(3)).join(" ")} → Ziel ${ziel.map((v) => v.toFixed(3)).join(" ")} · Abstand ${E.abstand.toFixed(3)} m · fov ${fov}° (Bühne ${kam.fov.toFixed(2)}°) · ${P.breite} × ${P.hoehe} px · ${A.pxProRad.toFixed(0)} px/rad`, // prettier-ignore
+            `${Li ? `Bogen am Auge r/w ${Li.bogen == null ? "gerade" : Li.bogen} (Glied ${Li.seite.wahl.liste[Li.rang].bogen == null ? "gerade" : Li.seite.wahl.liste[Li.rang].bogen}; Band 2–3, Leopold & Wolman 1960) · Bahn dreht ${Li.dreh}° · Fenster ${Li.x}/${Li.z} · Zeile ${Li.zeile} · ` : ""}Auge ${auge.map((v) => v.toFixed(3)).join(" ")} → Ziel ${ziel.map((v) => v.toFixed(3)).join(" ")} · Abstand ${E.abstand.toFixed(3)} m · fov ${fov}° (Bühne ${kam.fov.toFixed(2)}°) · ${P.breite} × ${P.hoehe} px · ${A.pxProRad.toFixed(0)} px/rad`, // prettier-ignore
             `Nähe ${naehe.toFixed(4)} (belagNaehe am Abstand ${D.toFixed(3)} m) · Budget der Welt (belagBudget): ${budget ? JSON.stringify(budget) : "keines (der Block trägt kein budgetBei)"}`, // prettier-ignore
             `gebaut: ${stand.paar.dreiecke} Dreiecke · ${z.tris} im Bild · ${Math.round(msBau)} ms · Vorkommen ${S.entwurfVorkommen(zust.Wb).map((v) => v.art).join(" + ") || "keines"}${(flaecheArt() || {}).art ? " als " + flaecheArt().art : ""} · Grund ${stand.paarGrund} · ${weg}`, // prettier-ignore
             `Sonne des Entwurfs ${sonne.map((v) => (+v).toFixed(3)).join(" ")} · im Bild ${sonneHielt.toFixed(2)}° daneben · Himmel und Blende auf der Uhr ${uhrWahl} · Graukarte 18 % L* ${stand.karteL != null ? stand.karteL : "ungelesen"} (49,5 am Messer der Karte, die hellste Luft im Ring senkt sie) · Blende k ${(+B.welt.belichtung).toFixed(4)}`, // prettier-ignore
