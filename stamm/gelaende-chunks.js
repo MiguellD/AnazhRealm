@@ -4090,7 +4090,9 @@ AnazhRealm.CHUNK_IDB_MAX = 600;
 // Satelliten-Bänder geschlossener Laubwald-Kronen im Sommer, grün ~0,05–0,07); die Saison multipliziert der Leser
 // (`uSeasonMul`); der Feld-Pass malt neu, wenn die Saison je Kanal um mehr als `saisonDrift` gewandert ist. Das Wasser
 // trägt keine Fern-Farbe: es ist der Wasser-Körper des Gesetzes (`_wasserKoerper`, im Ring der Blick des Wassers).
-// `memo` = eine Generation des Fern-Farb-Gedächtnisses im Fern-Faden (zwei Generationen tragen > 2 volle Ringe).
+// `memo` = eine Generation des Fern-Farb-Gedächtnisses im Fern-Faden (zwei Generationen tragen > 2 volle Ringe — der Ring mit
+// den Kimm-Schalen bis 1 079 km fragt 30 669 Farb-Knoten; mit 12 288 warf er die nahen Schalen hinaus, jeder Umbau rechnete
+// ihre Knoten neu, 1 ms je Knoten, A162 platz52).
 // `halmSchatten` dasselbe für die Wiese (`WIESEN_GRUND.farbe`): der Bestand der Halme beschattet sich selbst — das Mittel des
 // Halms (grün 0,202) trägt aus der Ferne 0,081, die Satelliten-Bänder der Frischwiese im Sommer (grün ~0,07–0,09); der Farbton
 // der Ferne bei 8 km fiel damit von 12,7–25,5° auf 2,7–10,2° von der In-Streuung (ferne.K1#2, Genesis, Mittag, swiftshader).
@@ -4098,7 +4100,7 @@ AnazhRealm.FERN_FARBE = Object.freeze({
     kronenSchatten: 0.32,
     halmSchatten: 0.4,
     saisonDrift: 0.05,
-    memo: 12288,
+    memo: 32768,
 });
 // DIE QUELLE DER FÄDEN DES GESETZES (`_fadenQuelle`, w28-faden-quelle): der Faden, seine Kerne in der Folge, in der er sie lädt,
 // und was er erst lädt, wenn er es braucht (der Name ist sein Schlüssel im Faden) — jede Datei holt der Wirt EINMAL mit `?v=`.

@@ -3688,8 +3688,11 @@ class AnazhRealm_bild_sicht {
         const targetRing = Math.max(1, Math.min(12, st.chunkRingRadius || 4));
         // eine Gelände-Form kam, ging oder rückte (Saat, Welt-Tausch) → ihre Schale um den Schlot neu (`_fernRingEnsure`)
         const formSchluessel = AnazhRealm._fernRingFormSchluessel(this._fernRingFormen(null));
-        if (fr && (fr.builtRing !== targetRing || fr.formSchluessel !== formSchluessel)) {
-            this._fernRingDispose();
+        // das Auge stieg über die Kimm des Rings (`fernKimmStufe`, platz52 A162) → er baut seine Schalen bis zum Planeten
+        const kimm = fr && AnazhRealm.fernKimmStufe(this._fernAugeY()) > (fr.kimmStufe | 0);
+        if (fr && (fr.builtRing !== targetRing || fr.formSchluessel !== formSchluessel || kimm)) {
+            // die Fern-Farben sind eine Funktion der Welt: Regler und Kimm lassen sie stehen, nur eine neue Form wirft sie (A162)
+            this._fernRingDispose(fr.formSchluessel !== formSchluessel);
             fr = null;
         }
         if (!fr) fr = this._fernRingEnsure(playerPos);
@@ -3795,10 +3798,10 @@ class AnazhRealm_bild_sicht {
 
     // Welt-Wechsel/Restore/Hook-aus: Schalen + das eigene Material entsorgen
     // (der Tick baut die neue Welt lazy nach).
-    _fernRingDispose() {
+    _fernRingDispose(welt = true) {
         this._feldPassDispose(); // der Pass ist Ring-Besitz — er fällt mit
         this._kammKroneDispose(); // die Kamm-Krone ebenso (ihr Anker ist der des Rings)
-        this._fernMemoGen = (this._fernMemoGen | 0) + 1; // die Fern-Farben gehören der Welt, die den Ring trug (das Gedächtnis des Fern-Fadens)
+        if (welt) this._fernMemoGen = (this._fernMemoGen | 0) + 1; // die Fern-Farben gehören der Welt, die den Ring trug (das Gedächtnis des Fern-Fadens)
         this._fernRingGehaltenGeht(); // der ruhende Ring eines gehaltenen Orts geht mit (`_stromHalt`)
         const fr = this.state.fernRing;
         if (!fr) return;

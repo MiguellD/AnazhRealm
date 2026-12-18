@@ -6134,7 +6134,12 @@
         const mess = { steil: 0, nah: 1, hang: 0, schutt: 0, form: 0 };
         // die Fläche trägt die Form (A197: das Tal ist in den Kegel geschnitten); Deckel, Meer und Krater lesen den Grund ohne
         // sie wie zuvor, `formY` legt sie zuletzt wieder auf
-        let h = flaeche(N, netzStufe(N, fuss), x, z, gf, mess) - mess.form;
+        // DIE HÜLLE OHNE NETZ (A162, platz52): trägt die Masche nicht einmal die Ebene 0 (fuss > NETZ_TRAGT · S0, die Kimm-Schalen
+        // ab ≈ 60 km), ist die Höhe die Hülle base + K + rel — der Rückfall von `talgrund`, wo kein Knoten wiegt; vorher baute jeder
+        // ferne Punkt Sohle und Einzug seines Stroms bis zum Meer (250 km: 15,5 ms, die Generation der Ebene 0 fiel). Fehler 33 m
+        // RMS, ab 57 km < 0,6 px (Schirmfehler-Band: Ulrich 2002 Chunked LOD 2 px, Lindstrom 1996 1–4 px)
+        let h =
+            fuss > N.S[0] * NETZ_TRAGT ? base + gf.K + gf.rel : flaeche(N, netzStufe(N, fuss), x, z, gf, mess) - mess.form;
         if (aus) {
             aus.hang = mess.hang;
             aus.schutt = mess.schutt;

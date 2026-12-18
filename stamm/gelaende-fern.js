@@ -801,11 +801,24 @@ class AnazhRealm_gelaende_fern {
         const innerRand = cfg.span * 0.5;
         const W = F.winkel;
         let off = 0;
-        const schalen = F.schalen.map((s, i) => {
-            const inner = i === 0 ? innerRand : F.schalen[i - 1].aussen;
+        // die Schalen bis zur Kimm (`fernKimmStufe`): braucht das Auge eine, baut der Ring sie alle bis zum Planeten (EIN Neubau
+        // auf dem Weg hinauf statt einer je Stufe); sinkt es, bleiben sie — nur ein Neubau am Grund (Form, Sicht) legt sie ab
+        const kimmStufe = AnazhRealm.fernKimmStufe(this._fernAugeY()) > 0 ? AnazhRealm.FERN_KIMM.maxStufe : 0;
+        const festeSchalen = AnazhRealm.fernRingSchalenFuer(kimmStufe);
+        const schalen = festeSchalen.map((s, i) => {
+            const inner = i === 0 ? innerRand : festeSchalen[i - 1].aussen;
             const reihen = AnazhRealm._fernRingReihen(inner, s.aussen);
             const q = Math.pow(s.aussen / inner, 1 / (reihen - 1)); // der Reihen-Faktor: Reihe r liegt auf inner·q^r
-            const sh = Object.freeze({ inner, aussen: s.aussen, snap: s.snap, reihen, q, off, per: W * reihen });
+            const sh = Object.freeze({
+                inner,
+                aussen: s.aussen,
+                snap: s.snap,
+                reihen,
+                q,
+                off,
+                per: W * reihen,
+                kimm: !!s.kimm,
+            });
             off += W * reihen;
             return sh;
         });
@@ -827,7 +840,7 @@ class AnazhRealm_gelaende_fern {
             schalen.push(Object.freeze({ form: true, ax: form.x, az: form.z, quelle: form.quelle, r0, inner: 0, aussen: rMax, snap: 0, reihen, q, off, per: W * reihen })); // prettier-ignore
             off += W * reihen;
         }
-        const ringN = F.schalen.length;
+        const ringN = festeSchalen.length;
         // DER NERV DER FORM-SCHALE (A154): jede Form im Blick trägt eine Schale, die an ihrem Schlot feiner zeichnet als der Ring
         // dort — sonst fiele ihr Krater still zwischen zwei Ecken des Rings (Vulkan B: 130 m Krater, Ring 79 × 238 m)
         for (const form of formen) {
@@ -1137,6 +1150,7 @@ class AnazhRealm_gelaende_fern {
             // die Formen, um die er gebaut ist (`_fernRingFormSchluessel`): wechselt der Grund eine, baut `_tickFernRing` neu;
             // die Ecken davor gehören dem Ring um das Auge (der Re-Anker bestellt nur sie neu)
             formSchluessel: AnazhRealm._fernRingFormSchluessel(formen),
+            kimmStufe, // die Schalen bis zur Kimm (`fernKimmStufe`): steigt das Auge darüber, baut `_tickFernRing` neu
             ringVerts: ringOff,
             formSteht: false, // die Form-Schalen tragen ihr Gesetz (`_fernRingNeuBestellen`, `_fernFormErben`)
             // DIE TEILUNG DER SCHALE 0 (`_fernRingTeilung`): je Dreieck 0 frei · 1 Naht · 2 sicher getragen (kein Index)
@@ -2722,7 +2736,11 @@ class AnazhRealm_gelaende_fern {
         }
         // die innerste Reihe des Rings taucht (die Saum-Tauchkante); die einer Form ist ihr Schlot und taucht nie
         if (p.row === 0 && !fr.schalen[p.s].form) y -= F.saumDrop;
-        return y;
+        // DIE KUGEL (A162): der Grund fällt mit dem Abstand d vom Anker um d²/2R unter die Ebene (8 km: 5 m, 1 080 km: 92 km) — sonst
+        // stünde die Ferne aus der Höhe als Tisch bis zur Kante statt bis zur Kimm (`FERN_KIMM`); am Chunk-Rand (≤ 0,4 km) < 2 cm
+        const dx = p.x - fr.anchorX;
+        const dz = p.z - fr.anchorZ;
+        return y - (dx * dx + dz * dz) / (2 * AnazhRealm.FERN_KIMM.R);
     }
     // die Höhe des Auges (die Kamera der Welt): Ring, Feld und Kamm-Krone rechnen ihr Dach im Blick von ihr (B4/B5)
     _fernAugeY() {
@@ -3382,6 +3400,9 @@ class AnazhRealm_gelaende_fern {
     _fernRingRefresh() {
         const fr = this.state.fernRing;
         if (!fr) return 0;
+        // DER NERV DER KIMM (A162, `fernKimmRiss`): der stehende Ring trägt die Kimm des Auges — sonst endet die Welt als Scheibe
+        const kimmRiss = fr.ready ? AnazhRealm.fernKimmRiss(fr.kimmStufe, this._fernAugeY()) : "";
+        if (kimmRiss) this._bruchMelden(`RING KÜRZER ALS DIE KIMM (gelaende-fern fernKimmRiss, platz52): ${kimmRiss}`);
         if (!fr.ready) this._teilungFaden(); // der Teilungs-Faden wird geboren, während der Ring wächst (`_teilungAuftrag`)
         const done = this._fernRingEinhaengen(fr);
         if (fr.cursor >= fr.totalVerts) {
@@ -3451,10 +3472,15 @@ class AnazhRealm_gelaende_fern {
     _fernRingBestellen(fr, gs) {
         const n = gs.length;
         const punkte = new Float64Array(n * 2);
-        const [ht, hr, rad, ang, q, fax, faz, weit] = [0, 0, 0, 0, 0, 0, 0, 0].map(() => new Float64Array(n));
+        const [ht, hr, rad, ang, q, fax, faz, weit, fussM] = [0, 0, 0, 0, 0, 0, 0, 0, 0].map(() => new Float64Array(n));
         const zone = new Uint8Array(n);
         for (let k = 0; k < n; k++) {
             const p = this._fernRingPunkt(fr, gs[k]);
+            // DIE KIMM FRAGT DAS NETZ MIT IHRER MASCHE (gelaende-core `netzStufe`): ein Punkt jenseits der festen Schalen nennt
+            // die Weite seiner Masche (die Wurzel ihrer Fläche, 2·√(ht·hr)) — ohne sie baute das Gesetz je Punkt die feinste
+            // Ebene des Netzes (gemessen 43–50 ms je Punkt bei 60–300 km, mit ihr 0,02–0,06 ms; 11 000 Punkte bis 1 080 km
+            // rissen den Speicher der Seite). Die festen Schalen fragen ohne (bit-gleich mit dem Chunk an der Naht)
+            fussM[k] = fr.schalen[p.s].kimm ? 2 * Math.sqrt(p.fuss.ht * p.fuss.hr) : 0;
             punkte[k * 2] = p.x;
             punkte[k * 2 + 1] = p.z;
             ht[k] = p.fuss.ht;
@@ -3483,12 +3509,13 @@ class AnazhRealm_gelaende_fern {
                 fax,
                 faz,
                 weit,
+                fussM, // die Masche der Kimm-Punkte (0: das ganze Netz)
                 augeY, // das Dach im Blick (B6)
                 brennweite: AnazhRealm._brennweite(this._schirm().hoehe),
                 deckZoneRad: fr.deckZoneRad,
                 memo: this._fernMemoGen | 0,
             },
-            [punkte.buffer, ht.buffer, hr.buffer, rad.buffer, ang.buffer, q.buffer, zone.buffer, fax.buffer, faz.buffer, weit.buffer] // prettier-ignore
+            [punkte.buffer, ht.buffer, hr.buffer, rad.buffer, ang.buffer, q.buffer, zone.buffer, fax.buffer, faz.buffer, weit.buffer, fussM.buffer] // prettier-ignore
         ).then((a) => {
             // DAS FENSTER DES AUGES (B6): jede Antwort gilt, solange das Auge um weniger als ihre Toleranz steigt oder sinkt
             const f = fr.dachFenster;
@@ -3947,6 +3974,62 @@ AnazhRealm.FERN_RING = Object.freeze({
         globalThis.navigator ? globalThis.navigator.hardwareConcurrency : 0
     ),
 });
+// DIE SCHALEN BIS ZUR KIMM (A162, der Zoom: „in einem universum, nicht von ort zu ort eine welt wechseln“): das Auge sieht die Kugel bis
+// zur Kimm d = √(h·(2R + h)) (Bowditch, American Practical Navigator 2019, Tab. 12: d ≈ 3,57 km·√h[m]; R 6 371 km) — aus 20 km Höhe
+// 505 km, aus 3 170 m 201 km. Der Ring endete fest bei 8 km: aus der Höhe stand die Welt als Scheibe im Leeren. Jenseits der letzten
+// festen Schale und des Panoramas (`FELD_PASS.rMaxM`, das nur den Himmel-Saum malt) wächst der Ring um Schalen gleicher Gestalt
+// (aussen × `faktor`, die Masche je m der letzten festen Schale), bis die äußerste die Kimm des Auges trägt — nie mehr als `maxStufe`.
+// Er wächst nur: die groben Stufen bis zum Planeten bleiben, wenn das Auge sinkt (die nächste Fahrt hinauf baut nichts neu).
+AnazhRealm.FERN_KIMM = Object.freeze({ R: 6371000, faktor: 8 / 3, maxStufe: 5, panoramaM: 40000 });
+AnazhRealm.fernKimm = (h) => {
+    const y = Math.max(0, Number(h) || 0);
+    return Math.sqrt(y * (2 * AnazhRealm.FERN_KIMM.R + y));
+};
+// die Zahl der Kimm-Schalen, die das Auge in Höhe h (m über dem Meer der Kugel) braucht: 0, solange Ring und Panorama die Kimm tragen
+AnazhRealm.fernKimmStufe = (h) => {
+    const K = AnazhRealm.FERN_KIMM;
+    const d = AnazhRealm.fernKimm(h);
+    if (!(d > K.panoramaM)) return 0;
+    const fest = AnazhRealm.FERN_RING.schalen;
+    const a0 = fest[fest.length - 1].aussen;
+    return Math.min(K.maxStufe, Math.max(0, Math.ceil(Math.log(d / a0) / Math.log(K.faktor) - 1e-9)));
+};
+// die Schalen eines Rings der Kimm-Stufe k: die festen, dann k Schalen bis aussen_last · faktor^k (Snap im Verhältnis der letzten)
+AnazhRealm.fernRingSchalenFuer = (k) => {
+    const fest = AnazhRealm.FERN_RING.schalen;
+    const letzte = fest[fest.length - 1];
+    const aus = fest.slice();
+    for (let i = 1; i <= k; i++) {
+        const aussen = Math.round(letzte.aussen * Math.pow(AnazhRealm.FERN_KIMM.faktor, i));
+        aus.push(Object.freeze({ aussen, snap: Math.round((letzte.snap * aussen) / letzte.aussen), kimm: true }));
+    }
+    return aus;
+};
+// DER NERV DER KIMM: "" oder der Grund, warum der stehende Ring die Kimm des Auges nicht trägt — das Auge stieg über seine Stufe,
+// und kein Takt baute ihn höher (die Welt endet als Scheibe im Leeren). Schwelle: die Kimm nach Bowditch (oben).
+AnazhRealm.fernKimmRiss = (gebaut, h) => {
+    const soll = AnazhRealm.fernKimmStufe(h);
+    if (!(soll > (gebaut | 0))) return "";
+    // der Text trägt nur Stufen (der Schlüssel des Bruch-Buchs): ein steigendes Auge zählt EINEN Bruch weiter, kein Buch voll
+    const bis = (k) => Math.round(AnazhRealm.fernRingSchalenFuer(k).at(-1).aussen / 1000);
+    return `der Ring endet bei ${bis(gebaut | 0)} km (Kimm-Stufe ${gebaut | 0}), das Auge sieht die Kimm jenseits davon (Stufe ${soll}, bis ${bis(soll)} km; Bowditch d = √(h(2R+h)))`;
+};
+// der Selbsttest: 20 km Auge → 505 km Kimm, fünf Stufen (8 km · (8/3)^5 = 1 080 km); am Grund schweigt er, gereizt feuert er
+{
+    const k = AnazhRealm.fernKimm(20000);
+    const s = AnazhRealm.fernRingSchalenFuer(AnazhRealm.fernKimmStufe(20000));
+    if (
+        Math.abs(k - 505.2e3) > 500 ||
+        AnazhRealm.fernKimmStufe(61) !== 0 ||
+        AnazhRealm.fernKimmStufe(20000) !== 5 ||
+        s.length !== AnazhRealm.FERN_RING.schalen.length + 5 ||
+        s.at(-1).aussen < k ||
+        AnazhRealm.fernKimmRiss(5, 20000) ||
+        AnazhRealm.fernKimmRiss(0, 61) ||
+        !AnazhRealm.fernKimmRiss(0, 20000)
+    )
+        throw new Error("KIMM-NERV taub oder laut (gelaende-fern fernKimmRiss): der Selbsttest fiel");
+}
 // DIE TEILE DES JAHRS EINES NASSEN PUNKTS (w21-laub-jahr-fern, `_fernRingSchreibe`): Wasser trägt keine Krone — kein Laub, kein Holz,
 // kein Herbst (die Länge phyto-core `KRONE_JAHR.teile`).
 AnazhRealm.FERN_JAHR_LEER = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);

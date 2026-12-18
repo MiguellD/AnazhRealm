@@ -6595,7 +6595,8 @@ function fernAuftrag(msg) {
             const x = p[k * 2];
             const z = p[k * 2 + 1];
             tu = performance.now();
-            let L = G.hoehe(state, x, z, false, aus);
+            // die Kimm-Schalen fragen mit ihrer Masche (gelaende-core `netzStufe`), die festen mit 0 = das ganze Netz (platz52 A162)
+            let L = G.hoehe(state, x, z, false, aus, msg.fussM[k]);
             const s = fernSchuttVon(aus);
             const sh = fernSchutthang(aus);
             const zone = msg.zone[k] === 1;

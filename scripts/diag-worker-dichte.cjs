@@ -476,6 +476,7 @@ async function probe(page, welt, mitAbdruck, zwilling = false) {
                     fax: new Float64Array(nF * 2).fill(kopf.ax),
                     faz: new Float64Array(nF * 2).fill(kopf.az),
                     weit: Float64Array.from(rad),
+                    fussM: new Float64Array(nF * 2), // 0: das ganze Netz wie die festen Schalen (platz52 A162)
                     zone: new Uint8Array(nF * 2),
                     deckZoneRad: 0,
                     memo: r._fernMemoGen | 0,
