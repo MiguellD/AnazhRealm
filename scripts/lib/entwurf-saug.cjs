@@ -4683,8 +4683,10 @@ function seiteGesetz(g) {
 // (min–max), über mehr als 20× logarithmisch. Band des Laufs: Parker et al. 2007 (JGR 112 F04005, 72 Kiesbett-Flüsse) B ∝ Q^0,4 —
 // 54 m Breite verlangen ≈ 10³-mal den Abfluss eines 2-m-Bachs, das trägt kein Ort mit 2 mm Spende, nur ein Glied mit Einzug und Regen
 // fein: so viele Reise-Welten (die nächsten im Klima) fragt der Kern nach dem Glied der Ursachen des Bilds — A250 fluss: 3 Welten
-// trugen Gefälle Glied ÷ Seite 0,35 und Korn 0,075 (außer 0,5–2), 10 Welten 0,60 und 0,66 (im Band) in 5,8 s
-const URSACHEN_ORT = Object.freeze({ raster: 4, polBis: 72, fein: 10, orte: 3, dekaden: 20 }); // prettier-ignore
+// trugen Gefälle Glied ÷ Seite 0,35 und Korn 0,075 (außer 0,5–2), 10 Welten 0,60 und 0,66 (im Band) in 5,8 s; mit dem Klima im Wert
+// (Holdridge 1947) trugen 10 und 20 Welten keinen Ort mit Klima UND Güte im Band (bester 1,25/7 °C bei Güte 0,61), 30 Welten
+// 48/156: tJahrC 4,01/7, Niederschlag 678/547,5 mm, Güte 0,672 in 24,6 s
+const URSACHEN_ORT = Object.freeze({ raster: 4, polBis: 72, fein: 30, orte: 3, dekaden: 20 }); // prettier-ignore
 const KLIMA_ALIAS = Object.freeze({ regenMm: "niederschlagMm", spendeMm: "abflussMm", hoeheM: "hoeheKm" });
 const RAD_ORT = Math.PI / 180;
 const gradVon = (x) => +((x * 180) / Math.PI).toFixed(2);
@@ -4821,7 +4823,10 @@ function ursachenOrt(g, o = {}) {
             if (lauf.fehlt) nirgends.push(`der Lauf der EINSTELLUNG: ${lauf.fehlt}`), (kand = []);
             else {
                 const welt = (c) => () => { const W = ORT.reiseWelt(k, plan, S, og, c.b, c.l, 0); return { L: W.lage, landung: W.landung }; }; // prettier-ignore
-                const OU = entwurfOrtAusUrsachen(G, ein.e, lauf, grob.map(([c]) => ({ b: c.b, l: c.l, welt: welt(c) })));
+                // das Klima des Orts (die Größen der Seite, die LAUF_DER_SEITE.klima nennt, ist/soll aus planetKlima) zählt im Wert
+                const klima = (c) => { const j = mass(c).je; return Object.fromEntries(LAUF_DER_SEITE.klima.filter((n) => j[n]).map((n) => [n, [j[n].ist, j[n].soll]])); }; // prettier-ignore
+                const OU = entwurfOrtAusUrsachen(G, ein.e, lauf, grob.map(([c]) => ({ b: c.b, l: c.l, klima: klima(c), welt: welt(c) })));
+                if (!laufKlimaHaelt(OU)) nirgends.push(`NERV laufKlimaHaelt: gewählt ${OU.je[0].b}/${OU.je[0].l} Klima ${JSON.stringify(OU.je[0].klima.je)} außer Band 0,5–2, ein Ort der Liste trägt es (Holdridge 1947; samen-core entwurfOrtAusUrsachen)`); // prettier-ignore
                 kand = [];
                 for (const j of OU.je) {
                     const c = grob.find(([q]) => q.b === j.b && q.l === j.l)[0];
@@ -4863,7 +4868,7 @@ function ursachenZeile(r) {
 // Breite ist ein Viertel des Abflusses — darunter steht ein anderes Gewässer im Bild). Seit A246 wohnen LAUF_DER_SEITE, laufWahl,
 // einstellungArtPose und einstellungLauf im Samen-Kern: Welt, Werkbank und Skelett-Studio rufen DIESELBE Funktion
 // A250 der Lauf in node ist der Ort aus den Ursachen (ursachenOrt → samen-core entwurfOrtAusUrsachen); ein Lauf der Heimat fiel
-const { LAUF_DER_SEITE, laufWahl, laufUrsachen, laufUrsacheHaelt, laufBreiteImBand, einstellungArtPose, einstellungLauf, entwurfOrtAusUrsachen } = globalThis.__samenCore; // prettier-ignore
+const { LAUF_DER_SEITE, laufWahl, laufUrsachen, laufUrsacheHaelt, laufBreiteImBand, einstellungArtPose, einstellungLauf, entwurfOrtAusUrsachen, laufKlimaHaelt } = globalThis.__samenCore; // prettier-ignore
 // (rein) die Zeile der Wahl: Soll, der Gewählte mit Breite zur Seite, die fünf Besten mit Breite, Einzug und Abstand vom Ursprung;
 // trägt die Wahl die Ursachen (A250), je Glied Gefälle und Korn ist/soll und die Güte
 function laufWahlZeile(w) {

@@ -1916,7 +1916,8 @@
     // Linie). Band: Güte ≥ 0,5 (Leopold & Maddock 1953: Breite ∝ Abfluss^0,5 — die halbe Breite ist ein Viertel des Abflusses,
     // darunter steht ein anderes Gewässer im Bild). DAS EINE FENSTER (A250): ± halb um die Landung des Orts (die Heimat landet am
     // Ursprung) — Welt, Paar und Foto suchen im selben Fenster; bis hier ± 8000 in der Heimat und ± 2400 auf der Reise
-    const LAUF_DER_SEITE = Object.freeze({ halb: 2400, schritt: 24, mind: 0.5, liste: 5 });
+    // `klima`: die Größen der Seite, die den Bewuchs am Ufer tragen (Holdridge 1947) — der Ort reicht sie dem Wert (laufKlima)
+    const LAUF_DER_SEITE = Object.freeze({ halb: 2400, schritt: 24, mind: 0.5, liste: 5, klima: Object.freeze(["tJahrC", "niederschlagMm"]) }); // prettier-ignore
     // DIE NAHT WERK ↔ BODEN (A246): das trockene Ufer des Werks liegt `tief` unter dem gezeichneten Boden. Band: die Karte des
     // Bodens folgt dem Netz auf ≤ 2 cm im Median (daten.js BODEN_KARTE_TEILUNG), also tief > 2 cm; `tol` ist der Spielraum des
     // Nervs, bevor ein Werk-Knoten über dem Boden als Bruch zählt (ein Chunk, der nach der Lage seine Stufe wechselt)
@@ -2025,7 +2026,30 @@
     // Parker et al. 2007, in m), die Läufe im EINEN Fenster ± LAUF_DER_SEITE.halb um die Landung, die Wahl `laufWahl`; gewählt
     // ist der Ort, dessen bestes Glied die Breite im Band trägt (Faktor 2, Leopold & Maddock 1953) und die höchste Güte über
     // Breite, Gefälle und Korn hat (mit `o.abschnitt(W)` mal dem Anteil freier Bahn). Welt-Bogen (entwurf-saug ursachenOrt), Paar
-    // (Skelett-Studio) und Foto (werkbank integriere) rufen dieselbe — kein fester Ort, kein zweites Fenster
+    // (Skelett-Studio) und Foto (werkbank integriere) rufen dieselbe — kein fester Ort, kein zweites Fenster. Das KLIMA des Orts
+    // (`c.klima` { tJahrC: [ist, soll], niederschlagMm: [ist, soll] }) ist die Ursache des Bewuchses am Ufer und zählt wie die Breite.
+    // (rein, A250, Koordinator 18.12.: „das Klima gehört in den Wert, sonst steht der Fluss der Seite in der Tundra“) DAS KLIMA DES
+    // ORTS im Band der Seite: Holdridge 1947/1967 — Biotemperatur (unter 0 °C zählt 0) und Jahresniederschlag auf logarithmischen
+    // Achsen, je Zone ein Faktor 2 (Gürtel 1,5 · 3 · 6 · 12 · 24 °C; Provinzen 125 · 250 · 500 · 1000 · 2000 mm) — im Band ist
+    // der Ort, dessen jede Größe ÷ der der Seite in 0,5–2 (LAUF_DER_SEITE.mind) steht, also höchstens eine Zone daneben. Ohne Klima neutral
+    function laufKlima(k) {
+        const je = {};
+        let imBand = true;
+        for (const [n, v] of Object.entries(k || {})) {
+            if (!Array.isArray(v) || !Number.isFinite(v[0]) || !Number.isFinite(v[1])) continue;
+            const s = Math.max(0, v[1]), q = s > 0 ? Math.max(0, v[0]) / s : null; // prettier-ignore
+            if (q == null) continue;
+            je[n] = [v[0], v[1], Math.round(q * 1000) / 1000];
+            if (q < LAUF_DER_SEITE.mind || q > 1 / LAUF_DER_SEITE.mind) imBand = false;
+        }
+        return { imBand, je };
+    }
+    // (rein, O(1) je Liste; A250) DER NERV DES KLIMAS: der gewählte Ort steht im Klima-Band der Seite, sobald einer der Orte darin
+    // steht (Holdridge 1947, Faktor 2 je Achse). Mutante „Tundra zuerst“ (der Ort außer Band an der Spitze der Liste) reißt ihn
+    function laufKlimaHaelt(Q) {
+        const je = (Q && Q.je) || [], a = je[0]; // prettier-ignore
+        return !a || !a.klima || a.klima.imBand || !je.some((x) => x.klima && x.klima.imBand && x.wahl && x.wahl.beste);
+    }
     function entwurfOrtAusUrsachen(GK, e, lauf, orte, o = {}) {
         const h = LAUF_DER_SEITE.halb, seite = lauf && Array.isArray(lauf.auge) ? Math.sign(lauf.auge[1]) : 0, je = []; // prettier-ignore
         const imBand = (b) => b.zuSeite >= LAUF_DER_SEITE.mind && b.zuSeite <= 1 / LAUF_DER_SEITE.mind;
@@ -2037,9 +2061,9 @@
             const U = laufUrsachen(e, lauf, (gl, s) => GK.kornBett(W.L, gl.A, s) / 1000);
             const ab = typeof o.abschnitt === "function" ? o.abschnitt(W) : null;
             const wahl = laufWahl(GK.flussLaeufe(W.L, m.x - h, m.z - h, m.x + h, m.z + h, LAUF_DER_SEITE.schritt), W.L.waterLevel, U, LAUF_DER_SEITE.liste, ab, seite || undefined); // prettier-ignore
-            const b = wahl.beste;
-            const wert = b ? ((imBand(b) ? 1 : 0) + b.guete) * (b.frei >= 0 ? b.frei : 1) : -1;
-            const x = { b: c.b, l: c.l, wert: Math.round(wert * 1000) / 1000, wahl, fenster: { x: Math.round(m.x), z: Math.round(m.z), halb: h }, W }; // prettier-ignore
+            const b = wahl.beste, kl = laufKlima(c.klima);
+            const wert = b ? ((imBand(b) ? 1 : 0) + (kl.imBand ? 1 : 0) + b.guete) * (b.frei >= 0 ? b.frei : 1) : -1;
+            const x = { b: c.b, l: c.l, wert: Math.round(wert * 1000) / 1000, wahl, klima: kl, fenster: { x: Math.round(m.x), z: Math.round(m.z), halb: h }, W }; // prettier-ignore
             je.push(x);
             if (b && (!best || wert > best.wert)) best = x;
         }
@@ -2350,6 +2374,12 @@
         const oU = entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, orteO);
         const oM = entwurfOrtAusUrsachen(GKo, {}, lfO, orteO);
         if (!oU.ort || oU.ort.b !== "B" || !laufUrsacheHaelt(oU.wahl.beste) || gebaut.join("") !== "ABAB" || !oM.ort || oM.ort.b !== "A") riss.push(`Ort aus den Ursachen: ${oU.ort && oU.ort.b}, „ohne Bild“ ${oM.ort && oM.ort.b}, gebaut ${gebaut.join("")} (Soll B, A, ABAB)`); // prettier-ignore
+        // (d4) DAS KLIMA IM WERT: T (Tundra, 1,25 °C) und K (7,5 °C) tragen dasselbe Glied, die Seite steht bei 7 °C / 550 mm — der Kern
+        // wählt K und der Nerv des Klimas schweigt; die Mutante „Tundra zuerst“ (T an der Spitze) reißt ihn
+        const kOrt = (n, t) => Object.assign(ortW(n, gF), { klima: { tJahrC: [t, 7], niederschlagMm: [600, 550] } });
+        const oK = entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, [kOrt("T", 1.25), kOrt("K", 7.5)]);
+        const tz = { je: [oK.je[1], oK.je[0]] };
+        if (!oK.ort || oK.ort.b !== "K" || !laufKlimaHaelt(oK) || laufKlimaHaelt(tz)) riss.push(`Klima im Wert: ${oK.ort && oK.ort.b}, Nerv ${laufKlimaHaelt(oK)}, „Tundra zuerst“ ${laufKlimaHaelt(tz)} (Soll K, still, feuert)`); // prettier-ignore
         // (e) eine Zeile ohne Grund ist eine Lücke, nie eine Tiefe: die kleinste Tiefe ist NaN
         const lu = { bahn: { n: 2, x: [0, 1], z: [0, 0], spiegel: [NaN, 5] }, grund: { x0: 0, z0: 0, m: 1, nx: 3, nz: 3, h: new Float32Array(9) } }; // prettier-ignore
         if (entwurfLinieTiefe(lu) === entwurfLinieTiefe(lu) ) riss.push(`Tiefe über eine Lücke ${entwurfLinieTiefe(lu)} (Soll NaN)`);
@@ -3364,6 +3394,8 @@
         laufUrsachen: laufUrsachen,
         laufUrsacheHaelt: laufUrsacheHaelt,
         entwurfOrtAusUrsachen: entwurfOrtAusUrsachen,
+        laufKlima: laufKlima,
+        laufKlimaHaelt: laufKlimaHaelt,
         laufBreiteImBand: laufBreiteImBand,
         bahnKruemmung: bahnKruemmung,
         entwurfLinieStelle: entwurfLinieStelle,
