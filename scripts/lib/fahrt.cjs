@@ -195,6 +195,71 @@ function vordergrundUrteil(rot, seite) {
     return { rot: teile.join(" · ") || null, zeile: `Vordergrund ${faellt ? "wie" : "über"} die Seite: Welt ${p(welt)} · Seite ${p(seite)} · Grenze ${p(grenze)}`, welt, seite, grenze, faellt }; // prettier-ignore
 }
 
+// DAS WARTEN EINES SCHRITTS BEIM NAMEN (rein; Koordinator 18.12.: „nenne je Feld den TÄTER beim Namen, Buch und Funktion“; Nielsen
+// 1993: über 10 s Warten braucht der Wartende den Grund): die Sekunden eines Schritts der Fahrt zerlegt in die Glieder, die /bild
+// nacheinander geht — Zeit-Tür (`zeitStellen` ms) · Boden (`bodenAbwarten` wartS, werkbank-starte) · Ankunft im Blick (die Stufe,
+// die zuletzt offen stand, `buehne.ankunft.s`, mit ihrem Halter `taeter`) · Rest (Kamera-Chunk, Himmel, Schuss, Urteil). Der Täter ist
+// das längste benannte Glied → { zeitS, bodenS, stufe, stufeS, halter, grund, offenAmSchuss, restS, taeter, zeile }
+const WARTEN_HALTER = Object.freeze({ zeit: "die Tür der Zeit (zeitStellen, tuer-wege)", boden: "der Neubau der Kacheln (_tickDirtyVoxelChunks, gelaende-chunks.js)", rest: "der Schuss (/bild: Kamera-Chunk, Himmel, Urteil; werkbank-starte)" }); // prettier-ignore
+function schrittWarten(q) {
+    const r1 = (x) => Math.round((+x || 0) * 10) / 10;
+    const s = r1(q && q.s), zeitS = r1(q && q.zeit && q.zeit.ms / 1000), B = (q && q.boden) || {}, A = (q && q.ankunft) || {}; // prettier-ignore
+    const bodenS = r1(B.wartS);
+    const [stufe, stufeS] = Object.entries(A.s || {}).reduce((m, e) => (+e[1] > m[1] ? [e[0], +e[1]] : m), [null, 0]);
+    const halter = stufe ? (A.taeter && A.taeter[stufe]) || `${stufe} ohne Term` : null;
+    const offenAmSchuss = Object.entries(A.offen || {}).filter((e) => +e[1] > 0).map(([k, n]) => `${k} ${n}`); // prettier-ignore
+    // die Frist des Schusses (`buehne.stroemte`, __erstRuhe in ausgabe-aufnahme): steht die Geschichte unter der Hälfte ihrer Bilder
+    // oder blieb das Bild schwarz, rechnete die Welt den Schuss in wenigen langen Bildern — das Glied „bild“ mit den Sekunden der Welt
+    const fr = String((q && q.frist) || ""), fz = (re) => ((fr.match(re) || [])[1] | 0); // prettier-ignore
+    const erstOffen = fz(/Erst-Zeichnung offen (\d+)/), gesch = fz(/Geschichte (\d+) von/), geschN = fz(/Geschichte \d+ von (\d+)/); // prettier-ignore
+    const bildS = fr && ((q && q.schwarz > 0.6) || erstOffen > 0 || (geschN && gesch < geschN / 2)) ? r1(fz(/rechnet (\d+) ms/) / 1000) : 0; // prettier-ignore
+    const bildHalter = erstOffen ? `die Erst-Zeichnung: ${erstOffen} Stoffe ohne Pipeline an der Frist (__erstRuhe, ausgabe-aufnahme.cjs; _renderObjectDirect, stamm/bild-kosten.js)` : `ein Bild nach dem Sprung rechnet ${bildS} s, Geschichte ${gesch} von ${geschN} (__erstRuhe, ausgabe-aufnahme.cjs; der Neubau nach der Uhr)`; // prettier-ignore
+    // der Stillstand des Bodens aus dem Urteil der Abnahme („der Boden im Blick hat nach 22.1 s noch 8 offene Kacheln (vorher 9, 0 Kacheln/s“)
+    const st = String((q && (q.abnahme || q.rot)) || "").match(/Boden im Blick hat nach ([\d.]+) s noch (\d+) offene Kacheln \(vorher (\d+), (-?[\d.]+) Kacheln\/s/); // prettier-ignore
+    const stillstand = st ? `Boden steht nach ${st[1]} s bei ${st[2]} Kacheln (vorher ${st[3]}, ${st[4]}/s)` : null;
+    // der Stillstand trägt die Ankunft des Bodens in sich (sie wartete auf dieselben Kacheln) — nie doppelt gezählt
+    const bodenG = stillstand ? Math.max(bodenS, r1(+st[1])) : bodenS, stufeG = stillstand && stufe === "boden" ? 0 : r1(stufeS); // prettier-ignore
+    const restS = r1(Math.max(0, s - zeitS - bodenG - stufeG - bildS));
+    const glieder = [["zeit", zeitS, WARTEN_HALTER.zeit, "zeitStellen"], ["boden", bodenG, stillstand ? `${stillstand} — ${WARTEN_HALTER.boden}` : WARTEN_HALTER.boden, stillstand ? "Boden-Stillstand" : "_tickDirtyVoxelChunks"], [stufe ? `ankunft ${stufe}` : "ankunft", stufeG, halter || "nichts offen", String(halter || "").split(/[ (]/)[0]], ["bild", bildS, bildHalter, erstOffen ? "Erst-Zeichnung" : "Bild nach Sprung"], ["rest", restS, WARTEN_HALTER.rest, "/bild"]]; // prettier-ignore
+    const t = glieder.reduce((m, g) => (g[1] > m[1] ? g : m));
+    const taeter = `${t[0]} ${t[1]} s — ${t[2]}`;
+    // die Inschrift im Bogen (zwei kurze Zeilen über der Welt-Kachel): das Glied mit Sekunden, darunter seine Funktion
+    const kurz = `${t[0].replace(/^ankunft /, "")} ${t[1]} von ${s} s\n${String(t[3] || "").slice(0, 22)}`;
+    const zeile = `${s} s = ${glieder.map((g) => `${g[0]} ${g[1]}`).join(" + ")}${B.offen0 ? ` · Kacheln ${B.offen0} → ${B.offen | 0}` : ""}${offenAmSchuss.length ? ` · am Schuss offen ${offenAmSchuss.join(", ")}${A.grund ? ` (${A.grund})` : ""}` : ""} · Täter ${taeter}`; // prettier-ignore
+    return { s, zeitS, bodenS, stufe, stufeS: r1(stufeS), halter, grund: A.grund || null, offenAmSchuss, bildS, erstOffen, stillstand, restS, taeter, kurz, zeile }; // prettier-ignore
+}
+// DIE ANTWORT DER TÜR AUF EINEN RUF DER FAHRT (rein; Koordinator 18.12. „ES FÄHRT NICHT“: „kein Schritt“ / „nicht gefahren“ ohne die
+// Antwort der Tür ist fail-soft; Nielsen 1993: über 10 s Warten braucht den Grund): was der Ruf n sagte — sein Fehler, je gebrochenem
+// Schritt Zeit, Raum und Fehlertext, der Fehler der Schau und ihrer Heimkehr, die Zeiten, die der Deckel schnitt — für `raum` die
+// Bilder, die ihn trafen; ohne jedes Wort der Tür die Zahl ihrer Schritte → "Ruf 1: …" (leer nur, wenn der Ruf den Raum ganz trug)
+function tuerAntwort(b, n, raum) {
+    const B = b || {}, Fa = B.fahrt || null, S = (Fa && Fa.schritte) || [], sc = B.schau || {}; // prettier-ignore
+    const t = (v) => (typeof v === "string" ? v : JSON.stringify(v)).replace(/\s+/g, " ").slice(0, 200);
+    const w = [];
+    if (B.fehler) w.push(`Fehler ${t(B.fehler)}`);
+    // ein gebrochener Schritt beendet die Fahrt: er ist der Grund jedes Raums, der nach ihm fehlt
+    for (const s of S) if (s && s.fehler) w.push(`Schritt${s.x != null ? ` ${s.x} a` : ""}${s.raum ? ` ${s.raum}` : ""} brach: ${t(s.fehler)}`); // prettier-ignore
+    if (sc.fehler) w.push(`Schau ${t(sc.fehler)}`);
+    if (sc.zurueckRot) w.push(`Heimkehr ${t(sc.zurueckRot)}`);
+    // mit mehreren Augen nennt der Deckel Zeit und Raum („50 a ganz“), sonst die Zeiten
+    if (Fa && (Fa.nichtGefahren || []).length) w.push(`der Deckel ${Fa.deckelS} s schnitt ${Fa.nichtGefahren.map((q) => (typeof q === "number" ? `${q} a` : String(q))).join(" · ")} nach ${Fa.s} s`); // prettier-ignore
+    if (!Fa && !B.fehler) w.push(`keine Fahrt in der Antwort (${Object.keys(B).slice(0, 8).join(", ") || "leer"})`);
+    const traf = raum ? S.filter((s) => s && s.raum === raum && s.datei).length : S.filter((s) => s && s.datei).length;
+    if (!w.length && Fa && !(raum && traf)) w.push(`${S.length} Schritte, ${traf} mit Bild${raum ? ` für ${raum}` : ""}, kein Fehler`);
+    return w.length ? `Ruf ${n}: ${w.join(" · ")}` : "";
+}
+// DAS FELD TRÄGT, WAS SEIN AUGENBLICK TRÄGT (rein; Koordinator 18.12. 01:30: „ein leereres Feld ist NICHT geladen … nie im Paar“):
+// das Maß ist der RMS-Kontrast des Bilds, die Streuung der Luma (Peli 1990, JOSA A 7: σ der Luminanz trägt den Inhalt eines
+// komplexen Bilds) — ein Feld der Jahre an derselben Pose gegen sein Geschwister im Augenblick. Band (:4496 18.12. 01:29, Fluss):
+// die getragenen Felder 0,97–1,01 ihres Augenblicks, die leere grüne Fläche ohne Lauf und Flur 0,28 (σ 7,5 gegen 26,6) → Soll ≥ 0,6
+// → { traegt, q, zeile } (ohne beide Maße: traegt null — kein Urteil, nie still „im Paar“: der Rufer nennt das fehlende Maß)
+const FELD_TRAEGT = Object.freeze({ q: 0.6 });
+function feldTraegt(geschwister, feld) {
+    const a = geschwister && +geschwister.sigma, b = feld && +feld.sigma; // prettier-ignore
+    if (!(a > 0) || !Number.isFinite(b)) return { traegt: null, q: null, zeile: `kein Maß (σ Augenblick ${a || "–"} · σ Feld ${Number.isFinite(b) ? b : "–"})` }; // prettier-ignore
+    const q = Math.round((b / a) * 100) / 100;
+    return { traegt: q >= FELD_TRAEGT.q, q, zeile: `σ ${b} gegen ${a} im Augenblick = ${q} (Soll ≥ ${FELD_TRAEGT.q}, RMS-Kontrast Peli 1990)` };
+}
 // DIE SCHRITTE (rein): n Werte von → bis, gleich im Logarithmus beim Abstand (300 → 2 m: 300 · 110 · 41 · 15 · 5,5 · 2 — jede
 // Verdopplung des Abstands halbiert das Bild, wie die Stufen der Nähe sie schalten), sonst linear
 function schritte(a) {
@@ -359,15 +424,25 @@ function bogen(reihen, rot = new Set(), h = FAHRT.kachelH, o = {}) {
     const nS = Math.max(...reihen.map((r) => r.length));
     const LW = Math.max(0, ...zeilen.flatMap((z) => String(z).split("\n").map((t) => schriftText(t).length * 6 * s))) + (zeilen.length ? 2 * RAND : 0); // prettier-ignore
     const KH = (spalten.length ? zh : 0) + (paar.length ? zh : 0) + (spalten.length || paar.length ? RAND : 0); // prettier-ignore
-    const W = LW + RAND + nS * (cw + RAND), H = KH + RAND + reihen.length * (h + RAND); // prettier-ignore
+    // die Inschrift steht im RAND unter der Kachel, nie im Bild (Koordinator 18.12.: das untere Fünftel ist der Vordergrund, in dem die
+    // Kiesbank stehen soll): je Reihe ein Band so hoch wie ihre längste Inschrift
+    const IH = reihen.map((reihe, k) => Math.max(0, ...reihe.map((_, j) => (o.inschrift && o.inschrift[`${k}:${j}`] ? String(o.inschrift[`${k}:${j}`]).split("\n").length * zh + 4 : 0)))); // prettier-ignore
+    const yA = IH.reduce((a, v, k) => (a.push(a[k] + h + RAND + v), a), [KH + RAND]);
+    const W = LW + RAND + nS * (cw + RAND), H = yA[reihen.length]; // prettier-ignore
     const u8 = new Uint8Array(W * H * 3).fill(17);
-    const xK = (j) => LW + RAND + j * (cw + RAND), yR = (k) => KH + RAND + k * (h + RAND); // prettier-ignore
+    const xK = (j) => LW + RAND + j * (cw + RAND), yR = (k) => yA[k]; // prettier-ignore
     const n2 = paar.length || 1;
     spalten.forEach((t, j) => schriftSetzen(u8, W, xK(j * n2) + 4, RAND, t, s));
     for (let j = 0; j < nS; j++) if (paar.length) schriftSetzen(u8, W, xK(j) + 4, RAND + (spalten.length ? zh : 0), paar[j % paar.length], s, [170, 170, 170]); // prettier-ignore
     reihen.forEach((reihe, k) => {
         String(zeilen[k] || "").split("\n").forEach((t, z) => schriftSetzen(u8, W, RAND, yR(k) + 4 + z * zh, t, s)); // prettier-ignore
-        reihe.forEach((b, j) => kachelSetzen(u8, W, xK(j), yR(k), cw, h, b, rot.has(`${k}:${j}`)));
+        reihe.forEach((b, j) => {
+            kachelSetzen(u8, W, xK(j), yR(k), cw, h, b, rot.has(`${k}:${j}`));
+            // die Inschrift der Kachel (`o.inschrift["k:j"]`, Zeilen mit \n) im Rand unter ihrem Fuß — der Täter des Felds, das Bild bleibt frei
+            const ins = o.inschrift && o.inschrift[`${k}:${j}`];
+            if (!ins) return;
+            String(ins).split("\n").forEach((t, z) => schriftSetzen(u8, W, xK(j) + 4, yR(k) + h + 3 + z * zh, t, s, [255, 214, 120])); // prettier-ignore
+        });
     });
     return pngRgb(u8, W, H);
 }
@@ -514,6 +589,9 @@ function fahrtSelbsttest() {
     // beschriftet: Zeile „AB“ (2 Zeichen × 6 Punkte + 2 Ränder) links, Spalte und Paar oben (je 9 Punkte + Rand) — beide Hälften gleich breit
     const bgS = bogen([[null, { W: 4, H: 2, u8: new Uint8Array(32).fill(90) }]], new Set(), 80, { zeilen: ["AB"], spalten: ["X"], paar: ["S", "W"] }); // prettier-ignore
     if (bgS.readUInt32BE(16) !== 12 + 12 + 6 + 2 * (142 + 6) || bgS.readUInt32BE(20) !== 9 + 9 + 6 + 6 + 86) f.push(`bogen beschriftet: ${bgS.readUInt32BE(16)}×${bgS.readUInt32BE(20)}`); // prettier-ignore
+    // die Inschrift (zwei Zeilen) steht im Rand unter der Kachel: die Reihe wächst um 2 × 9 + 4 Punkte, das Bild bleibt ganz
+    const bgI = bogen([[{ W: 4, H: 2, u8: new Uint8Array(32).fill(90) }]], new Set(), 80, { inschrift: { "0:0": "a\nb" } }); // prettier-ignore
+    if (bgI.readUInt32BE(20) !== 6 + 80 + 6 + 22) f.push(`bogen Inschrift im Rand: Höhe ${bgI.readUInt32BE(20)}`);
     for (const t of ["abstand=0>2:4", "x=1>1:4", "x=0>1:30", "x", "zeit=0>24:6", "zeit=0d>24h:6", "hoehe=0>9000:6", "abstand=2h>9:3"]) {
         try {
             achse(t);
@@ -592,7 +670,34 @@ function fahrtSelbsttest() {
     if (!uF.faellt || uF.rot !== "Merkmale 2 von 6") f.push(`vordergrundUrteil: Welt 40,6 % gegen Seite 35 % bleibt (${JSON.stringify(uF)})`); // prettier-ignore
     if (vordergrundUrteil("Vordergrund 43.0 % näher als 8 m: Gelände", 0.35).faellt !== true) f.push("MUTANTE ohne Weber-Band: Welt 43 % gegen Seite 35 % bleibt rot"); // prettier-ignore
     if (vordergrundUrteil("Merkmale 2 von 6", 0.1).rot !== "Merkmale 2 von 6") f.push("vordergrundUrteil: ein ROT ohne Vordergrund ändert sich"); // prettier-ignore
+    // das Warten beim Namen: 23,7 s mit 15,2 s Boden und Bauten bis 4,1 s → Täter boden; ohne Boden die Stufe mit ihrem Halter
+    const wB = schrittWarten({ s: 23.7, zeit: { ms: 900 }, boden: { wartS: 15.2, offen0: 40, offen: 15 }, ankunft: { s: { bauten: 4.1, auge: 1 }, taeter: { bauten: "siedlung" }, offen: { bauten: 2 }, grund: "still" } }); // prettier-ignore
+    if (!/^boden 15\.2 s/.test(wB.taeter) || wB.restS !== 3.5 || !/Kacheln 40 → 15/.test(wB.zeile)) f.push(`schrittWarten: Boden 15,2 s ist nicht der Täter (${wB.zeile})`); // prettier-ignore
+    const wA = schrittWarten({ s: 12, boden: { wartS: 0.4 }, ankunft: { s: { wald: 9.5 }, taeter: { wald: "pflanzung.gesetzt" } } }); // prettier-ignore
+    if (wA.taeter !== "ankunft wald 9.5 s — pflanzung.gesetzt") f.push(`schrittWarten: der Wald hielt 9,5 s ohne Namen (${wA.taeter})`); // prettier-ignore
+    if (!/^rest 4 s/.test(schrittWarten({ s: 4 }).taeter)) f.push("schrittWarten: ohne Ankunft fällt der Schritt nicht in den Rest");
+    // das schwarze Feld (satellit·jahrhunderte 18.12.): die Frist mit Geschichte 1 von 32 und 12,7 s Welt-Rechnung ist der Täter, nie der Wald
+    const wS = schrittWarten({ s: 25.3, schwarz: 1, frist: "an der Frist des Schusses: Erst-Zeichnung offen 0 · Geschichte 1 von 32 Bildern (die Welt rechnet 12693 ms für den Schuss)", ankunft: { s: { wald: 1.1 }, taeter: { wald: "Plan 400 Zellen" } } }); // prettier-ignore
+    if (!/^bild 12\.7 s — ein Bild nach dem Sprung rechnet 12\.7 s, Geschichte 1 von 32/.test(wS.taeter)) f.push(`schrittWarten: das schwarze Feld nennt nicht die Frist (${wS.taeter})`); // prettier-ignore
+    if (!/Erst-Zeichnung: 2 Stoffe/.test(schrittWarten({ s: 20, frist: "Erst-Zeichnung offen 2 · Geschichte 1 von 32 Bildern (die Welt rechnet 12859 ms für den Schuss)" }).taeter)) f.push("schrittWarten: offene Erst-Zeichnung ohne Namen"); // prettier-ignore
+    if (schrittWarten({ s: 5, frist: "Erst-Zeichnung offen 0 · Geschichte 30 von 32 Bildern (die Welt rechnet 4000 ms für den Schuss)" }).bildS !== 0) f.push("MUTANTE: eine volle Geschichte wird zum Täter"); // prettier-ignore
+    // die Antwort der Tür (:4496 18.12.: 0 von 9, „kein Schritt“ ohne Grund): der gebrochene Schritt, die Schau, der Deckel, das Schweigen
+    const tA = tuerAntwort({ fahrt: { schritte: [{ x: 0, raum: "kniend", fehler: "F.schrittWarten is not a function" }], nichtGefahren: [], s: 9 }, amOrt: {} }, 1, "ganz"); // prettier-ignore
+    if (!/^Ruf 1: Schritt 0 a kniend brach: F\.schrittWarten is not a function$/.test(tA)) f.push(`tuerAntwort: der gebrochene Schritt fehlt (${tA})`); // prettier-ignore
+    if (!/Schau die Tür schwieg · Heimkehr/.test(tuerAntwort({ fahrt: { schritte: [] }, schau: { fehler: "die Tür schwieg", zurueckRot: { m: 3 } } }, 2, "satellit"))) f.push("tuerAntwort: die Schau steht ohne Wort"); // prettier-ignore
+    if (!/der Deckel 180 s schnitt 50 a nach 171 s/.test(tuerAntwort({ fahrt: { schritte: [], nichtGefahren: [50], deckelS: 180, s: 171 } }, 1))) f.push("tuerAntwort: der Schnitt des Deckels fehlt");
+    if (!/schnitt 50 a ganz · 50 a satellit nach/.test(tuerAntwort({ fahrt: { schritte: [], nichtGefahren: ["50 a ganz", "50 a satellit"], deckelS: 180, s: 171 } }, 1))) f.push("tuerAntwort: der Deckel nennt mit Augen Zeit und Raum"); // prettier-ignore
+    // das leere Feld der Jahre (:4496 01:29, σ 7,5 gegen 26,6) trägt nicht, das volle (33,1 gegen 32,7) trägt; ohne Maß kein Urteil
+    if (feldTraegt({ sigma: 26.6 }, { sigma: 7.5 }).traegt !== false) f.push("MUTANTE: das leere Feld der Jahre trägt");
+    if (feldTraegt({ sigma: 32.7 }, { sigma: 33.1 }).traegt !== true) f.push("feldTraegt: das volle Feld trägt nicht");
+    if (feldTraegt(null, { sigma: 7.5 }).traegt !== null) f.push("feldTraegt: ohne Augenblick ein Urteil");
+    if (!/keine Fahrt in der Antwort \(amOrt\)/.test(tuerAntwort({ amOrt: {} }, 1))) f.push("tuerAntwort: eine Antwort ohne Fahrt schweigt");
+    if (!/3 Schritte, 0 mit Bild für satellit, kein Fehler/.test(tuerAntwort({ fahrt: { schritte: [{ raum: "kniend", datei: "a" }, { raum: "ganz", datei: "b" }, { raum: "ganz", datei: "c" }] } }, 1, "satellit"))) f.push("tuerAntwort: ein leerer Raum ohne Fehler schweigt"); // prettier-ignore
+    if (tuerAntwort({ fahrt: { schritte: [{ raum: "ganz", datei: "b" }] } }, 1, "ganz") !== "") f.push("MUTANTE: ein getragener Raum meldet einen Grund");
+    // der Stillstand des Bodens (kniend·jahre): 22,1 s bei 8 Kacheln trägt die Ankunft boden 9,8 s in sich
+    const wT = schrittWarten({ s: 32.3, abnahme: "ABNAHME ROT [bild: der Boden im Blick hat nach 22.1 s noch 8 offene Kacheln (vorher 9, 0 Kacheln/s; 10 s ohne Fall", ankunft: { s: { boden: 9.8 } } }); // prettier-ignore
+    if (!/^boden 22\.1 s — Boden steht nach 22\.1 s bei 8 Kacheln \(vorher 9, 0\/s\)/.test(wT.taeter) || wT.restS !== 10.2) f.push(`schrittWarten: der Boden-Stillstand fehlt (${wT.zeile})`); // prettier-ignore
     return f;
 }
 
-module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, FELDER, feldLaenge, feldPosen, seiteFeld, feldZeiten, felderUrteil, VORDERGRUND, vordergrundSeite, vordergrundUrteil, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, FELDER, feldLaenge, feldPosen, seiteFeld, feldZeiten, felderUrteil, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };

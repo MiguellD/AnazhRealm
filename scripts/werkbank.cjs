@@ -873,53 +873,63 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const po = PF[raum], tR0 = Date.now(); // prettier-ignore
                 const vS = PS ? FE.vordergrundSeite(EIN.grund, PS[raum].von, PS[raum].auf, E0.fov, L.bj.W / L.bj.H) : null; // prettier-ignore
                 if (vS) vorderSeite[raum] = vS.anteil;
-                const fo = await schussVoll({ achse: `zeit=${zeitenA[0]}a>${Math.max(zeitenA[0] + 1, zeitenA[2])}a:3`, werte: zeitenA, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, deckelS: FE.FAHRT.tuerS }, "/fahrt"); // prettier-ignore
+                // `augenblick` (tuer-wege fahrt): die Fahrt des Rests misst ihre Felder gegen das Maß der ersten Zeit (σ, fahrt.cjs feldTraegt)
+                const fahrQ = (werte, augenblick) => ({ achse: `zeit=${werte[0]}a>${Math.max(werte[0] + 1, werte[werte.length - 1])}a:${Math.max(2, werte.length)}`, werte, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, deckelS: FE.FAHRT.tuerS, ...(augenblick !== undefined ? { augenblick } : {}) }); // prettier-ignore
+                const fo = await schussVoll(fahrQ(zeitenA), "/fahrt");
                 const W = (fo.b && fo.b.fahrt) || {}, fehlerF = (fo.b && fo.b.fehler) || (fo.b && !fo.b.fahrt ? "die Tür gab keine Fahrt zurück" : ""); // prettier-ignore
-                // JEDES FELD WIRD GEFAHREN (Koordinator 17.12.: „dein Griff fährt das Feld trotzdem und legt das rote Bild“): schneidet der
-                // Deckel der Tür (30 s) die Fahrt, fährt der Griff den Rest als eigene Fahrt ab derselben Uhr (die Tür stellt sie nach
-                // jeder Fahrt zurück) — kein höherer Deckel; das Rote des Schritts bleibt stehen
-                W.schritte = W.schritte || [];
-                // die Bilder sofort in die Ablage des Felds: die Tür überschreibt `fahrt-<port>-zeit-<i>.png` mit der nächsten Fahrt
-                const sichern = (s, j) => {
-                    if (!s.datei || !fs.existsSync(s.datei)) return Object.assign({}, s, { datei: null, fehlt: s.datei || "kein Bild" }); // prettier-ignore
+                // die Bilder sofort in die Ablage des Felds: die Tür überschreibt `fahrt-<port>-zeit-<i>.png` mit der nächsten Fahrt; die Zeit
+                // des Schritts (nicht sein Platz) nennt das Feld — ein gebrochener Schritt trägt seine Zeit und seinen Bruch
+                const sichern = (s) => {
+                    const j = zeitenA.indexOf(s.x);
+                    if (j < 0 || !s.datei || !fs.existsSync(s.datei)) return Object.assign({}, s, { datei: null, fehlt: s.fehler ? `den Bruch des Schritts: ${s.fehler}` : s.datei || "kein Bild" }); // prettier-ignore
                     const d = ablage(`integriere-${g}-${raum}-${FE.FELDER.zeit[j]}.png`), um = fs.statSync(s.datei).mtimeMs; // prettier-ignore
                     fs.copyFileSync(s.datei, d);
                     return Object.assign({}, s, { datei: d, um });
                 };
-                W.schritte = W.schritte.map(sichern);
-                for (let n = 0; W.schritte.length && W.schritte.length < zeitenA.length && n < zeitenA.length; n++) {
-                    const rest = zeitenA.slice(W.schritte.length);
-                    const fr = await schussVoll({ achse: `zeit=${rest[0]}a>${Math.max(rest[0] + 1, rest[rest.length - 1])}a:${Math.max(2, rest.length)}`, werte: rest, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, deckelS: FE.FAHRT.tuerS }, "/fahrt"); // prettier-ignore
-                    const Wr = (fr.b && fr.b.fahrt) || {}, sr = Wr.schritte || []; // prettier-ignore
-                    if (!sr.length) break;
-                    for (const s of sr) W.schritte.push(Object.assign(sichern(s, W.schritte.length), { nachgefahren: true }));
-                    W.nichtGefahren = zeitenA.slice(W.schritte.length);
+                const sR = (W.schritte || []).map(sichern);
+                // JEDES FELD WIRD GEFAHREN (Koordinator 17.12.: „dein Griff fährt das Feld trotzdem und legt das rote Bild“): schneidet der
+                // Deckel der Tür (30 s) die Fahrt, fährt der Griff den Rest als eigene Fahrt ab derselben Uhr — kein höherer Deckel; das
+                // Rote des Schritts bleibt stehen; nachgefahren wird nur, was die Tür schon fahren konnte
+                const tuerRufe = [fo.b || {}];
+                const gefahren = (s) => !s.fehler;
+                const augenblick = (sR.find((s) => s.x === zeitenA[0] && s.bild) || {}).bild || null;
+                const offenZ = () => zeitenA.filter((x) => !sR.some((s) => gefahren(s) && s.x === x));
+                for (let n = 0; sR.some(gefahren) && offenZ().length && n < zeitenA.length; n++) {
+                    const fr = await schussVoll(fahrQ(offenZ(), augenblick), "/fahrt");
+                    const sr = ((fr.b && fr.b.fahrt) || {}).schritte || [];
+                    tuerRufe.push(fr.b || {});
+                    if (!sr.some(gefahren)) break;
+                    for (const s of sr) sR.push(Object.assign(sichern(s), { nachgefahren: true }));
                 }
                 uhrAbS(`Fahrt ${raum}`, tR0);
                 // DIE UHR JE STATION (Koordinator 18.12.: „nenne im Bogen je Station die Sekunden“): Warten am Ort (Reise und Deckel der
                 // Tür, amOrt.wartS) · Schuss (die Schritte der Fahrt) · Tür (der Rest des Rufs) — die Seite misst der Bogen
                 const ao = (fo.b && fo.b.amOrt) || {}, r1 = (x) => Math.round(x * 10) / 10; // prettier-ignore
-                const uR = { gesamt: r1((Date.now() - tR0) / 1000), warten: ao.gereist ? r1(+ao.wartS || 0) : 0, schuss: r1(W.schritte.reduce((a, s) => a + (+s.s || 0), 0)), seite: 0 }; // prettier-ignore
+                const uR = { gesamt: r1((Date.now() - tR0) / 1000), warten: ao.gereist ? r1(+ao.wartS || 0) : 0, schuss: r1(sR.reduce((a, s) => a + (+s.s || 0), 0)), seite: 0 }; // prettier-ignore
                 uR.tuer = r1(Math.max(0, uR.gesamt - uR.warten - uR.schuss));
                 uhrRaum[raum] = uR;
                 // (S11) kniend und ganz höchstens im Ring um den Spieler — der Satellit ist der Zoom über seinem Ort
                 spielerZeilen.push(amOrtWort(fo.b, `Feld ${raum}`));
                 const rotFern = raum !== "satellit" && fernAuge(fo.b) ? `das Auge stand ${fo.b.amOrt.augeM} m vom Spieler, außerhalb seines Rings ${fo.b.amOrt.ringM} m` : null; // prettier-ignore
                 if (rotFern) console.log(`  ROT ${raum}: ${rotFern}`);
-                console.log(`  FAHRT ${raum}: ${amOrtWort(fo.b, "am Ort").replace(/^am Ort: /, "")} · ${raum === "kniend" ? "die EINSTELLUNG" : `${po.d} m vom Ziel`} · Zeiten ${zeitenA.join(" · ")} a · ${(W.schritte || []).map((s) => `${s.s} s${s.rot ? " ROT" : ""}`).join(" · ") || "kein Schritt"}${(W.nichtGefahren || []).length ? ` · nicht gefahren ${W.nichtGefahren.join(", ")}` : ""}${fehlerF ? ` · ${String(fehlerF).slice(0, 200)}` : ""}`); // prettier-ignore
+                // DIE ANTWORT DER TÜR (Koordinator 18.12. „ES FÄHRT NICHT“: „kein Schritt“ ohne Grund ist fail-soft) — je Ruf, was er sagte
+                const tuerGrund = tuerRufe.map((b, n) => FE.tuerAntwort(b, n + 1, raum)).filter(Boolean).join(" | ");
+                console.log(`  FAHRT ${raum}: ${amOrtWort(fo.b, "am Ort").replace(/^am Ort: /, "")} · ${raum === "kniend" ? "die EINSTELLUNG" : `${po.d} m vom Ziel`} · Zeiten ${zeitenA.join(" · ")} a · ${sR.filter((s) => !s.fehler).map((s) => `${s.s} s${s.rot ? " ROT" : ""}${s.nachgefahren ? " nach" : ""}${s.nachgeschossen ? ` zweiter Schuss ${s.nachgeschossen.wartS} s` : ""}${s.traegt && s.traegt.q != null ? ` σ-Quote ${s.traegt.q}` : ""}`).join(" · ") || "kein Schritt"}${tuerGrund ? ` · DIE TÜR: ${tuerGrund}` : ""}`); // prettier-ignore
                 FE.FELDER.zeit.forEach((zeit, j) => {
-                    const sf = FE.seiteFeld(kd, raum, zeit), s = (W.schritte || [])[j] || null; // prettier-ignore
+                    const sf = FE.seiteFeld(kd, raum, zeit), s = sR.find((x) => x.x === zeitenA[j] && x.datei) || sR.find((x) => x.x === zeitenA[j]) || null; // prettier-ignore
                     const VU = vS && s && s.rot ? FE.vordergrundUrteil(String(s.rot), vS.anteil) : null; // prettier-ignore
                     if (VU && VU.zeile) vorderZeilen.push(`${raum}·${zeit}: ${VU.zeile}`);
-                    const f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: [VU ? VU.rot || "" : s && s.rot ? String(s.rot) : "", rotFern || ""].filter(Boolean).join(" · ") || null, fehler: s ? "" : fehlerF || "nicht gefahren" }; // prettier-ignore
+                    const f = { raum, zeit, a: zeitenA[j], seite: sf && sf.datei, welt: null, um: null, rot: [VU ? VU.rot || "" : s && s.rot ? String(s.rot) : "", rotFern || ""].filter(Boolean).join(" · ") || null, fehler: s ? "" : `nicht gefahren — ${tuerGrund || fehlerF || "die Tür nannte keinen Grund"}` }; // prettier-ignore
                     if (s && s.datei) (f.um = s.um), (f.welt = s.datei);
                     else if (s) f.fehler = `die Tür nennt ${s.fehlt}`;
+                    // (A239) das Warten des Felds beim Namen (fahrt.cjs schrittWarten, von der Tür je Schritt gerechnet)
+                    if (s && s.warten) (f.warten = s.warten), console.log(`    WARTEN ${raum}·${zeit}: ${s.warten.zeile}`);
                     felder.push(f);
                 });
             }
             const FU = FE.felderUrteil(felder, tF - 2000);
             // der Bogen: je Raum eine Reihe, je Zeit Seite | Welt; ein Feld außerhalb des Paars rot umrandet an seiner Welt-Kachel
-            const reihen = [], rotF = new Set(); // prettier-ignore
+            const reihen = [], rotF = new Set(), inschrift = {}; // prettier-ignore
             for (const [k, raum] of FE.FELDER.raum.entries()) {
                 const reihe = [];
                 for (const [j, zeit] of FE.FELDER.zeit.entries()) {
@@ -929,13 +939,14 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                     if (f.seite && !sL.iS) f.fehler = `Seite: ${sL.grund}`;
                     reihe.push(sL && sL.iS ? sL.iS : null, f.welt ? pngVon(f.welt) : null);
                     if (!f.imPaar) rotF.add(`${k}:${2 * j + 1}`);
+                    if (f.warten) inschrift[`${k}:${2 * j + 1}`] = f.warten.kurz;
                 }
                 reihen.push(reihe);
             }
             const bogenD = ablage(`integriere-${g}-felder.png`);
             const uhrWort = (r) => { const u = uhrRaum[r] || {}; return `Warten ${u.warten} · Schuss ${u.schuss} · Tür ${u.tuer} · Seite ${u.seite} s`; }; // prettier-ignore
             const brocken = FE.FELDER.raum.flatMap((r) => ["warten", "schuss", "tuer", "seite"].map((k) => [`${r} ${k === "tuer" ? "Tür" : k[0].toUpperCase() + k.slice(1)}`, (uhrRaum[r] || {})[k] || 0])).sort((a, b) => b[1] - a[1])[0]; // prettier-ignore
-            const beschrift = { seiten: L.bj.W / L.bj.H, zeilen: FE.FELDER.raum.map((r) => `${r}\n${r === "kniend" ? "Einstellung" : `${Math.round(PF[r].d)} m`} · ${(uhrRaum[r] || {}).gesamt} s`), spalten: FE.FELDER.zeit.map((z, j) => `${z} ${zeitenA[j]} a`), paar: ["Seite", "Welt"] }; // prettier-ignore
+            const beschrift = { seiten: L.bj.W / L.bj.H, zeilen: FE.FELDER.raum.map((r) => `${r}\n${r === "kniend" ? "Einstellung" : `${Math.round(PF[r].d)} m`} · ${(uhrRaum[r] || {}).gesamt} s`), spalten: FE.FELDER.zeit.map((z, j) => `${z} ${zeitenA[j]} a`), paar: ["Seite", "Welt"], inschrift }; // prettier-ignore
             fs.writeFileSync(bogenD, FE.bogen(reihen, rotF, kachelH, beschrift));
             console.log(`  FELDER IM PAAR ${FU.n} von ${FU.von} · L ${Math.round(LF)} m (${Number(ruf.ort.breite) || sollBreite ? `λ = ${FE.FELDER.lambdaW} × Breite` : "10 Rahmen der EINSTELLUNG"}) · Ganz ${PF.ganz.d} m · Satellit ${PF.satellit.d} m · Zeiten ${zeitenA.join(" · ")} a · Bogen ${relKB(bogenD)} · ${Math.round((Date.now() - tF) / 100) / 10} s`); // prettier-ignore
             for (const z of FU.rot) console.log(`    FELD ROT ${z}`);
