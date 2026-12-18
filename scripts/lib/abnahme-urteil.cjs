@@ -69,7 +69,10 @@ function augeUnterBoden(a, augeY) {
 function abnahmeUrteil(m, S) {
     // (rein; im Leib, weil die Seite die Funktion als Text erhält) das Ziel ist der ungenannte Blickpunkt der Pose (kamera-nah: Z.name
     // „Blickziel“, ohne Werk), und sein erster Verdecker ist das Gelände selbst (kamera-nah `sieht`: keine Hülle, kein Satz davor)
-    const zielSzene = (z) => !!z && z.frei === false && /^Blickziel( |$)/.test(String(z.name || "")) && z.benannt !== true && /^(an Punkt \d+ )?Gelände$/.test(String(z.vor || "")); // prettier-ignore
+    // (platz51, Koordinator 18.12. 11:50: „Blickziel verdeckt von wasser in 1158 m“ an allen drei Satellit-Feldern — „das Ziel eines Flusses
+    // IST Wasser“) die Fläche des Wassers ist Oberfläche wie das Gelände: trifft der Strahl des ungenannten Blickziels zuerst sie, ist sie die Szene
+    const zielSzene = (z) => !!z && z.frei === false && /^Blickziel( |$)/.test(String(z.name || "")) && z.benannt !== true && /^(an Punkt \d+ )?(Gelände|wasser)$/i.test(String(z.vor || "")); // prettier-ignore
+    const szeneArt = (z) => (/wasser$/i.test(String((z && z.vor) || "")) ? "Wasser" : "Gelände");
     const satz = m?.satz || "beweis";
     const regeln = (S && S[satz]) || null;
     const rot = [];
@@ -167,7 +170,7 @@ function abnahmeUrteil(m, S) {
     if (m?.leiber?.n) t.push(`Leiber näher als ${m.leiber.nahM} m: ${m.leiber.n - m.leiber.halb} von ${m.leiber.n} ganz (${m.leiber.teile} Teile)`);
     if (m?.ziel)
         t.push(
-            `Ziel ${m.ziel.name} ${m.ziel.imBild ? "im Bild" : "NICHT im Bild"} ${m.ziel.frei ? "frei" : zielSzene(m.ziel) ? `hinter Gelände in ${m.ziel.vorAbstand} m (Blickpunkt ohne Werk: das Gelände ist die Szene)` : "VERDECKT"} ${m.ziel.abstand} m` +
+            `Ziel ${m.ziel.name} ${m.ziel.imBild ? "im Bild" : "NICHT im Bild"} ${m.ziel.frei ? "frei" : zielSzene(m.ziel) ? `hinter ${szeneArt(m.ziel)} in ${m.ziel.vorAbstand} m (Blickpunkt ohne Werk: das ${szeneArt(m.ziel)} ist die Szene)` : "VERDECKT"} ${m.ziel.abstand} m` +
                 // der Leib ist nie Fläche der Linse (kamera-nah `sieht`, w27-ort-pose-voll): gezählt und gemeldet, nie geurteilt
                 (m.ziel.leiber
                     ? `, verdeckt nur von Leibern: ${m.ziel.leiber.n} Punkt${m.ziel.leiber.n > 1 ? "e" : ""}, nächster ${m.ziel.leiber.naechster} m (${m.ziel.leiber.name})`
@@ -579,12 +582,15 @@ function abnahmeSelbsttest(fixtureDir) {
         ["Wolf hinter Gelände", { frei: false, vor: "Gelände", vorAbstand: 3.1 }, false],
         ["Blickziel hinter Satz", { name: "Blickziel", frei: false, vor: "Satz oder Gelände", vorAbstand: 24.2 }, false],
         ["Blickziel hinter Fels", { name: "Blickziel", frei: false, vor: "Natur stein_block", vorAbstand: 3.1 }, false],
+        // (platz51) der Satellit über dem Fluss: „Blickziel verdeckt von wasser in 1158 m“ — das Wasser ist die Szene; ein Werk hinter Wasser bleibt ROT
+        ["Blickziel hinter Wasser", { name: "Blickziel", frei: false, vor: "wasser", vorAbstand: 1158, abstand: 1160 }, true],
+        ["Wolf hinter Wasser", { frei: false, vor: "wasser", vorAbstand: 3.1 }, false],
     ]) {
         const m = gesund();
         Object.assign(m.ziel, z);
         const u = abnahmeUrteil(m, SCHWELLEN);
         if (u.ok !== soll) v.push(`${name}: ${u.ok ? "GRÜN" : "ROT"}, Soll ${soll ? "GRÜN" : "ROT"} — ${u.zeile}`);
-        else if (soll && !u.zeile.includes("das Gelände ist die Szene")) v.push(`${name}: GRÜN ohne Meldung — ${u.zeile}`);
+        else if (soll && !u.zeile.includes(`das ${/Wasser/.test(name) ? "Wasser" : "Gelände"} ist die Szene`)) v.push(`${name}: GRÜN ohne Meldung — ${u.zeile}`);
     }
     // DAS AUGE ÜBER DEM BODEN (A112): 1,7 m über dem Gelände (DIN 33402-2) und die Höhle (Luft am Auge) sind GRÜN, gemeldet
     for (const [name, a, wort] of [

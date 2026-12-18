@@ -429,7 +429,7 @@ async function reiseErst(T, b) {
 }
 
 // ── /fahrt ── → { fahrt: { achse, werte, schritte: [{ x, datei, s, ort, ding?, rot? }], bahn?, s, deckelS, nichtGefahren } }
-const FAHRT_GLIEDER = Object.freeze(["achse", "schritte", "zeitTage", "zeitStationen", "zeitStunde", "hoeheBraucht", "ortImAbstand", "augeUeber", "schrittWarten", "schrittBlind", "nahKacheln", "bildFeinheit", "feldTraegt", "fahrtMass", "daumen", "fahrtFrist", "schrittPasst", "schrittBis", "schrittFristRiss", "deckelGrund"]); // prettier-ignore
+const FAHRT_GLIEDER = Object.freeze(["achse", "schritte", "zeitTage", "zeitStationen", "zeitStunde", "hoeheBraucht", "zeitBraucht", "phaseImSchritt", "abstieg", "ortImAbstand", "augeUeber", "schrittWarten", "schrittBlind", "nahKacheln", "bildFeinheit", "feldTraegt", "fahrtMass", "daumen", "fahrtFrist", "schrittPasst", "schrittBis", "schrittFristRiss", "deckelGrund"]); // prettier-ignore
 async function fahrt(T, b) {
     let a;
     try {
@@ -447,6 +447,29 @@ async function fahrt(T, b) {
     // dieser Weg ruft, warf der erste Schritt nach seinem Bild („F.schrittWarten is not a function“) — 0 von 9 Feldern ohne Grund im Bogen
     const fFehlt = FAHRT_GLIEDER.filter((k) => typeof F[k] !== "function");
     if (fFehlt.length) return { fehler: `fahrt: das fahrt.cjs der Tür trägt ${fFehlt.join(", ")} nicht — tausch scripts/lib/tuer-wege.cjs scripts/lib/fahrt.cjs zusammen (--aus <baum>); die Welt bleibt unberührt` }; // prettier-ignore
+    // (platz51, Koordinator 18.12. 11:50 „der Bogen ist ein Abstieg, kein Springen“) `augen: [{ raum, von, auf }]` — EINE Ankunft am Auge des
+    // nächsten Raums, dann die Räume im Abstieg (fahrt.cjs abstieg: Satellit → ganz → kniend, das Grobe zuerst, das Auge sinkt) am selben
+    // Ort; bis hier rief der Bogen je Raum eine eigene Fahrt, jede reiste hin und heim (Reisen je Bogen 3)
+    if (Array.isArray(b.augen) && b.augen.length) {
+        let A, ort;
+        try {
+            ort = b.ort == null ? null : zahl3(b.ort, "ort");
+            const roh = b.augen.map((e) => ({ raum: String((e && e.raum) || ""), von: zahl3(e && e.von, "augen von"), auf: zahl3(e && e.auf, "augen auf") }));
+            A = F.abstieg(roh.map((e) => e.raum)).map((r) => roh.find((e) => e.raum === r));
+        } catch (e) {
+            return { fehler: `fahrt augen: ${e.message} — die Welt bleibt unberührt` };
+        }
+        // die Ankunft ist `ort` (der Bogen: das Auge des Knienden, auch für den Rest eines Raums), sonst das Auge des letzten Raums
+        const k = ort || A[A.length - 1].von;
+        if (!b.amOrt) return fahrtOrt(T, { x: k[0], z: k[2], weg: "/fahrt", last: b, warteS: b.warteS });
+        const je = {};
+        for (const e of A) {
+            const ring = (await spielerRing(T, e.von[0], e.von[2], e.von)) || {};
+            const o = await fahrt(T, { ...b, augen: null, amOrt: true, raum: e.raum, von: e.von.join(","), auf: e.auf.join(",") });
+            je[e.raum] = Object.assign({}, o, { amOrt: { spielerM: ring.m ?? null, augeM: ring.augeM ?? null, ringM: ring.ringM ?? null, gereist: false, wartS: 0, offen: {}, deckel: false } }); // prettier-ignore
+        }
+        return { augen: je, folge: A.map((e) => e.raum) };
+    }
     let auf, von;
     try {
         auf = zahl3(b.auf, "--auf");
@@ -566,7 +589,11 @@ async function fahrt(T, b) {
                 if (zt) {
                     // (S11) das Braucht im Abstand des Auges wie in der Höhe (Cesium 16 px / 2 px): bis hier wartete ein Zeit-Schritt auf jede
                     // Stufe der Ankunft, auch auf den Wald, der nach 40 Tagen Sprung neu wuchs — 26,1 s für einen Schritt am Fluss
-                    schritt.braucht = F.hoeheBraucht(Math.max(1, Math.hypot(von[0] - auf[0], von[1] - auf[1], von[2] - auf[2])), zt.fov, Number(b.h) || 360); // prettier-ignore
+                    // (platz51, Koordinator 18.12. 11:50) und den Boden in jeder Höhe (fahrt.cjs zeitBraucht): ganz·augenblick schoss mit 5 926
+                    // offenen Kacheln — der Boden lag als „fern“ außerhalb des Braucht, kein Warten, das Bild rot
+                    schritt.braucht = F.zeitBraucht(Math.max(1, Math.hypot(von[0] - auf[0], von[1] - auf[1], von[2] - auf[2])), zt.fov, Number(b.h) || 360); // prettier-ignore
+                    // die Phase des Jahrs dieses Schritts (fahrt.cjs phaseImSchritt) — die Bühne des Bilds stellt sie (`saison` als Zahl), nie „sommer“
+                    schritt.phase = F.phaseImSchritt(zt.phase0, zt.tag0, zt.tage[i], zt.K.jahrK / zt.K.normS);
                     // je Zeit EIN Sprung der Uhr; die erste Zeit startet die Fahrt der Stationen
                     schritt.zeit = await T.page.evaluate(zeitStellen, i ? null : { fahrt: zt.fahrt, stunde: zt.stunde }, zt.s0[i] + F.ZEIT_FAHRT.inS, zt.tage[i], F.ZEIT_FAHRT); // prettier-ignore
                     if (schritt.zeit && schritt.zeit.fehler) throw new Error(`Schritt ${i + 1}: ${schritt.zeit.fehler}`);
@@ -579,7 +606,8 @@ async function fahrt(T, b) {
                 // die Stunde des Schritts trägt das Bild selbst (`uhr`, die Bühne stellt sie und gibt die Uhr zurück) — ein `setTimeOfDay` davor
                 // wurde die Stunde, die die Bühne als „vor“ las: nach `fahrt uhr=10>16:3` stand die OMEN auf 10 h statt in ihrer Nacht (reise1 9.12.)
             }
-            const datei = T.ablage(`fahrt-${T.port}-${a.name}-${i}.png`);
+            // (A239 ABSTIEG) je Raum eine eigene Ablage: die drei Augen einer Ankunft fahren nacheinander, keines überschreibt das vorige
+            const datei = T.ablage(`fahrt-${T.port}-${a.name}-${/^[a-z]{1,12}$/.test(String(b.raum || "")) ? `${b.raum}-` : ""}${i}.png`);
             // (platz51, Koordinator 18.12. 09:13) DIE FRIST DES SCHRITTS geht ins Bild (`bisUm`, fahrt.cjs schrittBis): bis hier trug das Bild
             // den Rest des AKTS als Kappe seiner Ankunft, der erste Schritt wartete 127,9 s auf einen rieselnden Boden, 2 von 3 nicht gefahren
             const bisUm = F.schrittBis(t0, deckelS, i, werte.length, ts);
@@ -589,7 +617,7 @@ async function fahrt(T, b) {
                 // am fernen Ort ist `/bild` eine Schau (hin · innen · zurück): ihr Bild liegt in `innen` (wie `porträt` es liest) — bis hier
                 // stand der erste Schritt jeder Fahrt, deren Auge fern vom Spieler steht, ohne Bild („kein Bild“, A241 Vulkan 0/6 → 5/6)
                 const tB = Date.now();
-                const oo = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", bisUm, ...(a.name === "uhr" ? { uhr: x / 24 } : gez ? { uhr: gez.uhr } : zt ? { uhr: F.zeitStunde(zt.stunde, a.einheit, zt.tage[i] - zt.tag0) } : {}), ...(braucht ? { braucht } : {}), ...(Number(b.fov) > 0 ? { fov: +b.fov } : {}), ...(wetterBild ? { wetter: wetterBild } : {}), ...(b.fuss != null ? { fuss: String(b.fuss) } : {}) }); // prettier-ignore
+                const oo = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", bisUm, ...(a.name === "uhr" ? { uhr: x / 24 } : gez ? { uhr: gez.uhr } : zt ? { uhr: F.zeitStunde(zt.stunde, a.einheit, zt.tage[i] - zt.tag0), ...(schritt.phase !== null ? { saison: String(schritt.phase) } : {}) } : {}), ...(braucht ? { braucht } : {}), ...(Number(b.fov) > 0 ? { fov: +b.fov } : {}), ...(wetterBild ? { wetter: wetterBild } : {}), ...(b.fuss != null ? { fuss: String(b.fuss) } : {}) }); // prettier-ignore
                 const o = oo && !oo.datei && !oo.fehler && oo.innen ? oo.innen : oo;
                 // ein Bild, das die Abnahme der Tür ROT urteilt, ist in der Fahrt ein Bild wie jedes — das Urteil steht beim Schritt
                 const rotBild = o && o.fehler ? (/ROT-Bild (\S+\.png)/.exec(String(o.fehler)) || [])[1] || null : null;
@@ -603,6 +631,9 @@ async function fahrt(T, b) {
                 const ab = begleit && require("fs").existsSync(begleit) && require("fs").statSync(begleit).mtimeMs >= tB ? (() => { try { return JSON.parse(require("fs").readFileSync(begleit, "utf8")); } catch { return null; } })() : null; // prettier-ignore
                 if (ab && ab.buehne && ab.buehne.ankunft) q.ankunft = ab.buehne.ankunft;
                 q.wetter = ab && ab.buehne ? ab.buehne.wetter || null : null; // das Wort, das die Bühne WIRKLICH stellte (nie das erbetene)
+                // die Phase des Jahrs, die die Bühne WIRKLICH stellte (die Welt trägt sie nach dem Bild) — der Nerv der Zeit im Paar vergleicht
+                // sie, nicht die erbetene und nicht die vor der Bühne gelesene
+                if (zt && zt.saison !== null) q.jahr = Object.assign(F.jahrImPaar(zt.saison, await T.page.evaluate(() => st.seasonPhase).catch(() => null)), { versatzTage: +zt.versatz.toFixed(4), bild: true }); // eslint-disable-line no-undef
                 // die Frist des Schusses (`stroemte`: Erst-Zeichnung, Geschichte k von N, ms der Welt) und das Schwarz des Bilds — der Täter
                 // eines schwarzen Felds nach dem Sprung der Uhr ist das Bild selbst, nicht die Stufe, die zuletzt offen stand
                 if (ab && ab.buehne && ab.buehne.stroemte) q.frist = String(ab.buehne.stroemte).slice(0, 300);

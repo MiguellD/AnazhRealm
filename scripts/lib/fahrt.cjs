@@ -95,6 +95,19 @@ function hoeheBraucht(h, fovGrad, hPx) {
     if (!(px > 0)) throw new Error(`hoeheBraucht: Höhe ${h} m · Öffnung ${fovGrad}° · ${hPx} px — kein Maß im Bild`);
     return ["werke", ...Object.entries(HOEHE_BRAUCHT).filter(([, [m, tau]]) => m / px >= tau).map(([k]) => k)];
 }
+// (platz51, Koordinator 18.12. 11:50: „ganz·augenblick schoss mit 5926 offenen Kacheln“) DAS BILD EINER ZEIT braucht den Boden in
+// JEDER Höhe: der Boden verfeinert seine Kacheln mit dem Abstand (Cesium `Globe.maximumScreenSpaceError` 2 px gilt auf jeder Stufe der
+// Kachel, nie nur in der Nähe) — die feste Kachel von 1 m oben ist nur das Maß der Nähe; Dinge (Bauten, Auge, Leute) folgen hoeheBraucht
+function zeitBraucht(abstand, fovGrad, hPx) {
+    const b = hoeheBraucht(abstand, fovGrad, hPx);
+    return b.includes("boden") ? b : [b[0], "boden", ...b.slice(1)];
+}
+// (rein) der Ort des Auges je Raum im ABSTIEG (Koordinator 18.12. 11:50: „das Grobe zuerst, das Auge SINKT“): fern → nah, dieselbe EINE
+// Ankunft trägt alle drei — der Kniende zuletzt, an seinem Auge steht der Spieler
+const ABSTIEG = Object.freeze(["satellit", "ganz", "kniend"]);
+function abstieg(raeume) {
+    return ABSTIEG.filter((r) => (raeume || []).includes(r)).concat((raeume || []).filter((r) => !ABSTIEG.includes(r)));
+}
 // das Auge senkrecht über dem Ziel (rein): ein Tausendstel der Höhe nach Süden, sonst ist „oben“ des Blicks nicht bestimmt
 function augeUeber(auf, h) {
     return [auf[0], +(auf[1] + h).toFixed(3), +(auf[2] + Math.max(0.01, h * 1e-3)).toFixed(3)];
@@ -810,6 +823,13 @@ function zeitImPaar(phaseSeite, phase0, Y) {
     if (!Number.isFinite(phaseSeite) || !Number.isFinite(phase0) || !(Y > 0)) return 0;
     return phase01(phaseSeite - phase0) * Y;
 }
+// (rein) die Phase des Jahrs, die ein Schritt der Zeit am Tag `tag` trägt: die Phase der Welt am Start + die Tage seither ÷ Tage je
+// Jahr (Y) — die Bühne jedes Bilds stellt GENAU sie (bis hier stellte sie „sommer“ = 0,375: nach dem ersten Bild las jeder Schritt um
+// ganze Jahre Sommer, die Seite zeigte Winter, Koordinator 18.12. 11:50)
+function phaseImSchritt(phase0, tag0, tag, Y) {
+    if (!Number.isFinite(phase0) || !Number.isFinite(tag0) || !Number.isFinite(tag) || !(Y > 0)) return null;
+    return +phase01(phase0 + (tag - tag0) / Y).toFixed(6);
+}
 // DER NERV DER ZEIT IM PAAR (rein, O(1)): Seite und Welt einer Spalte stehen höchstens einen Kalendertag auseinander (Band oben) —
 // still im Band, sonst { abTage, haelt: false } mit Ort, Wert und Schwelle; die Welt ohne Phase (kein Jahr gesetzt) reißt beim Namen
 function jahrImPaar(seite, welt) {
@@ -859,6 +879,10 @@ function fahrtSelbsttest() {
     if (ZS.fahrt.stationen.length !== 6 || ZS.s0[2] !== 2 * (ZEIT_FAHRT.halteS + ZEIT_FAHRT.gehS) || ZS.fahrt.stationen[3].weltTag !== 5.25 || ZS.fahrt.dauer !== ZS.s0[2] + ZEIT_FAHRT.halteS) f.push(`zeitStationen: ${JSON.stringify(ZS.s0)}`); // prettier-ignore
     // die Höhe braucht (Cesium 16 px / 2 px): kniend alles, aus 9 000 m nur die Werke; wer die Schwelle fallen lässt, wartet oben auf die Nähe
     if (hoeheBraucht(2, 60, 360).join() !== "werke,boden,bauten,auge,leute" || hoeheBraucht(9000, 60, 360).join() !== "werke") f.push(`hoeheBraucht: ${hoeheBraucht(2, 60, 360)} | ${hoeheBraucht(9000, 60, 360)}`); // prettier-ignore
+    if (zeitBraucht(2, 60, 360).join() !== "werke,boden,bauten,auge,leute" || zeitBraucht(9000, 60, 360).join() !== "werke,boden" || zeitBraucht(300, 60, 360).join() !== "werke,boden" || zeitBraucht(100, 60, 360).join() !== "werke,boden,bauten") f.push(`zeitBraucht: ${zeitBraucht(9000, 60, 360)} | ${zeitBraucht(300, 60, 360)}`); // prettier-ignore
+    if (abstieg(["kniend", "ganz", "satellit"]).join() !== "satellit,ganz,kniend" || abstieg(["kniend", "ganz"]).join() !== "ganz,kniend") f.push(`abstieg: ${abstieg(["kniend", "ganz", "satellit"])}`); // prettier-ignore
+    // die Phase je Schritt: Start 0,235, Versatz 0, 2 Jahre à 2,5 Tage → 0,235 (der Bruchteil hält); ein halbes Jahr → 0,735
+    if (phaseImSchritt(0.235, 100, 105, 2.5) !== 0.235 || phaseImSchritt(0.235, 100, 101.25, 2.5) !== 0.735 || phaseImSchritt(0.2, 0, 1, 0) !== null) f.push(`phaseImSchritt: ${phaseImSchritt(0.235, 100, 105, 2.5)} | ${phaseImSchritt(0.235, 100, 101.25, 2.5)}`); // prettier-ignore
     const au = augeUeber([10, 85, -5], 9000);
     if (au[0] !== 10 || au[1] !== 9085 || !(au[2] > -5 && au[2] - -5 < 10)) f.push(`augeUeber: ${au}`);
     // die Frist ist n · 10 s: 6 Schritte tragen 60 s (der feste Deckel 30 s schnitt die Höhe nach 3 von 6)
@@ -1117,4 +1141,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, zeitBraucht, ABSTIEG, abstieg, phaseImSchritt, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
