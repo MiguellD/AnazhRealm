@@ -2079,19 +2079,21 @@
     }
     // (rein, O(Ursachen); A250, Koordinator 18.12.: „sag je Ursache Ort ÷ Seite und nimm den Ort, an dem die SCHWÄCHSTE Ursache am
     // besten ist“) DIE URSACHEN DES ORTS: { Name: [ist, soll, q = ist ÷ soll] } aus dem gewählten Glied (Breite, Gefälle, Korn) und
-    // dem Klima (Temperatur, Niederschlag, Abfluss) — dazu der BEWUCHS des Ufers: der der Seite (`veg`) × NPP(Ort) ÷ NPP(Seite),
-    // Miami-Modell (Lieth 1975, Primary Productivity of the Biosphere: NPP = min(3000/(1+e^(1,315−0,119·T)), 3000·(1−e^(−0,000664·N)))
-    // g/m²/a) aus DEM Buch planet-core pflanzenNpp. Ohne planet-core oder ohne T/N fehlt die Ursache Bewuchs, sie zählt dann nicht
-    function laufUrsachenDesOrts(e, b, klima) {
+    // dem Klima (Temperatur, Niederschlag, Abfluss) — dazu der BEWUCHS des Ufers (A250, Koordinator 18.12.: „die Wahl liest Bewuchs
+    // und Wasser mit DERSELBEN Funktion wie Spiegel und Welt“): der Wald-Anteil, den die Welt AM UFER des Orts pflanzt —
+    // phyto forestAuwald(wuchs.wald, wuchs.decke, Feuchte 1 am Rand) aus dem Wuchs der Lage (gelaende-core ortWuchs), soll der
+    // Uferbewuchs der Seite `veg`. Galerie-Wald bei Flurabstand < 3 m (Stromberg et al. 1996). Bis hier las die Wahl das Klima-Maß
+    // Miami-NPP und wählte eine Kiesebene, an der das Buch 0 Bäume in 100 Zellen zeichnet; im Knoten (ohne planet-core) gar keines
+    function laufUrsachenDesOrts(e, b, klima, wuchs, PH) {
         const U = {}, r3 = (v) => +(+v).toPrecision(3); // prettier-ignore
         const mit = (n, ist, soll) => { if (soll > 0 && Number.isFinite(ist)) U[n] = [r3(ist), r3(soll), Math.round((Math.max(0, ist) / soll) * 1000) / 1000]; }; // prettier-ignore
         for (const [n, v] of Object.entries((b && b.je) || {})) if (Array.isArray(v)) mit(n, v[0], v[1]);
         for (const [n, v] of Object.entries(klima || {})) if (Array.isArray(v)) mit(n, v[0], v[1]);
-        const PC = typeof globalThis !== "undefined" ? globalThis.__planetCore : null, p = (e && e.p) || {}; // prettier-ignore
-        const t = klima && klima.tJahrC, N = klima && klima.niederschlagMm; // prettier-ignore
-        if (p.veg > 0 && PC && typeof PC.pflanzenNpp === "function" && t && N) {
-            const ns = PC.pflanzenNpp(t[1], N[1]);
-            if (ns > 0) mit("Bewuchs", (p.veg * PC.pflanzenNpp(t[0], N[0])) / ns, p.veg);
+        const p = (e && e.p) || {};
+        if (p.veg > 0 && wuchs !== undefined) {
+            if (!PH || typeof PH.forestAuwald !== "function") throw new Error("samen-core laufUrsachenDesOrts: der Bewuchs der Seite braucht phyto forestAuwald (KERN-PFLICHT)"); // prettier-ignore
+            if (!wuchs || !Number.isFinite(wuchs.wald) || !Number.isFinite(wuchs.decke)) throw new Error("samen-core laufUrsachenDesOrts: die Lage trägt keinen Wuchs (gelaende-core ortWuchs, KERN-PFLICHT)"); // prettier-ignore
+            mit("Bewuchs", PH.forestAuwald(wuchs.wald, wuchs.decke, 1), p.veg);
         }
         return U;
     }
@@ -2116,17 +2118,18 @@
         return je.every((x) => v(a) >= v(x) - 1e-3);
     }
     // (rein) DIE SCHRANKE EINES ORTS VOR SEINER WELT: der Wert (min + 1e-3·geo)·frei ist ≤ der schwächsten Ursache des KLIMAS + 1e-3,
-    // denn das Glied fügt nur Ursachen hinzu (min fällt), geo ≤ 1, frei ≤ 1; ohne Klima ist sie 1 + 1e-3 (jede Güte ≤ 1), kahl −1
+    // denn das Glied fügt nur Ursachen hinzu (min fällt), geo ≤ 1, frei ≤ 1; ohne Klima ist sie 1 + 1e-3 (jede Güte ≤ 1)
     function laufSchranke(e, klima) {
-        const UO = laufUrsachenDesOrts(e, null, klima);
-        if (UO.Bewuchs && !(UO.Bewuchs[0] > 0)) return -1;
+        const UO = laufUrsachenDesOrts(e, null, klima); // der Bewuchs der Welt fügt erst mit ihr eine Ursache hinzu (min fällt nur)
         return (Object.keys(UO).length ? laufSchwaechste(UO).min : 1) + 1e-3;
     }
     // die Welten laden in der Folge der Schranke (Verzweigen und Schranke, Land & Doig 1960): sobald der beste Wert die Schranke des
     // nächsten Orts erreicht, kann kein weiterer ihn schlagen; und sobald jede Ursache im Faktor 2 der Seite steht (LAUF_DER_SEITE.mind,
-    // eine Holdridge-Zone), genügt der Ort (Anspruchsniveau, Simon 1955) — so lädt die Wahl Welten nach dem Bedarf, nicht nach der Liste
+    // eine Holdridge-Zone), genügt der Ort (Anspruchsniveau, Simon 1955) — so lädt die Wahl Welten nach dem Bedarf, nicht nach der Liste.
+    // Steht am besten Ort eine Ursache außer dem Faktor 2, HÄLT die Wahl mit ihrem Namen (`halt`, ort null), statt ihn zu wählen
     function entwurfOrtAusUrsachen(GK, e, lauf, orte, o = {}) {
         if (typeof o.wo === "function") return flaecheOrtAusUrsachen(o);
+        const PH = o.phyto || (typeof globalThis !== "undefined" ? globalThis.__phytoCore : null);
         const h = LAUF_DER_SEITE.halb, seite = lauf && Array.isArray(lauf.auge) ? Math.sign(lauf.auge[1]) : 0, je = []; // prettier-ignore
         const folge = (orte || []).map((c) => [c, laufSchranke(e, c.klima)]).sort((p, q) => q[1] - p[1]);
         let best = null, geladen = 0; // prettier-ignore
@@ -2139,7 +2142,7 @@
             const U = laufUrsachen(e, lauf, (gl, s) => GK.kornBett(W.L, gl.A, s) / 1000);
             const ab = typeof o.abschnitt === "function" ? o.abschnitt(W) : null;
             const wahl = laufWahl(GK.flussLaeufe(W.L, m.x - h, m.z - h, m.x + h, m.z + h, LAUF_DER_SEITE.schritt), W.L.waterLevel, U, LAUF_DER_SEITE.liste, ab, seite || undefined); // prettier-ignore
-            const b = wahl.beste, kl = laufKlima(c.klima), UO = laufUrsachenDesOrts(e, b, c.klima), SW = laufSchwaechste(UO); // prettier-ignore
+            const b = wahl.beste, kl = laufKlima(c.klima), UO = laufUrsachenDesOrts(e, b, c.klima, (W.L.ort && W.L.ort.wuchs) || null, PH), SW = laufSchwaechste(UO); // prettier-ignore
             const kahl = UO.Bewuchs && !(UO.Bewuchs[0] > 0);
             const wert = b && !kahl ? (SW.min + 1e-3 * SW.geo) * (b.frei >= 0 ? b.frei : 1) : -1;
             const x = { b: c.b, l: c.l, wert: Math.round(wert * 1e4) / 1e4, wahl, klima: kl, ursachen: UO, schwach: SW.schwach, frei: b && b.frei >= 0 ? b.frei : 1, fenster: { x: Math.round(m.x), z: Math.round(m.z), halb: h }, W }; // prettier-ignore
@@ -2147,8 +2150,10 @@
             if (b && (!best || wert > best.wert)) best = x;
         }
         je.sort((a, b) => b.wert - a.wert);
+        const s = best && best.schwach, halt = best && !(best.wert >= LAUF_DER_SEITE.mind) ? `der beste Ort ${best.b}/${best.l} (Wert ${best.wert}) trägt ${s ? `${s[0]} ${(best.ursachen[s[0]] || []).slice(0, 2).join(" ÷ ")}, Güte ${s[1]}` : "keine Ursache"} unter ${LAUF_DER_SEITE.mind} — die Wahl hält` : null; // prettier-ignore
+        if (halt) best = null;
         const ort = best ? { b: best.b, l: best.l, x: best.wahl.beste.x, z: best.wahl.beste.z } : null;
-        return { ort, wahl: best ? best.wahl : null, fenster: best ? best.fenster : null, W: best ? best.W : null, je, geladen, orte: folge.length };
+        return { ort, halt, wahl: best ? best.wahl : null, fenster: best ? best.fenster : null, W: best ? best.W : null, je, geladen, orte: folge.length };
     }
     // (rein; A250 der Fläche, Koordinator 18.12.: „die Fläche bekommt ihren Ort wie die Linie aus den URSACHEN … wo `_wo<Gesetz>`
     // der Seite am stärksten trägt“) DER ORT EINER FLÄCHE: o.wo(x, z) ist die Ursache ihres Gesetzes (entwurfWoGesetz `ursache`,
@@ -2690,15 +2695,21 @@
         const sOrt = (n, sp) => Object.assign(ortW(n, gF), { klima: { tJahrC: [7, 7], niederschlagMm: [550, 550], spendeMm: [sp, 328.5] } }); // prettier-ignore
         const oS = entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, [sOrt("W", 0), sOrt("F", 82)]);
         const aw = { je: [entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, [sOrt("W", 0)]).je[0], oS.je[0]] };
-        if (!oS.ort || oS.ort.b !== "F" || !oS.je[0].ursachen.spendeMm || oS.je[0].schwach[0] !== "spendeMm" || !laufSchwachHaelt(oS) || laufSchwachHaelt(aw)) riss.push(`Schwächste Ursache: ${oS.ort && oS.ort.b}, ${JSON.stringify(oS.je[0] && oS.je[0].schwach)}, Nerv ${laufSchwachHaelt(oS)}, „alter Wert“ ${laufSchwachHaelt(aw)} (Soll F, spendeMm, still, feuert)`); // prettier-ignore
+        // F trägt Abfluss 82 ÷ 328,5 = Güte 0,25 < 0,5: die Wahl HÄLT mit dem Namen der Ursache statt F zu wählen; mit 300 wählt sie F
+        if (oS.ort || !/F\/0 .*spendeMm 82 ÷ 329, Güte 0\.25 unter 0\.5/.test(oS.halt || "") || oS.je[0].b !== "F" || !oS.je[0].ursachen.spendeMm || oS.je[0].schwach[0] !== "spendeMm" || !laufSchwachHaelt(oS) || laufSchwachHaelt(aw)) riss.push(`Schwächste Ursache: ${oS.ort && oS.ort.b}, halt ${oS.halt}, ${JSON.stringify(oS.je[0] && oS.je[0].schwach)}, Nerv ${laufSchwachHaelt(oS)}, „alter Wert“ ${laufSchwachHaelt(aw)} (Soll hält an F spendeMm, still, feuert)`); // prettier-ignore
+        const oF = entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, [sOrt("W", 0), sOrt("F", 300)]);
+        if (!oF.ort || oF.ort.b !== "F" || oF.halt) riss.push(`Abfluss 300 ÷ 328,5: ${oF.ort && oF.ort.b}, halt ${oF.halt} (Soll F gewählt)`);
         // die Schranke: W (Abfluss 0, Schranke 0,001) wird nach F nie geladen — eine Welt statt zwei
         if (oS.geladen !== 1 || oS.orte !== 2) riss.push(`Schranke: geladen ${oS.geladen} von ${oS.orte} (Soll 1 von 2)`);
-        const PCs = typeof globalThis !== "undefined" ? globalThis.__planetCore : null;
-        if (PCs && typeof PCs.pflanzenNpp === "function") {
-            // ein Ort ohne Niederschlag trägt keinen Bewuchs (Miami: NPP 0 bei N = 0) und fällt aus der Wahl
-            const bk = laufUrsachenDesOrts({ p: { veg: 0.75 } }, null, { tJahrC: [7, 7], niederschlagMm: [0, 550] });
-            if (!bk.Bewuchs || bk.Bewuchs[0] !== 0) riss.push(`Bewuchs ohne Regen: ${JSON.stringify(bk.Bewuchs)} (Soll 0)`);
-        }
+        // (d6) DER BEWUCHS DER WELT: K (Wuchs 0, die Kiesebene) steht vorn mit dem besseren Klima, G (Wuchs 1) trägt den Galerie-Wald —
+        // die Wahl liest phyto forestAuwald am Ufer und wählt G; K allein hält mit „Bewuchs 0“; ohne phyto wirft sie (KERN-PFLICHT)
+        const PHs = (typeof globalThis !== "undefined" && globalThis.__phytoCore && globalThis.__phytoCore.forestAuwald ? globalThis.__phytoCore : null) || { forestAuwald: (w, d) => Math.max(w, d) }; // prettier-ignore
+        const wOrt = (n, w, t) => Object.assign(ortW(n, gF), { klima: { tJahrC: [t, 7] }, welt: () => ({ L: { waterLevel: 0, gl: gF, ort: { wuchs: { wald: w, decke: w } } }, landung: { x: 0, z: 0 } }) }); // prettier-ignore
+        const eV = { p: { S: 0.001, D50: 0.01, veg: 0.75 } }, oB = entwurfOrtAusUrsachen(GKo, eV, lfO, [wOrt("K", 0, 7), wOrt("G", 1, 6)], { phyto: PHs }); // prettier-ignore
+        const oK0 = entwurfOrtAusUrsachen(GKo, eV, lfO, [wOrt("K", 0, 7)], { phyto: PHs });
+        let ohnePh = "still";
+        try { entwurfOrtAusUrsachen(GKo, eV, lfO, [wOrt("K", 0, 7)], { phyto: { forestAuwald: null } }); } catch (x) { ohnePh = String(x.message); } // prettier-ignore
+        if (!oB.ort || oB.ort.b !== "G" || !oB.je[0].ursachen.Bewuchs || oK0.ort || !/K\/0 .*Bewuchs 0 ÷ 0\.75/.test(oK0.halt || "") || !/KERN-PFLICHT/.test(ohnePh)) riss.push(`Bewuchs der Welt: ${oB.ort && oB.ort.b}, K allein ${oK0.halt}, ohne phyto ${ohnePh} (Soll G, hält an K Bewuchs 0, wirft)`); // prettier-ignore
         // (e) eine Zeile ohne Grund ist eine Lücke, nie eine Tiefe: die kleinste Tiefe ist NaN
         const lu = { bahn: { n: 2, x: [0, 1], z: [0, 0], spiegel: [NaN, 5] }, grund: { x0: 0, z0: 0, m: 1, nx: 3, nz: 3, h: new Float32Array(9) } }; // prettier-ignore
         if (entwurfLinieTiefe(lu) === entwurfLinieTiefe(lu) ) riss.push(`Tiefe über eine Lücke ${entwurfLinieTiefe(lu)} (Soll NaN)`);
