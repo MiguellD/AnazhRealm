@@ -575,6 +575,11 @@ class AnazhRealm_gelaende_kollision {
         for (const k of Object.keys(alt)) if (!(k in neu)) delete alt[k];
         Object.assign(alt, neu);
         wm.erdbau[key] = neu.erdbau; // an seinem Platz in der Reihe der Orte
+        // der neue Grund erbt die Herkunft des alten (aus dem Gesetz, er reist nie im Teil) und bei gleichem Plan sein Wasser-Urteil
+        // (dieselben Splats): bis hier verlor ihn jeder Tausch eines Buchs, er reiste nicht mit dem Dorf (`ortDorfNehmen`), sein
+        // Erwachen legte ihn 23 s nach der Ankunft neu und fiel den gepflanzten Wald darunter (:4851 8 631 Kästen, Gedächtnis 3 346 → 0)
+        if (this._erdbauAusGesetz && this._erdbauAusGesetz.has(liegt)) this._erdbauAusGesetz.add(neu.erdbau);
+        if (!wirkt.length && this._erdbauNass && this._erdbauNass.has(liegt)) this._erdbauNass.set(neu.erdbau, this._erdbauNass.get(liegt)); // prettier-ignore
         // DIE BEWOHNER STELLEN SICH NEU (w28-trasse-boden): ihre Liste ist eine Funktion des Plans (Tür, Werk, Platz je Kopf,
         // `_bewohnerListe`) — die des neuen entsteht, sobald seine Häuser stehen, für jeden Grund des Tauschs gleich: die Trasse, die
         // liegt, die geht, die beim Laden liegt, das Wachstum — am Tausch des Plans, auch wenn sein Erdbau bleibt (bis

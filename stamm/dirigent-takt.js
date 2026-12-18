@@ -826,7 +826,10 @@ class AnazhRealm_dirigent_takt {
         const art = AnazhRealm.ankunftArt(U, {
             weltbildDa: !!st._weltbildDa,
             welt,
-            sprung: !!U && Math.hypot(p.x - U.px, p.z - U.pz) > span,
+            // die Reise tauscht den Ort unter dem Spieler (A162, `_reiseGlieder`, netz-portal.js): er bleibt bei 0 0, die Adresse
+            // springt — ohne sie zählte keine Reise als Ankunft (OMEN 18.12.: 6 Ankünfte, die jüngste ein Tausch, zwei Reisen danach
+            // ohne Uhr; der Zoom sank ohne Bauten und Wald, die Bäume kamen 8 s nach dem Auge)
+            sprung: !!U && (Math.hypot(p.x - U.px, p.z - U.pz) > span || (!!this._reiseGlieder && this._reiseGlieder.t0 > U.t0)), // prettier-ignore
             tausch: T,
         });
         if (U) [U.px, U.pz] = [p.x, p.z];

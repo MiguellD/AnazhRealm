@@ -1333,7 +1333,14 @@ class AnazhRealm_dirigent_ankunft {
             // das Gesetz sagte 52,1 m, und „steht“ fiel doch): der Term hält, bis jede Stelle des Rings auf dem Gesetz liegt
             let satz = null;
             for (const [x, z] of AnazhRealm.reiseSichtRing(p.x, p.z)) {
-                satz = AnazhRealm.reiseSichtBruch(this._bodenSichtAt(x, z), this._voxelSurfaceY(x, z));
+                // über einem Keller trägt das Feld den Raum des Hauses, das Netz nicht (gelaende-boden.js `_kellerLage`): dort sind
+                // gezeichneter Boden und Gesetz nie gleich, das Haus deckt die Stelle — der Ring fragt sie nicht (OMEN heim −16 −49:
+                // Netz null, Gesetz 64,7 m, das Auge hing 119 s über dem Ort, sobald der Grund des Dorfs mit der Ankunft lag)
+                if (this._kellerLage(x, z)) continue;
+                // das Netz glättet den Knick an der Kante einer Erdbau-Fläche: es darf in der Hülle des Gesetzes um die Stelle liegen
+                // (`reiseSichtHuelle`; OMEN heim −74 54: Netz 61,63, Gesetz 60,60 flach neben dem Hang, das Auge hing 31 s)
+                const [lo, hi] = AnazhRealm.reiseSichtHuelle((a, b) => this._voxelSurfaceY(a, b), x, z);
+                satz = AnazhRealm.reiseSichtBruch(this._bodenSichtAt(x, z), this._voxelSurfaceY(x, z), 1, lo, hi);
                 if (satz) {
                     satz = `${satz} bei ${Math.round(x)} ${Math.round(z)}`;
                     break;

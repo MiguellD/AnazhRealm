@@ -4748,6 +4748,21 @@ class AnazhRealm_siedlung_wege {
         // Flanke der Stufe das Feld 0,5 und die Wiese stand dort mit der Hälfte ihrer Dichte auf der Platte (K66, Prüfung 3: Bild tuer2,
         // Halme über der Stufe; gate:settlement Teil O misst die ganze Breite).
         const RW = AnazhRealm.WEGE_KARTE.randM;
+        // der Belag am Punkt fragt nur die nahen Gassen (`wegeNah`, A162) — der Plan bleibt der Prototyp (Größe, Jahr, Platz, Norm);
+        // je Ort prüft der Nerv die erste Probe gegen den ganzen Plan, nach je `bauRate` Häusern geht eine Rate (`yield`)
+        const huelle = AnazhRealm.wegeHuelle(plan.roads, (rd) => FC.gassenBreite(plan, rd) / 2);
+        let nervOffen = true;
+        const belagNah = (x, z, rho, saum) => {
+            const b = FC.belagAm(Object.assign(Object.create(plan), { roads: AnazhRealm.wegeNah(huelle, x, z, rho, saum) }), x, z, saum); // prettier-ignore
+            if (nervOffen) {
+                nervOffen = false;
+                const voll = FC.belagAm(plan, x, z, saum);
+                if (!AnazhRealm.wegeNahHaelt(voll, b))
+                    this._bruchMelden(`WEGE: der Belag der nahen Gassen ${b} ≠ ${voll} des ganzen Plans bei ${x.toFixed(1)}, ${z.toFixed(1)} (Schwelle 0, Ericson 2005: die Hülle verwirft nur, was nicht trifft; Täter: stamm/siedlung-wege.js wegeHuelle)`); // prettier-ignore
+            }
+            return b;
+        };
+        let haeuser = 0;
         for (const p of this._erdbauRoh())
             if (p.vorplatz != null && Math.hypot(p.cx - origin.x, p.cz - origin.z) <= reich) {
                 const b = FC.vorplatzBoden(p);
@@ -4762,8 +4777,9 @@ class AnazhRealm_siedlung_wege {
                         ez: b.ez + 1.5 * RW,
                     },
                     // das Gassen-Ende der Platte (plan-lokal): dort liest sie den Belag ihrer Gasse oder ihres Platzes
-                    FC.belagAm(plan, b.cx - sn * b.ez - origin.x, b.cz - cs * b.ez - origin.z, 2 * RW) || "weg"
+                    belagNah(b.cx - sn * b.ez - origin.x, b.cz - cs * b.ez - origin.z, 0, 2 * RW) || "weg"
                 );
+                if (++haeuser % AnazhRealm.WEGE_KARTE.bauRate === 0) yield;
             }
         for (const sl of plan.slots || []) {
             if (!sl.tuer || !FC.eingangVon(sl).hof) continue;
@@ -4787,10 +4803,20 @@ class AnazhRealm_siedlung_wege {
             const s = Math.sin(sl.phi || 0);
             let tief = -1;
             let belag = null;
+            if (++haeuser % AnazhRealm.WEGE_KARTE.bauRate === 0) yield;
+            // die Proben liegen um das Haus im Radius der Front (Breite, Tür, 4,4 m bis zur Fahrbahn): EINE Auswahl der nahen Gassen
+            const rho = Math.hypot(
+                Math.max(tu.W / 2, Math.abs(tu.x || 0)),
+                Math.max(Math.abs(tu.z), Math.abs(tu.z - 4.4))
+            );
+            const nahPlan = Object.assign(Object.create(plan), {
+                roads: AnazhRealm.wegeNah(huelle, sl.x, sl.z, rho, 0),
+            });
+            if (nervOffen) belagNah(sl.x + (tu.x || 0) * c + tu.z * s, sl.z - (tu.x || 0) * s + tu.z * c, 0, 0);
             for (const lx of [-tu.W / 2, tu.x || 0, tu.W / 2]) {
                 for (let t = 0; t <= 4.4; t += 0.2) {
                     const lz = tu.z - t;
-                    const b = FC.belagAm(plan, sl.x + lx * c + lz * s, sl.z - lx * s + lz * c, 0);
+                    const b = FC.belagAm(nahPlan, sl.x + lx * c + lz * s, sl.z - lx * s + lz * c, 0);
                     if (b) {
                         if (t > tief) tief = t;
                         belag = belag || b;
@@ -6105,6 +6131,59 @@ AnazhRealm.WEGE_KARTE = Object.freeze({
         pflaster: Object.freeze({ kanal: 1, wert: -1 }),
     }),
 });
+// DIE GASSEN IN DER NÄHE (A162; rein): die Hülle jeder Gasse (plan-lokal, um ihre halbe Bauflucht `halb`) → je Ort (x, z) mit
+// Proben-Radius `rho` und Saum `saum` die Gassen, die ihn treffen KÖNNEN, in ihrer Reihenfolge — fachwerk `belagAm` misst jede Probe
+// gegen jede Gasse, auf der Teilmenge dieselbe Antwort (eine Gasse außerhalb ihrer Hülle hat Abstand > halb + saum). Ericson 2005
+// (Real-Time Collision Detection, Kap. 4.2): der Test der Hüllen-Kästen verwirft vor dem Abstand; OMEN :4851 reise heim 17.12.:
+// `belagAm` 1,5 s Eigenzeit, die Front fragt je Haus bis 69 Punkte gegen rund 1 600 Gassen-Stücke — das längste Bild 3537 ms
+AnazhRealm.wegeHuelle = (roads, halbVon) =>
+    (roads || []).map((rd) => {
+        let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+        for (const q of rd.pts || []) [x0, x1, z0, z1] = [Math.min(x0, q.x), Math.max(x1, q.x), Math.min(z0, q.z), Math.max(z1, q.z)]; // prettier-ignore
+        return { rd, x0, x1, z0, z1, halb: halbVon(rd) };
+    });
+AnazhRealm.wegeNah = (H, x, z, rho, saum) => {
+    const nah = [];
+    for (const g of H) {
+        const r = g.halb + saum + rho;
+        if (x >= g.x0 - r && x <= g.x1 + r && z >= g.z0 - r && z <= g.z1 + r) nah.push(g.rd);
+    }
+    return nah;
+};
+// DER NERV DER NAHEN GASSEN (rein, O(1) auf zwei Antworten, die der Bau ohnehin rechnet): die Probe des ganzen Plans und die der
+// nahen Gassen nennen denselben Belag — sonst ließ die Hülle eine Gasse fallen, die den Ort trägt
+AnazhRealm.wegeNahHaelt = (voll, nah) => voll === nah;
+{
+    const roads = [
+        {
+            pts: [
+                { x: 0, z: 0 },
+                { x: 10, z: 0 },
+            ],
+            b: "pflaster",
+        },
+        {
+            pts: [
+                { x: 0, z: 40 },
+                { x: 10, z: 40 },
+            ],
+            b: "weg",
+        },
+    ];
+    const am = (rs, x, z) => {
+        for (const rd of rs) if (Math.abs(z - rd.pts[0].z) <= 3 && x >= -3 && x <= 13) return rd.b;
+        return null;
+    };
+    const fehl = [];
+    const echt = AnazhRealm.wegeHuelle(roads, () => 3);
+    if (!AnazhRealm.wegeNahHaelt(am(roads, 5, 2.5), am(AnazhRealm.wegeNah(echt, 5, 0, 2.5, 0), 5, 2.5)))
+        fehl.push("die nahen Gassen verlieren die Gasse, die den Ort trägt");
+    if (AnazhRealm.wegeNah(echt, 5, 0, 2.5, 0).length !== 1) fehl.push("die ferne Gasse bleibt in der Nähe");
+    const mutante = AnazhRealm.wegeHuelle(roads, () => 0); // die Mutante „die Hülle ohne halbe Bauflucht“
+    if (AnazhRealm.wegeNahHaelt(am(roads, 5, 3), am(AnazhRealm.wegeNah(mutante, 5, 3, 0, 0), 5, 3)))
+        fehl.push("der Nerv schweigt bei der Mutante „die Hülle ohne halbe Bauflucht“");
+    if (fehl.length) throw new Error(`wegeNahHaelt Selbsttest: ${fehl.join(" · ")}`);
+}
 // DIE KRUSTE DER LAVA (`_lavaKruste`): das Feld der Schollen (die Raum-Probe des Laub-Rands, λ ≈ 1,4 m) und der feinen Risse (die
 // Kiesel-Oktave des Mikro-Reliefs, `TERRAIN_BUMP.freq2`, ihr Anteil `rissAnteil`) — beide lädt der Boden-Stoff ohnehin; der Riss
 // ist offen bis |n| < `offen` · w (beim Ausbruch etwa die Hälfte der Fläche im weichen Band, σ des Felds 0,25), die Scholle trägt

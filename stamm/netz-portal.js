@@ -873,6 +873,49 @@ class AnazhRealm_netz_portal {
         ];
         return t.length ? t.join(", ") : null;
     }
+    // (rein) DAS DORF DER ADRESSE IST GEDÄCHTNIS SEINER FUNKTION (A162, Koordinator 17.12.: „die Heimat zu verlassen darf den Wald nicht
+    // abräumen und neu pflanzen“): Pläne, Ränder und gemeldete Orte sind Funktion aus Saat, Ort und Buch (`_ortPlanStand`) — die Reise
+    // legt sie je Adresse ab, statt sie zu leeren. Bis hier fiel alles mit `WELT_GRENZE.gedaechtnis`, die Heimat meldete ihre Orte
+    // 10–16 s nach dem Satz neu aus der Foundry, und jeder Rand, der kam, warf den schon geplanten Wald (`_ortRandWirkt`, OMEN :4851
+    // reise heim: Dart-Gedächtnis 3 527 → 118, der Wald stand erst nach 41 s). Das Register nimmt nur seine gemeldeten Einträge (Plan
+    // und Namen, keine Leiber — die gehen mit der Adresse, `_bewohnerFortAlle`); jede Karte ist neu, ein Flug der alten fände sie nie
+    // (`_ortMelden` fragt `_bewohnerSiedlungen !== B`) → das Bild zum Ablegen
+    // DER WACHE ORT REIST ALS GEMELDETER (A162, :4851 reise heim 17.12.: der Erdbau eines Orts mit Gedächtnis reist nie,
+    // speicher-welten `worldMeta`, er kehrt 28 s nach dem Satz aus `_tickAutoSettlement` wieder — bis dahin fehlte sein Rand in der
+    // Liste, der Wald plante über der Stadt, und als sie kam, fiel das ganze Land ihrer Rodung: Dart-Gedächtnis 3 350 → 0, ein
+    // zweiter voller Plan): jeder Rand, dessen Plan steht, liegt im Dorf als gemeldet — `_ortRaender` führt ihn ohne Erdbau, legt
+    // der Ort seinen Grund, steht derselbe gefrorene Eintrag in der Reihe des Erdbaus (`_ortRandSetzen`), und kein Land fällt
+    static ortDorfNehmen(je, planStand) {
+        const kopie = (M, f) => (M instanceof Map ? new Map([...M].filter(f || (() => true))) : null);
+        const [P, R] = [je._ortPlaene, je._ortRandVon];
+        const gemeldete = kopie(je._ortRandGemeldeteOrte) || new Map();
+        if (P instanceof Map && R instanceof Map) for (const k of R.keys()) if (!gemeldete.has(k) && P.get(k)) gemeldete.set(k, P.get(k)); // prettier-ignore
+        // der liegende Grund aus dem Gesetz (`_erdbauAusGesetz`, er reist nie im Teil; `ort:` wie `flur:`) samt seinem Wasser-Urteil
+        // (`_erdbauNass`): k → [Splats, nass]
+        const [E, N, A] = [(je.state && je.state.worldMeta && je.state.worldMeta.erdbau) || {}, je._erdbauNass, je._erdbauAusGesetz]; // prettier-ignore
+        const grund = new Map();
+        if (N && A) for (const k of Object.keys(E)) if (A.has(E[k]) && N.has(E[k])) grund.set(k, [E[k], N.get(E[k])]); // prettier-ignore
+        return {
+            planStand,
+            plaene: kopie(P),
+            randVon: kopie(R),
+            gemeldete,
+            grund,
+            register: kopie(je._bewohnerSiedlungen, ([, e]) => !!(e && e.gemeldet)),
+        };
+    }
+    // (rein) DER NERV DES DORFS (A162): kehrt das Dorf an seine Adresse zurück, steht jeder gemeldete Rand, dessen Plan mitkam, in der
+    // Liste der Ränder (`_ortRaender`), die der Wald-Plan liest — fehlt einer, plante der Wald über dem Dorf und fiele, wenn der Ort
+    // sich neu meldet → null | Text
+    static ortDorfHaelt(g, raender) {
+        if (!g || !g.gemeldete || !g.randVon || !g.plaene) return null;
+        let fehlt = 0;
+        for (const [k, v2] of g.gemeldete) {
+            const r = g.randVon.get(k);
+            if (r && g.plaene.get(k) === v2 && !raender.includes(r)) fehlt++;
+        }
+        return fehlt ? `${fehlt} von ${g.gemeldete.size} gemeldeten Rändern fehlen in der Liste des Walds` : null;
+    }
     // (rein) DIE FORM WARTET AUF KEINEN ZUG DER SEITEN (A162): eine Seite am selben sha ist ein Gedächtnis — wartete die Form der Reise
     // länger als 0,1 s auf den Zug, der alle Seiten neu liest (Nielsen 1993: 0,1 s gilt als sofort), las sie wieder je Reise → null | Text
     static reiseFormWarteBruch(zugMs) {
@@ -940,6 +983,21 @@ class AnazhRealm_netz_portal {
             f.push("die Netze des alten Orts im Bild feuern nicht");
         if (AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { _bodenAltNetze: 0 }))
             f.push("ohne Netz des alten Orts feuert es");
+        // das Dorf der Adresse: abgelegt mit neuen Karten, nur gemeldete Einträge; der Nerv feuert ohne den Rand, gehalten schweigt er
+        {
+            const v2 = { slots: [1] };
+            const r = Object.freeze([1, 2, 30]);
+            const B = new Map([["a", { gemeldet: true }], ["b", { gemeldet: false }]]); // prettier-ignore
+            const g = AnazhRealm.ortDorfNehmen({ _ortPlaene: new Map([["ort:1", v2]]), _ortRandVon: new Map([["ort:1", r]]), _ortRandGemeldeteOrte: new Map([["ort:1", v2]]), _bewohnerSiedlungen: B }, 0); // prettier-ignore
+            if (g.register.size !== 1 || g.register === B) f.push("das Dorf nimmt Leiber oder die alte Karte mit");
+            if (!AnazhRealm.ortDorfHaelt(g, [])) f.push("ein gemeldeter Rand ohne Liste feuert nicht");
+            if (AnazhRealm.ortDorfHaelt(g, [r])) f.push("das gehaltene Dorf feuert");
+            const w = AnazhRealm.ortDorfNehmen({ _ortPlaene: new Map([["ort:1", v2], ["ort:2", v2]]), _ortRandVon: new Map([["ort:1", r], ["ort:2", r]]), _ortRandGemeldeteOrte: new Map([["ort:1", v2]]) }, 0); // prettier-ignore
+            if (w.gemeldete.get("ort:2") !== v2) f.push("der wache Ort ohne Meldung fehlt im Dorf");
+            const s = [[0, 0, 4, 1]];
+            const g2 = AnazhRealm.ortDorfNehmen({ _ortRandVon: new Map([["ort:1", r], ["ort:2", r]]), _erdbauNass: new WeakMap([[s, false]]), _erdbauAusGesetz: new WeakSet([s]), state: { worldMeta: { erdbau: { "ort:1": s, "ort:2": [[1, 1, 4, 1]] } } } }, 0); // prettier-ignore
+            if (!g2.grund.has("ort:1") || g2.grund.get("ort:1")[0] !== s || g2.grund.size !== 1) f.push("der liegende Grund reist nicht mit dem Dorf"); // prettier-ignore
+        }
         // die Ränder der alten Adresse am Ziel (A162 08:23: ihr Plan fiel, ihr Rand blieb, die Rodung warf in jedem Takt)
         if (!AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { _ortRandVon: 2 }))
             f.push("ein Rand der alten Adresse am Ziel feuert nicht");
@@ -1045,7 +1103,8 @@ class AnazhRealm_netz_portal {
         Z.G.blickMs = Math.round(jetzt - Z.G.t0);
         if (offen.length && !Z.laut) {
             Z.laut = true;
-            this._bruchMelden(`REISE: ${AnazhRealm.reiseZoomBruch(t, null)} — offen: ${offen.join(", ")} (${Z.G.adresse || ""}; Täter netz-portal.js _reiseZoomOben)`); // prettier-ignore
+            // … mit der Akte des Offenen (`_weltOffenAkte`): welche Schlange den Blick hielt, beim Namen und mit ihrer Zahl
+            this._bruchMelden(`REISE: ${AnazhRealm.reiseZoomBruch(t, null)} — offen: ${offen.join(", ")}${Z.A ? "" : " (keine Ankunft seit dem Satz)"} (${Z.G.adresse || ""}; Täter netz-portal.js _reiseZoomOben) · ${this._weltOffenAkte ? this._weltOffenAkte() : ""}`); // prettier-ignore
         }
         return false;
     }
@@ -1079,6 +1138,7 @@ class AnazhRealm_netz_portal {
         const S = { ...jetzt, ...teil, worldMeta: meta };
         // DER WALD DER VERLASSENEN ADRESSE (die Würfe des Felds, `feldWurf`) ist Gedächtnis ihrer Saat wie die übrigen Werke des Gesetzes
         const altWald = this.state.architectures.filter((e) => e && e._ausGesetz === true && e.feldWurf === true);
+        const dorfAlt = AnazhRealm.ortDorfNehmen(this, this._ortPlanStand | 0); // vor dem Leeren der Grenze (`ortDorfNehmen`)
         const r = this._standRueckspielen(S);
         if (!r.ok) {
             this._bruchMelden(`REISE: die Adresse ${adresse} kam nicht an Ort und Stelle — ${r.grund}`);
@@ -1089,6 +1149,31 @@ class AnazhRealm_netz_portal {
         const flug = AnazhRealm.reiseOrtGedaechtnisBruch(adresse, {}, { _stlWegePending: this._stlWegePending, _autoSettlementPendingKey: this._autoSettlementPendingKey, _autoSettlementPendingOrt: this._autoSettlementPendingOrt, _ortWachsFlug: this._ortWachsFlug, _ortWachsHaeuser: this._ortWachsHaeuser && this._ortWachsHaeuser.size, _ortRandVon: this._ortRandVon && this._ortRandVon.size }); // prettier-ignore
         if (flug)
             this._bruchMelden(`REISE: ${flug} (${von} → ${adresse}; Täter speicher-welten.js WELT_GRENZE.gedaechtnis)`);
+        // DAS DORF KEHRT MIT SEINER ADRESSE ZURÜCK (`ortDorfNehmen`): abgelegt je Adresse (die letzten vier), am selben Buch zurück, und
+        // seine Ränder wirken EINMAL jetzt — vor dem ersten Plan des Walds, nie 16 s danach über ihm
+        const D = this._wirtSammler("_ortDorfJe", () => new Map());
+        D.delete(this._ortPlatzKey(von));
+        D.set(this._ortPlatzKey(von), dorfAlt);
+        while (D.size > 4) D.delete(D.keys().next().value);
+        const dorf = D.get(this._ortPlatzKey(adresse));
+        if (dorf && dorf.planStand === (this._ortPlanStand | 0) && dorf.randVon && dorf.randVon.size) {
+            const neu = (M) => (M ? new Map(M) : null);
+            this._ortPlaene = neu(dorf.plaene);
+            this._ortRandVon = neu(dorf.randVon);
+            this._ortRandGemeldeteOrte = neu(dorf.gemeldete);
+            this._bewohnerSiedlungen = neu(dorf.register);
+            // … und sein Grund mit ihm (die liegenden Splats, Gedächtnis des Plans): er reist nie im Teil (`_erdbauAusGesetz`), das Erwachen legte
+            // ihn erst ≈ 23 s nach der Ankunft und fiel den gepflanzten Wald darunter (:4851 9 281 Kästen, Gedächtnis 3 350 → 0)
+            // samt seinem Wasser-Urteil (`ortDorfNehmen` grund): das Erwachen fragt es nie neu, sein Setzen findet den Grund liegen
+            // in EINEM Wechsel (`_erdbauSetzenAlle`: die Lage des Erdbaus rechnet einmal, nicht je Ort)
+            this._erdbauSetzenAlle(
+                [...(dorf.grund || [])].map(([k, [splats, nass]]) => [k, splats, nass]),
+                true
+            );
+            this._ortRandWirkt();
+            const dorfBruch = AnazhRealm.ortDorfHaelt(dorf, this._ortRaender());
+            if (dorfBruch) this._bruchMelden(`REISE: das Dorf von ${adresse}: ${dorfBruch} · Täter netz-portal.js _ortTausch ortDorfNehmen`); // prettier-ignore
+        }
         // die Werke des Gesetzes am alten Ort (Orte, Ring der Genesis — `_ausGesetz` ohne `feldWurf`) sind Gedächtnis seiner Saat: sie
         // fallen still, der Strom wirft die des neuen Orts aus dessen Saat (die Würfe des Felds tauscht `_pflanzenNeu`)
         let gesetzWeg = 0;

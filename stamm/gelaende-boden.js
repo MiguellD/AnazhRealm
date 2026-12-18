@@ -798,12 +798,37 @@ class AnazhRealm_gelaende_boden {
     // (rein) DER GEZEICHNETE BODEN UNTER DEN FÜSSEN (A162): „steht“ heißt, die Fläche, die das Auge sieht (`_bodenSichtAt`), liegt am
     // Spieler auf dem Gesetz des Ziels (`_voxelSurfaceY`), |Δ| ≤ 1 m (Band wie die Füße: Rasterfehler der Fläche ±0,2 m, Lehre 22,
     // mit Reserve) — :4496 −1168 −652 hing das Netz der Heimat 102 m über dem Gesetz (132,7 gegen 30,8). Ohne Fläche ist noch nichts
-    // gezeichnet. → null | Satz
-    static reiseSichtBruch(sicht, gesetz, tolM = 1) {
+    // gezeichnet. Das Netz ist stückweise linear über seinen Knoten (Schritt h): sein Wert liegt in der Hülle [lo, hi] der
+    // Gesetzes-Werte um die Stelle (Konvexität der linearen Interpolation, de Boor 1978: |f − I f| ≤ L·h) — an der Kante einer
+    // Erdbau-Fläche glättet es den Knick (OMEN heim −74 54: Gesetz 60,60 flach neben 0,75 m/m Hang, Netz 61,63 — das Auge hing 31 s).
+    // → null | Satz
+    static reiseSichtBruch(sicht, gesetz, tolM = 1, lo = gesetz, hi = gesetz) {
         if (!Number.isFinite(gesetz)) return null;
         if (!Number.isFinite(sicht)) return "unter den Füßen ist noch kein Boden gezeichnet";
-        const d = sicht - gesetz;
-        return Math.abs(d) <= tolM ? null : `der gezeichnete Boden liegt ${Math.abs(d).toFixed(1)} m ${d < 0 ? "unter" : "über"} dem Gesetz des Ziels (${sicht.toFixed(1)} gegen ${gesetz.toFixed(1)}, Band ${tolM} m)`; // prettier-ignore
+        const u = Math.min(gesetz, Number.isFinite(lo) ? lo : gesetz);
+        const o = Math.max(gesetz, Number.isFinite(hi) ? hi : gesetz);
+        const d = sicht < u ? sicht - u : sicht > o ? sicht - o : 0;
+        return Math.abs(d) <= tolM ? null : `der gezeichnete Boden liegt ${Math.abs(d).toFixed(1)} m ${d < 0 ? "unter" : "über"} dem Gesetz des Ziels (${sicht.toFixed(1)} gegen ${gesetz.toFixed(1)}, Hülle ${u.toFixed(1)}–${o.toFixed(1)}, Band ${tolM} m)`; // prettier-ignore
+    }
+    // (rein) DIE HÜLLE DES GESETZES UM EINE STELLE (A162): kleinster und größter Wert von `gesetzY` an der Stelle und ±h in x und z
+    // (h = ein Schritt des Netzes LOD1, 3,6 m) — das Band, in dem ein gezeichnetes Netz dieser Auflösung liegen darf. → [lo, hi]
+    static reiseSichtHuelle(gesetzY, x, z, h = 3.6) {
+        let lo = Infinity;
+        let hi = -Infinity;
+        for (const [dx, dz] of [
+            [0, 0],
+            [h, 0],
+            [-h, 0],
+            [0, h],
+            [0, -h],
+        ]) {
+            // prettier-ignore
+            const y = gesetzY(x + dx, z + dz);
+            if (!Number.isFinite(y)) continue;
+            if (y < lo) lo = y;
+            if (y > hi) hi = y;
+        }
+        return [lo, hi];
     }
     // (rein) DER RING UM DAS AUGE (A162): zehn Stellen, je 36° gedreht, 12 bis 92 m vom Spieler — die Nähe, die ein Mensch beim
     // Ankommen zuerst sieht (Sehschärfe 1′: eine Stufe von 1 m ist bis ≈ 3 km sichtbar, die Nähe zuerst); `reiseSichtBruch` je Stelle
@@ -841,6 +866,11 @@ class AnazhRealm_gelaende_boden {
         if (!AnazhRealm.reiseSichtBruch(132.73, 30.81)) f.push("das Netz der Heimat über dem Ziel feuert nicht");
         if (AnazhRealm.reiseSichtBruch(30.95, 30.81)) f.push("der gezeichnete Boden auf dem Gesetz feuert");
         if (!AnazhRealm.reiseSichtBruch(null, 30.81)) f.push("ohne gezeichneten Boden feuert nicht");
+        // OMEN heim −74 54: die Erdbau-Fläche 60,60 neben dem Hang (−78: 63,13) — das Netz 61,63 liegt in der Hülle
+        const kante = AnazhRealm.reiseSichtHuelle((x) => (x < -75 ? 60.6 + (-75 - x) * 0.75 : 60.6), -74.4, 54.1);
+        if (AnazhRealm.reiseSichtBruch(61.63, 60.6, 1, kante[0], kante[1])) f.push("die geglättete Kante einer Erdbau-Fläche feuert"); // prettier-ignore
+        const flach = AnazhRealm.reiseSichtHuelle(() => 30.81, -1168, -652);
+        if (!AnazhRealm.reiseSichtBruch(132.73, 30.81, 1, flach[0], flach[1])) f.push("die Hülle schluckt das Netz der Heimat"); // prettier-ignore
         const ring = AnazhRealm.reiseSichtRing(-110, 60);
         if (ring.length !== 10 || Math.round(Math.hypot(ring[4][0] + 110, ring[4][1] - 60)) !== 92)
             f.push("der Ring trägt nicht zehn Stellen bis 92 m");
@@ -2267,6 +2297,8 @@ class AnazhRealm_gelaende_boden {
         const G = globalThis.__gelaendeCore;
         // gefragt VOR dem Eintrag: ändert dieser Erdbau den Grund an gezeichnetem Wasser? (`_erdbauAmWasser`)
         const amWasser = nass === undefined ? this._erdbauAmWasser(G.erdbauNormal(splats)) : nass;
+        // das Urteil ist Gedächtnis seiner Splats (sein Schlüssel IST die Eingabe): der Grund, der mit dem Dorf heimkehrt, fragt es nie neu
+        (this._erdbauNass || (this._erdbauNass = new WeakMap())).set(splats, amWasser);
         // DIE WERKE FOLGEN IHREM GRUND (B10a, Satz 8): ein Werk ist Fuß über Grund, nie ein gehaltenes y — fällt ein Erdbau unter ein
         // stehendes Werk (das Dorf erwacht NACH dem geteilten Werk an seinem Ort), steht es in seiner Höhe über Grund neu, wie es
         // kalt geladen stünde. Bis hier folgten nur Wagen und freie Körper (`_erdbauWirkt`): die Kopie bei B stand 36–45 cm
@@ -2280,6 +2312,38 @@ class AnazhRealm_gelaende_boden {
         });
         this._ortFremdPruefen(key, splats); // ein gesetztes Haus im Ortsradius: die Gasse weicht ihm (bauen.K2 Staffel 2)
         return true;
+    }
+    // DER GRUND EINES DORFS KOMMT IN EINEM WECHSEL (A162): `liste` [[key, splats, nass]] wie `_erdbauSetzen` je Eintrag, aber EIN
+    // `_erdbauWirkt` über alle Splats — die Lage des ganzen Erdbaus (`_erdbauLage`, erdbauNormal über jeden Grund der Welt) rechnet
+    // einmal, nicht je Ort (OMEN heim 18.12.: die Rückkehr legte den Grund des Dorfs je Schlüssel, `_erdbauSetzen` 1,87 s in EINEM
+    // Bild, `_erdbauLage` 1,48 s davon). → die Zahl der gelegten Gründe
+    _erdbauSetzenAlle(liste, ausGesetz) {
+        const wm = this._weltMetaDa();
+        if (!wm.erdbau || typeof wm.erdbau !== "object") wm.erdbau = {};
+        const neu = (liste || []).filter(([k, s]) => !wm.erdbau[k] && Array.isArray(s) && s.length);
+        if (neu.length < 2) return neu.length && this._erdbauSetzen(neu[0][0], neu[0][1], neu[0][2], ausGesetz) ? 1 : 0;
+        const G = globalThis.__gelaendeCore;
+        const N = this._erdbauNass || (this._erdbauNass = new WeakMap());
+        const [alle, orte] = [[], []];
+        let nass = false;
+        for (const [k, s, n] of neu) {
+            const a = n === undefined ? this._erdbauAmWasser(G.erdbauNormal(s)) : n; // gefragt VOR dem Eintrag
+            N.set(s, a);
+            nass = nass || a;
+            for (const p of s) alle.push(p);
+            if (/^ort:/.test(k)) for (const p of s) orte.push(p);
+        }
+        const folgen = orte.length ? this._bautenAmGrund(orte, true) : null; // `_grundWechselt`, für alle Orte zugleich
+        for (const [k, s] of neu) {
+            wm.erdbau[k] = s;
+            if (ausGesetz) (this._erdbauAusGesetz || (this._erdbauAusGesetz = new WeakSet())).add(s);
+            this._ortRandSetzen(k);
+        }
+        this._erdbauWirkt(alle, nass, true);
+        const n = this._bautenFolgenDemGrund(folgen);
+        if (n) this.log(`ERDBAU ${neu.length} Gründe: ${n} Werke folgen ihrem Grund.`, "INFO");
+        for (const [k, s] of neu) this._ortFremdPruefen(k, s);
+        return neu.length;
     }
     // DER GRUND EINES ORTS WECHSELT — EIN Weg für Kommen UND Gehen (B10b, Satz 8): der Fuß jedes Werks im Kasten wird VOR dem Wechsel
     // gemerkt (Höhe über dem alten Grund, `_bautenAmGrund`), `wechsel()` setzt oder nimmt den Grund samt `_erdbauWirkt`, danach steht
@@ -2428,6 +2492,13 @@ class AnazhRealm_gelaende_boden {
             const rest = ganz ? [] : liste.filter((q) => !sein(q));
             if (rest.length) wm.erdbau[k] = rest;
             else delete wm.erdbau[k];
+            // der Rest bleibt der Grund, der er war (A162): aus dem Gesetz, und sein Wasser-Urteil fällt nie von falsch auf wahr (ein
+            // Teil berührt kein Wasser, das das Ganze nicht berührt; wahr bleibt wahr und rechnet höchstens ein Wasser zu viel) — bis
+            // hier verlor er beides mit dem ersten Abriss nach dem Erwachen (:4851 5 Gründe in 7 s), reiste nicht mit dem Dorf und fiel
+            // 23 s nach der Heimkehr den Wald darunter (8 631 Kästen, Gedächtnis 3 346 → 0)
+            if (rest.length && this._erdbauAusGesetz && this._erdbauAusGesetz.has(liste))
+                this._erdbauAusGesetz.add(rest);
+            if (rest.length && this._erdbauNass && this._erdbauNass.has(liste)) this._erdbauNass.set(rest, this._erdbauNass.get(liste)); // prettier-ignore
             if (ganz) haus.push([k, liste]);
         }
         if (!weg.length) return false;
