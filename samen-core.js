@@ -3206,6 +3206,7 @@
             const { gruppe, werk } = G;
             werk.removeFromParent();
             if (gruppe && gruppe.isObject3D) gruppe.traverse((m) => m.geometry && m.geometry.dispose());
+            if (gruppe && gruppe.isObject3D) for (const m of entwurfWerkStoffe(gruppe)) m.dispose();
             G = werk;
         }
         if (!G || !G.isObject3D) throw new Error("zeichne(build) der Seite gibt kein Werk");
@@ -3295,11 +3296,31 @@
         if (nan >= 0) return `die Umwelt trägt in Zeile ${nan >> 2} (Feld ${nan & 3}) ${werk.Edat[nan]} statt einer endlichen Zahl (Schwelle: endlich, IEEE 754) · Täter der Welt-Block UMWELT der Seite`; // prettier-ignore
         return werk.G.userData.riss || null;
     }
+    // (rein) DIE STOFFE EINES BAUS: jeder Stoff seiner Körper einmal (auch die Liste eines Körpers mit Gruppen). Grund (A250, 18.12.):
+    // three.webgpu gibt ein RenderObject — Pipeline, Shader-Text, NodeBuilderState samt Knoten-Graph — nur beim `dispose` seines
+    // STOFFS frei, `geometry.dispose` löscht nur seine Attribute; die Seite gießt ihre Stoffe je zeichne neu, der Weg gab nur
+    // T.cache frei — jeder Sprung der Uhr ließ den ganzen Stoff-Satz des alten Baus im Renderer (V8-OOM an :4496, 17:50)
+    function entwurfWerkStoffe(G) {
+        const stoffe = new Set();
+        if (G && typeof G.traverse === "function")
+            G.traverse((o) => {
+                for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.isMaterial) stoffe.add(m);
+            });
+        return stoffe;
+    }
+    // Selbsttest (Laden, O(1)): zwei Körper teilen einen Stoff, einer trägt eine Liste → 2 Stoffe; ohne Werk → 0
+    {
+        const a = { isMaterial: true }, b = { isMaterial: true }; // prettier-ignore
+        const G = { traverse: (f) => [{ material: a }, { material: [a, b] }, {}].forEach(f) };
+        if (entwurfWerkStoffe(G).size !== 2 || entwurfWerkStoffe(null).size !== 0) throw new Error("samen-core.js: Selbsttest der Stoffe eines Baus (entwurfWerkStoffe)"); // prettier-ignore
+    }
     function entwurfWerkWeg(werk, szene) {
         if (!werk || !werk.G) return;
         if (szene) szene.remove(werk.G);
         werk.G.traverse((o) => o.geometry && o.geometry.dispose());
-        for (const k in werk.T.cache) if (werk.T.cache[k] && werk.T.cache[k].isMaterial) werk.T.cache[k].dispose();
+        const stoffe = entwurfWerkStoffe(werk.G);
+        for (const k in werk.T.cache) if (werk.T.cache[k] && werk.T.cache[k].isMaterial) stoffe.add(werk.T.cache[k]);
+        for (const m of stoffe) m.dispose();
         werk.texE.dispose();
     }
     // (rein) DER LEBENSLAUF EINES VORKOMMENS: der Schlüssel aus ALLEN Eingaben (`ein`: Zahlen und Wörter), die Tat aus Stand L und
