@@ -419,8 +419,50 @@
     // DER ORT EINER REISE (?reise=B,L), für jede Art derselbe: die Lage der Welt nach `satz "reise B L"` (gelaende-core reiseLage)
     function reiseLage(br, la) {
         const schl = br + "," + la;
-        if (!zust.reise || zust.reise.schl !== schl) zust.reise = Object.assign(globalThis.__gelaendeCore.reiseLage(globalThis.__planetCore, S.EINGANG, br, la, globalThis.SimplexNoise), { schl }); // prettier-ignore
+        if (zust.reise && zust.reise.schl === schl) return zust.reise;
+        const P = planetMitLager(br, la);
+        zust.reise = Object.assign(globalThis.__gelaendeCore.reiseLage(P, S.EINGANG, br, la, globalThis.SimplexNoise), { schl }); // prettier-ignore
+        // der Selbsttest des Nervs: die Mutante „Treffer 0“ feuert, ein Treffer schweigt
+        if (!lagerHaelt({ wert: {}, treffer: 0 }) || lagerHaelt({ wert: {}, treffer: 1 })) throw new Error("lagerHaelt: der Selbsttest des Nervs feuert nicht"); // prettier-ignore
+        const bruch = lagerHaelt(P.lagerVorher);
+        if (bruch) melde(zust.g + ": " + bruch, true);
         return zust.reise;
+    }
+    // DER NERV DER LAGERSTÄTTE (A246): lag der Wert des Werkers vor, traf ihn der Ruf von gelaende-core reiseTeil genau einmal — sonst
+    // zahlte der Faden die Geschichte der Platten selbst (der Schlüssel des Kerns wich: Zeit, Grad statt Bogenmaß, ein zweiter Ruf)
+    function lagerHaelt(V) {
+        return !V || !V.wert || V.treffer === 1 ? null : `die Lagerstätte des Werkers traf den Ruf der Reise nicht: Treffer ${V.treffer} (Soll 1) — der Faden rechnete sie selbst · Täter worlds/huelle/skelett.js lagerVorher`; // prettier-ignore
+    }
+    // DIE LAGERSTÄTTE DER REISE NEBEN DEM FADEN (A246, Bühne kalt 54 s): gelaende-core reiseLage zahlte am Faden die Geschichte der
+    // Platten (planet-core planetLagerstaette: 13 Halte, je Halt eine Scheibe mit gelöstem Meer — 5,2 von 7,4 s der Reise). DIESELBE
+    // Funktion rechnet ein Werker ab dem Laden der Seite, während der Faden Seite, Gesetz und Matrix liest; ihr Gedächtnis trägt jede
+    // Eingabe (Saat, Breite, Länge, Zeit 0 — der Ruf von gelaende-core reiseTeil), ein anderer Schlüssel rechnet am Faden wie vorher.
+    // Amdahl 1967: die Bühne wartet nur noch auf den seriellen Rest (node: reiseLage 2454 → 636 ms, Lage byte-gleich)
+    const lagerWerk = new Map();
+    function lagerVorher(br, la) {
+        const b = (br * Math.PI) / 180,
+            l = (la * Math.PI) / 180,
+            schl = [S.EINGANG, b, l].join("|");
+        if (lagerWerk.has(schl)) return lagerWerk.get(schl);
+        const quelle = (n) => JSON.stringify(document.querySelector(`script[src*="${n}"]`).src); // dieselbe URL wie die Seite: der Cache trägt sie
+        const code = `importScripts(${quelle("samen-core.js")}, ${quelle("planet-core.js")}); const P = self.__planetCore; onmessage = (e) => { const [s, b, l] = e.data; postMessage(P.planetLagerstaette(P.planetPlan(s, P.PLANET_ERDE), b, l, 0)); };`; // prettier-ignore
+        const w = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" }))),
+            V = { b, l, wert: null };
+        V.fertig = new Promise((ok, nein) => {
+            w.onmessage = (e) => (w.terminate(), ok((V.wert = e.data)));
+            w.onerror = (e) => (w.terminate(), nein(new Error("der Werker der Lagerstätte riss: " + ((e && e.message) || e))));
+        });
+        w.postMessage([S.EINGANG, b, l]);
+        lagerWerk.set(schl, V);
+        return V;
+    }
+    function planetMitLager(br, la) {
+        const P0 = globalThis.__planetCore,
+            V = lagerWerk.get([S.EINGANG, (br * Math.PI) / 180, (la * Math.PI) / 180].join("|"));
+        if (!V || !V.wert) return P0;
+        V.treffer = 0;
+        const lager = (plan, b, l, z, aus) => (b === V.b && l === V.l && z === 0 ? (V.treffer++, Object.assign(aus || {}, V.wert)) : P0.planetLagerstaette(plan, b, l, z, aus)); // prettier-ignore
+        return Object.create(P0, { planetLagerstaette: { value: lager }, lagerVorher: { value: V } });
     }
     // DAS VORKOMMEN EINER ART (A246): der Vertrag nennt VORKOMMEN als Objekt ODER Liste, und die Welt liest beides durch samen-core
     // `entwurfVorkommen` (stamm/studio-bruecke.js) — jeder Leser des Studios fragt hier, nie `.art` am Block: eine Liste trug dort
@@ -586,29 +628,54 @@
     // die Lage der Welt und der Ursprung des Fensters in ihr (Welt = Fenster + Ursprung)
     // A246: wo der Grund der Lage keine Höhe trägt (NaN), steht die Höhe der Welt am selben Ort (gelaende-core `hoehe` mit der
     // Rinne, dieselbe Frage wie das Auge `unter`) statt eines Lochs; die Ecken trägt der Boden der Welt am Ort (`wirtBoden`)
-    function linieBoden(gr, wirt, ort) {
+    // DER BODEN IM KEGEL DES AUGES (A246, die Frist der Bühne): mit `kegel` = { x, z, dx, dz, cos, r0 } (aus `blickKegel`) trägt
+    // der Boden nur die Maschen, deren Mitte das Auge sieht — die Welt färbt je Ecke (`_bodenFarbeAt`, `felsStoff`, ≈ 0,1 ms), der
+    // ganze Grund (257² Ecken) kostete die kalte Bühne 7,3 von 30 s, die Hälfte davon hinter dem Auge; im Bild steht dieselbe Ecke
+    // mit derselben Farbe (Assarsson & Möller 2000: was außerhalb des Kegels liegt, trägt 0 Pixel). Ohne Kegel der ganze Grund
+    // der waagrechte Kegel des Auges: die Richtung zum Ziel, der halbe Winkel aus fov und dem breitesten Bild (≥ 16:9) mit 15° Rand,
+    // dazu der Kreis unter dem Auge (3 × Höhe über dem Grund, ≥ 4 m: was steiler als 18° unter dem Horizont liegt); blickt das
+    // Auge steiler als 80° (der Satellit), sieht es rundum — kein Kegel
+    function blickKegel(auge, ziel, fov, aspekt, ueberGrund) {
+        const [dx, dy, dz] = [ziel[0] - auge[0], ziel[1] - auge[1], ziel[2] - auge[2]],
+            n = Math.hypot(dx, dz),
+            rad = Math.PI / 180;
+        if (!(n > 0) || Math.abs(Math.atan2(dy, n)) + (fov / 2) * rad > 80 * rad) return null;
+        const halb = Math.atan(Math.tan((fov / 2) * rad) * Math.max(aspekt || 0, 16 / 9)) + 15 * rad;
+        return { x: auge[0], z: auge[2], dx: dx / n, dz: dz / n, cos: Math.cos(Math.min(halb, Math.PI)), r0: Math.max(4, 3 * (ueberGrund > 0 ? ueberGrund : 0)) }; // prettier-ignore
+    }
+    function imKegel(K, x, z) {
+        const [dx, dz] = [x - K.x, z - K.z],
+            r = Math.hypot(dx, dz);
+        return r < K.r0 || dx * K.dx + dz * K.dz >= r * K.cos;
+    }
+    function linieBoden(gr, wirt, ort, kegel) {
         const T = buehne.T,
             GK = globalThis.__gelaendeCore,
             pos = new Float32Array(gr.nx * gr.nz * 3),
+            neu = new Int32Array(gr.nx * gr.nz).fill(-1),
             idx = [];
-        let loch = 0;
-        for (let j = 0; j < gr.nz; j++)
-            for (let i = 0; i < gr.nx; i++) {
-                const x = gr.x0 + i * gr.m,
-                    z = gr.z0 + j * gr.m,
-                    h0 = gr.h[i + j * gr.nx],
-                    h = Number.isNaN(h0) && ort ? (loch++, GK.hoehe(ort.L, x + ort.x, z + ort.z, true) - (ort.y || 0)) : h0;
-                pos.set([x, h || 0, z], (i + j * gr.nx) * 3);
-            }
+        let loch = 0,
+            ecken = 0;
+        const ecke = (k) => {
+            if (neu[k] >= 0) return neu[k];
+            const x = gr.x0 + (k % gr.nx) * gr.m,
+                z = gr.z0 + Math.floor(k / gr.nx) * gr.m,
+                h0 = gr.h[k],
+                h = Number.isNaN(h0) && ort ? (loch++, GK.hoehe(ort.L, x + ort.x, z + ort.z, true) - (ort.y || 0)) : h0;
+            pos.set([x, h || 0, z], ecken * 3);
+            return (neu[k] = ecken++);
+        };
         for (let j = 0; j < gr.nz - 1; j++)
             for (let i = 0; i < gr.nx - 1; i++) {
                 const k = i + j * gr.nx;
                 if ([k, k + 1, k + gr.nx, k + gr.nx + 1].some((r) => Number.isNaN(gr.h[r]) && !ort)) continue;
-                idx.push(k, k + gr.nx, k + 1, k + 1, k + gr.nx, k + gr.nx + 1);
+                if (kegel && !imKegel(kegel, gr.x0 + (i + 0.5) * gr.m, gr.z0 + (j + 0.5) * gr.m)) continue;
+                const [a, b, c, d] = [ecke(k), ecke(k + 1), ecke(k + gr.nx), ecke(k + gr.nx + 1)];
+                idx.push(a, c, b, b, c, d);
             }
-        zust.bodenLoch = { loch, ecken: gr.nx * gr.nz };
+        zust.bodenLoch = { loch, ecken, grund: gr.nx * gr.nz };
         const geo = new T.BufferGeometry();
-        geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+        geo.setAttribute("position", new T.BufferAttribute(pos.slice(0, ecken * 3), 3));
         geo.setIndex(new T.BufferAttribute(Uint32Array.from(idx), 1));
         geo.computeVertexNormals();
         return wirtBoden(wirt, geo, "boden der welt", ort);
@@ -1201,11 +1268,15 @@
                 lauf.stoss([{ g: zust.g, sha: zust.hash, K: kern, W: zust.Wb, block: zust.block }]);
                 lauf.takt(kam);
                 await lauf.warte();
+                // die Uhr des Paars teilt den Bau: Werker · Boden · Wald · Nass (die Stufe, die die Frist der Bühne frisst)
+                const teil = (k) => (paar && paar.marke ? paar.marke(k) : null);
+                await teil("werker");
                 const st = lauf.stand()[0] || {};
                 if (!werk) throw new Error(st.fehler ? "build bricht im Werker — " + st.fehler : `der Lauf baut kein Werk (Tat ${st.tat})`);
                 lauf.takt(kam);
                 if (Wa) g.add(wandBoden(Wa, wirt));
-                if (Li) g.add(linieBoden(Li.lage.grund, wirt, { L: Li.L, x: Li.x, y: 0, z: Li.z }));
+                if (Li) g.add(linieBoden(Li.lage.grund, wirt, { L: Li.L, x: Li.x, y: 0, z: Li.z }, paar && paar.kegel));
+                await teil("boden");
                 g.userData.grund = !!(Wa || Li); // das Werk trägt seinen Grund: die Platte der Bühne liegt darunter (huelle.js B.stelle)
                 // DIE BÜCHER RECHTS (A243): im Paar zeichnet der Wirt, was der SPIEGEL der Seite dem Buch lässt — `?zeige=entwurf`
                 // nur das Teil der Seite, `?zeige=buch` nur das Werk des Buchs, sonst beide im Einbau (dieselben Ursachen, Auge, Sonne)
@@ -1221,6 +1292,7 @@
                                 wald = await waldDesBuchs(wirt, Li.lage, Li.L, q.get("mutante") || "");
                             g.add(wald.G);
                             stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, saum: wald.saum, mitte: wald.mitte, wuchs: wald.wuchs, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
+                            await teil("wald");
                         }
                     }
                     if (rechts.zeichnet.some((z) => z.buch === "Wasser des Laufs") && zeige !== "entwurf") {
@@ -1229,6 +1301,7 @@
                         g.add(w.G);
                         stand.buecher.wasser = { ecken: w.ecken, nass: w.nass, fluss: w.fluss, zeilen: Li.lage.bahn.n, ms: Math.round(performance.now() - t1) };
                         if (w.bruch) melde(w.bruch, true);
+                        await teil("nass");
                     }
                     if (zeige === "buch") werk.G.visible = false;
                     stand.buecher.zahl = new Set(rechts.zeichnet.map((z) => z.buch)).size;
@@ -1600,7 +1673,7 @@
     }
     const ms2 = (v) => (v == null ? "—" : v.toFixed(2).replace(".", ","));
     function kostenText(k) {
-        if (!k.form) return `keine gebaute Form — ${k.grund} · derive ${ms2(k.derive)} ms · Matrix ${zust.M.ms} ms je sha`;
+        if (!k.form) return `keine gebaute Form — ${k.grund} · derive ${ms2(k.derive)} ms · Matrix ${zust.M ? zust.M.ms + " ms" : "nach dem Paar"} je sha`; // prettier-ignore
         const z = k.zeit;
         return `Form ${k.tris.toLocaleString("de-DE")} Dreiecke · ${k.aufrufe} Zeichen-Aufrufe · GPU ${ms2(z.form)} ms je Bild (Bühne mit Form ${ms2(z.mit)} · ohne ${ms2(z.ohne)}) bei ${ZEICHNET(60).breite} × ${ZEICHNET(60).hoehe} =${Math.round((100 * z.form) / BILD_MS)} % von ${BILD_MS} ms · CPU ${ms2(z.cpu)} ms · Bau ${Math.round(k.bauMs)} ms · derive ${ms2(k.derive)} ms`; // prettier-ignore
     }
@@ -1647,15 +1720,18 @@
         let { p: pE, auge, ziel, fov, sonne } = E.e;
         // die Uhr des Paars: ms seit seinem Beginn je Schritt (der Abzug liest sie auf der Tafel, die Seite hielt den Browser > 25 s)
         const tP = performance.now(),
-            uhrP = (stand.paarUhr = { lauf: (stand.paarUhr ? stand.paarUhr.lauf : 0) + 1 }),
+            uhrP = (stand.paarUhr = { lauf: (stand.paarUhr ? stand.paarUhr.lauf : 0) + 1, ...stand.vorUhr, ab: Math.round(tP) }), // start … ab: ms seit dem Laden der Seite
             marke = (k) => {
                 uhrP[k] = Math.round(performance.now() - tP);
                 // die Uhr steht schon WÄHREND des Paars auf der Tafel, und jeder Schritt gibt den Browser frei (die Brücke antwortet)
                 const z = "Uhr des Paars " + Object.entries(uhrP).map(([a, b]) => a + " " + b).join(" · ");
                 [g2.fillStyle, g2.font] = ["#101418", "14px monospace"];
-                g2.fillRect(0, tafel.height - 22, tafel.width, 22);
+                g2.fillRect(0, tafel.height - 40, tafel.width, 40);
                 [g2.fillStyle] = ["#9ad"];
-                g2.fillText(z, 8, tafel.height - 6);
+                // zwei Zeilen: die ganze Uhr bleibt lesbar (eine Zeile schnitt sie am Rand der Tafel ab)
+                const n = Math.floor((tafel.width - 16) / g2.measureText("0").width);
+                g2.fillText(z.slice(0, n), 8, tafel.height - 24);
+                g2.fillText(z.slice(n), 8, tafel.height - 6);
                 g2.font = "18px monospace";
                 return new Promise((ok) => setTimeout(ok, 0));
             };
@@ -1675,8 +1751,9 @@
             pose = null;
         if (vorkommen("linie")) {
             // die Uhr trennt die Welt der Reise, den Lauf der Seite und die Lage (jeder Griff hat sein Gedächtnis)
+            if (frage.get("reise")) await marke("lagerstaette", await lagerVorher(...frage.get("reise").split(",").map(Number)).fertig); // prettier-ignore
             await marke("welt", linieWelt());
-            await marke("lauf", laufDerSeite(linieWelt()));
+            await marke("seitenlauf", laufDerSeite(linieWelt())); // nicht „lauf“: der Schlüssel zählt die Läufe des Paars
             Li = linieLage();
             if (!Li.lage) throw new Error(`kein Lauf der Wahl trägt eine Bahn (${JSON.stringify(Li.uhr)}, laufWahl ${Li.seite.ms} ms): ${Li.verworfen.join(" · ")}`); // prettier-ignore
             // der Ort ist der Scheitel des Bogens in der mittleren Hälfte der Bahn, dessen Innenseite das Auge trägt (samen-core
@@ -1782,7 +1859,8 @@
             weg = `EIN Werk der Fläche (build mit dem Auge des Paars · belagZeichne), H ${m.H.toFixed(4)} m R ${m.R.toFixed(4)} m`;
         } else {
             naehe = P.hoehe;
-            const form = await formBauen(p, naehe, { kam, Li });
+            const kegel = Li && Li.lage ? blickKegel(auge, ziel, kam.fov, kam.aspect, auge[1] - linieGrundBei(Li.lage.grund, auge[0], auge[2])) : null; // prettier-ignore
+            const form = await formBauen(p, naehe, { kam, Li, marke, kegel });
             if (!form.weg) throw new Error("das Paar baut kein Werk — " + form.grund);
             G = form.g;
             weg = form.weg;
@@ -1942,6 +2020,8 @@
             try {
                 do {
                     nochmal = false;
+                    // die Matrix, die das Paar ausließ, rechnet das erste Bild ohne Paar (sie hielte sonst den Faden, während die Brücke wartet)
+                    if (!stand.paarAn && !zust.M) (Object.assign(zust, matrixRechnen(zust.K, zust.p0, zust.g)), (stand.matrixMs = zust.M.ms), matrixZeigen()); // prettier-ignore
                     await (stand.paarAn ? paarZeichnen() : zeichnenEinmal());
                 } while (nochmal);
             } catch (e) {
@@ -2079,27 +2159,35 @@
         y += 4;
         const kt = "KOSTEN " + kostenText(k);
         for (let i = 0; i < kt.length; i += 78) zeile(kt.slice(i, i + 78), k.form && k.zeit.form <= BILD_MS ? "#ffffff" : "#ef9a9a");
-        zeile(`Matrix ${zust.M.ms} ms · Seitenwechsel ${stand.wechselMs == null ? "—" : stand.wechselMs + " ms"} · ${stand.fps} fps · Gerüst ${stand.geruest}`, "#ffffff"); // prettier-ignore
+        zeile(`Matrix ${zust.M ? zust.M.ms + " ms" : "nach dem Paar"} · Seitenwechsel ${stand.wechselMs == null ? "—" : stand.wechselMs + " ms"} · ${stand.fps} fps · Gerüst ${stand.geruest}`, "#ffffff"); // prettier-ignore
     }
 
     // ── laden: die Seite → das Gesetz → die Matrix → die Regler (ein neuer sha baut alles neu, ohne Neu-Laden der Seite) ──
     async function laden(g, warum) {
-        const t0 = performance.now();
+        const t0 = performance.now(),
+            vor = (k) => (stand.vorUhr[k] = Math.round(performance.now()));
         try {
             const s = await seiteLesen(g);
+            vor("seite");
             if (s.hash === zust.hash && g === zust.g) return;
             const { K, law, kern, W, kernQuelle, ueberschrieben } = await gesetzLaden(s.block);
+            vor("gesetz");
             const Wg = W && Array.isArray(W.GROESSEN) && typeof W.bindung === "function" ? W : null;
             const p0 = Object.assign(S.parameterP(K.PARAMETER, K), Wg ? Wg.bindung(weltW0(Wg)) : {});
-            const { U, M } = matrixRechnen(K, p0, g);
+            // DIE MATRIX NUR OHNE PAAR (A246, Bühne kalt 7,2 s vor dem Paar): die Tafel des Paars zeigt die Matrix nicht — im Paar rechnet
+            // Morris erst das erste Bild ohne Paar (zeichnen; Kosten an Schirm); die Achsen der Welt (W) brauchen sie nicht, ohne W ihre Ursachen U
+            const nachPaar = stand.paarAn && !!Wg;
+            const { U, M } = nachPaar ? { U: [], M: null } : matrixRechnen(K, p0, g);
+            vor("matrix");
             Object.assign(zust, { g, hash: s.hash, block: s.block, K, law, kern, W: Wg, Wb: W || null, ueber: ueberschrieben, gezogen: null, werteVor: null, p0, U, M, bindung: bindungen(K, U, Wg) }); // prettier-ignore
             Object.assign(stand, { kernQuelle, ueberschrieben: ueberschrieben.length, weltAchsen: Wg ? zust.bindung.filter((b) => b.u.length).length : null }); // prettier-ignore
             zust.ext = K.feld ? ausdehnung(K, p0) : 6000;
-            Object.assign(stand, { g, hash: s.hash, matrixMs: M.ms });
+            Object.assign(stand, { g, hash: s.hash, matrixMs: M ? M.ms : null });
             $("name").textContent = g;
             $("sha").textContent = "sha " + s.hash;
             reglerBauen();
-            matrixZeigen();
+            if (M) matrixZeigen();
+            vor("regler");
             await zeichnen();
             const ms = Math.round(performance.now() - t0);
             if (warum) stand.wechselMs = ms;
@@ -2217,6 +2305,7 @@
     };
     function start() {
         if (!S || !H || !S.morrisGang || !H.regler) return melde("der Samen-Kern oder die Hülle fehlt", true);
+        stand.vorUhr = { start: Math.round(performance.now()) }; // die Uhr vor dem Paar (ms seit dem Laden der Seite): start · seite · gesetz · matrix · regler
         const g = (frage.get("g") || "").trim(); // ohne ?g= die leere Seite: der Takt der Hülle allein (Soll ≥ 60 fps)
         $("wahl").value = g;
         $("wahl").addEventListener("change", () => laden($("wahl").value.trim(), "Entwurf gewechselt"));
@@ -2240,6 +2329,8 @@
         zust.sitz = H.sitzung({ werte: zust.werte, anwenden: () => zeichnen(), zustand: () => ({ entwurf: zust.g || $("wahl").value.trim(), kern: zust.hash || "" }) }); // prettier-ignore
         zust.sitz.leiste($("sitzung"), { seed: false });
         puls();
+        // die Lagerstätte der Reise rechnet ab hier neben dem Faden (lagerVorher), die Seite lädt derweil
+        if (frage.get("reise")) lagerVorher(...frage.get("reise").split(",").map(Number));
         if (g) laden(g);
         else leer();
     }
