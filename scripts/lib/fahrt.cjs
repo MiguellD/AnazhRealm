@@ -648,15 +648,15 @@ function fahrtSelbsttest() {
     let ohneGrund = false;
     try { hoeheSchritt([0, 1, 0], 1, null, 75, 360); } catch { ohneGrund = true; } // prettier-ignore
     if (!ohneGrund) f.push("hoeheSchritt: ohne Grund kein Braucht — still mit der Achse weiterzurechnen ist der Bruch");
-    // der Anteil der Welt (gemessen 18.12. an :4496): Kacheln ±4 · 43,2 m um 0 0, der ferne Ring r 8 000 m, Rahmen 16:9 bei fov 75 →
-    // 311 m und 1 673 m ganz, 9 000 m ≈ 59 % (die Scheibe im Blau); die Nähe allein trägt bei 1 673 m ≈ 1 %
-    const NAH = { x0: -172.8, x1: 216, z0: -172.8, z1: 216 }, WR = { boxen: [NAH], scheiben: [{ x: 0, z: 0, r: 8000 }] }; // prettier-ignore
+    // der Anteil der Welt des Orts (gemessen 18.12. an :4496): Kacheln ±4 · 43,2 m um 0 0, die innere Schale des fernen Rings r 800 m,
+    // Rahmen 16:9 bei fov 75 → 311 m ganz, 1 673 m ≈ 17 % (der Kern in braunem Dunst), 9 000 m ≈ 1 %; die Kacheln allein bei 1 673 m ≈ 1 %
+    const NAH = { x0: -172.8, x1: 216, z0: -172.8, z1: 216 }, WR = { boxen: [NAH], scheiben: [{ x: 0, z: 0, r: 800 }] }; // prettier-ignore
     const WA = [311, 1673, 9000].map((h) => weltAnteil([200, 60, 0], h, 75, 16 / 9, WR));
     const WN = weltAnteil([200, 60, 0], 1673, 75, 16 / 9, { boxen: [NAH] });
-    if (WA[0] !== 1 || WA[1] !== 1 || !(WA[2] > 0.5 && WA[2] < 0.68) || !(WN > 0.005 && WN < 0.03)) f.push(`weltAnteil: ${WA} · Nähe ${WN}`); // prettier-ignore
+    if (WA[0] !== 1 || !(WA[1] > 0.12 && WA[1] < 0.22) || !(WA[2] < 0.02) || !(WN > 0.005 && WN < 0.03)) f.push(`weltAnteil: ${WA} · Nähe ${WN}`); // prettier-ignore
     // das Urteil sieht die Kante und den Schnitt der Frist: nie „fließend“, die Zahl steht in der Zeile
     const Lg = [100, 105, 110, 115].map((v) => daumen(new Uint8Array(4 * 8 * 8).fill(v), 8, 8, [4, 2])); // ein gleichmäßiger Gang, ΔBild 5
-    const fk = fahrtMass(achse("hoehe=2>9000:4"), [2, 50, 1673, 9000], Lg, [], { anteil: [1, 1, WN, WA[2]] });
+    const fk = fahrtMass(achse("hoehe=2>9000:4"), [2, 50, 1673, 9000], Lg, [], { anteil: [1, 1, WA[1], WA[2]] });
     if (/fließend/.test(fk.zeile) || !/KANTE: die Welt trägt \d+ % des Bilds bei hoehe 1673/.test(fk.zeile) || fk.kante.join() !== "2,3") f.push(`fahrtMass Kante: ${fk.zeile}`); // prettier-ignore
     const fn = fahrtMass(achse("hoehe=2>9000:6"), [2, 10.8, 57.9], Lg.slice(0, 3), [], { nicht: [311.1, 1673.4, 9000] });
     if (!/ROT: 3 von 6 Schritten nicht gefahren \(311\.1 · 1673\.4 · 9000\)/.test(fn.zeile)) f.push(`fahrtMass nicht gefahren: ${fn.zeile}`);

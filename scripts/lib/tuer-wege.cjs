@@ -141,9 +141,10 @@ async function gezeitSpringen(z, warteMs) {
         await new Promise((res) => setTimeout(res, 100));
     }
 }
-// (A239 S10) die Lage der Höhe: der Grund unter dem Ziel (`__augeBoden`, ausgabe-aufnahme) und was die Welt dort zeichnet — die Box
-// der Kacheln (`st.voxelChunks`, je Kachel `_voxelChunkConfig(0).span`) und die Scheibe des fernen Rings (`FERN_RING`, äußere Schale)
-// um den Spieler. Gemessen 18.12. an :4496: Kacheln ±4 · 43,2 m, Ring r 8 000 m — bei 9 000 m füllt die Scheibe ≈ 59 % des Bilds
+// (A239 S10) die Lage der Höhe: der Grund unter dem Ziel (`__augeBoden`, ausgabe-aufnahme) und was die Welt des Orts dort zeichnet —
+// die Box der Kacheln (`st.voxelChunks`, je Kachel `_voxelChunkConfig(0).span`) und die innere Schale des fernen Rings (`FERN_RING`,
+// r 800 m, Raster 6 m) um den Spieler; die Schalen 3 000 und 8 000 m (Raster 24 und 64 m) sind Horizont: an :4496 (18.12.) zeigt
+// 1 673 m Äcker, Fluss, Dorf nur im Kern, rundum braunen Dunst, und 9 000 m eine leere Scheibe — beides ist die Kante
 function hoeheLage(auf) {
     const B = window.__augeBoden(auf[0], auf[1], auf[2]); // eslint-disable-line no-undef
     const S = st, span = r._voxelChunkConfig(0).span, p = S.playerMesh.position; // eslint-disable-line no-undef
@@ -155,7 +156,7 @@ function hoeheLage(auf) {
     }
     const nah = Number.isFinite(x0) ? { x0: x0 * span, x1: (x1 + 1) * span, z0: z0 * span, z1: (z1 + 1) * span } : null;
     const FR = window.AnazhRealm && window.AnazhRealm.FERN_RING; // eslint-disable-line no-undef
-    const scheibe = S.fernRing && FR && FR.schalen.length ? { x: p.x, z: p.z, r: FR.schalen[FR.schalen.length - 1].aussen } : null;
+    const scheibe = S.fernRing && FR && FR.schalen.length ? { x: p.x, z: p.z, r: FR.schalen[0].aussen } : null;
     return { grund: B && Number.isFinite(B.boden) ? B.boden : null, nah, scheibe };
 }
 // (A241) DIE ZEIT IN DER SEITE: der Tag der Welt jetzt, der Kalender (Raffung des Jahrs) und das Auge des Starts
