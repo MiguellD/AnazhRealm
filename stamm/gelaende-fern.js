@@ -623,12 +623,18 @@ class AnazhRealm_gelaende_fern {
         const N = Math.ceil((outR * 2) / step) + 1; // Zellen pro Achse
         const NV = N + 1;
         const vmap = new Int32Array(NV * NV).fill(-1);
-        const positions = [];
-        const aWave = [];
-        // die Streichlänge der Ferne wie das Nah-Sheet (`seegangStreich` des Kerns, planet.wasser.seegang): die ferne Bucht wogt
-        // so kurz wie die nahe
-        const aStreich = [];
-        const aDepth = [];
+        // DIE ECKE DER FERNE IST DIE ECKE DER WELT (A250): jede Ecke schreibt durch das EINE Gesetz der Wasser-Haut (gelaende-core
+        // `wasserEcke`) wie der Ring der Kacheln — Strömung des Laufs am Ort (`flussAm`, die Richtung wie `_computeWaterSheetData`),
+        // die Art des Laufs (`laufFlussAn`), die stille Fläche des Sees, die Streichlänge der See. Bis hier legte das Blatt nur
+        // Dünung, Streichlänge und Tiefe: jenseits von 4 × 43,2 m trug jeder Lauf aFlow 0 und aFluss 0 — der Stoff zeichnete den
+        // 30-m-Fluss aus 480 m im Körper des Sees, ein Zehntel der Wiese daneben. Band: trüber Fluss im Sichtbaren ≈ 5–8 %
+        // (Bartolucci, Robinson & Silva 1977: 99 mg/l Schwebstoff +6 Punkte über dem klaren See), Grasland 5,3 % (Bray, Sanger &
+        // Archer 1966) → Band ÷ Wiese ≈ 1,0–1,5
+        const GK = globalThis.__gelaendeCore;
+        const LAGE = this._gelaende();
+        const seeAt = (x, z) => this._hydrosphereLakeAt(x, z);
+        const ECKE = GK.wasserEckeNeu();
+        const positions = ECKE.positions;
         const indices = [];
         const ausK = {};
         let stehend = 0;
@@ -656,15 +662,13 @@ class AnazhRealm_gelaende_fern {
             const id = positions.length / 3;
             // Nass: knapp unter den Spiegel (unter der Nah-Sheet-Kräusel-Zone, kein Z-Fight
             // mit der Mantel-Sea-Ebene [waterLevel−3]); trocken (Ufer-Anker): tief eintauchen
-            // → das ansteigende Ufer-Terrain okkludiert die Kante per Pixel (edgeFade).
-            positions.push(vx, wet ? L - F.drop : L - F.dip, vz);
-            // aWave wie das Nah-Sheet (Höhen-Rampe zur Meereshöhe): ferner Ozean wogt, der
-            // erhöhte See liegt still; aDepth konstant „tief" (die Tiefen-Farbe der Ferne —
-            // der per-Pixel-Ufer-Fade trägt die Kante, kein Makro-Sample nötig = O(1)).
-            const ramp = Math.max(0, Math.min(1, 1 - (Math.abs(L - waterLevel) - 0.8) / 2.0));
-            aWave.push(wet ? ramp : 0);
-            aStreich.push(wet && ramp > 0 ? globalThis.__gelaendeCore.seegangStreich(this._gelaende(), vx, vz) : 1);
-            aDepth.push(wet ? F.depth : 0);
+            // → das ansteigende Ufer-Terrain okkludiert die Kante per Pixel (edgeFade). Die Höhen-Rampe des Gesetzes liest den
+            // Spiegel, nicht die getauchte Ecke (das Meer um dasselbe Maß gesenkt); aDepth konstant „tief" (die Tiefen-Farbe der
+            // Ferne — der per-Pixel-Ufer-Fade trägt die Kante, O(1)).
+            const tauch = wet ? F.drop : F.dip;
+            const rv = wet ? this._hydroRiverAt(vx, vz) : null;
+            const fm = rv ? Math.hypot(rv.flowX, rv.flowZ) : 0;
+            GK.wasserEcke(ECKE, LAGE, waterLevel - tauch, vx, L - tauch, vz, vx, vz, fm > 0 ? rv.flowX / fm : 0, fm > 0 ? rv.flowZ / fm : 0, wet ? F.depth : 0, 0, 0, wet, seeAt); // prettier-ignore
             vmap[vi] = id;
             return id;
         };
@@ -721,9 +725,9 @@ class AnazhRealm_gelaende_fern {
             const vCount = positions.length / 3;
             geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
             // der VOLLE Material-Vertrag (WebGPU strikt — jedes gelesene Attribut MUSS da sein) aus der EINEN Liste der Wasser-Ecke
-            // (gelaende-core `WASSER_ECKE`, A250): der Ring trägt Dünung, Streichlänge, Tiefe, jedes andere Merkmal steht auf seiner
-            // Vorgabe — die Gezeit trägt der Ring selbst (`_fernRingWasserNeu` legt je Stufe seine Punkte), kein Vertex hebt sich am Hub
-            globalThis.__gelaendeCore.wasserEckeLegen(geom, THREE.Float32BufferAttribute, vCount, { aWave, aStreich, aDepth }, false, "stamm/gelaende-fern.js"); // prettier-ignore
+            // (gelaende-core `WASSER_ECKE`, A250): jedes Merkmal aus `wasserEcke`, ganz — aMeer 0: die Gezeit trägt der Ring selbst
+            // (`_fernRingWasserNeu` legt je Stufe seine Punkte), kein Vertex hebt sich am Hub
+            GK.wasserEckeLegen(geom, THREE.Float32BufferAttribute, vCount, ECKE, true, "stamm/gelaende-fern.js");
             geom.setIndex(indices);
             mesh = new THREE.Mesh(geom, this._ensureHydroSurfaceMaterial());
             mesh.renderOrder = 1;
