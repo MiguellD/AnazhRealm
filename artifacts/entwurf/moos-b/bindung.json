@@ -262,7 +262,7 @@
     "Kultur": {
       "zustand": "Lücke",
       "dwc": "locality/country",
-      "welt": "worlds/huelle/huelle.js:4976",
+      "welt": "worlds/huelle/huelle.js:5060",
       "entwurf": [],
       "vorschlag": "p.kultur (locality/country) ← regionenDerWelt() — REGION_HIST, die Kultur des Orts",
       "gemessen": {
@@ -275,7 +275,7 @@
     "Standort": {
       "zustand": "trägt",
       "dwc": "habitat",
-      "welt": "planet-core.js:3224",
+      "welt": "planet-core.js:3233",
       "entwurf": [
         "niederschlag",
         "temperatur",
@@ -342,7 +342,7 @@
     "Jahreszeit": {
       "zustand": "Lücke",
       "dwc": "month/startDayOfYear",
-      "welt": "stamm/bild-himmel.js:2450",
+      "welt": "stamm/bild-himmel.js:2480",
       "entwurf": [],
       "vorschlag": "p.saison (month/startDayOfYear) ← state.seasonPhase 0..1 aus der Spielzeit (_saisonPhaseZu)",
       "gemessen": {
@@ -355,7 +355,7 @@
     "Tageszeit": {
       "zustand": "trägt",
       "dwc": "eventTime",
-      "welt": "worlds/huelle/huelle.js:3593",
+      "welt": "worlds/huelle/huelle.js:3630",
       "entwurf": [
         "t"
       ],
@@ -372,7 +372,7 @@
     "Nähe": {
       "zustand": "Lücke",
       "dwc": "coordinateUncertaintyInMeters",
-      "welt": "worlds/huelle/huelle.js:3239",
+      "welt": "worlds/huelle/huelle.js:3269",
       "entwurf": [],
       "vorschlag": "p.naehe (coordinateUncertaintyInMeters) ← build-asset(preset, seed, LOD, ov) — Stufe 0..2 aus Abstand und Pixel",
       "gemessen": {
@@ -386,7 +386,7 @@
     }
   },
   "matrix": {
-    "ms": 433,
+    "ms": 552,
     "groessen": 69,
     "kanaele": 4,
     "heim": null,
@@ -543,7 +543,7 @@
   },
   "kern": {
     "quelle": "KERN",
-    "sha": "1f008c3f5f38",
+    "sha": "f8ac12260c51",
     "welt": true,
     "ueberschrieben": 0,
     "namen": []
@@ -577,7 +577,7 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Stoffe Z.896 `const m = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide });` tragen Namen der STOFF-Tafel statt Farbwerten"
+      "grund": "die Stoffe Z.902 `const m = new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide });` tragen Namen der STOFF-Tafel statt Farbwerten"
     },
     "spawn_studio-Tag": {
       "zustand": "trägt",
@@ -589,19 +589,19 @@
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sicht des Entwurfs Z.1511 `const camera = new THREE.PerspectiveCamera(15, 16 / 9, 0.0004, 600);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in "
+      "grund": "die Sicht des Entwurfs Z.1525 `const camera = new THREE.PerspectiveCamera(15, 16 / 9, 0.0004, 600);` → die Sicht des Studios nimmt fov und Pose des Entwurfs in "
     },
     "Öffnung/Belichtung": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Belichtung Z.1481 `float, Loop, vogelDiskSample, agxToneMapping, logarithmicDepthToViewZ, attribute, positionGeometry,` fällt — der Himmel der Welt führt si"
+      "grund": "die Belichtung Z.1495 `float, Loop, vogelDiskSample, agxToneMapping, logarithmicDepthToViewZ, attribute, positionGeometry,` fällt — der Himmel der Welt führt si"
     },
     "Sonne": {
       "zustand": "offen",
       "zahl": 0,
       "aus": "Quelltext",
-      "grund": "die Sonne Z.1655 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
+      "grund": "die Sonne Z.1669 `const sonne = new THREE.DirectionalLight(0xffffff, 3);` → o.sonne der Hülle mit dieser Höhe und Seite; im Werk bleibt keine Licht-Richtung"
     },
     "Boden": {
       "zustand": "offen",
@@ -670,8 +670,8 @@
         "von": 64,
         "entwurf": {
           "q05": 0.001,
-          "med": 0.13354185814040692,
-          "q95": 0.308994917550022
+          "med": 0.14357027922278887,
+          "q95": 0.3171404743438927
         },
         "welt": {
           "q05": 0.065,
@@ -680,8 +680,8 @@
         },
         "verhaeltnis": {
           "q05": 0.015384615384615384,
-          "med": 2.054490125237029,
-          "q95": 4.753767962308031
+          "med": 2.2087735265044435,
+          "q95": 4.8790842206752725
         }
       },
       {
@@ -752,9 +752,9 @@
         "n": 64,
         "von": 64,
         "entwurf": {
-          "q05": 0.40690485156954026,
-          "med": 0.812654297050279,
-          "q95": 0.8584360175619512
+          "q05": 0.40690488451078755,
+          "med": 0.8143534734909852,
+          "q95": 0.8584360175836713
         },
         "welt": {
           "q05": 0.04507002015151773,
@@ -762,9 +762,9 @@
           "q95": 0.04507002015151773
         },
         "verhaeltnis": {
-          "q05": 9.028281997691492,
-          "med": 18.03092819391413,
-          "q95": 19.046719186635276
+          "q05": 9.02828272858194,
+          "med": 18.06862900778095,
+          "q95": 19.046719187117194
         }
       },
       {

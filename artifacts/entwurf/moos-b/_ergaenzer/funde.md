@@ -253,3 +253,9 @@ Hilfs-Skripte dazu: `g5-sonde.js` (P5: `probe`, `lies2`, `korn`, `pose`, `bild`)
     | Torf-Satz | 232 ms | 768 ms | 742 ms |
 42. Offen: die Lehre „Rasenhöhe Ceratodon nach 10 a“ (Kern, 10–30 mm) ist auch im unberührten Kern falsch: 49,2 mm (Hleb 21,6 + Akrotelm 34,3 mm).
     Das eigene bild.jpg des Entwerfers zeigt bei 6,2 a 44 mm; die Heilung senkte das Polster des Paars — sie wartet auf das Wort des Koordinators.
+43. 18.12. (Sitz Platte + Uhr): die Lehre 42 hält `welt-pruef` weiter ROT (Kern 22 von 23 an der Vorgabe) — nicht in diesem Sitz geheilt
+    (Auftrag: nur Platte und Uhr). Gesetz oder Lehre: das Akrotelm (akroHoehe, Lang et al. 2009) legt unter einen Ceratodon-Rasen auf
+    Rohboden 34 mm braune Säule; ein Pionier auf Mineralboden trägt kaum Streu (Glime Kap. 4) — Zahl und Quelle fehlen noch, Wort des Koordinators.
+44. 18.12.: Mit dem Schnitt „ohne Platte bei nurWerk“ trägt das Polster in der Welt nur Dreiecke mit einer Ecke h > 0; das Studio der
+    Seite (nurWerk falsch) behält das volle Gitter. Ist die Kolonie leer (h ≤ 0 überall, junge Kolonie, Mars), ist der Index des Polsters leer
+    (0 Dreiecke) — zeichne legt dann ein leeres Netz; bisher lag dort die ganze Platte.

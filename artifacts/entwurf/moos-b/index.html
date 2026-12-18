@@ -801,8 +801,14 @@ function build(p0, naehe, nurWerk, auge) {
     guv.push(ix / Nk, iz / Nk);
     gattr.push(hr.i >= 0 ? zs.a[hr.i] : 0, pr, senk, h);
   }
+  // OHNE PLATTE IN DER WELT (nurWerk): ein Dreieck, dessen drei Ecken jenseits der Kolonie liegen (h ≤ 0), ist Boden — den trägt die
+  // Welt, der Boden der Welt IST die Platte (Koordinator 16.12., Kopf 7614331847; Fahrt 18.12.: eine beige Platte ≈ 0,5 m flach auf
+  // dem Waldboden); das Dreieck am Rand bleibt, es führt den Körper bis unter den Grund. Das Studio (nurWerk falsch) zeigt den Grund
+  const gh = (i) => gattr[i * 4 + 3] > 0;
   for (let iz = 0; iz < Nk; iz++) for (let ix = 0; ix < Nk; ix++) {
-    const a = iz * (Nk + 1) + ix, b = a + 1, c = a + Nk + 1, e = c + 1; gidx.push(a, c, b, b, c, e);
+    const a = iz * (Nk + 1) + ix, b = a + 1, c = a + Nk + 1, e = c + 1;
+    if (!nurWerk || gh(a) || gh(c) || gh(b)) gidx.push(a, c, b);
+    if (!nurWerk || gh(b) || gh(c) || gh(e)) gidx.push(b, c, e);
   }
   const koerper = gitterMitNormalen(gpos, guv, gidx);
   koerper.attrA = new Float32Array(gattr);
@@ -1267,6 +1273,7 @@ const WELT = (() => {
     { name: 'g', achse: 'Ort', einheit: 'm/s²', min: 1.62, max: 9.81, wert: 9.81, buch: 'planet-core.js planetPlan(...).koerper.g', quelle: 'Schwere: Tropfen, Knickhöhe, Spiralwuchs (Kern PARAMETER schwere)' },
     { name: 'bodenDruckKPa', achse: 'Ort', einheit: 'kPa', min: 0.6, max: 101.3, wert: 101.3, fund: 'Bodendruck des Himmelskörpers: plan.koerper trägt keinen (wie Vulkan B); bis dahin der der Erde', quelle: 'Mars 0,6 · Erde 101,3 kPa (Kern PARAMETER druck; Paul & Ferl 2006)' },
     { name: 'alterA', achse: 'Alter', einheit: 'a', min: 0, max: 5500, wert: 0, fund: 'Alter der Fläche (Zeit seit Freilegung, Brand, Fall der Borke, Beginn des Bults): die Welt trägt keines; bis dahin log-gleich aus der Saat im Band des Grunds (ALTER)', quelle: 'Glime 2017 Kap. 4; Tamm 1953; Rydin & Jeglum 2013; Fenton 1980 (Bank 5 350 a; die Uhr des Kerns reicht bis 1,6e11 s = 5 070 a, das Band endet bei 5 000 a)' },
+    { name: 'weltTag', achse: 'Alter', einheit: 'd', min: 0, max: 109575, wert: 0, buch: 'stamm/feld-leben.js _weltTag (der Tag der Welt-Uhr; der Lauf reicht ihn als w.weltTag, samen-core entwurfLauf)', quelle: 'die Uhr der Welt altert die Fläche: Alter = Alter am Tag 0 der Welt + weltTag/365,25 — ergaenzer.md Pflicht 3 (18.12.); die Stufe des Baus ist das ganze Jahr des Alters (tAus), genannt als p.weltBeginnTag' },
     { name: 'saison', achse: 'Jahreszeit', einheit: '0..1', min: 0, max: 1, wert: 0.25, buch: 'stamm/bild-himmel.js state.seasonPhase (0 = Frühlingspunkt wie planet-core planetKlima saison)', quelle: 'Jahresgang des Zuwachses und der Sporophyt-Jahrgang (Kern jahresIntegral, sporophyt): t des Kerns beginnt am 21. März' },
     { name: 'stunde', achse: 'Tageszeit', einheit: '0..1 Tag', min: 0, max: 1, wert: 0.5, buch: 'worlds/huelle/huelle.js weltUhr = heimatStand.uhr (B.weltStunde)', quelle: 'Tau 03:00–07:30, Regen und Trocknung je Stunde (Kern wetter): die Ortszeit des Kerns ist (t/3600 + 6) mod 24' },
   ];
@@ -1303,7 +1310,11 @@ const WELT = (() => {
     const typ = typVon(grund, P, T, RH, licht, ai, g);
     const E = typ === 'Rindenmoos' ? RINDENMOOS : TYPEN[typ];
     const band = grund === 'torf' && typ === 'Moosbank' ? ALTER.bank : ALTER[grund];
-    const alter = +v.alterA > 0 ? +v.alterA : logU(band[0], band[1], hh(id, 2));
+    // DIE UHR DER WELT (ergaenzer.md Pflicht 3, 18.12.: die Spalten 0 · 2 · 300 a des Abnahme-Bogens zeigten dasselbe Bild): das Alter
+    // aus Saat oder alterA ist das Alter am Tag 0 der Welt, die Uhr altert es weiter — eine Funktion von (Saat, Ort, weltTag), nie gehalten
+    const tag = Number.isFinite(+v.weltTag) ? Math.max(0, +v.weltTag) : 0;
+    const alter0 = +v.alterA > 0 ? +v.alterA : logU(band[0], band[1], hh(id, 2));
+    const alter = alter0 + tag / 365.25;
     // DIE TEMPERATUR DER WUCHSZEIT (dritter Gang, platz6: 48 Tundra-Orte, Kern Φ = 0 am Jahresmittel −8 °C): der Kern liest EINE
     // Temperatur und rechnet mit ihr Wuchs (fT), Trocknung und Frost — das Moos lebt aber nur, wenn es nicht gefroren ist. Gebunden
     // wird das Mittel des Jahresgangs der Welt (T_m + A·cos φ, A = (T_Sommer − T_Winter)/2) über die frostfreie Zeit:
@@ -1311,7 +1322,7 @@ const WELT = (() => {
     // Polarmoose wachsen in der Schneeschmelze und den Sommerwochen). Die Wahl des Typs bleibt am Jahresmittel (Klimazone).
     const tS = +v.tSommerC, tW = +v.tWinterC, A = Number.isFinite(tS) && Number.isFinite(tW) ? Math.max(0, (tS - tW) / 2) : 0, Tm = Number.isFinite(tS) && Number.isFinite(tW) ? (tS + tW) / 2 + (T - (tS + tW) / 2) : T;
     let Tw = Tm; if (A > 0 && Tm < A) { if (Tm <= -A) Tw = Tm + A; else { const c = -Tm / A, f0 = Math.acos(c); Tw = Tm + A * Math.sin(f0) / f0; } }
-    return { v, id, P, T, Tw: clamp(Tw, -20, 28), ai, RH, wald, grund, licht, g, druck, typ, E, alter };
+    return { v, id, P, T, Tw: clamp(Tw, -20, 28), ai, RH, wald, grund, licht, g, druck, typ, E, alter, alter0 };
   }
   // die Welt-Uhr → t des Kerns (s seit dem Keimen; t = 0 am 21. März 06:00 Ortszeit): ganze Jahre des Alters + der Tag des Jahres aus der
   // Saison + die Stunde; die Ortszeit des Kerns ist (t/3600 + 6) mod 24 (Kern wetter Z. 277) — ein Sprung der Uhr ist ein neuer Satz, rein
@@ -1331,6 +1342,9 @@ const WELT = (() => {
     p.wind = clamp(+s.v.windMs, 0, 15); p.schwere = s.g; p.druck = s.druck;
     p.t = tAus(s.alter, s.v.saison, s.v.stunde);
     p.saat = s.id;
+    // DIE STUFE DES BAUS (samen-core entwurfLauf: der Schlüssel trägt p.weltBeginnTag, ein neuer Wert baut neu): der Bau ändert sich mit
+    // dem ganzen Jahr des Alters (tAus) — die Stufe beginnt am Tag der Welt, an dem das Alter sein jetziges ganzes Jahr erreichte
+    if (Number.isFinite(+(w && w.weltTag))) p.weltBeginnTag = (Math.floor(s.alter) - s.alter0) * 365.25;
     return p;
   }
   // WO: die Welt rechnet die Deckung des Mooses schon (`moosDeckung`: Feuchte des Bodens oder Klima nach de Martonne, Schatten,
@@ -1341,7 +1355,7 @@ const WELT = (() => {
   ], { art: 'flaeche', buch: 'gelaende-core.js moosDeckung × moosKlima' });
 
   // GETRAGEN von _ergaenzer/lege.cjs aus dem Kern-Block (wortgleich bis auf die genannten Ersetzungen):
-  // EIN KERN JE SEITE (16.12. 18:34): die zweite Fassung von build, zeichne, derive, feld und lehren fiel (KERN_WELT, UEBERSCHRIEBEN,
+  // EIN KERN JE SEITE (16.12. 18:34): die zweite Fassung von build, zeichne, derive, feld und lehren fiel (der Kern im Welt-Block, UEBERSCHRIEBEN,
   // budgetBei); der Bult am Spiegel und die Rhizome der Polytrichaceae stehen als Gesetz im Kern-Block (derive), Größe und Ort sind Werte der Bindung
   // was das Werk in der Welt zeigt (die Kinder der Gruppe von zeichne, je Schicht von build): Boden, Himmel und Licht trägt die Welt
   const ZEICHNET = ['polster', 'protonema', 'staemmchen', 'huellen', 'blaetter-nah', 'blaetter-mittel', 'blaetter-fern', 'seten', 'kapseln-nah', 'kapseln-fern', 'tropfen', 'tropfen-fern'];
