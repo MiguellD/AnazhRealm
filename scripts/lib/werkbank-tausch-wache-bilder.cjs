@@ -488,14 +488,20 @@ const aktRestMs = (fh, jetzt, haltMs, mutante = null) => (fh && Number.isFinite(
 // je das Bild des anderen): rein über die Liste der Tausche — je Datei ihr letzter Eintrag; ein fremder Blob eines Machers lebt über
 // seiner Ankunft (der erste Takt mit Boden 0 nach ihm, `angekommen`; ohne sie der Deckel des Bodens) plus EIN Bild (`bildMs`), und ein
 // anderer Macher wirkte seitdem an der Tür oder steht in ihrer Reihe (`andere`: [autor, ms]) → je Akt eine Zeile mit dem Halter.
-// Band: Erlang/OTP release_handler — eine Installation zur Zeit; Mutante „Blob ewig“: das Urteil sieht die Lebenszeit nicht
-const blobHaltUrteil = (liste, jetzt, { bildMs, deckelMs, andere = [] }, mutante = null) => {
+// Band: Erlang/OTP release_handler — eine Installation zur Zeit; Mutante „Blob ewig“: das Urteil sieht die Lebenszeit nicht.
+// Ein Blob, den die Linie trägt (`linie(datei)`, platz54 A250, Koordinator 18.12.: Akt 1458 und 1497 hielten 3 196–4 499 s „die Tür“,
+// beide Blobs längst gelandet), hält nichts: gelandet = gefahren. Mutante „Linie hält“: das Urteil sieht die Linie nicht
+const blobHaltUrteil = (liste, jetzt, { bildMs, deckelMs, andere = [], linie = () => null }, mutante = null) => {
     if (mutante === "Blob ewig") return [];
     const letzt = new Map();
     for (const t of liste || []) letzt.set(t.datei, t);
     const je = new Map();
+    const traegtLinie = (t) => {
+        const l = mutante === "Linie hält" || !t.blob ? null : linie(t.datei);
+        return !!l && (String(l).startsWith(String(t.blob)) || String(t.blob).startsWith(String(l)));
+    };
     for (const t of letzt.values()) {
-        if (!t.fremd || !(t.nr > 0) || ["folge", "laden"].includes(t.autor)) continue;
+        if (!t.fremd || !(t.nr > 0) || ["folge", "laden"].includes(t.autor) || traegtLinie(t)) continue;
         const grenzeMs = (t.angekommen ? t.angekommen - t.seit : deckelMs) + bildMs;
         if (jetzt - t.seit <= grenzeMs) continue;
         const wer = [...new Set(andere.filter(([a, ms]) => a !== t.autor && !["folge", "laden"].includes(a) && ms >= t.seit).map(([a]) => a))];

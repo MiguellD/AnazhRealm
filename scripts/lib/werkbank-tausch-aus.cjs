@@ -745,6 +745,10 @@ function tauschAusSelbsttest(mutante = null) {
     const hk = HG(HK, spur);
     if (!hk || !/HEAP AN DER GRENZE: 3700 von 4096 MB \(90 %.*Seite 1100 MB, Fäden 2600 MB/.test(hk.zeile)) f.push(`die Fäden füllten den Käfig (3 700 von 4 096 MB), die Wache las die Seite allein und schwieg: ${hk && hk.zeile}`); // prettier-ignore
     if (BH([blob(), blob({ nr: 8, fremd: null })], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100000]] }).length) f.push("ein zurückgetauschter Blob meldete sich"); // prettier-ignore
+    // gelandet = gefahren (A250): den Blob trägt die Linie — er hält die Tür nicht, ein anderer Blob derselben Datei schon
+    const aufLinie = BH([blob({ blob: "abc1234567" })], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100000]], linie: () => "abc1234567890def" }, mutante); // prettier-ignore
+    if (aufLinie.length) f.push(`der Blob, den die Linie trägt, hielt die Tür: ${aufLinie[0].zeile}`);
+    if (BH([blob({ blob: "fff1234567" })], 300000, { bildMs: 30000, deckelMs: 120000, andere: [["platzY", 100000]], linie: () => "abc1234567890def" }).length !== 1) f.push("ein Blob quer zur Linie hielt die Tür still"); // prettier-ignore
     // die Ankunft am Ort (werk24): der Boden baut neu und das Bild ist langsam — kein Rückzug; ein Wurf bleibt ein Grund
     const anOrt = (w) => tauschRueckGrund(vor, Object.assign({}, gut, w), hell, TAUSCH_BAND, true);
     if (anOrt({ naht: [{ was: "stamm/speicher-laden.js", urteil: "HALB", rufe: 1, bilder: 1, bodenVor: 81, boden: 0 }], ...reihe(120, 20) }) !== null) f.push("die Ankunft am Ort (Boden 81 → 0, Bildzeit 120 ms) tauschte zurück"); // prettier-ignore

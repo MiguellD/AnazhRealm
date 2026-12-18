@@ -3951,7 +3951,7 @@ const heil = { an: null, n: 0, ende: false, ort: LADE_ORT_ERBE && !LADE_ORT_ERBE
         if (offen.length && !tuer.halter && (await page.evaluate(() => (typeof r._ankunftOffen === "function" ? r._ankunftOffen().boden | 0 : null)).catch(() => null)) === 0) for (const t of offen) t.angekommen = Date.now(); // prettier-ignore
         const F = require("./tuer-wege.cjs").BILD_FRIST_BAND;
         const andere = [...(tuer.autoren || [])].concat(tuer.reihe.map((a) => [a.autor, Date.now()]));
-        for (const e of blobHaltUrteil(tauschSeitLaden, Date.now(), { bildMs: F.ankunftMs + F.schussMs + F.reserveMs, deckelMs: WERKBANK_NAMEN.BODEN_DECKEL_MS, andere })) {
+        for (const e of blobHaltUrteil(tauschSeitLaden, Date.now(), { bildMs: F.ankunftMs + F.schussMs + F.reserveMs, deckelMs: WERKBANK_NAMEN.BODEN_DECKEL_MS, andere, linie: linieBlob })) {
             if (blobHalt.gemeldet.has(e.nr)) continue;
             blobHalt.gemeldet.add(e.nr);
             console.log(`[tür] ${e.zeile}`);
