@@ -845,8 +845,11 @@ function augeUrteil(L, B = AUGE_BAND) {
     // Kronen der Mitte im Kegel des Auges) — der Ort steht im ersten Bild ganz, Soll 0
     const ab = L.reduce((a, q, i) => (q.zoom || q.lade ? i + 1 : a), 0);
     const W = L.slice(ab).map((q) => q.wb);
-    const wald = W.slice(1).filter((x, i) => Number.isFinite(x) && Number.isFinite(W[i]) && x > W[i]).length;
-    const zeile = `AUGE ${L.length} Bilder je ${B.ms / 1000} s · Bäume neu nach Ankunft in ${wald} von ${Math.max(0, W.length - 1)} Bildern (${W.length ? `${W[0]} → ${W[W.length - 1]}` : "—"}) · hinter langem Bild ${gelb.size} (längstes ${(halt / 1000).toFixed(1)} s) · Ladeschirm in ${rot.size} · Auge y ${ys.length ? `${Math.min(...ys)} → ${Math.max(...ys)} → ${ys[ys.length - 1]}` : "—"} m · Zoom in ${L.filter((q) => q.zoom).length} · je Bild s Auge/Leib/Grund/Bauten-nah/Bäume°Gier${L.map((q) => ` ${q.s}:${q.y}/${q.leib}/${q.grund}/${q.bn}/${q.wb}°${q.gier}${q.bau ? "b" : ""}${q.zoom ? "z" : ""}`).join("")}`; // prettier-ignore
+    // ein Urteil über das Wachsen braucht Bäume im Blick: steht am Ende keiner, ist „0 von n“ ein falsches Grün — dann nicht geurteilt
+    const wEnde = W.filter(Number.isFinite).pop();
+    const wald = wEnde > 0 ? W.slice(1).filter((x, i) => Number.isFinite(x) && Number.isFinite(W[i]) && x > W[i]).length : null;
+    const waldZ = wald === null ? `Bäume neu nach Ankunft nicht geurteilt: kein Baum im Blick (${W.length ? `${W[0]} → ${W[W.length - 1]}` : "—"})` : `Bäume neu nach Ankunft in ${wald} von ${Math.max(0, W.length - 1)} Bildern (${W[0]} → ${W[W.length - 1]})`; // prettier-ignore
+    const zeile = `AUGE ${L.length} Bilder je ${B.ms / 1000} s · ${waldZ} · hinter langem Bild ${gelb.size} (längstes ${(halt / 1000).toFixed(1)} s) · Ladeschirm in ${rot.size} · Auge y ${ys.length ? `${Math.min(...ys)} → ${Math.max(...ys)} → ${ys[ys.length - 1]}` : "—"} m · Zoom in ${L.filter((q) => q.zoom).length} · je Bild s Auge/Leib/Grund/Bauten-nah/Bäume°Gier${L.map((q) => ` ${q.s}:${q.y}/${q.leib}/${q.grund}/${q.bn}/${q.wb}°${q.gier}${q.bau ? "b" : ""}${q.zoom ? "z" : ""}`).join("")}`; // prettier-ignore
     return { n: L.length, lade: rot.size, rot, gelb, haltMs: halt, wald, zeile };
 }
 // das Raster des Auges (rein): die Kacheln zu `je` je Zeile, rot gerahmt unter dem Ladeschirm, gelb hinter einem langen Bild
@@ -1565,6 +1568,9 @@ async function satzSelbsttest(welt) {
     const aw = augeUrteil([{ wb: 0, zoom: true }, { wb: 50, zoom: true }, { wb: 40 }, { wb: 60 }, { wb: 60 }, { wb: 61 }]);
     if (aw.wald !== 2 || !/Bäume neu nach Ankunft in 2 von 3 Bildern \(40 → 61\)/.test(aw.zeile)) f.push(`der Wald nach der Ankunft: ${aw.zeile}`); // prettier-ignore
     if (augeUrteil([{ wb: 9, zoom: true }, { wb: 70 }, { wb: 70 }]).wald !== 0) f.push("der stehende Wald zählte einen Baum");
+    // kein Baum im Blick (Fund 18.12.: „0 von 10 Bildern (0 → 0)“ las sich als bestanden): nicht geurteilt, nie 0 von n
+    const a0 = augeUrteil([{ wb: 0, zoom: true }, ...Array.from({ length: 11 }, () => ({ wb: 0 }))]);
+    if (a0.wald !== null || !/nicht geurteilt: kein Baum im Blick \(0 → 0\)/.test(a0.zeile) || /0 von 10/.test(a0.zeile)) f.push(`der leere Blick urteilte: ${a0.zeile}`); // prettier-ignore
     // der Takt wartet nie: ein Schuss, der 9,6 s nach seinem Takt kam, stand hinter einem langen Bild — gelb, beim Namen in der Zeile
     const ag = augeUrteil([{ s: 0, y: 2, warteMs: 120 }, { s: 0.5, y: 2, warteMs: 9600 }, { s: 1, y: 2, warteMs: 9100 }]);
     if (ag.gelb.size !== 2 || ag.gelb.has(0) || !/hinter langem Bild 2 \(längstes 9\.6 s\)/.test(ag.zeile)) f.push(`das Auge hinter langem Bild: ${ag.zeile}`); // prettier-ignore

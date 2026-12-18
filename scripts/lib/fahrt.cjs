@@ -119,6 +119,18 @@ function feldPosen(von, auf, L, fovGrad) {
         satellit: { von: augeUeber(auf, +hS.toFixed(1)), auf: r3(auf), d: +hS.toFixed(1) },
     };
 }
+// DER FREIE STAND DES KNIENDEN (rein, platz51 A239; Fall 03:52: „Blickziel verdeckt von Natur baum_eiche in 50.25 m“ — das Auge der
+// EINSTELLUNG stand hinter einer Eiche des Wald-Buchs): verdeckt die Welt das Blickziel, tritt der Fotograf zur Seite — das Auge dreht um
+// das Lot durch das Ziel, Abstand und Blick aufs Ziel bleiben; im Band der Sonne ±14° (Koenderink et al. 2004, Ring 1 der EINSTELLUNG,
+// entwurf-saug STAND_RINGE), je 7° von innen nach außen → [{ grad, von: [x, y, z] }] (y des Auges setzt die Welt über ihrer Fläche)
+const KNIEND_BOGEN = Object.freeze([7, -7, 14, -14]);
+function kniendBogen(von, auf, grade = KNIEND_BOGEN) {
+    const hx = von[0] - auf[0], hz = von[2] - auf[2], r3 = (x) => +x.toFixed(3); // prettier-ignore
+    return grade.map((g) => {
+        const p = (g * Math.PI) / 180, c = Math.cos(p), s = Math.sin(p); // prettier-ignore
+        return { grad: g, von: [r3(auf[0] + hx * c + hz * s), von[1], r3(auf[2] + hz * c - hx * s)] };
+    });
+}
 // das Feld der Seite (rein): aus den Namen in kritik/ das Bild `<raum>-<zeit>[-…].jpg` — mit Jahres-Zahl die Zeit der Welt dazu
 // (die kleinste `<n>a`), sonst der kürzeste Name (kniend-augenblick.jpg vor kniend-augenblick-nah.jpg) → { datei, a } oder null
 function seiteFeld(dateien, raum, zeit) {
@@ -144,14 +156,33 @@ function felderUrteil(felder, t0) {
     for (const f of felder) {
         const wo = `${f.raum}·${f.zeit}`;
         if (!f.seite) rot.push(`${wo}: die Seite trägt kein Feld`);
+        else if (f.seiteFehlt) rot.push(`${wo}: das Bild der Seite steht nicht im Bogen (${f.seiteFehlt})`);
         else if (!f.welt) rot.push(`${wo}: kein Bild der Welt${f.fehler ? ` (${f.fehler})` : ""}`);
         else if (!(f.um >= t0)) rot.push(`${wo}: das Bild der Welt ist älter als der Lauf (${f.um} < ${t0})`);
         else if (f.rot) rot.push(`${wo}: die Tür urteilt ROT [${f.rot}]`);
+        else if (f.hell) rot.push(`${wo}: ${f.hell}`);
         else continue;
         f.imPaar = false;
     }
     for (const f of felder) if (f.imPaar !== false) f.imPaar = true;
     return { n: felder.filter((f) => f.imPaar).length, von: FELDER.raum.length * FELDER.zeit.length, rot, felder };
+}
+// DIE HELLIGKEIT DER FELDER (rein; Koordinator 18.12. 03:20: „kniend·augenblick Luma 57,1 gegen 122,5 der Seite und gegen die hellen
+// Geschwister … ein Ankunftsbild als grün gezählt“): ein Welt-Feld, das die Belichtung gegen seine Seite bricht (`belichtung(lumaS,
+// lumaW)`, der EINE Nerv entwurf-saug belichtungZeile), oder das um mehr als eine Blendenstufe (Faktor 2, ISO 2720) vom Mittel seiner
+// Geschwister im selben Raum abweicht, trägt `hell` mit beiden Zahlen — felderUrteil zählt es nicht. → felder
+const BLENDE = 2;
+function feldHelligkeit(felder, belichtung) {
+    for (const f of felder) {
+        f.hell = null;
+        if (!Number.isFinite(f.lumaW)) continue;
+        const gs = felder.filter((x) => x !== f && x.raum === f.raum && Number.isFinite(x.lumaW)).map((x) => x.lumaW);
+        const m = gs.length ? Math.round((gs.reduce((a, b) => a + b, 0) / gs.length) * 10) / 10 : null;
+        const z = [String(belichtung(f.lumaS, f.lumaW) || "").replace(/^ROT Belichtung: /, "").replace("bild.jpg", "seiner Seite")];
+        if (m > 0 && (f.lumaW * BLENDE < m || f.lumaW > m * BLENDE)) z.push(`Luma ${f.lumaW} weicht um mehr als eine Blendenstufe vom Mittel seiner Geschwister ab (${m})`); // prettier-ignore
+        f.hell = z.filter(Boolean).join(" · ") || null;
+    }
+    return felder;
 }
 // DER VORDERGRUND DER SEITE (rein; platz51 A239, Koordinator 18.12.: „der Vordergrund der Welt wird gegen den Vordergrund der SEITE
 // an derselben Einstellung gemessen“): dasselbe Gesetz wie die Tür (kamera-nah __nahDeckung) — gw × gh Strahlen durch die Zellmitten
@@ -577,6 +608,9 @@ function fahrtSelbsttest() {
     // S11 die Felder: der Lauf 20 m breit → λ 220 m; Satellit 3 λ bei 50° in ≈ 708 m (unter dem Nebel ab 1,6 km), Ganz 1,5 λ schräg 35°
     const FP = feldPosen([0, 1, -10], [0, 0, 0], feldLaenge(20, [0, 1, -10], [0, 0, 0], 50), 50);
     if (Math.abs(FP.satellit.d - 707.7) > 1 || FP.satellit.von[1] !== FP.satellit.d || Math.abs(FP.ganz.d - 353.8) > 1 || !(FP.ganz.von[2] < -250 && FP.ganz.von[1] > 200) || FP.kniend.von[1] !== 1) f.push(`feldPosen: ${JSON.stringify(FP)}`); // prettier-ignore
+    // der Bogen des Knienden (Fall 03:52): Abstand zum Ziel bleibt, +7° dreht gegen den Uhrzeiger von oben (wie einstellungGedreht), Höhe bleibt
+    const KB = kniendBogen([0, 1, -10], [0, 0, 0]);
+    if (KB.length !== 4 || KB.some((k) => Math.abs(Math.hypot(k.von[0], k.von[2]) - 10) > 1e-3 || k.von[1] !== 1) || !(KB[0].von[0] < -1.2 && KB[1].von[0] > 1.2) || Math.abs(KB[2].von[0] + 10 * Math.sin((14 * Math.PI) / 180)) > 1e-3) f.push(`kniendBogen: ${JSON.stringify(KB)}`); // prettier-ignore
     if (Math.abs(feldLaenge(0, [0, 0, -10], [0, 0, 0], 90) - 200) > 1e-6) f.push(`feldLaenge ohne Breite: ${feldLaenge(0, [0, 0, -10], [0, 0, 0], 90)}`);
     const KR = ["kniend-augenblick-nah.jpg", "kniend-augenblick.jpg", "ganz-jahrhunderte-15000a.jpg", "ganz-jahrhunderte-50a.jpg", "satellit-jahre-hochwasser.jpg", "typ-maeander-saat4242-ganz.jpg"]; // prettier-ignore
     const sf = [seiteFeld(KR, "kniend", "augenblick"), seiteFeld(KR, "ganz", "jahrhunderte"), seiteFeld(KR, "satellit", "jahre"), seiteFeld(KR, "satellit", "augenblick")]; // prettier-ignore
@@ -584,6 +618,12 @@ function fahrtSelbsttest() {
     // der Nerv der Felder: ohne Seite, ohne Welt, älter als der Lauf oder ROT der Tür zählt nie — provoziert feuert er, sonst still
     const FU = felderUrteil([{ raum: "kniend", zeit: "augenblick", seite: "a", welt: "b", um: 10 }, { raum: "ganz", zeit: "jahre", seite: "a", welt: "b", um: 5 }, { raum: "satellit", zeit: "jahre", seite: null, welt: "b", um: 10 }, { raum: "ganz", zeit: "augenblick", seite: "a", welt: "b", um: 10, rot: "Blickziel verdeckt" }], 9); // prettier-ignore
     if (FU.n !== 1 || FU.rot.length !== 3 || !/älter als der Lauf/.test(FU.rot[0]) || FU.von !== 9) f.push(`felderUrteil: ${JSON.stringify(FU.rot)}`);
+    // die zwei falschen Grünen des Bogens 03:20: das dunkle Ankunftsbild (Luma 57,1 gegen Seite 122,5 und Geschwister ≈ 129) und das
+    // Feld ohne Bild der Seite — beide rot beim Namen, das helle Geschwister bleibt im Paar; ein Feld im Rahmen der Stufe bleibt still
+    const bel = (s, w) => (s > 0 && w < 0.5 * s ? `ROT Belichtung: das Welt-Bild trägt Luma ${w}, unter der Hälfte von bild.jpg (${s})` : ""); // prettier-ignore
+    const FH = feldHelligkeit([{ raum: "kniend", zeit: "augenblick", lumaW: 57.1, lumaS: 122.5 }, { raum: "kniend", zeit: "jahre", lumaW: 130, lumaS: null, seiteFehlt: "die Welt reicht es nicht (404)" }, { raum: "kniend", zeit: "jahrhunderte", lumaW: 128, lumaS: 120 }, { raum: "ganz", zeit: "augenblick", lumaW: 90, lumaS: 100 }, { raum: "ganz", zeit: "jahre", lumaW: 150, lumaS: 140 }].map((x) => Object.assign({ seite: "a", welt: "b", um: 10 }, x)), bel); // prettier-ignore
+    const FHU = felderUrteil(FH, 9), FHr = FHU.rot.join(" | "); // prettier-ignore
+    if (FHU.n !== 3 || FHU.rot.length !== 2 || !/kniend·augenblick: .*Luma 57\.1.*122\.5.*Geschwister ab \(129\)/.test(FHr) || !/kniend·jahre: das Bild der Seite steht nicht/.test(FHr)) f.push(`feldHelligkeit: ${FHU.n} im Paar · ${FHr}`); // prettier-ignore
     const bg = bogen([[{ W: 2, H: 2, u8: new Uint8Array(16).fill(200) }, null], [null]], new Set(["1:0"]), 10);
     if (bg.readUInt32BE(16) !== 6 + 2 * (18 + 6) || bg.readUInt32BE(20) !== 6 + 2 * (10 + 6)) f.push(`bogen: ${bg.readUInt32BE(16)}×${bg.readUInt32BE(20)}`); // prettier-ignore
     // beschriftet: Zeile „AB“ (2 Zeichen × 6 Punkte + 2 Ränder) links, Spalte und Paar oben (je 9 Punkte + Rand) — beide Hälften gleich breit
@@ -700,4 +740,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, FELDER, feldLaenge, feldPosen, seiteFeld, feldZeiten, felderUrteil, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };

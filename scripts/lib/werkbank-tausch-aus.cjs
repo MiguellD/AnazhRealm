@@ -410,9 +410,14 @@ function zugGlieder(liste, lebend, jetzt = Date.now(), mutante = null) {
     return [...L, ...mit];
 }
 // DER RISS AM BILD (rein): die Dateien, die `autor` fremd tauschte und deren letzten Eintrag seither ein anderer mit anderem Blob schrieb —
-// das Bild des Rufers zeigt dann nicht sein Werk; gelandet (sein Blob ist die Linie) reißt nichts → [{ datei, blob, jetzt, von }]
-function zugGerissen(liste, autor, linie = () => null) {
+// das Bild des Rufers zeigt dann nicht sein Werk; gelandet (sein Blob ist die Linie) reißt nichts → [{ datei, blob, jetzt, von }].
+// (A239, Koordinator 18.12. 04:07) Wer die Datei auf die LINIE zurückschrieb (die Treppe nach ihrem Rückzug), schrieb nichts Fremdes:
+// die Welt trägt dort die Linie, das sagt `fremdLebt` — kein Riss (bis hier „2e922b81 von treppe“ bei jedem Zug, obwohl das die Linie war).
+// Blobe vergleichen nach Präfix (die Liste trägt 10 Zeichen, git 40). Mutante „Linie reißt“: der Rückschrieb auf die Linie zählt
+function zugGerissen(liste, autor, linie = () => null, mutante = null) {
     const klein = (x) => String(x || "").toLowerCase();
+    const gleich = (a, b) => !!a && !!b && (String(a).startsWith(String(b)) || String(b).startsWith(String(a)));
+    const aufLinie = (d, b) => mutante !== "Linie reißt" && gleich(linie(d), b);
     const eigen = new Map();
     const letzt = new Map();
     for (const t of liste || []) {
@@ -421,7 +426,7 @@ function zugGerissen(liste, autor, linie = () => null) {
         if (klein(t.autor) === klein(autor)) eigen.set(t.datei, t);
     }
     return [...eigen]
-        .filter(([d, e]) => e.fremd && e.blob && klein(letzt.get(d).autor) !== klein(autor) && letzt.get(d).blob !== e.blob && linie(d) !== e.blob)
+        .filter(([d, e]) => e.fremd && e.blob && klein(letzt.get(d).autor) !== klein(autor) && !gleich(letzt.get(d).blob, e.blob) && !gleich(linie(d), e.blob) && !aufLinie(d, letzt.get(d).blob)) // prettier-ignore
         .map(([d, e]) => ({ datei: d, blob: String(e.blob).slice(0, 8), jetzt: String(letzt.get(d).blob || "—").slice(0, 8), von: letzt.get(d).autor }));
 }
 // (A134, Koordinator 15.12. 00:29) DIE FRACHT KOMMT BYTE-GLEICH AN (Felswand C14 und Vulkan C8 hielten an `lande` „getauscht als
@@ -652,6 +657,11 @@ function tauschAusSelbsttest(mutante = null) {
     const gr = zugGerissen(RR, "platz4", (d) => RL[d]);
     if (gr.length !== 1 || gr[0].datei !== "gelaende-core.js" || gr[0].von !== "platz6" || !/^GERISSEN an :4851: gelaende-core\.js trägt nicht deinen Blob 4444g444, sondern 6666g666 von platz6/.test(zugGerissenZeile(gr, 4851))) f.push(`der Riss am Bild schweigt: ${JSON.stringify(gr)}`); // prettier-ignore
     if (zugGerissen(RR, "platz4", (d) => (d === "gelaende-core.js" ? "4444g44444" : RL[d])).length || zugGerissen(RR, "platz6", (d) => RL[d]).length) f.push("der Riss am Bild nennt einen gelandeten oder den eigenen Blob");
+    // (Fall 04:07) die Treppe schrieb nach ihrem Rückzug die Linie zurück: kein Riss; die Mutante „Linie reißt“ nennt ihn wieder
+    const RT = [RS[0], { nr: 9920, autor: "treppe", datei: "gelaende-core.js", seit: 60000, blob: "linie9900g" }];
+    const rtL = (d) => RL[d] + "0123456789abcdef0123456789abcdef"; // git nennt 40 Zeichen, die Liste 10
+    if (zugGerissen(RT, "platz4", rtL, mutante).length) f.push(`der Rückschrieb auf die Linie reißt: ${zugGerissenZeile(zugGerissen(RT, "platz4", rtL, mutante), 4851)}`); // prettier-ignore
+    if (!mutante && zugGerissen(RT, "platz4", rtL, "Linie reißt").length !== 1) f.push("die Mutante „Linie reißt“ trifft den Fall 04:07 nicht");
     // der Nerv an der Liste der Tür: die Nacht (1 von 3 überschrieben) feuert, der ganz gefallene Zug und der eigene zweite Tausch schweigen
     const NL = ["gelaende-core.js", "voxel-worker.js", "stamm/gelaende-fern.js"].map((d) => ({ nr: 5031, autor: "werkzeug2", datei: d, fremd: { baum: "AnazhRealm-blitz" } })); // prettier-ignore
     const nacht = [...NL, { nr: 5037, autor: "werkzeug1", datei: "gelaende-core.js", fremd: { baum: "AnazhRealm-werkzeug" } }];
@@ -743,6 +753,14 @@ function tauschAusSelbsttest(mutante = null) {
     const ob = offen({ wald: 3 }, felder);
     if (JSON.stringify(ob) !== '{"chunks":40,"horizont":2}') f.push(`die kalte Neu-Ableitung des Bodens (chunks 40, horizont 2 über dem Stand davor) blieb ungesehen: ${JSON.stringify(ob)}`); // prettier-ignore
     if (JSON.stringify(offen({ chunks: 40, horizont: 2, wald: 3 }, felder)) !== "{}") f.push("was vor dem Tausch schon baute, hielt die Ableitung offen");
+    // DER NEUE FADEN (A239 Griff, SELBST-RÜCKZUG 37,5 → 85,9 ms 0,3 s nach dem Faden-Tausch): nach dem Wechsel (Nummer 1 → 2) zählt der
+    // Boden ganz, auch wo das Vorher schon so viel baute, und der Faden steht im Grund; der werdende Faden hält offen; ohne Wechsel schweigt er
+    const fw = (w) => new Function("anazhRealm", "r", `return (${String(ableitungOffenSeite)})`)({ state: {} }, Object.assign({}, welt, w));
+    const fadenNeu = JSON.stringify(fw({ _fadenTauschNr: 2 })({ chunks: 40, horizont: 2, wald: 3, fadenNr: 1 }));
+    if (fadenNeu !== '{"chunks":40,"horizont":2,"faden":1}') f.push(`der Boden des neuen Fadens blieb unter dem Vorher verborgen: ${fadenNeu}`);
+    if (JSON.stringify(fw({ _fadenTauschNr: 2 })({ chunks: 40, horizont: 2, wald: 3, fadenNr: 2 })) !== "{}") f.push("ohne Faden-Wechsel hielt der Faden die Ableitung offen"); // prettier-ignore
+    if (fw({ _voxelWerdend: {} })({ chunks: 40, horizont: 2, wald: 3 }).faden !== 1) f.push("der werdende Faden hielt die Ableitung nicht offen");
+    if (fw({ _fadenTauschNr: 3 })(null).fadenNr !== 3) f.push("das Vorher trug die Nummer des Fadens nicht");
     // … und die Wache urteilt danach: die Bilder der Ableitung (12,8 s, 30 × 65,9 ms) zählen nie, die 20 Bilder der stehenden Welt (31 ms) urteilen
     const d = [12800, ...Array(30).fill(65.9), ...reihe(31, 20).reihe];
     const ende = mutante === "bodenblind" && !Object.keys(ob).length ? 0 : 31;

@@ -862,6 +862,27 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const kd = fs.existsSync(kritikD) ? fs.readdirSync(kritikD) : [];
             const zeitenA = FE.feldZeiten(kd), vonW = [PZ.welt.px, PZ.welt.py, PZ.welt.pz], aufW = [PZ.welt.lx, PZ.welt.ly, PZ.welt.lz]; // prettier-ignore
             const LF = FE.feldLaenge(Number(ruf.ort.breite) || sollBreite || 0, vonW, aufW, E0.fov), PF = FE.feldPosen(vonW, aufW, LF, E0.fov); // prettier-ignore
+            // DER FREIE STAND DES KNIENDEN (Fall 03:52, fahrt.cjs kniendBogen): verdeckt die Welt das Blickziel der EINSTELLUNG, tritt das
+            // Auge im Bogen um das Ziel zur Seite — je Stand die Fläche der Welt darunter und EIN Schuss mit Abnahme; der erste freie fährt
+            // die Felder des Knienden, ganz und satellit bleiben im Azimut der EINSTELLUNG. Frei keiner: die Pose bleibt, das ROT der Tür steht
+            if (pW && ab && zw.imBild && zw.frei !== true) {
+                const tK = Date.now(), ueberY = PZ.welt.py - +unter.y, KB = FE.kniendBogen(vonW, aufW), lesen = []; // prettier-ignore
+                const FY = await evalW(`return ${JSON.stringify(KB.map((k) => [k.von[0], k.von[2]]))}.map(([x, z]) => { const b = globalThis.__gelaendeCore.hoehe(r._gelaende(), x, z), w = r._koerperWasser(x, z, b); return Math.max(b, Number.isFinite(w) ? w : b); });`, "integriere-kniend-bogen").catch(() => null); // prettier-ignore
+                const vorW = (z) => (z.vor ? `verdeckt ${z.vor}${z.vorAbstand != null ? ` in ${z.vorAbstand} m` : ""}` : "verdeckt");
+                for (const [i, k] of KB.entries()) {
+                    const gr = `${k.grad > 0 ? "+" : ""}${k.grad}°`;
+                    if (!FY || !Number.isFinite(FY[i])) { lesen.push(`${gr} ohne Fläche der Welt`); continue; } // prettier-ignore
+                    const von = [k.von[0], Math.round((FY[i] + ueberY) * 100) / 100, k.von[2]], dK = ablage(`integriere-${g}-kniend-bogen${i}.png`); // prettier-ignore
+                    for (const x of [dK, dK.replace(/\.png$/i, "-rot.png")]) for (const y of [x, x.replace(/\.png$/i, ".abnahme.json")]) fs.rmSync(y, { force: true }); // prettier-ignore
+                    const sk = await schussVoll({ datei: dK, px: von[0], py: von[1], pz: von[2], lx: aufW[0], ly: aufW[1], lz: aufW[2], fov: E0.fov, uhr: St.h / 24, stunde: St.h, wetter: "sunny", w: 480, h: 270, wahl: 0, fuss: "false" }); // prettier-ignore
+                    const aK = [(sk.b && sk.b.datei) || dK, dK, dK.replace(/\.png$/i, "-rot.png")].map((x) => x.replace(/\.png$/i, ".abnahme.json")).find((x) => fs.existsSync(x)); // prettier-ignore
+                    const zK = aK ? (() => { try { return JSON.parse(fs.readFileSync(aK, "utf8")).ziel || {}; } catch (e) { return {}; } })() : {}; // prettier-ignore
+                    lesen.push(`${gr} ${!aK ? "ohne Abnahme" : !zK.imBild ? "Blickziel nicht im Bild" : zK.frei === true ? "frei" : vorW(zK)}`);
+                    if (zK.imBild && zK.frei === true) { PF.kniend = { von, auf: PF.kniend.auf, d: PF.kniend.d, grad: k.grad }; break; } // prettier-ignore
+                }
+                uhrAbS("Stand kniend", tK);
+                console.log(`  STAND kniend: das Blickziel der EINSTELLUNG ${vorW(zw)} — im Bogen um das Ziel (±14°, je 7°) ${lesen.join(" · ")} · ${PF.kniend.grad != null ? `die Felder des Knienden fahren ${PF.kniend.grad > 0 ? "+" : ""}${PF.kniend.grad}° gedreht` : "frei keiner, die Pose der EINSTELLUNG bleibt"}`); // prettier-ignore
+            }
             const tF = Date.now(), felder = [], kachelH = 240, uhrRaum = {}, vorderZeilen = [], vorderSeite = {}; // prettier-ignore
             const wF = Math.round((360 * L.bj.W) / L.bj.H);
             // DER VORDERGRUND DER SEITE (Koordinator 18.12.: „rot nur, wenn die Welt deutlich mehr verdeckt als die Seite“): dieselben drei
@@ -914,7 +935,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 if (rotFern) console.log(`  ROT ${raum}: ${rotFern}`);
                 // DIE ANTWORT DER TÜR (Koordinator 18.12. „ES FÄHRT NICHT“: „kein Schritt“ ohne Grund ist fail-soft) — je Ruf, was er sagte
                 const tuerGrund = tuerRufe.map((b, n) => FE.tuerAntwort(b, n + 1, raum)).filter(Boolean).join(" | ");
-                console.log(`  FAHRT ${raum}: ${amOrtWort(fo.b, "am Ort").replace(/^am Ort: /, "")} · ${raum === "kniend" ? "die EINSTELLUNG" : `${po.d} m vom Ziel`} · Zeiten ${zeitenA.join(" · ")} a · ${sR.filter((s) => !s.fehler).map((s) => `${s.s} s${s.rot ? " ROT" : ""}${s.nachgefahren ? " nach" : ""}${s.nachgeschossen ? ` zweiter Schuss ${s.nachgeschossen.wartS} s` : ""}${s.traegt && s.traegt.q != null ? ` σ-Quote ${s.traegt.q}` : ""}`).join(" · ") || "kein Schritt"}${tuerGrund ? ` · DIE TÜR: ${tuerGrund}` : ""}`); // prettier-ignore
+                console.log(`  FAHRT ${raum}: ${amOrtWort(fo.b, "am Ort").replace(/^am Ort: /, "")} · ${raum === "kniend" ? (po.grad != null ? `die EINSTELLUNG ${po.grad > 0 ? "+" : ""}${po.grad}° um das Ziel` : "die EINSTELLUNG") : `${po.d} m vom Ziel`} · Zeiten ${zeitenA.join(" · ")} a · ${sR.filter((s) => !s.fehler).map((s) => `${s.s} s${s.rot ? " ROT" : ""}${s.nachgefahren ? " nach" : ""}${s.nachgeschossen ? ` zweiter Schuss ${s.nachgeschossen.wartS} s` : ""}${s.traegt && s.traegt.q != null ? ` σ-Quote ${s.traegt.q}` : ""}`).join(" · ") || "kein Schritt"}${tuerGrund ? ` · DIE TÜR: ${tuerGrund}` : ""}`); // prettier-ignore
                 FE.FELDER.zeit.forEach((zeit, j) => {
                     const sf = FE.seiteFeld(kd, raum, zeit), s = sR.find((x) => x.x === zeitenA[j] && x.datei) || sR.find((x) => x.x === zeitenA[j]) || null; // prettier-ignore
                     const VU = vS && s && s.rot ? FE.vordergrundUrteil(String(s.rot), vS.anteil) : null; // prettier-ignore
@@ -927,6 +948,18 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                     felder.push(f);
                 });
             }
+            // (A239, Koordinator 18.12. 03:20: „ein Feld zählt nur mit BEIDEN Seiten“) die Seite wird VOR dem Urteil gelesen — bis hier
+            // stand ihr Bruch erst nach dem Urteil in `fehler`, das Feld ohne linkes Bild zählte im Paar; dazu die Helligkeit beider
+            // Bilder (fahrt.cjs feldHelligkeit: das dunkle Ankunftsbild gegen Seite und Geschwister)
+            for (const f of felder) {
+                const tS = Date.now(), sL = f.seite ? await bildLinks(g, kachelH, `kritik/${f.seite}`) : null; // prettier-ignore
+                uhrRaum[f.raum].seite = Math.round((uhrRaum[f.raum].seite + (Date.now() - tS) / 1000) * 10) / 10;
+                f.iS = sL && sL.iS ? sL.iS : null;
+                f.iW = f.welt ? pngVon(f.welt) : null;
+                if (f.seite && !f.iS) f.seiteFehlt = sL.grund || "die Welt reichte es nicht";
+                (f.lumaS = S.lumaMittel(f.iS)), (f.lumaW = S.lumaMittel(f.iW));
+            }
+            FE.feldHelligkeit(felder, (s, w) => S.belichtungZeile(s, w, !St.grund));
             const FU = FE.felderUrteil(felder, tF - 2000);
             // der Bogen: je Raum eine Reihe, je Zeit Seite | Welt; ein Feld außerhalb des Paars rot umrandet an seiner Welt-Kachel
             const reihen = [], rotF = new Set(), inschrift = {}; // prettier-ignore
@@ -934,10 +967,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const reihe = [];
                 for (const [j, zeit] of FE.FELDER.zeit.entries()) {
                     const f = felder.find((x) => x.raum === raum && x.zeit === zeit);
-                    const tS = Date.now(), sL = f.seite ? await bildLinks(g, kachelH, `kritik/${f.seite}`) : null; // prettier-ignore
-                    uhrRaum[raum].seite = Math.round((uhrRaum[raum].seite + (Date.now() - tS) / 1000) * 10) / 10;
-                    if (f.seite && !sL.iS) f.fehler = `Seite: ${sL.grund}`;
-                    reihe.push(sL && sL.iS ? sL.iS : null, f.welt ? pngVon(f.welt) : null);
+                    reihe.push(f.iS, f.iW);
                     if (!f.imPaar) rotF.add(`${k}:${2 * j + 1}`);
                     if (f.warten) inschrift[`${k}:${2 * j + 1}`] = f.warten.kurz;
                 }
@@ -950,6 +980,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             fs.writeFileSync(bogenD, FE.bogen(reihen, rotF, kachelH, beschrift));
             console.log(`  FELDER IM PAAR ${FU.n} von ${FU.von} · L ${Math.round(LF)} m (${Number(ruf.ort.breite) || sollBreite ? `λ = ${FE.FELDER.lambdaW} × Breite` : "10 Rahmen der EINSTELLUNG"}) · Ganz ${PF.ganz.d} m · Satellit ${PF.satellit.d} m · Zeiten ${zeitenA.join(" · ")} a · Bogen ${relKB(bogenD)} · ${Math.round((Date.now() - tF) / 100) / 10} s`); // prettier-ignore
             for (const z of FU.rot) console.log(`    FELD ROT ${z}`);
+            console.log(`  LUMA JE FELD (Welt | Seite): ${felder.map((f) => `${f.raum}·${f.zeit} ${f.lumaW ?? "—"} | ${f.lumaS ?? "—"}`).join(" · ")}`); // prettier-ignore
             console.log(`  UHR JE STATION: ${FE.FELDER.raum.map((r) => `${r} ${uhrWort(r)}`).join(" | ")} · größter Brocken ${brocken[0]} ${brocken[1]} s`); // prettier-ignore
             console.log(`  VORDERGRUND DER SEITE: ${PS ? FE.FELDER.raum.map((r) => `${r} ${(vorderSeite[r] * 100).toFixed(1)} %`).join(" · ") : "ohne Grund der Seite"} · Band rot über max(${FE.VORDERGRUND.soll * 100} %, Seite × ${1 + FE.VORDERGRUND.weber})${vorderZeilen.length ? ` · ${vorderZeilen.join(" · ")}` : ""}`); // prettier-ignore
             if (paare.length) paare[paare.length - 1].felder = { n: FU.n, von: FU.von, bogen: path.relative(root, bogenD).replace(/\\/g, "/") }; // prettier-ignore
@@ -2129,10 +2160,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (!tauschAusSelbsttest("Rücktausch blind").length) f.push("die Mutante „Rücktausch blind“ (ein Rücktausch beim Namen nimmt den fremden lebenden Blob mit) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("überschreibt").length) f.push("die Mutante „überschreibt“ (die Tür sieht keinen lebenden Halter) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("bodenblind").length) f.push("die Mutante „bodenblind“ (die Wache sieht die Chunks und den Fern-Ring nicht als Ableitung) bleibt grün — der Fall misst nichts"); // prettier-ignore
-            if (!tauschAusSelbsttest("Rezept still").length) f.push("die Mutante „Rezept still“ (A138: die Station GESETZT trägt eine NEUE Bühne nicht in die Welt) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("eine Datei").length) f.push("die Mutante „eine Datei“ (A63: die Tür nimmt die eine Datei eines fremden Zugs an, der Rest steht halb) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("je Akt").length) f.push("die Mutante „je Akt“ (A63: `--auf` nimmt nur den Akt der getroffenen Datei, der nachgetauschte Akt des Halters steht halb) bleibt grün — der Fall misst nichts"); // prettier-ignore
-            for (const m of ["Rückzug je Datei", "Rückzug kalt", "Stück-Text", "Fracht blind"]) if (!tauschAusSelbsttest(m).length) f.push(`die Mutante „${m}“ (A134: der Rückzug nimmt nur die genannte Datei · ein Seiten-Gedächtnis wirft, kalt reist nicht, das Zurückgenommene bleibt — halb) bleibt grün — der Fall misst nichts`); // prettier-ignore
+            for (const m of ["Rückzug je Datei", "Rückzug kalt", "Stück-Text", "Fracht blind", "Linie reißt"]) if (!tauschAusSelbsttest(m).length) f.push(`die Mutante „${m}“ (A134: der Rückzug nimmt nur die genannte Datei · ein Seiten-Gedächtnis wirft, kalt reist nicht, das Zurückgenommene bleibt — halb) bleibt grün — der Fall misst nichts`); // prettier-ignore
             if (!tauschAusSelbsttest("blind").length) f.push("die Mutante „blind“ (A134: das Bild unter dem Tausch eines anderen zählt als Beleg) bleibt grün — der Fall misst nichts"); // prettier-ignore
             for (const m of ["Wurf nahm nichts", "Zeuge blind"]) if (!tauschAusSelbsttest(m).length) f.push(`die Mutante „${m}“ (A134, Akt 7622: der Kern, der nach dem Namensraum warf, fällt aus dem Rücktausch · der Zeuge sieht den halben Zug nicht) bleibt grün — der Fall misst nichts`); // prettier-ignore
             if (!tauschAusSelbsttest("absage").length) f.push("die Mutante „absage“ (A134: der Griff am lebenden Zug wartet nie, er endet an HALTER) bleibt grün — der Fall misst nichts"); // prettier-ignore

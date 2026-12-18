@@ -426,9 +426,17 @@ function ableitungOffenSeite(vor, felder = ["foundry", "alter", "karten", "chunk
     if (fassung > 0) z.fassung = fassung;
     if (st._deferredAvatarSoul) z.spieler = 1;
     if (st._pendingCreatureSnapshots && st._pendingCreatureSnapshots.length) z.tiere = st._pendingCreatureSnapshots.length;
-    if (!vor) return z;
+    // DER NEUE FADEN LEITET DEN BODEN NEU AB (platz51, A239 Griff: der Zug mit voxel-worker.js zog sich 0,3 s nach dem Faden-Tausch
+    // SELBST zurück, 37,5 → 85,9 ms): solange er geboren wird (`_voxelWerdend`), ist der Faden offen, und nach einem Wechsel
+    // (`_fadenTauschNr` über der Nummer des Vorher) zählt jedes Feld des Bodens ganz — was der alte Faden vorher baute, baut der
+    // neue noch einmal (`_fadenTausch`: jede Chunk-Bestellung neu, der Fern-Ring neu bestellt), der Stand davor ist kein Boden mehr
+    const nr = r._fadenTauschNr | 0;
+    if (r._voxelWerdend) z.faden = 1;
+    if (!vor) return nr ? Object.assign(z, { fadenNr: nr }) : z;
+    const frisch = nr > (vor.fadenNr | 0) ? ["chunks", "horizont", "stau"] : [];
     const neu = {};
-    for (const k in z) if (z[k] > (vor[k] | 0)) neu[k] = z[k];
+    for (const k in z) if (z[k] > (frisch.includes(k) ? 0 : vor[k] | 0)) neu[k] = z[k];
+    if (frisch.some((k) => k in neu)) neu.faden = nr - (vor.fadenNr | 0);
     return neu;
 }
 // die Zeile der Ableitung in der Antwort des Tauschs (rein): „, geurteilt nach dem Ende der Ableitung in Bild e (s, Median ihrer Bilder m ms: …)“
