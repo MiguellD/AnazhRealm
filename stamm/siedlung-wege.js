@@ -3778,7 +3778,8 @@ class AnazhRealm_siedlung_wege {
                 // `_stadtFerneTakt` 4 462 ms in EINEM Bild): der Bau läuft als Gang (`_stlWegeRaten`), je Takt `wegeMsJeTakt`;
                 // der Gang hängt am Schlüssel des Anstrichs, ein neu gebauter Eintrag desselben Orts setzt ihn fort.
                 const G = F.wegeGang || (F.wegeGang = new Map());
-                if (!e.wege && !G.has(mk))
+                // der Kasten, mit dem der Ort die Adresse verließ, tritt wieder ein (`_ferneWegeWieder`): kein Gang
+                if (!e.wege && !G.has(mk) && !this._ferneWegeWieder(mk, S0.plan))
                     G.set(mk, { g: this._stlWegeRaten(S0.plan, { x: S0.ox, z: S0.oz }, mk, true), n: wk.siedlungen.length }); // prettier-ignore
                 const gang = G.get(mk);
                 const offen = !!gang && !this._gangRate(gang.g, A.wegeMsJeTakt);
@@ -4608,6 +4609,7 @@ class AnazhRealm_siedlung_wege {
         } finally {
             this._wegeFallSammel = null;
         }
+        this._ferneWegeMerken(faellt);
         if (faellt.length) {
             this._grundrissFaellt(); // ohne Kasten: das Gitter des alten Orts fällt ganz
             for (const stufe of this._wegeKarteEnsure().stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe);
@@ -4644,6 +4646,55 @@ class AnazhRealm_siedlung_wege {
         let n = 0;
         for (const B of behaelter) for (const e of B || []) if (e && e.ort !== ortK) n++;
         return n;
+    }
+    // DIE GASSEN UND ÄCKER DER FERNE REISEN MIT IHRER ADRESSE (A162, Koordinator 18.12.: „die Ankunft an einem Ort, an dem ich
+    // 30 min vorher stand, baut die Äcker neu“): die Reise lässt jeden Kasten der verlassenen Adresse fallen (`_ortFremdeFallen`),
+    // und jeder Ort legte seine Gassen und Äcker danach neu im Gang (`_stlWegeRaten`, 3 ms je Takt, ein Ort je Takt) — OMEN :4851
+    // heim → 48 84 → heim: 468 von 3 712 Äckern nach 1 s, 867 nach 5 s. Der Kasten ist Gedächtnis seines Plans (Schlüssel `mk`:
+    // Ort, Saat, Mitte; dazu Adresse und Stand der Pläne): er geht ins Gedächtnis der Adresse und tritt am Ziel wieder ein, wenn
+    // derselbe Plan dort steht. Je Adresse die Kästen ihres letzten Verlassens, höchstens `FERNE_WEGE_ORTE` Adressen.
+    _ferneWegeMerken(faellt) {
+        const J = this._wirtSammler("_ferneWegeJe", () => new Map()); // Gedächtnis des Wirts: der Abschied der Welt lässt es stehen
+        const stand = this._ortPlanStand | 0;
+        for (const box of faellt) {
+            if (!box.ferneWege || !box.ort) continue;
+            if (!J.has(box.ort)) J.set(box.ort, new Map());
+            J.get(box.ort).set(box.ferneWege, { box, stand });
+        }
+        while (J.size > 4) J.delete(J.keys().next().value); // FERNE_WEGE_ORTE: die älteste Adresse fällt
+    }
+    // der gemerkte Kasten des Schlüssels `mk` an der Adresse hier tritt wieder ein (Register, Gitter der Grundrisse, Kasten der
+    // Stufen, Bilanz des Setzers), wenn sein Plan (`plan`) und der Stand der Pläne gelten → der Kasten | null
+    _ferneWegeWieder(mk, plan) {
+        const ortK = this._reiseOrtSchluessel();
+        const J = this._ferneWegeJe && this._ferneWegeJe.get(ortK);
+        const m = J && J.get(mk);
+        if (!m) return null;
+        J.delete(mk);
+        if (m.stand !== (this._ortPlanStand | 0) || m.box.plan !== plan) return null;
+        const riss = AnazhRealm.ferneWegeWiederBruch(m.box, mk, ortK);
+        if (riss) {
+            this._bruchMelden(`FERNE: ${riss} (Täter siedlung-wege.js _ferneWegeMerken)`);
+            return null;
+        }
+        const [wk, box] = [this._wegeKarteEnsure(), m.box];
+        wk.siedlungen.push(box);
+        if (box.formen.length) wk.raeumen.push(box); // was am Ziel schon auf Weg und Acker wuchs, räumt der Takt
+        (this._stlWegeKeys || (this._stlWegeKeys = new Set())).add(mk);
+        this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
+        for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeStufeMalen(stufe, null, null, box);
+        if (box.x0 < box.x1) this._setzerBucht(box, 1);
+        return box;
+    }
+    // (rein) DER NERV DES GEMERKTEN KASTENS: ein Gedächtnis ist nie falsch — der Kasten, der unter `mk` an der Adresse `ortK`
+    // wieder eintritt, trägt genau diesen Schlüssel, diese Adresse und die Saat und Mitte seines Plans, aus denen `mk` gerechnet
+    // ist (`_stadtFerneTakt`) → null | Text
+    static ferneWegeWiederBruch(box, mk, ortK) {
+        if (!box || box.ort !== ortK) return `der Kasten ${mk} gehört ${box ? box.ort : "keinem"}, nicht ${ortK}`;
+        const soll = ":" + ((box.plan && box.plan.seed) >>> 0) + ":" + Math.round(box.ox) + "," + Math.round(box.oz);
+        if (box.ferneWege !== mk || !String(mk).endsWith(soll))
+            return `der Kasten trägt ${box.ferneWege} mit Saat und Mitte ${soll} — gemerkt unter ${mk}`;
+        return null;
     }
     // Die Boden-Schichten EINES Settlement-Exports (Straßen · Feldwege · Platz · Äcker) in die Wege-Karte und die
     // Zäune in den Satz der Einfriedung — verankert am `origin`, je Form Wasser-bewacht (`_nassAt`; Fluss-Querungen

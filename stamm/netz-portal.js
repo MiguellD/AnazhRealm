@@ -873,6 +873,18 @@ class AnazhRealm_netz_portal {
         if (P && M) for (const k of keys) if (P.has(k) && M.has(k)) liste.push([k, P.get(k), M.get(k)]);
         return { liste, stand: stand | 0 };
     }
+    // (rein) DIE GEMELDETEN ORTE REISEN MIT IHRER ADRESSE (A162, Koordinator 18.12.: „die Ankunft an einem Ort, an dem ich 30 min
+    // vorher stand, baut die Äcker neu“): das Register `_bewohnerSiedlungen` fällt mit der Welt (WELT_GRENZE.gedaechtnis), und
+    // jeder gemeldete Ort kam erst mit seiner neuen Meldung wieder (`_ortMelden`, 10–25 s je Plan) — OMEN :4851 heim → 48 84 →
+    // heim: 6 von 19 Orten nach 1 s. Der gemeldete Eintrag ist Gedächtnis seiner Meldung (Saat, Gesetz, Kachel), sein Plan gilt,
+    // solange der Stand der Pläne gilt. `B` Register → [{key, plan, ox, oz, meldung}] (nur gemeldete mit Plan und Meldung)
+    static reiseOrteTeil(B) {
+        const orte = [];
+        for (const s of B ? B.values() : [])
+            if (s && s.gemeldet && s.meldung && s.plan && Array.isArray(s.plan.slots))
+                orte.push({ key: s.key, plan: s.plan, ox: s.ox, oz: s.oz, meldung: s.meldung });
+        return orte;
+    }
     // (rein) DER NERV DER MITGEREISTEN PLÄNE: ein Gedächtnis ist nie falsch — der Rand, den der mitgereiste Plan am Ziel legt
     // (`_ortRandSetzen` aus Plan und Gesetz), ist der Rand, mit dem er ging; jede Abweichung über 0,5 m oder ein fehlender Rand
     // nennt den Schlüssel mit vorher → jetzt. `M` Schlüssel → Rand nach dem Eintritt → null | Text
@@ -992,6 +1004,9 @@ class AnazhRealm_netz_portal {
         const vg = { slots: [1] };
         const pv = AnazhRealm.reiseOrtPlanTeil({}, new Map([["ort:5:1,1", vg]]), new Map([["ort:5:1,1", [1, 1, 50]]]), 4, new Map([["ort:5:1,1", vg], ["ort:6:2,2", {}]])); // prettier-ignore
         if (pv.liste.length !== 1) f.push("der gemeldete Ort mit geltendem Plan reist nicht mit");
+        const ro = AnazhRealm.reiseOrteTeil(new Map([["1,1", { key: "1,1", plan: vg, ox: 1, oz: 1, gemeldet: true, meldung: {} }], ["2,2", { key: "2,2", plan: vg, gemeldet: false, liste: [] }], ["3,3", { key: "3,3", plan: {}, gemeldet: true, meldung: {} }]])); // prettier-ignore
+        if (ro.length !== 1 || ro[0].key !== "1,1")
+            f.push("das Register reist nicht genau mit den gemeldeten Orten mit Plan");
         if (AnazhRealm.reiseOrtPlanBruch(pt, new Map([["ort:1:0,0", [0, 0, 90.2]]])))
             f.push("derselbe Rand am Ziel feuert");
         if (!AnazhRealm.reiseOrtPlanBruch(pt, new Map([["ort:1:0,0", [0, 0, 120]]]))) f.push("ein anderer Rand am Ziel feuert nicht"); // prettier-ignore
@@ -1000,6 +1015,12 @@ class AnazhRealm_netz_portal {
         if (AnazhRealm.reiseOrtFremde("w@ort_b", [{ ort: "w@heim" }], [{ ort: "w@ort_b" }], null) !== 1)
             f.push("ein Leib der alten Adresse zählt nicht");
         if (AnazhRealm.reiseOrtFremde("w@ort_b", [{ ort: "w@ort_b" }], [], undefined)) f.push("eigene Leiber zählen");
+        // der gemerkte Kasten der Ferne (`ferneWegeWiederBruch`, siedlung-wege.js): derselbe Schlüssel still, ein fremder feuert
+        const kb = { ort: "w@heim", ferneWege: "ferne:1,2:7:10,-20", plan: { seed: 7 }, ox: 10.2, oz: -19.8 };
+        if (AnazhRealm.ferneWegeWiederBruch(kb, "ferne:1,2:7:10,-20", "w@heim"))
+            f.push("der eigene Kasten der Ferne feuert");
+        if (!AnazhRealm.ferneWegeWiederBruch(kb, "ferne:1,2:7:10,-20", "w@ort_b")) f.push("ein Kasten der alten Adresse feuert nicht"); // prettier-ignore
+        if (!AnazhRealm.ferneWegeWiederBruch({ ...kb, plan: { seed: 8 } }, "ferne:1,2:7:10,-20", "w@heim")) f.push("ein Kasten eines anderen Plans feuert nicht"); // prettier-ignore
         if (!AnazhRealm.reiseOrtGedaechtnisBruch("w@ort_b", {}, { leiberFremd: 3 }))
             f.push("gezeichnete Leiber der alten Adresse feuern nicht");
         if (!AnazhRealm.reiseFormWarteBruch(8684)) f.push("die Form hinter dem Zug der Seiten feuert nicht");
@@ -1116,8 +1137,15 @@ class AnazhRealm_netz_portal {
         // DER WALD DER VERLASSENEN ADRESSE (die Würfe des Felds, `feldWurf`) ist Gedächtnis ihrer Saat wie die übrigen Werke des Gesetzes
         const altWald = this.state.architectures.filter((e) => e && e._ausGesetz === true && e.feldWurf === true);
         // die Pläne der verlassenen Adresse gehen mit ihr ins Gedächtnis der Reise (`reiseOrtPlanTeil`, Schlüssel worldId@Adresse)
-        const planJe = this._ortPlanJe || (this._ortPlanJe = new Map());
-        planJe.set(this._ortPlatzKey(von), AnazhRealm.reiseOrtPlanTeil((this.state.worldMeta || {}).erdbau, this._ortPlaene, this._ortRandVon, this._ortPlanStand, this._ortRandGemeldeteOrte)); // prettier-ignore
+        // DAS GEDÄCHTNIS DER REISE GEHÖRT DEM WIRT, nicht der Welt (`_wirtSammler`): als Feld der Welt fiel es mit jedem Abschied
+        // (`_weltAbschied` löscht jedes Feld außerhalb der Grenze), die Rückkehr fand ihre Adresse nie — OMEN :4851 heim → 48 84 →
+        // heim: 1 Plan im Gedächtnis (der von 48 84), der von heim fort. Der Stand der Pläne ist die Fassung des Gesetzes, nicht
+        // der Welt: begänne er nach dem Abschied wieder bei 0, träfe ein alter Plan einen neuen Stand gleicher Zahl
+        const planJe = this._wirtSammler("_ortPlanJe", () => new Map());
+        AnazhRealm.WELT_GRENZE.sammler.add("_ortPlanStand");
+        const planTeil = AnazhRealm.reiseOrtPlanTeil((this.state.worldMeta || {}).erdbau, this._ortPlaene, this._ortRandVon, this._ortPlanStand, this._ortRandGemeldeteOrte); // prettier-ignore
+        planTeil.orte = AnazhRealm.reiseOrteTeil(this._bewohnerSiedlungen);
+        planJe.set(this._ortPlatzKey(von), planTeil);
         const r = this._standRueckspielen(S);
         if (!r.ok) {
             this._bruchMelden(`REISE: die Adresse ${adresse} kam nicht an Ort und Stelle — ${r.grund}`);
@@ -1145,6 +1173,14 @@ class AnazhRealm_netz_portal {
             const planRiss = AnazhRealm.reiseOrtPlanBruch(mit, this._ortRandVon);
             if (planRiss)
                 this._bruchMelden(`REISE: ${planRiss} (${von} → ${adresse}; Täter netz-portal.js _ortTausch)`);
+        }
+        // … und die gemeldeten Orte der Ziel-Adresse stehen wieder im Register (`reiseOrteTeil`), solange ihr Plan gilt: die Ferne
+        // legt ihre Massen, Gassen und Äcker im nächsten Takt (`_stadtFerneTakt`, `_ferneWegeWieder`); ein gewechselter Stand
+        // lässt sie fallen, der Takt der Ferne meldet sie am neuen Buch
+        if (mit && mit.orte && mit.stand === (this._ortPlanStand | 0)) {
+            const B = this._bewohnerSiedlungen || (this._bewohnerSiedlungen = new Map());
+            for (const o of mit.orte)
+                if (!B.has(o.key)) B.set(o.key, { ...o, liste: null, gestalten: null, wirt: this, gemeldet: true });
         }
         // die Werke des Gesetzes am alten Ort (Orte, Ring der Genesis — `_ausGesetz` ohne `feldWurf`) sind Gedächtnis seiner Saat: sie
         // fallen still, der Strom wirft die des neuen Orts aus dessen Saat (die Würfe des Felds tauscht `_pflanzenNeu`)
