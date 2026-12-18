@@ -1042,6 +1042,11 @@
         // nie im trockenen Hang: bis hier trug wW einen Sockel 0,01 überall und den Feuchte-Term schon im äußeren Saum (feu 0,25 in
         // 17 m) — an der Mess-Wiese 29 von 89 Erlen ohne Wasser in 15 m (64,7 % am Wasser). 0,6 ist die Feuchte in 11 m vom Fluss.
         ufer: 0.6,
+        // DER AUWALD (A246): am Lauf trinkt der Baum das Grundwasser, nicht den Regen — die Feuchte des Darts (Fluss-Nähe und
+        // Höhe über dem Spiegel, AnazhRealm.FEUCHTE) trägt die Decke des Orts als Wald-Anteil: voll ab feu 0,69 (≈ 3 m über dem
+        // Spiegel, ≈ 10 m vom Rand), 0 unter feu 0,25 (≈ 5 m). Band: Stromberg et al. 1996 dichter Pappel-Weiden-Wald bei
+        // Flurabstand < 3 m, Bäume bis ≈ 5 m; Tugai (PLoS ONE 2020) 3–6 m.
+        auwald: Object.freeze([0.25, 0.69]),
         // DER GRÖSSEN-SPAN DES WALDS (die Invariante W-H, scripts/playtest/siedlung.cjs liest ihn hier): die reverse-J-Größe des
         // Darts (`forestTreeSize`, ihr Boden und ihre Klemme) und jede Schicht des Bestands (`forestSchicht`) stehen darin.
         groesse: [0.55, 1.95],
@@ -1119,6 +1124,43 @@
         let t = schnee / FOREST_PACK.bestand.waldgrenze;
         t = t < 0 ? 0 : t > 1 ? 1 : t;
         return (1 - t * t * (3 - 2 * t)) * wald;
+    }
+    // DER AUWALD (FOREST_PACK.auwald): der Wald-Anteil des Darts ist der größere aus dem Klima (`wald`, die Trockengrenze des
+    // Orts) und der Grundwasser-Nähe (`decke` des Orts × smoothstep der Feuchte `feu` zwischen den Rändern) — ohne Wasser in
+    // der Nähe (feu ≤ 0,25) bleibt `wald` byte-gleich. Stromberg et al. 1996: Flurabstand < 3 m dichter Galerie-Wald.
+    function forestAuwald(wald, decke, feu) {
+        const lo = FOREST_PACK.auwald[0];
+        const hi = FOREST_PACK.auwald[1];
+        let t = (feu - lo) / (hi - lo);
+        if (!(t > 0)) return wald;
+        if (!Number.isFinite(decke))
+            throw new Error("phyto-core forestAuwald: die Decke des Orts fehlt im Wuchs (KERN-PFLICHT)");
+        t = t > 1 ? 1 : t;
+        const g = decke * t * t * (3 - 2 * t);
+        return g > wald ? g : wald;
+    }
+    // DER NERV DES AUWALDS (O(1), auf den Werten, die der Dart ohnehin rechnet): nie unter dem Klima, nie über der Decke, ohne
+    // Wasser genau das Klima, im nassen Saum genau die Decke — sonst trägt ein trockener Hang Galerie-Wald oder das Ufer keinen.
+    function forestAuwaldHaelt(wald, decke, feu, wert) {
+        const lo = FOREST_PACK.auwald[0];
+        const hi = FOREST_PACK.auwald[1];
+        const top = decke > wald ? decke : wald;
+        const ort = `Wald ${wald} · Decke ${decke} · Feuchte ${feu}`;
+        const taeter =
+            "(Ränder feu 0,25 / 0,69 ≈ Flurabstand 5 / 3 m, Stromberg et al. 1996) — Täter: phyto-wald.js (forestAuwald)";
+        if (!(wert >= wald - 1e-12) || !(wert <= top + 1e-12))
+            return `AUWALD: ${ort}: Wald-Anteil ${wald} → ${wert} liegt nicht zwischen Klima und Decke ${taeter}`;
+        if (feu <= lo && wert !== wald) return `AUWALD: ${ort}: ohne Wasser ${wald} → ${wert} ${taeter}`;
+        if (feu >= hi && Math.abs(wert - top) > 1e-12)
+            return `AUWALD: ${ort}: im nassen Saum ${top} → ${wert} ${taeter}`;
+        return null;
+    }
+    // der Selbsttest des Nervs beim Laden: die Mutante feuert, das Gesetz schweigt
+    if (!forestAuwaldHaelt(0, 0.9, 0.1, 0.5)) throw new Error("phyto-core forestAuwaldHaelt: die Mutante „Auwald ohne Wasser 0,5“ feuert nicht"); // prettier-ignore
+    for (const f of [0.1, 0.4, 0.69, 1]) {
+        const w = forestAuwald(0.2, 0.9, f);
+        const n = forestAuwaldHaelt(0.2, 0.9, f, w);
+        if (n) throw new Error(`phyto-core forestAuwaldHaelt: das Gesetz selbst bricht: ${n}`);
     }
     // DER WALD AM SIEDLUNGSRAND (w20-wald-kosten, der Befund KOSTEN der vp-0611h: das Dorf trug 1 117 statt 486 Bäume binnen
     // 150 m): ein Ort trägt seine Dichte — sein Rand ist die Reichweite nach dem Ort-Gesetz (fachwerk `siedlungsReich`: 30 +
@@ -1762,10 +1804,31 @@
             if (surfaceY === null || !Number.isFinite(surfaceY)) continue;
             // die Waldgrenze (`forestWaldgrenze`): derselbe Wurf gegen die Geburt im Schnee des Sommers am Boden des Darts —
             // ohne Schnee bleibt jeder Wurf, wie er war
-            const grenze = geburt * forestWaldgrenze(ctx.schnee(x, z, surfaceY), wuchs.wald);
-            if (wurf > grenze) continue;
+            const schnee = ctx.schnee(x, z, surfaceY);
+            let grenze = geburt * forestWaldgrenze(schnee, wuchs.wald);
+            if (wurf > grenze) {
+                // DER AUWALD (`forestAuwald`): nimmt das Klima den Wurf, trinkt der Dart am Lauf das Grundwasser — derselbe Wurf
+                // gegen die Decke des Orts nach der Feuchte des Darts; kein neuer rng-Ruf, eine Zelle ohne Wasser bleibt byte-gleich
+                if (!(wuchs.wald < 1)) continue;
+                if (!Number.isFinite(wuchs.decke))
+                    throw new Error(
+                        "phyto-core planForestCell: die Decke des Orts fehlt im Wuchs (KERN-PFLICHT, der Auwald)"
+                    );
+                if (!(wuchs.decke > wuchs.wald)) continue;
+                if (typeof ctx.feuchteAt !== "function")
+                    throw new Error("phyto-core planForestCell: ctx.feuchteAt fehlt (KERN-PFLICHT, der Auwald)");
+                const feu = ctx.feuchteAt(x, z, surfaceY);
+                const au = forestAuwald(wuchs.wald, wuchs.decke, feu);
+                if (au === wuchs.wald) continue;
+                const nerv = forestAuwaldHaelt(wuchs.wald, wuchs.decke, feu, au);
+                if (nerv && !out.bruch) out.bruch = nerv;
+                grenze = geburt * forestWaldgrenze(schnee, au); // die Grenze des Darts trägt den Auwald bis zum Ort (gOrt, unten)
+                if (wurf > grenze) continue;
+            }
             const above = surfaceY - waterY;
-            if (above <= 0.4) continue; // im offenen/flachen Wasser wächst NICHTS (Vorlage _de<-0.2)
+            // im offenen/flachen Wasser wächst NICHTS (Vorlage _de < −0,2; die Seite des Laufs: wald nur bei tiefe < −0,2 m) — bis hier
+            // 0,4 m: die Kies-Ebene am Lauf liegt 0,2–0,4 m über dem Spiegel, und der Auwald stand dort nie
+            if (above <= 0.2) continue;
             // SLOPE-Grundierung (die Voxelwelt hat Klippen, die die Vorlage nicht kennt).
             const slope = ctx.slopeAt(x, z);
             if (rng() > 1 - ss(F.slopeLo, F.slopeHi, slope)) continue;
@@ -4290,6 +4353,8 @@ return { ARTEN, PARAMETER, standard, zufall, gauss, hash2, rauschen, fbm, naeslu
         forestLichtung,
         forestSchluss,
         forestWaldgrenze,
+        forestAuwald,
+        forestAuwaldHaelt,
         forestOrt,
         forestHangWald,
         forestOrtAbstand,
