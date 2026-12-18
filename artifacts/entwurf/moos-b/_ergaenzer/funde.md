@@ -259,3 +259,4 @@ Hilfs-Skripte dazu: `g5-sonde.js` (P5: `probe`, `lies2`, `korn`, `pose`, `bild`)
 44. 18.12.: Mit dem Schnitt „ohne Platte bei nurWerk“ trägt das Polster in der Welt nur Dreiecke mit einer Ecke h > 0; das Studio der
     Seite (nurWerk falsch) behält das volle Gitter. Ist die Kolonie leer (h ≤ 0 überall, junge Kolonie, Mars), ist der Index des Polsters leer
     (0 Dreiecke) — zeichne legt dann ein leeres Netz; bisher lag dort die ganze Platte.
+45. 18.12. (Sitz 2): Der Rasen Ceratodon sättigt jetzt bei 26 mm (5–25 a, Standzeit des Toten 25 a · nass²); nach 25 a hebt ihn der Bult (Belyea & Clymo 2001, derive bultZ) dennoch weiter: 40 mm bei 50 a, 67 mm bei 100 a — auf trockenem Grund (nass 0,24) bildet sich kein Katotelm (Clymo 1984: Torf nur unter dem Wasserspiegel), der Bult gilt dort nicht. Nicht geheilt (nicht Mangel dieses Sitzes); Messung: _ergaenzer/rasenhoehe.cjs.

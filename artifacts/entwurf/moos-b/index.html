@@ -248,9 +248,14 @@ function torfHoehe(d, A) {
 // als Torf ab). Zufluss halbe Säule (gestaucht wie v_Kato), Abbau α = zerfall: H_a = ½·v_Säule·(1 − e^{−α·min(tot, 25)})/α — Lang et
 // al. 2009 (J. Ecol., doi 10.1111/j.1365-2745.2009.01538.x, 27 Moose, Streu-Beutel 2 a): k = 0,11 ± 0,01 /a, die Zahl von zerfall bei 10 °C (0,12); ein Rasen mit
 // 3 mm/a trägt so 1,5 cm Braun, ein Wüstenmoos bei 21 °C 3 mm. Darunter beginnt der Torf (Katotelm) nach 25 a
+// DER RASEN SÄTTIGT (Ergänzer 18.12., Lehre „Rasenhöhe Ceratodon nach 10 a“ stand bei 49 mm statt 10–30): Clymos 25 a gelten im Moor, wo
+// das Wasser die toten Stämmchen trägt und feucht hält; auf trockenem Grund bricht die tote Basis im Wechsel von Nass und Trocken binnen
+// der Lebenszeit des Sprosses — Ceratodon: Stämmchen ≈ 1,3 cm, die oberen 0,5 cm der Zuwachs des laufenden Jahrs (USDA FEIS, Ceratodon
+// purpureus; Smith 2004: Rasen 1–3 cm), also ≈ 1 a totes Stämmchen unter ≈ 1,6 a grünem. Die Standzeit des Toten wächst mit der Nässe
+// quadratisch (nass trägt UND hält feucht): T = 25 a · nass², Torfmoos (nass 1) 25 a wie Clymo, Ceratodon (nass 0,24) 1,4 a
 function akroHoehe(d, tot) {
-  if (!(tot > 0)) return 0; const a = Math.max(1e-6, d.zerfall);
-  return 0.5 * d.vSaeule * (1 - Math.exp(-a * Math.min(tot, 25))) / a;
+  if (!(tot > 0)) return 0; const a = Math.max(1e-6, d.zerfall), T = 25 * d.nass * d.nass;
+  return 0.5 * d.vSaeule * (1 - Math.exp(-a * Math.min(tot, T))) / a;
 }
 // Torfalter in der Tiefe z unter der lebenden Schicht (Umkehrung, Newton)
 function torfAlter(d, z) { let A = z / Math.max(1e-9, d.vKato); for (let i = 0; i < 12; i++) { const f = torfHoehe(d, A) - z; const df = d.vKato * (0.3 * Math.exp(-d.zerfallK * A) + 0.7 * Math.exp(-(d.zerfallK + 1 / 300) * A)); A = Math.max(0, A - f / Math.max(1e-12, df)); } return A; }
@@ -350,14 +355,36 @@ const _gedGr = new Map();
 function _gruenderBei(p, d) { const k = schluessel(p); let z = _gedGr.get(k); if (!z) { z = zustandGruender(p, d, p.t); if (_gedGr.size > 32) _gedGr.clear(); _gedGr.set(k, z); } return z; }
 
 // ---------- Vorlagen (Gitter in Einheiten der Blattlänge) ----------
-function blattVorlage(p, d, lod) {
-  const reihen = lod === 0 ? 7 : lod === 1 ? 3 : 1;
-  const haarRel = d.haar / d.l;
+// das Profil des Blatts (eine Quelle für die Vorlage und ihren Sehnenfehler): Breite über u ∈ [0,1], Hohlheit quer
+function blattProfil(p) {
   const e = 0.3 + 0.08 * p.schlankheit;                       // Zuspitzung
   const hohl = 0.22 + 0.02 * (14 - p.schlankheit);            // Hohlheit quer
   const W = 0.5 / p.schlankheit;                              // halbe Breite relativ
+  return { hohl, breite: (u) => W * (0.55 + 0.45 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.95 + 0.05)), 0.5)) * Math.pow(1 - u, e) * 1.25 };
+}
+// DER SEHNENFEHLER DER VORLAGE (Luebke et al. 2003, Level of Detail for 3D Graphics, Kap. 3: Schirm-Fehler τ = 1 px): der größte
+// Abstand der wahren Blattkante (Breite, Rückbiegung 0,12·u², Hohlheit) von der Kante des Gitters mit `reihen` Reihen, in Blattlängen —
+// ein Blatt von L px trägt die Vorlage, deren Fehler·L ≤ τ ist. Gemessen (_ergaenzer/sehne.cjs): 1 Reihe 0,031–0,14 L, 3 Reihen
+// 0,005–0,036 L — die festen Schwellen 3,2 / 50 px gaben einem Blatt von 30 px 10 Dreiecke, wo 2 auf 1 px genau sind
+function blattSehne(p, reihen) {
+  const { hohl, breite } = blattProfil(p);
+  const kante = (u) => { const b = u >= 1 ? 0 : breite(u); return [b, 0.12 * u * u - hohl * b]; };
+  const kn = []; for (let r = 0; r < reihen; r++) kn.push(r / reihen); kn.push(1);
+  let max = 0;
+  for (let i = 0; i <= 200; i++) {
+    const u = i / 200; let k = 0; while (k < kn.length - 2 && u > kn[k + 1]) k++;
+    const f = (u - kn[k]) / (kn[k + 1] - kn[k]), A = kante(kn[k]), B = kante(kn[k + 1]), T = kante(u);
+    max = Math.max(max, Math.hypot(T[0] - (A[0] + (B[0] - A[0]) * f), T[1] - (A[1] + (B[1] - A[1]) * f)));
+  }
+  return max;
+}
+// die Stufen des Blatts: 0 nah (7 Reihen, 26 Dreiecke) · 1 mittel (3, 10) · 3 halb (2, 6) · 2 fern (1, 2) — gewählt nach blattSehne
+const BLATT_REIHEN = [7, 3, 1, 2];
+function blattVorlage(p, d, lod) {
+  const reihen = BLATT_REIHEN[lod];
+  const haarRel = d.haar / d.l;
+  const { hohl, breite } = blattProfil(p);
   const pos = [], uvs = [], idx = [];
-  const breite = (u) => W * (0.55 + 0.45 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.95 + 0.05)), 0.5)) * Math.pow(1 - u, e) * 1.25;
   for (let r = 0; r < reihen; r++) {
     const u = r / reihen; const b = breite(u); const zr = 0.12 * u * u;       // zurückgebogen nach außen (+z)
     pos.push(-b, u, zr - hohl * b, 0, u, zr, b, u, zr - hohl * b);
@@ -369,8 +396,8 @@ function blattVorlage(p, d, lod) {
     idx.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1);
   }
   const L = (reihen - 1) * 3; idx.push(L, L + 1, tip, L + 1, L + 2, tip);
-  if (lod < 2 && haarRel > 0.02) {                                         // Glashaar: gekreuzte schmale Bänder
-    const hb = 0.018 + 0.01 * (lod === 1 ? 1 : 0); const y1 = 1 + haarRel;
+  if (lod !== 2 && haarRel > 0.02) {                                       // Glashaar: gekreuzte schmale Bänder
+    const hb = 0.018 + 0.01 * (lod === 0 ? 0 : 1); const y1 = 1 + haarRel;
     const bands = lod === 0 ? 2 : 1;
     for (let k = 0; k < bands; k++) {
       const c = k === 0 ? [1, 0] : [0, 1]; const s = pos.length / 3;
@@ -480,18 +507,40 @@ function build(p0, naehe, nurWerk, auge) {
   // KOSTEN AM SCHIRM, nicht an der Nähe: ohne Budget der Welt 0,3 Blatt-Dreiecke und 0,05 Hüllen-Dreiecke je Bildpunkt des Schirms (1080 p:
   // 622 k und 104 k — das Paar: 1,31 M statt 5,28 M; vorher 4e5 + 2,6e6·Nähe = 1,92 M und 593 k, die das freie Auge zur Hälfte hinter den Rand des Blicks legte)
   const schirmPx = (A.px || 1080) * (A.px || 1080) * (A.aspekt || 1.78);
-  const budgetB = (A.budget && A.budget.blatt) || Math.round(0.3 * schirmPx);
+  // das Gitter des Körpers zuerst (seine Höhen und Dreiecke hängen nur an Nähe und Kolonie): die Grenze des Schirms trägt ALLE Teile,
+  // auch den Körper — seine Dreiecke gehen vom Budget der Blätter ab, wenn ein Rufer es reicht (samen-core belagBudget teilt nur Blatt,
+  // Hülle, Sporophyt, Tropfen)
+  const Nk = Math.round(klemm(70 + 150 * naehe * (A.qualitaet || 1), 50, 260));
+  const Rg = d.Rwerk * 1.03 + 0.004;
+  const gH = new Float64Array((Nk + 1) * (Nk + 1)), gI = new Int32Array((Nk + 1) * (Nk + 1));
+  for (let iz = 0, i = 0; iz <= Nk; iz++) for (let ix = 0; ix <= Nk; ix++, i++) { const hr = hoeheAus(zs, d.m, -Rg + 2 * Rg * ix / Nk, -Rg + 2 * Rg * iz / Nk); gH[i] = hr.h; gI[i] = hr.i; } // prettier-ignore
+  // OHNE PLATTE IN DER WELT (nurWerk): ein Dreieck, dessen drei Ecken jenseits der Kolonie liegen (h ≤ 0), ist Boden — den trägt die
+  // Welt, der Boden der Welt IST die Platte (Koordinator 16.12., Kopf 7614331847; Fahrt 18.12.: eine beige Platte ≈ 0,5 m flach auf
+  // dem Waldboden); das Dreieck am Rand bleibt, es führt den Körper bis unter den Grund. Das Studio (nurWerk falsch) zeigt den Grund
+  const gidx = [];
+  const gh = (i) => gH[i] > 0;
+  for (let iz = 0; iz < Nk; iz++) for (let ix = 0; ix < Nk; ix++) {
+    const a = iz * (Nk + 1) + ix, b = a + 1, c = a + Nk + 1, e = c + 1;
+    if (!nurWerk || gh(a) || gh(c) || gh(b)) gidx.push(a, c, b);
+    if (!nurWerk || gh(b) || gh(c) || gh(e)) gidx.push(b, c, e);
+  }
+  const budgetB = A.budget && A.budget.blatt ? Math.max(0, A.budget.blatt - gidx.length / 3) : Math.round(0.3 * schirmPx);
   const budgetH = (A.budget && A.budget.huelle) || Math.round(0.05 * schirmPx);
   const budgetT = (A.budget && A.budget.tropfen) || 9000;
-  const triBlatt = [0, 1, 2].map((k) => blattVorlage(p, d, k).index.length / 3);
+  const triBlatt = [0, 1, 2, 3].map((k) => blattVorlage(p, d, k).index.length / 3);
+  // die Sporophyten (Seta und Kapsel) zählen am Budget des Rufers (budget.sporophyt, samen-core belagBudget); ohne es tragen sie keines
+  const budgetS = (A.budget && A.budget.sporophyt) || Infinity, triKapsel = [0, 1].map((k) => kapselVorlage(p, d, k).index.length / 3);
+  let triS = 0;
   let triB = 0, triH = 0; const triHuelle = 16;
   const schnitt = A.schnitt || null;                     // {n:[x,y,z], d}: Halbraum dot(n,P) > d ist weg
   const qual = A.qualitaet || 1;
-  // die Stufe des Blatts nach dem Sehnenfehler ≤ 1 Bildpunkt (Luebke et al. 2003): drei Reihen tragen Rückbiegung 0,12·u² und Breitenprofil
-  // eines Blatts bis ≈ 50 px Länge (Fehler 0,02·L); sieben Reihen erst darüber — im Paar (Blatt 36 px) 26 → 14 Dreiecke je Blatt, gleiches Bild
-  const lodSchwelle0 = 50 / qual, lodSchwelle1 = 3.2 / qual, blattMin = 1.6 / qual;
+  // die Stufe des Blatts nach dem Sehnenfehler ≤ 1 Bildpunkt (Luebke et al. 2003): die Schwellen sind der Sehnenfehler der Vorlage selbst
+  // (blattSehne) — eine Reihe bis τ/f₁, zwei bis τ/f₂, drei bis τ/f₃, darüber sieben (τ = 1 px / Güte); Ceratodon (Schlankheit 6):
+  // 22 / 63 / 120 px. Das Glashaar trägt nur eine Vorlage mit Band — wo es ≥ 1 px misst, nie die eine Reihe
+  const lodSchwelle0 = 1 / (qual * blattSehne(p, 3)), lodSchwelle1 = 1 / (qual * blattSehne(p, 2)), lodSchwelle3 = 1 / (qual * blattSehne(p, 1)), blattMin = 1.6 / qual; // prettier-ignore
+  const haarRel = d.haar / d.l;
 
-  const bl = [new Schar(1 << 15), new Schar(1 << 16), new Schar(1 << 16)];
+  const bl = [new Schar(1 << 15), new Schar(1 << 16), new Schar(1 << 16), new Schar(1 << 16)];
   const stamm = new Schar(1 << 13), huelle = new Schar(1 << 14), kapsel = new Schar(1 << 11), kapselF = new Schar(1 << 11), tropfen = new Schar(1 << 13), tropfenF = new Schar(1 << 13), proto = new Schar(1 << 12);
   const setaPos = [], setaAttr = [], setaIdx = [];
   let blattZahl = 0, dMax = 0;
@@ -604,10 +653,13 @@ function build(p0, naehe, nurWerk, auge) {
     let modus = pxBlatt >= blattMin ? 2 : (lb * 2 * pxProRad / dist >= 0.6 ? 1 : 0);
     if (modus === 2 && triB > budgetB) modus = 1;
     if (modus === 1 && triH > budgetH) modus = 0;
-    if (triB > budgetB && triH > budgetH) break;          // alles Weitere trägt der Körper
-    if (modus === 0) continue;
-    dMax = Math.max(dMax, dist);
-    const lodB = pxBlatt >= lodSchwelle0 ? 0 : pxBlatt >= lodSchwelle1 ? 1 : 2;
+    // DER SPOROPHYT STEHT ÜBER DEM RASEN (bild.jpg: die Seten über dem ganzen Polster): den Trieb trägt jenseits des Budgets der Körper,
+    // die Seta nicht — mit einem Budget der Sporophyten (budget.sporophyt des Rufers) läuft die Wahl weiter, bis auch es voll ist
+    const sporoNoch = budgetS < Infinity && triS <= budgetS;
+    if (triB > budgetB && triH > budgetH && !sporoNoch) break;          // alles Weitere trägt der Körper
+    if (modus === 0 && !sporoNoch) continue;
+    if (modus > 0) dMax = Math.max(dMax, dist);
+    const lodB = pxBlatt >= lodSchwelle0 ? 0 : pxBlatt >= lodSchwelle1 ? 1 : pxBlatt >= lodSchwelle3 || (haarRel > 0.02 && pxBlatt * haarRel >= 1 / qual) ? 3 : 2;
     const sym = d.sym;
     // Achsen sammeln: [Startpunkt Spitze, Richtung zur Spitze, Länge, Krümmungsvektor, Blattgröße, istAst]
     const achsen = [];
@@ -629,7 +681,7 @@ function build(p0, naehe, nurWerk, auge) {
     }
     const vorBl = blattZahl;
     // Rahmen und Ausgabe je Achse
-    const axListe = achsen.slice();
+    const axListe = modus > 0 ? achsen.slice() : [];
     for (let ai = 0; ai < axListe.length; ai++) {
       const ax = axListe[ai];
       // Basis senkrecht zur Achse
@@ -684,8 +736,9 @@ function build(p0, naehe, nurWerk, auge) {
               alterJ, xA + (ax.wedel ? 0.004 * ax.alter0 : 0), h01(ix * 3 + j, iz, 77), th, lebt * auf, (j & 1) ? 1 : -1, ax.ast ? 1 : 0, gs);
             blattZahl++; triB += triBlatt[lodB];
             // Tropfen an der Blattspitze (nur nahe Blätter)
-            if (lodB < 2 && tropfen.n + tropfenF.n < budgetT && h01(ix + 7 * j, iz, 333) < (d.haar > 0 ? 0.26 : 0.13) * auf) {
-              const rT = d.rTropfen * (0.45 + 0.8 * h01(ix, iz + 5 * j, 334)) * Math.min(1, gs / d.l + 0.3);
+            // der Tropfen nach SEINER Größe im Bild (unter einem Bildpunkt Durchmesser trägt ihn der Stoff), nicht nach der Stufe des Blatts
+            const rT = d.rTropfen * (0.45 + 0.8 * h01(ix, iz + 5 * j, 334)) * Math.min(1, gs / d.l + 0.3);
+            if (2 * rT * pxProRad / dist >= 1 / qual && tropfen.n + tropfenF.n < budgetT && h01(ix + 7 * j, iz, 333) < (d.haar > 0 ? 0.26 : 0.13) * auf) {
               const reach = gs * (1 + d.haar / Math.max(1e-6, d.l));
               (rT * pxProRad / dist > 10 ? tropfen : tropfenF).dazu(rT, 0, 0, 0, rT * 0.92, 0, 0, 0, rT, ox + Yx * reach, oy + Yy * reach - rT * 0.55, oz + Yz * reach, h01(ix, iz, 335 + j), rT, 0, 0, 0, 0, 0, 0);
             }
@@ -748,7 +801,15 @@ function build(p0, naehe, nurWerk, auge) {
         const kaz = h01(ix, iz, 4545 + jg) * 2 * Math.PI;
         const kr = (0.8 + 2.5 * spo.welk + (p.seta < 8 ? 6 : 0)) / Math.max(Ls, 0.002) * (0.4 + 0.6 * h01(ix, iz, 4646));
         const kx = Math.cos(kaz), kz = Math.sin(kaz);
-        const ring = pxS > 30 ? 8 : 4, seiten = pxS > 30 ? 6 : 4;
+        // DIE SETA NACH IHRER GRÖSSE IM BILD (Sehnenfehler ≤ τ, Luebke et al. 2003): der Umfang eines Rohrs vom Radius r px mit n Seiten
+        // weicht r·(1 − cos(π/n)) ab, der Bogen vom Krümmungsradius ρ px mit m Ringen ρ·(1 − cos(φ/2m)) — n und m die kleinsten, die τ halten
+        // (vorher fest 6 × 8 = 96 Dreiecke über 30 px Länge: eine Seta von 2 px Breite trug sechs Seiten)
+        const sehne = (r) => (r <= 0.5 / qual ? Math.PI : Math.acos(1 - 1 / (qual * r)));
+        const rPx = d.setaR * pxProRad / dist, phiS = Math.abs(kr) * Ls;
+        const seiten = Math.max(3, Math.min(6, Math.ceil(Math.PI / sehne(rPx))));
+        const ring = Math.max(2, Math.min(8, Math.ceil(phiS / (2 * sehne(pxS / Math.max(1e-6, phiS))))));
+        if (triS > budgetS) continue;
+        triS += 2 * ring * seiten;
         const base = setaPos.length / 3; const phase = h01(ix, iz, 4747) * 6.283;
         let tipX = 0, tipY = 0, tipZ = 0, tdx = 0, tdy = 1, tdz = 0;
         for (let r = 0; r <= ring; r++) {
@@ -779,6 +840,7 @@ function build(p0, naehe, nurWerk, auge) {
           const wx = cyd * qz, wy = czd * qx - cxd * qz, wz = -cyd * qx;
           const Lk = d.kapL * (0.25 + 0.75 * spo.kapsel), Rk = d.kapR * (0.3 + 0.7 * spo.kapsel) * (1 - 0.25 * spo.welk);
           const pxK = Lk * pxProRad / dist;   // die Stufe der Kapsel misst die KAPSEL im Bild (41 px im Paar), nicht die Seta (522 px); 72 Dreiecke tragen ≤ 80 px
+          triS += triKapsel[pxK > 80 ? 0 : 1];
           (pxK > 80 ? kapsel : kapselF).dazu(qx * Rk, 0, qz * Rk, cxd * Lk, cyd * Lk, czd * Lk, wx * Rk, wy * Rk, wz * Rk, tipX, tipY, tipZ,
             spo.reife, spo.welk, phase, d.setaNachg, spo.deckel, Ls, pxS > 30 ? 0 : 1, 0);
         }
@@ -787,12 +849,10 @@ function build(p0, naehe, nurWerk, auge) {
   }
 
   // --- der Körper (Polster): Fläche aus feld, nah abgesenkt auf die Sichttiefe der Krone ---
-  const Nk = Math.round(klemm(70 + 150 * naehe * qual, 50, 260));
-  const gpos = [], guv = [], gattr = [], gidx = [];
-  const Rg = d.Rwerk * 1.03 + 0.004;
-  for (let iz = 0; iz <= Nk; iz++) for (let ix = 0; ix <= Nk; ix++) {
+  const gpos = [], guv = [], gattr = [];
+  for (let iz = 0, i = 0; iz <= Nk; iz++) for (let ix = 0; ix <= Nk; ix++, i++) {
     const x = -Rg + 2 * Rg * ix / Nk, z = -Rg + 2 * Rg * iz / Nk;
-    const hr = hoeheAus(zs, d.m, x, z); const h = hr.h;
+    const hr = { h: gH[i], i: gI[i] }; const h = hr.h;
     const dist = Math.hypot(x - ex, h - ey, z - ez);
     const nahe = dMax > 0 ? glatt(dMax * 1.02, dMax * 0.85, dist) : 0;
     const senk = h > 0 ? (d.sym > 0.5 ? h * 0.75 * nahe : Math.min(h * 0.92, d.zSicht * 0.85 * nahe)) : 0;   // Etagen: die Wedel sind die Haut
@@ -800,15 +860,6 @@ function build(p0, naehe, nurWerk, auge) {
     gpos.push(x, h > 0 ? h - senk : -0.0015 + pr * 0.00003, z);
     guv.push(ix / Nk, iz / Nk);
     gattr.push(hr.i >= 0 ? zs.a[hr.i] : 0, pr, senk, h);
-  }
-  // OHNE PLATTE IN DER WELT (nurWerk): ein Dreieck, dessen drei Ecken jenseits der Kolonie liegen (h ≤ 0), ist Boden — den trägt die
-  // Welt, der Boden der Welt IST die Platte (Koordinator 16.12., Kopf 7614331847; Fahrt 18.12.: eine beige Platte ≈ 0,5 m flach auf
-  // dem Waldboden); das Dreieck am Rand bleibt, es führt den Körper bis unter den Grund. Das Studio (nurWerk falsch) zeigt den Grund
-  const gh = (i) => gattr[i * 4 + 3] > 0;
-  for (let iz = 0; iz < Nk; iz++) for (let ix = 0; ix < Nk; ix++) {
-    const a = iz * (Nk + 1) + ix, b = a + 1, c = a + Nk + 1, e = c + 1;
-    if (!nurWerk || gh(a) || gh(c) || gh(b)) gidx.push(a, c, b);
-    if (!nurWerk || gh(b) || gh(c) || gh(e)) gidx.push(b, c, e);
   }
   const koerper = gitterMitNormalen(gpos, guv, gidx);
   koerper.attrA = new Float32Array(gattr);
@@ -823,6 +874,7 @@ function build(p0, naehe, nurWerk, auge) {
   sch('huellen', 'blatt', huelle, roehreVorlage(4, 2, (v) => (v < 0.6 ? 1 : 1 - (v - 0.6) / 0.4 * 0.7)));
   sch('blaetter-nah', 'blatt', bl[0], blattVorlage(p, d, 0));
   sch('blaetter-mittel', 'blatt', bl[1], blattVorlage(p, d, 1));
+  sch('blaetter-halb', 'blatt', bl[3], blattVorlage(p, d, 3));
   sch('blaetter-fern', 'blatt', bl[2], blattVorlage(p, d, 2));
   if (setaPos.length) {
     const sp = new Float32Array(setaPos), sa = new Float32Array(setaAttr); const n = sp.length / 3;
@@ -1117,8 +1169,10 @@ function bewege(gruppe, p0) {
 // der Hintergrund ist dann Wald und Licht, nicht die übrige Kolonie. Abstand ∝ Polstergröße, Auge knapp über dem Grund.
 const _gedEin = new Map();
 function einstellung(p0) {
-  const p = voll(p0); const k = schluessel(p, true); const alt = _gedEin.get(k); if (alt) return alt;
-  if (k === schluessel(voll(TYPEN['Hornzahnmoos']), true)) return ANSICHTEN['Einstellung'];   // die Eröffnung selbst (Drehbuch)
+  // der Schlüssel trägt JEDE Eingabe, auch t: die Wahl liest zustandGruender(p, d, p.t) — ohne t stand nach einem Sprung der Uhr um
+  // +300 a die Kamera des alten Polsters (Fund 092348c513; Satz 8: ein Gedächtnis ist nie falsch)
+  const p = voll(p0); const k = schluessel(p); const alt = _gedEin.get(k); if (alt) return alt;
+  if (k === schluessel(voll(TYPEN['Hornzahnmoos']))) return ANSICHTEN['Einstellung'];   // die Eröffnung selbst (Drehbuch)
   const d = derive(p); const z = zustandGruender(p, d, p.t);
   const fr = d.frucht > 0.02 && d.setaL > 0 && !d.sym;
   const hAt = (x, y) => feld(p, x, y).hoehe;   // dieselbe Fläche, die das Studio und die Welt sehen (Bank und Bult eingeschlossen)
@@ -1358,7 +1412,19 @@ const WELT = (() => {
   // EIN KERN JE SEITE (16.12. 18:34): die zweite Fassung von build, zeichne, derive, feld und lehren fiel (der Kern im Welt-Block, UEBERSCHRIEBEN,
   // budgetBei); der Bult am Spiegel und die Rhizome der Polytrichaceae stehen als Gesetz im Kern-Block (derive), Größe und Ort sind Werte der Bindung
   // was das Werk in der Welt zeigt (die Kinder der Gruppe von zeichne, je Schicht von build): Boden, Himmel und Licht trägt die Welt
-  const ZEICHNET = ['polster', 'protonema', 'staemmchen', 'huellen', 'blaetter-nah', 'blaetter-mittel', 'blaetter-fern', 'seten', 'kapseln-nah', 'kapseln-fern', 'tropfen', 'tropfen-fern'];
+  const ZEICHNET = ['polster', 'protonema', 'staemmchen', 'huellen', 'blaetter-nah', 'blaetter-mittel', 'blaetter-halb', 'blaetter-fern', 'seten', 'kapseln-nah', 'kapseln-fern', 'tropfen', 'tropfen-fern'];
+
+  // DAS BUDGET DER SEITE JE NÄHE (Vertrag samen-core belagBudget, Z. 2885: der Rufer teilt die EINE Grenze des Schirms, 1,4 M, nach
+  // diesem Verhältnis; ohne budgetBei fiel die Seite auf 0,3·Schirm-Pixel Blatt-Dreiecke und baute an ihrer EINSTELLUNG 0,33 der Blätter
+  // und 0,31 der Sporophyten ihres Bilds, 18.12.). Der Wunsch ist das Budget des eigenen Studios (Blatt 2,4e6 + Hülle 4e5 = 2,8e6), geteilt
+  // wie das Bild selbst kostet: an der EINSTELLUNG 173 981 Blätter zu je ≈ 6 Dreiecken (blattSehne, τ = 1 px) gegen 3 884 Sporophyten zu
+  // je ≈ 154 (Seta nach ihrer Sehne, Kapsel 72/336) — 0,63 : 0,37 der Teile, die das Bild tragen; die Hülle trägt nur, wo die Blätter
+  // unter einem Bildpunkt fallen (fern: Anteil wächst mit 1 − Nähe), die Tropfen ein Fünfzigstel
+  const WUNSCH = 2.8e6;
+  function budgetBei(n) {
+    const q = clamp(+n || 0, 0, 1), h = 0.3 * (1 - q) ** 3, r = 1 - h - 0.02;
+    return { blatt: Math.round(WUNSCH * r * 0.63), sporophyt: Math.round(WUNSCH * r * 0.37), huelle: Math.round(WUNSCH * h), tropfen: Math.round((WUNSCH * 0.02) / 80) };
+  }
 
   // DIE LEHREN DER BINDUNG
   function lehren(w) {
@@ -1439,7 +1505,7 @@ const WELT = (() => {
   // stammt — Hornzahnmoos (TYPEN, Kern Z. 67), Auge und Ziel aus ANSICHTEN['Einstellung'] (Kern Z. 99), die Sonne gegen das Licht
   // (Durchscheinen des Polsterrands, plan.md §2). Das Paar baut rechts mit DIESEM p, also ohne bindung: dieselben Ursachen wie links
   const EINSTELLUNG = { p: voll(TYPEN['Hornzahnmoos']), auge: ANSICHTEN['Einstellung'].auge.slice(), ziel: ANSICHTEN['Einstellung'].ziel.slice(), fov: ANSICHTEN['Einstellung'].fov, sonne: [0.31, 0.11, -0.94] };
-  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, ZEICHNET, lehren, SPIEGEL, EINSTELLUNG, satz, tAus, formMass };
+  return { GROESSEN, ACHSEN, bindung, VORKOMMEN, ZEICHNET, lehren, SPIEGEL, EINSTELLUNG, satz, tAus, formMass, budgetBei };
 })();
 // WELT-ENDE
 </script>
