@@ -2342,6 +2342,25 @@
         }
         return null;
     }
+    // (rein) WER IM FENSTER DAS WASSER ZEICHNET (A250: EIN Fluss, nie zwei übereinander, nie keiner): zeichnet das Werk der Seite
+    // den Körper `wasser` (`da`, was der Lauf nach WELT.ZEICHNET sichtbar ließ, `entwurfLauf` teile.da), weicht das Wasser des Buchs
+    // im Loch; sonst läuft es durch das Fenster auf dem Bett der Seite, und sein Spiegel steht dort über der Sohle (sonst kein
+    // Wasser im Fenster) und höchstens am Spiegel der Linie oder der Krone (sonst flutet es über das Ufer der Seite). `spiegelBuch(k)`
+    // der Spiegel des Buchs an der Zeile k (gelaende-core flussAm.surfaceY; gemessen Bogen −7483:2260: −18 … +1 mm gegen die Linie
+    // an 14 von 14 Zeilen). O(n) über die ≈ 20 Zeilen der Bahn, je Bau einmal → { weicht, riss: null oder Text }
+    function entwurfLinieWasser(da, bahn, spiegelBuch) {
+        const weicht = da.includes("wasser");
+        if (weicht) return { weicht, riss: null };
+        let [ohne, unter, ueber] = [0, 0, 0];
+        for (let k = 0; k < bahn.n; k++) {
+            const y = spiegelBuch(k);
+            if (!Number.isFinite(y)) ohne++;
+            else if (!(y > bahn.sohle[k])) unter++;
+            else if (y > Math.max(bahn.krone[k], bahn.spiegel[k]) + 1e-3) ueber++;
+        }
+        const riss = ohne + unter + ueber ? `das Wasser des Buchs läuft durch das Fenster: ${ohne} Zeilen ohne Lauf des Buchs, ${unter} mit dem Spiegel unter der Sohle der Seite, ${ueber} über ihrer Krone (Soll 0 von ${bahn.n})` : null; // prettier-ignore
+        return { weicht, riss };
+    }
     // Selbsttest (Laden, O(1)): ein Lauf aus zwei Gliedern längs einer Welle (Sohle 10 → 8 → 6, D = 2, f = 1/4), zwei Fenster mit
     // 50 m Überlappung tragen an derselben s dieselbe Zeile (Naht 0), der Spiegel liegt zwischen Bett und Krone und fällt stromab,
     // der Grund ist der Boden des Rufers; eine Linie lässt `feld` mit Grund (m = n, ohne Lücke)
@@ -2399,6 +2418,13 @@
         if (entwurfLinieHaelt(a, 100, 0, b, 130, 0)) riss.push("der Nerv feuert ohne Bruch");
         const m = { bahn: Object.assign({}, b.bahn, { spiegel: b.bahn.krone.map((k) => k + 0.1) }) };
         if (!entwurfLinieHaelt(a, 100, 0, m, 130, 0)) riss.push("der Nerv schweigt beim Spiegel über der Krone");
+        // DAS WASSER IM FENSTER (A250): zeichnet die Seite kein `wasser`, läuft das des Buchs durch — sein Spiegel auf dem der Linie:
+        // still; Mutante: der Spiegel des Buchs unter der Sohle (kein Wasser im Fenster) → er feuert; mit `wasser` weicht es
+        const WB = b.bahn;
+        const wDurch = entwurfLinieWasser(["bett"], WB, (k) => WB.spiegel[k]);
+        const wTrocken = entwurfLinieWasser(["bett"], WB, (k) => WB.sohle[k] - 0.1);
+        const wWeicht = entwurfLinieWasser(["wasser", "bett"], WB, () => NaN);
+        if (wDurch.weicht || wDurch.riss || !wTrocken.riss || !wWeicht.weicht || wWeicht.riss) riss.push(`Wasser im Fenster: durch ${wDurch.riss}, trocken ${wTrocken.riss}, weicht ${wWeicht.weicht} (Soll still, feuert, weicht)`); // prettier-ignore
         // die Rinne: ein Boden über der Krone (das grobe Netz verlor das Bett) — mit der Fräse trägt der feine Grund (1 m) die
         // Tiefe 1,5 m, der Nerv schweigt; Mutante „Boden ohne Rinne“ (die Fräse fehlt) → Tiefe < 0, er feuert
         const hoch = Object.assign(o(100), { hoehe: () => 20, fein: 1 });
@@ -3527,6 +3553,7 @@
         einstellungLauf: einstellungLauf,
         entwurfLinieNaht: entwurfLinieNaht,
         entwurfLinieHaelt: entwurfLinieHaelt,
+        entwurfLinieWasser: entwurfLinieWasser,
         entwurfLinieFall: entwurfLinieFall,
         entwurfLinieTiefe: entwurfLinieTiefe,
         ENTWURF_LAESST: ENTWURF_LAESST,
