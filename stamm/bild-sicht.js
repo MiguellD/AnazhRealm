@@ -1781,9 +1781,10 @@ class AnazhRealm_bild_sicht {
             .mul(length(cameraPosition.sub(vWorldPos)).div(_fragTiefeM));
         // DAS GEWÄSSER DER ECKE (unter-wasser): der Körper und sein Durchlass je Typ aus dem EINEN Medium (`_wasserMedium`:
         // R∞ und K_d der Optik des Gesetzes, dieselbe, die die Kamera unter dem Spiegel liest), gemischt nach dem, was die Ecke
-        // vom Gewässer weiß — der Ozean-Anteil `aWave` (das Meer) und die Strömung (`riverness`, 0 See … 1 Lauf; die Ecke kennt
-        // die Breite des Laufs nicht: jeder Lauf trägt hier den Körper des Bachs, bei mittlerem Abfluss); stehend der See. Bis
-        // unter-wasser trug jedes Wasser über dem Spiegel die Look-Zahl `wK` (6,5/2,0/1,2) und b_b 0,1: ein Körper für alle.
+        // vom Gewässer weiß — der Ozean-Anteil `aWave` (das Meer), die Strömung (`riverness`, 0 See … 1 Lauf) und die Art des
+        // Laufs (`aFluss`, gelaende-core `laufFlussAn`: 1 Fluss, 0 Bach, nach `gewaesserArt`); stehend der See. Bis A250 kannte die
+        // Ecke die Breite nicht und jeder Lauf trug den Körper des Bachs (R 549 nm 0,46 % statt 4,43 % — der 30-m-Lauf aus 480 m
+        // ein schwarzes Band). Bis unter-wasser trug jedes Wasser über dem Spiegel die Look-Zahl `wK` und b_b 0,1.
         const fmag = length(aFlowV);
         const riverness = smoothstep(float(0.04), float(0.5), fmag);
         // DAS JAHR DES KÖRPERS (plankton-gesetz): Körper und Durchlass sind Uniforms — das Plankton des Typs wechselt mit der Phase
@@ -1795,7 +1796,9 @@ class AnazhRealm_bild_sicht {
                 uniform(new THREE.Vector3(...this._wasserKoerperArt(art))),
                 uniform(new THREE.Vector3(...this._wasserMedium(0, 0, art).kd)),
             ]);
-        const [tSee, tLauf, tMeer] = ["see", "bach", "meer"].map(typ);
+        const [tSee, tBach, tFluss, tMeer] = ["see", "bach", "fluss", "meer"].map(typ);
+        const aFlussV = attribute("aFluss", "float");
+        const tLauf = [0, 1].map((i) => mix(tBach[i], tFluss[i], aFlussV));
         const jeTyp = (i) => mix(mix(tSee[i], tLauf[i], riverness), tMeer[i], aWaveV.clamp(0.0, 1.0));
         const koerperAlbedo = jeTyp(0);
         // DER DURCHLASS (Beer-Lambert, K_d des Gewässers je Kanal): der Weg vom Grund zum Auge plus der Weg des

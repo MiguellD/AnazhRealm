@@ -945,12 +945,8 @@ class AnazhRealm_wasser_zellen {
         const f32 = (a) => (a instanceof Float32Array ? a : new Float32Array(a));
         const geom = new THREE.BufferGeometry();
         geom.setAttribute("position", new THREE.BufferAttribute(f32(data.positions), 3));
-        geom.setAttribute("aFlow", new THREE.BufferAttribute(f32(data.aFlow), 2));
-        geom.setAttribute("aWave", new THREE.BufferAttribute(f32(data.aWave), 1));
-        geom.setAttribute("aStreich", new THREE.BufferAttribute(f32(data.aStreich), 1));
-        geom.setAttribute("aDepth", new THREE.BufferAttribute(f32(data.aDepth), 1));
-        geom.setAttribute("aSlope", new THREE.BufferAttribute(f32(data.aSlope), 1));
-        geom.setAttribute("aMeer", new THREE.BufferAttribute(f32(data.aMeer), 1));
+        // jedes Merkmal der Ecke aus der EINEN Liste (gelaende-core `WASSER_ECKE`, A250): ein fehlendes Feld ist der Nerv
+        globalThis.__gelaendeCore.wasserEckeLegen(geom, THREE.BufferAttribute, geom.attributes.position.count, data, true, "stamm/wasser-zellen.js _voxelChunkWaterIso"); // prettier-ignore
         const ix = data.indices;
         geom.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array ? ix : new Uint32Array(ix), 1));
         const mat = this._ensureHydroSurfaceMaterial();
@@ -974,7 +970,7 @@ class AnazhRealm_wasser_zellen {
 
     // Die EINE pure-typed-array-Mathematik des Zell-Oberkanten-Sheets: keine THREE-Objekte, Zellen/Level
     // NUR via ctx → der Worker-Mirror `buildWaterSheetGeometry` ist byte-identisch. Liefert
-    // {positions, indices, aFlow, aWave, aStreich, aDepth, aSlope, aMeer} (plain Arrays) oder null.
+    // {positions, indices, je Merkmal von `WASSER_ECKE` eine Liste} (plain Arrays) oder null.
     _computeWaterSheetData(cx, cz, ctx) {
         // Wie die Zellen + die Fläche: IMMER LOD0 (V9.93/V18.22 — eine Skala).
         const cfg0 = this._voxelChunkConfig(0);
@@ -1301,20 +1297,14 @@ class AnazhRealm_wasser_zellen {
         _smoothWetAttr(flowZG);
         // Vertex-Grid (dim+1)²: Vertex (i,k) = Ecke der Spalten (i−1,k−1)…(i,k).
         const NV = dim + 1;
-        const positions = [];
-        const indices = [];
-        const aFlow = [];
-        const aWave = [];
-        const aDepth = [];
-        const aSlope = [];
-        // DIE GEZEIT IM BILD (planet.wasser.gezeiten #1): 1, wo das Meer mit seinem Hub den ruhenden Vertex trägt (`atlasSpiegel`
-        // aus.meer) — der Vertex liegt in der Ruhe-Höhe des Meers, Bild (`uGezeit`) und Körper (`_wasserNetzHoehe`) heben ihn um
-        // den Hub der Stufe, die JETZT gilt (`_gezeitGilt`); bis hier stand das Sheet auf der Stufe seines Baus (Hub 0 m am Gerät)
-        const aMeer = [];
-        // DIE STREICHLÄNGE je Vertex (planet.wasser.seegang): f = √(F/fRef) des Kerns (`seegangStreich`), nur wo die See wogt
-        const aStreich = [];
-        const ECKE = { positions, aFlow, aWave, aStreich, aDepth, aSlope, aMeer };
         const GK = globalThis.__gelaendeCore;
+        // die Listen der Haut aus der EINEN Liste der Merkmale (gelaende-core `WASSER_ECKE`, A250); darunter `aMeer`, die GEZEIT IM
+        // BILD (planet.wasser.gezeiten #1): 1, wo das Meer mit seinem Hub den ruhenden Vertex trägt (`atlasSpiegel` aus.meer) — der
+        // Vertex liegt in der Ruhe-Höhe des Meers, Bild (`uGezeit`) und Körper (`_wasserNetzHoehe`) heben ihn um den Hub der Stufe,
+        // die JETZT gilt (`_gezeitGilt`)
+        const ECKE = GK.wasserEckeNeu();
+        const { positions, aDepth, aMeer } = ECKE;
+        const indices = [];
         // die Lage EINMAL je Blatt (Meister 17.12., Kopf e8a6e00a: `this._gelaende()` je Ecke — Merker, Form-Frage, Leser-Meldung
         // (D)²-mal je Blatt — hob die Scheibe der Wasser-Zellen 1,00 → 1,56 ms); sie ist im Bau eines Blatts eine Konstante
         const LAGE = this._gelaende();
@@ -1430,12 +1420,7 @@ class AnazhRealm_wasser_zellen {
         const dupVert = (srcId, nx, ny, nz, slopeOverride, meer) => {
             const id = positions.length / 3;
             positions.push(nx, ny, nz);
-            aWave.push(aWave[srcId]);
-            aStreich.push(aStreich[srcId]);
-            aDepth.push(aDepth[srcId]);
-            aSlope.push(slopeOverride !== undefined ? slopeOverride : aSlope[srcId]);
-            aMeer.push(meer);
-            aFlow.push(aFlow[srcId * 2], aFlow[srcId * 2 + 1]);
+            GK.wasserEckeKopie(ECKE, srcId, { aSlope: slopeOverride, aMeer: meer });
             return id;
         };
         for (let k = 0; k < dim; k++) {
@@ -1535,7 +1520,7 @@ class AnazhRealm_wasser_zellen {
                 positions[3 * v + 1] -= hubBau;
                 aDepth[v] -= hubBau;
             }
-        return { positions, indices, aFlow, aWave, aStreich, aDepth, aSlope, aMeer };
+        return Object.assign(ECKE, { indices });
     }
 
     // V9.72 (Welle C.2) — Iso-Wasser-Mesh disposen. Geometry wird disposed,

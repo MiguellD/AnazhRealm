@@ -162,7 +162,6 @@ class AnazhRealm_bild_kosten {
         geo.rotateY(dreh); // lokal x → e (die Drehung um y lässt die Normale stehen)
         geo.translate(x, y, z);
         const n = geo.attributes.position.count;
-        const eins = (k, v) => geo.setAttribute(k, new T.BufferAttribute(new Float32Array(n).fill(v), 1));
         const stoff = this._ensureHydroSurfaceMaterial(), fl = new Float32Array(2 * n), steil = new Float32Array(n).fill(S); // prettier-ignore
         if (S > 0) {
             // aFlow ist ein ANTEIL (|aFlow| ≤ 1, wie wasser-zellen.js): der Shader multipliziert mit WG.wellen.adv
@@ -185,13 +184,9 @@ class AnazhRealm_bild_kosten {
                     `NERV bach-bergab: die Hoehe steigt laengs aFlow (${fall.toFixed(4)} <= 0, Schwelle 0) — stamm/bild-kosten.js _buehneWasser`
                 );
         }
-        geo.setAttribute("aFlow", new T.BufferAttribute(fl, 2));
-        // ein stehender See: keine Dünung der offenen See, die Kräuselung trägt `uLakeRipple`
-        eins("aWave", 0);
-        eins("aStreich", 1);
-        eins("aDepth", tiefe);
-        geo.setAttribute("aSlope", new T.BufferAttribute(steil, 1));
-        eins("aMeer", 0);
+        // jedes Merkmal der Wasser-Ecke aus der EINEN Liste (gelaende-core `WASSER_ECKE`, A250); ein stehender See: keine Dünung
+        // der offenen See (aWave auf seiner Vorgabe 0), die Kräuselung trägt `uLakeRipple`
+        globalThis.__gelaendeCore.wasserEckeLegen(geo, T.BufferAttribute, n, { aFlow: fl, aDepth: tiefe, aSlope: steil }, false, "stamm/bild-kosten.js _buehneWasser"); // prettier-ignore
         const m = new T.Mesh(geo, stoff);
         m.renderOrder = 1;
         m.userData = { chunkSatz: "wasser", isHydrosphere: true, hydroKind: "chunk-water-satz" };

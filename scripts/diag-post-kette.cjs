@@ -1514,9 +1514,8 @@ function buehne(nFrames, nachtLicht, flammeProbe, torProbe, knieProbe, tonProbe,
         const wg = new T.PlaneGeometry(24, 24, 4, 4);
         wg.rotateX(Math.PI / 2);
         const nV = wg.attributes.position.count;
-        wg.setAttribute("aFlow", new T.BufferAttribute(new Float32Array(nV * 2), 2));
         wg.setAttribute("aShore", new T.BufferAttribute(new Float32Array(nV).fill(1), 1));
-        wg.setAttribute("aWave", new T.BufferAttribute(new Float32Array(nV), 1));
+        globalThis.__gelaendeCore.wasserEckeLegen(wg, T.BufferAttribute, nV, null, false, "scripts/diag-post-kette.cjs"); // jedes Merkmal aus der EINEN Liste (gelaende-core `WASSER_ECKE`, A250)
         const wasser = new T.Mesh(wg, r._ensureHydroSurfaceMaterial());
         wasser.position.set(x0, y0 - 3, z0 - 14);
         // Der Grund 0,3 m unter dem Spiegel, weiß: der optische Weg ist endlich und kurz, der Grund scheint durch, die Farbe

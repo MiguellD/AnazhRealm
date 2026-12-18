@@ -666,11 +666,9 @@
         const N = GK.laufWasserNetz(lage.bahn, { boden: (x, z) => linieGrundBei(lage.grund, x, z) });
         if (mutante === "wasser-steigt") N.positions[4] += 1; // die erste nasse Ecke steigt 1 m über den Spiegel
         const bruch = GK.laufWasserHaelt(lage.bahn, N),
-            geo = new T.BufferGeometry(),
-            f32 = (a) => new Float32Array(a);
-        geo.setAttribute("position", new T.BufferAttribute(f32(N.positions), 3));
-        geo.setAttribute("aFlow", new T.BufferAttribute(f32(N.aFlow), 2));
-        for (const a of ["aWave", "aStreich", "aDepth", "aSlope", "aMeer"]) geo.setAttribute(a, new T.BufferAttribute(f32(N[a]), 1));
+            geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.BufferAttribute(new Float32Array(N.positions), 3));
+        GK.wasserEckeLegen(geo, T.BufferAttribute, N.positions.length / 3, N, true, "worlds/huelle/skelett.js wasserDesLaufs"); // die Ecken aus der EINEN Liste (gelaende-core WASSER_ECKE)
         geo.setIndex(new T.BufferAttribute(Uint32Array.from(N.indices), 1));
         const mat = wirt._ensureHydroSurfaceMaterial();
         if (!mat) throw new Error("der Wirt gibt keinen Stoff des Wassers (stamm/bild-sicht.js _ensureHydroSurfaceMaterial → null)");

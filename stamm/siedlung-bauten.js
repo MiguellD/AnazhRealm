@@ -2443,15 +2443,8 @@ class AnazhRealm_siedlung_bauten {
         if (art === "wasser")
             return {
                 name: "wasserSatz",
-                attr: [
-                    ["position", 3],
-                    ["aFlow", 2],
-                    ["aWave", 1],
-                    ["aStreich", 1],
-                    ["aDepth", 1],
-                    ["aSlope", 1],
-                    ["aMeer", 1],
-                ],
+                // jedes Merkmal der Wasser-Ecke aus der EINEN Liste (gelaende-core `WASSER_ECKE`, A250)
+                attr: [["position", 3], ...globalThis.__gelaendeCore.WASSER_ECKE.map((m) => [m.name, m.k])],
                 mat: this._ensureHydroSurfaceMaterial(),
                 schatten: false,
                 empfang: false,

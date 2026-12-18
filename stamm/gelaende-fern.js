@@ -720,14 +720,10 @@ class AnazhRealm_gelaende_fern {
             const geom = new THREE.BufferGeometry();
             const vCount = positions.length / 3;
             geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-            // der VOLLE Material-Vertrag (WebGPU strikt — jedes gelesene Attribut MUSS da sein):
-            geom.setAttribute("aFlow", new THREE.Float32BufferAttribute(new Float32Array(vCount * 2), 2));
-            geom.setAttribute("aWave", new THREE.Float32BufferAttribute(aWave, 1));
-            geom.setAttribute("aStreich", new THREE.Float32BufferAttribute(aStreich, 1));
-            geom.setAttribute("aDepth", new THREE.Float32BufferAttribute(aDepth, 1));
-            geom.setAttribute("aSlope", new THREE.Float32BufferAttribute(new Float32Array(vCount), 1));
-            // die Gezeit trägt der Ring selbst (`_fernRingWasserNeu` legt je Stufe seine Punkte): kein Vertex hebt sich am Hub
-            geom.setAttribute("aMeer", new THREE.Float32BufferAttribute(new Float32Array(vCount), 1));
+            // der VOLLE Material-Vertrag (WebGPU strikt — jedes gelesene Attribut MUSS da sein) aus der EINEN Liste der Wasser-Ecke
+            // (gelaende-core `WASSER_ECKE`, A250): der Ring trägt Dünung, Streichlänge, Tiefe, jedes andere Merkmal steht auf seiner
+            // Vorgabe — die Gezeit trägt der Ring selbst (`_fernRingWasserNeu` legt je Stufe seine Punkte), kein Vertex hebt sich am Hub
+            globalThis.__gelaendeCore.wasserEckeLegen(geom, THREE.Float32BufferAttribute, vCount, { aWave, aStreich, aDepth }, false, "stamm/gelaende-fern.js"); // prettier-ignore
             geom.setIndex(indices);
             mesh = new THREE.Mesh(geom, this._ensureHydroSurfaceMaterial());
             mesh.renderOrder = 1;

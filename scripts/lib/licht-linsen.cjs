@@ -2892,7 +2892,7 @@ function lichtWeg(opts) {
         const flaeche = (mat, kipp) => Object.assign(new T.Mesh(new T.PlaneGeometry(40, 40).rotateX(kipp), mat), { frustumCulled: false });
         const karte = flaeche(new T.MeshStandardNodeMaterial({ color: new T.Color(0.18, 0.18, 0.18), roughness: 1, metalness: 0 }), -Math.PI / 2);
         const see = flaeche(r._ensureHydroSurfaceMaterial(), Math.PI / 2), n = see.geometry.attributes.position.count;
-        [["aFlow", 2, 0], ["aWave", 1, 0], ["aDepth", 1, 20], ["aSlope", 1, 0]].forEach(([a, k, v]) => see.geometry.setAttribute(a, new T.Float32BufferAttribute(new Float32Array(n * k).fill(v), k)));
+        globalThis.__gelaendeCore.wasserEckeLegen(see.geometry, T.Float32BufferAttribute, n, { aDepth: 20 }, false, "scripts/lib/licht-linsen.cjs"); // jedes Merkmal aus der EINEN Liste (gelaende-core `WASSER_ECKE`, A250)
         // DER KÖRPER IM FLÜSSIGEN WASSER (stoffe.K3, wie die Bühne von diag-post-kette): `wasser` und `spiegel` stehen mit Auge,
         // Karte und Fläche 10 m unter der tiefsten Linie, über der Eis beginnt (`_eisLinien`), höchstens am Auge des Orts — 43 m
         // über dem Dorf (127,8 m) lag die Fläche seit stoffe.K3-2 im Eis des Sommers (die Linie 102,3 m an ihrer Säule), und Eis

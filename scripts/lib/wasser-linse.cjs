@@ -1433,10 +1433,7 @@ async function wasserBild(o = {}) {
         }
     const geom = new T.BufferGeometry();
     geom.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-    geom.setAttribute("aFlow", new T.Float32BufferAttribute(flow, 2));
-    geom.setAttribute("aDepth", new T.Float32BufferAttribute(depth, 1));
-    geom.setAttribute("aWave", new T.Float32BufferAttribute(nul, 1));
-    geom.setAttribute("aSlope", new T.Float32BufferAttribute(steil, 1));
+    globalThis.__gelaendeCore.wasserEckeLegen(geom, T.Float32BufferAttribute, pos.length / 3, { aFlow: flow, aDepth: depth, aWave: nul, aSlope: steil }, false, "scripts/lib/wasser-linse.cjs Rinne"); // prettier-ignore
     geom.setAttribute("color", new T.Float32BufferAttribute(farbe, 3));
     geom.setIndex(idx);
     const W = o.w || 512,
@@ -1606,13 +1603,9 @@ async function wasserBild(o = {}) {
             mIdx.push(a0, a0 + 1, a0 + MN, a0 + 1, a0 + MN + 1, a0 + MN);
         }
     const mGeom = new T.BufferGeometry();
-    const fuell = (n, k, v) => new T.Float32BufferAttribute(new Float32Array(n * k).fill(v), k);
     mGeom.setAttribute("position", new T.Float32BufferAttribute(mPos, 3));
-    mGeom.setAttribute("aFlow", fuell(MN * MN, 2, 0));
-    mGeom.setAttribute("aDepth", fuell(MN * MN, 1, 20));
-    mGeom.setAttribute("aWave", fuell(MN * MN, 1, 1));
-    mGeom.setAttribute("aStreich", fuell(MN * MN, 1, 1)); // die offene See: f = 1 (gelaende-core `seegangStreich` bei F ≥ fRef)
-    mGeom.setAttribute("aSlope", fuell(MN * MN, 1, 0));
+    // die offene See: aStreich f = 1 (gelaende-core `seegangStreich` bei F ≥ fRef), Welle 1, Tiefe 20 m
+    globalThis.__gelaendeCore.wasserEckeLegen(mGeom, T.Float32BufferAttribute, MN * MN, { aDepth: 20, aWave: 1, aStreich: 1 }, false, "scripts/lib/wasser-linse.cjs See"); // prettier-ignore
     mGeom.setIndex(mIdx);
     const meer = new T.Mesh(mGeom, mat);
     meer.frustumCulled = false;
@@ -1778,7 +1771,7 @@ async function wasserSpiegel() {
     };
     const see = flaeche(r._ensureHydroSurfaceMaterial(), Math.PI / 2, o.y - 2);
     const n = see.geometry.attributes.position.count;
-    [["aFlow", 2, 0], ["aWave", 1, 0], ["aDepth", 1, 6], ["aSlope", 1, 0], ["aMeer", 1, 0]].forEach(([a, k, v]) => see.geometry.setAttribute(a, new T.Float32BufferAttribute(new Float32Array(n * k).fill(v), k))); // prettier-ignore
+    globalThis.__gelaendeCore.wasserEckeLegen(see.geometry, T.Float32BufferAttribute, n, { aDepth: 6 }, false, "scripts/lib/wasser-linse.cjs"); // jedes Merkmal aus der EINEN Liste (gelaende-core `WASSER_ECKE`, A250) // prettier-ignore
     const grund = flaeche(new T.MeshStandardNodeMaterial({ color: new T.Color(0.18, 0.18, 0.18), roughness: 1, metalness: 0 }), -Math.PI / 2, o.y - 8); // prettier-ignore
     const alle = [];
     sc.traverse((m) => (m.isMesh || m.isSprite || m.isPoints) && alle.push([m, m.visible]));

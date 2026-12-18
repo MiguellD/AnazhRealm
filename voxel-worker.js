@@ -377,37 +377,21 @@ function nachricht(e) {
             } else {
                 const positions = new Float32Array(data.positions);
                 const indices = new Uint32Array(data.indices);
-                const aFlow = new Float32Array(data.aFlow);
-                const aWave = new Float32Array(data.aWave);
-                const aStreich = new Float32Array(data.aStreich);
-                const aDepth = new Float32Array(data.aDepth);
-                const aSlope = new Float32Array(data.aSlope);
-                const aMeer = new Float32Array(data.aMeer);
-                self.postMessage(
-                    {
-                        type: "water-sheet-result",
-                        requestId,
-                        empty: false,
-                        positions: positions.buffer,
-                        indices: indices.buffer,
-                        aFlow: aFlow.buffer,
-                        aWave: aWave.buffer,
-                        aStreich: aStreich.buffer,
-                        aDepth: aDepth.buffer,
-                        aSlope: aSlope.buffer,
-                        aMeer: aMeer.buffer,
-                    },
-                    [
-                        positions.buffer,
-                        indices.buffer,
-                        aFlow.buffer,
-                        aWave.buffer,
-                        aStreich.buffer,
-                        aDepth.buffer,
-                        aSlope.buffer,
-                        aMeer.buffer,
-                    ]
-                );
+                const out = {
+                    type: "water-sheet-result",
+                    requestId,
+                    empty: false,
+                    positions: positions.buffer,
+                    indices: indices.buffer,
+                };
+                const tr = [positions.buffer, indices.buffer];
+                // jedes Merkmal der Wasser-Ecke aus der EINEN Liste (gelaende-core `WASSER_ECKE`, A250)
+                for (const m of G.WASSER_ECKE) {
+                    const a = new Float32Array(data[m.name]);
+                    out[m.name] = a.buffer;
+                    tr.push(a.buffer);
+                }
+                self.postMessage(out, tr);
             }
         } else if (msg.type === "fern") {
             // DER HORIZONT IM FADEN (B2, `fernAuftrag`): Höhe, Nässe und Fern-Farbe der Ferne an DEMSELBEN Zustand wie jeder
@@ -3922,17 +3906,11 @@ function buildWaterSheetGeometry(cx, cz, ctx) {
     _smoothWetAttr(flowXG);
     _smoothWetAttr(flowZG);
     const NV = dim + 1;
-    const positions = [];
+    // Mirror: die Merkmale der Ecke aus der EINEN Liste (gelaende-core `WASSER_ECKE`, A250); aMeer ist das Gewicht des Meers
+    // je Vertex (`atlasSpiegel` aus.meer), die Ruhe-Höhe unten
+    const ECKE = G.wasserEckeNeu();
+    const { positions, aDepth, aMeer } = ECKE;
     const indices = [];
-    const aFlow = [];
-    const aWave = [];
-    const aDepth = [];
-    const aSlope = [];
-    // Mirror: DIE GEZEIT IM BILD — das Gewicht des Meers je Vertex (`atlasSpiegel` aus.meer), die Ruhe-Höhe unten
-    const aMeer = [];
-    // Mirror: DIE STREICHLÄNGE je Vertex (planet.wasser.seegang, `seegangStreich` des Kerns), nur wo die See wogt
-    const aStreich = [];
-    const ECKE = { positions, aFlow, aWave, aStreich, aDepth, aSlope, aMeer };
     const MEER = {};
     const vmap = new Int32Array(NV * NV).fill(-1);
     const vertIsAnchor = [];
@@ -4030,12 +4008,7 @@ function buildWaterSheetGeometry(cx, cz, ctx) {
     const dupVert = (srcId, nx, ny, nz, slopeOverride, meer) => {
         const id = positions.length / 3;
         positions.push(nx, ny, nz);
-        aWave.push(aWave[srcId]);
-        aStreich.push(aStreich[srcId]);
-        aDepth.push(aDepth[srcId]);
-        aSlope.push(slopeOverride !== undefined ? slopeOverride : aSlope[srcId]);
-        aMeer.push(meer);
-        aFlow.push(aFlow[srcId * 2], aFlow[srcId * 2 + 1]);
+        G.wasserEckeKopie(ECKE, srcId, { aSlope: slopeOverride, aMeer: meer });
         return id;
     };
     for (let k = 0; k < dim; k++) {
@@ -4104,7 +4077,7 @@ function buildWaterSheetGeometry(cx, cz, ctx) {
             positions[3 * v + 1] -= hubBau;
             aDepth[v] -= hubBau;
         }
-    return { positions, indices, aFlow, aWave, aStreich, aDepth, aSlope, aMeer };
+    return Object.assign(ECKE, { indices });
 }
 
 // =============================================================================

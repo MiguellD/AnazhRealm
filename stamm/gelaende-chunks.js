@@ -122,17 +122,15 @@ class AnazhRealm_gelaende_chunks {
                         } else if (msg.empty) {
                             pending.resolve({ empty: true });
                         } else {
-                            pending.resolve({
+                            const blatt = {
                                 empty: false,
                                 positions: new Float32Array(msg.positions),
                                 indices: new Uint32Array(msg.indices),
-                                aFlow: new Float32Array(msg.aFlow),
-                                aWave: new Float32Array(msg.aWave),
-                                aStreich: new Float32Array(msg.aStreich),
-                                aDepth: new Float32Array(msg.aDepth),
-                                aSlope: new Float32Array(msg.aSlope),
-                                aMeer: new Float32Array(msg.aMeer),
-                            });
+                            };
+                            // jedes Merkmal der Wasser-Ecke aus der EINEN Liste (gelaende-core `WASSER_ECKE`, A250)
+                            for (const m of globalThis.__gelaendeCore.WASSER_ECKE)
+                                blatt[m.name] = new Float32Array(msg[m.name]);
+                            pending.resolve(blatt);
                         }
                     }
                 } else if (msg.type === "spiegel-feld-result" && msg.requestId) {

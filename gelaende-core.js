@@ -2068,15 +2068,95 @@
         return (t0 && t0.quer && t0.quer.flussLaeufe) || flussQuerWelt(L);
     }
     // DIE ECKE DER WASSER-HAUT (A245): das EINE Gesetz, mit dem jede Ecke des Wassers ihre Attribute trägt, die der Stoff des Wirts
-    // liest (stamm/bild-sicht.js `_ensureHydroSurfaceMaterial`: aFlow, aWave, aStreich, aDepth, aSlope, aMeer) — die Welt
+    // liest (stamm/bild-sicht.js `_ensureHydroSurfaceMaterial`: aFlow, aWave, aStreich, aDepth, aSlope, aMeer, aFluss) — die Welt
     // (stamm/wasser-zellen.js `_computeWaterSheetData`, voxel-worker `buildWaterSheetGeometry`) und der Spiegel (`laufWasserNetz`)
     // schreiben durch diese Funktion. aWave = Höhen-Rampe zum Meer × (1 − riverness), riverness = smoothstep der Strömung
     // 0,04 … 0,5; ein See (`see`, nur an nassen Ecken gefragt) wogt nicht; die Streichlänge nur, wo die See wogt (`seegangStreich`)
+    // DIE ART DES LAUFS AN DER ECKE (A250, aFluss): an einer nassen, strömenden Ecke 1, wo der Lauf darunter (`flussAm`) nach
+    // seiner Breite ein Fluss ist (`gewaesserArt`, LAWA: Einzugsgebiet ≥ 100 km²), sonst 0 — der Stoff mischt damit den Körper
+    // des Bachs (Scheibe 5–20 m) zum Körper des Flusses (Tieflandfluss 1–1,5 m; Davies-Colley & Smith 2001). Bis hier trug jeder
+    // Lauf den Körper des Bachs: der 30-m-Lauf aus 480 m ein schwarzes Band (R 549 nm 0,46 % statt 4,43 %).
+    function laufFlussAn(L, wx, wz) {
+        const rv = flussAm(L, wx, wz);
+        if (!rv) return 0;
+        const grenze = flussBreite(GEWAESSER_ART.bachBisKm2 * 1e6, flussQuer(L));
+        const fluss = rv.breite >= grenze ? 1 : 0;
+        const bruch = _laufArtBruch ? null : laufArtHaelt(rv.breite, grenze, fluss, gewaesserArt(rv.breite, flussQuer(L)));
+        if (bruch) {
+            _laufArtBruch = true;
+            root.console.error(`[nerv laufart] ${bruch} bei ${wx.toFixed(0)}/${wz.toFixed(0)} — Täter: gelaende-core laufFlussAn (A250)`);
+        }
+        return fluss;
+    }
+    // DIE RATSCHE DER ART (A250): die Ecke trägt die Art, die die Kamera unter dem Spiegel liest (`gewaesserArt`), und die Grenze
+    // der Breite steht in Parkers Band eines Laufs von 100 km² (Parker et al. 2007: w = 4,63 · Q̂^0,0667 · Q^0,4 / g^0,2, bei
+    // Q_bf 5–200 m³/s 5–60 m) → null oder Text
+    function laufArtHaelt(breite, grenze, fluss, art) {
+        if (!(grenze >= 5 && grenze <= 60)) return `die Grenze Bach/Fluss steht auf ${grenze} m, Soll 5–60 m (Parker 2007 bei 100 km², A250)`; // prettier-ignore
+        if ((fluss === 1) !== (art === "fluss")) return `die Ecke trägt aFluss ${fluss}, die Kamera liest ${art} (Breite ${breite.toFixed(1)} m, Grenze ${grenze.toFixed(1)} m, A250)`; // prettier-ignore
+        return null;
+    }
+    let _laufArtBruch = false;
+    // DIE MERKMALE DER WASSER-ECKE (A250): die EINE Liste dessen, was der Stoff des Wassers je Ecke liest (stamm/bild-sicht.js
+    // `_ensureHydroSurfaceMaterial`) — Name, Breite k, Vorgabe einer Fläche, die das Merkmal nicht kennt. Jede Fläche des Stoffs
+    // (Welt, Worker, Satz, Bühne, Ferne, Linse, Spiegel) legt sie in EINER Schleife (`wasserEckeLegen`); bis A250 setzten acht
+    // Stellen jedes Merkmal beim Namen, ein neues kostete acht Dateien, und eine vergessene Stelle war unter WebGPU ein schwarzes
+    // Bild statt eines Nervs
+    const WASSER_ECKE = Object.freeze(
+        [["aFlow", 2, 0], ["aWave", 1, 0], ["aStreich", 1, 1], ["aDepth", 1, 0], ["aSlope", 1, 0], ["aMeer", 1, 0], ["aFluss", 1, 0]].map(([name, k, vor]) => Object.freeze({ name, k, vor })) // prettier-ignore
+    );
+    // die leeren Listen einer Wasser-Haut: positions und je Merkmal eine (die `wasserEcke` füllt)
+    function wasserEckeNeu() {
+        const A = { positions: [] };
+        for (const m of WASSER_ECKE) A[m.name] = [];
+        return A;
+    }
+    // die Ecke q noch einmal (der Vorhang eines Falls): jedes Merkmal von q, `anders` setzt eines beim Namen (undefined: von q)
+    function wasserEckeKopie(A, q, anders) {
+        for (const m of WASSER_ECKE) {
+            const v = anders ? anders[m.name] : undefined;
+            for (let c = 0; c < m.k; c++) A[m.name].push(v !== undefined ? v : A[m.name][q * m.k + c]);
+        }
+    }
+    // die Fläche des Stoffs trägt jedes Merkmal: `werte[name]` ein Feld (n·k Zahlen), eine Zahl (überall) oder nichts — dann die
+    // Vorgabe, außer `ganz` (die Daten einer Haut: ein fehlendes Feld ist der Bruch, nie die Vorgabe); `Attr` der Attribut-Bauer
+    // des Wirts (THREE.BufferAttribute), n die Ecken, `wer` der Täter im Nerv → null oder der Bruch (`wasserFlaecheHaelt`)
+    function wasserEckeLegen(geo, Attr, n, werte, ganz, wer) {
+        for (const m of WASSER_ECKE) {
+            const w = werte ? werte[m.name] : undefined;
+            const feld = w && typeof w.length === "number";
+            if (!feld && ganz) continue;
+            const a = feld ? (w instanceof Float32Array ? w : new Float32Array(w)) : new Float32Array(n * m.k).fill(typeof w === "number" ? w : m.vor); // prettier-ignore
+            geo.setAttribute(m.name, new Attr(a, m.k));
+        }
+        return wasserFlaecheHaelt(geo, wer);
+    }
+    // DIE RATSCHE DER FLÄCHE (A250): jede Fläche des Wasser-Stoffs trägt jedes Merkmal der Liste mit so vielen Ecken wie ihre
+    // Positionen — WebGPU bindet jedes gelesene Attribut streng (three.js r16x: ein fehlendes ist ein Fehler der Pipeline oder
+    // stille 0); O(Merkmale) auf Feldern, die die Fläche ohnehin trägt → null oder der Bruch, gemeldet einmal je Täter
+    function wasserFlaecheHaelt(geo, wer) {
+        const at = geo.attributes || {};
+        const n = at.position ? at.position.count : NaN;
+        for (const m of WASSER_ECKE) {
+            const a = at[m.name];
+            const bruch = !a ? `die Fläche des Wassers trägt ${m.name} nicht` : a.count !== n ? `${m.name} trägt ${a.count} Ecken, die Fläche ${n}` : null; // prettier-ignore
+            if (bruch) {
+                if (wer && !_wasserFlaecheBruch.has(wer)) {
+                    _wasserFlaecheBruch.add(wer);
+                    root.console.error(`[nerv wasserflaeche] ${bruch} (Soll: jedes Merkmal von WASSER_ECKE, A250) — Täter: ${wer}`);
+                }
+                return bruch;
+            }
+        }
+        return null;
+    }
+    const _wasserFlaecheBruch = new Set();
     function wasserEcke(A, L, meerY, px, py, pz, wx, wz, fx, fz, tiefe, steil, meer, nass, see) {
         const heightRamp = Math.max(0, Math.min(1, 1 - (Math.abs(py - meerY) - 0.8) / 2.0));
         const rt = Math.max(0, Math.min(1, (Math.hypot(fx, fz) - 0.04) / 0.46));
         const riverness = rt * rt * (3 - 2 * rt);
         const welle = nass && heightRamp > 0 && see(wx, wz) ? 0 : heightRamp * (1 - riverness);
+        A.aFluss.push(nass && riverness > 0 && L ? laufFlussAn(L, wx, wz) : 0);
         A.positions.push(px, py, pz);
         A.aWave.push(welle);
         A.aStreich.push(welle > 0 ? seegangStreich(L, wx, wz) : 1);
@@ -2091,7 +2171,7 @@
     // stromab (der fallende Spiegel), das Gefälle |ΔSpiegel|/Δs als aSlope (wie die Welt |Δtop|/step); ein Anker-Rand eine Zeile
     // weit jenseits der Breite taucht 0,5 m unter den Boden (wie die Anker-Ecke der Welt). Jede Ecke schreibt `wasserEcke`.
     // o: { boden(x, z) → Höhe, L (Lage für die Streichlänge, nur wo die See wogt), meerY (Spiegel des Meers im Rahmen der Bahn,
-    // −Infinity: kein Meer), quer (nasse Spalten quer, ≥ 2) } → { positions, indices, aFlow, aWave, aStreich, aDepth, aSlope, aMeer, nass }
+    // −Infinity: kein Meer), quer (nasse Spalten quer, ≥ 2) } → { positions, indices, aFlow, aWave, aStreich, aDepth, aSlope, aMeer, aFluss, nass }
     // (rein) die nasse Kante quer: vom Talweg (x, z) in Richtung (dx, dz) die erste Stelle ≤ hb, an der boden den Spiegel y
     // erreicht (linear zwischen den Proben, hb/16), sonst hb; ein Boden ohne Zahl zählt als nass
     function nasseKante(boden, x, z, dx, dz, hb, y) {
@@ -2112,7 +2192,7 @@
             meerY = o.meerY === undefined ? -Infinity : o.meerY,
             n = bahn.n;
         if (!(n >= 2) || typeof boden !== "function") throw new Error("laufWasserNetz: die Bahn trägt < 2 Zeilen oder kein boden(x, z)");
-        const A = { positions: [], indices: [], aFlow: [], aWave: [], aStreich: [], aDepth: [], aSlope: [], aMeer: [], nass: 0 };
+        const A = Object.assign(wasserEckeNeu(), { indices: [], nass: 0 });
         const ab = bahn.spiegel[0] >= bahn.spiegel[n - 1] ? 1 : -1; // stromab: wohin der Spiegel fällt
         const keinSee = () => false;
         const W = Q + 3; // Anker · Q+1 nasse Ecken · Anker
@@ -17255,6 +17335,24 @@
         if (Math.abs(kante(N2, 1) - 2) > 0.01 || kante(N2, 0) !== 4) v.push(`die nasse Kante am Gleithang steht bei ${kante(N2, 1).toFixed(2)} m (gerade ${kante(N2, 0)}), Soll 2 (Boden = Spiegel) und 4`); // prettier-ignore
         const haut = laufWasserHaelt(bahnT([0, 0.5, 0]), N2);
         if (haut) v.push(haut);
+        // die Art des Laufs (aFluss): je Ecke eine Zahl, ohne Lage 0; die Ratsche still bei der Art der Kamera, sie feuert beim
+        // 30-m-Lauf mit dem Körper des Bachs (die Welt bis hier) und bei einer Grenze außerhalb Parkers Band
+        if (N2.aFluss.length * 3 !== N2.positions.length || N2.aFluss.some((f) => f !== 0)) v.push("die Haut ohne Lage trägt nicht je Ecke aFluss 0"); // prettier-ignore
+        // die Ratsche der Fläche: die ganze Haut hält, eine ohne aFluss (die Daten einer Haut, `ganz`) feuert, eine Bühne ohne Werte trägt die Vorgaben
+        const Attr = function (a, k) {
+            [this.array, this.count] = [a, a.length / k];
+        };
+        const flaeche = (werte, ganz) => {
+            const g = { attributes: {}, setAttribute: (nm, a) => (g.attributes[nm] = a) };
+            g.setAttribute("position", new Attr(new Float32Array(N2.positions), 3));
+            return wasserEckeLegen(g, Attr, N2.positions.length / 3, werte, ganz);
+        };
+        if (flaeche(N2, true) || flaeche({ aDepth: 6 }, false)) v.push("die Ratsche der Fläche feuert ohne Bruch");
+        if (!flaeche(Object.assign({}, N2, { aFluss: undefined }), true)) v.push("die Haut ohne aFluss feuert nicht");
+        if (!flaeche(Object.assign({}, N2, { aFluss: [0] }), true)) v.push("aFluss mit 1 Ecke feuert nicht");
+        if (laufArtHaelt(30, 27.8, 1, "fluss") || laufArtHaelt(10, 27.8, 0, "bach")) v.push("die Ratsche der Art feuert ohne Bruch");
+        if (!laufArtHaelt(30, 27.8, 0, "fluss")) v.push("der 30-m-Lauf mit dem Körper des Bachs feuert nicht");
+        if (!laufArtHaelt(30, 2, 1, "fluss")) v.push("die Grenze 2 m feuert nicht");
         return v;
     }
     // (rein) DIE BIEGUNG AM KNOTEN b zwischen a und c (A250): Menger-Krümmung κ = 2 · (e1 × e2) / (|e1| |e2| |c − a|), + links
@@ -21401,6 +21499,12 @@
         streichUvoll: streichUvoll,
         seegangStreich: seegangStreich,
         wasserEcke: wasserEcke,
+        WASSER_ECKE: WASSER_ECKE,
+        wasserEckeNeu: wasserEckeNeu,
+        wasserEckeKopie: wasserEckeKopie,
+        wasserEckeLegen: wasserEckeLegen,
+        wasserFlaecheHaelt: wasserFlaecheHaelt,
+        laufFlussAn: laufFlussAn,
         laufWasserNetz: laufWasserNetz,
         laufWasserHaelt: laufWasserHaelt,
         WELT_FELD: WELT_FELD,
