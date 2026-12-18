@@ -4754,17 +4754,39 @@ function vulkanKandidaten(P, plan, Sch, og) {
     }
     return r;
 }
+// (rein) das Klima eines Orts, wie die WELT es dort liest: planetKlima in Bogenmaß (planetRichtung wie planetPunkt) für jede Größe, und
+// Jahresmittel, Niederschlag, Spende aus der EINEN Quelle der Welt — ortGesetz(reiseTeil).klimaHeute = Heimat + Δ des Planeten
+// (planet-core planetOrt; gelaende-core ortWuchs liest dasselbe). Bis 18.12. las die Wahl planetKlima in GRAD: an 48/84 1,25 °C und
+// 537 mm gegen die Welt 9,29 °C und 208 mm (fund 1bdfc37eea)
+function klimaDerWelt(k, plan, S, og, b, l) {
+    const { P, G } = k, Kl = {}; // prettier-ignore
+    P.planetKlima(S, b * RAD_ORT, l * RAD_ORT, -1, Kl);
+    const kh = G.ortGesetz(G.reiseTeil(P, { plan, S, og }, k.EINGANG, null, b, l).teil).klimaHeute;
+    if (kh && Number.isFinite(kh.sommer) && Number.isFinite(kh.winter)) Kl.tJahrC = (kh.sommer + kh.winter) / 2;
+    if (kh && Number.isFinite(kh.niederschlagMm)) Kl.niederschlagMm = kh.niederschlagMm;
+    if (kh && Number.isFinite(kh.spendeMm)) Kl.abflussMm = kh.spendeMm;
+    return Kl;
+}
+// (rein, O(1)) DER NERV DES KLIMAS DER WAHL: am gewählten Ort liest die Wahl dasselbe Jahresmittel (±0,05 °C) und denselben Niederschlag
+// (±1 mm) wie die geladene Welt (lage.ort.klimaHeute). Mutante „Grad“ (48/84: 1,25 °C, 537 mm gegen 9,29 °C, 208 mm) reißt ihn
+function klimaWieWelt(Kl, kh) {
+    if (!Kl || !kh || !Number.isFinite(kh.sommer)) return true;
+    return Math.abs(Kl.tJahrC - (kh.sommer + kh.winter) / 2) <= 0.05 && Math.abs(Kl.niederschlagMm - kh.niederschlagMm) <= 1;
+}
+{
+    const kh = { sommer: 17.4, winter: 1.18, niederschlagMm: 207.9 };
+    if (!klimaWieWelt({ tJahrC: 9.29, niederschlagMm: 207.9 }, kh) || klimaWieWelt({ tJahrC: 1.25, niederschlagMm: 536.84 }, kh))
+        throw new Error("entwurf-saug.cjs: Selbsttest klimaWieWelt (Soll still an 9,29 °C / 207,9 mm, feuert an der Mutante Grad)");
+}
 let _ursachenGitter = null;
-// das Gitter des Planeten an Land mit dem Klima je Punkt — einmal je Prozess (eine Funktion des Plans, wegwerfbar)
-function ursachenGitter(k, plan, S) {
+// das Gitter des Planeten an Land mit dem Klima der Welt je Punkt — einmal je Prozess (eine Funktion des Plans, wegwerfbar)
+function ursachenGitter(k, plan, S, og) {
     if (_ursachenGitter) return _ursachenGitter;
     const { P } = k, R = URSACHEN_ORT.raster, z = []; // prettier-ignore
     for (let b = -URSACHEN_ORT.polBis; b <= URSACHEN_ORT.polBis; b += R)
         for (let l = -180; l < 180; l += R) {
             if (!(P.planetPunkt(S, b * RAD_ORT, l * RAD_ORT, 16) > 0)) continue;
-            const Kl = {};
-            P.planetKlima(S, b, l, -1, Kl);
-            z.push({ b, l, Kl, g: plan.koerper.g });
+            z.push({ b, l, Kl: klimaDerWelt(k, plan, S, og, b, l), g: plan.koerper.g });
         }
     return (_ursachenGitter = z);
 }
@@ -4776,8 +4798,7 @@ function ursachenOrt(g, o = {}) {
     const ORT = require("./werkbank-ort.cjs");
     const k = ORT.kerne(WURZEL), { P, G } = k; // prettier-ignore
     const { plan, S } = scheibeDerWelt(P, k.EINGANG), og = G.ortGesetz(); // prettier-ignore
-    const Kl0 = {}, A0 = P.planetAnker(plan, 0, og); // prettier-ignore
-    P.planetKlima(S, gradVon(A0.breite), gradVon(A0.laenge), -1, Kl0);
+    const A0 = P.planetAnker(plan, 0, og), Kl0 = klimaDerWelt(k, plan, S, og, gradVon(A0.breite), gradVon(A0.laenge)); // der Anker trägt Bogenmaß (planet-core ankerAmSchluessel) // prettier-ignore
     const GR = ((s.E.W && s.E.W.GROESSEN) || []).filter((x) => x && /^(Ort|Standort)$/.test(x.achse));
     const soll = [], nirgends = []; // prettier-ignore
     for (const gr of GR) {
@@ -4787,16 +4808,18 @@ function ursachenOrt(g, o = {}) {
     }
     const arten = s.VV.map((v) => v.art);
     if (!soll.length) return { g, arten, soll: [], nirgends: nirgends.length ? nirgends : ["keine Größe mit Achse Ort/Standort"], orte: [], ms: Date.now() - t0 };
+    // der Abstand des Orts ist der der SCHWÄCHSTEN Größe (Minimax, Wald 1945: ein Ort ist so gut wie seine schlechteste Ursache —
+    // dieselbe Regel wie samen-core laufSchwaechste), das Mittel der Quadrate trennt nur Gleiche (Gewicht 1e-3)
     const mass = (c) => {
-        let q = 0, n = 0; // prettier-ignore
+        let q = 0, n = 0, max = 0; // prettier-ignore
         const je = {};
         for (const x of soll) {
             const ist = x.lies(c), d = ursachenAbstand(x.gr, ist); // prettier-ignore
             if (d == null) continue;
             je[x.gr.name] = { soll: x.gr.wert, ist: +ist.toPrecision(3), d: +d.toFixed(3) };
-            (q += d * d), n++;
+            (q += d * d), n++, (max = Math.max(max, d));
         }
-        return { d: n ? Math.sqrt(q / n) : Infinity, je, n };
+        return { d: n ? max + 1e-3 * Math.sqrt(q / n) : Infinity, je, n };
     };
     const hat = (a) => soll.some((x) => x.art === a);
     let fein = "klima", kand; // prettier-ignore
@@ -4806,9 +4829,9 @@ function ursachenOrt(g, o = {}) {
         fein = "vulkan";
         kand = vulkanKandidaten(P, plan, S, og)
             .land.filter((v) => !art || v.art === art)
-            .map((v) => { const Kl = {}; P.planetKlima(S, gradVon(v.breite), gradVon(v.laenge), -1, Kl); return { b: gradVon(v.breite), l: gradVon(v.laenge), v, Kl, g: plan.koerper.g }; }); // prettier-ignore
+            .map((v) => { const b = gradVon(v.breite), l = gradVon(v.laenge); return { b, l, v, Kl: klimaDerWelt(k, plan, S, og, b, l), g: plan.koerper.g }; }); // prettier-ignore
     } else {
-        kand = ursachenGitter(k, plan, S);
+        kand = ursachenGitter(k, plan, S, og);
         if (hat("linie")) {
             // fein der Lauf AUS DEM BILD (A250, Koordinator 18.12.: „die Ursachen kommen aus EINSTELLUNG.p, nicht aus GRÖSSEN“): die
             // Reise-Welt an den nächsten Zellen des Klimas, der Kern samen-core entwurfOrtAusUrsachen wählt je Welt das Glied der
@@ -4829,6 +4852,9 @@ function ursachenOrt(g, o = {}) {
                 const klima = (c) => { const j = mass(c).je; return Object.fromEntries(LAUF_DER_SEITE.klima.filter((n) => j[n]).map((n) => [n, [j[n].ist, j[n].soll]])); }; // prettier-ignore
                 const OU = entwurfOrtAusUrsachen(G, ein.e, lauf, grob.map(([c]) => ({ b: c.b, l: c.l, klima: klima(c), welt: welt(c) })));
                 if (!laufKlimaHaelt(OU)) nirgends.push(`NERV laufKlimaHaelt: gewählt ${OU.je[0].b}/${OU.je[0].l} Klima ${JSON.stringify(OU.je[0].klima.je)} außer Band 0,5–2, ein Ort der Liste trägt es (Holdridge 1947; samen-core entwurfOrtAusUrsachen)`); // prettier-ignore
+                const c0 = OU.ort && grob.find(([q]) => q.b === OU.ort.b && q.l === OU.ort.l);
+                const kh0 = OU.W && OU.W.L && OU.W.L.ort && OU.W.L.ort.klimaHeute;
+                if (c0 && !klimaWieWelt(c0[0].Kl, kh0)) nirgends.push(`NERV klimaWieWelt: gewählt ${OU.ort.b}/${OU.ort.l} liest ${c0[0].Kl.tJahrC} °C ${c0[0].Kl.niederschlagMm} mm, die Welt ${(kh0.sommer + kh0.winter) / 2} °C ${kh0.niederschlagMm} mm (entwurf-saug klimaDerWelt)`); // prettier-ignore
                 kand = [];
                 for (const j of OU.je) {
                     const c = grob.find(([q]) => q.b === j.b && q.l === j.l)[0];

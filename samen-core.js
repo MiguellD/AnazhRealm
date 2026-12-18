@@ -2115,11 +2115,24 @@
         const v = (x) => x.schwach[1] * (x.frei >= 0 ? x.frei : 1);
         return je.every((x) => v(a) >= v(x) - 1e-3);
     }
+    // (rein) DIE SCHRANKE EINES ORTS VOR SEINER WELT: der Wert (min + 1e-3·geo)·frei ist ≤ der schwächsten Ursache des KLIMAS + 1e-3,
+    // denn das Glied fügt nur Ursachen hinzu (min fällt), geo ≤ 1, frei ≤ 1; ohne Klima ist sie 1 + 1e-3 (jede Güte ≤ 1), kahl −1
+    function laufSchranke(e, klima) {
+        const UO = laufUrsachenDesOrts(e, null, klima);
+        if (UO.Bewuchs && !(UO.Bewuchs[0] > 0)) return -1;
+        return (Object.keys(UO).length ? laufSchwaechste(UO).min : 1) + 1e-3;
+    }
+    // die Welten laden in der Folge der Schranke (Verzweigen und Schranke, Land & Doig 1960): sobald der beste Wert die Schranke des
+    // nächsten Orts erreicht, kann kein weiterer ihn schlagen; und sobald jede Ursache im Faktor 2 der Seite steht (LAUF_DER_SEITE.mind,
+    // eine Holdridge-Zone), genügt der Ort (Anspruchsniveau, Simon 1955) — so lädt die Wahl Welten nach dem Bedarf, nicht nach der Liste
     function entwurfOrtAusUrsachen(GK, e, lauf, orte, o = {}) {
         const h = LAUF_DER_SEITE.halb, seite = lauf && Array.isArray(lauf.auge) ? Math.sign(lauf.auge[1]) : 0, je = []; // prettier-ignore
-        let best = null;
-        for (const c of orte || []) {
+        const folge = (orte || []).map((c) => [c, laufSchranke(e, c.klima)]).sort((p, q) => q[1] - p[1]);
+        let best = null, geladen = 0; // prettier-ignore
+        for (const [c, schranke] of folge) {
+            if (best && (best.wert >= schranke || best.wert >= LAUF_DER_SEITE.mind)) break;
             const W = typeof c.welt === "function" ? c.welt() : c.welt;
+            geladen++;
             if (!W || !W.L) continue;
             const m = W.landung || { x: 0, z: 0 };
             const U = laufUrsachen(e, lauf, (gl, s) => GK.kornBett(W.L, gl.A, s) / 1000);
@@ -2134,7 +2147,7 @@
         }
         je.sort((a, b) => b.wert - a.wert);
         const ort = best ? { b: best.b, l: best.l, x: best.wahl.beste.x, z: best.wahl.beste.z } : null;
-        return { ort, wahl: best ? best.wahl : null, fenster: best ? best.fenster : null, W: best ? best.W : null, je };
+        return { ort, wahl: best ? best.wahl : null, fenster: best ? best.fenster : null, W: best ? best.W : null, je, geladen, orte: folge.length };
     }
     // (rein, O(n)) DIE ZEILE DES GLIEDS: in der Bahn `B` (x, z relativ zur Mitte, A je Zeile) die Zeile mit A = `A` nächst der
     // Mitte — nie die einer anderen Zeile, auch wenn sie näher liegt; -1 ohne Zeile des Glieds
@@ -2603,25 +2616,29 @@
         if (nurB.beste.x !== 100 || mitU.beste.x !== 400 || !(mitU.beste.guete > 0.9) || !laufBreiteImBand(mitU) || laufBreiteImBand(nurS)) riss.push(`Ursachen: Breite ${nurB.beste.x}, Ursachen ${mitU.beste.x} Güte ${mitU.beste.guete} (Soll 100, 400 > 0,9, Nerv der Breite still, „nur Gefälle“ feuert)`); // prettier-ignore
         if (!laufUrsacheHaelt(mitU.beste) || !steil || laufUrsacheHaelt(steil)) riss.push(`Gefälle: gewählt ${mitU.beste.je && mitU.beste.je.S}, „steil“ ${steil && steil.je && steil.je.S} (Soll Nerv der Ursache still, „steil“ feuert)`); // prettier-ignore
         // (d3) DER ORT AUS DEN URSACHEN: Ort A trägt nur das steile Glied (0,01), Ort B nur das flache (0,001) — die Seite fällt
-        // 0,001, der Kern wählt B und baut jede Welt nur einmal; die Mutante „ohne Bild“ (EINSTELLUNG ohne p) wählt A, den ersten
+        // 0,001, der Kern wählt B und baut jede Welt höchstens einmal; die Mutante „ohne Bild“ (EINSTELLUNG ohne p) wählt A, den ersten,
+        // und lädt B nie (A genügt dem Anspruch)
         const gebaut = [], ortW = (n, gl) => ({ b: n, l: 0, welt: () => (gebaut.push(n), { L: { waterLevel: 0, gl }, landung: { x: 0, z: 0 } }) }); // prettier-ignore
         const GKo = { flussLaeufe: (L) => [{ glieder: [L.gl] }], kornBett: (L, A, s) => s * 1e4 };
         const lfO = { ufer: [4, 6], auge: [0, 0] }, orteO = [ortW("A", gW), ortW("B", gF)]; // prettier-ignore
         const oU = entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, orteO);
         const oM = entwurfOrtAusUrsachen(GKo, {}, lfO, orteO);
-        if (!oU.ort || oU.ort.b !== "B" || !laufUrsacheHaelt(oU.wahl.beste) || gebaut.join("") !== "ABAB" || !oM.ort || oM.ort.b !== "A") riss.push(`Ort aus den Ursachen: ${oU.ort && oU.ort.b}, „ohne Bild“ ${oM.ort && oM.ort.b}, gebaut ${gebaut.join("")} (Soll B, A, ABAB)`); // prettier-ignore
+        if (!oU.ort || oU.ort.b !== "B" || !laufUrsacheHaelt(oU.wahl.beste) || gebaut.join("") !== "ABA" || !oM.ort || oM.ort.b !== "A") riss.push(`Ort aus den Ursachen: ${oU.ort && oU.ort.b}, „ohne Bild“ ${oM.ort && oM.ort.b}, gebaut ${gebaut.join("")} (Soll B, A, ABA)`); // prettier-ignore
         // (d4) DAS KLIMA IM WERT: T (Tundra, 1,25 °C) und K (7,5 °C) tragen dasselbe Glied, die Seite steht bei 7 °C / 550 mm — der Kern
         // wählt K und der Nerv des Klimas schweigt; die Mutante „Tundra zuerst“ (T an der Spitze) reißt ihn
         const kOrt = (n, t) => Object.assign(ortW(n, gF), { klima: { tJahrC: [t, 7], niederschlagMm: [600, 550] } });
         const oK = entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, [kOrt("T", 1.25), kOrt("K", 7.5)]);
-        const tz = { je: [oK.je[1], oK.je[0]] };
+        // die Mutante trägt den Ort, den die Schranke nie lud, aus seinem eigenen Ruf (die Wahl lädt nur nach Bedarf)
+        const tz = { je: [entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, [kOrt("T", 1.25)]).je[0], oK.je[0]] };
         if (!oK.ort || oK.ort.b !== "K" || !laufKlimaHaelt(oK) || laufKlimaHaelt(tz)) riss.push(`Klima im Wert: ${oK.ort && oK.ort.b}, Nerv ${laufKlimaHaelt(oK)}, „Tundra zuerst“ ${laufKlimaHaelt(tz)} (Soll K, still, feuert)`); // prettier-ignore
         // (d5) DIE SCHWÄCHSTE URSACHE: W trägt Temperatur und Niederschlag der Seite, aber Abfluss 0 ÷ 328,5 (die Wüste), F Abfluss
         // 82 ÷ 328,5 — der Kern wählt F, je Ursache steht ist ÷ soll, der Nerv schweigt; die Mutante „alter Wert“ (W zuerst) reißt ihn
         const sOrt = (n, sp) => Object.assign(ortW(n, gF), { klima: { tJahrC: [7, 7], niederschlagMm: [550, 550], spendeMm: [sp, 328.5] } }); // prettier-ignore
         const oS = entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, [sOrt("W", 0), sOrt("F", 82)]);
-        const aw = { je: [oS.je[1], oS.je[0]] };
+        const aw = { je: [entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, [sOrt("W", 0)]).je[0], oS.je[0]] };
         if (!oS.ort || oS.ort.b !== "F" || !oS.je[0].ursachen.spendeMm || oS.je[0].schwach[0] !== "spendeMm" || !laufSchwachHaelt(oS) || laufSchwachHaelt(aw)) riss.push(`Schwächste Ursache: ${oS.ort && oS.ort.b}, ${JSON.stringify(oS.je[0] && oS.je[0].schwach)}, Nerv ${laufSchwachHaelt(oS)}, „alter Wert“ ${laufSchwachHaelt(aw)} (Soll F, spendeMm, still, feuert)`); // prettier-ignore
+        // die Schranke: W (Abfluss 0, Schranke 0,001) wird nach F nie geladen — eine Welt statt zwei
+        if (oS.geladen !== 1 || oS.orte !== 2) riss.push(`Schranke: geladen ${oS.geladen} von ${oS.orte} (Soll 1 von 2)`);
         const PCs = typeof globalThis !== "undefined" ? globalThis.__planetCore : null;
         if (PCs && typeof PCs.pflanzenNpp === "function") {
             // ein Ort ohne Niederschlag trägt keinen Bewuchs (Miami: NPP 0 bei N = 0) und fällt aus der Wahl
