@@ -11,7 +11,9 @@
     const H = globalThis.AnazhHuelle;
     const $ = (id) => document.getElementById(id);
     const frage = new URLSearchParams(location.search);
-    const ORDNER = new URL("../../artifacts/entwurf/", location.href);
+    // der Ordner der Seiten: der Baum (artifacts/entwurf/), oder `?ordner=<Pfad im Baum>` für die Seite eines Gast-Baums, die die Linie
+    // noch nicht trägt — das Studio liest sie unverändert am sha wie jede andere
+    const ORDNER = new URL("../../" + (frage.get("ordner") || "artifacts/entwurf").replace(/^\/+|\/+$/g, "") + "/", location.href);
     const ACHSEN = S.WELT_SPRACHE.achsen;
     const BILD_MS = 33; // die Bildzeit der Welt am Standardgerät (CLAUDE.md ZIELLINIE: p95 ≤ 33 ms)
     const TAFEL = { bild: [768, 480], kachel: [240, 150] }; // die eine Leinwand 1280 × 680: Bild links oben, Text rechts, Reihe darunter
@@ -1564,6 +1566,9 @@
         for (let i = 0; i < 40; i++) {
             // das erste Bild setzt die Lichter der Seite (bewege), aus ihnen folgt die Blende — geändert, zeichnet dasselbe Auge neu
             if (B.bild(kam) && !motivSetzen(form, kam)) return (g2.drawImage(R.domElement, x, y, w, h), st);
+            // ein Vorbau, der NACH `werkSteht` begann (der Belag legt Lagen, die Seite tauscht einen Stoff), ist kein Bild weniger: auf
+            // ihn wird gewartet, nie ein Bild-Takt gezählt — 40 Takte neben einem Vorbau von 4,7 s rissen „bauWenn (der Vorbau baut noch)“
+            await B.werkSteht(kam);
             await new Promise((ok) => requestAnimationFrame(ok));
         }
         throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
@@ -1898,6 +1903,9 @@
         await marke("himmel");
         B.sonneUeber(ziel[0], ziel[1], ziel[2]);
         await B.werkSteht(kam);
+        // der Vorbau in der Uhr: je Vorbau seit dem Laden ms Faden/GPU · Pipelines · Objekte · Runden · Knoten-Bauten — wer „steht“ hält,
+        // Bühne (ein Vorbau, lang) oder Seite (viele Vorbauten: ihr Werk wechselt Stoff oder Gestalt, solange es steht)
+        uhrP.vorbau = ((B.kalt && B.kalt.vorbauReihe) || []).map((v) => `${v[1]}/${v[2]}ms ${v[3]}p ${v[4]}o ${v[5]}r ${v[6]}k`).join(" ; "); // prettier-ignore
         await marke("steht");
         // das Werk des Paars für den Abzug des Studios erst, wenn Grund, Wetter, Uhr, Gier und Sicht stehen — früher gelegt, nahm der
         // Abzug ein halbes Paar (Zug 44: Wolkenhimmel, Graukarte ungelesen, Drittel oben ΔE00 28 statt 14)
@@ -1912,7 +1920,7 @@
         let bilder = 0;
         for (let i = 0; i < 40 && bilder < 2; i++) {
             if (B.bild(kam)) (bilder++, g2.drawImage(R.domElement, F.sx * Rw, F.sy * Rh, F.sw * Rw, F.sh * Rh, tafel.width / 2 + 4, y, w, h)); // prettier-ignore
-            else await naechstes();
+            else (await B.werkSteht(kam), await naechstes()); // ein neuer Vorbau wird abgewartet, nie als Takt gezählt
         }
         if (!bilder) throw new Error("die Bühne zeichnet kein Bild (" + (B.haelt || "das Licht liegt nicht") + ")");
         stand.paarFeld = [Math.round(tafel.width / 2 + 4), y, Math.round(w), Math.round(h)];
@@ -1934,7 +1942,7 @@
             stand.karteL = null;
             for (let i = 0; i < 20 && !gelesen; i++) {
                 if (B.bild(kam)) (g3.drawImage(R.domElement, 0.4 * Rw, 0.85 * Rh, 0.2 * Rw, 0.1 * Rh, 0, 0, 16, 16), (gelesen = true));
-                else await naechstes();
+                else (await B.werkSteht(kam), await naechstes());
             }
             ort.remove(karte);
             karte.geometry.dispose();
