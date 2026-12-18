@@ -489,41 +489,18 @@
         zust.flaeche = { schl, x, y, z, reise: R, groessen: GK.flaecheGroessen(zust.Wb, R.L, y) };
         return zust.flaeche;
     }
-    // DER ORT DES VORKOMMENS FOLGT AUS DEN URSACHEN DER SEITE (A246, Kette Glied 6: „am Ort mit den URSACHEN des Entwurfs, vorher
-    // gilt kein Urteil“): ohne ?reise=B,L fragt der Spiegel samen-core entwurfOrtAusUrsachen — dieselbe Funktion wie Welt und Foto
-    // (Planet-Ort und Glied). Die Heimat ohne Klima (lageAus ohne ort) war der stille Ersatz: kein Wald des Buchs, ein anderes Korn,
-    // Bank L* 81 gegen 49 (Foto des Flusses, Koordinator 18.12.) — sie steht nur noch auf das Wort ?saat=. Fehlt der Ort, wirft er laut
-    function ortAusUrsachen(art) {
-        const q = new URLSearchParams(location.search);
-        if (q.get("reise")) return { reise: q.get("reise"), ort: q.get("ort"), quelle: "Adresse" };
-        const f = S.entwurfOrtAusUrsachen;
-        const O = typeof f === "function" ? f(zust.Wb, art) : { reise: null, warum: "samen-core trägt noch kein entwurfOrtAusUrsachen" };
-        if (!O || !Array.isArray(O.reise)) throw new Error(`kein Ort aus den Ursachen für ${art}: ${(O && O.warum) || "keine Antwort"} — ?reise=B,L nennt ihn von Hand, ?saat= nimmt die Heimat ohne Klima`); // prettier-ignore
-        return { reise: O.reise.join(","), ort: Array.isArray(O.ort) ? O.ort.join(",") : null, quelle: "Ursachen: " + (O.warum || "") };
-    }
-    function linieOrt() {
-        const q = new URLSearchParams(location.search);
-        return q.get("saat") && !q.get("reise") ? null : ortAusUrsachen("linie");
-    }
-    function linieReise() {
-        const O = linieOrt();
-        return O ? O.reise : null;
-    }
+    // DIE WELT DER LINIE: die der Reise (?reise=B,L) oder die Heimat der Saat (?saat=, ohne: die der Ankunft) — EINE je Saat
     function linieWelt() {
         const q = new URLSearchParams(location.search),
-            O = linieOrt(),
-            reise = O ? O.reise : null,
+            reise = q.get("reise"),
             saat = reise ? "reise " + reise : q.get("saat") || S.EINGANG;
-        if (zust.linieW && zust.linieW.saat === saat && zust.linieW.glied === (O && O.ort)) return zust.linieW;
+        if (zust.linieW && zust.linieW.saat === saat) return zust.linieW;
         const GK = globalThis.__gelaendeCore,
             g = GK.GRUND,
             R = reise ? reiseLage(...reise.split(",").map(Number)) : null;
         const L = R ? R.L : GK.lageAus({ seed: saat, baseHeight: g.basis, waterLevel: g.basis - g.meerUnterBasis, ort: null, erbgut: { terme: GK.erbgutNormal(undefined), wildnis: 1 }, regionSize: g.kachel }, globalThis.SimplexNoise); // prettier-ignore
         L.hydroGesetz = GK.HYDRO_GESETZ;
-        // das Glied aus den Ursachen (oder ?ort=x,z): das Fenster der Läufe steht um es statt um die Landung der Reise
-        const glied = O && O.ort ? O.ort : null,
-            mitte = glied ? glied.split(",").map(Number) : null;
-        zust.linieW = { saat, R, L, glied, mitte: mitte ? { x: mitte[0], z: mitte[1] } : null, quelle: O ? O.quelle : "Heimat der ?saat=" };
+        zust.linieW = { saat, R, L };
         return zust.linieW;
     }
     // DER LAUF DER SEITE IN DER WELT DER LINIE (A246, Koordinator 17.12.: „die eigene Lage des Paars fällt“): DERSELBE Griff wie
@@ -532,7 +509,7 @@
     // ± reiseHalb um ihre Landung), die Wahl samen-core laufWahl; das Gedächtnis trägt Saat und sha der Seite
     function laufDerSeite(W) {
         const E = S.entwurfEinstellung(zust.law),
-            schl = W.saat + "|" + W.glied + "@" + zust.hash;
+            schl = W.saat + "@" + zust.hash;
         if (zust.laufSeite && zust.laufSeite.schl === schl) return zust.laufSeite;
         if (!E.e) throw new Error("die Linie steht im Paar an keinem Lauf — der Seite fehlt " + E.fehlt.join(" · "));
         const lauf = S.einstellungLauf(zust.kern, E.e);
@@ -540,7 +517,7 @@
         if (!(lauf.ufer[0] > 0 && lauf.ufer[1] > 0)) throw new Error(`das Gesetz der Seite nennt am Scheitel kein Ufer (${lauf.ufer.join(" / ")})`);
         const GK = globalThis.__gelaendeCore,
             LDS = S.LAUF_DER_SEITE,
-            m = W.mitte || (W.R && W.R.landung) || { x: 0, z: 0 },
+            m = (W.R && W.R.landung) || { x: 0, z: 0 },
             h = W.R ? LDS.reiseHalb : LDS.halb,
             t0 = performance.now();
         // der Abschnitt freier Bahn (A246): das Fenster LINIE_HALB steht dort am Glied, wo seine Bahn am meisten Lauf trägt
@@ -616,15 +593,14 @@
     }
     // DIE LAGE DER WAND (Koordinator 17.12.; Schöpfer: „beim vulkan doch ein spiegelstudio, wieso nichtmehr?“): ein Wandkörper steht in
     // der Welt an EINER gefundenen Stufe, gebogen und so lang, wie sie trägt — das Studio liest DENSELBEN Ort (gelaende-core reiseLage,
-    // wandOrtFinde, wandWerkGroessen, wandWerkStand): ?reise=B,L und ?ort=x,z im Raster der Suche, ohne Wort der Ort aus den Ursachen
-    // der Seite (ortAusUrsachen „wand“, kein fester Ort im Wirt). Der Nullpunkt der Bühne ist ihr Fuß
-    const WAND_LAGE = Object.freeze({ raster: 200, rand: 60, m: 2 });
+    // wandOrtFinde, wandWerkGroessen, wandWerkStand): ?reise=B,L (ohne: 36,126) und ?ort=x,z im Raster der Suche (ohne: −357,280, eine
+    // Wand von 98 m auf gewachsenem Grund). Der Nullpunkt der Bühne ist ihr Fuß
+    const WAND_LAGE = Object.freeze({ reise: "36,126", ort: "-357,280", raster: 200, rand: 60, m: 2 });
     function wandLage() {
         if (!S.entwurfVorkommen(zust.Wb).some((v) => /\bwandKoerper\b/.test(String(v.buch)))) return null;
-        const O = ortAusUrsachen("wand");
-        if (!O.ort) throw new Error(`kein Ort aus den Ursachen für wand: die Reise ${O.reise} nennt keinen Ort der Wand (?ort=x,z) — ${O.quelle}`); // prettier-ignore
-        const [br, la] = O.reise.split(",").map(Number),
-            o = O.ort.split(",").map((v) => Math.round(+v / WAND_LAGE.raster) * WAND_LAGE.raster),
+        const q = new URLSearchParams(location.search),
+            [br, la] = (q.get("reise") || WAND_LAGE.reise).split(",").map(Number),
+            o = (q.get("ort") || WAND_LAGE.ort).split(",").map((v) => Math.round(+v / WAND_LAGE.raster) * WAND_LAGE.raster),
             schl = [br, la, ...o].join(",");
         if (zust.wand && zust.wand.schl === schl) return zust.wand;
         const GK = globalThis.__gelaendeCore,
@@ -1317,7 +1293,7 @@
                         rechts = spiegelRechts(zust.Wb);
                     stand.buecher = Object.assign({ zeige }, rechts);
                     if (rechts.zeichnet.some((z) => z.buch === "Bewuchs") && zeige !== "entwurf") {
-                        if (q.get("saat") && !q.get("reise")) rechts.ergaenzer.push("Bewuchs: die Heimat einer ?saat= trägt kein Klima eines Orts (gelaende-core reiseLage) — der Wald des Buchs steht am Ort aus den Ursachen"); // prettier-ignore
+                        if (!q.get("reise")) rechts.ergaenzer.push("Bewuchs: ohne ?reise=B,L kein Klima eines Orts (gelaende-core reiseLage) — der Wald des Buchs wartet auf den Ort");
                         else {
                             const t1 = performance.now(),
                                 wald = await waldDesBuchs(wirt, Li.lage, Li.L, q.get("mutante") || "");
@@ -1785,8 +1761,7 @@
             pose = null;
         if (vorkommen("linie")) {
             // die Uhr trennt die Welt der Reise, den Lauf der Seite und die Lage (jeder Griff hat sein Gedächtnis)
-            const reiseL = linieReise();
-            if (reiseL) await marke("lagerstaette", await lagerVorher(...reiseL.split(",").map(Number)).fertig);
+            if (frage.get("reise")) await marke("lagerstaette", await lagerVorher(...frage.get("reise").split(",").map(Number)).fertig); // prettier-ignore
             await marke("welt", linieWelt());
             await marke("seitenlauf", laufDerSeite(linieWelt())); // nicht „lauf“: der Schlüssel zählt die Läufe des Paars
             Li = linieLage();
