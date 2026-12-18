@@ -51,6 +51,7 @@ const WEGE_BAND = Object.freeze({
     // das Warten des gestandenen Bilds, bis die Ankunft nichts mehr offen hat: hin 3,5 + erst 1,5 + Warten der Schau ≤ 8 + dies + Schirm 1,5 +
     // zurück 2 + Warten ≤ 8 bleibt unter dem Deckel (gemessen an 4496 8.12.: Glieder hin 3,5 · schirm 1,4 · zurück 2)
     stehtS: 5,
+    augeNahM: 30, // (platz51 Abstieg) ferner als das steht der Spieler im Abstieg nicht vom Auge — er tritt in der Schau hin (SCHAU_NAH_M)
     stehtTaktMs: 250,
 });
 
@@ -381,6 +382,7 @@ async function reiseSteht(T, b) {
 // prettier-ignore
 const SPIELER_RING = (x, z, ax, az) => { const p = st.playerMesh.position, c = r._voxelChunkConfig(0); return { m: Math.round(Math.hypot(p.x - x, p.z - z)), augeM: Number.isFinite(ax) ? Math.round(Math.hypot(p.x - ax, p.z - az)) : null, ringM: Math.round(Math.max(1, c.ringRadius) * c.span) }; }; // eslint-disable-line no-undef
 const spielerRing = (T, x, z, auge) => T.page.evaluate(SPIELER_RING, x, z, auge && Number.isFinite(auge[0]) ? auge[0] : null, auge && Number.isFinite(auge[2]) ? auge[2] : null); // prettier-ignore
+const augeImRing = (r) => r.augeM <= r.ringM; // das Auge steht in der Welt, die um den Spieler geladen ist
 const ORT_SCHUESSE = ["/bild", "/fahrt"];
 async function fahrtOrt(T, b) {
     const [x, z] = [Number(b.x), Number(b.z)];
@@ -459,14 +461,30 @@ async function fahrt(T, b) {
         } catch (e) {
             return { fehler: `fahrt augen: ${e.message} — die Welt bleibt unberührt` };
         }
-        // die Ankunft ist `ort` (der Bogen: das Auge des Knienden, auch für den Rest eines Raums), sonst das Auge des letzten Raums
-        const k = ort || A[A.length - 1].von;
-        if (!b.amOrt) return fahrtOrt(T, { x: k[0], z: k[2], weg: "/fahrt", last: b, warteS: b.warteS });
+        // die Ankunft ist `ort`, sonst das Auge des ERSTEN Raums im Abstieg. Steht ein Auge jenseits des Rings um den Spieler, trägt
+        // EINE Schau (`reisen`) den Spieler und hält sein Heim; in ihr TRITT er an jedes Auge (Koordinator 18.12. 12:13: ganz 3 von 3 rot,
+        // „das Auge stand 384 m vom Spieler, außerhalb seines Rings 173 m“ — die Gestalt der Nähe entsteht am Spieler, nie an der Kamera)
+        const k = ort || A[0].von;
+        if (!b.amOrt) {
+            let fern = false;
+            for (const e of A) fern = fern || !augeImRing((await spielerRing(T, e.von[0], e.von[2], e.von)) || {});
+            return fahrtOrt(T, { x: k[0], z: k[2], weg: "/fahrt", last: { ...b, schauTraegt: fern }, warteS: b.warteS, reisen: fern });
+        }
         const je = {};
         for (const e of A) {
-            const ring = (await spielerRing(T, e.von[0], e.von[2], e.von)) || {};
+            let ring = (await spielerRing(T, e.von[0], e.von[2], e.von)) || {}, tritt = null;
+            if (b.schauTraegt && !(ring.augeM <= (T.nahM ?? WEGE_BAND.augeNahM))) {
+                const t0 = Date.now(), u = await T.innen("/umstellen", { x: e.von[0], z: e.von[2], schau: true }); // prettier-ignore
+                if (u && u.fehler) {
+                    je[e.raum] = { fehler: `fahrt augen ${e.raum}: der Spieler trat nicht ans Auge (${u.fehler})` };
+                    continue;
+                }
+                const St = await stehtAm(T, WEGE_BAND.stehtS);
+                tritt = { m: ring.augeM, s: +((Date.now() - t0) / 1000).toFixed(1), wartS: St.wartS, offen: St.offen, deckel: St.deckel };
+                ring = (await spielerRing(T, e.von[0], e.von[2], e.von)) || {};
+            }
             const o = await fahrt(T, { ...b, augen: null, amOrt: true, raum: e.raum, von: e.von.join(","), auf: e.auf.join(",") });
-            je[e.raum] = Object.assign({}, o, { amOrt: { spielerM: ring.m ?? null, augeM: ring.augeM ?? null, ringM: ring.ringM ?? null, gereist: false, wartS: 0, offen: {}, deckel: false } }); // prettier-ignore
+            je[e.raum] = Object.assign({}, o, { amOrt: { spielerM: ring.m ?? null, augeM: ring.augeM ?? null, ringM: ring.ringM ?? null, gereist: false, getretenM: tritt ? tritt.m : 0, trittS: tritt ? tritt.s : 0, wartS: tritt ? tritt.wartS : 0, offen: tritt ? tritt.offen : {}, deckel: tritt ? tritt.deckel : false } }); // prettier-ignore
         }
         return { augen: je, folge: A.map((e) => e.raum) };
     }
@@ -1589,6 +1607,25 @@ async function wegeSelbsttest() {
         if (ow !== soll || ob.datei !== "w.png" || !ob.amOrt || ob.amOrt.gereist === nah || !(ob.amOrt.augeM <= ob.amOrt.ringM)) f.push(`fahrt-ort ${nah ? "nah" : "fern"}: ${ow} ${JSON.stringify(ob)}`); // prettier-ignore
     }
     if (!(await fahrtOrt(tuer(true).T, { x: 1, z: 2, weg: "/schirm" })).fehler) f.push("fahrt-ort schoss einen fremden Weg");
+    // (platz51 Abstieg, Koordinator 18.12. 12:13) die Augen aller Räume in EINER Schau: Ankunft am Auge des ersten Raums im Abstieg,
+    // der Spieler tritt in der Schau an jedes ferne Auge, jedes Auge steht am Schuss im Ring. Die Mutante — kein Tritt — ließ ganz und
+    // kniend 384 m vom Spieler (ganz 3 von 3 rot an 4496) und fällt am Abstand
+    {
+        const AB = tuer(false);
+        let p = [5000, 5000];
+        const rufe0 = AB.T.innen;
+        AB.T.page = { evaluate: async (fn, ...a) => (fn === SPIELER_RING ? { m: Math.round(Math.hypot(p[0] - a[0], p[1] - a[1])), augeM: Number.isFinite(a[2]) ? Math.round(Math.hypot(p[0] - a[2], p[1] - a[3])) : null, ringM: 173 } : fn === ANKUNFT_OFFEN ? {} : fn === taktLaufen ? a[0] : null) }; // prettier-ignore
+        AB.T.innen = async (w, l) => {
+            if (w === "/schau") p = [l.x, l.z];
+            if (w === "/umstellen") return (AB.rufe.push([w, l]), (p = [l.x, l.z]), {});
+            return rufe0(w, l);
+        };
+        const augen = [{ raum: "kniend", von: "0,2,30", auf: "0,1,0" }, { raum: "ganz", von: "384,60,0", auf: "0,1,0" }, { raum: "satellit", von: "0,900,10", auf: "0,1,0" }]; // prettier-ignore
+        const fa = await fahrt(AB.T, { achse: "abstand=40>5:3", augen });
+        const aw = AB.rufe.map(([w]) => w).join(" "), je = (fa.augen) || {}; // prettier-ignore
+        const weit = Object.entries(je).filter(([, o]) => !(o.amOrt && o.amOrt.augeM <= WEGE_BAND.augeNahM)).map(([r, o]) => `${r} ${o.amOrt && o.amOrt.augeM} m`); // prettier-ignore
+        if (aw !== "/schau /bild /bild /bild /umstellen /bild /bild /bild /umstellen /bild /bild /bild" || (fa.folge || []).join() !== "satellit,ganz,kniend" || weit.length || !fa.schau) f.push(`fahrt augen (Abstieg): ${aw} · folge ${fa.folge} · fern ${weit.join(", ")} · ${fa.fehler || ""}`); // prettier-ignore
+    }
     // die Bahn: das Ding wandert, die Kamera geht mit ihm (je Schritt die Pose am Ding), die Identität des ersten Schritts gilt
     const B = tuer(true, (n) => ({ id: "c1", name: "Hirsch", weg: "leib", lage: [n, 0], gier: 0, nah: true, pose: { px: n + 4, py: 92, pz: 0, lx: n, ly: 91, lz: 0 } })); // prettier-ignore
     const fb = await fahrt(B.T, { achse: "takt=0>2:3", auf: [0, 90, 0], ziel: "tier hirsch" });

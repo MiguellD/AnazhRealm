@@ -837,7 +837,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // der Chunks steht, wartet die Ankunft ab und schießt dann — die Zeile nennt Spieler ↔ Auge gegen den Ring
             const sv = await schussVoll({ x: PZ.welt.px, z: PZ.welt.pz, weg: "/bild", last: Object.assign({ datei: dW }, PZ.welt, { fov: E0.fov, uhr: St.h / 24, stunde: St.h, wetter: "sunny", w: L.B, h: H, wahl: 0, fuss: "false" }) }, "/fahrt-ort"); // prettier-ignore
             const b = sv.b;
-            const amOrtWort = (o, wer) => (!o || !o.amOrt ? `${wer}: die Tür nennt keinen Spieler am Ort` : `${wer}: Spieler ↔ Auge ${o.amOrt.augeM} m (Ring ${o.amOrt.ringM} m)${o.amOrt.gereist ? `, gereist, gewartet ${o.amOrt.wartS} s${o.amOrt.deckel ? ` am Deckel, offen ${Object.keys(o.amOrt.offen || {}).join(", ")}` : ""}` : ", war schon da"}`); // prettier-ignore
+            const amOrtWort = (o, wer) => (!o || !o.amOrt ? `${wer}: die Tür nennt keinen Spieler am Ort` : `${wer}: Spieler ↔ Auge ${o.amOrt.augeM} m (Ring ${o.amOrt.ringM} m)${o.amOrt.gereist ? `, die Ankunft des Bogens, gewartet ${o.amOrt.wartS} s${o.amOrt.deckel ? ` am Deckel, offen ${Object.keys(o.amOrt.offen || {}).join(", ")}` : ""}` : o.amOrt.getretenM ? `, in der Schau ${o.amOrt.getretenM} m ans Auge getreten, gewartet ${o.amOrt.wartS} s${o.amOrt.deckel ? ` am Deckel, offen ${Object.keys(o.amOrt.offen || {}).join(", ")}` : ""}` : ", war schon da"}`); // prettier-ignore
             const fernAuge = (o) => !!o && !!o.amOrt && !(o.amOrt.augeM <= o.amOrt.ringM);
             const spielerZeilen = [amOrtWort(b, "Welt-Bild")];
             if (fernAuge(b)) zeilen.push(`ROT ${AR.art}: das Welt-Bild stand ${b.amOrt.augeM} m vom Spieler, außerhalb seines Rings ${b.amOrt.ringM} m — Wald, Wasser und Stufen sind dort nicht geladen`); // prettier-ignore
@@ -927,20 +927,20 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 platte[raum] = { schl, ausPlatte };
             }
             // DER BOGEN IST EIN ABSTIEG (Koordinator 18.12. 11:50, Schöpfer 11:45: „du springst noch immer oft an orte … viele bilder ungeladen“):
-            // EINE Fahrt mit den Augen aller Räume — EINE Ankunft am Auge des Knienden, dort Satellit → ganz → kniend (fahrt.cjs abstieg, das
-            // Grobe zuerst, das Auge sinkt); bis hier fuhr jeder Raum seine eigene Fahrt, jede reiste hin und heim (Reisen je Bogen 3)
-            const ortAbstieg = PF.kniend.von.join(",");
+            // EINE Fahrt mit den Augen aller Räume — EINE Ankunft am Auge des ersten Raums, in derselben Schau tritt der Spieler an jedes
+            // weitere Auge: Satellit → ganz → kniend (fahrt.cjs abstieg, das Grobe zuerst, das Auge sinkt); bis hier fuhr jeder Raum seine
+            // eigene Fahrt, jede reiste hin und heim (Reisen je Bogen 3)
             const augenRaum = (rs) => rs.map((r) => ({ raum: r, von: PF[r].von.join(","), auf: PF[r].auf.join(",") }));
             const brauchen = FE.abstieg(FE.FELDER.raum.filter((r) => !platte[r].ausPlatte));
             const tA0 = Date.now();
-            const top = brauchen.length ? await schussVoll(Object.assign(fahrQR(brauchen[0], zeitenA), { augen: augenRaum(brauchen), ort: ortAbstieg }), "/fahrt") : { b: null }; // prettier-ignore
+            const top = brauchen.length ? await schussVoll(Object.assign(fahrQR(brauchen[0], zeitenA), { augen: augenRaum(brauchen) }), "/fahrt") : { b: null }; // prettier-ignore
             const tAo = (top.b && top.b.amOrt) || {};
             console.log(`  ABSTIEG: ${brauchen.join(" → ") || "kein Raum, alle aus der Platte"} · EINE Fahrt ${Math.round((Date.now() - tA0) / 100) / 10} s · Reisen je Bogen ${top.b && (tAo.gereist || top.b.schau) ? 1 : 0}${top.b && top.b.fehler ? ` · DIE TÜR: ${top.b.fehler}` : ""}`); // prettier-ignore
             for (const raum of FE.FELDER.raum) {
                 const po = PF[raum], tR0 = Date.now(); // prettier-ignore
                 const vS = PS ? FE.vordergrundSeite(EIN.grund, PS[raum].von, PS[raum].auf, E0.fov, L.bj.W / L.bj.H) : null; // prettier-ignore
                 if (vS) vorderSeite[raum] = vS.anteil;
-                const fahrQ = (werte, augenblick) => Object.assign(fahrQR(raum, werte, augenblick), { augen: augenRaum([raum]), ort: ortAbstieg });
+                const fahrQ = (werte, augenblick) => Object.assign(fahrQR(raum, werte, augenblick), { augen: augenRaum([raum]) });
                 const { schl, ausPlatte } = platte[raum];
                 const auge = top.b && top.b.augen && top.b.augen[raum];
                 // die Ankunft (Reise, Warten am Ort) trägt der erste Raum des Abstiegs, die anderen standen schon dort
@@ -977,7 +977,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 // Tür, amOrt.wartS) · Schuss (die Schritte der Fahrt) · Tür (der Rest des Rufs) — die Seite misst der Bogen
                 const ao = (fo.b && fo.b.amOrt) || {}, r1 = (x) => Math.round(x * 10) / 10; // prettier-ignore
                 // (Abstieg) die Sekunden des Raums in der EINEN Fahrt sind Warten und seine Schüsse, dazu der Nachgang des Raums
-                const uR = { gesamt: r1((Date.now() - tR0) / 1000 + (ao.gereist ? +ao.wartS || 0 : 0) + sR.filter((s) => !s.nachgefahren).reduce((a, s) => a + (+s.s || 0), 0)), warten: ao.gereist ? r1(+ao.wartS || 0) : 0, schuss: r1(sR.reduce((a, s) => a + (+s.s || 0), 0)), seite: 0 }; // prettier-ignore
+                const aoW = ao.gereist ? +ao.wartS || 0 : ao.getretenM ? +ao.trittS || 0 : 0; // die Ankunft oder der Tritt ans Auge in der Schau
+                const uR = { gesamt: r1((Date.now() - tR0) / 1000 + aoW + sR.filter((s) => !s.nachgefahren).reduce((a, s) => a + (+s.s || 0), 0)), warten: r1(aoW), schuss: r1(sR.reduce((a, s) => a + (+s.s || 0), 0)), seite: 0 }; // prettier-ignore
                 uR.tuer = r1(Math.max(0, uR.gesamt - uR.warten - uR.schuss));
                 uhrRaum[raum] = uR;
                 // (S11) kniend und ganz höchstens im Ring um den Spieler — der Satellit ist der Zoom über seinem Ort
