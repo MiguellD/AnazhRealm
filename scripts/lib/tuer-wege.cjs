@@ -429,7 +429,7 @@ async function reiseErst(T, b) {
 }
 
 // ── /fahrt ── → { fahrt: { achse, werte, schritte: [{ x, datei, s, ort, ding?, rot? }], bahn?, s, deckelS, nichtGefahren } }
-const FAHRT_GLIEDER = Object.freeze(["achse", "schritte", "zeitTage", "zeitStationen", "zeitStunde", "hoeheBraucht", "ortImAbstand", "augeUeber", "schrittWarten", "feldTraegt", "fahrtMass", "daumen"]); // prettier-ignore
+const FAHRT_GLIEDER = Object.freeze(["achse", "schritte", "zeitTage", "zeitStationen", "zeitStunde", "hoeheBraucht", "ortImAbstand", "augeUeber", "schrittWarten", "schrittBlind", "nahKacheln", "bildFeinheit", "feldTraegt", "fahrtMass", "daumen"]); // prettier-ignore
 async function fahrt(T, b) {
     let a;
     try {
@@ -475,6 +475,7 @@ async function fahrt(T, b) {
     const deckelS = Number(b.deckelS) || F.fahrtFrist(werte.length);
     const t0 = Date.now();
     const schritte = [];
+    const masken = new Map(); // je Schritt die Kacheln des Bilds im Fußabdruck der Voxel und des Rings (fahrt.cjs nahKacheln) — nicht im Bericht
     // (platz8, B3d) `abstand` mit Ziel: die Kamera steht je Schritt im Abstand vor dem Ding, wo es JETZT ist (der Gehende läuft davon)
     const bahn = a.name === "takt" || (a.name === "abstand" && b.ziel) ? { ziel: String(b.ziel), id: null, lage: [], takt: [] } : null; // prettier-ignore
     const uhrVor = a.name === "uhr" || a.name === "gezeit" || a.name === "zeit" ? await T.page.evaluate(() => (typeof window.__uhrVor === "function" ? window.__uhrVor() : null)) : null; // eslint-disable-line no-undef
@@ -497,6 +498,10 @@ async function fahrt(T, b) {
     // (A239 S10) `hoehe`: der Grund unter dem Ziel (das Braucht rechnet über ihm, nie über der Achse) und der Ring der Nähe um den
     // Spieler (der Anteil der Welt im Bild, fahrt.cjs weltAnteil) — einmal gelesen, beide stehen während der Fahrt
     const lage = fovH ? await T.page.evaluate(hoeheLage, auf) : null;
+    // (A239 S10, Koordinator 18.12.) die Höhe urteilt den BODEN: ihr Bild steht unter klarem Himmel (die Bühne stellt das Wort je Bild und
+    // gibt es zurück — ein Ereignis mit Zeit, kein Halten); nennt der Rufer ein Wetter, gilt seins und unter Wolke urteilt der Anteil nicht
+    const wetterBild = b.wetter ? String(b.wetter) : fovH ? F.FAHRT.klar : null;
+    const wetter = fovH ? { welt: await T.page.evaluate(() => st.weather || null), bild: wetterBild } : null; // eslint-disable-line no-undef
     let nichtGefahren = [],
         jetzt = null;
     try {
@@ -541,6 +546,7 @@ async function fahrt(T, b) {
                 pose = { px: ort[0], py: ort[1], pz: ort[2], lx: auf[0], ly: auf[1], lz: auf[2] };
                 const asp = (Number(b.w) || 640) / (Number(b.h) || 360);
                 if (H) Object.assign(schritt, { braucht: H.braucht, ueberGrund: H.ueberGrund, anteil: F.weltAnteil(auf, H.ueberGrund, fovH, asp, { boxen: lage.nah ? [lage.nah] : [], scheiben: lage.scheibe ? [lage.scheibe] : [] }), nah: F.weltAnteil(auf, H.ueberGrund, fovH, asp, { boxen: lage.nah ? [lage.nah] : [] }) }); // prettier-ignore
+                if (H && lage.nah) masken.set(schritt, [{ boxen: [lage.nah] }, { boxen: [lage.nah], scheiben: lage.scheibe ? [lage.scheibe] : [] }].map((w) => F.nahKacheln(auf, H.ueberGrund, fovH, asp, w))); // die Kacheln allein · Kacheln und Ring: zwei Grenzen, zwei mögliche Kanten
                 if (zt) {
                     // (S11) das Braucht im Abstand des Auges wie in der Höhe (Cesium 16 px / 2 px): bis hier wartete ein Zeit-Schritt auf jede
                     // Stufe der Ankunft, auch auf den Wald, der nach 40 Tagen Sprung neu wuchs — 26,1 s für einen Schritt am Fluss
@@ -562,7 +568,7 @@ async function fahrt(T, b) {
                 // am fernen Ort ist `/bild` eine Schau (hin · innen · zurück): ihr Bild liegt in `innen` (wie `porträt` es liest) — bis hier
                 // stand der erste Schritt jeder Fahrt, deren Auge fern vom Spieler steht, ohne Bild („kein Bild“, A241 Vulkan 0/6 → 5/6)
                 const tB = Date.now();
-                const oo = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", ...(a.name === "uhr" ? { uhr: x / 24 } : gez ? { uhr: gez.uhr } : zt ? { uhr: F.zeitStunde(zt.stunde, a.einheit, zt.tage[i] - zt.tag0) } : {}), ...(braucht ? { braucht } : {}), ...(Number(b.fov) > 0 ? { fov: +b.fov } : {}), ...(b.wetter ? { wetter: String(b.wetter) } : {}), ...(b.fuss != null ? { fuss: String(b.fuss) } : {}) }); // prettier-ignore
+                const oo = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", ...(a.name === "uhr" ? { uhr: x / 24 } : gez ? { uhr: gez.uhr } : zt ? { uhr: F.zeitStunde(zt.stunde, a.einheit, zt.tage[i] - zt.tag0) } : {}), ...(braucht ? { braucht } : {}), ...(Number(b.fov) > 0 ? { fov: +b.fov } : {}), ...(wetterBild ? { wetter: wetterBild } : {}), ...(b.fuss != null ? { fuss: String(b.fuss) } : {}) }); // prettier-ignore
                 const o = oo && !oo.datei && !oo.fehler && oo.innen ? oo.innen : oo;
                 // ein Bild, das die Abnahme der Tür ROT urteilt, ist in der Fahrt ein Bild wie jedes — das Urteil steht beim Schritt
                 const rotBild = o && o.fehler ? (/ROT-Bild (\S+\.png)/.exec(String(o.fehler)) || [])[1] || null : null;
@@ -623,11 +629,12 @@ async function fahrt(T, b) {
     const sGesamt = +((Date.now() - t0) / 1000).toFixed(1);
     T.log(`fahrt ${a.name} ${a.von} → ${a.bis}: ${schritte.filter((q) => q.datei).length} Bilder in ${sGesamt} s${bahn ? ` · Bahn ${bahn.name || bahn.ziel} ${bahn.wegM.join(" · ")} m` : ""}`); // prettier-ignore
     const gefahren = schritte.filter((q) => !q.fehler).map((q) => q.x);
-    const bilder = schritte.filter((q) => !q.fehler).map((q) => pngAn(T, q.datei));
-    const m = F.fahrtMass(a, gefahren, bilder.map((p) => (p ? F.daumen(p.u8, p.W, p.H) : null)), [], { nicht: nichtGefahren, anteil: schritte.filter((q) => !q.fehler).map((q) => (Number.isFinite(q.anteil) ? q.anteil : null)) }); // prettier-ignore
+    const gut = schritte.filter((q) => !q.fehler);
+    const bilder = gut.map((q) => pngAn(T, q.datei));
+    const m = F.fahrtMass(a, gefahren, bilder.map((p) => (p ? F.daumen(p.u8, p.W, p.H) : null)), [], { nicht: nichtGefahren, anteil: fovH ? bilder.map((p, i) => (p ? F.bildFeinheit(p.u8, p.W, p.H, masken.get(gut[i])) : null)) : [], blind: schritte.filter((q) => !q.fehler).map((q, i) => ({ i, warum: F.schrittBlind(q) })).filter((q) => q.warum), wetter }); // prettier-ignore
     const tuer = tuerName(T);
     const meer = schritte.filter((q) => q.meer).map((q) => q.meer.eta);
-    const zusatz = zt ? `\n  ZEIT (die Tür der Fahrt, A174): Tag der Welt ${schritte.filter((q) => q.zeit).map((q) => q.zeit.tag.toFixed(3)).join(" → ")} · zurück im Jetzt ${zt.halt && zt.halt.zurueck ? `ja (Tag ${zt.halt.tag.toFixed(3)}, Start ${zt.tag0.toFixed(3)})` : `NEIN ${(zt.halt && zt.halt.fehler) || ""}`}` : fovH ? `\n  HÖHE (Braucht je Schritt über dem Grund ${lage && lage.grund != null ? lage.grund.toFixed(1) : "–"} m, Cesium 16 px; Welt = Kacheln ${lage && lage.nah ? `${Math.round(lage.nah.x1 - lage.nah.x0)} m` : "–"} + ferner Ring r ${lage && lage.scheibe ? lage.scheibe.r : "–"} m): ${schritte.filter((q) => q.braucht).map((q) => `${Math.round(q.x)} m (Auge ${q.ueberGrund} m über Grund) ${q.braucht.join("+")} · Welt ${Math.round(q.anteil * 100)} % (Nähe ${Math.round(q.nah * 100)} %)`).join(" · ")}` : gang ? `\n  ${gangZeile(gang)}` : gez ? `\n  MEER (Welt-Uhr, Seh-Stunde ${(gez.uhr * 24).toFixed(2)} h gehalten): Hochwasser in ${gez.hochH} h · η ${meer.join(" → ")} m · |Δη| ${meer.length > 1 ? Math.abs(meer[meer.length - 1] - meer[0]).toFixed(2) : "–"} m (Faktor der Bucht ${gez.faktor})` : a.name === "uhr" ? "\n  uhr stellt nur die Seh-Stunde — das Meer folgt der Welt-Uhr (`_gezeitStunde`), Ebbe gegen Flut fährt `gezeit`" : ""; // prettier-ignore
+    const zusatz = zt ? `\n  ZEIT (die Tür der Fahrt, A174): Tag der Welt ${schritte.filter((q) => q.zeit).map((q) => q.zeit.tag.toFixed(3)).join(" → ")} · zurück im Jetzt ${zt.halt && zt.halt.zurueck ? `ja (Tag ${zt.halt.tag.toFixed(3)}, Start ${zt.tag0.toFixed(3)})` : `NEIN ${(zt.halt && zt.halt.fehler) || ""}`}` : fovH ? `\n  HÖHE (Braucht je Schritt über dem Grund ${lage && lage.grund != null ? lage.grund.toFixed(1) : "–"} m, Cesium 16 px; Welt = Kacheln ${lage && lage.nah ? `${Math.round(lage.nah.x1 - lage.nah.x0)} m` : "–"} + ferner Ring r ${lage && lage.scheibe ? lage.scheibe.r : "–"} m): ${schritte.filter((q) => q.braucht).map((q) => `${Math.round(q.x)} m (Auge ${q.ueberGrund} m über Grund) ${q.braucht.join("+")} · Geometrie ${Math.round(q.anteil * 100)} % (Nähe ${Math.round(q.nah * 100)} %)`).join(" · ")} — die Zeile „Ferne ÷ Nähe“ urteilt am Bild (bildFeinheit: Kontrast der Kacheln außerhalb ÷ innerhalb des Fußabdrucks)` : gang ? `\n  ${gangZeile(gang)}` : gez ? `\n  MEER (Welt-Uhr, Seh-Stunde ${(gez.uhr * 24).toFixed(2)} h gehalten): Hochwasser in ${gez.hochH} h · η ${meer.join(" → ")} m · |Δη| ${meer.length > 1 ? Math.abs(meer[meer.length - 1] - meer[0]).toFixed(2) : "–"} m (Faktor der Bucht ${gez.faktor})` : a.name === "uhr" ? "\n  uhr stellt nur die Seh-Stunde — das Meer folgt der Welt-Uhr (`_gezeitStunde`), Ebbe gegen Flut fährt `gezeit`" : ""; // prettier-ignore
     const mass = { dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile + zusatz, fehlen: bilder.filter((p) => !p).length + nichtGefahren.length, tuer }; // prettier-ignore
     return { datei: streifenAb(T, `fahrt-${T.port}-${a.name}-streifen.png`, bilder, new Set(m.spruenge.map((q) => q.i + 1))), tuer, fahrt: { achse: a, werte: gefahren, auf, von, schritte, ...(bahn ? { bahn } : {}), ...(gang ? { gang } : {}), ...(gez ? { gezeit: { hochH: gez.hochH, faktor: gez.faktor, uhr: gez.uhr, z0: gez.z0 } } : {}), ...(zt ? { zeit: { tag0: zt.tag0, tage: zt.tage, einheit: a.einheit, halt: zt.halt } } : {}), s: sGesamt, deckelS, nichtGefahren, mass } }; // prettier-ignore
 }

@@ -19,7 +19,12 @@ const FAHRT = Object.freeze({
     nMax: 12, // mehr Kacheln als zwölf zeigt kein Bogen lesbar (Muybridge: 12 Kameras)
     weltMax: 8, // in der geteilten Welt höchstens acht Schritte je Fahrt (der Koordinator 8.12.: „höchstens 8 Schritte, zusammen ≤ 30 s Tür“)
     schrittS: 10, // die Frist je Schritt (Nielsen 1993: 10 s Grenze der Aufmerksamkeit) — die Frist der Fahrt ist n · schrittS (`fahrtFrist`)
-    weltAnteil: 0.95, // ein Bild senkrecht von oben trägt die Welt im ganzen Rahmen (Cesium, Google Earth: der Globus füllt ihn); darunter ist es KANTE
+    klar: "sunny", // das Wort klarer Sicht (WOLKEN_SCHICHT.deckung klar 0,12 gegen Regen 0,9): nur darunter urteilt der Anteil der Welt den Boden
+    blindSchwarz: 0.6, // ein Bild, dessen Anteil unter pix_th schwarz darüber liegt, zeigt nichts (schrittWarten: dasselbe Maß) — die Fahrt urteilt dort nicht
+    feinBild: 0.8, // die Feinheit der Ferne ÷ die der Nähe im selben Bild (bildFeinheit): darunter ist es KANTE (Koordinator 18.12.: „eine Wiese ist Welt“)
+    feinKacheln: 3, // so viele ganze Kacheln je Seite (innen · außen) braucht das Urteil — liegt alles im Fußabdruck, urteilt es nicht
+    weltDaumen: [160, 90], // das Maß der Feinheit: die Luma auf 160 × 90 (ein Daumen-Pixel ≈ 0,4° bei 75° Sicht)
+    weltRaster: [16, 9], // die Kacheln des Bilds: 16 × 9 zu je 10 × 10 Daumen-Pixeln
     daumen: [64, 36], // das Maß des Bilds: dasselbe wie „das Bild zeigt nichts“ (STUDIO_RUHE)
     kachelH: 180, // die Höhe einer Kachel im Streifen
 });
@@ -373,6 +378,66 @@ function daumen(u8, W, H, [w, h] = FAHRT.daumen) {
         }
     return L;
 }
+// DER KONTRAST JE KACHEL (rein; Peli E. 1990, JOSA A 7:2032 — lokaler Kontrast = Bandpass ÷ örtliches Mittel): ein Bild (RGBA, W × H) →
+// je Kachel von FAHRT.weltRaster der Median von |∂x| + |∂y| der Luma auf FAHRT.weltDaumen, geteilt durch das Mittel der Kachel (mindestens 8)
+function kachelKontrast(u8, W, H) {
+    const [w, h] = FAHRT.weltDaumen, [tx, ty] = FAHRT.weltRaster; // prettier-ignore
+    const L = daumen(u8, W, H, [w, h]);
+    const c = [];
+    for (let b = 0; b < ty; b++)
+        for (let a = 0; a < tx; a++) {
+            const [x0, x1, y0, y1] = [Math.floor((a * w) / tx), Math.floor(((a + 1) * w) / tx), Math.floor((b * h) / ty), Math.floor(((b + 1) * h) / ty)]; // prettier-ignore
+            const g = [];
+            let s = 0;
+            for (let y = y0; y < y1; y++)
+                for (let x = x0; x < x1; x++) {
+                    const i = y * w + x;
+                    s += L[i];
+                    if (x < x1 - 1 && y < y1 - 1) g.push(Math.abs(L[i + 1] - L[i]) + Math.abs(L[i + w] - L[i]));
+                }
+            c.push(g.length ? median(g) / Math.max(8, s / ((x1 - x0) * (y1 - y0))) : 0);
+        }
+    return c;
+}
+// DER FUSSABDRUCK DER NÄHE IM BILD (rein): der Rahmen senkrecht von oben (wie weltAnteil; Bild-rechts = +x, Bild-oben = −z) und die Welt
+// des Orts in der Form von weltAnteil (Boxen der Kacheln, Scheiben des fernen Rings) → je Kachel des Rasters 1 ganz drin, 0 ganz draußen,
+// −1 auf der Kante (5 × 5 Proben je Kachel)
+function nahKacheln(auf, ueberGrund, fovGrad, aspekt, welt) {
+    const boxen = (welt && welt.boxen) || [], scheiben = (welt && welt.scheiben) || []; // prettier-ignore
+    const [tx, ty] = FAHRT.weltRaster, hz = ueberGrund * halbTan(fovGrad), hx = hz * aspekt; // prettier-ignore
+    const k = [];
+    for (let b = 0; b < ty; b++)
+        for (let a = 0; a < tx; a++) {
+            let n = 0;
+            for (let s = 0; s < 5; s++)
+                for (let t = 0; t < 5; t++) {
+                    const x = auf[0] - hx + ((a + s / 4) * 2 * hx) / tx, z = auf[2] - hz + ((b + t / 4) * 2 * hz) / ty; // prettier-ignore
+                    if (boxen.some((q) => x >= q.x0 && x <= q.x1 && z >= q.z0 && z <= q.z1) || scheiben.some((q) => Math.hypot(x - q.x, z - q.z) <= q.r)) n++; // prettier-ignore
+                }
+            k.push(n === 25 ? 1 : n === 0 ? 0 : -1);
+        }
+    return k;
+}
+// DIE FEINHEIT DER FERNE GEGEN DIE NÄHE (rein, Koordinator 18.12.: „die Zahl muss das messen, was das Auge als Bruch sieht“): ein Bild und
+// die Kacheln der Nähe (nahKacheln) → Median des Kontrasts der Kacheln draußen ÷ unteres Viertel der Kacheln drin (die Nähe trägt Dinge —
+// Dach, Baum, Fluss —, ihr schlichtestes Viertel ist der Grund; eine Ferne, die ihn erreicht, ist Welt), oder null, wo eine Seite weniger
+// als FAHRT.feinKacheln ganze Kacheln hat. Zeugen an :4496 (18.12.): 311 m Dorf, Äcker, Fluss 1,02 (Median ÷ Median 0,79 hätte gefeuert) ·
+// 1 673 m scharfes Viereck im Brei 0,28. Wiese überall ≈ 1, ein scharfes Viereck im Brei weit darunter. Bis hier zählte bildWelt den
+// Anteil der Kacheln über 5 % Kontrast und nannte bei 58 m eine Wiese mit Bäumen „19 % Welt“. Mehrere Masken (die Kacheln allein · Kacheln
+// und Ring): jede Grenze einer schärferen Stufe ist eine mögliche Kante, es gilt die kleinste Zahl, die urteilt
+function bildFeinheit(u8, W, H, maske) {
+    if (!maske || !maske.length) return null;
+    const c = kachelKontrast(u8, W, H);
+    const je = (m) => {
+        const fern = [], nah = []; // prettier-ignore
+        c.forEach((q, i) => (m[i] === 1 ? nah.push(q) : m[i] === 0 ? fern.push(q) : 0));
+        if (fern.length < FAHRT.feinKacheln || nah.length < FAHRT.feinKacheln) return null;
+        const n = nah.sort((a, b) => a - b)[nah.length >> 2];
+        return n > 0 ? +(median(fern) / n).toFixed(3) : null;
+    };
+    const q = (Array.isArray(maske[0]) ? maske : [maske]).map(je).filter((v) => v !== null);
+    return q.length ? Math.min(...q) : null;
+}
 // ΔBILD (rein): das Mittel von |ΔLuma| zweier Daumen (0 … 255)
 function bildDelta(a, b) {
     if (!a || !b || a.length !== b.length || !a.length) return null;
@@ -412,13 +477,28 @@ function sprung(d, boden = 0) {
 
 // DIE FAHRT (rein): Achse, Werte, je Schritt ein Daumen (oder null) und die gelesenen Zahlen { name: zahl } → je Übergang ΔBild und
 // ΔZahl, die Sprünge je Maß, die Zeile. → { achse, werte, dBild, sBild, dZahl: { k: [..] }, sZahl: { k: sprung }, spruenge, zeile }
-// `mehr`: { nicht: [Werte, die die Frist schnitt], anteil: [Welt-Anteil je Bild oder null] } — ein nicht gefahrener Schritt ist ROT
-// (der halbe Streifen ist kein Urteil), ein Bild unter FAHRT.weltAnteil heißt KANTE mit seiner Zahl statt „fließend“
+// `mehr`: { nicht: [Werte, die die Frist schnitt], anteil: [Feinheit Ferne ÷ Nähe je Bild oder null] } — ein nicht gefahrener Schritt ist
+// ROT (der halbe Streifen ist kein Urteil), ein Bild unter FAHRT.feinBild heißt KANTE mit seiner Zahl statt „fließend“
+// DER BLINDE SCHRITT (rein): die Felder eines Schritts der Fahrt (rot der Abnahme, schwarz des Bilds) → der Grund, warum er nichts
+// zeigt, oder null — die Abnahme der Tür urteilt „schwarz“ oder „sigma“, oder der Anteil unter pix_th liegt über FAHRT.blindSchwarz
+function schrittBlind(q) {
+    if (!q) return null;
+    const rot = q.rot && /schwarz|sigma/i.test(String(q.rot)) ? `die Abnahme: ${String(q.rot).slice(0, 60)}` : "";
+    const sw = Number.isFinite(q.schwarz) && q.schwarz > FAHRT.blindSchwarz ? `schwarz ${(q.schwarz * 100).toFixed(1)} %` : "";
+    return rot || sw ? [sw, rot].filter(Boolean).join(", ") : null;
+}
+
+// `mehr.wetter` { welt, bild }: das Wort der Welt und das des Bilds — der Anteil der Welt gilt nur bei klarer Sicht (Koordinator 18.12.: im
+// Regen las 46 · 2 · 0 % die Wolkendecke als fehlende Welt); `mehr.blind` [{ i, warum }]: ein Schritt, dessen Bild die Abnahme schwarz
+// oder σ urteilt — die Fahrt nennt ihn statt „fließend“ (zwei Bilder zu 99,5 % schwarz hießen „fließend, kein Sprung“)
 function fahrtMass(a, werte, daumen = [], zahlen = [], mehr = {}) {
-    const nicht = mehr.nicht || [], anteil = mehr.anteil || []; // prettier-ignore
-    const kante = anteil.map((q, i) => (Number.isFinite(q) && q < FAHRT.weltAnteil ? i : -1)).filter((i) => i >= 0);
+    const nicht = mehr.nicht || [], anteil = mehr.anteil || [], blind = mehr.blind || [], wetter = mehr.wetter || null; // prettier-ignore
+    const klar = !wetter || wetter.bild === FAHRT.klar;
+    const kante = klar ? anteil.map((q, i) => (Number.isFinite(q) && q < FAHRT.feinBild ? i : -1)).filter((i) => i >= 0) : [];
     const pz = (q) => `${Math.round(q * 100)} %`;
-    const kanteW = kante.length ? `KANTE: die Welt trägt ${kante.map((i) => `${pz(anteil[i])} des Bilds bei ${a.name} ${werte[i]}`).join(" · ")} (Soll ≥ ${pz(FAHRT.weltAnteil)})` : ""; // prettier-ignore
+    const kanteW = kante.length ? `KANTE: die Ferne trägt ${kante.map((i) => `${pz(anteil[i])} der Feinheit der Nähe bei ${a.name} ${werte[i]}`).join(" · ")} (Soll ≥ ${pz(FAHRT.feinBild)}, Kontrast der Kacheln außerhalb ÷ innerhalb des Fußabdrucks)` : ""; // prettier-ignore
+    const wetterW = !wetter ? "" : klar ? `Wetter der Welt ${wetter.welt || "–"} → Bild ${FAHRT.klar} (die Bühne stellt es und gibt es zurück)` : `Wetter ${wetter.bild}: unter Wolke urteilt der Anteil der Welt nicht`; // prettier-ignore
+    const blindW = blind.length ? `BLIND: ${blind.map((q) => `Schritt ${q.i + 1} (${a.name} ${werte[q.i]}) ${q.warum}`).join(" · ")} — dort urteilt die Fahrt nicht` : ""; // prettier-ignore
     const nichtW = nicht.length ? `ROT: ${nicht.length} von ${werte.length + nicht.length} Schritten nicht gefahren (${nicht.join(" · ")}) — die Frist schnitt sie` : ""; // prettier-ignore
     const dBild = werte.slice(1).map((_, i) => bildDelta(daumen[i], daumen[i + 1]));
     const sBild = sprung(dBild, FAHRT.bodenBild);
@@ -435,10 +515,10 @@ function fahrtMass(a, werte, daumen = [], zahlen = [], mehr = {}) {
     // Tempo v̂ 0 → 3 am Wolf des Studios bei stehendem Takt, ΔBild 0,09–0,18; mit gangTempo(1) im --nach fährt takt 0 → 1,2 ΔBild 4,11 … 0,63)
     const gemessen = dBild.filter((x) => x != null);
     const stumm = gemessen.length > 0 && gemessen.every((x) => x < FAHRT.bodenBild) && !spruenge.length;
-    const urteil = spruenge.length ? `${spruenge.length} SPRUNG: ${spruenge.map((s) => `${s.mass} ${s.d} bei ${s.wo} (M ${mz(s.m)} > ${FAHRT.grenze})`).join(" · ")} — die fehlende Meta-Regel des Übergangs` : stumm ? `STUMM: die Achse erreicht das Bild nicht (jedes ΔBild < ${FAHRT.bodenBild})${a.art === "regler" ? " — wirkt der Regler erst in der Bewegung (Gang, Wind), stelle ihn im --nach und fahre takt" : ""}` : sBild.median == null ? sBild.urteil : kanteW ? "" : "fließend, kein Sprung"; // prettier-ignore
-    const welt = anteil.some(Number.isFinite) ? ` · Welt ${anteil.map((q) => (Number.isFinite(q) ? pz(q) : "—")).join(" · ")}` : "";
-    const zeile = `FAHRT ${a.name} ${a.von} → ${a.bis} · ${werte.length} Schritte${a.log ? " (log)" : ""} · ΔBild ${dBild.map((x) => (x == null ? "—" : x)).join(" · ")} (Median ${sBild.median ?? "—"})${welt} · ${[nichtW, urteil, kanteW].filter(Boolean).join(" · ")}`; // prettier-ignore
-    return { achse: a, werte, dBild, sBild, dZahl, sZahl, spruenge, stumm, kante, nicht, zeile };
+    const urteil = spruenge.length ? `${spruenge.length} SPRUNG: ${spruenge.map((s) => `${s.mass} ${s.d} bei ${s.wo} (M ${mz(s.m)} > ${FAHRT.grenze})`).join(" · ")} — die fehlende Meta-Regel des Übergangs` : stumm ? `STUMM: die Achse erreicht das Bild nicht (jedes ΔBild < ${FAHRT.bodenBild})${a.art === "regler" ? " — wirkt der Regler erst in der Bewegung (Gang, Wind), stelle ihn im --nach und fahre takt" : ""}` : sBild.median == null ? sBild.urteil : kanteW || blindW ? "" : "fließend, kein Sprung"; // prettier-ignore
+    const welt = anteil.some(Number.isFinite) ? ` · Ferne ÷ Nähe ${anteil.map((q) => (Number.isFinite(q) ? pz(q) : "—")).join(" · ")}` : "";
+    const zeile = `FAHRT ${a.name} ${a.von} → ${a.bis} · ${werte.length} Schritte${a.log ? " (log)" : ""} · ΔBild ${dBild.map((x) => (x == null ? "—" : x)).join(" · ")} (Median ${sBild.median ?? "—"})${welt} · ${[nichtW, blindW, urteil, kanteW, wetterW].filter(Boolean).join(" · ")}`; // prettier-ignore
+    return { achse: a, werte, dBild, sBild, dZahl, sZahl, spruenge, stumm, kante, nicht, blind, zeile };
 }
 
 // DER STREIFEN (rein, für die Welt ohne Seite): Bilder (RGBA) nebeneinander in gleicher Höhe, ein Sprung rot umrandet (die Kachel NACH
@@ -654,14 +734,35 @@ function fahrtSelbsttest() {
     const WA = [311, 1673, 9000].map((h) => weltAnteil([200, 60, 0], h, 75, 16 / 9, WR));
     const WN = weltAnteil([200, 60, 0], 1673, 75, 16 / 9, { boxen: [NAH] });
     if (WA[0] !== 1 || !(WA[1] > 0.12 && WA[1] < 0.22) || !(WA[2] < 0.02) || !(WN > 0.005 && WN < 0.03)) f.push(`weltAnteil: ${WA} · Nähe ${WN}`); // prettier-ignore
+    // die Feinheit Ferne ÷ Nähe: fov 90 bei 90 m über Grund, 16:9 → der Rahmen ±160 × ±90 m liegt 1:1 auf 320 × 180 Pixeln; die Box
+    // ±80 × ±40 m deckt die Kacheln 4–11 × 3–5 ganz (24). Wiese überall ≈ 1 · scharfes Viereck im Brei weit unter 1 · alles drin → kein Urteil
+    let sd = 7;
+    const zuf = () => ((sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const bildAus = (fn) => { const u = new Uint8Array(4 * 320 * 180); for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) { const v = fn(x, y), i = 4 * (y * 320 + x); u[i] = u[i + 1] = u[i + 2] = v; u[i + 3] = 255; } return u; }; // prettier-ignore
+    const MK = nahKacheln([0, 0, 0], 90, 90, 16 / 9, { boxen: [{ x0: -80, x1: 80, z0: -40, z1: 40 }] });
+    const innen = (x, y) => x >= 80 && x < 240 && y >= 50 && y < 130;
+    const BU = [bildAus(() => 90 + 60 * zuf()), bildAus((x, y) => (innen(x, y) ? 90 + 60 * zuf() : 120 + 0.05 * x))];
+    const BF = BU.map((u) => bildFeinheit(u, 320, 180, MK)), MA = nahKacheln([0, 0, 0], 90, 90, 16 / 9, { scheiben: [{ x: 0, z: 0, r: 999 }] }); // prettier-ignore
+    const BA = bildFeinheit(BU[0], 320, 180, MA), BM = bildFeinheit(BU[1], 320, 180, [MA, MK]); // alles drin urteilt nicht · zwei Masken: die kleinste, die urteilt
+    if (MK.filter((k) => k === 1).length !== 24 || MK[3 * 16 + 4] !== 1 || MK[0] !== 0) f.push(`nahKacheln: ${MK.filter((k) => k === 1).length} ganz drin`); // prettier-ignore
+    if (!(BF[0] > 0.85 && BF[0] < 1.3) || !(BF[1] < 0.2) || BA !== null || BM !== BF[1]) f.push(`bildFeinheit: Wiese ${BF[0]} · Viereck ${BF[1]} · alles drin ${BA} · zwei Masken ${BM}`); // prettier-ignore
     // das Urteil sieht die Kante und den Schnitt der Frist: nie „fließend“, die Zahl steht in der Zeile
     const Lg = [100, 105, 110, 115].map((v) => daumen(new Uint8Array(4 * 8 * 8).fill(v), 8, 8, [4, 2])); // ein gleichmäßiger Gang, ΔBild 5
     const fk = fahrtMass(achse("hoehe=2>9000:4"), [2, 50, 1673, 9000], Lg, [], { anteil: [1, 1, WA[1], WA[2]] });
-    if (/fließend/.test(fk.zeile) || !/KANTE: die Welt trägt \d+ % des Bilds bei hoehe 1673/.test(fk.zeile) || fk.kante.join() !== "2,3") f.push(`fahrtMass Kante: ${fk.zeile}`); // prettier-ignore
+    if (/fließend/.test(fk.zeile) || !/KANTE: die Ferne trägt \d+ % der Feinheit der Nähe bei hoehe 1673/.test(fk.zeile) || fk.kante.join() !== "2,3") f.push(`fahrtMass Kante: ${fk.zeile}`); // prettier-ignore
     const fn = fahrtMass(achse("hoehe=2>9000:6"), [2, 10.8, 57.9], Lg.slice(0, 3), [], { nicht: [311.1, 1673.4, 9000] });
     if (!/ROT: 3 von 6 Schritten nicht gefahren \(311\.1 · 1673\.4 · 9000\)/.test(fn.zeile)) f.push(`fahrtMass nicht gefahren: ${fn.zeile}`);
     const fg = fahrtMass(achse("hoehe=2>9000:4"), [2, 50, 300, 900], Lg, [], { anteil: [1, 1, 1, 0.99] });
     if (!/fließend, kein Sprung/.test(fg.zeile) || /KANTE|ROT/.test(fg.zeile)) f.push(`fahrtMass ganz: ${fg.zeile}`);
+    // das Wetter: unter Regen urteilt der Anteil nicht (keine KANTE), klar gestellt urteilt er und nennt das Wort der Welt
+    const fw = fahrtMass(achse("hoehe=2>9000:4"), [2, 50, 1673, 9000], Lg, [], { anteil: [1, 0.46, 0.02, 0], wetter: { welt: "rainy", bild: "rainy" } }); // prettier-ignore
+    const fwk = fahrtMass(achse("hoehe=2>9000:4"), [2, 50, 1673, 9000], Lg, [], { anteil: [1, 0.46, 0.02, 0], wetter: { welt: "rainy", bild: "sunny" } }); // prettier-ignore
+    if (/KANTE/.test(fw.zeile) || !/unter Wolke urteilt der Anteil der Welt nicht/.test(fw.zeile)) f.push(`fahrtMass Wolke: ${fw.zeile}`);
+    if (!/KANTE/.test(fwk.zeile) || !/Wetter der Welt rainy → Bild sunny/.test(fwk.zeile)) f.push(`fahrtMass klar: ${fwk.zeile}`);
+    // der blinde Schritt: zwei schwarze Bilder heißen nie „fließend“, die Fahrt nennt sie
+    const bl = [{ schwarz: 0.1 }, { schwarz: 0.9946 }, { rot: "sigma 1.2 < 4" }, {}].map(schrittBlind);
+    const fb = fahrtMass(achse("uhr=0>3:4"), [0, 1, 2, 3], Lg, [], { blind: bl.map((warum, i) => ({ i, warum })).filter((q) => q.warum) });
+    if (/fließend/.test(fb.zeile) || !/BLIND: Schritt 2 \(uhr 1\) schwarz 99\.5 % · Schritt 3/.test(fb.zeile) || fb.blind.length !== 2) f.push(`fahrtMass blind: ${fb.zeile}`); // prettier-ignore
     // S11 die Stunde über Jahre bleibt die des Starts (60 a in der Raffung = 40,3 Tage stand in der Nacht), Stunden fahren sie mit
     if (Math.abs(zeitStunde(14, "a", 40.3) - 14 / 24) > 1e-12 || Math.abs(zeitStunde(14, "ka", 3.7) - 14 / 24) > 1e-12 || Math.abs(zeitStunde(14, "h", 0.25) - 20 / 24) > 1e-12) f.push(`zeitStunde: ${zeitStunde(14, "a", 40.3)}`); // prettier-ignore
     // S11 die Felder: der Lauf 20 m breit → λ 220 m; Satellit 3 λ bei 50° in ≈ 708 m (unter dem Nebel ab 1,6 km), Ganz 1,5 λ schräg 35°
@@ -799,4 +900,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
