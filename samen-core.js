@@ -1914,9 +1914,9 @@
     // der Läufe der Welt (gelaende-core flussLaeufe, je Glied über dem Spiegel) der, dessen Breite der der Seite am nächsten kommt —
     // Güte min(b/soll, soll/b), gleich gut der nähere zum Ursprung. Ohne Bezug nach außen: die Welt ruft sie als Text (der Rufer der
     // Linie). Band: Güte ≥ 0,5 (Leopold & Maddock 1953: Breite ∝ Abfluss^0,5 — die halbe Breite ist ein Viertel des Abflusses,
-    // darunter steht ein anderes Gewässer im Bild). Das Fenster: die Heimat ± halb um den Ursprung (der Rufer der Welt), eine Reise
-    // ± reiseHalb um ihre Landung (das Fenster, in dem die Ursachen der Seite ihren Ort fanden, entwurf-saug URSACHEN_ORT.feinHalb)
-    const LAUF_DER_SEITE = Object.freeze({ halb: 8000, reiseHalb: 2400, schritt: 24, mind: 0.5, liste: 5 });
+    // darunter steht ein anderes Gewässer im Bild). DAS EINE FENSTER (A250): ± halb um die Landung des Orts (die Heimat landet am
+    // Ursprung) — Welt, Paar und Foto suchen im selben Fenster; bis hier ± 8000 in der Heimat und ± 2400 auf der Reise
+    const LAUF_DER_SEITE = Object.freeze({ halb: 2400, schritt: 24, mind: 0.5, liste: 5 });
     // DIE NAHT WERK ↔ BODEN (A246): das trockene Ufer des Werks liegt `tief` unter dem gezeichneten Boden. Band: die Karte des
     // Bodens folgt dem Netz auf ≤ 2 cm im Median (daten.js BODEN_KARTE_TEILUNG), also tief > 2 cm; `tol` ist der Spielraum des
     // Nervs, bevor ein Werk-Knoten über dem Boden als Bruch zählt (ein Chunk, der nach der Lage seine Stufe wechselt)
@@ -2018,6 +2018,34 @@
         if (!s || !(s[0] > 0) || !(s[1] > 0)) return true;
         const q = s[0] / s[1];
         return q >= LAUF_DER_SEITE.mind && q <= 1 / LAUF_DER_SEITE.mind;
+    }
+    // (A250, Koordinator 18.12.: „der Planet-Ort aus den Ursachen in den Kern … EIN Fenster-Gesetz statt zwei“) DER ORT AUS DEN
+    // URSACHEN: je Ort des Planeten (`orte` [{ b, l, welt() → { L, landung } }], die Welt erst gebaut, wenn gefragt) die Ursachen
+    // der Seite aus ihrem Bild (EINSTELLUNG.p über `laufUrsachen`, das Korn aus dem Gesetz dieser Welt: gelaende-core kornBett,
+    // Parker et al. 2007, in m), die Läufe im EINEN Fenster ± LAUF_DER_SEITE.halb um die Landung, die Wahl `laufWahl`; gewählt
+    // ist der Ort, dessen bestes Glied die Breite im Band trägt (Faktor 2, Leopold & Maddock 1953) und die höchste Güte über
+    // Breite, Gefälle und Korn hat (mit `o.abschnitt(W)` mal dem Anteil freier Bahn). Welt-Bogen (entwurf-saug ursachenOrt), Paar
+    // (Skelett-Studio) und Foto (werkbank integriere) rufen dieselbe — kein fester Ort, kein zweites Fenster
+    function entwurfOrtAusUrsachen(GK, e, lauf, orte, o = {}) {
+        const h = LAUF_DER_SEITE.halb, seite = lauf && Array.isArray(lauf.auge) ? Math.sign(lauf.auge[1]) : 0, je = []; // prettier-ignore
+        const imBand = (b) => b.zuSeite >= LAUF_DER_SEITE.mind && b.zuSeite <= 1 / LAUF_DER_SEITE.mind;
+        let best = null;
+        for (const c of orte || []) {
+            const W = typeof c.welt === "function" ? c.welt() : c.welt;
+            if (!W || !W.L) continue;
+            const m = W.landung || { x: 0, z: 0 };
+            const U = laufUrsachen(e, lauf, (gl, s) => GK.kornBett(W.L, gl.A, s) / 1000);
+            const ab = typeof o.abschnitt === "function" ? o.abschnitt(W) : null;
+            const wahl = laufWahl(GK.flussLaeufe(W.L, m.x - h, m.z - h, m.x + h, m.z + h, LAUF_DER_SEITE.schritt), W.L.waterLevel, U, LAUF_DER_SEITE.liste, ab, seite || undefined); // prettier-ignore
+            const b = wahl.beste;
+            const wert = b ? ((imBand(b) ? 1 : 0) + b.guete) * (b.frei >= 0 ? b.frei : 1) : -1;
+            const x = { b: c.b, l: c.l, wert: Math.round(wert * 1000) / 1000, wahl, fenster: { x: Math.round(m.x), z: Math.round(m.z), halb: h }, W }; // prettier-ignore
+            je.push(x);
+            if (b && (!best || wert > best.wert)) best = x;
+        }
+        je.sort((a, b) => b.wert - a.wert);
+        const ort = best ? { b: best.b, l: best.l, x: best.wahl.beste.x, z: best.wahl.beste.z } : null;
+        return { ort, wahl: best ? best.wahl : null, fenster: best ? best.fenster : null, W: best ? best.W : null, je };
     }
     // mit dem Bogen (`B` { seite, kap }): unter den Punkten, deren Anteil höchstens 0,1 unter dem besten liegt, der Scheitel des Bogens
     // zur Seite des Auges — sonst der Mitte nächste
@@ -2314,6 +2342,14 @@
         const steil = mitU.liste.find((e) => e.x === 100);
         if (nurB.beste.x !== 100 || mitU.beste.x !== 400 || !(mitU.beste.guete > 0.9) || !laufBreiteImBand(mitU) || laufBreiteImBand(nurS)) riss.push(`Ursachen: Breite ${nurB.beste.x}, Ursachen ${mitU.beste.x} Güte ${mitU.beste.guete} (Soll 100, 400 > 0,9, Nerv der Breite still, „nur Gefälle“ feuert)`); // prettier-ignore
         if (!laufUrsacheHaelt(mitU.beste) || !steil || laufUrsacheHaelt(steil)) riss.push(`Gefälle: gewählt ${mitU.beste.je && mitU.beste.je.S}, „steil“ ${steil && steil.je && steil.je.S} (Soll Nerv der Ursache still, „steil“ feuert)`); // prettier-ignore
+        // (d3) DER ORT AUS DEN URSACHEN: Ort A trägt nur das steile Glied (0,01), Ort B nur das flache (0,001) — die Seite fällt
+        // 0,001, der Kern wählt B und baut jede Welt nur einmal; die Mutante „ohne Bild“ (EINSTELLUNG ohne p) wählt A, den ersten
+        const gebaut = [], ortW = (n, gl) => ({ b: n, l: 0, welt: () => (gebaut.push(n), { L: { waterLevel: 0, gl }, landung: { x: 0, z: 0 } }) }); // prettier-ignore
+        const GKo = { flussLaeufe: (L) => [{ glieder: [L.gl] }], kornBett: (L, A, s) => s * 1e4 };
+        const lfO = { ufer: [4, 6], auge: [0, 0] }, orteO = [ortW("A", gW), ortW("B", gF)]; // prettier-ignore
+        const oU = entwurfOrtAusUrsachen(GKo, { p: { S: 0.001, D50: 0.01 } }, lfO, orteO);
+        const oM = entwurfOrtAusUrsachen(GKo, {}, lfO, orteO);
+        if (!oU.ort || oU.ort.b !== "B" || !laufUrsacheHaelt(oU.wahl.beste) || gebaut.join("") !== "ABAB" || !oM.ort || oM.ort.b !== "A") riss.push(`Ort aus den Ursachen: ${oU.ort && oU.ort.b}, „ohne Bild“ ${oM.ort && oM.ort.b}, gebaut ${gebaut.join("")} (Soll B, A, ABAB)`); // prettier-ignore
         // (e) eine Zeile ohne Grund ist eine Lücke, nie eine Tiefe: die kleinste Tiefe ist NaN
         const lu = { bahn: { n: 2, x: [0, 1], z: [0, 0], spiegel: [NaN, 5] }, grund: { x0: 0, z0: 0, m: 1, nx: 3, nz: 3, h: new Float32Array(9) } }; // prettier-ignore
         if (entwurfLinieTiefe(lu) === entwurfLinieTiefe(lu) ) riss.push(`Tiefe über eine Lücke ${entwurfLinieTiefe(lu)} (Soll NaN)`);
@@ -3327,6 +3363,7 @@
         laufWahl: laufWahl,
         laufUrsachen: laufUrsachen,
         laufUrsacheHaelt: laufUrsacheHaelt,
+        entwurfOrtAusUrsachen: entwurfOrtAusUrsachen,
         laufBreiteImBand: laufBreiteImBand,
         bahnKruemmung: bahnKruemmung,
         entwurfLinieStelle: entwurfLinieStelle,

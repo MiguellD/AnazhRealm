@@ -4682,7 +4682,9 @@ function seiteGesetz(g) {
 // Satz `reise B L`, x, z und dem Abstand je Größe; was der Planet nirgends trägt, steht beim Namen. Abstand je Größe im Band der Seite
 // (min–max), über mehr als 20× logarithmisch. Band des Laufs: Parker et al. 2007 (JGR 112 F04005, 72 Kiesbett-Flüsse) B ∝ Q^0,4 —
 // 54 m Breite verlangen ≈ 10³-mal den Abfluss eines 2-m-Bachs, das trägt kein Ort mit 2 mm Spende, nur ein Glied mit Einzug und Regen
-const URSACHEN_ORT = Object.freeze({ raster: 4, polBis: 72, fein: 3, feinHalb: 2400, feinSchritt: 24, orte: 3, dekaden: 20 }); // prettier-ignore
+// fein: so viele Reise-Welten (die nächsten im Klima) fragt der Kern nach dem Glied der Ursachen des Bilds — A250 fluss: 3 Welten
+// trugen Gefälle Glied ÷ Seite 0,35 und Korn 0,075 (außer 0,5–2), 10 Welten 0,60 und 0,66 (im Band) in 5,8 s
+const URSACHEN_ORT = Object.freeze({ raster: 4, polBis: 72, fein: 10, orte: 3, dekaden: 20 }); // prettier-ignore
 const KLIMA_ALIAS = Object.freeze({ regenMm: "niederschlagMm", spendeMm: "abflussMm", hoeheM: "hoeheKm" });
 const RAD_ORT = Math.PI / 180;
 const gradVon = (x) => +((x * 180) / Math.PI).toFixed(2);
@@ -4804,38 +4806,43 @@ function ursachenOrt(g, o = {}) {
     } else {
         kand = ursachenGitter(k, plan, S);
         if (hat("linie")) {
-            // fein der Lauf: die Reise-Welt an den nächsten Zellen des Klimas, ihre Läufe um die Landung, je Glied über dem Spiegel
-            // Einzug (glied.A), Gefälle (ba − bb)/Bahn, Sohle über dem Meer (bb − waterLevel) — dieselben Zahlen, die das Buch der Seite nennt
+            // fein der Lauf AUS DEM BILD (A250, Koordinator 18.12.: „die Ursachen kommen aus EINSTELLUNG.p, nicht aus GRÖSSEN“): die
+            // Reise-Welt an den nächsten Zellen des Klimas, der Kern samen-core entwurfOrtAusUrsachen wählt je Welt das Glied der
+            // Ursachen der EINSTELLUNG (Breite, Gefälle, Korn) im EINEN Fenster um die Landung — derselbe Ruf wie Paar und Foto
             fein = "linie";
-            const grob = kand.map((c) => [c, mass(c).d]).sort((p, q) => p[1] - q[1]).slice(0, URSACHEN_ORT.fein); // prettier-ignore
-            const h = URSACHEN_ORT.feinHalb, aus = []; // prettier-ignore
-            for (const [c] of grob) {
-                const W = ORT.reiseWelt(k, plan, S, og, c.b, c.l, 0);
-                const L = W.lage, lp = W.landung; // prettier-ignore
-                let best = null;
-                for (const lf of G.flussLaeufe(L, lp.x - h, lp.z - h, lp.x + h, lp.z + h, URSACHEN_ORT.feinSchritt))
-                    for (const gl of lf.glieder) {
-                        if (!(gl.bb > L.waterLevel) || !gl.bahn.length) continue;
-                        const len = gl.bahn[gl.bahn.length - 1].s || Math.hypot(gl.bx - gl.ax, gl.bz - gl.az) || 1;
-                        const mitte = gl.bahn[gl.bahn.length >> 1];
-                        const e = Object.assign({}, c, { glied: { einzugKm2: gl.A / 1e6, gefaelle: (gl.ba - gl.bb) / len, sohleUeberMeerM: gl.bb - L.waterLevel, breiteM: gl.breite }, x: Math.round(mitte.x), z: Math.round(mitte.z) }); // prettier-ignore
-                        const m = mass(e);
-                        if (!best || m.d < best[1].d) best = [e, m];
-                    }
-                if (best) aus.push(best[0]);
-                else nirgends.push(`kein Lauf über dem Spiegel um die Landung bei ${c.b}/${c.l}`);
+            const ein = globalThis.__samenCore.entwurfEinstellung(s.law);
+            let lauf;
+            try {
+                lauf = ein.e ? einstellungLauf(s.law.KERN, ein.e) : { fehlt: (ein.fehlt || []).join(", ") || "keine EINSTELLUNG" };
+            } catch (e) {
+                lauf = { fehlt: `KERN.ansicht/feld der Seite wirft: ${String(e.message).split("\n")[0]}` };
             }
-            kand = aus;
+            const grob = kand.map((c) => [c, mass(c).d]).sort((p, q) => p[1] - q[1]).slice(0, URSACHEN_ORT.fein); // prettier-ignore
+            if (lauf.fehlt) nirgends.push(`der Lauf der EINSTELLUNG: ${lauf.fehlt}`), (kand = []);
+            else {
+                const welt = (c) => () => { const W = ORT.reiseWelt(k, plan, S, og, c.b, c.l, 0); return { L: W.lage, landung: W.landung }; }; // prettier-ignore
+                const OU = entwurfOrtAusUrsachen(G, ein.e, lauf, grob.map(([c]) => ({ b: c.b, l: c.l, welt: welt(c) })));
+                kand = [];
+                for (const j of OU.je) {
+                    const c = grob.find(([q]) => q.b === j.b && q.l === j.l)[0];
+                    if (!j.wahl.beste) nirgends.push(`kein Lauf über dem Spiegel in ± ${j.fenster.halb} m um die Landung bei ${c.b}/${c.l}`);
+                    else kand.push(Object.assign({}, c, { x: j.wahl.beste.x, z: j.wahl.beste.z, wert: j.wert, wahl: Object.assign({}, j.wahl, { halb: j.fenster.halb, ort: `reise ${c.b} ${c.l}` }), fenster: j.fenster })); // prettier-ignore
+                }
+            }
         }
     }
+    // die Ursachen des Bilds je Glied (Breite, Gefälle, Korn: ist/soll) neben den Größen des Klimas; die Folge trägt der Kern (wert)
+    const bild = (w) => Object.fromEntries(Object.entries((w && w.beste && w.beste.je) || {}).filter(([, v]) => v).map(([n, v]) => [n === "breite" ? "breiteM" : n, { ist: v[0], soll: v[1] }])); // prettier-ignore
     const orte = kand
         .map((c) => [c, mass(c)])
-        .sort((p, q) => p[1].d - q[1].d)
+        .sort((p, q) => (p[0].wert != null && q[0].wert != null ? q[0].wert - p[0].wert : p[1].d - q[1].d))
         .slice(0, URSACHEN_ORT.orte)
-        .map(([c, m]) => Object.assign({ reise: `reise ${c.b} ${c.l}`, breite: c.b, laenge: c.l, x: c.x == null ? null : c.x, z: c.z == null ? null : c.z, abstand: +m.d.toFixed(3), je: m.je }, c.glied ? { breiteM: +c.glied.breiteM.toFixed(1) } : {}, c.v ? { vulkan: c.v.id } : {})); // prettier-ignore
+        .map(([c, m]) => Object.assign({ reise: `reise ${c.b} ${c.l}`, breite: c.b, laenge: c.l, x: c.x == null ? null : c.x, z: c.z == null ? null : c.z, abstand: +m.d.toFixed(3), je: Object.assign({}, m.je, bild(c.wahl)) }, c.wahl ? { wert: c.wert, fenster: c.fenster } : {}, c.v ? { vulkan: c.v.id } : {})); // prettier-ignore
     // x, z eines Orts ohne Glied: die Landung der Reise-Welt, dieselbe wie `reise B L`
     for (const e of orte) if (e.x == null) { const W = ORT.reiseWelt(k, plan, S, og, e.breite, e.laenge, 0); (e.x = Math.round(W.landung.x)), (e.z = Math.round(W.landung.z)); } // prettier-ignore
-    return { g, arten, fein, kandidaten: kand.length, soll: soll.map((x) => x.gr.name), nirgends, orte, ms: Date.now() - t0 };
+    // der Ort des Paars (A250): der erste, sein Glied und sein Fenster — Paar und Foto fahren dorthin
+    const erst = kand.length && orte[0] && orte[0].fenster ? kand.find((c) => c.b === orte[0].breite && c.l === orte[0].laenge) : null; // prettier-ignore
+    return Object.assign({ g, arten, fein, kandidaten: kand.length, soll: soll.map((x) => x.gr.name), nirgends, orte, ms: Date.now() - t0 }, erst ? { ort: { b: erst.b, l: erst.l, x: erst.x, z: erst.z }, wahl: erst.wahl, fenster: erst.fenster } : {}); // prettier-ignore
 }
 // NERV ursachenOrt: trägt die Seite Ursachen, die das Buch liest, und findet die Suche keinen Ort, ist die Kette gerissen (Schwelle 1 Ort)
 function ursachenOrtHaelt(r) {
@@ -4846,24 +4853,17 @@ function ursachenOrtHaelt(r) {
 function ursachenZeile(r) {
     if (!r) return "";
     const je = (e) => Object.entries(e.je).map(([n, v]) => n + " " + v.ist + "/" + v.soll).join(" ");
-    return "ORT " + r.g.padEnd(22) + " " + (r.orte.length ? r.orte.map((e, i) => (i + 1) + ". " + e.reise + " x/z " + e.x + "/" + e.z + " Abstand " + e.abstand + " (" + je(e) + ")").join(" · ") : "kein Ort") + (r.nirgends.length ? " · nirgends: " + r.nirgends.join(", ") : "") + " · " + r.fein + " · " + r.ms + " ms"; // prettier-ignore
+    return "ORT " + r.g.padEnd(22) + " " + (r.orte.length ? r.orte.map((e, i) => (i + 1) + ". " + e.reise + " x/z " + e.x + "/" + e.z + " Abstand " + e.abstand + (e.wert == null ? "" : " Wert " + e.wert) + " (" + je(e) + ")").join(" · ") : "kein Ort") + (r.nirgends.length ? " · nirgends: " + r.nirgends.join(", ") : "") + " · " + r.fein + " · " + r.ms + " ms"; // prettier-ignore
 }
 // (A216, Koordinator 17.12.: „die Stelle des Paars ist der Lauf der Welt, dessen Ursachen der Seite entsprechen … nicht der nächste Lauf am
 // Spieler“) DER LAUF DER SEITE: aus den Gliedern der Läufe der stehenden Welt (gelaende-core flussLaeufe, je Glied über dem Spiegel)
 // der, dessen Breite der Breite der Seite am nächsten kommt — Güte min(b/soll, soll/b), gleich gut der nähere zum Ursprung. Rein und
-// ohne Bezug nach außen: die Welt ruft dieselbe Funktion als Text (der Rufer der Linie), node mit der Heimat (`laufDerSeite`). Band:
+// ohne Bezug nach außen: die Welt ruft dieselbe Funktion als Text (der Rufer der Linie), node am Ort aus den Ursachen (`ursachenOrt`). Band:
 // Güte ≥ 0,5 (die Breite des Laufs ist mindestens die Hälfte der Seite; Leopold & Maddock 1953: Breite ∝ Abfluss^0,5, die Hälfte der
 // Breite ist ein Viertel des Abflusses — darunter steht ein anderes Gewässer im Bild). Seit A246 wohnen LAUF_DER_SEITE, laufWahl,
 // einstellungArtPose und einstellungLauf im Samen-Kern: Welt, Werkbank und Skelett-Studio rufen DIESELBE Funktion
-const { LAUF_DER_SEITE, laufWahl, laufUrsachen, laufUrsacheHaelt, laufBreiteImBand, einstellungArtPose, einstellungLauf } = globalThis.__samenCore; // prettier-ignore
-// (node) der Lauf der Seite in der Heimat — derselbe Ruf wie der Rufer der Welt: flussLaeufe ± halb um den Ursprung, laufWahl
-function laufDerSeite(soll, o = {}) {
-    const t0 = Date.now(), ORT = require("./werkbank-ort.cjs"); // prettier-ignore
-    const k = ORT.kerne(WURZEL), L = k.heim, h = o.halb || LAUF_DER_SEITE.halb; // prettier-ignore
-    // A250 die Ursachen der Seite (samen-core laufUrsachen) mit dem Korn-Leser dieser Welt (kornBett, Parker 2007, in m)
-    const u = soll && typeof soll === "object" ? Object.assign({}, soll, { korn: (gl, s) => k.G.kornBett(L, gl.A, s) / 1000 }) : soll; // prettier-ignore
-    return Object.assign(laufWahl(k.G.flussLaeufe(L, -h, -h, h, h, LAUF_DER_SEITE.schritt), L.waterLevel, u, LAUF_DER_SEITE.liste), { halb: h, ms: Date.now() - t0 }); // prettier-ignore
-}
+// A250 der Lauf in node ist der Ort aus den Ursachen (ursachenOrt → samen-core entwurfOrtAusUrsachen); ein Lauf der Heimat fiel
+const { LAUF_DER_SEITE, laufWahl, laufUrsachen, laufUrsacheHaelt, laufBreiteImBand, einstellungArtPose, einstellungLauf, entwurfOrtAusUrsachen } = globalThis.__samenCore; // prettier-ignore
 // (rein) die Zeile der Wahl: Soll, der Gewählte mit Breite zur Seite, die fünf Besten mit Breite, Einzug und Abstand vom Ursprung;
 // trägt die Wahl die Ursachen (A250), je Glied Gefälle und Korn ist/soll und die Güte
 function laufWahlZeile(w) {
@@ -5685,7 +5685,7 @@ function selbsttest() {
 
 const entwuerfe = () => (fs.existsSync(ORDNER) ? fs.readdirSync(ORDNER).filter((d) => fs.existsSync(path.join(ORDNER, d, "index.html"))) : []);
 
-module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufUrsachen, laufUrsacheHaelt, laufBreiteImBand, laufDerSeite, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungUhr, grundDerSeite, einstellungStunde, einstellungGedreht, einstellungImRahmen, vordergrundUnten, einstellungStand, einstellungReihe, strahlFrei, strahlTaster, STRAHL_TAST, imRahmen, standStrahl, STRAHL_SOLL, STAND_RINGE, kegelPunkte, kegelSichtbar, standDerWelt, KEGEL_SOLL, einstellungTag, ausbruchPhase, phaseAbstand, einstellungPhaseTag, ortePhase, PHASE_TOL, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
+module.exports = { integriereGelaende, integriereGrund, integriereArt, ursachenOrt, ursachenZeile, ursachenAbstand, URSACHEN_ORT, laufWahl, laufUrsachen, laufUrsacheHaelt, laufBreiteImBand, entwurfOrtAusUrsachen, laufWahlZeile, LAUF_DER_SEITE,einstellungArtPose, einstellungLauf, paarSchluessel, lumaMittel, belichtungZeile,ARTEN_MIT_ORT, seitePosen, poseAufGrund, motivImBlick, POSE_FORM, uhrEingang, sonneNamen, uhrKommtAn, GELAENDE_ORT, entwurfSonne, sonneBahnSeite, einstellungPose, einstellungUhr, grundDerSeite, einstellungStunde, einstellungGedreht, einstellungImRahmen, vordergrundUnten, einstellungStand, einstellungReihe, strahlFrei, strahlTaster, STRAHL_TAST, imRahmen, standStrahl, STRAHL_SOLL, STAND_RINGE, kegelPunkte, kegelSichtbar, standDerWelt, KEGEL_SOLL, einstellungTag, ausbruchPhase, phaseAbstand, einstellungPhaseTag, ortePhase, PHASE_TOL, rezeptListe, rezeptGesetzeIn, saug, bericht, entwuerfe,saugBlock, imBlock, stapelImBlock, blockKontext, blockGlobal, naeheLeiter, wurfText, lehrenListe, parameterP, BLOCK_MS, saugQuelltext, luecken, VORKOMMEN, alterMassstab, alterInEinheit, vorkommen, vorkommenParameter, saugVorkommen, vorkommenHaelt, bindungMit, MATRIX, VERTRAG_ENDE, ursachenDerTafel, formFlach, formZeichen, matrixMessen, zwillingIm, matrixAchsen, matrixPflichten, matrixHaelt, bindungMessen, matrixTafel, matrixZeile, signaturStelle, rufStelle, kernBlock, funktionen, dreiecke, selbsttest, LESER, buehneZahlen, buehneSicht, buehneGlieder, zerstreuung, schaerfeHaelt, sonnenFleck, goboDerKrone, goboHaelt, KOSCHMIEDER_EPS, entwurfDerReihe, entwurfBuehne, einheitDerSeite, bildKopfMass, entwurfEineKamera, entwurfDeckung, entwurfDeckungFoto, deckungHaelt, ENTWURF_DECKUNG_MIN, rahmenMotiv, ENTWURF_RAHMEN_MOTIV,entwurfBlaetter, entwurfZeile, entwurfAusNeben, entwurfVorzug, entwurfMass, entwurfMassVon, gestaltDesEntwurfs, gestaltSame, gegenstandPasst, wahlDesEntwurfs, entwurfFremd, heben, hebenBericht, hebeQuelle, abgleichBlatt, dE00, zwillingName, entwurfFarbraum, entwurfLichtAnteile, lichtAnteilHaelt, lMittelMaske, weltFotoHaelt, weltLichtAus, einbau, einbauBericht, einbauAlle, zeileIn, integriereStunde, heimFestigen, buchLesen, LEINWAND, einbauLeinwand, HEIM, heimWorte, heimRang, heimHaelt, heimBestand, heimStehend, heimStudio, heimVon, heimTafel, einbauKern, einbauBlock, einbauLegen, namensraumAus, gleichTief }; // prettier-ignore
 
 if (require.main === module) {
     const a = process.argv.slice(2);
