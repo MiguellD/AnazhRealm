@@ -1039,6 +1039,8 @@ class AnazhRealm_netz_portal {
         if (!Z.A) Z.A = (this._ankuenfte || []).findLast((u) => u.t0 >= Z.G.t0 && u.art !== "tausch") || null;
         const S = Z.A && Z.A.stufen;
         const offen = Z.A && Z.A.steht != null ? [] : AnazhRealm.REISE_ZOOM.blick.filter((k) => !S || S[k] == null);
+        // die Krone der Mitte gehört zum Blick: der Zoom gießt sie für das Auge am Ziel (`_kronenFeldGegossen`, gelaende-fern)
+        if (!this._kronenFeldGegossen()) offen.push("Krone");
         const t = (jetzt - Z.t0) / 1000;
         if (offen.length && !AnazhRealm.reiseZoomBruch(t, null)) return true;
         Z.ab = jetzt;

@@ -1696,14 +1696,20 @@ class AnazhRealm_gelaende_fern {
         const K = AnazhRealm.KRONE_DER_MITTE;
         const kf = this._kronenFeldEnsure();
         const q = K.schrittM;
+        // DAS AUGE DER LANDUNG (A162): solange der Zoom der Reise das Auge über dem Ort hält, urteilt das Dach der Karten-Sicht
+        // vom Leib am Ziel, nicht von der Kamera in 2 km — bis hier trug dort das Dach jeden Dart (Abstand ≫ sichtM), der Gang
+        // fragte keine Wand und keine Karte, und der Wald der Ankunft kam nach dem Zoom mit 0,6 ms je Bild (OMEN :4851 reise
+        // heim: Bäume neu in 7 von 7 Bildern, 40 → 273). Nun gießt der Zoom die Krone, und er hält, bis sie steht
+        const kam = st._reiseZoom ? pm : st.camera.position;
         const ort = [
             Math.round(pm.x / q),
             Math.round(pm.z / q),
-            Math.round(st.camera.position.y / q),
+            Math.round(kam.y / q),
             memo.size,
             this._forestDartFall | 0,
             this._laubRand(),
         ].join();
+        kf.ortJetzt = ort;
         const jetzt = performance.now();
         // EIN GANG, EIN GUSS: der Gang der Kandidaten urteilt die Natur-Wand selbst (je Dart gemerkt, nur wo eine Krone stehen kann)
         // und tauscht sein Feld erst am Ende ein — ein laufender Gang wird fortgesetzt, nie neu begonnen; ein neuer beginnt, wenn der
@@ -1724,7 +1730,7 @@ class AnazhRealm_gelaende_fern {
             kf.karteKam = false;
             kf.ort = ort;
             kf.t = jetzt;
-            const q = (kf.q = { x: pm.x, z: pm.z });
+            const q = (kf.q = { x: pm.x, z: pm.z, kam: { x: kam.x, y: kam.y, z: kam.z } });
             kf.gang = this._gang("kronenFeld", () => this._kronenFeldKandidaten(kf, q)); // der EINE Fahrer (dirigent-takt `_gang`)
         }
         while (kf.gang && performance.now() < frist)
@@ -1733,7 +1739,7 @@ class AnazhRealm_gelaende_fern {
                 neu = kf.goss;
                 if (!neu) continue;
                 // der Nerv des einen Gusses: stand das Auge und kam keine Lieferung, darf um die Mitte keine Zelle offen sein
-                const sichtM = AnazhRealm.FERN_KRONE_NAH.sichtM;
+                const sichtM = this._laubRand(); // die Scheibe des Gangs (`_kronenSichtSteht`)
                 const offenM = ort === kf.ort ? this._fernPlanOffenMin(kf.q, sichtM) : Infinity;
                 if (!AnazhRealm.kronenGussHaelt(offenM, sichtM) && !kf.gussBruch) {
                     kf.gussBruch = true;
@@ -1741,6 +1747,13 @@ class AnazhRealm_gelaende_fern {
                 }
             }
         if (this._kronenFeldStehen(kf) || neu) this._kronenFeldZeigen(kf);
+    }
+
+    // DER GUSS STEHT FÜR DIESES AUGE (A162, der Leser: der Zoom der Reise `_reiseZoomOben`): das gezeigte Feld ist der Guss des
+    // Schlüssels dieses Bilds — kein Gang läuft, der letzte goss, sein Schlüssel ist der jetzige. O(1) je Frage
+    _kronenFeldGegossen() {
+        const kf = this.state.kronenKarte;
+        return !!(kf && !kf.gang && kf.goss && kf.ortJetzt && kf.ort === kf.ortJetzt);
     }
 
     // DAS FELD DER SZENE (der EINE Bauer seines Zustands): es gehört der Szene, die es trägt — wechselt die Welt (eine neue Szene),
@@ -1850,7 +1863,7 @@ class AnazhRealm_gelaende_fern {
         const R = this._laubRand();
         const waldR = R - W;
         const memo = this._forestDartMemo;
-        const kam = st.camera.position;
+        const kam = pm.kam || st.camera.position; // das Auge des Gangs (im Zoom der Leib am Ziel, `_kronenFeldTakt`)
         const zelle = this._brandZellen();
         const kappe = AnazhRealm.SUKZESSION.kappe;
         // ein Puffer ohne Wurf-Reihe (der Stand vor dem Tausch) fällt
@@ -3106,15 +3119,18 @@ class AnazhRealm_gelaende_fern {
     // DIE SICHT DER KRONE STEHT (A162): jede Zelle des Walds in der Sicht der Krone (`FERN_KRONE_NAH.sichtM` um das Auge, Reihe um
     // Reihe der Scheibe) steht im Gedächtnis des Stands — die fehlenden bestellt der Kasten des Plans (`_waldPlanKasten`), das
     // Feld der Krone ist ihr Leser wie Streu und Pflanzung. Ein Gedächtnis: sein Schlüssel trägt Gedächtnis, Größe, Fall und das
-    // Auge auf 8 m — nur eine Lieferung oder ein Schritt fragt die Scheibe neu
+    // Auge auf 8 m — nur eine Lieferung oder ein Schritt fragt die Scheibe neu. DIE SCHEIBE IST DER LAUB-RAND (A162): der Gang der
+    // Kandidaten liest keinen Dart jenseits `_laubRand()` (dort trägt das Kronendach des Bodens) — bis hier wartete das Feld auf
+    // die Scheibe der Sicht (384 m, ≈ 3 200 Zellen statt ≈ 1 000) und goss am Ziel einer Reise erst nach 40–80 s (OMEN :4851,
+    // reise 4.5 101.5: das Gedächtnis 192 Zellen nach 40 s, Bäume neu nach Ankunft 0 → 3, kein Guss im Zoom)
     _kronenSichtSteht(pm) {
         const memo = this._forestDartMemo;
         if (!memo) return false;
-        const key = `${memo.size}|${this._forestDartFall | 0}|${Math.round(pm.x / 8)}|${Math.round(pm.z / 8)}`;
+        const s = this._laubRand();
+        const key = `${memo.size}|${this._forestDartFall | 0}|${Math.round(pm.x / 8)}|${Math.round(pm.z / 8)}|${s}`;
         const g = this._kronenSichtG;
         if (g && g.key === key && g.memo === memo) return g.steht;
         const C = AnazhRealm.FOREST.cell;
-        const s = AnazhRealm.FERN_KRONE_NAH.sichtM;
         let steht = true;
         for (let gz = Math.floor((pm.z - s) / C); gz <= Math.floor((pm.z + s) / C); gz++) {
             const dz = Math.max(0, Math.abs((gz + 0.5) * C - pm.z) - C / 2);
