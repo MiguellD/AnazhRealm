@@ -2040,7 +2040,8 @@ class AnazhRealm_wasser_hydro {
             // die Felder des Einbaus (studio-bruecke `_entwurfEreignisF`); den Ort legt der Lauf aus der Stelle darüber
             quelle: (auge, bau) => this._entwurfEreignisF({ x: 0, y0: 0, z: 0 }, auge, bau),
             stellen: (S, auge) => this._linieStelle(S, auge),
-            uhr: () => ({ tWelt: st.spielZeit || 0 }),
+            // die Uhr der Welt wie beim Werk am Ort (studio-bruecke `_ereignisLauf`): ohne weltTag wirkt die Uhr im Bau der Linie nicht (A250)
+            uhr: () => ({ tWelt: st.spielZeit || 0, weltTag: this._weltTag() }),
             // der Werker ist der des Kerns (samen-core entwurfLaufWerker) — die Linie trägt keinen eigenen (A248)
             melde: (t) => this._bruchMelden("LINIE-WERK " + t),
             gebaut: (werk, s) => this._linieGebaut(werk, s),
