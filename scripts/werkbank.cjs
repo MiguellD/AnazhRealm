@@ -809,11 +809,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // die Fläche unter dem Auge der EINSTELLUNG: die Seite misst ihr Auge über IHREM BODEN (KERN.ansicht `at(x, z) + 0,85`,
             // einstellungLauf ueberBoden = auge − feld.hoehe) — also auch die Welt, nie über dem Spiegel, solange das Auge trocken bleibt
             // (Fund de8d0f9db5: max(Boden, Spiegel) hob das Auge am Ufer um die Wassertiefe, +0,28 m an beiden Seiten, 11,65 m bei 4844/3707);
-            // stünde es unter dem Spiegel, steht es über ihm (augeGrund). Der Boden ist das GESETZ des Geländes (__gelaendeCore.hoehe), nie
-            // der gezeichnete Boden (Koordinator 17.12.: ein kalter Ort trug noch keine Kachel, der gezeichnete Boden las 0, der Spiegel 30,7 m).
-            // Liegt der GEZEICHNETE Boden über dem Gesetz, steht das Auge über ihm (Koordinator 18.12.: bei -1320 -649 Boden 74,68 m,
-            // gezeichnet 75,52 m — das kniende Auge stand 0,85 m unter dem Bild des Bodens, das Feld zeigte Himmel und Laub): nie
-            // unter dem, was die Welt zeichnet, nie unter dem Gesetz (der kalte Ort ohne Kachel liest null oder 0 und hebt nichts)
+            // stünde es unter dem Spiegel, steht es über ihm (augeGrund). EIN BODEN (platz51 A239, Koordinator 18.12. 21:40: „ZWEI Böden“):
+            // der Boden unter dem Auge ist der des Bilds — `__augeBoden` (ausgabe-aufnahme A112: über der Decke das Gesetz, sonst der
+            // gezeichnete Boden, sonst die Fläche der Voxel, die er zeichnen wird), dieselbe Funktion, mit der `bild` das Auge misst. Bis
+            // hier las die Pose das Gelände (__gelaendeCore.hoehe) und hob es auf den gezeichneten Boden: am Moos B stand das kniende Auge
+            // 3,4 cm über dem Gelände (42,18 m) und 0,2 m unter der Fläche der Voxel (42,41 m), das Feld sah von innen in Voxel-Stufen
+            const bodenDesBilds = `(x, z) => { const B = window.__augeBoden(x, 0, z); if (!B || !Number.isFinite(B.boden)) throw new Error("__augeBoden nennt bei " + x + " " + z + " keinen Boden"); return B; }`; // prettier-ignore
             // DIE POSE HÄNGT AN EINEM VORKOMMEN (Koordinator 18.12. 17:20: „das Auge … 3,4 cm über dem Boden des ORTS, aber vor KEINEM
             // Vorkommen … Anker = sein Fuss, Auge/Ziel der EINSTELLUNG relativ dazu“): die Tür sucht am Ort aus den Ursachen die gegossene
             // Zelle, deren Drehung der des Blicks zur Sonne am nächsten steht (tuer-wege /vorkommen über `_entwurfBelagZelle`, dieselbe
@@ -855,11 +856,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             }
             const p0 = S.einstellungArtPose(EP, ortP, undefined, EIN.lauf);
             const augeGrund = (b, w, u) => (Number.isFinite(w) && w > b + u - 0.1 ? w : b);
-            const unter = await evalW(`const x = ${p0.welt.px}, z = ${p0.welt.pz}, g = globalThis.__gelaendeCore.hoehe(r._gelaende(), x, z), d = r._bodenSichtAt(x, z), b = Number.isFinite(d) && d > g ? d : g, w = r._koerperWasser(x, z, b); return { y: (${augeGrund.toString()})(b, w, ${+p0.ueber || 0}), boden: g, bild: b > g, wasser: Number.isFinite(w) ? Math.round(w * 100) / 100 : null, gezeichnet: Number.isFinite(d) ? Math.round(d * 100) / 100 : null };`, "integriere-unter").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
+            const unter = await evalW(`const x = ${p0.welt.px}, z = ${p0.welt.pz}, B = (${bodenDesBilds})(x, z), b = B.boden, g = globalThis.__gelaendeCore.hoehe(r._gelaende(), x, z), w = r._koerperWasser(x, z, b); return { y: (${augeGrund.toString()})(b, w, ${+p0.ueber || 0}), boden: b, quelle: B.bodenQuelle, gelaende: Number.isFinite(g) ? Math.round(g * 100) / 100 : null, wasser: Number.isFinite(w) ? Math.round(w * 100) / 100 : null };`, "integriere-unter").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
             uhrAbS("Rufer", tR);
             if (!Number.isFinite(+unter.y)) return halt(`der Boden der Welt unter dem Auge (${p0.welt.px} ${p0.welt.pz}): ${unter.fehler || "das Gesetz des Geländes nennt keine Höhe"}`); // prettier-ignore
             const PZ = S.einstellungArtPose(EP, ortP, +unter.y, EIN.lauf);
-            const hoehenWort = `Seite ${seiteJetzt} (artifacts/entwurf/${g} dieses Baums, ${root}) · Auge ${PZ.ueber} m über dem ${+unter.y > +unter.boden ? `Spiegel der Welt (${unter.wasser} m, das Auge stünde unter ihm)` : "Boden der Welt"} (Boden ${Math.round(unter.boden * 100) / 100} m${unter.wasser == null ? "" : `, Spiegel ${unter.wasser} m`}, gezeichnet ${unter.gezeichnet == null ? "?" : unter.gezeichnet} m), ${PZ.ueberSpiegel} m über dem Spiegel des Laufs (${Math.round(ruf.ort.y * 100) / 100} m)`; // prettier-ignore
+            const hoehenWort = `Seite ${seiteJetzt} (artifacts/entwurf/${g} dieses Baums, ${root}) · Auge ${PZ.ueber} m über dem ${+unter.y > +unter.boden ? `Spiegel der Welt (${unter.wasser} m, das Auge stünde unter ihm)` : "Boden der Welt"} (Boden ${Math.round(unter.boden * 100) / 100} m${unter.wasser == null ? "" : `, Spiegel ${unter.wasser} m`} ${unter.quelle} wie das Bild, Gelände ${unter.gelaende == null ? "?" : unter.gelaende} m), ${PZ.ueberSpiegel} m über dem Spiegel des Laufs (${Math.round(ruf.ort.y * 100) / 100} m)`; // prettier-ignore
             console.log(`  POSE ${AR.art}: ${hoehenWort}${EIN.lauf && !EIN.lauf.fehlt ? ` · im Rahmen des Laufs: Auge s ${EIN.lauf.auge[0]} n ${EIN.lauf.auge[1]} m, Ziel s ${EIN.lauf.ziel[0]} n ${EIN.lauf.ziel[1]} m, Ufer der Seite ${EIN.lauf.ufer.join("/")} m, gedreht ${EIN.lauf.drehung}°` : ""}`); // prettier-ignore
             const ortWort = `${AR.art} bei ${Math.round(ruf.ort.x)} ${Math.round(ruf.ort.z)}${ruf.zellen ? ` (${ruf.zellen} Zellen im Fenster)` : ""}${ruf.weit ? ` (${AR.art === "linie" ? "die Lage des Laufs" : `der Ort aus den Ursachen von ${ruf.ursachen.gesetz}, Mittel ${ruf.ursachen.wert}, eigen ${ruf.ursachen.eigen}`}, ${ruf.weit} m vom Auge daheim, vor der Reise)` : ""}${ruf.punkte ? ` (Bahn ${ruf.punkte} Punkte, Breite ${ruf.ort.breite == null ? "?" : Math.round(ruf.ort.breite * 10) / 10} m)` : ""}`; // prettier-ignore
             if (ruf.ursachen) console.log(`  ORT AUS DEN URSACHEN ${ruf.ursachen.gesetz}: ${Math.round(ruf.ort.x)} ${Math.round(ruf.ort.z)} Mittel 3×3 ${ruf.ursachen.wert}, eigen ${ruf.ursachen.eigen} · ${ruf.ursachen.proben} Orte (${ruf.ursachen.ohne} ohne Kachel) um ${ruf.ursachen.mitte.x} ${ruf.ursachen.mitte.z} in ${ruf.ursachen.ms} ms · die nächsten ${JSON.stringify(ruf.ursachen.je)}`); // prettier-ignore
@@ -909,7 +910,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const JP = J.pose || {}, istAuge = Number(JP.augeUeberBoden), istY = Number((JP.kamera || [])[1]), bildBoden = Number(JP.boden); // prettier-ignore
             const band = Math.max(0.2, 0.1 * PZ.ueber), sollAuge = Math.round((PZ.welt.py - +unter.boden) * 1000) / 1000;
             if (Number.isFinite(istY) && Math.abs(istY - PZ.welt.py) > 0.05) zeilen.push(`ROT ${AR.art}: die Kamera des Schusses steht auf ${istY.toFixed(2)} m, die Pose auf ${PZ.welt.py} m — die Pose kam nicht an`); // prettier-ignore
-            else if (Number.isFinite(istAuge) && Math.abs(istAuge - sollAuge) > band) zeilen.push(`ROT ${AR.art}: das Auge steht ${sollAuge} m über dem Gesetz des Bodens (${Math.round(unter.boden * 1000) / 1000} m), ${istAuge.toFixed(2)} m über dem gezeichneten Boden (${Number.isFinite(bildBoden) ? bildBoden : "?"} m) — der gezeichnete Boden liegt ${Number.isFinite(bildBoden) ? Math.round((unter.boden - bildBoden) * 1000) / 1000 : "?"} m neben dem Gesetz · Täter: der Boden der Welt (stamm/gelaende-boden _bodenSichtAt ↔ __gelaendeCore.hoehe), nicht die Pose`); // prettier-ignore
+            else if (Number.isFinite(istAuge) && Math.abs(istAuge - sollAuge) > band) zeilen.push(`ROT ${AR.art}: das Auge steht ${sollAuge} m über dem Boden der Pose (${Math.round(unter.boden * 1000) / 1000} m ${unter.quelle}, derselbe __augeBoden wie das Bild — er kam zwischen Pose und Schuss neu), ${istAuge.toFixed(2)} m über dem gezeichneten Boden (${Number.isFinite(bildBoden) ? bildBoden : "?"} m) — der gezeichnete Boden liegt ${Number.isFinite(bildBoden) ? Math.round((unter.boden - bildBoden) * 1000) / 1000 : "?"} m neben dem Gesetz · Täter: der Boden der Welt (stamm/gelaende-boden _bodenSichtAt, die Kachel am Auge kam nach der Pose), nicht die Pose`); // prettier-ignore
             // was die Welt im Rahmen hat (Blickziel, Verdeckung) steht in der Zeile — es sperrt das Paar nicht: ob der Entwurf rechts
             // steht, zählt das Auge an bild.jpg, nicht eine Regel des Rahmens
             const zw = J.ziel || {}, si = J.sicht || {}, deck = Math.max(Number(si.deckung) || 0, Number((si.vordergrund || {}).deckung) || 0); // prettier-ignore
@@ -940,7 +941,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // die Felder des Knienden, ganz und satellit bleiben im Azimut der EINSTELLUNG. Frei keiner: die Pose bleibt, das ROT der Tür steht
             if (pW && ab && zw.imBild && zw.frei !== true) {
                 const tK = Date.now(), ueberY = PZ.welt.py - +unter.y, KB = FE.kniendBogen(vonW, aufW), lesen = []; // prettier-ignore
-                const FY = await evalW(`return ${JSON.stringify(KB.map((k) => [k.von[0], k.von[2]]))}.map(([x, z]) => { const b = globalThis.__gelaendeCore.hoehe(r._gelaende(), x, z), w = r._koerperWasser(x, z, b); return (${augeGrund.toString()})(b, w, ${+ueberY || 0}); });`, "integriere-kniend-bogen").catch(() => null); // prettier-ignore
+                const FY = await evalW(`return ${JSON.stringify(KB.map((k) => [k.von[0], k.von[2]]))}.map(([x, z]) => { const b = (${bodenDesBilds})(x, z).boden, w = r._koerperWasser(x, z, b); return (${augeGrund.toString()})(b, w, ${+ueberY || 0}); });`, "integriere-kniend-bogen").catch(() => null); // prettier-ignore
                 const vorW = (z) => (z.vor ? `verdeckt ${z.vor}${z.vorAbstand != null ? ` in ${z.vorAbstand} m` : ""}` : "verdeckt");
                 for (const [i, k] of KB.entries()) {
                     const gr = `${k.grad > 0 ? "+" : ""}${k.grad}°`;
@@ -1052,6 +1053,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 if (raum === "kniend" && !ausPlatte) {
                     const GW = await evalW(`const a = ${JSON.stringify(po.von)}, aus = []; for (const R of (r._entwurfFlaeche || new Map()).values()) if (String(R.g).startsWith(${JSON.stringify(g)})) for (const s of R.verlauf || []) if (s.auge && s.auge.length === 3 && Math.hypot(s.auge[0] - a[0], s.auge[1] - a[1], s.auge[2] - a[2]) <= 0.25) aus.push({ g: R.g, werke: s.werke, imBlick: s.imBlick, nah: s.nah, gusse: s.gusse || null }); return { aus };`, "integriere-kniend-guesse").catch((e) => ({ fehler: e.message })); // prettier-ignore
                     console.log(`  GÜSSE kniend (Welt): ${FE.guesseZeile(GW)}`);
+                    // (A239) EIN BODEN: das Auge der Felder über dem Boden des Bilds (`__augeBoden`, derselbe wie die Pose) — je gefahrenem Feld
+                    const BK = await evalW(`return window.__augeBoden(${po.von.map(Number).join(", ")});`, "integriere-kniend-boden").catch((e) => ({ fehler: String(e.message).split("\n")[0] })); // prettier-ignore
+                    const KBo = FE.kniendBoden(BK, sR.filter((s) => s.datei).length);
+                    console.log(`  ${KBo.ueber < KBo.n ? "ROT " : ""}BODEN kniend: ${KBo.zeile}`);
                 }
                 FE.FELDER.zeit.forEach((zeit, j) => {
                     const sf = FE.seiteFeld(kd, raum, zeit), s = sR.find((x) => x.x === zeitenA[j] && x.datei) || sR.find((x) => x.x === zeitenA[j]) || null; // prettier-ignore

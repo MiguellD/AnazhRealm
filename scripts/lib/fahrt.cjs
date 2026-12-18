@@ -222,6 +222,17 @@ function guesseZeile(GW) {
     const nah = s.nah && Number.isFinite(s.nah[0]) ? ` · nächstes Werk ${s.nah[0]} m, Fuß ${s.nah[1]} m unter dem Auge, Höhe ${s.nah[2]} m` : ""; // prettier-ignore
     return `${s.g} (${aus.length} Legen am Auge): Blättchen gelegt ${Number.isFinite(gelegt) ? gelegt : "— (der Guss nennt keine Blätter)"} · im Blick ${Number.isFinite(imBlick) ? imBlick : "—"} · ${G.length} Güsse: ${je.join(" | ")}${nah}`; // prettier-ignore
 }
+// DER BODEN DES KNIENDEN (rein, platz51 A239, Koordinator 18.12. 21:40 „ZWEI Böden“): die Pose liest den Boden aus DERSELBEN Funktion
+// wie das Bild (`__augeBoden`, ausgabe-aufnahme A112) — bis hier las sie das Gelände (`__gelaendeCore.hoehe`, moos-b 42,18 m), das Bild
+// die Fläche der Voxel (42,41 m): das Auge 3,4 cm über dem einen stand 0,2 m unter dem anderen und sah von innen in Voxel-Stufen.
+// Band: über dem Boden heißt augeUeberBoden > 0 und nicht im Fels (die Nah-Ebene der Profis liegt 10 cm vor dem Auge, Unreal Engine 4
+// `NearClipPlane` 10 uu — ein Auge unter der Fläche zeigt ihre Rückseite). Befund des Auges × gefahrene Felder → { ueber, n, zeile }
+function kniendBoden(B, felder) {
+    const n = Math.max(0, felder | 0);
+    if (!B || B.fehler || !Number.isFinite(+B.boden)) return { ueber: 0, n, zeile: `das Bild nennt am Auge keinen Boden (${(B && B.fehler) || "keine Antwort"}) · 0 von ${n} Feldern über ihm` }; // prettier-ignore
+    const ok = +B.augeUeberBoden > 0 && B.imFels !== true;
+    return { ueber: ok ? n : 0, n, zeile: `Auge ${B.augeUeberBoden} m über dem Boden des Bilds (${B.boden} m, ${B.bodenQuelle})${B.imFels ? ", im Fels" : ""} · ${ok ? n : 0} von ${n} Feldern über ihm` }; // prettier-ignore
+}
 // das Feld der Seite (rein): aus den Namen in kritik/ das Bild `<raum>-<zeit>[-…].jpg` — mit Jahres-Zahl die Zeit der Welt dazu
 // (die kleinste `<n>a`), sonst der kürzeste Name (kniend-augenblick.jpg vor kniend-augenblick-nah.jpg) → { datei, a } oder null
 function seiteFeld(dateien, raum, zeit) {
@@ -880,6 +891,12 @@ function fahrtSelbsttest() {
         if (!/gelegt 56 · im Blick 24/.test(z) || !/Budget keins/.test(z) || !/Fuß -0.03 m/.test(z)) f.push(`guesseZeile: ${z}`);
         if (!/legte dort nie/.test(guesseZeile({ aus: [] })) || !/keine Güsse/.test(guesseZeile({ fehler: "x" }))) f.push("guesseZeile: leer");
     }
+    // DER BODEN DES KNIENDEN: die Pose über dem Gelände 42,18 + 0,034 gegen das Bild 42,41 (Mutante „zwei Böden“) → 0 von 3; EIN Boden → 3 von 3
+    {
+        const zwei = kniendBoden({ boden: 42.41, augeUeberBoden: -0.2, bodenQuelle: "gesetz", imFels: true }, 3);
+        const ein = kniendBoden({ boden: 42.41, augeUeberBoden: 0.03, bodenQuelle: "gesetz", imFels: false }, 3);
+        if (zwei.ueber !== 0 || ein.ueber !== 3 || !/3 von 3/.test(ein.zeile) || kniendBoden(null, 3).ueber !== 0) f.push(`kniendBoden: ${zwei.zeile} | ${ein.zeile}`); // prettier-ignore
+    }
     // DIE ZEIT IM PAAR: der Fluss (t = 14. Juni 06:35 im Jahr von 365,25 d) · der Tag im Jahr (felswand 201) · die Phase (moos-b 0,25)
     {
     const fl = jahrDerSeite({ p: { t: 164.274 * 86400, jahr: 365.25, tag: 24 } }, [{ name: "jahr", einheit: "d" }, { name: "tag", einheit: "h" }], [{ name: "saison", achse: "Jahreszeit", einheit: "0–1", max: 1 }]); // prettier-ignore
@@ -1185,4 +1202,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { guesseZeile, schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, zeitBraucht, ABSTIEG, abstieg, phaseImSchritt, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldTuerStand, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { guesseZeile, kniendBoden, schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, zeitBraucht, ABSTIEG, abstieg, phaseImSchritt, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldTuerStand, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
