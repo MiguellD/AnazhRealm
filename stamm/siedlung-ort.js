@@ -5658,35 +5658,52 @@ class AnazhRealm_siedlung_ort {
     // Genesis-Orts, des ersten Weltbilds und von `_dorfOffen`: der Messort ohne Dorf-Zug), legt kein Vorrat und kein Zug seinen
     // Grund — der Wald pflanzt. Bis hier wartete er auf die Vorräte des Boots, die der ruhende Takt nie weiterführt (Zug z653,
     // OMEN gate:tag-achse:echt an genesis: 25 Karten im Pflanz-Warten, die Welt stand nach 8 579 Takten nicht, dorf 0).
+    // DAS LAND, NICHT DER SAUM (A162): der Wald wartet, so weit die Rodung des kommenden Orts reicht (phyto-core `rodungReichweite`,
+    // Ring der Felder nach von Thünen 1826, bei 40 Häusern ≈ 1,1 km), und auf denselben Plan wie der Term „dorf“ des ersten
+    // Weltbilds (`_dorfPlanLuecke`: geplant, unterwegs, fällig). Bis hier sah er nur Rand + Saum der Vorräte und des Zugs — nach
+    // einer Reise pflanzte er das Land eines fälligen Orts, und dessen Rodung fällte es nach „steht“ (OMEN, Tropen kalt:
+    // Bäume 889 → 36 nach der Ankunft).
     _ortInArbeit(x0, z0, x1, z1) {
         if (!this._dorfTaktLebt()) return null;
         const V = this._dorfVorraete;
         const q = this._autoSettlementQueue;
-        if (!(V && V.size) && !(q && q.plan)) return null;
+        const p = this.state.playerMesh && this.state.playerMesh.position;
+        const geplant = this._autoSettlementPendingKey;
+        const unterwegs = geplant ? this._autoSettlementPendingOrt : this._stlWegePending;
+        const faellig =
+            !unterwegs && !geplant && p && this._autoSettlementChannelLive() && this._dorfWiederkehrZelle(p);
+        const o = faellig ? faellig[1] : unterwegs;
+        if (!(V && V.size) && !(q && q.plan) && !(o && Number.isFinite(o.x))) return null;
         const S = AnazhRealm._siedlungGesetz();
         if (!S) return null;
         const reich = AnazhRealm.Gesetz("stadt:siedlungsReich");
-        const saum = globalThis.__phytoCore.FOREST_PACK.bestand.saum;
+        const land = globalThis.__phytoCore.rodungReichweite;
         const W = AnazhRealm.ORT_WAHL;
         const wm = this.state.worldMeta || {};
         const E = wm.erdbau && typeof wm.erdbau === "object" ? wm.erdbau : {};
-        const um = (x, z, r) => {
+        // `r` der Rand des Orts, `nH` seine Häuser: das Land reicht bis `rodungReichweite([x, z, nH, r])`
+        const um = (x, z, nH, r) => {
             const dx = Math.max(x0 - x, 0, x - x1);
             const dz = Math.max(z0 - z, 0, z - z1);
-            return dx * dx + dz * dz <= (r + saum) * (r + saum);
+            const R = land([x, z, nH, r]);
+            return dx * dx + dz * dz <= R * R;
         };
         for (const [k, w] of V || []) {
             if (w.grund || (w.ort && E[w.ort])) continue;
-            const r = w.da && w.v2 ? reich(S, w.v2.slots.length) : reich(S, w.nH) + W.schrittM * W.ringe;
+            const nH = w.da && w.v2 ? w.v2.slots.length : w.nH;
+            const r = w.da && w.v2 ? reich(S, nH) : reich(S, nH) + W.schrittM * W.ringe;
             // ein Vorrat ohne Größe ist ein Bruch beim Namen — der Wald wartet auf ihn, nie still an seinem Saum vorbei
-            if (!(r >= 0)) {
+            if (!(r >= 0) || !(nH > 0)) {
                 this._bruchMelden(`ORT IN ARBEIT: der Vorrat ${k} trägt keine Größe (nH ${w.nH})`);
                 return k;
             }
-            if (um(w.x, w.z, r)) return k;
+            if (um(w.x, w.z, nH, r)) return k;
         }
         const c = q && q.plan && wm.settlementCells && wm.settlementCells[q.cellKey];
-        if (c && c.ort && !E[c.ort] && um(c.x, c.z, reich(S, q.plan.slots.length))) return q.cellKey;
+        const nQ = c && q.plan.slots.length;
+        if (c && c.ort && !E[c.ort] && nQ > 0 && um(c.x, c.z, nQ, reich(S, nQ))) return q.cellKey;
+        if (o && Number.isFinite(o.x) && Number.isFinite(o.z) && o.nH > 0 && um(o.x, o.z, o.nH, reich(S, o.nH)))
+            return faellig ? faellig[0] : geplant || o.k || "ort-unterwegs";
         return null;
     }
     // DAS GEDÄCHTNIS DES WACHSTUMS (siedlung.K4 Staffel 2): ein Ort mit Chronik beginnt im Jahr seines Plans — dem Schnitt seiner
