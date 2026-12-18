@@ -158,7 +158,7 @@ class AnazhRealm_siedlung_wege {
         zelle.set(schluessel, c);
         wk.kronenRandMax = Math.max(wk.kronenRandMax, radius * AnazhRealm.LAUB_STREU.rand);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._kronenStreuMale(stufe, x, z, radius, null, 1);
-        this._wegeGangRegt();
+        this._wegeGangRegt("kronen");
         // Die erste Krone zentriert die Karte sofort (wie die erste Siedlung), sonst läse der Neubau der Wiese noch 0.
         const pm = this.state.playerMesh;
         if (pm && wk.stufen.some((s) => !s.zentriert)) this._tickWegeKarte(pm.position);
@@ -176,7 +176,7 @@ class AnazhRealm_siedlung_wege {
         const zelle = wk.kronenZellen.get(zk);
         if (zelle && zelle.delete(schluessel) && zelle.size === 0) wk.kronenZellen.delete(zk);
         for (const stufe of wk.stufen) if (stufe.zentriert) this._kronenStreuMale(stufe, c[0], c[1], c[2], null, -1);
-        this._wegeGangRegt();
+        this._wegeGangRegt("kronen");
         this._kronenStreuWiese(c[0], c[1], c[2]);
     }
 
@@ -1412,7 +1412,7 @@ class AnazhRealm_siedlung_wege {
             // (Tritt, Wiese, Erholung) lesen nie ein halbes Fenster. Bis hier malte jeder Sprung jede Stufe am Stück: Wege,
             // Kronen und Flüsse von 1024² Texeln in EINEM Bild, 665 ms an der OMEN nach `reise 30 120`.
             if (stufe.gang) {
-                if (stufe.grundNeu) stufe.gang.geregt = true; // die Welt regte sich: der Gang wird fertig, dann neu
+                if (stufe.grundNeu) (stufe.gang.geregt || (stufe.gang.geregt = new Set())).add("wege"); // die Welt regte sich: der Gang wird fertig, dann neu
             } else if (
                 !stufe.zentriert ||
                 Math.hypot(playerPos.x - stufe.mitteX, playerPos.z - stufe.mitteZ) >= S.umzugM
@@ -1467,16 +1467,39 @@ class AnazhRealm_siedlung_wege {
     }
 
     // Die Welt regte sich während eines Gangs (eine Form, eine Krone, ein Grund kam oder fiel): sein Fenster trüge sie nicht —
-    // er wird fertig und beginnt dann EINMAL neu (`_wegeGangFertig`), nie endlos von vorn.
-    _wegeGangRegt() {
+    // er wird fertig und beginnt dann EINMAL neu (`_wegeGangFertig`), nie endlos von vorn — und nur mit dem Teil, der sich regte
+    // (`art` "wege": Formen und Gründe · "kronen": die Kronen-Streu; platz52, A162)
+    _wegeGangRegt(art) {
         const wk = this.state.wegeKarte;
-        if (wk) for (const stufe of wk.stufen) if (stufe.gang && !stufe.gang.klammer) stufe.gang.geregt = true;
+        if (wk)
+            for (const stufe of wk.stufen)
+                if (stufe.gang && !stufe.gang.klammer) (stufe.gang.geregt || (stufe.gang.geregt = new Set())).add(art);
+    }
+
+    // DER GANG HÄLT DIE ANKUNFT (platz52, A162; Term `wege` der Stufe `boden`): solange eine Stufe im Gang malt, steht ihr altes
+    // Fenster — nach dem kalten Laden und nach der Reise ein Boden ohne Äcker, Wege und Fluss-Band. Gelesen, nie geschrieben
+    _wegeGangOffen() {
+        const wk = this.state.wegeKarte;
+        let n = 0;
+        const je = [];
+        if (wk)
+            for (const s of wk.stufen)
+                if (s.gang) {
+                    const rest = s.gang.aufgaben.length - s.gang.n + 1; // + 1: der Abschluss (`_wegeGangFertig`)
+                    n += rest;
+                    je.push(
+                        `Stufe ${s.S.texelM} m ${s.gang.n}/${s.gang.aufgaben.length}${s.gang.geregt ? " geregt" : ""}`
+                    );
+                }
+        return { n, halter: `Wege-Karte im Gang ${je.join(" · ")} (siedlung-wege _wegeGangSchritt)` };
     }
 
     // DER GANG BEGINNT (A233): die hinteren Puffer (Wege, Flüsse, Kronen-Summe; einmal je Stufe gehalten) leer, die Aufgaben in
     // Kacheln, nah zuerst — die Wege in Kacheln von 64² Texeln (je Kachel Formen, Tritt, Gründe in der Reihenfolge des Neu-Malers),
     // die Kronen in Kacheln von 32², die Flüsse je Segment (ein breites Segment der nahen Stufe deckt Tausende Texel: 8 am Stück hielten 20 ms). `voll` false (ein neuer Grund): nur die Wege.
-    _wegeGangBeginn(stufe, mx, mz, regionen, voll) {
+    // `flussDa` (der Neubeginn am selben Fenster, `_wegeGangFertig`): die Flüsse stehen schon in diesem Fenster, der Gang trägt ihre
+    // Bytes, statt jedes Segment neu zu malen
+    _wegeGangBeginn(stufe, mx, mz, regionen, voll, flussDa) {
         const N = stufe.N;
         const kr = stufe.kronen;
         const fl = stufe.fluss;
@@ -1488,6 +1511,7 @@ class AnazhRealm_siedlung_wege {
                 summe: new kr.summe.constructor(kr.summe.length),
             });
         const g = { mitteX: mx, mitteZ: mz, voll, wegeLeer: true, geregt: false, klammer: false, aufgaben: [], n: 0 };
+        g.t0 = performance.now();
         g.regionen = regionen;
         // auch das Leeren der Puffer und die Zellen des Tritts sind Aufgaben unter der Frist, vor der ersten Kachel
         const viertel = hin.daten.length / 4;
@@ -1497,10 +1521,7 @@ class AnazhRealm_siedlung_wege {
         if (stufe === this.state.wegeKarte.stufen[0])
             g.aufgaben.push(() => (g.tritt = this._trittImFenster(stufe, mx, mz)));
         if (voll)
-            g.aufgaben.push(
-                () => hin.fluss.fill(0),
-                () => hin.summe.fill(0)
-            );
+            g.aufgaben.push(flussDa ? () => hin.fluss.set(fl.daten) : () => hin.fluss.fill(0), () => hin.summe.fill(0));
         const kacheln = (a, b, K, gross) => {
             const out = [];
             for (let j = a; j <= b; j += K)
@@ -1513,15 +1534,31 @@ class AnazhRealm_siedlung_wege {
             g.aufgaben.push(() => this._wegeStufeMalen(stufe, null, null, null, q));
         if (voll) {
             for (const q of kacheln(0, kr.N - 1, 32, kr.N))
-                g.aufgaben.push(() => this._kronenStreifenMalen(stufe, [q]));
+                g.aufgaben.push(Object.assign(() => this._kronenStreifenMalen(stufe, [q]), { art: "kronen" }));
+            // NUR DIE SEGMENTE IM FENSTER (platz52, A162): bis hier ging JEDES Segment jeder Region als Aufgabe in den Gang —
+            // kalt an der OMEN 50 328 von 60 092 Aufgaben, davon 451 im Fenster; der Gang hielt Äcker und Fluss-Band ≈ 490 s fern
             const F = globalThis.__gelaendeCore.KANAL_FELDER;
             const alle = [[0, N - 1, 0, N - 1]];
+            const halb = stufe.S.fensterM / 2;
+            const t = stufe.S.texelM;
             const nah = (h) => (h.kanal.seg.length ? Math.hypot(h.kanal.seg[0] - mx, h.kanal.seg[1] - mz) : 0);
-            for (const h of [...regionen].sort((p, q) => nah(p) - nah(q)))
-                for (let o = 0; o < h.kanal.seg.length; o += F) {
-                    const o1 = Math.min(h.kanal.seg.length, o + F);
-                    g.aufgaben.push(() => this._flussRegionMalen(stufe, h, o, o1, alle));
+            for (const h of flussDa ? [] : [...regionen].sort((p, q) => nah(p) - nah(q))) {
+                const seg = h.kanal.seg;
+                for (let o = 0; o < seg.length; o += F) {
+                    const r = Math.max(seg[o + 4], seg[o + 5]) + t;
+                    if (
+                        Math.min(seg[o], seg[o + 2]) - r > mx + halb ||
+                        Math.max(seg[o], seg[o + 2]) + r < mx - halb ||
+                        Math.min(seg[o + 1], seg[o + 3]) - r > mz + halb ||
+                        Math.max(seg[o + 1], seg[o + 3]) + r < mz - halb
+                    )
+                        continue;
+                    const o1 = Math.min(seg.length, o + F);
+                    g.aufgaben.push(
+                        Object.assign(() => this._flussRegionMalen(stufe, h, o, o1, alle), { art: "fluss" })
+                    );
                 }
+            }
         }
         g.tritte = new Map(); // Tritte, die während des Gangs ins alte Bild kamen (`_tritt`): der Abschluss trägt sie nach
         stufe.gang = g;
@@ -1577,15 +1614,21 @@ class AnazhRealm_siedlung_wege {
         const g = stufe.gang;
         // der Abschluss (Kopie, Upload, Aschen, Kronen) hat seinen eigenen Takt, nie hinter der letzten Kachel
         if (g.n >= g.aufgaben.length) return this._wegeGangFertig(stufe);
-        // eine Aufgabe beginnt nur, wenn die teuerste bisher noch vor der Frist endet (die erste des Takts immer)
+        // eine Aufgabe beginnt nur, wenn die teuerste IHRER ART bisher noch vor der Frist endet (die erste des Takts immer) —
+        // bis hier hielt EINE Wege-Kachel von 24 ms (OMEN, kalt) jede folgende Aufgabe, auch ein leeres Fluss-Segment, bei
+        // einer je Bild (platz52, A162)
+        const teuer = typeof g.teuer === "object" ? g.teuer : (g.teuer = {}); // ein Gang vor dem Tausch trug eine Zahl
         this._wegeGangKlammer(stufe, () => {
             let t = performance.now();
+            let art;
             do {
-                g.aufgaben[g.n++]();
+                const a = g.aufgaben[g.n++];
+                art = a.art || "wege";
+                a();
                 const u = performance.now();
-                g.teuer = Math.max(g.teuer || 0, u - t);
+                teuer[art] = Math.max(teuer[art] || 0, u - t);
                 t = u;
-            } while (g.n < g.aufgaben.length && t + g.teuer < ende);
+            } while (g.n < g.aufgaben.length && t + (teuer[g.aufgaben[g.n].art || "wege"] || teuer[art]) < ende);
         });
     }
 
@@ -1626,7 +1669,14 @@ class AnazhRealm_siedlung_wege {
             kr.schmutz = [0, kr.N - 1, 0, kr.N - 1];
             kr.upload = -Infinity;
         }
-        if (g.geregt) this._wegeGangBeginn(stufe, g.mitteX, g.mitteZ, this._flussKarteStand(), true);
+        // DER NERV DES GANGS (A162): ein Fenster, das länger als WEGE_GANG_MELDE_S malt, hält Äcker und Fluss-Band vom Boden fern
+        const s = (performance.now() - g.t0) / 1000;
+        if (s > AnazhRealm.WEGE_GANG_MELDE_S)
+            this._bruchMelden(`WEGE-GANG ZU LANG: die Stufe ${stufe.S.texelM} m malte ihr Fenster ${g.mitteX},${g.mitteZ} in ${s.toFixed(1)} s — ${g.aufgaben.length} Aufgaben, die teuerste je Art ${JSON.stringify(g.teuer)} (Schwelle ${AnazhRealm.WEGE_GANG_MELDE_S} s; Cerny 2019: Schnellreise PS4 Pro 15 s; Täter: stamm/siedlung-wege.js _wegeGangBeginn)`); // prettier-ignore
+        // DER NEUBEGINN AM SELBEN FENSTER malt nur, was sich regte (platz52, A162): eine Form, ein Grund → die Wege-Kacheln; eine
+        // Krone → dazu die Kronen; die Flüsse tragen ihre Bytes (`flussDa`) — bis hier begann jeder Regen das volle Fenster von vorn
+        if (g.geregt)
+            this._wegeGangBeginn(stufe, g.mitteX, g.mitteZ, this._flussKarteStand(), g.geregt.has("kronen"), true);
     }
 
     // Neu gemalte Kronen, Aschen und Laven gehen gebündelt hoch (höchstens ein Upload je Stufe und `uploadMs`): das Abbild zieht
@@ -3149,7 +3199,7 @@ class AnazhRealm_siedlung_wege {
                 this._wegeKarteMale(stufe, form);
                 this._wegeSchichtHoch(stufe.tex, stufe.schicht);
             }
-        this._wegeGangRegt();
+        this._wegeGangRegt("wege");
         const pm = this.state.playerMesh;
         if (pm && wk.stufen.some((st) => !st.zentriert)) this._tickWegeKarte(pm.position);
         this._nahWieseNeuIn(box.x0, box.z0, box.x1, box.z1);
@@ -4355,7 +4405,7 @@ class AnazhRealm_siedlung_wege {
                 for (const f of box.formen) this._wegeKarteMale(stufe, f);
                 this._wegeSchichtHoch(stufe.tex, stufe.schicht);
             }
-        this._wegeGangRegt();
+        this._wegeGangRegt("wege");
         wk.raeumen.push(box);
         this._grundrissFaellt(box.x0, box.z0, box.x1, box.z1);
         this._setzerBucht(box, 1);
@@ -4553,7 +4603,7 @@ class AnazhRealm_siedlung_wege {
         const form = (f) => {
             box.formen.push(f);
             for (const stufe of wk.stufen) if (stufe.zentriert) this._wegeKarteMale(stufe, f);
-            this._wegeGangRegt();
+            this._wegeGangRegt("wege");
             const r = AnazhRealm._wegeFormRadius(f);
             box.x0 = Math.min(box.x0, f.ax - r, f.bx - r);
             box.x1 = Math.max(box.x1, f.ax + r, f.bx + r);
@@ -6074,6 +6124,9 @@ AnazhRealm.TRITT = Object.freeze({
     standT: 24,
     rad: 4.5,
 });
+// DIE SCHWELLE DES WEGE-GANGS (A162, rein): ein Fenster der Wege-Karte malt in höchstens 30 s — die Zeit, in der der Boden nach
+// Laden und Reise Äcker, Wege und Fluss-Band trägt (Cerny, Wired 2019: Schnellreise PS4 Pro 15 s, PS5 0,8 s; Soll A162 ≤ 30 s)
+AnazhRealm.WEGE_GANG_MELDE_S = 30;
 AnazhRealm.WEGE_KARTE = Object.freeze({
     stufen: Object.freeze([
         Object.freeze({ name: "nah", fensterM: 512, texelM: 0.5, umzugM: 48, randMinM: 0 }),

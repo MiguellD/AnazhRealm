@@ -1068,6 +1068,9 @@ class AnazhRealm_dirigent_takt {
         if (ohneLeib) zaehle("zeichnet", ohneLeib, `Gesehene ${ohneLeib}, deren Leib nicht zeichnet (_leibGezeichnet)`); // prettier-ignore
         const wagen = this._ankunftOhneVerkehr(pm.position);
         if (wagen) zaehle("verkehr", wagen, `${wagen} städtische Siedlungen ohne Verkehr (_ankunftOhneVerkehr)`);
+        // die Wege-Karte im Gang (A162): Äcker, Wege und Fluss-Band des Bodens stehen erst mit ihrem neuen Fenster
+        const wege = this._wegeGangOffen();
+        if (wege.n) zaehle("wege", wege.n, wege.halter);
         // die Werke der freien Entwürfe im Blick (A204) je Art ein Term mit den Namen ihrer Entwürfe — Nachfüller: der Vorhang wartet
         // nie auf sie, nur der Schuss (ausgabe-aufnahme `ankunft`, Stufe `werke`)
         const W = this._entwurfWerkeOffen();
@@ -4442,6 +4445,8 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     horizont: "boden",
     // der Bau der Reise am Ziel (`_reiseLauf`, A162): Form, Querschnitt, Boden — er hält das erste Bild wie der Boden selbst
     reise: "boden",
+    // die Wege-Karte im Gang (`_wegeGangOffen`, A162): Äcker, Wege, Fluss-Band — der Boden steht erst mit ihrem Fenster
+    wege: "boden",
     buch: "bauten",
     bauten: "bauten",
     dorf: "bauten",
