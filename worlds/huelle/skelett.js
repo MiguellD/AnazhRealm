@@ -974,6 +974,16 @@
             saum.rand = feuchte(bahn.x[q] + mx - (ez / l) * w, bahn.z[q] + mz + (ex / l) * w, bahn.spiegel[q] + FE.hoeheFern);
         }
         saum.schwelle = PC.FOREST_PACK && PC.FOREST_PACK.ufer;
+        // DER AUWALD JE UFER (A246): Stämme des Saums je 100 m Ufer — das Ufer ist die Länge des Laufs im Fenster, zweimal (links
+        // und rechts); der Nerv des Kerns (forestAuwaldHaelt) meldet seinen ersten Bruch aus den Zellen
+        let lauf100 = 0;
+        for (let k = 1; k < bahn.n; k++) {
+            const [ax, az] = [(bahn.x[k] + bahn.x[k - 1]) / 2 + mx, (bahn.z[k] + bahn.z[k - 1]) / 2 + mz];
+            if (ax >= c0 * C && ax < (c1 + 1) * C && az >= d0 * C && az < (d1 + 1) * C) lauf100 += Math.hypot(bahn.x[k] - bahn.x[k - 1], bahn.z[k] - bahn.z[k - 1]) / 100; // prettier-ignore
+        }
+        saum.jeHundert = lauf100 > 0 ? saum.baeume / (2 * lauf100) : NaN;
+        saum.ufer100 = lauf100 * 2;
+        for (const v of geborenK.values()) if (v && v.bruch) [saum.bruch] = [v.bruch];
         const G = new T.Group(),
             arten = {};
         G.name = "buch: phyto-wald (planForestCell · forestStehende · B.werk)";
@@ -1053,6 +1063,35 @@
         const tafel = {};
         for (const [sp, a] of Object.entries(arten)) tafel[sp] = { rezept: a.preset, n: a.length, hoehe: band(a.map((v) => v.h)), krone: band(a.map((v) => v.k)) };
         return { G, tafel, msPlan, saum, stufen, baeume: stehen.length, zellen: (c1 - c0 + 1) * (d1 - d0 + 1), mitte: [mx, mz], wuchs: L.ort && L.ort.wuchs }; // prettier-ignore
+    }
+    // DER SAUM DER SEITE (A246): dieselbe Zahl wie der Saum des Buchs aus dem Feld der Seite (`kern.feld` → wald, tiefe) — je Spalte
+    // längs des Tals die Land-Zellen binnen `m` vom nassen Rand, Stämme = Σ wald · Fläche / 42,25 m² (das 6,5-m-Raster der Seite
+    // trägt je Stelle einen Baum mit der Wahrscheinlichkeit wald); das Ufer ist die Zahl der Wechsel nass ↔ trocken × Schritt
+    function saumDerSeite(kern, p, m) {
+        if (!kern || typeof kern.feld !== "function") return null;
+        const st = 2,
+            R = 100,
+            [fx, fz] = [+p.fx || 0, +p.fz || 0],
+            n = (2 * R) / st + 1;
+        let staemme = 0,
+            ufer = 0;
+        const nass = new Uint8Array(n),
+            wald = new Float64Array(n);
+        for (let i = 0; i < n; i++) {
+            const x = fx - R + i * st;
+            for (let j = 0; j < n; j++) {
+                const f = kern.feld(p, x, fz - R + j * st);
+                [nass[j], wald[j]] = [f.tiefe > 0 ? 1 : 0, f.wald > 0 ? f.wald : 0];
+                if (j && nass[j] !== nass[j - 1]) ufer += st;
+            }
+            for (let j = 0; j < n; j++) {
+                if (nass[j]) continue;
+                let nah = false;
+                for (let k = 1; k * st <= m && !nah; k++) nah = (j - k >= 0 && nass[j - k]) || (j + k < n && nass[j + k]);
+                if (nah) staemme += (wald[j] * st * st) / 42.25;
+            }
+        }
+        return { staemme, ufer100: ufer / 100, jeHundert: ufer > 0 ? staemme / (ufer / 100) : NaN };
     }
     function linieGrundBei(gr, x, z) {
         const i = Math.round((x - gr.x0) / gr.m),
@@ -1376,6 +1415,8 @@
                                 wald = await waldDesBuchs(wirt, Li.lage, Li.L, q.get("mutante") || "", kam);
                             g.add(wald.G);
                             stand.buecher.wald = { baeume: wald.baeume, zellen: wald.zellen, arten: wald.tafel, saum: wald.saum, mitte: wald.mitte, wuchs: wald.wuchs, stufen: wald.stufen, msPlan: wald.msPlan, ms: Math.round(performance.now() - t1) }; // prettier-ignore
+                            stand.buecher.wald.seite = saumDerSeite(kern, p, wald.saum.m);
+                            if (wald.saum.bruch) melde(wald.saum.bruch, true);
                             await teil("wald");
                         }
                     }
@@ -1395,6 +1436,7 @@
                     if (nerv.bruch) melde(nerv.bruch, true);
                     stand.buecher.text = [
                         `Bücher ${stand.buecher.zahl}: ${[...new Set(rechts.zeichnet.map((z) => z.buch))].join("·")} · ${zeige}${wa ? ` · ${wa.baeume} Bäume (L0/L1/L2 ${wa.stufen.join("/")}) in ${wa.zellen} Zellen, Wald des Klimas ${wa.wuchs ? wa.wuchs.wald.toFixed(2) : "?"} ·${wa.ms} ms (Plan ${wa.msPlan} ms) · Saum ${wa.saum.m} m: Ufer ${wa.saum.ufer} von ${wa.saum.baeume}, Feuchte am Rand ${wa.saum.rand.toFixed(2)}` : ""} · ungesehen ${rechts.ungesehen.length}`, // prettier-ignore
+                        ...(wa ? [`Auwald: Stämme je 100 m Ufer Welt ${wa.saum.jeHundert.toFixed(1)} (${wa.saum.baeume} an ${Math.round(wa.saum.ufer100 * 100)} m) · Seite ${wa.seite ? `${wa.seite.jeHundert.toFixed(1)} (${Math.round(wa.seite.staemme)} an ${Math.round(wa.seite.ufer100 * 100)} m) · Welt ÷ Seite ${(wa.saum.jeHundert / wa.seite.jeHundert).toFixed(2)}` : "ohne Feld"}`] : []), // prettier-ignore
                         ...(wa ? Object.entries(wa.arten).map(([sp, a]) => `${a.rezept} ${a.n}× H ${a.hoehe.mittel}m±${a.hoehe.streuung}% K ${a.krone.mittel}m±${a.krone.streuung}%`) : []), // prettier-ignore
                     ];
                 }
