@@ -2909,6 +2909,13 @@ class AnazhRealm_gelaende_fern {
         const gezeit = this._gezeitGilt();
         const tiefeNeu = fr.wasserTiefe !== tiefe;
         const gezeitNeu = fr.gezeit !== gezeit;
+        // DIE GRENZE DES FADENS WÄCHST (A162 5, OMEN :4851 18.12.: „der trockene Punkt 12598 trägt keine Teile“ nach der Reise):
+        // der Fern-Faden spart die Teile jedem Punkt, der bei der tiefsten Ebbe SEINES Trägers nass bleibt (voxel-worker
+        // `spiegelNiedrigst` mit dem Faktor der Bucht, Garrett 1972: bis 16 m Hub). Hebt der neue Träger den Hub (die Antwort der
+        // Bucht nach der Reise: A 1 → 1,33), legt seine Ebbe Punkte frei, die der Faden unter dem alten sparte — der Ring ist ein
+        // Gedächtnis des Trägers und bestellt sich neu (die Antworten im Flug fallen mit der Generation), statt sie trocken ohne
+        // Teile zu legen. Ein kleinerer Hub lässt das Gedächtnis gelten (jeder gesparte Punkt bleibt nass).
+        if (gezeitNeu && AnazhRealm.fernRingHubWaechst(fr.gezeit, gezeit)) this._fernRingNeuBestellen(fr);
         if (tiefeNeu || gezeitNeu) {
             const L = fr.wasserLauf;
             fr.wasserLauf = { ab: 0, tiefe: tiefeNeu || !!(L && L.tiefe), gezeit: gezeitNeu || !!(L && L.gezeit) };
@@ -4302,6 +4309,25 @@ AnazhRealm.fernFormTraegtGrund = (law, von, bis) => {
     if (!T(leer, 4, 10)) fehl.push("der Nerv schweigt an einer Form, deren Punkte keine Höhe tragen");
     if (T(leer, 4, 4)) fehl.push("ein Ring ohne Form meldet einen Bruch");
     if (fehl.length) throw new Error(`fernFormTraegtGrund Selbsttest: ${fehl.join(" · ")}`);
+}
+// DIE GRENZE DES FADENS (rein, O(1)): hebt der neue Träger der Gezeit den höchsten Hub über den des alten (gelaende-core
+// `gezeitHoch` des Faktors der Bucht; ohne Faktor das offene Meer, A = 1 — wie `gezeitGrenzeK`), legt seine Ebbe Punkte frei,
+// die der Fern-Faden unter dem alten als immer nass ohne Teile ließ. Garrett 1972: die Bucht hebt den Hub bis auf 16 m
+AnazhRealm.fernRingHubWaechst = (alt, neu, hoch = globalThis.__gelaendeCore.gezeitHoch) => {
+    if (!alt || !neu || alt === neu) return false;
+    const f = (g) => (g.faktor > 0 ? g.faktor : 1);
+    return hoch(f(neu)) > hoch(f(alt));
+};
+{
+    const T = AnazhRealm.fernRingHubWaechst;
+    const hoch = (f) => 2.2 * f;
+    const fehl = [];
+    if (!T({ faktor: 1 }, { faktor: 1.33 }, hoch))
+        fehl.push("die Bucht hebt den Hub, der Ring bestellt sich nicht neu");
+    if (T({ faktor: 1.33 }, { faktor: 1 }, hoch)) fehl.push("ein kleinerer Hub wirft das gültige Gedächtnis weg");
+    if (T(undefined, { faktor: 1.33 }, hoch)) fehl.push("der erste Träger bestellt den Ring neu");
+    if (T({ faktor: 0 }, { faktor: 1 }, hoch)) fehl.push("ohne Faktor gilt nicht das offene Meer");
+    if (fehl.length) throw new Error(`fernRingHubWaechst Selbsttest: ${fehl.join(" · ")}`);
 }
 AnazhRealm._wasserHubM = function () {
     const W = AnazhRealm.WASSER_WELLE;
