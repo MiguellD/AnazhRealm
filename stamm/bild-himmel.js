@@ -2763,13 +2763,19 @@ class AnazhRealm_bild_himmel {
     // Explizit setzen (Chat/DSL): "fruehling/sommer/herbst/winter" — die Phase springt auf die Saison-Mitte, die
     // Tönung folgt im nächsten Tick (kein Neubau). Ein Wort der phänologischen Jahreszeiten (`JAHR_PHAENO`, „frühsommer“) springt
     // auf die Mitte SEINES Fensters, die Saison ist die der Phase (`_seasonName`) — der Sprung der Uhr ins Jahr als Wort des Spielers.
+    // DER BRUCHTEIL DES JAHRS IST DIE UHR (Koordinator 18.12., der Bogen des Flusses: „die Jahreszeit 0.235111 kennt die Welt nicht“):
+    // eine Zahl in [0, 1) stellt die Phase selbst — kein Name einer Jahreszeit dazwischen; ein Wort springt wie bisher auf seine Mitte.
     setSeason(name, uhr) {
-        const wort = String(name || "").toLowerCase();
-        const key0 = AnazhRealm.JAHRESZEITEN[wort];
-        if (!key0) return false;
+        const wort = String(name == null ? "" : name)
+            .toLowerCase()
+            .trim();
+        const zahl = wort !== "" && Number.isFinite(+wort) ? +wort : NaN;
+        if (Number.isFinite(zahl) && !(zahl >= 0 && zahl < 1)) return false;
+        const key0 = Number.isFinite(zahl) ? null : AnazhRealm.JAHRESZEITEN[wort];
+        if (!key0 && !Number.isFinite(zahl)) return false;
         const phaseFor = { spring: 0.125, summer: 0.375, autumn: 0.625, winter: 0.875 };
-        const P = AnazhRealm.JAHR_PHAENO[wort.replace("ü", "ue")];
-        const phase = P ? (P[0] + P[1]) / 2 / this._kalender().jahrTage : phaseFor[key0];
+        const P = key0 ? AnazhRealm.JAHR_PHAENO[wort.replace("ü", "ue")] : null;
+        const phase = Number.isFinite(zahl) ? zahl : P ? (P[0] + P[1]) / 2 / this._kalender().jahrTage : phaseFor[key0];
         const key = this._seasonName(phase);
         // EIN SPRUNG NUR BEI ÄNDERUNG (erleben.bild.kamera): dasselbe Wort zur selben Phase lässt den Himmel stehen. Bis hier
         // sprang er bei jedem Ruf — die Bühne der Werkbank ruft je Takt, und jeder Sprung startete die Glättung neu

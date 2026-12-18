@@ -428,7 +428,8 @@ async function uhrHin(a, B) {
     // Spielers, bevor der Akt liest; `vor` trägt das Jahr (`__uhrVor`: Anker oder Phase), `__uhrZurueck` stellt es zurück, wie es ohne
     // den Akt jetzt stünde. Ein Wort, das die Welt nicht kennt, fällt, bevor irgendetwas springt
     const JZ = typeof AnazhRealm !== "undefined" ? AnazhRealm.JAHRESZEITEN || {} : {}; // eslint-disable-line no-undef
-    if (a.saison != null && !JZ[String(a.saison).toLowerCase()]) return { fehler: `die Jahreszeit „${a.saison}“ kennt die Welt nicht (${Object.keys(JZ).join(", ")})` }; // prettier-ignore
+    const jahrZahl = a.saison != null && String(a.saison).trim() !== "" && Number.isFinite(+a.saison) ? +a.saison : NaN; // der Bruchteil des Jahrs [0, 1) ist die Uhr selbst (setSeason)
+    if (a.saison != null && !(jahrZahl >= 0 && jahrZahl < 1) && !JZ[String(a.saison).toLowerCase()]) return { fehler: `die Jahreszeit „${a.saison}“ kennt die Welt nicht (${Object.keys(JZ).join(", ")} oder ein Bruchteil des Jahrs in [0, 1))` }; // prettier-ignore
     // hält die Tür den Loop, läuft er für die Bilder des Sprungs (`__loop`, derselbe Griff wie der Schirm) und steht danach wieder
     const lief = !!(st.renderer && typeof st.renderer.getAnimationLoop === "function" && st.renderer.getAnimationLoop());
     if (!lief && typeof window.__loop === "function") window.__loop(true);
