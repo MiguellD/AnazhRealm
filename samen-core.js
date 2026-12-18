@@ -1957,7 +1957,7 @@
     // Bogens, dessen Innenseite (Gleithang) das Auge trägt — bis hier die Mitte des Glieds, oft eine Gerade (Reise 60,120: die
     // Bank kniend gerade ≈ 60 m bis zum Horizont, die Seite kniet auf einem Gleithang). Ohne `seite` die Mitte wie bisher
     // DIE URSACHEN DER SEITE (A250): `soll` ist die Breite (Zahl) oder { breite, S, D50, korn(gl, S) → m } aus `laufUrsachen`.
-    // Die Güte ist exp(−RMS der log-Abstände je Ursache) — Breite allein ergibt wie bisher min(b/soll, soll/b); das Band mind 0,5
+    // Die Güte ist die schwächste Ursache exp(−max |log|) — Breite allein ergibt wie bisher min(b/soll, soll/b); das Band mind 0,5
     // ist der Faktor 2 je Ursache. Bis hier las die Wahl nur die Breite: die Seite Fluss (S 0,0025) kniete am Glied mit 5,7e-4
     function laufWahl(laeufe, wasser, soll, n, abschnitt, seite) {
         const u = soll && typeof soll === "object" ? soll : { breite: soll };
@@ -1979,7 +1979,11 @@
                 const r = [Math.log(gl.breite / u.breite)];
                 if (u.S > 0) r.push(Math.log(S / u.S));
                 if (D > 0) r.push(Math.log(D / u.D50));
-                const guete = Math.exp(-Math.sqrt(r.reduce((a, v) => a + v * v, 0) / r.length)), alt = je.get(q); // prettier-ignore
+                // die Güte ist die SCHWÄCHSTE Ursache des Glieds (maximin, Wald 1945; exp(−max |log|) = min(q, 1/q)) — dieselbe
+                // Regel wie zwischen den Orten (laufSchwaechste); das Mittel exp(−RMS) trennt nur Gleiche (1e-3). Bis hier ordnete das
+                // Mittel allein: ein Glied mit Korn 0,19 der Seite schlug eines, dessen schwächste Ursache 0,45 war
+                const lmax = r.reduce((a, v) => Math.max(a, Math.abs(v)), 0), rms = Math.sqrt(r.reduce((a, v) => a + v * v, 0) / r.length); // prettier-ignore
+                const guete = Math.exp(-lmax) + 1e-3 * Math.exp(-rms), alt = je.get(q); // prettier-ignore
                 // der Rang: zuerst die Breite im Band (Faktor 2 = LAUF_DER_SEITE.mind; als Text ohne Bindung, daher die Zahl) — die
                 // Breite ist der Maßstab des Bilds, ein 7-m-Bach mit dem Gefälle der Seite ist kein 54-m-Fluss —, dann die Güte
                 const rang = (Math.abs(r[0]) <= Math.log(2) ? 1 : 0) + guete;
