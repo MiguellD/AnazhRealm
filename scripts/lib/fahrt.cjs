@@ -107,9 +107,14 @@ function augeUeber(auf, h) {
 // die Tür einen Umzug frisch lädt — die Meister-Welt lud neu, kein Bild): `restS` ist der Rest des Akts, die Fahrt endet `reserveS`
 // davor ROT mit Täter und die Welt bleibt; `gewuenschtS` (der Rufer nennt `--deckel`) ersetzt nur die Rechnung. Gray & Cheriton 1989:
 // eine Frist pflanzt sich in jeden inneren Ruf fort, sie wächst nie (die Reserve: BILD_FRIST_BAND.reserveMs 12 s, tuer-wege.cjs)
+// (platz51, Koordinator 18.12. 11:22) KENNT DIE TÜR DEN REST DES AKTS, SCHNEIDET NUR ER: die Schätzung n · (10 s + Schuss) ist kein Deckel —
+// am Fluss schnitt sie (3 · (10 + 80 · 0,09) = 51,7 s) nach dem ersten Schritt (39,4 s mit dem Boden der Ankunft) 2 a · 50 a, und jeder
+// Rest-Ruf reiste neu (Schau hin und heim, 28 s Boden): kniend 3 Rufe, Bogen 476 s. Ein Schnitt kostet eine ganze Ankunft, das Fertigfahren
+// im Akt nicht (Gray & Cheriton 1989: die Frist ist die des Rufers, sie pflanzt sich fort — keine zweite, engere erfunden)
 const fahrtFrist = (n, bildMs, restS, gewuenschtS) => {
     const voll = Number(gewuenschtS) > 0 ? +gewuenschtS : +(Math.max(1, n | 0) * (FAHRT.schrittS + (FAHRT.schussBilder * Math.max(0, Number(bildMs) || 0)) / 1000)).toFixed(1); // prettier-ignore
-    return restS == null || !Number.isFinite(+restS) ? voll : +Math.max(0, Math.min(voll, +restS - FAHRT.reserveS)).toFixed(1);
+    if (restS == null || !Number.isFinite(+restS)) return voll;
+    return +Math.max(0, Math.min(Number(gewuenschtS) > 0 ? +gewuenschtS : Infinity, +restS - FAHRT.reserveS)).toFixed(1);
 };
 // DER SCHRITT PASST (rein): er beginnt nur, wenn er im Mittel der Schritte davor (der erste: schrittS) vor dem Deckel endet — bis hier
 // prüfte die Fahrt erst den zweiten Schritt, der erste lief ohne Frage
@@ -242,6 +247,31 @@ function rahmenGleich(iS, iW) {
     if (aS > aW) { const n = schneide(iS, aW); return { iS: n, iW, schnitt: `Seite ${iS.W}×${iS.H} → ${n.W}×${n.H}` }; } // prettier-ignore
     const n = schneide(iW, aS);
     return { iS, iW: n, schnitt: `Welt ${iW.W}×${iW.H} → ${n.W}×${n.H}` };
+}
+// DER RUFER DES RAHMENS (Koordinator 18.12. 11:22: „ein Selbsttest, der die Funktion ruft statt den Rufer, beweist den Rufer nicht“ —
+// FE.rahmenGleich fehlte im Export, der Bogen brach nach 476 s): der Bogen ruft je Feld NUR dies, der Selbsttest ruft es über
+// require wie der Bogen, mit zwei PNG von der Platte → f mit iS, iW im EINEN Rahmen und `rahmen` beim Schnitt
+function feldRahmen(f, iS, iW) {
+    const RG = rahmenGleich(iS, iW);
+    (f.iS = RG.iS), (f.iW = RG.iW);
+    if (RG.schnitt) f.rahmen = RG.schnitt;
+    return f;
+}
+// DAS GEDÄCHTNIS DES FELDS (Satz 8: ein Gedächtnis trägt im Schlüssel jede Eingabe, ist wegwerfbar und nie falsch): der Kopf der Welt,
+// die Seiten der Linie, die Seite, der Raum und die ganze Frage der Fahrt (Pose, Stunde, Öffnung, Jahreszeit, Zeiten, Auflösung) — ein
+// Bild auf der Platte mit gleichem Schlüssel IST das Feld; ohne Kopf kein Schlüssel (dann fährt der Bogen)
+function feldSchluessel(kopf, linie, g, raum, frage) {
+    return kopf ? JSON.stringify([String(kopf), linie || null, g, raum, frage]) : null;
+}
+// die Felder eines Raums aus der Platte (rein): `lies(j)` → { m: Gedächtnis | null, da: Bild vorhanden } je Zeit-Index; ganz oder nichts
+// → [Schritt mit datei] | null
+function feldAusPlatte(schluessel, zeiten, lies) {
+    if (!schluessel || !zeiten.length) return null;
+    const sR = zeiten.map((x, j) => {
+        const L = lies(j) || {};
+        return L.m && L.da && L.m.schluessel === schluessel && L.m.s && L.m.s.x === x ? Object.assign({}, L.m.s, { datei: L.datei, um: L.um, ausPlatte: true }) : null; // prettier-ignore
+    });
+    return sR.every(Boolean) ? sR : null;
 }
 // DIE HELLIGKEIT DER FELDER (rein; Koordinator 18.12. 03:20: „kniend·augenblick Luma 57,1 gegen 122,5 der Seite und gegen die hellen
 // Geschwister … ein Ankunftsbild als grün gezählt“): ein Welt-Feld, das die Belichtung gegen seine Seite bricht (`belichtung(lumaS,
@@ -838,7 +868,7 @@ function fahrtSelbsttest() {
     // Das Modell: jeder Schritt dauert 10 s + 80 Bilder · 1,2 s, sein Bild endet spätestens an der Frist, die die Tür ihm aus dem Rest des
     // Akts gibt (bildFrist: Rest − 12 s); ein Schritt beginnt nur, wenn er passt (`schrittPasst`)
     const AKT_S = 180;
-    if (fahrtFrist(3, 1200) !== 318 || fahrtFrist(3, 1200, AKT_S) !== 168 || fahrtFrist(3, 1200, 5) !== 0 || fahrtFrist(3, 160, AKT_S) !== 68.4 || fahrtFrist(3, 0, AKT_S, 400) !== 168) f.push(`fahrtFrist am Akt: ${fahrtFrist(3, 1200, AKT_S)} | ${fahrtFrist(3, 0, AKT_S, 400)}`); // prettier-ignore
+    if (fahrtFrist(3, 1200) !== 318 || fahrtFrist(3, 1200, AKT_S) !== 168 || fahrtFrist(3, 1200, 5) !== 0 || fahrtFrist(3, 160, AKT_S) !== 168 || fahrtFrist(3, 0, AKT_S, 40) !== 40 || fahrtFrist(3, 0, AKT_S, 400) !== 168) f.push(`fahrtFrist am Akt: ${fahrtFrist(3, 1200, AKT_S)} | ${fahrtFrist(3, 0, AKT_S, 400)}`); // prettier-ignore
     const fahrtAmAkt = (bildMs, n, restS) => {
         const deckel = fahrtFrist(n, bildMs, restS);
         let s = 0, i = 0; // prettier-ignore
@@ -850,6 +880,10 @@ function fahrtSelbsttest() {
     if (schrittPasst(0, 0, 9) || !schrittPasst(0, 0, 10) || deckelGrund(68.4, 68.4, AKT_S) !== null) f.push("schrittPasst/deckelGrund: der erste Schritt ohne Frage oder ein Grund ohne Schnitt"); // prettier-ignore
     const FB = fahrtAmAkt(160, 3, AKT_S);
     if (FB.gefahren !== 3 || FB.grund !== null) f.push(`die Fahrt bei 160 ms schnitt ohne Not: ${JSON.stringify(FB)}`);
+    // (Koordinator 18.12. 11:22) der Fluss kniend: Bildzeit 90 ms, Rest 140 s, der erste Schritt 39,4 s (Boden der Ankunft) — die Schätzung
+    // 51,7 s schnitt 2 a · 50 a und kostete zwei neue Reisen; im Akt fährt der Ruf alle drei Zeiten
+    const fl = fahrtFrist(3, 90, 140);
+    if (!schrittPasst(39.4, 1, fl) || !schrittPasst(49.4, 2, fl)) f.push(`die Schätzung schnitt den Fluss kniend nach dem ersten Schritt: Deckel ${fl} s`);
     // der Fall des Koordinators: Ziel y 60, Grund 34,67, Achse 2 m → das Auge 27,33 m über dem Grund, ohne Leute (1,8 m < 16 px)
     const HS = hoeheSchritt([200, 60, 0], 2, 34.67, 75, 360);
     if (HS.ueberGrund !== 27.33 || HS.braucht.includes("leute") || !HS.braucht.includes("boden") || HS.ort[1] !== 62) f.push(`hoeheSchritt: ${JSON.stringify(HS)}`); // prettier-ignore
@@ -914,6 +948,28 @@ function fahrtSelbsttest() {
     const bildV = (W, H) => { const u8 = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) u8[4 * i] = i % W; return { W, H, u8 }; }; // prettier-ignore
     const RG1 = rahmenGleich(bildV(939, 1063), bildV(640, 360)), RG2 = rahmenGleich(bildV(1280, 720), bildV(640, 360)), RG3 = rahmenGleich(bildV(800, 360), bildV(640, 360)); // prettier-ignore
     if (RG1.iW.W !== 318 || RG1.iW.H !== 360 || RG1.iW.u8[0] !== 161 || RG1.iW.u8[4 * 318] !== 161 || RG2.schnitt !== null || RG3.iS.W !== 640 || !/^Seite/.test(RG3.schnitt || "")) f.push(`rahmenGleich: ${RG1.schnitt} · ${RG2.schnitt} · ${RG3.schnitt} · Spalte ${RG1.iW.u8[0]}`); // prettier-ignore
+    // DER WEG DES BOGENS, nicht die lokale Funktion (Koordinator 18.12. 11:22): über require wie werkbank.cjs, zwei PNG von der Platte
+    // (das Welt-Feld kniend·augenblick und ein hochkantes Seitenbild des Flusses, 1800×1990, im Baum getragen) durch denselben pngLesen — fehlt die Platte (frischer Baum), gehen
+    // zwei kodierte PNG verschiedenen Verhältnisses denselben Weg
+    {
+        const FX = require(__filename), fsx = require("fs"), px = require("path"), lesePng = require("./abnahme-urteil.cjs").pngLesen; // prettier-ignore
+        const wurzel = px.join(__dirname, "..", ".."), dW = px.join(wurzel, "artifacts", "werkbank", "integriere-fluss-kniend-augenblick.png"), dS = px.join(wurzel, "artifacts", "entwurf", "fluss", "_ergaenzer", "bahn-tafel.png"); // prettier-ignore
+        const platte = fsx.existsSync(dW) && fsx.existsSync(dS);
+        const [bS, bW] = platte ? [dS, dW].map((d) => lesePng(fsx.readFileSync(d))) : [lesePng(streifen([bildV(9, 12)], new Set(), 1)), lesePng(streifen([bildV(32, 18)], new Set(), 1))]; // prettier-ignore
+        const fR = ["rahmenGleich", "feldRahmen", "feldSchluessel", "feldAusPlatte", "felderUrteil", "feldHelligkeit", "jahrSpalten", "seiteFeld", "feldZeiten", "feldPosen", "feldLaenge", "kniendBogen", "vordergrundSeite", "vordergrundUrteil", "tuerAntwort"].filter((n) => typeof FX[n] !== "function"); // prettier-ignore
+        if (fR.length) f.push(`der Bogen ruft über require, was fahrt.cjs nicht ausführt: ${fR.join(", ")}`);
+        else {
+            const fd = FX.feldRahmen({}, bS, bW), aS = fd.iS.W / fd.iS.H, aW = fd.iW.W / fd.iW.H; // prettier-ignore
+            if (Math.abs(aS / aW - 1) > 0.01 || fd.iS.H !== bS.H || fd.iW.H !== bW.H || !/^Welt/.test(fd.rahmen || "")) f.push(`feldRahmen über require (${platte ? "Platte" : "kodiert"}): Seite ${bS.W}×${bS.H} · Welt ${bW.W}×${bW.H} → ${fd.iS.W}×${fd.iS.H} · ${fd.iW.W}×${fd.iW.H} · ${fd.rahmen}`); // prettier-ignore
+        }
+    }
+    // das Gedächtnis des Felds: gleicher Schlüssel und Bild da → ganz aus der Platte; ein Feld fremder Pose oder ohne Bild → der Bogen fährt
+    {
+        const K = feldSchluessel("3a09da53b7", null, "fluss", "kniend", { von: "1,2,3" }), K2 = feldSchluessel("3a09da53b7", null, "fluss", "kniend", { von: "1,2,4" }); // prettier-ignore
+        const lies = (sch, da) => (j) => ({ m: { schluessel: sch, s: { x: [0, 2, 50][j], s: 4 } }, da: da || j !== 1, datei: `f${j}.png`, um: 1 }); // prettier-ignore
+        const ganz = feldAusPlatte(K, [0, 2, 50], lies(K, true)), fremd = feldAusPlatte(K, [0, 2, 50], lies(K2, true)), loch = feldAusPlatte(K, [0, 2, 50], lies(K)); // prettier-ignore
+        if (!ganz || ganz.length !== 3 || ganz[2].datei !== "f2.png" || !ganz[0].ausPlatte || fremd || loch || feldSchluessel("", null, "fluss", "kniend", {}) !== null || K === K2) f.push(`feldAusPlatte: ganz ${ganz && ganz.length} · fremd ${!!fremd} · loch ${!!loch}`); // prettier-ignore
+    }
     // der Nerv der Felder: ohne Seite, ohne Welt, älter als der Lauf oder ROT der Tür zählt nie — provoziert feuert er, sonst still
     const FU = felderUrteil([{ raum: "kniend", zeit: "augenblick", seite: "a", welt: "b", um: 10 }, { raum: "ganz", zeit: "jahre", seite: "a", welt: "b", um: 5 }, { raum: "satellit", zeit: "jahre", seite: null, welt: "b", um: 10 }, { raum: "ganz", zeit: "augenblick", seite: "a", welt: "b", um: 10, rot: "Blickziel verdeckt" }], 9); // prettier-ignore
     if (FU.n !== 1 || FU.rot.length !== 3 || !/älter als der Lauf/.test(FU.rot[0]) || FU.von !== 9) f.push(`felderUrteil: ${JSON.stringify(FU.rot)}`);
@@ -1061,4 +1117,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { schrittBlind, kachelKontrast, nahKacheln, bildFeinheit, BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, schrittPasst, schrittBis, schrittFristRiss, deckelGrund, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, rahmenGleich, feldRahmen, feldSchluessel, feldAusPlatte, BLENDE, feldHelligkeit, JAHR_PAAR, jahrDerSeite, zeitImPaar, jahrImPaar, jahrSpalten, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
