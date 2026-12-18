@@ -979,6 +979,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 uhrRaum[f.raum].seite = Math.round((uhrRaum[f.raum].seite + (Date.now() - tS) / 1000) * 10) / 10;
                 f.iS = sL && sL.iS ? sL.iS : null;
                 f.iW = f.welt ? pngVon(f.welt) : null;
+                // Seite und Welt im EINEN Rahmen (fahrt.cjs rahmenGleich): das breitere Bild mittig auf das Verhältnis des schmaleren
+                const RG = FE.rahmenGleich(f.iS, f.iW);
+                (f.iS = RG.iS), (f.iW = RG.iW), RG.schnitt && (f.rahmen = RG.schnitt);
                 if (f.seite && !f.iS) f.seiteFehlt = sL.grund || "die Welt reichte es nicht";
                 (f.lumaS = S.lumaMittel(f.iS)), (f.lumaW = S.lumaMittel(f.iW));
             }
@@ -986,6 +989,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // (platz51 A239) DIE ZEIT IM PAAR: je Spalte der Jahres-Bruchteil der Welt gegen den der Seite (fahrt.cjs jahrImPaar, ein Kalendertag)
             const JS = FE.jahrSpalten(felder.map((f) => ({ x: f.a, jahr: f.jahr })), zeitenA);
             console.log(`  JAHR IM PAAR: ${EIN && EIN.jahr ? `Seite φ ${EIN.jahr.phase} (${EIN.jahr.quelle}) · ${zeitenA.map((z) => { const j = (felder.find((f) => f.a === z && f.jahr) || {}).jahr; return `${z} a ${j ? `Welt φ ${j.welt} (${j.abTage} d${j.haelt ? "" : " ROT"})` : "—"}`; }).join(" · ")} → ${JS.halten} von ${JS.von} Spalten im selben Bruchteil` : "die Seite nennt kein Jahr (weder t mit Jahreslänge noch Tag im Jahr noch eine Größe der Jahreszeit) — die Welt fährt in ihrem Bruchteil"}`); // prettier-ignore
+            const rahmenF = felder.filter((f) => f.rahmen);
+            if (rahmenF.length) console.log(`  EIN RAHMEN: ${rahmenF.length} von ${felder.length} Feldern auf den Rahmen des schmaleren Bilds geschnitten (${[...new Set(rahmenF.map((f) => f.rahmen))].join(" · ")}) — Seite und Welt bei gleicher Höhe und gleichem Öffnungswinkel`); // prettier-ignore
             const FU = FE.felderUrteil(felder, tF - 2000);
             // der Bogen: je Raum eine Reihe, je Zeit Seite | Welt; ein Feld außerhalb des Paars rot umrandet an seiner Welt-Kachel
             const reihen = [], rotF = new Set(), inschrift = {}; // prettier-ignore

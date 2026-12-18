@@ -225,6 +225,24 @@ function felderUrteil(felder, t0) {
     for (const f of felder) if (f.imPaar !== false) f.imPaar = true;
     return { n: felder.filter((f) => f.imPaar).length, von: FELDER.raum.length * FELDER.zeit.length, rot, felder };
 }
+// DER EINE RAHMEN DES PAARS (rein; Koordinator 18.12. 10:42: „die Bilder der SEITE stehen in 7 von 9 Feldern hochkant mit schwarzen
+// Balken … Seite und Welt müssen im selben Rahmen stehen, sonst ist es kein Paar“): die Kamera beider trägt den Öffnungswinkel
+// VERTIKAL (three.js PerspectiveCamera.fov, Hartley & Zisserman 2003: die Bildbreite folgt dem Seitenverhältnis), ein schmaleres Bild
+// ist also die MITTE des breiteren bei gleicher Höhe — das breitere wird mittig auf das Verhältnis des schmaleren geschnitten, kein
+// Bild gestreckt. Bilder { W, H, u8 RGBA } → { iS, iW, schnitt: null | "Seite|Welt W×H → w×H" }
+function rahmenGleich(iS, iW) {
+    if (!iS || !iW || !(iS.W > 0 && iS.H > 0 && iW.W > 0 && iW.H > 0)) return { iS, iW, schnitt: null };
+    const aS = iS.W / iS.H, aW = iW.W / iW.H; // prettier-ignore
+    if (Math.abs(aS / aW - 1) < 0.01) return { iS, iW, schnitt: null };
+    const schneide = (b, a) => {
+        const w = Math.max(1, Math.round(b.H * a)), x0 = Math.floor((b.W - w) / 2), u8 = new Uint8Array(w * b.H * 4); // prettier-ignore
+        for (let y = 0; y < b.H; y++) u8.set(b.u8.subarray((y * b.W + x0) * 4, (y * b.W + x0 + w) * 4), y * w * 4);
+        return { W: w, H: b.H, u8 };
+    };
+    if (aS > aW) { const n = schneide(iS, aW); return { iS: n, iW, schnitt: `Seite ${iS.W}×${iS.H} → ${n.W}×${n.H}` }; } // prettier-ignore
+    const n = schneide(iW, aS);
+    return { iS, iW: n, schnitt: `Welt ${iW.W}×${iW.H} → ${n.W}×${n.H}` };
+}
 // DIE HELLIGKEIT DER FELDER (rein; Koordinator 18.12. 03:20: „kniend·augenblick Luma 57,1 gegen 122,5 der Seite und gegen die hellen
 // Geschwister … ein Ankunftsbild als grün gezählt“): ein Welt-Feld, das die Belichtung gegen seine Seite bricht (`belichtung(lumaS,
 // lumaW)`, der EINE Nerv entwurf-saug belichtungZeile), oder das um mehr als eine Blendenstufe (Faktor 2, ISO 2720) vom Mittel seiner
@@ -891,6 +909,11 @@ function fahrtSelbsttest() {
     const KR = ["kniend-augenblick-nah.jpg", "kniend-augenblick.jpg", "ganz-jahrhunderte-15000a.jpg", "ganz-jahrhunderte-50a.jpg", "satellit-jahre-hochwasser.jpg", "typ-maeander-saat4242-ganz.jpg"]; // prettier-ignore
     const sf = [seiteFeld(KR, "kniend", "augenblick"), seiteFeld(KR, "ganz", "jahrhunderte"), seiteFeld(KR, "satellit", "jahre"), seiteFeld(KR, "satellit", "augenblick")]; // prettier-ignore
     if (sf[0].datei !== "kniend-augenblick.jpg" || sf[1].a !== 50 || sf[2].a !== FELDER.jahreA || sf[3] !== null || feldZeiten(KR).join() !== "0,2,50") f.push(`seiteFeld: ${JSON.stringify(sf)} ${feldZeiten(KR)}`); // prettier-ignore
+    // der eine Rahmen: die hochkante Seite 939×1063 neben der Welt 640×360 schneidet die Welt mittig auf 318×360 (ihre
+    // erste Spalte ist die 161 der Welt), die breite Seite 1280×720 neben derselben Welt bleibt, eine breitere Seite wird geschnitten
+    const bildV = (W, H) => { const u8 = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) u8[4 * i] = i % W; return { W, H, u8 }; }; // prettier-ignore
+    const RG1 = rahmenGleich(bildV(939, 1063), bildV(640, 360)), RG2 = rahmenGleich(bildV(1280, 720), bildV(640, 360)), RG3 = rahmenGleich(bildV(800, 360), bildV(640, 360)); // prettier-ignore
+    if (RG1.iW.W !== 318 || RG1.iW.H !== 360 || RG1.iW.u8[0] !== 161 || RG1.iW.u8[4 * 318] !== 161 || RG2.schnitt !== null || RG3.iS.W !== 640 || !/^Seite/.test(RG3.schnitt || "")) f.push(`rahmenGleich: ${RG1.schnitt} · ${RG2.schnitt} · ${RG3.schnitt} · Spalte ${RG1.iW.u8[0]}`); // prettier-ignore
     // der Nerv der Felder: ohne Seite, ohne Welt, älter als der Lauf oder ROT der Tür zählt nie — provoziert feuert er, sonst still
     const FU = felderUrteil([{ raum: "kniend", zeit: "augenblick", seite: "a", welt: "b", um: 10 }, { raum: "ganz", zeit: "jahre", seite: "a", welt: "b", um: 5 }, { raum: "satellit", zeit: "jahre", seite: null, welt: "b", um: 10 }, { raum: "ganz", zeit: "augenblick", seite: "a", welt: "b", um: 10, rot: "Blickziel verdeckt" }], 9); // prettier-ignore
     if (FU.n !== 1 || FU.rot.length !== 3 || !/älter als der Lauf/.test(FU.rot[0]) || FU.von !== 9) f.push(`felderUrteil: ${JSON.stringify(FU.rot)}`);
