@@ -2857,7 +2857,11 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
             // (werkzeug1, A50) auch der gerissene Lese-Weg brückt (tuer-uebergabe.cjs `tuerRissWahl`); ein gerissener Akt nennt den Grund
             const TU = require("./tuer-uebergabe.cjs");
             const laeuft = e && (e.code === "ECONNREFUSED" || e.code === "ECONNRESET") && !(signal && signal.aborted) && TU.uebergabeLaeuft(port); // prettier-ignore
-            const riss = TU.tuerRissWahl({ code: e && e.code, weg, laeuft });
+            // (platz51, A239) der Ruf, den die alte Tür schon laut abwies (`wahl.laut`), lief an ihr nirgends — sein Riss brückt
+            const lage = { code: e && e.code, weg, laeuft, abgewiesen: !!(wahl && wahl.laut) };
+            const riss = TU.tuerRissWahl(lage);
+            const rissNerv = TU.rissAbgewiesenHaelt(lage, riss);
+            if (rissNerv) e.message = `${e.message} — NERV ${rissNerv.ort}: ${rissNerv.vorher} → ${rissNerv.jetzt} (Schwelle ${rissNerv.schwelle}) · Täter scripts/lib/tuer-uebergabe.cjs tuerRissWahl`; // prettier-ignore
             if (riss.art === "bruecke") {
                 if (!(wahl && wahl.bruecke)) console.error(`[tür] :${port} übergibt sich (${laeuft.wer || "?"}, Prozess ${laeuft.pid} → ${laeuft.kind || "?"}) — ${weg} wartet auf den Nachfolger (${riss.grund}), statt an ${e.code} zu fallen`); // prettier-ignore
                 return void setTimeout(() => werkbankRuf(port, weg, nutzlast, signal, kopfVon, { ...(wahl || {}), hier: true, bruecke: true }).then(res, rej), TU.UEBERGABE.brueckeBlickMs); // prettier-ignore

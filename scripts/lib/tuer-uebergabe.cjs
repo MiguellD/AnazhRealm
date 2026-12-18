@@ -149,12 +149,24 @@ function uebergabeLaeuft(port, { dir, jetzt = Date.now(), lebt = lebtStd, ich = 
 // bekamen „DIE TÜR ÜBERGIBT SICH … lief nicht“): welcher Ruf über die Übergabe brückt — der abgewiesene, der nie ankam, und der Lese-Weg;
 // ein gerissener Akt nie (er lief vielleicht ganz). Wie Envoy hot restart (2024: der alte Prozess leert 600 s, der Port verliert nichts)
 const LESE_WEGE = ["/akt", "/status", "/lesen", "/weltkopf"];
-function tuerRissWahl({ code = null, laut = null, weg = "", laeuft = null }) {
+// DER ABGEWIESENE, DER IM SCHLIESSEN RISS (platz51 18.12., A239; integriere fluss 09:27–09:33: die alte Tür wies `/fahrt` laut ab, der
+// Rufer kam 5 Blicke später an DERSELBEN alten Tür an, deren `finish` eben `closeAllConnections` rief — ECONNRESET nach 44 ms, drei
+// Felder des Satelliten ROT): wer die Zeile der Brücke schon trug (`abgewiesen`), rief eine Tür, die abgegeben hat und keinen Akt mehr
+// beginnt; reißt sein nächster Ruf, solange die Übergabe ihre lebende Sperre hält, lief er nirgends und geht an den Nachfolger.
+// Band: RFC 9110 §9.2.2 (2022) — ein nicht-idempotenter Ruf geht nur dann selbst erneut, wenn der Rufer weiß, dass er nie angewandt wurde
+function tuerRissWahl({ code = null, laut = null, weg = "", laeuft = null, abgewiesen = false }) {
     if (typeof laut === "string" && /^DIE TÜR ÜBERGIBT SICH/.test(laut)) return { art: "bruecke", grund: "die alte Tür wies den Akt ab, bevor er lief" }; // prettier-ignore
     if (!laeuft) return { art: "ende", grund: code ? `${weg} fiel an ${code}, und keine Übergabe hält ihre Sperre — die Tür starb ohne Nachfolger` : null }; // prettier-ignore
     if (code === "ECONNREFUSED") return { art: "bruecke", grund: "die neue Tür lauscht noch nicht" };
     if (code === "ECONNRESET" && LESE_WEGE.includes(weg)) return { art: "bruecke", grund: `${weg} liest nur und geht sicher zweimal` };
+    if (code === "ECONNRESET" && abgewiesen) return { art: "bruecke", grund: `${weg} trug schon die Zeile der Brücke — die alte Tür beginnt nach der Abgabe keinen Akt, er lief nirgends` }; // prettier-ignore
     return { art: "ende", grund: `${weg} riss (${code}), während die Tür sich an ${laeuft.kind || "?"} übergibt (Übergeber ${laeuft.pid}) — ein Akt geht nie zweimal, lies den Stand` }; // prettier-ignore
+}
+// DER NERV DES RISSES (rein, O(1) auf der Wahl, die der Rufer ohnehin trifft): ein Ruf, den die alte Tür schon abwies, endet unter einer
+// lebenden Übergabe nie an einem Riss — sonst verlöre eine Landung den Bogen eines Griffs. → null | { ort, vorher, jetzt, schwelle }
+function rissAbgewiesenHaelt({ code = null, abgewiesen = false, laeuft = null, weg = "" }, wahl) {
+    if (!abgewiesen || !laeuft || (code !== "ECONNRESET" && code !== "ECONNREFUSED") || (wahl && wahl.art === "bruecke")) return null;
+    return { ort: "tuer-uebergabe tuerRissWahl", vorher: `${weg} trug die Zeile der Brücke`, jetzt: `${weg} endet an ${code} unter der Übergabe an ${laeuft.kind || "?"}`, schwelle: "0 abgewiesene Rufe, die an der alten Tür reißen" }; // prettier-ignore
 }
 
 // DER NACHFOLGER OHNE BROWSER GEBIERT KALT (platz5; :4496 15.12. 09:49 → 10:58 tot: die alte Tür hielt die Abgabe, ihr Renderer stürzte
@@ -331,7 +343,21 @@ function uebergabeSelbsttest() {
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }
+    // DER BOGEN UNTER DER ÜBERGABE (platz51, A239): drei Felder des Satelliten rufen `/fahrt`, die alte Tür weist jeden laut ab, der
+    // nächste Blick fällt in ihr `closeAllConnections` — gerissene Rufe je Übergabe 3 → 0; ohne die Zeile der Brücke bleibt der Riss das Ende
+    const L = { pid: 190332, kind: 191616, wer: "folge" };
+    const gerissen = ["augenblick", "jahre", "jahrhunderte"].filter(() => {
+        const a = tuerRissWahl({ laut: abgabeLaut(191616, 7, 9), weg: "/fahrt" });
+        const b = tuerRissWahl({ code: "ECONNRESET", weg: "/fahrt", laeuft: L, abgewiesen: a.art === "bruecke" });
+        return b.art !== "bruecke";
+    }).length;
+    if (gerissen !== 0) f.push(`Bogen: ${gerissen} von 3 abgewiesenen Rufen rissen an der schließenden alten Tür`);
+    if (tuerRissWahl({ code: "ECONNRESET", weg: "/fahrt", laeuft: L }).art !== "ende") f.push("Bogen: ein Akt, den keine Brücke abwies, ging nach seinem Riss zweimal");
+    if (tuerRissWahl({ code: "ECONNRESET", weg: "/fahrt", laeuft: null, abgewiesen: true }).art !== "ende") f.push("Bogen: ohne lebende Sperre brückte der Riss ins Leere"); // prettier-ignore
+    const nervLage = { code: "ECONNRESET", weg: "/fahrt", laeuft: L, abgewiesen: true };
+    if (!rissAbgewiesenHaelt(nervLage, { art: "ende" })) f.push("Nerv: der abgewiesene Riss als Ende blieb still (Mutante „ein abgewiesener Ruf endet an der schließenden alten Tür“)"); // prettier-ignore
+    if (rissAbgewiesenHaelt(nervLage, tuerRissWahl(nervLage))) f.push("Nerv: feuerte, obwohl der Ruf brückte");
     return f;
 }
 
-module.exports = { UEBERGABE, UEBERGABE_ALT_MS, tuerAltCode, abgabeAltWahl, abgabeAltNochmal, VORMERK_MS,vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeOhneAbnehmer, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, uebergabeKaltWahl, uebergabeKaltHaelt, abgabeTodWahl, ABGABE_WACHE, abgabeWacheWahl, abgabeWacheHaelt, abgabeReisen, codeKopf, uebergabeSelbsttest };
+module.exports = { UEBERGABE, UEBERGABE_ALT_MS, tuerAltCode, abgabeAltWahl, abgabeAltNochmal, VORMERK_MS,vormerkNimm, vormerkWahl, uebergabeDarf, tuerAbgabeDarf, abgabeLaut, abgabeOhneAbnehmer, abgabeTraegtHaelt, sperreDatei, sperreNimm, uebergabeLaeuft, tuerRissWahl, rissAbgewiesenHaelt, uebergabeKaltWahl, uebergabeKaltHaelt, abgabeTodWahl, ABGABE_WACHE, abgabeWacheWahl, abgabeWacheHaelt, abgabeReisen, codeKopf, uebergabeSelbsttest };
