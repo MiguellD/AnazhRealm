@@ -2003,13 +2003,21 @@
         const breite = lauf && Array.isArray(lauf.ufer) ? lauf.ufer[0] + lauf.ufer[1] : null;
         return { breite, S: p.S > 0 ? p.S : null, D50: p.D50 > 0 ? p.D50 : null, korn: typeof korn === "function" ? korn : null };
     }
-    // (rein, O(1) je Liste; A250) DER NERV DER WAHL: die Ursachen ordnen nur INNERHALB des Breiten-Bands (Faktor 2 =
+    // (rein, O(1) je Liste; A250) DER NERV DER BREITE: die Ursachen ordnen nur INNERHALB des Breiten-Bands (Faktor 2 =
     // LAUF_DER_SEITE.mind; Leopold & Maddock 1953) — das gewählte Glied steht im Band, sobald eines der Liste darin steht. Die
-    // Mutante „nur Gefälle“ (Güte ohne Rang) wählt am Ort des Paars den 6,8-m-Bach (Breite 0,127) und reißt ihn. Ob der ORT
-    // das Gefälle der Seite trägt, misst die Wahl nicht: das nennt `beste.je.S` als Befund für den Ort der Seite.
-    function laufUrsacheHaelt(wahl) {
+    // Mutante „nur Gefälle“ (Güte ohne Rang) wählt am Ort des Paars den 6,8-m-Bach (Breite 0,127) und reißt ihn.
+    function laufBreiteImBand(wahl) {
         const b = wahl && wahl.beste, imBand = (e) => e.zuSeite >= LAUF_DER_SEITE.mind && e.zuSeite <= 1 / LAUF_DER_SEITE.mind; // prettier-ignore
         return !b || imBand(b) || !(wahl.liste || []).some(imBand);
+    }
+    // (rein, O(1); A250) DER NERV DER URSACHE: das GEFÄLLE des gewählten Glieds ÷ das der Seite steht im Faktor 2 (Soll 0,5–2;
+    // Leopold & Maddock 1953, das Gefälle trägt Korn und Bettform). Er darf rot stehen, wo im Fenster kein Glied das Gefälle
+    // trägt — dann fehlt der ORT aus den Ursachen, nie die Wahl. Ohne Gefälle der Seite schweigt er. Mutante „steil“.
+    function laufUrsacheHaelt(beste) {
+        const s = beste && beste.je && beste.je.S;
+        if (!s || !(s[0] > 0) || !(s[1] > 0)) return true;
+        const q = s[0] / s[1];
+        return q >= LAUF_DER_SEITE.mind && q <= 1 / LAUF_DER_SEITE.mind;
     }
     // mit dem Bogen (`B` { seite, kap }): unter den Punkten, deren Anteil höchstens 0,1 unter dem besten liegt, der Scheitel des Bogens
     // zur Seite des Auges — sonst der Mitte nächste
@@ -2303,7 +2311,9 @@
         const nurB = laufWahl([{ glieder: [gW, gF] }], 0, 10, 5);
         const mitU = laufWahl([{ glieder: [gW, gF] }], 0, laufUrsachen({ p: { S: 0.001, D50: 0.01 } }, { ufer: [4, 6] }, (g, S) => S * 10), 5); // prettier-ignore
         const nurS = { beste: Object.assign({}, mitU.beste, { zuSeite: 0.127 }), liste: mitU.liste };
-        if (nurB.beste.x !== 100 || mitU.beste.x !== 400 || !(mitU.beste.guete > 0.9) || !laufUrsacheHaelt(mitU) || laufUrsacheHaelt(nurS)) riss.push(`Ursachen: Breite ${nurB.beste.x}, Ursachen ${mitU.beste.x} Güte ${mitU.beste.guete} (Soll 100, 400 > 0,9, Nerv still, „nur Gefälle“ feuert)`); // prettier-ignore
+        const steil = mitU.liste.find((e) => e.x === 100);
+        if (nurB.beste.x !== 100 || mitU.beste.x !== 400 || !(mitU.beste.guete > 0.9) || !laufBreiteImBand(mitU) || laufBreiteImBand(nurS)) riss.push(`Ursachen: Breite ${nurB.beste.x}, Ursachen ${mitU.beste.x} Güte ${mitU.beste.guete} (Soll 100, 400 > 0,9, Nerv der Breite still, „nur Gefälle“ feuert)`); // prettier-ignore
+        if (!laufUrsacheHaelt(mitU.beste) || !steil || laufUrsacheHaelt(steil)) riss.push(`Gefälle: gewählt ${mitU.beste.je && mitU.beste.je.S}, „steil“ ${steil && steil.je && steil.je.S} (Soll Nerv der Ursache still, „steil“ feuert)`); // prettier-ignore
         // (e) eine Zeile ohne Grund ist eine Lücke, nie eine Tiefe: die kleinste Tiefe ist NaN
         const lu = { bahn: { n: 2, x: [0, 1], z: [0, 0], spiegel: [NaN, 5] }, grund: { x0: 0, z0: 0, m: 1, nx: 3, nz: 3, h: new Float32Array(9) } }; // prettier-ignore
         if (entwurfLinieTiefe(lu) === entwurfLinieTiefe(lu) ) riss.push(`Tiefe über eine Lücke ${entwurfLinieTiefe(lu)} (Soll NaN)`);
@@ -3317,6 +3327,7 @@
         laufWahl: laufWahl,
         laufUrsachen: laufUrsachen,
         laufUrsacheHaelt: laufUrsacheHaelt,
+        laufBreiteImBand: laufBreiteImBand,
         bahnKruemmung: bahnKruemmung,
         entwurfLinieStelle: entwurfLinieStelle,
         einstellungArtPose: einstellungArtPose,
