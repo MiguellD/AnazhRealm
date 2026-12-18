@@ -758,13 +758,23 @@ class AnazhRealm_netz_portal {
         // DER ORT IST EINE ADRESSE IM EINEN UNIVERSUM (A162): sein Platz kehrt aus dem Gedächtnis des Universums zurück; ein
         // älterer Platz der Reise-Welt `ort_…` (bis A162 eine eigene Welt je Ort) wird beim ersten Betreten gelesen, nie verloren
         const worldId = `ort_${this._fastHash(saat + "|" + o.version)}${this._fastHash(heimId)}`;
+        const K = globalThis.__gelaendeCore;
+        const gelaende = K.ortErbgut(K.erbgutNormal(heim.gelaende == null ? undefined : heim.gelaende), o.delta.wildnis, o.gross); // prettier-ignore
         const da = this._ortPlatz(adresse);
         const altRoh = da || worldId === hier.worldId ? null : localStorage.getItem(this.worldStorageKey(worldId));
         if (da || altRoh) {
+            // DAS GESETZ DES ORTS IST FUNKTION, NIE GEDÄCHTNIS (A162, Satz 8): Δ und Regler sind planet-ort und gelaende-core von
+            // jetzt, der Platz trägt nur die Geschichte (Edits, Erdbau, Bauten) und Terme, die ein Satz dazulegte. Bis hier kehrte
+            // das Gesetz des ersten Besuchs zurück (OMEN :4851 Akt 15301: an 48 84.08 das Streichen der Ankunft −0,056 statt das der
+            // Zone 0,098 — der Boden am Auge 203,8 gegen das Gesetz 140,7)
+            const stand = da || JSON.parse(altRoh);
+            const g = stand.worldMeta.gesetz || {};
+            const alt = g.gelaende && Array.isArray(g.gelaende.terme) ? g.gelaende.terme : [];
+            stand.worldMeta.gesetz = Object.assign({}, g, { schwere: o.schwere, ort, gelaende: Object.assign({}, gelaende, { terme: gelaende.terme.slice(0, 1).concat(alt.slice(1)) }) }); // prettier-ignore
+            AnazhRealm._weltGesetz(stand.worldMeta);
             this.log(`Reise: zurück an den Ort ${saat}${da ? "" : ` (aus der Reise-Welt ${worldId})`}`, "INFO");
-            return { ...this._ortTausch(adresse, da || JSON.parse(altRoh), { ort: saat }), worldId: hier.worldId, geboren: false, ort }; // prettier-ignore
+            return { ...this._ortTausch(adresse, stand, { ort: saat }), worldId: hier.worldId, geboren: false, ort }; // prettier-ignore
         }
-        const K = globalThis.__gelaendeCore;
         const kurz = (x, p, n) => `${Math.round(Math.abs(x) * 100)}${x < 0 ? n : p}`;
         const meta = this._generateFreshWorldMeta(
             `ort-${kurz(o.breite, "n", "s")}-${kurz(o.laenge, "o", "w")}` +
@@ -778,11 +788,7 @@ class AnazhRealm_netz_portal {
             schwere: o.schwere, // die Schwere des Planeten des Orts (planet-ort `schwere`), nie eine Abschrift der Heimat
             himmel: { rayleighTiefe: heim.himmel.rayleighTiefe.slice() },
             wetter: Object.assign({}, heim.wetter),
-            gelaende: K.ortErbgut(
-                K.erbgutNormal(heim.gelaende == null ? undefined : heim.gelaende),
-                o.delta.wildnis,
-                o.gross
-            ),
+            gelaende,
             ort,
         };
         AnazhRealm._weltGesetz(snap.worldMeta);

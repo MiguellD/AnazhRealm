@@ -1095,9 +1095,37 @@
         lageLetzt = m;
         return m.N;
     }
+    // der Ort in der Zone: Versatz in Metern (vx, vz) und je Ebene im Index (di, dj) — mx, mz zählen Kanten der Ebene 0 (S₀)
+    const zoneVersatz = (mx, mz, S0) => ({ vx: mx * S0, vz: mz * S0, di: NETZ_KANTE.map((s) => (mx * NETZ_KANTE[0]) / s), dj: NETZ_KANTE.map((s) => (mz * NETZ_KANTE[0]) / s) }); // prettier-ignore
+    // DER NERV DER ZONE (A162, platz52; O(1) beim Bau des Netzes): der Ort ist ein Ausschnitt des Netzes der Zone nur, wenn sein
+    // Versatz auf die Kante der Ebene 0 rastet — jeder Index-Versatz ganz, der Rest zur wahren Lage ≤ S₀/2 → null still, sonst der
+    // Satz mit Wert und Schwelle (sonst stünde derselbe Punkt des Planeten aus zwei Ankünften auf zwei Höhen: vor der Zone 75 m)
+    function zoneRastHaelt(Z, S0, v) {
+        if (!Z) return v ? "gelaende-core zoneRast: die Heimat trägt einen Versatz (Schwelle: keiner)" : null;
+        for (let k = 0; k < v.di.length; k++)
+            if (!Number.isInteger(v.di[k]) || !Number.isInteger(v.dj[k]))
+                return `gelaende-core zoneRast: der Index-Versatz der Ebene ${k} ist ${v.di[k]}, ${v.dj[k]} (Schwelle: ganz, S₀ ${S0} m)`;
+        const r = Math.max(Math.abs(Z.x - v.vx), Math.abs(Z.z - v.vz));
+        return r > S0 / 2 ? `gelaende-core zoneRast: der Rest zur wahren Lage ist ${r.toFixed(1)} m (Schwelle S₀/2 = ${S0 / 2} m)` : null; // prettier-ignore
+    }
+    // (rein) der Selbsttest des Nervs: ein Ort 5952 m östlich, 1234 m nördlich der Mitte rastet → [] · die Mutante „frei“ (der
+    // Versatz ungerastet, wie der erste Schnitt der Zone) → [Verstoß]
+    function zoneRastSelbsttest(mutante) {
+        const S0 = NETZ_KANTE[0],
+            Z = { x: 5952, z: -1234 };
+        const q = (w) => (mutante === "frei" ? w / S0 : Math.round(w / S0));
+        const s = zoneRastHaelt(Z, S0, zoneVersatz(q(Z.x), q(Z.z), S0));
+        return s ? [s] : [];
+    }
     function netzNeu(L, base, wl) {
         const P = landformRegler(L);
-        let schl = L.seed + "|" + base + "|" + wl;
+        // die Zone des Reise-Orts (`ortZone`): das Netz ist das der Zone, der Ort sein Ausschnitt — der Versatz rastet auf die Kante
+        // der Ebene 0 (S₀ = 1600 m / netzDichte), so liegt jeder Knoten des Orts auf einem Knoten der Zone (Ebene k: Index + m·4ᵏ)
+        const Z = ortDer(L).zone,
+            S0 = NETZ_KANTE[0] / P.netzDichte;
+        const mx = Z ? Math.round(Z.x / S0) : 0,
+            mz = Z ? Math.round(Z.z / S0) : 0;
+        let schl = (Z ? Z.saat + "|" + mx + "," + mz : L.seed) + "|" + base + "|" + wl;
         for (const r of LANDFORM_REGLER) schl += "|" + P[r.id];
         const t0 = L.erbgut && L.erbgut.terme && L.erbgut.terme[0];
         // legt ein Entwurf die Gelände-Form (`form`, A145), liest der Groß-Term das Feld ohne den Kegel des Planeten: EINE Form je Ort
@@ -1122,10 +1150,14 @@
         // `spule ausbruch` +344 MB in gelaende-core); die alten Netze sind Gedächtnis, wer sie noch fragt, rechnet sie neu
         for (const A of NETZE.values()) netzLeeren(A);
         NETZE.clear();
+        const v = Z ? zoneVersatz(mx, mz, S0) : null;
+        const rast = zoneRastHaelt(Z, S0, v);
+        if (rast) throw new Error(`${rast} (Ort ${Z && Z.saat}; Täter gelaende-core netzNeu, platz52 A162)`);
         const N = {
             P,
             noise: L.noise,
-            sh: saatHash(String(L.seed) + ":netz"),
+            sh: saatHash(String(Z ? Z.saat : L.seed) + ":netz"),
+            v, // der Ort in der Zone (`zoneVersatz`); die Heimat trägt null, dieselben Bytes
             quer,
             ueber,
             klima,
@@ -1158,8 +1190,12 @@
     function grossform(N, x, z) {
         const n = N.noise;
         const P = N.P;
-        const wx = x + warpX(n, x, z);
-        const wz = z + warpZ(n, x, z);
+        // der Ort der Zone (`N.v`): das Rauschen liest Ankunft + lokal; die Heimat liest (x, z) selbst, dieselben Bytes
+        const v = N.v;
+        const X = v ? x + v.vx : x,
+            Z = v ? z + v.vz : z;
+        const wx = X + warpX(n, X, Z);
+        const wz = Z + warpZ(n, X, Z);
         const lc = 1 / P.kontinentLambda;
         const c =
             (n.noise2D(wx * lc + 7.2, wz * lc + 3.8) + 0.45 * n.noise2D(wx * lc * 2.7 + 1.7, wz * lc * 2.7 - 6.1)) / 1.45 +
@@ -1213,6 +1249,8 @@
         };
     }
 
+    // der Wurf des Knotens (i, j) der Ebene k: am Index der Zone (`N.v`, der Ort ist ihr Ausschnitt), in der Heimat am eigenen
+    const netzZufall = (N, k, i, j, c) => (N.v ? zufall(N.sh, i + N.v.di[k], j + N.v.dj[k], c) : zufall(N.sh, i, j, c));
     function knoten(N, k, i, j) {
         const M = N.knoten[k];
         const key = i * 67108864 + j;
@@ -1223,8 +1261,8 @@
             k,
             i,
             j,
-            x: (i + 0.15 + 0.7 * zufall(N.sh, i, j, 2 * k)) * S,
-            z: (j + 0.15 + 0.7 * zufall(N.sh, i, j, 2 * k + 1)) * S,
+            x: (i + 0.15 + 0.7 * netzZufall(N, k, i, j, 2 * k)) * S,
+            z: (j + 0.15 + 0.7 * netzZufall(N, k, i, j, 2 * k + 1)) * S,
             wx: NaN, // der Welt-Ort (`knotenWelt`): x, z liegen im gebogenen Raum des Netzes
             wz: NaN,
             gf: null,
@@ -1255,12 +1293,14 @@
     // (rein) der verbogene Ort des Welt-Orts (x, z) → o { u, v }
     function netzOrt(N, x, z, o) {
         const n = N.noise;
+        const px = N.v ? x + N.v.vx : x,
+            pz = N.v ? z + N.v.vz : z;
         let u = x;
         let v = z;
         for (let q = 0; q < NETZ_BIEGUNG.length; q++) {
             const b = NETZ_BIEGUNG[q];
-            const X = x * b.f;
-            const Z = z * b.f;
+            const X = px * b.f;
+            const Z = pz * b.f;
             u += b.a * n.noise2D(X + b.ox, Z + b.oz);
             v += b.a * n.noise2D(X + b.oz + 31.7, Z + b.ox - 17.3);
         }
@@ -3603,7 +3643,7 @@
     let _knotenBruch = false;
     // Das Vorzeichen der Welle, mit dem der Lauf an einem Knoten beginnt (±1, aus der Saat des Knotens)
     function welleVorzeichen(N, kn) {
-        return zufall(N.sh, kn.i, kn.j, 52 + kn.k) < 0.5 ? -1 : 1;
+        return netzZufall(N, kn.k, kn.i, kn.j, 52 + kn.k) < 0.5 ? -1 : 1;
     }
     // Der Knick am Knoten (rad, Betrag), wenn das Glied mit dem Vorzeichen `ende` ankommt und der Lauf darunter mit `nach`
     // abgeht; `dreh` der Knick der Sehnen, ω für beide Seiten das des Glieds
@@ -3690,7 +3730,7 @@
         const ex = t.x - kn.x;
         const ez = t.z - kn.z;
         const F = auenBreite(kn.k, Am2, P.aue);
-        const W = (kn.k === 0 ? 0.36 : kn.k === 1 ? 0.3 : 0.34) * S * (0.85 + 0.3 * zufall(N.sh, kn.i, kn.j, 40 + kn.k));
+        const W = (kn.k === 0 ? 0.36 : kn.k === 1 ? 0.3 : 0.34) * S * (0.85 + 0.3 * netzZufall(N, kn.k, kn.i, kn.j, 40 + kn.k));
         const b = kn.k === 0 ? P.talForm + (2 - P.talForm) * gf.trog : kn.k === 1 ? P.talForm + 0.3 : 1.2;
         const stil = kn.k === 0 ? gf.stil : 0;
         let reach = F + W;
@@ -3708,7 +3748,7 @@
             const lam0 =
                 MAEANDER.lambdaBreiten *
                 w *
-                (1 + MAEANDER.streuung * (zufall(N.sh, kn.i, kn.j, 50 + kn.k) - 0.5));
+                (1 + MAEANDER.streuung * (netzZufall(N, kn.k, kn.i, kn.j, 50 + kn.k) - 0.5));
             const gefaelle = (bed - t.bed) / len;
             // das ω, das sein Ufer trägt (Schumm 1963 über das Korn der Sohle, `windungSchumm`); gestreckt heißt nie
             // lineal-gerade: der steile Lauf behält ein Viertel davon
@@ -6199,6 +6239,9 @@
         const n = L.noise;
         const base = N.base;
         const gf = grossform(N, x, z);
+        // das Rauschen der Zone am Ort des Planeten (Ankunft + lokal); die Heimat liest (x, z)
+        const X = N.v ? x + N.v.vx : x,
+            Z = N.v ? z + N.v.vz : z;
         const mess = { steil: 0, nah: 1, hang: 0, schutt: 0, form: 0 };
         // die Fläche trägt die Form (A197: das Tal ist in den Kegel geschnitten); Deckel, Meer und Krater lesen den Grund ohne
         // sie wie zuvor, `formY` legt sie zuletzt wieder auf
@@ -6216,7 +6259,7 @@
         if (mitDetail && N.P.detail > 0 && mess.steil > 0.02) {
             const amp = N.P.detail * Math.min(3, mess.steil) * glatt(0.05, 0.45, mess.nah);
             if (amp > 0.001)
-                h += amp * (n.noise2D(x * 0.0263 + 3.1, z * 0.0263 - 7.7) * 2.6 + n.noise2D(x * 0.059 - 1.3, z * 0.059 + 5.2) * 1.0);
+                h += amp * (n.noise2D(X * 0.0263 + 3.1, Z * 0.0263 - 7.7) * 2.6 + n.noise2D(X * 0.059 - 1.3, Z * 0.059 + 5.2) * 1.0);
         }
         // Der Körper der Wand (C14): Bank-Stufe, Kluft-Block und Halde des Gesteins am Ort, wo der Hang Fels trägt.
         if (mitDetail && mess.hang > WAND_KOERPER.hang[0]) {
@@ -6232,10 +6275,10 @@
             const subMask = Math.min(1, Math.max(0, (depthBelow - 3) / 6));
             const slope = Math.max(0, depthBelow - 4);
             const slopeDrop = -slope * 0.6;
-            const subA = n.noise2D(x * 0.019, z * 0.019 + 31) * (3 + slope * 0.3);
-            const rBN = n.noise2D(x * 0.026 + 17, z * 0.026 + 9);
+            const subA = n.noise2D(X * 0.019, Z * 0.019 + 31) * (3 + slope * 0.3);
+            const rBN = n.noise2D(X * 0.026 + 17, Z * 0.026 + 9);
             const subRidge = ((1 - Math.abs(rBN)) * (1 - Math.abs(rBN)) - 0.3) * (3 + slope * 0.25);
-            const subC = n.noise2D(x * 0.062 - 17, z * 0.062 + 8) * 1.0;
+            const subC = n.noise2D(X * 0.062 - 17, Z * 0.062 + 8) * 1.0;
             h += slopeDrop + (subA + subRidge + subC) * subMask;
         }
         // Sanfter Tiefsee-Clamp (Asymptote base−120) über dem Chunk-Boden (−135).
@@ -15900,8 +15943,10 @@
                 },
                 Rausch
             );
+            // in einer Zone (`ortZone`) ist das Relief eine Funktion des Planeten, keine der Saat: `~k` trüge dasselbe Meer, das
+            // Auge rückt (`genesisPlan`), nie die Welt
             const landung = ortLandung(L);
-            if (landung) return { saat, k, landung };
+            if (landung || ortDer(L).zone) return { saat, k, landung };
         }
         return { saat: ortSaat(teil.samen, teil.breite, teil.laenge, teil.zeitMa, 0), k: 0, landung: null };
     }
@@ -15914,8 +15959,17 @@
     }
     // DAS Δ DER WILDNIS AM ORT, eine Quelle für den Wurf der Welt (voxel-worker) und die Lage des Studios: der Fels der Lagerstätte und das
     // Gestein der Wand. Bis 17.12. legte nur der Werker das Gestein: an reise 30 120 stand die Welt auf Granit, der Spiegel auf Kalk
-    const ortWildnis = (wildnis, lagerstaette, p, krusteAlterMa) =>
-        Object.assign({}, wildnis, { lager: lagerstaette.fels, gestein: ortGestein(p, krusteAlterMa) });
+    // DAS STREICHEN DER ZONE (A162, platz52): die Streckung des Reliefs ist linear um die Mitte der Zone (`grossform`), ihr Tensor ist
+    // der des Planeten an dieser Mitte — jede Ankunft der Zone streckt dasselbe Rauschen gleich (vorher das Streichen der Ankunft: 6 km
+    // weiter ΔS 0,15, die Naht 62 m an 20 Punkten); Davis, Suppe & Dahlen 1983 tragen es (`streichenAmOrt`). `o` = planetOrt des Orts
+    function zoneStreichen(P, S, og, plan, breite, laenge, o) {
+        const bz = Math.round(breite / ZONE.grad) * ZONE.grad,
+            lz = Math.round(laenge / ZONE.grad) * ZONE.grad;
+        const w = (bz === breite && lz === laenge ? o : P.planetOrt(S, (bz * Math.PI) / 180, (lz * Math.PI) / 180, og, undefined, plan)).delta.wildnis; // prettier-ignore
+        return { streichC: w.streichC, streichS: w.streichS };
+    }
+    const ortWildnis = (wildnis, lagerstaette, p, krusteAlterMa, zone) =>
+        Object.assign({}, wildnis, { lager: lagerstaette.fels, gestein: ortGestein(p, krusteAlterMa), streichC: zone.streichC, streichS: zone.streichS }); // prettier-ignore
     function reiseTeil(P, Pl, samen, heimTerme, breite, laenge) {
         const b = (breite * Math.PI) / 180,
             l = (laenge * Math.PI) / 180;
@@ -15924,8 +15978,9 @@
         P.planetPunkt(Pl.S, b, l, 16, p);
         // der Fels der Lagerstätte im Δ der Wildnis, wie der Wurf der Welt ihn legt (voxel-worker `wildnis.lager`): ohne ihn trug die
         // Lage des Griffs lager 0, das Gelände der Welt die Art des Orts (B20, an lager:5 Welt 4 gegen Griff 0)
-        const { klima, meer, wetter, wuchs, eis, wildnis } = o.delta;
-        const delta = { klima, meer, wetter, wuchs, eis, wildnis: ortWildnis(wildnis, P.planetLagerstaette(Pl.plan, b, l, 0), p, o.krusteAlterMa) }; // prettier-ignore
+        const { klima, meer, wetter, wuchs, eis } = o.delta;
+        const zone = zoneStreichen(P, Pl.S, Pl.og, Pl.plan, breite, laenge, o);
+        const delta = { klima, meer, wetter, wuchs, eis, wildnis: ortWildnis(o.delta.wildnis, P.planetLagerstaette(Pl.plan, b, l, 0), p, o.krusteAlterMa, zone) }; // prettier-ignore
         return {
             teil: { samen, version: P.VERSION, breite, laenge, zeitMa: 0, delta },
             get terme() {
@@ -15977,6 +16032,7 @@
                     siedlung: null,
                     reglerDelta: null,
                     teil: null,
+                    zone: null,
                     marke: "",
                 };
                 ORT_HEIMAT.siedlung = ortSiedlung(0, ORT_HEIMAT.wuchs, true);
@@ -16046,6 +16102,8 @@
                 siedlung: ortSiedlung(teil.zeitMa, ortWuchs(klimaHeute, teil.zeitMa, d.wuchs), false),
                 reglerDelta: Object.freeze(Object.assign({}, d.wildnis)),
                 teil,
+                // die Zone des Orts (A162, `ortZone`): jede Lage, die diese Tafel trägt — Seite, Faden, Kern —, liest dasselbe Relief
+                zone: ortZone(teil),
                 marke: `o${(saatHash(JSON.stringify(teil)) >>> 0).toString(36)}`,
             })
         );
@@ -16161,6 +16219,33 @@
     // der Worker der Welt (`voxel-worker` applyStateSnapshot), der Plan (`planLage`), der Makro-Worker des Studios (A = die
     // gebaute Welt aus ihrem Abbild, B = der Entwurf) und die Gelände-Linse (`diag-worker-dichte --realismus`). Das Abbild
     // ist reine Daten (es reist per postMessage): Saat, Basis, Wasserspiegel, Erbgut-Normalform, Kachel-Kante.
+    // DAS RELIEF IST EINE FUNKTION DES PLANETEN (A162, platz52): ein Reise-Ort sät sein Relief nicht mehr je Ankunft (`ortSaat`, die
+    // Naht zwischen zwei Ankünften 6 km auseinander: |dH| 75 m an 20 Punkten), er liest die Saat seiner ZONE (1° × 1°, die Mitte auf
+    // ganzen Graden) am Planet-Ort Ankunft + lokal. Die Zone ist eine Plattkarte der Kugel um ihre Mitte in wahren Metern (Maßfehler
+    // ≤ tan φ · 0,0087: an 48° 1 %); eine Karte der ganzen Kugel in wahren Metern gibt es nicht (Gauß 1827, Theorema egregium) —
+    // zwei Ankünfte derselben Zone tragen dasselbe Relief und dasselbe Streichen (`reiseTeil`), die Naht liegt an der Grenze der
+    // Zone. → { breite, laenge, saat, x, z } | null
+    const ZONE = Object.freeze({ grad: 1, R: 6371000 });
+    function ortZone(teil) {
+        if (!teil || typeof teil.samen !== "string" || !Number.isFinite(teil.breite) || !Number.isFinite(teil.laenge)) return null;
+        const g = ZONE.grad,
+            rad = Math.PI / 180;
+        const bz = Math.round(teil.breite / g) * g,
+            lz = Math.round(teil.laenge / g) * g;
+        return {
+            breite: bz,
+            laenge: lz,
+            saat: `${teil.samen}@zone${bz}_${lz}`,
+            x: ZONE.R * Math.cos(bz * rad) * (teil.laenge - lz) * rad,
+            z: -ZONE.R * (teil.breite - bz) * rad,
+        };
+    }
+    // die Saat des Rauschs der Lage (A162): in einer Zone (`ortZone`, die Tafel `ortGesetz` trägt sie) die der Zone, jede Ankunft
+    // liest denselben Planeten — `O` ist das Ort-Gesetz der Lage, Pflicht wie in `ortDer`; Leser: Seite, Faden, `lageAus`
+    function lageSaat(seed, O) {
+        if (!O || !O.klimaHeute) throw new Error("gelaende-core lageSaat: kein Ort-Gesetz (`ortGesetz(teil)`), die Zone fehlte");
+        return O.zone ? O.zone.saat : seed;
+    }
     function lageRausch(seed, Rausch) {
         return new Rausch(String(seed) + GRUND.strom);
     }
@@ -16176,10 +16261,11 @@
     }
     function lageAus(a, Rausch) {
         if (!("ort" in a)) throw new Error("gelaende-core lageAus: das Abbild trägt keinen Teil `ort` (die Heimat: null)");
+        const O = ortGesetz(a.ort);
         return {
-            ort: ortGesetz(a.ort),
+            ort: O,
             seed: a.seed,
-            noise: lageRausch(a.seed, Rausch),
+            noise: lageRausch(lageSaat(a.seed, O), Rausch),
             baseHeight: a.baseHeight,
             waterLevel: a.waterLevel,
             erbgut: a.erbgut,
@@ -21801,6 +21887,7 @@
         planNormal: planNormal,
         planErbgut: planErbgut,
         lageRausch: lageRausch,
+        lageSaat: lageSaat,
         lageAbbild: lageAbbild,
         lageAus: lageAus,
         planAbbild: planAbbild,
@@ -21941,6 +22028,7 @@
         felsGeoGestein,
         ortGestein,
         ortWildnis,
+        zoneStreichen, // A162 (platz52): das Streichen eines Reise-Orts ist das seiner Zone (Welt-Wurf und Lage des Griffs aus EINER Zeile)
         GESTEIN_HEIMAT,
         WAND_KOERPER,
         FORM_BUECHER,
@@ -22206,6 +22294,8 @@
         muendungHaelt, // A191: der Nerv der Mündung (der Zufluss fällt in den Hauptlauf, nie hinauf)
         muendungSelbsttest,
         netzDeckeSelbsttest, // A162: der Nerv des Netz-Gedächtnisses (zwei Generationen statt einer Karte ohne Ende)
+        zoneRastSelbsttest, // A162 (platz52): der Nerv der Zone (der Ort rastet als Ausschnitt in ihr Netz)
+        ortZone, // A162 (platz52): das Relief eines Reise-Orts ist eine Funktion des Planeten (Zone, Versatz in Metern)
         abflussZiel,
         ueberlaufHaelt,
         ueberlaufSelbsttest,

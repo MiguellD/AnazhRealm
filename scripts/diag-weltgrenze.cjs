@@ -657,7 +657,7 @@ async function saatKennzahlen() {
     await __weltDa((w) => w.state?.worldMeta && w._genesisPlan);
     const wm = st.worldMeta;
     const L = r._gelaende();
-    const frisch = globalThis.__gelaendeCore.lageRausch(wm.seed, SimplexNoise);
+    const frisch = globalThis.__gelaendeCore.lageRausch(globalThis.__gelaendeCore.lageSaat(wm.seed, L.ort), SimplexNoise);
     const pkt = [[0.37, 0.11], [-12.5, 40.25], [903.1, -77.7]];
     const rauschFremd = pkt.some(([x, z]) => L.noise.noise2D(x, z) !== frisch.noise2D(x, z));
     // DAS GEDÄCHTNIS DER SAAT (Welle saat-argument): je Stelle ihr Leser im Spiel gegen den Wert, frisch aus der Saat der Welt gebaut

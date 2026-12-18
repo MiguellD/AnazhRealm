@@ -2230,7 +2230,8 @@ function planetOrtAuftrag(msg) {
             // der Fels der Lagerstätte (C26, planet-core LAGER_SETTING `fels` — die EINE Zeile, die auch der Orts-Griff liest): die
             // Genese wird der Stein des Orts — die Heimat trägt keinen (def 0), das Δ ist der Wert selbst; Leser gelaende-core
             // `felsGeologie` → `felsLagerStoff`; ebenso das Gestein der Wand (C14, gelaende-core `ortGestein` → `felsGeoGestein`)
-            wildnis: G.ortWildnis(d.wildnis, lagerstaette, p, o.krusteAlterMa),
+            // das Streichen der Zone (A162, gelaende-core `zoneStreichen`): dieselbe Zeile, die die Lage des Griffs trägt
+            wildnis: G.ortWildnis(d.wildnis, lagerstaette, p, o.krusteAlterMa, G.zoneStreichen(P, S, G.ortGesetz(), plan, msg.breite, msg.laenge, o)), // prettier-ignore
             // die Krater trägt das Δ nicht: sie sind eine Funktion des Teils (planet-core `kraterDesOrts`, B17)
         },
         // DER KOHLENSTOFF DER PFLANZEN am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`): t C je Hektar, die
@@ -2905,15 +2906,19 @@ function saatFeld({ cx, cz, span, n, freqWald, freqWiese }) {
 // Siedlungen 19 → 2, erst ein Neuladen heilte. Ein Buch, das ein Feld in den Stand legt, schreibt es hier nach `neu` — es erbt das Ganze.
 function standNeu(snap, delta) {
     const neu = {};
-    if (snap.seed && snap.seed !== state.seed) {
-        neu.seed = snap.seed;
-        neu.noise = G.lageRausch(snap.seed, SimplexNoise);
-    }
-    if (typeof snap.baseHeight === "number") neu.baseHeight = snap.baseHeight;
-    if (typeof snap.waterLevel === "number") neu.waterLevel = snap.waterLevel;
     // DAS ORT-GESETZ DER WELT (Reise): der Teil `ort` ihres Gesetzes (die Heimat: null) → die Tafel des Gelände-Kerns, Pflicht
     // jeder Lage (`ortDer`); ein VOLLER Stand ohne ihn bricht beim Namen (`nachricht`), ein Delta ohne ihn lässt ihn stehen
     if ("ort" in snap) neu.ort = G.ortGesetz(snap.ort);
+    // der Rausch liest die Zone der Tafel (A162, gelaende-core `lageSaat`): dieselbe Zeile wie die Seite — sein Schlüssel ist die
+    // Saat des Rauschs selbst, nie nur die der Welt (ein Kern-Tausch an derselben Welt kann die Zone ändern)
+    if (snap.seed && snap.seed !== state.seed) neu.seed = snap.seed;
+    const rausch = snap.seed || state.seed ? G.lageSaat(snap.seed || state.seed, neu.ort || state.ort) : null;
+    if (rausch !== null && rausch !== state.rauschSaat) {
+        neu.rauschSaat = rausch;
+        neu.noise = G.lageRausch(rausch, SimplexNoise);
+    }
+    if (typeof snap.baseHeight === "number") neu.baseHeight = snap.baseHeight;
+    if (typeof snap.waterLevel === "number") neu.waterLevel = snap.waterLevel;
     // eine neue Welt räumt die Regionen (der Stand trägt keine: jeder Faden rechnet sie, ein Neben-Faden bekommt sie vom Voxel-Faden);
     // ein Delta ohne Welt (`applyStateDelta`) räumt nichts
     if (snap.hydroWelt !== undefined && snap.hydroWelt !== state.hydroWelt) {

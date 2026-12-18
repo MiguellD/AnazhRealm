@@ -2113,16 +2113,21 @@ class AnazhRealm_gelaende_boden {
                     if (alt || this._gelaendeFormFehlt()) this._gelaendeFormStart();
                 }, 0);
         }
-        if (this._gelaendeLage) return this._gelaendeLage;
+        // die Lage ist ein Gedächtnis dieses Buchs: ihr Schlüssel ist die Fassung von `_gelaende` (A162) — nach dem Tausch des Buchs
+        // stand sonst die Lage des alten mit seinen Gettern (OMEN :4851 Akt 15285: der Rausch ohne Zone, Boden 141,6 gegen Gesetz 127,6)
+        if (this._gelaendeLage && this._gelaendeLage.fassung === this._gelaende) return this._gelaendeLage;
         const realm = this;
         this._gelaendeLage = {
+            fassung: this._gelaende,
             get seed() {
                 return AnazhRealm._saatJe(realm);
             },
+            // der Rausch der Zone, wenn das Ort-Gesetz eine trägt (A162, gelaende-core `lageSaat`): die Ankunft ist nur das Auge
+            // — der Schlüssel des Gedächtnisses ist die Saat des Rauschs selbst, nie nur die der Welt
             get noise() {
-                return AnazhRealm._saatJe(realm, "gelaende.rausch", (s) =>
-                    globalThis.__gelaendeCore.lageRausch(s, SimplexNoise)
-                );
+                const K = globalThis.__gelaendeCore;
+                const z = K.lageSaat(AnazhRealm._saatJe(realm), this.ort);
+                return AnazhRealm._saatJe(realm, `gelaende.rausch@${z}`, () => K.lageRausch(z, SimplexNoise));
             },
             get baseHeight() {
                 return realm.state.terrainBaseHeight;
