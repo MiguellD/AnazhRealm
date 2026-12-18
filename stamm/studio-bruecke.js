@@ -6691,7 +6691,8 @@ class AnazhRealm_studio_bruecke {
         if (R.suche && R.suche.k === k && R.suche.fertig && R.suche.boden !== boden) R.suche = null;
         if (!R.suche || R.suche.k !== k) {
             const n = Math.ceil(WEIT / b);
-            R.suche = { k, x: px, z: pz, i0: Math.round(px / b), j0: Math.round(pz / b), n, q: 0, liste: [], fertig: false, ms: 0, luecke: 0, boden }; // prettier-ignore
+            const ZR = this._zoneRahmen(b); // die Mitte im Raster der Zone wie die Zelle (`_entwurfBelagZelle`)
+            R.suche = { k, x: px, z: pz, i0: Math.round((px + ZR.ex) / b), j0: Math.round((pz + ZR.ez) / b), kx: ZR.kx, kz: ZR.kz, ox: ZR.ox, oz: ZR.oz, n, q: 0, liste: [], fertig: false, ms: 0, luecke: 0, boden }; // prettier-ignore
         }
         const U = R.suche;
         if (U.fertig) {
@@ -6726,10 +6727,11 @@ class AnazhRealm_studio_bruecke {
             const i = U.i0 + di;
             const j = U.j0 + dj;
             U.q++;
-            const zk = adr + "@" + i + ":" + j;
+            const zk = adr + "@" + (i + U.kx) + ":" + (j + U.kz); // das Gedächtnis am Schlüssel der Zelle der Zone, nie des Rahmens
             let Z = R.zellen.get(zk);
             // der Boden unter dem Fuß wurde neu gezeichnet (Stufe, Tausch, Neubau): das Gedächtnis fällt, die Zelle liest neu
-            if (Z && Z.karte !== this._belagKarte(Z.x, Z.z)) Z = undefined;
+            // ein Gedächtnis aus einem anderen Rahmen (Reise in derselben Zone) trägt seinen Fuß im alten Rahmen: es fällt ebenso
+            if (Z && (Z.karte !== this._belagKarte(Z.x, Z.z) || Z.ox !== U.ox || Z.oz !== U.oz)) Z = undefined;
             if (Z === undefined) {
                 Z = this._entwurfBelagZelle(R, W, GK, i, j);
                 if (Z !== undefined)
@@ -6754,13 +6756,19 @@ class AnazhRealm_studio_bruecke {
     // kein Boden) · { x, y, z, gw, licht, dreh }
     _entwurfBelagZelle(R, W, GK, i, j) {
         const b = 2 * R.breite;
+        // DIE ZELLE GEHÖRT DEM PLANETEN (S10, Satz 8): i, j zählen im Rahmen des Orts, der Hash liest die Zelle der Zone (i + kx), der
+        // Fuß steht um den Rest ex des Versatzes verschoben (vegetation-streu `_zoneRahmen`) — so trägt dieselbe Zelle an planet 16 300
+        // dasselbe Werk, ob das Auge 300 m vor ihr oder 16 km fern ankam (bis hier zählte der Hash lokal: OMEN 18.12. 3 ↔ 14 Polster)
+        const ZR = this._zoneRahmen(b);
+        const iP = i + ZR.kx;
+        const jP = j + ZR.kz;
         const h = (n) => {
-            let v = Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(R.saat + n, 83492791);
+            let v = Math.imul(iP, 73856093) ^ Math.imul(jP, 19349663) ^ Math.imul(R.saat + n, 83492791);
             v = Math.imul(v ^ (v >>> 13), 1274126177);
             return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
         };
-        const x = (i + (h(1) - 0.5) * 0.5) * b;
-        const z = (j + (h(2) - 0.5) * 0.5) * b;
+        const x = (i + (h(1) - 0.5) * 0.5) * b - ZR.ex;
+        const z = (j + (h(2) - 0.5) * 0.5) * b - ZR.ez;
         // ohne gezeichneten Boden ist das Gewicht des Buchs kein Wert (`_moosGewichtAt` sagt dort 0): die Zelle bleibt ohne
         // Gedächtnis und fragt wieder, nie „trägt nicht“ — sonst stünde eine falsche Leere im Gedächtnis, bis es fällt
         const y = this._bodenSichtAt(x, z);
@@ -6790,7 +6798,7 @@ class AnazhRealm_studio_bruecke {
         if (yO === null || yW === null || yN === null || yS === null) return undefined;
         const gx = (yO - yW) / (2 * r);
         const gz = (yN - yS) / (2 * r);
-        const S = { x, y, z, gw, dreh: h(3) * 2 * Math.PI, gx, gz, krumm: (yO + yW + yN + yS) / 4 - y, w: m.w, H: m.H, R: m.R, kl: m.kl, karte: this._belagKarte(x, z) }; // prettier-ignore
+        const S = { x, y, z, gw, dreh: h(3) * 2 * Math.PI, gx, gz, krumm: (yO + yW + yN + yS) / 4 - y, w: m.w, H: m.H, R: m.R, kl: m.kl, karte: this._belagKarte(x, z), ox: ZR.ox, oz: ZR.oz }; // prettier-ignore
         this._flaecheObenHaelt(R, S);
         return S;
     }

@@ -2865,9 +2865,14 @@ function placementStand(x, z, art, freq) {
     const n = standRausch[k] || (standRausch[k] = new SimplexNoise(seed + k));
     return n.noise2D(x * freq, z * freq);
 }
-function saatFeld({ cx, cz, span, n, freqWald, freqWiese }) {
+function saatFeld({ cx, cz, span, n, rahmen, freqWald, freqWiese }) {
     const f = new Float64Array(n * n * SAAT_FELD_K);
     const step = span / n;
+    // die Proben im Raster der Zone (vegetation-baum `_tickSaat`, S10): um den Rest des Rahmens verschoben wie im Wirt
+    if (!rahmen || !Number.isFinite(rahmen.ex) || !Number.isFinite(rahmen.ez))
+        throw new Error(
+            "voxel-worker saatFeld: der Auftrag trägt keinen Rahmen der Zone (Täter vegetation-baum _saatFeldBestellen)"
+        );
     const fl = (x, z) => {
         const y = voxelSurfaceY(x, z);
         return y === null || !Number.isFinite(y) ? NaN : y;
@@ -2875,8 +2880,8 @@ function saatFeld({ cx, cz, span, n, freqWald, freqWiese }) {
     for (let i = 0; i < n * n; i++) {
         const xi = i % n,
             zi = (i / n) | 0;
-        const x = cx * span + (xi + 0.5) * step;
-        const z = cz * span + (zi + 0.5) * step;
+        const x = cx * span + (xi + 0.5) * step - rahmen.ex;
+        const z = cz * span + (zi + 0.5) * step - rahmen.ez;
         const o = i * SAAT_FELD_K;
         const y = fl(x, z);
         f[o] = y;

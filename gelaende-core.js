@@ -1134,6 +1134,24 @@
         const s = zoneRastHaelt(Z, S0, zoneVersatz(q(Z.x), q(Z.z), S0));
         return s ? [s] : [];
     }
+    // DER NERV DER SAAT IM RASTER DER ZONE (S10, platz52; O(1) je Chunk der Saat, vegetation-baum `_tickSaat`): die lokale Probe x
+    // steht am Planet-Punkt x + ox auf dem Raster der Zone (Mitte der Weite `step`) — sonst wirft dieselbe Stelle aus zwei Ankünften
+    // zwei Steine (vor dem Rahmen 3 ↔ 14 Gruppen am Hang 48/84); Schwelle 1 mm. null still, sonst der Satz mit Wert und Schwelle
+    function saatRastHaelt(x, ox, step) {
+        const u = (x + ox) / step - 0.5,
+            r = Math.abs(u - Math.round(u)) * step;
+        return r > 1e-3 ? `gelaende-core saatRast: die Probe ${x.toFixed(3)} liegt ${r.toFixed(3)} m neben dem Raster der Zone (Versatz ${ox}, Weite ${step}; Schwelle 1 mm)` : null; // prettier-ignore
+    }
+    // (rein) der Selbsttest: Weite 4,32 m, Versatz 16 000 m (die Zone 48/84) — die verschobene Probe still, die Mutante „lokal“
+    // (die Probe am lokalen Raster, wie vor dem Rahmen) → [Verstoß]
+    function saatRastSelbsttest(mutante) {
+        const step = 4.32,
+            ox = 16000,
+            ex = ox - Math.round(ox / step) * step;
+        const x = 370 * 43.2 + 3.5 * step - (mutante === "lokal" ? 0 : ex);
+        const s = saatRastHaelt(x, ox, step);
+        return s ? [s] : [];
+    }
     function netzNeu(L, base, wl) {
         const P = landformRegler(L);
         // die Zone des Reise-Orts (`ortZone`): das Netz ist das der Zone, der Ort sein Ausschnitt — der Versatz rastet auf die Kante
@@ -22329,6 +22347,8 @@
         muendungSelbsttest,
         netzDeckeSelbsttest, // A162: der Nerv des Netz-Gedächtnisses (zwei Generationen statt einer Karte ohne Ende)
         zoneRastSelbsttest, // A162 (platz52): der Nerv der Zone (der Ort rastet als Ausschnitt in ihr Netz)
+        saatRastHaelt, // S10 (platz52): der Nerv der Saat (die Probe steht auf dem Raster der Zone)
+        saatRastSelbsttest,
         ortZone, // A162 (platz52): das Relief eines Reise-Orts ist eine Funktion des Planeten (Zone, Versatz in Metern)
         abflussZiel,
         ueberlaufHaelt,

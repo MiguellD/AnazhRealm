@@ -26,16 +26,17 @@ class AnazhRealm_vegetation_streu {
     // `zoneLage`) — `ox`,`oz` der Ort in der Zone, `ex`,`ez` der Rest zum Raster der Regionen (die lokale Region r trägt den Block
     // der Zone r + round(ox / regionM), um ex verschoben); die Heimat 0, dieselben Bytes
     _streuZone() {
+        return this._zoneRahmen(AnazhRealm.SCATTER.regionM);
+    }
+    // DER RAHMEN DER ZONE AUF EINEM RASTER R (m): `ox`,`oz` der Versatz des Orts in der Zone, `kx`,`kz` der ganze Raster-Versatz,
+    // `ex`,`ez` der Rest (|e| ≤ R/2) — der lokale Rasterpunkt i liegt am Planet-Punkt der Zone (i + k)·R, wenn er um e verschoben
+    // steht. Die Streu (R = regionM) und die Saat des Walds (R = die Proben-Weite, vegetation-baum `_tickSaat`) lesen ihn; die Heimat 0
+    _zoneRahmen(R) {
         const Z = globalThis.__gelaendeCore.zoneLage(this._gelaende());
-        const R = AnazhRealm.SCATTER.regionM;
-        if (!Z) return { saat: AnazhRealm._saatJe(this), ox: 0, oz: 0, ex: 0, ez: 0 };
-        return {
-            saat: Z.saat,
-            ox: Z.vx,
-            oz: Z.vz,
-            ex: Z.vx - Math.round(Z.vx / R) * R,
-            ez: Z.vz - Math.round(Z.vz / R) * R,
-        };
+        if (!Z) return { saat: AnazhRealm._saatJe(this), ox: 0, oz: 0, kx: 0, kz: 0, ex: 0, ez: 0 };
+        const kx = Math.round(Z.vx / R),
+            kz = Math.round(Z.vz / R);
+        return { saat: Z.saat, ox: Z.vx, oz: Z.vz, kx, kz, ex: Z.vx - kx * R, ez: Z.vz - kz * R };
     }
     // die Region der Streu am lokalen Ort x, z (die Raster der Zone, um ex verschoben) — der EINE Index aller Ringe
     _streuRegionAn(x, z) {

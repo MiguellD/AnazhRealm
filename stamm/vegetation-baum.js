@@ -1702,6 +1702,10 @@ class AnazhRealm_vegetation_baum {
         // jeder Wald-/Busch-Wurf dieses Samples liest es.
         const welt = this.worldFieldAt(sampleX, sampleZ);
         const rng = this.state.worldField && this.state.worldField.rngNoise;
+        // DER WURF AM PLANET-PUNKT (S10 · 18.12., platz52): Rausch, Region und Same der Probe lesen den Punkt der Zone (x + ox, die Saat
+        // der Zone wie `worldFieldAt`) — bis hier den lokalen Ort, und derselbe Planet-Punkt warf aus zwei Ankünften verschieden
+        const ZR = this._zoneRahmen(256);
+        const [zx, zz] = [sampleX + ZR.ox, sampleZ + ZR.oz];
         // Γ1 — die FEUCHTE einmal pro Sample (surfaceY liegt hier schon vor;
         // der Bucket-Walk läuft 1× statt 1× je Kandidat) → alle Affinitäts-
         // Aufrufe dieses Samples lesen denselben Wert.
@@ -1771,7 +1775,7 @@ class AnazhRealm_vegetation_baum {
         // Bernoulli-Probe via deterministischer noise2D (Multi-User-safe).
         // Γ5 — rng ist oben garantiert initialisiert (worldFieldAt lazy); der alte
         // Math.random-Fallback ist GESTRICHEN (P2P-Drift-Klasse).
-        const probe = (rng.noise2D(sampleX * 0.31, sampleZ * 0.31) + 1) / 2;
+        const probe = (rng.noise2D(zx * 0.31, zz * 0.31) + 1) / 2;
         // Wald-Dichte: Bäume sind in lebendig-hohen Regionen VIEL wahrscheinlicher → echte Wälder aus den
         // bestehenden, abbaubaren Bäumen (kein paralleles Deko-System); getragen von HISM-Instancing,
         // Lazy-Collision (< 40 m) und Distanz-Culling. Felsen und Geoden bleiben spärlich.
@@ -1811,7 +1815,7 @@ class AnazhRealm_vegetation_baum {
             // denselben gen ≥ 4 Wachstums-Pfad (Tag-Variation deklariert).
             if (isTree) {
                 const BUSH_RATE = 0.18; // Erst-Wurf-Wert; browser-justierbar
-                const bushProbe = (rng.noise2D(sampleX * 0.47 - 2.1, sampleZ * 0.47 + 6.3) + 1) / 2;
+                const bushProbe = (rng.noise2D(zx * 0.47 - 2.1, zz * 0.47 + 6.3) + 1) / 2;
                 const lebendig2 = welt.lebendig;
                 // Der Unterwuchs folgt derselben Platzierungs-Ökologie über den ':meadow'-Stand (λ~40 m Dickicht) →
                 // dicht in feuchten flachen Lücken, licht am Hang.
@@ -1845,12 +1849,12 @@ class AnazhRealm_vegetation_baum {
                     // foliage at anchors). Region-cache pro Busch-Spezies.
                     const gV2 = this._genVersion ? this._genVersion() : 1;
                     let bushSpawnName = bushName;
-                    let bushScale = 0.9 + ((rng.noise2D(sampleX * 0.59 + 1.7, sampleZ * 0.59 - 0.3) + 1) / 2) * 0.3;
-                    const bushYaw = ((rng.noise2D(sampleX * 0.73 + 3.7, sampleZ * 0.73 - 1.9) + 1) / 2) * Math.PI * 2;
+                    let bushScale = 0.9 + ((rng.noise2D(zx * 0.59 + 1.7, zz * 0.59 - 0.3) + 1) / 2) * 0.3;
+                    const bushYaw = ((rng.noise2D(zx * 0.73 + 3.7, zz * 0.73 - 1.9) + 1) / 2) * Math.PI * 2;
                     if (gV2 >= 4) {
-                        const regX = Math.floor(sampleX / 256);
-                        const regZ = Math.floor(sampleZ / 256);
-                        const worldSeed = AnazhRealm._saatJe(this);
+                        const regX = Math.floor(zx / 256);
+                        const regZ = Math.floor(zz / 256);
+                        const worldSeed = ZR.saat;
                         const regionSeed = `${worldSeed}|${bushName}|${regX},${regZ}`;
                         const grownKey = this._growTreeBlueprintForSpawn(bushName, regionSeed);
                         if (grownKey) bushSpawnName = grownKey;
@@ -1889,17 +1893,17 @@ class AnazhRealm_vegetation_baum {
             const relHr = surfaceY - baseHr;
             const geoCls = this._rockGeologyClass(slopeR, relHr);
             if (!geoCls) return 0; // die Slope-Nische trägt hier keinen Stein (Mittelhang)
-            const regX = Math.floor(sampleX / 256);
-            const regZ = Math.floor(sampleZ / 256);
-            const worldSeed = AnazhRealm._saatJe(this);
+            const regX = Math.floor(zx / 256);
+            const regZ = Math.floor(zz / 256);
+            const worldSeed = ZR.saat;
             const key = this._rockVariantForGeology(geoCls, regX, regZ, worldSeed);
             if (key && this.state.blueprints && this.state.blueprints[key]) spawnName = key;
             // GRÖSSE nach Nische: Findling groß, Talus klein, Aufschluss aufragend.
-            spawnScale = this._rockGeologyScale(geoCls, rng, sampleX, sampleZ);
+            spawnScale = this._rockGeologyScale(geoCls, rng, zx, zz);
         } else if (landmarkPool && landmarkPool.n > 0) {
-            const regX = Math.floor(sampleX / 256);
-            const regZ = Math.floor(sampleZ / 256);
-            const worldSeed = AnazhRealm._saatJe(this);
+            const regX = Math.floor(zx / 256);
+            const regZ = Math.floor(zz / 256);
+            const worldSeed = ZR.saat;
             // Die Form folgt dem Terrain (`_landmarkVariantIdx`): steil → aufragend (Nadel/Stapel/Druse/tiefe
             // Esse), flach → gedrungen (Brocken/Geröll/Cluster/Lava-See); der Region-Hash bricht Gleichstände
             // (HISM-kohärent). Affinität unberührt (Variante, nicht Art).
@@ -1916,7 +1920,7 @@ class AnazhRealm_vegetation_baum {
         // Yaw aus eigenen Seed-Bits — Bäume UND Felsen (alle ~radial-symmetrisch
         // im Footprint → der Quadrat-AABB der Kollision über-deckt; Gotcha).
         if (!land()) return 0;
-        const yawRoll = (rng.noise2D(sampleX * 0.71 - 5.2, sampleZ * 0.71 + 3.9) + 1) / 2;
+        const yawRoll = (rng.noise2D(zx * 0.71 - 5.2, zz * 0.71 + 3.9) + 1) / 2;
         spawnYaw = yawRoll * Math.PI * 2;
 
         this._enqueueVegetationSpawn(
@@ -2877,6 +2881,10 @@ class AnazhRealm_vegetation_baum {
         const { span } = this._voxelChunkConfig();
         const SAMPLES = 10;
         const step = span / SAMPLES;
+        // DIE SAAT IM RASTER DER ZONE (S10 · 18.12., platz52): am Reise-Ort stehen die Proben um den Rest `ex` verschoben auf dem
+        // Raster der Zone (Probe gx = cx·10 + xi + kx am Planet-Punkt); ihr Wurf-Same ist der Index dort — jede Ankunft wirft
+        // denselben Stein an denselben Punkt. Die Heimat: k = e = 0, dieselben Bytes
+        const ZR = this._zoneRahmen(step);
         const reihe = nur ? [S.get(nur)] : [...S.values()];
         if (!nur && reihe.length > 1) {
             const d2 = (c) => this._foundryAuftragD2({ x: (c.cx + 0.5) * span, z: (c.cz + 0.5) * span });
@@ -2911,12 +2919,20 @@ class AnazhRealm_vegetation_baum {
                     const xi = c.i % SAMPLES,
                         zi = (c.i / SAMPLES) | 0;
                     c.i++;
-                    const sampleX = c.cx * span + (xi + 0.5) * step;
-                    const sampleZ = c.cz * span + (zi + 0.5) * step;
+                    const sampleX = c.cx * span + (xi + 0.5) * step - ZR.ex;
+                    const sampleZ = c.cz * span + (zi + 0.5) * step - ZR.ez;
+                    if (c.i === 1) {
+                        // NERV (S10): die erste Probe des Chunks steht am Planet-Punkt auf dem Raster der Zone
+                        const br = globalThis.__gelaendeCore.saatRastHaelt(sampleX, ZR.ox, step);
+                        if (br) this._bruchMelden(`${br} · Täter stamm/vegetation-baum.js _tickSaat`);
+                    }
                     const probe = feld ? AnazhRealm._saatProbe(feld, c.i - 1, c.probe || (c.probe = {})) : null;
                     const surfaceY = probe ? probe.y : this._voxelSurfaceY(sampleX, sampleZ);
                     if (surfaceY === null || !Number.isFinite(surfaceY)) continue;
-                    const seedForSpawn = ((c.cx * 73856093) ^ (c.cz * 19349663) ^ (xi * 83492791) ^ (zi * 11)) >>> 0;
+                    const [gx, gz] = [c.cx * SAMPLES + xi + ZR.kx, c.cz * SAMPLES + zi + ZR.kz];
+                    const [zcx, zcz] = [Math.floor(gx / SAMPLES), Math.floor(gz / SAMPLES)];
+                    const [zxi, zzi] = [gx - zcx * SAMPLES, gz - zcz * SAMPLES];
+                    const seedForSpawn = ((zcx * 73856093) ^ (zcz * 19349663) ^ (zxi * 83492791) ^ (zzi * 11)) >>> 0;
                     spawned += this._vegetationSampleSpawn(sampleX, sampleZ, surfaceY, seedForSpawn, tagsJe, probe);
                 }
             }
@@ -2959,6 +2975,7 @@ class AnazhRealm_vegetation_baum {
             cz: c.cz,
             span,
             n,
+            rahmen: this._zoneRahmen(span / n), // die Proben im Raster der Zone (`_tickSaat`): verschoben um ex, ez
             freqWald: P.forestFreq,
             freqWiese: P.meadowFreq,
         }).then(
