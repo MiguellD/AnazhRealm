@@ -2177,10 +2177,14 @@ class AnazhRealm_wasser_hydro {
         const M = (this._linieLage && this._linieLage.get(s.g)) || {};
         const L = s.L;
         const O = s.ort;
-        // DER NERV DER LINIE (samen-core entwurfLinieHaelt): die Lage dieses Werks gegen die vorige — Naht ≤ 1 mm, Spiegel im Bett
-        const riss = SC.entwurfLinieHaelt(M.lageAlt, M.OAlt && M.OAlt.x, M.OAlt && M.OAlt.z, L, O.x, O.z); // prettier-ignore
+        // DER NERV DER LINIE (samen-core entwurfLinieHaelt): die Lage dieses Werks gegen die vorige — Naht ≤ 1 mm, Spiegel im Bett.
+        // Die Naht gilt nur in DERSELBEN Welt (gleicher Ort, gleicher Pegel): nach einem Sprung der Uhr legt der Pegel Zeilen trocken
+        // und wählt im Flutband ein anderes Glied (Bogen 0·2·50 a: 7,3 mm über 19 Zeilen; im Knoten bei einem Pegel 0 mm) — sonst
+        // prüft der Nerv die neue Lage allein (Spiegel, Tiefe, Fall)
+        const gleich = M.lageAlt && M.pegelAlt === M.pegel && M.ortAlt === M.ort;
+        const riss = SC.entwurfLinieHaelt(gleich ? M.lageAlt : null, M.OAlt && M.OAlt.x, M.OAlt && M.OAlt.z, L, O.x, O.z); // prettier-ignore
         if (riss && M.riss !== riss) this._bruchMelden(`LINIE-WERK ${s.g} am Fenster ${O.x}:${O.z}: ${riss} · Täter samen-core entwurfLinieLage über stamm/wasser-hydro.js _linieStelle`); // prettier-ignore
-        Object.assign(M, { riss, lageAlt: L, OAlt: O });
+        Object.assign(M, { riss, lageAlt: L, OAlt: O, pegelAlt: M.pegel, ortAlt: M.ort });
         this._linieLochSetzen(L, O);
         this._linieLochAn = true;
         if (L.grund && L.mitte) this._linieNaht = { L, g: s.g, k: 0, riss: false };
