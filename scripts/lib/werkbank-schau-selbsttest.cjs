@@ -22,7 +22,7 @@ async function fahrtBefehl(a) {
     fs.mkdirSync(ordner, { recursive: true });
     const stamm = path.join(ordner, `${autorName() || "fahrt"}-fahrt-welt-${ax.name}`);
     const t0 = Date.now();
-    const o = await rufe("/fahrt", { achse: a[0], auf: opt("--auf"), von: opt("--von"), ziel: opt("--ziel") || undefined, w: Number(opt("--w", 640)), h: Number(opt("--h", 360)), deckelS: Number(opt("--deckel", F.FAHRT.tuerS)), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(stundeWort() != null ? { stunde: stundeWort() } : {}), ...(saisonWort() ? { saison: saisonWort() } : {}), ...sprungWort() }); // prettier-ignore
+    const o = await rufe("/fahrt", { achse: a[0], auf: opt("--auf"), von: opt("--von"), ziel: opt("--ziel") || undefined, w: Number(opt("--w", 640)), h: Number(opt("--h", 360)), ...(opt("--deckel") != null ? { deckelS: Number(opt("--deckel")) } : {}), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(stundeWort() != null ? { stunde: stundeWort() } : {}), ...(saisonWort() ? { saison: saisonWort() } : {}), ...sprungWort() }); // prettier-ignore
     const aktS = +((Date.now() - t0) / 1000).toFixed(1);
     if (!o.fahrt) {
         console.log(`FAHRT DER WELT ${tuerOrt("/fahrt")} ROT: ${o.fehler || JSON.stringify(o).slice(0, 400)}${o.schau ? ` · Schau ${o.schau.glieder || ""}${o.schau.fehler ? ` ROT ${o.schau.fehler}` : ""}` : ""}`); // prettier-ignore

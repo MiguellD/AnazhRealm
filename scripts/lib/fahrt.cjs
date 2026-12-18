@@ -18,7 +18,8 @@ const FAHRT = Object.freeze({
     nMin: 3, // weniger als drei Übergänge tragen kein Urteil
     nMax: 12, // mehr Kacheln als zwölf zeigt kein Bogen lesbar (Muybridge: 12 Kameras)
     weltMax: 8, // in der geteilten Welt höchstens acht Schritte je Fahrt (der Koordinator 8.12.: „höchstens 8 Schritte, zusammen ≤ 30 s Tür“)
-    tuerS: 30, // der Deckel der Tür je Fahrt in Sekunden: der nächste Akt geht nur, wenn er im Mittel der gefahrenen noch darunter bleibt
+    schrittS: 10, // die Frist je Schritt (Nielsen 1993: 10 s Grenze der Aufmerksamkeit) — die Frist der Fahrt ist n · schrittS (`fahrtFrist`)
+    weltAnteil: 0.95, // ein Bild senkrecht von oben trägt die Welt im ganzen Rahmen (Cesium, Google Earth: der Globus füllt ihn); darunter ist es KANTE
     daumen: [64, 36], // das Maß des Bilds: dasselbe wie „das Bild zeigt nichts“ (STUDIO_RUHE)
     kachelH: 180, // die Höhe einer Kachel im Streifen
 });
@@ -90,6 +91,33 @@ function hoeheBraucht(h, fovGrad, hPx) {
 // das Auge senkrecht über dem Ziel (rein): ein Tausendstel der Höhe nach Süden, sonst ist „oben“ des Blicks nicht bestimmt
 function augeUeber(auf, h) {
     return [auf[0], +(auf[1] + h).toFixed(3), +(auf[2] + Math.max(0.01, h * 1e-3)).toFixed(3)];
+}
+// DIE FRIST DER FAHRT (rein, Koordinator 18.12.): n Schritte · 10 s je Schritt — bis hier schnitt ein fester Deckel von 30 s die
+// Höhe nach 3 von 6 Schritten und der halbe Streifen ging mit exit 0 durch (`nicht gefahren` stand nur in der Zeile der Tür)
+const fahrtFrist = (n) => Math.max(1, n | 0) * FAHRT.schrittS;
+// DER SCHRITT DER HÖHE (rein): das Auge x über dem Ziel, das Braucht aus der Höhe über dem GRUND unter dem Ziel — bis hier rechnete
+// es mit dem Wert der Achse: „2 m“ stand 27,3 m über dem Grund (Ziel y 60, Grund 34,7), das Braucht forderte Leute (Cesium 16 px gilt
+// bis ≈ 26 m) und Schritt 1 und 2 warteten je ≈ 5 s auf 1 131 Leute, die am fernen Ziel nie kommen
+function hoeheSchritt(auf, x, grund, fovGrad, hPx) {
+    if (!Number.isFinite(grund)) throw new Error(`hoeheSchritt: kein Grund unter dem Ziel ${auf.join(" ")} — ohne ihn kein Braucht`);
+    const ort = augeUeber(auf, x);
+    const ueberGrund = +Math.max(1, ort[1] - grund).toFixed(2);
+    return { ort, ueberGrund, braucht: hoeheBraucht(ueberGrund, fovGrad, hPx) };
+}
+// DER ANTEIL DER WELT IM BILD (rein): der Rahmen senkrecht von oben deckt am Grund ±h·tan(fov/2) (hoch) und das Seitenmaß mal so
+// breit; die Welt sind Boxen (der Ring der Kacheln, x0 x1 z0 z1 in m) und Scheiben (der ferne Ring, x z r). Der Anteil ist die Fläche
+// des Rahmens in ihrer Vereinigung, gezählt auf 64 × 36 Punkten (das Gitter des Daumens) — bis hier hieß der Streifen „fließend“,
+// während bei 9 000 m eine Scheibe von 8 km im Blau stand (FERN_RING aussen 8 000 m, gelaende-fern.js)
+function weltAnteil(auf, ueberGrund, fovGrad, aspekt, welt) {
+    const hz = ueberGrund * Math.tan((fovGrad * Math.PI) / 360), hx = hz * aspekt; // prettier-ignore
+    const [W, H] = FAHRT.daumen, boxen = welt.boxen || [], scheiben = welt.scheiben || []; // prettier-ignore
+    let n = 0;
+    for (let j = 0; j < H; j++)
+        for (let i = 0; i < W; i++) {
+            const x = auf[0] - hx + ((i + 0.5) * 2 * hx) / W, z = auf[2] - hz + ((j + 0.5) * 2 * hz) / H; // prettier-ignore
+            if (boxen.some((b) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1) || scheiben.some((s) => Math.hypot(x - s.x, z - s.z) <= s.r)) n++; // prettier-ignore
+        }
+    return +(n / (W * H)).toFixed(3);
 }
 
 // DIE NEUN FELDER (rein, S11 · kritiker.md): RAUM kniend · ganz · satellit × ZEIT Augenblick · Jahre · Jahrhunderte. KNIEND ist die
@@ -384,7 +412,14 @@ function sprung(d, boden = 0) {
 
 // DIE FAHRT (rein): Achse, Werte, je Schritt ein Daumen (oder null) und die gelesenen Zahlen { name: zahl } → je Übergang ΔBild und
 // ΔZahl, die Sprünge je Maß, die Zeile. → { achse, werte, dBild, sBild, dZahl: { k: [..] }, sZahl: { k: sprung }, spruenge, zeile }
-function fahrtMass(a, werte, daumen = [], zahlen = []) {
+// `mehr`: { nicht: [Werte, die die Frist schnitt], anteil: [Welt-Anteil je Bild oder null] } — ein nicht gefahrener Schritt ist ROT
+// (der halbe Streifen ist kein Urteil), ein Bild unter FAHRT.weltAnteil heißt KANTE mit seiner Zahl statt „fließend“
+function fahrtMass(a, werte, daumen = [], zahlen = [], mehr = {}) {
+    const nicht = mehr.nicht || [], anteil = mehr.anteil || []; // prettier-ignore
+    const kante = anteil.map((q, i) => (Number.isFinite(q) && q < FAHRT.weltAnteil ? i : -1)).filter((i) => i >= 0);
+    const pz = (q) => `${Math.round(q * 100)} %`;
+    const kanteW = kante.length ? `KANTE: die Welt trägt ${kante.map((i) => `${pz(anteil[i])} des Bilds bei ${a.name} ${werte[i]}`).join(" · ")} (Soll ≥ ${pz(FAHRT.weltAnteil)})` : ""; // prettier-ignore
+    const nichtW = nicht.length ? `ROT: ${nicht.length} von ${werte.length + nicht.length} Schritten nicht gefahren (${nicht.join(" · ")}) — die Frist schnitt sie` : ""; // prettier-ignore
     const dBild = werte.slice(1).map((_, i) => bildDelta(daumen[i], daumen[i + 1]));
     const sBild = sprung(dBild, FAHRT.bodenBild);
     const namen = [...new Set(zahlen.flatMap((z) => Object.keys(z || {}).filter((k) => typeof (z || {})[k] === "number")))];
@@ -400,9 +435,10 @@ function fahrtMass(a, werte, daumen = [], zahlen = []) {
     // Tempo v̂ 0 → 3 am Wolf des Studios bei stehendem Takt, ΔBild 0,09–0,18; mit gangTempo(1) im --nach fährt takt 0 → 1,2 ΔBild 4,11 … 0,63)
     const gemessen = dBild.filter((x) => x != null);
     const stumm = gemessen.length > 0 && gemessen.every((x) => x < FAHRT.bodenBild) && !spruenge.length;
-    const urteil = spruenge.length ? `${spruenge.length} SPRUNG: ${spruenge.map((s) => `${s.mass} ${s.d} bei ${s.wo} (M ${mz(s.m)} > ${FAHRT.grenze})`).join(" · ")} — die fehlende Meta-Regel des Übergangs` : stumm ? `STUMM: die Achse erreicht das Bild nicht (jedes ΔBild < ${FAHRT.bodenBild})${a.art === "regler" ? " — wirkt der Regler erst in der Bewegung (Gang, Wind), stelle ihn im --nach und fahre takt" : ""}` : sBild.median == null ? sBild.urteil : "fließend, kein Sprung"; // prettier-ignore
-    const zeile = `FAHRT ${a.name} ${a.von} → ${a.bis} · ${werte.length} Schritte${a.log ? " (log)" : ""} · ΔBild ${dBild.map((x) => (x == null ? "—" : x)).join(" · ")} (Median ${sBild.median ?? "—"}) · ${urteil}`; // prettier-ignore
-    return { achse: a, werte, dBild, sBild, dZahl, sZahl, spruenge, stumm, zeile };
+    const urteil = spruenge.length ? `${spruenge.length} SPRUNG: ${spruenge.map((s) => `${s.mass} ${s.d} bei ${s.wo} (M ${mz(s.m)} > ${FAHRT.grenze})`).join(" · ")} — die fehlende Meta-Regel des Übergangs` : stumm ? `STUMM: die Achse erreicht das Bild nicht (jedes ΔBild < ${FAHRT.bodenBild})${a.art === "regler" ? " — wirkt der Regler erst in der Bewegung (Gang, Wind), stelle ihn im --nach und fahre takt" : ""}` : sBild.median == null ? sBild.urteil : kanteW ? "" : "fließend, kein Sprung"; // prettier-ignore
+    const welt = anteil.some(Number.isFinite) ? ` · Welt ${anteil.map((q) => (Number.isFinite(q) ? pz(q) : "—")).join(" · ")}` : "";
+    const zeile = `FAHRT ${a.name} ${a.von} → ${a.bis} · ${werte.length} Schritte${a.log ? " (log)" : ""} · ΔBild ${dBild.map((x) => (x == null ? "—" : x)).join(" · ")} (Median ${sBild.median ?? "—"})${welt} · ${[nichtW, urteil, kanteW].filter(Boolean).join(" · ")}`; // prettier-ignore
+    return { achse: a, werte, dBild, sBild, dZahl, sZahl, spruenge, stumm, kante, nicht, zeile };
 }
 
 // DER STREIFEN (rein, für die Welt ohne Seite): Bilder (RGBA) nebeneinander in gleicher Höhe, ein Sprung rot umrandet (die Kachel NACH
@@ -603,6 +639,29 @@ function fahrtSelbsttest() {
     if (hoeheBraucht(2, 60, 360).join() !== "werke,boden,bauten,auge,leute" || hoeheBraucht(9000, 60, 360).join() !== "werke") f.push(`hoeheBraucht: ${hoeheBraucht(2, 60, 360)} | ${hoeheBraucht(9000, 60, 360)}`); // prettier-ignore
     const au = augeUeber([10, 85, -5], 9000);
     if (au[0] !== 10 || au[1] !== 9085 || !(au[2] > -5 && au[2] - -5 < 10)) f.push(`augeUeber: ${au}`);
+    // die Frist ist n · 10 s: 6 Schritte tragen 60 s (der feste Deckel 30 s schnitt die Höhe nach 3 von 6)
+    if (fahrtFrist(6) !== 60 || fahrtFrist(8) !== 80 || fahrtFrist(0) !== 10) f.push(`fahrtFrist: ${fahrtFrist(6)}`);
+    // der Fall des Koordinators: Ziel y 60, Grund 34,67, Achse 2 m → das Auge 27,33 m über dem Grund, ohne Leute (1,8 m < 16 px)
+    const HS = hoeheSchritt([200, 60, 0], 2, 34.67, 75, 360);
+    if (HS.ueberGrund !== 27.33 || HS.braucht.includes("leute") || !HS.braucht.includes("boden") || HS.ort[1] !== 62) f.push(`hoeheSchritt: ${JSON.stringify(HS)}`); // prettier-ignore
+    if (!hoeheSchritt([0, 1, 0], 1, 0, 75, 360).braucht.includes("leute")) f.push("hoeheSchritt: kniend am Grund fehlen die Leute");
+    let ohneGrund = false;
+    try { hoeheSchritt([0, 1, 0], 1, null, 75, 360); } catch { ohneGrund = true; } // prettier-ignore
+    if (!ohneGrund) f.push("hoeheSchritt: ohne Grund kein Braucht — still mit der Achse weiterzurechnen ist der Bruch");
+    // der Anteil der Welt (gemessen 18.12. an :4496): Kacheln ±4 · 43,2 m um 0 0, der ferne Ring r 8 000 m, Rahmen 16:9 bei fov 75 →
+    // 311 m und 1 673 m ganz, 9 000 m ≈ 59 % (die Scheibe im Blau); die Nähe allein trägt bei 1 673 m ≈ 1 %
+    const NAH = { x0: -172.8, x1: 216, z0: -172.8, z1: 216 }, WR = { boxen: [NAH], scheiben: [{ x: 0, z: 0, r: 8000 }] }; // prettier-ignore
+    const WA = [311, 1673, 9000].map((h) => weltAnteil([200, 60, 0], h, 75, 16 / 9, WR));
+    const WN = weltAnteil([200, 60, 0], 1673, 75, 16 / 9, { boxen: [NAH] });
+    if (WA[0] !== 1 || WA[1] !== 1 || !(WA[2] > 0.5 && WA[2] < 0.68) || !(WN > 0.005 && WN < 0.03)) f.push(`weltAnteil: ${WA} · Nähe ${WN}`); // prettier-ignore
+    // das Urteil sieht die Kante und den Schnitt der Frist: nie „fließend“, die Zahl steht in der Zeile
+    const Lg = [100, 105, 110, 115].map((v) => daumen(new Uint8Array(4 * 8 * 8).fill(v), 8, 8, [4, 2])); // ein gleichmäßiger Gang, ΔBild 5
+    const fk = fahrtMass(achse("hoehe=2>9000:4"), [2, 50, 1673, 9000], Lg, [], { anteil: [1, 1, WN, WA[2]] });
+    if (/fließend/.test(fk.zeile) || !/KANTE: die Welt trägt \d+ % des Bilds bei hoehe 1673/.test(fk.zeile) || fk.kante.join() !== "2,3") f.push(`fahrtMass Kante: ${fk.zeile}`); // prettier-ignore
+    const fn = fahrtMass(achse("hoehe=2>9000:6"), [2, 10.8, 57.9], Lg.slice(0, 3), [], { nicht: [311.1, 1673.4, 9000] });
+    if (!/ROT: 3 von 6 Schritten nicht gefahren \(311\.1 · 1673\.4 · 9000\)/.test(fn.zeile)) f.push(`fahrtMass nicht gefahren: ${fn.zeile}`);
+    const fg = fahrtMass(achse("hoehe=2>9000:4"), [2, 50, 300, 900], Lg, [], { anteil: [1, 1, 1, 0.99] });
+    if (!/fließend, kein Sprung/.test(fg.zeile) || /KANTE|ROT/.test(fg.zeile)) f.push(`fahrtMass ganz: ${fg.zeile}`);
     // S11 die Stunde über Jahre bleibt die des Starts (60 a in der Raffung = 40,3 Tage stand in der Nacht), Stunden fahren sie mit
     if (Math.abs(zeitStunde(14, "a", 40.3) - 14 / 24) > 1e-12 || Math.abs(zeitStunde(14, "ka", 3.7) - 14 / 24) > 1e-12 || Math.abs(zeitStunde(14, "h", 0.25) - 20 / 24) > 1e-12) f.push(`zeitStunde: ${zeitStunde(14, "a", 40.3)}`); // prettier-ignore
     // S11 die Felder: der Lauf 20 m breit → λ 220 m; Satellit 3 λ bei 50° in ≈ 708 m (unter dem Nebel ab 1,6 km), Ganz 1,5 λ schräg 35°
@@ -740,4 +799,4 @@ function fahrtSelbsttest() {
     return f;
 }
 
-module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };
+module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, GEZEIT_FAHRT, gezeitSprungS, gezeitHochH, achse, zeitTage, zeitUhr, zeitStunde, ZEIT_FAHRT, zeitStationen, HOEHE_BRAUCHT, hoeheBraucht, augeUeber, fahrtFrist, hoeheSchritt, weltAnteil, FELDER, feldLaenge, feldPosen, KNIEND_BOGEN, kniendBogen, seiteFeld, feldZeiten, felderUrteil, BLENDE, feldHelligkeit, VORDERGRUND, vordergrundSeite, vordergrundUrteil, WARTEN_HALTER, schrittWarten, tuerAntwort, FELD_TRAEGT, feldTraegt, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, bogen, pngRgb, fahrtSelbsttest };

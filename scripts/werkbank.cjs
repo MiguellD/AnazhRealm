@@ -895,7 +895,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const vS = PS ? FE.vordergrundSeite(EIN.grund, PS[raum].von, PS[raum].auf, E0.fov, L.bj.W / L.bj.H) : null; // prettier-ignore
                 if (vS) vorderSeite[raum] = vS.anteil;
                 // `augenblick` (tuer-wege fahrt): die Fahrt des Rests misst ihre Felder gegen das Maß der ersten Zeit (σ, fahrt.cjs feldTraegt)
-                const fahrQ = (werte, augenblick) => ({ achse: `zeit=${werte[0]}a>${Math.max(werte[0] + 1, werte[werte.length - 1])}a:${Math.max(2, werte.length)}`, werte, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, deckelS: FE.FAHRT.tuerS, ...(augenblick !== undefined ? { augenblick } : {}) }); // prettier-ignore
+                const fahrQ = (werte, augenblick) => ({ achse: `zeit=${werte[0]}a>${Math.max(werte[0] + 1, werte[werte.length - 1])}a:${Math.max(2, werte.length)}`, werte, von: po.von.join(","), auf: po.auf.join(","), stunde: St.h, fov: E0.fov, wetter: "sunny", fuss: "false", w: wF, h: 360, deckelS: FE.fahrtFrist(werte.length), ...(augenblick !== undefined ? { augenblick } : {}) }); // prettier-ignore
                 const fo = await schussVoll(fahrQ(zeitenA), "/fahrt");
                 const W = (fo.b && fo.b.fahrt) || {}, fehlerF = (fo.b && fo.b.fehler) || (fo.b && !fo.b.fahrt ? "die Tür gab keine Fahrt zurück" : ""); // prettier-ignore
                 // die Bilder sofort in die Ablage des Felds: die Tür überschreibt `fahrt-<port>-zeit-<i>.png` mit der nächsten Fahrt; die Zeit
