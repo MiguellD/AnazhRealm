@@ -1,4 +1,4 @@
-﻿// AnazhRealm — gelaende-core.js: DAS GESETZBUCH DES GELÄNDES (K09a, 11.10.2026).
+// AnazhRealm — gelaende-core.js: DAS GESETZBUCH DES GELÄNDES (K09a, 11.10.2026).
 //
 // Die EINE Quelle der 2D-Höhe der Welt: der Term-Auswerter des Erbguts (`worldMeta.erbgut` in seiner Normalform —
 // Wildnis, Insel, Rampe, Bucht) und der Wildnis-Term = die LANDFORM (K16: Großform-Splines T1, Flussnetz T2 mit seinen
@@ -2970,7 +2970,7 @@
     function gewaesserAm(L, x, z, boden) {
         const rv = flussAm(L, x, z);
         if (rv) {
-            const k = Number.isFinite(boden) ? null : flussKanal(L, x, z);
+            const k = Number.isFinite(boden) ? null : flussKanal(L, x, z, 0);
             const bett = Number.isFinite(boden) ? boden : Math.min(hoehe(L, x, z), k ? k.P : Infinity);
             if (rv.surfaceY > bett) return { art: gewaesserArt(rv.breite, flussQuer(L)), abfluss: laufAbfluss(L, rv) };
         }
@@ -6698,7 +6698,7 @@
                 break;
             }
             [gl, ende, k] = weiter;
-            if (!gleich && !meer(vor)) bergab = bergab && sohle <= vor + (e === "muendung" && H ? flussTiefe(H, flussVoll(L, A)) : 0) && faellt(gl);
+            if (!gleich && !meer(vor)) bergab = bergab && sohle <= vor + (e === "muendung" && H ? flussTiefe(H, flussVoll(L, A), H.kanalMasche) : 0) && faellt(gl);
             glieder += gleich ? 0 : gl.length;
             ({ bx: x, bz: z } = gl[gl.length - 1]);
         }
@@ -8201,7 +8201,7 @@
             grundAt: (x, z) => hoeheGrund(L, x, z, true),
             // DER GRUND IST AUCH IM LAUF NASS (A209): Kanal, Damm und Bank des EINEN Fluss-Netzes (`flussKanal` ≠ null; Pegel-
             // und uhrfrei) tragen keinen Pflug — Hochwasser-Aue bleibt Grünland (Minnesota Stat. 103F.48, 2015: Uferstreifen ≥ 9,1 m)
-            grundNass: (x, z) => hoeheGrund(L, x, z, true) < L.waterLevel || flussKanal(L, x, z) !== null,
+            grundNass: (x, z) => hoeheGrund(L, x, z, true) < L.waterLevel || flussKanal(L, x, z, 0) !== null,
             wasserAt: typeof wasserAt === "function" ? wasserAt : (x, z) => hoehe(L, x, z, true) < L.waterLevel,
             // DIE FLIESSRICHTUNG AM ORT (bruecke-quert): der Lauf des EINEN Fluss-Netzes (`flussAm`: flowX/flowZ, centerness,
             // breite; null jenseits jeder Krone und ohne Hydrosphäre der Lage) — das Brücken-Etikett des Plans liest, ob seine
@@ -14907,7 +14907,7 @@
                 const rho = s === 0 ? 0 : s <= 8 ? ed.r * 0.5 : ed.r + EDIT_FORM.rundM * 0.5;
                 const w = (s * Math.PI) / 4;
                 const [x, z] = [ed.x + rho * Math.cos(w), ed.z + rho * Math.sin(w)];
-                const h = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
+                const h = bodenY(L, x, z, hoehe(L, x, z, true), null, null, 0);
                 aendert = Math.abs(editHoehe(h, x, z, edits) - h) > BODEN_PROFIL.deckeM[0];
             }
             if (aendert) E.push(ed);
@@ -14924,7 +14924,7 @@
             const key = i * 1048576 + j;
             let h = knoten.get(key);
             if (h === undefined) {
-                h = bodenY(L, i * gs, j * gs, hoehe(L, i * gs, j * gs, true), null, null);
+                h = bodenY(L, i * gs, j * gs, hoehe(L, i * gs, j * gs, true), null, null, gs);
                 knoten.set(key, h);
             }
             return h;
@@ -15158,7 +15158,7 @@
                 if (ed && ed.r > 0 && (x - ed.x) ** 2 + (z - ed.z) ** 2 < (ed.r + rand) ** 2) nah = ed;
             }
             if (!nah) continue;
-            const g = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
+            const g = bodenY(L, x, z, hoehe(L, x, z, true), null, null, 0);
             const tief = g - y;
             // ein Vertex auf der Fläche ist Rand nur, wo eine Masche (1,8 m) zum Edit hin das Feld neben dem Gesetz liegt — nach dem
             // Ebnen trägt die Fläche wieder ihre Farbe
@@ -15680,8 +15680,10 @@
         maxRiverPoints: 800, // Sicherheits-Cap je Fluss-Polylinie
         // der Carve: die Dichte sinkt im Fluss-Kanal und in See-Senken, die Bett-Tiefe aus dem Abfluss (`flussTiefe`, A183)
         // DER KANAL IN DER AUE (K16): die Bett-Tiefe ist höchstens kanalTiefe — die Aue ist das Hochwasser-Bett, der Kanal liegt
-        // in ihr, nie als Graben unter ihr (am 30-m-Raster: keine Senke > 1 m)
+        // in ihr, nie als Graben unter ihr (am 30-m-Raster: keine Senke > 1 m) — die Kappe gilt der Masche `kanalMasche`, eine
+        // feinere trägt mehr (`kanalKappe`: kanalTiefe · kanalMasche / Masche, A250)
         kanalTiefe: 0.8,
+        kanalMasche: 30,
         // DER FLUSS-SPIEGEL (Welle L): um diesen Anteil der Bett-Tiefe unter dem tiefsten Ufer seines Querschnitts
         spiegelFreibord: 0.25,
         // DIE BANK (Gegenprüfung 07.10.): Neigung tan 35° bis zur KRONE auf Spiegel + Freibord · Tiefe; dahinter Böschung oder Damm
@@ -16325,13 +16327,21 @@
 
     // DIE BETT-TIEFE eines Fluss-Punkts (der EINE Leser): die Bankvoll-Tiefe der Form quer zum Lauf (`hVoll` aus `flussQuer`,
     // Parker et al. 2007 über den Abfluss, A183), an der Quelle mit ihrem Anteil (W-F5: eine Quelle ist ein Rinnsal), höchstens
-    // `kanalTiefe`. Leser: `hydroRiverSpiegel`, `hydroBuildCarveIndex` (seg.dA/dB → der Kanal des Wirts) und der Stamm
+    // die Kappe der Masche des Lesers. Leser: `hydroRiverSpiegel`, `hydroBuildCarveIndex` (seg.dA/dB → der Kanal des Wirts) und der Stamm
     // (`AnazhRealm._flussTiefe`). Die Tiefe aus der Breite (1,4 m + 0,16 · Breite, ohne Quelle) ist gefallen.
-    function flussTiefe(H, p) {
+    // DIE MASCHE DES LESERS (A250): die Tiefe hängt an der Masche m (m), mit der ein Leser den Boden abtastet — das 30-m-Raster
+    // trägt keine Senke > 1 m (`kanalTiefe` an `kanalMasche`), eine feinere trägt mehr, stetig: Kappe(m) = kanalTiefe ·
+    // kanalMasche / m (an 30 m genau kanalTiefe, an der Voxel-Kante 1,8 m 13,3 m, am Werk 0,5 m 48 m, m = 0 der Punkt: ohne Kappe).
+    // Parker et al. 2007 (JGR 112 F04005, 72 einfädige Kiesbett-Flüsse): B/H 19–41 — gekappt stand ein 38,7-m-Fluss bei B/H 48,4
+    function kanalKappe(H, m) {
+        if (!(m >= 0)) throw new Error(`gelaende-core kanalKappe: der Leser nennt keine Masche (m = ${m})`);
+        return m > 0 ? H.kanalTiefe * (H.kanalMasche / m) : Infinity;
+    }
+    function flussTiefe(H, p, masche) {
         const q = p.quelle;
         if (!(q > 0 && q <= 1)) throw new Error(`gelaende-core flussTiefe: Fluss-Punkt ohne Quell-Anteil (quelle = ${q})`);
         if (!(p.hVoll > 0)) throw new Error(`gelaende-core flussTiefe: Fluss-Punkt ohne Bankvoll-Tiefe (hVoll = ${p.hVoll})`);
-        return Math.min(H.kanalTiefe, p.hVoll * q);
+        return Math.min(kanalKappe(H, masche), p.hVoll * q);
     }
     // der volle Punkt eines Laufs mit Einzugsgebiet A am Ort L (Mündung, `flussSenke`): Breite und Tiefe aus demselben Rechner
     function flussVoll(L, A) {
@@ -16853,7 +16863,7 @@
         const schluessel = (p) => p.x + "," + p.z;
         const S = new Map();
         const ziel = (p) => {
-            const D = flussTiefe(H, p);
+            const D = flussTiefe(H, p, H.kanalMasche);
             const rand = p.width * 0.5 + D / H.bankNeigung;
             let tief = Number.isFinite(p.voxelY) ? p.voxelY : p.y;
             for (let sg = -1; sg <= 1; sg += 2) {
@@ -16902,7 +16912,7 @@
                     t.push(ziel(p));
                     // Die HEBUNG ist gedeckelt: der Kanal überbrückt eine Senke höchstens um eine Bett-Tiefe über ihrem
                     // Grund — tiefer (eine Schlucht) fällt der Fluss hinein und schneidet stromab.
-                    const D = flussTiefe(H, p);
+                    const D = flussTiefe(H, p, H.kanalMasche);
                     const mitte = Number.isFinite(p.voxelY) ? p.voxelY : p.y;
                     deckel.set(schluessel(p), mitte + (1 - H.spiegelFreibord) * D);
                 }
@@ -16979,8 +16989,8 @@
                 if (!b) continue;
                 const hwA = a.width * 0.5;
                 const hwB = b.width * 0.5;
-                const dA = flussTiefe(H, a);
-                const dB = flussTiefe(H, b);
+                const dA = flussTiefe(H, a, H.kanalMasche);
+                const dB = flussTiefe(H, b, H.kanalMasche);
                 const weit = Math.max(hwA + dA / sN, hwB + dB / sN) + H.dammBreite + H.bankWeite;
                 const nZ = Math.ceil(weit / ctx.cell) + 1;
                 const ia = Math.round((a.x - ctx.originX) / ctx.cell - 0.5);
@@ -17015,7 +17025,7 @@
                                       ? B + (sN * (u0 + fuss) * (u0 + fuss)) / (4 * fuss)
                                       : B + sN * u0;
                             if (dist > dK) flaeche += sK * (dist - dK) * (dist - dK);
-                            const grenze = Math.max(spiegel, flaeche - H.spiegelFreibord * flussTiefe(H, p));
+                            const grenze = Math.max(spiegel, flaeche - H.spiegelFreibord * flussTiefe(H, p, H.kanalMasche));
                             if (S.get(kp) > grenze) {
                                 S.set(kp, grenze);
                                 gekappt = true;
@@ -17152,8 +17162,9 @@
                     bz: b.z,
                     hwA: a.width * 0.5,
                     hwB: b.width * 0.5,
-                    dA: flussTiefe(H, a),
-                    dB: flussTiefe(H, b),
+                    // die Tiefe des Punkts (Masche 0, ohne Kappe): jeder Leser kappt sie an SEINER Masche (`kanalKappe`, A250)
+                    dA: flussTiefe(H, a, 0),
+                    dB: flussTiefe(H, b, 0),
                     // der Spiegel an beiden Enden (`hydroRiverSpiegel`): Fluss-Fläche und Bett lesen ihn linear
                     sA: a.S,
                     sB: b.S,
@@ -17165,7 +17176,7 @@
                 };
                 addSeg(seg);
                 // der Nerv: die Biegung trägt keine trockene Kiesbank (A250, `kiesBankHaelt`)
-                const kies = _kiesBruch ? null : kiesBankHaelt(H, seg.hwA, seg.dA, seg.sA, seg.aA);
+                const kies = _kiesBruch ? null : kiesBankHaelt(H, seg.hwA, Math.min(kanalKappe(H, H.kanalMasche), seg.dA), seg.sA, seg.aA);
                 if (kies) {
                     _kiesBruch = true;
                     root.console.error(`[nerv kiesbank] ${kies} bei ${a.x.toFixed(0)}/${a.z.toFixed(0)} — Täter: gelaende-core kanalBogen (A250)`); // prettier-ignore
@@ -17617,12 +17628,21 @@
     function kanalWeite(H, halfW, D) {
         return halfW + D / H.bankNeigung + H.dammBreite + H.bankWeite;
     }
-    function flussKanal(L, x, z) {
+    // die Tiefe des Segments an t unter der Kappe kap (`kanalKappe`): jedes Ende gekappt, dann linear (am Raster byte-gleich der
+    // gekappten Ablage bis A250)
+    function segTiefe(seg, o, t, kap) {
+        const a = Math.min(kap, seg[o + 6]);
+        return a + (Math.min(kap, seg[o + 7]) - a) * t;
+    }
+    // `masche` (m, A250): die Masche, mit der der Leser den Boden abtastet — die Tiefe trägt ihre Kappe (`kanalKappe`): das Werk
+    // 0,5, die Nah-Kachel ihre Voxel-Kante, der Punkt 0, die Ferne und das Raster der Hydrosphäre `kanalMasche`
+    function flussKanal(L, x, z, masche) {
         const h = hydroRegion(L, x, z);
         const kb = flussBucket(h, x, z);
         if (kb < 0) return null;
         const { seg, idx, ab } = h.kanal;
         const H = L.hydroGesetz;
+        const kap = kanalKappe(H, masche);
         const sN = H.bankNeigung;
         const sK = H.bankKruemmung;
         const fuss = H.bankRundung;
@@ -17641,7 +17661,7 @@
             else if (t > 1) t = 1;
             const dist = Math.hypot(x - (ax + ex * t), z - (az + ez * t));
             const halfW = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t;
-            const D = seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t;
+            const D = segTiefe(seg, o, t, kap);
             const dK = halfW + D / sN;
             if (dist >= dK + kB + H.bankWeite) continue;
             const spiegel = seg[o + 8] + (seg[o + 9] - seg[o + 8]) * t;
@@ -17671,6 +17691,7 @@
         const { seg, idx, ab } = h.kanal;
         const H = L.hydroGesetz;
         const weite = H.dammBreite + H.bankWeite;
+        const kap = kanalKappe(H, H.kanalMasche); // die Bank des Spiegels: der Spiegel ist eine Größe des Rasters (A250)
         let w = 0;
         let bestD = Infinity;
         let spiegel = 0;
@@ -17687,7 +17708,7 @@
             if (t < 0) t = 0;
             else if (t > 1) t = 1;
             const dist = Math.hypot(x - (ax + ex * t), z - (az + ez * t));
-            const dK = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t + (seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t) / H.bankNeigung;
+            const dK = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t + segTiefe(seg, o, t, kap) / H.bankNeigung;
             if (dist >= dK + weite) continue;
             const u = dist <= dK ? 0 : (dist - dK) / weite;
             const ws = 1 - u * u * (3 - 2 * u);
@@ -17938,7 +17959,7 @@
     // Boden (16 m, unter Wasser 24 m — kein Abfluss), DIE MÜNDUNG ist ein Ort (`muendungDerZelle`): in der Scheibe um ihn hebt sich
     // die Decke über den Boden, im Gang des Stollens trägt `mund` ihn zu `dichteBasis`. Füllt `out` und gibt es zurück.
     const SPALTE_HANG = { hang: 0 };
-    function dichteSpalte(L, x, z, out) {
+    function dichteSpalte(L, x, z, out, masche) {
         const base = L.baseHeight || 0;
         const surf = hoehe(L, x, z, true, SPALTE_HANG);
         const wild = L.erbgut.wildnis;
@@ -17973,7 +17994,7 @@
         // die Bank des Kanals (50,68) unter der Gasse am Widerlager (59,04), an Huagbog hob der Damm die Spur um 0,386 m. Band:
         // Feld ↔ Gesetz auf der Fläche ≤ 0,02 m — die Kapsel steht 1,9 cm über ihrem Boden (Epic, UE 4.26 CharacterMovement MIN_FLOOR_DIST).
         const flaeche = SPALTE_HANG.flaeche === 1;
-        out.hydroCarve = aktiv && !flaeche ? flussKanal(L, x, z) : null;
+        out.hydroCarve = aktiv && !flaeche ? flussKanal(L, x, z, masche) : null;
         out.lake = aktiv && !flaeche ? seeBecken(L, x, z) : null;
         return out;
     }
@@ -17982,7 +18003,7 @@
     // bei y = 0 — nie auf einer Fläche des Erdbaus, wie `dichteSpalte`), danach die Edits (`editHoehe`, der Wille des Spielers
     // zuletzt). Vor der Hydrosphäre das Gesetz allein. Dieselbe Fläche, die die Dichte trägt, als Höhe — Leser: die Ferne
     // (Stamm `_fernNass`, voxel-worker `fernNass`) und `hoeheHerkunft`. `aus` (optional): { flaeche, kanal, see, edit } (0 | 1).
-    function bodenY(L, x, z, h, edits, aus) {
+    function bodenY(L, x, z, h, edits, aus, masche) {
         let y = h;
         const E = L.erdbau;
         const f = E ? erdbauY(E, x, z, NaN) : NaN;
@@ -17990,7 +18011,7 @@
         if (aus) aus.flaeche = aus.kanal = aus.see = aus.edit = 0;
         const hs = L.hydrosphere;
         if (!flaeche && hs && hs.ready && !L.hydroComputing) {
-            const kn = flussKanal(L, x, z);
+            const kn = flussKanal(L, x, z, masche);
             const lk = seeBecken(L, x, z);
             y = gewaesserForm(y, 0, kn, lk);
             if (aus) [aus.kanal, aus.see] = [kn && y !== h ? 1 : 0, lk ? 1 : 0];
@@ -18024,7 +18045,7 @@
         }
         const erdbau = y;
         const B = {};
-        const ohneEdit = bodenY(L, x, z, y, null, B);
+        const ohneEdit = bodenY(L, x, z, y, null, B, 0);
         if (B.kanal) s.push(ohneEdit > y ? "damm" : "kanal");
         if (B.see) s.push("see");
         const ganz = edits && edits.length ? editHoehe(ohneEdit, x, z, edits) : ohneEdit;
@@ -18106,12 +18127,12 @@
             nah = !!ed && ed.r > 0 && (x - ed.x) ** 2 + (z - ed.z) ** 2 < (ed.r + EDIT_FORM.rundM) ** 2;
         }
         if (!nah) return 1;
-        const g = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
+        const g = bodenY(L, x, z, hoehe(L, x, z, true), null, null, 0);
         return bodenDecke(g - editHoehe(g, x, z, edits));
     }
     function bodenAn(L, x, z, tiefeM, edits, S, aus) {
         aus = aus || {};
-        const gesetz = bodenY(L, x, z, hoehe(L, x, z, true), null, null);
+        const gesetz = bodenY(L, x, z, hoehe(L, x, z, true), null, null, 0);
         const feld = edits && edits.length ? editHoehe(gesetz, x, z, edits) : gesetz;
         const y = feld - (tiefeM > 0 ? tiefeM : 0);
         const tief = gesetz - y;
@@ -18176,7 +18197,7 @@
     // DER PUNKT: die Dichte an (x, y, z) mit den Edits `edits` (die Liste der Edit-Karte am Punkt, `editsAm`, oder die ganze
     // Liste — ein Edit außerhalb seiner Reichweite trägt nichts bei).
     function dichte(L, x, y, z, edits) {
-        return mitEdits(dichteBasis(x, y, z, dichteSpalte(L, x, z, {})), x, y, z, edits);
+        return mitEdits(dichteBasis(x, y, z, dichteSpalte(L, x, z, {}, 0)), x, y, z, edits);
     }
     // DAS GITTER ohne Edits (Float32, Index i + j·Nx + k·Nx·Ny ab ox|oy|oz): je Spalte nur die Ebenen im Band (`bandOben`,
     // `bandUnten`), darüber Luft −1, darunter Fels +1.
@@ -18188,7 +18209,7 @@
             const wz = oz + k * step;
             for (let i = 0; i < Nx; i++) {
                 const wx = ox + i * step;
-                dichteSpalte(L, wx, wz, ctx);
+                dichteSpalte(L, wx, wz, ctx, step);
                 const bandTopJ = bandOben(ctx.surf, oy, step);
                 const bandBotJ = bandUnten(ctx.surf, base, oy, step);
                 const colBase = i + k * Nx * Ny;
@@ -18768,7 +18789,7 @@
     function gitterMitEdits(L, basis, ox, oy, oz, Nx, Ny, Nz, step, edits) {
         if (!edits || !edits.length) return basis;
         const g = new Float32Array(basis);
-        const spalte = (x, z) => dichteSpalte(L, x, z, {});
+        const spalte = (x, z) => dichteSpalte(L, x, z, {}, 0);
         bandUmEdits(g, ox, oy, oz, Nx, Ny, Nz, step, edits, L.baseHeight || 0, spalte, dichteBasis);
         return editsImGitter(g, ox, oy, oz, Nx, Ny, Nz, step, edits);
     }
@@ -18983,7 +19004,7 @@
         return {
             flowX: (seg[o + 2] - seg[o]) / len,
             flowZ: (seg[o + 3] - seg[o + 1]) / len,
-            depth: seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t,
+            depth: segTiefe(seg, o, t, kanalKappe(L.hydroGesetz, 0)), // ein Punkt-Leser wie `flussAm` (A250)
             surfaceY: spiegel + hub,
             centerness: 0,
             ufer: 0,
@@ -19003,6 +19024,10 @@
         if (kb < 0) return auenFlut(L, h, x, z);
         const { seg, idx, ab } = h.kanal;
         const sN = L.hydroGesetz.bankNeigung;
+        // DAS WASSER STEHT AM PUNKT (A250): der Fluss an (x, z) ist ein Punkt-Leser — Masche 0, die ganze Tiefe. Gekappt an 30 m
+        // endete das Wasser an der Krone der Kappe (halfW + 0,8/sN), die Nah-Kachel (Masche 1,8 m) schnitt das Bett bis halfW + 0,75·D/sN:
+        // am Werk −2660 2968 lagen 276 Punkte (je 0,25 m²) bis 0,25 m unter dem Spiegel ohne Wasser; am Raster deckt das Gelände das Mehr
+        const kap = kanalKappe(L.hydroGesetz, 0);
         let bestD = Infinity;
         let dirX = 0;
         let dirZ = 0;
@@ -19028,7 +19053,7 @@
             else if (t > 1) t = 1;
             const dist = Math.hypot(x - (ax + ex * t), z - (az + ez * t));
             const halfW = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t;
-            const D = seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t;
+            const D = segTiefe(seg, o, t, kap);
             const krone = halfW + D / sN;
             // DIE KIESBANK GEHÖRT ZUM AKTIVEN BETT (A250): am Gleithang (`kanalQuer`: innen heißt a < 0) rückt die Krone um die
             // Breite der Bank (`kiesBankBreite`) hinaus — Kronen-Blende und Korn der Sohle tragen die Bank, nie die Wiese
@@ -19064,7 +19089,7 @@
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
                 const halfW = seg[o + 4] + (seg[o + 5] - seg[o + 4]) * t;
                 const dist = bettAbstand(L.hydroGesetz, seg, o, t, x, z, Math.hypot(x - (seg[o] + ex * t), z - (seg[o + 1] + ez * t)), halfW); // prettier-ignore
-                const krone = halfW + (seg[o + 6] + (seg[o + 7] - seg[o + 6]) * t) / sN;
+                const krone = halfW + segTiefe(seg, o, t, kap) / sN;
                 if (dist <= krone) hub += ((1 - dist / krone) * (1 - dist / krone) + 1e-6) * pegelHub(L, spiegel, seg[o + 10], seg[o + 11]);
             }
         if (!gleich) hub /= gSumme;
@@ -22341,6 +22366,8 @@
         hydrosphaere: hydrosphaere,
         KANAL_FELDER: KANAL_FELDER,
         flussTiefe: flussTiefe,
+        kanalKappe: kanalKappe,
+        segTiefe: segTiefe,
         hydroBand: hydroBand,
         hydroRegion: hydroRegion,
         flussKanal: flussKanal,

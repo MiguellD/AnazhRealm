@@ -636,7 +636,7 @@ const SPALTE_SOLL = "1,0,1";
 const spalteEinmal = (page, vergisst) =>
     page.evaluate((vergisst, wl = st.waterLevel, x = st.playerMesh.position.x + 0.37, z = st.playerMesh.position.z) => {
         const ruf = (S = r._spalten, n = S.neu, c = (vergisst && S.gen++, r._terrainColumnContextIn(x, z, {}))) =>
-            JSON.stringify({ ...__gelaendeCore.dichteSpalte(r._gelaende(), x, z, {}), keller: r._kellerLage(x, z) }) === JSON.stringify(c) ? S.neu - n : NaN; // prettier-ignore
+            JSON.stringify({ ...__gelaendeCore.dichteSpalte(r._gelaende(), x, z, {}, 0), keller: r._kellerLage(x, z) }) === JSON.stringify(c) ? S.neu - n : NaN; // prettier-ignore
         st.waterLevel = wl + 0.25;
         const neu = [ruf(), ruf()];
         st.waterLevel = wl;

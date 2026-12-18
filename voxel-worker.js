@@ -3023,7 +3023,7 @@ function computeDensityGrid(ox, oy, oz, dimX, dimY, dimZ, step) {
 }
 // die Spalte (x, z) der Dichte (die Höhe, die Decke der Höhle, Kanal und See-Becken — einmal je Spalte)
 function terrainColumnContext(x, z, L = state) {
-    return G.dichteSpalte(L, x, z, {});
+    return G.dichteSpalte(L, x, z, {}, 0);
 }
 // die Dichte an (x, y, z) über der Spalte ctx, mit den Edits der Karte am Punkt — nie, solange der Faden eine Region der
 // Hydrosphäre rechnet (`hydroComputing`): sie ist f(Saat, Gesetz), nie f(Edits). Bis speicher-zwei las ihr Fluss-Spiegel
@@ -3210,7 +3210,7 @@ function hydroFor(x, z) {
     return G.hydroRegion(state, x, z);
 }
 function hydrosphereCarveAt(x, z, L = state) {
-    return G.flussKanal(L, x, z);
+    return G.flussKanal(L, x, z, 0);
 }
 function hydrosphereLakeAt(x, z, L = state) {
     return G.seeBecken(L, x, z);
@@ -5665,6 +5665,8 @@ function flussAbdruck(x, z, F) {
     const kanal = h.kanal;
     const reich = FEUCHTE_FLUSS_REICHWEITE;
     const weite = state.hydroGesetz.dammBreite + state.hydroGesetz.bankWeite;
+    // die Krone wie `flussBank`: die Tiefe an der Masche des Rasters (gelaende-core `kanalKappe`, A250)
+    const kap = G.kanalKappe(state.hydroGesetz, state.hydroGesetz.kanalMasche);
     const bs = h.bucketSize;
     const bd = h.bucketsDim;
     const bi0 = Math.floor((x - h.originX) / bs);
@@ -5695,8 +5697,6 @@ function flussAbdruck(x, z, F) {
                 const bz = kanal.seg[o + 3];
                 const hwA = kanal.seg[o + 4];
                 const hwB = kanal.seg[o + 5];
-                const dA = kanal.seg[o + 6];
-                const dB = kanal.seg[o + 7];
                 const sA = kanal.seg[o + 8];
                 const sB = kanal.seg[o + 9];
                 const ex = bx - ax;
@@ -5707,7 +5707,7 @@ function flussAbdruck(x, z, F) {
                 else if (t > 1) t = 1;
                 const dist = Math.hypot(x - (ax + ex * t), z - (az + ez * t));
                 const hw = hwA + (hwB - hwA) * t;
-                const kappa = Math.max(1e-3, (dA + (dB - dA) * t) / state.hydroGesetz.bankNeigung);
+                const kappa = Math.max(1e-3, G.segTiefe(kanal.seg, o, t, kap) / state.hydroGesetz.bankNeigung);
                 if (dist - F / 2 >= Math.max(Math.max(1, hw) + reich, hw + kappa + weite)) continue;
                 if (A.n === A.dist.length)
                     for (const key of ["dist", "hw", "kappa", "sp", "mu", "bank"]) {
@@ -5853,7 +5853,7 @@ function fernNass(x, z, law, wl, aus, teile, o) {
         return law < wl;
     }
     const edits = state.voxelEdits && state.voxelEdits.length ? G.editsAm(editKarteFrisch(), x, z) : null;
-    const y = G.bodenY(state, x, z, law, edits); // der EINE 2D-Boden des Kerns (relief3: Gewässer nie auf einer Fläche)
+    const y = G.bodenY(state, x, z, law, edits, null, state.hydroGesetz.kanalMasche); // die Ferne am Raster (A250) · der EINE 2D-Boden des Kerns (relief3: Gewässer nie auf einer Fläche)
     aus.y = y;
     if (teile) G.spiegelTeile(state, x, z, y, teile, o);
     atlasWaterLevelAt(x, z, y, aus);

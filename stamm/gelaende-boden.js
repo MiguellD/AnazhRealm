@@ -3108,7 +3108,7 @@ class AnazhRealm_gelaende_boden {
                 [S.v, S.jetzt, S.gen] = [j, S.v, S.gen + 1];
                 break;
             }
-        if (!S.felder) S.felder = Object.keys(G.dichteSpalte(L, x, z, {})).concat("keller");
+        if (!S.felder) S.felder = Object.keys(G.dichteSpalte(L, x, z, {}, 0)).concat("keller");
         const q = Math.imul((x * 8) | 0, 0x9e3779b1) ^ Math.imul((z * 8) | 0, 0x85ebca77);
         const i = (q ^ (q >>> 16)) & (AnazhRealm.SPALTEN_PLAETZE - 1);
         const p = S.plaetze[i] || (S.plaetze[i] = { x: NaN, z: NaN, gen: -1, f: {} });
@@ -3117,7 +3117,7 @@ class AnazhRealm_gelaende_boden {
             for (let k = 0; k < F.length; k++) out[F[k]] = p.f[F[k]];
             return out;
         }
-        G.dichteSpalte(L, x, z, out);
+        G.dichteSpalte(L, x, z, out, 0);
         out.keller = this._kellerLage(x, z);
         p.x = x;
         p.z = z;
@@ -3239,7 +3239,7 @@ class AnazhRealm_gelaende_boden {
     // Gelände und Damm und davon das weiche Minimum mit dem Kanal — so schneidet der Kanal Buckel und überbrückt Senken, und
     // die Krone hält das Wasser. See-Becken: `_hydrosphereLakeAt`.
     _hydrosphereCarveAt(x, z) {
-        return globalThis.__gelaendeCore.flussKanal(this._gelaende(), x, z);
+        return globalThis.__gelaendeCore.flussKanal(this._gelaende(), x, z, 0);
     }
 
     // Der nächste Fluss-Rand an (x,z) → { dist, halfW, spiegel } (gelaende-core `flussRand`, die 3×3-Buckets: die
@@ -5417,7 +5417,7 @@ class AnazhRealm_gelaende_boden {
             }
             return best;
         };
-        const gesetzAm = (px, pz) => G.bodenY(L, px, pz, G.hoehe(L, px, pz, true), null, null);
+        const gesetzAm = (px, pz) => G.bodenY(L, px, pz, G.hoehe(L, px, pz, true), null, null, 0);
         // DER RAND: von außen nach innen bis zur ersten offenen Decke (< 0,5), im Bild und im Gesetz
         const N = 48;
         const rand = [];

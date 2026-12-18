@@ -2857,7 +2857,7 @@ class AnazhRealm_gelaende_fern {
         const edits =
             meta && meta.voxelEdits && meta.voxelEdits.length ? G.editsAm(this._voxelEditKarte(), x, z) : null;
         // der EINE 2D-Boden des Kerns (relief3, `bodenY`: Gewässer nie auf einer Fläche des Erdbaus, dann die Edits)
-        const y = G.bodenY(this._gelaende(), x, z, law, edits);
+        const y = G.bodenY(this._gelaende(), x, z, law, edits, null, AnazhRealm.HYDROSPHERE.kanalMasche); // die Ferne liest am Raster (A250)
         aus.y = y;
         this._atlasWaterLevelAt(x, z, y, aus);
         aus.spiegel = aus.koerper;

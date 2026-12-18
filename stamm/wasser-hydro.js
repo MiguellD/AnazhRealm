@@ -2123,6 +2123,10 @@ class AnazhRealm_wasser_hydro {
             M.lage = M.luecke ? null : lage;
             M.lageAt = { x: fx, z: fz, y: GK.hoehe(this._gelaende(), fx, fz, true) };
             if (M.lage) {
+                // DER NERV DER BETT-TIEFE (A250, samen-core linieTiefeHaelt): die Zeile in der Mitte der Bahn trägt Breite ÷ Tiefe im Band
+                const SC = globalThis.__samenCore, B = lage.bahn, q = B.n >> 1, D = B.krone[q] - B.sohle[q]; // prettier-ignore
+                if (!SC.linieTiefeHaelt(B.breite[q], D) && M.tiefeAm !== fenster) this._bruchMelden(`LINIE-TIEFE ${S.g} am Fenster ${fenster}: Breite ÷ Tiefe ${(B.breite[q] / D).toFixed(1)} (Schwelle ${SC.TIEFE_BAND.bhMax}, Parker 2007), Tiefe ${D.toFixed(2)} m · Täter samen-core entwurfLinieLage über gelaende-core flussTiefe`); // prettier-ignore
+                M.tiefeAm = fenster;
                 // die Größen der Welt AM LAUF: das Gefälle seines Betts über das Fenster (A198), nie die Formel über A
                 const namen = new Set((S.W.GROESSEN || []).map((x) => x && x.name));
                 const welt = GK.LINIE_BUECHER[S.buch].welt(this._gelaende(), lage.lauf.A, ortT, lage);
@@ -2292,7 +2296,7 @@ _stammZonen(AnazhRealm, [AnazhRealm_wasser_hydro]);
 // DIE BETT-TIEFE eines Fluss-Punkts: das Gesetz des Gelände-Kerns (`flussTiefe`, Karte hydro-faden — dort rechnet die
 // Hydrosphäre im Faden) mit dem Gesetz dieser Welt (`HYDROSPHERE`). Leser im Stamm: die Linsen der Wasser-Wahrheit.
 AnazhRealm._flussTiefe = function (p) {
-    return globalThis.__gelaendeCore.flussTiefe(AnazhRealm.HYDROSPHERE, p);
+    return globalThis.__gelaendeCore.flussTiefe(AnazhRealm.HYDROSPHERE, p, AnazhRealm.HYDROSPHERE.kanalMasche); // die Wasser-Wahrheit liest am Raster (A250)
 };
 // DAS KLIMA DES REGENS (`_regenMittel`): so viele Züge der Front mittelt die Welt (die Wellen der Front kehren in 230–2 800 s der
 // Welt-Uhr wieder, 2 000 Züge sind 67 Stunden).

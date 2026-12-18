@@ -1699,6 +1699,8 @@
     }
     function* entwurfLinieLageSchritte(GK, L, o) {
         const { x: cx, z: cz, halb, m: masche } = o;
+        // die feine Masche des Werks (A157: ≤ halbe Breite des schmalsten Betts) — Bett, Tiefe und Rinne lesen an ihr (A250)
+        const fein = o.fein > 0 && o.fein < masche ? o.fein : masche;
         const H = L.hydroGesetz;
         if (!H || !(H.spiegelFreibord > 0) || !(H.kanalTiefe > 0) || !(H.quellBett > 0) || !(H.waterfallSlope > 0) || !(H.waterfallMinDrop > 0)) // prettier-ignore
             throw new Error("samen-core entwurfLinieLage: der Ort trägt kein Gesetz der Hydrosphäre (L.hydroGesetz.spiegelFreibord, kanalTiefe, quellBett, waterfallSlope, waterfallMinDrop)"); // prettier-ignore
@@ -1772,7 +1774,7 @@
                     continue;
                 }
                 const quelle = Math.min(1, (H.quellBett + H.quellWeitung * (weg + p.s)) / gl.breite);
-                const D = GK.flussTiefe(H, { quelle, hVoll });
+                const D = GK.flussTiefe(H, { quelle, hVoll }, fein); // die Tiefe an der Masche des Werks (`kanalKappe`, A250)
                 const kr = gl.ba + (gl.bb - gl.ba) * p.t;
                 // DAS BETT FÄLLT TROCKEN (A246): über dem Bett steht (1 − f) · D + Hub Wasser — der Pegel der Hydrosphäre fällt bei
                 // Niedrigwasser bis −(1 − f) · kanalTiefe (gelaende-core `pegelHubVon`, die Tiefe der Klasse), tiefer als das Bett
@@ -1851,7 +1853,6 @@
         // des Gitters 0,000 m tief, das Werk zeichnete Gras statt Wasser. Abtastung ≤ halbe Breite (Shannon 1949: 1,08 m → 0,5 m);
         // je Knoten der feinen Masche gilt die tiefere von zwei Höhen: der Boden bilinear zwischen seinen Knoten und die Rinne der
         // Hydrosphäre (gelaende-core `flussKanal` P, dieselbe Fräse, aus der der Boden schneidet). Wo das Werk steht, gilt sein Bett
-        const fein = o.fein > 0 && o.fein < masche ? o.fein : masche;
         const t = Math.round(masche / fein);
         const nf = (nx - 1) * t + 1;
         const h = new Float32Array(nf * nf);
@@ -1875,7 +1876,7 @@
                 const v = j / t - jc;
                 const k = ic + jc * nx;
                 let y = (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + nx] * (1 - u) + g[k + nx + 1] * u) * v;
-                const R = y === y ? GK.flussKanal(L, cx - halb + i * fein, cz - halb + j * fein) : null;
+                const R = y === y ? GK.flussKanal(L, cx - halb + i * fein, cz - halb + j * fein, fein) : null;
                 if (R && R.P < y) y = R.P;
                 h[i + j * nf] = y;
             }
@@ -1960,6 +1961,16 @@
         if (!nahtHaelt(10.1, 10, 1) || !nahtHaelt(10.1, null, 0)) riss.push("Bett oder ohne Boden feuert");
         if (riss.length) throw new Error("samen-core.js: Selbsttest der Naht — " + riss.join(" · "));
     }
+    // (rein, O(1)) DER NERV DER BETT-TIEFE (A250): hält die Zeile des Werks Breite ÷ Bankvoll-Tiefe im Band der Kiesbett-Flüsse?
+    // Parker et al. 2007 (72 einfädige Flüsse): B/H = 12,1 · Q̂^0,0667, über Q̂ 10^3 … 10^8 rund 19 … 41 — Band ≤ 45. Die Kappe
+    // des 30-m-Rasters (kanalTiefe 0,8) hob einen 38,7-m-Fluss auf 48,4. `breite`, `D` die Zeile (bahn.breite, krone − sohle)
+    const TIEFE_BAND = Object.freeze({ bhMax: 45 });
+    function linieTiefeHaelt(breite, D) {
+        if (!(breite > 0 && D > 0)) return true;
+        return breite / D <= TIEFE_BAND.bhMax;
+    }
+    // Selbsttest (Laden, O(1)): die gekappte Zeile (38,69 m auf 0,8 m) feuert, die ganze (auf 1,46 m) und die ohne Tiefe stehen still
+    if (linieTiefeHaelt(38.69, 0.8) || !linieTiefeHaelt(38.69, 1.46) || !linieTiefeHaelt(38.69, 0)) throw new Error("samen-core.js: Selbsttest der Bett-Tiefe"); // prettier-ignore
     // DER ABSCHNITT FREIER BAHN (A246; `abschnitt` { frei(x, z), halb }, sonst die Mitte des Glieds): das Fenster ± halb steht
     // an dem Punkt der Bahn des Glieds, an dem der größte Anteil der Bahn seines Laufs im Fenster einen Lauf trägt
     // (`entwurfLinieStelle` ohne See, Aue, Tiefe) — bis hier stand es an der Mitte, auch wenn sie im See lag (Reise 60,120:
@@ -2542,7 +2553,7 @@
             kanalBiegung: () => 0,
             flussQuer: () => ({}),
             querWert: () => 2,
-            flussTiefe: (H, p) => Math.min(H.kanalTiefe, p.hVoll * p.quelle),
+            flussTiefe: (H, p, m) => Math.min(H.kanalTiefe * (30 / m), p.hVoll * p.quelle),
             seeBecken: () => null,
         };
         const L = { hydroGesetz: { spiegelFreibord: 0.25, kanalTiefe: 3, quellBett: 100, quellWeitung: 0.25, waterfallSlope: 0.4, waterfallMinDrop: 6 } }; // prettier-ignore
@@ -3780,6 +3791,8 @@
         LAUF_DER_SEITE: LAUF_DER_SEITE,
         NAHT: NAHT,
         nahtHaelt: nahtHaelt,
+        TIEFE_BAND: TIEFE_BAND,
+        linieTiefeHaelt: linieTiefeHaelt,
         laufWahl: laufWahl,
         laufUrsachen: laufUrsachen,
         laufUrsacheHaelt: laufUrsacheHaelt,
